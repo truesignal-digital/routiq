@@ -54,7 +54,7 @@ function IssueStatus({ row }: { row: MovementRow }) {
 
 /** The vehicle a movement went to, in words. */
 function vehicleText(row: Pick<MovementRow, "asset">): string | null {
-  return row.asset === null ? null : (row.asset.registrationNumber ?? row.asset.assetCode);
+  return row.asset === null ? null : row.asset.assetCode;
 }
 
 /** The issue as the return form needs it. */
