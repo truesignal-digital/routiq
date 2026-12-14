@@ -111,6 +111,9 @@ describe("ImportVehiclesScreen", () => {
     expect(await screen.findByText("2 rows ready, 2 rows to fix")).toBeTruthy();
     expect(screen.getAllByText("Branch: not found in your workspace").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Asset code: already registered").length).toBeGreaterThan(0);
+    // A row to fix still names its code, so the user can find it in the file (#774).
+    expect(screen.getAllByText("VH3").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("VH-OLD").length).toBeGreaterThan(0);
 
     await user.click(screen.getByRole("button", { name: "Import 2 vehicles" }));
 

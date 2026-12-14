@@ -14,7 +14,7 @@ const TAG_SUFFIX = "_stock_receipts";
 const COMMANDS = ["receive-stock", "reverse-stock-receipt"] as const;
 
 /**
- * Migration 0054 (Stock receipts, #757) on workspaces that predate it: each
+ * Migration 0055 (Stock receipts, #757) on workspaces that predate it: each
  * gets the catalog's rules for receive-stock and reverse-stock-receipt and the
  * "Achats pour le magasin" expense category, the same as a new workspace's;
  * the ledger is append-only for the runtime role; a second run adds nothing.

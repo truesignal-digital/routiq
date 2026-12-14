@@ -93,6 +93,12 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
 
     ...wildcard(["add-or-renew-document"], ["DIRECTOR", "ADMIN", "FINANCE"]),
 
+    // Suppliers (ADR-0016, migration 0053): every role that records expenses
+    // creates one, so the picker can add one without leaving the form; the
+    // list is kept by Direction, the Administrators and Finance.
+    ...wildcard(["register-supplier"], ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"]),
+    ...wildcard(["update-supplier"], ["DIRECTOR", "ADMIN", "FINANCE"]),
+
     // App access. The handlers narrow ADMIN to the field roles in its branches.
     ...wildcard(
       [
@@ -166,11 +172,11 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
       DIRECTOR_ADMIN,
     ),
 
-    // Stock (docs/specs/stock.md, migration 0053): the workshop creates a part
+    // Stock (docs/specs/stock.md, migration 0054): the workshop creates a part
     // from the forms that pick one; Direction and the Administrateur edit it.
     ...wildcard(["create-inventory-item"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
     ...wildcard(["update-inventory-item"], DIRECTOR_ADMIN),
-    // Receiving parts is a fact the workshop records (migration 0054); the
+    // Receiving parts is a fact the workshop records (migration 0055); the
     // invoice it writes follows record-expense's band, evaluated in the
     // handler. Taking a receipt back is Direction's and the Administrateur's.
     ...wildcard(["receive-stock"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
@@ -262,7 +268,7 @@ export const corePack: {
     },
     // The invoice of every stock receipt (docs/specs/stock.md, #757). Every
     // workspace has it, so it is there whenever the vendor turns Stock on.
-    // Mirrored for existing workspaces by migration 0054.
+    // Mirrored for existing workspaces by migration 0055.
     {
       kind: "EXPENSE_CATEGORY",
       code: "STOCK_PURCHASE",

@@ -187,6 +187,8 @@ async function executeReversal(
     ...(original.counterpartyName === null
       ? {}
       : { counterpartyName: original.counterpartyName }),
+    // The same supplier, so the negative row subtracts from its spend (ADR-0016).
+    ...(original.partyId === null ? {} : { partyId: original.partyId }),
     ...(original.description === null
       ? {}
       : { description: original.description }),
@@ -265,6 +267,7 @@ async function executeReversal(
       isLatePosting: period.isLatePosting,
       branchId: original.branchId,
       counterpartyName: original.counterpartyName,
+      partyId: original.partyId,
       description: original.description,
       amountMinor: Number(-original.amountMinor),
       currency: original.currency,
@@ -298,6 +301,7 @@ async function executeReversal(
       "isLatePosting",
       "branchId",
       "counterpartyName",
+      "partyId",
       "description",
       "amountMinor",
       "currency",

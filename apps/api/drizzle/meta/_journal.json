@@ -376,15 +376,22 @@
     {
       "idx": 53,
       "version": "7",
-      "when": 1797270821383,
-      "tag": "0053_stock_parts",
+      "when": 1797270755594,
+      "tag": "0053_parties",
       "breakpoints": true
     },
     {
       "idx": 54,
       "version": "7",
-      "when": 1797274400957,
-      "tag": "0054_stock_receipts",
+      "when": 1797282624696,
+      "tag": "0054_stock_parts",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797283977813,
+      "tag": "0055_stock_receipts",
       "breakpoints": true
     }
   ]

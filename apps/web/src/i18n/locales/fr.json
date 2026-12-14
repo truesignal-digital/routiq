@@ -221,7 +221,8 @@
     "INVENTORY_ITEM_NAME_TAKEN": "Un article porte déjà ce nom. Choisissez-le dans la liste ou donnez un autre nom.",
     "STOCK_RECEIPT_ALREADY_REVERSED": "Cette réception a déjà été annulée.",
     "STOCK_RECEIPT_EXPENSE_PENDING": "La facture de cette réception attend encore dans Argent. Approuvez-la ou rejetez-la d'abord, puis annulez la réception.",
-    "STOCK_VALUATION_REFUSED": "Le magasin ne peut pas prendre cette quantité ou ce montant. Vérifiez les chiffres et réessayez."
+    "STOCK_VALUATION_REFUSED": "Le magasin ne peut pas prendre cette quantité ou ce montant. Vérifiez les chiffres et réessayez.",
+    "PARTY_NAME_TAKEN": "Un fournisseur porte déjà ce nom. Choisissez-le dans la liste, ou donnez à celui-ci un nom qui les distingue."
   },
   "assets": {
     "notify": {
@@ -659,7 +660,8 @@
         "submitted": "Écriture envoyée pour approbation",
         "recorded": "Écriture enregistrée",
         "updated": "Écriture modifiée, toujours en attente d'approbation",
-        "updatedPosted": "Écriture modifiée et comptabilisée"
+        "updatedPosted": "Écriture modifiée et comptabilisée",
+        "exported": "Fichier Excel téléchargé : {fileName}"
       },
       "warnings": {
         "generic": "L'action est terminée avec un avertissement ({code}).",
@@ -724,7 +726,9 @@
       "evidenceLabel": "Justificatif (optionnel)",
       "branchLabel": "Agence",
       "chooseBranch": "Choisir une agence…",
-      "branchesFailed": "Impossible de charger les agences. Actualisez cette page."
+      "branchesFailed": "Impossible de charger les agences. Actualisez cette page.",
+      "supplierLabel": "Fournisseur",
+      "typedBefore": "Saisi sur l'écriture annulée : {name}"
     },
     "entries": {
       "title": "Argent",
@@ -841,7 +845,9 @@
         "periodPlaceholder": "Période (AAAA-MM)",
         "asset": "Actif",
         "assetOption": "{code} — {name}",
-        "economicMonth": "Datées de {month}"
+        "economicMonth": "Datées de {month}",
+        "supplier": "Fournisseur : {name}",
+        "oneSupplier": "Un fournisseur"
       },
       "events": {
         "cancelledIn": "Annulée en {month}",
@@ -931,7 +937,8 @@
         "overview": "Vue d'ensemble",
         "entries": "Écritures",
         "approve": "À approuver",
-        "waitingCount": "{count, plural, one {écriture en attente} other {écritures en attente}}"
+        "waitingCount": "{count, plural, one {écriture en attente} other {écritures en attente}}",
+        "suppliers": "Par fournisseur"
       }
     },
     "overview": {
@@ -1008,6 +1015,25 @@
     "export": {
       "button": "Exporter vers Excel",
       "preparing": "Préparation du fichier…"
+    },
+    "suppliers": {
+      "title": "Dépenses par fournisseur, {month}",
+      "description": "Dépenses comptabilisées du mois, annulations déduites. Ouvrez une ligne pour voir ses écritures.",
+      "monthLabel": "Mois",
+      "monthPrev": "Mois précédent",
+      "monthNext": "Mois suivant",
+      "loading": "Chargement des dépenses par fournisseur…",
+      "loadFailed": "Impossible de charger les dépenses par fournisseur. Veuillez réessayer.",
+      "empty": "Aucune dépense comptabilisée ce mois-ci.",
+      "total": "Total",
+      "notLinked": "Sans fournisseur de la liste",
+      "notLinkedHint": "Bénéficiaire saisi à la main ou laissé vide",
+      "entryCount": "{count, plural, one {# écriture} other {# écritures}}",
+      "columns": {
+        "supplier": "Fournisseur",
+        "entries": "Écritures",
+        "amount": "Montant"
+      }
     }
   },
   "common": {
@@ -1664,7 +1690,7 @@
     },
     "actions": {
       "approveHint": "Vous autorisez la dépense prévue. L'ordre de travail passe en travaux.",
-      "rejectHint": "Vous refusez la dépense prévue. Le rejet est définitif et le motif reste au journal.",
+      "rejectHint": "Vous rejetez la dépense prévue. Le rejet est définitif et le motif reste au journal.",
       "approveCompletionHint": "Vous acceptez les coûts réels déclarés. L'ordre de travail est terminé.",
       "rejectCompletionHint": "Les travaux restent ouverts. L'atelier voit le motif et peut déclarer à nouveau la fin des travaux.",
       "cancelWorkOrderHint": "L'ordre de travail est abandonné. Le motif reste au journal.",
@@ -1799,9 +1825,9 @@
       }
     },
     "refusal": {
-      "title": "Demande refusée",
-      "by": "Refusé par",
-      "at": "Refusé le"
+      "title": "Demande rejetée",
+      "by": "Rejeté par",
+      "at": "Rejeté le"
     }
   },
   "stock": {
@@ -2840,6 +2866,16 @@
       "submit": "Annuler la réception",
       "submitting": "Annulation…",
       "dismiss": "Garder la réception"
+    },
+    "register-supplier": {
+      "label": "Nouveau fournisseur",
+      "submit": "Ajouter le fournisseur",
+      "submitting": "Ajout…"
+    },
+    "update-supplier": {
+      "label": "Modifier le fournisseur",
+      "submit": "Enregistrer le fournisseur",
+      "submitting": "Enregistrement…"
     }
   },
   "vehicle": {
@@ -2860,7 +2896,8 @@
         "odometer": "Relevé",
         "station": "Station",
         "receipt": "Photo du reçu",
-        "hint": "Au-delà du seuil, elle attend une approbation."
+        "hint": "Au-delà du seuil, elle attend une approbation.",
+        "stationPlaceholder": "Choisir la station"
       },
       "note": {
         "description": "Une remarque dans l'historique du véhicule. Une note n'est jamais modifiée ; une correction est une nouvelle note.",
@@ -2973,7 +3010,7 @@
       "grounded": {
         "lead": "{days, plural, =0 {Immobilisé depuis aujourd'hui} one {Immobilisé depuis hier} other {Immobilisé depuis # jours}} — problème signalé : « {report} ».",
         "noWorkOrder": "Personne n'a encore planifié la réparation : le problème {issue} n'a pas d'ordre de travail.",
-        "repairRefused": "La réparation a été refusée ({workOrder}) ; aucune autre n'est encore planifiée.",
+        "repairRefused": "La réparation a été rejetée ({workOrder}) ; aucune autre n'est encore planifiée.",
         "awaitingAuthorization": "La réparation ({workOrder}) attend l'autorisation d'un responsable.",
         "inProgress": "En attente de l'atelier pour terminer la réparation ({workOrder}).",
         "completionSentBack": "La fin des travaux de {workOrder} a été renvoyée ; en attente de l'atelier.",
@@ -3162,7 +3199,7 @@
       "costToCome": "Coût à venir",
       "doneOn": "Terminé le {date}",
       "cancelledOn": "Annulé le {date}",
-      "refusedOn": "Refusé le {date}",
+      "refusedOn": "Rejeté le {date}",
       "openedOn": "Ouvert le {date}",
       "reported": "signalé",
       "safetyCritical": "Critique pour la sécurité"
@@ -3343,7 +3380,7 @@
         "work_order-created": "Ordre de travail ouvert",
         "work_order-submitted": "Ordre de travail soumis à autorisation",
         "work_order-approved": "Ordre de travail autorisé",
-        "work_order-rejected": "Ordre de travail refusé",
+        "work_order-rejected": "Ordre de travail rejeté",
         "work_order-completion_submitted": "Travaux déclarés terminés, en attente de validation",
         "work_order-completed": "Travaux terminés",
         "work_order-completion_approved": "Travaux validés",
@@ -3940,5 +3977,58 @@
       "mismatch": "Les deux nouveaux codes ne correspondent pas."
     },
     "chooseTitle": "Choisissez votre code PIN"
+  },
+  "suppliers": {
+    "title": "Fournisseurs",
+    "lead": "Les garages, stations-service et vendeurs de pièces que l'entreprise paie. Les dépenses et le carburant choisissent leur fournisseur dans cette liste.",
+    "searchPlaceholder": "Rechercher un nom",
+    "showInactive": "Afficher les fournisseurs inactifs",
+    "loading": "Chargement des fournisseurs…",
+    "loadFailed": "Impossible de charger vos fournisseurs. Veuillez réessayer.",
+    "retry": "Réessayer",
+    "empty": "Aucun fournisseur pour l'instant. Ajoutez les garages et stations-service que vous payez, ou créez-en un depuis le formulaire de dépense.",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "kinds": {
+      "GARAGE": "Garage",
+      "FUEL_STATION": "Station-service",
+      "PARTS_SELLER": "Vendeur de pièces",
+      "OTHER": "Autre"
+    },
+    "fields": {
+      "displayName": "Nom",
+      "kind": "Type",
+      "phone": "Téléphone",
+      "active": "Statut"
+    },
+    "actions": {
+      "deactivate": "Désactiver",
+      "reactivate": "Réactiver"
+    },
+    "form": {
+      "registerDescription": "Une entreprise que la flotte paie : un garage, une station-service, un vendeur de pièces.",
+      "editDescription": "Les écritures déjà enregistrées gardent le nom avec lequel elles l'ont été.",
+      "hint": "Toute personne qui enregistre une dépense peut le choisir aussitôt.",
+      "activeHelp": "Un fournisseur inactif quitte les listes de choix et garde son historique."
+    },
+    "picker": {
+      "placeholder": "Choisir un fournisseur",
+      "search": "Rechercher un fournisseur",
+      "loading": "Recherche…",
+      "loadFailed": "Impossible de charger les fournisseurs.",
+      "empty": "Aucun fournisseur ne correspond.",
+      "clear": "Aucun fournisseur",
+      "create": "Créer le fournisseur « {name} »",
+      "createEmpty": "Créer un fournisseur",
+      "back": "Retour à la liste"
+    },
+    "notify": {
+      "success": {
+        "registered": "Fournisseur ajouté",
+        "updated": "Fournisseur mis à jour",
+        "deactivated": "Fournisseur désactivé : {name}",
+        "reactivated": "Fournisseur réactivé : {name}"
+      }
+    }
   }
 }

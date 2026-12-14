@@ -165,7 +165,15 @@ describe("validateRows", () => {
       "Asset code,Asset class,Branch,Registration number\n" +
         "VH1,TRUCK,DLA,LT 1 AA\nVH1,TRUCK,DLA,LT-1-aa\nVH-OLD,TRUCK,DLA,\nVH9,TRUCK,DLA,LT 000 AA\n",
     );
-    const issues = validateRows(rows, CONTEXT).map((verdict) => (verdict.status === "error" ? verdict.issues : []));
+    const verdicts = validateRows(rows, CONTEXT);
+    // A row to fix keeps the code as typed, so the preview can name it (#774).
+    expect(verdicts.map((verdict) => (verdict.status === "error" ? verdict.assetCode : undefined))).toEqual([
+      "VH1",
+      "VH1",
+      "VH-OLD",
+      "VH9",
+    ]);
+    const issues = verdicts.map((verdict) => (verdict.status === "error" ? verdict.issues : []));
     expect(issues).toEqual([
       [{ field: "assetCode", code: "DUPLICATE_IN_FILE" }, { field: "registrationNumber", code: "DUPLICATE_IN_FILE" }],
       [{ field: "assetCode", code: "DUPLICATE_IN_FILE" }, { field: "registrationNumber", code: "DUPLICATE_IN_FILE" }],
@@ -207,6 +215,6 @@ describe("validateRows", () => {
   it("asks for the template when the workspace runs more than one", () => {
     const rows = rowsOf("Asset code,Asset class,Branch\nVH1,TRUCK,DLA\n");
     const [verdict] = validateRows(rows, { ...CONTEXT, enabledPresets: ["TRUCKING", "PASSENGER_TRANSPORT"] });
-    expect(verdict).toEqual({ status: "error", line: 2, issues: [{ field: "template", code: "REQUIRED" }] });
+    expect(verdict).toEqual({ status: "error", line: 2, issues: [{ field: "template", code: "REQUIRED" }], assetCode: "VH1" });
   });
 });

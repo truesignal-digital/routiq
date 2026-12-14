@@ -58,6 +58,16 @@ export const COMMAND_QUEUEABILITY = {
    * invoice's approval; the expense waits in Money above the band.
    */
   "receive-stock": true,
+  /*
+   * Suppliers (ADR-0016). Registering is a fact: the driver at a station with
+   * no signal creates it from the expense form, which picks its client id
+   * before the server answers, and the expense queued behind it names it. A
+   * duplicate name comes back as PARTY_NAME_TAKEN on replay. Editing the list
+   * is a judgement on a record others may have changed, so it waits for the
+   * server.
+   */
+  "register-supplier": true,
+  "update-supplier": false,
 
   /*
    * Decisions — never queued.

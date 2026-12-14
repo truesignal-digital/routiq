@@ -56,7 +56,7 @@ describe("reads with one module off", () => {
     trips: unknown;
     money: unknown;
     offRoadByMonth: unknown;
-    vehicles: Array<{ days: string[]; money: unknown; period: unknown }>;
+    vehicles: Array<{ days: string[]; money: unknown; period: { source: string | null } | null }>;
   };
 
   const reads = () => [
@@ -243,13 +243,12 @@ describe("reads with one module off", () => {
       "ACTIVITIES",
       async () => {
         const detail = await read<AssetDetail>(`/v1/assets/${truck}`);
-        expect(detail.lastReading).toBeNull();
         expect(detail.recentActivities).toEqual([]);
-        expect(await kinds()).not.toContain("READINGS");
         expect(await kinds()).not.toContain("TRIPS");
         const usage = await read<Usage>("/v1/assets/usage");
-        expect(usage).toMatchObject({ km: null, trips: null, money: null });
-        expect(usage.vehicles.every((vehicle) => vehicle.period === null && !vehicle.days.includes("ON_TRIP"))).toBe(true);
+        expect(usage).toMatchObject({ trips: null });
+        // Readings are the vehicle's own (#755): its km still come from them, never from a trip.
+        expect(usage.vehicles.every((vehicle) => vehicle.period?.source !== "TRIPS" && !vehicle.days.includes("ON_TRIP"))).toBe(true);
       },
     ],
   ];

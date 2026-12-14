@@ -14,7 +14,7 @@ const TAG_SUFFIX = "_stock_parts";
 const COMMANDS = ["create-inventory-item", "update-inventory-item"] as const;
 
 /**
- * Migration 0053 (Stock parts, #753) on workspaces that predate it: each gets
+ * Migration 0054 (Stock parts, #753) on workspaces that predate it: each gets
  * the catalog's rules for the two part commands; a workspace that already had
  * Stock on gets one "Magasin principal" per branch, one without Stock gets
  * none; and a second run adds nothing. Located by tag, so a renumber does not

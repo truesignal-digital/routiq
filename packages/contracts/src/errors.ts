@@ -99,6 +99,13 @@ export const COMMAND_ERROR_CODES = [
   "DUPLICATE_WORKSPACE_SLUG",
   "PRESET_DISABLED",
   "DUPLICATE_CATEGORY_CODE",
+  /**
+   * `register-supplier` or `update-supplier` naming a supplier the way another
+   * active party of the workspace is already named, compared trimmed, without
+   * case and with single spaces (ADR-0016). `metadata.partyId` is the one that
+   * holds the name. Duplicates are refused, never merged.
+   */
+  "PARTY_NAME_TAKEN",
   "CATEGORY_LAYER_INVALID",
   "CATEGORY_ALREADY_INACTIVE",
   "CATEGORY_ALREADY_ACTIVE",
@@ -154,8 +161,9 @@ export const COMMAND_ERROR_CODES = [
    */
   "CURRENT_PIN_INCORRECT",
   /**
-   * `change-my-pin` after five wrong current PINs in fifteen minutes, or while
-   * the login itself is locked; `metadata.retryAfterSeconds` says how long.
+   * `change-my-pin` while the login is locked. Wrong PINs typed at sign-in and
+   * wrong current PINs here count on one counter; the fifth locks both doors for
+   * fifteen minutes. `metadata.retryAfterSeconds` says how long.
    */
   "PIN_CHANGE_LOCKED",
   /** DIRECTOR always covers every branch, so its branch scope can only be ALL. */

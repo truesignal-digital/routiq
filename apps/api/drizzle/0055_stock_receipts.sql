@@ -5,8 +5,8 @@
 -- Money (category STOCK_PURCHASE); reverse-stock-receipt takes a receipt back
 -- once, at its own value.
 --
--- Table conventions as in 0053: composite tenant FKs, RLS with FORCE, explicit
--- grants. Every statement is idempotent, so migration-replay.test.ts can
+-- Table conventions as in 0054_stock_parts: composite tenant FKs, RLS with
+-- FORCE, explicit grants. Every statement is idempotent, so migration-replay.test.ts can
 -- re-apply the file.
 
 CREATE TABLE IF NOT EXISTS "stock_buckets" (

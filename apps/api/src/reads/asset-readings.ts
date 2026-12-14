@@ -51,12 +51,12 @@ export function registerAssetReadingReadRoutes(
 ) {
   /**
    * Every observation of the vehicle's meters, superseded ones included and
-   * flagged. Owned by ACTIVITIES, the module whose command records them.
+   * flagged. Owned by ASSETS, the module whose command records them (#755).
    */
   defineRead(
     app,
     { db, requireAuth },
-    { path: "/v1/assets/:assetId/readings", module: "ACTIVITIES", roles: ANY_ROLE, branchScope: "per-record" },
+    { path: "/v1/assets/:assetId/readings", module: "ASSETS", roles: ANY_ROLE, branchScope: "per-record" },
     async ({ req, reply, auth, read }) => {
       try {
         const params = z.object({ assetId: z.uuid() }).safeParse(req.params);

@@ -38,6 +38,8 @@ export * from "./reads/finance.js";
 export * from "./reads/finance-overview.js";
 export * from "./commands/update-approval-threshold.js";
 export * from "./commands/register-person.js";
+export * from "./commands/suppliers.js";
+export * from "./reads/suppliers.js";
 export * from "./commands/branch-fields.js";
 export * from "./commands/create-branch.js";
 export * from "./commands/rename-branch.js";

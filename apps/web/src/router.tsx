@@ -59,12 +59,14 @@ const DashboardBranchesTab = lazyScreen(() => import("./screens/FinanceDashboard
 const ChoosePinScreen = lazyScreen(() => import("./screens/ChoosePinScreen.js"), "ChoosePinScreen");
 const MySettingsScreen = lazyScreen(() => import("./screens/MySettingsScreen.js"), "MySettingsScreen");
 const PersonsScreen = lazyScreen(() => import("./screens/PersonsScreen.js"), "PersonsScreen");
+const SuppliersScreen = lazyScreen(() => import("./screens/SuppliersScreen.js"), "SuppliersScreen");
 const UsersScreen = lazyScreen(() => import("./screens/UsersScreen.js"), "UsersScreen");
 const FinanceRecordScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceRecordScreen");
 const FinanceEntriesScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceEntriesScreen");
 const FinanceScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceScreen");
 const FinanceOverviewScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceOverviewScreen");
 const FinanceApproveScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceApproveScreen");
+const FinanceSuppliersScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceSuppliersScreen");
 const TripsFrame = lazyScreen(() => import("./activities/TripsPage.js"), "TripsFrame");
 const TripsOverview = lazyScreen(() => import("./activities/TripsPage.js"), "TripsOverview");
 const ActivitiesScreen = lazyScreen(() => import("./activities/TripsPage.js"), "ActivitiesScreen");
@@ -157,6 +159,7 @@ const LOADERS = {
   finance: () => import("./routes/finance.loader.js"),
   maintenance: () => import("./routes/maintenance.loader.js"),
   stock: () => import("./routes/stock.loader.js"),
+  suppliers: () => import("./routes/suppliers.loader.js"),
 };
 
 /**
@@ -505,6 +508,24 @@ const financeApproveRoute = createRoute({
   errorComponent: SectionError,
 });
 
+// Spend per supplier for a month (#754); the bare address is this month.
+const financeSuppliersRoute = createRoute({
+  getParentRoute: () => financeRoute,
+  path: "suppliers",
+  validateSearch: z.object({
+    month: z
+      .string()
+      .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+      .optional()
+      .catch(undefined),
+  }),
+  loaderDeps: ({ search }) => search,
+  loader: (args) => startReads(args, () => LOADERS.finance().then((load) => load.financeSupplierSpend(args))),
+  component: FinanceSuppliersScreen,
+  pendingComponent: TabSkeleton,
+  errorComponent: SectionError,
+});
+
 /**
  * The Trips page (#665): one header over Overview, Trips and, while
  * Scheduling is on, Planning. A trip's page and its sheet sit outside.
@@ -695,6 +716,15 @@ const personsRoute = createRoute({
   component: PersonsScreen,
 });
 
+// Suppliers are core (ADR-0016): the garages, stations and parts sellers every preset pays.
+const suppliersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/more/suppliers",
+  loader: (args) => startReads(args, () => LOADERS.suppliers().then((load) => load.suppliers(args))),
+  pendingComponent: SettingsListSkeleton,
+  component: SuppliersScreen,
+});
+
 const usersRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/more/users",
@@ -745,6 +775,7 @@ const routeTree = rootRoute.addChildren([
       financeRecordRoute,
       financeEntriesRoute,
       financeApproveRoute,
+      financeSuppliersRoute,
     ]),
     financeEntryDetailRoute,
     financeApprovalsRoute,
@@ -752,6 +783,7 @@ const routeTree = rootRoute.addChildren([
     moreRoute,
     mySettingsRoute,
     personsRoute,
+    suppliersRoute,
     usersRoute,
     branchesRoute,
     companySettingsRoute,
@@ -828,6 +860,7 @@ export const SCREENS_BY_USE = [
   PlanningTab,
   FinanceRecordScreen,
   FinanceApproveScreen,
+  FinanceSuppliersScreen,
   ActivitySheetScreen,
   AssetRegisterScreen,
   ImportVehiclesScreen,
@@ -836,6 +869,7 @@ export const SCREENS_BY_USE = [
   ChoosePinScreen,
   FinancePeriodsScreen,
   PersonsScreen,
+  SuppliersScreen,
   UsersScreen,
   BranchesScreen,
   CompanySettingsScreen,
