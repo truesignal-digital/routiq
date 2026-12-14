@@ -86,3 +86,5 @@ export * from "./reads/inventory.js";
 export * from "./commands/stock-receipt.js";
 export * from "./commands/stock-issue.js";
 export * from "./reads/stock-movements.js";
+export * from "./commands/stock-count.js";
+export * from "./reads/stock-counts.js";

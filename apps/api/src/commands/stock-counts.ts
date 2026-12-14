@@ -1,0 +1,385 @@
+import {
+  approveStockCountPayload,
+  countStockPayload,
+  rejectStockCountPayload,
+  type ApproveStockCountPayload,
+  type CommandWarningCode,
+  type CountStockPayload,
+  type RejectStockCountPayload,
+} from "@routiq/contracts";
+import { adjustStock } from "@routiq/domain";
+import { and, eq } from "drizzle-orm";
+import { branches, inventoryItems, stockCounts, stockLocations, stockMovements } from "../db/schema.js";
+import { isModuleEnabled } from "../modules/registry.js";
+import { currentBusinessDate } from "../reads/business-date.js";
+import { workspaceTimezone } from "../reads/workspace-day.js";
+import { writeAllocationEntry } from "./allocation-entry.js";
+import { branchIdsByCode, resolveTargetBranch } from "./branch-authorization.js";
+import {
+  appendAuditEvent,
+  checkOptimisticVersion,
+  CommandError,
+  registerCommand,
+  type CommandContext,
+  type CommandDefinition,
+  type CommandOutcomeChild,
+  type Tx,
+} from "./dispatcher.js";
+import { nextStockMovementNumber } from "./numbering.js";
+import { ensureDefaultStockLocation } from "./stock-locations.js";
+import {
+  bucketOf,
+  bucketState,
+  lockBucket,
+  movementState,
+  saveBucket,
+  STOCK_PURCHASE_CATEGORY,
+  valuate,
+} from "./stock-receipts.js";
+
+/** Where an approved count's difference lands in Money (docs/specs/stock.md, "How money moves"). */
+export const STOCK_ADJUSTMENT_CATEGORY = "STOCK_ADJUSTMENT";
+
+type CountRow = typeof stockCounts.$inferSelect;
+
+function countState(row: CountRow): Record<string, unknown> {
+  return {
+    id: row.id,
+    itemId: row.itemId,
+    locationId: row.locationId,
+    countedQuantity: row.countedQuantity,
+    systemQuantity: row.systemQuantity,
+    reasonCode: row.reasonCode,
+    reasonText: row.reasonText,
+    status: row.status,
+    countedByPrincipalId: row.countedByPrincipalId,
+    countedByRole: row.countedByRole,
+    decidedByPrincipalId: row.decidedByPrincipalId,
+    decidedAt: row.decidedAt?.toISOString() ?? null,
+    decisionNote: row.decisionNote,
+    rejectedReason: row.rejectedReason,
+    adjustmentMovementId: row.adjustmentMovementId,
+    rowVersion: row.rowVersion,
+  };
+}
+
+/**
+ * `count-stock.v1` (docs/specs/stock.md, #759). What an Administrateur or a
+ * Technicien counted of one part in the default store of a branch, with the
+ * system quantity at that moment (read under the bucket's lock). A count
+ * that differs waits SUBMITTED and must say why (STOCK_COUNT_REASON_REQUIRED
+ * otherwise); the balance does not move until it is approved. A count equal
+ * to the system is stored APPROVED at once, with no movement and no reason.
+ */
+const countStockCommand: CommandDefinition<CountStockPayload> = {
+  name: "count-stock",
+  version: 1,
+  module: "INVENTORY",
+  allowedRoles: ["ADMIN", "TECHNICIAN"],
+  payloadSchema: countStockPayload,
+  branchAuthorization: {
+    kind: "branches",
+    resolve: (tx, ctx, payload) => branchIdsByCode(tx, ctx, [payload.branchCode]),
+  },
+
+  async execute(tx, ctx, envelope, payload) {
+    const [item] = await tx
+      .select({ id: inventoryItems.id })
+      .from(inventoryItems)
+      .where(and(eq(inventoryItems.workspaceId, ctx.workspaceId), eq(inventoryItems.id, payload.itemId)))
+      .limit(1);
+    if (item === undefined) {
+      throw new CommandError(422, "REFERENCE_NOT_FOUND", { referenceType: "inventory_item", referenceId: payload.itemId });
+    }
+    const { branch, warnings } = await resolveTargetBranch(tx, ctx, envelope, payload.branchCode);
+    const location = await ensureDefaultStockLocation(tx, ctx, envelope, branch.id);
+
+    // Under the bucket's lock, so the system quantity stored is the one no
+    // concurrent movement of this part in this store is changing.
+    const bucketRow = await lockBucket(tx, ctx, envelope.commandId, item.id, location.id);
+    const systemQuantity = Number(bucketRow.qtyOnHand);
+    const matches = payload.countedQuantity === systemQuantity;
+    if (!matches && payload.reasonCode === undefined) {
+      throw new CommandError(422, "STOCK_COUNT_REASON_REQUIRED", { systemQuantity });
+    }
+
+    const now = new Date();
+    const [count] = await tx
+      .insert(stockCounts)
+      .values({
+        id: payload.countId,
+        workspaceId: ctx.workspaceId,
+        itemId: item.id,
+        locationId: location.id,
+        countedQuantity: payload.countedQuantity,
+        systemQuantity,
+        // A count that matches needs no reason: nothing is adjusted.
+        reasonCode: matches ? null : (payload.reasonCode ?? null),
+        reasonText: matches ? null : (payload.reasonText ?? null),
+        status: matches ? "APPROVED" : "SUBMITTED",
+        countedByPrincipalId: ctx.principalId,
+        countedByRole: ctx.role,
+        decidedAt: matches ? now : null,
+        createdByCommandId: envelope.commandId,
+      })
+      .returning();
+    if (!count) throw new Error("stock_counts insert returned no row");
+
+    await appendAuditEvent(tx, ctx, envelope, {
+      eventType: matches ? "stock_count.matched" : "stock_count.submitted",
+      entityType: "stock_count",
+      entityId: count.id,
+      afterState: countState(count),
+      changedFields: ["countedQuantity", "systemQuantity", "reasonCode", "reasonText", "status"],
+    });
+
+    return {
+      recordId: count.id,
+      rowVersion: count.rowVersion,
+      recordStatus: count.status,
+      warnings: [...warnings],
+    };
+  },
+};
+
+/** The count, locked for the transaction, with the branch of its store. */
+async function lockCount(tx: Tx, ctx: CommandContext, countId: string) {
+  const [row] = await tx
+    .select({ count: stockCounts, branchId: stockLocations.branchId, branchCode: branches.code })
+    .from(stockCounts)
+    .innerJoin(
+      stockLocations,
+      and(eq(stockLocations.workspaceId, stockCounts.workspaceId), eq(stockLocations.id, stockCounts.locationId)),
+    )
+    .innerJoin(branches, and(eq(branches.workspaceId, stockLocations.workspaceId), eq(branches.id, stockLocations.branchId)))
+    .where(and(eq(stockCounts.workspaceId, ctx.workspaceId), eq(stockCounts.id, countId)))
+    .for("update", { of: stockCounts })
+    .limit(1);
+  return row;
+}
+
+/** The count's maker is whoever counted. */
+async function counter(tx: Tx, ctx: CommandContext, payload: { countId: string }): Promise<string | undefined> {
+  return (await lockCount(tx, ctx, payload.countId))?.count.countedByPrincipalId;
+}
+
+const countBranch = {
+  kind: "branches" as const,
+  async resolve(tx: Tx, ctx: CommandContext, payload: { countId: string }) {
+    const found = await lockCount(tx, ctx, payload.countId);
+    return found === undefined ? [] : [found.branchId];
+  },
+};
+
+/**
+ * A waiting count, at the version the decider saw, that this decider may
+ * decide. The counter never decides (the dispatcher's maker check, before
+ * this). Direction decides only a count an Administrateur made (Proposed 3):
+ * an Administrateur's count would otherwise wait for a second Administrateur
+ * the branch may not have; any other count is the Administrateur's.
+ */
+async function loadPending(
+  tx: Tx,
+  ctx: CommandContext,
+  envelope: Parameters<typeof checkOptimisticVersion>[0],
+  countId: string,
+  to: "APPROVED" | "REJECTED",
+) {
+  const found = await lockCount(tx, ctx, countId);
+  if (found === undefined) {
+    throw new CommandError(422, "REFERENCE_NOT_FOUND", { referenceType: "stock_count", referenceId: countId });
+  }
+  checkOptimisticVersion(envelope, found.count.rowVersion);
+  if (found.count.status !== "SUBMITTED") {
+    throw new CommandError(409, "INVALID_STATE_TRANSITION", { from: found.count.status, to });
+  }
+  if (ctx.role === "DIRECTOR" && found.count.countedByRole !== "ADMIN") {
+    throw new CommandError(403, "STOCK_COUNT_ADMIN_DECIDES", { countedByRole: found.count.countedByRole });
+  }
+  return found;
+}
+
+/**
+ * `approve-stock-count.v1` (docs/specs/stock.md, #759). Sets the store's
+ * quantity to what was counted: one ADJUSTMENT movement of
+ * `counted − on hand now` (#29, `adjustStock`), priced at the store's current
+ * average; a count of 0 sets the value to exactly 0. The count's reason goes
+ * on the movement.
+ *
+ * Stale counts: when parts moved between the count and the decision, the
+ * approval still applies `counted − on hand at approval`, not the difference
+ * seen at count time. The decider sees both quantities on the Counts tab. If
+ * the store already holds exactly what was counted, the count is approved
+ * with no movement.
+ *
+ * The value moves with one allocation entry on the count's branch:
+ * `−valueDelta` in STOCK_ADJUSTMENT and `+valueDelta` in STOCK_PURCHASE,
+ * where `valueDelta` is the signed change of the store's value. Shrinkage
+ * (valueDelta < 0) is a positive cost in "Écarts d'inventaire" and takes the
+ * value out of the store; found stock is the reverse. A difference worth 0
+ * writes no entry.
+ */
+const approveStockCountCommand: CommandDefinition<ApproveStockCountPayload> = {
+  name: "approve-stock-count",
+  version: 1,
+  module: "INVENTORY",
+  allowedRoles: ["DIRECTOR", "ADMIN"],
+  payloadSchema: approveStockCountPayload,
+  branchAuthorization: countBranch,
+  maker: counter,
+
+  async execute(tx, ctx, envelope, payload) {
+    const { count, branchCode } = await loadPending(tx, ctx, envelope, payload.countId, "APPROVED");
+    // INVENTORY requires FINANCE (module-manifest.ts): the adjustment's value goes to the books.
+    if (!(await isModuleEnabled(tx, ctx.workspaceId, "FINANCE"))) {
+      throw new CommandError(403, "MODULE_DISABLED", { module: "FINANCE" });
+    }
+    const [item] = await tx
+      .select({ name: inventoryItems.name })
+      .from(inventoryItems)
+      .where(and(eq(inventoryItems.workspaceId, ctx.workspaceId), eq(inventoryItems.id, count.itemId)))
+      .limit(1);
+
+    const bucketRow = await lockBucket(tx, ctx, envelope.commandId, count.itemId, count.locationId);
+    const adjustment = valuate(() => adjustStock(bucketOf(bucketRow), BigInt(count.countedQuantity)));
+
+    const warnings = new Set<CommandWarningCode>();
+    const children: CommandOutcomeChild[] = [];
+    let movementId: string | null = null;
+    if (adjustment.deltaQty !== 0n) {
+      const bucketVersion = await saveBucket(tx, ctx, bucketRow, adjustment.bucket);
+      const economicDate = currentBusinessDate(new Date(), await workspaceTimezone(tx, ctx.workspaceId));
+      let entryId: string | null = null;
+      if (adjustment.valueDeltaMinor !== 0n) {
+        const { branch, warnings: branchWarnings } = await resolveTargetBranch(tx, ctx, envelope, branchCode);
+        for (const warning of branchWarnings) warnings.add(warning);
+        const entry = await writeAllocationEntry(tx, ctx, envelope, {
+          entryId: payload.entryId,
+          branch,
+          economicDate,
+          description: `${item?.name ?? ""} × ${adjustment.deltaQty > 0n ? "+" : ""}${adjustment.deltaQty}`,
+          lines: [
+            { categoryCode: STOCK_ADJUSTMENT_CATEGORY, amountMinor: -adjustment.valueDeltaMinor },
+            { categoryCode: STOCK_PURCHASE_CATEGORY, amountMinor: adjustment.valueDeltaMinor },
+          ],
+        });
+        entryId = entry.entryId;
+        for (const warning of entry.warnings) warnings.add(warning);
+        children.push({ entityType: "financial_entry", id: entry.entryId, status: "POSTED", warnings: entry.warnings });
+      }
+
+      const [movement] = await tx
+        .insert(stockMovements)
+        .values({
+          id: payload.movementId,
+          workspaceId: ctx.workspaceId,
+          movementNumber: await nextStockMovementNumber(tx, ctx),
+          kind: "ADJUSTMENT",
+          itemId: count.itemId,
+          locationId: count.locationId,
+          quantity: Number(adjustment.deltaQty),
+          valueMinor: adjustment.valueDeltaMinor,
+          currency: "XAF",
+          economicDate,
+          flags: [],
+          financialEntryId: entryId,
+          // The count needed a reason to differ; a count whose difference
+          // vanished before approval writes no movement, so this is set.
+          reasonCode: count.reasonCode ?? "OTHER",
+          reasonText: count.reasonText,
+          createdByCommandId: envelope.commandId,
+        })
+        .returning();
+      if (!movement) throw new Error("stock_movements insert returned no row");
+      movementId = movement.id;
+
+      await appendAuditEvent(tx, ctx, envelope, {
+        eventType: "stock_movement.adjusted",
+        entityType: "stock_movement",
+        entityId: movement.id,
+        afterState: {
+          ...movementState(movement),
+          countId: count.id,
+          bucket: bucketState(adjustment.bucket, bucketVersion),
+        },
+        changedFields: ["kind", "quantity", "valueMinor", "reasonCode", "bucket"],
+      });
+    }
+
+    const rowVersion = count.rowVersion + 1;
+    const decidedAt = new Date();
+    const [approved] = await tx
+      .update(stockCounts)
+      .set({
+        status: "APPROVED",
+        decidedByPrincipalId: ctx.principalId,
+        decidedAt,
+        decisionNote: payload.note ?? null,
+        adjustmentMovementId: movementId,
+        rowVersion,
+      })
+      .where(and(eq(stockCounts.workspaceId, ctx.workspaceId), eq(stockCounts.id, count.id)))
+      .returning();
+    if (!approved) throw new Error("stock_counts update returned no row");
+
+    await appendAuditEvent(tx, ctx, envelope, {
+      eventType: "stock_count.approved",
+      entityType: "stock_count",
+      entityId: count.id,
+      beforeState: countState(count),
+      afterState: { ...countState(approved), onHandAtApproval: Number(bucketRow.qtyOnHand) },
+      changedFields: ["status", "decidedByPrincipalId", "decidedAt", "decisionNote", "adjustmentMovementId", "rowVersion"],
+    });
+
+    return {
+      recordId: count.id,
+      rowVersion,
+      recordStatus: "APPROVED",
+      warnings: [...warnings],
+      children,
+    };
+  },
+};
+
+/** `reject-stock-count.v1`: the count is refused with a reason; the balance is not touched. */
+const rejectStockCountCommand: CommandDefinition<RejectStockCountPayload> = {
+  name: "reject-stock-count",
+  version: 1,
+  module: "INVENTORY",
+  allowedRoles: ["DIRECTOR", "ADMIN"],
+  payloadSchema: rejectStockCountPayload,
+  branchAuthorization: countBranch,
+  maker: counter,
+
+  async execute(tx, ctx, envelope, payload) {
+    const { count } = await loadPending(tx, ctx, envelope, payload.countId, "REJECTED");
+    const rowVersion = count.rowVersion + 1;
+    const [rejected] = await tx
+      .update(stockCounts)
+      .set({
+        status: "REJECTED",
+        decidedByPrincipalId: ctx.principalId,
+        decidedAt: new Date(),
+        rejectedReason: payload.reason,
+        rowVersion,
+      })
+      .where(and(eq(stockCounts.workspaceId, ctx.workspaceId), eq(stockCounts.id, count.id)))
+      .returning();
+    if (!rejected) throw new Error("stock_counts update returned no row");
+
+    await appendAuditEvent(tx, ctx, envelope, {
+      eventType: "stock_count.rejected",
+      entityType: "stock_count",
+      entityId: count.id,
+      beforeState: countState(count),
+      afterState: countState(rejected),
+      changedFields: ["status", "decidedByPrincipalId", "decidedAt", "rejectedReason", "rowVersion"],
+    });
+
+    return { recordId: count.id, rowVersion, recordStatus: "REJECTED", warnings: [] };
+  },
+};
+
+registerCommand(countStockCommand);
+registerCommand(approveStockCountCommand);
+registerCommand(rejectStockCountCommand);

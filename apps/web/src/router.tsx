@@ -634,6 +634,15 @@ const stockPartsRoute = createRoute({
   loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockParts(args))),
 });
 
+/** Stock › Counts (#759): counts waiting by default; `status` shows the decided ones. */
+const stockCountsRoute = createRoute({
+  getParentRoute: () => stockRoute,
+  path: "counts",
+  validateSearch: z.object({ status: z.enum(["APPROVED", "REJECTED"]).optional().catch(undefined) }),
+  loaderDeps: ({ search }) => search,
+  loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockCounts(args))),
+});
+
 const financeEntryDetailRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/finance/entries/$entryId",
@@ -739,7 +748,7 @@ const routeTree = rootRoute.addChildren([
     activityRecordRoute,
     activityDetailRoute,
     maintenanceRoute.addChildren([maintenanceOverviewRoute, maintenanceProblemsRoute, maintenanceWorkOrdersRoute]),
-    stockRoute.addChildren([stockPartsRoute]),
+    stockRoute.addChildren([stockPartsRoute, stockCountsRoute]),
     financeRoute.addChildren([
       financeOverviewRoute,
       financeRecordRoute,

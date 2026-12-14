@@ -44,3 +44,27 @@ export function canIssueStock(role: Role | undefined): boolean {
 export function canSeeStockValue(role: Role | undefined): boolean {
   return role === "DIRECTOR" || role === "ADMIN" || role === "FINANCE";
 }
+
+/** Counting a part (count-stock): the Administrateur and the Technicien (#759). */
+export function canCountStock(role: Role | undefined): boolean {
+  return role === "ADMIN" || role === "TECHNICIAN";
+}
+
+/** The Counts tab (GET /v1/stock/counts): who counts, and Direction, who decides an Administrateur's count. */
+export function canReadCounts(role: Role | undefined): boolean {
+  return role === "DIRECTOR" || role === "ADMIN" || role === "TECHNICIAN";
+}
+
+/**
+ * Approving or rejecting one count (approve-stock-count, reject-stock-count;
+ * docs/specs/stock.md, Proposed 3): an Administrateur decides, Direction only
+ * an Administrateur's count, and the counter never decides their own.
+ */
+export function canDecideCount(
+  me: { role: Role; principalId: string } | undefined,
+  count: { countedBy: { principalId: string | null }; countedByRole: Role },
+): boolean {
+  if (me === undefined || count.countedBy.principalId === me.principalId) return false;
+  if (me.role === "ADMIN") return true;
+  return me.role === "DIRECTOR" && count.countedByRole === "ADMIN";
+}

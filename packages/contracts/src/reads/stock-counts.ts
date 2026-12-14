@@ -1,0 +1,55 @@
+import { z } from "zod";
+import { INVENTORY_UNITS } from "../commands/inventory-item.js";
+import { STOCK_COUNT_REASON_CODES, STOCK_COUNT_STATUSES } from "../commands/stock-count.js";
+import { ROLES } from "../roles.js";
+import { historyActor } from "./history.js";
+import { listQuery, listResponse } from "./list.js";
+import { stockMovementLocation } from "./stock-movements.js";
+
+/**
+ * One count (docs/specs/stock.md, #759). `systemQuantity` is what the store
+ * held when the count was made; `differenceQuantity` is `counted − system`.
+ * While the count waits, `onHandQuantity` is what the store holds now: an
+ * approval applies `counted − onHand`, so the decider sees both when a
+ * movement happened in between. After the decision, `decidedBy` and
+ * `decidedAt` say who and when; `adjustmentMovementId` is the movement an
+ * approved count with a difference wrote.
+ */
+export const stockCountListItem = z.object({
+  id: z.uuid(),
+  status: z.enum(STOCK_COUNT_STATUSES),
+  item: z.object({ id: z.uuid(), name: z.string(), unit: z.enum(INVENTORY_UNITS) }),
+  location: stockMovementLocation.extend({ branchCode: z.string() }),
+  countedQuantity: z.number().int().nonnegative(),
+  systemQuantity: z.number().int(),
+  differenceQuantity: z.number().int(),
+  onHandQuantity: z.number().int(),
+  reasonCode: z.enum(STOCK_COUNT_REASON_CODES).nullable(),
+  reasonText: z.string().nullable(),
+  countedBy: historyActor,
+  /** The counter's role when they counted: Direction decides only an Administrateur's count. */
+  countedByRole: z.enum(ROLES),
+  countedAt: z.iso.datetime({ offset: true }),
+  decidedBy: historyActor.nullable(),
+  decidedAt: z.iso.datetime({ offset: true }).nullable(),
+  decisionNote: z.string().nullable(),
+  rejectedReason: z.string().nullable(),
+  adjustmentMovementId: z.uuid().nullable(),
+  /** So a decision can send it as expectedVersion. */
+  rowVersion: z.number().int().positive(),
+});
+
+/**
+ * `GET /v1/stock/counts?status=`: the counts of the stores in the caller's
+ * branches, newest first, keyset paged. `status=SUBMITTED` is "Counts
+ * waiting"; `itemId` narrows to one part.
+ */
+export const stockCountListQuery = listQuery(
+  { status: z.enum(STOCK_COUNT_STATUSES).optional(), itemId: z.uuid().optional() },
+  { defaultLimit: 50 },
+);
+export const stockCountListResponse = listResponse(stockCountListItem);
+
+export type StockCountListItem = z.infer<typeof stockCountListItem>;
+export type StockCountListQuery = z.input<typeof stockCountListQuery>;
+export type StockCountListResponse = z.infer<typeof stockCountListResponse>;

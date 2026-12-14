@@ -8,6 +8,8 @@ import {
   PRINCIPAL_TYPES,
   PROFITABILITY_LAYERS,
   ROLES,
+  STOCK_COUNT_REASON_CODES,
+  STOCK_COUNT_STATUSES,
   STOCK_MOVEMENT_KINDS,
   SUMMARY_SCHEDULES,
   TEMPLATE_CODES,
@@ -1588,3 +1590,53 @@ export const stockBuckets = pgTable(
   (t) => [primaryKey({ columns: [t.workspaceId, t.itemId, t.locationId] })],
 );
 
+
+/**
+ * A count of one part in one store (docs/specs/stock.md, #759). The system
+ * quantity at the time of the count is kept beside what was counted. A count
+ * that differs waits SUBMITTED, and the balance holds no undecided figure:
+ * only approval writes the ADJUSTMENT movement, of `counted − on hand` at
+ * that moment. A count equal to the system is APPROVED at once, with no
+ * movement. Decided once; the row is never deleted.
+ */
+export const stockCounts = pgTable(
+  "stock_counts",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => inventoryItems.id),
+    locationId: uuid("location_id")
+      .notNull()
+      .references(() => stockLocations.id),
+    countedQuantity: integer("counted_quantity").notNull(),
+    systemQuantity: integer("system_quantity").notNull(),
+    reasonCode: text("reason_code", { enum: STOCK_COUNT_REASON_CODES }),
+    reasonText: text("reason_text"),
+    status: text("status", { enum: STOCK_COUNT_STATUSES }).notNull(),
+    countedByPrincipalId: uuid("counted_by_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    /** The counter's role when they counted: Direction decides only an Administrateur's count. */
+    countedByRole: text("counted_by_role", { enum: ROLES }).notNull(),
+    decidedByPrincipalId: uuid("decided_by_principal_id").references(() => principals.id),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decisionNote: text("decision_note"),
+    rejectedReason: text("rejected_reason"),
+    adjustmentMovementId: uuid("adjustment_movement_id").references(() => stockMovements.id),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    rowVersion: integer("row_version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("stock_counts_ws_id_uq").on(t.workspaceId, t.id),
+    index("stock_counts_ws_status_created_idx").on(t.workspaceId, t.status, t.createdAt),
+    index("stock_counts_ws_item_idx").on(t.workspaceId, t.itemId),
+    uniqueIndex("stock_counts_ws_adjustment_uq").on(t.workspaceId, t.adjustmentMovementId),
+  ],
+);

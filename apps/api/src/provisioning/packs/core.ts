@@ -178,6 +178,12 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // Parts leave the store to a work order or a vehicle, and come back
     // (migration 0055): facts the workshop records, with no band.
     ...wildcard(["issue-stock", "return-stock"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
+    // A count is a fact the Administrateur and the Technicien record; when it
+    // differs it always waits for a decision (migration 0056). The
+    // Administrateur decides, and Direction too, which the handler narrows to
+    // an Administrateur's own count (docs/specs/stock.md, Proposed 3).
+    ...wildcard(["count-stock"], ["ADMIN", "TECHNICIAN"]),
+    ...wildcard(["approve-stock-count", "reject-stock-count"], DIRECTOR_ADMIN),
 
     // A receipt, the author's edit of a pending entry, and a note change no
     // posted amount, so there is no band: whoever could record may do them.
@@ -285,6 +291,18 @@ export const corePack: {
       labelEn: "Parts",
       profitabilityLayer: "MAINTENANCE",
       evidencePolicy: "RECEIPT_EXPECTED",
+    },
+    // Where an approved count's difference lands (docs/specs/stock.md, #759):
+    // shrinkage is a company cost, found stock reduces it. No receipt: the
+    // count is the evidence. Mirrored for existing workspaces by migration 0056.
+    {
+      kind: "EXPENSE_CATEGORY",
+      code: "STOCK_ADJUSTMENT",
+      active: true,
+      labelFr: "Écarts d'inventaire",
+      labelEn: "Stock count differences",
+      profitabilityLayer: "MAINTENANCE",
+      evidencePolicy: "NO_RECEIPT_EXPECTED",
     },
     {
       kind: "EXPENSE_CATEGORY",

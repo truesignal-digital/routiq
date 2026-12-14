@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { INVENTORY_UNITS } from "../commands/inventory-item.js";
 import { cancellationReasonCode } from "../commands/reverse-entry.js";
+import { STOCK_COUNT_REASON_CODES } from "../commands/stock-count.js";
 import { STOCK_MOVEMENT_FLAGS, STOCK_MOVEMENT_KINDS, STOCK_PAYMENT_METHODS } from "../commands/stock-receipt.js";
 import { recordArtifact } from "./artifacts.js";
+import { historyActor } from "./history.js";
 import { listQuery, listResponse } from "./list.js";
 
 /** The store a movement went in or out of. */
@@ -23,6 +25,20 @@ export const stockMovementAsset = z.object({
 export const stockMovementWorkOrder = z.object({
   id: z.uuid(),
   number: z.number().int().positive(),
+});
+
+/**
+ * What a part's history shows on an ADJUSTMENT row (#759): the count behind
+ * it, its reason, who counted and who approved.
+ */
+export const stockMovementCount = z.object({
+  id: z.uuid(),
+  countedQuantity: z.number().int().nonnegative(),
+  systemQuantity: z.number().int(),
+  reasonCode: z.enum(STOCK_COUNT_REASON_CODES).nullable(),
+  reasonText: z.string().nullable(),
+  countedBy: historyActor,
+  approvedBy: historyActor.nullable(),
 });
 
 /**
@@ -58,17 +74,23 @@ export const stockMovementListItem = z.object({
    * every other kind. A return names its issue in `reversesMovementId`.
    */
   returnedQuantity: z.number().int().nonnegative().nullable(),
+  /**
+   * On an adjustment in a part's history: the count it came from (#759).
+   * Absent where a list does not join counts.
+   */
+  count: stockMovementCount.nullable().optional(),
 });
 
 /**
  * Which of a part's movements a history section lists: its receipts (and their
  * reversals), or its issues and returns (#758). Without it, every movement.
  */
-export const STOCK_MOVEMENT_GROUPS = ["RECEIPTS", "ISSUES"] as const;
+export const STOCK_MOVEMENT_GROUPS = ["RECEIPTS", "ISSUES", "COUNTS"] as const;
 export type StockMovementGroup = (typeof STOCK_MOVEMENT_GROUPS)[number];
 export const STOCK_MOVEMENT_GROUP_KINDS = {
   RECEIPTS: ["RECEIPT", "RECEIPT_REVERSAL"],
   ISSUES: ["ISSUE", "RETURN"],
+  COUNTS: ["ADJUSTMENT"],
 } as const satisfies Record<StockMovementGroup, readonly (typeof STOCK_MOVEMENT_KINDS)[number][]>;
 
 /** `GET /v1/inventory-items/:itemId/movements`: newest first, by date then number. */
@@ -96,7 +118,8 @@ export const stockMovementDetail = stockMovementListItem.extend({
   item: z.object({ id: z.uuid(), name: z.string(), unit: z.enum(INVENTORY_UNITS) }),
   warrantyStartDate: z.iso.date().nullable(),
   warrantyKmLimit: z.number().int().nullable(),
-  reasonCode: cancellationReasonCode.nullable(),
+  /** A receipt reversal's reason (reverse-entry's list), or an adjustment's count reason (#759). */
+  reasonCode: z.union([cancellationReasonCode, z.enum(STOCK_COUNT_REASON_CODES)]).nullable(),
   reasonText: z.string().nullable(),
   entry: stockMovementEntry.nullable(),
   evidence: z.array(recordArtifact),
@@ -117,6 +140,7 @@ export const stockIssueListResponse = z.object({ items: z.array(stockIssueListIt
 
 export type StockIssueListItem = z.infer<typeof stockIssueListItem>;
 export type StockIssueListResponse = z.infer<typeof stockIssueListResponse>;
+export type StockMovementCount = z.infer<typeof stockMovementCount>;
 export type StockMovementAsset = z.infer<typeof stockMovementAsset>;
 export type StockMovementWorkOrder = z.infer<typeof stockMovementWorkOrder>;
 export type StockMovementListItem = z.infer<typeof stockMovementListItem>;

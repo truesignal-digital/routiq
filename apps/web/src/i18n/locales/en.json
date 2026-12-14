@@ -222,7 +222,9 @@
     "STOCK_RECEIPT_ALREADY_REVERSED": "This receipt was already cancelled.",
     "STOCK_RECEIPT_EXPENSE_PENDING": "The invoice of this receipt is still waiting in Money. Approve or reject it first, then cancel the receipt.",
     "STOCK_VALUATION_REFUSED": "The store cannot take this quantity or amount. Check the figures and try again.",
-    "STOCK_RETURN_EXCEEDS_ISSUE": "More parts than are still out. Check the quantity."
+    "STOCK_RETURN_EXCEEDS_ISSUE": "More parts than are still out. Check the quantity.",
+    "STOCK_COUNT_REASON_REQUIRED": "The count differs from the system: say why.",
+    "STOCK_COUNT_ADMIN_DECIDES": "Direction decides only a count an Administrator made. Ask an Administrator."
   },
   "assets": {
     "notify": {
@@ -1812,7 +1814,8 @@
     "page": {
       "tabs": {
         "label": "Page sections",
-        "parts": "Parts"
+        "parts": "Parts",
+        "counts": "Counts"
       }
     },
     "parts": {
@@ -1876,7 +1879,11 @@
         "receivedInvoiceWaits": "Parts received. The invoice waits for approval in Money.",
         "receiptReversed": "Receipt cancelled",
         "issued": "Parts taken out",
-        "returned": "Parts returned to the store"
+        "returned": "Parts returned to the store",
+        "counted": "Count saved. It waits for an Administrator's approval.",
+        "countMatched": "Count saved: it matches the system.",
+        "countApproved": "Count approved: the store is adjusted",
+        "countRejected": "Count rejected"
       },
       "warnings": {
         "EVIDENCE_MISSING": "No invoice photo attached."
@@ -1987,6 +1994,80 @@
         "allReturned": "All returned",
         "return": "Return"
       }
+    },
+    "count": {
+      "description": "What is on the shelf. When it differs from the system, an Administrator approves before the store changes.",
+      "partRequired": "Pick the part you counted.",
+      "system": "System says:",
+      "quantityUnit": "{quantity} {unit}",
+      "counted": "Counted on the shelf",
+      "difference": "Difference:",
+      "waitsForApproval": "waits for approval",
+      "reason": "Reason for the difference",
+      "reasonPlaceholder": "Choose a reason",
+      "reasonText": "Say what happened",
+      "reasonRequired": "The count differs from the system: choose a reason.",
+      "reasonTextRequired": "Say what happened.",
+      "reasons": {
+        "DAMAGED": "Damaged",
+        "LOST": "Lost",
+        "FOUND": "Found",
+        "ENTRY_ERROR": "Entry error",
+        "OTHER": "Other"
+      }
+    },
+    "counts": {
+      "loading": "Loading counts…",
+      "loadFailed": "Could not load the counts.",
+      "empty": {
+        "SUBMITTED": "No count waits for a decision.",
+        "APPROVED": "No approved count yet.",
+        "REJECTED": "No rejected count."
+      },
+      "filters": {
+        "show": "Show",
+        "waiting": "Counts waiting",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "columns": {
+        "part": "Part",
+        "quantities": "Counted / system",
+        "reason": "Reason",
+        "countedBy": "Counted by",
+        "decidedBy": "Decided by",
+        "status": "Status",
+        "date": "Date",
+        "people": "Counted and approved by"
+      },
+      "quantities": "{counted} counted · system {system} · {difference}",
+      "historyQuantities": "{counted} counted · {change}",
+      "countedByLine": "{name}, {date}",
+      "people": "Counted by {counter} · approved by {approver}",
+      "noDifference": "No difference",
+      "waiting": "Waiting",
+      "matched": "Matched the system",
+      "status": {
+        "SUBMITTED": "Waiting",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected"
+      },
+      "approveHint": "Approving sets the store's quantity of {part} to what was counted.",
+      "rejectHint": "Rejecting leaves the store's quantity of {part} as it is. The counter sees your reason.",
+      "facts": {
+        "counted": "Counted",
+        "systemThen": "System at the count",
+        "systemNow": "In the store now",
+        "reason": "Reason",
+        "countedBy": "Counted by"
+      },
+      "change": "The store changes by {change} to {counted} {unit}.",
+      "changeMoved": "Parts moved since the count: the store changes by {change} to {counted} {unit}.",
+      "rejectReason": "Reason for rejecting",
+      "note": "Note",
+      "optional": "(optional)",
+      "historyTitle": "Counts",
+      "historyEmpty": "No approved count of {part} with a difference yet."
     }
   },
   "persons": {
@@ -2898,6 +2979,24 @@
       "short": "Return",
       "submit": "Return the parts",
       "submitting": "Returning…"
+    },
+    "count-stock": {
+      "label": "Count a part",
+      "short": "Count",
+      "submit": "Save the count",
+      "submitting": "Saving…"
+    },
+    "approve-stock-count": {
+      "label": "Approve count",
+      "short": "Approve",
+      "submit": "Approve the count",
+      "submitting": "Approving…"
+    },
+    "reject-stock-count": {
+      "label": "Reject count",
+      "short": "Reject",
+      "submit": "Reject the count",
+      "submitting": "Rejecting…"
     }
   },
   "vehicle": {

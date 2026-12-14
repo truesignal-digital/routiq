@@ -66,6 +66,12 @@ export const COMMAND_QUEUEABILITY = {
    */
   "issue-stock": true,
   "return-stock": true,
+  /*
+   * A count of a part on the shelf (#759): a fact with a client id. The
+   * server stores the system quantity when the count arrives; a difference
+   * waits for an Administrateur, so a replay never moves the balance by itself.
+   */
+  "count-stock": true,
 
   /*
    * Decisions — never queued.
@@ -138,6 +144,12 @@ export const COMMAND_QUEUEABILITY = {
    * invoice in Money too, like reverse-entry: it needs the current state.
    */
   "reverse-stock-receipt": false,
+  /*
+   * Deciding a count (#759) is a decision: it applies the difference to the
+   * balance as it is at approval, so it needs the server.
+   */
+  "approve-stock-count": false,
+  "reject-stock-count": false,
   /*
    * Edits of a planned trip against the version on screen, for the same
    * reason: a late replay would overwrite someone else's change or fail on the

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
-import { Package, PackagePlus, Pencil, Plus } from "lucide-react";
+import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
+import { ClipboardCheck, Package, PackagePlus, Pencil, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { InventoryItem } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
@@ -13,20 +13,29 @@ import { Button } from "@/components/ui/button";
 import { usePartColumns } from "@/stock/columns.js";
 import { CreatePartForm, EditPartForm, type PartChoice } from "@/stock/PartForms.js";
 import { PartPicker } from "@/stock/PartPicker.js";
-import { canCreateParts, canEditParts, canReceiveStock } from "@/stock/permissions.js";
+import { CountsList, PartCounts } from "@/stock/Counts.js";
+import { CountStockForm } from "@/stock/CountStockForm.js";
+import {
+  canCountStock,
+  canCreateParts,
+  canEditParts,
+  canReadCounts,
+  canReceiveStock,
+} from "@/stock/permissions.js";
 import { ReceivePartsForm } from "@/stock/ReceivePartsForm.js";
 import { PartIssues } from "@/stock/Issues.js";
 import { PartReceipts } from "@/stock/Receipts.js";
 import { useInventoryItem, useInventoryItems } from "@/stock/useInventoryItems.js";
 
-type StockTab = "parts";
+type StockTab = "parts" | "counts";
 type PartsShown = "active" | "all";
 
 /**
  * The Stock page (docs/specs/stock.md, #753). Its tabs will be Overview,
- * Parts, Movements and Counts; this slice builds Parts: find a part as you
- * type, create one when it does not exist, and the list of every part. The
- * shell opens it only while Stock is on (`ModulePageGate`).
+ * Parts, Movements and Counts. Parts: find a part as you type, create one
+ * when it does not exist, and the list of every part. Counts (#759): the
+ * counts waiting for a decision, and the decided ones. The shell opens it
+ * only while Stock is on (`ModulePageGate`).
  */
 export function StockScreen() {
   const { t } = useTranslation();
@@ -34,10 +43,19 @@ export function StockScreen() {
   const me = useMeContext();
   const canCreate = canCreateParts(me?.role);
   const canReceive = canReceiveStock(me?.role);
+  // role-config: the Administrateur and the Technicien count; Direction reads counts to decide them.
+  const canCount = canCountStock(me?.role);
+  const showCounts = canReadCounts(me?.role);
   const [creating, setCreating] = useState(false);
   const [receiving, setReceiving] = useState(false);
+  const [counting, setCounting] = useState(false);
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const active: StockTab = showCounts && pathname.endsWith("/stock/counts") ? "counts" : "parts";
 
-  const tabs: ModulePageTab<StockTab>[] = [{ key: "parts", label: t("stock.page.tabs.parts"), to: "/stock/parts" }];
+  const tabs: ModulePageTab<StockTab>[] = [
+    { key: "parts", label: t("stock.page.tabs.parts"), to: "/stock/parts" },
+    ...(showCounts ? [{ key: "counts" as const, label: t("stock.page.tabs.counts"), to: "/stock/counts" }] : []),
+  ];
 
   return (
     <ModulePage
@@ -45,29 +63,40 @@ export function StockScreen() {
       description={t("stock.subtitle")}
       tabsLabel={t("stock.page.tabs.label")}
       tabs={tabs}
-      active="parts"
+      active={active}
       action={
-        (canCreate || canReceive) && (
+        (canCreate || canReceive || canCount) && (
           <div className="flex flex-wrap gap-2">
             {canCreate && (
-              <Button type="button" variant={canReceive ? "outline" : "default"} onClick={() => setCreating(true)}>
+              <Button type="button" variant={canReceive || canCount ? "outline" : "default"} onClick={() => setCreating(true)}>
                 <Plus className="size-4" aria-hidden />
                 {label("create-inventory-item")}
               </Button>
             )}
             {canReceive && (
-              <Button type="button" onClick={() => setReceiving(true)}>
+              <Button type="button" variant={active === "counts" ? "outline" : "default"} onClick={() => setReceiving(true)}>
                 <PackagePlus className="size-4" aria-hidden />
                 {label("receive-stock")}
+              </Button>
+            )}
+            {canCount && (
+              <Button
+                type="button"
+                variant={active === "counts" || !canReceive ? "default" : "outline"}
+                onClick={() => setCounting(true)}
+              >
+                <ClipboardCheck className="size-4" aria-hidden />
+                {label("count-stock")}
               </Button>
             )}
           </div>
         )
       }
     >
-      <PartsTab />
+      {active === "counts" ? <CountsTab /> : <PartsTab />}
       {creating && <CreatePartForm onDismiss={() => setCreating(false)} />}
       {receiving && <ReceivePartsForm onDismiss={() => setReceiving(false)} />}
+      {counting && <CountStockForm onDismiss={() => setCounting(false)} />}
     </ModulePage>
   );
 }
@@ -81,7 +110,9 @@ function PartsTab() {
   const canCreate = canCreateParts(me?.role);
   const canEdit = canEditParts(me?.role);
   const canReceive = canReceiveStock(me?.role);
+  const canCount = canCountStock(me?.role);
   const [receivingPicked, setReceivingPicked] = useState(false);
+  const [countingPicked, setCountingPicked] = useState(false);
   const search = useSearch({ from: "/app/stock/parts" });
   const shown: PartsShown = search.show === "all" ? "all" : "active";
   const [picked, setPicked] = useState<PartChoice | null>(null);
@@ -121,14 +152,24 @@ function PartsTab() {
                   {label("receive-stock")}
                 </Button>
               )}
+              {canCount && (
+                <Button type="button" variant="outline" onClick={() => setCountingPicked(true)}>
+                  <ClipboardCheck className="size-4" aria-hidden />
+                  {label("count-stock")}
+                </Button>
+              )}
             </div>
           </div>
         )}
         {picked !== null && <PartReceipts key={picked.id} itemId={picked.id} partName={picked.name} />}
         {picked !== null && <PartIssues key={`issues-${picked.id}`} item={picked} />}
+        {picked !== null && <PartCounts key={`counts-${picked.id}`} item={picked} />}
       </section>
       {picked !== null && receivingPicked && (
         <ReceivePartsForm key={picked.id} part={picked} onDismiss={() => setReceivingPicked(false)} />
+      )}
+      {picked !== null && countingPicked && (
+        <CountStockForm key={`count-${picked.id}`} part={picked} onDismiss={() => setCountingPicked(false)} />
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -192,6 +233,38 @@ function PartsTab() {
           onDismiss={() => setEditing(undefined)}
         />
       )}
+    </>
+  );
+}
+
+type CountsShown = "SUBMITTED" | "APPROVED" | "REJECTED";
+
+/** Stock › Counts (#759): "Counts waiting" by default, then the approved and the rejected ones. */
+function CountsTab() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const search = useSearch({ from: "/app/stock/counts" });
+  const shown: CountsShown = search.status ?? "SUBMITTED";
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <FilterChips
+          layout="wrap"
+          label={t("stock.counts.filters.show")}
+          value={shown}
+          onChange={(next: CountsShown) =>
+            void navigate({ to: "/stock/counts", replace: true, search: next === "SUBMITTED" ? {} : { status: next } })
+          }
+          options={[
+            { key: "SUBMITTED", label: t("stock.counts.filters.waiting") },
+            { key: "APPROVED", label: t("stock.counts.filters.approved") },
+            { key: "REJECTED", label: t("stock.counts.filters.rejected") },
+          ]}
+        />
+      </div>
+      <div className="mt-4">
+        <CountsList shown={shown} />
+      </div>
     </>
   );
 }

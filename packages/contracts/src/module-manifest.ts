@@ -204,6 +204,9 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "reverse-stock-receipt",
       "issue-stock",
       "return-stock",
+      "count-stock",
+      "approve-stock-count",
+      "reject-stock-count",
     ],
     reads: [
       "/v1/inventory-items",
@@ -211,6 +214,7 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "/v1/inventory-items/:itemId/movements",
       "/v1/stock/movements/:movementId",
       "/v1/stock/issues",
+      "/v1/stock/counts",
     ],
     // The counter and drivers have no Stock work (docs/specs/stock.md, Proposed 2).
     roles: ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN"],
