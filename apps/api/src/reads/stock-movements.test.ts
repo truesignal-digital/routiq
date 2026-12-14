@@ -149,7 +149,7 @@ describe("stock movement reads", () => {
 
   it("refuses a forged cursor whose number or date Postgres cannot cast, on both movement lists (#840)", async () => {
     const forged = (value: string) => encodeKeysetCursor({ field: "date", direction: "desc" }, value, randomUUID());
-    for (const value of ["2026-01-01#9999999999", "2026-01-01#2147483648", "2026-13-45#1"]) {
+    for (const value of ["2026-01-01#9999999999", "2026-01-01#2147483648", "2026-13-45#1", "0000-01-01#1"]) {
       const cursor = forged(value);
       expect((await history(director.token, itemId, `?cursor=${cursor}`)).status).toBe(400);
       expect((await api.get(director.token, `/v1/stock/movements?cursor=${cursor}`)).status).toBe(400);

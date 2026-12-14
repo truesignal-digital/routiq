@@ -171,7 +171,8 @@ const cursorValue = z
   .regex(/^\d{4}-\d{2}-\d{2}#\d{1,10}$/)
   .refine((value) => {
     const [date = "", number = ""] = value.split("#");
-    return z.iso.date().safeParse(date).success && Number(number) <= INT4_MAX;
+    // Year 0000 passes ISO 8601 but not Postgres `::date`.
+    return z.iso.date().safeParse(date).success && !date.startsWith("0000-") && Number(number) <= INT4_MAX;
   });
 
 const itemParams = z.object({ itemId: z.uuid() });
