@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import type { StockMovementKind } from "@routiq/contracts";
 import {
   createRootRouteWithContext,
   createRoute,
@@ -612,26 +613,45 @@ const maintenanceWorkOrdersRoute = createRoute({
 });
 
 /**
- * The Stock page (#753). Parts is its only tab so far; the bare address opens
- * it until Overview arrives.
+ * The Stock page (#753, #760): Overview at the bare address, then Parts and
+ * Movements, each with its own address. The screen sends a role that does
+ * not read the store's value from the Overview to Parts.
  */
 const stockRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/stock",
-  beforeLoad: ({ location }) => {
-    if (isBarePath(location.pathname, "/stock")) throw redirect({ to: "/stock/parts", replace: true });
-  },
   pendingComponent: ModuleListSkeleton,
   component: StockScreen,
+});
+
+const stockOverviewRoute = createRoute({
+  getParentRoute: () => stockRoute,
+  path: "/",
+  loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockOverview(args))),
 });
 
 const stockPartsRoute = createRoute({
   getParentRoute: () => stockRoute,
   path: "parts",
-  // A word, not `true`: the router reads a bare `true` as a boolean.
-  validateSearch: z.object({ show: z.literal("all").optional().catch(undefined) }),
+  // Words, not `true`: the router reads a bare `true` as a boolean.
+  validateSearch: z.object({ show: z.enum(["all", "negative"]).optional().catch(undefined) }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockParts(args))),
+});
+
+const stockMovementsRoute = createRoute({
+  getParentRoute: () => stockRoute,
+  path: "movements",
+  // The kinds spelled here, not imported: the contract's module carries the
+  // receipt schemas, which would join the first load.
+  validateSearch: z.object({
+    kind: z
+      .enum(["RECEIPT", "RECEIPT_REVERSAL", "ISSUE", "RETURN", "ADJUSTMENT"] as const satisfies readonly StockMovementKind[])
+      .optional()
+      .catch(undefined),
+  }),
+  loaderDeps: ({ search }) => search,
+  loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockMovements(args))),
 });
 
 const financeEntryDetailRoute = createRoute({
@@ -739,7 +759,7 @@ const routeTree = rootRoute.addChildren([
     activityRecordRoute,
     activityDetailRoute,
     maintenanceRoute.addChildren([maintenanceOverviewRoute, maintenanceProblemsRoute, maintenanceWorkOrdersRoute]),
-    stockRoute.addChildren([stockPartsRoute]),
+    stockRoute.addChildren([stockOverviewRoute, stockPartsRoute, stockMovementsRoute]),
     financeRoute.addChildren([
       financeOverviewRoute,
       financeRecordRoute,

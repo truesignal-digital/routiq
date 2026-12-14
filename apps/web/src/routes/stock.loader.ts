@@ -1,17 +1,32 @@
+import type { StockMovementKind } from "@routiq/contracts";
 import { categoriesQueryOptions } from "../categories/useCategories.js";
-import { canReadStock } from "../stock/permissions.js";
-import { inventoryItemsQueryOptions } from "../stock/useInventoryItems.js";
+import { canReadStock, canSeeStockValue } from "../stock/permissions.js";
+import { stockLedgerQueryOptions, stockLevelsParams, stockLevelsQueryOptions, stockSummaryQueryOptions, type PartsShown } from "../stock/useStockOverview.js";
 import { ensure, ensureList, scope, settle, type LoaderArgs } from "./scope.js";
 
+/** Stock › Overview (#760): the store's value, for the roles that read it. */
+export async function stockOverview(args: LoaderArgs): Promise<void> {
+  const { client, slug, me } = await scope(args);
+  if (!canSeeStockValue(me?.role)) return;
+  await settle(ensure(client, stockSummaryQueryOptions(slug)));
+}
+
 /**
- * Stock › Parts (#753): the list under the URL's filter, and the part
+ * Stock › Parts (#753, #760): the levels under the URL's filter, and the part
  * categories the create form offers.
  */
-export async function stockParts(args: LoaderArgs & { deps: { show?: "all" | undefined } }): Promise<void> {
+export async function stockParts(args: LoaderArgs & { deps: { show?: Exclude<PartsShown, "active"> | undefined } }): Promise<void> {
   const { client, slug, me } = await scope(args);
   if (!canReadStock(me?.role)) return;
   await settle(
-    ensureList(client, inventoryItemsQueryOptions(slug, args.deps.show === "all" ? { includeInactive: true } : {})),
+    ensureList(client, stockLevelsQueryOptions(slug, stockLevelsParams(args.deps.show))),
     ensure(client, categoriesQueryOptions(slug, "PART_CATEGORY")),
   );
+}
+
+/** Stock › Movements: every movement of the store under the URL's kind. */
+export async function stockMovements(args: LoaderArgs & { deps: { kind?: StockMovementKind | undefined } }): Promise<void> {
+  const { client, slug, me } = await scope(args);
+  if (!canReadStock(me?.role)) return;
+  await settle(ensureList(client, stockLedgerQueryOptions(slug, args.deps.kind === undefined ? {} : { kind: args.deps.kind })));
 }

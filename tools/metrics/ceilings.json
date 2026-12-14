@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 845695,
+    "ceiling": 849636,
     "raises": [
       {
         "date": "2026-10-06",
@@ -349,6 +349,12 @@
         "from": 835921,
         "to": 845695,
         "reason": "Stock issues (#758): the issue and return forms, the part's Taken out history and the work order's Parts from the store"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 845695,
+        "to": 849636,
+        "reason": "Stock store value (#760): the lazy Stock Overview, Movements tab and levels hooks (+2.7 kB gzip) plus the fr and en catalogs' new Stock keys (+1.2 kB gzip)"
       }
     ]
   },
@@ -454,7 +460,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 296536,
+    "ceiling": 297770,
     "raises": [
       {
         "date": "2026-10-06",
@@ -761,6 +767,12 @@
         "from": 294820,
         "to": 296536,
         "reason": "Stock issues (#758): Take parts out on the vehicle and the work order, the fr/en strings and the vehicle action catalogue entry"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 296536,
+        "to": 297770,
+        "reason": "Stock store value (#760): the fr catalog, preloaded on first load, gains the Overview tiles, the levels columns and total, and the Movements tab's words (about 60 keys, +1.2 kB gzip); the screens themselves stay lazy"
       }
     ]
   }
