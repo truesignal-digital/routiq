@@ -1,0 +1,103 @@
+# Production environment, deployed by .github/workflows/deploy-prod.yml through
+# ops/prod/deploy.sh (runbook: docs/howto/production-box.md). It runs on the
+# same box as the demo (owner decision 2026-12-14) as a separate stack.
+# Derived from docker-compose.demo.yml, which derives from docker-compose.yml,
+# the §6a cold-start distribution artifact. What differs from the demo:
+#
+# - Every name (project, volumes, network, web container) says prod, so no
+#   demo command, reseed included, can mount or migrate production data.
+# - The env file is /srv/routiq/prod.env, with its own secrets; nothing here
+#   has a default.
+# - The web container is published on loopback 8081 (the demo has 8080). Public
+#   TLS is the box's existing reverse proxy, which reaches `routiq-prod-web`
+#   over the proxy network the deploy attaches it to.
+#
+# Service names postgres, storage and api, and the API's S3_* variables, are
+# read by ops/backup/routiq-backup. Keep them.
+name: routiq-prod
+
+x-env-file: &env-file
+  env_file:
+    - ${ROUTIQ_ENV_FILE:-/srv/routiq/prod.env}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    <<: *env-file
+    restart: unless-stopped
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [internal]
+
+  # Same pinned RustFS image as docker-compose.yml. Not published: the browser
+  # reaches it through the web container (apps/web/nginx.conf), so presigned
+  # URLs stay same-origin.
+  storage:
+    image: rustfs/rustfs@sha256:8cc9801755448b71a786705ce76692c77e14936cccd87cf2fc31842e58f4d1ff
+    <<: *env-file
+    restart: unless-stopped
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        : "$${S3_ACCESS_KEY_ID:?unset in the env file}" "$${S3_SECRET_ACCESS_KEY:?unset in the env file}";
+        RUSTFS_ACCESS_KEY="$$S3_ACCESS_KEY_ID" RUSTFS_SECRET_KEY="$$S3_SECRET_ACCESS_KEY"
+        exec /entrypoint.sh rustfs
+    volumes:
+      - storagedata:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:9000/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [internal]
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    <<: *env-file
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [internal]
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        ROUTIQ_VERSION: ${ROUTIQ_VERSION:-}
+    # Fixed name so the reverse proxy has a stable upstream across redeploys.
+    container_name: routiq-prod-web
+    restart: unless-stopped
+    # Loopback only, for the deploy's smoke tests.
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      api:
+        condition: service_started
+    networks: [internal]
+
+volumes:
+  pgdata:
+    name: routiq_prod_pgdata
+  storagedata:
+    name: routiq_prod_storagedata
+
+networks:
+  internal:
+    name: routiq-prod-internal

@@ -214,7 +214,10 @@
     "NOTE_AUTHOR_CANNOT_ACKNOWLEDGE": "Vous avez écrit cette note : elle attend que quelqu'un d'autre la marque comme vue.",
     "DRIVER_INELIGIBLE": "Cette personne ne peut pas conduire cette activité : elle n'est plus active, ou son poste habituel n'est pas chauffeur.",
     "RECORDING_THRESHOLD_NOT_BELOW_CEILING": "Le montant enregistré directement doit rester inférieur au montant jusqu'auquel la Finance approuve.",
-    "EXPORT_TOO_LARGE": "Trop de lignes pour un seul fichier. Choisissez un mois ou ajoutez un filtre."
+    "EXPORT_TOO_LARGE": "Trop de lignes pour un seul fichier. Choisissez un mois ou ajoutez un filtre.",
+    "CURRENT_PIN_INCORRECT": "Le code PIN actuel n'est pas le bon.",
+    "PIN_CHANGE_LOCKED": "Trop de codes erronés : votre accès est verrouillé pour un moment. Réessayez plus tard, ou demandez à un administrateur de réinitialiser votre code PIN.",
+    "PIN_CHANGE_REQUIRED": "Choisissez votre propre code PIN avant de continuer."
   },
   "assets": {
     "notify": {
@@ -538,7 +541,8 @@
       "light": "Clair",
       "dark": "Sombre",
       "system": "Comme le téléphone"
-    }
+    },
+    "security": "Sécurité"
   },
   "form": {
     "errors": {
@@ -1887,7 +1891,7 @@
     },
     "actions": {
       "roleHint": "Rôle et portée des agences de {name}.",
-      "pinHint": "Définissez un nouveau code pour {name}. Cela déverrouille aussi le compte et ferme ses sessions ouvertes.",
+      "pinHint": "Définissez un nouveau code pour {name}. Cela déverrouille aussi le compte et ferme ses sessions ouvertes. Cette personne choisira son propre code à sa prochaine connexion.",
       "deactivateHint": "{name} ne pourra plus se connecter. Son historique est conservé et le compte peut être réactivé.",
       "reactivateHint": "{name} pourra de nouveau se connecter avec son code actuel.",
       "conflictTitle": "Cette fiche a changé",
@@ -1903,9 +1907,10 @@
         "reactivated": "Utilisateur réactivé : {name}",
         "loginLinked": "Identifiant lié",
         "loginRelinked": "Identifiant changé",
-        "loginUnlinked": "Identifiant délié"
+        "loginUnlinked": "Identifiant délié",
+        "pinChanged": "Code PIN changé"
       },
-      "pinResetBody": "Remettez le nouveau code à {name} : il n'apparaît plus nulle part."
+      "pinResetBody": "Remettez le nouveau code à {name}. Cette personne choisira le sien à la connexion."
     },
     "lead": "Qui peut se connecter, avec quel rôle et dans quelles agences."
   },
@@ -2661,6 +2666,11 @@
       "label": "Marquer comme vu",
       "submit": "Marquer comme vu",
       "submitting": "Enregistrement…"
+    },
+    "change-my-pin": {
+      "label": "Changer mon code PIN",
+      "submit": "Changer le code",
+      "submitting": "Changement…"
     }
   },
   "vehicle": {
@@ -3746,5 +3756,20 @@
       },
       "closeLabel": "Fermer le résumé"
     }
+  },
+  "pin": {
+    "current": "Code PIN actuel",
+    "new": "Nouveau code PIN",
+    "newHelp": "Au moins 4 chiffres. Choisissez-en un que vous seul connaissez.",
+    "confirm": "Nouveau code PIN, encore une fois",
+    "changeHint": "Saisissez votre code PIN actuel, puis le nouveau deux fois.",
+    "chooseHint": "Votre code PIN a été choisi par quelqu'un d'autre. Choisissez le vôtre avant de continuer : saisissez le code reçu, puis votre nouveau code deux fois.",
+    "otherDevices": "Vos autres appareils seront déconnectés.",
+    "signOutInstead": "Se déconnecter",
+    "errors": {
+      "unchanged": "Choisissez un code différent du code actuel.",
+      "mismatch": "Les deux nouveaux codes ne correspondent pas."
+    },
+    "chooseTitle": "Choisissez votre code PIN"
   }
 }

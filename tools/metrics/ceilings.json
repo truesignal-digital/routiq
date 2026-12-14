@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 805063,
+    "ceiling": 808159,
     "raises": [
       {
         "date": "2026-10-06",
@@ -323,8 +323,14 @@
       {
         "date": "2026-12-14",
         "from": 804136,
-        "to": 805063,
-        "reason": "#770 slice 1: the Overview's widgets, ready-made dashboards and their switcher"
+        "to": 807117,
+        "reason": "PIN sign-in for go-live (owner decision 2026-12-14): the fr and en strings for Choose your PIN and Change my PIN ship with the locale catalogs, plus the choose-pin route and server sign-out"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 807117,
+        "to": 808159,
+        "reason": "#770 slice 1: the Overview's widgets, ready-made dashboards and their switcher (+1042 B gzip over develop at c911db25)"
       }
     ]
   },
@@ -424,7 +430,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 289661,
+    "ceiling": 290976,
     "raises": [
       {
         "date": "2026-10-06",
@@ -711,8 +717,14 @@
       {
         "date": "2026-12-14",
         "from": 289525,
-        "to": 289661,
-        "reason": "#770 slice 1: switcher words in both locales and the dashboard search param"
+        "to": 290869,
+        "reason": "PIN sign-in for go-live (owner decision 2026-12-14): the fr and en strings for Choose your PIN and Change my PIN ship with the locale catalogs, plus the choose-pin route and server sign-out"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 290869,
+        "to": 290976,
+        "reason": "#770 slice 1: switcher words in both locales and the dashboard search param (+107 B gzip over develop at c911db25)"
       }
     ]
   }

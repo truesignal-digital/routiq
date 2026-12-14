@@ -76,4 +76,10 @@ describe("My settings", () => {
     await screen.findByRole("heading", { name: "My settings" });
     expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
+
+  it("opens Change my PIN from the settings, on the member's own login", async () => {
+    renderSettings();
+    await userEvent.click(await screen.findByRole("button", { name: "Changer mon code PIN" }));
+    expect(await screen.findByLabelText(/^Code PIN actuel/)).toBeTruthy();
+  });
 });
