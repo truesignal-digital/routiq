@@ -1,5 +1,10 @@
 import { queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type { StockMovementDetail, StockMovementListResponse } from "@routiq/contracts";
+import type {
+  StockIssueListResponse,
+  StockMovementDetail,
+  StockMovementGroup,
+  StockMovementListResponse,
+} from "@routiq/contracts";
 import { useActiveSession } from "../auth/store.js";
 import { authed, listQueryOptions } from "../lib/list-query.js";
 import { stockQueryKey } from "./useInventoryItems.js";
@@ -25,11 +30,14 @@ export function isStockMovementDetail(value: unknown): value is StockMovementDet
 
 export async function fetchPartMovements(
   token: string,
-  params: { itemId: string; cursor?: string },
+  params: { itemId: string; group?: StockMovementGroup | undefined; cursor?: string },
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<StockMovementListResponse> {
-  const query = params.cursor === undefined ? "" : `?cursor=${encodeURIComponent(params.cursor)}`;
+  const search = new URLSearchParams();
+  if (params.group !== undefined) search.set("group", params.group);
+  if (params.cursor !== undefined) search.set("cursor", params.cursor);
+  const query = search.size === 0 ? "" : `?${search.toString()}`;
   const response = await fetchImpl(`/v1/inventory-items/${encodeURIComponent(params.itemId)}/movements${query}`, {
     headers: { authorization: `Bearer ${token}` },
     ...(signal === undefined ? {} : { signal }),
@@ -40,19 +48,54 @@ export async function fetchPartMovements(
   return body;
 }
 
-/** A part's receipts history (#757): newest first, keyset paged (ADR-0003). */
-export function partMovementsQueryOptions(workspaceSlug: string | undefined, itemId: string) {
+/**
+ * A part's history: its receipts (#757) or its issues and returns (#758),
+ * newest first, keyset paged (ADR-0003). Without a group, every movement.
+ */
+export function partMovementsQueryOptions(
+  workspaceSlug: string | undefined,
+  itemId: string,
+  group?: StockMovementGroup | undefined,
+) {
   return listQueryOptions(
-    [...stockQueryKey(workspaceSlug), "movements", itemId],
+    [...stockQueryKey(workspaceSlug), "movements", itemId, group ?? "ALL"],
     workspaceSlug,
-    { itemId },
+    group === undefined ? { itemId } : { itemId, group },
     fetchPartMovements,
   );
 }
 
-export function usePartMovements(itemId: string) {
+export function usePartMovements(itemId: string, group?: StockMovementGroup | undefined) {
   const session = useActiveSession();
-  return useInfiniteQuery(partMovementsQueryOptions(session?.workspaceSlug, itemId));
+  return useInfiniteQuery(partMovementsQueryOptions(session?.workspaceSlug, itemId, group));
+}
+
+function isStockIssueList(value: unknown): value is StockIssueListResponse {
+  return typeof value === "object" && value !== null && Array.isArray((value as { items?: unknown }).items);
+}
+
+/** The parts a work order took from the store (#758), newest first. */
+export function workOrderIssuesQueryOptions(workspaceSlug: string | undefined, workOrderId: string) {
+  return queryOptions({
+    queryKey: [...stockQueryKey(workspaceSlug), "work-order-issues", workOrderId],
+    enabled: workspaceSlug !== undefined,
+    queryFn: authed(async (token, signal): Promise<StockIssueListResponse> => {
+      const response = await fetch(`/v1/stock/issues?workOrderId=${encodeURIComponent(workOrderId)}`, {
+        headers: { authorization: `Bearer ${token}` },
+        ...(signal === undefined ? {} : { signal }),
+      });
+      if (!response.ok) throw new Error(`STOCK_ISSUES_${response.status}`);
+      const body: unknown = await response.json();
+      if (!isStockIssueList(body)) throw new Error("STOCK_ISSUES_SHAPE");
+      return body;
+    }),
+  });
+}
+
+export function useWorkOrderIssues(workOrderId: string, enabled = true) {
+  const session = useActiveSession();
+  const options = workOrderIssuesQueryOptions(session?.workspaceSlug, workOrderId);
+  return useQuery({ ...options, enabled: options.enabled !== false && enabled });
 }
 
 /** One receipt, with its invoice entry, files and warranty. */

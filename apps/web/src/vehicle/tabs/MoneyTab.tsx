@@ -443,7 +443,10 @@ function EntryRow({ entry }: { entry: FinancialEntryListItem }) {
   const locale = i18n.language;
   const revenue = entry.direction === "REVENUE";
   const share = entry.assetShareMinor ?? entry.amountMinor;
-  const split = share !== entry.amountMinor;
+  // Parts from the store (#758): an allocation, not a payment; its entry is 0
+  // and has no receipt, no decision and no page of its own.
+  const store = entry.stockMovement;
+  const split = store === undefined && share !== entry.amountMinor;
   const steps = entrySteps(entry, viewer);
   const links = entry.assetLinks;
   const workOrderRef = recordNumberText(t, "work_order", links?.workOrderNumber ?? null);
@@ -454,12 +457,19 @@ function EntryRow({ entry }: { entry: FinancialEntryListItem }) {
     <RecordRow
       icon={<RowIcon icon={revenue ? CircleDollarSign : Receipt} tone={revenue ? "success" : "neutral"} />}
       title={
-        <>
-          {localizedLabel(entry.category, locale)}
-          {entry.counterpartyName !== null && (
-            <span className="font-normal text-muted-foreground"> · {entry.counterpartyName}</span>
-          )}
-        </>
+        store !== undefined ? (
+          t(store.kind === "RETURN" ? "vehicle.money.storePartsReturned" : "vehicle.money.storeParts", {
+            part: store.itemName,
+            quantity: store.quantity,
+          })
+        ) : (
+          <>
+            {localizedLabel(entry.category, locale)}
+            {entry.counterpartyName !== null && (
+              <span className="font-normal text-muted-foreground"> · {entry.counterpartyName}</span>
+            )}
+          </>
+        )
       }
       detail={
         <span className="flex flex-wrap items-center gap-x-1.5">
@@ -505,7 +515,7 @@ function EntryRow({ entry }: { entry: FinancialEntryListItem }) {
       status={
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 md:flex-col md:items-start">
           <EntryEventStatus entry={entry} />
-          <EvidenceMark entry={entry} quiet />
+          {store === undefined && <EvidenceMark entry={entry} quiet />}
         </span>
       }
       aside={
@@ -520,8 +530,12 @@ function EntryRow({ entry }: { entry: FinancialEntryListItem }) {
           )}
         </>
       }
-      menu={<RowMenu label={entry.entryNumber} steps={steps.offered} onStep={panel.openStep} />}
-      onOpen={() => panel.openRecord({ kind: "entry", id: entry.id })}
+      menu={
+        store === undefined ? (
+          <RowMenu label={entry.entryNumber} steps={steps.offered} onStep={panel.openStep} />
+        ) : undefined
+      }
+      onOpen={store === undefined ? () => panel.openRecord({ kind: "entry", id: entry.id }) : undefined}
     />
   );
 }

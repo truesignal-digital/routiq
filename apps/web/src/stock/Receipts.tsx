@@ -122,7 +122,7 @@ function useReceiptColumns(): DataTableColumn<StockMovementListItem>[] {
  */
 export function PartReceipts({ itemId, partName }: { itemId: string; partName: string }) {
   const { t } = useTranslation();
-  const movements = usePartMovements(itemId);
+  const movements = usePartMovements(itemId, "RECEIPTS");
   const rows = movements.data?.pages.flatMap((page) => page.items) ?? [];
   const columns = useReceiptColumns();
   const [open, setOpen] = useState<string | undefined>(undefined);

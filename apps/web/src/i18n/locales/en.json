@@ -221,7 +221,8 @@
     "INVENTORY_ITEM_NAME_TAKEN": "A part with this name already exists. Pick it from the list or use another name.",
     "STOCK_RECEIPT_ALREADY_REVERSED": "This receipt was already cancelled.",
     "STOCK_RECEIPT_EXPENSE_PENDING": "The invoice of this receipt is still waiting in Money. Approve or reject it first, then cancel the receipt.",
-    "STOCK_VALUATION_REFUSED": "The store cannot take this quantity or amount. Check the figures and try again."
+    "STOCK_VALUATION_REFUSED": "The store cannot take this quantity or amount. Check the figures and try again.",
+    "STOCK_RETURN_EXCEEDS_ISSUE": "More parts than are still out. Check the quantity."
   },
   "assets": {
     "notify": {
@@ -1072,7 +1073,8 @@
     "DRIVER_DOUBLE_BOOKED": "This driver is already booked on another activity at the same time.",
     "VEHICLE_GROUNDED": "This vehicle is grounded right now. It must be released to service before it leaves.",
     "TRIP_STARTED_OFF_PLAN": "Started with a vehicle or driver other than the one planned.",
-    "TRIP_STARTED_AFTER_CANCELLATION": "This activity had been cancelled, but it was started offline. It is running again."
+    "TRIP_STARTED_AFTER_CANCELLATION": "This activity had been cancelled, but it was started offline. It is running again.",
+    "STOCK_NEGATIVE_BALANCE": "The store had fewer than that, so its balance is below zero. Count the shelf and receive what is missing."
   },
   "activities": {
     "title": "Activities",
@@ -1872,7 +1874,9 @@
         "partUpdated": "Part updated",
         "received": "Parts received",
         "receivedInvoiceWaits": "Parts received. The invoice waits for approval in Money.",
-        "receiptReversed": "Receipt cancelled"
+        "receiptReversed": "Receipt cancelled",
+        "issued": "Parts taken out",
+        "returned": "Parts returned to the store"
       }
     },
     "receive": {
@@ -1937,6 +1941,48 @@
       "description": "Takes {quantity} × {part} back out of the store at {total}, and cancels the invoice in Money. The receipt stays in the history.",
       "reason": "Reason",
       "otherReason": "Reason in your words"
+    },
+    "issue": {
+      "description": "The parts leave the store of the vehicle's branch. Their cost goes on the vehicle in Money at the store's average price.",
+      "vehicle": "Vehicle",
+      "workOrder": "Work order",
+      "workOrderTarget": "{number} · {vehicle}",
+      "partRequired": "Pick the part that leaves the store.",
+      "inStore": "In store: {quantity} {unit}",
+      "belowBalance": "The store holds {balance}. Taking this out brings its balance to {after}: it is saved and flagged so someone counts the shelf.",
+      "date": "Date issued"
+    },
+    "return": {
+      "description": "{part} back to the store from {target}. At most {remaining} {unit} are still out.",
+      "remaining": "Still out: {remaining} {unit}",
+      "date": "Date returned"
+    },
+    "issues": {
+      "title": "Taken out",
+      "workOrderTitle": "Parts from the store",
+      "loading": "Loading parts taken out…",
+      "loadFailed": "Could not load the parts taken out.",
+      "empty": "No {part} taken out yet.",
+      "noneOnWorkOrder": "No parts from the store on this work order yet.",
+      "direct": "Straight to the vehicle",
+      "outLine": "{quantity} out",
+      "backLine": "{quantity} back",
+      "lineSummary": "{quantity} {unit} · {date}",
+      "lineSummaryReturned": "{quantity} {unit} · {date} · {returned} back",
+      "columns": {
+        "date": "Date",
+        "vehicle": "Vehicle",
+        "workOrder": "Work order",
+        "quantity": "Quantity",
+        "value": "Cost",
+        "status": "Status"
+      },
+      "status": {
+        "issued": "Taken out",
+        "partlyReturned": "{returned} returned",
+        "allReturned": "All returned",
+        "return": "Return"
+      }
     }
   },
   "persons": {
@@ -2836,6 +2882,18 @@
       "submit": "Cancel receipt",
       "submitting": "Cancelling…",
       "dismiss": "Keep receipt"
+    },
+    "issue-stock": {
+      "label": "Take parts out",
+      "short": "Take out",
+      "submit": "Take the parts out",
+      "submitting": "Taking out…"
+    },
+    "return-stock": {
+      "label": "Return parts",
+      "short": "Return",
+      "submit": "Return the parts",
+      "submitting": "Returning…"
     }
   },
   "vehicle": {
@@ -3207,7 +3265,9 @@
       "forTrip": "for activity {number}",
       "forWorkOrder": "for work order {ref}",
       "ofEntry": "of a {amount} entry",
-      "lifetime": "Lifetime, all posted entries since registration: Revenue {revenue} · Expenses {expenses} · {result}. Recorded in ROUTIQ: not cash paid, and taxes and loan repayments are not in it."
+      "lifetime": "Lifetime, all posted entries since registration: Revenue {revenue} · Expenses {expenses} · {result}. Recorded in ROUTIQ: not cash paid, and taxes and loan repayments are not in it.",
+      "storeParts": "Parts from the store · {part} × {quantity}",
+      "storePartsReturned": "Parts back to the store · {part} × {quantity}"
     },
     "layers": {
       "DIRECT": "Direct",
@@ -3551,6 +3611,9 @@
         "search": "Search actions",
         "searchPlaceholder": "Search, e.g. fuel, renew, sign off",
         "noMatch": "No action matches “{query}”."
+      },
+      "issue-stock": {
+        "description": "Parts from the store go on this vehicle, at the store's average price."
       }
     },
     "badge": {

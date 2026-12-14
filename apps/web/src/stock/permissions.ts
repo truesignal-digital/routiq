@@ -30,3 +30,17 @@ export function canReceiveStock(role: Role | undefined): boolean {
 export function canReverseReceipts(role: Role | undefined): boolean {
   return role === "DIRECTOR" || role === "ADMIN";
 }
+
+/** Taking parts out of the store, and bringing them back (issue-stock, return-stock): the workshop. */
+export function canIssueStock(role: Role | undefined): boolean {
+  return role === "DIRECTOR" || role === "ADMIN" || role === "TECHNICIAN";
+}
+
+/**
+ * What an issue cost (docs/specs/stock.md, Proposed 2): the Technicien issues
+ * and returns parts by count; the value is for Direction, the Administrateur
+ * and Finance.
+ */
+export function canSeeStockValue(role: Role | undefined): boolean {
+  return role === "DIRECTOR" || role === "ADMIN" || role === "FINANCE";
+}

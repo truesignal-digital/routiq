@@ -266,7 +266,7 @@ describe("reads over an allocation entry", () => {
       `/v1/inventory-items/${itemId}`,
       technician.token,
     );
-    expect(part.onHand).toEqual([expect.objectContaining({ locationName: "Magasin principal", quantity: 9 })]);
+    expect(part.onHand).toEqual([expect.objectContaining({ locationName: "Magasin principal", branchCode: expect.any(String), quantity: 9 })]);
   });
 
   it("the work order's parts from the store list each issue with what came back", async () => {

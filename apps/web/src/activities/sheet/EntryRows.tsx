@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { manualCategories } from "@/categories/manual.js";
 import { useCategories } from "@/categories/useCategories.js";
 import { localizedLabel } from "@/lib/format.js";
 import { newEntryRow, PAYMENT_METHODS, type SheetFormValues } from "./form.js";
@@ -151,7 +152,7 @@ const EntryRow = memo(function EntryRow({
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  {(categoriesQuery.data ?? []).map((category) => (
+                  {manualCategories(categoriesQuery.data ?? []).map((category) => (
                     <SelectItem key={category.code} value={category.code}>
                       {localizedLabel(category)}
                     </SelectItem>

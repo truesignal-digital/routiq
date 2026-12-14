@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, TriangleAlert } from "lucide-react";
 import type { WorkOrderDetail } from "@routiq/contracts";
@@ -26,11 +27,17 @@ import {
   useFormHost,
 } from "./shared.js";
 import { RecordHistorySheet } from "@/components/record-history-sheet.js";
+import { contributes } from "@/modules/manifest.js";
+import { WorkOrderParts } from "@/stock/Issues.js";
+import { IssuePartsForm } from "@/stock/IssuePartsForm.js";
+import { canIssueStock, canReadStock } from "@/stock/permissions.js";
+import { ReturnPartsForm, type ReturnableIssue } from "@/stock/ReturnPartsForm.js";
 
 export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | undefined }) {
   const { t, i18n } = useTranslation();
   const { asset, attention, viewer, panel, gates } = useVehicle();
   const query = useWorkOrder(id);
+  const [returning, setReturning] = useState<ReturnableIssue | undefined>(undefined);
   const host = useFormHost(t("vehicle.panel.workOrderTitle", { ref: recordNumberText(t, "work_order", query.data?.number) }));
   const locale = i18n.language;
 
@@ -46,6 +53,21 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
   if (form !== undefined) {
     return <WorkOrderForm stepKey={form.key} wo={wo} host={host} />;
   }
+  if (returning !== undefined) {
+    return (
+      <ReturnPartsForm
+        surface="panel"
+        issue={returning}
+        back={{ label: host.back.label, onBack: () => setReturning(undefined) }}
+        onDone={() => setReturning(undefined)}
+        onDismiss={() => setReturning(undefined)}
+      />
+    );
+  }
+  // role-config: Stock's "Parts from the store", while Stock is on (#758).
+  const showParts =
+    contributes("fields", "workOrder.stockParts", viewer.enabledModules) && canReadStock(viewer.role);
+  const mayIssue = canIssueStock(viewer.role);
 
   // Another safety-critical problem blocks the release, whoever signs it (#588).
   const others = isGrounding ? (grounding?.grounded.otherOpenSafetyIssues ?? []) : [];
@@ -189,6 +211,16 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
           </DetailSection>
         )}
 
+        {showParts && (
+          <DetailSection title={t("stock.issues.workOrderTitle")}>
+            <WorkOrderParts
+              workOrder={{ id: wo.id, number: wo.number, open: wo.status === "APPROVED" }}
+              onIssue={mayIssue ? () => panel.openStep({ key: "issue-stock", record: { kind: "work_order", id: wo.id } }) : undefined}
+              onReturn={mayIssue ? setReturning : undefined}
+            />
+          </DetailSection>
+        )}
+
         <DetailSection title={t("maintenance.detail.chronologie")}>
           <Chronologie events={wo.chronologie} />
         </DetailSection>
@@ -214,6 +246,7 @@ function WorkOrderForm({
   wo: WorkOrderDetail;
   host: ReturnType<typeof useFormHost>;
 }) {
+  const { t } = useTranslation();
   const { asset, pinnedLabel, refresh, panel } = useVehicle();
   const ref: WorkOrderRef = {
     id: wo.id,
@@ -240,6 +273,24 @@ function WorkOrderForm({
       return <CancelWorkOrderForm {...common} workOrder={ref} />;
     case "release":
       return <ReleaseForm {...common} subject={{ kind: "work-order", workOrder: ref }} />;
+    case "issue-stock":
+      return (
+        <IssuePartsForm
+          surface="panel"
+          back={host.back}
+          target={{
+            kind: "work-order",
+            workOrderId: wo.id,
+            label: t("stock.issue.workOrderTarget", {
+              number: recordNumberText(t, "work_order", wo.number),
+              vehicle: pinnedLabel,
+            }),
+            branchCode: asset.branch.code,
+          }}
+          onDone={host.onDone}
+          onDismiss={host.onDismiss}
+        />
+      );
     case "add-cost":
       return (
         <RecordEntryForm

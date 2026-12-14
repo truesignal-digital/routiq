@@ -53,6 +53,8 @@ export const inventoryItemOnHand = z.object({
   locationId: z.uuid(),
   locationName: z.string(),
   branchId: z.uuid(),
+  /** The store's branch by code, as a vehicle names its branch. */
+  branchCode: z.string(),
   quantity: z.number().int(),
 });
 

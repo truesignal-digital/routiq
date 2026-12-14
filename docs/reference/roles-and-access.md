@@ -91,7 +91,9 @@ whatever its access says.
 | Maintenance | Stock: receive parts into the store with the supplier invoice (the parts are in the store at once; the invoice is an expense in Money that waits for approval above the record-expense band) | ✓ | ✓ | — | — | ✓ | — |
 | Maintenance | Stock: cancel a receipt (takes the parts back out at the receipt's own value and cancels its invoice; at most once) | ✓ | ✓ | — | — | — | — |
 | Maintenance | Stock: see a part's receipts and open one | V | V | V | — | V | — |
-| Maintenance | Stock: issue parts to a work order or a vehicle *(planned, ADR-0014; purchase orders later)* | ✓ | ✓ | — | — | ✓ | — |
+| Maintenance | Stock: take parts out of the store to a work order in progress or straight to a vehicle (French "Sortir des articles"; above the balance it warns, saves and flags the movement; the cost goes on the vehicle at the store's average price) | ✓ | ✓ | — | — | ✓ | — |
+| Maintenance | Stock: return parts of one issue to the store (at most what is still out; the vehicle's cost goes down by the same share) | ✓ | ✓ | — | — | ✓ | — |
+| Maintenance | Stock: see what was taken out of the store, in a part's history and on a work order (the Technicien sees counts, not cost) | V | V | V | — | V | — |
 | Maintenance | Stock: count a part and adjust the balance (the approver is never the counter; who approves an Administrateur's own count is open, #759) *(planned, ADR-0014)* | — | A | — | — | S | — |
 | Trips | Record a trip (sheets, legs, crew) | ✓ | ✓ | — | — | — | S own |
 | Trips | Close a trip | ✓ | ✓ | — | — | — | ✓ own |

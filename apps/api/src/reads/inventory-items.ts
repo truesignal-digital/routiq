@@ -11,7 +11,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { Db } from "../db/client.js";
-import { categories, inventoryItems, stockBuckets, stockLocations } from "../db/schema.js";
+import { branches, categories, inventoryItems, stockBuckets, stockLocations } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import {
   afterKeyset,
@@ -165,12 +165,17 @@ export function registerInventoryReadRoutes(app: FastifyInstance, db: Db, requir
             locationId: stockLocations.id,
             locationName: stockLocations.name,
             branchId: stockLocations.branchId,
+            branchCode: branches.code,
             quantity: stockBuckets.qtyOnHand,
           })
           .from(stockBuckets)
           .innerJoin(
             stockLocations,
             and(eq(stockLocations.workspaceId, stockBuckets.workspaceId), eq(stockLocations.id, stockBuckets.locationId)),
+          )
+          .innerJoin(
+            branches,
+            and(eq(branches.workspaceId, stockLocations.workspaceId), eq(branches.id, stockLocations.branchId)),
           )
           .where(and(...conditions))
           .orderBy(asc(stockLocations.name));
