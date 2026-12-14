@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 842078,
+    "ceiling": 862541,
     "raises": [
       {
         "date": "2026-10-06",
@@ -347,13 +347,19 @@
       {
         "date": "2026-12-14",
         "from": 819493,
-        "to": 842078,
+        "to": 839701,
+        "reason": "Stock parts page and part picker (#753)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 839701,
+        "to": 862541,
         "reason": "#770 slice 2: drag-and-drop dashboard editor (dnd-kit core and sortable, mouse, touch and keyboard), in its own lazy chunk"
       }
     ]
   },
   "web.initial-css-gzip": {
-    "ceiling": 23829,
+    "ceiling": 23920,
     "raises": [
       {
         "date": "2026-10-06",
@@ -448,13 +454,19 @@
       {
         "date": "2026-12-14",
         "from": 23756,
-        "to": 23829,
+        "to": 23848,
+        "reason": "Stock parts page and part picker (#753)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 23848,
+        "to": 23920,
         "reason": "#770 slice 2: dashboard editor row and tile classes"
       }
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 294827,
+    "ceiling": 296514,
     "raises": [
       {
         "date": "2026-10-06",
@@ -759,7 +771,13 @@
       {
         "date": "2026-12-14",
         "from": 293377,
-        "to": 294827,
+        "to": 295056,
+        "reason": "Stock parts page and part picker (#753)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 295056,
+        "to": 296514,
         "reason": "#770 slice 2: own dashboards in the switcher (read hook, Edit/New buttons) and the editor's words in both locales; the editor itself loads lazily"
       }
     ]

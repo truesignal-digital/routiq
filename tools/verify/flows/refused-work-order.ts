@@ -10,8 +10,8 @@ type WorkOrder = { id: string; number: number; status: string; description: stri
  * real commands: Direction holds work orders above 100,000 FCFA for approval,
  * and the technician opens one on VH003 at 300,000. The admin refuses it from
  * Maintenance › Work orders with a reason, then:
- * - the open sheet shows "Request refused" in place right after Reject, and
- *   again when reopened: the reason, Refused by <admin>, Refused on, with the
+ * - the open sheet shows "Request rejected" in place right after Reject, and
+ *   again when reopened: the reason, Rejected by <admin>, Rejected on, with the
  *   block's top above every other block of the sheet body on screen;
  * - the "Rejected" filter lists only refused orders, as many as the API;
  * - the list row shows "Rejected" and the reason;
@@ -74,13 +74,13 @@ const flow: DriveScript = async ({ page, account, t, nav, shot, quiet, log, apiG
   // "At the top" is where it renders, not DOM order: the body is the nearest ancestor
   // holding another visible block, and the refusal's top must not sit below any of them.
   const checkRefusal = async (where: string, scope: ReturnType<typeof page.locator>) => {
-    const section = scope.locator(`section[aria-label="${t("Demande refusée", "Request refused")}"]`).first();
+    const section = scope.locator(`section[aria-label="${t("Demande rejetée", "Request rejected")}"]`).first();
     const shown = await section.waitFor({ timeout: 10_000 }).then(
       () => true,
       () => false,
     );
     if (!shown) {
-      wrong.push(`${where}: no "Request refused" section`);
+      wrong.push(`${where}: no "Request rejected" section`);
       return;
     }
     // No named helpers inside evaluate: tsx wraps them in __name, which the page does not define.
@@ -103,8 +103,8 @@ const flow: DriveScript = async ({ page, account, t, nav, shot, quiet, log, apiG
     });
     const above = layout.others.filter((other) => other.top < layout.top);
     const text = (await section.textContent()) ?? "";
-    const by = (await section.locator("dt", { hasText: t("Refusé par", "Refused by") }).locator("xpath=following-sibling::dd").textContent())?.trim();
-    const at = (await section.locator("dt", { hasText: t("Refusé le", "Refused on") }).locator("xpath=following-sibling::dd").textContent())?.trim();
+    const by = (await section.locator("dt", { hasText: t("Rejeté par", "Rejected by") }).locator("xpath=following-sibling::dd").textContent())?.trim();
+    const at = (await section.locator("dt", { hasText: t("Rejeté le", "Rejected on") }).locator("xpath=following-sibling::dd").textContent())?.trim();
     log(
       `${where}: refusal top ${layout.top}px; other blocks ${layout.others.map((o) => `${o.name} at ${o.top}px`).join(", ")}; ` +
         `text "${text}"; by "${by}"; on "${at}"`,
@@ -112,8 +112,8 @@ const flow: DriveScript = async ({ page, account, t, nav, shot, quiet, log, apiG
     if (layout.others.length === 0) wrong.push(`${where}: no other block beside the refusal to place it against`);
     if (above.length > 0) wrong.push(`${where}: the refusal (top ${layout.top}px) sits below ${above.map((o) => `${o.name} at ${o.top}px`).join(", ")}`);
     if (!text.includes(reason)) wrong.push(`${where}: the refusal does not give the reason`);
-    if (by !== account.displayName) wrong.push(`${where}: Refused by "${by}", expected "${account.displayName}"`);
-    if (at === undefined || !/\d{1,2}:\d{2}/.test(at)) wrong.push(`${where}: Refused on "${at}" has no time`);
+    if (by !== account.displayName) wrong.push(`${where}: Rejected by "${by}", expected "${account.displayName}"`);
+    if (at === undefined || !/\d{1,2}:\d{2}/.test(at)) wrong.push(`${where}: Rejected on "${at}" has no time`);
     await shot(`refusal-${where.replace(/\W+/g, "-")}`, { caption: `${where}: the refusal, who and when come first`, highlight: section });
   };
 

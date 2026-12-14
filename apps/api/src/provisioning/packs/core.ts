@@ -174,6 +174,11 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
       DIRECTOR_ADMIN,
     ),
 
+    // Stock (docs/specs/stock.md, migration 0054): the workshop creates a part
+    // from the forms that pick one; Direction and the Administrateur edit it.
+    ...wildcard(["create-inventory-item"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
+    ...wildcard(["update-inventory-item"], DIRECTOR_ADMIN),
+
     // A receipt, the author's edit of a pending entry, and a note change no
     // posted amount, so there is no band: whoever could record may do them.
     ...wildcard(

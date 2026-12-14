@@ -218,6 +218,7 @@
     "CURRENT_PIN_INCORRECT": "The current PIN is not right.",
     "PIN_CHANGE_LOCKED": "Too many wrong PINs, so your login is locked for a while. Try again later, or ask an administrator to reset your PIN.",
     "PIN_CHANGE_REQUIRED": "Choose your own PIN before you continue.",
+    "INVENTORY_ITEM_NAME_TAKEN": "A part with this name already exists. Pick it from the list or use another name.",
     "PARTY_NAME_TAKEN": "A supplier with this name already exists. Pick it from the list, or give this one a name that tells them apart."
   },
   "assets": {
@@ -658,7 +659,8 @@
         "updated": "Entry updated, still awaiting approval",
         "updatedPosted": "Entry updated and posted",
         "dashboardSaved": "Dashboard “{name}” saved",
-        "dashboardRemoved": "Dashboard “{name}” removed"
+        "dashboardRemoved": "Dashboard “{name}” removed",
+        "exported": "Excel file downloaded: {fileName}"
       },
       "warnings": {
         "generic": "The action completed with a warning ({code}).",
@@ -1687,7 +1689,7 @@
     },
     "actions": {
       "approveHint": "You authorize the expected spend. The work order moves into repair.",
-      "rejectHint": "You refuse the expected spend. The rejection is final and the reason stays on the audit trail.",
+      "rejectHint": "You reject the expected spend. The rejection is final and the reason stays on the audit trail.",
       "approveCompletionHint": "You accept the declared actual costs. The work order is completed.",
       "rejectCompletionHint": "The work stays open. The workshop sees the reason and can declare completion again.",
       "cancelWorkOrderHint": "The work order is abandoned. The reason stays on the audit trail.",
@@ -1822,9 +1824,78 @@
       }
     },
     "refusal": {
-      "title": "Request refused",
-      "by": "Refused by",
-      "at": "Refused on"
+      "title": "Request rejected",
+      "by": "Rejected by",
+      "at": "Rejected on"
+    }
+  },
+  "stock": {
+    "title": "Stock",
+    "subtitle": "The parts the workshop keeps in its store.",
+    "page": {
+      "tabs": {
+        "label": "Page sections",
+        "parts": "Parts"
+      }
+    },
+    "parts": {
+      "find": "Find a part",
+      "selected": "Selected part",
+      "columns": {
+        "name": "Part",
+        "unit": "Unit",
+        "category": "Category",
+        "minimum": "Minimum in stock",
+        "status": "Status"
+      },
+      "status": {
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "filters": {
+        "show": "Show",
+        "active": "Active parts",
+        "all": "All parts"
+      },
+      "loading": "Loading parts…",
+      "loadFailed": "Could not load the parts.",
+      "retry": "Retry",
+      "empty": "No parts yet. Type a name in Find a part to create the first one."
+    },
+    "picker": {
+      "placeholder": "Type a part name",
+      "searching": "Searching…",
+      "empty": "No part matches.",
+      "create": "Create part “{name}”",
+      "loadFailed": "The search failed. Try again.",
+      "clear": "Clear the part",
+      "open": "Show parts"
+    },
+    "units": {
+      "PIECE": "Piece",
+      "SET": "Set",
+      "LITRE": "Litre",
+      "KG": "Kilogram",
+      "METRE": "Metre",
+      "PAIR": "Pair"
+    },
+    "form": {
+      "createDescription": "The part joins the company list and is offered wherever a part is picked.",
+      "editDescription": "A deactivated part is no longer offered, and keeps its history.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Oil filter",
+      "unit": "Unit",
+      "category": "Category",
+      "noCategory": "No category",
+      "minimum": "Minimum in stock",
+      "minimumHelp": "Used later for low-stock alerts.",
+      "status": "Status"
+    },
+    "notify": {
+      "success": {
+        "partCreated": "Part created",
+        "partUpdated": "Part updated"
+      }
     }
   },
   "persons": {
@@ -2269,7 +2340,8 @@
         "FINANCE": "Finance",
         "ACTIVITIES": "Activities",
         "MAINTENANCE": "Maintenance",
-        "SCHEDULING": "Scheduling"
+        "SCHEDULING": "Scheduling",
+        "INVENTORY": "Stock"
       },
       "categoryKind": {
         "ASSET_CLASS": "Asset class",
@@ -2277,7 +2349,8 @@
         "REVENUE_CATEGORY": "Revenue category",
         "EXPENSE_CATEGORY": "Expense category",
         "DOCUMENT_TYPE": "Document type",
-        "ISSUE_TYPE": "Problem type"
+        "ISSUE_TYPE": "Problem type",
+        "PART_CATEGORY": "Part category"
       },
       "evidencePolicy": {
         "RECEIPT_EXPECTED": "Receipt expected",
@@ -2699,6 +2772,17 @@
       "submit": "Change PIN",
       "submitting": "Changing…"
     },
+    "create-inventory-item": {
+      "label": "Create part",
+      "short": "Part",
+      "submit": "Create the part",
+      "submitting": "Creating…"
+    },
+    "update-inventory-item": {
+      "label": "Edit part",
+      "submit": "Save the part",
+      "submitting": "Saving…"
+    },
     "register-supplier": {
       "label": "New supplier",
       "submit": "Add supplier",
@@ -2853,7 +2937,7 @@
       "grounded": {
         "lead": "{days, plural, =0 {Grounded since today} one {Grounded since yesterday} other {Grounded for # days}} — reported: “{report}”.",
         "noWorkOrder": "Nobody has planned the repair yet: problem {issue} has no work order.",
-        "repairRefused": "The repair was refused ({workOrder}); nobody has planned another yet.",
+        "repairRefused": "The repair was rejected ({workOrder}); nobody has planned another yet.",
         "awaitingAuthorization": "The repair ({workOrder}) is waiting for a manager to authorize it.",
         "inProgress": "Waiting on the workshop to finish the repair ({workOrder}).",
         "completionSentBack": "The completion of {workOrder} was sent back; waiting on the workshop to finish it.",
@@ -3042,7 +3126,7 @@
       "costToCome": "Cost to come",
       "doneOn": "Done {date}",
       "cancelledOn": "Cancelled {date}",
-      "refusedOn": "Refused {date}",
+      "refusedOn": "Rejected {date}",
       "openedOn": "Opened {date}",
       "reported": "reported",
       "safetyCritical": "Safety-critical"
@@ -3223,7 +3307,7 @@
         "work_order-created": "Work order opened",
         "work_order-submitted": "Work order submitted for authorization",
         "work_order-approved": "Work order authorized",
-        "work_order-rejected": "Work order refused",
+        "work_order-rejected": "Work order rejected",
         "work_order-completion_submitted": "Work declared complete, awaiting sign-off",
         "work_order-completed": "Work completed",
         "work_order-completion_approved": "Work signed off",

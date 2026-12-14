@@ -219,6 +219,10 @@ describe("Dashboard › Overview", () => {
     expect(document.querySelector("[data-slot='dashboard-missing-receipt']")?.textContent).toBe(
       "4 entries in the period have no receipt.",
     );
+    // It opens the rows it counts (#777).
+    expect(screen.getByRole("link", { name: "4 entries in the period have no receipt." }).getAttribute("href")).toBe(
+      "/finance/entries?evidence=MISSING&economicMonth=2026-10",
+    );
   });
 
   it("opens on the 1st with last month's summary above the tiles and the expenses jump named (#667)", () => {
@@ -496,6 +500,17 @@ describe("Dashboard › Overview › ready-made dashboards (#770)", () => {
     renderTab(<DashboardOverviewTab />);
     await user.click(screen.getByRole("radio", { name: "12 months" }));
     expect(navigate).toHaveBeenLastCalledWith({ to: "/", search: { range: "12-months", dashboard: "money" } });
+  });
+
+  it.each([
+    ["Profit by vehicle", () => <DashboardVehiclesTab />],
+    ["Profit by branch", () => <DashboardBranchesTab />],
+  ])("keeps the chosen dashboard when the range changes on %s (#808)", async (_tab, tab) => {
+    state.search = { dashboard: "fleet" };
+    const user = userEvent.setup();
+    renderTab(tab());
+    await user.click(screen.getByRole("radio", { name: "12 months" }));
+    expect(navigate).toHaveBeenLastCalledWith({ to: "/", search: { range: "12-months", dashboard: "fleet" } });
   });
 });
 

@@ -72,6 +72,7 @@ const TripsOverview = lazyScreen(() => import("./activities/TripsPage.js"), "Tri
 const ActivitiesScreen = lazyScreen(() => import("./activities/TripsPage.js"), "ActivitiesScreen");
 const PlanningTab = lazyScreen(() => import("./scheduling/PlanningTab.js"), "PlanningTab");
 const MaintenanceScreen = lazyScreen(() => import("./screens/MaintenanceScreen.js"), "MaintenanceScreen");
+const StockScreen = lazyScreen(() => import("./screens/StockScreen.js"), "StockScreen");
 const ActivityDetailScreen = lazyScreen(() => import("./screens/ActivityDetailScreen.js"), "ActivityDetailScreen");
 const ActivitySheetScreen = lazyScreen(() => import("./screens/ActivitySheetScreen.js"), "ActivitySheetScreen");
 const FinanceEntryDetailScreen = lazyScreen(() => import("./screens/FinanceEntryDetailScreen.js"), "FinanceEntryDetailScreen");
@@ -157,6 +158,7 @@ const LOADERS = {
   activities: () => import("./routes/activities.loader.js"),
   finance: () => import("./routes/finance.loader.js"),
   maintenance: () => import("./routes/maintenance.loader.js"),
+  stock: () => import("./routes/stock.loader.js"),
   suppliers: () => import("./routes/suppliers.loader.js"),
 };
 
@@ -630,6 +632,29 @@ const maintenanceWorkOrdersRoute = createRoute({
   loader: (args) => startReads(args, () => LOADERS.maintenance().then((load) => load.maintenanceWorkOrders(args))),
 });
 
+/**
+ * The Stock page (#753). Parts is its only tab so far; the bare address opens
+ * it until Overview arrives.
+ */
+const stockRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/stock",
+  beforeLoad: ({ location }) => {
+    if (isBarePath(location.pathname, "/stock")) throw redirect({ to: "/stock/parts", replace: true });
+  },
+  pendingComponent: ModuleListSkeleton,
+  component: StockScreen,
+});
+
+const stockPartsRoute = createRoute({
+  getParentRoute: () => stockRoute,
+  path: "parts",
+  // A word, not `true`: the router reads a bare `true` as a boolean.
+  validateSearch: z.object({ show: z.literal("all").optional().catch(undefined) }),
+  loaderDeps: ({ search }) => search,
+  loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockParts(args))),
+});
+
 const financeEntryDetailRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/finance/entries/$entryId",
@@ -744,6 +769,7 @@ const routeTree = rootRoute.addChildren([
     activityRecordRoute,
     activityDetailRoute,
     maintenanceRoute.addChildren([maintenanceOverviewRoute, maintenanceProblemsRoute, maintenanceWorkOrdersRoute]),
+    stockRoute.addChildren([stockPartsRoute]),
     financeRoute.addChildren([
       financeOverviewRoute,
       financeRecordRoute,
@@ -821,6 +847,7 @@ export const SCREENS_BY_USE = [
   FinanceOverviewScreen,
   FinanceEntriesScreen,
   MaintenanceScreen,
+  StockScreen,
   ActivityDetailScreen,
   FinanceEntryDetailScreen,
   MaintenanceTab,

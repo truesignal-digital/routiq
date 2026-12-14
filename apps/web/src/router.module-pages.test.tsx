@@ -60,6 +60,12 @@ describe("module pages open on Overview, and old filtered links keep working", (
     expect(location.search).toEqual(search);
   });
 
+  it("opens Stock on its Parts tab, keeping the all-parts filter (#753)", async () => {
+    expect(await land("/stock")).toEqual({ pathname: "/stock/parts", search: {} });
+    expect(await land("/stock/parts?show=all")).toEqual({ pathname: "/stock/parts", search: { show: "all" } });
+    expect(await land("/stock/parts?show=everything")).toEqual({ pathname: "/stock/parts", search: {} });
+  });
+
   it("drops a filter value no list knows rather than failing the page", async () => {
     const location = await land("/assets/list?availability=PARKED");
     expect(location.pathname).toBe("/assets/list");

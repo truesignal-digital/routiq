@@ -5,6 +5,8 @@ export const CATEGORY_KINDS = [
   "EXPENSE_CATEGORY",
   "DOCUMENT_TYPE",
   "ISSUE_TYPE",
+  /** A group of parts in Stock (docs/specs/stock.md): Filtres, Freinage… */
+  "PART_CATEGORY",
 ] as const;
 
 export const PROFITABILITY_LAYERS = [

@@ -10,6 +10,8 @@ export const TOGGLEABLE_MODULE_CODES = [
   "MAINTENANCE",
   /** Planned trips (ADR-0012). Depends on ACTIVITIES. */
   "SCHEDULING",
+  /** Stock, labelled "Stock" (docs/specs/stock.md). Depends on ASSETS and FINANCE. */
+  "INVENTORY",
 ] as const;
 export const MODULE_CODES = ["CORE", ...TOGGLEABLE_MODULE_CODES] as const;
 

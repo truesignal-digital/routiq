@@ -13,7 +13,7 @@ export interface EntriesExportParams {
   supplier?: string | undefined;
 }
 
-export type EntriesExportResult = { ok: true } | { ok: false; code: string };
+export type EntriesExportResult = { ok: true; fileName: string } | { ok: false; code: string };
 
 /** The server names the file (`<company>-ecritures-2026-09.xlsx`). */
 export function fileNameOf(disposition: string | null): string {
@@ -50,10 +50,11 @@ export async function downloadEntriesExport(
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement("a");
   link.href = url;
-  link.download = fileNameOf(response.headers.get("content-disposition"));
+  const fileName = fileNameOf(response.headers.get("content-disposition"));
+  link.download = fileName;
   document.body.append(link);
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
-  return { ok: true };
+  return { ok: true, fileName };
 }

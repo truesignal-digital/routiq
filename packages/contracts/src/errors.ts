@@ -111,6 +111,12 @@ export const COMMAND_ERROR_CODES = [
   "CATEGORY_ALREADY_ACTIVE",
   "PRESET_ALREADY_SET",
   "LAST_PRESET",
+  /**
+   * A part whose name another part of this workspace already has, compared
+   * trimmed and without case or accents (`inventory_items_ws_name_key_uq`):
+   * "Filtre à huile" = " filtre a HUILE ".
+   */
+  "INVENTORY_ITEM_NAME_TAKEN",
   /** A username already exists in this workspace (`credentials_ws_username_uq`). */
   "USERNAME_TAKEN",
   /** Demoting or deactivating the workspace's only remaining active DIRECTOR. */
@@ -139,8 +145,9 @@ export const COMMAND_ERROR_CODES = [
    */
   "CURRENT_PIN_INCORRECT",
   /**
-   * `change-my-pin` after five wrong current PINs in fifteen minutes, or while
-   * the login itself is locked; `metadata.retryAfterSeconds` says how long.
+   * `change-my-pin` while the login is locked. Wrong PINs typed at sign-in and
+   * wrong current PINs here count on one counter; the fifth locks both doors for
+   * fifteen minutes. `metadata.retryAfterSeconds` says how long.
    */
   "PIN_CHANGE_LOCKED",
   /** DIRECTOR always covers every branch, so its branch scope can only be ALL. */
