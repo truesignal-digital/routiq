@@ -655,7 +655,8 @@
         "submitted": "Entry sent for approval",
         "recorded": "Entry recorded",
         "updated": "Entry updated, still awaiting approval",
-        "updatedPosted": "Entry updated and posted"
+        "updatedPosted": "Entry updated and posted",
+        "exported": "Excel file downloaded: {fileName}"
       },
       "warnings": {
         "generic": "The action completed with a warning ({code}).",
@@ -1660,7 +1661,7 @@
     },
     "actions": {
       "approveHint": "You authorize the expected spend. The work order moves into repair.",
-      "rejectHint": "You refuse the expected spend. The rejection is final and the reason stays on the audit trail.",
+      "rejectHint": "You reject the expected spend. The rejection is final and the reason stays on the audit trail.",
       "approveCompletionHint": "You accept the declared actual costs. The work order is completed.",
       "rejectCompletionHint": "The work stays open. The workshop sees the reason and can declare completion again.",
       "cancelWorkOrderHint": "The work order is abandoned. The reason stays on the audit trail.",
@@ -1795,9 +1796,9 @@
       }
     },
     "refusal": {
-      "title": "Request refused",
-      "by": "Refused by",
-      "at": "Refused on"
+      "title": "Request rejected",
+      "by": "Rejected by",
+      "at": "Rejected on"
     }
   },
   "persons": {
@@ -2804,7 +2805,7 @@
       "grounded": {
         "lead": "{days, plural, =0 {Grounded since today} one {Grounded since yesterday} other {Grounded for # days}} — reported: “{report}”.",
         "noWorkOrder": "Nobody has planned the repair yet: problem {issue} has no work order.",
-        "repairRefused": "The repair was refused ({workOrder}); nobody has planned another yet.",
+        "repairRefused": "The repair was rejected ({workOrder}); nobody has planned another yet.",
         "awaitingAuthorization": "The repair ({workOrder}) is waiting for a manager to authorize it.",
         "inProgress": "Waiting on the workshop to finish the repair ({workOrder}).",
         "completionSentBack": "The completion of {workOrder} was sent back; waiting on the workshop to finish it.",
@@ -2993,7 +2994,7 @@
       "costToCome": "Cost to come",
       "doneOn": "Done {date}",
       "cancelledOn": "Cancelled {date}",
-      "refusedOn": "Refused {date}",
+      "refusedOn": "Rejected {date}",
       "openedOn": "Opened {date}",
       "reported": "reported",
       "safetyCritical": "Safety-critical"
@@ -3174,7 +3175,7 @@
         "work_order-created": "Work order opened",
         "work_order-submitted": "Work order submitted for authorization",
         "work_order-approved": "Work order authorized",
-        "work_order-rejected": "Work order refused",
+        "work_order-rejected": "Work order rejected",
         "work_order-completion_submitted": "Work declared complete, awaiting sign-off",
         "work_order-completed": "Work completed",
         "work_order-completion_approved": "Work signed off",

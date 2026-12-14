@@ -213,6 +213,10 @@ describe("Dashboard › Overview", () => {
     expect(document.querySelector("[data-slot='dashboard-missing-receipt']")?.textContent).toBe(
       "4 entries in the period have no receipt.",
     );
+    // It opens the rows it counts (#777).
+    expect(screen.getByRole("link", { name: "4 entries in the period have no receipt." }).getAttribute("href")).toBe(
+      "/finance/entries?evidence=MISSING&economicMonth=2026-10",
+    );
   });
 
   it("opens on the 1st with last month's summary above the tiles and the expenses jump named (#667)", () => {
