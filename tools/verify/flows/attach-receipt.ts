@@ -1,3 +1,4 @@
+import type { Page } from "playwright-core";
 import { openSidebar, type DriveScript } from "../browser.js";
 
 /**
@@ -6,6 +7,26 @@ import { openSidebar, type DriveScript } from "../browser.js";
  * Exercises presign → browser PUT to storage → finalize. Mutates the slot.
  * Run: pnpm verify drive flow:attach-receipt --role manager --lang en
  */
+// A plain made-up till receipt, drawn in a scratch page so the attached picture reads as a receipt.
+const receiptImage = async (page: Page) => {
+  const scratch = await page.context().newPage();
+  await scratch.setViewportSize({ width: 600, height: 800 });
+  await scratch.setContent(`<!doctype html><body style="margin:0;background:#fff">
+    <div id="r" style="width:320px;padding:28px 24px;font:16px/1.6 Arial,sans-serif;color:#111;background:#fff">
+      <div style="font-size:22px;font-weight:bold;text-align:center">RECEIPT</div>
+      <div style="text-align:center">Fuel station</div>
+      <div style="text-align:center;margin-bottom:14px">14/12/2026 08:42</div>
+      <div style="display:flex;justify-content:space-between"><span>Diesel 45 L</span><span>29 250</span></div>
+      <div style="display:flex;justify-content:space-between"><span>Pump 3</span><span></span></div>
+      <hr style="border:0;border-top:1px dashed #555;margin:12px 0">
+      <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:20px"><span>TOTAL</span><span>29 250 FCFA</span></div>
+      <div style="text-align:center;margin-top:16px">Thank you</div>
+    </div></body>`);
+  const png = await scratch.locator("#r").screenshot({ type: "png" });
+  await scratch.close();
+  return png;
+};
+
 const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Camions", "Trucks") }).click();
@@ -30,7 +51,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   if (entry === undefined) throw new Error("no To do item offers Attach receipt for an entry from GET /v1/finance/entries?evidence=MISSING");
   log(`attaching a receipt to ${entry.entryNumber}`);
 
-  const receipt = await page.screenshot({ type: "png" });
+  const receipt = await receiptImage(page);
   await attach.click();
   const dialog = page.getByRole("dialog", { name: t("Joindre un reçu", "Attach receipt") });
   await dialog.waitFor();

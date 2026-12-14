@@ -82,6 +82,39 @@ export const TextField = kitField(function TextField({
   )
 }, "text")
 
+export interface PinFieldProps extends KitFieldProps {
+  /** `current-password` for the PIN the member holds, `new-password` for one they choose. */
+  autoComplete: "current-password" | "new-password"
+}
+
+/**
+ * A PIN: hidden as typed, the number pad on a phone. Text of kind "text", so it
+ * pairs with its confirmation (`FormPair pair="pin-confirm"`).
+ */
+export const PinField = kitField(function PinField({ name, label, help, disabled, autoComplete }: PinFieldProps) {
+  const { field, frame, describedBy, required, error } = useKitField(name, help)
+  return (
+    <FieldFrame label={label} help={help} frame={frame}>
+      <Input
+        id={frame.id}
+        ref={field.ref}
+        name={field.name}
+        type="password"
+        inputMode="numeric"
+        maxLength={64}
+        value={typeof field.value === "string" ? field.value : ""}
+        onChange={(event) => field.onChange(textValue(event.target.value))}
+        onBlur={field.onBlur}
+        disabled={disabled}
+        autoComplete={autoComplete}
+        aria-required={required || undefined}
+        aria-invalid={error !== undefined}
+        aria-describedby={describedBy}
+      />
+    </FieldFrame>
+  )
+}, "text")
+
 /** Several lines: a note, what was done, a reason. */
 export const NoteField = kitField(function NoteField({
   name,

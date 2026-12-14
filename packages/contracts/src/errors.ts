@@ -7,6 +7,8 @@ export const AUTH_ERROR_CODES = [
   "AUTH_INVALID_TOKEN",
   "AUTH_INVALID_CREDENTIALS",
   "AUTH_LOCKED",
+  /** 403: the member must replace a PIN someone else set before anything else (`change-my-pin`). */
+  "PIN_CHANGE_REQUIRED",
 ] as const;
 
 export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
@@ -19,6 +21,14 @@ export type ValidationErrorCode = (typeof VALIDATION_ERROR_CODES)[number];
 export const TELEMETRY_ERROR_CODES = ["RATE_LIMITED"] as const;
 
 export type TelemetryErrorCode = (typeof TELEMETRY_ERROR_CODES)[number];
+
+/**
+ * A read that refuses on its own terms. `EXPORT_TOO_LARGE`: an export above
+ * its row limit (#429); `metadata` carries `limit` and `count`.
+ */
+export const READ_ERROR_CODES = ["EXPORT_TOO_LARGE"] as const;
+
+export type ReadErrorCode = (typeof READ_ERROR_CODES)[number];
 
 export const COMMAND_ERROR_CODES = [
   "COMMAND_NOT_FOUND",
@@ -116,6 +126,16 @@ export const COMMAND_ERROR_CODES = [
    * login belongs to one person (ADR-0010); unlink it from them first.
    */
   "LOGIN_ALREADY_LINKED",
+  /**
+   * `change-my-pin` with a current PIN that does not open the caller's login.
+   * Counts toward PIN_CHANGE_LOCKED.
+   */
+  "CURRENT_PIN_INCORRECT",
+  /**
+   * `change-my-pin` after five wrong current PINs in fifteen minutes, or while
+   * the login itself is locked; `metadata.retryAfterSeconds` says how long.
+   */
+  "PIN_CHANGE_LOCKED",
   /** DIRECTOR always covers every branch, so its branch scope can only be ALL. */
   "DIRECTOR_REQUIRES_ALL_BRANCHES",
   /** Deactivating the workspace's only remaining active branch. */
@@ -341,7 +361,7 @@ export const TRIP_CONFLICT_CODES = [
 
 export type TripConflictCode = (typeof TRIP_CONFLICT_CODES)[number];
 
-export type ApiErrorCode = AuthErrorCode | ValidationErrorCode | CommandErrorCode;
+export type ApiErrorCode = AuthErrorCode | ValidationErrorCode | CommandErrorCode | ReadErrorCode;
 
 export interface ApiError {
   error: { code: ApiErrorCode; metadata?: Record<string, unknown> };

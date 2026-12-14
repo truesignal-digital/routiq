@@ -42,6 +42,7 @@ import { lazyScreen, retryFailedScreens } from "./shell/lazy-screen.js";
  * and search validation run before a screen's code arrives.
  */
 const AssetRegisterScreen = lazyScreen(() => import("./screens/AssetRegisterScreen.js"), "AssetRegisterScreen");
+const ImportVehiclesScreen = lazyScreen(() => import("./assets/import/ImportVehiclesScreen.js"), "ImportVehiclesScreen");
 // The Trucks page's frame, its Overview and its list load as one chunk, like
 // the Money tabs (#664); the Documents tab is the Documents module's own file.
 const TrucksFrame = lazyScreen(() => import("./assets/TrucksPage.js"), "TrucksFrame");
@@ -55,6 +56,7 @@ const DashboardTodoTab = lazyScreen(() => import("./dashboard/DashboardTodoTab.j
 const DashboardOverviewTab = lazyScreen(() => import("./screens/FinanceDashboard.js"), "DashboardOverviewTab");
 const DashboardVehiclesTab = lazyScreen(() => import("./screens/FinanceDashboard.js"), "DashboardVehiclesTab");
 const DashboardBranchesTab = lazyScreen(() => import("./screens/FinanceDashboard.js"), "DashboardBranchesTab");
+const ChoosePinScreen = lazyScreen(() => import("./screens/ChoosePinScreen.js"), "ChoosePinScreen");
 const MySettingsScreen = lazyScreen(() => import("./screens/MySettingsScreen.js"), "MySettingsScreen");
 const PersonsScreen = lazyScreen(() => import("./screens/PersonsScreen.js"), "PersonsScreen");
 const UsersScreen = lazyScreen(() => import("./screens/UsersScreen.js"), "UsersScreen");
@@ -188,13 +190,26 @@ const loginRoute = createRoute({
   component: LoginScreen,
 });
 
+/** A PIN someone else set is replaced here before the shell opens (owner decision 2026-12-14). */
+const choosePinRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/choose-pin",
+  beforeLoad: () => {
+    if (!sessionStore.getActive()) throw redirect({ to: "/login" });
+  },
+  component: ChoosePinScreen,
+});
+
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "app",
   beforeLoad: ({ location }) => {
-    if (!sessionStore.getActive()) {
+    const session = sessionStore.getActive();
+    if (!session) {
       throw redirect({ to: "/login", search: { redirect: location.href } });
     }
+    // Before any loader starts a read the API would refuse (PIN_CHANGE_REQUIRED).
+    if (session.pinChangeRequired) throw redirect({ to: "/choose-pin" });
   },
   loader: ({ context, location }) =>
     import("./shell/shell-loader.js").then(({ loadShell }) => loadShell(context.queryClient, location.href)),
@@ -316,6 +331,13 @@ const assetsNewRoute = createRoute({
   path: "/assets/new",
   pendingComponent: ScreenPending,
   component: AssetRegisterScreen,
+});
+
+const assetsImportRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/assets/import",
+  pendingComponent: ScreenPending,
+  component: ImportVehiclesScreen,
 });
 
 /**
@@ -669,11 +691,13 @@ const companySettingsRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
+  choosePinRoute,
   appRoute.addChildren([
     homeRoute.addChildren([indexRoute, dashboardTodoRoute, dashboardVehiclesRoute, dashboardBranchesRoute]),
     assetsRoute.addChildren([assetsOverviewRoute, assetsListRoute, assetsDocumentsRoute]),
-    // Before the $assetId route, or "new" reads as an asset id.
+    // Before the $assetId route, or "new" and "import" read as an asset id.
     assetsNewRoute,
+    assetsImportRoute,
     assetDetailRoute.addChildren([
       vehicleNowRoute,
       vehicleMaintenanceRoute,
@@ -777,7 +801,10 @@ export const SCREENS_BY_USE = [
   FinanceApproveScreen,
   ActivitySheetScreen,
   AssetRegisterScreen,
+  ImportVehiclesScreen,
   MySettingsScreen,
+  // Opened once per new login or PIN reset, so last among what a member may meet.
+  ChoosePinScreen,
   FinancePeriodsScreen,
   PersonsScreen,
   UsersScreen,

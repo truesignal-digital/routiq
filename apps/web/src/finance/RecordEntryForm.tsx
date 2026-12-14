@@ -13,6 +13,8 @@ import {
 } from "@/components/command-form.js";
 import { MoneyInput } from "@/components/money-input.js";
 import { RuleHint } from "../approval-rules/RuleHint.js";
+import { useMeContext } from "../auth/me.js";
+import { Note } from "../vehicle/parts.js";
 import { RecordText } from "@/components/record-number";
 import { FileUpload } from "@/components/ui/file-upload";
 import {
@@ -40,7 +42,7 @@ import { useAssetOptions } from "../assets/useAssetOptions.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import { useCategories } from "../categories/useCategories.js";
-import { localizedLabel } from "../lib/format.js";
+import { formatMonth, localizedLabel } from "../lib/format.js";
 import { notifyCommandSuccess } from "../lib/notify.js";
 import { ALL_BRANCHES } from "../shell/branch-context.js";
 import {
@@ -54,6 +56,8 @@ import {
   toUpdatePendingEntryPayload,
   type FinanceFormState,
 } from "./model.js";
+import { canReadFinance } from "./permissions.js";
+import { latePostingPeriod, postingWaitsForReopen, usePeriods } from "./usePeriods.js";
 
 export type EntryDirection = "EXPENSE" | "REVENUE";
 
@@ -165,7 +169,7 @@ export function RecordEntryForm({
   recordAgainFrom,
   lateCost: lateCostProp = false,
 }: RecordEntryFormProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const label = useCommandLabel();
   const [entryId] = useState(() => editing?.id ?? crypto.randomUUID());
   // Created on first submit, not on render: cancelling opens no intent.
@@ -244,6 +248,11 @@ export function RecordEntryForm({
   const amountInput = form.watch("amountInput");
   const paymentMethod = form.watch("paymentMethod");
   const economicDate = form.watch("economicDate");
+  const me = useMeContext();
+  // role-config: only the ledger readers may read the months; for the others the form stays silent.
+  const periods = usePeriods(editing === undefined && canReadFinance(me?.role, me?.enabledModules));
+  const monthLocked = editing === undefined && postingWaitsForReopen(periods.data, economicDate);
+  const lateMonth = editing === undefined && !monthLocked ? latePostingPeriod(periods.data, economicDate) : undefined;
   const description = form.watch("description");
   const categoriesQuery = useCategories(
     direction === "EXPENSE" ? "EXPENSE_CATEGORY" : "REVENUE_CATEGORY",
@@ -560,7 +569,13 @@ export function RecordEntryForm({
                   placeholder={t("finance.record.amountPlaceholder")}
                 />
               </FormControl>
-              {lateCost ? (
+              {monthLocked ? (
+                <Note tone="warning">{t("finance.record.lockedMonthHint")}</Note>
+              ) : lateMonth !== undefined ? (
+                <Note tone="warning">
+                  {t("finance.record.lateMonthHint", { month: formatMonth(lateMonth, i18n.language) })}
+                </Note>
+              ) : lateCost ? (
                 <FormDescription>{t("finance.record.lateCostHint")}</FormDescription>
               ) : (
                 editing === undefined && (

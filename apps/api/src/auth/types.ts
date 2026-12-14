@@ -4,6 +4,8 @@ import type { BranchScope, PrincipalType, Role } from "@routiq/contracts";
 export interface VerifiedIdentity {
   principalId: string;
   workspaceId: string;
+  /** The session the token opened, where the provider keeps one (local sessions do). */
+  sessionId?: string;
 }
 
 /**
@@ -23,6 +25,17 @@ export interface AuthContext {
   membershipId: string;
   role: Role;
   branchScope: BranchScope;
+  /**
+   * The session this request arrived on, so a command that ends a member's
+   * sessions can keep the one they are using (`change-my-pin`). Absent for a
+   * caller with no local session.
+   */
+  sessionId?: string;
+  /**
+   * Present when the member's PIN was set by someone else and must be replaced
+   * before anything but `/v1/me` and `change-my-pin` (`requireAuth`).
+   */
+  pinChangeRequired?: true;
 }
 
 /**

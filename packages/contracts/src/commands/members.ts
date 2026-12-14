@@ -121,9 +121,33 @@ export const resetMemberPinCommand = z.object({
   payload: resetMemberPinPayload,
 });
 
+/**
+ * A member replaces their own PIN, so the PIN an Administrator read to them
+ * stops being one the Administrator knows. Names no principal: the server
+ * changes the caller's own credential, so it cannot be pointed at anyone else.
+ * The current PIN proves the hand holding the session is the member's.
+ */
+export const changeMyPinPayload = z
+  .strictObject({
+    currentPin: pin,
+    newPin: pin,
+  })
+  .refine((payload) => payload.newPin !== payload.currentPin, {
+    path: ["newPin"],
+    message: "newPin must differ from currentPin",
+  });
+
+export const changeMyPinCommand = z.object({
+  name: z.literal("change-my-pin"),
+  version: z.literal(1),
+  envelope: commandEnvelope,
+  payload: changeMyPinPayload,
+});
+
 export type MemberBranchScope = z.infer<typeof memberBranchScope>;
 export type AddMemberPayload = z.infer<typeof addMemberPayload>;
 export type UpdateMemberRolePayload = z.infer<typeof updateMemberRolePayload>;
 export type DeactivateMemberPayload = z.infer<typeof deactivateMemberPayload>;
 export type ReactivateMemberPayload = z.infer<typeof reactivateMemberPayload>;
 export type ResetMemberPinPayload = z.infer<typeof resetMemberPinPayload>;
+export type ChangeMyPinPayload = z.infer<typeof changeMyPinPayload>;

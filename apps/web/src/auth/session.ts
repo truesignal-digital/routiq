@@ -13,6 +13,12 @@ export interface Identity {
 export interface StoredSession extends Identity {
   token: string;
   expiresAt: string;
+  /**
+   * Sign-in said the PIN was set by someone else: the app opens Choose your
+   * PIN instead of the shell, before any read the API would refuse. Kept with
+   * the session so a reload lands there too; cleared once the member chooses.
+   */
+  pinChangeRequired?: true;
 }
 
 interface PersistedShape {
@@ -64,6 +70,16 @@ export class SessionStore {
       activeKey: keyOf(session),
       lastIdentity: { username: session.username, workspaceSlug: session.workspaceSlug },
     };
+    this.persist();
+  }
+
+  /** The member chose their own PIN: the shell may open for this session. */
+  pinChosen(): void {
+    const { activeKey } = this.state;
+    const session = activeKey === undefined ? undefined : this.state.sessions[activeKey];
+    if (activeKey === undefined || session?.pinChangeRequired === undefined) return;
+    const { pinChangeRequired: _done, ...rest } = session;
+    this.state = { ...this.state, sessions: { ...this.state.sessions, [activeKey]: rest } };
     this.persist();
   }
 

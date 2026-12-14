@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addMemberPayload,
   addMemberV1Payload,
+  changeMyPinPayload,
   updateMemberRoleV1Payload,
   deactivateMemberPayload,
   resetMemberPinPayload,
@@ -132,6 +133,33 @@ describe("member command payloads", () => {
     expect(resetMemberPinPayload.parse({ principalId, pin: "9137" })).toEqual({
       principalId,
       pin: "9137",
+    });
+  });
+
+  describe("change-my-pin", () => {
+    it("carries the current and the new PIN and nothing else", () => {
+      expect(changeMyPinPayload.parse({ currentPin: "4821", newPin: "905173" })).toEqual({
+        currentPin: "4821",
+        newPin: "905173",
+      });
+    });
+
+    it("names no principal, so it can only change the caller's own PIN", () => {
+      expect(
+        changeMyPinPayload.safeParse({ principalId, currentPin: "4821", newPin: "905173" }).success,
+      ).toBe(false);
+    });
+
+    it("refuses a new PIN shorter than four characters", () => {
+      const result = changeMyPinPayload.safeParse({ currentPin: "4821", newPin: "123" });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0]?.path).toEqual(["newPin"]);
+    });
+
+    it("refuses a new PIN that is the current one, on the new PIN", () => {
+      const result = changeMyPinPayload.safeParse({ currentPin: "4821", newPin: "4821" });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0]?.path).toEqual(["newPin"]);
     });
   });
 });
