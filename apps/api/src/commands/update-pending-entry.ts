@@ -177,6 +177,23 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
       });
     }
 
+    // An entry paid to a supplier from the list (ADR-0016) keeps that supplier
+    // and the name it was recorded with: this command has no supplier field,
+    // and a payee typed over the supplier's name would make the entry say two
+    // things. The form sends the name back unchanged or leaves it out; a
+    // different one is refused. A wrong supplier is cancelled and recorded again.
+    if (
+      entry.partyId !== null &&
+      payload.counterpartyName !== undefined &&
+      payload.counterpartyName !== entry.counterpartyName
+    ) {
+      throw new CommandError(422, "VALIDATION_FAILED", {
+        issues: [{ code: "custom", path: ["counterpartyName"] }],
+      });
+    }
+    const counterpartyName =
+      entry.partyId !== null ? entry.counterpartyName : (payload.counterpartyName ?? null);
+
     const direction = BY_DIRECTION[entry.direction];
     requireRecordRole(ctx.role, direction.recordCommand);
     requireWorkOrderAttribution(ctx.role, payload, COMMAND);
@@ -244,7 +261,7 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
     const after: typeof before = {
       categoryId: category.id,
       economicDate: payload.economicDate,
-      counterpartyName: payload.counterpartyName ?? null,
+      counterpartyName,
       description: payload.description ?? null,
       amountMinor: payload.amountMinor,
       currency: payload.currency,

@@ -32,6 +32,8 @@ export interface FinanceFormState {
   amountMinor: number;
   paymentMethod: "CASH" | "MOMO" | "OM" | "BANK" | "OTHER";
   counterpartyName?: string;
+  /** The supplier picked from the list (record-expense v2, ADR-0016); the server writes its name. */
+  supplierId?: string;
   description?: string;
   paymentReference?: string;
   assetId?: string;
@@ -53,8 +55,10 @@ function singlePosting(form: FinanceFormState) {
 }
 
 /**
- * Map form state to record-expense.v1 or record-revenue.v1 payload.
- * Single posting equal to entry amount, optional assetId with DIRECT attribution.
+ * Map form state to a record-expense.v2 payload. Single posting equal to entry
+ * amount, optional assetId with DIRECT attribution. A picked supplier goes as
+ * `supplierId` alone: the server writes its current name into the payee, so
+ * no typed text rides along with it.
  */
 export function toRecordExpensePayload(
   form: FinanceFormState,
@@ -68,13 +72,16 @@ export function toRecordExpensePayload(
     currency: "XAF",
     paymentMethod: form.paymentMethod,
     paymentReference: form.paymentReference,
-    counterpartyName: form.counterpartyName,
+    ...(form.supplierId === undefined
+      ? { counterpartyName: form.counterpartyName }
+      : { supplierId: form.supplierId }),
     description: form.description,
     estimateStatus: "ACTUAL",
     postings: [singlePosting(form)],
   };
 }
 
+/** record-revenue.v1: the payer stays free text until CUSTOMERS adds a reference. */
 export function toRecordRevenuePayload(
   form: FinanceFormState,
 ): RecordRevenuePayload {

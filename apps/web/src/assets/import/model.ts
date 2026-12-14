@@ -160,7 +160,14 @@ export interface RowIssue {
 /** What the preview says about one row: ready to send, or the reasons it will not be. */
 export type RowVerdict =
   | { status: "ready"; line: number; payload: ImportPayload }
-  | { status: "error"; line: number; issues: RowIssue[] };
+  | { status: "error"; line: number; issues: RowIssue[]; /** The code as typed, so the row can be found (#774). */ assetCode?: string };
+
+function errorVerdict(row: ParsedRow, issues: RowIssue[]): RowVerdict {
+  const assetCode = row.cells.assetCode;
+  return assetCode === undefined
+    ? { status: "error", line: row.line, issues }
+    : { status: "error", line: row.line, issues, assetCode };
+}
 
 /** What the workspace already holds, and the words its choices go by. */
 export interface ImportContext {
@@ -186,7 +193,9 @@ export function validateRows(rows: readonly ParsedRow[], context: ImportContext)
     cells.registrationNumber === undefined ? undefined : plateKey(cells.registrationNumber),
   );
   return verdicts.map((verdict, index) => {
-    const cells = rows[index]?.cells ?? {};
+    const row = rows[index];
+    if (row === undefined) return verdict;
+    const cells = row.cells;
     const extra: RowIssue[] = [];
     if (cells.assetCode !== undefined) {
       if ((codeLines.get(cells.assetCode) ?? 0) > 1) extra.push({ field: "assetCode", code: "DUPLICATE_IN_FILE" });
@@ -199,7 +208,7 @@ export function validateRows(rows: readonly ParsedRow[], context: ImportContext)
     }
     if (extra.length === 0) return verdict;
     const issues = verdict.status === "error" ? [...verdict.issues, ...extra] : extra;
-    return { status: "error", line: verdict.line, issues };
+    return errorVerdict(row, issues);
   });
 }
 
@@ -298,7 +307,7 @@ function validateRow(row: ParsedRow, context: ImportContext): RowVerdict {
     else customValues[key] = value;
   }
 
-  if (issues.length > 0) return { status: "error", line: row.line, issues };
+  if (issues.length > 0) return errorVerdict(row, issues);
 
   const candidate = {
     assetCode: cells.assetCode,
@@ -331,7 +340,7 @@ function validateRow(row: ParsedRow, context: ImportContext): RowVerdict {
     }
   }
   if (!parsed.success || issues.length > 0) {
-    return { status: "error", line: row.line, issues: issues.length > 0 ? issues : [{ field: "assetCode", code: "INVALID" }] };
+    return errorVerdict(row, issues.length > 0 ? issues : [{ field: "assetCode", code: "INVALID" }]);
   }
   return { status: "ready", line: row.line, payload: parsed.data };
 }
