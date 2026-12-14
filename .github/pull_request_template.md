@@ -20,7 +20,7 @@
 - Report URL:
 - Verdict: `review:approve` / `review:changes`
 
-<!-- No separate GitHub approval is required. Agents may merge only after the user explicitly requests this PR's merge, and after checking current CI, report revisions and resolved findings. -->
+<!-- No separate GitHub approval is required. An agent merges its own claude/ PR into develop only when `pnpm merge-gate <pr> --sha <head>` passes; PRs on owner paths, and any other PR, merge only after the user explicitly requests it (AGENTS.md, Git and PRs). -->
 
 ## Checks
 
