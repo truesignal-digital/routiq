@@ -1838,7 +1838,9 @@
     "page": {
       "tabs": {
         "label": "Sections de la page",
-        "parts": "Articles"
+        "parts": "Articles",
+        "overview": "Vue d’ensemble",
+        "movements": "Mouvements"
       }
     },
     "parts": {
@@ -1858,7 +1860,8 @@
       "filters": {
         "show": "Afficher",
         "active": "Articles actifs",
-        "all": "Tous les articles"
+        "all": "Tous les articles",
+        "negative": "Sous zéro"
       },
       "loading": "Chargement des articles…",
       "loadFailed": "Impossible de charger les articles.",
@@ -2013,6 +2016,61 @@
         "allReturned": "Tout retourné",
         "return": "Retour"
       }
+    },
+    "levels": {
+      "columns": {
+        "quantity": "En stock",
+        "average": "Prix moyen",
+        "value": "Valeur"
+      },
+      "onHandLine": "{quantity} en stock",
+      "noneOnHand": "Aucun en stock",
+      "negative": "Sous zéro",
+      "total": "Valeur de ces articles : {value}",
+      "totalIncludesFlagged": "{count, plural, one {Inclut # article sous zéro} other {Inclut # articles sous zéro}}"
+    },
+    "overview": {
+      "tiles": {
+        "value": "Valeur du magasin",
+        "valueIncludesFlagged": "{count, plural, one {Inclut # article sous zéro} other {Inclut # articles sous zéro}}",
+        "valueInfo": "Les articles en stock à leur prix moyen pondéré, d’après chaque réception, sortie et retour des magasins de vos agences.",
+        "parts": "Articles en stock",
+        "partsHint": "{count, plural, one {sur # article} other {sur # articles}}",
+        "negative": "Solde négatif",
+        "negativeHint": "Articles à compter"
+      },
+      "counted": "Prix moyen pondéré par article et par magasin. Les articles déjà en rayon avant la mise en place du Stock comptent une fois réceptionnés.",
+      "loadFailed": "Impossible de charger les chiffres du magasin."
+    },
+    "movements": {
+      "columns": {
+        "date": "Date",
+        "part": "Article",
+        "quantity": "Quantité",
+        "value": "Valeur",
+        "where": "Véhicule ou fournisseur",
+        "kind": "Mouvement"
+      },
+      "kinds": {
+        "RECEIPT": "Réception",
+        "RECEIPT_REVERSAL": "Réception annulée",
+        "ISSUE": "Sorti",
+        "RETURN": "Retour",
+        "ADJUSTMENT": "Ajustement"
+      },
+      "filters": {
+        "part": "Article",
+        "kind": "Mouvement",
+        "all": "Tous",
+        "RECEIPT": "Réceptions",
+        "RECEIPT_REVERSAL": "Réceptions annulées",
+        "ISSUE": "Articles sortis",
+        "RETURN": "Retours"
+      },
+      "vehicleWorkOrder": "{vehicle} · {workOrder}",
+      "loading": "Chargement des mouvements…",
+      "loadFailed": "Impossible de charger les mouvements.",
+      "empty": "Aucun mouvement pour l’instant."
     }
   },
   "persons": {

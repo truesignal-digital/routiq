@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 856504,
+    "ceiling": 860259,
     "raises": [
       {
         "date": "2026-10-06",
@@ -361,6 +361,12 @@
         "from": 846972,
         "to": 856504,
         "reason": "Stock issues (#758): the Take parts out and Return parts forms, the part's Taken out history and Parts from the store on work orders, plus their fr/en strings"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 856504,
+        "to": 860259,
+        "reason": "Stock Overview, value columns and Movements tab (#760)"
       }
     ]
   },
@@ -466,7 +472,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 298788,
+    "ceiling": 299963,
     "raises": [
       {
         "date": "2026-10-06",
@@ -785,6 +791,12 @@
         "from": 297076,
         "to": 298788,
         "reason": "Stock issues (#758): the Take parts out and Return parts forms' fr/en strings, the part's Taken out history and Parts from the store on work orders; the locales ship in the first load"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 298788,
+        "to": 299963,
+        "reason": "Stock Overview, value columns and Movements tab (#760)"
       }
     ]
   }

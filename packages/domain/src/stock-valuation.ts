@@ -223,3 +223,14 @@ export function reverseStockReceipt(bucket: StockBucket, receipt: ReceivedStock)
     bucket: settle(bucket, qtyOnHand, totalValueMinor),
   };
 }
+
+/**
+ * The average price a list shows for a part (#760): its value over its
+ * quantity, rounded half-even. For display only: never stored, never summed
+ * (a total adds the exact values). Null when nothing is on hand, a balance
+ * below zero included: there is nothing to average, only a shortfall to count.
+ */
+export function displayedAverageUnitCost(qtyOnHand: bigint, totalValueMinor: bigint): bigint | null {
+  if (qtyOnHand <= 0n) return null;
+  return roundHalfEven(totalValueMinor, qtyOnHand);
+}

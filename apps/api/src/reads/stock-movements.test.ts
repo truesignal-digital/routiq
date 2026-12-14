@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { branches } from "../db/schema.js";
 import { apiClient, seedActor, type Actor } from "../test/client.js";
 import { createTestApp } from "../test/fixture.js";
+import { encodeKeysetCursor } from "./cursor.js";
 import { seedWorkspace } from "../test/seed.js";
 import { setModule } from "../test/vendor.js";
 
@@ -144,6 +145,16 @@ describe("stock movement reads", () => {
     expect(page2.items.map((row) => row.id)).toEqual([first.movementId]);
     expect(page2.nextCursor).toBeNull();
     expect((await history(director.token, itemId, "?cursor=nonsense")).status).toBe(400);
+  });
+
+  it("refuses a forged cursor whose number or date Postgres cannot cast, on both movement lists (#840)", async () => {
+    const forged = (value: string) => encodeKeysetCursor({ field: "date", direction: "desc" }, value, randomUUID());
+    for (const value of ["2026-01-01#9999999999", "2026-01-01#2147483648", "2026-13-45#1", "0000-01-01#1"]) {
+      const cursor = forged(value);
+      expect((await history(director.token, itemId, `?cursor=${cursor}`)).status).toBe(400);
+      expect((await api.get(director.token, `/v1/stock/movements?cursor=${cursor}`)).status).toBe(400);
+    }
+    expect((await history(director.token, itemId, `?cursor=${forged("2026-01-01#2147483647")}`)).status).toBe(200);
   });
 
   it("answers a part with no receipts with an empty list", async () => {

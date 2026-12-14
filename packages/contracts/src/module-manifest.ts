@@ -219,6 +219,9 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "/v1/inventory-items/:itemId/movements",
       "/v1/stock/movements/:movementId",
       "/v1/stock/issues",
+      "/v1/stock/summary",
+      "/v1/stock/levels",
+      "/v1/stock/movements",
     ],
     // The counter and drivers have no Stock work (docs/specs/stock.md, Proposed 2).
     roles: ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN"],

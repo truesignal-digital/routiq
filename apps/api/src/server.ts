@@ -76,6 +76,7 @@ import { registerApprovalThresholdsReadRoutes } from "./reads/approval-threshold
 import { registerCompanySettingsReadRoutes } from "./reads/company-settings.js";
 import { registerInventoryReadRoutes } from "./reads/inventory-items.js";
 import { registerStockIssueReadRoutes, registerStockMovementReadRoutes } from "./reads/stock-movements.js";
+import { registerStockOverviewReadRoutes } from "./reads/stock-overview.js";
 import { registerSupplierReadRoutes } from "./reads/suppliers.js";
 import { ANY_ROLE, defineRead, requireReadGates } from "./reads/define-read.js";
 import { enabledModuleSet } from "./reads/read-gate.js";
@@ -177,6 +178,7 @@ export function buildServer({
   registerInventoryReadRoutes(app, db, requireAuth);
   registerStockMovementReadRoutes(app, db, requireAuth);
   registerStockIssueReadRoutes(app, db, requireAuth);
+  registerStockOverviewReadRoutes(app, db, requireAuth);
   if (storage) registerArtifactRoutes(app, db, storage, requireAuth);
   const readDeps = { db, requireAuth };
   defineRead(app, readDeps, { path: "/v1/me", module: "CORE", roles: ANY_ROLE, branchScope: "workspace" }, async ({ auth, read }) => {

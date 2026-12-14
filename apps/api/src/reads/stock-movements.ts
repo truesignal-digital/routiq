@@ -1,6 +1,8 @@
 import {
   STOCK_MOVEMENT_GROUP_KINDS,
   seesStockValue,
+  stockLedgerQuery,
+  stockLedgerResponse,
   stockIssueListQuery,
   stockIssueListResponse,
   stockMovementDetail,
@@ -35,7 +37,7 @@ import { commandArtifacts } from "./record-artifacts.js";
  * (docs/specs/stock.md, Reads): a movement in another branch's store is not
  * listed, and its detail is 404 like one that does not exist.
  */
-function inCallerBranches(auth: AuthContext): SQL {
+export function inCallerBranches(auth: AuthContext): SQL {
   if (auth.branchScope === "ALL") return sql`true`;
   if (auth.branchScope.length === 0) return sql`false`;
   return inArray(stockLocations.branchId, [...auth.branchScope]);
@@ -86,11 +88,15 @@ const movementColumns = {
 
 function selectMovements(tx: TenantTx) {
   return tx
-    .select(movementColumns)
+    .select({ ...movementColumns, itemName: inventoryItems.name, itemUnit: inventoryItems.unit })
     .from(stockMovements)
     .innerJoin(
       stockLocations,
       and(eq(stockLocations.workspaceId, stockMovements.workspaceId), eq(stockLocations.id, stockMovements.locationId)),
+    )
+    .innerJoin(
+      inventoryItems,
+      and(eq(inventoryItems.workspaceId, stockMovements.workspaceId), eq(inventoryItems.id, stockMovements.itemId)),
     )
     // Only a receipt's reversal: an issue's returns are many and are summed
     // in `returnedQuantity` instead (#758).
@@ -154,7 +160,20 @@ function toListItem(row: MovementRow, showValue: boolean) {
 
 /** Newest first: by date, then by number within a day (the later recorded first). */
 const NEWEST_FIRST: ListSort<"date"> = { field: "date", direction: "desc" };
-const cursorValue = z.string().regex(/^\d{4}-\d{2}-\d{2}#\d{1,10}$/);
+const INT4_MAX = 2_147_483_647;
+/**
+ * A movement cursor is `<economic date>#<movement number>`. Both halves are
+ * bound as SQL casts (`::date`, `::integer`), so a forged cursor must be refused
+ * here, not by Postgres: a real calendar date and a number that fits int4 (#840).
+ */
+const cursorValue = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}#\d{1,10}$/)
+  .refine((value) => {
+    const [date = "", number = ""] = value.split("#");
+    // Year 0000 passes ISO 8601 but not Postgres `::date`.
+    return z.iso.date().safeParse(date).success && !date.startsWith("0000-") && Number(number) <= INT4_MAX;
+  });
 
 const itemParams = z.object({ itemId: z.uuid() });
 const movementParams = z.object({ movementId: z.uuid() });
@@ -219,6 +238,57 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
         return stockMovementListResponse.parse({
           items: page.map((row) => toListItem(row, showValue)),
           nextCursor,
+        });
+      });
+    },
+  );
+
+  defineRead(
+    app,
+    deps,
+    {
+      path: "/v1/stock/movements",
+      module: "INVENTORY",
+      roles: STOCK_READER_ROLES,
+      branchScope: "per-record",
+    },
+    async ({ req, auth, read }) => {
+      const parsed = stockLedgerQuery.safeParse(req.query);
+      if (!parsed.success) throw invalidRequest();
+      const { cursor, limit, kind, itemId } = parsed.data;
+      const decoded = cursor === undefined ? undefined : decodeKeysetCursor(cursor, NEWEST_FIRST);
+      if (cursor !== undefined && !cursorValue.safeParse(decoded?.value).success) throw invalidRequest();
+      // Proposed 2: the Technicien reads quantities, not what they are worth.
+      const valueShown = seesStockValue(auth.role);
+
+      return read(async (tx) => {
+        const conditions: SQL[] = [eq(stockMovements.workspaceId, auth.workspaceId), inCallerBranches(auth)];
+        if (kind !== undefined) conditions.push(eq(stockMovements.kind, kind));
+        if (itemId !== undefined) conditions.push(eq(stockMovements.itemId, itemId));
+        if (decoded !== undefined) {
+          const [date, number] = String(decoded.value).split("#");
+          conditions.push(
+            sql`(${stockMovements.economicDate}, ${stockMovements.movementNumber}) < (${date}::date, ${Number(number)}::integer)`,
+          );
+        }
+        const rows = await selectMovements(tx)
+          .where(and(...conditions))
+          .orderBy(sql`${stockMovements.economicDate} desc`, sql`${stockMovements.movementNumber} desc`)
+          // One extra row is the has-next probe, never returned.
+          .limit(limit + 1);
+        const page = rows.slice(0, limit);
+        const last = page.at(-1);
+        const nextCursor =
+          rows.length > limit && last !== undefined
+            ? encodeKeysetCursor(NEWEST_FIRST, `${last.economicDate}#${last.movementNumber}`, last.id)
+            : null;
+        return stockLedgerResponse.parse({
+          valueShown,
+          nextCursor,
+          items: page.map((row) => ({
+            ...toListItem(row, valueShown),
+            item: { id: row.itemId, name: row.itemName, unit: row.itemUnit },
+          })),
         });
       });
     },
