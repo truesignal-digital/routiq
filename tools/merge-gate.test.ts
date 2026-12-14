@@ -126,6 +126,8 @@ describe("merge gate", () => {
       ["PARTIAL", "| x | PARTIAL | b |"],
       ["an empty cell", "| x |  | b |"],
       ["PASS followed by more words", "| x | PASS but flaky | b |"],
+      ["PASS with an UNVERIFIED note", "| x | PASS (UNVERIFIED offline) | b |"],
+      ["PASS with a FAIL note", "| x | PASS (but FAIL on mobile) | b |"],
     ])("a row with %s", (_name, row) => {
       expect(decide(withReport(report(`| ok | PASS | a |\n${row}`))).join("\n")).toMatch(/not PASS/);
     });
@@ -141,6 +143,9 @@ describe("merge gate", () => {
       ["a conditional approve", report(undefined, "Verdict: APPROVE with conditions")],
       ["approve-pending", report(undefined, "Verdict: approve-pending")],
       ["an approve only inside a fence", report(undefined, "```\nVerdict: APPROVE\n```")],
+      ["an overall CHANGES verdict, approve further down", report(undefined, "Overall verdict: CHANGES") + "\n\nVerdict: APPROVE"],
+      ["a dash verdict, approve further down", report(undefined, "Verdict — CHANGES") + "\n\nVerdict: APPROVE"],
+      ["an approve only below the header", report(undefined, "") + "\n\nVerdict: APPROVE"],
     ])("%s", (_name, body) => {
       expect(decide(withReport(body)).join("\n")).toMatch(/first verdict/);
     });

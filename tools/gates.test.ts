@@ -193,6 +193,21 @@ describe("git guardrails hook", () => {
         expect(calls.map((call) => call.repo)).toEqual(["o/r", "o/s"]);
       });
 
+      it.each([`gh pr merge 601 -R a/b -R o/r --merge --match-head-commit ${SHA}`, `gh pr merge 601 -R a/b --repo=o/r --merge --match-head-commit ${SHA}`])(
+        "refuses a merge naming two repositories: %s",
+        (command) => {
+          const { ctx, calls } = gated(undefined);
+          expect(decide(command, ctx)).toMatch(/more than one repository/);
+          expect(calls).toEqual([]);
+        },
+      );
+
+      it("judges the GH_REPO an inline variable points gh at", () => {
+        const { ctx, calls } = gated(undefined);
+        decide(`GH_REPO=o/x gh pr merge 601 --merge --match-head-commit ${SHA}`, ctx);
+        expect(calls[0]?.repo).toBe("o/x");
+      });
+
       it.each([
         "gh api -X PUT repos/o/r/pulls/601/ccr/auto_merge -f merge_method=squash",
         "gh api -X PUT repos/o/r/pulls/601/auto_merge",

@@ -142,7 +142,8 @@ export function parseReport(body: string): ParsedReport {
   const firstSection = lines.findIndex((line, i) => i > 0 && /^\s*#{2,}\s/.test(line) && !/Verdict:/i.test(line));
   const header = lines.slice(0, firstSection === -1 ? 12 : Math.min(firstSection, 12));
   const fromHeader = (pattern: RegExp) => header.map((line) => pattern.exec(line)?.[1]).find((v) => v !== undefined);
-  const verdictLine = lines.find((line) => /^\s*(?:#+\s*)?[-*]?\s*\**Verdict\**:/i.test(line));
+  // The verdict belongs to the header too: a later "Verdict:" line cannot stand in for a missing or odd one.
+  const verdictLine = header.find((line) => /^\s*(?:#+\s*)?[-*]?\s*\**(?:Overall\s+)?Verdict\**\s*[:—-]/i.test(line));
   const cells: string[] = [];
   let column = -1;
   for (const line of lines) {
@@ -165,7 +166,7 @@ export function parseReport(body: string): ParsedReport {
     head: fromHeader(/\bHead(?: SHA)?:?\s*`?([0-9a-f]{40})\b/i),
     author: fromHeader(/Author model:\s*([^·\n|]+)/i)?.trim() ?? "",
     reviewer: fromHeader(/Reviewer model:\s*([^·\n|]+)/i)?.trim() ?? "",
-    verdict: verdictLine === undefined ? undefined : bare(verdictLine.replace(/^[^:]*:/, "")).replace(/\.$/, ""),
+    verdict: verdictLine === undefined ? undefined : bare(verdictLine.replace(/^[^:—-]*[:—-]/, "")).replace(/\.$/, ""),
     cells,
   };
 }
@@ -220,7 +221,7 @@ export function decide(facts: GateFacts, expectedSha?: string, ownerRequested = 
     }
     if (report.cells.length === 0) reasons.push("The report has no acceptance table with a Verdict or Result column.");
     // PASS, optionally with a note in brackets ("PASS (owner decision ...)"); anything else is not a pass.
-    const open = report.cells.filter((cell) => !/^PASS(\s*\([^)]*\))?$/.test(bare(cell)));
+    const open = report.cells.filter((cell) => !/^PASS(\s*\([^)]*\))?$/.test(bare(cell)) || /FAIL|UNVERIFIED|NOT VERIFIED/i.test(bare(cell).slice(4)));
     if (open.length > 0) reasons.push(`The report has ${open.length} acceptance line(s) not PASS: ${open.slice(0, 3).map(bare).join("; ")}.`);
   }
 
@@ -255,12 +256,15 @@ export function gather(repo: string, pr: number): GateFacts {
   const commits = paged<{ commit: { message: string } }>(`repos/${repo}/pulls/${pr}/commits`);
   const checks = paged<CheckRun>(`repos/${repo}/commits/${pull.head.sha}/check-runs?filter=all`, (page) => (page as { check_runs: CheckRun[] }).check_runs);
   const status = gh<{ state: string; total_count: number }>(`repos/${repo}/commits/${pull.head.sha}/status`);
+  // Only a 404 means "not on the base yet"; any other error refuses rather than dropping a required check.
   const onBase = (file: string) => {
     try {
       gh(`repos/${repo}/contents/${file}?ref=${encodeURIComponent(pull.base.ref)}`);
       return true;
-    } catch {
-      return false;
+    } catch (error) {
+      const text = `${(error as { stderr?: string }).stderr ?? ""} ${error instanceof Error ? error.message : ""}`;
+      if (/HTTP 404|Not Found/.test(text)) return false;
+      throw error;
     }
   };
   const requiredChecks = REQUIRED_CHECKS.filter((name) => {
