@@ -13,7 +13,7 @@ import { RecordNumber } from "@/components/record-number.js";
 import { StatusBadge } from "@/components/status-badge.js";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCommandLabel } from "@/commands/labels.js";
-import { formatDate, formatMoney } from "@/lib/format.js";
+import { formatDate, formatDateInput, formatMoney } from "@/lib/format.js";
 import { useMeContext } from "../auth/me.js";
 import { canReadFinanceEntries } from "../finance/permissions.js";
 import { EntryStatusBadge } from "../finance/EntryStatusBadge.js";
@@ -39,7 +39,13 @@ function ReceiptStatus({ row }: { row: Pick<StockMovementListItem, "kind" | "rev
   if (row.reversedByMovementId !== null) {
     return <StatusBadge tone="danger">{t("stock.receipts.status.reversed")}</StatusBadge>;
   }
-  return <StatusBadge tone="success">{t("stock.receipts.status.received")}</StatusBadge>;
+  // No icon: the plain state, and on a 390 px phone row the badge's width is
+  // taken from the meta line ("Réceptionné" is the widest status).
+  return (
+    <StatusBadge tone="success" icon={null}>
+      {t("stock.receipts.status.received")}
+    </StatusBadge>
+  );
 }
 
 function useReceiptColumns(): DataTableColumn<StockMovementListItem>[] {
@@ -55,7 +61,14 @@ function useReceiptColumns(): DataTableColumn<StockMovementListItem>[] {
       {
         id: "supplier",
         header: t("stock.receipts.columns.supplier"),
-        meta: { phone: "meta", label: t("stock.receipts.columns.supplier"), phoneText: (item) => item.supplierName },
+        // Last on the phone line: the only long text, so the ellipsis cuts it
+        // and not the price or the warranty (#828 review).
+        meta: {
+          phone: "meta",
+          phoneOrder: 3,
+          label: t("stock.receipts.columns.supplier"),
+          phoneText: (item) => item.supplierName,
+        },
         cell: ({ row }) => row.original.supplierName ?? <NotRecorded />,
       },
       {
@@ -63,8 +76,16 @@ function useReceiptColumns(): DataTableColumn<StockMovementListItem>[] {
         header: t("stock.receipts.columns.quantity"),
         meta: {
           phone: "meta",
+          phoneOrder: 1,
           label: t("stock.receipts.columns.quantity"),
-          phoneText: (item) => t("stock.receipts.quantityLine", { quantity: item.quantity }),
+          // "10 × 5 000 FCFA": the unit price rides with the quantity on a phone.
+          phoneText: (item) =>
+            item.unitPriceMinor === null
+              ? t("stock.receipts.quantityLine", { quantity: item.quantity })
+              : t("stock.receipts.quantityPriceLine", {
+                  quantity: item.quantity,
+                  price: formatMoney(item.unitPriceMinor, { currency: item.currency }),
+                }),
         },
         cell: ({ row }) => <span className="tabular-nums">{row.original.quantity}</span>,
       },
@@ -90,11 +111,14 @@ function useReceiptColumns(): DataTableColumn<StockMovementListItem>[] {
         header: t("stock.receipts.columns.warrantyEnd"),
         meta: {
           phone: "meta",
+          phoneOrder: 2,
           label: t("stock.receipts.columns.warrantyEnd"),
+          // "Gar. 30/06/2027": the numeric day stays whole beside the widest
+          // status badge at 390 px; the receipt panel gives the date in words.
           phoneText: (item) =>
             item.warrantyEndDate === null
               ? null
-              : t("stock.receipts.warrantyLine", { date: formatDate(item.warrantyEndDate, undefined, "short") }),
+              : t("stock.receipts.warrantyLine", { date: formatDateInput(item.warrantyEndDate) }),
         },
         cell: ({ row }) =>
           row.original.warrantyEndDate === null ? (

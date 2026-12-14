@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   auditEvents,
+  branches,
   categories,
   financialEntries,
   financialPostings,
@@ -221,6 +222,30 @@ describe("receive-stock and reverse-stock-receipt", () => {
     expect(free.status).toBe(400);
     expect(free.body.error?.code).toBe("VALIDATION_FAILED");
     expect(await movements(itemId)).toHaveLength(0);
+  });
+
+  it("refuses a member whose branches do not cover the receipt's branch, both ways", async () => {
+    const [yaounde] = await ctx.db
+      .insert(branches)
+      .values({ workspaceId, code: "YDE", name: "Yaoundé" })
+      .returning();
+    if (!yaounde) throw new Error("branch insert returned no row");
+    const doualaTechnician = await seedActor(ctx.db, { workspaceId, role: "TECHNICIAN", branchIds: [branchId] });
+    const yaoundeAdmin = await seedActor(ctx.db, { workspaceId, role: "ADMIN", branchIds: [yaounde.id] });
+    const itemId = await newPart("Courroie d'alternateur");
+
+    const intoYaounde = await api.send(doualaTechnician.token, "receive-stock", receipt(itemId, { branchCode: "YDE" }));
+    expect(intoYaounde.status).toBe(403);
+    expect(intoYaounde.body.error?.code).toBe("ROLE_FORBIDDEN");
+    expect(await movements(itemId)).toHaveLength(0);
+
+    const inDouala = receipt(itemId);
+    await api.ok(doualaTechnician.token, "receive-stock", inDouala);
+    const fromYaounde = await api.send(yaoundeAdmin.token, "reverse-stock-receipt", reversal(inDouala.movementId));
+    expect(fromYaounde.status).toBe(403);
+    expect(fromYaounde.body.error?.code).toBe("ROLE_FORBIDDEN");
+    expect(await movements(itemId)).toHaveLength(1);
+    await expectBucketIsSumOfMovements(itemId);
   });
 
   it("reverses a receipt at its own value, reverses its invoice, and keeps the original", async () => {

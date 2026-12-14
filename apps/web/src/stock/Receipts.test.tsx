@@ -1,0 +1,140 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { StockMovementListItem } from "@routiq/contracts";
+import { sessionStore } from "../auth/store.js";
+import { i18n } from "../i18n/index.js";
+import { PartReceipts } from "./Receipts.js";
+
+const identity = { username: "receipts-test", workspaceSlug: "receipts-test" };
+const ITEM_ID = "11111111-1111-4111-8111-111111111111";
+const RECEIPT_ID = "22222222-2222-4222-8222-222222222222";
+const REVERSAL_ID = "33333333-3333-4333-8333-333333333333";
+const location = { id: "44444444-4444-4444-8444-444444444444", name: "Magasin", branchId: "55555555-5555-4555-8555-555555555555" };
+// A supplier name long enough to be cut on a 390 px row.
+const SUPPLIER = "Auto Pièces Akwa et Fils, quincaillerie générale du port de Douala";
+
+const receipt: StockMovementListItem = {
+  id: RECEIPT_ID,
+  movementNumber: 1,
+  kind: "RECEIPT",
+  economicDate: "2026-12-10",
+  quantity: 10,
+  unitPriceMinor: 5_000,
+  valueMinor: 50_000,
+  currency: "XAF",
+  supplierName: SUPPLIER,
+  warrantyEndDate: "2027-06-30",
+  flags: [],
+  reversesMovementId: null,
+  reversedByMovementId: null,
+  location,
+};
+
+const reversed: StockMovementListItem = { ...receipt, reversedByMovementId: REVERSAL_ID };
+const reversal: StockMovementListItem = {
+  ...receipt,
+  id: REVERSAL_ID,
+  movementNumber: 2,
+  kind: "RECEIPT_REVERSAL",
+  economicDate: "2026-12-12",
+  quantity: -10,
+  valueMinor: -50_000,
+  supplierName: null,
+  warrantyEndDate: null,
+  reversesMovementId: RECEIPT_ID,
+};
+
+let served: StockMovementListItem[] = [];
+
+function phone() {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
+}
+
+function show() {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <PartReceipts itemId={ITEM_ID} partName="Filtre à huile" />
+    </QueryClientProvider>,
+  );
+}
+
+/** The second line of each phone row, in order. */
+async function metaLines(container: HTMLElement): Promise<string[]> {
+  await waitFor(() => expect(container.querySelector('[data-slot="data-table-row-meta"]')).not.toBeNull());
+  // Money and dates group with non-breaking spaces; read them as spaces.
+  return [...container.querySelectorAll('[data-slot="data-table-row-meta"]')].map((el) =>
+    (el.textContent ?? "").replace(/[\u00a0\u202f]/g, " "),
+  );
+}
+
+describe("PartReceipts on a phone (#757, #828 review)", () => {
+  beforeEach(() => {
+    phone();
+    sessionStore.save({ ...identity, token: "token", expiresAt: "2099-01-01T00:00:00Z" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify({ items: served, nextCursor: null }), { status: 200 }))),
+    );
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    sessionStore.logout(identity);
+  });
+  afterAll(() => i18n.changeLanguage("fr-CM"));
+
+  describe("in English", () => {
+    beforeAll(() => i18n.changeLanguage("en"));
+
+    it("puts quantity × unit price and the warranty ahead of the supplier", async () => {
+      served = [receipt];
+      const { container } = show();
+      expect(await metaLines(container)).toEqual([`10 × 5 000 FCFA · Wty 30/06/2027 · ${SUPPLIER}`]);
+      const row = container.querySelector('[data-slot="data-table-row"]');
+      expect(row?.textContent?.replace(/[\u00a0\u202f]/g, " ")).toContain("50 000 FCFA");
+      expect(row?.textContent).toContain("Received");
+    });
+
+    it("keeps a cancelled receipt beside the row that cancelled it", async () => {
+      served = [reversal, reversed];
+      const { container } = show();
+      const lines = await metaLines(container);
+      expect(lines).toEqual(["-10 × 5 000 FCFA", `10 × 5 000 FCFA · Wty 30/06/2027 · ${SUPPLIER}`]);
+      const rows = [...container.querySelectorAll('[data-slot="data-table-row"]')].map((el) => el.textContent ?? "");
+      expect(rows[0]).toContain("Cancellation");
+      expect(rows[1]).toContain("Cancelled");
+    });
+
+    it("says no receipts yet instead of a zero row", async () => {
+      served = [];
+      show();
+      expect(await screen.findByText("No receipts of Filtre à huile yet.")).toBeTruthy();
+    });
+  });
+
+  describe("in French", () => {
+    beforeAll(() => i18n.changeLanguage("fr-CM"));
+
+    it("reads the same short facts first", async () => {
+      served = [receipt];
+      const { container } = show();
+      const [line] = await metaLines(container);
+      expect(line).toMatch(new RegExp(`^10 × 5 000 FCFA · Gar\\. 30/06/2027 · ${SUPPLIER}$`));
+    });
+  });
+});

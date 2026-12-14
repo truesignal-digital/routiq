@@ -1877,6 +1877,9 @@
         "receiptReversed": "Receipt cancelled",
         "issued": "Parts taken out",
         "returned": "Parts returned to the store"
+      },
+      "warnings": {
+        "EVIDENCE_MISSING": "No invoice photo attached."
       }
     },
     "receive": {
@@ -1922,7 +1925,8 @@
         "negative": "Below zero"
       },
       "quantityLine": "Qty {quantity}",
-      "warrantyLine": "Warranty to {date}"
+      "quantityPriceLine": "{quantity} × {price}",
+      "warrantyLine": "Wty {date}"
     },
     "receipt": {
       "title": "Receipt",

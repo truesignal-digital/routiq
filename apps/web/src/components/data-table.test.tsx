@@ -267,6 +267,16 @@ describe("DataTable", () => {
       expect(slotText(container, "meta")).toEqual(["Truck VH003 · 3 Oct"]);
     });
 
+    it("orders a slot by phoneOrder without moving the desktop columns", () => {
+      mockDesktop(false);
+      const reordered: DataTableColumn<Entry>[] = entryColumns.map((column) =>
+        column.header === "Date" ? { ...column, meta: { ...column.meta, phoneOrder: 1 } } : column,
+      );
+      const { container } = render(<DataTable columns={reordered} data={[entries[0]!]} />);
+
+      expect(slotText(container, "meta")).toEqual(["3 Oct · VH003"]);
+    });
+
     it("divides rows with a line instead of boxing them as cards", () => {
       mockDesktop(false);
       const { container } = render(<DataTable columns={entryColumns} data={entries} />);
