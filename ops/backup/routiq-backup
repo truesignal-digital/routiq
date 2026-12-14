@@ -22,7 +22,6 @@ COMPOSE_FILE_ARG="${ROUTIQ_COMPOSE_FILE:-}"
 DEST="${ROUTIQ_BACKUP_DIR:-/srv/routiq/backups}"
 OFFSITE="${ROUTIQ_BACKUP_OFFSITE:-}"
 OFFSITE_ENV="${ROUTIQ_BACKUP_OFFSITE_ENV:-/srv/routiq/backup.env}"
-OFFSITE_KEEP_DAYS="${ROUTIQ_BACKUP_OFFSITE_KEEP_DAYS:-90}"
 PING_URL="${ROUTIQ_BACKUP_PING_URL:-}"
 KEEP_DAILY=7
 KEEP_WEEKLY=4
@@ -49,8 +48,8 @@ Commands
   offsite   Copy local backups to the off-box remote (ROUTIQ_BACKUP_OFFSITE).
   fetch     Copy the off-box backups back to this box (after losing the old one).
   nightly   backup, then drill, prune and offsite: the cron entry point.
-  status    Exit non-zero unless the newest backup is under 26 hours old and
-            the last drill passed.
+  status    Exit non-zero unless the newest nightly backup is under 26 hours
+            old and passed its drill.
 
 Options
   -p, --project NAME   compose project (env ROUTIQ_COMPOSE_PROJECT), e.g. routiq-prod
@@ -166,25 +165,30 @@ stack_network() {
 
 # Reads the stack's S3 settings from the api service, once, in this shell
 # (rclone_stack runs in command substitutions, which cannot set globals).
+#
+# The remote is configured through exported variables that docker passes on
+# by name (-e NAME), so the credentials reach neither a file nor the process
+# list.
+readonly STACK_VARS=(TYPE PROVIDER ENDPOINT REGION ACCESS_KEY_ID SECRET_ACCESS_KEY FORCE_PATH_STYLE)
 load_stack_s3() {
-  S3_ENDPOINT_V="$(service_env api S3_ENDPOINT)"
-  [ -n "$S3_ENDPOINT_V" ] || die "the api service has no S3_ENDPOINT, so there is no artifact bucket (use --db-only)"
+  RCLONE_CONFIG_STACK_ENDPOINT="$(service_env api S3_ENDPOINT)"
+  [ -n "$RCLONE_CONFIG_STACK_ENDPOINT" ] || die "the api service has no S3_ENDPOINT, so there is no artifact bucket (use --db-only)"
   STACK_BUCKET="$(service_env api S3_BUCKET)"; STACK_BUCKET="${STACK_BUCKET:-artifacts}"
-  S3_KEY_V="$(service_env api S3_ACCESS_KEY_ID)"
-  S3_SECRET_V="$(service_env api S3_SECRET_ACCESS_KEY)"
-  S3_REGION_V="$(service_env api S3_REGION)"; S3_REGION_V="${S3_REGION_V:-us-east-1}"
+  RCLONE_CONFIG_STACK_ACCESS_KEY_ID="$(service_env api S3_ACCESS_KEY_ID)"
+  RCLONE_CONFIG_STACK_SECRET_ACCESS_KEY="$(service_env api S3_SECRET_ACCESS_KEY)"
+  RCLONE_CONFIG_STACK_REGION="$(service_env api S3_REGION)"
+  RCLONE_CONFIG_STACK_REGION="${RCLONE_CONFIG_STACK_REGION:-us-east-1}"
+  export RCLONE_CONFIG_STACK_TYPE=s3 RCLONE_CONFIG_STACK_PROVIDER=Other RCLONE_CONFIG_STACK_FORCE_PATH_STYLE=true
+  export RCLONE_CONFIG_STACK_ENDPOINT RCLONE_CONFIG_STACK_ACCESS_KEY_ID RCLONE_CONFIG_STACK_SECRET_ACCESS_KEY RCLONE_CONFIG_STACK_REGION
   STACK_NETWORK="$(stack_network)"
 }
 
-# rclone against the stack's bucket. The remote is configured through env
-# vars only, so no credential is ever written to disk.
+# rclone against the stack's bucket.
 rclone_stack() {
+  local env=(-e RCLONE_CONFIG=/dev/null) v
+  for v in "${STACK_VARS[@]}"; do env+=(-e "RCLONE_CONFIG_STACK_$v"); done
   docker run --rm --network "$STACK_NETWORK" --user "$(id -u):$(id -g)" \
-    -v "$(project_dir)/objects:/objects" \
-    -e RCLONE_CONFIG_STACK_TYPE=s3 -e RCLONE_CONFIG_STACK_PROVIDER=Other \
-    -e RCLONE_CONFIG_STACK_ENDPOINT="$S3_ENDPOINT_V" -e RCLONE_CONFIG_STACK_REGION="$S3_REGION_V" \
-    -e RCLONE_CONFIG_STACK_ACCESS_KEY_ID="$S3_KEY_V" -e RCLONE_CONFIG_STACK_SECRET_ACCESS_KEY="$S3_SECRET_V" \
-    -e RCLONE_CONFIG_STACK_FORCE_PATH_STYLE=true -e RCLONE_CONFIG=/dev/null \
+    -v "$(project_dir)/objects:/objects" "${env[@]}" \
     "$RCLONE_IMAGE" "$@"
 }
 
@@ -321,10 +325,10 @@ restore_roles() {
     pg_exec psql -X -q -v ON_ERROR_STOP=1 -U "$PG_USER" -d postgres \
       -c "do \$\$ begin if not exists (select from pg_roles where rolname = '${role}') then create role \"${role}\"; end if; end \$\$;" >/dev/null
   done < <(sed -n -E 's/^CREATE ROLE "?([a-z0-9_]+)"?;$/\1/p' "$dir/roles.sql")
-  grep -E '^ALTER ROLE ' "$dir/roles.sql" | grep -v -E "^ALTER ROLE \"?${su}\"? " \
+  { grep -E '^ALTER ROLE ' "$dir/roles.sql" | grep -v -E "^ALTER ROLE \"?${su}\"? " || true; } \
     | pg_exec psql -X -q -v ON_ERROR_STOP=1 -U "$PG_USER" -d postgres >/dev/null
   # Memberships (GRANT role TO role) follow the role lines.
-  grep -E '^GRANT ' "$dir/roles.sql" | pg_exec psql -X -q -v ON_ERROR_STOP=1 -U "$PG_USER" -d postgres >/dev/null || true
+  { grep -E '^GRANT ' "$dir/roles.sql" || true; } | pg_exec psql -X -q -v ON_ERROR_STOP=1 -U "$PG_USER" -d postgres >/dev/null
 }
 
 restore_database() {
@@ -333,7 +337,7 @@ restore_database() {
   existing="$(psql_value "select count(*) from pg_tables where schemaname not in ('pg_catalog','information_schema')")"
   [ "$existing" = 0 ] || die "database $PG_DB already has $existing tables; restore only into an empty database (see README: Restore)"
   restore_roles "$dir"
-  pg_exec pg_restore -U "$PG_USER" -d "$PG_DB" --exit-on-error --no-password <"$dir/database.dump" \
+  pg_exec pg_restore -U "$PG_USER" -d "$PG_DB" --exit-on-error --single-transaction --no-password <"$dir/database.dump" \
     || die "pg_restore failed"
 }
 
@@ -360,6 +364,9 @@ check_artifacts() {
   local dir="$1" mirror failed=0 n=0 key sum size actual
   [ "$(manifest_get "$dir" kind)" = full ] || { log "skip artifacts: $(basename "$dir") is a database-only backup"; return 0; }
   mirror="$(project_dir)/objects"
+  local rows
+  rows="$(psql_value "select storage_key || '|' || sha256 || '|' || size_bytes from public.source_artifacts order by storage_key")" \
+    || { log "FAIL could not read source_artifacts from the restore"; return 1; }
   while IFS='|' read -r key sum size; do
     [ -n "$key" ] || continue
     n=$((n + 1))
@@ -367,7 +374,7 @@ check_artifacts() {
     if ! grep -qxF "$key $size" "$dir/objects.txt"; then log "FAIL artifact not in this backup's listing (or size differs): $key"; failed=1; continue; fi
     actual="$(sha256_tool "$mirror/$key" | cut -d' ' -f1)"
     [ "$actual" = "$sum" ] || { log "FAIL artifact bytes differ from their sha256: $key"; failed=1; }
-  done < <(psql_value "select storage_key || '|' || sha256 || '|' || size_bytes from public.source_artifacts order by storage_key")
+  done <<<"$rows"
   [ "$failed" = 0 ] && log "ok   artifacts: $n referenced, all present with matching sha256"
   return "$failed"
 }
@@ -402,10 +409,10 @@ cmd_drill() {
   local report
   report="$(project_dir)/last-drill.txt"
   if [ "$result" = 0 ]; then
-    printf 'ok %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(basename "$dir")" >"$report"
+    printf 'ok %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(basename "$dir")" | tee "$dir/DRILL" >"$report"
     log "drill passed: $(basename "$dir") restores and matches its manifest"
   else
-    printf 'FAILED %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(basename "$dir")" >"$report"
+    printf 'FAILED %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(basename "$dir")" | tee "$dir/DRILL" >"$report"
     die "drill failed for $(basename "$dir")"
   fi
 }
@@ -441,24 +448,19 @@ cmd_restore() {
 
 # -------------------------------------------------------------------- prune
 
-# Untagged backups: the newest of each of the last KEEP_DAILY days, KEEP_WEEKLY
-# ISO weeks and KEEP_MONTHLY months. Tagged backups (pre-deploy): the newest
-# KEEP_TAGGED. The newest backup is always kept.
-cmd_prune() {
-  need_project
-  local all keep name newest
-  all="$(list_backups)"
-  [ -n "$all" ] || { log "nothing to prune"; return 0; }
-  newest="$(tail -n1 <<<"$all")"
-  keep="$(mktemp)"
-  printf '%s\n' "$newest" >"$keep"
-  local untagged tagged
+# The retention policy, applied to a list of backup names on stdin; prints
+# the names to keep. Untagged backups: the newest of each of the last
+# KEEP_DAILY days, KEEP_WEEKLY ISO weeks and KEEP_MONTHLY months. Tagged
+# backups (pre-deploy): the newest KEEP_TAGGED. The newest name is always kept.
+retained() {
+  local all untagged
+  all="$(grep -E "$NAME_RE" | sort || true)"
+  [ -n "$all" ] || return 0
+  tail -n1 <<<"$all"
   untagged="$(grep -E '^[0-9]{8}T[0-9]{6}Z$' <<<"$all" | sort -r || true)"
-  tagged="$(grep -E -- '-[a-z0-9-]+$' <<<"$all" | sort -r || true)"
-
-  keep_newest_per() {
-    # keep_newest_per <limit> <bucket-fn>: newest backup in each of the first <limit> buckets
-    local limit="$1" fn="$2" seen="" count=0 b
+  newest_per() {
+    # newest_per <limit> <bucket-fn>: newest backup in each of the first <limit> buckets
+    local limit="$1" fn="$2" seen="" count=0 b name
     while IFS= read -r name; do
       [ -n "$name" ] || continue
       b="$("$fn" "$name")"
@@ -466,21 +468,44 @@ cmd_prune() {
       seen="$seen $b"
       count=$((count + 1))
       [ "$count" -le "$limit" ] || break
-      printf '%s\n' "$name" >>"$keep"
+      printf '%s\n' "$name"
     done <<<"$untagged"
   }
+  # shellcheck disable=SC2329 # called by name through newest_per
   day() { printf '%s' "${1:0:8}"; }
+  # shellcheck disable=SC2329
   month() { printf '%s' "${1:0:6}"; }
+  # shellcheck disable=SC2329
   week() { date -u -d "${1:0:4}-${1:4:2}-${1:6:2}" +%G-W%V; }
-  keep_newest_per "$KEEP_DAILY" day
-  keep_newest_per "$KEEP_WEEKLY" week
-  keep_newest_per "$KEEP_MONTHLY" month
-  head -n "$KEEP_TAGGED" <<<"$tagged" >>"$keep"
+  newest_per "$KEEP_DAILY" day
+  newest_per "$KEEP_WEEKLY" week
+  newest_per "$KEEP_MONTHLY" month
+  grep -E -- '-[a-z0-9-]+$' <<<"$all" | sort -r | head -n "$KEEP_TAGGED" || true
+}
 
-  local removed=0
+# Backups whose drill failed: they never fill a retention slot, so a run of
+# bad nights cannot push the good backups out.
+failed_backups() {
+  local name
   while IFS= read -r name; do
     [ -n "$name" ] || continue
-    grep -qxF "$name" "$keep" && continue
+    grep -q '^FAILED' "$(project_dir)/$name/DRILL" 2>/dev/null && printf '%s\n' "$name"
+  done < <(list_backups)
+  return 0
+}
+
+cmd_prune() {
+  need_project
+  local all failed keep name removed=0
+  all="$(list_backups)"
+  [ -n "$all" ] || { log "nothing to prune"; return 0; }
+  failed="$(failed_backups)"
+  keep="$( { grep -vxF -f <(printf '%s\n' "$failed") <<<"$all" || true; } | retained)"
+  # The newest backup stays even when it failed: it is the evidence.
+  keep="$(printf '%s\n%s\n' "$keep" "$(tail -n1 <<<"$all")")"
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    grep -qxF "$name" <<<"$keep" && continue
     removed=$((removed + 1))
     if [ "$DRY_RUN" = 1 ]; then
       printf 'would delete %s\n' "$name"
@@ -489,7 +514,6 @@ cmd_prune() {
       log "deleted $name"
     fi
   done <<<"$all"
-  rm -f "$keep"
   # Abandoned partial runs older than a day.
   [ "$DRY_RUN" = 1 ] || find "$(project_dir)" -mindepth 1 -maxdepth 1 -name '.partial-*' -mmin +1440 -exec rm -rf {} + 2>/dev/null || true
   log "prune: $removed backup(s) $([ "$DRY_RUN" = 1 ] && echo 'would be ')removed, $(($(wc -l <<<"$all") - removed)) kept"
@@ -518,21 +542,33 @@ cmd_fetch() {
 }
 
 # Copies, never syncs: a wiped or replaced box must not delete the off-box
-# copies. Old dated backups are pruned off-box only after a copy succeeded;
-# the object mirror is never pruned.
+# copies. Backups that failed their drill stay home. After a good copy the
+# remote is pruned by the same retention policy as the box, applied to what
+# the remote holds, so it always keeps its newest backup. The object mirror is
+# never pruned.
 cmd_offsite() {
   need_project
   [ -n "$OFFSITE" ] || die "ROUTIQ_BACKUP_OFFSITE is not set; see README: Off-box copies"
   [ -f "$OFFSITE_ENV" ] || die "$OFFSITE_ENV (rclone remote settings) not found"
-  local remote run
+  local remote run excludes=() name remote_all keep removed=0
   remote="$(offsite_remote)"
   run=(docker run --rm --user "$(id -u):$(id -g)" --env-file "$OFFSITE_ENV" -v "$(project_dir):/backups:ro" "$RCLONE_IMAGE" --contimeout 30s --timeout 5m --retries 3 --low-level-retries 5)
+  while IFS= read -r name; do
+    [ -n "$name" ] && excludes+=(--exclude "$name/**")
+  done < <(failed_backups)
   log "offsite: copying $(project_dir) to $remote"
-  "${run[@]}" copy /backups "$remote" --exclude '.partial-*/**' --exclude 'last-drill.txt' --transfers 4 \
+  "${run[@]}" copy /backups "$remote" --exclude '.partial-*/**' --exclude 'last-drill.txt' --exclude '*.log' "${excludes[@]}" --transfers 4 \
     || die "offsite copy failed"
-  "${run[@]}" delete "$remote" --min-age "${OFFSITE_KEEP_DAYS}d" --exclude 'objects/**' --rmdirs \
-    || die "offsite prune failed"
-  log "offsite copy complete"
+  remote_all="$("${run[@]}" lsf --dirs-only "$remote" | tr -d '/' | grep -E "$NAME_RE" | sort || true)" \
+    || die "listing $remote failed"
+  keep="$(retained <<<"$remote_all")"
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    grep -qxF "$name" <<<"$keep" && continue
+    "${run[@]}" purge "$remote/$name" || die "offsite prune of $name failed"
+    removed=$((removed + 1))
+  done <<<"$remote_all"
+  log "offsite copy complete; $removed old backup(s) pruned off-box"
 }
 
 # ------------------------------------------------------------------ nightly
@@ -549,9 +585,15 @@ cmd_nightly() {
   local dir status=0
   if ! dir="$(cmd_backup)"; then ping /fail; die "nightly backup failed"; fi
   BACKUP="$dir"
-  (cmd_drill) || status=1
-  (cmd_prune) || status=1
-  if [ -n "$OFFSITE" ]; then (cmd_offsite) || status=1; else log "offsite: ROUTIQ_BACKUP_OFFSITE unset, backup stays on this box only"; fi
+  if (cmd_drill); then
+    (cmd_prune) || status=1
+    if [ -n "$OFFSITE" ]; then (cmd_offsite) || status=1; else log "offsite: ROUTIQ_BACKUP_OFFSITE unset, backup stays on this box only"; fi
+  else
+    # Nothing is deleted, here or off-box, on a night that did not produce a
+    # backup proven to restore.
+    status=1
+    log "drill failed: skipping prune and offsite so no good backup is removed"
+  fi
   if [ "$status" = 0 ]; then ping ""; else ping /fail; fi
   return "$status"
 }
@@ -559,13 +601,15 @@ cmd_nightly() {
 cmd_status() {
   need_project
   local newest age drill
-  newest="$(list_backups | tail -n1)"
-  [ -n "$newest" ] || die "no backups in $(project_dir)"
+  # Nightly (untagged) backups only: a pre-deploy backup is database-only and
+  # is not drilled, so it says nothing about the nightly run.
+  newest="$(list_backups | grep -E '^[0-9]{8}T[0-9]{6}Z$' | tail -n1 || true)"
+  [ -n "$newest" ] || die "no nightly backups in $(project_dir)"
   age=$(( $(date -u +%s) - $(date -u -d "${newest:0:4}-${newest:4:2}-${newest:6:2}T${newest:9:2}:${newest:11:2}:${newest:13:2}Z" +%s) ))
-  drill="$(cat "$(project_dir)/last-drill.txt" 2>/dev/null || echo 'none')"
-  printf 'newest backup: %s (%s hours old)\nlast drill:    %s\n' "$newest" "$((age / 3600))" "$drill"
-  [ "$age" -lt $((26 * 3600)) ] || die "the newest backup is more than 26 hours old"
-  [[ "$drill" == ok* ]] || die "the last drill did not pass"
+  drill="$(cat "$(project_dir)/$newest/DRILL" 2>/dev/null || echo 'not drilled')"
+  printf 'newest nightly backup: %s (%s hours old)\nits drill:             %s\n' "$newest" "$((age / 3600))" "$drill"
+  [ "$age" -lt $((26 * 3600)) ] || die "the newest nightly backup is more than 26 hours old"
+  [[ "$drill" == ok* ]] || die "the newest nightly backup has not passed a drill"
 }
 
 main() {

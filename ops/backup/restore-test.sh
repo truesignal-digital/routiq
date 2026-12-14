@@ -103,8 +103,11 @@ echo "ok: verify refuses a flipped byte"
 
 mv "$DEST/$A/objects/$key" "$WORK/held"
 if "$TOOL" drill -p "$A" --backup "$backup" 2>/dev/null; then fail "drill passed with a receipt missing from the mirror"; fi
+grep -q '^FAILED' "$backup/DRILL" || fail "the failed drill was not recorded on the backup"
 mv "$WORK/held" "$DEST/$A/objects/$key"
-echo "ok: drill fails when a receipt is missing"
+"$TOOL" drill -p "$A" --backup "$backup" 2>/dev/null
+grep -q '^ok' "$backup/DRILL" || fail "a passing re-drill did not clear the failure"
+echo "ok: drill fails when a receipt is missing, and records it on the backup"
 
 if "$TOOL" restore -p "$A" --backup "$backup" 2>/dev/null; then fail "restore ran while the api was up"; fi
 compose_a stop api >/dev/null 2>&1
@@ -167,6 +170,16 @@ echo "ok: the receipt is back in the bucket, byte for byte"
 step "nightly on the restored stack, then status"
 "$TOOL" nightly -p "$B"
 "$TOOL" status -p "$B"
+
+step "a night whose drill fails deletes nothing"
+before="$(find "$DEST/$B" -mindepth 1 -maxdepth 1 -type d -name '2*' | sort)"
+psql_in "$B" "insert into source_artifacts (id, workspace_id, storage_key, sha256, mime_type, size_bytes, uploaded_by_principal_id)
+  values ('$(cat /proc/sys/kernel/random/uuid)', '$ws', 'ws/$ws/no-such-object', '$sum', 'image/jpeg', 1, '$principal')" >/dev/null
+if "$TOOL" nightly -p "$B" --keep-daily 0 --keep-weekly 0 --keep-monthly 0 2>/dev/null; then fail "nightly passed with a receipt missing"; fi
+after="$(find "$DEST/$B" -mindepth 1 -maxdepth 1 -type d -name '2*' | sort)"
+[ "$(comm -23 <(printf '%s\n' "$before") <(printf '%s\n' "$after"))" = "" ] || fail "a failed night deleted a backup"
+if "$TOOL" status -p "$B" 2>/dev/null; then fail "status passed after a failed drill"; fi
+echo "ok: a failed drill skips prune and offsite, and status reports it"
 
 step "prune keeps the newest"
 "$TOOL" prune -p "$A" --dry-run

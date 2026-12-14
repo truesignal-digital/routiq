@@ -33,6 +33,7 @@ Layout, under the backup root (default `/srv/routiq/backups`):
 routiq-prod/
   20261215T010000Z/              nightly, full
     database.dump roles.sql objects.txt MANIFEST SHA256SUMS
+    DRILL                        "ok <time> ..." or "FAILED <time> ..." once drilled
   20261215T143000Z-pre-deploy/   before a deploy's migrations, database only
   objects/ws/<workspace>/...      the bucket mirror, shared by all backups
   last-drill.txt                 "ok <time> <backup>" or "FAILED ..."
@@ -63,12 +64,15 @@ when it did not do what it says.
   workspaces, commands, audit events and artifacts as it had when the backup
   started; every artifact the restored database points at is in the mirror,
   listed in this backup, with the bytes its `sha256` says. The stack is never
-  touched. `nightly` drills every backup it takes.
+  touched. `nightly` drills every backup it takes and records the result in
+  the backup's `DRILL` file.
 - **prune**: nightly backups keep the newest of each of the last 7 days, 4
   ISO weeks and 6 months; tagged backups keep the newest 5; the newest backup
-  and the object mirror are never deleted.
-- **status**: fails unless the newest backup is under 26 hours old and the
-  last drill passed.
+  and the object mirror are never deleted. A backup that failed its drill
+  never fills a slot, so bad nights cannot push good backups out, and a night
+  whose drill fails skips prune and offsite altogether.
+- **status**: fails unless the newest nightly backup is under 26 hours old
+  and passed its drill.
 
 ## The pre-deploy backup
 
@@ -85,25 +89,43 @@ postgres service running.
 
 ## Setting up a box
 
-1. `sudo install -d -o routiq -g routiq -m 700 /srv/routiq/backups`
-2. Install the nightly run (02:00 in Douala, 01:00 UTC) as
+Production runs on the demo's server and deploys through its self-hosted
+runner (`docs/howto/production-box.md`). Backups run as that runner's user,
+which already has Docker access. `<runner>` below is that user.
+
+1. `/srv/routiq/backups` exists, mode 700, owned by `<runner>`
+   (`ops/prod/init-env.sh` creates it).
+2. Give cron a checkout of its own: the runner's `_work` directory is
+   rebuilt by every job. As `<runner>`:
+
+   ```
+   git clone https://github.com/truesignal-digital/routiq /srv/routiq/backup-src
+   git -C /srv/routiq/backup-src checkout <the deployed release tag>
+   ```
+
+   Move it to each new release tag when production deploys one, so the
+   compose file it reads matches the running stack.
+3. Install the nightly run (02:00 in Douala, 01:00 UTC) as
    `/etc/cron.d/routiq-backup`:
 
    ```
    ROUTIQ_BACKUP_OFFSITE=offsite:
    ROUTIQ_BACKUP_OFFSITE_ENV=/srv/routiq/backup.env
    ROUTIQ_BACKUP_PING_URL=
-   0 1 * * * routiq cd /srv/routiq/src && ops/backup/routiq-backup nightly -p routiq-prod -f docker-compose.prod.yml >>/srv/routiq/backups/nightly.log 2>&1
+   0 1 * * * <runner> cd /srv/routiq/backup-src && ops/backup/routiq-backup nightly -p routiq-prod -f docker-compose.prod.yml -d /srv/routiq/backups >>/srv/routiq/backups/nightly.log 2>&1
    ```
 
-3. Off-box copies and the ping URL: see below. Until both are set the backup
+   The demo stack can be backed up the same way with
+   `-p routiq-demo -f docker-compose.demo.yml`.
+
+4. Off-box copies and the ping URL: see below. Until both are set the backup
    stays on the box and nobody is told when a night fails; `status` is the
    only check.
 
 ## Off-box copies
 
 The off-box remote is any rclone remote, configured through environment
-variables only, in `/srv/routiq/backup.env` (owner `routiq`, mode 600). Wrap
+variables only, in `/srv/routiq/backup.env` (owner `<runner>`, mode 600). Wrap
 it in rclone's `crypt` so the provider only ever sees encrypted names and
 bytes. For an S3-compatible bucket (Backblaze B2, Cloudflare R2, Wasabi, AWS
 S3, ...):
@@ -125,9 +147,10 @@ RCLONE_CONFIG_OFFSITE_PASSWORD=<output of: docker run --rm rclone/rclone:1.69.3 
 Without it the off-box copies cannot be read, by anyone.
 
 `offsite` copies and never syncs, so a wiped or replaced box cannot delete
-the off-box copies. After a successful copy it deletes off-box backups older
-than `ROUTIQ_BACKUP_OFFSITE_KEEP_DAYS` (default 90); the object mirror is
-never pruned.
+the off-box copies, and backups that failed their drill are not sent. After
+a successful copy it prunes the remote by the same retention policy as the
+box, applied to what the remote holds, so the remote always keeps its newest
+backup. The object mirror is never pruned.
 
 `ROUTIQ_BACKUP_PING_URL` takes a dead man's switch such as a
 healthchecks.io check: `nightly` pings it on success and `<url>/fail` on
@@ -137,11 +160,15 @@ failure, and the check alerts when a night passes without a ping.
 
 Restoring replaces nothing: `restore` refuses a database that already has
 tables and refuses to run while the API is up (the API migrates at boot).
+The database restores in one transaction, so a failed restore leaves the
+database empty and can simply be run again. The target stack must use the
+same `POSTGRES_USER` as the one backed up (the dump keeps object owners); with
+the env file from the password manager it does.
 
 On the same box, after losing the database:
 
 ```
-cd /srv/routiq/src
+cd /srv/routiq/backup-src
 docker compose -p routiq-prod -f docker-compose.prod.yml down        # keeps volumes
 docker volume rm routiq_prod_pgdata                                  # only the damaged database
 docker compose -p routiq-prod -f docker-compose.prod.yml up -d postgres storage
