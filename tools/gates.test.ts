@@ -168,8 +168,11 @@ describe("git guardrails hook", () => {
 
     describe("merge gate (owner decision 2026-12-14: strict gates, risky paths wait)", () => {
       const gated = (verdict: string | undefined) => {
-        const calls: { selector: string | undefined; sha: string; env: Record<string, string> }[] = [];
-        return { calls, ctx: { ...context(), mergeGate: (selector: string | undefined, sha: string, env: Record<string, string>) => (calls.push({ selector, sha, env }), verdict) } };
+        const calls: { selector: string | undefined; sha: string; repo: string | undefined; env: Record<string, string> }[] = [];
+        return {
+          calls,
+          ctx: { ...context(), mergeGate: (selector: string | undefined, sha: string, repo: string | undefined, env: Record<string, string>) => (calls.push({ selector, sha, repo, env }), verdict) },
+        };
       };
 
       it("blocks a develop merge the gate refuses, with the gate's reasons", () => {
@@ -180,7 +183,21 @@ describe("git guardrails hook", () => {
       it("allows a develop merge the gate passes, handing it the PR, the pinned head and inline env", () => {
         const { ctx, calls } = gated(undefined);
         expect(decide(`ROUTIQ_OWNER_REQUESTED=601 gh pr merge 601 --merge --match-head-commit=${SHA}`, ctx)).toBeUndefined();
-        expect(calls).toEqual([{ selector: "601", sha: SHA, env: { ROUTIQ_OWNER_REQUESTED: "601" } }]);
+        expect(calls).toEqual([{ selector: "601", sha: SHA, repo: undefined, env: { ROUTIQ_OWNER_REQUESTED: "601" } }]);
+      });
+
+      it("hands the gate the repository gh merges in", () => {
+        const { ctx, calls } = gated(undefined);
+        decide(`gh pr merge 601 -R o/r --merge --match-head-commit ${SHA}`, ctx);
+        decide(`gh pr merge 601 --repo=o/s --merge --match-head-commit ${SHA}`, ctx);
+        expect(calls.map((call) => call.repo)).toEqual(["o/r", "o/s"]);
+      });
+
+      it.each([
+        "gh api -X PUT repos/o/r/pulls/601/ccr/auto_merge -f merge_method=squash",
+        "gh api -X PUT repos/o/r/pulls/601/auto_merge",
+      ])("blocks the auto-merge route: %s", (command) => {
+        expect(decide(command, context())).toMatch(/Auto-merge/);
       });
 
       it("does not run the gate for a merge already refused on base", () => {

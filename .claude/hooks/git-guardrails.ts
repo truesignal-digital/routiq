@@ -35,7 +35,7 @@ export interface Context {
    * Reasons `tools/merge-gate.ts` refuses this merge, or undefined when it passes (owner decision 2026-12-14:
    * an agent merges its own PR only through the gate). Optional so a context without it gates nothing.
    */
-  mergeGate?: (selector: string | undefined, sha: string, env: Record<string, string>, cwd: string | undefined) => string | undefined;
+  mergeGate?: (selector: string | undefined, sha: string, repo: string | undefined, env: Record<string, string>, cwd: string | undefined) => string | undefined;
 }
 
 /**
@@ -298,7 +298,10 @@ function decidePrMerge(args: string[], segment: Segment, context: Context): stri
   if (base !== MERGE_BASE) return `Agents merge only into ${MERGE_BASE}; this PR targets ${base}.`;
   const shaAt = args.findIndex((a) => a === "--match-head-commit" || a.startsWith("--match-head-commit="));
   const sha = (args[shaAt] as string).includes("=") ? (args[shaAt] as string).split("=")[1] as string : (args[shaAt + 1] as string);
-  const gate = context.mergeGate?.(selector, sha, segment.env, segment.cwd);
+  // The gate judges the repository gh merges in: the -R/--repo value when given, never an env variable.
+  const repoAt = repo.findIndex((a) => a === "-R" || a === "--repo");
+  const target = repoAt !== -1 ? repo[repoAt + 1] : repo.find((a) => a.startsWith("--repo="))?.slice("--repo=".length);
+  const gate = context.mergeGate?.(selector, sha, target, segment.env, segment.cwd);
   if (gate !== undefined) return gate;
   return undefined;
 }
@@ -309,6 +312,9 @@ function decideGhApi(args: string[]): string | undefined {
     return "Merge through `gh pr merge --match-head-commit <sha>` so the base and head checks apply.";
   }
   if (/git\/refs\/heads\//.test(text) && /(-X|--method)\s*DELETE/i.test(text)) return "Deleting remote branches is for a human.";
+  if (/pulls\/[^/\s]+\/(ccr\/)?auto_merge\b/.test(text) || /enablePullRequestAutoMerge/.test(text)) {
+    return "Auto-merge merges on branch protection alone, past the merge gate; merge through `gh pr merge --match-head-commit <sha>`.";
+  }
   return undefined;
 }
 
@@ -371,7 +377,7 @@ function decideSegment(segment: Segment, previous: Segment | undefined, context:
  * Runs tools/merge-gate.ts for the PR. `ROUTIQ_OWNER_REQUESTED=<pr>` before the command (set only when the owner
  * asked in words for that PR's merge, AGENTS.md) lets a PR on an owner path or branch through; every other gate stays.
  */
-function gateOf(selector: string | undefined, sha: string, env: Record<string, string>, cwd: string | undefined): string | undefined {
+function gateOf(selector: string | undefined, sha: string, repo: string | undefined, env: Record<string, string>, cwd: string | undefined): string | undefined {
   const opts = { cwd: cwd ?? process.cwd(), env: { ...process.env, ...env }, encoding: "utf8" as const, timeout: 60_000 };
   let pr = /(?:^|\/pull\/)(\d+)$/.exec(selector ?? "")?.[1];
   try {
@@ -382,7 +388,7 @@ function gateOf(selector: string | undefined, sha: string, env: Record<string, s
   const owner = env["ROUTIQ_OWNER_REQUESTED"] === pr ? ["--owner-requested"] : [];
   const script = new URL("../../tools/merge-gate.ts", import.meta.url).pathname;
   try {
-    execFileSync(process.execPath, [script, pr ?? "", "--sha", sha, ...owner], { ...opts, stdio: ["ignore", "pipe", "pipe"] });
+    execFileSync(process.execPath, [script, pr ?? "", "--sha", sha, ...(repo === undefined ? [] : ["--repo", repo]), ...owner], { ...opts, stdio: ["ignore", "pipe", "pipe"] });
     return undefined;
   } catch (error) {
     const out = (error as { stdout?: string; stderr?: string }).stdout || (error as { stderr?: string }).stderr || "merge gate failed";
@@ -432,7 +438,7 @@ if (isMain()) {
   const reason = decide(input.tool_input?.command ?? "", {
     currentBranch: (cwd) => branchOf(at(cwd)),
     prBase: (viewArgs, env, cwd) => baseOf(viewArgs, env, at(cwd)),
-    mergeGate: (selector, sha, env, cwd) => gateOf(selector, sha, env, at(cwd)),
+    mergeGate: (selector, sha, repo, env, cwd) => gateOf(selector, sha, repo, env, at(cwd)),
   });
   if (reason !== undefined) {
     console.error(`BLOCKED by .claude/hooks/git-guardrails.ts: ${reason} Ask the owner if this is really needed.`);
