@@ -20,7 +20,7 @@ Immediately before merging, fetch the live base/head and check them against the 
 
 ## GitHub enforcement
 
-`.github/branch-protection.json` is the settings source for `main` and `develop`. It requires a PR, up-to-date `ci` from the GitHub Actions app and resolved conversations. Required approving review count is zero and latest-push approval is disabled. It blocks force pushes and branch deletion and applies to administrators. Optional approving reviews are dismissed after new commits.
+`.github/branch-protection.json` is the settings source for `main` and `develop`. It requires a PR, up-to-date `ci` from the GitHub Actions app and resolved conversations. `develop` also requires the `review-binding` check (`develop_only_checks`, owner decision 2026-12-14), so a click-merge on GitHub cannot land a PR whose `review:approve` is not bound to its head. Required approving review count is zero and latest-push approval is disabled. It blocks force pushes and branch deletion and applies to administrators. Optional approving reviews are dismissed after new commits.
 
 The `review-binding` check (`.github/workflows/review-binding.yml`) enforces part of the rest: while `review:approve` is on, the body's `Reviewed head SHA:` must be the current head, `Author model:` and `Reviewer model:` must differ, and a report must be linked. A push after approval turns it red until the label is removed or the review is refreshed. Add `review-binding` to the required checks once this lands.
 
@@ -35,8 +35,8 @@ Check the live protection API after applying settings. An unmerged config file d
 To apply the reviewed settings from this checkout with admin access:
 
 ```sh
-node -e 'const fs = require("node:fs"); const config = JSON.parse(fs.readFileSync(".github/branch-protection.json", "utf8")); fs.writeFileSync("/tmp/routiq-branch-protection.json", JSON.stringify(config.protection));'
-gh api --method PUT repos/truesignal-digital/routiq/branches/develop/protection --input /tmp/routiq-branch-protection.json
+node -e 'const fs = require("node:fs"); const config = JSON.parse(fs.readFileSync(".github/branch-protection.json", "utf8")); fs.writeFileSync("/tmp/routiq-branch-protection.json", JSON.stringify(config.protection)); const develop = structuredClone(config.protection); develop.required_status_checks.checks.push(...config.develop_only_checks); fs.writeFileSync("/tmp/routiq-branch-protection-develop.json", JSON.stringify(develop));'
+gh api --method PUT repos/truesignal-digital/routiq/branches/develop/protection --input /tmp/routiq-branch-protection-develop.json
 gh api --method PUT repos/truesignal-digital/routiq/branches/main/protection --input /tmp/routiq-branch-protection.json
 ```
 
