@@ -25,6 +25,7 @@ import {
 } from "./dispatcher.js";
 import { assertOwnTrip } from "./own-records.js";
 import { resolveOrCreatePlace } from "./places.js";
+import { requireAsset } from "./work-order-lookup.js";
 
 type RecordMovementLegPayload = z.infer<typeof recordMovementLegPayload>;
 type RecordMeterReadingPayload = z.infer<typeof recordMeterReadingPayload>;
@@ -322,6 +323,8 @@ const recordMeterReading: CommandDefinition<RecordMeterReadingPayload> = {
   },
 
   async execute(tx, ctx, envelope, payload) {
+    // Found by the API fuzzer: an unknown vehicle reached the insert and failed its foreign key as a 500.
+    await requireAsset(tx, ctx, payload.assetId);
     if (payload.activityId !== undefined) {
       await loadReadingActivity(tx, ctx, payload.activityId, payload.assetId, envelope.origin);
     }

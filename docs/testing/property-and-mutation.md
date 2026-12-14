@@ -34,3 +34,28 @@ Each config's `thresholds.break` is the floor: CI fails when the score drops bel
 To read what survived: `reports/mutation/mutation.json` after a run, or the clear-text report it prints. A surviving mutant is either a missing test or code that does nothing (delete it).
 
 Add a file to `mutate` when it holds a rule that matters and its tests run without Postgres. Files whose tests need the database stay out until the run is fast enough.
+
+## Fuzzing the API (fast-check over HTTP)
+
+`apps/api/src/fuzz/` throws generated and hostile requests at the running API, through Fastify and a real Postgres, and holds three promises for every one of them:
+
+- it never answers 5xx;
+- a refusal carries a stable code from `@routiq/contracts`, never prose;
+- a refusal writes nothing but its failure receipt in `commands`.
+
+| File | What it sends |
+|---|---|
+| `api-fuzz.test.ts` | Arbitrary JSON to every command; hostile envelopes; for every command version, payloads built from its JSON Schema (`schema-arbitrary.ts`, the same schema `contract-snapshots/` stores) with one hostile edit (a dropped key, a wrong type, an edge number, a NUL, a 10 000-character string, a `__proto__` key); hostile path parameters and query strings to every read `defineRead` registered. It also checks that the generator reaches past validation for at least 90% of commands, so the fuzzer keeps reaching handlers. |
+| `differential-replay.test.ts` | The same stateful sequence of commands (branches, expenses, reversals and approvals of earlier expenses, and random commands) to two separate databases, once without retries and once with immediate and late retries in another key order. Every first attempt must answer the same, every retry of a success must replay it, every retry of a refusal must be refused the same way, and both databases must end with the same rows. Planting an idempotency bug (receipts never found) fails it. |
+| `found-by-fuzzing.test.ts` | Each failure the fuzzer found, kept as a plain example. |
+
+A new command or read is fuzzed the day it is registered; nothing to add.
+
+CI runs a small number of cases per property inside `pnpm test`. To dig deeper: `pnpm --filter @routiq/api fuzz` (1000 cases per property, about 15 minutes), or set `FUZZ_RUNS=N`. A failure prints the seed and the smallest failing request; replay it with `FUZZ_SEED=<seed>`.
+
+What the first runs found, all fixed with an example in `found-by-fuzzing.test.ts`:
+
+- A U+0000 anywhere in a body reached Postgres, which cannot store it in `text` or `jsonb`: every command answered 500. The HTTP edge (`src/edge.ts`) now refuses it with `VALIDATION_FAILED`.
+- Fastify's own errors (an unparseable body, a `__proto__` key, an unknown route) answered in English with no code. They now answer `VALIDATION_FAILED`, `REFERENCE_NOT_FOUND` and the like.
+- `lock-period` for a year before 1000 wrote the next period start as `23-12-01` and crashed; year `0000` (allowed by the contract's pattern, but not a calendar year) now answers `VALIDATION_FAILED`.
+- `record-meter-reading` on an unknown vehicle hit the foreign key and answered 500; it now answers `REFERENCE_NOT_FOUND`.

@@ -15,7 +15,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "mutation": "stryker run"
+    "mutation": "stryker run",
+    "fuzz": "FUZZ_RUNS=${FUZZ_RUNS:-1000} vitest run src/fuzz"
   },
   "dependencies": {
     "@routiq/contracts": "workspace:*",

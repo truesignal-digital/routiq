@@ -2,6 +2,7 @@ import "dotenv/config";
 import { MODULE_CODES, type MeResponse } from "@routiq/contracts";
 import { eq, sql } from "drizzle-orm";
 import Fastify from "fastify";
+import { installEdge } from "./edge.js";
 import { LocalSessionProvider } from "./auth/local.js";
 import { makeRequireAuth, registerAuthRoutes } from "./auth/plugin.js";
 import type { IdentityProvider } from "./auth/types.js";
@@ -94,6 +95,7 @@ export function buildServer({
   const requireAuth = makeRequireAuth(authDb, identity);
   // Before any route: a /v1 GET registered without defineRead fails the boot.
   requireReadGates(app);
+  installEdge(app);
 
   app.addHook("onReady", async () => {
     const result = await db.execute(sql`
