@@ -14,6 +14,7 @@ Name them `*.property.test.ts`. Where they live today:
 | `apps/api/src/commands/postings-and-replay.property.test.ts` | Model-based, over HTTP and Postgres: an expense commits iff its lines sum to its amount, and the database agrees; an exact retry in any key order replays; the same key with another payload is 409 and writes nothing |
 | `packages/contracts/src/client-scope.property.test.ts` | A workspace, tenant or actor key is found at any depth and in any spelling; ordinary keys and text values are never refused |
 | `packages/domain/src/money.property.test.ts` | XAF accepts exactly the safe integers, and the formatted digits are the amount's digits (never divided by 100) |
+| `packages/domain/src/stock-valuation.property.test.ts` | Rounding is to the nearest, ties to even; draining a bucket in any steps issues exactly its value and lands on 0/0; partial returns never exceed the issue's cost and a full return reconstructs it; the bucket always equals the sum of its movements (#29) |
 
 The first property above found a real bug: `localeCompare` calls some different keys equal (`""` and `"\u0000"`, `"a"` and `"a​"`, `"é"` and `"é"`), so the order those keys arrived in leaked into the idempotency fingerprint. Ties now break by code unit; every other key keeps the order stored fingerprints were made with.
 
@@ -25,7 +26,7 @@ Write a property when a rule is "for every …": sums, round trips, order indepe
 
 | Package | Mutated | Score when added |
 |---|---|---|
-| `packages/domain` | `money.ts`, `evidence.ts` | 89.1% before this work, 100% after |
+| `packages/domain` | `money.ts`, `evidence.ts`, `stock-valuation.ts` | 89.1% before this work, 100% after; `stock-valuation.ts` 100% from its first commit |
 | `packages/contracts` | `client-scope.ts`, `envelope.ts`, `errors.ts` | 80.8% before, 89.5% after |
 | `apps/api` | `commands/canonical-json.ts` (pure tests only, `vitest.mutation.config.ts`) | 90.3% (the 3 survivors are equivalent mutants) |
 
