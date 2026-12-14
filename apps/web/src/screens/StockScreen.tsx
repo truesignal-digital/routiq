@@ -113,8 +113,9 @@ function PartsTab() {
   const canCount = canCountStock(me?.role);
   const [receivingPicked, setReceivingPicked] = useState(false);
   const [countingPicked, setCountingPicked] = useState(false);
-  const search = useSearch({ from: "/app/stock/parts" });
-  const shown: PartsShown = search.show === "all" ? "all" : "active";
+  // Not strict, as on Counts: the tab follows the address before its route is the active match.
+  const show = useSearch({ strict: false, select: (search) => ("show" in search ? search.show : undefined) });
+  const shown: PartsShown = show === "all" ? "all" : "active";
   const [picked, setPicked] = useState<PartChoice | null>(null);
   const [editing, setEditing] = useState<InventoryItem | undefined>(undefined);
 
@@ -243,8 +244,10 @@ type CountsShown = "SUBMITTED" | "APPROVED" | "REJECTED";
 function CountsTab() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const search = useSearch({ from: "/app/stock/counts" });
-  const shown: CountsShown = search.status ?? "SUBMITTED";
+  // Not strict: the screen switches tabs by its address, and for a moment on
+  // the way here the counts route is not the active match yet.
+  const status = useSearch({ strict: false, select: (search) => ("status" in search ? search.status : undefined) });
+  const shown: CountsShown = status === "APPROVED" || status === "REJECTED" ? status : "SUBMITTED";
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">

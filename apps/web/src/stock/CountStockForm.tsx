@@ -130,7 +130,8 @@ export function CountStockForm({ part, branchCode, surface, client = commandClie
   const { field: itemField, fieldState: itemState } = useController({ control: state.form.control, name: "itemId" });
   const counted = state.form.watch("countedQuantity");
   const reasonCode = state.form.watch("reasonCode");
-  const system = chosen === null ? undefined : storeBalance(item.data?.onHand, branchField);
+  // Unknown until both the part and the store's branch are chosen.
+  const system = chosen === null || branchField === "" ? undefined : storeBalance(item.data?.onHand, branchField);
   const unit = chosen === null ? "" : t(`stock.units.${chosen.unit}`);
   const difference = system !== undefined && typeof counted === "number" ? counted - system : undefined;
 
