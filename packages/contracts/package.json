@@ -7,12 +7,14 @@
   "types": "src/index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "mutation": "stryker run"
   },
   "dependencies": {
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "fast-check": "^4.11.0",
     "typescript": "^7.0.2",
     "vitest": "^4.1.10"
   }

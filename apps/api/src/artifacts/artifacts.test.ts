@@ -708,9 +708,8 @@ describe(
 
         const commandRes = await app.inject({
           method: "POST",
-          url: "/v1/commands",
+          url: "/v1/commands/register-asset",
           payload: {
-            name: "register-asset",
             version: 1,
             envelope: {
               commandId,
@@ -754,9 +753,8 @@ describe(
 
         const res = await app.inject({
           method: "POST",
-          url: "/v1/commands",
+          url: "/v1/commands/register-asset",
           payload: {
-            name: "register-asset",
             version: 1,
             envelope: {
               commandId,

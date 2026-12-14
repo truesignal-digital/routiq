@@ -1,0 +1,24 @@
+{
+  "takenAt": "2026-12-14T05:08:41.640Z",
+  "window": {
+    "from": "2026-11-14T05:08:41.640Z",
+    "to": "2026-12-14T05:08:41.640Z"
+  },
+  "values": {
+    "speed.pr-lead-time-days": 7.8,
+    "speed.open-pr-age-days": 23.9,
+    "speed.prs-merged": 1,
+    "speed.ci-minutes-median": 9.3,
+    "reliability.ci-pass-rate": 61.9,
+    "reliability.develop-ci-pass-rate": 100,
+    "reliability.reverts": 0,
+    "quality.review-changes-share": 42.9,
+    "quality.bugs-opened": 11,
+    "quality.guard-baseline-total": 78,
+    "quality.test-files": 446,
+    "cost.ci-minutes-total": 221,
+    "cost.ci-minutes-per-merge": 220.9,
+    "cost.commits-per-merge": 2,
+    "cost.agent-usd": null
+  }
+}

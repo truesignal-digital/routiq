@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "mutation": "stryker run"
   },
   "dependencies": {
     "@routiq/contracts": "workspace:*",
@@ -35,6 +36,7 @@
     "@types/node": "^24.0.0",
     "@types/pg": "^8.15.0",
     "drizzle-kit": "0.31.10",
+    "fast-check": "^4.11.0",
     "testcontainers": "12.0.4",
     "tsx": "^4.20.0",
     "typescript": "^7.0.2",

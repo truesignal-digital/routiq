@@ -76,10 +76,9 @@ describe("template preset enforcement", () => {
   function post(token: string, name: string, payload: object) {
     return testApp.app.inject({
       method: "POST",
-      url: "/v1/commands",
+      url: `/v1/commands/${name}`,
       headers: { authorization: `Bearer ${token}` },
       payload: {
-        name,
         version: 1,
         envelope: {
           commandId: randomUUID(),
@@ -275,10 +274,9 @@ describe("template preset enforcement", () => {
 
     const response = await logApp.inject({
       method: "POST",
-      url: "/v1/commands",
+      url: "/v1/commands/register-asset",
       headers: { authorization: `Bearer ${session.token}` },
       payload: {
-        name: "register-asset",
         version: 1,
         envelope: {
           commandId: randomUUID(),

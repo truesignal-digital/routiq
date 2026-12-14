@@ -8,15 +8,22 @@
   "scripts": {
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
+    "mutation": "pnpm -r --workspace-concurrency=1 --if-present mutation",
     "lint": "pnpm --filter @routiq/tools lint",
     "lint:tighten": "pnpm --filter @routiq/tools tighten",
     "verify": "pnpm --silent --filter @routiq/tools verify",
     "metrics": "pnpm --silent --filter @routiq/tools metrics",
     "observe": "pnpm --silent --filter @routiq/tools observe",
     "perf": "pnpm --silent --filter @routiq/tools perf",
+    "merge-gate": "pnpm --silent --filter @routiq/tools merge-gate",
+    "scorecard": "pnpm --silent --filter @routiq/tools scorecard",
     "db:generate": "pnpm --filter @routiq/api db:generate",
     "db:migrate": "pnpm --filter @routiq/api db:migrate",
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true"
   },
-  "packageManager": "pnpm@10.28.0"
+  "packageManager": "pnpm@10.28.0",
+  "devDependencies": {
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1"
+  }
 }
