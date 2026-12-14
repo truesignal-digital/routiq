@@ -7,6 +7,7 @@ import type { OperatorContext } from "../auth/types.js";
 import type { Db } from "../db/client.js";
 import { platformDb, type PlatformDb } from "../db/platform.js";
 import { principals, workspaceTemplates } from "../db/schema.js";
+import { chooseOwnPin } from "../test/own-pin.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedMember, seedWorkspace } from "../test/seed.js";
 import { buildServer } from "../server.js";
@@ -70,6 +71,7 @@ describe("template preset enforcement", () => {
 
     const login = await loginWithPin(db, { workspaceSlug: slug, username, pin });
     if (!login.ok) throw new Error("provisioned admin could not log in");
+    await chooseOwnPin(testApp.app, login.session.token, pin);
     return { workspaceId, slug, token: login.session.token };
   }
 

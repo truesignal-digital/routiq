@@ -31,7 +31,7 @@ Then press **Sign in** [Se connecter].
 
 ## Who's who
 
-Every person below has a PIN in the team message.
+Every person below has a PIN in the team message. These logins are shared, so the demo never asks them to choose their own PIN. Please don't use **Change my PIN** on them: everyone else would be locked out until the demo is reset. For the same reason, an administrator should not use **Reset PIN** on them: whoever signs in next is asked to choose a new PIN, and the shared PIN stops working until the demo is reset. Five wrong PINs, at sign-in or in Change my PIN, lock that login for 15 minutes for everyone using it.
 
 ### Transports Ngwa (trucking, workspace `transports-ngwa`)
 
