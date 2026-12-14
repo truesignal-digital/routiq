@@ -1,0 +1,92 @@
+import type { Locator } from "playwright-core";
+import type { DriveScript } from "../browser.js";
+
+/**
+ * The branch picker never picks a branch by itself (#722, #742). As the
+ * Administrateur on Users: "Add a user" → untick "All branches" leaves every
+ * branch unticked, says "Choose at least one branch." and holds "Add user";
+ * Patrice's "Change role and branches" (a Yaoundé-only driver: an Administrateur
+ * may not manage another Administrateur such as Amadou) → untick Yaoundé leaves
+ * nothing ticked, "All branches" stays unticked and "Save role" is held; Escape
+ * closes it and his scope in GET /v1/members is still YDE. No command is sent.
+ * Run: pnpm verify drive flow:branch-picker --role admin --lang en (and --lang fr)
+ */
+const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => {
+  const commands: string[] = [];
+  page.on("request", (req) => {
+    if (req.method() === "POST" && new URL(req.url()).pathname.startsWith("/v1/commands")) commands.push(new URL(req.url()).pathname);
+  });
+
+  const allBranches = t("Toutes les agences", "All branches");
+  const emptyMessage = t("Choisissez au moins une agence.", "Choose at least one branch.");
+  const ticked = async (scope: Locator) => {
+    const names: string[] = [];
+    for (const box of await scope.getByRole("checkbox").all()) {
+      if ((await box.getAttribute("aria-checked")) !== "false") names.push((await box.evaluate((el) => el.closest("label")?.textContent ?? el.outerHTML)).trim());
+    }
+    return names;
+  };
+
+  await nav("/more/users");
+  const targetRow = page.getByRole("row").filter({ hasText: "Patrice" });
+  await targetRow.waitFor();
+  await quiet();
+
+  await page.getByRole("button", { name: t("Ajouter un utilisateur", "Add a user"), exact: true }).click();
+  const addPanel = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: t("Ajouter un utilisateur", "Add a user") }) });
+  await addPanel.waitFor();
+  const addAll = addPanel.getByRole("checkbox", { name: allBranches });
+  if ((await addAll.getAttribute("aria-checked")) !== "true") throw new Error("Add a user: an Administrator with every branch should start on All branches");
+  await addAll.click();
+  await addPanel.getByRole("checkbox", { name: "Douala" }).waitFor();
+  const addTicked = await ticked(addPanel);
+  if (addTicked.length > 0) throw new Error(`Add a user: unticking All branches left ticked: ${addTicked.join(", ")}`);
+  const addBoxes = await addPanel.getByRole("checkbox").count();
+  if (addBoxes < 4) throw new Error(`Add a user: expected All branches plus three branches, found ${addBoxes} checkboxes`);
+  await addPanel.getByText(emptyMessage, { exact: true }).waitFor();
+  const addUser = addPanel.getByRole("button", { name: t("Ajouter l'utilisateur", "Add user"), exact: true });
+  if (!(await addUser.isDisabled())) throw new Error('Add a user: "Add user" is enabled with no branch chosen');
+  log(`add-member: ${addBoxes} checkboxes, none ticked; "${emptyMessage}" shown; submit disabled`);
+  await shot("add-user-no-branch", {
+    caption: "Add a user: unticking All branches ticks no branch, asks for at least one and holds Add user",
+    highlight: addPanel.locator("fieldset"),
+  });
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: t("Abandonner", "Discard"), exact: true }).click();
+  await addPanel.waitFor({ state: "hidden" });
+
+  await targetRow.getByRole("button", { name: "Actions", exact: true }).click();
+  await page.getByRole("menuitem", { name: t("Modifier le rôle et les agences", "Change role and branches") }).click();
+  const roleDialog = page.getByRole("dialog", { name: t("Modifier le rôle et les agences", "Change role and branches") });
+  await roleDialog.waitFor();
+  const roleAll = roleDialog.getByRole("checkbox", { name: allBranches });
+  const yaounde = roleDialog.getByRole("checkbox", { name: "Yaoundé" });
+  if ((await roleAll.getAttribute("aria-checked")) !== "false") throw new Error("Change role: Patrice holds YDE only, yet All branches is ticked");
+  if ((await yaounde.getAttribute("aria-checked")) !== "true") throw new Error("Change role: Patrice's Yaoundé is not ticked on opening");
+  await yaounde.click();
+  await roleDialog.getByText(emptyMessage, { exact: true }).waitFor();
+  const roleTicked = await ticked(roleDialog);
+  if (roleTicked.length > 0) throw new Error(`Change role: unticking Yaoundé left ticked: ${roleTicked.join(", ")}`);
+  if ((await roleAll.getAttribute("aria-checked")) !== "false") throw new Error("Change role: unticking the only branch widened to All branches");
+  const saveRole = roleDialog.getByRole("button", { name: t("Enregistrer le rôle", "Save role"), exact: true });
+  if (!(await saveRole.isDisabled())) throw new Error('Change role: "Save role" is enabled with no branch chosen');
+  log(`change-role: nothing ticked after unticking Yaoundé, All branches unticked, "${emptyMessage}" shown, Save role disabled`);
+  await shot("change-role-no-branch", {
+    caption: "Change role and branches: unticking Yaoundé leaves nothing ticked and Save role held",
+    highlight: roleDialog.locator("fieldset"),
+  });
+
+  await page.keyboard.press("Escape");
+  await roleDialog.waitFor({ state: "hidden" });
+  await quiet();
+  if (commands.length > 0) throw new Error(`a command was sent with no branch chosen: ${commands.join(", ")}`);
+
+  const [members, branches] = await Promise.all([apiGet("/v1/members"), apiGet("/v1/branches")]);
+  const target = (members.body as { items: Array<{ username: string; branchScope: string[] | "ALL" }> }).items.find((m) => m.username === "patrice");
+  const codes = new Map((branches.body as { items: Array<{ id: string; code: string }> }).items.map((b) => [b.id, b.code]));
+  const scope = target?.branchScope === "ALL" ? "ALL" : (target?.branchScope ?? []).map((id) => codes.get(id) ?? id);
+  if (JSON.stringify(scope) !== JSON.stringify(["YDE"])) throw new Error(`GET /v1/members: patrice's scope is ${JSON.stringify(scope)}, expected ["YDE"]`);
+  log(`api cross-check: patrice branchScope ${JSON.stringify(scope)}; POSTs to /v1/commands: ${commands.length}`);
+};
+
+export default flow;
