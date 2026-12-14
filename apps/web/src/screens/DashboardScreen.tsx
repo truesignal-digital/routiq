@@ -39,6 +39,7 @@ import {
   type DashboardTab,
 } from "@/dashboard/tabs.js";
 import { useTodo } from "@/dashboard/useFleetAttention.js";
+import type { DashboardParam } from "@/dashboard/widgets.js";
 import { roleLanding } from "@/shell/landing.js";
 import { visibleSectionGroups } from "@/shell/sections.js";
 
@@ -94,13 +95,15 @@ function useTabPath(): string {
 function DashboardPage() {
   const { t } = useTranslation();
   const pathname = useTabPath();
-  const search: { range?: DashboardRangeParam | undefined } = useSearch({ strict: false });
+  const search: { range?: DashboardRangeParam | undefined; dashboard?: DashboardParam | undefined } = useSearch({
+    strict: false,
+  });
   const todo = useTodo().data;
   const tabs: ModulePageTab<DashboardTab>[] = DASHBOARD_TABS.map((tab) => ({
     key: tab,
     label: t(`dashboard.tabs.${tab}`),
     to: DASHBOARD_TAB_PATH[tab],
-    search: dashboardTabSearch(search.range),
+    search: dashboardTabSearch(search.range, search.dashboard),
     ...(tab === "todo" && todo !== undefined
       ? { count: todo.totalCount, countLabel: t("dashboard.tabs.todoCount", { count: todo.totalCount }) }
       : {}),
