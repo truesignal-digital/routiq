@@ -14,6 +14,7 @@ export type NotifyNamespace =
   | "finance"
   | "maintenance"
   | "settings"
+  | "stock"
   | "users"
   | "vehicle";
 

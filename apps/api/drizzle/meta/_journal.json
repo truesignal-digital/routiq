@@ -372,6 +372,13 @@
       "when": 1797265840297,
       "tag": "0052_own_pin",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797270821383,
+      "tag": "0053_stock_parts",
+      "breakpoints": true
     }
   ]
 }

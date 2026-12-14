@@ -217,7 +217,8 @@
     "EXPORT_TOO_LARGE": "Trop de lignes pour un seul fichier. Choisissez un mois ou ajoutez un filtre.",
     "CURRENT_PIN_INCORRECT": "Le code PIN actuel n'est pas le bon.",
     "PIN_CHANGE_LOCKED": "Trop de codes erronés : votre accès est verrouillé pour un moment. Réessayez plus tard, ou demandez à un administrateur de réinitialiser votre code PIN.",
-    "PIN_CHANGE_REQUIRED": "Choisissez votre propre code PIN avant de continuer."
+    "PIN_CHANGE_REQUIRED": "Choisissez votre propre code PIN avant de continuer.",
+    "INVENTORY_ITEM_NAME_TAKEN": "Un article porte déjà ce nom. Choisissez-le dans la liste ou donnez un autre nom."
   },
   "assets": {
     "notify": {
@@ -1800,6 +1801,75 @@
       "at": "Refusé le"
     }
   },
+  "stock": {
+    "title": "Stock",
+    "subtitle": "Les articles que l'atelier garde en magasin.",
+    "page": {
+      "tabs": {
+        "label": "Sections de la page",
+        "parts": "Articles"
+      }
+    },
+    "parts": {
+      "find": "Trouver un article",
+      "selected": "Article choisi",
+      "columns": {
+        "name": "Article",
+        "unit": "Unité",
+        "category": "Catégorie",
+        "minimum": "Stock minimum",
+        "status": "État"
+      },
+      "status": {
+        "active": "Actif",
+        "inactive": "Inactif"
+      },
+      "filters": {
+        "show": "Afficher",
+        "active": "Articles actifs",
+        "all": "Tous les articles"
+      },
+      "loading": "Chargement des articles…",
+      "loadFailed": "Impossible de charger les articles.",
+      "retry": "Réessayer",
+      "empty": "Aucun article pour l'instant. Tapez un nom dans Trouver un article pour créer le premier."
+    },
+    "picker": {
+      "placeholder": "Tapez le nom d'un article",
+      "searching": "Recherche…",
+      "empty": "Aucun article ne correspond.",
+      "create": "Créer l'article « {name} »",
+      "loadFailed": "La recherche a échoué. Réessayez.",
+      "clear": "Effacer l'article",
+      "open": "Afficher les articles"
+    },
+    "units": {
+      "PIECE": "Pièce",
+      "SET": "Jeu",
+      "LITRE": "Litre",
+      "KG": "Kilogramme",
+      "METRE": "Mètre",
+      "PAIR": "Paire"
+    },
+    "form": {
+      "createDescription": "L'article rejoint la liste de l'entreprise et sera proposé partout où l'on choisit un article.",
+      "editDescription": "Un article désactivé n'est plus proposé et garde son historique.",
+      "name": "Nom",
+      "namePlaceholder": "ex. Filtre à huile",
+      "unit": "Unité",
+      "category": "Catégorie",
+      "noCategory": "Sans catégorie",
+      "minimum": "Stock minimum",
+      "minimumHelp": "Servira plus tard aux alertes de stock bas.",
+      "status": "État"
+    },
+    "notify": {
+      "success": {
+        "partCreated": "Article créé",
+        "partUpdated": "Article mis à jour"
+      }
+    }
+  },
   "persons": {
     "title": "Personnel",
     "searchPlaceholder": "Rechercher un nom",
@@ -2242,7 +2312,8 @@
         "FINANCE": "Finances",
         "ACTIVITIES": "Activités",
         "MAINTENANCE": "Maintenance",
-        "SCHEDULING": "Planification"
+        "SCHEDULING": "Planification",
+        "INVENTORY": "Stock"
       },
       "categoryKind": {
         "ASSET_CLASS": "Classe d'actif",
@@ -2250,7 +2321,8 @@
         "REVENUE_CATEGORY": "Catégorie de recette",
         "EXPENSE_CATEGORY": "Catégorie de dépense",
         "DOCUMENT_TYPE": "Type de document",
-        "ISSUE_TYPE": "Type de problème"
+        "ISSUE_TYPE": "Type de problème",
+        "PART_CATEGORY": "Catégorie d'article"
       },
       "evidencePolicy": {
         "RECEIPT_EXPECTED": "Justificatif attendu",
@@ -2671,6 +2743,17 @@
       "label": "Changer mon code PIN",
       "submit": "Changer le code",
       "submitting": "Changement…"
+    },
+    "create-inventory-item": {
+      "label": "Créer un article",
+      "short": "Article",
+      "submit": "Créer l'article",
+      "submitting": "Création…"
+    },
+    "update-inventory-item": {
+      "label": "Modifier l'article",
+      "submit": "Enregistrer l'article",
+      "submitting": "Enregistrement…"
     }
   },
   "vehicle": {

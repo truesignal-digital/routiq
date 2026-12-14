@@ -715,6 +715,8 @@ export async function dispatchCommand(
               ? new CommandError(409, "DUPLICATE_BRANCH_CODE")
             : violation.constraint === "branches_ws_name_uq"
               ? new CommandError(409, "DUPLICATE_BRANCH_NAME")
+            : violation.constraint === "inventory_items_ws_name_key_uq"
+              ? new CommandError(409, "INVENTORY_ITEM_NAME_TAKEN")
             : new CommandError(
                 409,
                 violation.constraint === "assets_ws_code_uq"

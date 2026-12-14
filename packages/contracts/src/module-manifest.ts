@@ -189,6 +189,20 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
     roles: ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN", "DRIVER"],
     whenOff: /* @__PURE__ */ offState("No planning; trips start as they do today."),
   },
+  {
+    code: "INVENTORY",
+    // Parts are issued to vehicles, and a receipt writes its supplier invoice in Money.
+    requires: ["ASSETS", "FINANCE"],
+    // The spec turns Stock on for the internal-fleet preset only; there is no
+    // such preset yet (TEMPLATE_CODES), so it is off for trucking and bus, and
+    // the vendor turns it on (ADR-0005).
+    presetDefaults: /* @__PURE__ */ everyPreset(false),
+    commands: ["create-inventory-item", "update-inventory-item"],
+    reads: ["/v1/inventory-items", "/v1/inventory-items/:itemId"],
+    // The counter and drivers have no Stock work (docs/specs/stock.md, Proposed 2).
+    roles: ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN"],
+    whenOff: /* @__PURE__ */ offState("No Stock page and no part picker; parts and their history are kept."),
+  },
 ];
 
 /** Modules a workspace does not have until the vendor turns them on (ADR-0005, ADR-0012 §8). */

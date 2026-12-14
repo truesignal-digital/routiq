@@ -3,6 +3,7 @@ import { assetsManifest } from "./assets/manifest.js";
 import { documentsManifest } from "./documents/manifest.js";
 import { financeManifest } from "./finance/manifest.js";
 import { maintenanceManifest } from "./maintenance/manifest.js";
+import { inventoryManifest } from "./inventory/manifest.js";
 import { installModules, type WebModuleManifest } from "./manifest.js";
 import { schedulingManifest } from "./scheduling/manifest.js";
 
@@ -18,6 +19,7 @@ export const APP_MODULES: readonly WebModuleManifest[] = [
   activitiesManifest,
   maintenanceManifest,
   schedulingManifest,
+  inventoryManifest,
 ];
 
 export function installAppModules(): void {

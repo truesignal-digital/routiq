@@ -46,6 +46,12 @@ export const COMMAND_QUEUEABILITY = {
    */
   "plan-trip": true,
   "start-planned-trip": true,
+  /*
+   * A part named in the store with no signal (#753): a new record with a
+   * client id; a name another part already has is refused on replay
+   * (INVENTORY_ITEM_NAME_TAKEN) and the technician picks the existing one.
+   */
+  "create-inventory-item": true,
 
   /*
    * Decisions — never queued.
@@ -111,6 +117,8 @@ export const COMMAND_QUEUEABILITY = {
    * current values.
    */
   "update-asset-details": false,
+  /* An edit of a part against the version on screen, for the same reason. */
+  "update-inventory-item": false,
   /*
    * Edits of a planned trip against the version on screen, for the same
    * reason: a late replay would overwrite someone else's change or fail on the

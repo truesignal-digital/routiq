@@ -120,7 +120,8 @@
           "FINANCE",
           "ACTIVITIES",
           "MAINTENANCE",
-          "SCHEDULING"
+          "SCHEDULING",
+          "INVENTORY"
         ]
       }
     },
