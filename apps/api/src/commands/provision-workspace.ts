@@ -140,6 +140,8 @@ async function executeProvision(
     principalId: payload.admin.id,
     username: payload.admin.username,
     pinHash: await hashPin(payload.admin.pin),
+    // Typed by the vendor: Direction chooses their own at first sign-in.
+    pinChangeRequired: true,
   });
 
   for (const user of payload.users ?? []) {
@@ -166,6 +168,7 @@ async function executeProvision(
       principalId: user.id,
       username: user.username,
       pinHash: await hashPin(user.pin),
+      pinChangeRequired: true,
     });
   }
 

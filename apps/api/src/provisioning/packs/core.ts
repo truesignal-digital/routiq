@@ -1,4 +1,4 @@
-import { COMPANY_SETTINGS_ROLES, type Role } from "@routiq/contracts";
+import { COMPANY_SETTINGS_ROLES, ROLES, type Role } from "@routiq/contracts";
 import type { approvalRules, categories } from "../../db/schema.js";
 
 type ApprovalRuleDefault = Omit<typeof approvalRules.$inferInsert, "workspaceId">;
@@ -106,6 +106,8 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
       ],
       DIRECTOR_ADMIN,
     ),
+    // Every member changes their own PIN; the handler reads whose from the session.
+    ...wildcard(["change-my-pin"], ROLES),
 
     // Money in: every role that records posts inside the band; above it the
     // entry waits for the chain below. Direction alone posts at any amount,

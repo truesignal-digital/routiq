@@ -5,7 +5,8 @@
  * not hers, and a deliberate sign-out keeps no page and shows no notice.
  *
  * Resets clarisse's PIN to 888888 (her seeded PIN, so other flows keep working)
- * and revokes her sessions: run it after the other flows of a batch.
+ * and revokes her sessions; she then clears the choose-your-PIN request through
+ * the API (keepSeededPin). Run it after the other flows of a batch.
  * Never reloads: the notice flag lives in memory.
  * Run: pnpm verify drive flow:session-end --role cashier --lang en
  *      pnpm verify drive flow:session-end --role cashier --lang fr
@@ -45,6 +46,32 @@ async function revokeCashier(ctx: DriveContext, adminToken: string): Promise<voi
   });
   if (!response.ok()) throw new Error(`reset-member-pin answered ${response.status()}: ${await response.text()}`);
   ctx.log(`admin reset ${cashier.username}'s PIN (command ${commandId}); her sessions are revoked`);
+  await keepSeededPin(ctx, "cashier");
+}
+
+/**
+ * A reset makes the member choose their own PIN at the next sign-in. This flow
+ * is about the session ending, not that page, so the member does it through
+ * the API: away from the seeded PIN and back, which clears the request and
+ * leaves the PIN other flows sign in with.
+ */
+async function keepSeededPin(ctx: DriveContext, role: string): Promise<void> {
+  const account = resolveAccount(role);
+  const token = await apiToken(ctx, role);
+  const away = account.pin === "905173" ? "905174" : "905173";
+  for (const [currentPin, newPin] of [[account.pin, away], [away, account.pin]] as const) {
+    const commandId = randomUUID();
+    const response = await ctx.page.request.post(`${ctx.state.urls.api}/v1/commands/change-my-pin`, {
+      headers: { authorization: `Bearer ${token}` },
+      data: {
+        version: 1,
+        envelope: { commandId, idempotencyKey: `verify-session-end-${commandId}`, origin: "HUMAN_UI" },
+        payload: { currentPin, newPin },
+      },
+    });
+    if (!response.ok()) throw new Error(`change-my-pin answered ${response.status()}: ${await response.text()}`);
+  }
+  ctx.log(`${account.username} chose her own PIN through the API and is back on the seeded one`);
 }
 
 async function signIn(page: Page, role: string): Promise<void> {

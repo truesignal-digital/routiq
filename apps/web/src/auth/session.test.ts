@@ -25,6 +25,14 @@ describe("SessionStore", () => {
     store = new SessionStore(storage);
   });
 
+  it("keeps a session's choose-your-PIN request across a restart until the member chooses", () => {
+    store.save({ username: "amina", workspaceSlug: "sotrafret", token: "t1", expiresAt: future, pinChangeRequired: true });
+    expect(new SessionStore(storage).getActive()?.pinChangeRequired).toBe(true);
+    store.pinChosen();
+    expect(store.getActive()).toEqual({ username: "amina", workspaceSlug: "sotrafret", token: "t1", expiresAt: future });
+    expect(new SessionStore(storage).getActive()?.pinChangeRequired).toBeUndefined();
+  });
+
   it("saves a session keyed by username and makes it active", () => {
     store.save({ username: "amina", workspaceSlug: "sotrafret", token: "t1", expiresAt: future });
     expect(store.getActive()?.username).toBe("amina");

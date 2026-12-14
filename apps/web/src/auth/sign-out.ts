@@ -1,5 +1,6 @@
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { logout } from "./api.js";
 import type { Identity } from "./session.js";
 import { sessionStore, useActiveSession } from "./store.js";
 
@@ -42,12 +43,17 @@ export function clearSessionEndedNotice(): void {
   endedBySignedOutAnswer = false;
 }
 
-/** Sign out and land on the login screen with nothing of this member left behind. */
+/**
+ * Sign out and land on the login screen with nothing of this member left
+ * behind: the server ends the session too, so a copied token dies with it.
+ */
 export function useSignOut(): () => void {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const session = useActiveSession();
   return () => {
+    const token = sessionStore.getToken();
+    if (token !== undefined) void logout(token);
     endSession(queryClient, session);
     void navigate({ to: "/login" });
   };

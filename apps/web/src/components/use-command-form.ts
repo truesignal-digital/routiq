@@ -149,6 +149,11 @@ function issueMessage(t: TFunction, issue: Issue): string {
       return t(text ? "form.errors.tooShort" : "form.errors.min", { min: Number(bound.minimum) });
     case "too_big":
       return t(text ? "form.errors.tooLong" : "form.errors.max", { max: Number(bound.maximum) });
+    case "custom": {
+      // A form's own cross-field rule names its sentence (`params: { message: key }`).
+      const key = (issue as { params?: { message?: unknown } }).params?.message;
+      return typeof key === "string" ? t(key) : t("form.errors.invalid");
+    }
     default:
       return t("form.errors.invalid");
   }

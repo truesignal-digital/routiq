@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 804136,
+    "ceiling": 807117,
     "raises": [
       {
         "date": "2026-10-06",
@@ -319,6 +319,12 @@
         "from": 788742,
         "to": 804136,
         "reason": "Train 2026-12-13/14 (#742, #741, #744, #743, #748, #751, #749, #750, #782): branch scope picker, money refresh and missing receipts, pilot words and small UI, session end and sign-in, picture preview, refused work order, vehicle import, Excel export, late-posting hint; one raise replaces the seven per-PR raises. +15394 B gzip over develop's 788742 B, measured on the train tip. The vehicle import screen is most of it and is lazy."
+      },
+      {
+        "date": "2026-12-14",
+        "from": 804136,
+        "to": 807117,
+        "reason": "PIN sign-in for go-live (owner decision 2026-12-14): the fr and en strings for Choose your PIN and Change my PIN ship with the locale catalogs, plus the choose-pin route and server sign-out"
       }
     ]
   },
@@ -418,7 +424,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 289525,
+    "ceiling": 290869,
     "raises": [
       {
         "date": "2026-10-06",
@@ -701,6 +707,12 @@
         "from": 285204,
         "to": 289525,
         "reason": "Train 2026-12-13 (#742, #741, #744, #743, #748, #751, #749, #750): branch scope picker, money refresh and missing receipts, pilot words and small UI, session end and sign-in, picture preview, refused work order, vehicle import, Excel export; one raise replaces the seven per-PR raises. +4321 B gzip over develop's 285204 B, measured on the train tip (the seven per-PR records summed to 4567 B); about 22 ms on a pilot phone at about 5 ms per kB."
+      },
+      {
+        "date": "2026-12-14",
+        "from": 289525,
+        "to": 290869,
+        "reason": "PIN sign-in for go-live (owner decision 2026-12-14): the fr and en strings for Choose your PIN and Change my PIN ship with the locale catalogs, plus the choose-pin route and server sign-out"
       }
     ]
   }
