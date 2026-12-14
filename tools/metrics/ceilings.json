@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 807117,
+    "ceiling": 817630,
     "raises": [
       {
         "date": "2026-10-06",
@@ -325,6 +325,12 @@
         "from": 804136,
         "to": 807117,
         "reason": "PIN sign-in for go-live (owner decision 2026-12-14): the fr and en strings for Choose your PIN and Change my PIN ship with the locale catalogs, plus the choose-pin route and server sign-out"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 807117,
+        "to": 817630,
+        "reason": "Suppliers (#754): the Suppliers screen, supplier picker and forms, and the Money › By supplier screen, each lazy-loaded"
       }
     ]
   },
@@ -424,7 +430,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 290869,
+    "ceiling": 293336,
     "raises": [
       {
         "date": "2026-10-06",
@@ -713,6 +719,12 @@
         "from": 289525,
         "to": 290869,
         "reason": "PIN sign-in for go-live (owner decision 2026-12-14): the fr and en strings for Choose your PIN and Change my PIN ship with the locale catalogs, plus the choose-pin route and server sign-out"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 290869,
+        "to": 293336,
+        "reason": "Suppliers (#754): the fr and en strings for the supplier list, picker and spend report ship in the eager locale bundles (~1.8 kB of the 2.4 kB), plus the Suppliers route and sidebar row"
       }
     ]
   }
