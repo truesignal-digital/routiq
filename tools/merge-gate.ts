@@ -166,7 +166,11 @@ export function parseReport(body: string): ParsedReport {
     head: fromHeader(/\bHead(?: SHA)?:?\s*`?([0-9a-f]{40})\b/i),
     author: fromHeader(/Author model:\s*([^·\n|]+)/i)?.trim() ?? "",
     reviewer: fromHeader(/Reviewer model:\s*([^·\n|]+)/i)?.trim() ?? "",
-    verdict: verdictLine === undefined ? undefined : bare(verdictLine.replace(/^[^:—-]*[:—-]/, "")).replace(/\.$/, ""),
+    // Drop a heading or list marker first: in "- Verdict: APPROVE" the leading dash is not the separator (#797).
+    verdict:
+      verdictLine === undefined
+        ? undefined
+        : bare(verdictLine.replace(/^\s*(?:#+\s*)?[-*]?\s*/, "").replace(/^[^:—-]*[:—-]/, "")).replace(/\.$/, ""),
     cells,
   };
 }
