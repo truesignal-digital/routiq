@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 808159,
+    "ceiling": 809164,
     "raises": [
       {
         "date": "2026-10-06",
@@ -331,6 +331,12 @@
         "from": 807117,
         "to": 808159,
         "reason": "#770 slice 1: the Overview's widgets, ready-made dashboards and their switcher (+1042 B gzip over develop at c911db25)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 808159,
+        "to": 809164,
+        "reason": "#755: the odometer field on the work-order (open and close) and problem-report forms, and the km coverage line, about 1 kB gzip in lazy chunks (WorkOrderSheet, TrucksPage); the first load does not grow (re-measured over develop 25ad30e7)"
       }
     ]
   },
