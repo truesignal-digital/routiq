@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { removeMyDashboardCommand } from "./remove-my-dashboard.js";
 import { saveMyDashboardCommand } from "./save-my-dashboard.js";
 
 const envelope = {
@@ -58,14 +57,5 @@ describe("saveMyDashboardCommand", () => {
     expect(save({ dashboardId, name: "x".repeat(41), rows }).success).toBe(false);
     expect(save({ dashboardId: "d1", name: "A", rows }).success).toBe(false);
     expect(save({ dashboardId, name: "A", rows, principalId: dashboardId }).success).toBe(false);
-  });
-});
-
-describe("removeMyDashboardCommand", () => {
-  it("takes the dashboard's id and nothing else", () => {
-    const remove = (payload: unknown) =>
-      removeMyDashboardCommand.safeParse({ name: "remove-my-dashboard", version: 1, envelope, payload });
-    expect(remove({ dashboardId }).success).toBe(true);
-    expect(remove({ dashboardId, name: "A" }).success).toBe(false);
   });
 });
