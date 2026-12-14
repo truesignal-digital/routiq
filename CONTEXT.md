@@ -123,6 +123,22 @@ _Avoid_: total cost of operation, depreciation, book value
 A company the fleet pays: a garage, a fuel station, a parts seller. Kept in one supplier list and picked on expenses, fuel entries and stock receipts instead of typed text; spend per supplier per period is its report. Not a **Person** (ADR-0010). Planned, built with Stock (ADR-0014); today the payee is free text on the entry.
 _Avoid_: vendor (the software vendor in this glossary), counterparty (alone)
 
+**Part** (fr: **Article**):
+A thing the workshop keeps in its store and fits on vehicles: a filter, brake pads, oil by the litre. Created explicitly, deactivated and never deleted. Valued at weighted average per part and store (`docs/specs/stock.md`).
+_Avoid_: product, item (in the UI), inventory item (in the UI; the code's name)
+
+**Store** (fr: **Magasin**):
+Where parts are kept, under a branch; one "Magasin principal" per branch by default.
+_Avoid_: warehouse, depot, stock location (in the UI; the code's name)
+
+**Receipt** (fr: **Réception**), **Issue** (fr: **Sortie**), **Return** (fr: **Retour**), **Adjustment** (fr: **Ajustement**):
+The four stock movements: parts in from a supplier, parts out to a work order or a vehicle, parts back from an issue, and the approved correction after a count. "Sortie" names a stock issue only, never money spent (that is an **Expense**).
+_Avoid_: purchase (for a receipt), consumption, write-off (for an adjustment)
+
+**Count** (fr: **Inventaire**):
+Counting a part in the store and entering the physical quantity; the difference waits for approval by someone other than the counter. The counting act only, never the module's name: the module is **Stock**.
+_Avoid_: stocktake, inventory (as a module name)
+
 **Revenue** (fr: **Recettes**):
 Money the company earns for its work (freight, fares), recorded as revenue entries.
 _Avoid_: money in, entrées, income, sales

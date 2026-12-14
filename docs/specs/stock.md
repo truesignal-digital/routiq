@@ -14,14 +14,16 @@ A workshop store that a Technicien runs from a phone:
 
 All five are inside the go-live gate. Purchase orders, transfers between stores, reservations, batch and serial numbers, barcodes, low-stock alerts and fuel tanks are Later (ARCHITECTURE.md §13 #13 as amended by #29).
 
+Tires are stock parts fitted through a work order, with a wheel position (owner, 2026-12-13). They build on slice 4 in #771, after the base. This spec does not set the wheel-position list; #771 asks the owner for it. Following each tire with tread depth and pressure is Later.
+
 ## Words
 
-French first, from `CONTEXT.md`: **Article** (en: part), **Magasin** (en: store), **Réception** (en: receipt), **Sortie** (en: issue), **Retour** (en: return), **Ajustement** (en: adjustment), **Inventaire** (en: count; the counting act only, never the module's name). The module is called **Stock** in both languages. Code uses `inventory_item`, `stock_location`, `stock_movement`, as ARCHITECTURE.md §3.1 does.
+French first, from #27's "French vocabulary" decision (2026-08-17), now in `CONTEXT.md`: **Article** (en: part), **Magasin** (en: store), **Réception** (en: receipt), **Sortie** (en: issue), **Retour** (en: return), **Ajustement** (en: adjustment), **Inventaire** (en: count; the counting act only, never the module's name). The module is called **Stock** in both languages. Code uses `inventory_item`, `stock_location`, `stock_movement`, as ARCHITECTURE.md §3.1 does.
 
 ## The module
 
 - Module code **`INVENTORY`** (ARCHITECTURE.md §3.3a), labelled "Stock". It requires `ASSETS` and `FINANCE`: parts are issued to vehicles, and a receipt writes its supplier invoice in Money.
-- Preset defaults: on for the internal-fleet preset, off for trucking and bus. The vendor turns it on for a workspace (ADR-0005).
+- Preset defaults: off for both presets that exist in code (`TRUCKING`, `PASSENGER_TRANSPORT`). It turns on by default for the internal-fleet preset once that preset exists in `TEMPLATE_CODES`. Until then the vendor turns it on per workspace (ADR-0005).
 - Issuing to a work order shows only while `MAINTENANCE` is on; issuing straight to a vehicle works without it.
 - When off: no Stock row in the sidebar, no part picker, no "Parts from the store" on a work order; stock records are kept.
 - Sidebar: one row "Stock" in Daily work, after Maintenance. Page tabs: Overview (default), Parts, Movements, Counts.
@@ -37,7 +39,7 @@ Every table carries `workspace_id`, composite tenant foreign keys, `created_by_c
 
 ### `inventory_items` (Article)
 
-`id, workspace_id, name, category_id (nullable, a category of kind PART), unit, minimum_quantity (nullable, unused until low-stock alerts), active, row_version`.
+`id, workspace_id, name, category_code (nullable, a category of a new kind `PART_CATEGORY` that slice 2 adds; Direction and Administrateur manage it like other categories), unit, minimum_quantity (nullable, unused until low-stock alerts), active, row_version`.
 
 - `unit` is a fixed list: `PIECE, SET, LITRE, KG, METRE, PAIR`. Quantities are whole numbers of that unit: parts are counted, and oil is bought and issued in whole litres in the pilot. Fractions are Later.
 - Name unique per workspace, case and accent insensitive, trimmed (`unique (workspace_id, lower(unaccent(name)))` or a normalized column). A duplicate is refused with `INVENTORY_ITEM_NAME_TAKEN`.
@@ -47,7 +49,7 @@ Every table carries `workspace_id`, composite tenant foreign keys, `created_by_c
 
 The quantity and value ledger. Append-only: no UPDATE or DELETE grant.
 
-`id, workspace_id, movement_number, kind, item_id, location_id, quantity (signed, whole), value_minor (signed bigint XAF), currency, economic_date, flags (text[]), reverses_movement_id, financial_entry_id, asset_id, work_order_id, reason_code, reason_text, warranty_*, supplier_name, created_by_command_id, created_at`.
+`id, workspace_id, movement_number (from `number_counters`, as work orders),  kind, item_id, location_id, quantity (signed, whole), value_minor (signed bigint XAF), currency, economic_date, flags (text[]), reverses_movement_id, financial_entry_id, asset_id, work_order_id, reason_code, reason_text, warranty_*, supplier_name, created_by_command_id, created_at`.
 
 - `kind`: `RECEIPT`, `RECEIPT_REVERSAL`, `ISSUE`, `RETURN`, `ADJUSTMENT`.
 - Signs: receipts, returns and found stock are positive; issues, receipt reversals and shrinkage are negative. A bucket's balance is the sum of its movements.
@@ -57,6 +59,8 @@ The quantity and value ledger. Append-only: no UPDATE or DELETE grant.
 ### `stock_buckets`
 
 One row per item and location: `qty_on_hand, total_value_minor, last_unit_cost_minor, row_version`. It is a cache of the movements, written by the same command in the same transaction, and checked against them by a test that sums movements. All arithmetic is the pure functions of #29 in `packages/domain/src/stock-valuation.ts`: ratio stored, never an average; an issue draws `roundHalfEven(totalValue × q / qty)`; a full issue lands on exactly 0/0; an overdraw splits into available-at-average and shortfall-at-last-cost; a recount to zero sets the value to zero; returns are cumulative-proportional against the original issue.
+
+Why weighted average (for the future ADR; decided on #27 and #29, not reopened). A workshop store refills the same filter at different prices and does not track which box a part came from. Weighted average needs no lot tracking, gives one price per part per store that a Technicien can read, and moves smoothly when prices change. It gives up: FIFO's matching of the oldest price to the oldest stock (closer to real cost when prices rise fast), specific identification for expensive serialised parts (Later with batch and serial numbers), and last-cost's simplicity. The rounding of a non-integer average is handled by storing the ratio and drawing whole-issue costs, so no franc is lost or invented.
 
 ### `stock_counts`
 
@@ -75,10 +79,12 @@ All go through `registerCommand`, each with a catalog approval default and an of
 | `issue-stock.v1` | Direction, Administrateur, Technicien | Auto | An `ISSUE` movement to a work order (and its vehicle) or to a vehicle, the bucket, and one allocation entry (below). Over the balance: warns, saves, flags `NEGATIVE_BALANCE`. |
 | `return-stock.v1` | Direction, Administrateur, Technicien | Auto | A `RETURN` movement against one issue, capped at the issue's net remaining quantity, priced cumulative-proportionally; reverses that share of the allocation. |
 | `count-stock.v1` | Administrateur, Technicien | Always waits | A `SUBMITTED` count with the system quantity and difference; a reason is required when the difference is not zero. A count equal to the system needs no approval and is stored `APPROVED` with no movement. |
-| `approve-stock-count.v1` | Administrateur (see Proposed 2) | Decision | The `ADJUSTMENT` movement at the current average, its value entry, the bucket. Refused for the counter (`APPROVER_IS_MAKER`). |
-| `reject-stock-count.v1` | Administrateur (see Proposed 2) | Decision | Status `REJECTED` with a reason; no movement. |
+| `approve-stock-count.v1` | Administrateur (see Proposed 3) | Decision | The `ADJUSTMENT` movement at the current average, its allocation entry, the bucket. The counter is the count's maker, so the dispatcher's maker-checker refuses them with `MAKER_CANNOT_APPROVE`. |
+| `reject-stock-count.v1` | Administrateur (see Proposed 3) | Decision | Status `REJECTED` with a reason; no movement. |
 
-The issue numbers its rows (`movement_number`) from `number_counters`, as work orders do.
+`issue-stock` to a work order accepts only an `APPROVED` order, the work in progress. A `SUBMITTED` order is not yet authorized spend, and `COMPLETION_SUBMITTED`, `COMPLETED`, `REJECTED` and `CANCELLED` orders are refused with `WORK_ORDER_NOT_OPEN`; a part fitted after the close is issued to the vehicle. The order's vehicle is the issue's vehicle.
+
+The count's `SUBMITTED` → `APPROVED` / `REJECTED` with maker ≠ approver is the generic pattern audited in #30 (approval rules, `evaluateApproval`, maker-checker, a queue read). It is the same machinery #26 (transfer submit → confirm) reuses later; nothing here is specific to stock.
 
 Reason codes for a count: `DAMAGED`, `LOST`, `FOUND`, `ENTRY_ERROR`, `OTHER` (text required for `OTHER`).
 
@@ -87,10 +93,19 @@ Reason codes for a count: `DAMAGED`, `LOST`, `FOUND`, `ENTRY_ERROR`, `OTHER` (te
 One canonical cost per economic fact, and the vehicle shows a part's cost once (#758):
 
 - **Receipt.** `receive-stock` writes one EXPENSE entry in Money in the same transaction: category `STOCK_PURCHASE` ("Achats pour le magasin"), the receiving branch, no vehicle, the supplier as `counterparty_name`, amount = quantity × unit price, payment method from the form. It follows record-expense's approval rules: above the band it waits in Money's approval queue like any expense (owner, 2026-10-08). The stock is in the store either way: a part that arrived has arrived (§6 facts). Rejecting the expense leaves the receipt; reversing the receipt reverses both.
-- **Issue.** `issue-stock` writes one allocation entry, amount 0, with two postings of the issue's cost: `+cost` on the vehicle (and work order) in category `PARTS` ("Pièces"), and `−cost` on the branch, no vehicle, in `STOCK_PURCHASE`. Company totals do not change (the money was spent at the receipt); the vehicle's Money shows the part once, at the store's average; Company Costs show only what is still in the store. Postings sum exactly to their entry (0). Lists of entries hide allocation entries; the vehicle's Money shows the vehicle posting as "Pièces du magasin" with the part and quantity.
-- **Return.** Reverses its share: `−share` on the vehicle, `+share` on the store.
-- **Adjustment.** On approval, one allocation entry of the signed value difference, on the branch in `STOCK_ADJUSTMENT` ("Écarts d'inventaire") against `STOCK_PURCHASE`, so shrinkage is a visible company cost and found stock reduces it.
-- Period lock applies to all of these postings (ARCHITECTURE.md §4): a movement in a locked period posts to the open period as a late posting.
+- **Issue.** `issue-stock` writes one allocation entry with two postings of the issue's cost: `+cost` on the vehicle (and work order) in category `PARTS` ("Pièces"), and `−cost` on the branch, no vehicle, in `STOCK_PURCHASE`. Company totals do not change (the money was spent at the receipt); the vehicle's Money shows the part once, at the store's average; Company Costs show only what is still in the store. The vehicle's Money shows the vehicle posting as "Pièces du magasin" with the part and quantity.
+- **Return.** One allocation entry reversing its share: `−share` on the vehicle (and work order) in `PARTS`, `+share` on the branch in `STOCK_PURCHASE`.
+- **Adjustment.** On approval, one allocation entry: `+valueDelta` on the branch in `STOCK_ADJUSTMENT` ("Écarts d'inventaire") and `−valueDelta` on the branch in `STOCK_PURCHASE`, with `valueDelta` signed (shrinkage negative in stock, so `STOCK_ADJUSTMENT` carries a positive cost; found stock the reverse). Shrinkage is a visible company cost and found stock reduces it.
+- **Period lock** applies to all of these postings, exactly as for expenses (`resolvePostingPeriod`): a movement dated in a locked month posts to the open current month as a late posting, and when the current month is itself locked the command is refused with `PERIOD_LOCKED`. A stock fact captured offline that replays into a locked current month is refused the same way an expense is today; an outbox deferral is the outbox's work (§6), not this module's.
+
+### The allocation entry
+
+`financial_entries` today forbids an amount of 0 (`financial_entries_amount_nonzero_ck`, migration 0010) and treats postings as indexing copies of the entry. Slice 4 adds what an allocation needs, in its own migration:
+
+- A column `entry_kind text NOT NULL DEFAULT 'ORDINARY'` with values `ORDINARY`, `ALLOCATION`. The amount CHECK becomes `amount_minor <> 0 OR entry_kind = 'ALLOCATION'`, and a new CHECK keeps `amount_minor = 0` for every allocation.
+- An allocation entry is `direction = EXPENSE`, `payment_method = OTHER` (no money moves), `category_id` = the category of its first posting (`PARTS` for an issue or return, `STOCK_ADJUSTMENT` for an adjustment), `status = POSTED` at once (no approval: the decision was the receipt's or the count's), and takes an entry number from the branch's counter like any entry.
+- Its postings may carry a category different from the entry's. That is allowed only for allocation entries; ordinary entries keep postings as copies.
+- Reads that list entries (Money's entry list, the approval queue, exports, the entry count on Home) filter `entry_kind = 'ORDINARY'`. Reads that sum postings (vehicle Money, Profit / Loss, Company Costs, per-category totals) include allocation postings, which is how the vehicle sees its parts and Company Costs see the store's remaining value. Slice 4's tests assert both sides on each of those reads.
 
 **Proposed 1 (owner to confirm):** the allocation entry (amount 0, two signed postings) is how a part's cost moves from the store to a vehicle without counting it twice. The alternative, no expense at receipt and an expense at issue, would contradict the 2026-10-08 decision that the supplier invoice is an expense in Money.
 
@@ -102,6 +117,8 @@ Every read declares module `INVENTORY`, its roles, and branch scope (a caller se
 |---|---|---|
 | `GET /v1/inventory-items?q=` | every role with Stock work | Search by name as you type (accent and case insensitive, prefix and word match), active only unless `includeInactive`; quantity on hand per magasin. |
 | `GET /v1/inventory-items/:itemId` | same | The part, on hand per magasin, average price and value for roles that see value. |
+| `GET /v1/stock/movements/:movementId` | same | One movement: a receipt with its invoice entry, evidence and warranty; an issue with its work order and vehicle; a count with its decision (#757 "each row opens the receipt"). Slice 3. |
+| `GET /v1/stock/movements` | same | Every movement of the store, newest first, filterable by kind and part: the Movements tab. Slice 5. |
 | `GET /v1/inventory-items/:itemId/movements` | same | Every movement, newest first: receipts with date, supplier, quantity, unit price, total, warranty end; issues with work order and vehicle; counts with reason, counter and approver; reversed rows marked, originals kept (#757). |
 | `GET /v1/stock/summary` | Direction, Administrateur, Finance | Store value, part count, negative-balance count, counts waiting (#760). |
 | `GET /v1/stock/levels` | same, quantities for Technicien | Parts list with quantity, average price and value; the total equals the sum of the rows to the franc and says when it includes flagged parts. |
@@ -135,12 +152,12 @@ Each slice is one PR into `develop`, with the acceptance of its issue. Migration
 |---|---|---|---|
 | 1 | Valuation arithmetic in `packages/domain` (pure functions of #29, exhaustive tests) | #32 | none |
 | 2 | Module `INVENTORY`, magasins, articles, `create-inventory-item`, `update-inventory-item`, search read, Parts tab, part picker with inline create | #753 | none |
-| 3 | `receive-stock`, `reverse-stock-receipt`, movements, buckets, the receipt expense, part history (Receipts), warranty fields | #757 | 1, 2 |
-| 4 | `issue-stock`, `return-stock`, allocation entries, "Pièces du magasin" on the work order and vehicle | #758 | 3 |
-| 5 | Stock Overview: store value, levels with value, negative flags | #760 | 4 |
-| 6 | `count-stock`, approve and reject, adjustment entries, Counts tab | #759 | 3 |
+| 3 | `receive-stock`, `reverse-stock-receipt`, movements, buckets, the receipt expense, part history (Receipts), one movement's detail, warranty fields | #757 | 1, 2 |
+| 4 | `issue-stock`, `return-stock`, the allocation entry (`entry_kind`, CHECK change, list filters), "Pièces du magasin" on the work order and vehicle | #758 | 3 |
+| 5 | Stock Overview: store value, levels with value, negative flags; Movements tab | #760 | 4 |
+| 6 | `count-stock`, approve and reject, adjustment allocation entries, Counts tab | #759 | 4 (the allocation entry) |
 
-Slices 5 and 6 can run in parallel after 4 and 3.
+Slices 5 and 6 can run in parallel after 4. Slice 1 is tracked on #32 itself; slice 2 adds the module and parts for #753.
 
 ## Acceptance restated where the spec changes an issue
 
