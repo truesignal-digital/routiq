@@ -58,7 +58,8 @@
       },
       "km": {
         "all": "Ce mois-ci, les km sont connus pour chaque camion ({count, number}).",
-        "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# camion} other {# camions}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucun trajet terminé} one {# trajet n’a pas de km} other {# trajets n’ont pas de km}}."
+        "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# camion} other {# camions}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucun trajet terminé} one {# trajet n’a pas de km} other {# trajets n’ont pas de km}}.",
+        "decreased": "{count, plural, one {# camion a} other {# camions ont}} un relevé inférieur au précédent : leurs km ne sont pas connus."
       },
       "board": {
         "question": "Qu'a fait chaque camion, jour par jour ? {days} derniers jours.",
