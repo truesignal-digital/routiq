@@ -44,7 +44,7 @@ export function createSession(
 }
 
 export type LoginResult =
-  | { ok: true; session: { token: string; expiresAt: Date } }
+  | { ok: true; session: { token: string; expiresAt: Date }; pinChangeRequired: boolean }
   | { ok: false; code: "AUTH_INVALID_CREDENTIALS" | "AUTH_LOCKED"; retryAfterSeconds?: number };
 
 export async function loginWithPin(db: Db, input: LoginRequest): Promise<LoginResult> {
@@ -143,7 +143,7 @@ export async function loginWithPin(db: Db, input: LoginRequest): Promise<LoginRe
       principalId: current.principalId,
       workspaceId: row.workspaceId,
     });
-    return { ok: true, session };
+    return { ok: true, session, pinChangeRequired: current.pinChangeRequired };
   });
 }
 
@@ -160,6 +160,20 @@ export class LocalSessionProvider implements IdentityProvider {
 
     if (!row || row.principalDisabledAt) return null;
     if (row.session.expiresAt.getTime() <= Date.now()) return null;
-    return { principalId: row.session.principalId, workspaceId: row.session.workspaceId };
+    return {
+      principalId: row.session.principalId,
+      workspaceId: row.session.workspaceId,
+      sessionId: row.session.id,
+    };
   }
+}
+
+/**
+ * Sign-out on the server: the token stops opening anything at once, instead of
+ * living out its 14 days on whatever device or copy still holds it. Unknown and
+ * already-ended tokens are answered the same way, so the call says nothing
+ * about which tokens exist and a repeated sign-out is harmless.
+ */
+export async function endSessionByToken(db: Db, token: string): Promise<void> {
+  await db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token)));
 }

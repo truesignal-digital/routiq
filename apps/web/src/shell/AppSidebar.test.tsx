@@ -206,7 +206,9 @@ describe("sign out lives in one place", () => {
       .filter((path) => /\buseSignOut\b/.test(readFileSync(path, "utf8")))
       .map((path) => relative(SRC, path))
       .sort();
-    expect(users).toEqual(["auth/sign-out.ts", "shell/NameMenu.tsx"]);
+    // Choose your PIN is the one page outside the shell a signed-in member
+    // meets: it has no name menu, so its Cancel is the way to sign out.
+    expect(users).toEqual(["auth/sign-out.ts", "screens/ChoosePinScreen.tsx", "shell/NameMenu.tsx"]);
   });
 });
 

@@ -31,7 +31,10 @@ whatever its access says.
 - **Personnel** is the one list of people: drivers, mechanics, hostesses,
   convoyeurs, managers.
 - **App access** is optional. It gives a person a role, branches and a login
-  (username + PIN).
+  (username + PIN). A PIN someone else set (the vendor at provisioning, an
+  Administrator adding or resetting it) is replaced by the person at their
+  next sign-in, before anything else opens; anyone may change their own PIN
+  from My settings (`change-my-pin`).
 - **Fonction** (what they do: Chauffeur, Mécanicien, Hôtesse…) is not **Rôle**
   (what they may do in the app).
 - **Chauffeur attitré** is the regular driver of a vehicle. It is optional and
@@ -110,6 +113,7 @@ whatever its access says.
 | People | See Personnel | ✓ | ✓ | V | — | — | — |
 | People | Add a person (driver, hostess, mechanic…) | ✓ | ✓ | — | — | — | — |
 | People | Give, change or remove app access; reset PIN | ✓ every role but Direction | ✓ Chauffeur, Technicien, Caissier only | — | — | — | — |
+| People | Change my own PIN (My settings; required at first sign-in and after a reset) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | People | Link a person to their login, change or unlink it (#569) | ✓ every role but Direction | ✓ Chauffeur, Technicien, Caissier only, people of their branches | — | — | — | — |
 | Settings | Branches, categories | ✓ | — | — | — | — | — |
 | Settings | Company settings: approval thresholds, Dashboard summary schedule (#669); the company's rule, whatever the Administrator's branches (ADR-0013, #711) | ✓ | ✓ | — | — | — | — |

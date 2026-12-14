@@ -328,7 +328,7 @@ describe("MemberActionDialog", () => {
     await waitFor(() => expect(onDismiss).toHaveBeenCalled());
     expectOneSuccessToast(
       "Code réinitialisé : Estelle Ngo",
-      "Remettez le nouveau code à Estelle Ngo : il n'apparaît plus nulle part.",
+      "Remettez le nouveau code à Estelle Ngo. Cette personne choisira le sien à la connexion.",
     );
     expect(screen.queryByText(/Code réinitialisé/)).toBeNull();
     expect(document.body.innerHTML).not.toContain("9134");

@@ -192,3 +192,24 @@ describe("login form", () => {
     expect(screen.queryByText("Your session has ended. Sign in again.")).toBeNull();
   });
 });
+
+// Last: it leaves amina as the remembered identity, which prefills the form.
+describe("first sign-in", () => {
+  it("sends a member whose PIN someone else set to choose their own, whatever page was kept", async () => {
+    mocks.search.redirect = "/finance/entries";
+    mocks.login.mockResolvedValue({
+      ok: true,
+      session: { username: "amina", workspaceSlug: "sotrafret", token: "t1", expiresAt: "2099-01-01T00:00:00Z", pinChangeRequired: true },
+    });
+    const user = userEvent.setup();
+    renderLogin();
+
+    await user.type(screen.getByLabelText("Workspace"), "sotrafret");
+    await user.type(screen.getByLabelText("Username"), "amina");
+    await user.type(screen.getByLabelText("PIN code"), "4821");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/choose-pin" }));
+    expect(sessionStore.getActive()?.pinChangeRequired).toBe(true);
+  });
+});

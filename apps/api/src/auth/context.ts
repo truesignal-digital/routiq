@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { memberships, principals } from "../db/schema.js";
+import { credentials, memberships, principals } from "../db/schema.js";
 import type { Db } from "../db/client.js";
 import type { AuthContext, OperatorContext, VerifiedIdentity } from "./types.js";
 
@@ -8,9 +8,18 @@ export async function resolveAuthContext(
   identity: VerifiedIdentity,
 ): Promise<AuthContext | null> {
   const [row] = await db
-    .select({ membership: memberships, principalType: principals.principalType })
+    .select({
+      membership: memberships,
+      principalType: principals.principalType,
+      pinChangeRequired: credentials.pinChangeRequired,
+    })
     .from(memberships)
     .innerJoin(principals, eq(memberships.principalId, principals.id))
+    // A member without a login (an AI principal, a person record) has no PIN to change.
+    .leftJoin(
+      credentials,
+      and(eq(credentials.workspaceId, memberships.workspaceId), eq(credentials.principalId, memberships.principalId)),
+    )
     .where(
       and(
         eq(memberships.workspaceId, identity.workspaceId),
@@ -34,6 +43,8 @@ export async function resolveAuthContext(
       row.membership.role === "DIRECTOR" || row.membership.allBranches
         ? "ALL"
         : row.membership.branchIds,
+    ...(identity.sessionId === undefined ? {} : { sessionId: identity.sessionId }),
+    ...(row.pinChangeRequired === true ? { pinChangeRequired: true as const } : {}),
   };
 }
 

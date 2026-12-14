@@ -33,6 +33,7 @@ export async function login(
           workspaceSlug: request.workspaceSlug,
           token: parsed.data.token,
           expiresAt: parsed.data.expiresAt,
+          ...(parsed.data.pinChangeRequired === true ? { pinChangeRequired: true as const } : {}),
         },
       };
     }
@@ -42,4 +43,17 @@ export async function login(
   // AUTH_LOCKED says how long the lock lasts.
   const retryAfterSeconds = metadata?.["retryAfterSeconds"];
   return typeof retryAfterSeconds === "number" ? { ok: false, code, retryAfterSeconds } : { ok: false, code };
+}
+
+/**
+ * Ends the session on the server, so the token stops working everywhere it
+ * was copied, not only on this device. Best effort: offline, or on any error,
+ * the device still forgets its copy and the token runs out on its own.
+ */
+export async function logout(token: string, fetchImpl: typeof fetch = fetch): Promise<void> {
+  try {
+    await fetchImpl("/v1/auth/logout", { method: "POST", headers: { authorization: `Bearer ${token}` } });
+  } catch {
+    // Signed out here regardless.
+  }
 }

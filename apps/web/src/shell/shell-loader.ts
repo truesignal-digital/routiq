@@ -35,6 +35,8 @@ export async function loadShell(queryClient: QueryClient, href: string): Promise
     await extras;
     return undefined;
   }
+  // Reopened or reloaded before choosing a PIN: back to that page, not a shell whose reads are refused.
+  if (me.pinChangeRequired) throw redirect({ to: "/choose-pin" });
   applyPresetVocabulary(i18n, presetVocabularyFor(me.enabledPresets));
   await extras;
   return me;

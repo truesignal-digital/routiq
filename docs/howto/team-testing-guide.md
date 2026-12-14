@@ -31,7 +31,7 @@ Then press **Sign in** [Se connecter].
 
 ## Who's who
 
-Every person below has a PIN in the team message.
+Every person below has a PIN in the team message. These logins are shared, so the demo never asks them to choose their own PIN. Please don't use **Change my PIN** on them: everyone else would be locked out until the demo is reset.
 
 ### Transports Ngwa (trucking, workspace `transports-ngwa`)
 
