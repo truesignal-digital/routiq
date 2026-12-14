@@ -82,7 +82,8 @@ whatever its access says.
 | Maintenance | Approve a work order and its completion | A | A | — | — | — | — |
 | Maintenance | Resolve or dismiss a problem | ✓ | ✓ | — | — | ✓ | — |
 | Maintenance | Release a vehicle to service | ✓ | ✓ | — | — | — | — |
-| Maintenance | Stock: receipts, issues and count adjustments *(planned, ADR-0014; purchase orders later)* | A | A | A | — | S | — |
+| Maintenance | Stock: receive parts and issue them to a work order or a vehicle *(planned, ADR-0014; purchase orders later)* | ✓ | ✓ | — | — | ✓ | — |
+| Maintenance | Stock: count a part and adjust the balance (the approver is never the counter; who approves an Administrateur's own count is open, #759) *(planned, ADR-0014)* | — | A | — | — | S | — |
 | Trips | Record a trip (sheets, legs, crew) | ✓ | ✓ | — | — | — | S own |
 | Trips | Close a trip | ✓ | ✓ | — | — | — | ✓ own |
 | Trips | Reopen a closed trip | ✓ | ✓ | — | — | — | — |
