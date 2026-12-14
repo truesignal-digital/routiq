@@ -41,6 +41,23 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log }) => {
   });
 
   const row = (n: number) => editor.locator(`[data-editor-row='${n}']`);
+  const widgetsOf = (n: number) => row(n).locator("[data-widget]").evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute("data-widget")));
+
+  // A drag cancelled with Escape after crossing into another row puts everything back.
+  const firstBefore = await widgetsOf(1);
+  const branchHandle = await editor.getByRole("button", { name: t("Déplacer Bénéfice par agence", "Move Profit by branch") }).boundingBox();
+  const firstRowBox = await row(1).boundingBox();
+  if (branchHandle === null || firstRowBox === null) throw new Error("editor not on screen");
+  await page.mouse.move(branchHandle.x + 20, branchHandle.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(branchHandle.x + 30, branchHandle.y + 30, { steps: 4 });
+  await page.mouse.move(firstRowBox.x + firstRowBox.width / 2, firstRowBox.y + firstRowBox.height / 2, { steps: 20 });
+  await page.waitForTimeout(200);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await quiet();
+  if ((await widgetsOf(1)).join() !== firstBefore.join()) throw new Error("a cancelled drag left Profit by branch in row 1");
+  log("cancelled drag: row 1 unchanged");
   await drag(
     page,
     editor.getByRole("button", { name: t("Déplacer À faire", "Move To do") }),

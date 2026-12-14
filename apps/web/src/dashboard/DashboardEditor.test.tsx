@@ -121,6 +121,31 @@ describe("DashboardEditor (#770 slice 2)", () => {
     ]);
   });
 
+  it("puts the rows back when a drag is cancelled", async () => {
+    const { client, sent } = fakeClient();
+    const user = userEvent.setup();
+    render(
+      <DashboardEditor
+        rows={READY_DASHBOARD_LAYOUTS.fleet}
+        name="Keys"
+        available={DASHBOARD_WIDGETS}
+        client={client}
+        onSaved={vi.fn()}
+        onRemoved={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    screen.getByRole("button", { name: "Move row 2" }).focus();
+    await user.keyboard("[Space]");
+    await user.keyboard("[ArrowUp]");
+    await user.keyboard("[Escape]");
+    await user.click(screen.getByRole("button", { name: "Save dashboard" }));
+    expect((sent[0]?.payload as { rows: { widgets: string[] }[] }).rows.map((row) => row.widgets)).toEqual([
+      ["todo", "comingUp"],
+      ["vehicles"],
+    ]);
+  });
+
   it("will not save with no name or no widget", async () => {
     const { client } = fakeClient();
     const user = userEvent.setup();

@@ -27,7 +27,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { RemoveMyDashboardPayload, SaveMyDashboardPayload } from "@routiq/contracts";
+import { DASHBOARD_NAME_MAX, type RemoveMyDashboardPayload, type SaveMyDashboardPayload } from "@routiq/contracts";
 import { FilterChips } from "@/components/filter-chips";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -152,6 +152,8 @@ export function DashboardEditor({
   const [rows, setRows] = useState(() => editorRows(startRows));
   const [name, setName] = useState(mine?.name ?? startName);
   const [dragging, setDragging] = useState<UniqueIdentifier | null>(null);
+  // The rows as they were when a drag began: a cancel, or a drop a full row refuses, puts them back.
+  const [beforeDrag, setBeforeDrag] = useState<EditorRow[] | null>(null);
   const [busy, setBusy] = useState<"save" | "remove" | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [dashboardId] = useState(() => mine?.id ?? crypto.randomUUID());
@@ -192,6 +194,17 @@ export function DashboardEditor({
 
   function onDragStart(event: DragStartEvent) {
     setDragging(event.active.id);
+    setBeforeDrag(rows);
+  }
+
+  function restore() {
+    if (beforeDrag !== null) setRows(beforeDrag);
+  }
+
+  function onDragCancel() {
+    setDragging(null);
+    restore();
+    setBeforeDrag(null);
   }
 
   // A widget crossing into another row joins it as it moves, so the rows make room under the pointer.
@@ -206,11 +219,22 @@ export function DashboardEditor({
 
   function onDragEnd(event: DragEndEvent) {
     setDragging(null);
+    setBeforeDrag(null);
     const { active, over } = event;
-    if (over === null) return;
+    if (over === null) {
+      restore();
+      return;
+    }
     if (isWidget(active.id)) {
+      const widget = active.id;
       const to = target(over);
-      if (to !== undefined) setRows((current) => dropEmptyRows(moveWidget(current, active.id as DashboardWidget, to.rowId, to.index)));
+      const into = to === undefined ? undefined : rows.find((row) => row.id === to.rowId);
+      // Dropped on a row that is full and not its own: the drop is refused, so nothing moves.
+      if (to === undefined || into === undefined || (!into.widgets.includes(widget) && into.widgets.length >= MAX_ROW_WIDGETS)) {
+        restore();
+        return;
+      }
+      setRows((current) => dropEmptyRows(moveWidget(current, widget, to.rowId, to.index)));
       return;
     }
     const toIndex = rows.findIndex((row) => row.id === over.id);
@@ -257,7 +281,7 @@ export function DashboardEditor({
       <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <Label htmlFor={nameId}>{t("dashboard.editor.name")}</Label>
-          <Input id={nameId} value={name} maxLength={40} onChange={(event) => setName(event.target.value)} />
+          <Input id={nameId} value={name} maxLength={DASHBOARD_NAME_MAX} onChange={(event) => setName(event.target.value)} />
           {mine === undefined && <p className="text-xs text-muted-foreground">{t("dashboard.editor.newHint")}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -302,7 +326,7 @@ export function DashboardEditor({
         onDragStart={onDragStart}
         onDragOver={onDragOver}
         onDragEnd={onDragEnd}
-        onDragCancel={() => setDragging(null)}
+        onDragCancel={onDragCancel}
       >
         <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
           <ol className="flex flex-col gap-3">
