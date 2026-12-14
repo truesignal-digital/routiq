@@ -93,8 +93,8 @@ postgres service running.
 ## Setting up a box
 
 Production runs on the demo's server and deploys through its self-hosted
-runner (`docs/howto/production-box.md`, `ops/prod/` and
-`docker-compose.prod.yml` come with the production box change, #802). Backups run as that runner's user,
+runner (`docs/howto/production-box.md`, `ops/prod/`,
+`docker-compose.prod.yml`). Backups run as that runner's user,
 which already has Docker access. `<runner>` below is that user.
 
 1. `/srv/routiq/backups` exists, mode 700, owned by `<runner>`
@@ -163,7 +163,8 @@ failure, and the check alerts when a night passes without a ping.
 ## Restore
 
 Restoring replaces nothing: `restore` refuses a database that already has
-tables and refuses to run while the API is up (the API migrates at boot).
+tables and refuses to run while the API is up (an API that starts against
+an empty database migrates it, and the restore then has nowhere to go).
 The database restores in one transaction, so a failed restore leaves the
 database empty and can simply be run again. The target stack must use the
 same `POSTGRES_USER` as the one backed up (the dump keeps object owners); with
@@ -180,10 +181,29 @@ ops/backup/routiq-backup restore -p routiq-prod -f docker-compose.prod.yml   # n
 docker compose -p routiq-prod -f docker-compose.prod.yml up -d
 ```
 
+**Then put production back on its public address.** The web container
+reaches the reverse proxy only through `PROXY_NETWORK`, which the deploy
+attaches (`ops/prod/deploy.sh`), not compose; after `down` and `up` it is
+detached and the public URL fails while `127.0.0.1:8081` answers. Either run
+the **Deploy production** workflow with the tag that is deployed (it takes a
+pre-deploy backup, has nothing to migrate, re-attaches the network and runs
+the smoke tests), or by hand:
+
+```
+network=$(sed -n 's/^PROXY_NETWORK=//p' /srv/routiq/prod.env)
+docker network connect "$network" routiq-prod-web
+curl -fsS "$(sed -n 's/^PUBLIC_URL=//p' /srv/routiq/prod.env)/health"
+```
+
+The demo stack is the same, with `routiq-demo`, `docker-compose.demo.yml`,
+`routiq-demo-web` and `/srv/routiq/demo.env` (its network re-attaches on the
+next demo deploy).
+
 On a new box: set it up as the production box runbook says, put the env file
 and `/srv/routiq/backup.env` back from the password manager, then
 `routiq-backup fetch -p routiq-prod`, `routiq-backup drill -p routiq-prod`,
-and the four commands above from `up -d postgres storage`.
+the four commands above from `up -d postgres storage`, and the step that
+puts production back on its public address.
 
 Pick an older backup with `--backup 20261214T010000Z`. Anything written
 after that backup is lost; the command ledger and audit log restore with it,

@@ -434,7 +434,7 @@ cmd_restore() {
   dir="$(resolve_backup)"
   verify_dir "$dir"
   if container_of api >/dev/null; then
-    die "the api service is running; stop it first (docker compose -p $PROJECT -f $COMPOSE_FILE_ARG stop api), it migrates the database at boot"
+    die "the api service is running; stop it first (docker compose -p $PROJECT -f $COMPOSE_FILE_ARG stop api), an API that starts against an empty database migrates it"
   fi
   PG_CONTAINER="$(container_of postgres)" || die "start the postgres service first"
   PG_USER="$(docker exec "$PG_CONTAINER" printenv POSTGRES_USER)"
@@ -452,7 +452,7 @@ cmd_restore() {
   else
     log "database-only backup: the artifact bucket was not touched"
   fi
-  log "restore complete; now start the rest of the stack (docker compose -p $PROJECT -f $COMPOSE_FILE_ARG up -d, plus any --profile it needs)"
+  log "restore complete; now start the rest of the stack (docker compose -p $PROJECT -f $COMPOSE_FILE_ARG up -d, plus any --profile it needs) and re-attach the web container to the reverse proxy (README: Restore)"
 }
 
 # -------------------------------------------------------------------- prune
