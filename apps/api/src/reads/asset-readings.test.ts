@@ -217,16 +217,18 @@ describe("GET /v1/assets/:assetId/readings", () => {
     }
   });
 
-  it("answers MODULE_DISABLED when ACTIVITIES is off", async () => {
+  it("belongs to Vehicles: answers with Trips off, MODULE_DISABLED with Vehicles off (#755)", async () => {
     const gated = await seedWorkspace(ctx.db);
     const gatedAdmin = await seedActor(ctx.db, { workspaceId: gated.workspace.id, role: "DIRECTOR" });
     const gatedAsset = await seedAsset(ctx.app, gatedAdmin.token);
     await setModule(ctx.db, gated.workspace.id, "ACTIVITIES", false);
+    expect((await api.get(gatedAdmin.token, `/v1/assets/${gatedAsset}/readings`)).status).toBe(200);
 
+    await setModule(ctx.db, gated.workspace.id, "ASSETS", false);
     const response = await api.get(gatedAdmin.token, `/v1/assets/${gatedAsset}/readings`);
     expect(response.status).toBe(403);
     expect(response.body).toEqual({
-      error: { code: "MODULE_DISABLED", metadata: { module: "ACTIVITIES" } },
+      error: { code: "MODULE_DISABLED", metadata: { module: "ASSETS" } },
     });
   });
 });

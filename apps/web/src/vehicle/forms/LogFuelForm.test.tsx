@@ -338,6 +338,12 @@ describe("LogFuelForm", () => {
     expect(client.seen.map((submission) => submission.name)).toEqual(["record-expense"]);
   });
 
+  it("offers no odometer to the cashier either (#755)", async () => {
+    renderForm(scriptedClient({}), { onDone: vi.fn(), onDismiss: vi.fn() }, "CASHIER");
+    await screen.findByLabelText("Amount paid");
+    expect(screen.queryByLabelText("Reading")).toBeNull();
+  });
+
   it("shows the receipt photo without opening the optional details, last before the buttons", async () => {
     renderForm(scriptedClient({}));
 
