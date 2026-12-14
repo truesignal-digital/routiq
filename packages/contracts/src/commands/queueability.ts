@@ -46,6 +46,12 @@ export const COMMAND_QUEUEABILITY = {
    */
   "plan-trip": true,
   "start-planned-trip": true,
+  /*
+   * A supplier named at the pump with no signal (ADR-0016): the id is the
+   * client's, so the expense recorded right after can name it before either
+   * reaches the server. A duplicate name comes back as PARTY_NAME_TAKEN.
+   */
+  "register-supplier": true,
 
   /*
    * Decisions — never queued.
@@ -165,6 +171,12 @@ export const COMMAND_QUEUEABILITY = {
    * acknowledge online.
    */
   "acknowledge-note": false,
+  /*
+   * A rename, re-kind or deactivation said against the supplier as it stands
+   * (expectedVersion); replayed later it could overwrite a change the author
+   * never saw, like update-pending-entry.
+   */
+  "update-supplier": false,
 } as const satisfies Record<string, boolean>;
 
 export type QueueableCommandName = keyof typeof COMMAND_QUEUEABILITY;
