@@ -143,7 +143,7 @@ export function DashboardOverviewTab() {
       className="flex flex-col gap-5"
     >
       {offered.length > 1 && board !== undefined && (
-        <DashboardSwitcher offered={offered} chosen={board.key} range={money.range} />
+        <DashboardSwitcher offered={offered} chosen={board.key} />
       )}
       <RangeBar overview={money.overview} range={money.range} board={money.board} />
       {money.query.isError && <OverviewError onRetry={() => void money.query.refetch()} />}
@@ -155,15 +155,7 @@ export function DashboardOverviewTab() {
 }
 
 /** The ready-made dashboards as chips; choosing one keeps the range. */
-function DashboardSwitcher({
-  offered,
-  chosen,
-  range,
-}: {
-  offered: readonly DashboardLayout[];
-  chosen: ReadyDashboardKey;
-  range: DashboardRangeParam | undefined;
-}) {
+function DashboardSwitcher({ offered, chosen }: { offered: readonly DashboardLayout[]; chosen: ReadyDashboardKey }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   return (
@@ -172,7 +164,14 @@ function DashboardSwitcher({
         label={t("dashboard.switcher.label")}
         value={chosen}
         options={offered.map((layout) => ({ key: layout.key, label: t(`dashboard.switcher.${layout.key}`) }))}
-        onChange={(key) => void navigate({ to: "/", search: dashboardTabSearch(range, dashboardParam(key)) })}
+        // From the address as it is, not as rendered: a range chosen a moment ago may not have drawn yet.
+        onChange={(key) =>
+          void navigate({
+            to: "/",
+            search: (previous: { range?: DashboardRangeParam | undefined }) =>
+              dashboardTabSearch(previous.range, dashboardParam(key)),
+          })
+        }
       />
     </div>
   );

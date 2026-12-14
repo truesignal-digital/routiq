@@ -459,10 +459,16 @@ describe("Dashboard › Overview › ready-made dashboards (#770)", () => {
     state.search = { range: "3-months" };
     const user = userEvent.setup();
     renderTab(<DashboardOverviewTab />);
+    const lastSearch = () => {
+      const call = navigate.mock.lastCall?.[0] as { to: string; search: (previous: object) => object };
+      expect(call.to).toBe("/");
+      // Built from the address at the moment of the click, so a range chosen just before is kept.
+      return call.search({ range: "3-months" });
+    };
     await user.click(screen.getByRole("radio", { name: "Fleet" }));
-    expect(navigate).toHaveBeenLastCalledWith({ to: "/", search: { range: "3-months", dashboard: "fleet" } });
+    expect(lastSearch()).toEqual({ range: "3-months", dashboard: "fleet" });
     await user.click(screen.getByRole("radio", { name: "Company" }));
-    expect(navigate).toHaveBeenLastCalledWith({ to: "/", search: { range: "3-months" } });
+    expect(lastSearch()).toEqual({ range: "3-months" });
   });
 
   it("keeps the chosen dashboard when the range changes", async () => {
