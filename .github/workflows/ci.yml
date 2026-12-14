@@ -106,3 +106,10 @@ jobs:
       # validity check only — the full cold-start boot is a nightly job.
       - name: Validate docker-compose.yml
         run: docker compose config -q
+
+      # The production stack and its box scripts (docs/howto/production-box.md).
+      # The example env file stands in for the box's real one.
+      - name: Validate the production stack
+        run: |
+          ROUTIQ_ENV_FILE=ops/prod/prod.env.example docker compose -f docker-compose.prod.yml config -q
+          shellcheck ops/prod/*.sh
