@@ -14,7 +14,7 @@ const TAG_SUFFIX = "_stock_issues";
 const COMMANDS = ["issue-stock", "return-stock"] as const;
 
 /**
- * Migration 0055 (Stock issues, #758) on workspaces that predate it: each gets
+ * Migration 0056 (Stock issues, #758) on workspaces that predate it: each gets
  * the catalog's rules for issue-stock and return-stock and the "Pièces"
  * expense category, the same as a new workspace's; every existing entry is
  * ORDINARY; a second run adds nothing. Located by tag, so a renumber does not
@@ -133,6 +133,19 @@ describe("stock issues migration", () => {
     ]);
     expect(definitions[1]!.def).toContain("'ALLOCATION'");
     expect(definitions[0]!.def).toContain("amount_minor = 0");
+    // An allocation pays no supplier (0053's party_id), so supplier spend
+    // can never count one.
+    expect(definitions[0]!.def).toContain("party_id IS NULL");
+  });
+
+  it("keeps 0053's party_id immutable in the guard that adds entry_kind", async () => {
+    const body = (
+      await pool.query<{ src: string }>(
+        `SELECT prosrc AS src FROM pg_proc WHERE proname = 'guard_financial_entry_update'`,
+      )
+    ).rows[0]!.src;
+    expect(body).toContain("NEW.party_id");
+    expect(body).toContain("NEW.entry_kind");
   });
 
   it("lets an issue take several returns while a receipt is still reversed at most once", async () => {

@@ -50,6 +50,7 @@ import { useActiveSession } from "../auth/store.js";
 import { useMoneyRefresh } from "../lib/useMoneyRefresh.js";
 import { PinnedAssetField } from "../assets/PinnedAssetField.js";
 import { manualCategories } from "../categories/manual.js";
+import { useOdometerReading, type OdometerReading } from "../assets/OdometerReading.js";
 import { useCategories } from "../categories/useCategories.js";
 import { canAddWorkOrderCost } from "../finance/permissions.js";
 import { formatDate, formatMoney, localizedLabel } from "../lib/format.js";
@@ -59,7 +60,7 @@ import { commandClient, type CommandClient } from "../commands/instance.js";
 import { useCommandLabel, type CommandName } from "../commands/labels.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import { parseMoneyXaf } from "../lib/format.js";
-import { notifyCommandSuccess } from "../lib/notify.js";
+import { notifyCommandError, notifyCommandSuccess } from "../lib/notify.js";
 import { ALL_BRANCHES } from "../shell/branch-context.js";
 import { recordNumberText } from "@/lib/record-number.js";
 import {
@@ -151,8 +152,8 @@ function useMaintenanceCommit() {
     ]);
 
   return {
-    commit: async (successKey: string, warnings: readonly string[]) => {
-      notifyCommandSuccess("maintenance", successKey, warnings);
+    commit: async (successKey: string, warnings: readonly string[], extraLines: readonly string[] = []) => {
+      notifyCommandSuccess("maintenance", successKey, warnings, extraLines.length > 0 ? { extraLines: [...extraLines] } : {});
       await invalidate();
     },
     invalidate,
@@ -180,6 +181,22 @@ function useMaintenanceChrome(host: MaintenanceFormHost) {
       onDismiss: host.onDismiss,
     },
   };
+}
+
+/**
+ * After the form's own command committed, the odometer typed with it (#755):
+ * its warnings join the form's, and a refused reading is said under the
+ * success, never undoing what was recorded.
+ */
+async function sendOdometer(
+  odometer: OdometerReading,
+  source: "MANUAL" | "WORK_ORDER",
+  t: (key: string) => string,
+): Promise<{ warnings: readonly string[]; extraLines: readonly string[]; refused?: string }> {
+  const reading = await odometer.send(source);
+  if (reading === undefined) return { warnings: [], extraLines: [] };
+  if (!reading.ok) return { warnings: [], extraLines: [], refused: reading.code };
+  return { warnings: reading.outcome.warnings, extraLines: [t("vehicle.forms.fuel.readingSaved")] };
 }
 
 function AssetField({
@@ -252,8 +269,9 @@ export function ReportIssueForm({
   const intent = useRef<CommandIntent<ReportIssuePayload> | undefined>(undefined);
 
   const assetId = pinnedAssetId ?? chosenAssetId;
+  const odometer = useOdometerReading(assetId, { id: "issue-odometer", client });
   const trimmedDescription = description.trim();
-  const ready = !uploading && assetId !== "" && trimmedDescription !== "";
+  const ready = !uploading && assetId !== "" && trimmedDescription !== "" && odometer.usable;
 
   async function submit() {
     if (!ready) return;
@@ -272,7 +290,9 @@ export function ReportIssueForm({
       );
     });
     if (!result.ok) return;
-    await commit("issueReported", result.outcome.warnings);
+    const reading = await sendOdometer(odometer, "MANUAL", t);
+    await commit("issueReported", [...result.outcome.warnings, ...reading.warnings], reading.extraLines);
+    if (reading.refused !== undefined) notifyCommandError("maintenance", reading.refused);
     finish();
   }
 
@@ -302,6 +322,8 @@ export function ReportIssueForm({
           onChange={(event) => setDescription(event.target.value)}
         />
       </div>
+
+      {odometer.field}
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="issue-category">{t("maintenance.fields.category")}</Label>
@@ -411,10 +433,11 @@ function CreateWorkOrderFields({
   const intent = useRef<CommandIntent<CreateWorkOrderPayload> | undefined>(undefined);
 
   const assetId = pinnedAssetId ?? chosenAssetId;
+  const odometer = useOdometerReading(assetId, { id: "work-order-odometer", client });
   const trimmedDescription = description.trim();
   // Required: the approval threshold is read against it; 0 means no spend foreseen.
   const expectedCostMinor = parseMoneyXaf(expectedCost);
-  const ready = assetId !== "" && trimmedDescription !== "" && expectedCostMinor !== null;
+  const ready = assetId !== "" && trimmedDescription !== "" && expectedCostMinor !== null && odometer.usable;
 
   // A work order references at most one signalement, and it has to be one filed
   // against the same truck — the server rejects the pairing otherwise. A
@@ -441,7 +464,9 @@ function CreateWorkOrderFields({
       });
     });
     if (!result.ok) return;
-    await commit("workOrderCreated", result.outcome.warnings);
+    const reading = await sendOdometer(odometer, "WORK_ORDER", t);
+    await commit("workOrderCreated", [...result.outcome.warnings, ...reading.warnings], reading.extraLines);
+    if (reading.refused !== undefined) notifyCommandError("maintenance", reading.refused);
     finish();
   }
 
@@ -525,6 +550,8 @@ function CreateWorkOrderFields({
           onValueChange={setExpectedCost}
         />
       </div>
+
+      {odometer.field}
     </CommandForm>
   );
 }
@@ -566,6 +593,7 @@ export function CompleteWorkOrderForm({
   const [economicDate] = useState(today);
   const intent = useRef<CommandIntent<CompleteWorkOrderInput> | undefined>(undefined);
   const [uploading, setUploading] = useState<Record<string, boolean>>({});
+  const odometer = useOdometerReading(workOrder.assetId, { id: "work-order-close-odometer", client });
 
   const recorded = detail === undefined ? { totalMinor: 0, count: 0 } : recordedCost(detail);
   const hasRecorded = recorded.totalMinor !== 0;
@@ -609,7 +637,7 @@ export function CompleteWorkOrderForm({
   const hasIssue = workOrder.issueId !== null;
   const cost = toCompletionCost(effectiveChoice, values.lines, economicDate);
   const anyUploading = Object.values(uploading).some(Boolean);
-  const ready = detail !== undefined && cost !== null && !anyUploading;
+  const ready = detail !== undefined && cost !== null && !anyUploading && odometer.usable;
 
   const money = (minor: number) => formatMoney(minor, { currency: "XAF", locale });
   const categoryLabel = (code: string) => {
@@ -650,7 +678,13 @@ export function CompleteWorkOrderForm({
     const sentOn =
       result.outcome.recordStatus === "COMPLETION_SUBMITTED" ||
       (result.outcome.children ?? []).some((child) => child.status === "SUBMITTED");
-    await commit(sentOn ? "workOrderClosedSentOn" : "workOrderClosed", result.outcome.warnings);
+    const reading = await sendOdometer(odometer, "WORK_ORDER", t);
+    await commit(
+      sentOn ? "workOrderClosedSentOn" : "workOrderClosed",
+      [...result.outcome.warnings, ...reading.warnings],
+      reading.extraLines,
+    );
+    if (reading.refused !== undefined) notifyCommandError("maintenance", reading.refused);
     finish();
   }
 
@@ -894,6 +928,8 @@ export function CompleteWorkOrderForm({
             </div>
           </section>
         )}
+
+        {odometer.field}
 
         {hasIssue && (
           <FormField

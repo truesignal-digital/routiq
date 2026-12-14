@@ -1,5 +1,6 @@
 import {
   STOCK_MOVEMENT_GROUP_KINDS,
+  seesStockValue,
   stockIssueListQuery,
   stockIssueListResponse,
   stockMovementDetail,
@@ -120,15 +121,20 @@ function unitPrice(row: MovementRow): number | null {
   return Number(row.valueMinor / BigInt(row.quantity));
 }
 
-function toListItem(row: MovementRow) {
+/**
+ * One row as the caller may read it: unit price and value only for
+ * Direction, the Administrateur and Finance (Proposed 2, #834). The
+ * Technicien gets the same row with both null.
+ */
+function toListItem(row: MovementRow, showValue: boolean) {
   return {
     id: row.id,
     movementNumber: row.movementNumber,
     kind: row.kind,
     economicDate: row.economicDate,
     quantity: row.quantity,
-    unitPriceMinor: unitPrice(row),
-    valueMinor: Number(row.valueMinor),
+    unitPriceMinor: showValue ? unitPrice(row) : null,
+    valueMinor: showValue ? Number(row.valueMinor) : null,
     currency: row.currency,
     supplierName: row.supplierName,
     warrantyEndDate: row.warrantyEndDate,
@@ -209,7 +215,11 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
           rows.length > limit && last !== undefined
             ? encodeKeysetCursor(NEWEST_FIRST, `${last.economicDate}#${last.movementNumber}`, last.id)
             : null;
-        return stockMovementListResponse.parse({ items: page.map(toListItem), nextCursor });
+        const showValue = seesStockValue(auth.role);
+        return stockMovementListResponse.parse({
+          items: page.map((row) => toListItem(row, showValue)),
+          nextCursor,
+        });
       });
     },
   );
@@ -268,12 +278,14 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
             )
             .where(and(eq(financialEntries.workspaceId, auth.workspaceId), eq(financialEntries.id, row.financialEntryId)))
             .limit(1);
-          if (found !== undefined) entry = { ...found, amountMinor: Number(found.amountMinor) };
+          if (found !== undefined) {
+            entry = { ...found, amountMinor: seesStockValue(auth.role) ? Number(found.amountMinor) : null };
+          }
         }
 
         const files = await commandArtifacts(tx, auth.workspaceId, [row.createdByCommandId]);
         return stockMovementDetail.parse({
-          ...toListItem(row),
+          ...toListItem(row, seesStockValue(auth.role)),
           item,
           warrantyStartDate: row.warrantyStartDate,
           warrantyKmLimit: row.warrantyKmLimit,
@@ -337,9 +349,10 @@ export function registerStockIssueReadRoutes(app: FastifyInstance, db: Db, requi
           )
           .orderBy(sql`${stockMovements.economicDate} desc`, sql`${stockMovements.movementNumber} desc`)
           .limit(200);
+        const showValue = seesStockValue(auth.role);
         return stockIssueListResponse.parse({
           items: rows.map((row) => ({
-            ...toListItem(row),
+            ...toListItem(row, showValue),
             item: { id: row.itemId, name: row.itemName, unit: row.itemUnit },
           })),
         });

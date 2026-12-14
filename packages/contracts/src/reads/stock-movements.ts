@@ -2,8 +2,21 @@ import { z } from "zod";
 import { INVENTORY_UNITS } from "../commands/inventory-item.js";
 import { cancellationReasonCode } from "../commands/reverse-entry.js";
 import { STOCK_MOVEMENT_FLAGS, STOCK_MOVEMENT_KINDS, STOCK_PAYMENT_METHODS } from "../commands/stock-receipt.js";
+import type { Role } from "../roles.js";
 import { recordArtifact } from "./artifacts.js";
 import { listQuery, listResponse } from "./list.js";
+
+/**
+ * Who reads what the store's parts are worth (docs/specs/stock.md, Proposed 2,
+ * accepted by the owner): unit price, value and the invoice amount go to
+ * Direction, the Administrateur and Finance. The Technicien reads quantities
+ * only (#834); the counter and drivers have no Stock access at all.
+ */
+export const STOCK_VALUE_ROLES = ["DIRECTOR", "ADMIN", "FINANCE"] as const satisfies readonly Role[];
+
+export function seesStockValue(role: Role | undefined): boolean {
+  return role !== undefined && (STOCK_VALUE_ROLES as readonly Role[]).includes(role);
+}
 
 /** The store a movement went in or out of. */
 export const stockMovementLocation = z.object({
@@ -31,7 +44,8 @@ export const stockMovementWorkOrder = z.object({
  * the receipt's price per unit (its value over its quantity, exact for a
  * receipt and its reversal). A receipt that was taken back keeps its row,
  * with `reversedByMovementId` set; the reversal row names it in
- * `reversesMovementId`.
+ * `reversesMovementId`. `unitPriceMinor` and `valueMinor` are null for a role
+ * outside `STOCK_VALUE_ROLES` (#834).
  */
 export const stockMovementListItem = z.object({
   id: z.uuid(),
@@ -40,7 +54,7 @@ export const stockMovementListItem = z.object({
   economicDate: z.iso.date(),
   quantity: z.number().int(),
   unitPriceMinor: z.number().int().nullable(),
-  valueMinor: z.number().int(),
+  valueMinor: z.number().int().nullable(),
   currency: z.string(),
   supplierName: z.string().nullable(),
   warrantyEndDate: z.iso.date().nullable(),
@@ -75,12 +89,15 @@ export const STOCK_MOVEMENT_GROUP_KINDS = {
 export const stockMovementListQuery = listQuery({ group: z.enum(STOCK_MOVEMENT_GROUPS).optional() }, { defaultLimit: 50 });
 export const stockMovementListResponse = listResponse(stockMovementListItem);
 
-/** The receipt's invoice in Money, as the receipt shows it. */
+/**
+ * The receipt's invoice in Money, as the receipt shows it. `amountMinor` is
+ * null for a role outside `STOCK_VALUE_ROLES` (#834).
+ */
 export const stockMovementEntry = z.object({
   id: z.uuid(),
   entryNumber: z.string(),
   status: z.enum(["SUBMITTED", "POSTED", "REJECTED", "REVERSED"]),
-  amountMinor: z.number().int(),
+  amountMinor: z.number().int().nullable(),
   paymentMethod: z.enum(STOCK_PAYMENT_METHODS),
   paymentReference: z.string().nullable(),
   /** The reversal entry, once the invoice was taken back. */

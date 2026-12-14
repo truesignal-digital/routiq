@@ -1,6 +1,6 @@
 {
-  "id": "805ebb16-2e57-44ec-820c-f212a2c60e96",
-  "prevId": "83ff2b68-a532-44a5-9975-329f5e59aca1",
+  "id": "a681f09a-57d3-45dc-8f78-dd7cb29c425c",
+  "prevId": "be6ba3c9-255f-404c-ac28-e60527857b7b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2928,6 +2928,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "party_id": {
+          "name": "party_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "description": {
           "name": "description",
           "type": "text",
@@ -3140,6 +3146,19 @@
           "tableTo": "branches",
           "columnsFrom": [
             "branch_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "financial_entries_party_id_parties_id_fk": {
+          "name": "financial_entries_party_id_parties_id_fk",
+          "tableFrom": "financial_entries",
+          "tableTo": "parties",
+          "columnsFrom": [
+            "party_id"
           ],
           "columnsTo": [
             "id"
@@ -4839,6 +4858,160 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.parties": {
+      "name": "parties",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "display_name": {
+          "name": "display_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "normalized_name": {
+          "name": "normalized_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "party_type": {
+          "name": "party_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'COMPANY'"
+        },
+        "supplier_kind": {
+          "name": "supplier_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "row_version": {
+          "name": "row_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_by_command_id": {
+          "name": "created_by_command_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "parties_ws_id_uq": {
+          "name": "parties_ws_id_uq",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "parties_ws_active_name_uq": {
+          "name": "parties_ws_active_name_uq",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "normalized_name",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"parties\".\"active\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "parties_workspace_id_workspaces_id_fk": {
+          "name": "parties_workspace_id_workspaces_id_fk",
+          "tableFrom": "parties",
+          "tableTo": "workspaces",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "parties_created_by_command_id_commands_id_fk": {
+          "name": "parties_created_by_command_id_commands_id_fk",
+          "tableFrom": "parties",
+          "tableTo": "commands",
+          "columnsFrom": [
+            "created_by_command_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.person_logins": {
       "name": "person_logins",
       "schema": "",
@@ -5704,147 +5877,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.stock_buckets": {
-      "name": "stock_buckets",
-      "schema": "",
-      "columns": {
-        "workspace_id": {
-          "name": "workspace_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "item_id": {
-          "name": "item_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "location_id": {
-          "name": "location_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "qty_on_hand": {
-          "name": "qty_on_hand",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "0"
-        },
-        "total_value_minor": {
-          "name": "total_value_minor",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "0"
-        },
-        "last_unit_cost_minor": {
-          "name": "last_unit_cost_minor",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "0"
-        },
-        "currency": {
-          "name": "currency",
-          "type": "char(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'XAF'"
-        },
-        "created_by_command_id": {
-          "name": "created_by_command_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "row_version": {
-          "name": "row_version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "stock_buckets_workspace_id_workspaces_id_fk": {
-          "name": "stock_buckets_workspace_id_workspaces_id_fk",
-          "tableFrom": "stock_buckets",
-          "tableTo": "workspaces",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "stock_buckets_item_id_inventory_items_id_fk": {
-          "name": "stock_buckets_item_id_inventory_items_id_fk",
-          "tableFrom": "stock_buckets",
-          "tableTo": "inventory_items",
-          "columnsFrom": [
-            "item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "stock_buckets_location_id_stock_locations_id_fk": {
-          "name": "stock_buckets_location_id_stock_locations_id_fk",
-          "tableFrom": "stock_buckets",
-          "tableTo": "stock_locations",
-          "columnsFrom": [
-            "location_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "stock_buckets_created_by_command_id_commands_id_fk": {
-          "name": "stock_buckets_created_by_command_id_commands_id_fk",
-          "tableFrom": "stock_buckets",
-          "tableTo": "commands",
-          "columnsFrom": [
-            "created_by_command_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "stock_buckets_workspace_id_item_id_location_id_pk": {
-          "name": "stock_buckets_workspace_id_item_id_location_id_pk",
-          "columns": [
-            "workspace_id",
-            "item_id",
-            "location_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.stock_locations": {
       "name": "stock_locations",
       "schema": "",
@@ -5984,356 +6016,6 @@
         "stock_locations_created_by_command_id_commands_id_fk": {
           "name": "stock_locations_created_by_command_id_commands_id_fk",
           "tableFrom": "stock_locations",
-          "tableTo": "commands",
-          "columnsFrom": [
-            "created_by_command_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.stock_movements": {
-      "name": "stock_movements",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "workspace_id": {
-          "name": "workspace_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "movement_number": {
-          "name": "movement_number",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "item_id": {
-          "name": "item_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "location_id": {
-          "name": "location_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "quantity": {
-          "name": "quantity",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "value_minor": {
-          "name": "value_minor",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "currency": {
-          "name": "currency",
-          "type": "char(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'XAF'"
-        },
-        "economic_date": {
-          "name": "economic_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "flags": {
-          "name": "flags",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "reverses_movement_id": {
-          "name": "reverses_movement_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "financial_entry_id": {
-          "name": "financial_entry_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "asset_id": {
-          "name": "asset_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "work_order_id": {
-          "name": "work_order_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reason_code": {
-          "name": "reason_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reason_text": {
-          "name": "reason_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "supplier_name": {
-          "name": "supplier_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "warranty_start_date": {
-          "name": "warranty_start_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "warranty_end_date": {
-          "name": "warranty_end_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "warranty_km_limit": {
-          "name": "warranty_km_limit",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by_command_id": {
-          "name": "created_by_command_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "stock_movements_ws_id_uq": {
-          "name": "stock_movements_ws_id_uq",
-          "columns": [
-            {
-              "expression": "workspace_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "stock_movements_ws_number_uq": {
-          "name": "stock_movements_ws_number_uq",
-          "columns": [
-            {
-              "expression": "workspace_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "movement_number",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "stock_movements_reverses_uq": {
-          "name": "stock_movements_reverses_uq",
-          "columns": [
-            {
-              "expression": "workspace_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "reverses_movement_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "stock_movements_ws_item_date_idx": {
-          "name": "stock_movements_ws_item_date_idx",
-          "columns": [
-            {
-              "expression": "workspace_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "item_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "economic_date",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "stock_movements_workspace_id_workspaces_id_fk": {
-          "name": "stock_movements_workspace_id_workspaces_id_fk",
-          "tableFrom": "stock_movements",
-          "tableTo": "workspaces",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "stock_movements_item_id_inventory_items_id_fk": {
-          "name": "stock_movements_item_id_inventory_items_id_fk",
-          "tableFrom": "stock_movements",
-          "tableTo": "inventory_items",
-          "columnsFrom": [
-            "item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "stock_movements_location_id_stock_locations_id_fk": {
-          "name": "stock_movements_location_id_stock_locations_id_fk",
-          "tableFrom": "stock_movements",
-          "tableTo": "stock_locations",
-          "columnsFrom": [
-            "location_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "stock_movements_reverses_movement_id_stock_movements_id_fk": {
-          "name": "stock_movements_reverses_movement_id_stock_movements_id_fk",
-          "tableFrom": "stock_movements",
-          "tableTo": "stock_movements",
-          "columnsFrom": [
-            "reverses_movement_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "stock_movements_financial_entry_id_financial_entries_id_fk": {
-          "name": "stock_movements_financial_entry_id_financial_entries_id_fk",
-          "tableFrom": "stock_movements",
-          "tableTo": "financial_entries",
-          "columnsFrom": [
-            "financial_entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "stock_movements_asset_id_assets_id_fk": {
-          "name": "stock_movements_asset_id_assets_id_fk",
-          "tableFrom": "stock_movements",
-          "tableTo": "assets",
-          "columnsFrom": [
-            "asset_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "stock_movements_work_order_id_work_orders_id_fk": {
-          "name": "stock_movements_work_order_id_work_orders_id_fk",
-          "tableFrom": "stock_movements",
-          "tableTo": "work_orders",
-          "columnsFrom": [
-            "work_order_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "stock_movements_created_by_command_id_commands_id_fk": {
-          "name": "stock_movements_created_by_command_id_commands_id_fk",
-          "tableFrom": "stock_movements",
           "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"

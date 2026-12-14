@@ -1,9 +1,10 @@
-import { Building, House, ShieldUser, type LucideIcon } from "lucide-react";
+import { Building, House, ShieldUser, Store, type LucideIcon } from "lucide-react";
 import type { ModuleCode, NavCountKey, Role, ToggleableModuleCode } from "@routiq/contracts";
 import { canAdministerBranches } from "../branches/permissions.js";
 import { isRouteActive } from "../lib/route-match.js";
 import { canAdministerMembers } from "../members/permissions.js";
 import { moduleNavRows } from "../modules/manifest.js";
+import { showsSuppliersRow } from "../suppliers/permissions.js";
 
 /** The sidebar's groups, in order: the work of the day, then the company's own set-up. */
 export const SECTION_GROUPS = [
@@ -62,6 +63,15 @@ const CORE_SECTIONS: readonly Omit<ShellSection, "module">[] = [
   // The landing route, and the one section every member keeps: its cards are
   // module-gated individually, and with none it says why (#622).
   { key: "home", group: "daily", labelKey: "home.title", to: "/", icon: House },
+  // Core, not a module (ADR-0016): every preset pays garages and fuel stations.
+  {
+    key: "suppliers",
+    group: "company",
+    labelKey: "suppliers.title",
+    to: "/more/suppliers",
+    icon: Store,
+    reads: showsSuppliersRow,
+  },
   {
     key: "users",
     group: "company",

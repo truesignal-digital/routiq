@@ -11,7 +11,7 @@ import {
   type ListSort,
 } from "@routiq/contracts";
 import { entryEvidenceState } from "@routiq/domain";
-import { and, asc, desc, eq, gte, inArray, lt, not, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, not, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
@@ -201,12 +201,14 @@ export function entryFilterConditions(
   filters: EntryFilters,
   options: { withAllocations?: boolean } = {},
 ): SQL[] {
-  const { status, direction, periodCode, economicMonth, evidence, assetId, branchId } = filters;
+  const { status, direction, periodCode, economicMonth, evidence, assetId, branchId, supplier } =
+    filters;
   const conditions: SQL[] = [readableEntrySql(auth)];
   // Money lists money that moved. An allocation entry (a part's cost moved
   // from the store to a vehicle, #758) is listed only on that vehicle's
-  // Money, where it is how the vehicle sees its parts once.
-  if (!(options.withAllocations === true && assetId)) {
+  // Money, where it is how the vehicle sees its parts once. It pays no
+  // supplier, so a supplier-spend drill-down never lists it.
+  if (!(options.withAllocations === true && assetId && !supplier)) {
     conditions.push(ordinaryEntrySql());
   }
   if (branchId) {
@@ -230,6 +232,13 @@ export function entryFilterConditions(
   }
   if (evidence === "MISSING") {
     conditions.push(entryEvidenceMissingSql());
+  }
+  // A supplier-spend row opens its entries (ADR-0016): by id, or NONE for the
+  // entries that name no supplier from the list.
+  if (supplier === "NONE") {
+    conditions.push(isNull(financialEntries.partyId));
+  } else if (supplier) {
+    conditions.push(eq(financialEntries.partyId, supplier));
   }
   // EXISTS, not a join: an entry may carry several postings on the same
   // asset, and duplicated rows would corrupt the keyset page size. Correlated
@@ -369,6 +378,7 @@ function entryItemColumns(assetId: string | undefined) {
     isLatePosting: financialEntries.isLatePosting,
     branchId: financialEntries.branchId,
     counterpartyName: financialEntries.counterpartyName,
+    supplierId: financialEntries.partyId,
     paymentMethod: financialEntries.paymentMethod,
     paymentReference: financialEntries.paymentReference,
     estimateStatus: financialEntries.estimateStatus,
@@ -458,6 +468,7 @@ interface EntryItemRow extends EntryLinkRow {
   isLatePosting: boolean;
   branchId: string;
   counterpartyName: string | null;
+  supplierId: string | null;
   paymentMethod: EntryRow["paymentMethod"];
   paymentReference: string | null;
   estimateStatus: EntryRow["estimateStatus"];
@@ -496,6 +507,7 @@ function toEntryItem(row: EntryItemRow, withAsset: boolean): FinancialEntryListI
     isLatePosting: row.isLatePosting,
     branchId: row.branchId,
     counterpartyName: row.counterpartyName,
+    supplierId: row.supplierId,
     paymentMethod: row.paymentMethod,
     estimateStatus: row.estimateStatus,
     postedAt: row.postedAt?.toISOString() ?? null,
@@ -559,6 +571,7 @@ export function registerFinanceReadRoutes(
           evidence,
           assetId,
           branchId,
+          supplier,
           view = "events",
           cursor,
           limit,
@@ -576,7 +589,16 @@ export function registerFinanceReadRoutes(
 
           const conditions = entryFilterConditions(
             auth,
-            { status, direction, periodCode, economicMonth, evidence, assetId, branchId },
+            {
+              status,
+              direction,
+              periodCode,
+              economicMonth,
+              evidence,
+              assetId,
+              branchId,
+              supplier,
+            },
             // The vehicle's Money shows its parts from the store (#758).
             { withAllocations: true },
           );
@@ -703,6 +725,7 @@ export function registerFinanceReadRoutes(
               isLatePosting: financialEntries.isLatePosting,
               branchId: financialEntries.branchId,
               counterpartyName: financialEntries.counterpartyName,
+              supplierId: financialEntries.partyId,
               description: financialEntries.description,
               paymentMethod: financialEntries.paymentMethod,
               paymentReference: financialEntries.paymentReference,
@@ -911,6 +934,7 @@ export function registerFinanceReadRoutes(
           isLatePosting: entry.isLatePosting,
           branchId: entry.branchId,
           counterpartyName: entry.counterpartyName,
+          supplierId: entry.supplierId,
           paymentMethod: entry.paymentMethod,
           estimateStatus: entry.estimateStatus,
           postedAt: entry.postedAt?.toISOString() ?? null,

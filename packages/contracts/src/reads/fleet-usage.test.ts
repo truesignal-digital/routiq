@@ -10,7 +10,7 @@ import {
 
 const id = "8b7f3a52-2c1e-4c55-9a0e-6f1d2b3c4d5e";
 const days = Array.from({ length: FLEET_BOARD_DAYS }, (_, i) => `2026-09-${String((i % 28) + 1).padStart(2, "0")}`);
-const km = { km: 1200, known: true, tripsClosed: 3, tripsFromOdometer: 1, tripsWithoutKm: 0 };
+const km = { km: 1200, known: true, source: "TRIPS" as const, readingDecreased: false, tripsClosed: 3, tripsFromOdometer: 1, tripsWithoutKm: 0 };
 const loadKm = { emptyKm: 200, loadedKm: 800, unknownLoadKm: 0 };
 const cost = { costPerKmMinor: 250, expenseMinor: 300_000, km: 1200, vehicles: 1 };
 
@@ -21,6 +21,7 @@ const ledgerBody: FleetUsageResponse = {
   period: { from: "2026-10-01", to: "2026-10-09" },
   comparison: { from: "2026-09-01", to: "2026-09-09" },
   kmRule: "LEGS_THEN_ODOMETER",
+  vehicleKmRule: "READINGS_THEN_TRIPS",
   boardDays: days,
   vehicles: [
     {

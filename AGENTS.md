@@ -56,6 +56,7 @@ docker compose -p routiq-appliance --profile appliance up   # ROUTIQ cold start 
 | `packages/contracts` | `@routiq/contracts` | Zod command envelopes + payload schemas — shared by API, web, offline sync, future AI |
 | `packages/domain` | `@routiq/domain` | Pure domain logic (money, invariants); no I/O deps |
 | `tools` | `@routiq/tools` | Repo guards (`tools/guards`) and agent tooling; never imported by app code |
+| `ops/backup` | (bash, not a package) | Backups of a deployed stack: pre-deploy and nightly backup, restore drill, encrypted off-box copy, restore. Runbook in its `README.md` |
 
 TypeScript strict + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` + `verbatimModuleSyntax` (`tsconfig.base.json`). ESM everywhere; intra-package imports use `.js` extensions. No `any`, no `@ts-ignore`; `@ts-expect-error` only in type tests.
 

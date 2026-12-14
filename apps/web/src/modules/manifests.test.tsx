@@ -106,6 +106,7 @@ describe("the contribution matrix", () => {
   it("keeps core's pages with every module off", () => {
     expect(shown("DIRECTOR", ["CORE"])).toEqual([
       ["sidebar home", "core"],
+      ["sidebar suppliers", "core"],
       ["sidebar users", "core"],
       ["sidebar branches", "core"],
       ["bar home", "core"],

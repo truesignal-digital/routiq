@@ -28,30 +28,32 @@ ALTER TABLE financial_entries
   ADD CONSTRAINT financial_entries_amount_nonzero_ck CHECK (amount_minor <> 0 OR entry_kind = 'ALLOCATION');
 --> statement-breakpoint
 
--- An allocation is always 0, an expense, paid by nothing (OTHER), and never a
--- reversal of another entry: a return is its own allocation, never a reversal.
+-- An allocation is always 0, an expense, paid by nothing (OTHER) to no
+-- supplier (0053's party_id), and never a reversal of another entry: a return
+-- is its own allocation, never a reversal.
 DO $$ BEGIN
   IF NOT EXISTS (SELECT FROM pg_constraint WHERE conname = 'financial_entries_allocation_ck' AND conrelid = 'financial_entries'::regclass) THEN
     ALTER TABLE financial_entries
       ADD CONSTRAINT financial_entries_allocation_ck CHECK (
         entry_kind <> 'ALLOCATION'
-        OR (amount_minor = 0 AND direction = 'EXPENSE' AND payment_method = 'OTHER' AND reverses_entry_id IS NULL)
+        OR (amount_minor = 0 AND direction = 'EXPENSE' AND payment_method = 'OTHER' AND reverses_entry_id IS NULL AND party_id IS NULL)
       );
   END IF;
 END $$;
 --> statement-breakpoint
 
--- 0042's guard with the entry's kind added to what never changes after insert.
+-- 0053's guard (0042's with party_id) with the entry's kind added to what
+-- never changes after insert.
 CREATE OR REPLACE FUNCTION guard_financial_entry_update() RETURNS trigger AS $$
 BEGIN
   IF ROW(
     NEW.workspace_id, NEW.entry_number, NEW.direction, NEW.branch_id,
     NEW.reverses_entry_id, NEW.reversal_reason_code, NEW.reversal_reason_text,
-    NEW.entry_kind, NEW.created_by_command_id, NEW.created_at
+    NEW.party_id, NEW.entry_kind, NEW.created_by_command_id, NEW.created_at
   ) IS DISTINCT FROM ROW(
     OLD.workspace_id, OLD.entry_number, OLD.direction, OLD.branch_id,
     OLD.reverses_entry_id, OLD.reversal_reason_code, OLD.reversal_reason_text,
-    OLD.entry_kind, OLD.created_by_command_id, OLD.created_at
+    OLD.party_id, OLD.entry_kind, OLD.created_by_command_id, OLD.created_at
   ) THEN
     RAISE EXCEPTION 'financial entry identity is immutable'
       USING ERRCODE = 'check_violation';
@@ -95,7 +97,7 @@ END;
 $$ LANGUAGE plpgsql;
 --> statement-breakpoint
 
--- 0054 let a movement name the movement it reverses at most once: a receipt
+-- 0055 let a movement name the movement it reverses at most once: a receipt
 -- is reversed once. An issue takes as many partial returns as it has parts
 -- out, each naming it, so the uniqueness narrows to receipt reversals. Same
 -- name, so the dispatcher's STOCK_RECEIPT_ALREADY_REVERSED mapping stands.

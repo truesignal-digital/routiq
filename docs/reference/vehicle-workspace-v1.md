@@ -68,7 +68,7 @@ XAF has exponent zero: 150,000 XAF is stored as 150,000 minor units. No division
 
 The company total uses the entry's complete signed postings; the vehicle total uses **only its matching posting lines**. For a 100,000 XAF entry allocated 60,000 to vehicle A and 40,000 to B, show 60,000 on A, not 100,000. Detail may show the complete entry with both allocations clearly labelled. Never repeat the complete entry amount for each vehicle.
 
-Zero means “no qualifying recorded postings,” not free operation or complete records. An incomplete capture history cannot support a claim of savings, growth, profit, theft or idle capacity. Cost per km and fuel cost per km are served from Known Km (`GET /v1/assets/usage`, #668). Utilization and Cost of Ownership are planned with their inputs defined in the [glossary](../../CONTEXT.md) ([ADR-0014](../adr/0014-the-team-request-list-is-scope.md)): Utilization from Known Km once it counts every odometer reading, Cost of Ownership from the purchase price, every recorded expense since purchase and the sale price. Fuel efficiency in litres follows the planned litres on the fuel entry. Budget variance stays deferred until its inputs are specified.
+Zero means “no qualifying recorded postings,” not free operation or complete records. An incomplete capture history cannot support a claim of savings, growth, profit, theft or idle capacity. Cost per km and fuel cost per km are served from Known Km (`GET /v1/assets/usage`, #668). Utilization and Cost of Ownership are planned with their inputs defined in the [glossary](../../CONTEXT.md) ([ADR-0014](../adr/0014-the-team-request-list-is-scope.md)): Utilization from Known Km, which counts every odometer reading since #755, Cost of Ownership from the purchase price, every recorded expense since purchase and the sale price. Fuel efficiency in litres follows the planned litres on the fuel entry. Budget variance stays deferred until its inputs are specified.
 
 ## Worked scenario using existing authority
 
@@ -155,7 +155,7 @@ Still **Planned**:
 
 1. **Internal-fleet preset:** add `INTERNAL_FLEET` to the existing enabled-preset model, registration/provisioning validation and localized vocabulary. Its starter pack uses applicable existing vehicle/expense/document categories and existing approval rules; it requires no transport activity or revenue. Preserve existing preset bindings and grandfathering semantics. Do not relabel transport tenants or enable a new preset merely to change a sidebar word. No generic preset engine.
 2. **Reported location:** stays “No report” until a location command with observed time and source exists.
-3. **Utilization and Cost of Ownership** cards, and Known Km from every odometer reading: planned in the owner's order (ADR-0014, see Money above). Budget variance stays deferred.
+3. **Utilization and Cost of Ownership** cards: planned in the owner's order (ADR-0014, see Money above). Known Km from every odometer reading is built (#755). Budget variance stays deferred.
 4. **Human receipt verification:** still “Not recorded”; a reviewed-receipt state would need its own audited command and data model.
 
 Allocate migration numbers from the current integration baseline; never reserve a number here or copy another branch's migrations.

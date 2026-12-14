@@ -81,7 +81,7 @@ describe("stock movement reads", () => {
     api.get(token, `/v1/inventory-items/${id}/movements${query}`);
 
   it("lists every receipt newest first, with its figures, the reversal and the original both kept", async () => {
-    const reply = await history(technician.token);
+    const reply = await history(director.token);
     expect(reply.status).toBe(200);
     const body = reply.body as StockMovementListResponse;
     expect(body.nextCursor).toBeNull();
@@ -118,6 +118,23 @@ describe("stock movement reads", () => {
     });
   });
 
+  it("sends the Technicien the same receipts by count, with no price or value (#834)", async () => {
+    const body = (await history(technician.token)).body as StockMovementListResponse;
+    expect(body.items.map((row) => [row.kind, row.quantity, row.unitPriceMinor, row.valueMinor])).toEqual([
+      ["RECEIPT", 4, null, null],
+      ["RECEIPT_REVERSAL", -10, null, null],
+      ["RECEIPT", 10, null, null],
+    ]);
+    const detail = (await api.get(technician.token, `/v1/stock/movements/${first.movementId}`)).body as StockMovementDetail;
+    expect(detail).toMatchObject({
+      quantity: 10,
+      supplierName: "Garage Akwa",
+      unitPriceMinor: null,
+      valueMinor: null,
+      entry: { id: first.entryId, amountMinor: null, paymentMethod: "CASH" },
+    });
+  });
+
   it("pages with a keyset cursor, newest first", async () => {
     const page1 = (await history(director.token, itemId, "?limit=2")).body as StockMovementListResponse;
     expect(page1.items).toHaveLength(2);
@@ -136,7 +153,7 @@ describe("stock movement reads", () => {
   });
 
   it("shows one receipt with its invoice entry, files and warranty", async () => {
-    const reply = await api.get(technician.token, `/v1/stock/movements/${first.movementId}`);
+    const reply = await api.get(director.token, `/v1/stock/movements/${first.movementId}`);
     expect(reply.status).toBe(200);
     const detail = reply.body as StockMovementDetail;
     expect(detail).toMatchObject({

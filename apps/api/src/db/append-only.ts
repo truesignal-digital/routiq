@@ -40,7 +40,7 @@ export const APPEND_ONLY_TABLES = {
   personLogins: { update: ["ended_at", "ended_by_command_id"], delete: "never" },
   /**
    * The stores' quantity and value ledger (#757): a receipt is taken back by a
-   * RECEIPT_REVERSAL row that names it; nothing is edited (0054).
+   * RECEIPT_REVERSAL row that names it; nothing is edited (0055).
    */
   stockMovements: { update: [], delete: "never" },
   /**
