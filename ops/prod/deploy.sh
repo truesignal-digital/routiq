@@ -31,9 +31,13 @@ for key in PUBLIC_URL PROXY_NETWORK POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB 
   S3_ENDPOINT S3_PUBLIC_ENDPOINT S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY; do
   value=$(envval "$key")
   [[ -n $value ]] || die "$key is empty in $ROUTIQ_ENV_FILE"
-  [[ $value != *change-me* ]] || die "$key still holds the example value"
+  [[ $value != *change-me* && $value != *example.com* ]] || die "$key still holds the example value"
 done
 public_url=$(envval PUBLIC_URL)
+[[ $(envval S3_PUBLIC_ENDPOINT) == "$public_url" ]] \
+  || die "S3_PUBLIC_ENDPOINT must equal PUBLIC_URL: presigned uploads go through the web container"
+[[ $(envval DATABASE_URL) == "postgres://routiq_app:$(envval APP_DB_PASSWORD)@"* ]] \
+  || die "DATABASE_URL must connect as routiq_app with APP_DB_PASSWORD"
 proxy_network=$(envval PROXY_NETWORK)
 
 step "Build images for $tag"
@@ -70,7 +74,8 @@ step "Apply migrations"
 
 # Migration 0004 creates routiq_app with a well-known password. Set this box's
 # own after every migration run, before the API connects as it. The password
-# goes in on stdin as a psql variable, so it never appears in a process list.
+# is a psql variable, so it is never written into SQL text or a log; it does
+# appear in psql's arguments inside the postgres container while it runs.
 step "Set the application role's password"
 echo "ALTER ROLE routiq_app PASSWORD :'pw';" | psql_owner
 

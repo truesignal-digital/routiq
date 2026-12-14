@@ -15,8 +15,13 @@ What sharing the server means, accepted with the decision:
 
 - One server failure takes down the demo and production together.
 - The server's GitHub runner can reach production data, as it can reach the
-  demo's. Only the owner and agents working under `AGENTS.md` push to this
-  repository; keep it that way.
+  demo's: any workflow that runs on it can read `/srv/routiq/prod.env`. Only
+  the owner and agents working under `AGENTS.md` push to this repository; keep
+  it that way. The repository is public, so a pull request from a fork could
+  carry a workflow aimed at that runner: set Settings → Actions → General →
+  "Approval for running fork pull request workflows" to require approval for
+  all external contributors, and never approve one that touches
+  `.github/workflows`.
 - The two stacks share memory and disk. Check `free -h` and `df -h` before the
   first deploy; a production image build runs while both stacks serve.
 
@@ -51,7 +56,12 @@ network named in each env file (`PROXY_NETWORK`).
 
    The proxy belongs to another project on the box, so this edit is yours; the
    deploy never changes it.
-3. **Env file.** On the box, as the runner user, from any checkout of this
+3. **GitHub environment.** Do this before any deploy: a deploy run creates a missing
+   environment with no protection. Settings → Environments → New
+   environment `production`: add yourself as required reviewer, and limit deployment
+   branches to `main`. Without the reviewer, anyone who can start a workflow
+   can deploy.
+4. **Env file.** On the box, as the runner user, from any checkout of this
    repository at or after this change:
 
    ```
@@ -65,10 +75,6 @@ network named in each env file (`PROXY_NETWORK`).
    without its secrets. If the runner user cannot write in `/srv/routiq`,
    create the two paths with `sudo` and hand them to that user first.
    Optional: add `SENTRY_DSN` for API error reporting.
-4. **GitHub environment.** Settings → Environments → New environment
-   `production`: add yourself as required reviewer, and limit deployment
-   branches to `main`. Without the reviewer, anyone who can start a workflow
-   can deploy.
 
 ## Releasing
 
@@ -98,7 +104,8 @@ A failure before step 5 leaves the previous release serving.
 
 ## First pilot workspace
 
-After the first deploy, provision the pilot company from a tenant file (the
+Right after a successful deploy (a refused deploy leaves newer images built
+than the database's migrations), provision the pilot company from a tenant file (the
 format `apps/api/scripts/provision.ts` reads):
 
 ```
