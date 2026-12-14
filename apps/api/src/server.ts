@@ -31,6 +31,7 @@ import "./commands/category.js";
 import "./commands/set-template-preset.js";
 import "./commands/members.js";
 import "./commands/change-my-pin.js";
+import "./commands/my-dashboards.js";
 import "./commands/person-login.js";
 import "./commands/report-issue.js";
 import "./commands/issue-decisions.js";
@@ -70,6 +71,7 @@ import { registerMaintenanceReadRoutes } from "./reads/maintenance.js";
 import { registerApprovalChainReadRoutes } from "./reads/approval-chain.js";
 import { registerApprovalThresholdsReadRoutes } from "./reads/approval-thresholds.js";
 import { registerCompanySettingsReadRoutes } from "./reads/company-settings.js";
+import { registerMyDashboardsReadRoutes } from "./reads/my-dashboards.js";
 import { ANY_ROLE, defineRead, requireReadGates } from "./reads/define-read.js";
 import { enabledModuleSet } from "./reads/read-gate.js";
 import { workspaceTimezone } from "./reads/workspace-day.js";
@@ -166,6 +168,7 @@ export function buildServer({
   registerApprovalChainReadRoutes(app, db, requireAuth);
   registerApprovalThresholdsReadRoutes(app, db, requireAuth);
   registerCompanySettingsReadRoutes(app, db, requireAuth);
+  registerMyDashboardsReadRoutes(app, db, requireAuth);
   if (storage) registerArtifactRoutes(app, db, storage, requireAuth);
   const readDeps = { db, requireAuth };
   defineRead(app, readDeps, { path: "/v1/me", module: "CORE", roles: ANY_ROLE, branchScope: "workspace" }, async ({ auth, read }) => {
