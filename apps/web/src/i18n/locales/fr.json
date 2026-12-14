@@ -113,7 +113,9 @@
     "username": "Nom d'utilisateur",
     "pin": "Code PIN",
     "signIn": "Se connecter",
-    "signingIn": "Connexion…"
+    "signingIn": "Connexion…",
+    "sessionEnded": "Votre session est terminée. Reconnectez-vous.",
+    "lockedFor": "{minutes, plural, one {Compte verrouillé après plusieurs tentatives. Réessayez dans # minute, ou demandez à un administrateur de réinitialiser votre code PIN.} other {Compte verrouillé après plusieurs tentatives. Réessayez dans # minutes, ou demandez à un administrateur de réinitialiser votre code PIN.}}"
   },
   "notify": {
     "success": {
@@ -146,7 +148,7 @@
     "READ_FAILED": "Impossible de charger les données. Réessayez.",
     "AUTH_REQUIRED": "Connexion requise. Veuillez vous reconnecter.",
     "AUTH_INVALID_TOKEN": "Session expirée. Veuillez vous reconnecter.",
-    "AUTH_LOCKED": "Compte temporairement verrouillé après plusieurs tentatives. Réessayez plus tard.",
+    "AUTH_LOCKED": "Compte temporairement verrouillé après plusieurs tentatives. Réessayez plus tard, ou demandez à un administrateur de réinitialiser votre code PIN.",
     "COMMAND_NOT_FOUND": "Action inconnue. Mettez l'application à jour puis réessayez.",
     "MODULE_DISABLED": "Ce module n'est pas activé pour votre entreprise.",
     "MODULE_STILL_REQUIRED": "Un autre module activé a besoin de celui-ci. Désactivez-le d'abord.",
@@ -167,7 +169,7 @@
     "MAKER_CANNOT_APPROVE": "Vous ne pouvez pas approuver une écriture que vous avez créée.",
     "ENTRY_ALREADY_REVERSED": "Cette écriture a déjà été annulée.",
     "ENTRY_IS_REVERSAL": "Cette écriture est elle-même une annulation et ne peut pas être annulée. Pour revenir en arrière, enregistrez à nouveau l'écriture d'origine.",
-    "PERIOD_LOCKED": "Cette période est verrouillée. Aucune écriture n'est possible.",
+    "PERIOD_LOCKED": "Ce mois est verrouillé. Il faut d'abord le rouvrir dans « Mois comptables » (Direction).",
     "CATEGORY_KIND_MISMATCH": "La catégorie choisie ne correspond pas au type d'écriture (recette / dépense).",
     "ACTIVITY_CLOSE_BLOCKED": "Impossible de clôturer : il manque les dates réelles ou au moins un engin affecté.",
     "COMMAND_SCOPE_FORBIDDEN": "Cette opération n'est pas disponible depuis une session d'espace de travail.",
@@ -211,7 +213,8 @@
     "NOTE_NOT_FROM_DIRECTION": "Seules les notes de la Direction attendent d'être marquées comme vues.",
     "NOTE_AUTHOR_CANNOT_ACKNOWLEDGE": "Vous avez écrit cette note : elle attend que quelqu'un d'autre la marque comme vue.",
     "DRIVER_INELIGIBLE": "Cette personne ne peut pas conduire cette activité : elle n'est plus active, ou son poste habituel n'est pas chauffeur.",
-    "RECORDING_THRESHOLD_NOT_BELOW_CEILING": "Le montant enregistré directement doit rester inférieur au montant jusqu'auquel la Finance approuve."
+    "RECORDING_THRESHOLD_NOT_BELOW_CEILING": "Le montant enregistré directement doit rester inférieur au montant jusqu'auquel la Finance approuve.",
+    "EXPORT_TOO_LARGE": "Trop de lignes pour un seul fichier. Choisissez un mois ou ajoutez un filtre."
   },
   "assets": {
     "notify": {
@@ -416,7 +419,7 @@
       },
       "km": {
         "all": "Ce mois-ci, les km sont connus pour chaque véhicule ({count, number}).",
-        "some": "Ce mois-ci, les km sont connus pour {known, number} véhicules sur {total, number} : {missing, plural, one {# activité n’a} other {# activités n’ont}} pas de km."
+        "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# véhicule} other {# véhicules}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucune activité terminée} one {# activité n’a pas de km} other {# activités n’ont pas de km}}."
       },
       "board": {
         "title": "Tableau de la flotte",
@@ -432,7 +435,7 @@
         "empty": "Aucun véhicule à afficher."
       },
       "summary": {
-        "sentence": "{total, plural, =0 {Aucun véhicule dans la flotte pour l’instant.} one {Peut rouler aujourd’hui : {canDrive, number} véhicule sur #.} other {Peuvent rouler aujourd’hui : {canDrive, number} véhicules sur #.}}",
+        "sentence": "{total, plural, =0 {Aucun véhicule dans la flotte pour l’instant.} other {En état de rouler aujourd’hui : {canDrive, plural, one {# véhicule} other {# véhicules}} sur #.}}",
         "longest": "{code} est à l’arrêt depuis le {date}, le plus longtemps de la flotte.",
         "badge": "{count, plural, =0 {Aucun immobilisé} one {# immobilisé} other {# immobilisés}}"
       }
@@ -456,6 +459,68 @@
       "loading": "Chargement des documents…",
       "empty": "Rien d'expiré et rien à échéance dans les {days} prochains jours.",
       "emptyExpired": "Aucun document n'a expiré."
+    },
+    "import": {
+      "action": "Importer",
+      "title": "Importer des véhicules",
+      "description": "Enregistrez plusieurs véhicules à partir d'un fichier CSV. Chaque ligne passe par le même enregistrement que le formulaire.",
+      "back": "Retour à la liste",
+      "template": {
+        "title": "Modèle de fichier",
+        "hint": "Une colonne par champ du formulaire, nommée dans votre langue. Les en-têtes en français et en anglais sont acceptés.",
+        "dateHint": "Écrivez les dates en jour/mois/année (29/07/2026) ou 2026-07-29.",
+        "download": "Télécharger le modèle",
+        "fileName": "modele-vehicules.csv"
+      },
+      "file": {
+        "title": "Fichier à importer",
+        "hint": "CSV séparé par des virgules ou des points-virgules, 500 lignes au plus.",
+        "choose": "Choisir un fichier CSV",
+        "another": "Choisir un autre fichier"
+      },
+      "columns": {
+        "line": "Ligne",
+        "status": "État",
+        "detail": "Détail"
+      },
+      "lineNumber": "Ligne {line}",
+      "status": {
+        "ready": "Prête",
+        "error": "À corriger",
+        "created": "Enregistré",
+        "replayed": "Déjà importé",
+        "approval": "Approbation requise",
+        "failed": "Échec"
+      },
+      "preview": {
+        "summary": "{ready, plural, one {# ligne prête} other {# lignes prêtes}}, {errors, plural, one {# ligne à corriger} other {# lignes à corriger}}"
+      },
+      "confirm": "{count, plural, =0 {Aucune ligne à importer} one {Importer # véhicule} other {Importer # véhicules}}",
+      "sending": "Envoi en cours : {done} sur {total}",
+      "result": {
+        "summary": "{created, plural, one {# enregistré} other {# enregistrés}}, {approval, plural, one {# en attente d'approbation} other {# en attente d'approbation}}, {failed, plural, one {# en échec} other {# en échec}}, {skipped, plural, one {# ligne non envoyée} other {# lignes non envoyées}}"
+      },
+      "failedWith": "{message} ({code})",
+      "issues": {
+        "REQUIRED": "{field} : obligatoire",
+        "INVALID": "{field} : valeur non valide",
+        "TOO_LONG": "{field} : trop long",
+        "UNKNOWN_REFERENCE": "{field} : introuvable dans votre espace",
+        "DUPLICATE_IN_FILE": "{field} : répété dans le fichier",
+        "ALREADY_REGISTERED": "{field} : déjà enregistré",
+        "AMBIGUOUS_NUMBER": "{field} : nombre ambigu. Écrivez 1500 pour mille cinq cents, ou 1,5 pour un et demi"
+      },
+      "fileErrors": {
+        "NOT_CSV": "Choisissez un fichier .csv.",
+        "READ_FAILED": "Le fichier n'a pas pu être lu.",
+        "EMPTY_FILE": "Le fichier est vide.",
+        "UNCLOSED_QUOTE": "Guillemet non fermé à la ligne {line}.",
+        "UNKNOWN_HEADER": "Colonne inconnue : « {header} ». Utilisez les en-têtes du modèle.",
+        "UNNAMED_COLUMN": "Une colonne sans en-tête contient des valeurs.",
+        "DUPLICATE_HEADER": "La colonne « {header} » apparaît deux fois.",
+        "MISSING_HEADER": "Colonne obligatoire manquante : « {header} ».",
+        "TOO_MANY_ROWS": "Le fichier contient {count} lignes ; {max} au plus."
+      }
     }
   },
   "nameMenu": {
@@ -600,7 +665,7 @@
         "MAKER_CANNOT_APPROVE": "Vous ne pouvez pas approuver une écriture que vous avez créée.",
         "ENTRY_ALREADY_REVERSED": "Cette écriture a déjà été annulée.",
         "ENTRY_IS_REVERSAL": "Cette écriture est elle-même une annulation et ne peut pas être annulée. Pour revenir en arrière, enregistrez à nouveau l'écriture d'origine.",
-        "PERIOD_LOCKED": "Cette période est verrouillée. Aucune écriture n'est possible."
+        "PERIOD_LOCKED": "Ce mois est verrouillé. Il faut d'abord le rouvrir dans « Mois comptables » (Direction)."
       }
     },
     "navigation": {
@@ -642,6 +707,8 @@
       "lateCostReasonLabel": "Raison",
       "lateCostReasonPlaceholder": "Facture reçue après clôture",
       "lateCostHint": "Ces travaux sont terminés : la facture passe en validation, quel que soit son montant.",
+      "lockedMonthHint": "Le mois de cette date est verrouillé : l'écriture attendra sa réouverture dans « Mois comptables » (Direction).",
+      "lateMonthHint": "Le mois de cette date est verrouillé : l'écriture sera passée en {month}, en comptabilisation tardive.",
       "paymentRefLabel": "Référence de paiement (optionnel)",
       "paymentRefPlaceholder": "N° de reçu, N° de virement…",
       "assetLabel": "Actif (optionnel)",
@@ -668,7 +735,7 @@
       },
       "detail": {
         "title": "Écriture",
-        "notFound": "Cette écriture est introuvable.",
+        "notFound": "Cette écriture n'existe pas ou n'est pas dans vos agences.",
         "entryNumber": "Numéro d'écriture",
         "direction": "Direction",
         "status": "Statut",
@@ -815,7 +882,7 @@
     },
     "periods": {
       "title": "Mois comptables",
-      "lead": "Chaque mois reçoit des écritures jusqu’à ce que la finance le clôture. Les corrections tardives vont dans le mois ouvert.",
+      "lead": "Chaque mois reçoit des écritures jusqu’à ce que la finance le clôture. Une écriture datée d’un mois verrouillé va dans le mois en cours ; si celui-ci est aussi verrouillé, elle attend que la Direction le rouvre.",
       "columns": {
         "period": "Période",
         "status": "Statut",
@@ -831,6 +898,7 @@
       "entryCount": "{count, plural, one {# écriture} other {# écritures}}",
       "lockExplanation": "Les écritures déjà comptabilisées dans ce mois ne pourront plus changer. Une écriture tardive datée de ce mois sera comptabilisée dans le mois en cours et gardera sa date.",
       "lockCurrentExplanation": "Les écritures déjà comptabilisées dans ce mois ne pourront plus changer, et les écritures datées de ce mois ne pourront pas être comptabilisées avant sa réouverture.",
+      "reopenExplanation": "Le mois reçoit de nouveau des écritures : celles qui attendaient peuvent être approuvées, et les écritures comptabilisées peuvent être annulées.",
       "reasonLabel": "Motif de la réouverture",
       "reasonPlaceholder": "Expliquez pourquoi cette période doit être rouverte…",
       "cancel": "Annuler",
@@ -928,6 +996,10 @@
         "empty": "Aucun véhicule n'a à la fois des km et du carburant enregistrés sur la période.",
         "open": "Voir tous les véhicules"
       }
+    },
+    "export": {
+      "button": "Exporter vers Excel",
+      "preparing": "Préparation du fichier…"
     }
   },
   "common": {
@@ -1453,7 +1525,7 @@
         "question": "Le travail augmente-t-il ? Démarrages et clôtures, {count, number} dernières semaines.",
         "closed": "Clôture",
         "open": "En cours",
-        "column": "Semaine du {week} : {started, number} démarrages, {closed, number} clôtures",
+        "column": "Semaine du {week} : {started, plural, one {# démarrage} other {# démarrages}}, {closed, plural, one {# clôture} other {# clôtures}}",
         "partial": "La semaine en cours n'est pas finie."
       },
       "todo": {
@@ -1464,9 +1536,9 @@
         "oldest": "Depuis le {date} : {number}",
         "oldestWithTruck": "Depuis le {date} : {number} sur {code}",
         "openList": "Ouvrir la liste",
-        "noFuel": "{count, number} clôtures sans carburant",
+        "noFuel": "{count, plural, one {# clôture sans carburant} other {# clôtures sans carburant}}",
         "noFuelDetail": "Ajoutez le carburant pour que les coûts soient complets.",
-        "noKm": "{count, number} clôtures sans km",
+        "noKm": "{count, plural, one {# clôture sans km} other {# clôtures sans km}}",
         "noKmDetail": "Ajoutez les km pour que les distances soient complètes."
       },
       "routes": {
@@ -1485,7 +1557,7 @@
         "more": "{count, plural, one {# itinéraire de plus} other {# itinéraires de plus}}"
       },
       "summary": {
-        "sentence": "{started, plural, =0 {Aucune activité n’a encore commencé cette semaine.} one {# activité a commencé cette semaine ; {closed, number} clôturée.} other {# activités ont commencé cette semaine ; {closed, number} clôturées.}}",
+        "sentence": "{started, plural, =0 {Aucune activité n’a encore commencé cette semaine.} one {# activité a commencé cette semaine ; {closed, plural, one {# clôturée} other {# clôturées}}.} other {# activités ont commencé cette semaine ; {closed, plural, one {# clôturée} other {# clôturées}}.}}",
         "open": "{open, plural, =0 {Rien n’est encore ouvert.} one {# activité est encore ouverte.} other {# activités sont encore ouvertes.}}",
         "counted": "{fuelCounted, select, yes {Activités clôturées incomplètes : {fuel, number} sans carburant et {km, number} sans km.} other {Activités clôturées incomplètes : {km, number} sans km. Le carburant n’est pas compté : Finances est désactivé.}}"
       }
@@ -1717,6 +1789,11 @@
         "badge": "{count, plural, one {# à l’arrêt} other {# à l’arrêt}}",
         "sentenceSafety": "{open, plural, one {# problème est ouvert, et il touche la sécurité.} other {# problèmes sont ouverts, dont {safety, number} touchant la sécurité.}}"
       }
+    },
+    "refusal": {
+      "title": "Demande refusée",
+      "by": "Refusé par",
+      "at": "Refusé le"
     }
   },
   "persons": {
@@ -1801,6 +1878,7 @@
       "rolePlaceholder": "Choisir un rôle",
       "branchScope": "Portée des agences",
       "allBranches": "Toutes les agences",
+      "branchScopeEmpty": "Choisissez au moins une agence.",
       "pin": "Code PIN",
       "confirmPin": "Confirmer le code PIN",
       "pinMismatch": "Les deux codes ne correspondent pas.",
@@ -2475,7 +2553,7 @@
       "submitting": "Ajout…"
     },
     "update-member-role": {
-      "label": "Modifier le rôle",
+      "label": "Modifier le rôle et les agences",
       "submit": "Enregistrer le rôle",
       "submitting": "Enregistrement…"
     },
@@ -2591,6 +2669,7 @@
       "lastReading": "{readingType, select, HOURS {Dernier relevé : {value, number} h} other {Dernier relevé : {value, number} km}}",
       "fuel": {
         "description": "Enregistre la dépense de carburant, puis le compteur si vous le saisissez.",
+        "descriptionWithoutReading": "Enregistre la dépense de carburant.",
         "when": "Date et heure",
         "expenseStands": "La dépense de carburant est enregistrée. Le relevé du compteur n'a pas été enregistré.",
         "readingSaved": "Relevé du compteur enregistré"
@@ -3012,7 +3091,7 @@
       "noScan": "Aucun scan",
       "validUntilShort": "valable jusqu'au",
       "validUntil": "Valable jusqu'au {date}",
-      "expiredOn": "{type} : expiré le {date}.",
+      "expiredOn": "{type} : fin de validité le {date}.",
       "supersededNote": "Cette version a été remplacée par un renouvellement. Elle est conservée telle quelle.",
       "superseded": "Remplacé",
       "scan": "Scan",
@@ -3175,6 +3254,10 @@
         "ATTACHED": "Joint après coup · {date} · {name}"
       },
       "openFile": "Ouvrir le fichier",
+      "viewPicture": "Voir {name}",
+      "pictureLoading": "Chargement de la photo",
+      "pictureFailed": "Impossible d'afficher la photo. Vous pouvez toujours la télécharger.",
+      "download": "Télécharger",
       "openFullEntry": "Ouvrir l'écriture complète",
       "waitingOn": {
         "authorization": "En attente de l'autorisation de la dépense par un responsable.",
@@ -3214,7 +3297,8 @@
     },
     "actions": {
       "log-fuel": {
-        "description": "Le carburant payé pour ce véhicule, avec le compteur si vous l'avez relevé. La dépense est enregistrée d'abord."
+        "description": "Le carburant payé pour ce véhicule, avec le compteur si vous l'avez relevé. La dépense est enregistrée d'abord.",
+        "descriptionWithoutReading": "Le carburant payé pour ce véhicule."
       },
       "record-expense": {
         "description": "Tout coût de ce véhicule. Au-delà du seuil, elle attend l'examen de la finance."
@@ -3471,7 +3555,7 @@
           "action": "Planifier la réparation"
         },
         "DOCUMENT_EXPIRED": {
-          "title": "{asset} : {type} expiré",
+          "title": "{asset} : {type}, date d’expiration dépassée",
           "detail": "Expiré le {date}",
           "action": "Ouvrir"
         },
@@ -3491,7 +3575,7 @@
           "action": "Ouvrir les écritures"
         },
         "PERIOD_OPEN": {
-          "title": "{month} est encore ouvert",
+          "title": "Mois encore ouvert : {month}",
           "detail": "{submitted, plural, =0 {Rien n’attend d’approbation} one {# écriture attend une approbation} other {# écritures attendent une approbation}} · {missing, plural, =0 {tous les justificatifs sont là} one {# justificatif manquant} other {# justificatifs manquants}}",
           "action": "Clôturer le mois"
         },
@@ -3649,7 +3733,7 @@
           "NOT_ENOUGH_DATA": "Pas encore assez de données",
           "FIRST_MONTH": "Premier mois"
         },
-        "notEnoughTrips": "{window, select, lastMonth {En {month}, {total, plural, one {seule {closed, number} activité sur # a été clôturée} other {seules {closed, number} activités sur # ont été clôturées}} : trop tôt pour donner un bénéfice.} other {À ce jour en {month}, {total, plural, one {seule {closed, number} activité sur # est clôturée} other {seules {closed, number} activités sur # sont clôturées}} : trop tôt pour donner un bénéfice.}}",
+        "notEnoughTrips": "{window, select, lastMonth {En {month}, {closed, plural, =0 {aucune activité sur {total, number} n’a été clôturée} one {seule # activité sur {total, number} a été clôturée} other {seules # activités sur {total, number} ont été clôturées}} : trop tôt pour donner un bénéfice.} other {À ce jour en {month}, {closed, plural, =0 {aucune activité sur {total, number} n’est clôturée} one {seule # activité sur {total, number} est clôturée} other {seules # activités sur {total, number} sont clôturées}} : trop tôt pour donner un bénéfice.}}",
         "notEnoughEntries": "{window, select, lastMonth {Rien n’a été comptabilisé en {month} : pas de résultat à donner.} other {Rien n’a encore été comptabilisé en {month} : pas de résultat à donner.}}",
         "reasonRevenue": "{direction, select, up {Les recettes ont augmenté de {amount}.} other {Les recettes ont baissé de {amount}.}}",
         "reasonCategory": "{direction, select, up {Les dépenses « {category} » ont augmenté de {amount}.} other {Les dépenses « {category} » ont baissé de {amount}.}}"
