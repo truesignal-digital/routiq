@@ -1,5 +1,9 @@
 # One list of people; app access is optional and belongs to a person
 
+> **Superseded in part (2026-12-13, #36, ADR-0014).** The Suppliers list is
+> no longer "later": it is planned first after the go-live gate, built with
+> Stock. Companies are still not people. The rest of this record stands.
+
 A **Person** is someone who works for the company and appears in its records:
 drivers, mechanics, hostesses, convoyeurs, managers. **App access** is the
 login, role and branches that let a person use ROUTIQ. The two stay separate

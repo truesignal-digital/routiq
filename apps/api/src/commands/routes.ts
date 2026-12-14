@@ -12,9 +12,6 @@ export function registerCommandRoutes(
   db: Db,
   requireAuth: preHandlerHookHandler,
 ): void {
-  app.post("/v1/commands", { preHandler: requireAuth }, (req, reply) =>
-    handleCommand(db, req, reply, req.body),
-  );
   app.post(
     "/v1/commands/:name",
     { preHandler: requireAuth },

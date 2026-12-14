@@ -58,12 +58,17 @@ A vehicle with an open availability interval. A safety-critical issue opens one 
 _Avoid_: out of service (a lifecycle word), broken down, unavailable flag
 
 **Known Km** (fr: **Km connus**):
-The km of a vehicle's trips closed in a period, each trip from its legs, else from the odometer readings taken on it, never both added. Known when every one of those trips has km; otherwise the vehicle's km are **not known**, and it is left out of every cost or fuel per km.
+The km a vehicle covered in a period, counted from any odometer reading taken on it, whatever recorded it (a trip, a fuel entry, a repair, a problem report or a reading on its own), and from closed trips' legs; never the same distance counted twice. When the period's readings and trips give no km, the vehicle's km are **not known**, and it is left out of every cost or fuel per km and of **Utilization**.
+Decided 2026-12-13 (ADR-0014), not built yet: today the km come only from trips closed in the period, each trip from its legs, else from the odometer readings taken on it.
 _Avoid_: mileage, estimated km, distance (alone)
+
+**Utilization** (fr: **Utilisation**):
+A vehicle's average km per day and per month, from its **Known Km**. Planned (ADR-0014); the odometer will be asked on every form that touches a vehicle so the readings come often.
+_Avoid_: on the road (the share of days on a trip), idle capacity
 
 **Daily Status** (fr: **État du jour**):
 What a vehicle did on a day, the most serious fact first: grounded, in the workshop (an approved work order), on a trip, available, or not recorded when nothing can tell. Derived on read from grounding, work orders and trips, never stored. "On the road" is the share of recorded days on a trip.
-_Avoid_: availability (the grounded / available fact alone), utilisation
+_Avoid_: availability (the grounded / available fact alone), utilization (km, not days)
 
 **Attention Item**:
 A fact about one vehicle that needs someone's next step: an issue with no work order, work awaiting authorization or sign-off, a vehicle awaiting release, a document expired or expiring, an entry awaiting review or its paperwork. Derived on read, never stored; it names who may not take the step, not who must.
@@ -107,8 +112,16 @@ A vehicle's timeline, read as one query over the audit trail of every record tha
 _Avoid_: timeline ledger, activity log table
 
 **Recorded Vehicle Expenses**:
-The signed posted expenses attributed to a vehicle across the stated cost layers, period and currency; not proof of cash paid or complete ownership cost.
-_Avoid_: profit, savings, total ownership cost
+The signed posted expenses attributed to a vehicle across the stated cost layers, period and currency; not proof of cash paid, and not the **Cost of Ownership**.
+_Avoid_: profit, savings, cost of ownership (its own term)
+
+**Cost of Ownership**:
+What a vehicle has cost since it was bought: its purchase price plus every expense recorded on it since purchase, grouped (fuel, repairs, documents, other), minus its sale price once sold. No depreciation. The card lists what it includes and from which date. Planned (ADR-0014).
+_Avoid_: total cost of operation, depreciation, book value
+
+**Supplier** (fr: **Fournisseur**):
+A company the fleet pays: a garage, a fuel station, a parts seller. Kept in one supplier list and picked on expenses, fuel entries and stock receipts instead of typed text; spend per supplier per period is its report. Not a **Person** (ADR-0010). Planned, built with Stock (ADR-0014); today the payee is free text on the entry.
+_Avoid_: vendor (the software vendor in this glossary), counterparty (alone)
 
 **Revenue** (fr: **Recettes**):
 Money the company earns for its work (freight, fares), recorded as revenue entries.
@@ -204,17 +217,18 @@ _Avoid_: feature flag (implies tenant- or dev-toggleable), plan/tier (no billing
 ## Example dialogue
 
 > **Dev:** "A retail store wants to sign up — which **Template Preset** do we give them?"
-> **Domain expert:** "Its delivery vehicles can be an **Internal Fleet**. Its retail inventory and sales business are outside ROUTIQ's scope; fleet support does not make ROUTIQ a retail system."
+> **Domain expert:** "Its delivery vehicles can be an **Internal Fleet**, with the parts store that keeps them running and the **Suppliers** it pays. Its retail goods and sales are outside ROUTIQ's scope; fleet support does not make ROUTIQ a retail system."
 
 ## Flagged ambiguities
 
 - **Categories (resolved 2026-07-30):** categories are runtime tenant data edited through audited commands (create / relabel / deactivate — never delete, records reference codes). Seeded per enabled preset via **Starter Packs**, not one flat union list.
 
-- **Scope (historical 2026-07-29, refined by the internal-fleet direction):** the original profit-center-only test excluded a store. The current boundary admits a company's operated fleet without admitting its retail/inventory business. The refusal of configurable entities and a general business engine remains.
+- **Scope (historical 2026-07-29, refined by the internal-fleet direction):** the original profit-center-only test excluded a store. The current boundary admits a company's operated fleet, the parts store that serves it, its **Suppliers** and, for transport companies, its customers (trips, money, unpaid balance, rates), without admitting the buyer's retail goods or sales (ADR-0014, 2026-12-13). The refusal of configurable entities and a general business engine remains.
 - **"Workflow" (resolved 2026-07-29):** pinned to **Approval Chains** + **Entry Roles**, both tenant data. **Lifecycles** (status machines) stay fixed code with configurable labels — per-tenant state machines are the refused configuration engine.
 - **Template binding (resolved 2026-07-29; server enforcement shipped 2026-07-30):** a Workspace enables a SET of Template Presets (mixed fleets are real in Cameroon); single-preset tenants see single-preset UX. Enforced server-side like module flags — `workspace_templates` rows written at Provisioning, checked in the command pipeline (`PRESET_DISABLED`). Workspaces with zero rows (pre-provisioning pilots) are grandfathered all-enabled with a `preset.unenforced` warning until backfilled. Remaining gap: web UX still shows both presets to single-preset tenants.
 - **Roles and people (resolved 2026-09-27; roles built 2026-10, people not yet):** six fixed Roles named in the pilot team's words replace ADMIN/OPS_MANAGER/FIELD_SUBMITTER/MAINTENANCE/FINANCE_APPROVER/EXECUTIVE_VIEWER (ADR-0009). Persons and App Access stay separate records shown as one Personnel list; every App Access belongs to one Person; Custodian becomes Assigned Driver (ADR-0010). Feature map: [roles and access](docs/reference/roles-and-access.md).
 - **Vehicle workspace terms (2026-09-25):** Grounded, Attention Item, Evidence State, Note and Vehicle History, and the refined Custodian and Availability, describe behaviour implemented on `feat/maintenance-on-develop` (#44), not yet merged to `develop`. See [the vehicle workspace reference](docs/reference/vehicle-workspace-v1.md).
 - **Planned trips and delivery (decided 2026-10-08, not built):** a booking is the trip record in status PLANNED, not a second record; delivery is a fact, not a status; drivers see the trip price only when the company turns it on (ADR-0012, #332, #344).
+- **The team's request list is scope (decided 2026-12-13, ADR-0014):** docs that deferred or forbade a request were rewritten. The go-live gate is backups, the production box, PIN sign-in, the eight open PRs and a Stock base; everything else is planned in the owner's order. Known Km, Utilization, Cost of Ownership and Supplier above follow from it.
 - **Money words and dashboards (decided 2026-10-10):** the UI uses Revenue, Expense, Profit / Loss, Vehicle Profit and Company Costs only; "contribution", "margin" and Entrées/Sorties go. Home is the Dashboard and every page opens on an Overview tab; the summary sentence on an Overview is a closable notice on a company-set schedule (`docs/design/consistency/dashboards.html`).
 - **Terminology variance (resolved 2026-07-29):** a tenant's words come from its enabled **Template Presets** (preset-level string overlays merged over base locale) plus its own category labels. Per-tenant renames of UI terms are NOT built — market survey: 4 of 5 mature vertical SaaS offer at most a two-value toggle. Revisit only if a paying tenant refuses the preset's word.

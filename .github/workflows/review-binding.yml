@@ -1,0 +1,39 @@
+name: Review binding
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: review-binding-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # review:approve holds only for the head SHA the different-model report
+  # reviewed (AGENTS.md, merge rule). GitHub cannot check the report, the
+  # models or the SHA; tools/review-binding.ts reads them from the PR body.
+  # Its own workflow so label events rerun it: pr-checks.yml is ratchet-protected.
+  binding:
+    name: review-binding
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Load the checker from the base branch
+        run: git show "origin/$BASE_REF:tools/review-binding.ts" > "$RUNNER_TEMP/review-binding.mts" 2>/dev/null || cp tools/review-binding.ts "$RUNNER_TEMP/review-binding.mts"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+      - name: Approval matches the current head and a different model
+        run: node --no-warnings "$RUNNER_TEMP/review-binding.mts"
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels) }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}

@@ -61,19 +61,21 @@ describe("named command routes", () => {
       }),
     );
 
-    const compatibilityReplay = await ctx.app.inject({
+  });
+
+  it("has no generic route: the command's name is in the URL (ADR-0015)", async () => {
+    const response = await ctx.app.inject({
       method: "POST",
       url: "/v1/commands",
       headers: { authorization: `Bearer ${token}` },
-      payload: { name: "register-asset", ...body },
+      payload: {
+        name: "register-asset",
+        version: 1,
+        envelope: { commandId: randomUUID(), idempotencyKey: `generic-${randomUUID()}`, origin: "HUMAN_UI" },
+        payload: {},
+      },
     });
-    expect(compatibilityReplay.statusCode).toBe(200);
-    expect(compatibilityReplay.json()).toEqual(
-      expect.objectContaining({
-        recordId: assetId,
-        idempotentReplay: true,
-      }),
-    );
+    expect(response.statusCode).toBe(404);
   });
 
   it("returns stable dispatcher errors through the named route", async () => {
@@ -92,16 +94,8 @@ describe("named command routes", () => {
       headers: { authorization: `Bearer ${token}` },
       payload: body,
     });
-    const compatibilityResponse = await ctx.app.inject({
-      method: "POST",
-      url: "/v1/commands",
-      headers: { authorization: `Bearer ${token}` },
-      payload: { name: "register-asset", ...body },
-    });
 
     expect(namedResponse.statusCode).toBe(400);
-    expect(compatibilityResponse.statusCode).toBe(namedResponse.statusCode);
-    expect(compatibilityResponse.json()).toEqual(namedResponse.json());
     expect(namedResponse.json()).toEqual(
       expect.objectContaining({
         error: expect.objectContaining({ code: "VALIDATION_FAILED" }),

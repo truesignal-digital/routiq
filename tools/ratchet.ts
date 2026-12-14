@@ -27,8 +27,11 @@ export const PROTECTED = [
   "tools/guards/rules.ts",
   "tools/guards/scan.ts",
   "tools/guards/tighten.ts",
+  "tools/merge-gate.ts",
   "tools/pr-evidence.ts",
   "tools/ratchet.ts",
+  ".github/workflows/review-binding.yml",
+  "tools/review-binding.ts",
 ];
 
 export const CEILING_FILES = ["tools/metrics/ceilings.json", "tools/perf/ceilings.json"];

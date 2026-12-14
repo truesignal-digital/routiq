@@ -1,0 +1,42 @@
+name: Scorecard
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'  # Mondays 06:00 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+  actions: read
+
+jobs:
+  # Measures delivery (docs/scorecard/README.md). It reads GitHub and the
+  # checkout only, and never pushes: the snapshot goes to the run summary and
+  # an artifact. Commit a snapshot by hand when one marks a milestone.
+  scorecard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Take the snapshot
+        run: |
+          set -euo pipefail
+          echo "SNAPSHOT=docs/scorecard/$(date -u +%F).json" >> "$GITHUB_ENV"
+          pnpm --silent scorecard take --days 30 --write | tee "$RUNNER_TEMP/scorecard.txt"
+          { echo '```'; cat "$RUNNER_TEMP/scorecard.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scorecard
+          # Only the file this run wrote, never a committed older snapshot.
+          path: ${{ env.SNAPSHOT }}
+          if-no-files-found: error
