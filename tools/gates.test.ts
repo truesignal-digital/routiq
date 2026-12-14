@@ -165,6 +165,30 @@ describe("git guardrails hook", () => {
       decide("gh pr merge 601 --admin", ctx);
       expect(ctx.views).toEqual([]);
     });
+
+    describe("merge gate (owner decision 2026-12-14: strict gates, risky paths wait)", () => {
+      const gated = (verdict: string | undefined) => {
+        const calls: { selector: string | undefined; sha: string; env: Record<string, string> }[] = [];
+        return { calls, ctx: { ...context(), mergeGate: (selector: string | undefined, sha: string, env: Record<string, string>) => (calls.push({ selector, sha, env }), verdict) } };
+      };
+
+      it("blocks a develop merge the gate refuses, with the gate's reasons", () => {
+        const { ctx } = gated("merge-gate: #601 needs the owner or more work: No review:approve label.");
+        expect(decide(`gh pr merge 601 --merge --match-head-commit ${SHA}`, ctx)).toMatch(/No review:approve label/);
+      });
+
+      it("allows a develop merge the gate passes, handing it the PR, the pinned head and inline env", () => {
+        const { ctx, calls } = gated(undefined);
+        expect(decide(`ROUTIQ_OWNER_REQUESTED=601 gh pr merge 601 --merge --match-head-commit=${SHA}`, ctx)).toBeUndefined();
+        expect(calls).toEqual([{ selector: "601", sha: SHA, env: { ROUTIQ_OWNER_REQUESTED: "601" } }]);
+      });
+
+      it("does not run the gate for a merge already refused on base", () => {
+        const { ctx, calls } = gated(undefined);
+        expect(decide(`gh pr merge 602 --merge --match-head-commit ${SHA}`, ctx)).toMatch(/main/);
+        expect(calls).toEqual([]);
+      });
+    });
   });
 
   it("tracks cd and inline env per command", () => {

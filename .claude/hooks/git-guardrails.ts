@@ -31,6 +31,11 @@ export interface Context {
   currentBranch: (cwd: string | undefined) => string | undefined;
   /** Base branch of the PR `gh pr view` resolves for these args, or undefined if it can't be determined. */
   prBase: (viewArgs: string[], env: Record<string, string>, cwd: string | undefined) => string | undefined;
+  /**
+   * Reasons `tools/merge-gate.ts` refuses this merge, or undefined when it passes (owner decision 2026-12-14:
+   * an agent merges its own PR only through the gate). Optional so a context without it gates nothing.
+   */
+  mergeGate?: (selector: string | undefined, sha: string, env: Record<string, string>, cwd: string | undefined) => string | undefined;
 }
 
 /**
@@ -291,6 +296,10 @@ function decidePrMerge(args: string[], segment: Segment, context: Context): stri
   }
   if (base === "main") return "Merges into main are releases and stay with the owner.";
   if (base !== MERGE_BASE) return `Agents merge only into ${MERGE_BASE}; this PR targets ${base}.`;
+  const shaAt = args.findIndex((a) => a === "--match-head-commit" || a.startsWith("--match-head-commit="));
+  const sha = (args[shaAt] as string).includes("=") ? (args[shaAt] as string).split("=")[1] as string : (args[shaAt + 1] as string);
+  const gate = context.mergeGate?.(selector, sha, segment.env, segment.cwd);
+  if (gate !== undefined) return gate;
   return undefined;
 }
 
@@ -358,6 +367,29 @@ function decideSegment(segment: Segment, previous: Segment | undefined, context:
   return undefined;
 }
 
+/**
+ * Runs tools/merge-gate.ts for the PR. `ROUTIQ_OWNER_REQUESTED=<pr>` before the command (set only when the owner
+ * asked in words for that PR's merge, AGENTS.md) lets a PR on an owner path or branch through; every other gate stays.
+ */
+function gateOf(selector: string | undefined, sha: string, env: Record<string, string>, cwd: string | undefined): string | undefined {
+  const opts = { cwd: cwd ?? process.cwd(), env: { ...process.env, ...env }, encoding: "utf8" as const, timeout: 60_000 };
+  let pr = /(?:^|\/pull\/)(\d+)$/.exec(selector ?? "")?.[1];
+  try {
+    pr ??= execFileSync("gh", ["pr", "view", ...(selector === undefined ? [] : [selector]), "--json", "number", "--jq", ".number"], { ...opts, stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch {
+    return "Could not read the PR number for the merge gate.";
+  }
+  const owner = env["ROUTIQ_OWNER_REQUESTED"] === pr ? ["--owner-requested"] : [];
+  const script = new URL("../../tools/merge-gate.ts", import.meta.url).pathname;
+  try {
+    execFileSync(process.execPath, [script, pr ?? "", "--sha", sha, ...owner], { ...opts, stdio: ["ignore", "pipe", "pipe"] });
+    return undefined;
+  } catch (error) {
+    const out = (error as { stdout?: string; stderr?: string }).stdout || (error as { stderr?: string }).stderr || "merge gate failed";
+    return `${out.trim().replace(/\s*\n\s*-\s*/g, " ")} (tools/merge-gate.ts)`;
+  }
+}
+
 function branchOf(cwd: string | undefined): string | undefined {
   try {
     return execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
@@ -400,6 +432,7 @@ if (isMain()) {
   const reason = decide(input.tool_input?.command ?? "", {
     currentBranch: (cwd) => branchOf(at(cwd)),
     prBase: (viewArgs, env, cwd) => baseOf(viewArgs, env, at(cwd)),
+    mergeGate: (selector, sha, env, cwd) => gateOf(selector, sha, env, at(cwd)),
   });
   if (reason !== undefined) {
     console.error(`BLOCKED by .claude/hooks/git-guardrails.ts: ${reason} Ask the owner if this is really needed.`);
