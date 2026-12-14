@@ -119,8 +119,12 @@ _Avoid_: profit, savings, cost of ownership (its own term)
 What a vehicle has cost since it was bought: its purchase price plus every expense recorded on it since purchase, grouped (fuel, repairs, documents, other), minus its sale price once sold. No depreciation. The card lists what it includes and from which date. Planned (ADR-0014).
 _Avoid_: total cost of operation, depreciation, book value
 
+**Party** (fr: **Tiers**):
+A company or individual outside the fleet's staff that the fleet pays or that pays the fleet. One party list in core; a party takes roles, **Supplier** now and Customer with the Customers module, and may hold both. Duplicates by name are refused, never merged by guessing (ADR-0016). Not a **Person** (ADR-0010).
+_Avoid_: contact, account (alone), counterparty (alone)
+
 **Supplier** (fr: **Fournisseur**):
-A company the fleet pays: a garage, a fuel station, a parts seller. Kept in one supplier list and picked on expenses, fuel entries and stock receipts instead of typed text; spend per supplier per period is its report. Not a **Person** (ADR-0010). Planned, built with Stock (ADR-0014); today the payee is free text on the entry.
+A **Party** in its supplier role: a garage, a fuel station, a parts seller the fleet pays. Kept in one supplier list and picked on expenses, fuel entries and stock receipts instead of typed text; spend per supplier per period is its report. Entries recorded before the list keep their typed text and are never matched to a supplier by name (ADR-0016). Planned, built with Stock (ADR-0014).
 _Avoid_: vendor (the software vendor in this glossary), counterparty (alone)
 
 **Revenue** (fr: **Recettes**):

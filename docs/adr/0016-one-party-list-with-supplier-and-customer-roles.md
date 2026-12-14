@@ -1,0 +1,97 @@
+# One party list, with supplier and customer roles
+
+A **Party** is a company or an individual outside the fleet's own staff that
+the fleet pays or that pays the fleet: a garage, a fuel station, a parts
+seller, a customer. Parties live in one table, `parties`, in core. A party
+takes **roles**: it is a **Supplier** when the fleet pays it, a **Customer**
+when it pays the fleet, or both. (Proposed 2026-12-14 for #374 and #754; the
+owner approves it in this ADR's PR before any build slice merges.)
+
+Today the payee is free text: `financial_entries.counterparty_name`, fed by
+`record-expense` and the fuel form, and trips carry `customerName`. ADR-0010
+kept companies out of the people list and promised "a Suppliers list later";
+ADR-0014 made that list first in the build order, built with Stock.
+`ARCHITECTURE.md` §3 already names Party (customer, vendor, supplier) as one
+concept, never conflated with Person.
+
+## Decision
+
+- **One table, roles as columns.** `parties` holds the identity every role
+  shares: `display_name`, a `normalized_name` (trimmed, lower-case, single
+  spaces) for search and duplicate checks, `party_type` (`COMPANY` or
+  `INDIVIDUAL`), `phone`, `active`, `row_version` and provenance. A role is a
+  set of columns on the same row: the supplier role is `supplier_kind`
+  (`GARAGE`, `FUEL_STATION`, `PARTS_SELLER`, `OTHER`), non-null exactly when the
+  party is a supplier. The customer role arrives with CUSTOMERS (#101) as its
+  own columns (a flag and its account fields) by a later migration.
+- **Tenant keys.** `workspace_id` on the row, primary key `(id)` with a unique
+  `(workspace_id, id)`, and every reference is a composite foreign key
+  `(workspace_id, party_id)`, so a cross-tenant reference cannot be written.
+  Parties are workspace-wide, like categories: no branch. A garage in Douala
+  serves every branch that sends a truck there.
+- **Duplicates are refused, not merged.** Two active parties may not share a
+  `normalized_name` (`PARTY_NAME_TAKEN`). Two real garages with the same name
+  are told apart by the name the team gives them ("Garage Central Bonabéri").
+  There is no merge in this ADR; a wrong duplicate is renamed or deactivated.
+- **Lifecycle.** A party is created by a command, renamed or re-kinded by a
+  command with `expectedVersion`, and deactivated, never deleted. A deactivated
+  party leaves the pickers and keeps its history and its report rows.
+- **Core owns identity; modules own their role's screens.** The Suppliers list,
+  its commands and the supplier picker are core: every preset pays garages and
+  fuel stations, and the expense form is core-adjacent (FINANCE). Customer
+  screens, rates and follow-ups are CUSTOMERS' (the module boundary in
+  `docs/design/consistency/README.md`). Turning CUSTOMERS off hides the
+  customer role's UI and keeps its data; it never hides a supplier.
+- **Spend per supplier is a FINANCE read.** It sums posted expense entries that
+  name the supplier, signed, so reversals subtract, inside the caller's money
+  scope (`readableEntrySql`), exactly as the ledger does.
+
+## Migration from free text
+
+Nothing is matched by guessing. Equal names do not mean the same party: two
+entries reading "Total" may be two stations. So:
+
+- Existing entries keep `counterparty_name` as typed, with `party_id` null, and
+  show the typed text as they do today.
+- A new entry that picks a supplier stores `party_id` and also writes the
+  supplier's name at that moment into `counterparty_name`, so every screen and
+  export that reads the text keeps working and a later rename does not rewrite
+  what the entry said.
+- `record-expense` v2 adds the optional `supplierId`; v1 stays registered,
+  frozen, for queued envelopes and older clients. Revenue keeps its free text
+  until CUSTOMERS adds a customer reference in its own version.
+- A supplier report counts only entries that name the supplier by id. Entries
+  with typed text only are listed under "Not linked to a supplier", so the
+  report's total still equals the ledger's expense total for the period.
+
+## Alternatives
+
+- **Separate `suppliers` and `customers` tables.** Simpler first migration, but
+  a company that is both (a garage that also hires a truck from the fleet) would
+  exist twice, with two phone numbers to keep in step, and every future
+  receivable/payable view would union the two. `ARCHITECTURE.md` already names
+  one Party.
+- **A `party_roles` join table.** General, but each role carries its own fields
+  (supplier kind now; customer account fields later), so a role row would need
+  its own typed columns anyway. Role columns on `parties` keep one row per
+  party, readable in one select, with a check constraint per role.
+- **Resolve-by-name like places.** Places grow by use because nothing sums
+  money by place. Spend per supplier sums money, so a typo must not silently
+  split one supplier's spend across two rows (the same reasoning as persons).
+
+## Consequences
+
+- Migration adds `parties` and `financial_entries.party_id` (nullable,
+  composite FK), with grants to `routiq_app`, and approval-rule rows for the new
+  commands in existing workspaces.
+- Commands: `register-supplier` v1 (the expense-recording roles, so the picker
+  can create one without leaving the form), `update-supplier` v1 (Direction,
+  Administrateur, Finance), `record-expense` v2.
+- Reads: `GET /v1/suppliers` (core, every role that records expenses) and
+  `GET /v1/finance/supplier-spend` (FINANCE, the money roles and scope).
+- Stock receipts (#32) pick the supplier from the same list when the Stock spec
+  lands. Supplier payments and balances stay with #99.
+- Tests the build slices add: cross-tenant reference refused by the composite
+  FK; duplicate name refused; v1 envelopes still accepted; report total equals
+  the sum of its rows and of the ledger, reversals subtracting; a driver sees
+  only their own expenses in the report; CUSTOMERS off leaves suppliers intact.
