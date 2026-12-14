@@ -11,13 +11,14 @@ describe("Money tabs (#664)", () => {
     expect(activeMoneyTab("/finance/entries")).toBe("entries");
     expect(activeMoneyTab("/finance/record")).toBe("entries");
     expect(activeMoneyTab("/finance/approve")).toBe("approve");
+    expect(activeMoneyTab("/finance/suppliers")).toBe("suppliers");
   });
 
   it.each<[Role, string[]]>([
-    ["DIRECTOR", ["overview", "entries", "approve"]],
-    ["FINANCE", ["overview", "entries", "approve"]],
-    ["ADMIN", ["overview", "entries"]],
-    ["CASHIER", ["overview", "entries"]],
+    ["DIRECTOR", ["overview", "entries", "approve", "suppliers"]],
+    ["FINANCE", ["overview", "entries", "approve", "suppliers"]],
+    ["ADMIN", ["overview", "entries", "suppliers"]],
+    ["CASHIER", ["overview", "entries", "suppliers"]],
     ["DRIVER", ["entries"]],
     ["TECHNICIAN", []],
   ])("shows %s only the tabs it can use", (role, tabs) => {

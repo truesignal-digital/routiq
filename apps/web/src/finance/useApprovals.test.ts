@@ -20,6 +20,7 @@ describe("Approvals - Maker guard comparison", () => {
       isLatePosting: false,
       branchId: "branch-1",
       counterpartyName: null,
+      supplierId: null,
       paymentMethod: "CASH",
       estimateStatus: "ACTUAL",
       postedAt: null,

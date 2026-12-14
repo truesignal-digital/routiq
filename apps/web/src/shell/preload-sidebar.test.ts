@@ -38,6 +38,7 @@ it("preloads every row Direction sees, in sidebar order, but not Home", async ()
     "/activities",
     "/maintenance",
     "/finance",
+    "/more/suppliers",
     "/more/persons",
     "/more/users",
     "/more/branches",
@@ -54,5 +55,5 @@ it("never preloads a screen the role cannot see (#497)", async () => {
 });
 
 it("never preloads a screen whose module is off", async () => {
-  expect(await preloadedAs("DIRECTOR", ["ASSETS"])).toEqual(["/assets", "/more/users", "/more/branches"]);
+  expect(await preloadedAs("DIRECTOR", ["ASSETS"])).toEqual(["/assets", "/more/suppliers", "/more/users", "/more/branches"]);
 });

@@ -9,6 +9,7 @@ import {
   Route,
   ShieldUser,
   SlidersHorizontal,
+  Store,
   Truck,
   UserRound,
   Wrench,
@@ -44,15 +45,19 @@ describe("each role's sidebar (#312)", () => {
   const expected: Record<Role, Record<string, string[]>> = {
     DIRECTOR: {
       daily: ["home", "assets", "activities", "maintenance", "finances"],
-      company: ["persons", "users", "branches", "accountingMonths", "companySettings"],
+      company: ["suppliers", "persons", "users", "branches", "accountingMonths", "companySettings"],
     },
     ADMIN: {
       daily: ["home", "assets", "activities", "maintenance", "finances"],
-      company: ["persons", "users", "companySettings"],
+      company: ["suppliers", "persons", "users", "companySettings"],
     },
-    FINANCE: { daily: ["home", "assets", "activities", "finances"], company: ["persons", "accountingMonths"] },
-    CASHIER: { daily: ["home", "assets", "finances"] },
-    TECHNICIAN: { daily: ["home", "assets", "maintenance"] },
+    FINANCE: {
+      daily: ["home", "assets", "activities", "finances"],
+      company: ["suppliers", "persons", "accountingMonths"],
+    },
+    // Suppliers are core (ADR-0016); a driver meets them only in the forms.
+    CASHIER: { daily: ["home", "assets", "finances"], company: ["suppliers"] },
+    TECHNICIAN: { daily: ["home", "assets", "maintenance"], company: ["suppliers"] },
     DRIVER: { daily: ["home", "assets", "activities"] },
   };
 
@@ -132,6 +137,7 @@ describe("row label = page title (#312)", () => {
     maintenance: "screens/MaintenanceScreen.tsx",
     finances: "screens/FinanceScreen.tsx",
     persons: "screens/PersonsScreen.tsx",
+    suppliers: "screens/SuppliersScreen.tsx",
     users: "screens/UsersScreen.tsx",
     branches: "screens/BranchesScreen.tsx",
     accountingMonths: "screens/FinancePeriodsScreen.tsx",
@@ -218,6 +224,7 @@ describe("row icons follow the consistency kit", () => {
     finances: ["money", Banknote],
     persons: ["user", UserRound],
     users: [undefined, ShieldUser],
+    suppliers: [undefined, Store],
     branches: ["building", Building],
     accountingMonths: ["cal", Calendar],
     companySettings: ["sliders", SlidersHorizontal],

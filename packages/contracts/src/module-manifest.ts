@@ -121,6 +121,7 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "/v1/finance/overview",
       "/v1/finance/periods",
       "/v1/finance/summary",
+      "/v1/finance/supplier-spend",
     ],
     roles: ALL_ROLES,
     whenOff: /* @__PURE__ */ offState("No money pages, totals or costs anywhere; trips keep their other facts, and work orders keep their estimate but show no actual cost or cost lines."),

@@ -6,7 +6,7 @@ import {
 
 const valid = {
   name: "record-expense",
-  version: 1,
+  version: 2,
   envelope: {
     commandId: "0d1f7a3c-0b6e-4a5f-9d2c-7e8b1a2c3d4e",
     idempotencyKey: "device1-expense-0001",
@@ -96,6 +96,7 @@ describe("record-revenue contract", () => {
     const command = {
       ...valid,
       name: "record-revenue",
+      version: 1,
     } as const;
 
     expect(recordRevenueCommand.parse(command).name).toBe("record-revenue");
