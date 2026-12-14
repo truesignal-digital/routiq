@@ -185,7 +185,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await shot("return-form", { caption: "Return parts: 1 of the 2 was not fitted and goes back to the store", highlight: returnForm });
   const beforeReturn = await balance();
   await returnForm.getByRole("button", { name: t("Retourner les articles", "Return the parts"), exact: true }).click();
-  await page.getByRole("dialog").last().locator("[data-slot='work-order-parts']").getByText(/1 (back|retournés)/).first().waitFor();
+  await page.getByRole("dialog").last().locator("[data-slot='work-order-parts']").getByText(/1 (back|retourné)/).first().waitFor();
   await quiet();
   await page.getByRole("dialog").last().locator("[data-slot='work-order-parts']").scrollIntoViewIfNeeded();
   await shot("returned", { caption: "The work order's line says 1 back; the store holds 1 more", highlight: page.getByRole("dialog").last() });
