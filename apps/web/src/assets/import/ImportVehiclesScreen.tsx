@@ -15,6 +15,7 @@ import { PermissionDenied } from "@/components/permission-denied.js";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { errorMessage } from "@/lib/error-message.js";
+import { notRecorded } from "@/lib/format.js";
 import { useAssetRegistrationReference } from "@/reference/asset-registration.js";
 import { ImportStatusBadge } from "../ImportStatusBadge.js";
 import { canManageAssets } from "../permissions.js";
@@ -239,7 +240,8 @@ function Preview({
       {
         id: "assetCode",
         header: t("assets.form.assetCode"),
-        accessorFn: (verdict) => (verdict.status === "ready" ? verdict.payload.assetCode : ""),
+        accessorFn: (verdict) =>
+          verdict.status === "ready" ? verdict.payload.assetCode : (verdict.assetCode ?? notRecorded()),
         meta: { phone: "title", label: t("assets.form.assetCode") },
       },
       {

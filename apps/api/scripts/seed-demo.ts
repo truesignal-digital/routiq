@@ -300,6 +300,10 @@ async function resetDemoWorkspace(slug: string): Promise<boolean> {
     await tx
       .delete(schema.financialEntries)
       .where(eq(schema.financialEntries.workspaceId, workspace.id));
+    // After the entries that name them (ADR-0016).
+    await tx
+      .delete(schema.parties)
+      .where(eq(schema.parties.workspaceId, workspace.id));
     // After postings (which cite work orders) and availability intervals
     // (which cite the signalement that opened them).
     await tx

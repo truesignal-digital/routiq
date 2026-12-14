@@ -642,6 +642,8 @@ function profitTile(
 function CountedLine({ overview, mode }: { overview: FinanceOverviewResponse; mode: DashboardMode }) {
   const { t } = useTranslation();
   const { counted, notCounted, currency } = overview;
+  // The month the list can name, as the Money tile's link does; other ranges open every missing receipt.
+  const economicMonth = overview.range === "THIS_MONTH" ? overview.period.from.slice(0, 7) : undefined;
   const sentences = [
     mode === "profit" ? t("dashboard.counted.profitMeans") : null,
     counted.closedTrips === null
@@ -665,7 +667,14 @@ function CountedLine({ overview, mode }: { overview: FinanceOverviewResponse; mo
       <span data-slot="dashboard-counted">{sentences.join(" ")}</span>
       {notCounted.missingReceipt.count > 0 && (
         <span data-slot="dashboard-missing-receipt" className="block basis-full">
-          {t("finance.overview.counted.missingReceipt", { count: notCounted.missingReceipt.count })}
+          {/* The rows it counts, like the Money tile and the Entries chip (#777). */}
+          <Link
+            to="/finance/entries"
+            search={{ evidence: "MISSING", economicMonth }}
+            className="underline underline-offset-4 hover:text-foreground"
+          >
+            {t("finance.overview.counted.missingReceipt", { count: notCounted.missingReceipt.count })}
+          </Link>
         </span>
       )}
     </>
@@ -771,12 +780,12 @@ function ComingUpCard() {
 /** Dashboard › Profit by vehicle: every vehicle, then the lines from all vehicles to company profit. */
 export function DashboardVehiclesTab() {
   const { t } = useTranslation();
-  const { query, overview, branchId, mode, range } = useDashboardMoney();
+  const { query, overview, branchId, mode, range, board } = useDashboardMoney();
   const windows = useWindows(overview);
   const rows = overview === undefined ? [] : vehicleRows(overview, branchId);
   return (
     <div data-slot="dashboard-vehicles" data-mode={mode} className="flex flex-col gap-5">
-      <RangeBar overview={overview} range={range} />
+      <RangeBar overview={overview} range={range} board={board} />
       {query.isError && <OverviewError onRetry={() => void query.refetch()} />}
       <Card>
         <CardHeader>
@@ -805,11 +814,11 @@ export function DashboardVehiclesTab() {
 /** Dashboard › Profit by branch: each branch's vehicles, revenue, expenses and vehicle profit. */
 export function DashboardBranchesTab() {
   const { t } = useTranslation();
-  const { query, overview, branchId, mode, range } = useDashboardMoney();
+  const { query, overview, branchId, mode, range, board } = useDashboardMoney();
   const windows = useWindows(overview);
   return (
     <div data-slot="dashboard-branches" data-mode={mode} className="flex flex-col gap-5">
-      <RangeBar overview={overview} range={range} />
+      <RangeBar overview={overview} range={range} board={board} />
       {query.isError && <OverviewError onRetry={() => void query.refetch()} />}
       <Card>
         <CardHeader>

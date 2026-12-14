@@ -551,6 +551,7 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     isLatePosting: false,
     branchId: BRANCH_ID,
     counterpartyName: "Garage Tchinda",
+    supplierId: null,
     paymentMethod: "MOMO",
     estimateStatus: "ACTUAL",
     postedAt: null,
@@ -670,6 +671,9 @@ describe("RecordEntryForm editing the author's pending entry", () => {
       description: "Plaquettes de frein",
       paymentReference: "MP-778",
     });
+    // record-expense v2 (ADR-0016): nothing is matched by name, so the typed payee rides as typed.
+    expect(sent.version).toBe(2);
+    expect("supplierId" in payload).toBe(false);
     expect(payload.postings).toEqual([
       expect.objectContaining({ assetId: ASSET_ID, workOrderId: WORK_ORDER_ID, amountMinor: 40_000 }),
     ]);
@@ -699,6 +703,30 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     expect(submit.hasAttribute("disabled")).toBe(true);
     await userEvent.type(within(panel).getByLabelText("Reason"), "Invoice re-entered with the right amount");
     await waitFor(() => expect(submit.hasAttribute("disabled")).toBe(false));
+  });
+
+  it("shows the supplier an entry names read-only, and the edit keeps update-pending-entry (ADR-0016)", async () => {
+    const client = recordingClient(posted);
+    inPanel(
+      <RecordEntryForm
+        surface="panel"
+        editing={{ ...pending, supplierId: "00000000-0000-4000-8000-000000000070" }}
+        pinnedAssetId={ASSET_ID}
+        client={client}
+        onRecorded={vi.fn()}
+        onDismiss={vi.fn()}
+      />,
+    );
+    const panel = screen.getByRole("dialog", { name: "Edit entry DLA-2026-00012" });
+    const supplier = panel.querySelector("[data-slot='entry-supplier']")!;
+    expect(supplier.textContent).toContain("Supplier");
+    expect(supplier.textContent).toContain("Garage Tchinda");
+    expect(within(panel).queryByLabelText("Counterparty (optional)")).toBeNull();
+    expect(within(panel).queryByRole("combobox", { name: /supplier/i })).toBeNull();
+
+    await userEvent.click(within(panel).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]!.name).toBe("update-pending-entry");
   });
 
   it("keeps the entry number in the title on one line (#442)", () => {
@@ -778,5 +806,88 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     await userEvent.click(within(panel).getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(within(panel).getByText("This entry has already been decided")).toBeTruthy());
+  });
+});
+
+describe("RecordEntryForm: the supplier from the list (#754)", () => {
+  const SUPPLIER_ID = "00000000-0000-4000-8000-000000000080";
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            items: [{ id: SUPPLIER_ID, displayName: "Garage Central Bonabéri", kind: "GARAGE", phone: null, active: true, rowVersion: 1 }],
+            nextCursor: null,
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("sends record-expense v2 with the picked supplier's id and no typed payee", async () => {
+    const client = recordingClient(posted);
+    const onRecorded = vi.fn();
+    inPanel(
+      <RecordEntryForm
+        surface="panel"
+        lockDirection
+        pinnedAssetId={ASSET_ID}
+        defaultCategoryCode="REPAIRS"
+        defaultBranchCode="DLA"
+        client={client}
+        onRecorded={onRecorded}
+        onDismiss={vi.fn()}
+      />,
+    );
+    const panel = screen.getByRole("dialog", { name: "Record expense" });
+    // The free text gives way to the list on an expense.
+    expect(within(panel).queryByLabelText("Counterparty (optional)")).toBeNull();
+
+    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "85000");
+    await userEvent.click(within(panel).getByRole("combobox", { name: "Supplier" }));
+    await userEvent.click(await screen.findByRole("option", { name: /Garage Central Bonabéri/ }));
+    expect(within(panel).getByRole("combobox", { name: "Supplier" }).textContent).toContain("Garage Central Bonabéri");
+    await userEvent.click(within(panel).getByRole("button", { name: "Record the expense" }));
+
+    await waitFor(() => expect(onRecorded).toHaveBeenCalledOnce());
+    const sent = client.seen[0] as Seen & { version: number };
+    expect(sent).toMatchObject({ name: "record-expense", version: 2 });
+    const payload = recordExpensePayload.parse(sent.payload);
+    expect(payload.supplierId).toBe(SUPPLIER_ID);
+    expect(payload.counterpartyName).toBeUndefined();
+  });
+
+  it("keeps the free-text payer on revenue, sent through record-revenue v1", async () => {
+    const client = recordingClient(posted);
+    inPanel(
+      <RecordEntryForm
+        surface="panel"
+        lockDirection
+        initialDirection="REVENUE"
+        pinnedAssetId={ASSET_ID}
+        defaultCategoryCode="FUEL"
+        defaultBranchCode="DLA"
+        client={client}
+        onRecorded={vi.fn()}
+        onDismiss={vi.fn()}
+      />,
+    );
+    const panel = screen.getByRole("dialog", { name: "Record revenue" });
+    expect(within(panel).queryByRole("combobox", { name: "Supplier" })).toBeNull();
+    await userEvent.type(within(panel).getByLabelText("Counterparty (optional)"), "Brasseries du Cameroun");
+    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "300000");
+    await userEvent.click(within(panel).getByRole("button", { name: "Record the revenue" }));
+
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]).toMatchObject({
+      name: "record-revenue",
+      version: 1,
+      payload: { counterpartyName: "Brasseries du Cameroun" },
+    });
   });
 });

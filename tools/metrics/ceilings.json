@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 849636,
+    "ceiling": 860259,
     "raises": [
       {
         "date": "2026-10-06",
@@ -335,31 +335,43 @@
       {
         "date": "2026-12-14",
         "from": 808159,
-        "to": 835832,
-        "reason": "Stock (#753, #757) over develop at 25ad30e7: the lazy Stock page with the Base UI combobox behind the part picker, the Receive parts and Cancel receipt forms and the Receipts list and panel"
+        "to": 809164,
+        "reason": "#755: the odometer field on the work-order (open and close) and problem-report forms, and the km coverage line, about 1 kB gzip in lazy chunks (WorkOrderSheet, TrucksPage); the first load does not grow (re-measured over develop 25ad30e7)"
       },
       {
         "date": "2026-12-14",
-        "from": 835832,
-        "to": 835921,
-        "reason": "Stock receipts phone row (#828 review B1): DataTable phoneOrder, the quantity × unit price line and the Receipts test fixes add 89 B gzip to the lazy stock chunk"
+        "from": 809164,
+        "to": 819493,
+        "reason": "Suppliers (#754): the Suppliers screen, supplier picker and forms, and the Money › By supplier screen, each lazy-loaded"
       },
       {
         "date": "2026-12-14",
-        "from": 835921,
-        "to": 845695,
-        "reason": "Stock issues (#758): the issue and return forms, the part's Taken out history and the work order's Parts from the store"
+        "from": 819493,
+        "to": 839701,
+        "reason": "Stock parts page and part picker (#753)"
       },
       {
         "date": "2026-12-14",
-        "from": 845695,
-        "to": 849636,
-        "reason": "Stock store value (#760): the lazy Stock Overview, Movements tab and levels hooks (+2.7 kB gzip) plus the fr and en catalogs' new Stock keys (+1.2 kB gzip)"
+        "from": 839701,
+        "to": 846972,
+        "reason": "Stock receipts (#757) over develop at c3e98f6b: the Receive parts and Cancel receipt forms and the lazy Receipts list and panel (+7271 B gzip)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 846972,
+        "to": 856504,
+        "reason": "Stock issues (#758): the Take parts out and Return parts forms, the part's Taken out history and Parts from the store on work orders, plus their fr/en strings"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 856504,
+        "to": 860259,
+        "reason": "Stock Overview, value columns and Movements tab (#760)"
       }
     ]
   },
   "web.initial-css-gzip": {
-    "ceiling": 23827,
+    "ceiling": 23848,
     "raises": [
       {
         "date": "2026-10-06",
@@ -454,13 +466,13 @@
       {
         "date": "2026-12-14",
         "from": 23756,
-        "to": 23827,
-        "reason": "Stock (#753) over develop at 25ad30e7: the classes the Stock row and its route first use"
+        "to": 23848,
+        "reason": "Stock parts page and part picker (#753)"
       }
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 297770,
+    "ceiling": 299963,
     "raises": [
       {
         "date": "2026-10-06",
@@ -759,20 +771,32 @@
       {
         "date": "2026-12-14",
         "from": 290976,
-        "to": 294820,
-        "reason": "Stock (#753, #757) over develop at 25ad30e7: the Stock sidebar row, route and loader, and the fr/en strings for parts, receiving parts, receipts and cancelling a receipt in the locale catalogs"
+        "to": 293377,
+        "reason": "Suppliers (#754): the fr and en strings for the supplier list, picker and spend report ship in the eager locale bundles (~1.8 kB of the 2.4 kB), plus the Suppliers route and sidebar row"
       },
       {
         "date": "2026-12-14",
-        "from": 294820,
-        "to": 296536,
-        "reason": "Stock issues (#758): Take parts out on the vehicle and the work order, the fr/en strings and the vehicle action catalogue entry"
+        "from": 293377,
+        "to": 295056,
+        "reason": "Stock parts page and part picker (#753)"
       },
       {
         "date": "2026-12-14",
-        "from": 296536,
-        "to": 297770,
-        "reason": "Stock store value (#760): the fr catalog, preloaded on first load, gains the Overview tiles, the levels columns and total, and the Movements tab's words (about 60 keys, +1.2 kB gzip); the screens themselves stay lazy"
+        "from": 295056,
+        "to": 297076,
+        "reason": "Stock receipts (#757) over develop at c3e98f6b: the Receive parts and Cancel receipt words and error codes in the first-load i18n catalogs, and the receive-stock and reverse-stock-receipt contracts in the shared contracts chunk (+2020 B gzip)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 297076,
+        "to": 298788,
+        "reason": "Stock issues (#758): the Take parts out and Return parts forms' fr/en strings, the part's Taken out history and Parts from the store on work orders; the locales ship in the first load"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 298788,
+        "to": 299963,
+        "reason": "Stock Overview, value columns and Movements tab (#760)"
       }
     ]
   }

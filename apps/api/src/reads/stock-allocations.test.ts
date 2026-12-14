@@ -108,6 +108,26 @@ describe("reads over an allocation entry", () => {
     expect(ids).not.toContain(issue.entryId);
   });
 
+  it("Money › By supplier leaves the allocation out: it pays no supplier", async () => {
+    // The receipt's invoice (50 000) and the fuel (3 000) name no supplier
+    // from the list; the allocation (0) would add a third line to that row.
+    const body = await read<{
+      rows: Array<{ supplier: unknown; amountMinor: number; entryCount: number }>;
+      totalMinor: number;
+    }>(`/v1/finance/supplier-spend?month=${month}`);
+    expect(body.rows).toEqual([{ supplier: null, amountMinor: 53_000, entryCount: 2 }]);
+    expect(body.totalMinor).toBe(53_000);
+    // The row opens Money filtered by NONE; even on the truck's Money, which
+    // lists its allocations, the drill-down shows only money paid.
+    for (const query of ["supplier=NONE", `supplier=NONE&assetId=${truck}`]) {
+      const ids = (await read<EntryList>(`/v1/finance/entries?status=LEDGER&${query}`)).entries.map(
+        (entry) => entry.id,
+      );
+      expect(ids, query).toContain(fuelId);
+      expect(ids, query).not.toContain(issue.entryId);
+    }
+  });
+
   it("the vehicle's Money lists the part once, at the store's average, with the part and quantity", async () => {
     const body = await read<EntryList>(`/v1/finance/entries?status=LEDGER&assetId=${truck}`);
     const parts = body.entries.find((entry) => entry.id === issue.entryId);
@@ -219,10 +239,7 @@ describe("reads over an allocation entry", () => {
       quantity: 1,
       economicDate: today,
     });
-    const body = await read<{ items: Array<Record<string, unknown>> }>(
-      `/v1/inventory-items/${itemId}/movements`,
-      technician.token,
-    );
+    const body = await read<{ items: Array<Record<string, unknown>> }>(`/v1/inventory-items/${itemId}/movements`);
     const issued = body.items.find((row) => row.id === issue.movementId);
     expect(issued).toMatchObject({
       kind: "ISSUE",
@@ -284,5 +301,64 @@ describe("reads over an allocation entry", () => {
     ]);
     const bad = await api.get(technician.token, "/v1/stock/issues");
     expect(bad.status).toBe(400);
+  });
+
+  it("sends unit price, value and the invoice amount to Direction, the Administrateur and Finance only (#834)", async () => {
+    const admin = await seedActor(ctx.db, { workspaceId, role: "ADMIN" });
+    const finance = await seedActor(ctx.db, { workspaceId, role: "FINANCE" });
+    const history = (token: string) =>
+      read<{ items: Array<{ kind: string; unitPriceMinor: number | null; valueMinor: number | null }> }>(
+        `/v1/inventory-items/${itemId}/movements`,
+        token,
+      );
+    const detail = (token: string, id: string) =>
+      read<{ unitPriceMinor: number | null; valueMinor: number | null; entry: { amountMinor: number | null } | null }>(
+        `/v1/stock/movements/${id}`,
+        token,
+      );
+    const issues = (token: string) =>
+      read<{ items: Array<{ valueMinor: number | null; unitPriceMinor: number | null }> }>(
+        `/v1/stock/issues?workOrderId=${workOrderId}`,
+        token,
+      );
+    const receipt = (
+      await read<{ items: Array<{ id: string; kind: string }> }>(`/v1/inventory-items/${itemId}/movements`)
+    ).items.find((row) => row.kind === "RECEIPT")!;
+
+    for (const [role, actor] of [
+      ["DIRECTOR", director],
+      ["ADMIN", admin],
+      ["FINANCE", finance],
+    ] as const) {
+      const rows = (await history(actor.token)).items;
+      expect(rows.find((row) => row.kind === "RECEIPT"), role).toMatchObject({
+        unitPriceMinor: 5_000,
+        valueMinor: 50_000,
+      });
+      expect(rows.find((row) => row.kind === "ISSUE"), role).toMatchObject({ valueMinor: -10_000 });
+      expect(await detail(actor.token, receipt.id), role).toMatchObject({
+        unitPriceMinor: 5_000,
+        valueMinor: 50_000,
+        entry: { amountMinor: 50_000 },
+      });
+      expect((await issues(actor.token)).items, role).toEqual([
+        expect.objectContaining({ valueMinor: -10_000, unitPriceMinor: null }),
+      ]);
+    }
+
+    // The Technicien gets the same rows, by count: no price, value or amount.
+    const rows = (await history(technician.token)).items;
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row, row.kind).toMatchObject({ unitPriceMinor: null, valueMinor: null });
+    }
+    const technicianDetail = await detail(technician.token, receipt.id);
+    expect(technicianDetail).toMatchObject({ unitPriceMinor: null, valueMinor: null, entry: { amountMinor: null } });
+    const issueDetail = await detail(technician.token, issue.movementId);
+    expect(issueDetail).toMatchObject({ valueMinor: null });
+    expect(JSON.stringify(technicianDetail)).not.toContain("50000");
+    expect((await issues(technician.token)).items).toEqual([
+      expect.objectContaining({ id: issue.movementId, quantity: -2, valueMinor: null, unitPriceMinor: null }),
+    ]);
   });
 });

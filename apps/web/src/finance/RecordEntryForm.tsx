@@ -37,6 +37,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { PinnedAssetField } from "../assets/PinnedAssetField.js";
+import { SupplierPicker } from "../suppliers/SupplierPicker.js";
 import { useAssetRegistrationReference } from "../reference/asset-registration.js";
 import { useAssetOptions } from "../assets/useAssetOptions.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
@@ -136,6 +137,8 @@ interface RecordFormValues {
   paymentMethod: (typeof PAYMENT_METHODS)[number];
   economicDate: string;
   counterpartyName: string;
+  /** The supplier picked from the list, on a new expense only (record-expense v2). */
+  supplierId: string;
   description: string;
   paymentReference: string;
   assetId: string;
@@ -203,6 +206,7 @@ export function RecordEntryForm({
         paymentMethod: z.enum(PAYMENT_METHODS),
         economicDate: z.string().min(1, t("form.errors.required")),
         counterpartyName: z.string(),
+        supplierId: z.string(),
         description: lateCost
           ? z.string().trim().min(1, t("form.errors.required"))
           : z.string(),
@@ -226,6 +230,7 @@ export function RecordEntryForm({
             paymentMethod: "CASH",
             economicDate: new Date().toISOString().split("T")[0]!,
             counterpartyName: "",
+            supplierId: "",
             description: "",
             paymentReference: "",
             assetId: pinnedAssetId ?? "",
@@ -238,6 +243,8 @@ export function RecordEntryForm({
             paymentMethod: prefill.paymentMethod,
             economicDate: prefill.economicDate,
             counterpartyName: prefill.counterpartyName ?? "",
+            // Never matched by name (ADR-0016): a copied entry picks its supplier again.
+            supplierId: "",
             description: prefill.description ?? "",
             paymentReference: prefill.paymentReference ?? "",
             assetId: prefill.postings[0]?.assetId ?? pinnedAssetId ?? "",
@@ -315,6 +322,9 @@ export function RecordEntryForm({
       amountMinor,
       paymentMethod: values.paymentMethod,
       ...(values.counterpartyName ? { counterpartyName: values.counterpartyName } : {}),
+      ...(values.direction === "EXPENSE" && editing === undefined && values.supplierId
+        ? { supplierId: values.supplierId }
+        : {}),
       ...(values.description ? { description: values.description } : {}),
       ...(values.paymentReference ? { paymentReference: values.paymentReference } : {}),
       ...(values.assetId ? { assetId: values.assetId } : {}),
@@ -351,11 +361,10 @@ export function RecordEntryForm({
 
     const intentRef =
       values.direction === "EXPENSE" ? intentExpenseRef : intentRevenueRef;
-    intentRef.current ??= createCommandIntent<RecordPayload>(
-      client,
-      values.direction === "EXPENSE" ? "record-expense" : "record-revenue",
-      1,
-    );
+    // record-expense v2 names the supplier by id (ADR-0016); revenue keeps v1.
+    intentRef.current ??= values.direction === "EXPENSE"
+      ? createCommandIntent<RecordPayload>(client, "record-expense", 2)
+      : createCommandIntent<RecordPayload>(client, "record-revenue", 1);
 
     const result = await intentRef.current.submit(
       payload,
@@ -637,6 +646,40 @@ export function RecordEntryForm({
           )}
         />
 
+        {editing !== undefined && editing.supplierId !== null ? (
+          // The supplier an entry names stays as recorded: an edit changes the
+          // amount and its details, not who was paid (ADR-0016).
+          <div className="flex flex-col gap-1" data-slot="entry-supplier">
+            <span className="text-sm font-medium">{t("finance.record.supplierLabel")}</span>
+            <p className="text-sm text-muted-foreground">{editing.counterpartyName ?? t("common.notRecorded")}</p>
+          </div>
+        ) : direction === "EXPENSE" && editing === undefined ? (
+          <FormField
+            control={form.control}
+            name="supplierId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t("finance.record.supplierLabel")}</FormLabel>
+                <FormControl>
+                  <SupplierPicker
+                    triggerRef={field.ref}
+                    value={field.value || undefined}
+                    onChange={(supplier) => field.onChange(supplier?.id ?? "")}
+                    onBlur={field.onBlur}
+                    defaultKind={categoryCode === "FUEL" ? "FUEL_STATION" : "GARAGE"}
+                    client={client}
+                  />
+                </FormControl>
+                {prefill?.counterpartyName && (
+                  <FormDescription>
+                    {t("finance.record.typedBefore", { name: prefill.counterpartyName })}
+                  </FormDescription>
+                )}
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        ) : (
         <FormField
           control={form.control}
           name="counterpartyName"
@@ -654,6 +697,7 @@ export function RecordEntryForm({
             </FormItem>
           )}
         />
+        )}
 
         {!lateCost && descriptionField}
 

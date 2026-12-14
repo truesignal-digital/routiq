@@ -91,6 +91,7 @@ describe("Money page (#664)", () => {
       "finance.page.tabs.overview",
       "finance.page.tabs.entries",
       "finance.page.tabs.approve6 finance.page.tabs.waitingCount:6",
+      "finance.page.tabs.suppliers",
     ]);
     expect(screen.getByTestId("tab-content")).toBeTruthy();
   });
@@ -100,7 +101,7 @@ describe("Money page (#664)", () => {
     const links = within(screen.getByRole("navigation", { name: "finance.page.tabs.label" }))
       .getAllByRole("tab")
       .map((tab) => tab.getAttribute("href"));
-    expect(links).toEqual(["/finance", "/finance/entries", "/finance/approve"]);
+    expect(links).toEqual(["/finance", "/finance/entries", "/finance/approve", "/finance/suppliers"]);
   });
 
   it.each([
@@ -108,6 +109,7 @@ describe("Money page (#664)", () => {
     ["/finance/entries", "finance.page.tabs.entries"],
     ["/finance/record", "finance.page.tabs.entries"],
     ["/finance/approve", "finance.page.tabs.approve"],
+    ["/finance/suppliers", "finance.page.tabs.suppliers"],
   ])("marks the tab the address is on (%s), and keeps the same header", (pathname, active) => {
     renderAs("FINANCE", pathname);
     const selected = screen.getAllByRole("tab").find((tab) => tab.getAttribute("aria-selected") === "true");
@@ -123,7 +125,11 @@ describe("Money page (#664)", () => {
 
   it("hides To approve from a cashier, who keeps Overview and Entries", () => {
     renderAs("CASHIER");
-    expect(tabNames()).toEqual(["finance.page.tabs.overview", "finance.page.tabs.entries"]);
+    expect(tabNames()).toEqual([
+      "finance.page.tabs.overview",
+      "finance.page.tabs.entries",
+      "finance.page.tabs.suppliers",
+    ]);
   });
 
   it("gives a driver their own entries with no tab bar: one tab is no choice", () => {

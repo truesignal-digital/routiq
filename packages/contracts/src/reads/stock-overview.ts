@@ -1,22 +1,9 @@
 import { z } from "zod";
-import type { Role } from "../roles.js";
 import { STOCK_MOVEMENT_KINDS } from "../commands/stock-receipt.js";
 import { INVENTORY_UNITS } from "../commands/inventory-item.js";
 import { inventoryItem, inventoryItemListQuery } from "./inventory.js";
 import { listQuery, listResponse } from "./list.js";
 import { stockMovementListItem } from "./stock-movements.js";
-
-/**
- * Who reads what the store is worth (docs/specs/stock.md, Proposed 2, accepted
- * by the owner): average price, value and the store total go to Direction, the
- * Administrateur and Finance. The Technicien reads quantities only; the counter
- * and drivers have no Stock access at all.
- */
-export const STOCK_VALUE_ROLES = ["DIRECTOR", "ADMIN", "FINANCE"] as const satisfies readonly Role[];
-
-export function seesStockValue(role: Role | undefined): boolean {
-  return role !== undefined && (STOCK_VALUE_ROLES as readonly Role[]).includes(role);
-}
 
 /**
  * `GET /v1/stock/summary` (#760): the Stock Overview's tiles, over the stores
@@ -96,11 +83,11 @@ export const stockLedgerQuery = listQuery(
 
 /**
  * One movement of the store with its part. Value and unit price are null for a
- * role that does not read value (the Technicien sees quantities).
+ * role outside `STOCK_VALUE_ROLES` (the Technicien sees quantities), as on
+ * every movement read (#834).
  */
 export const stockLedgerItem = stockMovementListItem.extend({
   item: z.object({ id: z.uuid(), name: z.string(), unit: z.enum(INVENTORY_UNITS) }),
-  valueMinor: z.number().int().nullable(),
 });
 
 export const stockLedgerResponse = listResponse(stockLedgerItem).extend({

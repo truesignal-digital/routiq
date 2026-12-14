@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { STOCK_VALUE_ROLES, seesStockValue } from "./stock-movements.js";
 import {
-  STOCK_VALUE_ROLES,
-  seesStockValue,
   stockLedgerQuery,
   stockLevelListQuery,
   stockLevelListResponse,

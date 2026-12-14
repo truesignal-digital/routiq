@@ -71,6 +71,15 @@ describe("toRecordExpensePayload", () => {
     expect(payload.postings[0]?.assetId).toBeUndefined();
   });
 
+  it("sends a picked supplier by id alone, without typed payee text (v2, ADR-0016)", () => {
+    const payload = toRecordExpensePayload(
+      formState({ supplierId: "6f1c2a40-1111-4111-8111-111111111111", counterpartyName: "typed" }),
+    );
+
+    expect(payload.supplierId).toBe("6f1c2a40-1111-4111-8111-111111111111");
+    expect("counterpartyName" in payload).toBe(false);
+  });
+
   it("includes optional counterpartyName and description", () => {
     const form = formState({
       counterpartyName: "Petrol Station",

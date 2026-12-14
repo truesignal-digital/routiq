@@ -116,7 +116,10 @@ whatever its access says.
 | Money | Lock a period (the whole company's month; open question below) | ✓ | — | ✓ | — | — | — |
 | Money | Reopen a locked period | ✓ | — | — | — | — | — |
 | Money | Pay suppliers, in instalments, with receipts *(planned)* | A | V | ✓ | ✓ cash | — | — |
-| Money | Suppliers list *(planned)* | ✓ | ✓ | ✓ | V | V | — |
+| Money | See the suppliers list and pick a supplier on an expense (ADR-0016) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Money | Add a supplier, from the list or the expense form's picker | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Money | Rename, re-kind or deactivate a supplier | ✓ | ✓ | ✓ | — | — | — |
+| Money | Spend per supplier for a month (same money scope as the entries) | ✓ | ✓ | ✓ | V branch entries | — | V own expenses |
 | Money | Customers, bills and what they owe *(planned, transport companies, ADR-0014)* | ✓ | ✓ | ✓ | ✓ record payments | — | — |
 | Documents | Add or renew a vehicle document | ✓ | ✓ | ✓ | — | — | — |
 | Documents | See documents and expiry | ✓ | ✓ | ✓ | — | V | V |

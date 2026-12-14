@@ -60,6 +60,12 @@ export const financialEntryFilters = z.object({
   assetId: z.uuid().optional(),
   branchId: z.uuid().optional(),
   /**
+   * Expenses paid to one supplier (ADR-0016), or `NONE`: entries that name no
+   * supplier by id, typed text or blank. How a supplier-spend row opens its
+   * entries.
+   */
+  supplier: z.union([z.uuid(), z.literal("NONE")]).optional(),
+  /**
    * `events` (default): one line per real event (#427). A cancellation whose
    * original falls in the same filtered window is left out and named on the
    * original instead. `books`: every signed row, originals and cancellations.
@@ -117,6 +123,8 @@ export const financialEntryListItem = z.object({
   isLatePosting: z.boolean(),
   branchId: z.uuid(),
   counterpartyName: z.string().nullable(),
+  /** The supplier the entry was paid to, when picked from the list (ADR-0016). */
+  supplierId: z.uuid().nullable(),
   paymentMethod: z.enum(["CASH", "MOMO", "OM", "BANK", "OTHER"]),
   estimateStatus: z.enum(["ACTUAL", "ESTIMATED"]),
   postedAt: z.iso.datetime().nullable(),
