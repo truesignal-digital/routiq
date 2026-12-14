@@ -162,6 +162,62 @@ describe("found by fuzzing", () => {
     }
   });
 
+  /** A running trip on a fresh vehicle, started at 08:00 on 2026-12-10. */
+  async function runningTrip(session: string) {
+    const activityId = randomUUID();
+    const response = await ctx.app.inject({
+      method: "POST",
+      url: "/v1/commands/create-activity",
+      headers: { authorization: `Bearer ${session}` },
+      payload: {
+        version: 1,
+        envelope: { commandId: randomUUID(), idempotencyKey: randomUUID(), origin: "HUMAN_UI" },
+        payload: {
+          activityId, branchCode: "DLA", activityTypeCode: "HAULAGE_JOB", templateCode: "TRUCKING",
+          primarySegmentId: randomUUID(), primaryAssetId: await seedAsset(ctx.app, session), startedAt: "2026-12-10T08:00:00.000Z",
+        },
+      },
+    });
+    expect(response.statusCode, response.body).toBe(200);
+    return activityId;
+  }
+
+  const send = (session: string, name: string, payload: unknown, expectedVersion?: number) =>
+    ctx.app.inject({
+      method: "POST",
+      url: `/v1/commands/${name}`,
+      headers: { authorization: `Bearer ${session}` },
+      payload: {
+        version: 1,
+        envelope: { commandId: randomUUID(), idempotencyKey: randomUUID(), origin: "HUMAN_UI", ...(expectedVersion === undefined ? {} : { expectedVersion }) },
+        payload,
+      },
+    });
+
+  it("refuses closing a trip at or before its start instead of crashing on the segment check", async () => {
+    // close-activity stamped the open segment with an end before its start; Postgres refused it (review round 5, N11).
+    const session = await freshWorkspace();
+    const activityId = await runningTrip(session);
+    for (const endedAt of ["2026-12-10T08:00:00.000Z", "2026-12-10T07:00:00.000Z"]) {
+      const response = await send(session, "close-activity", { activityId, endedAt }, 1);
+      expect(response.statusCode, `${endedAt}: ${response.body}`).toBe(422);
+      expect(code(response), endedAt).toBe("VALIDATION_FAILED");
+    }
+    expect((await send(session, "close-activity", { activityId, endedAt: "2026-12-10T09:00:00.000Z" }, 1)).statusCode).toBeLessThan(500);
+  });
+
+  it("refuses a leg number past what Postgres integer holds instead of crashing", async () => {
+    // distanceKm, passengerCount and legNo are unbounded in the contract; 2147483648 failed as 22003 (review round 5, N12).
+    const session = await freshWorkspace();
+    const activityId = await runningTrip(session);
+    const leg = { activityId, legNo: 1, origin: { kind: "text", text: "A" }, destination: { kind: "text", text: "B" } };
+    for (const extra of [{ distanceKm: 2_147_483_648 }, { passengerCount: 2_147_483_648 }, { legNo: 2_147_483_648 }]) {
+      const response = await send(session, "record-movement-leg", { legId: randomUUID(), ...leg, ...extra });
+      expect(response.statusCode, `${JSON.stringify(extra)}: ${response.body}`).toBe(400);
+      expect(code(response)).toBe("VALIDATION_FAILED");
+    }
+  });
+
   it("refuses a total past the largest safe integer with a stable code instead of crashing", async () => {
     // Two accepted expenses at the contract's maximum sum past what the wire carries (#799).
     const session = await freshWorkspace();

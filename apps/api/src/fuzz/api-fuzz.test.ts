@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import fc from "fast-check";
 import { sql } from "drizzle-orm";
@@ -105,7 +106,44 @@ describe("API fuzz", () => {
     ({ token } = await createSession(ctx.db, { principalId: director.principal.id, workspaceId: workspace.id }));
     const assetId = await seedAsset(ctx.app, token);
     const categories = (await ctx.db.execute(sql`select id, code from categories where workspace_id = ${workspace.id}`)).rows as { id: string; code: string }[];
-    ids = [assetId, branch.id, director.principal.id, driver.principal.id, ...categories.slice(0, 6).map((row) => row.id)];
+    // Records the commands that act on earlier ones need (close, reopen, legs, substitutes, approvals): without
+    // a running trip, a planned trip, an issue, a work order, a person and an expense, those commands only ever
+    // met REFERENCE_NOT_FOUND (review round 5, N11 and N12).
+    const seed = async (name: string, payload: Record<string, unknown>) => {
+      const response = await ctx.app.inject({
+        method: "POST",
+        url: `/v1/commands/${name}`,
+        headers: { authorization: `Bearer ${token}` },
+        payload: { version: 1, envelope: { commandId: randomUUID(), idempotencyKey: randomUUID(), origin: "HUMAN_UI" }, payload },
+      });
+      expect(response.statusCode, `seeding ${name}: ${response.body.slice(0, 300)}`).toBe(200);
+      return String(Object.values(payload)[0]);
+    };
+    const personId = await seed("register-person", { personId: randomUUID(), displayName: "Fuzz Driver", branchCode: "DLA", defaultRole: "DRIVER" });
+    const trips: string[] = [];
+    for (const day of ["2026-12-01", "2026-12-02"]) {
+      const tripAsset = await seedAsset(ctx.app, token);
+      trips.push(
+        await seed("create-activity", {
+          activityId: randomUUID(), branchCode: "DLA", activityTypeCode: "HAULAGE_JOB", templateCode: "TRUCKING",
+          primarySegmentId: randomUUID(), primaryAssetId: tripAsset, startedAt: `${day}T08:00:00.000Z`,
+        }),
+        tripAsset,
+      );
+    }
+    const plannedTrip = await seed("plan-trip", {
+      activityId: randomUUID(), branchCode: "DLA", activityTypeCode: "HAULAGE_JOB", templateCode: "TRUCKING",
+      plannedStartAt: "2027-01-05T08:00:00+01:00", plannedAssetId: assetId, plannedDriverPersonId: personId,
+    });
+    const issueId = await seed("report-issue", { issueId: randomUUID(), assetId, description: "brakes", safetyCritical: false });
+    const workOrderId = await seed("create-work-order", { workOrderId: randomUUID(), assetId, description: "brake pads", expectedCostMinor: 50_000 });
+    const expenseId = await seed("record-expense", {
+      entryId: randomUUID(), branchCode: "DLA", categoryCode: "FUEL", economicDate: "2026-12-01", amountMinor: 25_000, paymentMethod: "CASH", postings: [{ amountMinor: 25_000 }],
+    });
+    ids = [
+      assetId, branch.id, director.principal.id, driver.principal.id, ...categories.slice(0, 6).map((row) => row.id),
+      personId, ...trips, plannedTrip, issueId, workOrderId, expenseId,
+    ];
     known = { ids, codes: ["DLA", ...categories.map((row) => row.code)] };
 
     // Every table a command could write, except `commands`, where a refusal leaves its receipt by design.

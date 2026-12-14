@@ -72,10 +72,26 @@ export function storableInstant(text: string): boolean {
  */
 const INPUT_DATA_EXCEPTIONS = new Set(["22007", "22008", "22009", "22P05", "22021"]);
 
+/**
+ * Commands also take integers the contracts leave unbounded (a leg's distance,
+ * a passenger count): one past what a Postgres `integer` column holds fails as
+ * 22003. A read never binds such a value, so there 22003 stays a server failure
+ * (a sum overflowing is a bug to see, #799).
+ */
+const COMMAND_INPUT_EXCEPTIONS = new Set([...INPUT_DATA_EXCEPTIONS, "22003"]);
+
+export function commandInputException(error: unknown): boolean {
+  return hasCode(error, COMMAND_INPUT_EXCEPTIONS);
+}
+
 export function inputDataException(error: unknown): boolean {
+  return hasCode(error, INPUT_DATA_EXCEPTIONS);
+}
+
+function hasCode(error: unknown, codes: ReadonlySet<string>): boolean {
   let current = error;
   for (let hops = 0; hops < 8 && current !== null && typeof current === "object"; hops++) {
-    if ("code" in current && typeof current.code === "string" && INPUT_DATA_EXCEPTIONS.has(current.code)) {
+    if ("code" in current && typeof current.code === "string" && codes.has(current.code)) {
       return true;
     }
     current = "cause" in current ? current.cause : null;

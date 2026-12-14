@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, currentBusinessDate, dayWindow } from "./business-date.js";
+import { addDays, currentBusinessDate, dayWindow, isoYear } from "./business-date.js";
 
 describe("currentBusinessDate", () => {
   it("resolves the day in the workspace timezone, not the server's", () => {
@@ -48,5 +48,15 @@ describe("dayWindow", () => {
     expect(dayWindow("2026-03-02", 90)).toHaveLength(90);
     expect(dayWindow("2026-03-02", 90).at(-1)).toBe("2026-03-02");
     expect(dayWindow("2026-03-02", 90)[0]).toBe("2025-12-03");
+  });
+});
+
+describe("isoYear", () => {
+  it("writes four digits, or the expanded form past 9999 (#796, N8)", () => {
+    expect(isoYear("999")).toBe("0999");
+    expect(isoYear(1)).toBe("0001");
+    expect(isoYear("2026")).toBe("2026");
+    expect(isoYear(10000)).toBe("+010000");
+    expect(Number.isNaN(Date.parse(`${isoYear(10000)}-01-01T00:00:00Z`))).toBe(false);
   });
 });
