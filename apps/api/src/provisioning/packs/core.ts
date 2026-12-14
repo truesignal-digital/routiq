@@ -175,6 +175,9 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // handler. Taking a receipt back is Direction's and the Administrateur's.
     ...wildcard(["receive-stock"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
     ...wildcard(["reverse-stock-receipt"], DIRECTOR_ADMIN),
+    // Parts leave the store to a work order or a vehicle, and come back
+    // (migration 0055): facts the workshop records, with no band.
+    ...wildcard(["issue-stock", "return-stock"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
 
     // A receipt, the author's edit of a pending entry, and a note change no
     // posted amount, so there is no band: whoever could record may do them.
@@ -269,6 +272,17 @@ export const corePack: {
       active: true,
       labelFr: "Achats pour le magasin",
       labelEn: "Store purchases",
+      profitabilityLayer: "MAINTENANCE",
+      evidencePolicy: "RECEIPT_EXPECTED",
+    },
+    // Where an issued part's cost lands on the vehicle (docs/specs/stock.md,
+    // #758). Mirrored for existing workspaces by migration 0055.
+    {
+      kind: "EXPENSE_CATEGORY",
+      code: "PARTS",
+      active: true,
+      labelFr: "Pièces",
+      labelEn: "Parts",
       profitabilityLayer: "MAINTENANCE",
       evidencePolicy: "RECEIPT_EXPECTED",
     },

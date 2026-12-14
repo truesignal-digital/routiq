@@ -106,6 +106,16 @@ async function executeReversal(
 
   if (options.checkVersion) checkOptimisticVersion(envelope, original.rowVersion);
 
+  // An allocation entry moves a part's cost between the store and a vehicle
+  // (#758): it is taken back by a return of the parts (return-stock), never
+  // cancelled in Money, where it would leave the store and the books apart.
+  if (original.entryKind === "ALLOCATION") {
+    throw new CommandError(409, "INVALID_STATE_TRANSITION", {
+      entryKind: original.entryKind,
+      to: "REVERSED",
+    });
+  }
+
   // One level only (#130): undoing a mistaken reversal means recording the
   // entry again, never reversing the reversal.
   if (original.reversesEntryId !== null) {

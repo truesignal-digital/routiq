@@ -12,6 +12,19 @@ export const stockMovementLocation = z.object({
   branchId: z.uuid(),
 });
 
+/** The vehicle an issue or a return went to or came from (#758). */
+export const stockMovementAsset = z.object({
+  id: z.uuid(),
+  assetCode: z.string(),
+  registrationNumber: z.string().nullable(),
+});
+
+/** The work order an issue or a return belongs to; its number is the workspace's (#608). */
+export const stockMovementWorkOrder = z.object({
+  id: z.uuid(),
+  number: z.number().int().positive(),
+});
+
 /**
  * One movement as a part's history lists it (#757). Quantity and value are
  * signed: a receipt is positive, its reversal negative. `unitPriceMinor` is
@@ -35,10 +48,31 @@ export const stockMovementListItem = z.object({
   reversesMovementId: z.uuid().nullable(),
   reversedByMovementId: z.uuid().nullable(),
   location: stockMovementLocation,
+  /** An issue's or a return's vehicle; null for receipts and counts (#758). */
+  asset: stockMovementAsset.nullable(),
+  /** An issue's or a return's work order; null when the part went straight to the vehicle. */
+  workOrder: stockMovementWorkOrder.nullable(),
+  /**
+   * On an issue: how many of it came back (the sum of its returns, a positive
+   * count), so the net still out is `-quantity - returnedQuantity`. Null for
+   * every other kind. A return names its issue in `reversesMovementId`.
+   */
+  returnedQuantity: z.number().int().nonnegative().nullable(),
 });
 
+/**
+ * Which of a part's movements a history section lists: its receipts (and their
+ * reversals), or its issues and returns (#758). Without it, every movement.
+ */
+export const STOCK_MOVEMENT_GROUPS = ["RECEIPTS", "ISSUES"] as const;
+export type StockMovementGroup = (typeof STOCK_MOVEMENT_GROUPS)[number];
+export const STOCK_MOVEMENT_GROUP_KINDS = {
+  RECEIPTS: ["RECEIPT", "RECEIPT_REVERSAL"],
+  ISSUES: ["ISSUE", "RETURN"],
+} as const satisfies Record<StockMovementGroup, readonly (typeof STOCK_MOVEMENT_KINDS)[number][]>;
+
 /** `GET /v1/inventory-items/:itemId/movements`: newest first, by date then number. */
-export const stockMovementListQuery = listQuery({}, { defaultLimit: 50 });
+export const stockMovementListQuery = listQuery({ group: z.enum(STOCK_MOVEMENT_GROUPS).optional() }, { defaultLimit: 50 });
 export const stockMovementListResponse = listResponse(stockMovementListItem);
 
 /** The receipt's invoice in Money, as the receipt shows it. */
@@ -69,6 +103,22 @@ export const stockMovementDetail = stockMovementListItem.extend({
   createdAt: z.iso.datetime({ offset: true }),
 });
 
+/** One issue as a work order or a vehicle lists its parts from the store (#758). */
+export const stockIssueListItem = stockMovementListItem.extend({
+  item: z.object({ id: z.uuid(), name: z.string(), unit: z.enum(INVENTORY_UNITS) }),
+});
+
+/**
+ * `GET /v1/stock/issues?workOrderId=`: the parts issued to one work order
+ * ("Pièces du magasin"), newest first, with what came back of each.
+ */
+export const stockIssueListQuery = z.object({ workOrderId: z.uuid() });
+export const stockIssueListResponse = z.object({ items: z.array(stockIssueListItem) });
+
+export type StockIssueListItem = z.infer<typeof stockIssueListItem>;
+export type StockIssueListResponse = z.infer<typeof stockIssueListResponse>;
+export type StockMovementAsset = z.infer<typeof stockMovementAsset>;
+export type StockMovementWorkOrder = z.infer<typeof stockMovementWorkOrder>;
 export type StockMovementListItem = z.infer<typeof stockMovementListItem>;
 export type StockMovementListResponse = z.infer<typeof stockMovementListResponse>;
 export type StockMovementListQuery = z.input<typeof stockMovementListQuery>;

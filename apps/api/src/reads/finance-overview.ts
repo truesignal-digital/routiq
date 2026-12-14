@@ -41,6 +41,7 @@ import { serializeMinor } from "./serialize-minor.js";
 import { tripKm } from "./trip-km.js";
 import { readableTripSql } from "./trip-scope.js";
 import { dayStartSql, workspaceTimezone } from "./workspace-day.js";
+import { ordinaryEntrySql } from "./entry-kind.js";
 
 /** A calendar window, both dates inclusive. */
 export interface DateWindow {
@@ -743,7 +744,8 @@ async function loadGaps(tx: TenantTx, readable: SQL[], currency: string, period:
       otherCurrency: sql<number>`count(*) filter (where ${and(isPosted, ne(financialEntries.currency, currency))})::int`,
     })
     .from(financialEntries)
-    .where(and(...readable, inPeriod));
+    // Entries counted are money that moved: never an allocation (#758).
+    .where(and(...readable, inPeriod, ordinaryEntrySql()));
   return {
     postedEntries: row?.postedEntries ?? 0,
     waitingApproval: { count: row?.waitingCount ?? 0, amountMinor: serializeMinor(BigInt(row?.waitingMinor ?? "0")) },

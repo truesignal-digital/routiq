@@ -45,7 +45,7 @@ export const STOCK_PURCHASE_CATEGORY = "STOCK_PURCHASE";
  * RangeError is an input the ledger cannot take; the caller gets a stable code,
  * never the English message.
  */
-function valuate<T>(compute: () => T): T {
+export function valuate<T>(compute: () => T): T {
   try {
     return compute();
   } catch (error) {
@@ -61,7 +61,7 @@ type BucketRow = typeof stockBuckets.$inferSelect;
  * The row is created empty first, so two commands on a part that never had
  * stock queue on the same row instead of both computing from nothing.
  */
-async function lockBucket(
+export async function lockBucket(
   tx: Tx,
   ctx: CommandContext,
   commandId: string,
@@ -88,7 +88,7 @@ async function lockBucket(
   return row;
 }
 
-function bucketOf(row: BucketRow): StockBucket {
+export function bucketOf(row: BucketRow): StockBucket {
   return {
     qtyOnHand: row.qtyOnHand,
     totalValueMinor: row.totalValueMinor,
@@ -97,7 +97,7 @@ function bucketOf(row: BucketRow): StockBucket {
 }
 
 /** Writes the cache of the movements just inserted, in the same transaction. */
-async function saveBucket(tx: Tx, ctx: CommandContext, row: BucketRow, next: StockBucket): Promise<number> {
+export async function saveBucket(tx: Tx, ctx: CommandContext, row: BucketRow, next: StockBucket): Promise<number> {
   const rowVersion = row.rowVersion + 1;
   await tx
     .update(stockBuckets)
@@ -117,7 +117,7 @@ async function saveBucket(tx: Tx, ctx: CommandContext, row: BucketRow, next: Sto
   return rowVersion;
 }
 
-function bucketState(bucket: StockBucket, rowVersion: number): Record<string, unknown> {
+export function bucketState(bucket: StockBucket, rowVersion: number): Record<string, unknown> {
   return {
     qtyOnHand: Number(bucket.qtyOnHand),
     totalValueMinor: Number(bucket.totalValueMinor),
@@ -128,7 +128,7 @@ function bucketState(bucket: StockBucket, rowVersion: number): Record<string, un
 
 type MovementRow = typeof stockMovements.$inferSelect;
 
-function movementState(row: MovementRow): Record<string, unknown> {
+export function movementState(row: MovementRow): Record<string, unknown> {
   return {
     id: row.id,
     movementNumber: row.movementNumber,

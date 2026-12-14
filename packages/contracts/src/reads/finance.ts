@@ -163,6 +163,22 @@ export const financialEntryListItem = z.object({
     /** The work order's description, its title on the vehicle's Maintenance tab (#547). */
     workOrderDescription: z.string().nullable(),
   }),
+  /**
+   * On an allocation entry only (docs/specs/stock.md, #758): the stock
+   * movement that moved a part's cost from the store to the vehicle, with the
+   * part and the quantity, so the vehicle's Money says "Pièces du magasin ·
+   * Filtre à huile × 2". Absent on every ordinary entry. Allocation entries
+   * are listed only with an `assetId` filter: the vehicle's Money.
+   */
+  stockMovement: z
+    .object({
+      id: z.uuid(),
+      kind: z.enum(["ISSUE", "RETURN"]),
+      itemName: z.string(),
+      /** Whole units of the part, always positive: the kind says which way. */
+      quantity: z.number().int().positive(),
+    })
+    .optional(),
 });
 
 /** `entries`, not `items`: the published key on /v1/finance/entries (ADR-0003). */

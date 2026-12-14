@@ -5,6 +5,7 @@ import { commands, financialEntries, memberships } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import { entryDecider } from "../commands/approval-rule-changes.js";
 import { loadApprovalRules, matchApproval } from "../commands/approvals.js";
+import { ordinaryEntrySql } from "./entry-kind.js";
 
 /**
  * What "waiting for approval" means, in one place: SUBMITTED entries inside the
@@ -22,6 +23,9 @@ export function pendingApprovalConditions(
   const conditions: SQL[] = [
     eq(financialEntries.workspaceId, auth.workspaceId),
     eq(financialEntries.status, "SUBMITTED"),
+    // An allocation entry is POSTED at once and never waits; said here too so
+    // the queue cannot list one if that ever changes (#758).
+    ordinaryEntrySql(),
   ];
 
   if (auth.branchScope !== "ALL") {

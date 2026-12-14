@@ -79,8 +79,9 @@ it(
          order by code`,
         [workspaceId],
       );
-      // The eight before 0054, and STOCK_PURCHASE, which 0054 gives every workspace.
-      expect(categories.rows).toHaveLength(9);
+      // The eight before 0054, STOCK_PURCHASE, which 0054 gives every workspace,
+      // and PARTS, which 0055 gives every workspace.
+      expect(categories.rows).toHaveLength(10);
       expect(
         categories.rows.find((row) => row.code === "FUEL"),
       ).toMatchObject({ profitability_layer: "DIRECT" });

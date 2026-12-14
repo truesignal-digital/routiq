@@ -58,6 +58,14 @@ export const COMMAND_QUEUEABILITY = {
    * invoice's approval; the expense waits in Money above the band.
    */
   "receive-stock": true,
+  /*
+   * Parts that left the store to a work order or a vehicle, and parts that
+   * came back (#758): facts with client ids for the movement and its
+   * allocation entry. Over the balance is flagged, never refused; a replay
+   * into a locked current month is refused like an expense's (PERIOD_LOCKED).
+   */
+  "issue-stock": true,
+  "return-stock": true,
 
   /*
    * Decisions — never queued.

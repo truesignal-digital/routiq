@@ -93,6 +93,9 @@ const MATRIX: Readonly<Record<string, Row>> = {
   // Stock receipts (#757): the workshop receives; taking a receipt back is a correction
   "receive-stock":                       [x, x, _, _, x, _],
   "reverse-stock-receipt":               [x, x, _, _, _, _],
+  // Stock issues (#758): the workshop takes parts out and brings back what it did not fit
+  "issue-stock":                         [x, x, _, _, x, _],
+  "return-stock":                        [x, x, _, _, x, _],
   // enable-module, disable-module and set-template-preset are platform scope
   // (ADR-0005): a vendor operator runs them, no tenant role does.
 };

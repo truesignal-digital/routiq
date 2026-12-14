@@ -1,4 +1,7 @@
 import {
+  STOCK_MOVEMENT_GROUP_KINDS,
+  stockIssueListQuery,
+  stockIssueListResponse,
   stockMovementDetail,
   stockMovementListQuery,
   stockMovementListResponse,
@@ -11,7 +14,14 @@ import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { AuthContext } from "../auth/types.js";
 import type { Db } from "../db/client.js";
-import { financialEntries, inventoryItems, stockLocations, stockMovements } from "../db/schema.js";
+import {
+  assets,
+  financialEntries,
+  inventoryItems,
+  stockLocations,
+  stockMovements,
+  workOrders,
+} from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import { decodeKeysetCursor, encodeKeysetCursor } from "./cursor.js";
 import { defineRead } from "./define-read.js";
@@ -32,6 +42,14 @@ function inCallerBranches(auth: AuthContext): SQL {
 
 /** The reversal of a receipt, joined to it so the receipt row says it was taken back. */
 const reversals = alias(stockMovements, "reversals");
+
+/** On an issue: how many of its parts came back, the sum of its returns (#758). */
+const returnedQuantitySql = sql<number | null>`case when ${stockMovements.kind} = 'ISSUE' then (
+  select coalesce(sum(r.quantity), 0)::int from ${stockMovements} as r
+  where r.workspace_id = ${stockMovements.workspaceId}
+    and r.reverses_movement_id = ${stockMovements.id}
+    and r.kind = 'RETURN'
+) end`;
 
 const movementColumns = {
   id: stockMovements.id,
@@ -54,6 +72,12 @@ const movementColumns = {
   createdByCommandId: stockMovements.createdByCommandId,
   createdAt: stockMovements.createdAt,
   reversedByMovementId: reversals.id,
+  returnedQuantity: returnedQuantitySql,
+  assetId: assets.id,
+  assetCode: assets.assetCode,
+  registrationNumber: assets.registrationNumber,
+  workOrderId: workOrders.id,
+  workOrderNumber: workOrders.number,
   locationId: stockLocations.id,
   locationName: stockLocations.name,
   branchId: stockLocations.branchId,
@@ -67,9 +91,20 @@ function selectMovements(tx: TenantTx) {
       stockLocations,
       and(eq(stockLocations.workspaceId, stockMovements.workspaceId), eq(stockLocations.id, stockMovements.locationId)),
     )
+    // Only a receipt's reversal: an issue's returns are many and are summed
+    // in `returnedQuantity` instead (#758).
     .leftJoin(
       reversals,
-      and(eq(reversals.workspaceId, stockMovements.workspaceId), eq(reversals.reversesMovementId, stockMovements.id)),
+      and(
+        eq(reversals.workspaceId, stockMovements.workspaceId),
+        eq(reversals.reversesMovementId, stockMovements.id),
+        eq(reversals.kind, "RECEIPT_REVERSAL"),
+      ),
+    )
+    .leftJoin(assets, and(eq(assets.workspaceId, stockMovements.workspaceId), eq(assets.id, stockMovements.assetId)))
+    .leftJoin(
+      workOrders,
+      and(eq(workOrders.workspaceId, stockMovements.workspaceId), eq(workOrders.id, stockMovements.workOrderId)),
     );
 }
 
@@ -101,6 +136,13 @@ function toListItem(row: MovementRow) {
     reversesMovementId: row.reversesMovementId,
     reversedByMovementId: row.reversedByMovementId,
     location: { id: row.locationId, name: row.locationName, branchId: row.branchId },
+    asset:
+      row.assetId === null || row.assetCode === null
+        ? null
+        : { id: row.assetId, assetCode: row.assetCode, registrationNumber: row.registrationNumber },
+    workOrder:
+      row.workOrderId === null || row.workOrderNumber === null ? null : { id: row.workOrderId, number: row.workOrderNumber },
+    returnedQuantity: row.returnedQuantity,
   };
 }
 
@@ -132,7 +174,7 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
       if (!params.success) throw notFound();
       const parsed = stockMovementListQuery.safeParse(req.query);
       if (!parsed.success) throw invalidRequest();
-      const { cursor, limit } = parsed.data;
+      const { cursor, limit, group } = parsed.data;
       const decoded = cursor === undefined ? undefined : decodeKeysetCursor(cursor, NEWEST_FIRST);
       if (cursor !== undefined && !cursorValue.safeParse(decoded?.value).success) throw invalidRequest();
 
@@ -149,6 +191,7 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
           eq(stockMovements.itemId, item.id),
           inCallerBranches(auth),
         ];
+        if (group !== undefined) conditions.push(inArray(stockMovements.kind, [...STOCK_MOVEMENT_GROUP_KINDS[group]]));
         if (decoded !== undefined) {
           const [date, number] = String(decoded.value).split("#");
           conditions.push(
@@ -239,6 +282,66 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
           entry,
           evidence: files.get(row.createdByCommandId) ?? [],
           createdAt: row.createdAt.toISOString(),
+        });
+      });
+    },
+  );
+}
+
+/**
+ * `GET /v1/stock/issues?workOrderId=`: the parts issued to one work order,
+ * newest first, each with what came back of it: the work order's "Pièces du
+ * magasin" (#758). Only the stores of the caller's branches, as everywhere in
+ * Stock. A work order holds a handful of issues, so the list is not paged.
+ */
+export function registerStockIssueReadRoutes(app: FastifyInstance, db: Db, requireAuth: RequireAuth) {
+  defineRead(
+    app,
+    { db, requireAuth },
+    { path: "/v1/stock/issues", module: "INVENTORY", roles: STOCK_READER_ROLES, branchScope: "per-record" },
+    async ({ req, auth, read }) => {
+      const parsed = stockIssueListQuery.safeParse(req.query);
+      if (!parsed.success) throw invalidRequest();
+      return read(async (tx) => {
+        const rows = await tx
+          .select({ ...movementColumns, itemName: inventoryItems.name, itemUnit: inventoryItems.unit })
+          .from(stockMovements)
+          .innerJoin(
+            stockLocations,
+            and(eq(stockLocations.workspaceId, stockMovements.workspaceId), eq(stockLocations.id, stockMovements.locationId)),
+          )
+          .innerJoin(
+            inventoryItems,
+            and(eq(inventoryItems.workspaceId, stockMovements.workspaceId), eq(inventoryItems.id, stockMovements.itemId)),
+          )
+          .leftJoin(
+            reversals,
+            and(
+              eq(reversals.workspaceId, stockMovements.workspaceId),
+              eq(reversals.reversesMovementId, stockMovements.id),
+              eq(reversals.kind, "RECEIPT_REVERSAL"),
+            ),
+          )
+          .leftJoin(assets, and(eq(assets.workspaceId, stockMovements.workspaceId), eq(assets.id, stockMovements.assetId)))
+          .leftJoin(
+            workOrders,
+            and(eq(workOrders.workspaceId, stockMovements.workspaceId), eq(workOrders.id, stockMovements.workOrderId)),
+          )
+          .where(
+            and(
+              eq(stockMovements.workspaceId, auth.workspaceId),
+              eq(stockMovements.workOrderId, parsed.data.workOrderId),
+              eq(stockMovements.kind, "ISSUE"),
+              inCallerBranches(auth),
+            ),
+          )
+          .orderBy(sql`${stockMovements.economicDate} desc`, sql`${stockMovements.movementNumber} desc`)
+          .limit(200);
+        return stockIssueListResponse.parse({
+          items: rows.map((row) => ({
+            ...toListItem(row),
+            item: { id: row.itemId, name: row.itemName, unit: row.itemUnit },
+          })),
         });
       });
     },

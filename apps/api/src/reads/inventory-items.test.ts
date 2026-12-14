@@ -115,6 +115,8 @@ describe("inventory items reads", () => {
       minimumQuantity: null,
       active: true,
       rowVersion: 1,
+      // A part no store ever held has no balance anywhere (#758).
+      onHand: [],
     });
     expect((await api.get(admin.token, `/v1/inventory-items/${randomUUID()}`)).status).toBe(404);
     expect((await api.get(admin.token, "/v1/inventory-items/not-a-uuid")).status).toBe(404);
