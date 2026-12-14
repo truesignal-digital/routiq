@@ -495,4 +495,15 @@ describe("Dashboard › Overview › ready-made dashboards (#770)", () => {
     await user.click(screen.getByRole("radio", { name: "12 months" }));
     expect(navigate).toHaveBeenLastCalledWith({ to: "/", search: { range: "12-months", dashboard: "money" } });
   });
+
+  it.each([
+    ["Profit by vehicle", () => <DashboardVehiclesTab />],
+    ["Profit by branch", () => <DashboardBranchesTab />],
+  ])("keeps the chosen dashboard when the range changes on %s (#808)", async (_tab, tab) => {
+    state.search = { dashboard: "fleet" };
+    const user = userEvent.setup();
+    renderTab(tab());
+    await user.click(screen.getByRole("radio", { name: "12 months" }));
+    expect(navigate).toHaveBeenLastCalledWith({ to: "/", search: { range: "12-months", dashboard: "fleet" } });
+  });
 });

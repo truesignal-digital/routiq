@@ -780,12 +780,12 @@ function ComingUpCard() {
 /** Dashboard › Profit by vehicle: every vehicle, then the lines from all vehicles to company profit. */
 export function DashboardVehiclesTab() {
   const { t } = useTranslation();
-  const { query, overview, branchId, mode, range } = useDashboardMoney();
+  const { query, overview, branchId, mode, range, board } = useDashboardMoney();
   const windows = useWindows(overview);
   const rows = overview === undefined ? [] : vehicleRows(overview, branchId);
   return (
     <div data-slot="dashboard-vehicles" data-mode={mode} className="flex flex-col gap-5">
-      <RangeBar overview={overview} range={range} />
+      <RangeBar overview={overview} range={range} board={board} />
       {query.isError && <OverviewError onRetry={() => void query.refetch()} />}
       <Card>
         <CardHeader>
@@ -814,11 +814,11 @@ export function DashboardVehiclesTab() {
 /** Dashboard › Profit by branch: each branch's vehicles, revenue, expenses and vehicle profit. */
 export function DashboardBranchesTab() {
   const { t } = useTranslation();
-  const { query, overview, branchId, mode, range } = useDashboardMoney();
+  const { query, overview, branchId, mode, range, board } = useDashboardMoney();
   const windows = useWindows(overview);
   return (
     <div data-slot="dashboard-branches" data-mode={mode} className="flex flex-col gap-5">
-      <RangeBar overview={overview} range={range} />
+      <RangeBar overview={overview} range={range} board={board} />
       {query.isError && <OverviewError onRetry={() => void query.refetch()} />}
       <Card>
         <CardHeader>
