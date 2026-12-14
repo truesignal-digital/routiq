@@ -4,6 +4,7 @@ import type { RequireAuth } from "../auth/plugin.js";
 import type { Db } from "../db/client.js";
 import { categories } from "../db/schema.js";
 import { ANY_ROLE, defineRead } from "./define-read.js";
+import { sendReadFailure } from "./read-gate.js";
 
 const CATEGORY_KINDS = [
   "ASSET_CLASS",
@@ -57,8 +58,7 @@ export function registerCategoryReadRoutes(
         );
         return { kind, categories: rows };
       } catch (error) {
-        req.log.error({ err: error }, "categories read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "categories");
       }
     },
   );

@@ -72,7 +72,7 @@ import { serializeMinor } from "./serialize-minor.js";
 import { readableTripSql } from "./trip-scope.js";
 import type { AuthContext } from "../auth/types.js";
 import { ANY_ROLE, defineRead } from "./define-read.js";
-import { invalidRequest } from "./read-gate.js";
+import { invalidRequest, sendReadFailure } from "./read-gate.js";
 import { overviewNoticeToday } from "./overview-notice.js";
 
 /** The filters both the list and the summary narrow the fleet by. */
@@ -489,8 +489,7 @@ export function registerAssetReadRoutes(
 
         return assetListResponse.parse({ items, nextCursor });
       } catch (error) {
-        req.log.error({ err: error }, "asset list read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "asset list");
       }
     },
   );
@@ -546,8 +545,7 @@ export function registerAssetReadRoutes(
           totals ?? { total: 0, inService: 0, attention: 0 },
         );
       } catch (error) {
-        req.log.error({ err: error }, "asset summary read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "asset summary");
       }
     },
   );
@@ -873,8 +871,7 @@ export function registerAssetReadRoutes(
           lastReading,
         });
       } catch (error) {
-        req.log.error({ err: error }, "asset detail read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "asset detail");
       }
     },
   );

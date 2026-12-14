@@ -105,10 +105,15 @@ describe("differential replay", () => {
   const clientIds = new Set<string>();
   const UUID_ANYWHERE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
   const TIMESTAMP = /^\d{4,}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
+  /** Every time a request carried, as epoch ms: equal on both sides, so kept; any other time is the server's clock. */
+  const clientTimes = new Set<number>();
   /** Server-made ids, wall-clock times and salted hashes differ between the databases by design; everything else must match. */
   function normalize(value: unknown): unknown {
     if (typeof value === "string") {
-      if (TIMESTAMP.test(value)) return "<time>";
+      if (TIMESTAMP.test(value)) {
+        const ms = Date.parse(value);
+        return clientTimes.has(ms) ? new Date(ms).toISOString() : "<time>";
+      }
       // A PIN hash is salted afresh on each side.
       if (value.startsWith("scrypt:")) return "<salted-hash>";
       // Ids also hide inside text, like a counter scope "ENTRY:<branch id>:2026".
@@ -116,7 +121,8 @@ describe("differential replay", () => {
     }
     if (Array.isArray(value)) return value.map(normalize);
     if (value !== null && typeof value === "object") {
-      return Object.fromEntries(Object.entries(value).filter(([key]) => !/(_at|_ms)$/.test(key) && key !== "created_at").map(([key, item]) => [key, normalize(item)]));
+      // Every column stays, time columns included: a time the client sent must match exactly, a server time only in being set.
+      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, normalize(item)]));
     }
     return value;
   }
@@ -179,7 +185,12 @@ describe("differential replay", () => {
     await Promise.all(sides.map((s) => s.ctx.close()));
   });
 
-  async function send(s: Side, request: Request, envelope: { commandId: string; idempotencyKey: string }, payload = request.payload): Promise<Answer> {
+  /** When the device says the command happened: stored on the receipt, so a replay that rewrites it must show. */
+  const occurred = fc
+    .date({ min: new Date("2026-01-01T00:00:00Z"), max: new Date("2026-12-31T00:00:00Z"), noInvalidDate: true })
+    .map((date) => date.toISOString());
+
+  async function send(s: Side, request: Request, envelope: { commandId: string; idempotencyKey: string; clientOccurredAt: string }, payload = request.payload): Promise<Answer> {
     const response = await s.ctx.app.inject({
       method: "POST",
       url: `/v1/commands/${request.name}`,
@@ -195,11 +206,12 @@ describe("differential replay", () => {
     let successes = 0;
     let refusals = 0;
     await fc.assert(
-      fc.asyncProperty(fc.array(step, { minLength: 3, maxLength: 14 }), fc.array(fc.boolean(), { minLength: 14, maxLength: 14 }), async (steps, retryNow) => {
+      fc.asyncProperty(fc.array(step, { minLength: 3, maxLength: 14 }), fc.array(fc.boolean(), { minLength: 14, maxLength: 14 }), fc.array(occurred, { minLength: 14, maxLength: 14 }), async (steps, retryNow, occurredAt) => {
         const [a, b] = sides as [Side, Side];
         const requests = resolve(steps);
-        const envelopes = requests.map(() => ({ commandId: randomUUID(), idempotencyKey: randomUUID() }));
+        const envelopes = requests.map((_, i) => ({ commandId: randomUUID(), idempotencyKey: randomUUID(), clientOccurredAt: occurredAt[i]! }));
         for (const found of JSON.stringify([requests, envelopes]).match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi) ?? []) clientIds.add(found.toLowerCase());
+        for (const found of JSON.stringify([requests, envelopes]).match(/\d{4}-\d{2}-\d{2}T[0-9:.]+(?:Z|[+-]\d{2}:\d{2})/g) ?? []) clientTimes.add(Date.parse(found));
 
         const firstA: Answer[] = [];
         for (const [i, request] of requests.entries()) firstA.push(await send(a, request, envelopes[i]!));
@@ -240,5 +252,11 @@ describe("differential replay", () => {
     await b.ctx.db.execute(sql`update branches set timezone = 'Africa/Lagos' where code = 'DLA'`);
     expect(await differences(a, b), "a changed branch time zone goes unnoticed").not.toEqual([]);
     await b.ctx.db.execute(sql`update branches set timezone = 'Africa/Douala' where code = 'DLA'`);
+    expect(await differences(a, b)).toEqual([]);
+    // A replay that rewrote when the command happened must show too (review round 2, N3).
+    await b.ctx.db.execute(
+      sql`update commands set client_occurred_at = client_occurred_at + interval '1 second' where id = (select id from commands where status = 'EXECUTED' and client_occurred_at is not null limit 1)`,
+    );
+    expect(await differences(a, b), "a rewritten client_occurred_at goes unnoticed").not.toEqual([]);
   }, Math.max(60_000, RUNS * 5_000));
 });

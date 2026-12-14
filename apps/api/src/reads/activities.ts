@@ -77,6 +77,7 @@ import {
 import { readableTripSql } from "./trip-scope.js";
 import { dayStartSql, workspaceTimezone } from "./workspace-day.js";
 import { loadOverviewNotice } from "./overview-notice.js";
+import { sendReadFailure } from "./read-gate.js";
 
 const defaultActivitySort: ListSort<"startedAt"> = {
   field: "startedAt",
@@ -449,8 +450,7 @@ export function registerActivityReadRoutes(
 
         return activityListResponse.parse({ items, nextCursor });
       } catch (error) {
-        req.log.error({ err: error }, "activities list read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "activities list");
       }
     },
   );
@@ -581,8 +581,7 @@ export function registerActivityReadRoutes(
 
         return activitySummary.parse(summary);
       } catch (error) {
-        req.log.error({ err: error }, "activity summary read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "activity summary");
       }
     },
   );
@@ -919,8 +918,7 @@ export function registerActivityReadRoutes(
           ...tripPrices(tripPricesVisible(auth, modules), header),
         });
       } catch (error) {
-        req.log.error({ err: error }, "activity detail read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "activity detail");
       }
     },
   );
@@ -975,8 +973,7 @@ export function registerActivityReadRoutes(
 
         return personListResponse.parse({ items: rows });
       } catch (error) {
-        req.log.error({ err: error }, "persons list read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "persons list");
       }
     },
   );
@@ -996,8 +993,7 @@ export function registerActivityReadRoutes(
         );
         return placeListResponse.parse({ items: rows });
       } catch (error) {
-        req.log.error({ err: error }, "places list read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "places list");
       }
     },
   );

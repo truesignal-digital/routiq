@@ -27,6 +27,21 @@ const isoDate = fc
 export const EDGE_DATES = ["0000-01-01", "0001-01-01", "0099-12-31", "1899-12-31", "9999-12-31"] as const;
 
 /**
+ * Timestamps at the same edges, with offsets: Zod accepts an offset that carries year 1 back into year 0, or
+ * 9999 forward into 10000, and Postgres refuses the instant (review round 2, N1).
+ */
+export const EDGE_TIMES = [
+  "0000-01-01T00:00:00Z",
+  "0001-01-01T00:00:00Z",
+  "0001-01-01T00:00:00+00:01",
+  "0001-01-01T00:30:00+14:00",
+  "9999-12-31T23:59:59.999Z",
+  "9999-12-31T23:59:59-05:00",
+  "9999-12-31T12:00:00-12:00",
+  "2026-06-30T23:30:00+14:00",
+] as const;
+
+/**
  * What the database already holds (a seeded vehicle, branch, members, categories): ids for uuid fields and codes
  * for `...Code` fields, drawn half the time so generated requests reach past "not found" into handlers.
  */
@@ -44,7 +59,11 @@ function stringFor(schema: JsonSchema, known: Known = NOTHING): fc.Arbitrary<str
     case "date":
       return fc.oneof({ weight: 6, arbitrary: isoDate.map((iso) => iso.slice(0, 10)) }, { weight: 1, arbitrary: fc.constantFrom(...EDGE_DATES) });
     case "date-time":
-      return fc.oneof({ weight: 6, arbitrary: isoDate }, { weight: 1, arbitrary: fc.constantFrom(...EDGE_DATES).map((day) => `${day}T23:59:59.999Z`) });
+      return fc.oneof(
+        { weight: 6, arbitrary: isoDate },
+        { weight: 1, arbitrary: fc.constantFrom(...EDGE_DATES).map((day) => `${day}T23:59:59.999Z`) },
+        { weight: 1, arbitrary: fc.constantFrom(...EDGE_TIMES) },
+      );
   }
   const minLength = num(schema["minLength"]) ?? 0;
   const maxLength = Math.min(num(schema["maxLength"]) ?? minLength + 24, minLength + 64);
@@ -151,6 +170,7 @@ export const hostileLeaf: fc.Arbitrary<unknown> = fc.oneof(
     "\udc00",
     "\ud83d",
     ...EDGE_DATES,
+    ...EDGE_TIMES,
     "0000-01-01T00:00:00.000Z",
     "9999-12-31T23:59:59.999Z",
     "0000-01",

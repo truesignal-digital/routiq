@@ -2,6 +2,7 @@ import { sortDirections, type ListSort, type SortDirection } from "@routiq/contr
 import { and, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
+import { storable, storableInstant } from "../edge.js";
 
 /**
  * Opaque base64url codec over a cursor payload. The payload is validated on
@@ -24,7 +25,9 @@ export function cursorCodec<TSchema extends z.ZodType>(
       try {
         const decoded = Buffer.from(cursor, "base64url").toString("utf8");
         const parsed = schema.safeParse(JSON.parse(decoded));
-        return parsed.success ? parsed.data : undefined;
+        // A string Postgres cannot store (U+0000, a lone surrogate) cannot be a
+        // boundary the server minted.
+        return parsed.success && storable(parsed.data) ? parsed.data : undefined;
       } catch {
         return undefined;
       }
@@ -117,10 +120,12 @@ const isoDate = z.iso.date();
 const INT64_MIN = -(2n ** 63n);
 const INT64_MAX = 2n ** 63n - 1n;
 
+/** An ISO timestamp in years 1 to 9999: Zod accepts year 0000, Postgres does not. */
 export const isIsoTimestamp = (value: Exclude<KeysetValue, null>): boolean =>
-  typeof value === "string" && isoTimestamp.safeParse(value).success;
+  typeof value === "string" && isoTimestamp.safeParse(value).success && storableInstant(value);
+/** An ISO date in years 1 to 9999. */
 export const isIsoDate = (value: Exclude<KeysetValue, null>): boolean =>
-  typeof value === "string" && isoDate.safeParse(value).success;
+  typeof value === "string" && isoDate.safeParse(value).success && storableInstant(value);
 export const isInt64Text = (value: Exclude<KeysetValue, null>): boolean => {
   if (typeof value !== "string" || !/^-?\d{1,19}$/.test(value)) return false;
   const parsed = BigInt(value);

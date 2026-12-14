@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createSession } from "../auth/local.js";
 import { MAX_DEPTH, storable } from "../edge.js";
 import { createTestApp } from "../test/fixture.js";
-import { seedMember, seedWorkspace } from "../test/seed.js";
+import { seedAsset, seedMember, seedWorkspace } from "../test/seed.js";
 
 /** Each failure the API fuzzer found, kept as a plain example so it reads on its own. */
 describe("found by fuzzing", () => {
@@ -45,15 +45,53 @@ describe("found by fuzzing", () => {
     expect(code(response)).toBe("VALIDATION_FAILED");
   });
 
-  it("refuses a date in year 0000 anywhere, the envelope included", async () => {
-    const response = await ctx.app.inject({
+  const occurredAt = (clientOccurredAt: string) =>
+    ctx.app.inject({
       method: "POST",
       url: "/v1/commands/lock-period",
       headers: { authorization: `Bearer ${token}` },
-      payload: { version: 1, envelope: { commandId: randomUUID(), idempotencyKey: randomUUID(), origin: "OFFLINE_SYNC", clientOccurredAt: "0000-01-01T00:00:00.000Z" }, payload: { periodCode: "2026-02" } },
+      payload: { version: 1, envelope: { commandId: randomUUID(), idempotencyKey: randomUUID(), origin: "OFFLINE_SYNC", clientOccurredAt }, payload: { periodCode: "2026-02" } },
     });
-    expect(response.statusCode, response.body).toBe(400);
-    expect(code(response)).toBe("VALIDATION_FAILED");
+
+  it("refuses a time Postgres cannot store, year 0000 or an offset past year 1 or 9999, as invalid", async () => {
+    for (const at of ["0000-01-01T00:00:00.000Z", "0001-01-01T00:00:00+00:01", "9999-12-31T23:59:59-05:00"]) {
+      const response = await occurredAt(at);
+      expect(response.statusCode, `${at}: ${response.body}`).toBe(400);
+      expect(code(response), at).toBe("VALIDATION_FAILED");
+    }
+  });
+
+  it("accepts text that only looks like a year-0000 date", async () => {
+    // The edge once refused any string starting "0000-": an asset code, a search, a note (review round 2, N2).
+    await seedAsset(ctx.app, token, { assetCode: "0000-01" });
+    const search = await ctx.app.inject({ method: "GET", url: "/v1/assets?search=0000-01", headers: { authorization: `Bearer ${token}` } });
+    expect(search.statusCode, search.body.slice(0, 200)).toBe(200);
+    expect((JSON.parse(search.body) as { items: { assetCode: string }[] }).items.map((item) => item.assetCode)).toContain("0000-01");
+  });
+
+  it("refuses a list cursor holding a boundary the server never mints", async () => {
+    // A base64url cursor is client-held: a year-0000 time or a NUL in it reached Postgres (review round 2, N4).
+    const cursor = (field: string, direction: string, value: unknown) =>
+      Buffer.from(JSON.stringify({ field, direction, value, id: randomUUID() })).toString("base64url");
+    for (const url of [
+      `/v1/activities?cursor=${cursor("startedAt", "desc", "0000-01-01T00:00:00.000Z")}`,
+      `/v1/finance/entries?sort=postedAt:desc&cursor=${cursor("postedAt", "desc", "0000-06-01T00:00:00.000Z")}`,
+      `/v1/finance/entries?sort=economicDate:asc&cursor=${cursor("economicDate", "asc", "0000-06-01")}`,
+      `/v1/assets?cursor=${cursor("assetCode", "asc", "a\u0000b")}`,
+    ]) {
+      const response = await ctx.app.inject({ method: "GET", url, headers: { authorization: `Bearer ${token}` } });
+      expect(response.statusCode, `${url}: ${response.body.slice(0, 200)}`).toBe(400);
+      expect(code(response), url).toBe("VALIDATION_FAILED");
+    }
+  });
+
+  it("reads a vehicle's finance for a month before year 1000", async () => {
+    // shiftMonth once wrote the year unpadded ("22-12"), a month no period matches (review round 2, N5).
+    const assetId = await seedAsset(ctx.app, token);
+    const response = await ctx.app.inject({ method: "GET", url: `/v1/assets/${assetId}/finance?periodCode=0023-01`, headers: { authorization: `Bearer ${token}` } });
+    expect(response.statusCode, response.body.slice(0, 200)).toBe(200);
+    const { series } = JSON.parse(response.body) as { series: { periodCode: string }[] };
+    expect(series.map((month) => month.periodCode)).toEqual(["0022-08", "0022-09", "0022-10", "0022-11", "0022-12", "0023-01"]);
   });
 
   it("refuses nesting deeper than the contracts describe, without walking it recursively", async () => {

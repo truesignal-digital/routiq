@@ -19,6 +19,7 @@ import {
   type KeysetColumn,
 } from "./cursor.js";
 import { ADMINISTRATORS, defineRead } from "./define-read.js";
+import { sendReadFailure } from "./read-gate.js";
 
 const listQuerySchema = listQuery({}, { sortFields: branchListSortFields });
 
@@ -101,8 +102,7 @@ export function registerBranchReadRoutes(
 
         return branchListResponse.parse({ items, nextCursor });
       } catch (error) {
-        req.log.error({ err: error }, "branch list read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "branch list");
       }
     },
   );

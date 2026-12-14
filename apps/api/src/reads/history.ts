@@ -56,6 +56,7 @@ import {
   type KeysetColumn,
 } from "./cursor.js";
 import { ANY_ROLE, defineRead } from "./define-read.js";
+import { sendReadFailure } from "./read-gate.js";
 
 /**
  * Newest first, always. A timeline has one meaningful order, so the sort is not
@@ -588,8 +589,7 @@ export function registerHistoryReadRoutes(
 
         return historyListResponse.parse({ items, nextCursor });
       } catch (error) {
-        req.log.error({ err: error }, "record history read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "record history");
       }
     },
   );
@@ -679,8 +679,7 @@ export function registerHistoryReadRoutes(
           changes: result.changes,
         });
       } catch (error) {
-        req.log.error({ err: error }, "record history diff read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "record history diff");
       }
     },
   );

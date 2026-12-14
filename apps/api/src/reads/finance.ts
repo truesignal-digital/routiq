@@ -1092,8 +1092,7 @@ export function registerFinanceReadRoutes(
 
         return periodsResponse.parse({ periods, currentPeriodCode: current });
       } catch (error) {
-        req.log.error({ err: error }, "finance periods read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "finance periods");
       }
     },
   );

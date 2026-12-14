@@ -39,6 +39,7 @@ import {
 import { canonicalJson } from "./canonical-json.js";
 import { fingerprintCanonical } from "./payload-fingerprint.js";
 import { redactSecrets } from "./redaction.js";
+import { inputDataException, storableInstant } from "../edge.js";
 
 export type CommandContext = AuthContext;
 export type Tx = TenantTx;
@@ -704,6 +705,11 @@ export async function dispatchCommand(
                     : { constraint: violation.constraint }),
                 },
               );
+      } else if (inputDataException(error)) {
+        // A time past what Postgres stores (an offset carrying year 1 into
+        // year 0, or 9999 into 10000), or text it cannot encode: the
+        // request's own values, not a server bug.
+        commandError = new CommandError(400, "VALIDATION_FAILED");
       } else {
         reportFailure(error);
         commandError = new CommandError(500, "COMMAND_FAILED");
@@ -937,9 +943,11 @@ async function recordFailureReceipt(
         status: commandError.httpStatus >= 500 ? "FAILED" : "REJECTED",
         initiatedByPrincipalId: ctx.principalId,
         idempotencyKey: request.envelope.idempotencyKey,
-        clientOccurredAt: request.envelope.clientOccurredAt
-          ? new Date(request.envelope.clientOccurredAt)
-          : null,
+        // A time Postgres refused is why the command failed; keep the receipt.
+        clientOccurredAt:
+          request.envelope.clientOccurredAt && storableInstant(request.envelope.clientOccurredAt)
+            ? new Date(request.envelope.clientOccurredAt)
+            : null,
         payload: request.payload,
         payloadHash: request.payloadHash,
         result: null,

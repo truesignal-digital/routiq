@@ -11,7 +11,7 @@ import type { ObjectStorage } from "../storage/types.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedAsset, seedMember, seedWorkspace } from "../test/seed.js";
 import { setModule } from "../test/vendor.js";
-import { EDGE_DATES, fuzzedPayload, hostile, hostileLeaf, type JsonSchema, type Known } from "./schema-arbitrary.js";
+import { EDGE_DATES, EDGE_TIMES, fuzzedPayload, hostile, hostileLeaf, type JsonSchema, type Known } from "./schema-arbitrary.js";
 
 /**
  * Fuzzing the HTTP surface: every command and every read, fed generated and
@@ -55,7 +55,38 @@ const QUERY_NAMES = [
   "cursor", "limit", "from", "to", "date", "day", "week", "month", "periodCode", "postingPeriodCode", "status", "kind", "type",
   "q", "search", "branchId", "branchCode", "assetId", "activityId", "entryId", "issueId", "documentId", "workOrderId",
   "entityId", "entityType", "eventId", "category", "attention", "availability", "direction", "role", "lang", "since", "until",
+  "sort", "includeDeactivated", "economicDateFrom", "economicDateTo", "costOutcome", "paymentMethod", "source", "readingType",
 ] as const;
+
+/** Every field a list may be sorted by (`sort=<field>:asc|desc`); a cursor carries the same field back. */
+const SORT_FIELDS = [
+  "assetCode", "code", "displayName", "startedAt", "activityNumber", "economicDate", "postedAt", "amount", "entryNumber",
+  "submittedAt", "observedAt", "occurredAt", "reportedAt", "createdAt",
+] as const;
+
+/**
+ * A list position as the server mints it (base64url JSON of field, direction, boundary and id), but holding a
+ * boundary it never would: a year-0000 or offset time, a NUL, a lone surrogate, a number where text belongs.
+ * Sent with its sort half the time, so it also meets the default ordering (review round 2, N4).
+ */
+const cursorPair = fc
+  .record({
+    field: fc.constantFrom(...SORT_FIELDS),
+    direction: fc.constantFrom("asc", "desc"),
+    value: fc.oneof(
+      fc.constantFrom(...EDGE_TIMES, ...EDGE_DATES, "a\u0000b", "\ud800", "", "9".repeat(30), "-9223372036854775809"),
+      fc.string({ maxLength: 12 }),
+      fc.integer(),
+      fc.double(),
+      fc.constant(null),
+    ),
+    id: fc.uuid({ version: 4 }),
+    withSort: fc.boolean(),
+  })
+  .map(({ withSort, ...cursor }): [string, string][] => [
+    ...(withSort ? [["sort", `${cursor.field}:${cursor.direction}`] as [string, string]] : []),
+    ["cursor", Buffer.from(JSON.stringify(cursor)).toString("base64url")],
+  ]);
 
 describe("API fuzz", () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -126,6 +157,7 @@ describe("API fuzz", () => {
       clientOccurredAt: fc.oneof(
         fc.date({ noInvalidDate: true, min: new Date("2000-01-01"), max: new Date("2099-01-01") }).map((date) => date.toISOString()),
         fc.constantFrom(...EDGE_DATES).map((day) => `${day}T00:00:00.000Z`),
+        fc.constantFrom(...EDGE_TIMES),
       ),
       expectedVersion: fc.integer({ min: 0, max: 5 }),
     },
@@ -190,7 +222,11 @@ describe("API fuzz", () => {
       fc.constantFrom(...ids),
       fc.constantFrom(...EDGE_DATES, "0000-01", "0001-01", "9999-12", "2026-02-30", "", "-1", "0", "999999999999", "null", "[]", "x".repeat(5000)),
     );
-    const query = fc.array(fc.tuple(fc.oneof({ weight: 4, arbitrary: fc.constantFrom(...QUERY_NAMES) }, { weight: 1, arbitrary: fc.string({ minLength: 1, maxLength: 10 }) }), value), { maxLength: 4 });
+    const pair = fc.tuple(fc.oneof({ weight: 4, arbitrary: fc.constantFrom(...QUERY_NAMES) }, { weight: 1, arbitrary: fc.string({ minLength: 1, maxLength: 10 }) }), value);
+    const sortValue = fc.tuple(fc.constantFrom(...SORT_FIELDS), fc.constantFrom("asc", "desc")).map(([field, dir]): [string, string] => ["sort", `${field}:${dir}`]);
+    const query = fc
+      .tuple(fc.array(fc.oneof({ weight: 4, arbitrary: pair }, { weight: 1, arbitrary: sortValue }), { maxLength: 4 }), fc.option(cursorPair, { freq: 3 }))
+      .map(([pairs, cursor]) => [...pairs, ...(cursor ?? [])]);
     await fc.assert(
       fc.asyncProperty(fc.constantFrom(...reads), fc.array(segment, { minLength: 4, maxLength: 4 }), query, fc.boolean(), async (path, params, pairs, rawQuery) => {
         let next = 0;

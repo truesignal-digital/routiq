@@ -4,6 +4,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import type { AuthContext } from "../auth/types.js";
 import { workspaceModules } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
+import { inputDataException } from "../edge.js";
 
 type RefusalCode =
   | "VALIDATION_FAILED"
@@ -96,7 +97,7 @@ export async function passReadGate(
   return modules;
 }
 
-/** Maps a refusal to its response and anything else to 500 READ_FAILED. */
+/** Maps a refusal to its response, a value Postgres refuses to 400 VALIDATION_FAILED, anything else to 500 READ_FAILED. */
 export function sendReadFailure(
   req: FastifyRequest,
   reply: FastifyReply,
@@ -105,6 +106,11 @@ export function sendReadFailure(
 ) {
   if (error instanceof ReadRefusal) {
     return reply.status(error.status).send(error.body());
+  }
+  if (inputDataException(error)) {
+    // Usually a value the caller sent; logged in case a date the server computed went out of range (#800).
+    req.log.warn({ err: error }, `${what} read refused a value Postgres cannot store`);
+    return reply.status(400).send({ error: { code: "VALIDATION_FAILED" } });
   }
   req.log.error({ err: error }, `${what} read failed`);
   return reply.status(500).send({ error: { code: "READ_FAILED" } });

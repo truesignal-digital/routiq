@@ -21,6 +21,7 @@ import {
   type KeysetColumn,
 } from "./cursor.js";
 import { ADMINISTRATORS, defineRead } from "./define-read.js";
+import { sendReadFailure } from "./read-gate.js";
 
 const listQuerySchema = listQuery(
   {
@@ -147,8 +148,7 @@ export function registerMemberReadRoutes(
 
         return memberListResponse.parse({ items, nextCursor });
       } catch (error) {
-        req.log.error({ err: error }, "member list read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "member list");
       }
     },
   );

@@ -7,9 +7,14 @@ import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from
  * English messages, and it refuses input Postgres cannot store before any
  * handler sees it. Found by the API fuzzer (src/fuzz/api-fuzz.test.ts) and its
  * review: an unparseable body, a `__proto__` key, a malformed URL or an unknown
- * route answered in prose; a U+0000, a lone UTF-16 surrogate, a date in year
- * 0000 or a deeply nested body reached Postgres (or the stack) and crashed with
- * a 500.
+ * route answered in prose; a U+0000, a lone UTF-16 surrogate or a deeply
+ * nested body reached Postgres (or the stack) and crashed with a 500.
+ *
+ * A time outside the years Postgres stores (year 0000, or an offset that
+ * carries the instant past 9999) is not refused here: the edge cannot tell a
+ * date from text that looks like one ("0000-01" is a fine asset code). Postgres
+ * refuses it, and `inputDataException` turns that refusal into
+ * 400 VALIDATION_FAILED in the command and read failure paths.
  */
 type EdgeCode = AuthErrorCode | ValidationErrorCode | TelemetryErrorCode | CommandErrorCode | "READ_FAILED";
 
@@ -43,15 +48,39 @@ export function installEdge(app: FastifyInstance): void {
 /** Deeper than any payload the contracts describe; deeper input is refused, not walked. */
 export const MAX_DEPTH = 32;
 
-/** A date or timestamp in year 0000: valid ISO 8601 and accepted by Zod, but not a calendar year Postgres knows. */
-const YEAR_ZERO = /^0000-\d{2}(?:-\d{2})?(?:[T ].*)?$/;
-
 /** U+0000, or a UTF-16 surrogate without its pair: neither fits in Postgres `text` or `jsonb`. */
 const UNSTORABLE = /\u0000|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 
-/** A string Postgres can store in `text` and `jsonb`, and not a year-0000 date. */
+/** A string Postgres can store in `text` and `jsonb`. */
 export function storableString(text: string): boolean {
-  return !UNSTORABLE.test(text) && !YEAR_ZERO.test(text);
+  return !UNSTORABLE.test(text);
+}
+
+/** An ISO date or timestamp whose UTC instant falls in years 1 to 9999, the range `date` and `timestamptz` share here. */
+export function storableInstant(text: string): boolean {
+  const ms = Date.parse(text);
+  if (Number.isNaN(ms)) return false;
+  const year = new Date(ms).getUTCFullYear();
+  return year >= 1 && year <= 9999;
+}
+
+/**
+ * Postgres data exceptions only a request's own values cause: a date or time
+ * out of range (22007, 22008), a time-zone offset it refuses (22009), text it
+ * cannot encode (22P05, 22021). They answer 400 VALIDATION_FAILED, not 500.
+ * Everything else stays a server failure.
+ */
+const INPUT_DATA_EXCEPTIONS = new Set(["22007", "22008", "22009", "22P05", "22021"]);
+
+export function inputDataException(error: unknown): boolean {
+  let current = error;
+  for (let hops = 0; hops < 8 && current !== null && typeof current === "object"; hops++) {
+    if ("code" in current && typeof current.code === "string" && INPUT_DATA_EXCEPTIONS.has(current.code)) {
+      return true;
+    }
+    current = "cause" in current ? current.cause : null;
+  }
+  return false;
 }
 
 /**
