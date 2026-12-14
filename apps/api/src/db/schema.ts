@@ -153,6 +153,12 @@ export const credentials = pgTable(
     pinHash: text("pin_hash").notNull(),
     failedAttempts: integer("failed_attempts").notNull().default(0),
     lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    /**
+     * The PIN was set by someone other than the member (provisioning, add-member,
+     * reset-member-pin), so they must choose their own before doing anything
+     * else. `change-my-pin` clears it; `requireAuth` holds every other route.
+     */
+    pinChangeRequired: boolean("pin_change_required").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     disabledAt: timestamp("disabled_at", { withTimezone: true }),
   },

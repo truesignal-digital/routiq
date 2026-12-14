@@ -1,13 +1,19 @@
-import { commandAs } from "../arrange.js";
-import { openSidebar, type DriveScript } from "../browser.js";
+import { randomUUID } from "node:crypto";
+import { commandAs, mustCommand, readAs } from "../arrange.js";
+import { openSidebar, type DriveContext, type DriveScript } from "../browser.js";
 import { apiEntries, listedEntryNumbers } from "../entries.js";
 
 type Period = { periodCode: string; status: "OPEN" | "LOCKED"; rowVersion: number; entryCount: number };
 
 /**
- * #741, the locked month, after `flow:excel-cross-month` (which locks the
- * repair's month and cancels the repair into the current month). Locks the
- * last month and the current month as Finance when they are open, then:
+ * #741, the locked month. Stands alone on a fresh seed (#784): through the real
+ * commands as Finance, while the months are open, it records a 25,000 FCFA fuel
+ * expense dated today when the current month has no POSTED entry to cancel, and,
+ * when no last-month entry is cancelled into the current month yet, records one
+ * dated the 10th of last month, locks last month and cancels it. After
+ * `flow:excel-cross-month` (which locks the repair's month and cancels the repair
+ * into the current month) it reuses what that flow left. Locks the last month and
+ * the current month as Finance when they are open, then:
  * - the record form warns, before saving, that an entry dated in the locked
  *   last month will wait for a reopen (the hint needs the current month locked too);
  * - Finance and Direction: cancelling a current-month entry is refused with
@@ -17,29 +23,101 @@ type Period = { periodCode: string; status: "OPEN" | "LOCKED"; rowVersion: numbe
  *   originals, and the reversal of the last month's cancelled entry;
  * - Direction alone: reopens both months with a reason, and the dialog starts
  *   "The month takes entries again:". Run the director last.
+ * A run that fails reopens both months as Direction, so a failure never leaves the
+ * slot locked; a passing Finance or Admin run leaves them locked for the director's.
  * Mutates the slot; reset with `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:locked-month --role finance|admin|director --lang en|fr
  */
-const flow: DriveScript = async ({ page, account, t, nav, shot, quiet, log, apiGet, expectRefusal, state }) => {
+const months = () => {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Douala" });
+  const current = today.slice(0, 7);
+  const before = new Date(`${current}-01T00:00:00Z`);
+  before.setUTCMonth(before.getUTCMonth() - 1);
+  return { today, current, last: before.toISOString().slice(0, 7) };
+};
+
+/** A run that fails part-way reopens what is locked, as Direction, so the slot is not left locked. */
+const reopenAfterFailure = async ({ state, log }: DriveContext) => {
+  const { current, last } = months();
+  const read = await readAs(state, "director", "/v1/finance/periods");
+  const periods = (read.body as { periods?: Period[] } | null)?.periods ?? [];
+  for (const code of [current, last]) {
+    const period = periods.find((row) => row.periodCode === code);
+    if (period?.status !== "LOCKED") continue;
+    const reopen = await commandAs(state, "director", "reopen-period", { periodCode: code, reason: "Verify flow locked-month failed: reopen" }, period.rowVersion);
+    log(`cleanup after failure: reopen-period ${code} as Direction → ${reopen.status}`);
+  }
+};
+
+const lockedMonth: DriveScript = async ({ page, account, t, nav, shot, quiet, log, apiGet, expectRefusal, state }) => {
   const readPeriods = async (): Promise<Period[]> => {
     const res = await apiGet("/v1/finance/periods");
     if (res.status !== 200) throw new Error(`GET /v1/finance/periods → ${res.status}`);
     return (res.body as { periods?: Period[] }).periods ?? [];
   };
-  const current = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Douala" }).slice(0, 7);
-  const before = new Date(`${current}-01T00:00:00Z`);
-  before.setUTCMonth(before.getUTCMonth() - 1);
-  const last = before.toISOString().slice(0, 7);
+  const { today, current, last } = months();
   const wrong: string[] = [];
 
-  // Both months locked, through the real command as Finance (whose job it is).
-  for (const code of [last, current]) {
-    const period = (await readPeriods()).find((row) => row.periodCode === code);
-    if (period?.status === "LOCKED") continue;
-    const lock = await commandAs(state, "finance", "lock-period", { periodCode: code }, period?.rowVersion);
-    log(`arranged: lock-period ${code} as Finance → ${lock.status}`);
-    if (lock.status !== 200) throw new Error(`lock-period ${code} → ${lock.status} ${JSON.stringify(lock.body)}`);
+  // Arrangement through the real commands as Finance (whose job it is), so the flow
+  // stands alone on a fresh seed (#784); after flow:excel-cross-month it reuses what that left.
+  const asFinance = (route: string) => readAs(state, "finance", route);
+  const periodOf = async (code: string) => (await readPeriods()).find((row) => row.periodCode === code);
+  const record = async (economicDate: string, suffix: string) => {
+    const entryId = randomUUID();
+    await mustCommand(state, "finance", "record-expense", {
+      entryId,
+      branchCode: "DLA",
+      categoryCode: "FUEL",
+      economicDate,
+      counterpartyName: `Proof-784-${suffix}`,
+      amountMinor: 25_000,
+      currency: "XAF",
+      paymentMethod: "CASH",
+      postings: [{ amountMinor: 25_000 }],
+    });
+    const recorded = (await asFinance(`/v1/finance/entries/${entryId}`)).body as { entryNumber?: string; status?: string };
+    log(`arranged: record-expense 25000 XAF dated ${economicDate} as Finance → ${recorded.entryNumber ?? "?"} ${recorded.status ?? "?"}`);
+    if (recorded.status !== "POSTED") throw new Error(`the arranged entry ${recorded.entryNumber ?? entryId} is ${recorded.status ?? "?"}, expected POSTED`);
+    return entryId;
+  };
+  const lock = async (code: string) => {
+    const period = await periodOf(code);
+    if (period?.status === "LOCKED") return;
+    const locked = await commandAs(state, "finance", "lock-period", { periodCode: code }, period?.rowVersion);
+    log(`arranged: lock-period ${code} as Finance → ${locked.status}`);
+    if (locked.status !== 200) throw new Error(`lock-period ${code} → ${locked.status} ${JSON.stringify(locked.body)}`);
+  };
+  const crossReversalExists = async () => {
+    const cancelled = (await apiEntries(asFinance, `status=LEDGER&periodCode=${last}`)).filter((entry) => entry.status === "REVERSED").map((entry) => entry.id);
+    return (await apiEntries(asFinance, `status=LEDGER&periodCode=${current}`)).some(
+      (entry) => entry.reversesEntryId !== null && cancelled.includes(entry.reversesEntryId),
+    );
+  };
+
+  // (a) A POSTED entry of the current month for Finance and Direction to try to cancel.
+  const cancellable = (await apiEntries(asFinance, `status=POSTED&periodCode=${current}`)).some((entry) => entry.reversesEntryId === null);
+  if (!cancellable && (await periodOf(current))?.status !== "LOCKED") await record(today, "this-month");
+  // (b) A last-month entry cancelled into the current month, as flow:excel-cross-month leaves:
+  // recorded while last month is open, then cancelled once it is locked.
+  const needsCross = !(await crossReversalExists());
+  const lastEntry = needsCross && (await periodOf(last))?.status !== "LOCKED" ? await record(`${last}-10`, "last-month") : undefined;
+  await lock(last);
+  if (needsCross && (await periodOf(current))?.status !== "LOCKED") {
+    const original =
+      lastEntry ?? (await apiEntries(asFinance, `status=POSTED&periodCode=${last}`)).find((entry) => entry.reversesEntryId === null)?.id;
+    if (original === undefined) throw new Error(`no POSTED entry in ${last} to cancel into ${current}`);
+    const { rowVersion } = (await asFinance(`/v1/finance/entries/${original}`)).body as { rowVersion?: number };
+    const reversed = await commandAs(
+      state,
+      "finance",
+      "reverse-entry",
+      { reversalEntryId: randomUUID(), originalEntryId: original, reason: "Proof 784: cancelled into the current month" },
+      rowVersion,
+    );
+    log(`arranged: reverse-entry of a ${last} entry while ${last} is locked, as Finance → ${reversed.status}`);
+    if (reversed.status !== 200) throw new Error(`reverse-entry → ${reversed.status} ${JSON.stringify(reversed.body)}`);
   }
+  await lock(current);
 
   // The record form's hint, before saving.
   await nav("/finance/record");
@@ -69,7 +147,7 @@ const flow: DriveScript = async ({ page, account, t, nav, shot, quiet, log, apiG
   // PERIOD_LOCKED, where a role may cancel an entry.
   if (account.role === "FINANCE" || account.role === "DIRECTOR") {
     const target = (await apiEntries(apiGet, `status=POSTED&periodCode=${current}`)).find((entry) => entry.reversesEntryId === null);
-    if (target === undefined) throw new Error(`no POSTED entry in ${current} to try to cancel`);
+    if (target === undefined) throw new Error(`no POSTED entry in ${current} to try to cancel (it was locked before this run could record one)`);
     expectRefusal({ status: 409, url: /\/v1\/commands\/reverse-entry$/ });
     await nav("/finance/entries");
     await page.getByRole("button", { name: target.entryNumber, exact: true }).first().click();
@@ -136,7 +214,7 @@ const flow: DriveScript = async ({ page, account, t, nav, shot, quiet, log, apiG
   if (onScreen !== periodRow?.entryCount || onScreen !== listed.length + folded || listed.length !== ledger.length) {
     wrong.push(`${current}: months page ${onScreen}, API ${periodRow?.entryCount}, list ${listed.length} + ${folded} folded, API list ${ledger.length}`);
   }
-  if (crossReversal === undefined) wrong.push(`no reversal in ${current} of an entry cancelled from ${last} (run flow:excel-cross-month first)`);
+  if (crossReversal === undefined) wrong.push(`no reversal in ${current} of an entry cancelled from ${last} (the arrangement cancels one when it finds none)`);
   else if (!listed.includes(crossReversal.entryNumber)) wrong.push(`${crossReversal.entryNumber} is not in ${current}'s posted list`);
 
   // Direction reopens both months, newest first.
@@ -164,6 +242,15 @@ const flow: DriveScript = async ({ page, account, t, nav, shot, quiet, log, apiG
   }
 
   if (wrong.length > 0) throw new Error(`the locked month is wrong:\n- ${wrong.join("\n- ")}`);
+};
+
+const flow: DriveScript = async (ctx) => {
+  try {
+    await lockedMonth(ctx);
+  } catch (error) {
+    await reopenAfterFailure(ctx).catch((cleanup: unknown) => ctx.log(`cleanup after failure failed: ${String(cleanup)}`));
+    throw error;
+  }
 };
 
 export default flow;

@@ -2,7 +2,7 @@ import type { AuthErrorCode } from "@routiq/contracts";
 import { loginRequest } from "@routiq/contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { resolveAuthContext } from "./context.js";
-import { loginWithPin } from "./local.js";
+import { endSessionByToken, loginWithPin } from "./local.js";
 import type { AuthContext, IdentityProvider } from "./types.js";
 import type { Db } from "../db/client.js";
 
@@ -26,8 +26,25 @@ export function makeRequireAuth(db: Db, identity: IdentityProvider) {
 
     const ctx = await resolveAuthContext(db, verified);
     if (!ctx) return unauthorized(reply, "AUTH_INVALID_TOKEN");
+    if (ctx.pinChangeRequired && !allowedBeforePinChange(req)) {
+      return reply.status(403).send({ error: { code: "PIN_CHANGE_REQUIRED" } });
+    }
     req.auth = ctx;
   };
+}
+
+/**
+ * Until a member replaces a PIN someone else set, their session opens two
+ * routes: who they are, and the command that replaces it. Held here, where
+ * every read, command and upload passes, so no route can forget the check.
+ */
+function allowedBeforePinChange(req: FastifyRequest): boolean {
+  const route = req.routeOptions.url;
+  if (req.method === "GET" && route === "/v1/me") return true;
+  if (req.method === "POST" && route === "/v1/commands/:name") {
+    return (req.params as { name?: unknown }).name === "change-my-pin";
+  }
+  return false;
 }
 
 export type RequireAuth = ReturnType<typeof makeRequireAuth>;
@@ -51,6 +68,20 @@ export function registerAuthRoutes(app: FastifyInstance, db: Db) {
     return {
       token: result.session.token,
       expiresAt: result.session.expiresAt.toISOString(),
+      pinChangeRequired: result.pinChangeRequired,
     };
+  });
+
+  /**
+   * Ends the session the bearer token names. Not behind requireAuth: a token
+   * that is already dead is already signed out, and the answer is 204 either
+   * way. The device forgets its copy whatever this answers.
+   */
+  app.post("/v1/auth/logout", async (req, reply) => {
+    const header = req.headers.authorization;
+    if (header?.startsWith("Bearer ")) {
+      await endSessionByToken(db, header.slice("Bearer ".length));
+    }
+    return reply.status(204).send();
   });
 }

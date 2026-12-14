@@ -364,6 +364,8 @@ const addMember: Omit<CommandDefinition<AddMemberPayload>, "version" | "payloadS
       principalId: payload.principalId,
       username: payload.username,
       pinHash: await hashPin(payload.pin),
+      // The Administrator typed it, so it is theirs as much as the member's.
+      pinChangeRequired: true,
     });
 
     await appendAuditEvent(tx, ctx, envelope, {
@@ -617,6 +619,8 @@ registerCommand<ResetMemberPinPayload>({
         pinHash: await hashPin(payload.pin),
         failedAttempts: 0,
         lockedUntil: null,
+        // The member chooses their own at the next sign-in (owner decision 2026-12-14).
+        pinChangeRequired: true,
       })
       .where(eq(credentials.id, credential.id));
     await revokeSessions(tx, ctx, payload.principalId);
@@ -628,7 +632,7 @@ registerCommand<ResetMemberPinPayload>({
       // That a reset happened, never what it set. The PIN exists nowhere after
       // the dialog that entered it closes.
       afterState: { principalId: payload.principalId, sessionsRevoked: true },
-      changedFields: ["pinHash", "failedAttempts", "lockedUntil"],
+      changedFields: ["pinHash", "failedAttempts", "lockedUntil", "pinChangeRequired"],
     });
 
     return { recordId: payload.principalId, rowVersion: membership.rowVersion };

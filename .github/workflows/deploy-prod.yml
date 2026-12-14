@@ -1,0 +1,81 @@
+# Promotes a release to production (runbook: docs/howto/production-box.md).
+# Never automatic: the owner starts it, and the `production` environment's
+# required reviewer approves the deploy job before it runs.
+#
+# Production shares the demo's box (owner decision 2026-12-14) and its
+# self-hosted runner, as a separate compose project with its own env file,
+# volumes and web address (docker-compose.prod.yml). Nothing here needs a
+# secret in GitHub: runtime config is /srv/routiq/prod.env on the box.
+name: Deploy production
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag on main, e.g. v0.4.0. It must have passed CI and deployed to the demo."
+        required: true
+        type: string
+      first_deploy:
+        description: "First deploy onto an empty database (refused once the database has tables)"
+        type: boolean
+        default: false
+
+# One production deploy at a time, and never cancel one midway: a cancelled
+# run can leave migrations applied with the old containers still serving.
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  gate:
+    name: Check the release
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - name: Tag is on main, green in CI and deployed to the demo
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::the tag must look like v1.2.3"; exit 1; }
+          sha=$(gh api "repos/$REPO/commits/refs/tags/$TAG" --jq .sha) \
+            || { echo "::error::no tag $TAG"; exit 1; }
+          # "behind" or "identical": main contains the commit.
+          status=$(gh api "repos/$REPO/compare/main...$sha" --jq .status)
+          case "$status" in
+            behind|identical) ;;
+            *) echo "::error::$TAG ($sha) is not on main (compare says $status)"; exit 1 ;;
+          esac
+          for workflow in ci.yml deploy-demo.yml; do
+            ok=$(gh api "repos/$REPO/actions/workflows/$workflow/runs?head_sha=$sha&status=success&per_page=1" --jq .total_count)
+            [[ $ok -gt 0 ]] || { echo "::error::$workflow has no successful run on $sha"; exit 1; }
+          done
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "$TAG = $sha: on main, CI green, deployed to the demo"
+
+  deploy:
+    name: Deploy
+    needs: gate
+    runs-on: [self-hosted, demo]
+    environment: production
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The commit the gate checked, not whatever the tag points at now.
+          ref: ${{ needs.gate.outputs.sha }}
+
+      - name: Deploy
+        env:
+          TAG: ${{ inputs.tag }}
+          SHA: ${{ needs.gate.outputs.sha }}
+          FIRST: ${{ inputs.first_deploy && '--first-deploy' || '' }}
+        run: ops/prod/deploy.sh "$TAG" "$SHA" ${FIRST:+"$FIRST"}

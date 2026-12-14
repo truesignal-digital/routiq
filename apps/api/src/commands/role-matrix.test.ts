@@ -73,6 +73,7 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "deactivate-member":                   [x, x, _, _, _, _],
   "reactivate-member":                   [x, x, _, _, _, _],
   "reset-member-pin":                    [x, x, _, _, _, _],
+  "change-my-pin":                       [x, x, x, x, x, x], // their own PIN only
   "link-person-login":                   [x, x, _, _, _, _], // ADMIN: logins it may manage, people in its branches
   "unlink-person-login":                 [x, x, _, _, _, _],
   // Settings

@@ -1,9 +1,12 @@
+import { useState } from "react";
+import { ChevronRight, KeyRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/page";
 import { PageContainer } from "@/components/page-container";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { chooseLanguage } from "@/i18n/language.js";
+import { ChangeMyPinForm } from "@/members/ChangeMyPinForm.js";
 import { MemberBadge } from "@/shell/NameMenu.js";
 import { useWho } from "@/shell/who.js";
 
@@ -16,6 +19,7 @@ const languages = [
 export function MySettingsScreen() {
   const { t, i18n } = useTranslation();
   const who = useWho();
+  const [changingPin, setChangingPin] = useState(false);
 
   return (
     <PageContainer>
@@ -59,6 +63,21 @@ export function MySettingsScreen() {
         <h2 className="text-sm font-medium">{t("mySettings.appearance.label")}</h2>
         <ThemeToggle className="mt-2" />
       </div>
+
+      <div className="mt-6">
+        <h2 className="text-sm font-medium">{t("mySettings.security")}</h2>
+        <button
+          type="button"
+          onClick={() => setChangingPin(true)}
+          className="mt-2 flex min-h-11 w-full items-center gap-3 rounded-lg border px-3 py-2 text-left hover:bg-muted/50"
+        >
+          <KeyRound className="size-4 text-muted-foreground" aria-hidden />
+          <span className="flex-1 font-medium">{t("commands.change-my-pin.label")}</span>
+          <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+        </button>
+      </div>
+
+      {changingPin && <ChangeMyPinForm kind="quick-entry" onDismiss={() => setChangingPin(false)} />}
     </PageContainer>
   );
 }

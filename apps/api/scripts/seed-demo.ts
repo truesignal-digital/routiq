@@ -184,6 +184,24 @@ const addedMembers: AddedMember[] = [
   },
 ];
 
+/**
+ * The demo's PINs are published to the testing team (team-testing-guide.md)
+ * and shared by everyone who tries a role, so none of them may be forced to
+ * change: the first tester would lock the rest out. Real workspaces keep the
+ * flag provisioning and add-member set (owner decision 2026-12-14).
+ */
+async function releaseDemoPins(): Promise<void> {
+  const demo = await authDb
+    .select({ id: schema.workspaces.id })
+    .from(schema.workspaces)
+    .where(inArray(schema.workspaces.slug, [...DEMO_WORKSPACE_SLUGS]));
+  if (demo.length === 0) return;
+  await authDb
+    .update(schema.credentials)
+    .set({ pinChangeRequired: false })
+    .where(inArray(schema.credentials.workspaceId, demo.map((workspace) => workspace.id)));
+}
+
 async function resetDemoWorkspace(slug: string): Promise<boolean> {
   assertResettable(slug);
 
@@ -1187,6 +1205,7 @@ try {
     [workspaceSlug]: await seedTransportsNgwa(),
     "littoral-voyages": await seedLittoralVoyages(),
   };
+  await releaseDemoPins();
   console.log(JSON.stringify(summary, null, 2));
 } catch (error) {  console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

@@ -21,6 +21,7 @@ import {
   workspaceTemplates,
   workspaces,
 } from "../db/schema.js";
+import { chooseOwnPin } from "../test/own-pin.js";
 import { createTestApp } from "../test/fixture.js";
 import { corePack } from "../provisioning/packs/core.js";
 import { passengerTransportPack } from "../provisioning/packs/passenger-transport.js";
@@ -276,6 +277,15 @@ describe("provision-workspace.v3", () => {
     });
     expect(login.ok).toBe(true);
     if (!login.ok) return;
+    // The vendor typed this PIN: Direction must choose their own before anything else.
+    expect(login.pinChangeRequired).toBe(true);
+    const refused = await testApp.app.inject({
+      method: "GET",
+      url: "/v1/branches",
+      headers: { authorization: `Bearer ${login.session.token}` },
+    });
+    expect(refused.json()).toEqual({ error: { code: "PIN_CHANGE_REQUIRED" } });
+    await chooseOwnPin(testApp.app, login.session.token, body.payload.admin.pin);
 
     const assetId = randomUUID();
     const response = await testApp.app.inject({
@@ -369,6 +379,8 @@ describe("provision-workspace.v3", () => {
         pin: user.pin,
       });
       expect(login.ok).toBe(true);
+      // Every PIN in the payload was typed by the vendor.
+      expect(login.ok && login.pinChangeRequired).toBe(true);
     }
 
     const [receipt] = await db
@@ -412,6 +424,7 @@ describe("provision-workspace.v3", () => {
     });
     expect(login.ok).toBe(true);
     if (!login.ok) return;
+    await chooseOwnPin(testApp.app, login.session.token, body.payload.admin.pin);
 
     const entryNumbers: string[] = [];
     for (const branchCode of ["DLA", "YDE", "DLA"]) {

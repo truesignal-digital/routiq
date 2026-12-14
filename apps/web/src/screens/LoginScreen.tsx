@@ -74,6 +74,11 @@ export function LoginScreen() {
     clearSessionEndedNotice();
     sessionStore.save(result.session);
     // The kept page was the last member's; anyone else starts on their own landing page.
+    // A PIN someone else set: choose one's own before anything else opens.
+    if (result.session.pinChangeRequired) {
+      void navigate({ to: "/choose-pin" });
+      return;
+    }
     const sameMember = last?.workspaceSlug === values.workspaceSlug && last.username === values.username;
     void navigate({ to: (sameMember ? safeInternalPath(redirectTo) : undefined) ?? "/" });
   }
