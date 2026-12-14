@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type Ref } from "react";
 import { Combobox } from "@base-ui/react/combobox";
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -31,6 +31,12 @@ export interface PartPickerProps {
   disabled?: boolean | undefined;
   /** For tests: the client the inline create form writes through. */
   client?: CommandClient | undefined;
+  /** A form that holds the part as a field focuses the input through this ref. */
+  inputRef?: Ref<HTMLInputElement> | undefined;
+  /** The host form's message when no part is picked yet; shown under the field. */
+  error?: string | undefined;
+  /** Shown with the label: the part is a required field of the host form. */
+  required?: boolean | undefined;
 }
 
 /**
@@ -41,7 +47,7 @@ export interface PartPickerProps {
  * selected, without leaving it. Used by the Parts tab, and later by the
  * receive, issue and count forms.
  */
-export function PartPicker({ value, onChange, label, canCreate, disabled, client }: PartPickerProps) {
+export function PartPicker({ value, onChange, label, canCreate, disabled, client, inputRef, error, required }: PartPickerProps) {
   const { t, i18n } = useTranslation();
   const id = useId();
   const [query, setQuery] = useState("");
@@ -99,10 +105,18 @@ export function PartPicker({ value, onChange, label, canCreate, disabled, client
         <div className="flex flex-col gap-2">
           <label htmlFor={id} className="text-sm font-medium">
             {label}
+            {required === true && (
+              <span aria-hidden className="text-destructive">
+                {" *"}
+              </span>
+            )}
           </label>
           <Combobox.InputGroup className="relative">
             <Combobox.Input
               id={id}
+              ref={inputRef}
+              aria-invalid={error === undefined ? undefined : true}
+              aria-describedby={error === undefined ? undefined : `${id}-error`}
               placeholder={t("stock.picker.placeholder")}
               autoComplete="off"
               className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent ps-2.5 pe-11 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
@@ -114,6 +128,11 @@ export function PartPicker({ value, onChange, label, canCreate, disabled, client
               <ChevronsUpDown className="size-4" aria-hidden />
             </Combobox.Trigger>
           </Combobox.InputGroup>
+          {error !== undefined && (
+            <p id={`${id}-error`} className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
         </div>
 
         <Combobox.Portal>

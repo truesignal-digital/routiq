@@ -176,6 +176,11 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // from the forms that pick one; Direction and the Administrateur edit it.
     ...wildcard(["create-inventory-item"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
     ...wildcard(["update-inventory-item"], DIRECTOR_ADMIN),
+    // Receiving parts is a fact the workshop records (migration 0055); the
+    // invoice it writes follows record-expense's band, evaluated in the
+    // handler. Taking a receipt back is Direction's and the Administrateur's.
+    ...wildcard(["receive-stock"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
+    ...wildcard(["reverse-stock-receipt"], DIRECTOR_ADMIN),
 
     // A receipt, the author's edit of a pending entry, and a note change no
     // posted amount, so there is no band: whoever could record may do them.
@@ -259,6 +264,18 @@ export const corePack: {
       labelFr: "Assurance",
       labelEn: "Insurance",
       profitabilityLayer: "OWNERSHIP",
+      evidencePolicy: "RECEIPT_EXPECTED",
+    },
+    // The invoice of every stock receipt (docs/specs/stock.md, #757). Every
+    // workspace has it, so it is there whenever the vendor turns Stock on.
+    // Mirrored for existing workspaces by migration 0055.
+    {
+      kind: "EXPENSE_CATEGORY",
+      code: "STOCK_PURCHASE",
+      active: true,
+      labelFr: "Achats pour le magasin",
+      labelEn: "Store purchases",
+      profitabilityLayer: "MAINTENANCE",
       evidencePolicy: "RECEIPT_EXPECTED",
     },
     {

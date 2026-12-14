@@ -6,7 +6,7 @@ import {
   type UpdateInventoryItemPayload,
 } from "@routiq/contracts";
 import { and, eq, ne } from "drizzle-orm";
-import { categories, inventoryItems } from "../db/schema.js";
+import { categories, inventoryItems, stockMovements } from "../db/schema.js";
 import {
   appendAuditEvent,
   checkOptimisticVersion,
@@ -35,22 +35,29 @@ function itemState(row: InventoryItemRow): Record<string, unknown> {
 
 /**
  * A part's category, named by code: an active category of kind PART_CATEGORY
- * in this workspace. Anything else is not found.
+ * in this workspace, or the one the part already has (`keptCategoryId`), even
+ * if it was deactivated since. Anything else is not found.
  */
-async function partCategoryId(tx: Tx, ctx: CommandContext, code: string): Promise<string> {
+async function partCategoryId(
+  tx: Tx,
+  ctx: CommandContext,
+  code: string,
+  keptCategoryId?: string | null,
+): Promise<string> {
   const [row] = await tx
-    .select({ id: categories.id })
+    .select({ id: categories.id, active: categories.active })
     .from(categories)
     .where(
       and(
         eq(categories.workspaceId, ctx.workspaceId),
         eq(categories.kind, "PART_CATEGORY"),
         eq(categories.code, code),
-        eq(categories.active, true),
       ),
     )
     .limit(1);
-  if (row === undefined) {
+  // A deactivated category is offered to no new part, but a part that already
+  // has it keeps it through an edit of anything else (#819 review).
+  if (row === undefined || (!row.active && row.id !== keptCategoryId)) {
     throw new CommandError(422, "REFERENCE_NOT_FOUND", { referenceType: "category", referenceId: code });
   }
   return row.id;
@@ -76,13 +83,17 @@ async function refuseTakenName(tx: Tx, ctx: CommandContext, nameKey: string, exc
 }
 
 /**
- * Whether a part's unit may still change. Always true until stock movements
- * exist (slice 3 of docs/specs/stock.md): from then on a part with any
- * movement keeps its unit, since its balances were counted in it, and this is
- * where `update-inventory-item` refuses the change.
+ * Whether a part's unit may still change: only while it has no stock movement
+ * (docs/specs/stock.md). Its balances were counted in its unit, so a part that
+ * was ever received, issued or counted keeps it.
  */
-async function unitMayChange(_tx: Tx, _ctx: CommandContext, _itemId: string): Promise<boolean> {
-  return true;
+async function unitMayChange(tx: Tx, ctx: CommandContext, itemId: string): Promise<boolean> {
+  const [movement] = await tx
+    .select({ id: stockMovements.id })
+    .from(stockMovements)
+    .where(and(eq(stockMovements.workspaceId, ctx.workspaceId), eq(stockMovements.itemId, itemId)))
+    .limit(1);
+  return movement === undefined;
 }
 
 const createInventoryItem: CommandDefinition<CreateInventoryItemPayload> = {
@@ -154,7 +165,9 @@ const updateInventoryItem: CommandDefinition<UpdateInventoryItemPayload> = {
     const nameKey = inventoryItemNameKey(payload.name);
     if (nameKey !== before.nameKey) await refuseTakenName(tx, ctx, nameKey, before.id);
     const categoryId =
-      payload.categoryCode === null ? null : await partCategoryId(tx, ctx, payload.categoryCode);
+      payload.categoryCode === null
+        ? null
+        : await partCategoryId(tx, ctx, payload.categoryCode, before.categoryId);
     if (payload.unit !== before.unit && !(await unitMayChange(tx, ctx, before.id))) {
       throw new CommandError(409, "INVALID_STATE_TRANSITION", { field: "unit", reason: "HAS_MOVEMENTS" });
     }

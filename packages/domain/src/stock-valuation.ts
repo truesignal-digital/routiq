@@ -187,3 +187,39 @@ export function adjustStock(bucket: StockBucket, countedQty: bigint): StockAdjus
     bucket: settle(bucket, countedQty, totalValueMinor + valueDeltaMinor),
   };
 }
+
+/** The receipt a reversal takes back: its quantity and its exact cost. */
+export interface ReceivedStock {
+  qty: bigint;
+  costMinor: bigint;
+}
+
+export interface StockReceiptReversal {
+  /** The signed quantity of the reversal: the receipt's quantity, negated. */
+  deltaQty: bigint;
+  /** The signed value of the reversal: the receipt's own cost, negated, never the average. */
+  valueDeltaMinor: bigint;
+  /** The reversal left the bucket below zero in quantity or in value. */
+  negativeBalance: boolean;
+  bucket: StockBucket;
+}
+
+/**
+ * Reverses a whole receipt at the receipt's own value (docs/specs/stock.md,
+ * `reverse-stock-receipt`): the quantity and the exact cost it added come back
+ * out, whatever the average is now, so a receipt and its reversal sum to zero
+ * in both. Parts of the receipt may already have been issued, so the bucket may
+ * go below zero; that is flagged, never refused, as an overdrawing issue is.
+ */
+export function reverseStockReceipt(bucket: StockBucket, receipt: ReceivedStock): StockReceiptReversal {
+  requirePositive("received quantity", receipt.qty);
+  if (receipt.costMinor < 0n) refuse(`receipt cost must not be negative, got ${receipt.costMinor}`);
+  const qtyOnHand = bucket.qtyOnHand - receipt.qty;
+  const totalValueMinor = bucket.totalValueMinor - receipt.costMinor;
+  return {
+    deltaQty: -receipt.qty,
+    valueDeltaMinor: -receipt.costMinor,
+    negativeBalance: qtyOnHand < 0n || totalValueMinor < 0n,
+    bucket: settle(bucket, qtyOnHand, totalValueMinor),
+  };
+}

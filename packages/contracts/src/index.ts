@@ -85,3 +85,5 @@ export * from "./client-scope.js";
 export * from "./reads/fleet-usage.js";
 export * from "./commands/inventory-item.js";
 export * from "./reads/inventory.js";
+export * from "./commands/stock-receipt.js";
+export * from "./reads/stock-movements.js";

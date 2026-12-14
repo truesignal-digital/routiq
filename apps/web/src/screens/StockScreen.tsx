@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { Package, Pencil, Plus } from "lucide-react";
+import { Package, PackagePlus, Pencil, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { InventoryItem } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
@@ -13,7 +13,9 @@ import { Button } from "@/components/ui/button";
 import { usePartColumns } from "@/stock/columns.js";
 import { CreatePartForm, EditPartForm, type PartChoice } from "@/stock/PartForms.js";
 import { PartPicker } from "@/stock/PartPicker.js";
-import { canCreateParts, canEditParts } from "@/stock/permissions.js";
+import { canCreateParts, canEditParts, canReceiveStock } from "@/stock/permissions.js";
+import { ReceivePartsForm } from "@/stock/ReceivePartsForm.js";
+import { PartReceipts } from "@/stock/Receipts.js";
 import { useInventoryItem, useInventoryItems } from "@/stock/useInventoryItems.js";
 
 type StockTab = "parts";
@@ -30,7 +32,9 @@ export function StockScreen() {
   const label = useCommandLabel();
   const me = useMeContext();
   const canCreate = canCreateParts(me?.role);
+  const canReceive = canReceiveStock(me?.role);
   const [creating, setCreating] = useState(false);
+  const [receiving, setReceiving] = useState(false);
 
   const tabs: ModulePageTab<StockTab>[] = [{ key: "parts", label: t("stock.page.tabs.parts"), to: "/stock/parts" }];
 
@@ -42,16 +46,27 @@ export function StockScreen() {
       tabs={tabs}
       active="parts"
       action={
-        canCreate && (
-          <Button type="button" onClick={() => setCreating(true)}>
-            <Plus className="size-4" aria-hidden />
-            {label("create-inventory-item")}
-          </Button>
+        (canCreate || canReceive) && (
+          <div className="flex flex-wrap gap-2">
+            {canCreate && (
+              <Button type="button" variant={canReceive ? "outline" : "default"} onClick={() => setCreating(true)}>
+                <Plus className="size-4" aria-hidden />
+                {label("create-inventory-item")}
+              </Button>
+            )}
+            {canReceive && (
+              <Button type="button" onClick={() => setReceiving(true)}>
+                <PackagePlus className="size-4" aria-hidden />
+                {label("receive-stock")}
+              </Button>
+            )}
+          </div>
         )
       }
     >
       <PartsTab />
       {creating && <CreatePartForm onDismiss={() => setCreating(false)} />}
+      {receiving && <ReceivePartsForm onDismiss={() => setReceiving(false)} />}
     </ModulePage>
   );
 }
@@ -64,6 +79,8 @@ function PartsTab() {
   const me = useMeContext();
   const canCreate = canCreateParts(me?.role);
   const canEdit = canEditParts(me?.role);
+  const canReceive = canReceiveStock(me?.role);
+  const [receivingPicked, setReceivingPicked] = useState(false);
   const search = useSearch({ from: "/app/stock/parts" });
   const shown: PartsShown = search.show === "all" ? "all" : "active";
   const [picked, setPicked] = useState<PartChoice | null>(null);
@@ -90,15 +107,27 @@ function PartsTab() {
               <span className="font-medium">{picked.name}</span>
               <span className="text-muted-foreground"> · {t(`stock.units.${picked.unit}`)}</span>
             </p>
-            {canEdit && pickedItem.data !== undefined && (
-              <Button type="button" variant="outline" onClick={() => setEditing(pickedItem.data)}>
-                <Pencil className="size-4" aria-hidden />
-                {label("update-inventory-item")}
-              </Button>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {canEdit && pickedItem.data !== undefined && (
+                <Button type="button" variant="outline" onClick={() => setEditing(pickedItem.data)}>
+                  <Pencil className="size-4" aria-hidden />
+                  {label("update-inventory-item")}
+                </Button>
+              )}
+              {canReceive && (
+                <Button type="button" variant="outline" onClick={() => setReceivingPicked(true)}>
+                  <PackagePlus className="size-4" aria-hidden />
+                  {label("receive-stock")}
+                </Button>
+              )}
+            </div>
           </div>
         )}
+        {picked !== null && <PartReceipts key={picked.id} itemId={picked.id} partName={picked.name} />}
       </section>
+      {picked !== null && receivingPicked && (
+        <ReceivePartsForm key={picked.id} part={picked} onDismiss={() => setReceivingPicked(false)} />
+      )}
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <FilterChips
@@ -129,6 +158,11 @@ function PartsTab() {
             data={items}
             getRowId={(row) => row.id}
             primaryColumn={{ columnId: "name" }}
+            // The part opens above the list with its Receipts history (#757).
+            onRowClick={(row) => {
+              setPicked({ id: row.id, name: row.name, unit: row.unit });
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
             rowActions={rowActions}
             loadMore={{
               hasNextPage: itemsQuery.hasNextPage ?? false,
