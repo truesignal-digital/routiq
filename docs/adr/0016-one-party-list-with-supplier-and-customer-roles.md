@@ -33,6 +33,10 @@ concept, never conflated with Person.
   `normalized_name` (`PARTY_NAME_TAKEN`). Two real garages with the same name
   are told apart by the name the team gives them ("Garage Central Bonabéri").
   There is no merge in this ADR; a wrong duplicate is renamed or deactivated.
+- **Contacts.** A party carries one phone. Named contact people at a customer
+  account (the fleet manager, the accountant) are CUSTOMERS' and arrive with
+  #101 as their own table keyed `(workspace_id, party_id)`; they are never
+  Persons (ADR-0010).
 - **Lifecycle.** A party is created by a command, renamed or re-kinded by a
   command with `expectedVersion`, and deactivated, never deleted. A deactivated
   party leaves the pickers and keeps its history and its report rows.
@@ -42,6 +46,19 @@ concept, never conflated with Person.
   screens, rates and follow-ups are CUSTOMERS' (the module boundary in
   `docs/design/consistency/README.md`). Turning CUSTOMERS off hides the
   customer role's UI and keeps its data; it never hides a supplier.
+- **The CUSTOMERS module.** A new module code `CUSTOMERS`, added to
+  `TOGGLEABLE_MODULE_CODES` by #101, with a manifest in `MODULE_MANIFESTS`
+  that owns the customer role's commands (register and update a customer,
+  rates, follow-ups), its reads, its sidebar row and its fields on the trip
+  form. It depends on ACTIVITIES. Preset defaults: on for the trucking and
+  passenger presets, which invoice customers; off for an internal fleet, which
+  has no customers to bill. Core owns the `parties` table, the supplier role
+  and the identity columns; CUSTOMERS adds only its own columns and tables.
+- **CUSTOMERS off.** The customer list, rates and the customer picker on the
+  trip form disappear; the trip form keeps its free-text `customerName`, which
+  is never removed, and every trip, entry and party row stays as it was. A
+  trip that named a customer by id keeps showing that customer's name, read
+  from the party row. Turning the module back on shows the same data.
 - **Spend per supplier is a FINANCE read.** It sums posted expense entries that
   name the supplier, signed, so reversals subtract, inside the caller's money
   scope (`readableEntrySql`), exactly as the ledger does.
@@ -91,7 +108,24 @@ entries reading "Total" may be two stations. So:
   `GET /v1/finance/supplier-spend` (FINANCE, the money roles and scope).
 - Stock receipts (#32) pick the supplier from the same list when the Stock spec
   lands. Supplier payments and balances stay with #99.
-- Tests the build slices add: cross-tenant reference refused by the composite
-  FK; duplicate name refused; v1 envelopes still accepted; report total equals
-  the sum of its rows and of the ledger, reversals subtracting; a driver sees
-  only their own expenses in the report; CUSTOMERS off leaves suppliers intact.
+- Tests the supplier slice (#754) adds: cross-tenant reference refused by the
+  composite FK; duplicate name refused; v1 envelopes still accepted; report
+  total equals the sum of its rows and of the ledger, reversals subtracting; a
+  driver sees only their own expenses in the report; FINANCE off refuses the
+  report and keeps the supplier list.
+- Tests the customer slices add:
+  - #101 (customer list and record): a customer of another workspace cannot
+    be read or named on a trip (isolation, composite FK); only the roles the
+    roles-and-access reference gives may register or edit a customer
+    (role matrix); the migration adds the customer columns without touching
+    existing supplier rows (migration test, own database); `create-activity`
+    and `plan-trip` keep accepting the free-text `customerName` in their
+    shipped versions, and the version that adds `customerId` is a new one
+    (contract snapshots); CUSTOMERS off returns `MODULE_DISABLED` on its
+    reads and commands while trips keep their free text (module-off test).
+  - #376 and #378 (rates and follow-ups): the same isolation, role and
+    module-off tests for their tables, and that a rate never rewrites a
+    recorded trip's price.
+- Out of scope here and in the customer slices: ticketing passengers (they
+  wait for Ticketing), a sales pipeline or CRM beyond follow-ups, supplier
+  payments and balances (#99), and merging duplicates.
