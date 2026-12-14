@@ -655,7 +655,8 @@
         "submitted": "Écriture envoyée pour approbation",
         "recorded": "Écriture enregistrée",
         "updated": "Écriture modifiée, toujours en attente d'approbation",
-        "updatedPosted": "Écriture modifiée et comptabilisée"
+        "updatedPosted": "Écriture modifiée et comptabilisée",
+        "exported": "Fichier Excel téléchargé : {fileName}"
       },
       "warnings": {
         "generic": "L'action est terminée avec un avertissement ({code}).",

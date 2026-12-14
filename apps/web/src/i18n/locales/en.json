@@ -655,7 +655,8 @@
         "submitted": "Entry sent for approval",
         "recorded": "Entry recorded",
         "updated": "Entry updated, still awaiting approval",
-        "updatedPosted": "Entry updated and posted"
+        "updatedPosted": "Entry updated and posted",
+        "exported": "Excel file downloaded: {fileName}"
       },
       "warnings": {
         "generic": "The action completed with a warning ({code}).",
