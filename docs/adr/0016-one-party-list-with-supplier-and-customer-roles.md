@@ -4,8 +4,8 @@ A **Party** is a company or an individual outside the fleet's own staff that
 the fleet pays or that pays the fleet: a garage, a fuel station, a parts
 seller, a customer. Parties live in one table, `parties`, in core. A party
 takes **roles**: it is a **Supplier** when the fleet pays it, a **Customer**
-when it pays the fleet, or both. (Proposed 2026-12-14 for #374 and #754; the
-owner approves it in this ADR's PR before any build slice merges.)
+when it pays the fleet, or both. (Decided 2026-12-14 for #374 and #754: the
+owner approved it on the decision card in the project thread.)
 
 Today the payee is free text: `financial_entries.counterparty_name`, fed by
 `record-expense` and the fuel form, and trips carry `customerName`. ADR-0010
