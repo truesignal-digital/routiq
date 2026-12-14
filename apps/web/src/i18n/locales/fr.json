@@ -3669,6 +3669,12 @@
       "branches": "Bénéfice par agence",
       "todoCount": "{count, plural, one {# chose attend} other {# choses attendent}}"
     },
+    "switcher": {
+      "label": "Tableau de bord affiché",
+      "company": "Entreprise",
+      "money": "Finances",
+      "fleet": "Flotte"
+    },
     "tiles": {
       "revenue": "Recettes",
       "expenses": "Dépenses",

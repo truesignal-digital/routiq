@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 827772,
+    "ceiling": 808159,
     "raises": [
       {
         "date": "2026-10-06",
@@ -329,13 +329,13 @@
       {
         "date": "2026-12-14",
         "from": 807117,
-        "to": 827772,
-        "reason": "Stock module (#753): the lazy Stock page with the Base UI combobox behind the part picker, first use of the combobox in the app"
+        "to": 808159,
+        "reason": "#770 slice 1: the Overview's widgets, ready-made dashboards and their switcher (+1042 B gzip over develop at c911db25)"
       }
     ]
   },
   "web.initial-css-gzip": {
-    "ceiling": 23827,
+    "ceiling": 23756,
     "raises": [
       {
         "date": "2026-10-06",
@@ -426,17 +426,11 @@
         "from": 23462,
         "to": 23756,
         "reason": "Train 2026-12-13 (#742, #741, #744, #743, #748, #751, #749, #750): branch scope picker, money refresh and missing receipts, pilot words and small UI, session end and sign-in, picture preview, refused work order, vehicle import, Excel export; one raise replaces the seven per-PR raises. +294 B gzip over develop's 23462 B, measured on the train tip (#744 toast position classes and #748 picture preview dialog; their records summed to 337 B)."
-      },
-      {
-        "date": "2026-12-14",
-        "from": 23756,
-        "to": 23827,
-        "reason": "Stock module (#753): the part picker's classes"
       }
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 292690,
+    "ceiling": 290976,
     "raises": [
       {
         "date": "2026-10-06",
@@ -729,8 +723,8 @@
       {
         "date": "2026-12-14",
         "from": 290869,
-        "to": 292690,
-        "reason": "Stock module (#753): its sidebar row, route and loader, and the fr/en Stock strings in the locale catalogs"
+        "to": 290976,
+        "reason": "#770 slice 1: switcher words in both locales and the dashboard search param (+107 B gzip over develop at c911db25)"
       }
     ]
   }
