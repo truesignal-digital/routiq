@@ -49,19 +49,8 @@ export function canReopenActivity(
   return role === "DIRECTOR" || role === "ADMIN";
 }
 
-const READING_RECORDERS: readonly Role[] = ["DIRECTOR", "ADMIN", "TECHNICIAN", "DRIVER"];
-
-/**
- * A standalone meter reading. The workshop reads the odometer when a truck
- * comes in, so TECHNICIAN may record one although it records no trips.
- */
-export function canRecordReadings(
-  role: Role | undefined,
-  enabledModules: readonly ModuleCode[] | undefined,
-): boolean {
-  if (!canViewActivities(enabledModules)) return false;
-  return role !== undefined && READING_RECORDERS.includes(role);
-}
+// Readings are the vehicle's own facts (#755): the rule lives with Vehicles.
+export { canRecordReadings } from "../assets/readings.js";
 
 /** Adding a person to Personnel (register-person): the managers only. */
 export function canRegisterPersons(

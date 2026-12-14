@@ -55,7 +55,12 @@ export const HISTORY_ENTITY_MODULE = {
   category: "CORE",
   document: "DOCUMENTS",
   financial_entry: "FINANCE",
-  meter_reading: "ACTIVITIES",
+  /**
+   * ASSETS: a reading is a fact about the vehicle, recorded from any form
+   * that touches it (fuel, workshop, problem report), so it follows
+   * `record-meter-reading` out of Trips (#755).
+   */
+  meter_reading: "ASSETS",
   movement_leg: "ACTIVITIES",
   /** `add-note` is a CORE command: every member may annotate what they can see. */
   note: "CORE",
