@@ -88,7 +88,10 @@ whatever its access says.
 | Maintenance | Release a vehicle to service | ✓ | ✓ | — | — | — | — |
 | Maintenance | Stock: create a part (also from the part picker, without leaving the form) | ✓ | ✓ | — | — | ✓ | — |
 | Maintenance | Stock: edit or deactivate a part (name, unit, category, minimum) | ✓ | ✓ | — | — | — | — |
-| Maintenance | Stock: receive parts and issue them to a work order or a vehicle *(planned, ADR-0014; purchase orders later)* | ✓ | ✓ | — | — | ✓ | — |
+| Maintenance | Stock: receive parts into the store with the supplier invoice (the parts are in the store at once; the invoice is an expense in Money that waits for approval above the record-expense band) | ✓ | ✓ | — | — | ✓ | — |
+| Maintenance | Stock: cancel a receipt (takes the parts back out at the receipt's own value and cancels its invoice; at most once) | ✓ | ✓ | — | — | — | — |
+| Maintenance | Stock: see a part's receipts and open one | V | V | V | — | V | — |
+| Maintenance | Stock: issue parts to a work order or a vehicle *(planned, ADR-0014; purchase orders later)* | ✓ | ✓ | — | — | ✓ | — |
 | Maintenance | Stock: count a part and adjust the balance (the approver is never the counter; who approves an Administrateur's own count is open, #759) *(planned, ADR-0014)* | — | A | — | — | S | — |
 | Trips | Record a trip (sheets, legs, crew) | ✓ | ✓ | — | — | — | S own |
 | Trips | Close a trip | ✓ | ✓ | — | — | — | ✓ own |
