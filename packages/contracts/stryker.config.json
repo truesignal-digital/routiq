@@ -1,0 +1,31 @@
+{
+  "$schema": "../../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": [
+    "@stryker-mutator/vitest-runner"
+  ],
+  "vitest": {
+    "configFile": "vitest.mutation.config.ts"
+  },
+  "reporters": [
+    "clear-text",
+    "json"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  },
+  "tempDirName": ".stryker-tmp",
+  "tsconfigFile": "",
+  "inPlace": true,
+  "concurrency": 2,
+  "mutate": [
+    "src/client-scope.ts",
+    "src/envelope.ts",
+    "src/errors.ts"
+  ],
+  "thresholds": {
+    "high": 100,
+    "low": 89,
+    "break": 89
+  }
+}

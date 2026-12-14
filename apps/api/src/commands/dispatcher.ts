@@ -36,6 +36,7 @@ import {
   type ApprovalContext,
   type ApprovalDecision,
 } from "./approvals.js";
+import { canonicalJson } from "./canonical-json.js";
 import { fingerprintCanonical } from "./payload-fingerprint.js";
 import { redactSecrets } from "./redaction.js";
 
@@ -1125,23 +1126,6 @@ function replayOrConflict(
  */
 function fingerprint(value: unknown): string {
   return fingerprintCanonical(canonicalJson(value));
-}
-
-function canonicalJson(value: unknown): string {
-  return JSON.stringify(canonicalize(value));
-}
-
-function canonicalize(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonicalize);
-  if (value !== null && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value)
-        .filter((entry) => entry[1] !== undefined)
-        .sort(([left], [right]) => left.localeCompare(right))
-        .map(([key, entryValue]) => [key, canonicalize(entryValue)]),
-    );
-  }
-  return value;
 }
 
 function isCommandOutcome(value: unknown): value is CommandOutcome {
