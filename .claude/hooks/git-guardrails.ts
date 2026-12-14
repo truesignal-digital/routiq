@@ -3,6 +3,7 @@ import { readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 /**
  * Claude Code PreToolUse hook for Bash. Agents push their own feature branches,
@@ -299,10 +300,15 @@ function decidePrMerge(args: string[], segment: Segment, context: Context): stri
   const shaAt = args.findIndex((a) => a === "--match-head-commit" || a.startsWith("--match-head-commit="));
   const sha = (args[shaAt] as string).includes("=") ? (args[shaAt] as string).split("=")[1] as string : (args[shaAt + 1] as string);
   // The gate judges the repository gh merges in: the -R/--repo value when given, never an env variable.
-  // gh honours the last repository flag; naming two is refused so the gate and gh cannot disagree.
+  // The gate must judge the PR gh merges. gh picks the repository from a URL selector, then the last -R/--repo in
+  // any spelling (-Rx, -R=x, -sR x), then GH_REPO, on GH_HOST. Only one plain spelling is let through to the gate.
+  const gated = context.mergeGate !== undefined;
+  if (gated && /^https?:/i.test(selector ?? "")) return "A gated merge names the PR by number, not by URL, so the merge gate judges the PR gh merges.";
+  if (gated && args.some((a) => /^-[A-Za-z]*R./.test(a) || /^-[A-Za-z]+R$/.test(a))) return "Name the repository as `-R owner/name` or `--repo owner/name`, so the merge gate judges the PR gh merges.";
+  if (gated && (segment.env["GH_REPO"] !== undefined || segment.env["GH_HOST"] !== undefined)) return "Set the repository with -R, not GH_REPO or GH_HOST, so the merge gate judges the PR gh merges.";
   const repos = repo.filter((a) => a !== "-R" && a !== "--repo").map((a) => (a.startsWith("--repo=") ? a.slice("--repo=".length) : a));
-  if (repos.length > 1) return "This merge names more than one repository; name one, so the merge gate judges the PR gh merges.";
-  const target = repos[0] ?? segment.env["GH_REPO"];
+  if (gated && repos.length > 1) return "This merge names more than one repository; name one, so the merge gate judges the PR gh merges.";
+  const target = repos[0] ?? process.env["GH_REPO"];
   const gate = context.mergeGate?.(selector, sha, target, segment.env, segment.cwd);
   if (gate !== undefined) return gate;
   return undefined;
@@ -381,18 +387,19 @@ function decideSegment(segment: Segment, previous: Segment | undefined, context:
  */
 function gateOf(selector: string | undefined, sha: string, repo: string | undefined, env: Record<string, string>, cwd: string | undefined): string | undefined {
   // The gate runs with the hook's own environment minus NODE_* (which could replace the gate's code), plus only
-  // the command's inline gh auth variables: nothing typed before `gh pr merge` can change what the gate decides.
+  // the command's inline gh token and config directory. A config directory can still point gh at another server;
+  // the merge itself uses the same one, so the gate and the merge read the same place.
   const own = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("NODE_")));
-  const ghAuth = Object.fromEntries(Object.entries(env).filter(([key]) => ["GH_TOKEN", "GITHUB_TOKEN", "GH_CONFIG_DIR", "GH_HOST", "GH_REPO"].includes(key)));
+  const ghAuth = Object.fromEntries(Object.entries(env).filter(([key]) => ["GH_TOKEN", "GITHUB_TOKEN", "GH_CONFIG_DIR"].includes(key)));
   const opts = { cwd: cwd ?? process.cwd(), env: { ...own, ...ghAuth }, encoding: "utf8" as const, timeout: 60_000 };
   let pr = /(?:^|\/pull\/)(\d+)$/.exec(selector ?? "")?.[1];
   try {
-    pr ??= execFileSync("gh", ["pr", "view", ...(selector === undefined ? [] : [selector]), "--json", "number", "--jq", ".number"], { ...opts, stdio: ["ignore", "pipe", "ignore"] }).trim();
+    pr ??= execFileSync("gh", ["pr", "view", ...(selector === undefined ? [] : [selector]), ...(repo === undefined ? [] : ["-R", repo]), "--json", "number", "--jq", ".number"], { ...opts, stdio: ["ignore", "pipe", "ignore"] }).trim();
   } catch {
     return "Could not read the PR number for the merge gate.";
   }
   const owner = env["ROUTIQ_OWNER_REQUESTED"] === pr ? ["--owner-requested"] : [];
-  const script = new URL("../../tools/merge-gate.ts", import.meta.url).pathname;
+  const script = fileURLToPath(new URL("../../tools/merge-gate.ts", import.meta.url));
   try {
     execFileSync(process.execPath, ["--no-warnings", script, pr ?? "", "--sha", sha, ...(repo === undefined ? [] : ["--repo", repo]), ...owner], { ...opts, stdio: ["ignore", "pipe", "pipe"] });
     return undefined;

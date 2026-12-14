@@ -202,10 +202,19 @@ describe("git guardrails hook", () => {
         },
       );
 
-      it("judges the GH_REPO an inline variable points gh at", () => {
+      it.each([
+        [`gh pr merge 601 -R a/b -Ro/r --merge --match-head-commit ${SHA}`, /-R owner\/name/],
+        [`gh pr merge 601 -R=o/r --merge --match-head-commit ${SHA}`, /-R owner\/name/],
+        [`gh pr merge 601 -sR o/r --match-head-commit ${SHA}`, /-R owner\/name/],
+        [`gh pr merge 601 -sRo/r --match-head-commit ${SHA}`, /-R owner\/name/],
+        [`GH_REPO=a/b gh pr merge 601 -R o/r --merge --match-head-commit ${SHA}`, /not GH_REPO or GH_HOST/],
+        [`GH_REPO=a/b gh pr merge 601 --merge --match-head-commit ${SHA}`, /not GH_REPO or GH_HOST/],
+        [`GH_HOST=ghe.example gh pr merge 601 --merge --match-head-commit ${SHA}`, /not GH_REPO or GH_HOST/],
+        [`gh pr merge https://github.com/o/r/pull/601 --merge --match-head-commit ${SHA}`, /by number, not by URL/],
+      ])("refuses a repository the gate could misread: %s", (command, reason) => {
         const { ctx, calls } = gated(undefined);
-        decide(`GH_REPO=o/x gh pr merge 601 --merge --match-head-commit ${SHA}`, ctx);
-        expect(calls[0]?.repo).toBe("o/x");
+        expect(decide(command, ctx)).toMatch(reason);
+        expect(calls).toEqual([]);
       });
 
       it.each([
