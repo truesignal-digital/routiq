@@ -12,7 +12,9 @@ A workshop store that a Technicien runs from a phone:
 4. See the value of the store and of each part (#760).
 5. Count a part; an Administrateur approves the adjustment (#759).
 
-All five are inside the go-live gate. Purchase orders, transfers between stores, reservations, batch and serial numbers, barcodes, low-stock alerts and fuel tanks are Later (ARCHITECTURE.md §13 #13 as amended by #29).
+All five are inside the go-live gate.
+
+**Opening stock.** Parts already on the shelf at go-live enter by a count (slice 6), which values them at 0 because they have no price yet; the store value understates until those parts are received again. **Proposed 4 (owner to confirm):** accept that for go-live, or add an opening receipt (a receipt with a price and no expense in Money) in slice 3. Purchase orders, transfers between stores, reservations, batch and serial numbers, barcodes, low-stock alerts and fuel tanks are Later (ARCHITECTURE.md §13 #13 as amended by #29).
 
 Tires are stock parts fitted through a work order, with a wheel position (owner, 2026-12-13). They build on slice 4 in #771, after the base. This spec does not set the wheel-position list; #771 asks the owner for it. Following each tire with tread depth and pressure is Later.
 
@@ -49,7 +51,7 @@ Every table carries `workspace_id`, composite tenant foreign keys, `created_by_c
 
 The quantity and value ledger. Append-only: no UPDATE or DELETE grant.
 
-`id, workspace_id, movement_number (from `number_counters`, as work orders),  kind, item_id, location_id, quantity (signed, whole), value_minor (signed bigint XAF), currency, economic_date, flags (text[]), reverses_movement_id, financial_entry_id, asset_id, work_order_id, reason_code, reason_text, warranty_*, supplier_name, created_by_command_id, created_at`.
+`id, workspace_id, movement_number (from `number_counters`, as work orders),  kind, item_id, location_id, quantity (signed, whole), value_minor (signed bigint XAF), currency, economic_date, flags (text[]), reverses_movement_id, financial_entry_id (nullable: a movement worth 0 has none), asset_id, work_order_id, reason_code, reason_text, warranty_*, supplier_name, created_by_command_id, created_at`.
 
 - `kind`: `RECEIPT`, `RECEIPT_REVERSAL`, `ISSUE`, `RETURN`, `ADJUSTMENT`.
 - Signs: receipts, returns and found stock are positive; issues, receipt reversals and shrinkage are negative. A bucket's balance is the sum of its movements.
@@ -82,7 +84,7 @@ All go through `registerCommand`, each with a catalog approval default and an of
 | `approve-stock-count.v1` | Administrateur (see Proposed 3) | Decision | The `ADJUSTMENT` movement at the current average, its allocation entry, the bucket. The counter is the count's maker, so the dispatcher's maker-checker refuses them with `MAKER_CANNOT_APPROVE`. |
 | `reject-stock-count.v1` | Administrateur (see Proposed 3) | Decision | Status `REJECTED` with a reason; no movement. |
 
-`issue-stock` to a work order accepts only an `APPROVED` order, the work in progress. A `SUBMITTED` order is not yet authorized spend, and `COMPLETION_SUBMITTED`, `COMPLETED`, `REJECTED` and `CANCELLED` orders are refused with `WORK_ORDER_NOT_OPEN`; a part fitted after the close is issued to the vehicle. The order's vehicle is the issue's vehicle.
+`issue-stock` to a work order accepts only an `APPROVED` order, the work in progress. A `SUBMITTED` order is not yet authorized spend, and `COMPLETION_SUBMITTED`, `COMPLETED`, `REJECTED` and `CANCELLED` orders are all refused with `WORK_ORDER_NOT_OPEN`; a part fitted after the close is issued to the vehicle. The order's vehicle is the issue's vehicle.
 
 The count's `SUBMITTED` → `APPROVED` / `REJECTED` with maker ≠ approver is the generic pattern audited in #30 (approval rules, `evaluateApproval`, maker-checker, a queue read). It is the same machinery #26 (transfer submit → confirm) reuses later; nothing here is specific to stock.
 
@@ -106,6 +108,8 @@ One canonical cost per economic fact, and the vehicle shows a part's cost once (
 - An allocation entry is `direction = EXPENSE`, `payment_method = OTHER` (no money moves), `category_id` = the category of its first posting (`PARTS` for an issue or return, `STOCK_ADJUSTMENT` for an adjustment), `status = POSTED` at once (no approval: the decision was the receipt's or the count's), and takes an entry number from the branch's counter like any entry.
 - Its postings may carry a category different from the entry's. That is allowed only for allocation entries; ordinary entries keep postings as copies.
 - Reads that list entries (Money's entry list, the approval queue, exports, the entry count on Home) filter `entry_kind = 'ORDINARY'`. Reads that sum postings (vehicle Money, Profit / Loss, Company Costs, per-category totals) include allocation postings, which is how the vehicle sees its parts and Company Costs see the store's remaining value. Slice 4's tests assert both sides on each of those reads.
+
+A movement whose value is 0 writes no allocation entry: an issue or return of a part with no value and no last cost, and an adjustment whose `valueDelta` is 0. The movement and the bucket are written, `financial_entry_id` stays null, and `financial_postings_amount_nonzero_ck` stays as it is. Likewise a receipt's unit price must be above 0 (`receive-stock` refuses 0 with `VALIDATION_FAILED`): a free part is entered by a count.
 
 **Proposed 1 (owner to confirm):** the allocation entry (amount 0, two signed postings) is how a part's cost moves from the store to a vehicle without counting it twice. The alternative, no expense at receipt and an expense at issue, would contradict the 2026-10-08 decision that the supplier invoice is an expense in Money.
 

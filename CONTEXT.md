@@ -132,7 +132,7 @@ Where parts are kept, under a branch; one "Magasin principal" per branch by defa
 _Avoid_: warehouse, depot, stock location (in the UI; the code's name)
 
 **Receipt** (fr: **Réception**), **Issue** (fr: **Sortie**), **Return** (fr: **Retour**), **Adjustment** (fr: **Ajustement**):
-The four stock movements: parts in from a supplier, parts out to a work order or a vehicle, parts back from an issue, and the approved correction after a count. "Sortie" names a stock issue only, never money spent (that is an **Expense**).
+The four stock movements: parts in from a supplier, parts out to a work order or a vehicle, parts back from an issue, and the approved correction after a count. "Sortie" names a stock issue only, never money spent (that is an **Expense**). A stock **Issue** is not a reported vehicle problem (fr: Signalement), and a stock **Receipt** is not the paper receipt behind an entry (**Evidence State**); say "stock issue" and "stock receipt" where both could be meant.
 _Avoid_: purchase (for a receipt), consumption, write-off (for an adjustment)
 
 **Count** (fr: **Inventaire**):
