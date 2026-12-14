@@ -1,0 +1,590 @@
+#!/usr/bin/env bash
+# routiq-backup: back up, check and restore one ROUTIQ compose stack.
+#
+# Needs only bash, docker (with compose) and coreutils on the box. Postgres is
+# dumped by the stack's own postgres container, so client and server versions
+# always match; the artifact bucket is copied over the S3 API by a pinned
+# rclone container on the stack's network (§6a: storage via the S3 API only).
+#
+# Usage and the backup layout are in ops/backup/README.md. Exit status: 0 when
+# the command did what it says, non-zero otherwise. A deploy treats a non-zero
+# `backup` as "no usable backup" and must not migrate.
+
+set -Eeuo pipefail
+umask 077
+
+readonly FORMAT=1
+readonly RCLONE_IMAGE="rclone/rclone:1.69.3@sha256:1f497a86a6466395e62a5886613a14b7b18809543566ef9fa35fa1371a7ecc0f"
+readonly NAME_RE='^[0-9]{8}T[0-9]{6}Z(-[a-z0-9-]+)?$'
+
+PROJECT="${ROUTIQ_COMPOSE_PROJECT:-}"
+COMPOSE_FILE_ARG="${ROUTIQ_COMPOSE_FILE:-}"
+DEST="${ROUTIQ_BACKUP_DIR:-/srv/routiq/backups}"
+OFFSITE="${ROUTIQ_BACKUP_OFFSITE:-}"
+OFFSITE_ENV="${ROUTIQ_BACKUP_OFFSITE_ENV:-/srv/routiq/backup.env}"
+OFFSITE_KEEP_DAYS="${ROUTIQ_BACKUP_OFFSITE_KEEP_DAYS:-90}"
+PING_URL="${ROUTIQ_BACKUP_PING_URL:-}"
+KEEP_DAILY=7
+KEEP_WEEKLY=4
+KEEP_MONTHLY=6
+KEEP_TAGGED=5
+DB_ONLY=0
+TAG=""
+DRY_RUN=0
+BACKUP=""
+
+log() { printf '%s routiq-backup: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2; }
+die() { log "ERROR: $*"; exit 1; }
+
+usage() {
+  cat <<'EOF'
+Usage: routiq-backup <command> [options]
+
+Commands
+  backup    Dump the database (and, unless --db-only, copy the artifact bucket).
+  verify    Check a backup's checksums and that the dump reads back.
+  drill     Restore a backup into a throwaway Postgres and check it (no stack touched).
+  restore   Restore a backup into a stack whose database is still empty.
+  prune     Delete local backups outside the retention policy.
+  offsite   Copy local backups to the off-box remote (ROUTIQ_BACKUP_OFFSITE).
+  fetch     Copy the off-box backups back to this box (after losing the old one).
+  nightly   backup, then drill, prune and offsite: the cron entry point.
+  status    Exit non-zero unless the newest backup is under 26 hours old and
+            the last drill passed.
+
+Options
+  -p, --project NAME   compose project (env ROUTIQ_COMPOSE_PROJECT), e.g. routiq-prod
+  -f, --file PATH      compose file (env ROUTIQ_COMPOSE_FILE), e.g. docker-compose.prod.yml
+  -d, --dest DIR       backup root (env ROUTIQ_BACKUP_DIR, default /srv/routiq/backups);
+                       backups go to DIR/<project>/
+  --db-only            backup: skip the artifact bucket (the pre-migration backup)
+  --tag TAG            backup: suffix the name, e.g. pre-deploy (kept by count, not date)
+  --backup NAME|PATH   verify/drill/restore: which backup (default: the newest)
+  --dry-run            prune: print what would be deleted, delete nothing
+EOF
+}
+
+# ---------------------------------------------------------------- arguments
+
+parse_args() {
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -p|--project) PROJECT="${2:?--project needs a value}"; shift 2 ;;
+      -f|--file) COMPOSE_FILE_ARG="${2:?--file needs a value}"; shift 2 ;;
+      -d|--dest) DEST="${2:?--dest needs a value}"; shift 2 ;;
+      --db-only) DB_ONLY=1; shift ;;
+      --tag) TAG="${2:?--tag needs a value}"; shift 2 ;;
+      --backup) BACKUP="${2:?--backup needs a value}"; shift 2 ;;
+      --dry-run) DRY_RUN=1; shift ;;
+      --keep-daily) KEEP_DAILY="${2:?}"; shift 2 ;;
+      --keep-weekly) KEEP_WEEKLY="${2:?}"; shift 2 ;;
+      --keep-monthly) KEEP_MONTHLY="${2:?}"; shift 2 ;;
+      --keep-tagged) KEEP_TAGGED="${2:?}"; shift 2 ;;
+      -h|--help) usage; exit 0 ;;
+      *) die "unknown option: $1 (see --help)" ;;
+    esac
+  done
+  [ -z "$TAG" ] || [[ "$TAG" =~ ^[a-z0-9-]+$ ]] || die "--tag takes lowercase letters, digits and dashes"
+}
+
+need_project() {
+  [ -n "$PROJECT" ] || die "no compose project: pass --project or set ROUTIQ_COMPOSE_PROJECT"
+  [[ "$PROJECT" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || die "bad compose project name: $PROJECT"
+}
+
+need_stack() {
+  need_project
+  [ -n "$COMPOSE_FILE_ARG" ] || die "no compose file: pass --file or set ROUTIQ_COMPOSE_FILE"
+  [ -f "$COMPOSE_FILE_ARG" ] || die "compose file not found: $COMPOSE_FILE_ARG"
+}
+
+project_dir() { printf '%s/%s' "$DEST" "$PROJECT"; }
+
+compose() { docker compose -p "$PROJECT" -f "$COMPOSE_FILE_ARG" "$@"; }
+
+# ------------------------------------------------------------ small helpers
+
+sha256_tool() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi
+}
+
+container_of() {
+  local id
+  id="$(compose ps -q "$1" 2>/dev/null | head -n1)"
+  [ -n "$id" ] || return 1
+  [ "$(docker inspect -f '{{.State.Running}}' "$id")" = true ] || return 1
+  printf '%s' "$id"
+}
+
+# Reads a variable from a service's environment as compose resolves it
+# (inline values and env_file alike). A running container answers directly;
+# otherwise a one-off container of the same image is asked, without its
+# entrypoint, so nothing boots and nothing migrates.
+service_env() {
+  local service="$1" var="$2" id
+  if id="$(container_of "$service")"; then
+    docker exec "$id" printenv "$var" || true
+  else
+    compose run --rm --no-deps -T --entrypoint printenv "$service" "$var" 2>/dev/null || true
+  fi
+}
+
+pg_exec() { docker exec -i "$PG_CONTAINER" "$@"; }
+
+psql_value() {
+  # Single value from the stack's database, as its superuser.
+  pg_exec psql -X -v ON_ERROR_STOP=1 -At -U "$PG_USER" -d "$PG_DB" -c "$1"
+}
+
+# The checks the drill repeats after a restore. Counts are taken before the
+# dump starts; the dump's snapshot is later, so append-only tables can only
+# have grown by the time it is read back.
+readonly SQL_STATS="
+select 'migrations=' || (select count(*) from drizzle.__drizzle_migrations)
+union all select 'tables=' || count(*) from pg_tables where schemaname not in ('pg_catalog','information_schema')
+union all select 'rls_forced_tables=' || count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where c.relkind = 'r' and c.relforcerowsecurity and n.nspname not in ('pg_catalog','information_schema')
+union all select 'policies=' || count(*) from pg_policies
+union all select 'count.workspaces=' || count(*) from public.workspaces
+union all select 'count.commands=' || count(*) from public.commands
+union all select 'count.audit_events=' || count(*) from public.audit_events
+union all select 'count.source_artifacts=' || count(*) from public.source_artifacts
+"
+
+manifest_get() {
+  # manifest_get <backup-dir> <key>
+  sed -n "s/^$2=//p" "$1/MANIFEST" | head -n1
+}
+
+# ------------------------------------------------------------------ rclone
+
+stack_network() {
+  local id
+  id="$(container_of storage)" || die "the storage service is not running in project $PROJECT"
+  docker inspect -f '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}}{{"\n"}}{{end}}' "$id" | head -n1
+}
+
+# Reads the stack's S3 settings from the api service, once, in this shell
+# (rclone_stack runs in command substitutions, which cannot set globals).
+load_stack_s3() {
+  S3_ENDPOINT_V="$(service_env api S3_ENDPOINT)"
+  [ -n "$S3_ENDPOINT_V" ] || die "the api service has no S3_ENDPOINT, so there is no artifact bucket (use --db-only)"
+  STACK_BUCKET="$(service_env api S3_BUCKET)"; STACK_BUCKET="${STACK_BUCKET:-artifacts}"
+  S3_KEY_V="$(service_env api S3_ACCESS_KEY_ID)"
+  S3_SECRET_V="$(service_env api S3_SECRET_ACCESS_KEY)"
+  S3_REGION_V="$(service_env api S3_REGION)"; S3_REGION_V="${S3_REGION_V:-us-east-1}"
+  STACK_NETWORK="$(stack_network)"
+}
+
+# rclone against the stack's bucket. The remote is configured through env
+# vars only, so no credential is ever written to disk.
+rclone_stack() {
+  docker run --rm --network "$STACK_NETWORK" --user "$(id -u):$(id -g)" \
+    -v "$(project_dir)/objects:/objects" \
+    -e RCLONE_CONFIG_STACK_TYPE=s3 -e RCLONE_CONFIG_STACK_PROVIDER=Other \
+    -e RCLONE_CONFIG_STACK_ENDPOINT="$S3_ENDPOINT_V" -e RCLONE_CONFIG_STACK_REGION="$S3_REGION_V" \
+    -e RCLONE_CONFIG_STACK_ACCESS_KEY_ID="$S3_KEY_V" -e RCLONE_CONFIG_STACK_SECRET_ACCESS_KEY="$S3_SECRET_V" \
+    -e RCLONE_CONFIG_STACK_FORCE_PATH_STYLE=true -e RCLONE_CONFIG=/dev/null \
+    "$RCLONE_IMAGE" "$@"
+}
+
+# ------------------------------------------------------------------- backup
+
+cmd_backup() {
+  need_stack
+  local stamp name dir partial
+  PG_CONTAINER="$(container_of postgres)" || die "the postgres service is not running in project $PROJECT"
+  PG_USER="$(docker exec "$PG_CONTAINER" printenv POSTGRES_USER)" || die "postgres container has no POSTGRES_USER"
+  PG_DB="$(docker exec "$PG_CONTAINER" printenv POSTGRES_DB 2>/dev/null || printf '%s' "$PG_USER")"
+
+  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  name="$stamp${TAG:+-$TAG}"
+  mkdir -p "$(project_dir)"
+  dir="$(project_dir)/$name"
+  partial="$(project_dir)/.partial-$name"
+  PARTIAL="$partial"
+  [ ! -e "$dir" ] || die "$dir already exists"
+  rm -rf "$partial"
+  mkdir "$partial"
+  # A failed run leaves nothing that looks like a backup.
+  trap 'rm -rf "$PARTIAL"' EXIT
+
+  log "backing up $PG_DB from project $PROJECT into $dir"
+  local stats image version
+  stats="$(psql_value "$SQL_STATS")" || die "could not read database statistics (is the database migrated?)"
+  image="$(docker inspect -f '{{.Config.Image}}' "$PG_CONTAINER")"
+  version="$(psql_value 'show server_version')"
+
+  pg_exec pg_dump -U "$PG_USER" -d "$PG_DB" --format=custom --compress=6 >"$partial/database.dump" \
+    || die "pg_dump failed"
+  # Roles hold the runtime login (routiq_app) the grants point at. They are
+  # cluster-wide, so pg_dump leaves them out.
+  pg_exec pg_dumpall -U "$PG_USER" --roles-only >"$partial/roles.sql" || die "pg_dumpall --roles-only failed"
+
+  local kind=full objects=0
+  if [ "$DB_ONLY" = 1 ]; then
+    kind=db-only
+  else
+    # After the dump: an artifact row is written only once its object is
+    # stored, and objects never change, so every row in the dump finds its
+    # object below. The mirror is shared by all backups and only ever grows.
+    mkdir -p "$(project_dir)/objects"
+    load_stack_s3
+    rclone_stack copy "stack:$STACK_BUCKET" /objects --checksum --transfers 4 >&2 \
+      || die "copying the artifact bucket failed"
+    rclone_stack lsf -R --files-only --format ps --separator ' ' "stack:$STACK_BUCKET" >"$partial/objects.txt" \
+      || die "listing the artifact bucket failed"
+    objects="$(wc -l <"$partial/objects.txt" | tr -d ' ')"
+  fi
+
+  {
+    printf 'format=%s\n' "$FORMAT"
+    printf 'name=%s\n' "$name"
+    printf 'created_at=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    printf 'project=%s\n' "$PROJECT"
+    printf 'kind=%s\n' "$kind"
+    printf 'tag=%s\n' "$TAG"
+    printf 'database=%s\n' "$PG_DB"
+    printf 'superuser=%s\n' "$PG_USER"
+    printf 'postgres_image=%s\n' "$image"
+    printf 'server_version=%s\n' "$version"
+    printf 'objects=%s\n' "$objects"
+    printf '%s\n' "$stats"
+  } >"$partial/MANIFEST"
+
+  local files=(database.dump roles.sql MANIFEST)
+  [ "$kind" = full ] && files+=(objects.txt)
+  (cd "$partial" && sha256_tool "${files[@]}" >SHA256SUMS)
+  verify_dir "$partial"
+  mv "$partial" "$dir"
+  trap - EXIT
+  log "backup complete: $dir ($(du -sh "$dir" | cut -f1), $kind)"
+  printf '%s\n' "$dir"
+}
+
+# ------------------------------------------------------------------- verify
+
+# Integrity only: the files are the ones the backup wrote, and the dump is a
+# readable archive. The drill is the proof that it restores.
+verify_dir() {
+  local dir="$1"
+  [ -f "$dir/MANIFEST" ] && [ -f "$dir/SHA256SUMS" ] || die "$dir is not a backup (no MANIFEST or SHA256SUMS)"
+  (cd "$dir" && sha256_tool -c --quiet SHA256SUMS) >&2 || die "checksum mismatch in $dir"
+  [ "$(manifest_get "$dir" format)" = "$FORMAT" ] || die "$dir has backup format $(manifest_get "$dir" format), this tool reads $FORMAT"
+  local image
+  image="$(manifest_get "$dir" postgres_image)"
+  docker run --rm -i --entrypoint pg_restore "$image" --list <"$dir/database.dump" >/dev/null \
+    || die "pg_restore cannot read $dir/database.dump"
+}
+
+resolve_backup() {
+  need_project
+  local pdir candidate
+  pdir="$(project_dir)"
+  if [ -n "$BACKUP" ]; then
+    if [ -d "$BACKUP" ]; then candidate="$BACKUP"; else candidate="$pdir/$BACKUP"; fi
+  else
+    candidate="$(list_backups | tail -n1)"
+    [ -n "$candidate" ] || die "no backups in $pdir"
+    candidate="$pdir/$candidate"
+  fi
+  [ -d "$candidate" ] || die "backup not found: $candidate"
+  (cd "$candidate" && pwd)
+}
+
+list_backups() {
+  local pdir
+  pdir="$(project_dir)"
+  [ -d "$pdir" ] || return 0
+  find "$pdir" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | grep -E "$NAME_RE" | sort || true
+}
+
+cmd_verify() {
+  local dir
+  dir="$(resolve_backup)"
+  verify_dir "$dir"
+  log "verified: $dir"
+}
+
+# -------------------------------------------------------- restore (shared)
+
+# Applies roles.sql minus the bootstrap superuser: the target cluster already
+# has it, with the password its own env file set, and replaying the old
+# password would lock the new stack out.
+restore_roles() {
+  local dir="$1" su
+  su="$(manifest_get "$dir" superuser)"
+  local role
+  # Create each role only if missing, then apply its attributes.
+  while IFS= read -r role; do
+    [ -n "$role" ] && [ "$role" != "$su" ] || continue
+    pg_exec psql -X -q -v ON_ERROR_STOP=1 -U "$PG_USER" -d postgres \
+      -c "do \$\$ begin if not exists (select from pg_roles where rolname = '${role}') then create role \"${role}\"; end if; end \$\$;" >/dev/null
+  done < <(sed -n -E 's/^CREATE ROLE "?([a-z0-9_]+)"?;$/\1/p' "$dir/roles.sql")
+  grep -E '^ALTER ROLE ' "$dir/roles.sql" | grep -v -E "^ALTER ROLE \"?${su}\"? " \
+    | pg_exec psql -X -q -v ON_ERROR_STOP=1 -U "$PG_USER" -d postgres >/dev/null
+  # Memberships (GRANT role TO role) follow the role lines.
+  grep -E '^GRANT ' "$dir/roles.sql" | pg_exec psql -X -q -v ON_ERROR_STOP=1 -U "$PG_USER" -d postgres >/dev/null || true
+}
+
+restore_database() {
+  local dir="$1"
+  local existing
+  existing="$(psql_value "select count(*) from pg_tables where schemaname not in ('pg_catalog','information_schema')")"
+  [ "$existing" = 0 ] || die "database $PG_DB already has $existing tables; restore only into an empty database (see README: Restore)"
+  restore_roles "$dir"
+  pg_exec pg_restore -U "$PG_USER" -d "$PG_DB" --exit-on-error --no-password <"$dir/database.dump" \
+    || die "pg_restore failed"
+}
+
+# Compares the restored database with the manifest. Prints one line per check.
+check_restored() {
+  local dir="$1" restored key want got failed=0
+  restored="$(psql_value "$SQL_STATS")"
+  for key in migrations tables rls_forced_tables policies; do
+    want="$(manifest_get "$dir" "$key")"
+    got="$(sed -n "s/^$key=//p" <<<"$restored")"
+    if [ "$want" = "$got" ]; then log "ok   $key: $got"; else log "FAIL $key: backup had $want, restore has $got"; failed=1; fi
+  done
+  for key in count.workspaces count.commands count.audit_events count.source_artifacts; do
+    want="$(manifest_get "$dir" "$key")"
+    got="$(sed -n "s/^$key=//p" <<<"$restored")"
+    if [ "$got" -ge "$want" ]; then log "ok   $key: $got (at least $want)"; else log "FAIL $key: backup had $want, restore has $got"; failed=1; fi
+  done
+  return "$failed"
+}
+
+# Every artifact the restored database points at is in the object mirror,
+# listed in this backup, with the bytes its sha256 says.
+check_artifacts() {
+  local dir="$1" mirror failed=0 n=0 key sum size actual
+  [ "$(manifest_get "$dir" kind)" = full ] || { log "skip artifacts: $(basename "$dir") is a database-only backup"; return 0; }
+  mirror="$(project_dir)/objects"
+  while IFS='|' read -r key sum size; do
+    [ -n "$key" ] || continue
+    n=$((n + 1))
+    if [ ! -f "$mirror/$key" ]; then log "FAIL artifact missing from the mirror: $key"; failed=1; continue; fi
+    if ! grep -qxF "$key $size" "$dir/objects.txt"; then log "FAIL artifact not in this backup's listing (or size differs): $key"; failed=1; continue; fi
+    actual="$(sha256_tool "$mirror/$key" | cut -d' ' -f1)"
+    [ "$actual" = "$sum" ] || { log "FAIL artifact bytes differ from their sha256: $key"; failed=1; }
+  done < <(psql_value "select storage_key || '|' || sha256 || '|' || size_bytes from public.source_artifacts order by storage_key")
+  [ "$failed" = 0 ] && log "ok   artifacts: $n referenced, all present with matching sha256"
+  return "$failed"
+}
+
+# -------------------------------------------------------------------- drill
+
+cmd_drill() {
+  local dir image name result=0
+  dir="$(resolve_backup)"
+  verify_dir "$dir"
+  image="$(manifest_get "$dir" postgres_image)"
+  PG_USER="$(manifest_get "$dir" superuser)"
+  PG_DB="$(manifest_get "$dir" database)"
+  name="routiq-drill-$PROJECT-$$"
+  DRILL_CONTAINER="$name"
+  log "drill: restoring $(basename "$dir") into a throwaway $image"
+  docker run -d --rm --name "$name" --network none \
+    -e POSTGRES_USER="$PG_USER" -e POSTGRES_DB="$PG_DB" -e POSTGRES_PASSWORD="drill-$$" \
+    "$image" >/dev/null
+  trap 'docker rm -f "$DRILL_CONTAINER" >/dev/null 2>&1 || true' EXIT
+  PG_CONTAINER="$name"
+  # TCP only answers once initdb's temporary server has gone and the real one is up.
+  local i
+  for i in $(seq 1 60); do
+    pg_exec pg_isready -q -h 127.0.0.1 -U "$PG_USER" -d "$PG_DB" && break
+    [ "$i" = 60 ] && die "throwaway postgres did not start"
+    sleep 1
+  done
+  restore_database "$dir"
+  check_restored "$dir" || result=1
+  check_artifacts "$dir" || result=1
+  local report
+  report="$(project_dir)/last-drill.txt"
+  if [ "$result" = 0 ]; then
+    printf 'ok %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(basename "$dir")" >"$report"
+    log "drill passed: $(basename "$dir") restores and matches its manifest"
+  else
+    printf 'FAILED %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(basename "$dir")" >"$report"
+    die "drill failed for $(basename "$dir")"
+  fi
+}
+
+# ------------------------------------------------------------------ restore
+
+cmd_restore() {
+  need_stack
+  local dir
+  dir="$(resolve_backup)"
+  verify_dir "$dir"
+  if container_of api >/dev/null; then
+    die "the api service is running; stop it first (docker compose -p $PROJECT -f $COMPOSE_FILE_ARG stop api), it migrates the database at boot"
+  fi
+  PG_CONTAINER="$(container_of postgres)" || die "start the postgres service first"
+  PG_USER="$(docker exec "$PG_CONTAINER" printenv POSTGRES_USER)"
+  PG_DB="$(docker exec "$PG_CONTAINER" printenv POSTGRES_DB 2>/dev/null || printf '%s' "$PG_USER")"
+  log "restoring $(basename "$dir") into $PG_DB of project $PROJECT"
+  restore_database "$dir"
+  check_restored "$dir" || die "the restored database does not match the backup's manifest"
+  if [ "$(manifest_get "$dir" kind)" = full ]; then
+    mkdir -p "$(project_dir)/objects"
+    load_stack_s3
+    rclone_stack mkdir "stack:$STACK_BUCKET" >&2 || die "could not create bucket $STACK_BUCKET"
+    rclone_stack copy /objects "stack:$STACK_BUCKET" --checksum --transfers 4 >&2 \
+      || die "copying objects back into the bucket failed"
+    log "objects copied back into bucket $STACK_BUCKET"
+  else
+    log "database-only backup: the artifact bucket was not touched"
+  fi
+  log "restore complete; now start the rest of the stack (docker compose -p $PROJECT -f $COMPOSE_FILE_ARG up -d, plus any --profile it needs)"
+}
+
+# -------------------------------------------------------------------- prune
+
+# Untagged backups: the newest of each of the last KEEP_DAILY days, KEEP_WEEKLY
+# ISO weeks and KEEP_MONTHLY months. Tagged backups (pre-deploy): the newest
+# KEEP_TAGGED. The newest backup is always kept.
+cmd_prune() {
+  need_project
+  local all keep name newest
+  all="$(list_backups)"
+  [ -n "$all" ] || { log "nothing to prune"; return 0; }
+  newest="$(tail -n1 <<<"$all")"
+  keep="$(mktemp)"
+  printf '%s\n' "$newest" >"$keep"
+  local untagged tagged
+  untagged="$(grep -E '^[0-9]{8}T[0-9]{6}Z$' <<<"$all" | sort -r || true)"
+  tagged="$(grep -E -- '-[a-z0-9-]+$' <<<"$all" | sort -r || true)"
+
+  keep_newest_per() {
+    # keep_newest_per <limit> <bucket-fn>: newest backup in each of the first <limit> buckets
+    local limit="$1" fn="$2" seen="" count=0 b
+    while IFS= read -r name; do
+      [ -n "$name" ] || continue
+      b="$("$fn" "$name")"
+      case " $seen " in *" $b "*) continue ;; esac
+      seen="$seen $b"
+      count=$((count + 1))
+      [ "$count" -le "$limit" ] || break
+      printf '%s\n' "$name" >>"$keep"
+    done <<<"$untagged"
+  }
+  day() { printf '%s' "${1:0:8}"; }
+  month() { printf '%s' "${1:0:6}"; }
+  week() { date -u -d "${1:0:4}-${1:4:2}-${1:6:2}" +%G-W%V; }
+  keep_newest_per "$KEEP_DAILY" day
+  keep_newest_per "$KEEP_WEEKLY" week
+  keep_newest_per "$KEEP_MONTHLY" month
+  head -n "$KEEP_TAGGED" <<<"$tagged" >>"$keep"
+
+  local removed=0
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    grep -qxF "$name" "$keep" && continue
+    removed=$((removed + 1))
+    if [ "$DRY_RUN" = 1 ]; then
+      printf 'would delete %s\n' "$name"
+    else
+      rm -rf -- "${DEST:?}/${PROJECT:?}/${name:?}"
+      log "deleted $name"
+    fi
+  done <<<"$all"
+  rm -f "$keep"
+  # Abandoned partial runs older than a day.
+  [ "$DRY_RUN" = 1 ] || find "$(project_dir)" -mindepth 1 -maxdepth 1 -name '.partial-*' -mmin +1440 -exec rm -rf {} + 2>/dev/null || true
+  log "prune: $removed backup(s) $([ "$DRY_RUN" = 1 ] && echo 'would be ')removed, $(($(wc -l <<<"$all") - removed)) kept"
+}
+
+# ------------------------------------------------------------------ offsite
+
+offsite_remote() {
+  case "$OFFSITE" in
+    *:) printf '%s%s' "$OFFSITE" "$PROJECT" ;;
+    *) printf '%s/%s' "${OFFSITE%/}" "$PROJECT" ;;
+  esac
+}
+
+# The way back after losing the box: pulls every off-box backup and the object
+# mirror into the local backup root, ready for `restore`.
+cmd_fetch() {
+  need_project
+  [ -n "$OFFSITE" ] || die "ROUTIQ_BACKUP_OFFSITE is not set; see README: Off-box copies"
+  [ -f "$OFFSITE_ENV" ] || die "$OFFSITE_ENV (rclone remote settings) not found"
+  mkdir -p "$(project_dir)"
+  log "fetch: copying $(offsite_remote) to $(project_dir)"
+  docker run --rm --user "$(id -u):$(id -g)" --env-file "$OFFSITE_ENV" -v "$(project_dir):/backups" "$RCLONE_IMAGE" --contimeout 30s --timeout 5m --retries 3 \
+    copy "$(offsite_remote)" /backups --transfers 4 || die "fetch failed"
+  log "fetch complete: $(list_backups | wc -l | tr -d ' ') backup(s) in $(project_dir)"
+}
+
+# Copies, never syncs: a wiped or replaced box must not delete the off-box
+# copies. Old dated backups are pruned off-box only after a copy succeeded;
+# the object mirror is never pruned.
+cmd_offsite() {
+  need_project
+  [ -n "$OFFSITE" ] || die "ROUTIQ_BACKUP_OFFSITE is not set; see README: Off-box copies"
+  [ -f "$OFFSITE_ENV" ] || die "$OFFSITE_ENV (rclone remote settings) not found"
+  local remote run
+  remote="$(offsite_remote)"
+  run=(docker run --rm --user "$(id -u):$(id -g)" --env-file "$OFFSITE_ENV" -v "$(project_dir):/backups:ro" "$RCLONE_IMAGE" --contimeout 30s --timeout 5m --retries 3 --low-level-retries 5)
+  log "offsite: copying $(project_dir) to $remote"
+  "${run[@]}" copy /backups "$remote" --exclude '.partial-*/**' --exclude 'last-drill.txt' --transfers 4 \
+    || die "offsite copy failed"
+  "${run[@]}" delete "$remote" --min-age "${OFFSITE_KEEP_DAYS}d" --exclude 'objects/**' --rmdirs \
+    || die "offsite prune failed"
+  log "offsite copy complete"
+}
+
+# ------------------------------------------------------------------ nightly
+
+# A dead man's switch (e.g. a healthchecks.io check) hears from every run:
+# success pings the URL, failure pings URL/fail, and silence means cron or the
+# box itself stopped.
+ping() {
+  [ -n "$PING_URL" ] || return 0
+  curl -fsS -m 10 --retry 3 -o /dev/null "$PING_URL$1" || log "could not ping $PING_URL$1"
+}
+
+cmd_nightly() {
+  local dir status=0
+  if ! dir="$(cmd_backup)"; then ping /fail; die "nightly backup failed"; fi
+  BACKUP="$dir"
+  (cmd_drill) || status=1
+  (cmd_prune) || status=1
+  if [ -n "$OFFSITE" ]; then (cmd_offsite) || status=1; else log "offsite: ROUTIQ_BACKUP_OFFSITE unset, backup stays on this box only"; fi
+  if [ "$status" = 0 ]; then ping ""; else ping /fail; fi
+  return "$status"
+}
+
+cmd_status() {
+  need_project
+  local newest age drill
+  newest="$(list_backups | tail -n1)"
+  [ -n "$newest" ] || die "no backups in $(project_dir)"
+  age=$(( $(date -u +%s) - $(date -u -d "${newest:0:4}-${newest:4:2}-${newest:6:2}T${newest:9:2}:${newest:11:2}:${newest:13:2}Z" +%s) ))
+  drill="$(cat "$(project_dir)/last-drill.txt" 2>/dev/null || echo 'none')"
+  printf 'newest backup: %s (%s hours old)\nlast drill:    %s\n' "$newest" "$((age / 3600))" "$drill"
+  [ "$age" -lt $((26 * 3600)) ] || die "the newest backup is more than 26 hours old"
+  [[ "$drill" == ok* ]] || die "the last drill did not pass"
+}
+
+main() {
+  [ $# -gt 0 ] || { usage; exit 2; }
+  local cmd="$1"; shift
+  parse_args "$@"
+  case "$cmd" in
+    backup) cmd_backup ;;
+    verify) cmd_verify ;;
+    drill) cmd_drill ;;
+    restore) cmd_restore ;;
+    prune) cmd_prune ;;
+    offsite) cmd_offsite ;;
+    fetch) cmd_fetch ;;
+    nightly) cmd_nightly ;;
+    status) cmd_status ;;
+    -h|--help|help) usage ;;
+    *) usage; exit 2 ;;
+  esac
+}
+
+main "$@"
