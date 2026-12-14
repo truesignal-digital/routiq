@@ -105,8 +105,11 @@ async function fuelForm({ page, t, shot, quiet, log, account }: DriveContext) {
   const receipt = form.getByText(t("Photo du reçu", "Receipt photo"), { exact: true });
   if (!(await receipt.isVisible())) throw new Error("FINANCE: the receipt photo is not visible without opening the optional details");
   log("FINANCE: no odometer in the fuel form; the receipt photo shows without opening the optional details");
+  // The sheet slides up on a phone; shoot it once it has settled, with the receipt field on screen.
+  await form.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  await receipt.scrollIntoViewIfNeeded();
   await shot("fuel-form-finance", {
-    caption: "As Finance, the fuel form has no odometer and shows the receipt photo without opening details",
+    caption: "As Finance, the fuel form has no odometer field, and the receipt photo field shows without opening More details",
     highlight: form,
   });
 
@@ -130,7 +133,8 @@ async function fuelForm({ page, t, shot, quiet, log, account }: DriveContext) {
     if (toastBox.y + toastBox.height >= barBox.y) throw new Error(`the toast (bottom ${toastBox.y + toastBox.height}) overlaps the bottom bar (top ${barBox.y})`);
     if (toastBox.y >= 200) throw new Error(`the toast is not at the top on a phone: y ${toastBox.y}`);
     log("phone: the toast sits at the top, clear of the bottom bar");
-    await shot("fuel-toast", { caption: "The fuel expense's toast: at the top on a phone, clear of the bottom bar", highlight: toast });
+    // No highlight: the camera stays on the whole screen so the bottom bar is in the frame with the toast.
+    await shot("fuel-toast", { caption: "The fuel expense's toast sits at the top of the phone screen, clear of the bottom bar at the bottom" });
   }
   await quiet();
 }

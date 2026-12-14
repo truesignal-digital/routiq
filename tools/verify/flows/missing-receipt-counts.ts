@@ -59,6 +59,10 @@ const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet
   const reversal = ((await apiGet(`/v1/finance/entries/${cancelled.reversedByEntryId}`)).body as { entryNumber: string }).entryNumber;
   const absent = [toReject.entryNumber, toCancel.entryNumber, reversal];
   log(`cancelled ${toCancel.entryNumber} (reversal ${reversal}); rejected ${toReject.entryNumber}`);
+  // The "Entry cancelled" toast would cover the numbers in every shot below.
+  const toasts = page.locator("[data-slot='toast']");
+  for (const close of await page.locator("[data-slot='toast'] [data-slot='toast-close']").all()) await close.click().catch(() => undefined);
+  await toasts.first().waitFor({ state: "detached", timeout: 15_000 });
   await quiet();
 
   const wrong: string[] = [];
@@ -88,12 +92,12 @@ const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet
   await tile.waitFor();
   await quiet();
   const tileCount = count(await tile.locator("[data-slot='metric-value']").textContent());
-  await shot("money-tile", { caption: `Money says ${tileCount} entries have no receipt this month`, highlight: tile });
+  await shot("money-tile", { caption: `Money tile: ${tileCount} = this month's expenses with no receipt, posted or waiting for approval`, highlight: tile });
   await tile.locator("a").first().click();
   await page.waitForURL((url) => url.pathname === "/finance/entries");
   await quiet();
   const monthRows = await check("Money Overview tile", tileCount);
-  await shot("money-tile-list", { caption: `Its link lists ${monthRows} rows` });
+  await shot("money-tile-list", { caption: `The tile's link opens Entries for this month with no receipt: ${monthRows} rows` });
 
   // 2. Entries chip, this month.
   await nav("/finance/entries");
@@ -105,7 +109,7 @@ const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet
   await page.waitForURL((url) => url.search.includes("evidence=MISSING"));
   await quiet();
   const chipRows = await check("Entries chip", chipCount);
-  await shot("entries-chip", { caption: `The Entries chip says ${chipCount}; pressed, it lists ${chipRows} rows`, highlight: chip });
+  await shot("entries-chip", { caption: `Entries chip: ${chipCount} entries this month with no receipt; pressed, the list shows ${chipRows} rows`, highlight: chip });
 
   // 3. Dashboard sentence, this month. It carries no link of its own: its rows are the month's list above.
   await nav("/");
@@ -113,7 +117,7 @@ const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet
   await sentence.waitFor();
   await quiet();
   const sentenceCount = count(await sentence.textContent());
-  await shot("dashboard-sentence", { caption: `The Dashboard says ${sentenceCount} entries in the period have no receipt`, highlight: sentence });
+  await shot("dashboard-sentence", { caption: `Dashboard: ${sentenceCount} entries this month have no receipt, the same count as the Money tile`, highlight: sentence });
   results.push(`Dashboard sentence: shows ${sentenceCount}, no link; this month's list has ${monthRows} rows`);
   if (sentenceCount !== monthRows) wrong.push(`the Dashboard sentence says ${sentenceCount}, this month's missing-receipt list has ${monthRows}`);
 
@@ -123,12 +127,12 @@ const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet
   await todo.waitFor();
   await quiet();
   const todoCount = count(await todo.locator("p").first().textContent());
-  await shot("todo-row", { caption: `To-do: ${todoCount} entries have no receipt, everything still due`, highlight: todo });
+  await shot("todo-row", { caption: `To do: ${todoCount} entries have no receipt in every month, not only this one`, highlight: todo });
   await todo.getByRole("link").click();
   await page.waitForURL((url) => url.pathname === "/finance/entries");
   await quiet();
   const todoRows = await check("To-do row", todoCount);
-  await shot("todo-list", { caption: `Its link lists ${todoRows} rows` });
+  await shot("todo-list", { caption: `The To do link opens every entry with no receipt, any month: ${todoRows} rows` });
 
   for (const line of results) log(line);
   if (wrong.length > 0) throw new Error(`missing-receipt counts disagree: ${wrong.join(" | ")}`);

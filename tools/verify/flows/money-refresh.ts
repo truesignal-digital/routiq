@@ -9,6 +9,8 @@ import type { DriveScript } from "../browser.js";
  * Mutates the slot; reset with `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:money-refresh --role finance --lang en
  */
+const fcfa = (n: number) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} FCFA`;
+
 const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => {
   const amount = 50_000;
   const counterparty = `Proof-741-${Date.now().toString(36)}`;
@@ -26,8 +28,10 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
 
   await nav("/finance");
   const overviewBefore = await readTile();
+  await shot("overview-before", { caption: `Before: the Money Overview expense tile shows ${fcfa(overviewBefore)}`, highlight: expenseTile });
   await nav("/");
   const homeBefore = await readTile();
+  await shot("home-before", { caption: `Before: Home's expense tile shows ${fcfa(homeBefore)}`, highlight: expenseTile });
   const summaryBefore = (await apiGet("/v1/finance/summary")).body as { outMinor: number };
   log(`before: Overview expenses ${overviewBefore}, Home expenses ${homeBefore}, API outMinor ${summaryBefore.outMinor}`);
 
@@ -67,12 +71,12 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
 
   await nav("/finance");
   const overviewAfter = await readTile();
-  await shot("overview-after-record", { caption: `The Overview expense tile rose by 50 000 FCFA: ${overviewBefore} → ${overviewAfter}`, highlight: expenseTile });
+  await shot("overview-after-record", { caption: `After: the Money Overview expense tile rose by 50 000 FCFA, from ${fcfa(overviewBefore)} to ${fcfa(overviewAfter)}`, highlight: expenseTile });
   if (overviewAfter - overviewBefore !== amount) wrong.push(`Overview expenses ${overviewBefore} → ${overviewAfter}, expected +${amount}`);
 
   await nav("/");
   const homeAfter = await readTile();
-  await shot("home-after-record", { caption: `Home's expense tile rose by 50 000 FCFA: ${homeBefore} → ${homeAfter}`, highlight: expenseTile });
+  await shot("home-after-record", { caption: `After: Home's expense tile rose by 50 000 FCFA, from ${fcfa(homeBefore)} to ${fcfa(homeAfter)}`, highlight: expenseTile });
   if (homeAfter - homeBefore !== amount) wrong.push(`Home expenses ${homeBefore} → ${homeAfter}, expected +${amount}`);
 
   const summaryAfter = (await apiGet("/v1/finance/summary")).body as { outMinor: number };

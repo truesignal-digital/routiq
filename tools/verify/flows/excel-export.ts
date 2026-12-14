@@ -31,6 +31,7 @@ interface Totals {
 }
 
 const LEDGER = new Set(["POSTED", "REVERSED"]);
+const fcfa = (n: number) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} FCFA`;
 
 const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log, apiGet, evidenceDir, state }) => {
   const width = page.viewportSize()?.width ?? 1440;
@@ -79,7 +80,7 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
       if (tiles.expense !== overview.period.expenseMinor || tiles.revenue !== overview.period.revenueMinor) {
         wrong.push(`Overview tiles show ${tiles.expense}/${tiles.revenue}, GET /v1/finance/overview says ${overview.period.expenseMinor}/${overview.period.revenueMinor}`);
       }
-      await shot("overview-tiles", { caption: `${account.username}'s Money Overview totals at ${width}px`, highlight: tile("expenses") });
+      await shot("overview-tiles", { caption: `Money Overview this month: ${fcfa(tiles.expense)} expenses, ${fcfa(tiles.revenue)} revenue`, highlight: tile("expenses") });
     }
   }
 
@@ -109,7 +110,8 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
     await button.waitFor();
     const label = (await button.textContent())?.trim() ?? "";
     if (label !== t("Exporter vers Excel", "Export to Excel")) wrong.push(`the button reads "${label}"`);
-    await shot(`export-${suffix}`, { caption: `${account.username} exports ${search || "the whole list"} at ${width}px`, highlight: button });
+    const listName = search === "" ? "the whole entries list" : `the entries of ${monthName}`;
+    await shot(`export-${suffix}`, { caption: `${account.displayName} exports ${listName} to Excel`, highlight: button });
     const got = await downloadExport(page, button, t("Préparation du fichier…", "Preparing the file…"), (suggested) =>
       path.join(dir, `${account.username}-${lang}-${width}-${suggested}`),
     );
@@ -132,9 +134,17 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
     log(`expected B11/B12 ${totals.expense}/${totals.revenue} from ${screenTotals === undefined ? "the API books view's posted rows" : "the Overview tiles"}; API books view's posted rows ${fromApi.expense}/${fromApi.revenue}`);
     if (report.entriesRows !== listed.length) wrong.push(`${got.suggested}: ${report.entriesRows} entries rows, API ${listed.length}`);
     for (const failure of report.failures) wrong.push(`${got.suggested}: ${failure}`);
+    const fileOk = report.failures.length === 0 && report.entriesRows === listed.length;
+    // The app shows nothing once the file is saved, so the caption carries the file check's result.
+    await shot(`saved-${suffix}`, {
+      caption: fileOk
+        ? `The app shows no message once the file is saved. The file check passed: ${report.entriesRows} entries, and its totals match ${screenTotals === undefined ? "the books" : "Money"}: ${fcfa(totals.expense)} expenses, ${fcfa(totals.revenue)} revenue`
+        : `The app shows no message once the file is saved. The file check failed`,
+    });
     return report;
   };
 
+  const monthName = new Date(`${month}-01T12:00:00Z`).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
   await exportList(`?economicMonth=${month}`, month, tiles);
   if (account.role === "DRIVER" || account.role === "CASHIER") {
     const all = await exportList("", t("tout", "all"), undefined);

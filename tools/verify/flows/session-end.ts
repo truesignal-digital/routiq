@@ -118,7 +118,7 @@ const script: DriveScript = async (ctx) => {
   if (back !== "/assets") throw new Error(`clarisse signed back in to ${back}, expected /assets`);
   await quiet();
   log(`clarisse signed back in to ${back}`);
-  await shot("back-on-entries", { caption: "Signing back in returns the cashier to the Trucks page she was on" });
+  await shot("back-on-trucks", { caption: "The cashier signs back in and is on Trucks, the page she was on when her session ended" });
 
   // Killed again, but someone else signs in: Home, not her page.
   await revokeCashier(ctx, adminToken);
@@ -136,15 +136,16 @@ const script: DriveScript = async (ctx) => {
   await quiet();
   const other = new URL(page.url()).pathname;
   if (other === new URL(secondRedirect, page.url()).pathname) throw new Error(`herve signed in after clarisse's session ended and landed on her page ${other}`);
-  log(`herve signed in after the second kill and landed on ${other}, not clarisse's ${secondRedirect}`);
-  await shot("other-person-home", { caption: "A different person signing in lands on his own landing page, not hers" });
+  const landing = (await page.getByRole("heading", { level: 1 }).first().textContent())?.trim() ?? other;
+  log(`herve signed in after the second kill and landed on ${other} ("${landing}"), not clarisse's ${secondRedirect}`);
+  await shot("other-person-landing", { caption: `Her session ended on Money; Hervé the technician signs in instead and is on ${landing}, his own page, not Money` });
 
   // A deliberate sign-out keeps no page and says nothing about an ended session.
   await signOutThroughNameMenu(page);
   const afterSignOut = new URL(page.url());
   if (afterSignOut.searchParams.has("redirect")) throw new Error(`deliberate sign-out kept a page: ${afterSignOut.href}`);
   if ((await page.getByText(notice, { exact: true }).count()) !== 0) throw new Error("deliberate sign-out shows the session-ended notice");
-  await shot("deliberate-sign-out", { caption: "A deliberate sign-out keeps no page and shows no session notice" });
+  await shot("deliberate-sign-out", { caption: "After a deliberate sign-out the sign-in page keeps no page to return to and shows no session notice" });
   await signIn(page, "technician");
   await quiet();
   const home = new URL(page.url()).pathname;

@@ -147,7 +147,7 @@ const flow: DriveScript = async ({ page, account, t, nav, shot, quiet, log, apiG
   const ourRow = rows.filter({ hasText: description });
   const ourText = (await ourRow.textContent()) ?? "";
   const reasonTitle = await ourRow.locator(`span[title="${reason}"]`).count();
-  await shot("rejected-filter", { caption: `Rejected filter: ${rowTexts.length} refused orders; ${orderRef} shows its reason`, highlight: ourRow });
+  await shot("rejected-filter", { caption: `Rejected filter: ${rowTexts.length} refused ${rowTexts.length === 1 ? "order" : "orders"}; ${orderRef} shows its reason`, highlight: ourRow });
   log(`Rejected filter: ${rowTexts.length} rows (API ${apiRejected.length}), not Rejected ${notRejected.length}; ${orderRef} row has the reason ${ourText.includes(reason)} (title ${reasonTitle})`);
   if (rowTexts.length !== apiRejected.length) wrong.push(`the Rejected filter lists ${rowTexts.length}, the API ${apiRejected.length}`);
   if (notRejected.length > 0) wrong.push(`${notRejected.length} rows under Rejected are not Rejected`);
