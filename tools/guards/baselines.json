@@ -3,9 +3,7 @@
     "apps/api/src/artifacts/routes.ts": 1
   },
   "A18": {
-    "apps/api/src/auth/auth.test.ts": 1,
-    "apps/api/src/commands/routes.test.ts": 2,
-    "apps/api/src/reads/read-gates.test.ts": 1
+    "apps/api/src/commands/routes.test.ts": 1
   },
   "B1": {
     "apps/web/src/components/form/search-field.tsx": 3,
