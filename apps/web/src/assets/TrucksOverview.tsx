@@ -340,11 +340,19 @@ function KmCoverage({ usage }: { usage: FleetUsageResponse }) {
   const { vehicles, knownVehicles } = usage.km.period;
   if (vehicles === 0) return null;
   const tripsWithoutKm = usage.vehicles.reduce((sum, vehicle) => sum + (vehicle.period?.tripsWithoutKm ?? 0), 0);
+  // A reading below the one before it leaves the vehicle's km unknown (#755): say so, never count it.
+  const decreased = usage.vehicles.filter((vehicle) => vehicle.period?.readingDecreased === true).length;
   return (
     <p data-slot="km-coverage" className="-mt-2 text-xs text-muted-foreground">
       {knownVehicles === vehicles
         ? t("assets.overview.km.all", { count: vehicles })
         : t("assets.overview.km.some", { known: knownVehicles, total: vehicles, missing: tripsWithoutKm })}
+      {decreased > 0 && (
+        <>
+          {" "}
+          {t("assets.overview.km.decreased", { count: decreased })}
+        </>
+      )}
     </p>
   );
 }

@@ -45,7 +45,7 @@ What the owner decided for each:
   receipts instead of typed text. Report: spend per supplier per period. This
   also answers "where was the fuel bought".
 - **Known Km.** Counts from any odometer reading (a trip, a fuel entry, a
-  repair, a reading on its own), not only from closed trips.
+  repair, a reading on its own), not only from closed trips. Built in #755.
 - **Utilization.** Average km per day and per month, per vehicle.
 - **Cost of Ownership.** Purchase price plus every recorded expense since
   purchase, grouped (fuel, repairs, documents, other), minus the sale price
