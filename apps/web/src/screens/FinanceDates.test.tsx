@@ -24,6 +24,7 @@ const entry: FinancialEntryDetail = {
   isLatePosting: false,
   branchId: "00000000-0000-4000-8000-000000000020",
   counterpartyName: null,
+  supplierId: null,
   paymentMethod: "CASH",
   estimateStatus: "ACTUAL",
   postedAt: "2026-01-01T00:30:00.000Z",

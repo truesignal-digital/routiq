@@ -8,6 +8,7 @@ import {
   PROFITABILITY_LAYERS,
   ROLES,
   SUMMARY_SCHEDULES,
+  SUPPLIER_KINDS,
   TEMPLATE_CODES,
   TRIP_CANCELLATION_REASONS,
   type ActivityCompletenessCode,
@@ -572,8 +573,17 @@ export const financialEntries = pgTable(
     branchId: uuid("branch_id")
       .notNull()
       .references(() => branches.id),
-    /** Counterparty entity deferred — free text at MTP. */
+    /**
+     * The payee as text: typed, or the supplier's name when the entry picked one
+     * (ADR-0016), written at that moment so a later rename does not rewrite it.
+     */
     counterpartyName: text("counterparty_name"),
+    /**
+     * The supplier the entry was paid to, picked from the list (ADR-0016). Null
+     * on revenue and on entries that typed the payee. Composite tenant FK
+     * `(workspace_id, party_id)` in migration 0053; never changes after insert.
+     */
+    partyId: uuid("party_id").references((): AnyPgColumn => parties.id),
     description: text("description"),
     /** SIGNED minor units (XAF exponent 0). Reversal entries carry the negated amount. */
     amountMinor: bigint("amount_minor", { mode: "bigint" }).notNull(),
@@ -610,6 +620,43 @@ export const financialEntries = pgTable(
     // An entry is reversed at most once — structural backstop for ENTRY_ALREADY_REVERSED.
     uniqueIndex("financial_entries_reverses_uq").on(t.workspaceId, t.reversesEntryId),
     index("financial_entries_ws_period_idx").on(t.workspaceId, t.postingPeriodId),
+  ],
+);
+
+/**
+ * A company or individual outside the fleet's own staff that the fleet pays or
+ * that pays it (ADR-0016). Roles are columns: `supplier_kind` is non-null
+ * exactly when the party is a supplier. Workspace-wide, no branch. Deactivated,
+ * never deleted. Two active parties never share a `normalized_name`.
+ */
+export const parties = pgTable(
+  "parties",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    displayName: text("display_name").notNull(),
+    /** Trimmed, lower-case, single spaces: the search and duplicate key. */
+    normalizedName: text("normalized_name").notNull(),
+    partyType: text("party_type", { enum: ["COMPANY", "INDIVIDUAL"] })
+      .notNull()
+      .default("COMPANY"),
+    /** The supplier role (CHECK in migration 0053). */
+    supplierKind: text("supplier_kind", { enum: SUPPLIER_KINDS }),
+    phone: text("phone"),
+    active: boolean("active").notNull().default(true),
+    rowVersion: integer("row_version").notNull().default(1),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("parties_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("parties_ws_active_name_uq")
+      .on(t.workspaceId, t.normalizedName)
+      .where(sql`${t.active}`),
   ],
 );
 
