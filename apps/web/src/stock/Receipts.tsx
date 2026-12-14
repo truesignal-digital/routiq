@@ -17,7 +17,7 @@ import { formatDate, formatDateInput, formatMoney } from "@/lib/format.js";
 import { useMeContext } from "../auth/me.js";
 import { canReadFinanceEntries } from "../finance/permissions.js";
 import { EntryStatusBadge } from "../finance/EntryStatusBadge.js";
-import { canReverseReceipts } from "./permissions.js";
+import { canReverseReceipts, canSeeStockValue } from "./permissions.js";
 import { ReverseReceiptForm } from "./ReverseReceiptForm.js";
 import { usePartMovements, useStockMovement } from "./useStockMovements.js";
 
@@ -48,10 +48,40 @@ function ReceiptStatus({ row }: { row: Pick<StockMovementListItem, "kind" | "rev
   );
 }
 
-function useReceiptColumns(): DataTableColumn<StockMovementListItem>[] {
+function useReceiptColumns(showValue: boolean): DataTableColumn<StockMovementListItem>[] {
   const { t } = useTranslation();
-  return useMemo<DataTableColumn<StockMovementListItem>[]>(
-    () => [
+  return useMemo<DataTableColumn<StockMovementListItem>[]>(() => {
+    // role-config: the Technicien receives by count; price and total are not
+    // theirs (Proposed 2, #834), and the read sends them null.
+    const valueColumns: DataTableColumn<StockMovementListItem>[] = showValue
+      ? [
+          {
+            id: "unitPrice",
+            header: t("stock.receipts.columns.unitPrice"),
+            meta: { phone: "hidden", label: t("stock.receipts.columns.unitPrice") },
+            cell: ({ row }) =>
+              row.original.unitPriceMinor === null ? (
+                <NotRecorded />
+              ) : (
+                <span className="tabular-nums">{formatMoney(row.original.unitPriceMinor)}</span>
+              ),
+          },
+          {
+            id: "total",
+            header: t("stock.receipts.columns.total"),
+            meta: {
+              phone: "value",
+              label: t("stock.receipts.columns.total"),
+              phoneText: (item) => (item.valueMinor === null ? null : formatMoney(item.valueMinor)),
+            },
+            cell: ({ row }) =>
+              row.original.valueMinor === null ? null : (
+                <span className="tabular-nums">{formatMoney(row.original.valueMinor)}</span>
+              ),
+          },
+        ]
+      : [];
+    return [
       {
         id: "date",
         header: t("stock.receipts.columns.date"),
@@ -89,23 +119,7 @@ function useReceiptColumns(): DataTableColumn<StockMovementListItem>[] {
         },
         cell: ({ row }) => <span className="tabular-nums">{row.original.quantity}</span>,
       },
-      {
-        id: "unitPrice",
-        header: t("stock.receipts.columns.unitPrice"),
-        meta: { phone: "hidden", label: t("stock.receipts.columns.unitPrice") },
-        cell: ({ row }) =>
-          row.original.unitPriceMinor === null ? (
-            <NotRecorded />
-          ) : (
-            <span className="tabular-nums">{formatMoney(row.original.unitPriceMinor)}</span>
-          ),
-      },
-      {
-        id: "total",
-        header: t("stock.receipts.columns.total"),
-        meta: { phone: "value", label: t("stock.receipts.columns.total"), phoneText: (item) => formatMoney(item.valueMinor) },
-        cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.original.valueMinor)}</span>,
-      },
+      ...valueColumns,
       {
         id: "warrantyEnd",
         header: t("stock.receipts.columns.warrantyEnd"),
@@ -133,9 +147,8 @@ function useReceiptColumns(): DataTableColumn<StockMovementListItem>[] {
         meta: { phone: "status", label: t("stock.receipts.columns.status") },
         cell: ({ row }) => <ReceiptStatus row={row.original} />,
       },
-    ],
-    [t],
-  );
+    ];
+  }, [t, showValue]);
 }
 
 /**
@@ -146,9 +159,10 @@ function useReceiptColumns(): DataTableColumn<StockMovementListItem>[] {
  */
 export function PartReceipts({ itemId, partName }: { itemId: string; partName: string }) {
   const { t } = useTranslation();
-  const movements = usePartMovements(itemId);
+  const movements = usePartMovements(itemId, "RECEIPTS");
   const rows = movements.data?.pages.flatMap((page) => page.items) ?? [];
-  const columns = useReceiptColumns();
+  const me = useMeContext();
+  const columns = useReceiptColumns(canSeeStockValue(me?.role));
   const [open, setOpen] = useState<string | undefined>(undefined);
 
   return (
@@ -219,7 +233,7 @@ export function ReceiptPanel({
 
   return (
     <FormPanel onClose={onClose}>
-      {reversing && detail !== undefined ? (
+      {reversing && detail !== undefined && detail.valueMinor !== null ? (
         <ReverseReceiptForm
           surface="panel"
           back={{ label: title, onBack: () => setReversing(false) }}
@@ -298,11 +312,13 @@ function ReceiptFacts({
             </span>
           }
         />
-        <Fact
-          label={t("stock.receive.unitPrice")}
-          value={detail.unitPriceMinor === null ? null : <span className="tabular-nums">{formatMoney(detail.unitPriceMinor)}</span>}
-        />
-        <Fact label={t("stock.receive.total")} value={<span className="tabular-nums">{formatMoney(detail.valueMinor)}</span>} />
+        {detail.unitPriceMinor !== null && (
+          <Fact label={t("stock.receive.unitPrice")} value={<span className="tabular-nums">{formatMoney(detail.unitPriceMinor)}</span>} />
+        )}
+        {/* role-config: price and total only for the roles the read sends them to (#834). */}
+        {detail.valueMinor !== null && (
+          <Fact label={t("stock.receive.total")} value={<span className="tabular-nums">{formatMoney(detail.valueMinor)}</span>} />
+        )}
         <Fact label={t("stock.receipt.store")} value={detail.location.name} />
         {detail.kind === "RECEIPT_REVERSAL" && (
           <Fact label={t("stock.reverse.reason")} value={detail.reasonCode === null ? null : t(`reasonCodes.${detail.reasonCode}`)} />

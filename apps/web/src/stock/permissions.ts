@@ -1,4 +1,4 @@
-import type { Role } from "@routiq/contracts";
+import { seesStockValue, type Role } from "@routiq/contracts";
 
 // role-config: who has Stock work (docs/specs/stock.md, Proposed 2). The
 // server enforces every read and write; these only decide what to offer.
@@ -29,4 +29,19 @@ export function canReceiveStock(role: Role | undefined): boolean {
 /** Taking a receipt back (reverse-stock-receipt): Direction and the Administrateur. */
 export function canReverseReceipts(role: Role | undefined): boolean {
   return role === "DIRECTOR" || role === "ADMIN";
+}
+
+/** Taking parts out of the store, and bringing them back (issue-stock, return-stock): the workshop. */
+export function canIssueStock(role: Role | undefined): boolean {
+  return role === "DIRECTOR" || role === "ADMIN" || role === "TECHNICIAN";
+}
+
+/**
+ * What a part's movements are worth (docs/specs/stock.md, Proposed 2): the
+ * Technicien receives, issues and returns parts by count; unit price and value
+ * are for Direction, the Administrateur and Finance. The reads send them to no
+ * one else (#834); this only decides which columns to draw.
+ */
+export function canSeeStockValue(role: Role | undefined): boolean {
+  return seesStockValue(role);
 }

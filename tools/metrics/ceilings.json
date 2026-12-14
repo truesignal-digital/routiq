@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 846972,
+    "ceiling": 856504,
     "raises": [
       {
         "date": "2026-10-06",
@@ -355,6 +355,12 @@
         "from": 839701,
         "to": 846972,
         "reason": "Stock receipts (#757) over develop at c3e98f6b: the Receive parts and Cancel receipt forms and the lazy Receipts list and panel (+7271 B gzip)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 846972,
+        "to": 856504,
+        "reason": "Stock issues (#758): the Take parts out and Return parts forms, the part's Taken out history and Parts from the store on work orders, plus their fr/en strings"
       }
     ]
   },
@@ -460,7 +466,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 297076,
+    "ceiling": 298788,
     "raises": [
       {
         "date": "2026-10-06",
@@ -773,6 +779,12 @@
         "from": 295056,
         "to": 297076,
         "reason": "Stock receipts (#757) over develop at c3e98f6b: the Receive parts and Cancel receipt words and error codes in the first-load i18n catalogs, and the receive-stock and reverse-stock-receipt contracts in the shared contracts chunk (+2020 B gzip)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 297076,
+        "to": 298788,
+        "reason": "Stock issues (#758): the Take parts out and Return parts forms' fr/en strings, the part's Taken out history and Parts from the store on work orders; the locales ship in the first load"
       }
     ]
   }

@@ -48,6 +48,7 @@ export const STEP_COMMANDS: Record<Exclude<StepKey, "review-entry">, CommandLabe
   "add-note": "add-note",
   "report-issue": "report-issue",
   "create-work-order": "create-work-order",
+  "issue-stock": "issue-stock",
   "approve-work-order": "approve-work-order",
   "complete-work-order": "complete-work-order",
   "approve-completion": "approve-work-order-closure",

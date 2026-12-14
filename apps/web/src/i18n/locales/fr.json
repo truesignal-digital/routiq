@@ -222,6 +222,7 @@
     "STOCK_RECEIPT_ALREADY_REVERSED": "Cette réception a déjà été annulée.",
     "STOCK_RECEIPT_EXPENSE_PENDING": "La facture de cette réception attend encore dans Argent. Approuvez-la ou rejetez-la d'abord, puis annulez la réception.",
     "STOCK_VALUATION_REFUSED": "Le magasin ne peut pas prendre cette quantité ou ce montant. Vérifiez les chiffres et réessayez.",
+    "STOCK_RETURN_EXCEEDS_ISSUE": "Plus d'articles qu'il n'en reste sortis sur cette sortie. Vérifiez la quantité.",
     "PARTY_NAME_TAKEN": "Un fournisseur porte déjà ce nom. Choisissez-le dans la liste, ou donnez à celui-ci un nom qui les distingue."
   },
   "assets": {
@@ -1098,7 +1099,8 @@
     "DRIVER_DOUBLE_BOOKED": "Ce chauffeur est déjà prévu sur une autre activité au même moment.",
     "VEHICLE_GROUNDED": "Ce véhicule est immobilisé en ce moment. Il doit être remis en service avant de partir.",
     "TRIP_STARTED_OFF_PLAN": "Démarré avec un autre véhicule ou un autre chauffeur que ceux prévus.",
-    "TRIP_STARTED_AFTER_CANCELLATION": "Cette activité avait été annulée, mais elle a été démarrée hors connexion. Elle est de nouveau en cours."
+    "TRIP_STARTED_AFTER_CANCELLATION": "Cette activité avait été annulée, mais elle a été démarrée hors connexion. Elle est de nouveau en cours.",
+    "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Comptez l'étagère et réceptionnez ce qui manque."
   },
   "activities": {
     "title": "Activités",
@@ -1898,7 +1900,9 @@
         "partUpdated": "Article mis à jour",
         "received": "Articles réceptionnés",
         "receivedInvoiceWaits": "Articles réceptionnés. La facture attend une approbation dans Argent.",
-        "receiptReversed": "Réception annulée"
+        "receiptReversed": "Réception annulée",
+        "issued": "Articles sortis",
+        "returned": "Articles retournés au magasin"
       },
       "warnings": {
         "EVIDENCE_MISSING": "Aucune photo de facture jointe."
@@ -1967,6 +1971,48 @@
       "description": "Retire {quantity} × {part} du magasin pour {total}, et annule la facture dans Argent. La réception reste dans l'historique.",
       "reason": "Motif",
       "otherReason": "Motif en vos mots"
+    },
+    "issue": {
+      "description": "Les articles sortent du magasin de l'agence du véhicule. Leur coût va sur le véhicule dans Argent, au prix moyen du magasin.",
+      "vehicle": "Véhicule",
+      "workOrder": "Ordre de travail",
+      "workOrderTarget": "{number} · {vehicle}",
+      "partRequired": "Choisissez l'article qui sort du magasin.",
+      "inStore": "En magasin : {quantity} {unit}",
+      "belowBalance": "Le magasin en a {balance}. Cette sortie porte son solde à {after} : elle est enregistrée et signalée pour qu'on compte l'étagère.",
+      "date": "Date de sortie"
+    },
+    "return": {
+      "description": "{part} revient au magasin depuis {target}. Il en reste au plus {remaining} {unit} sortis.",
+      "remaining": "Encore sortis : {remaining} {unit}",
+      "date": "Date du retour"
+    },
+    "issues": {
+      "title": "Articles sortis",
+      "workOrderTitle": "Pièces du magasin",
+      "loading": "Chargement des articles sortis…",
+      "loadFailed": "Impossible de charger les articles sortis.",
+      "empty": "Aucun {part} sorti pour l'instant.",
+      "noneOnWorkOrder": "Aucune pièce du magasin sur cet ordre de travail pour l'instant.",
+      "direct": "Directement au véhicule",
+      "outLine": "{quantity, plural, one {# sorti} other {# sortis}}",
+      "backLine": "{quantity, plural, one {# retourné} other {# retournés}}",
+      "lineSummary": "{quantity} {unit} · {date}",
+      "lineSummaryReturned": "{quantity} {unit} · {date} · {returned, plural, one {# retourné} other {# retournés}}",
+      "columns": {
+        "date": "Date",
+        "vehicle": "Véhicule",
+        "workOrder": "Ordre de travail",
+        "quantity": "Quantité",
+        "value": "Coût",
+        "status": "État"
+      },
+      "status": {
+        "issued": "Sorti",
+        "partlyReturned": "{returned, plural, one {# retourné} other {# retournés}}",
+        "allReturned": "Tout retourné",
+        "return": "Retour"
+      }
     }
   },
   "persons": {
@@ -2867,6 +2913,18 @@
       "submitting": "Annulation…",
       "dismiss": "Garder la réception"
     },
+    "issue-stock": {
+      "label": "Sortir des articles",
+      "short": "Sortir",
+      "submit": "Sortir les articles",
+      "submitting": "Sortie…"
+    },
+    "return-stock": {
+      "label": "Retourner des articles",
+      "short": "Retourner",
+      "submit": "Retourner les articles",
+      "submitting": "Retour…"
+    },
     "register-supplier": {
       "label": "Nouveau fournisseur",
       "submit": "Ajouter le fournisseur",
@@ -3248,7 +3306,9 @@
       "forTrip": "pour l'activité {number}",
       "forWorkOrder": "pour l'ordre de travail {ref}",
       "ofEntry": "sur une écriture de {amount}",
-      "lifetime": "Depuis l'enregistrement, toutes écritures comptabilisées : Recettes {revenue} · Dépenses {expenses} · {result}. Montants saisis dans ROUTIQ : ni trésorerie, ni impôts, ni remboursements de prêt."
+      "lifetime": "Depuis l'enregistrement, toutes écritures comptabilisées : Recettes {revenue} · Dépenses {expenses} · {result}. Montants saisis dans ROUTIQ : ni trésorerie, ni impôts, ni remboursements de prêt.",
+      "storeParts": "Pièces du magasin · {part} × {quantity}",
+      "storePartsReturned": "Pièces rendues au magasin · {part} × {quantity}"
     },
     "layers": {
       "DIRECT": "Direct",
@@ -3592,6 +3652,9 @@
         "search": "Rechercher une action",
         "searchPlaceholder": "Rechercher, ex. plein, renouveler, valider",
         "noMatch": "Aucune action ne correspond à « {query} »."
+      },
+      "issue-stock": {
+        "description": "Des articles du magasin vont sur ce véhicule, au prix moyen du magasin."
       }
     },
     "badge": {

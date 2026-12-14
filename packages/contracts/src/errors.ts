@@ -133,6 +133,12 @@ export const COMMAND_ERROR_CODES = [
    * stock-valuation's RangeError): a quantity or a value it cannot take.
    */
   "STOCK_VALUATION_REFUSED",
+  /**
+   * `return-stock` for more than the issue still has out: what was issued less
+   * what already came back (#758). `metadata.remainingQuantity` says how many
+   * may still come back.
+   */
+  "STOCK_RETURN_EXCEEDS_ISSUE",
   /** A username already exists in this workspace (`credentials_ws_username_uq`). */
   "USERNAME_TAKEN",
   /** Demoting or deactivating the workspace's only remaining active DIRECTOR. */
@@ -347,6 +353,12 @@ export const COMMAND_WARNING_CODES = [
    * the trip's `discrepancy_codes`.
    */
   "TRIP_STARTED_AFTER_CANCELLATION",
+  /**
+   * An issue took the store's balance of the part below zero (#758). Warn,
+   * don't block: the part left the shelf. The movement keeps the
+   * NEGATIVE_BALANCE flag until a receipt or a count brings the balance back.
+   */
+  "STOCK_NEGATIVE_BALANCE",
 ] as const;
 
 export type CommandWarningCode = (typeof COMMAND_WARNING_CODES)[number];

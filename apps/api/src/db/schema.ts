@@ -609,6 +609,15 @@ export const financialEntries = pgTable(
      */
     reversalReasonCode: text("reversal_reason_code", { enum: CANCELLATION_REASON_CODES }),
     reversalReasonText: text("reversal_reason_text"),
+    /**
+     * ORDINARY: money that moved, listed in Money. ALLOCATION (docs/specs/stock.md,
+     * #758): a cost moved from the store to a vehicle; amount 0, two signed
+     * postings in their own categories, POSTED at once, never listed with the
+     * entries and never edited or cancelled in Money. Set once at insert.
+     */
+    entryKind: text("entry_kind", { enum: ["ORDINARY", "ALLOCATION"] })
+      .notNull()
+      .default("ORDINARY"),
     postedAt: timestamp("posted_at", { withTimezone: true }),
     rowVersion: integer("row_version").notNull().default(1),
     createdByCommandId: uuid("created_by_command_id")
@@ -1585,8 +1594,14 @@ export const stockMovements = pgTable(
   (t) => [
     uniqueIndex("stock_movements_ws_id_uq").on(t.workspaceId, t.id),
     uniqueIndex("stock_movements_ws_number_uq").on(t.workspaceId, t.movementNumber),
-    uniqueIndex("stock_movements_reverses_uq").on(t.workspaceId, t.reversesMovementId),
+    // A receipt is reversed at most once; an issue takes as many partial
+    // returns as it has parts out (#758), each naming it.
+    uniqueIndex("stock_movements_reverses_uq")
+      .on(t.workspaceId, t.reversesMovementId)
+      .where(sql`${t.kind} = 'RECEIPT_REVERSAL'`),
+    index("stock_movements_ws_reverses_idx").on(t.workspaceId, t.reversesMovementId),
     index("stock_movements_ws_item_date_idx").on(t.workspaceId, t.itemId, t.economicDate),
+    index("stock_movements_ws_work_order_idx").on(t.workspaceId, t.workOrderId),
   ],
 );
 

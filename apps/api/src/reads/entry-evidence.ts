@@ -82,12 +82,14 @@ export function entryEvidenceStateSql(): SQL<string> {
 /**
  * Still waiting for paperwork: posted or waiting for approval (never rejected
  * or cancelled), NOT_SUPPLIED, and not a reversal — a reversal needs no
- * receipt of its own (#473). The one definition every count of missing
+ * receipt of its own (#473) — nor an allocation entry, which moved no money
+ * (#758). The one definition every count of missing
  * receipts shares; each caller adds its own period. The client's copy is
  * `missingReceipt` in apps/web/src/vehicle/flow.ts.
  */
 export function entryEvidenceMissingSql(): SQL {
   return sql`(${financialEntries.status} in ('POSTED', 'SUBMITTED')
+    and ${financialEntries.entryKind} = 'ORDINARY'
     and ${entryEvidenceStateSql()} = 'NOT_SUPPLIED'
     and ${financialEntries.reversesEntryId} is null)`;
 }

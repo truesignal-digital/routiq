@@ -205,12 +205,20 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
     // such preset yet (TEMPLATE_CODES), so it is off for trucking and bus, and
     // the vendor turns it on (ADR-0005).
     presetDefaults: /* @__PURE__ */ everyPreset(false),
-    commands: ["create-inventory-item", "update-inventory-item", "receive-stock", "reverse-stock-receipt"],
+    commands: [
+      "create-inventory-item",
+      "update-inventory-item",
+      "receive-stock",
+      "reverse-stock-receipt",
+      "issue-stock",
+      "return-stock",
+    ],
     reads: [
       "/v1/inventory-items",
       "/v1/inventory-items/:itemId",
       "/v1/inventory-items/:itemId/movements",
       "/v1/stock/movements/:movementId",
+      "/v1/stock/issues",
     ],
     // The counter and drivers have no Stock work (docs/specs/stock.md, Proposed 2).
     roles: ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN"],

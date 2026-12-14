@@ -2,7 +2,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { StockMovementListItem } from "@routiq/contracts";
+import type { Role, StockMovementListItem } from "@routiq/contracts";
+import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
 import { PartReceipts } from "./Receipts.js";
@@ -30,6 +31,9 @@ const receipt: StockMovementListItem = {
   reversesMovementId: null,
   reversedByMovementId: null,
   location,
+  asset: null,
+  workOrder: null,
+  returnedQuantity: null,
 };
 
 const reversed: StockMovementListItem = { ...receipt, reversedByMovementId: REVERSAL_ID };
@@ -65,11 +69,29 @@ function phone() {
   });
 }
 
-function show() {
+function me(role: Role): MeContext {
+  return {
+    workspaceId: "ws",
+    principalId: "p",
+    principalType: "HUMAN",
+    membershipId: "m",
+    displayName: "Test",
+    workspaceName: "Transports Ngwa",
+    role,
+    branchScope: "ALL",
+    enabledModules: ["CORE", "INVENTORY"],
+    enabledPresets: ["TRUCKING"],
+    timezone: "Africa/Douala",
+  };
+}
+
+function show(role: Role = "DIRECTOR") {
   return render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <PartReceipts itemId={ITEM_ID} partName="Filtre à huile" />
-    </QueryClientProvider>,
+    <MeCtx.Provider value={me(role)}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <PartReceipts itemId={ITEM_ID} partName="Filtre à huile" />
+      </QueryClientProvider>
+    </MeCtx.Provider>,
   );
 }
 
@@ -118,6 +140,16 @@ describe("PartReceipts on a phone (#757, #828 review)", () => {
       const rows = [...container.querySelectorAll('[data-slot="data-table-row"]')].map((el) => el.textContent ?? "");
       expect(rows[0]).toContain("Cancellation");
       expect(rows[1]).toContain("Cancelled");
+    });
+
+    it("gives the Technicien the receipt by count, with no price or total (#834)", async () => {
+      // The read sends the Technicien no value: the row is drawn without it.
+      served = [{ ...receipt, unitPriceMinor: null, valueMinor: null }];
+      const { container } = show("TECHNICIAN");
+      expect(await metaLines(container)).toEqual([`Qty 10 · Wty 30/06/2027 · ${SUPPLIER}`]);
+      const row = container.querySelector('[data-slot="data-table-row"]');
+      expect(row?.textContent).not.toContain("FCFA");
+      expect(screen.queryByText("Total")).toBeNull();
     });
 
     it("says no receipts yet instead of a zero row", async () => {

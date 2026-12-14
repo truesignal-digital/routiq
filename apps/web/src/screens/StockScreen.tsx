@@ -15,6 +15,7 @@ import { CreatePartForm, EditPartForm, type PartChoice } from "@/stock/PartForms
 import { PartPicker } from "@/stock/PartPicker.js";
 import { canCreateParts, canEditParts, canReceiveStock } from "@/stock/permissions.js";
 import { ReceivePartsForm } from "@/stock/ReceivePartsForm.js";
+import { PartIssues } from "@/stock/Issues.js";
 import { PartReceipts } from "@/stock/Receipts.js";
 import { useInventoryItem, useInventoryItems } from "@/stock/useInventoryItems.js";
 
@@ -124,6 +125,7 @@ function PartsTab() {
           </div>
         )}
         {picked !== null && <PartReceipts key={picked.id} itemId={picked.id} partName={picked.name} />}
+        {picked !== null && <PartIssues key={`issues-${picked.id}`} item={picked} />}
       </section>
       {picked !== null && receivingPicked && (
         <ReceivePartsForm key={picked.id} part={picked} onDismiss={() => setReceivingPicked(false)} />

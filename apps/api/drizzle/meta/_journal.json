@@ -393,6 +393,13 @@
       "when": 1797283977813,
       "tag": "0055_stock_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797286508481,
+      "tag": "0056_stock_issues",
+      "breakpoints": true
     }
   ]
 }
