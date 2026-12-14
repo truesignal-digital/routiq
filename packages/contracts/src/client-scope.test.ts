@@ -53,6 +53,25 @@ describe("client authority keys", () => {
       expect(isScopeTargetKey(key)).toBe(false);
     },
   );
+  // Near misses: each would be refused if a pattern lost its ^ or $ anchor.
+  // Mutation testing showed no test held the anchors.
+  it.each(["conversionFactor", "contractorName", "organizationIdentifier", "tenantKeyword", "subtenant"])(
+    "does not take %s for the caller's authority",
+    (key) => {
+      expect(isClientAuthorityKey(key)).toBe(false);
+    },
+  );
+
+  it.each(["userIdentity", "principalTypeLabel", "otherPrincipalType", "branchCodeLabel", "scopeNote", "rolesHint", "workspaceCodeNote"])(
+    "does not take %s for a target",
+    (key) => {
+      expect(isScopeTargetKey(key)).toBe(false);
+    },
+  );
+
+  it("takes a bare scope for a target", () => {
+    expect(isScopeTargetKey("scope")).toBe(true);
+  });
 });
 
 describe("clientAuthorityKeyPaths", () => {

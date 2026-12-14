@@ -8,3 +8,7 @@ playwright-report/
 apps/web/public/r/
 .verify/
 .audit/
+
+# Mutation testing (pnpm mutation)
+reports/mutation/
+.stryker-tmp/

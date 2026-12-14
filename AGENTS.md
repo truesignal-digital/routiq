@@ -32,6 +32,7 @@ pnpm merge-gate <pr> --sha <head>  # may an agent merge this PR into develop wit
 pnpm perf run --slot N            # the performance ledger on a built slot (pnpm verify up --built); docs/performance/README.md is before vs today
 pnpm scorecard take --days 30      # delivery scorecard: cost, reliability, quality, speed (docs/scorecard/README.md)
 pnpm test                         # all packages (vitest run)
+pnpm mutation                     # mutation testing on the pure core (Stryker); docs/testing/property-and-mutation.md
 pnpm --filter @routiq/api test     # one package
 pnpm --filter @routiq/api exec vitest run src/server.test.ts   # single test file
 pnpm db:generate                  # drizzle-kit generate (from apps/api/src/db/schema.ts)

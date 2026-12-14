@@ -66,4 +66,20 @@ describe("XAF money", () => {
       expect(result).toMatch(/^[+]/);
     });
   });
+
+  // Added after mutation testing showed these lines could change unnoticed.
+  describe("locale is honoured in both call shapes", () => {
+    it("formats in the locale passed as a string", () => {
+      expect(formatXAF(1_500, "en")).toBe(new Intl.NumberFormat("en", { style: "currency", currency: "XAF", maximumFractionDigits: 0 }).format(1_500));
+    });
+
+    it("formats in the locale passed in the options bag", () => {
+      expect(formatXAF(1_500, { locale: "en" })).toBe(formatXAF(1_500, "en"));
+      expect(formatXAF(1_500, { locale: "en" })).not.toBe(formatXAF(1_500));
+    });
+
+    it("names the bad value in the error", () => {
+      expect(() => assertMoneyMinor(100.5)).toThrow(/100\.5/);
+    });
+  });
 });
