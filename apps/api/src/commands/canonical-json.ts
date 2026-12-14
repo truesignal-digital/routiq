@@ -10,10 +10,11 @@ export function canonicalJson(value: unknown): string {
 }
 
 /**
- * Keys sort by localeCompare first, so every fingerprint stored before #NNN
- * keeps its value, then by UTF-16 code units: localeCompare calls some distinct
- * keys equal ("a" and "a​", "é" and "é"), and with only that the
- * order of those keys, and so the fingerprint, followed the order they arrived in.
+ * Keys sort by localeCompare first, so fingerprints stored before ties were
+ * broken keep their value, then by UTF-16 code units. localeCompare calls some
+ * distinct keys equal ("" and "\u0000", "a" and "a\u200b", the precomposed and
+ * combining "e" with an acute accent); with localeCompare alone, the order such
+ * keys arrived in leaked into the fingerprint.
  */
 function compareKeys(left: string, right: string): number {
   const byLocale = left.localeCompare(right);
