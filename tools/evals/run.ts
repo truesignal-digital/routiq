@@ -38,8 +38,22 @@ function stage(evalCase: EvalCase & { patch: string }, variant: Variant): string
   git(["worktree", "add", "--detach", dir, evalCase.base]);
   git(["apply", evalCase.patch], dir);
   git(["-c", "user.name=eval", "-c", "user.email=eval@example.invalid", "commit", "-qam", evalCase.title], dir);
-  if (variant === "plain") for (const skills of SKILL_PATHS) removeTree(path.join(dir, skills));
+  if (variant === "plain") hideSkills(dir);
   return dir;
+}
+
+/**
+ * Deletes the skills from the plain arm's working tree, marked skip-worktree
+ * first so `git diff` and `git status` stay as empty as in the skill arm: the
+ * control must neither load the skill nor see its text as a removed hunk.
+ */
+function hideSkills(dir: string): void {
+  const tracked = git(["ls-files", "-z", "--", ...SKILL_PATHS], dir).split("\0").filter((file) => file !== "");
+  if (tracked.length > 0) {
+    const result = run("git", ["update-index", "--skip-worktree", "-z", "--stdin"], { cwd: dir, input: `${tracked.join("\0")}\0` });
+    if (result.code !== 0) throw new Error(`git update-index --skip-worktree: ${result.stderr.trim()}`);
+  }
+  for (const skills of SKILL_PATHS) removeTree(path.join(dir, skills));
 }
 
 function removeTree(target: string): void {
@@ -58,6 +72,7 @@ interface ClaudeJson {
   is_error?: boolean;
 }
 
+const AGENT_TOOLS = "Skill,Agent,Task";
 const READ_TOOLS = "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*)";
 
 function review(dir: string, model: string, variant: Variant, text: string): ClaudeJson {
@@ -67,9 +82,10 @@ function review(dir: string, model: string, variant: Variant, text: string): Cla
       "-p", text,
       "--model", model,
       "--output-format", "json",
-      // The skill runs its two axes in sub-agents; the plain arm gets neither skills nor sub-agents.
-      "--allowedTools", variant === "skill" ? `${READ_TOOLS},Skill,Task` : READ_TOOLS,
-      ...(variant === "plain" ? ["--disallowedTools", "Skill,Task"] : []),
+      // The skill runs its two axes in sub-agents (the tool is Agent, Task in older CLIs);
+      // the plain arm gets neither skills nor sub-agents.
+      "--allowedTools", variant === "skill" ? `${READ_TOOLS},${AGENT_TOOLS}` : READ_TOOLS,
+      ...(variant === "plain" ? ["--disallowedTools", AGENT_TOOLS] : []),
     ],
     { cwd: dir },
   );

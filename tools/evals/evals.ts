@@ -81,7 +81,9 @@ export function parseFindings(text: string): Finding[] {
  */
 export function answered(out: { is_error?: boolean; result?: string }): boolean {
   if (out.is_error === true || typeof out.result !== "string") return false;
-  return parseFindings(out.result).length > 0 || out.result.split("\n").some((line) => NO_FINDINGS_LINE.test(line));
+  if (parseFindings(out.result).length > 0) return true;
+  const last = out.result.split("\n").filter((line) => line.trim() !== "").at(-1);
+  return last !== undefined && NO_FINDINGS_LINE.test(last);
 }
 
 const samePath = (finding: string, expected: string) => finding === expected || expected.endsWith(`/${finding}`) || finding.endsWith(`/${expected}`);

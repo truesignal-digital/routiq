@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { answered, grade, parseFindings, prompt, summarize, type CaseResult } from "./evals.js";
 import { loadCases } from "./run.js";
 import { run } from "../verify/proc.js";
 import { REPO_ROOT } from "../verify/slot.js";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -39,6 +39,7 @@ describe("answered", () => {
     expect(answered({ is_error: false, result: "I started reviewing but ran out of turns." })).toBe(false);
     expect(answered({ is_error: true, result: "FINDING a.ts:1 bad" })).toBe(false);
     expect(answered({})).toBe(false);
+    expect(answered({ is_error: false, result: "The prompt says:\nNO FINDINGS\nbut first let me look at..." })).toBe(false);
   });
 });
 
@@ -102,7 +103,9 @@ describe("cases", () => {
   });
 
   it.each(cases.map((evalCase) => [evalCase.id, evalCase] as const))("%s applies to its base commit", (_id, evalCase) => {
-    const env = { ...process.env, GIT_INDEX_FILE: path.join(mkdtempSync(path.join(tmpdir(), "routiq-eval-index-")), "index") };
+    const indexDir = mkdtempSync(path.join(tmpdir(), "routiq-eval-index-"));
+    onTestFinished(() => rmSync(indexDir, { recursive: true, force: true }));
+    const env = { ...process.env, GIT_INDEX_FILE: path.join(indexDir, "index") };
     const read = run("git", ["read-tree", evalCase.base], { cwd: REPO_ROOT, env });
     expect(read.code, read.stderr).toBe(0);
     const apply = run("git", ["apply", "--cached", "--check", evalCase.patch], { cwd: REPO_ROOT, env });
