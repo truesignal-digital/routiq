@@ -31,6 +31,7 @@ import "./commands/appoint-director.js";
 import "./commands/category.js";
 import "./commands/set-template-preset.js";
 import "./commands/members.js";
+import "./commands/change-my-pin.js";
 import "./commands/person-login.js";
 import "./commands/report-issue.js";
 import "./commands/issue-decisions.js";
@@ -193,8 +194,10 @@ export function buildServer({
     if (displayName === undefined || workspaceName === undefined) {
       throw new Error("me: principal or workspace row missing for a verified session");
     }
+    // The session id stays on the server: nothing in the app needs it.
+    const { sessionId: _session, ...member } = auth;
     return {
-      ...auth,
+      ...member,
       displayName,
       workspaceName,
       timezone,

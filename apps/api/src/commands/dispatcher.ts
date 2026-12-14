@@ -177,6 +177,18 @@ export interface CommandDefinition<P> {
    * (`FOR UPDATE`) so its maker cannot change before `execute` runs.
    */
   maker?(tx: Tx, ctx: CommandContext, payload: P): Promise<string | undefined>;
+  /**
+   * A check whose writes must outlast its own refusal (`change-my-pin` counts a
+   * wrong current PIN). It runs in a transaction of its own that COMMITS, after
+   * the role, principal and schema checks and before the command's transaction;
+   * the refusal it returns is thrown only once that commit is done, so a count
+   * it wrote stands. Everything a refusal inside `execute` writes rolls back.
+   * Skipped when the module is off (the command's own transaction refuses it)
+   * and on a retry whose idempotency key already has a receipt, which replays.
+   * The command's transaction runs afterwards and must re-check what it relies
+   * on: nothing holds between the two.
+   */
+  precheck?(tx: Tx, ctx: CommandContext, payload: P): Promise<CommandError | undefined>;
   /** Filter values approval rules may match on (branch, category, amount). May read via tx. */
   approvalContext?(tx: Tx, ctx: CommandContext, payload: P): Promise<ApprovalContext>;
   /**
@@ -514,6 +526,16 @@ export async function dispatchCommand(
     }
 
     try {
+      const precheck = definition.precheck;
+      if (precheck) {
+        const refusal = await inWorkspace(tenantDb, ctx.workspaceId, async (tx) => {
+          if (!(await isModuleEnabled(tx, ctx.workspaceId, definition.module))) return undefined;
+          if (await findReceipt(tx, ctx.workspaceId, outer.data.envelope.idempotencyKey)) return undefined;
+          return precheck(tx, ctx, parsedPayload.data);
+        });
+        if (refusal) throw refusal;
+      }
+
       return await inWorkspace(tenantDb, ctx.workspaceId, async (tx) => {
         const authorizedBranchIds =
           definition.branchAuthorization.kind === "branches"

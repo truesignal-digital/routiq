@@ -215,7 +215,10 @@
     "DRIVER_INELIGIBLE": "This person cannot drive this activity: they are no longer active, or their usual job is not driver.",
     "RECORDING_THRESHOLD_NOT_BELOW_CEILING": "The amount that posts directly must stay below the amount Finance approves up to.",
     "EXPORT_TOO_LARGE": "Too many rows for one file. Pick a month or add a filter.",
-    "TOTAL_TOO_LARGE": "A total here is too large to show. Contact support."
+    "TOTAL_TOO_LARGE": "A total here is too large to show. Contact support.",
+    "CURRENT_PIN_INCORRECT": "The current PIN is not right.",
+    "PIN_CHANGE_LOCKED": "Too many wrong PINs, so your login is locked for a while. Try again later, or ask an administrator to reset your PIN.",
+    "PIN_CHANGE_REQUIRED": "Choose your own PIN before you continue."
   },
   "assets": {
     "notify": {
@@ -539,7 +542,8 @@
       "light": "Light",
       "dark": "Dark",
       "system": "Same as phone"
-    }
+    },
+    "security": "Security"
   },
   "form": {
     "errors": {
@@ -1888,7 +1892,7 @@
     },
     "actions": {
       "roleHint": "Role and branch scope for {name}.",
-      "pinHint": "Set a new PIN for {name}. This also unlocks the account and ends their open sessions.",
+      "pinHint": "Set a new PIN for {name}. This also unlocks the account and ends their open sessions. They will choose their own PIN when they next sign in.",
       "deactivateHint": "{name} will no longer be able to sign in. Their history is kept and the account can be reactivated.",
       "reactivateHint": "{name} will be able to sign in again with their current PIN.",
       "conflictTitle": "This record changed",
@@ -1904,9 +1908,10 @@
         "reactivated": "User reactivated: {name}",
         "loginLinked": "Login linked",
         "loginRelinked": "Login changed",
-        "loginUnlinked": "Login unlinked"
+        "loginUnlinked": "Login unlinked",
+        "pinChanged": "PIN changed"
       },
-      "pinResetBody": "Give the new PIN to {name}: it appears nowhere else."
+      "pinResetBody": "Give the new PIN to {name}. They will choose their own when they sign in."
     },
     "lead": "Who can sign in, with which role and in which branches."
   },
@@ -2662,6 +2667,11 @@
       "label": "Mark as seen",
       "submit": "Mark as seen",
       "submitting": "Saving…"
+    },
+    "change-my-pin": {
+      "label": "Change my PIN",
+      "submit": "Change PIN",
+      "submitting": "Changing…"
     }
   },
   "vehicle": {
@@ -3741,5 +3751,20 @@
       },
       "closeLabel": "Close the summary"
     }
+  },
+  "pin": {
+    "current": "Current PIN",
+    "new": "New PIN",
+    "newHelp": "At least 4 digits. Choose one only you know.",
+    "confirm": "New PIN again",
+    "changeHint": "Type the PIN you sign in with now, then the new one twice.",
+    "chooseHint": "Your PIN was set by someone else. Choose your own before you continue: type the PIN you were given, then your new one twice.",
+    "otherDevices": "Your other devices will be signed out.",
+    "signOutInstead": "Sign out",
+    "errors": {
+      "unchanged": "Choose a PIN different from the current one.",
+      "mismatch": "The two new PINs do not match."
+    },
+    "chooseTitle": "Choose your PIN"
   }
 }

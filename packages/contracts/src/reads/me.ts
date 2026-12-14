@@ -31,6 +31,11 @@ export const meResponse = z.object({
    * grandfathered to every preset, so this is never empty.
    */
   enabledPresets: z.array(z.enum(TEMPLATE_CODES)).min(1),
+  /**
+   * Present (true) while the member must replace a PIN someone else set; the
+   * app shows Choose your PIN instead of the shell until then.
+   */
+  pinChangeRequired: z.literal(true).optional(),
 });
 
 export type MeResponse = z.infer<typeof meResponse>;

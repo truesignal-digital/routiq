@@ -95,6 +95,11 @@ export const COMMAND_QUEUEABILITY = {
   "deactivate-member": false,
   "reactivate-member": false,
   "reset-member-pin": false,
+  /*
+   * Checked against the PIN on the server, and it ends the member's other
+   * sessions: replayed later it could undo a reset made in between.
+   */
+  "change-my-pin": false,
   "link-person-login": false,
   "unlink-person-login": false,
   "cancel-work-order": false,
