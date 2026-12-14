@@ -141,6 +141,27 @@ describe("found by fuzzing", () => {
     expect(rows.find((row) => row.code === "PERIOD_OPEN")?.since).toBe("0001-02-01T00:00:00.000Z");
   });
 
+  it("reads the to-do list after an issue reported in year 999 or late on 9999-12-31", async () => {
+    // currentBusinessDate wrote Intl's "999-06-01" and "10000-01-01" (Douala is UTC+1); days came out NaN (review round 4, N8).
+    for (const reportedAt of ["0999-06-01T00:00:00.000Z", "9999-12-31T23:30:00.000Z"]) {
+      const session = await freshWorkspace();
+      const assetId = await seedAsset(ctx.app, session);
+      const report = await ctx.app.inject({
+        method: "POST",
+        url: "/v1/commands/report-issue",
+        headers: { authorization: `Bearer ${session}` },
+        payload: {
+          version: 1,
+          envelope: { commandId: randomUUID(), idempotencyKey: randomUUID(), origin: "OFFLINE_SYNC", clientOccurredAt: reportedAt },
+          payload: { issueId: randomUUID(), assetId, description: "brakes", safetyCritical: false },
+        },
+      });
+      expect(report.statusCode, report.body).toBe(200);
+      const todo = await ctx.app.inject({ method: "GET", url: "/v1/todo", headers: { authorization: `Bearer ${session}` } });
+      expect(todo.statusCode, `${reportedAt}: ${todo.body.slice(0, 300)}`).toBe(200);
+    }
+  });
+
   it("refuses a total past the largest safe integer with a stable code instead of crashing", async () => {
     // Two accepted expenses at the contract's maximum sum past what the wire carries (#799).
     const session = await freshWorkspace();

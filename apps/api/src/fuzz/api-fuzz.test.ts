@@ -245,6 +245,19 @@ describe("API fuzz", () => {
     );
   }, budget(RUNS * 15));
 
+  it("reads every read plainly over the state the command properties left", async () => {
+    // Hostile queries are mostly refused before they meet stored data; a plain read is not. Edge values the
+    // commands stored (a year-999 issue, a maximum amount) break reads only here, on every run (review round 4).
+    for (const path of listReadGates().keys()) {
+      for (const id of path.includes(":") ? ids : [""]) {
+        const url = path.replace(/:[A-Za-z]+/g, id);
+        const before = await rowCounts();
+        const response = await ctx.app.inject({ method: "GET", url, headers: { authorization: `Bearer ${token}` } });
+        await holds(response, before, READ_CODES, `GET ${url}`);
+      }
+    }
+  }, budget(2000));
+
   it("generates payloads that reach past validation for most commands", () => {
     // Without this the fuzzer could drift into only testing the schema check.
     const reaching = definitions.filter((def) => {

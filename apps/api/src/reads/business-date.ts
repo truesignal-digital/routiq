@@ -7,6 +7,16 @@
 
 const MS_PER_DAY = 86_400_000;
 
+/**
+ * An ISO 8601 year: four digits, zero-padded ("0999"), or the expanded
+ * "+010000" form past 9999. Intl writes "999" and "10000", which no ISO
+ * reader accepts (#796, N8).
+ */
+export function isoYear(year: string | number): string {
+  const value = Number(year);
+  return value > 9999 ? `+${String(value).padStart(6, "0")}` : String(value).padStart(4, "0");
+}
+
 /** 'YYYY-MM-DD' of the current instant in the workspace timezone. */
 export function currentBusinessDate(now: Date, timezone: string): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -19,7 +29,7 @@ export function currentBusinessDate(now: Date, timezone: string): string {
   const month = parts.find((p) => p.type === "month")?.value;
   const day = parts.find((p) => p.type === "day")?.value;
   if (!year || !month || !day) throw new Error(`unresolvable timezone: ${timezone}`);
-  return `${year}-${month}-${day}`;
+  return `${isoYear(year)}-${month}-${day}`;
 }
 
 /**
