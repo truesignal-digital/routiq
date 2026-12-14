@@ -656,7 +656,9 @@
         "submitted": "Entry sent for approval",
         "recorded": "Entry recorded",
         "updated": "Entry updated, still awaiting approval",
-        "updatedPosted": "Entry updated and posted"
+        "updatedPosted": "Entry updated and posted",
+        "dashboardSaved": "Dashboard “{name}” saved",
+        "dashboardRemoved": "Dashboard “{name}” removed"
       },
       "warnings": {
         "generic": "The action completed with a warning ({code}).",
@@ -2706,6 +2708,17 @@
       "label": "Edit supplier",
       "submit": "Save supplier",
       "submitting": "Saving…"
+    },
+    "save-my-dashboard": {
+      "label": "Save dashboard",
+      "submit": "Save dashboard",
+      "submitting": "Saving…"
+    },
+    "remove-my-dashboard": {
+      "label": "Remove dashboard",
+      "submit": "Remove",
+      "submitting": "Removing…",
+      "dismiss": "Keep it"
     }
   },
   "vehicle": {
@@ -3732,6 +3745,69 @@
           "title": "{count, plural, one {# activity planned} other {# activities planned}}",
           "detail": "{without, plural, =0 {every one has a vehicle} one {# without a vehicle yet} other {# without a vehicle yet}}"
         }
+      }
+    },
+    "editor": {
+      "edit": "Edit dashboard",
+      "new": "New dashboard",
+      "title": "Dashboard editor",
+      "name": "Name",
+      "newName": "My dashboard",
+      "copyName": "My {name}",
+      "newHint": "Saved to your account: you'll find it on every device. The ready-made dashboards stay as they are.",
+      "cancel": "Cancel",
+      "hint": "Drag a widget by its handle to move it within a row or to another row; a row holds up to three. Drag a row by its handle to change the order.",
+      "row": "Row {number}",
+      "rowCount": "{count} of {max}",
+      "moveRow": "Move row {number}",
+      "moveWidget": "Move {widget}",
+      "removeWidget": "Take {widget} off the dashboard",
+      "pair": {
+        "label": "Columns of row {number}",
+        "lead": "Wide and narrow",
+        "halves": "Two halves"
+      },
+      "empty": "This dashboard has no widget yet. Add one below.",
+      "unused": "Widgets not on this dashboard",
+      "allPlaced": "Every widget is on this dashboard.",
+      "add": "Add {widget}",
+      "removeConfirm": "Remove “{name}”? It disappears from all your devices.",
+      "dnd": {
+        "instructions": "To pick up an item, press space or enter. Use the arrow keys to move it, space or enter to drop it, and escape to cancel.",
+        "picked": "Picked up {item}.",
+        "over": "{item} is over {target}.",
+        "dropped": "{item} dropped on {target}.",
+        "cancelled": "Moving {item} cancelled."
+      }
+    },
+    "widgets": {
+      "summary": {
+        "title": "Summary",
+        "description": "Revenue, expenses and profit, with the fleet's counts."
+      },
+      "why": {
+        "title": "What changed the profit",
+        "description": "Each cause of the change since the last period."
+      },
+      "todo": {
+        "title": "To do",
+        "description": "What waits for you, ranked by safety, then money."
+      },
+      "vehicles": {
+        "title": "Profit by vehicle",
+        "description": "The vehicles that earned or lost the most."
+      },
+      "months": {
+        "title": "Month by month",
+        "description": "Revenue and expenses for each month."
+      },
+      "branches": {
+        "title": "Profit by branch",
+        "description": "Each branch's revenue, expenses and profit."
+      },
+      "comingUp": {
+        "title": "Coming up",
+        "description": "Documents and services due in the next 14 days."
       }
     }
   },

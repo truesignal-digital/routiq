@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AssetOverview, ComingUpResponse, FinanceOverviewResponse, FleetUsageResponse, ModuleCode, Role, TodoResponse } from "@routiq/contracts";
+import type { AssetOverview, ComingUpResponse, FinanceOverviewResponse, FleetUsageResponse, ModuleCode, MyDashboard, Role, TodoResponse } from "@routiq/contracts";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { DLA, internalFleetOverview, testOverview } from "../finance/dashboard/test-overview.js";
 import { i18n } from "../i18n/index.js";
@@ -48,6 +48,7 @@ const state = vi.hoisted(() => ({
   usage: undefined as FleetUsageResponse | undefined,
   usageEnabled: [] as boolean[],
   fleet: undefined as AssetOverview | undefined,
+  mine: [] as MyDashboard[],
 }));
 
 vi.mock("../overview/useMoneyOverview.js", () => ({
@@ -65,6 +66,10 @@ vi.mock("../assets/useAssetOverview.js", () => ({
 vi.mock("../dashboard/useFleetAttention.js", () => ({
   useTodo: () => ({ data: state.todo, isError: false, refetch: vi.fn() }),
   useComingUp: () => ({ data: state.comingUp, isError: false, refetch: vi.fn() }),
+}));
+vi.mock("../dashboard/useMyDashboards.js", () => ({
+  useMyDashboards: () => ({ data: { dashboards: state.mine }, isError: false }),
+  useInvalidateMyDashboards: () => () => Promise.resolve(),
 }));
 vi.mock("../shell/branch-context.js", () => ({ useAmbientBranchId: () => state.branchId }));
 vi.mock("../hooks/use-mobile", () => ({ useIsMobile: () => state.mobile }));
@@ -158,6 +163,7 @@ beforeEach(async () => {
   state.usage = undefined;
   state.usageEnabled = [];
   state.fleet = FLEET;
+  state.mine = [];
   vi.stubGlobal("ResizeObserver", class {
     observe() {}
     unobserve() {}
@@ -490,5 +496,46 @@ describe("Dashboard › Overview › ready-made dashboards (#770)", () => {
     renderTab(<DashboardOverviewTab />);
     await user.click(screen.getByRole("radio", { name: "12 months" }));
     expect(navigate).toHaveBeenLastCalledWith({ to: "/", search: { range: "12-months", dashboard: "money" } });
+  });
+});
+
+describe("Dashboard › Overview › my own dashboards (#770 slice 2)", () => {
+  const MINE: MyDashboard = {
+    id: "0b7c1a52-3f0e-4c3a-9a51-6f5b1d1c2e3f",
+    name: "Monday",
+    version: 2,
+    rows: [
+      { layout: "halves", widgets: ["todo", "comingUp"] },
+      { layout: "full", widgets: ["months"] },
+    ],
+  };
+
+  it("offers the viewer's own dashboards after the ready-made ones, and opens one by its id", () => {
+    state.mine = [MINE];
+    state.search = { dashboard: MINE.id };
+    renderTab(<DashboardOverviewTab />);
+    const switcher = screen.getByRole("radiogroup", { name: "Dashboard shown" });
+    expect(within(switcher).getAllByRole("radio").map((radio) => radio.textContent)).toEqual([
+      "Company",
+      "Money",
+      "Fleet",
+      "Monday",
+    ]);
+    expect(document.querySelector("[data-slot='dashboard-overview']")?.getAttribute("data-dashboard")).toBe(MINE.id);
+    expect(document.querySelector("[data-widget='todo']")?.parentElement?.className).toContain("lg:grid-cols-2");
+    expect(document.querySelector("[data-slot='dashboard-why']")).toBeNull();
+    expect(document.querySelector("[data-slot='dashboard-months']")).not.toBeNull();
+  });
+
+  it("opens the editor on the dashboard shown, and closes it on Cancel", async () => {
+    const user = userEvent.setup();
+    renderTab(<DashboardOverviewTab />);
+    await user.click(screen.getByRole("button", { name: "Edit dashboard" }));
+    const editor = await screen.findByRole("region", { name: "Dashboard editor" });
+    expect(within(editor).getByLabelText("Name")).toHaveProperty("value", "My Company");
+    expect(within(editor).getAllByRole("button", { name: /^Move row/ })).toHaveLength(4);
+    await user.click(within(editor).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("region", { name: "Dashboard editor" })).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "Dashboard shown" })).not.toBeNull();
   });
 });
