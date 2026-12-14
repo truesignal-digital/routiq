@@ -1969,10 +1969,10 @@
       "empty": "Aucun {part} sorti pour l'instant.",
       "noneOnWorkOrder": "Aucune pièce du magasin sur cet ordre de travail pour l'instant.",
       "direct": "Directement au véhicule",
-      "outLine": "{quantity} sortis",
-      "backLine": "{quantity} retournés",
+      "outLine": "{quantity, plural, one {# sorti} other {# sortis}}",
+      "backLine": "{quantity, plural, one {# retourné} other {# retournés}}",
       "lineSummary": "{quantity} {unit} · {date}",
-      "lineSummaryReturned": "{quantity} {unit} · {date} · {returned} retournés",
+      "lineSummaryReturned": "{quantity} {unit} · {date} · {returned, plural, one {# retourné} other {# retournés}}",
       "columns": {
         "date": "Date",
         "vehicle": "Véhicule",
@@ -1983,7 +1983,7 @@
       },
       "status": {
         "issued": "Sorti",
-        "partlyReturned": "{returned} retournés",
+        "partlyReturned": "{returned, plural, one {# retourné} other {# retournés}}",
         "allReturned": "Tout retourné",
         "return": "Retour"
       }

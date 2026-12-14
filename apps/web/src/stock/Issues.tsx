@@ -257,8 +257,8 @@ export function WorkOrderParts({ workOrder, onIssue, onReturn }: WorkOrderPartsP
             const returnable = toReturnable(row, row.item, target);
             const remaining = remainingOf(returnable);
             return (
-              <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-sm">
-                <span className="min-w-0 flex-1">
+              <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 text-sm">
+                <span className="min-w-0 flex-1 basis-48">
                   <span className="font-medium">{row.item.name}</span>
                   <span className="block text-muted-foreground">
                     {t(returnable.returned > 0 ? "stock.issues.lineSummaryReturned" : "stock.issues.lineSummary", {
