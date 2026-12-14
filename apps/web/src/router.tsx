@@ -231,6 +231,8 @@ const homeRoute = createRoute({
   id: "home",
   validateSearch: z.object({
     range: z.enum(["3-months", "12-months"]).optional().catch(undefined),
+    // The Overview's ready-made dashboard, as `DASHBOARD_PARAMS` in dashboard/widgets.ts spells it (#770).
+    dashboard: z.enum(["money", "fleet"]).optional().catch(undefined),
   }),
   loader: (args) => startReads(args, () => LOADERS.home().then((load) => load.home(args))),
   pendingComponent: HomeSkeleton,

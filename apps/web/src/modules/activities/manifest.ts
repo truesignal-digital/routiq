@@ -8,7 +8,7 @@ const onlyFor =
     roles.includes(role);
 
 /**
- * Trips: trips, their sheets, odometer readings and the people who drive
+ * Trips: trips, their sheets and the people who drive
  * (contract: `MODULE_MANIFESTS` in `@routiq/contracts`).
  */
 export const activitiesManifest: WebModuleManifest = {
@@ -39,9 +39,9 @@ export const activitiesManifest: WebModuleManifest = {
   navCounts: [],
   homeCards: [],
   vehicleTabs: ["trips"],
-  vehicleActions: ["record-reading", "start-trip"],
-  recordPanels: ["trip", "readings"],
-  historyKinds: ["TRIPS", "READINGS"],
+  vehicleActions: ["start-trip"],
+  recordPanels: ["trip"],
+  historyKinds: ["TRIPS"],
   fields: ["entry.tripLink", "vehicle.lastTrip"],
   pageTabs: [],
 };

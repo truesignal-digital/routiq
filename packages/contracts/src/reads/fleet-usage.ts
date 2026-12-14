@@ -12,10 +12,23 @@ import { OVERVIEW_RANGES } from "./finance-overview.js";
  * Km of a trip (`TRIP_KM_RULE`): the km its legs record. A trip whose legs
  * record none uses its odometer instead, the end reading of the vehicle's
  * segment less its start reading. The two are never added. A trip with
- * neither has no km, and the vehicle's km for the period is then not known.
- * A vehicle's km for a period are the km of the trips closed in it that it
- * carried; a vehicle that closed no trip drove 0 known km.
+ * neither has no km.
+ *
+ * A vehicle's km for a period (`VEHICLE_KM_RULE`, Known Km in CONTEXT.md,
+ * #755) come from its odometer readings first, whatever recorded them: the
+ * latest live reading at or before the period's end less the latest one
+ * before its start (or the first one inside it when there is none before).
+ * Superseded readings never count. A reading lower than the one before it
+ * makes the period's km not known. With fewer than two readings, the km of
+ * the trips closed in the period that it carried, by TRIP_KM_RULE; a trip
+ * without km then makes them not known. The two are never added. A vehicle
+ * with neither drove 0 known km.
  */
+export const VEHICLE_KM_RULE = "READINGS_THEN_TRIPS" as const;
+/** Where a vehicle's km for a period came from (VEHICLE_KM_RULE). */
+export const VEHICLE_KM_SOURCES = ["READINGS", "TRIPS"] as const;
+
+/** Km of a trip; see VEHICLE_KM_RULE for a vehicle's km over a period. */
 export const TRIP_KM_RULE = "LEGS_THEN_ODOMETER" as const;
 
 /**
@@ -68,16 +81,20 @@ export const fleetUsageResponse = /* @__PURE__ */ (() => {
   const count = z.number().int().nonnegative();
   const window = z.object({ from: z.iso.date(), to: z.iso.date() });
 
-  /** Km for one window: null when Trips is off. */
+  /** Km for one window, by VEHICLE_KM_RULE. */
   const vehicleKm = z.object({
-    /** Km of the trips closed in the window that it carried, by TRIP_KM_RULE; known trips only. */
+    /** The vehicle's km over the window, by VEHICLE_KM_RULE; 0 when not known. */
     km: count,
-    /** Every trip has km (or it carried none): `km` is the vehicle's whole km. */
+    /** `km` is the vehicle's whole km: from its readings, or every trip it carried has km. */
     known: z.boolean(),
+    /** Where `km` came from; null when neither readings nor trips gave any (0 km). */
+    source: z.enum(VEHICLE_KM_SOURCES).nullable(),
+    /** A reading in the window is lower than the one before it: the km are not known. */
+    readingDecreased: z.boolean(),
     tripsClosed: count,
-    /** Trips whose km came from the odometer because their legs record none. */
+    /** Trips whose km came from the odometer because their legs record none (TRIPS source only). */
     tripsFromOdometer: count,
-    /** Trips with neither: what `km` leaves out. */
+    /** Trips with neither: what `km` leaves out (TRIPS source only; readings leave nothing out). */
     tripsWithoutKm: count,
   });
 
@@ -133,6 +150,8 @@ export const fleetUsageResponse = /* @__PURE__ */ (() => {
       period: window,
       comparison: window,
       kmRule: z.literal(TRIP_KM_RULE),
+      /** How each vehicle's km for a window are counted (#755). */
+      vehicleKmRule: z.literal(VEHICLE_KM_RULE),
       /** The board's days, oldest first, today last. */
       boardDays: z.array(z.iso.date()).length(FLEET_BOARD_DAYS),
       /**
@@ -153,7 +172,7 @@ export const fleetUsageResponse = /* @__PURE__ */ (() => {
           money: vehicleMoney.nullable(),
         }),
       ),
-      /** Null when Trips is off: no km is known without it. */
+      /** Known Km over the fleet; readings give km with Trips off too (#755). Never null since #755. */
       km: z.object({ period: fleetKm, comparison: fleetKm }).nullable(),
       /** The board's days and the same number of days before them. */
       onTheRoad: z.object({ last: onTheRoad, previous: onTheRoad }),

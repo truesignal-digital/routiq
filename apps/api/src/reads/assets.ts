@@ -797,9 +797,8 @@ export function registerAssetReadRoutes(
           const availability = modules.has("MAINTENANCE")
             ? await loadAvailability(tx, auth.workspaceId, assetId)
             : ({ state: "NOT_ASSESSED" } as const);
-          const lastReading = modules.has("ACTIVITIES")
-            ? await loadLastReading(tx, auth, assetId)
-            : null;
+          // Readings are the vehicle's own (#755): no module gate beyond this read's.
+          const lastReading = await loadLastReading(tx, auth, assetId);
 
           return {
             header,
