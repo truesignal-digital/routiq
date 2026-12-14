@@ -175,7 +175,8 @@ describe("supplier reads", () => {
       expect(body.rows.map((row) => [row.supplier?.displayName ?? null, row.amountMinor, row.entryCount])).toEqual([
         ["Garage Central Bonabéri", 70_000, 2],
         ["Pièces Deïdo", 70_000, 1],
-        ["Total Akwa", 30_000, 3],
+        // An entry and its same-month cancellation fold into one line.
+        ["Total Akwa", 30_000, 2],
         [null, 45_000, 2],
       ]);
       const rowSum = body.rows.reduce((sum, row) => sum + row.amountMinor, 0);

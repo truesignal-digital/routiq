@@ -51,7 +51,7 @@ export const supplierSpendRow = z.object({
     })
     .nullable(),
   amountMinor: z.number().int(),
-  /** Ledger rows counted, cancellations included. */
+  /** Lines the Entries list shows: a cancellation in the same month folds into its original. */
   entryCount: z.number().int().nonnegative(),
 });
 

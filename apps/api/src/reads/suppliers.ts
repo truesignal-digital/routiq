@@ -129,7 +129,9 @@ export function registerSupplierReadRoutes(app: FastifyInstance, db: Db, require
           .select({
             partyId: financialEntries.partyId,
             amountMinor: sql<string>`sum(${financialEntries.amountMinor})::text`,
-            entryCount: sql<number>`count(*)::int`,
+            // Lines as the Entries list it opens shows them: a cancellation in the
+            // same month folds into its original, one alone is its own line.
+            entryCount: sql<number>`count(distinct coalesce(${financialEntries.reversesEntryId}, ${financialEntries.id}))::int`,
           })
           .from(financialEntries)
           .where(
