@@ -1,46 +1,79 @@
 import path from "node:path";
-import { francs } from "../arrange.js";
+import { francs, readAs } from "../arrange.js";
 import type { DriveScript } from "../browser.js";
-import { apiEntries, listedEntryNumbers } from "../entries.js";
+import { apiEntries, listedEntryNumbers, type ListedEntry } from "../entries.js";
 import { checkXlsx, downloadExport, exportDir } from "../xlsx.js";
 
 /**
  * #750: Money › Entries "Export to Excel". Exports this month's list (and, for
  * a driver or a cashier, their whole list), saves each file, and checks it with
- * tools/verify/xlsx-check.py: sheet names in the UI language, whole-franc
- * amounts, date cells, Entries rows = the rows on screen, Books rows = the
- * API's books view, Check B11/B12 = the Money page's totals, the file name.
+ * tools/verify/xlsx-check.py against the export's own builder: sheet names,
+ * header rows and Check formulas in the UI language, an amount on every row,
+ * date cells, Entries rows = the rows on screen and the API's, Books rows = the
+ * API's books view, the file name.
+ * Totals: where the role has the Money Overview, the expenses and revenue tiles
+ * are read off the screen, must equal GET /v1/finance/overview, and the month
+ * file's Check B11/B12 must equal the tiles. A tile that never shows fails.
+ * Every other file's B11/B12 must equal the posted rows of the API's books view
+ * for the same query. A cashier's file must name the cashier's branch in Check B5
+ * and hold only entries the director's list places in that branch.
  * Files land in VERIFY_EXPORT_DIR when set, else the evidence folder.
  * Read-only. Run: pnpm verify drive flow:excel-export --role finance --lang en [--viewport 390x844]
  */
-const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log, apiGet, evidenceDir }) => {
-  const phone = (page.viewportSize()?.width ?? 1440) < 768;
+type Entry = ListedEntry & { direction: "EXPENSE" | "REVENUE"; currency: string; branchId: string };
+interface Totals {
+  expense: number;
+  revenue: number;
+}
+
+const LEDGER = new Set(["POSTED", "REVERSED"]);
+
+const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log, apiGet, evidenceDir, state }) => {
   const width = page.viewportSize()?.width ?? 1440;
-  const summaryRead = await apiGet("/v1/finance/summary");
-  const summary = summaryRead.status === 200 ? (summaryRead.body as { month: string; outMinor: number; inMinor: number }) : undefined;
-  const month = summary?.month ?? new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Douala" }).slice(0, 7);
+  const phone = width < 768;
+  const overviewRead = await apiGet("/v1/finance/overview");
+  const overview =
+    overviewRead.status === 200
+      ? (overviewRead.body as { currency: string; period: { from: string; expenseMinor: number; revenueMinor: number } })
+      : undefined;
+  const month = overview?.period.from.slice(0, 7) ?? new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Douala" }).slice(0, 7);
+  const currency = overview?.currency ?? "XAF";
   const dir = exportDir(evidenceDir);
   const listWord = t("ecritures", "entries");
   const wrong: string[] = [];
+  log(`GET /v1/finance/overview → ${overviewRead.status}${overview === undefined ? "" : `: expenseMinor ${overview.period.expenseMinor}, revenueMinor ${overview.period.revenueMinor} from ${overview.period.from}`}`);
 
-  // The screen's own totals, where this role has the Money Overview.
-  if (summary !== undefined && !phone) {
+  // The screen's own totals, where this role can read the Money Overview.
+  let tiles: Totals | undefined;
+  if (overview !== undefined) {
     await nav("/finance");
     const tile = (metric: string) => page.locator(`[data-metric='${metric}'] [data-slot='metric-value']`).first();
-    const shown = await tile("expenses").waitFor({ timeout: 5_000 }).then(
+    const shown = await tile("expenses").waitFor({ timeout: 10_000 }).then(
       () => true,
       () => false,
     );
-    if (shown) {
+    if (!shown) {
+      wrong.push(`the Money Overview expenses tile never showed at ${width}px, though GET /v1/finance/overview answered 200`);
+    } else {
       await quiet();
-      const expenses = francs((await tile("expenses").textContent()) ?? "");
-      const revenue = francs((await tile("revenue").textContent()) ?? "");
-      log(`Money Overview tiles: expenses ${expenses}, revenue ${revenue}`);
-      if (expenses !== summary.outMinor || revenue !== summary.inMinor) wrong.push(`Overview tiles ${expenses}/${revenue}, API ${summary.outMinor}/${summary.inMinor}`);
+      const expenseText = (await tile("expenses").textContent()) ?? "";
+      const revenueText = (await tile("revenue").textContent()) ?? "";
+      tiles = { expense: francs(expenseText), revenue: francs(revenueText) };
+      log(`Money Overview tiles read "${expenseText}" / "${revenueText}" → expenses ${tiles.expense}, revenue ${tiles.revenue}`);
+      if (tiles.expense !== overview.period.expenseMinor || tiles.revenue !== overview.period.revenueMinor) {
+        wrong.push(`Overview tiles show ${tiles.expense}/${tiles.revenue}, GET /v1/finance/overview says ${overview.period.expenseMinor}/${overview.period.revenueMinor}`);
+      }
+      await shot("overview-tiles", { caption: `${account.username}'s Money Overview totals at ${width}px`, highlight: tile("expenses") });
     }
   }
 
-  const exportList = async (search: string, suffix: string, totals: boolean) => {
+  const ledgerTotals = (entries: Entry[]): Totals => {
+    const sum = (direction: Entry["direction"]) =>
+      entries.filter((e) => e.direction === direction && e.currency === currency && LEDGER.has(e.status)).reduce((n, e) => n + e.amountMinor, 0);
+    return { expense: sum("EXPENSE"), revenue: sum("REVENUE") };
+  };
+
+  const exportList = async (search: string, suffix: string, screenTotals: Totals | undefined) => {
     await nav(`/finance/entries${search}`);
     await page.locator("[data-slot='entries-export'], button:has-text('Filters'), button:has-text('Filtres')").first().waitFor();
     await quiet();
@@ -48,9 +81,13 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
     const hasTable = (await page.locator("[data-slot='data-table']").count()) > 0;
     const screenRows = phone ? undefined : hasTable ? (await listedEntryNumbers(page, t)).length : 0;
     const params = new URLSearchParams(search);
-    const apiRows = (await apiEntries(apiGet, params.toString())).length;
+    const listed = await apiEntries(apiGet, params.toString());
     params.set("view", "books");
-    const bookRows = (await apiEntries(apiGet, params.toString())).length;
+    // The books view holds every signed row (a cancellation is its own row), so its posted rows sum to the totals.
+    const books = (await apiEntries(apiGet, params.toString())) as Entry[];
+    const bookRows = books.length;
+    const fromApi = ledgerTotals(books);
+    const totals = screenTotals ?? fromApi;
     if (phone) await page.getByRole("button", { name: new RegExp(`^${t("Filtres", "Filters")}`) }).first().click();
     const button = page.locator("[data-slot='entries-export']").first();
     await button.waitFor();
@@ -64,38 +101,48 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
     if (!got.sawPreparing) wrong.push(`no "Preparing the file…" state while ${got.suggested} was prepared`);
     const expectedName = `transports-ngwa-${listWord}-${suffix}.xlsx`;
     if (got.suggested !== expectedName) wrong.push(`file name ${got.suggested}, expected ${expectedName}`);
-    const { report, command } = checkXlsx(got.file, {
+    const { report, command } = await checkXlsx(got.file, {
       lang,
-      ...(screenRows === undefined ? {} : { entriesRows: screenRows }),
+      entriesRows: screenRows ?? listed.length,
       booksRows: bookRows,
-      ...(totals && summary !== undefined ? { expense: summary.outMinor, revenue: summary.inMinor } : {}),
+      expense: totals.expense,
+      revenue: totals.revenue,
     });
     log(`$ ${command}`);
     log(
-      `file: ${report.entriesRows} entries rows (screen ${screenRows ?? "n/a on phone"}, API ${apiRows}), ${report.booksRows} books rows (API ${bookRows}); ` +
-        `Check B11 ${report.check.B11?.value} B12 ${report.check.B12?.value} B13 ${report.check.B13?.value}; recomputed ${JSON.stringify(report.recomputed)}`,
+      `file: ${report.entriesRows} entries rows (screen ${screenRows ?? "n/a on phone"}, API ${listed.length}), ${report.booksRows} books rows (API ${bookRows}); ` +
+        `Check B5 ${report.check.B5?.value} B11 ${report.check.B11?.value} B12 ${report.check.B12?.value} B13 ${report.check.B13?.value}; recomputed ${JSON.stringify(report.recomputed)}`,
     );
-    if (totals && summary !== undefined) log(`Money summary: outMinor ${summary.outMinor}, inMinor ${summary.inMinor}`);
-    if (report.entriesRows !== apiRows) wrong.push(`${got.suggested}: ${report.entriesRows} entries rows, API ${apiRows}`);
+    log(`expected B11/B12 ${totals.expense}/${totals.revenue} from ${screenTotals === undefined ? "the API books view's posted rows" : "the Overview tiles"}; API books view's posted rows ${fromApi.expense}/${fromApi.revenue}`);
+    if (report.entriesRows !== listed.length) wrong.push(`${got.suggested}: ${report.entriesRows} entries rows, API ${listed.length}`);
     for (const failure of report.failures) wrong.push(`${got.suggested}: ${failure}`);
     return report;
   };
 
-  await exportList(`?economicMonth=${month}`, month, true);
+  await exportList(`?economicMonth=${month}`, month, tiles);
   if (account.role === "DRIVER" || account.role === "CASHIER") {
-    const all = await exportList("", t("tout", "all"), false);
+    const all = await exportList("", t("tout", "all"), undefined);
     const numbers = all.entries.map((row) => String(row.B));
+    if (numbers.length === 0) wrong.push(`the ${account.role.toLowerCase()}'s whole-list file has no rows`);
     if (account.role === "CASHIER") {
-      const outside = numbers.filter((n) => !n.startsWith("DLA-"));
-      log(`cashier file: ${numbers.length} rows, entry numbers outside DLA: ${outside.length}`);
-      if (outside.length > 0) wrong.push(`the cashier's file holds entries outside DLA: ${outside.join(", ")}`);
+      const branchRead = await readAs(state, "director", "/v1/branches");
+      const branches = (branchRead.body as { items: Array<{ id: string; code: string; name: string }> }).items;
+      const own = branches.filter((b) => account.branches !== "ALL" && account.branches.includes(b.code));
+      const ownIds = new Set(own.map((b) => b.id));
+      const everyEntry = (await apiEntries((route) => readAs(state, "director", route), "")) as Entry[];
+      const branchOf = new Map(everyEntry.map((e) => [e.entryNumber, e.branchId]));
+      const outside = numbers.filter((n) => !ownIds.has(branchOf.get(n) ?? ""));
+      const b5 = String(all.check.B5?.value ?? "");
+      log(`cashier file: Check B5 "${b5}", ${numbers.length} rows, rows whose entry the director's list places outside ${own.map((b) => b.name).join(", ")}: ${outside.length}`);
+      if (own.length !== 1 || b5 !== own[0]?.name) wrong.push(`the cashier's file names branch "${b5}" in Check B5, expected ${own.map((b) => b.name).join(", ")}`);
+      if (outside.length > 0) wrong.push(`the cashier's file holds entries outside ${own.map((b) => b.code).join(", ")}: ${outside.join(", ")}`);
     } else {
       const others = all.entries.filter((row) => row.M !== account.displayName).map((row) => `${String(row.B)} by ${String(row.M)}`);
       log(`driver file: ${numbers.length} rows, recorded by someone else: ${others.length}`);
       if (others.length > 0) wrong.push(`the driver's file holds others' entries: ${others.join(", ")}`);
     }
   }
-  if (wrong.length > 0) throw new Error(`the export is wrong:\n- ${wrong.join("\n- ")}`);
+  if (wrong.length > 0) throw new Error(`the export is wrong: ${wrong.join(" | ")}`);
 };
 
 export default flow;

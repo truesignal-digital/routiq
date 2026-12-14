@@ -14,6 +14,8 @@ import { checkXlsx, downloadExport, exportDir } from "../xlsx.js";
  *   Check B11 = E1;
  * - the repair month's file shows the repair as "Cancelled in <later month>",
  *   still counting 85,000 there.
+ * Both files' Check B11/B12 must equal the API's posted totals for their month,
+ * and their row counts the API's list and books view.
  * Mutates the slot (a lock and a cancellation); reset with `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:excel-cross-month --role finance --lang en
  */
@@ -89,7 +91,14 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
 
   // (5) Export both months from the vehicle's Money tab.
   const dir = exportDir(evidenceDir);
-  const exportMonth = async (month: string, totals?: { expenseMinor: number; revenueMinor: number }) => {
+  const postedIn = async (month: string) => {
+    const read = await apiGet(`/v1/assets/${truck.id}/finance?periodCode=${month}`);
+    const posted = (read.body as { posted?: { expenseMinor: number; revenueMinor: number } }).posted;
+    if (posted === undefined) throw new Error(`GET /v1/assets/${truck.id}/finance?periodCode=${month} → ${read.status}, no posted totals`);
+    return posted;
+  };
+  const exportMonth = async (month: string) => {
+    const totals = await postedIn(month);
     await nav(`/assets/${truck.id}/money?period=${month}`);
     const button = page.locator("[data-slot='entries-export']").first();
     await button.waitFor();
@@ -102,22 +111,25 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
     if (got.suggested !== expectedName) wrong.push(`file name ${got.suggested}, expected ${expectedName}`);
     if (!got.sawPreparing) wrong.push(`no "Preparing the file…" state for ${got.suggested}`);
     const search = `assetId=${truck.id}&status=LEDGER&periodCode=${month}`;
+    const rows = (await apiEntries(apiGet, search)).length;
     const books = (await apiEntries(apiGet, `${search}&view=books`)).length;
-    const { report, command } = checkXlsx(got.file, {
+    const { report, command } = await checkXlsx(got.file, {
       lang,
+      entriesRows: rows,
       booksRows: books,
-      ...(totals === undefined ? {} : { expense: totals.expenseMinor, revenue: totals.revenueMinor }),
+      expense: totals.expenseMinor,
+      revenue: totals.revenueMinor,
     });
     log(`$ ${command}`);
     log(
-      `${got.suggested}: ${report.entriesRows} entries rows, ${report.booksRows} books rows (API ${books}); ` +
+      `${got.suggested}: ${report.entriesRows} entries rows (API ${rows}), ${report.booksRows} books rows (API ${books}); API posted ${totals.expenseMinor}/${totals.revenueMinor}; ` +
         `Check B11 ${report.check.B11?.value} B12 ${report.check.B12?.value} B13 ${report.check.B13?.value}; recomputed ${JSON.stringify(report.recomputed)}`,
     );
     for (const failure of report.failures) wrong.push(`${got.suggested}: ${failure}`);
     return report;
   };
 
-  const later = await exportMonth(laterMonth, apiPosted);
+  const later = await exportMonth(laterMonth);
   const cancellationWord = t(`Annulation de l'écriture ${repair.entryNumber}`, `Cancellation of entry ${repair.entryNumber}`);
   const cancellationRow = later.entries.find((row) => row.K === cancellationWord);
   log(`${laterMonth} file, cancellation row: ${JSON.stringify(cancellationRow ?? null)}`);
@@ -140,7 +152,7 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
     if (repairRow.J !== repair.amountMinor) wrong.push(`the repair row's In totals is ${String(repairRow.J)}, not ${repair.amountMinor}`);
   }
 
-  if (wrong.length > 0) throw new Error(`the cross-month export is wrong:\n- ${wrong.join("\n- ")}`);
+  if (wrong.length > 0) throw new Error(`the cross-month export is wrong: ${wrong.join(" | ")}`);
 };
 
 export default flow;

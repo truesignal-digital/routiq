@@ -7,10 +7,12 @@ const count = (text: string | null) => Number((text ?? "").match(/\d+/)?.[0] ?? 
 
 /**
  * #741: each missing-receipt number equals the rows its link opens. Arranges
- * three fuel expenses with no receipt, a 150 000 one that Direction rejects,
- * and cancels one of the three from its panel; then, for the Money tile, the
- * Entries chip, the Dashboard sentence and the To-do row, reads the number,
- * follows its link and counts the listed rows on every page.
+ * three posted fuel expenses with no receipt, a 120 000 one left waiting for
+ * approval, a 150 000 one that Direction rejects, and cancels one of the three
+ * from its panel; then, for the Money tile, the Entries chip, the Dashboard
+ * sentence and the To-do row, reads the number, follows its link and counts the
+ * listed rows on every page. The posted and the waiting ones must be listed;
+ * the rejected one, the cancelled one and its reversal must not.
  * Mutates the slot; reset with `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:missing-receipt-counts --role finance --lang en
  */
@@ -36,7 +38,10 @@ const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet
   const kept = [await record("finance", 30_000, "a"), await record("finance", 40_000, "b")];
   const toCancel = await record("finance", 45_000, "c");
   const toReject = await record("finance", 150_000, "d");
-  log(`arranged: ${[...kept, toCancel, toReject].map((e) => `${e.entryNumber} ${e.status}`).join(", ")}`);
+  const waiting = await record("finance", 120_000, "e");
+  log(`arranged: ${[...kept, toCancel, toReject, waiting].map((e) => `${e.entryNumber} ${e.status}`).join(", ")}`);
+  if (kept.some((e) => e.status !== "POSTED")) throw new Error(`${kept.map((e) => `${e.entryNumber} ${e.status}`).join(", ")}, expected POSTED`);
+  if (waiting.status !== "SUBMITTED") throw new Error(`${waiting.entryNumber} is ${waiting.status}, expected SUBMITTED`);
   if (toReject.status !== "SUBMITTED") throw new Error(`${toReject.entryNumber} is ${toReject.status}, expected SUBMITTED`);
   await mustCommand(state, "director", "reject-entry", { entryId: toReject.id, reason: "Proof 741: not ours" }, toReject.rowVersion);
 
@@ -69,7 +74,11 @@ const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet
       if (rows.includes(number)) wrong.push(`${source}'s list shows ${number}, which is rejected or cancelled`);
       if (api.some((e) => e.entryNumber === number)) wrong.push(`${source}'s API list holds ${number}`);
     }
-    for (const e of kept) if (!rows.includes(e.entryNumber)) wrong.push(`${source}'s list lacks ${e.entryNumber}, a posted expense with no receipt`);
+    for (const e of [...kept, waiting]) {
+      const what = `${e.entryNumber}, a ${e.status === "SUBMITTED" ? "waiting" : "posted"} expense with no receipt`;
+      if (!rows.includes(e.entryNumber)) wrong.push(`${source}'s list lacks ${what}`);
+      if (!api.some((a) => a.entryNumber === e.entryNumber)) wrong.push(`${source}'s API list lacks ${what}`);
+    }
     return rows.length;
   };
 
@@ -122,7 +131,7 @@ const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet
   await shot("todo-list", { caption: `Its link lists ${todoRows} rows` });
 
   for (const line of results) log(line);
-  if (wrong.length > 0) throw new Error(`missing-receipt counts disagree:\n- ${wrong.join("\n- ")}`);
+  if (wrong.length > 0) throw new Error(`missing-receipt counts disagree: ${wrong.join(" | ")}`);
 };
 
 export default flow;

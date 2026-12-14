@@ -1,13 +1,19 @@
 """Reads a ROUTIQ money export (.xlsx) with the standard library only and checks it.
 
 Run with an isolated interpreter, since the file is untrusted input:
-  python3 -I tools/verify/xlsx-check.py FILE --lang en|fr
+  python3 -I tools/verify/xlsx-check.py FILE --expect LAYOUT_JSON
       [--entries-rows N] [--books-rows N] [--expense N] [--revenue N]
+
+LAYOUT_JSON is what the export's own builder writes for the file's language
+(tools/verify/xlsx.ts reads it from apps/api/src/reads/entries-export):
+{"sheets": [...], "headers": {sheet: {"row": n, "cells": [...]}},
+ "formulas": {"C11": "SUMIFS(...)", ...}, "words": {"expense", "revenue", "yes"}}.
 
 Prints one JSON report and exits 1 when a check fails. Formulas carry no cached
 value in these files (Excel recalculates on open), so the Check sheet's C and D
 columns are recomputed here from the Entries and Books sheets the way their
-SUMIFS formulas read them.
+SUMIFS formulas read them. A sheet with no data rows fails unless the caller
+passes 0 for its row count.
 """
 
 import argparse
@@ -21,14 +27,19 @@ NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 REL_NS = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 PKG_REL = "{http://schemas.openxmlformats.org/package/2006/relationships}Relationship"
 
-WORDS = {
-    "en": {"sheets": ["Entries", "Books", "Check"], "expense": "Expense", "revenue": "Revenue", "yes": "yes"},
-    "fr": {"sheets": ["Écritures", "Grand livre", "Contrôle"], "expense": "Dépense", "revenue": "Recette", "yes": "oui"},
-}
 # Column letters as apps/api/src/reads/entries-export/workbook.ts lays them out.
 ENTRIES = {"date": "A", "number": "B", "type": "G", "amount": "H", "currency": "I", "inTotals": "J", "status": "K"}
 BOOKS = {"date": "A", "number": "B", "type": "G", "amount": "H", "currency": "I", "status": "J", "countsInTotals": "N"}
 BUILTIN_DATE_FORMATS = set(range(14, 23)) | set(range(45, 48))
+
+
+def letter(index):
+    out = ""
+    n = index + 1
+    while n > 0:
+        n, rest = divmod(n - 1, 26)
+        out = chr(65 + rest) + out
+    return out
 
 
 def split_ref(ref):
@@ -111,13 +122,14 @@ def rows_of(cells):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("file")
-    parser.add_argument("--lang", choices=["en", "fr"], required=True)
+    parser.add_argument("--expect", required=True)
     parser.add_argument("--entries-rows", type=int)
     parser.add_argument("--books-rows", type=int)
     parser.add_argument("--expense", type=int)
     parser.add_argument("--revenue", type=int)
     args = parser.parse_args()
-    words = WORDS[args.lang]
+    layout = json.loads(args.expect)
+    words = layout["words"]
     book = read_workbook(args.file)
     failures = []
 
@@ -125,18 +137,23 @@ def main():
         if not ok:
             failures.append(message)
 
-    expect(book["order"] == words["sheets"], "sheets are %s, expected %s" % (book["order"], words["sheets"]))
+    expect(book["order"] == layout["sheets"], "sheets are %s, expected %s" % (book["order"], layout["sheets"]))
     expect(book["calcPr"] is not None and 'fullCalcOnLoad="1"' in book["calcPr"], "workbook calcPr is %s" % book["calcPr"])
     entries_name, books_name, check_name = (book["order"] + [None, None, None])[:3]
+    for sheet, header in layout["headers"].items():
+        cells = book["sheets"].get(sheet, {})
+        got = [(cells.get("%s%d" % (letter(i), header["row"])) or {}).get("value") or "" for i in range(len(header["cells"]))]
+        expect(got == header["cells"], "%s row %d header is %s, expected %s" % (sheet, header["row"], got, header["cells"]))
     entry_rows = rows_of(book["sheets"].get(entries_name, {}))[1:]
     book_rows = rows_of(book["sheets"].get(books_name, {}))[1:]
     check = book["sheets"].get(check_name, {})
 
-    def money_cells(rows, sheet, columns, keys):
+    def money_cells(rows, sheet, columns, required, optional):
         for i, row in enumerate(rows, start=2):
-            for key in keys:
+            for key in required + optional:
                 cell = row.get(columns[key])
                 if cell is None or cell["value"] in (None, ""):
+                    expect(key in optional, "%s!%s%d (%s) is blank" % (sheet, columns[key], i, key))
                     continue
                 v = cell["value"]
                 expect(cell["t"] == "n" and isinstance(v, float) and v == int(v), "%s!%s%d is %r (t=%s), not a whole number" % (sheet, columns[key], i, v, cell["t"]))
@@ -146,8 +163,10 @@ def main():
             when = row.get(columns["date"])
             expect(when is not None and when["t"] == "n" and when["date"], "%s!%s%d is not a date cell: %r" % (sheet, columns["date"], i, when))
 
-    money_cells(entry_rows, entries_name, ENTRIES, ["amount", "inTotals"])
-    money_cells(book_rows, books_name, BOOKS, ["amount"])
+    money_cells(entry_rows, entries_name, ENTRIES, ["amount"], ["inTotals"])
+    money_cells(book_rows, books_name, BOOKS, ["amount"], [])
+    expect(len(entry_rows) > 0 or args.entries_rows == 0, "%s has no data rows and the caller did not expect an empty list" % entries_name)
+    expect(len(book_rows) > 0 or args.books_rows == 0, "%s has no data rows and the caller did not expect an empty list" % books_name)
     if args.entries_rows is not None:
         expect(len(entry_rows) == args.entries_rows, "%s has %d data rows, the screen %d" % (entries_name, len(entry_rows), args.entries_rows))
     if args.books_rows is not None:
@@ -160,6 +179,14 @@ def main():
     def val(row, col):
         cell = row.get(col)
         return cell["value"] if cell is not None else None
+
+    books_amount = {val(r, BOOKS["number"]): num(r, BOOKS["amount"]) for r in book_rows}
+    for i, row in enumerate(entry_rows, start=2):
+        number = val(row, ENTRIES["number"])
+        expect(
+            books_amount.get(number) == num(row, ENTRIES["amount"]),
+            "%s!%s%d is %s, the %s row for %s says %s" % (entries_name, ENTRIES["amount"], i, num(row, ENTRIES["amount"]), books_name, number, books_amount.get(number)),
+        )
 
     computed = {}
     for direction in ("expense", "revenue"):
@@ -182,13 +209,15 @@ def main():
         expect(b["t"] == "n" and isinstance(b["value"], float) and b["value"] == int(b["value"]), "Check B%d is %r" % (row, b["value"]))
         routiq[key] = int(b["value"]) if isinstance(b["value"], float) else None
         for col in "CDE":
-            c = cell("%s%d" % (col, row))
-            expect(c["formula"] is not None, "Check %s%d has no formula" % (col, row))
-            expect(not c["cached"], "Check %s%d carries a cached value %r" % (col, row, c["value"]))
+            ref = "%s%d" % (col, row)
+            c = cell(ref)
+            expect(c["formula"] == layout["formulas"][ref], "Check %s formula is %r, the export writes %r" % (ref, c["formula"], layout["formulas"][ref]))
+            expect(not c["cached"], "Check %s carries a cached value %r" % (ref, c["value"]))
         expect(computed["C_" + key] == routiq[key], "Check C%d recomputed %s != B%d %s" % (row, computed["C_" + key], row, routiq[key]))
         expect(computed["D_" + key] == routiq[key], "Check D%d recomputed %s != B%d %s" % (row, computed["D_" + key], row, routiq[key]))
     b15 = cell("B15")
-    expect(b15["formula"] is not None and not b15["cached"], "Check B15 is %r" % b15)
+    expect(b15["formula"] == layout["formulas"]["B15"], "Check B15 formula is %r, the export writes %r" % (b15["formula"], layout["formulas"]["B15"]))
+    expect(not b15["cached"], "Check B15 carries a cached value %r" % b15["value"])
     if None not in (routiq["expense"], routiq["revenue"], routiq["net"]):
         expect(routiq["net"] == routiq["revenue"] - routiq["expense"], "Check B13 is not B12 - B11")
     for flag, key in ((args.expense, "expense"), (args.revenue, "revenue")):
@@ -200,7 +229,6 @@ def main():
 
     report = {
         "file": args.file,
-        "lang": args.lang,
         "sheets": book["order"],
         "calcPr": book["calcPr"],
         "entriesRows": len(entry_rows),
@@ -208,7 +236,7 @@ def main():
         "entries": [{col: c["value"] for col, c in sorted(r.items())} for r in entry_rows],
         "check": {
             ref: {"value": cell(ref)["value"], "formula": cell(ref)["formula"], "cached": cell(ref)["cached"]}
-            for ref in ["B8", "B11", "B12", "B13", "C11", "D11", "E11", "C12", "D12", "E12", "C13", "D13", "E13", "B15"]
+            for ref in ["B4", "B5", "B8", "B11", "B12", "B13", "C11", "D11", "E11", "C12", "D12", "E12", "C13", "D13", "E13", "B15"]
         },
         "recomputed": computed,
         "failures": failures,
