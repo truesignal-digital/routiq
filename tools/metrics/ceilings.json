@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 835921,
+    "ceiling": 845695,
     "raises": [
       {
         "date": "2026-10-06",
@@ -343,6 +343,12 @@
         "from": 835832,
         "to": 835921,
         "reason": "Stock receipts phone row (#828 review B1): DataTable phoneOrder, the quantity × unit price line and the Receipts test fixes add 89 B gzip to the lazy stock chunk"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 835921,
+        "to": 845695,
+        "reason": "Stock issues (#758): the issue and return forms, the part's Taken out history and the work order's Parts from the store"
       }
     ]
   },
@@ -448,7 +454,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 294820,
+    "ceiling": 296536,
     "raises": [
       {
         "date": "2026-10-06",
@@ -749,6 +755,12 @@
         "from": 290976,
         "to": 294820,
         "reason": "Stock (#753, #757) over develop at 25ad30e7: the Stock sidebar row, route and loader, and the fr/en strings for parts, receiving parts, receipts and cancelling a receipt in the locale catalogs"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 294820,
+        "to": 296536,
+        "reason": "Stock issues (#758): Take parts out on the vehicle and the work order, the fr/en strings and the vehicle action catalogue entry"
       }
     ]
   }
