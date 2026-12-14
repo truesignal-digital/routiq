@@ -66,6 +66,8 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "reverse-entry":                       [x, _, x, _, _, _],
   "lock-period":                         [x, _, x, _, _, _],
   "reopen-period":                       [x, _, _, _, _, _],
+  "register-supplier":                   [x, x, x, x, x, x], // from the list or the expense form's picker (ADR-0016)
+  "update-supplier":                     [x, x, x, _, _, _],
   // People
   "register-person":                     [x, x, _, _, _, _],
   "add-member":                          [x, x, _, _, _, _], // ADMIN: field roles in own branches

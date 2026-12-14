@@ -61,7 +61,22 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await form.getByLabel(t("Relevé", "Reading"), { exact: true }).fill(String(odometer));
   const fold = form.getByRole("button", { name: new RegExp(t("Plus de détails", "More details")) });
   await fold.click();
-  await form.getByLabel("Station", { exact: true }).fill("Total Bonabéri");
+  // The station is picked from the supplier list (ADR-0016); a reseeded slot has
+  // none, so the picker creates it without leaving the form.
+  await form.getByRole("combobox", { name: /Station/ }).click();
+  await page.getByPlaceholder(t("Rechercher un fournisseur", "Search a supplier")).fill("Total Bonabéri");
+  const existing = page.getByRole("option", { name: /Total Bonabéri/ });
+  const create = page.getByRole("button", {
+    name: t("Créer le fournisseur « Total Bonabéri »", "Create supplier “Total Bonabéri”"),
+  });
+  await existing.or(create).first().waitFor();
+  if (await existing.isVisible()) {
+    await existing.click();
+  } else {
+    await create.click();
+    await page.getByRole("button", { name: t("Ajouter le fournisseur", "Add supplier"), exact: true }).click();
+  }
+  await form.getByRole("combobox", { name: /Station/ }).filter({ hasText: "Total Bonabéri" }).waitFor();
   await shot("fuel-filled", {
     caption: "Amount grouped with its FCFA unit, a reading, the optional fold at 1 of 2",
     highlight: form,

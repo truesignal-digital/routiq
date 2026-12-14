@@ -17,7 +17,7 @@ function vehicle(
   fuelPerKmMinor: number | null,
   fuelAboveMedianPercent: number | null,
 ): FleetUsageVehicle {
-  const vehicleKm = { km, known, tripsClosed: 3, tripsFromOdometer: 0, tripsWithoutKm: known ? 0 : 1 };
+  const vehicleKm = { km, known, source: "TRIPS" as const, readingDecreased: false, tripsClosed: 3, tripsFromOdometer: 0, tripsWithoutKm: known ? 0 : 1 };
   return {
     assetId,
     assetCode,
@@ -48,6 +48,7 @@ export function testUsage(): FleetUsageResponse {
     period: { from: "2026-10-01", to: "2026-10-09" },
     comparison: { from: "2026-09-01", to: "2026-09-09" },
     kmRule: "LEGS_THEN_ODOMETER",
+    vehicleKmRule: "READINGS_THEN_TRIPS",
     boardDays: BOARD_DAYS,
     vehicles: [
       vehicle("a1", "VH001", [...run("ON_TRIP", 20), ...run("AVAILABLE", 10)], 1500, true, 435_000, 290, null),

@@ -52,6 +52,16 @@ export const COMMAND_QUEUEABILITY = {
    * (INVENTORY_ITEM_NAME_TAKEN) and the technician picks the existing one.
    */
   "create-inventory-item": true,
+  /*
+   * Suppliers (ADR-0016). Registering is a fact: the driver at a station with
+   * no signal creates it from the expense form, which picks its client id
+   * before the server answers, and the expense queued behind it names it. A
+   * duplicate name comes back as PARTY_NAME_TAKEN on replay. Editing the list
+   * is a judgement on a record others may have changed, so it waits for the
+   * server.
+   */
+  "register-supplier": true,
+  "update-supplier": false,
 
   /*
    * Decisions — never queued.

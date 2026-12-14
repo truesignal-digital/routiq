@@ -105,8 +105,13 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
     const bookRows = books.length;
     const fromApi = ledgerTotals(books);
     const totals = screenTotals ?? fromApi;
-    if (phone) await page.getByRole("button", { name: new RegExp(`^${t("Filtres", "Filters")}`) }).first().click();
     const button = page.locator("[data-slot='entries-export']").first();
+    // On a phone the button sits in the filter sheet. The sheet stays open after an
+    // export and through the next list's address, covering the Filters button (#783),
+    // so open it only when it is closed.
+    const sheetOpen = phone && (await page.locator("[data-slot='data-table-filters']").isVisible());
+    if (phone && !sheetOpen) await page.getByRole("button", { name: new RegExp(`^${t("Filtres", "Filters")}`) }).first().click();
+    if (phone) log(`filter sheet ${sheetOpen ? "already open" : "opened"} for ${search === "" ? "the whole list" : search}`);
     await button.waitFor();
     const label = (await button.textContent())?.trim() ?? "";
     if (label !== t("Exporter vers Excel", "Export to Excel")) wrong.push(`the button reads "${label}"`);

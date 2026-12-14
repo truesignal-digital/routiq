@@ -183,6 +183,15 @@ describe("merge gate", () => {
     expect(decide(withReport(body))).toEqual([]);
   });
 
+  it.each(["- Verdict: APPROVE", "* Verdict: APPROVE", "- **Verdict:** APPROVE"])("reads a verdict written as a list item: %s (#797)", (line) => {
+    expect(parseReport(report(undefined, line)).verdict).toBe("APPROVE");
+    expect(decide(withReport(report(undefined, line)))).toEqual([]);
+  });
+
+  it("still refuses a list-item CHANGES verdict", () => {
+    expect(decide(withReport(report(undefined, "- Verdict: CHANGES"))).join("\n")).toMatch(/first verdict/);
+  });
+
   it("reads verdict cells only from tables with a Verdict or Result header", () => {
     expect(parseReport(report()).cells).toEqual(["PASS"]);
   });

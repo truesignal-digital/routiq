@@ -93,6 +93,12 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
 
     ...wildcard(["add-or-renew-document"], ["DIRECTOR", "ADMIN", "FINANCE"]),
 
+    // Suppliers (ADR-0016, migration 0053): every role that records expenses
+    // creates one, so the picker can add one without leaving the form; the
+    // list is kept by Direction, the Administrators and Finance.
+    ...wildcard(["register-supplier"], ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"]),
+    ...wildcard(["update-supplier"], ["DIRECTOR", "ADMIN", "FINANCE"]),
+
     // App access. The handlers narrow ADMIN to the field roles in its branches.
     ...wildcard(
       [
@@ -166,7 +172,7 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
       DIRECTOR_ADMIN,
     ),
 
-    // Stock (docs/specs/stock.md, migration 0053): the workshop creates a part
+    // Stock (docs/specs/stock.md, migration 0054): the workshop creates a part
     // from the forms that pick one; Direction and the Administrateur edit it.
     ...wildcard(["create-inventory-item"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
     ...wildcard(["update-inventory-item"], DIRECTOR_ADMIN),

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { FileText } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { notifyCommandError } from "@/lib/notify.js";
+import { notifyCommandError, notifyCommandSuccess } from "@/lib/notify.js";
 import { downloadEntriesExport, type EntriesExportParams } from "./exportEntries.js";
 
 /** Export to Excel (#429): the list as it is filtered, with a Check sheet. */
@@ -13,7 +13,9 @@ export function ExportEntriesButton({ params }: { params: EntriesExportParams })
     setPreparing(true);
     try {
       const result = await downloadEntriesExport(params, i18n.language);
-      if (!result.ok) notifyCommandError("finance", result.code);
+      // Say where the file went: the browser may save it without showing anything (#775).
+      if (result.ok) notifyCommandSuccess("finance", "exported", [], { values: { fileName: result.fileName } });
+      else notifyCommandError("finance", result.code);
     } finally {
       setPreparing(false);
     }
