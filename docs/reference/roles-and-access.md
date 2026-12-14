@@ -82,7 +82,7 @@ whatever its access says.
 | Maintenance | Approve a work order and its completion | A | A | — | — | — | — |
 | Maintenance | Resolve or dismiss a problem | ✓ | ✓ | — | — | ✓ | — |
 | Maintenance | Release a vehicle to service | ✓ | ✓ | — | — | — | — |
-| Maintenance | Stock and purchase orders *(planned)* | A | A | A | — | S | — |
+| Maintenance | Stock: receipts, issues and count adjustments *(planned, ADR-0014; purchase orders later)* | A | A | A | — | S | — |
 | Trips | Record a trip (sheets, legs, crew) | ✓ | ✓ | — | — | — | S own |
 | Trips | Close a trip | ✓ | ✓ | — | — | — | ✓ own |
 | Trips | Reopen a closed trip | ✓ | ✓ | — | — | — | — |
@@ -103,7 +103,7 @@ whatever its access says.
 | Money | Reopen a locked period | ✓ | — | — | — | — | — |
 | Money | Pay suppliers, in instalments, with receipts *(planned)* | A | V | ✓ | ✓ cash | — | — |
 | Money | Suppliers list *(planned)* | ✓ | ✓ | ✓ | V | V | — |
-| Money | Customers, bills and what they owe *(planned, trucking)* | ✓ | ✓ | ✓ | ✓ record payments | — | — |
+| Money | Customers, bills and what they owe *(planned, transport companies, ADR-0014)* | ✓ | ✓ | ✓ | ✓ record payments | — | — |
 | Documents | Add or renew a vehicle document | ✓ | ✓ | ✓ | — | — | — |
 | Documents | See documents and expiry | ✓ | ✓ | ✓ | — | V | V |
 | People | See Personnel | ✓ | ✓ | V | — | — | — |

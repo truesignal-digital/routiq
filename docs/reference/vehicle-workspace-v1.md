@@ -12,7 +12,7 @@ The vehicle workspace is a view over existing records and commands, not a replac
 
 Preserve TRUCKING and PASSENGER_TRANSPORT. Use the existing shadcn Base UI/base-nova components and French/English catalogs. In the internal-fleet experience, the user-facing words are Vehicles / Véhicules; internal Asset identifiers and API routes do not need a wholesale rename.
 
-This direction curates the owner's customer choice, the September 4 product/code review, and the team's branch/vehicle-workspace discussion. Broader research is distilled in [Internal-fleet product scope](../concepts/internal-fleet-product-scope.md). Research suggestions about payments, temporary authority and maintenance are not accepted v1 capabilities merely because they appeared in a mock-up.
+This direction curates the owner's customer choice, the September 4 product/code review, and the team's branch/vehicle-workspace discussion. Broader research is distilled in [Internal-fleet product scope](../concepts/internal-fleet-product-scope.md). Research suggestions about payments and temporary authority are not accepted v1 capabilities merely because they appeared in a mock-up. The maintenance requests on the team's list (service reminders, warranties, tires as stock parts, a walk-round checklist) are in scope and planned since 2026-12-13 ([ADR-0014](../adr/0014-the-team-request-list-is-scope.md)).
 
 ## Header: source and meaning
 
@@ -33,7 +33,7 @@ Keep chassis number, year, acquisition data and other specifications in a detail
 
 ## Sections and actions
 
-Each section is a route under `/assets/$assetId`, so the selected section, period and list filters survive a shared link. Keep the vehicle identity visible. A section whose module is off, or that the role may not read, is hidden; a direct link to it shows the permission-denied state and fetches nothing. The reads behind every section are **Served**; the screens are in progress for #44. Do not show Assignments, Fuel analytics or Payments tabs as working features.
+Each section is a route under `/assets/$assetId`, so the selected section, period and list filters survive a shared link. Keep the vehicle identity visible. A section whose module is off, or that the role may not read, is hidden; a direct link to it shows the permission-denied state and fetches nothing. The reads behind every section are **Served**; the screens are in progress for #44. Do not show Assignments, Fuel analytics or Payments tabs as working features until they are built. Fuel litres, fuel type and tank size are planned ([ADR-0014](../adr/0014-the-team-request-list-is-scope.md)).
 
 | Section | Shown when | Backed by |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ Hide actions the actor cannot perform. Since ADR-0009 there is no read-only exec
 
 | Label | Definition |
 | --- | --- |
-| Recorded vehicle expenses | Sum **signed vehicle-attributed postings** for EXPENSE entries in POSTED or REVERSED state, in the selected posting period and currency, within the actor's tenant/branch scope. Include all recorded category layers: DIRECT, MAINTENANCE, OWNERSHIP and SHARED, including the original and its negative reversal. State those included layers in the metric explanation. It is not narrowly defined operating contribution, complete ownership cost, cash paid or company profit. |
+| Recorded vehicle expenses | Sum **signed vehicle-attributed postings** for EXPENSE entries in POSTED or REVERSED state, in the selected posting period and currency, within the actor's tenant/branch scope. Include all recorded category layers: DIRECT, MAINTENANCE, OWNERSHIP and SHARED, including the original and its negative reversal. State those included layers in the metric explanation. It is not narrowly defined operating contribution, the Cost of Ownership, cash paid or company profit. |
 | Awaiting review | SUBMITTED expense postings attributed to this vehicle. With a month selector, use the entry's economic month and label that basis explicitly: these entries have no posting period yet. Do not add this amount to posted spend. |
 | Rejected | Visible in a separate record filter/history, never included in posted or pending totals. |
 | Evidence missing | An entry whose evidence state is NOT_SUPPLIED (see Evidence states below), reversals excluded. Counted by the finance read, filtered with `evidence=MISSING` on the entry list, and raised as ENTRY_EVIDENCE_MISSING. Unavailable to this reader stays distinct: a role outside the ledger readers receives no entry facts at all. Upload integrity checks protect bytes and provenance, not the truth of a receipt. Human verification is **not recorded** by the current model and is deferred; neither an uploaded file nor entry approval supplies a verified-receipt state. Receipt presence is never inferred from free text, and a payment reference is its own state, not a receipt. |
@@ -68,7 +68,7 @@ XAF has exponent zero: 150,000 XAF is stored as 150,000 minor units. No division
 
 The company total uses the entry's complete signed postings; the vehicle total uses **only its matching posting lines**. For a 100,000 XAF entry allocated 60,000 to vehicle A and 40,000 to B, show 60,000 on A, not 100,000. Detail may show the complete entry with both allocations clearly labelled. Never repeat the complete entry amount for each vehicle.
 
-Zero means “no qualifying recorded postings,” not free operation or complete records. An incomplete capture history cannot support a claim of savings, growth, profit, theft or idle capacity. Cost/km, fuel efficiency, budget variance, utilization and ownership cost are deferred until their inputs, coverage and denominators are specified.
+Zero means “no qualifying recorded postings,” not free operation or complete records. An incomplete capture history cannot support a claim of savings, growth, profit, theft or idle capacity. Cost per km and fuel cost per km are served from Known Km (`GET /v1/assets/usage`, #668). Utilization and Cost of Ownership are planned with their inputs defined in the [glossary](../../CONTEXT.md) ([ADR-0014](../adr/0014-the-team-request-list-is-scope.md)): Utilization from Known Km once it counts every odometer reading, Cost of Ownership from the purchase price, every recorded expense since purchase and the sale price. Fuel efficiency in litres follows the planned litres on the fuel entry. Budget variance stays deferred until its inputs are specified.
 
 ## Worked scenario using existing authority
 
@@ -155,7 +155,7 @@ Still **Planned**:
 
 1. **Internal-fleet preset:** add `INTERNAL_FLEET` to the existing enabled-preset model, registration/provisioning validation and localized vocabulary. Its starter pack uses applicable existing vehicle/expense/document categories and existing approval rules; it requires no transport activity or revenue. Preserve existing preset bindings and grandfathering semantics. Do not relabel transport tenants or enable a new preset merely to change a sidebar word. No generic preset engine.
 2. **Reported location:** stays “No report” until a location command with observed time and source exists.
-3. **Cost per kilometre** and the other efficiency measures stay deferred until their inputs, coverage and denominators are specified (see Money above).
+3. **Utilization and Cost of Ownership** cards, and Known Km from every odometer reading: planned in the owner's order (ADR-0014, see Money above). Budget variance stays deferred.
 4. **Human receipt verification:** still “Not recorded”; a reviewed-receipt state would need its own audited command and data model.
 
 Allocate migration numbers from the current integration baseline; never reserve a number here or copy another branch's migrations.
