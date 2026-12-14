@@ -104,7 +104,7 @@ describe("PartReceipts on a phone (#757, #828 review)", () => {
     it("puts quantity × unit price and the warranty ahead of the supplier", async () => {
       served = [receipt];
       const { container } = show();
-      expect(await metaLines(container)).toEqual([`10 × 5 000 FCFA · Warranty 30 Jun 2027 · ${SUPPLIER}`]);
+      expect(await metaLines(container)).toEqual([`10 × 5 000 FCFA · Wty 30/06/2027 · ${SUPPLIER}`]);
       const row = container.querySelector('[data-slot="data-table-row"]');
       expect(row?.textContent?.replace(/[\u00a0\u202f]/g, " ")).toContain("50 000 FCFA");
       expect(row?.textContent).toContain("Received");
@@ -114,7 +114,7 @@ describe("PartReceipts on a phone (#757, #828 review)", () => {
       served = [reversal, reversed];
       const { container } = show();
       const lines = await metaLines(container);
-      expect(lines).toEqual(["-10 × 5 000 FCFA", `10 × 5 000 FCFA · Warranty 30 Jun 2027 · ${SUPPLIER}`]);
+      expect(lines).toEqual(["-10 × 5 000 FCFA", `10 × 5 000 FCFA · Wty 30/06/2027 · ${SUPPLIER}`]);
       const rows = [...container.querySelectorAll('[data-slot="data-table-row"]')].map((el) => el.textContent ?? "");
       expect(rows[0]).toContain("Cancellation");
       expect(rows[1]).toContain("Cancelled");
@@ -134,7 +134,7 @@ describe("PartReceipts on a phone (#757, #828 review)", () => {
       served = [receipt];
       const { container } = show();
       const [line] = await metaLines(container);
-      expect(line).toMatch(new RegExp(`^10 × 5 000 FCFA · Gar\\. 30 juin 2027 · ${SUPPLIER}$`));
+      expect(line).toMatch(new RegExp(`^10 × 5 000 FCFA · Gar\\. 30/06/2027 · ${SUPPLIER}$`));
     });
   });
 });

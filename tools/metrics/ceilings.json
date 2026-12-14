@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 835832,
+    "ceiling": 835921,
     "raises": [
       {
         "date": "2026-10-06",
@@ -337,6 +337,12 @@
         "from": 808159,
         "to": 835832,
         "reason": "Stock (#753, #757) over develop at 25ad30e7: the lazy Stock page with the Base UI combobox behind the part picker, the Receive parts and Cancel receipt forms and the Receipts list and panel"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 835832,
+        "to": 835921,
+        "reason": "Stock receipts phone row (#828 review B1): DataTable phoneOrder, the quantity × unit price line and the Receipts test fixes add 89 B gzip to the lazy stock chunk"
       }
     ]
   },

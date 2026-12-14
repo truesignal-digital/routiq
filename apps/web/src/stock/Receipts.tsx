@@ -13,7 +13,7 @@ import { RecordNumber } from "@/components/record-number.js";
 import { StatusBadge } from "@/components/status-badge.js";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCommandLabel } from "@/commands/labels.js";
-import { formatDate, formatMoney } from "@/lib/format.js";
+import { formatDate, formatDateInput, formatMoney } from "@/lib/format.js";
 import { useMeContext } from "../auth/me.js";
 import { canReadFinanceEntries } from "../finance/permissions.js";
 import { EntryStatusBadge } from "../finance/EntryStatusBadge.js";
@@ -39,7 +39,13 @@ function ReceiptStatus({ row }: { row: Pick<StockMovementListItem, "kind" | "rev
   if (row.reversedByMovementId !== null) {
     return <StatusBadge tone="danger">{t("stock.receipts.status.reversed")}</StatusBadge>;
   }
-  return <StatusBadge tone="success">{t("stock.receipts.status.received")}</StatusBadge>;
+  // No icon: the plain state, and on a 390 px phone row the badge's width is
+  // taken from the meta line ("Réceptionné" is the widest status).
+  return (
+    <StatusBadge tone="success" icon={null}>
+      {t("stock.receipts.status.received")}
+    </StatusBadge>
+  );
 }
 
 function useReceiptColumns(): DataTableColumn<StockMovementListItem>[] {
@@ -107,10 +113,12 @@ function useReceiptColumns(): DataTableColumn<StockMovementListItem>[] {
           phone: "meta",
           phoneOrder: 2,
           label: t("stock.receipts.columns.warrantyEnd"),
+          // "Gar. 30/06/2027": the numeric day stays whole beside the widest
+          // status badge at 390 px; the receipt panel gives the date in words.
           phoneText: (item) =>
             item.warrantyEndDate === null
               ? null
-              : t("stock.receipts.warrantyLine", { date: formatDate(item.warrantyEndDate, undefined, "short") }),
+              : t("stock.receipts.warrantyLine", { date: formatDateInput(item.warrantyEndDate) }),
         },
         cell: ({ row }) =>
           row.original.warrantyEndDate === null ? (

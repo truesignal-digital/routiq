@@ -1922,7 +1922,7 @@
       },
       "quantityLine": "Qty {quantity}",
       "quantityPriceLine": "{quantity} × {price}",
-      "warrantyLine": "Warranty {date}"
+      "warrantyLine": "Wty {date}"
     },
     "receipt": {
       "title": "Receipt",
