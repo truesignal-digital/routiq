@@ -482,6 +482,8 @@ function profitTile(
 function CountedLine({ overview, mode }: { overview: FinanceOverviewResponse; mode: DashboardMode }) {
   const { t } = useTranslation();
   const { counted, notCounted, currency } = overview;
+  // The month the list can name, as the Money tile's link does; other ranges open every missing receipt.
+  const economicMonth = overview.range === "THIS_MONTH" ? overview.period.from.slice(0, 7) : undefined;
   const sentences = [
     mode === "profit" ? t("dashboard.counted.profitMeans") : null,
     counted.closedTrips === null
@@ -505,7 +507,14 @@ function CountedLine({ overview, mode }: { overview: FinanceOverviewResponse; mo
       <span data-slot="dashboard-counted">{sentences.join(" ")}</span>
       {notCounted.missingReceipt.count > 0 && (
         <span data-slot="dashboard-missing-receipt" className="block basis-full">
-          {t("finance.overview.counted.missingReceipt", { count: notCounted.missingReceipt.count })}
+          {/* The rows it counts, like the Money tile and the Entries chip (#777). */}
+          <Link
+            to="/finance/entries"
+            search={{ evidence: "MISSING", economicMonth }}
+            className="underline underline-offset-4 hover:text-foreground"
+          >
+            {t("finance.overview.counted.missingReceipt", { count: notCounted.missingReceipt.count })}
+          </Link>
         </span>
       )}
     </>
