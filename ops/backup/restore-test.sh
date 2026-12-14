@@ -34,7 +34,7 @@ compose_b() { docker compose -p "$B" -f docker-compose.yml --profile appliance "
 psql_in() { docker compose -p "$1" -f docker-compose.yml exec -T postgres psql -X -v ON_ERROR_STOP=1 -At -U routiq -d routiq_dev -c "$2"; }
 
 cleanup() {
-  docker rm -f routiq-restore-test-offsite >/dev/null 2>&1 || true
+  docker rm -f -v routiq-restore-test-offsite >/dev/null 2>&1 || true
   compose_a down -v --remove-orphans >/dev/null 2>&1 || true
   compose_b down -v --remove-orphans >/dev/null 2>&1 || true
   rm -rf "$WORK"
@@ -59,6 +59,9 @@ readonly COUNTS_SQL="select table_schema || '.' || table_name || ' ' ||
 
 build_flag=(--build)
 [ "${ROUTIQ_RESTORE_TEST_NO_BUILD:-}" = 1 ] && build_flag=()
+
+# Every drill must clean up after itself, data volume included.
+docker volume ls -q | sort >"$WORK/volumes-before.txt"
 
 step "stack A: start, seed, add one receipt object"
 compose_a up -d "${build_flag[@]}" --wait
@@ -144,6 +147,7 @@ fi
 "$TOOL" fetch -p "$A" -d "$WORK/new-box"
 "$TOOL" drill -p "$A" -d "$WORK/new-box" --backup "$(basename "$backup")"
 unset ROUTIQ_BACKUP_OFFSITE ROUTIQ_BACKUP_OFFSITE_ENV
+docker rm -f -v routiq-restore-test-offsite >/dev/null
 echo "ok: off-box copy is encrypted and drills after fetching onto an empty box"
 
 step "stack B: empty volumes, restore, boot"
@@ -191,5 +195,10 @@ echo "ok: a drill that dies early still marks the backup FAILED"
 
 step "prune keeps the newest"
 "$TOOL" prune -p "$A" --dry-run
+
+step "no volume left behind"
+leftover="$(docker volume ls -q | sort | comm -13 "$WORK/volumes-before.txt" - | grep -v "^routiq-restore-test-[ab]_" || true)"
+[ -z "$leftover" ] || fail "volumes left behind (a drill did not remove its data): $leftover"
+echo "ok: drills leave no volume behind"
 
 printf '\nRESTORE TEST PASSED\n'
