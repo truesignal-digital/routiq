@@ -435,6 +435,19 @@ describe("Dashboard › Overview › ready-made dashboards (#770)", () => {
       expect(document.querySelector(`[data-slot='${slot}']`), slot).not.toBeNull();
     }
     expect(tileIds().length).toBeGreaterThan(0);
+    // The old Overview's columns (dashboards.html .grid2 and three thirds), not a new grid.
+    const todoRow = document.querySelector("[data-widget='todo']")?.parentElement;
+    expect(todoRow?.className).toContain("lg:grid-cols-[1.35fr_1fr]");
+    expect(document.querySelector("[data-widget='comingUp']")?.parentElement?.className).toContain("lg:grid-cols-3");
+  });
+
+  it("keeps the dashboard on the cards' links to the Profit tabs", () => {
+    state.search = { dashboard: "money", range: "3-months" };
+    renderTab(<DashboardOverviewTab />);
+    const vehicles = document.querySelector("[data-slot='dashboard-vehicles-card']") as HTMLElement;
+    expect(within(vehicles).getByRole("link", { name: "Open the tab" }).getAttribute("href")).toBe(
+      "/profit-by-vehicle?range=3-months&dashboard=money",
+    );
   });
 
   it("shows Fleet as To do, Coming up and the vehicles, with no money summary or charts", () => {

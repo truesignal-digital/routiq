@@ -23,7 +23,7 @@ import {
   type DashboardRow,
   type DashboardWidget,
   type ReadyDashboardKey,
-  type WidgetSpan,
+  type RowLayout,
 } from "@/dashboard/widgets.js";
 import { useComingUp, useTodo } from "@/dashboard/useFleetAttention.js";
 import { BranchProfitBars, BranchProfitTable, branchRows } from "@/finance/dashboard/BranchProfit.js";
@@ -148,7 +148,7 @@ export function DashboardOverviewTab() {
       <RangeBar overview={money.overview} range={money.range} board={money.board} />
       {money.query.isError && <OverviewError onRetry={() => void money.query.refetch()} />}
       {board?.rows.map((row) => (
-        <WidgetRow key={row.map((placement) => placement.widget).join("-")} row={row} money={money} windows={windows} />
+        <WidgetRow key={row.widgets.map((placement) => placement.widget).join("-")} row={row} money={money} windows={windows} />
       ))}
     </div>
   );
@@ -177,30 +177,29 @@ function DashboardSwitcher({ offered, chosen }: { offered: readonly DashboardLay
   );
 }
 
-/** Widths out of 12 on a wide screen, spelled whole so Tailwind sees them. */
-const SPAN_CLASS: Record<WidgetSpan, string> = {
-  4: "lg:col-span-4",
-  5: "lg:col-span-5",
-  7: "lg:col-span-7",
-  12: "lg:col-span-12",
+/** Each row layout's columns on a wide screen, spelled whole so Tailwind sees them (dashboards.html). */
+const ROW_CLASS: Record<Exclude<RowLayout, "full">, string> = {
+  lead: "lg:grid-cols-[1.35fr_1fr]",
+  halves: "lg:grid-cols-2",
+  thirds: "lg:grid-cols-3",
 };
 
 type DashboardMoney = ReturnType<typeof useDashboardMoney>;
 type Windows = ReturnType<typeof useWindows>;
 
-/** One row of widgets: a single widget stands alone, several share a 12-column grid. */
+/** One row of widgets: a single widget stands alone, several share the row's columns. */
 function WidgetRow({ row, money, windows }: { row: DashboardRow; money: DashboardMoney; windows: Windows }) {
-  const [only] = row;
-  if (row.length === 1 && only !== undefined) {
+  const [only] = row.widgets;
+  if (row.layout === "full" && only !== undefined) {
     return <DashboardWidgetView widget={only.widget} money={money} windows={windows} />;
   }
   return (
-    <div className="grid gap-4 lg:grid-cols-12">
-      {row.map((placement) => (
+    <div data-row={row.layout} className={cn("grid gap-4", row.layout !== "full" && ROW_CLASS[row.layout])}>
+      {row.widgets.map((placement) => (
         <div
           key={placement.widget}
           data-widget={placement.widget}
-          className={cn("flex min-w-0 flex-col *:flex-1", SPAN_CLASS[placement.span], placement.phoneFirst && "order-first lg:order-none")}
+          className={cn("flex min-w-0 flex-col *:flex-1", placement.phoneFirst && "order-first lg:order-none")}
         >
           <DashboardWidgetView widget={placement.widget} money={money} windows={windows} />
         </div>
@@ -354,7 +353,7 @@ function VehiclesWidget({ money, windows }: { money: DashboardMoney; windows: Wi
             : t(`dashboard.vehicles.description.${mode}`, { period: windows.periodShort })}
         </CardDescription>
         <CardAction>
-          <CardLink to="/profit-by-vehicle" range={range}>
+          <CardLink to="/profit-by-vehicle" range={range} board={money.board}>
             {t("dashboard.openTab")}
           </CardLink>
         </CardAction>
@@ -422,7 +421,7 @@ function BranchesWidget({ money, windows }: { money: DashboardMoney; windows: Wi
             : t(`dashboard.branches.description.${mode}`, { period: windows.periodShort, currency: currencyUnit(overview.currency) })}
         </CardDescription>
         <CardAction>
-          <CardLink to="/profit-by-branch" range={range}>
+          <CardLink to="/profit-by-branch" range={range} board={money.board}>
             {t("dashboard.openTab")}
           </CardLink>
         </CardAction>
@@ -444,11 +443,22 @@ function BranchesWidget({ money, windows }: { money: DashboardMoney; windows: Wi
 }
 
 /** A card header's link to the page behind it; the money tabs keep the range. */
-function CardLink({ to, range, children }: { to: string; range?: DashboardRangeParam | undefined; children: ReactNode }) {
+function CardLink({
+  to,
+  range,
+  board,
+  children,
+}: {
+  to: string;
+  range?: DashboardRangeParam | undefined;
+  /** The Overview's dashboard, so the tab's own Overview link brings the reader back to it (#770). */
+  board?: DashboardParam | undefined;
+  children: ReactNode;
+}) {
   return (
     <Link
       to={to}
-      search={range === undefined ? {} : { range }}
+      search={dashboardTabSearch(range, board)}
       className="text-sm font-medium whitespace-nowrap underline-offset-4 hover:underline"
     >
       {children}

@@ -9,41 +9,43 @@ import {
   dashboardsFor,
   READY_DASHBOARD_LAYOUTS,
   READY_DASHBOARDS,
+  ROW_LAYOUTS,
 } from "./widgets.js";
 
 const ALL_MODULES: ModuleCode[] = ["CORE", "ASSETS", "FINANCE"];
 
 describe("ready-made dashboard layouts", () => {
-  it("fills every row of every dashboard to 12 columns", () => {
+  it("gives every row as many widgets as its layout has columns", () => {
     for (const key of READY_DASHBOARDS) {
       for (const row of READY_DASHBOARD_LAYOUTS[key]) {
-        expect(row.reduce((sum, placement) => sum + placement.span, 0), `${key}: ${row.map((p) => p.widget).join(", ")}`).toBe(12);
+        expect(row.widgets.length, `${key}: ${row.layout}`).toBe(ROW_LAYOUTS[row.layout]);
       }
     }
   });
 
   it("places a widget at most once on a dashboard", () => {
     for (const key of READY_DASHBOARDS) {
-      const widgets = READY_DASHBOARD_LAYOUTS[key].flat().map((placement) => placement.widget);
+      const widgets = READY_DASHBOARD_LAYOUTS[key].flatMap((row) => row.widgets.map((placement) => placement.widget));
       expect(new Set(widgets).size).toBe(widgets.length);
     }
   });
 
-  it("keeps Company as the Overview it replaced: every widget, in the old order", () => {
-    expect(READY_DASHBOARD_LAYOUTS.company.flat().map((placement) => placement.widget)).toEqual([
-      "summary",
-      "why",
-      "todo",
-      "vehicles",
-      "months",
-      "branches",
-      "comingUp",
+  it("keeps Company as the Overview it replaced: every widget, in the old rows and columns", () => {
+    expect(
+      READY_DASHBOARD_LAYOUTS.company.map((row) => [row.layout, ...row.widgets.map((placement) => placement.widget)]),
+    ).toEqual([
+      ["full", "summary"],
+      ["lead", "why", "todo"],
+      ["full", "vehicles"],
+      ["thirds", "months", "branches", "comingUp"],
     ]);
-    expect(new Set(READY_DASHBOARD_LAYOUTS.company.flat().map((p) => p.widget))).toEqual(new Set(DASHBOARD_WIDGETS));
+    expect(new Set(READY_DASHBOARD_LAYOUTS.company.flatMap((row) => row.widgets.map((p) => p.widget)))).toEqual(
+      new Set(DASHBOARD_WIDGETS),
+    );
   });
 
-  it("puts To do first on a phone wherever it shares a row", () => {
-    const todo = READY_DASHBOARD_LAYOUTS.company.flat().find((placement) => placement.widget === "todo");
+  it("puts To do first on a phone in Company, as before", () => {
+    const todo = READY_DASHBOARD_LAYOUTS.company.flatMap((row) => row.widgets).find((placement) => placement.widget === "todo");
     expect(todo?.phoneFirst).toBe(true);
   });
 });
