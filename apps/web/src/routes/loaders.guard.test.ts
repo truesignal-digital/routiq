@@ -11,6 +11,7 @@ const NO_LOADER: Record<string, string> = {
   "/app/activities": "the Trips page's frame reads nothing of its own; each tab's route loads its reads (#665)",
   "/app/finance": "the Money page's frame; its Entries tab loads its reads (#664)",
   "/app/finance/": "not yet: #504",
+  "/app/stock": "the Stock page's frame reads nothing of its own; its Parts tab loads its reads (#753)",
   "/app/finance/approve": "not yet: #504",
   "/app/assets/documents": "not yet: #504",
   "/app/activities/planning": "not yet: #504",

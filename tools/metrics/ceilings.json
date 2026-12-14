@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 819715,
+    "ceiling": 839701,
     "raises": [
       {
         "date": "2026-10-06",
@@ -347,13 +347,13 @@
       {
         "date": "2026-12-14",
         "from": 819493,
-        "to": 819715,
-        "reason": "TOTAL_TOO_LARGE read refusal message in fr and en (#796, #799): a stable code the screens show instead of a crash"
+        "to": 839701,
+        "reason": "Stock parts page and part picker (#753)"
       }
     ]
   },
   "web.initial-css-gzip": {
-    "ceiling": 23756,
+    "ceiling": 23848,
     "raises": [
       {
         "date": "2026-10-06",
@@ -444,11 +444,17 @@
         "from": 23462,
         "to": 23756,
         "reason": "Train 2026-12-13 (#742, #741, #744, #743, #748, #751, #749, #750): branch scope picker, money refresh and missing receipts, pilot words and small UI, session end and sign-in, picture preview, refused work order, vehicle import, Excel export; one raise replaces the seven per-PR raises. +294 B gzip over develop's 23462 B, measured on the train tip (#744 toast position classes and #748 picture preview dialog; their records summed to 337 B)."
+      },
+      {
+        "date": "2026-12-14",
+        "from": 23756,
+        "to": 23848,
+        "reason": "Stock parts page and part picker (#753)"
       }
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 293377,
+    "ceiling": 295056,
     "raises": [
       {
         "date": "2026-10-06",
@@ -749,6 +755,12 @@
         "from": 290976,
         "to": 293377,
         "reason": "Suppliers (#754): the fr and en strings for the supplier list, picker and spend report ship in the eager locale bundles (~1.8 kB of the 2.4 kB), plus the Suppliers route and sidebar row"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 293377,
+        "to": 295056,
+        "reason": "Stock parts page and part picker (#753)"
       }
     ]
   }

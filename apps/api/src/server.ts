@@ -46,6 +46,7 @@ import "./commands/attach-evidence.js";
 import "./commands/update-pending-entry.js";
 import "./commands/suppliers.js";
 import "./commands/acknowledge-approval-rules.js";
+import "./commands/inventory-items.js";
 import { registerArtifactRoutes } from "./artifacts/routes.js";
 import { listCommands } from "./commands/dispatcher.js";
 import { commandPayloadHmacKey } from "./commands/payload-fingerprint.js";
@@ -72,6 +73,7 @@ import { registerMaintenanceReadRoutes } from "./reads/maintenance.js";
 import { registerApprovalChainReadRoutes } from "./reads/approval-chain.js";
 import { registerApprovalThresholdsReadRoutes } from "./reads/approval-thresholds.js";
 import { registerCompanySettingsReadRoutes } from "./reads/company-settings.js";
+import { registerInventoryReadRoutes } from "./reads/inventory-items.js";
 import { registerSupplierReadRoutes } from "./reads/suppliers.js";
 import { ANY_ROLE, defineRead, requireReadGates } from "./reads/define-read.js";
 import { enabledModuleSet } from "./reads/read-gate.js";
@@ -171,6 +173,7 @@ export function buildServer({
   registerApprovalChainReadRoutes(app, db, requireAuth);
   registerApprovalThresholdsReadRoutes(app, db, requireAuth);
   registerCompanySettingsReadRoutes(app, db, requireAuth);
+  registerInventoryReadRoutes(app, db, requireAuth);
   if (storage) registerArtifactRoutes(app, db, storage, requireAuth);
   const readDeps = { db, requireAuth };
   defineRead(app, readDeps, { path: "/v1/me", module: "CORE", roles: ANY_ROLE, branchScope: "workspace" }, async ({ auth, read }) => {
