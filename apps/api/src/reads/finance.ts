@@ -181,7 +181,7 @@ export function monthBounds(month: string): { from: string; to: string } {
   const nextMonth = monthNumber === 12 ? 1 : monthNumber + 1;
   return {
     from: `${month}-01`,
-    to: `${nextYear}-${String(nextMonth).padStart(2, "0")}-01`,
+    to: `${String(nextYear).padStart(4, "0")}-${String(nextMonth).padStart(2, "0")}-01`,
   };
 }
 
@@ -1109,8 +1109,7 @@ export function registerFinanceReadRoutes(
 
         return periodsResponse.parse({ periods, currentPeriodCode: current });
       } catch (error) {
-        req.log.error({ err: error }, "finance periods read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "finance periods");
       }
     },
   );

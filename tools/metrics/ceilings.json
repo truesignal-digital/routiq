@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 846972,
+    "ceiling": 847076,
     "raises": [
       {
         "date": "2026-10-06",
@@ -355,6 +355,12 @@
         "from": 839701,
         "to": 846972,
         "reason": "Stock receipts (#757) over develop at c3e98f6b: the Receive parts and Cancel receipt forms and the lazy Receipts list and panel (+7271 B gzip)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 846972,
+        "to": 847076,
+        "reason": "TOTAL_TOO_LARGE read refusal message in fr and en (#796, #799): a stable code the screens show instead of a crash"
       }
     ]
   },
@@ -460,7 +466,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 297076,
+    "ceiling": 297153,
     "raises": [
       {
         "date": "2026-10-06",
@@ -773,6 +779,12 @@
         "from": 295056,
         "to": 297076,
         "reason": "Stock receipts (#757) over develop at c3e98f6b: the Receive parts and Cancel receipt words and error codes in the first-load i18n catalogs, and the receive-stock and reverse-stock-receipt contracts in the shared contracts chunk (+2020 B gzip)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 297076,
+        "to": 297153,
+        "reason": "TOTAL_TOO_LARGE read refusal message in fr and en (#796, #799): a stable code the screens show instead of a crash"
       }
     ]
   }

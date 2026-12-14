@@ -263,7 +263,9 @@ async function evidenceRows(tx: TenantTx, auth: AuthContext, today: Today): Prom
 function nextMonthStart(periodCode: string): string {
   const year = Number(periodCode.slice(0, 4));
   const month = Number(periodCode.slice(5, 7));
-  return month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, "0")}-01`;
+  // Four-digit years: period 0001-01 once ended on "1-02-01", which no ISO reader accepts (#800).
+  const pad = (value: number) => String(value).padStart(4, "0");
+  return month === 12 ? `${pad(year + 1)}-01-01` : `${pad(year)}-${String(month + 1).padStart(2, "0")}-01`;
 }
 
 /**

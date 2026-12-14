@@ -26,6 +26,7 @@ import {
 import { currentBusinessDate, dayWindow } from "./business-date.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { workspaceTimezone } from "./workspace-day.js";
+import { sendReadFailure } from "./read-gate.js";
 
 /**
  * Statuses whose postings are part of the ledger. A REVERSED entry keeps its
@@ -284,8 +285,7 @@ export function registerDashboardReadRoutes(
           series,
         });
       } catch (error) {
-        req.log.error({ err: error }, "dashboard read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "dashboard");
       }
     },
   );

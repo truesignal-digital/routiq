@@ -8,6 +8,7 @@ import type { Db } from "../db/client.js";
 import { defineRead } from "./define-read.js";
 import { assets, categories, documents } from "../db/schema.js";
 import { commandArtifacts } from "./record-artifacts.js";
+import { sendReadFailure } from "./read-gate.js";
 
 /**
  * Documents of one asset, with type labels and the superseding back-link. The
@@ -116,8 +117,7 @@ export function registerDocumentReadRoutes(
           })),
         });
       } catch (error) {
-        req.log.error({ err: error }, "asset documents read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "asset documents");
       }
     },
   );

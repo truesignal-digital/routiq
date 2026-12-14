@@ -7,6 +7,16 @@
 
 const MS_PER_DAY = 86_400_000;
 
+/**
+ * An ISO 8601 year: four digits, zero-padded ("0999"), or the expanded
+ * "+010000" form past 9999. Intl writes "999" and "10000", which no ISO
+ * reader accepts (#796, N8).
+ */
+export function isoYear(year: string | number): string {
+  const value = Number(year);
+  return value > 9999 ? `+${String(value).padStart(6, "0")}` : String(value).padStart(4, "0");
+}
+
 /** 'YYYY-MM-DD' of the current instant in the workspace timezone. */
 export function currentBusinessDate(now: Date, timezone: string): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -19,7 +29,7 @@ export function currentBusinessDate(now: Date, timezone: string): string {
   const month = parts.find((p) => p.type === "month")?.value;
   const day = parts.find((p) => p.type === "day")?.value;
   if (!year || !month || !day) throw new Error(`unresolvable timezone: ${timezone}`);
-  return `${year}-${month}-${day}`;
+  return `${isoYear(year)}-${month}-${day}`;
 }
 
 /**
@@ -32,8 +42,22 @@ export function addDays(isoDate: string, delta: number): string {
   if (year === undefined || month === undefined || day === undefined) {
     throw new Error(`not an ISO date: ${isoDate}`);
   }
-  const shifted = new Date(Date.UTC(year, month - 1, day) + delta * MS_PER_DAY);
-  return shifted.toISOString().slice(0, 10);
+  // setUTCFullYear, not Date.UTC: Date.UTC reads years 0-99 as 1900-1999.
+  const start = new Date(0);
+  start.setUTCFullYear(year, month - 1, day);
+  return isoDateOf(new Date(start.getTime() + delta * MS_PER_DAY));
+}
+
+/**
+ * A Date's UTC calendar date as YYYY-MM-DD, with the year padded to four
+ * digits. `toISOString` writes year 10000 as "+010000", which sliced to ten
+ * characters is not a date (found by the API fuzzer: `to=9999-12-31` crashed).
+ */
+export function isoDateOf(date: Date): string {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  return `${String(year).padStart(4, "0")}-${month}-${day}`;
 }
 
 /** The `days` calendar dates ending at `endDate`, ascending. */
@@ -48,7 +72,9 @@ export function isoWeek(isoDate: string): { from: string; to: string } {
     throw new Error(`not an ISO date: ${isoDate}`);
   }
   // getUTCDay: Sunday 0 … Saturday 6; Monday starts the week.
-  const sinceMonday = (new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7;
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  const sinceMonday = (date.getUTCDay() + 6) % 7;
   const from = addDays(isoDate, -sinceMonday);
   return { from, to: addDays(from, 6) };
 }

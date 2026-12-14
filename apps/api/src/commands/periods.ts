@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { postingPeriods } from "../db/schema.js";
 import { workspaceTimezone } from "../reads/workspace-day.js";
 import { CommandError } from "./dispatcher.js";
+import { isoYear } from "../reads/business-date.js";
 import type { CommandContext, Tx } from "./dispatcher.js";
 
 export interface PeriodResolution {
@@ -26,7 +27,7 @@ export function currentPeriodCode(now: Date, timezone: string): string {
   const year = parts.find((p) => p.type === "year")?.value;
   const month = parts.find((p) => p.type === "month")?.value;
   if (!year || !month) throw new Error(`unresolvable timezone: ${timezone}`);
-  return `${year}-${month}`;
+  return `${isoYear(year)}-${month}`;
 }
 
 /**

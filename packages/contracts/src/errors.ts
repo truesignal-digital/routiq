@@ -25,8 +25,10 @@ export type TelemetryErrorCode = (typeof TELEMETRY_ERROR_CODES)[number];
 /**
  * A read that refuses on its own terms. `EXPORT_TOO_LARGE`: an export above
  * its row limit (#429); `metadata` carries `limit` and `count`.
+ * `TOTAL_TOO_LARGE`: a sum of accepted amounts past the largest safe integer
+ * the wire carries (#799), which no figure on screen could show truthfully.
  */
-export const READ_ERROR_CODES = ["EXPORT_TOO_LARGE"] as const;
+export const READ_ERROR_CODES = ["EXPORT_TOO_LARGE", "TOTAL_TOO_LARGE"] as const;
 
 export type ReadErrorCode = (typeof READ_ERROR_CODES)[number];
 

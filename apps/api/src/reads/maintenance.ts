@@ -332,8 +332,7 @@ export function registerMaintenanceReadRoutes(
           notice,
         });
       } catch (error) {
-        req.log.error({ err: error }, "maintenance summary read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "maintenance summary");
       }
     },
   );
@@ -516,8 +515,7 @@ export function registerMaintenanceReadRoutes(
 
         return workOrderListResponse.parse({ items, nextCursor });
       } catch (error) {
-        req.log.error({ err: error }, "work orders list read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "work orders list");
       }
     },
   );
@@ -806,8 +804,7 @@ export function registerMaintenanceReadRoutes(
           otherBranchesCostMinor: serializeOptionalMinor(otherBranchesCostMinor),
         });
       } catch (error) {
-        req.log.error({ err: error }, "work order detail read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "work order detail");
       }
     },
   );
@@ -1013,8 +1010,7 @@ export function registerMaintenanceReadRoutes(
 
         return issueListResponse.parse({ items, nextCursor });
       } catch (error) {
-        req.log.error({ err: error }, "issues list read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "issues list");
       }
     },
   );

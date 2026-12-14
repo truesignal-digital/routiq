@@ -34,7 +34,8 @@ const SERIES_MONTHS = 6;
 export function shiftMonth(periodCode: string, delta: number): string {
   const [year, month] = periodCode.split("-").map(Number) as [number, number];
   const index = year * 12 + (month - 1) + delta;
-  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+  // Four-digit years: "0023-01" shifted back was "22-12", which no period matches and Postgres cannot read.
+  return `${String(Math.floor(index / 12)).padStart(4, "0")}-${String((index % 12) + 1).padStart(2, "0")}`;
 }
 
 const minor = (value: string | null | undefined): number => serializeMinor(BigInt(value ?? "0"));

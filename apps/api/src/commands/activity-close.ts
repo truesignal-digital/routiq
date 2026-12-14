@@ -88,6 +88,7 @@ const closeActivity: CommandDefinition<CloseActivityPayload> = {
       .select({
         id: activityAssetSegments.id,
         role: activityAssetSegments.role,
+        startedAt: activityAssetSegments.startedAt,
         endedAt: activityAssetSegments.endedAt,
         startReadingId: activityAssetSegments.startReadingId,
         endReadingId: activityAssetSegments.endReadingId,
@@ -148,6 +149,17 @@ const closeActivity: CommandDefinition<CloseActivityPayload> = {
 
     if (!verdict.closeable) {
       throw new CommandError(422, "ACTIVITY_CLOSE_BLOCKED", { blockedBy: verdict.blockedBy });
+    }
+
+    // An end at or before the trip's start, or before a vehicle still on it
+    // joined, would break the segments' interval check as a 500 (#796, N11).
+    // A mistyped end time is the clerk's error, as in sheet-writer.
+    if (
+      endedAt !== null &&
+      ((activity.startedAt !== null && endedAt <= activity.startedAt) ||
+        segments.some((segment) => segment.endedAt === null && endedAt <= segment.startedAt))
+    ) {
+      throw new CommandError(422, "VALIDATION_FAILED", { reason: "the trip ends before it starts" });
     }
 
     // Dangling carrier segments are stamped rather than left open — an open

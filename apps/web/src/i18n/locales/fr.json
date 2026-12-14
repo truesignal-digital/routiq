@@ -215,6 +215,7 @@
     "DRIVER_INELIGIBLE": "Cette personne ne peut pas conduire cette activité : elle n'est plus active, ou son poste habituel n'est pas chauffeur.",
     "RECORDING_THRESHOLD_NOT_BELOW_CEILING": "Le montant enregistré directement doit rester inférieur au montant jusqu'auquel la Finance approuve.",
     "EXPORT_TOO_LARGE": "Trop de lignes pour un seul fichier. Choisissez un mois ou ajoutez un filtre.",
+    "TOTAL_TOO_LARGE": "Un total est trop grand pour être affiché. Contactez le support.",
     "CURRENT_PIN_INCORRECT": "Le code PIN actuel n'est pas le bon.",
     "PIN_CHANGE_LOCKED": "Trop de codes erronés : votre accès est verrouillé pour un moment. Réessayez plus tard, ou demandez à un administrateur de réinitialiser votre code PIN.",
     "PIN_CHANGE_REQUIRED": "Choisissez votre propre code PIN avant de continuer.",

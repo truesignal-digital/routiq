@@ -16,8 +16,16 @@ type ReopenPeriodPayload = z.infer<typeof reopenPeriodPayload>;
 function nextPeriodStart(periodCode: string): string {
   const year = Number(periodCode.slice(0, 4));
   const month = Number(periodCode.slice(5, 7));
-  if (month === 12) return `${year + 1}-01-01`;
-  return `${year}-${String(month + 1).padStart(2, "0")}-01`;
+  // Four-digit years: "0023" + 1 month was written "23-12-01", which Postgres refused as a 500 (API fuzzer).
+  if (month === 12) return `${String(year + 1).padStart(4, "0")}-01-01`;
+  return `${String(year).padStart(4, "0")}-${String(month + 1).padStart(2, "0")}-01`;
+}
+
+/** The calendar has no year 0, so Postgres cannot hold its dates; the contract's pattern still admits "0000-MM". */
+function requireCalendarPeriod(periodCode: string): void {
+  if (Number(periodCode.slice(0, 4)) < 1) {
+    throw new CommandError(400, "VALIDATION_FAILED", { field: "periodCode" });
+  }
 }
 
 registerCommand<LockPeriodPayload>({
@@ -29,6 +37,7 @@ registerCommand<LockPeriodPayload>({
   branchAuthorization: { kind: "workspace" },
 
   async execute(tx, ctx, envelope, payload) {
+    requireCalendarPeriod(payload.periodCode);
     let [period] = await tx
       .select({
         id: postingPeriods.id,

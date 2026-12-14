@@ -4,6 +4,7 @@ import type { RequireAuth } from "../auth/plugin.js";
 import type { Db } from "../db/client.js";
 import { branches, categories } from "../db/schema.js";
 import { ANY_ROLE, defineRead } from "./define-read.js";
+import { sendReadFailure } from "./read-gate.js";
 
 /** Reference data the register form needs: asset classes + visible branches. */
 export function registerReferenceReadRoutes(
@@ -56,8 +57,7 @@ export function registerReferenceReadRoutes(
         // picker built from this would otherwise have nothing to send.
         return { assetClasses, branches: scoped };
       } catch (error) {
-        req.log.error({ err: error }, "asset registration reference read failed");
-        return reply.status(500).send({ error: { code: "READ_FAILED" } });
+        return sendReadFailure(req, reply, error, "asset registration reference");
       }
     },
   );
