@@ -275,6 +275,31 @@ const MERGE_OPTIONS_WITH_VALUE = new Set([
   "--repo",
 ]);
 
+/**
+ * A gated merge has one spelling, so the hook, the gate and gh cannot read it differently:
+ * `gh pr merge <number> [-R owner/name] --merge|--squash|--rebase --match-head-commit <sha>`.
+ * Clustered flags, bodies, a second pin or repository, URLs and branch names are refused, not parsed.
+ */
+const CANONICAL_MERGE = "gh pr merge <number> [-R owner/name] --merge|--squash|--rebase --match-head-commit <sha>";
+function nonCanonicalMerge(args: string[]): string | undefined {
+  let pr = 0;
+  let method = 0;
+  let pin = 0;
+  let repo = 0;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i] as string;
+    if (/^\d+$/.test(arg)) pr++;
+    else if (arg === "--merge" || arg === "--squash" || arg === "--rebase") method++;
+    else if (/^--match-head-commit=[0-9a-f]{7,40}$/i.test(arg)) pin++;
+    else if (arg === "--match-head-commit" && /^[0-9a-f]{7,40}$/i.test(args[i + 1] ?? "")) (pin++, i++);
+    else if (/^--repo=[\w.-]+\/[\w.-]+$/.test(arg)) repo++;
+    else if ((arg === "-R" || arg === "--repo") && /^[\w.-]+\/[\w.-]+$/.test(args[i + 1] ?? "")) (repo++, i++);
+    else return `A gated merge is written exactly as \`${CANONICAL_MERGE}\`; "${arg}" is not part of that form.`;
+  }
+  if (pr !== 1 || method !== 1 || pin !== 1 || repo > 1) return `A gated merge is written exactly as \`${CANONICAL_MERGE}\`, with one of each part.`;
+  return undefined;
+}
+
 function decidePrMerge(args: string[], segment: Segment, context: Context): string | undefined {
   if (args.includes("--admin")) return "gh pr merge --admin bypasses branch protection.";
   if (args.includes("--delete-branch") || hasShortFlag(args, "d")) {
@@ -282,6 +307,10 @@ function decidePrMerge(args: string[], segment: Segment, context: Context): stri
   }
   const pinned = args.some((a, i) => (a === "--match-head-commit" && /^[0-9a-f]{7,40}$/i.test(args[i + 1] ?? "")) || /^--match-head-commit=[0-9a-f]{7,40}$/i.test(a));
   if (!pinned) return "gh pr merge needs --match-head-commit <reviewed head SHA> so only the reviewed commit lands.";
+  if (context.mergeGate !== undefined) {
+    const odd = nonCanonicalMerge(args);
+    if (odd !== undefined) return odd;
+  }
   let selector: string | undefined;
   const repo: string[] = [];
   for (let i = 0; i < args.length; i++) {
@@ -301,7 +330,8 @@ function decidePrMerge(args: string[], segment: Segment, context: Context): stri
   const sha = (args[shaAt] as string).includes("=") ? (args[shaAt] as string).split("=")[1] as string : (args[shaAt + 1] as string);
   // The gate judges the repository gh merges in: the -R/--repo value when given, never an env variable.
   // The gate must judge the PR gh merges. gh picks the repository from a URL selector, then the last -R/--repo in
-  // any spelling (-Rx, -R=x, -sR x), then GH_REPO, on GH_HOST. Only one plain spelling is let through to the gate.
+  // any spelling (-Rx, -R=x, -sR x), then GH_REPO, on GH_HOST. Only one plain flag is let through to the gate;
+  // without one, the gate and gh both fall back to the session's own GH_REPO (an inline one is refused).
   const gated = context.mergeGate !== undefined;
   if (gated && /^https?:/i.test(selector ?? "")) return "A gated merge names the PR by number, not by URL, so the merge gate judges the PR gh merges.";
   if (gated && args.some((a) => /^-[A-Za-z]*R./.test(a) || /^-[A-Za-z]+R$/.test(a))) return "Name the repository as `-R owner/name` or `--repo owner/name`, so the merge gate judges the PR gh merges.";
@@ -354,6 +384,13 @@ function decideSegment(segment: Segment, previous: Segment | undefined, context:
   if (gh !== -1) {
     const [group, action] = [tokens[gh + 1], tokens[gh + 2]];
     if (group === "pr" && action === "merge") return decidePrMerge(tokens.slice(gh + 3), segment, context);
+    const words: string[] = [];
+    for (let i = gh + 1; i < tokens.length && words.length < 2; i++) {
+      const word = tokens[i] as string;
+      if (word === "-R" || word === "--repo") i++;
+      else if (!word.startsWith("-")) words.push(word);
+    }
+    if (words[0] === "pr" && words[1] === "merge") return "Write `gh pr merge` with every flag after `merge`, so the guardrails check the merge.";
     if (group === "api") return decideGhApi(tokens.slice(gh + 2));
     if (group === "alias" && (action === "set" || action === "import")) return "gh aliases hide commands from the guardrails.";
   }

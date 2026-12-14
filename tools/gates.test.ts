@@ -197,7 +197,7 @@ describe("git guardrails hook", () => {
         "refuses a merge naming two repositories: %s",
         (command) => {
           const { ctx, calls } = gated(undefined);
-          expect(decide(command, ctx)).toMatch(/more than one repository/);
+          expect(decide(command, ctx)).toMatch(/one of each part|more than one repository/);
           expect(calls).toEqual([]);
         },
       );
@@ -210,11 +210,52 @@ describe("git guardrails hook", () => {
         [`GH_REPO=a/b gh pr merge 601 -R o/r --merge --match-head-commit ${SHA}`, /not GH_REPO or GH_HOST/],
         [`GH_REPO=a/b gh pr merge 601 --merge --match-head-commit ${SHA}`, /not GH_REPO or GH_HOST/],
         [`GH_HOST=ghe.example gh pr merge 601 --merge --match-head-commit ${SHA}`, /not GH_REPO or GH_HOST/],
-        [`gh pr merge https://github.com/o/r/pull/601 --merge --match-head-commit ${SHA}`, /by number, not by URL/],
+        [`gh pr merge https://github.com/o/r/pull/601 --merge --match-head-commit ${SHA}`, /exactly as|by number, not by URL/],
       ])("refuses a repository the gate could misread: %s", (command, reason) => {
         const { ctx, calls } = gated(undefined);
         expect(decide(command, ctx)).toMatch(reason);
         expect(calls).toEqual([]);
+      });
+
+      it.each([
+        [`gh pr merge -sb 601 602 --match-head-commit ${SHA}`, "a clustered flag taking the next word"],
+        [`gh pr merge 601 -st x --match-head-commit ${SHA}`, "a clustered subject flag"],
+        [`gh pr merge 601 -s --match-head-commit=${SHA} --match-head-commit ${"a".repeat(40)}`, "a second pin"],
+        [`gh pr merge 601 -s -b "--match-head-commit=${SHA}" --match-head-commit ${"a".repeat(40)}`, "a pin hidden in a body"],
+        [`gh pr merge --squash #601 --match-head-commit ${SHA}`, "a #-prefixed number the shell drops"],
+        [`gh pr merge feature-branch --merge --match-head-commit ${SHA}`, "a branch selector"],
+        [`gh pr merge --merge --match-head-commit ${SHA}`, "no PR number"],
+        [`gh pr merge 601 --match-head-commit ${SHA}`, "no merge method"],
+        [`gh pr merge 601 -- --merge --match-head-commit ${SHA}`, "a -- separator"],
+      ])("refuses a merge not in the one gated form: %s (%s)", (command) => {
+        const { ctx, calls } = gated(undefined);
+        expect(decide(command, ctx)).toMatch(/A gated merge is written exactly as/);
+        expect(calls).toEqual([]);
+      });
+
+      it.each([
+        `gh pr merge 601 --merge --match-head-commit ${SHA}`,
+        `gh pr merge 601 -R o/r --squash --match-head-commit=${SHA}`,
+        `gh pr merge --rebase --repo o/r --match-head-commit ${SHA} 601`,
+      ])("lets the one gated form through to the gate: %s", (command) => {
+        const { ctx, calls } = gated(undefined);
+        expect(decide(command, ctx)).toBeUndefined();
+        expect(calls).toHaveLength(1);
+      });
+
+      it.each([
+        `gh pr -R o/r merge 601 -s --match-head-commit ${SHA}`,
+        `gh pr -Ro/r merge 601 --admin -s`,
+        `gh pr --repo o/r merge 601 -sd`,
+        `gh -R o/r pr merge 601 --admin -s`,
+        `gh --repo=o/r pr merge 601 -s`,
+      ])("refuses flags before merge, which would skip every merge check: %s", (command) => {
+        expect(decide(command, context())).toMatch(/every flag after `merge`/);
+      });
+
+      it("leaves other gh pr commands that mention merge alone", () => {
+        expect(decide("gh pr create --title merge --body merge", context())).toBeUndefined();
+        expect(decide("gh pr view 601 --json mergeable", context())).toBeUndefined();
       });
 
       it.each([
