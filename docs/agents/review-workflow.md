@@ -22,6 +22,8 @@ Immediately before merging, fetch the live base/head and check them against the 
 
 `.github/branch-protection.json` is the settings source for `main` and `develop`. It requires a PR, up-to-date `ci` from the GitHub Actions app and resolved conversations. Required approving review count is zero and latest-push approval is disabled. It blocks force pushes and branch deletion and applies to administrators. Optional approving reviews are dismissed after new commits.
 
+The `review-binding` check (`.github/workflows/review-binding.yml`) enforces part of the rest: while `review:approve` is on, the body's `Reviewed head SHA:` must be the current head, `Author model:` and `Reviewer model:` must differ, and a report must be linked. A push after approval turns it red until the label is removed or the review is refreshed. Add `review-binding` to the required checks once this lands.
+
 GitHub enforces CI and conversation resolution. The human or explicitly authorized agent merger enforces the different-model report, its base/head SHAs, all-PASS acceptance table and `review:approve`; GitHub does not verify those model/report/label claims. This is the owner's selected CI + independent-model-review policy, without an extra GitHub approval click.
 
 CodeRabbit supplies additional feedback through comments; its request-changes/approval workflow is disabled. On PR #155, automatic review was skipped because the repo has fewer than 10 stars, and the bot still returned SUCCESS with `fail_commit_status: true`. Both review-progress and legacy commit-status output are therefore disabled; review details remain in comments.
