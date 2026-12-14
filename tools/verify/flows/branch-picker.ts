@@ -5,10 +5,13 @@ import type { DriveScript } from "../browser.js";
  * The branch picker never picks a branch by itself (#722, #742). As the
  * Administrateur on Users: "Add a user" → untick "All branches" leaves every
  * branch unticked, says "Choose at least one branch." and holds "Add user";
+ * Sali's "Change role and branches" (a driver on every branch) → untick "All
+ * branches" does the same and holds "Save role";
  * Patrice's "Change role and branches" (a Yaoundé-only driver: an Administrateur
  * may not manage another Administrateur such as Amadou) → untick Yaoundé leaves
  * nothing ticked, "All branches" stays unticked and "Save role" is held; Escape
- * closes it and his scope in GET /v1/members is still YDE. No command is sent.
+ * closes it and GET /v1/members still has Patrice on YDE and Sali on all
+ * branches. No command is sent.
  * Run: pnpm verify drive flow:branch-picker --role admin --lang en (and --lang fr)
  */
 const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => {
@@ -29,7 +32,9 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
 
   await nav("/more/users");
   const targetRow = page.getByRole("row").filter({ hasText: "Patrice" });
+  const allRow = page.getByRole("row").filter({ hasText: "Sali" });
   await targetRow.waitFor();
+  await allRow.waitFor();
   await quiet();
 
   await page.getByRole("button", { name: t("Ajouter un utilisateur", "Add a user"), exact: true }).click();
@@ -55,10 +60,35 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await page.getByRole("button", { name: t("Abandonner", "Discard"), exact: true }).click();
   await addPanel.waitFor({ state: "hidden" });
 
-  await targetRow.getByRole("button", { name: "Actions", exact: true }).click();
-  await page.getByRole("menuitem", { name: t("Modifier le rôle et les agences", "Change role and branches") }).click();
-  const roleDialog = page.getByRole("dialog", { name: t("Modifier le rôle et les agences", "Change role and branches") });
-  await roleDialog.waitFor();
+  const changeRoleName = t("Modifier le rôle et les agences", "Change role and branches");
+  const roleDialog = page.getByRole("dialog", { name: changeRoleName });
+  const saveRole = roleDialog.getByRole("button", { name: t("Enregistrer le rôle", "Save role"), exact: true });
+  const openChangeRole = async (row: Locator) => {
+    await row.getByRole("button", { name: "Actions", exact: true }).click();
+    await page.getByRole("menuitem", { name: changeRoleName }).click();
+    await roleDialog.waitFor();
+  };
+
+  await openChangeRole(allRow);
+  const allRoleAll = roleDialog.getByRole("checkbox", { name: allBranches });
+  if ((await allRoleAll.getAttribute("aria-checked")) !== "true") throw new Error("Change role: Sali holds every branch, yet All branches is not ticked on opening");
+  await allRoleAll.click();
+  await roleDialog.getByRole("checkbox", { name: "Douala" }).waitFor();
+  await roleDialog.getByText(emptyMessage, { exact: true }).waitFor();
+  const allTicked = await ticked(roleDialog);
+  if (allTicked.length > 0) throw new Error(`Change role: unticking Sali's All branches left ticked: ${allTicked.join(", ")}`);
+  const allBoxes = await roleDialog.getByRole("checkbox").count();
+  if (allBoxes < 4) throw new Error(`Change role: expected All branches plus three branches, found ${allBoxes} checkboxes`);
+  if (!(await saveRole.isDisabled())) throw new Error('Change role: "Save role" is enabled after unticking All branches');
+  log(`change-role (sali, all branches): ${allBoxes} checkboxes, none ticked after unticking All branches, "${emptyMessage}" shown, Save role disabled`);
+  await shot("change-role-untick-all", {
+    caption: "Change role and branches: unticking All branches for an all-branch driver ticks no branch and holds Save role",
+    highlight: roleDialog.locator("fieldset"),
+  });
+  await page.keyboard.press("Escape");
+  await roleDialog.waitFor({ state: "hidden" });
+
+  await openChangeRole(targetRow);
   const roleAll = roleDialog.getByRole("checkbox", { name: allBranches });
   const yaounde = roleDialog.getByRole("checkbox", { name: "Yaoundé" });
   if ((await roleAll.getAttribute("aria-checked")) !== "false") throw new Error("Change role: Patrice holds YDE only, yet All branches is ticked");
@@ -68,7 +98,6 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   const roleTicked = await ticked(roleDialog);
   if (roleTicked.length > 0) throw new Error(`Change role: unticking Yaoundé left ticked: ${roleTicked.join(", ")}`);
   if ((await roleAll.getAttribute("aria-checked")) !== "false") throw new Error("Change role: unticking the only branch widened to All branches");
-  const saveRole = roleDialog.getByRole("button", { name: t("Enregistrer le rôle", "Save role"), exact: true });
   if (!(await saveRole.isDisabled())) throw new Error('Change role: "Save role" is enabled with no branch chosen');
   log(`change-role: nothing ticked after unticking Yaoundé, All branches unticked, "${emptyMessage}" shown, Save role disabled`);
   await shot("change-role-no-branch", {
@@ -82,11 +111,17 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   if (commands.length > 0) throw new Error(`a command was sent with no branch chosen: ${commands.join(", ")}`);
 
   const [members, branches] = await Promise.all([apiGet("/v1/members"), apiGet("/v1/branches")]);
-  const target = (members.body as { items: Array<{ username: string; branchScope: string[] | "ALL" }> }).items.find((m) => m.username === "patrice");
+  const items = (members.body as { items: Array<{ username: string; branchScope: string[] | "ALL" }> }).items;
   const codes = new Map((branches.body as { items: Array<{ id: string; code: string }> }).items.map((b) => [b.id, b.code]));
-  const scope = target?.branchScope === "ALL" ? "ALL" : (target?.branchScope ?? []).map((id) => codes.get(id) ?? id);
-  if (JSON.stringify(scope) !== JSON.stringify(["YDE"])) throw new Error(`GET /v1/members: patrice's scope is ${JSON.stringify(scope)}, expected ["YDE"]`);
-  log(`api cross-check: patrice branchScope ${JSON.stringify(scope)}; POSTs to /v1/commands: ${commands.length}`);
+  const scopeOf = (username: string) => {
+    const member = items.find((m) => m.username === username);
+    return member?.branchScope === "ALL" ? "ALL" : (member?.branchScope ?? []).map((id) => codes.get(id) ?? id);
+  };
+  const patrice = scopeOf("patrice");
+  const sali = scopeOf("sali");
+  if (JSON.stringify(patrice) !== JSON.stringify(["YDE"])) throw new Error(`GET /v1/members: patrice's scope is ${JSON.stringify(patrice)}, expected ["YDE"]`);
+  if (sali !== "ALL") throw new Error(`GET /v1/members: sali's scope is ${JSON.stringify(sali)}, expected "ALL"`);
+  log(`api cross-check: patrice branchScope ${JSON.stringify(patrice)}, sali ${JSON.stringify(sali)}; POSTs to /v1/commands: ${commands.length}`);
 };
 
 export default flow;

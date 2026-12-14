@@ -63,12 +63,14 @@ const script: DriveScript = async (ctx) => {
     throw new Error(`VH101/VH102 already exist (${already.join(", ")}); run pnpm verify up --reseed on this slot first`);
   }
 
-  const registerPosts: string[] = [];
+  const registerOrigins: string[] = [];
   page.on("request", (request) => {
-    if (request.method() === "POST" && REGISTER_ROUTE.test(request.url())) registerPosts.push(request.url());
+    if (request.method() !== "POST" || !REGISTER_ROUTE.test(request.url())) return;
+    const body = request.postDataJSON() as { envelope?: { origin?: string } } | null;
+    registerOrigins.push(body?.envelope?.origin ?? "none");
   });
   // A function, so the count is read fresh after each step rather than narrowed by the previous check.
-  const sent = () => registerPosts.length;
+  const sent = () => registerOrigins.length;
 
   await nav("/assets");
   await quiet();
@@ -115,7 +117,9 @@ const script: DriveScript = async (ctx) => {
   );
   await result.waitFor({ state: "visible", timeout: 30_000 });
   if (sent() !== 2) throw new Error(`valid.csv: expected 2 register-asset requests, saw ${sent()}`);
-  log(`valid.csv: "${await result.innerText()}" after ${sent()} register-asset requests`);
+  const notCsv = registerOrigins.filter((origin) => origin !== "CSV_IMPORT");
+  if (notCsv.length > 0) throw new Error(`valid.csv: register-asset sent with origin ${registerOrigins.join(", ")}, expected CSV_IMPORT on every row`);
+  log(`valid.csv: "${await result.innerText()}" after ${sent()} register-asset requests, origins ${registerOrigins.join(", ")}`);
   await shot("import-result", { caption: "Two vehicles registered through the same command as the form", highlight: result });
   await quiet();
   const vh10 = await registeredCodes(apiGet, "VH10");

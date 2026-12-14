@@ -1,8 +1,8 @@
 /**
  * Session end (#743). A PIN reset revokes the cashier's token while she works;
  * the next reads end the session once, sign-in says so, and signing back in
- * returns her to her page. A different person lands on Home, and a deliberate
- * sign-out keeps no page and shows no notice.
+ * returns her to her page. A different person lands on his own landing page,
+ * not hers, and a deliberate sign-out keeps no page and shows no notice.
  *
  * Resets clarisse's PIN to 888888 (her seeded PIN, so other flows keep working)
  * and revokes her sessions: run it after the other flows of a batch.
@@ -74,12 +74,12 @@ const script: DriveScript = async (ctx) => {
   const notice = t("Votre session est terminée. Reconnectez-vous.", "Your session has ended. Sign in again.");
 
   let movesToLogin = 0;
-  let lastPath = new URL(page.url()).pathname;
   page.on("framenavigated", (frame) => {
-    if (frame !== page.mainFrame()) return;
-    const path = new URL(frame.url()).pathname;
-    if (path === "/login" && lastPath !== "/login") movesToLogin += 1;
-    lastPath = path;
+    if (frame === page.mainFrame() && new URL(frame.url()).pathname === "/login") movesToLogin += 1;
+  });
+  let refusals401 = 0;
+  page.on("response", (response) => {
+    if (response.status() === 401 && new URL(response.url()).pathname.startsWith("/v1/")) refusals401 += 1;
   });
   let cashierToken: string | undefined;
   page.on("request", (request) => {
@@ -97,39 +97,47 @@ const script: DriveScript = async (ctx) => {
   // From here the dead token's reads answer 401 on purpose.
   ctx.expectRefusal({ status: 401, url: /\/v1\// });
   movesToLogin = 0;
-  await readWithDeadToken(page, t("Argent", "Money"));
-  if (movesToLogin !== 1) throw new Error(`expected exactly one move to /login, saw ${movesToLogin}`);
+  refusals401 = 0;
+  // Trucks has not been opened yet, so it sends several fresh reads at once with the dead token.
+  await readWithDeadToken(page, /^(Camions|Trucks)$/);
+  if (refusals401 < 2) throw new Error(`expected several reads answered 401 by the dead token, saw ${refusals401}`);
+  if (movesToLogin !== 1) throw new Error(`expected exactly one move to /login after ${refusals401} 401 answers, saw ${movesToLogin}`);
   if ((await storedSessions(page)).includes(cashierToken)) throw new Error(`${SESSIONS_KEY} still holds the revoked token`);
   const toasts = await page.locator("[data-slot='toast']").count();
   if (toasts !== 0) throw new Error(`${toasts} toast(s) on the sign-in screen after the session ended`);
   const noticeText = page.getByText(notice, { exact: true });
   await noticeText.waitFor({ state: "visible", timeout: 5_000 });
   const redirect = new URL(page.url()).searchParams.get("redirect");
-  log(`one move to /login (redirect=${redirect ?? "none"}), revoked token gone from ${SESSIONS_KEY}, no toast, notice "${notice}"`);
+  log(`${refusals401} reads answered 401, one move to /login (redirect=${redirect ?? "none"}), revoked token gone from ${SESSIONS_KEY}, no toast, notice "${notice}"`);
   await shot("session-ended-notice", { caption: "The revoked session ends once and sign-in says the session has ended", highlight: noticeText });
 
-  // The same person signs back in and returns to her page: Money › Overview, where the 401 met her.
-  if (redirect !== "/finance") throw new Error(`sign-in keeps ${redirect ?? "no page"} to return to, expected /finance`);
+  // The same person signs back in and returns to her page: Trucks › Overview, where the 401 met her.
+  if (redirect !== "/assets") throw new Error(`sign-in keeps ${redirect ?? "no page"} to return to, expected /assets`);
   await signIn(page, "cashier");
   const back = new URL(page.url()).pathname;
-  if (back !== "/finance") throw new Error(`clarisse signed back in to ${back}, expected /finance`);
+  if (back !== "/assets") throw new Error(`clarisse signed back in to ${back}, expected /assets`);
   await quiet();
   log(`clarisse signed back in to ${back}`);
-  await shot("back-on-entries", { caption: "Signing back in returns the cashier to the Money page she was on" });
+  await shot("back-on-entries", { caption: "Signing back in returns the cashier to the Trucks page she was on" });
 
   // Killed again, but someone else signs in: Home, not her page.
   await revokeCashier(ctx, adminToken);
   movesToLogin = 0;
-  // She is already on Money, whose reads are cached: Trucks makes fresh ones.
-  await readWithDeadToken(page, /^(Camions|Trucks)$/);
-  if (movesToLogin !== 1) throw new Error(`second kill: expected exactly one move to /login, saw ${movesToLogin}`);
+  refusals401 = 0;
+  // Money, not the Dashboard: Home forwards the technician to his own landing anyway, so it could not show a wrong return.
+  await readWithDeadToken(page, t("Argent", "Money"));
+  if (refusals401 < 1) throw new Error("second kill: no read answered 401");
+  if (movesToLogin !== 1) throw new Error(`second kill: expected exactly one move to /login after ${refusals401} 401 answers, saw ${movesToLogin}`);
   await page.getByText(notice, { exact: true }).waitFor({ state: "visible", timeout: 5_000 });
+  const secondRedirect = new URL(page.url()).searchParams.get("redirect");
+  if (secondRedirect === null) throw new Error("second kill: sign-in keeps no page, so the next check cannot tell a different person from the same one");
   await signIn(page, "technician");
-  const other = new URL(page.url()).pathname;
-  if (other !== "/") throw new Error(`herve signed in after clarisse's session ended and landed on ${other}, expected /`);
+  // The technician's Home forwards to his own landing once /v1/me answers; read the address after that settles.
   await quiet();
-  log(`herve signed in after the second kill and landed on ${other}`);
-  await shot("other-person-home", { caption: "A different person signing in lands on Home" });
+  const other = new URL(page.url()).pathname;
+  if (other === new URL(secondRedirect, page.url()).pathname) throw new Error(`herve signed in after clarisse's session ended and landed on her page ${other}`);
+  log(`herve signed in after the second kill and landed on ${other}, not clarisse's ${secondRedirect}`);
+  await shot("other-person-home", { caption: "A different person signing in lands on his own landing page, not hers" });
 
   // A deliberate sign-out keeps no page and says nothing about an ended session.
   await signOutThroughNameMenu(page);
@@ -138,9 +146,10 @@ const script: DriveScript = async (ctx) => {
   if ((await page.getByText(notice, { exact: true }).count()) !== 0) throw new Error("deliberate sign-out shows the session-ended notice");
   await shot("deliberate-sign-out", { caption: "A deliberate sign-out keeps no page and shows no session notice" });
   await signIn(page, "technician");
+  await quiet();
   const home = new URL(page.url()).pathname;
-  if (home !== "/") throw new Error(`signing in after a deliberate sign-out landed on ${home}, expected /`);
-  log(`deliberate sign-out: no redirect, no notice; signing in again lands on ${home}`);
+  if (home !== other) throw new Error(`herve's own landing is ${home}, yet after clarisse's session ended he landed on ${other}`);
+  log(`deliberate sign-out: no redirect, no notice; signing in again lands on ${home}, the same landing as after the kill`);
   await nav("/");
   await quiet();
 };

@@ -5,11 +5,13 @@ import { openSidebar, type DriveContext, type DriveScript } from "../browser.js"
  * The pilot's small UI fixes (#744), by the role signed in.
  * Direction: Trucks Overview's km sentence counts only trucks with km above 0
  * (= `GET /v1/assets/usage`), with its own words when none is missing; the
- * documents tile equals the rows of the list under it; in French the
+ * documents tile equals the expired papers of `GET /v1/todo` plus the papers
+ * due in `GET /v1/coming-up?days=30`, and the rows of the list under it; in French the
  * Dashboard's To do (See all) open-month row reads "Mois encore ouvert : novembre 2026".
  * Finance: VH001 → All actions → Log fuel offers no odometer and shows the
  * receipt photo without opening the optional details; saving it raises a
- * toast that sits at the top on a phone, clear of the bottom bar.
+ * toast that sits at the top on a phone, clear of the bottom bar (checked only
+ * at a phone width; a desktop run logs that it skipped the check).
  * Administrateur: the same form offers the odometer.
  * Run: pnpm verify drive flow:small-ui-744 --role director --lang fr
  *      pnpm verify drive flow:small-ui-744 --role finance --lang en --viewport 390x844
@@ -42,12 +44,20 @@ async function overview({ page, t, nav, shot, quiet, log, apiGet, lang }: DriveC
     }
   }
 
-  const tile = page.locator("[data-metric='documents-due']");
-  const tileValue = Number((await tile.locator("[data-slot='metric-value']").innerText()).replace(/\D/g, ""));
+  const [comingUp, todo] = await Promise.all([apiGet("/v1/coming-up?days=30"), apiGet("/v1/todo")]);
+  const count = (body: unknown, code: string) => (body as { rows: Array<{ code: string }> }).rows.filter((row) => row.code === code).length;
+  const expired = count(todo.body, "DOCUMENT_EXPIRED");
+  const due = expired + count(comingUp.body, "DOCUMENT_DUE");
+  if (due === 0) throw new Error("no DOCUMENT_EXPIRED in GET /v1/todo and no DOCUMENT_DUE in GET /v1/coming-up?days=30, so tile = list would prove nothing; reseed the slot");
+  const tile = page.locator("[data-slot='metric-tile'][data-metric='documents-due'] [data-slot='metric-value']");
+  if ((await tile.count()) !== 1) throw new Error(`expected one documents-due tile on Trucks Overview, found ${await tile.count()}`);
+  const tileValue = Number((await tile.innerText()).replace(/\D/g, ""));
   const dueCard = page.locator("[data-slot='card']").filter({ has: page.getByText(t("Documents et entretiens à venir", "Documents and services due"), { exact: true }) });
+  if ((await dueCard.count()) !== 1) throw new Error(`expected one "Documents and services due" card under the tiles, found ${await dueCard.count()}`);
   const rows = await dueCard.locator("[data-slot='to-do-row']").count();
-  log(`documents tile ${tileValue}, rows in the list under it ${rows}`);
-  if (tileValue !== rows) throw new Error(`the documents tile says ${tileValue}, the list under it has ${rows} rows`);
+  log(`documents tile ${tileValue}, rows in the list under it ${rows}, papers per the reads ${due} (${expired} expired in GET /v1/todo, ${due - expired} due in GET /v1/coming-up?days=30)`);
+  if (tileValue !== due) throw new Error(`the documents tile says ${tileValue}, the reads give ${expired} expired + ${due - expired} due = ${due}`);
+  if (rows !== tileValue) throw new Error(`the documents tile says ${tileValue}, the list under it has ${rows} rows`);
   await shot("trucks-overview", {
     caption: "Trucks Overview: km known only for trucks with km, and the documents tile equals its list",
     highlight: km,
@@ -112,12 +122,16 @@ async function fuelForm({ page, t, shot, quiet, log, account }: DriveContext) {
   const barBox = (await bar.isVisible()) ? await bar.boundingBox() : null;
   log(`viewport ${viewport?.width}x${viewport?.height}; toast y ${toastBox?.y} h ${toastBox?.height}; bottom bar y ${barBox?.y ?? "none"}`);
   if (toastBox === null) throw new Error("the toast has no box");
-  if (viewport !== null && viewport.width < 768) {
+  if (viewport === null || viewport.width >= 768) {
+    log(`SKIPPED: the toast's phone position is not checked at ${viewport?.width ?? "an unknown"} px wide; rerun with --viewport 390x844 to check it`);
+    await shot("fuel-toast", { caption: "The fuel expense's toast at desktop width; its phone position is checked only at 390 px", highlight: toast });
+  } else {
     if (barBox === null) throw new Error("no bottom bar on a phone width");
     if (toastBox.y + toastBox.height >= barBox.y) throw new Error(`the toast (bottom ${toastBox.y + toastBox.height}) overlaps the bottom bar (top ${barBox.y})`);
     if (toastBox.y >= 200) throw new Error(`the toast is not at the top on a phone: y ${toastBox.y}`);
+    log("phone: the toast sits at the top, clear of the bottom bar");
+    await shot("fuel-toast", { caption: "The fuel expense's toast: at the top on a phone, clear of the bottom bar", highlight: toast });
   }
-  await shot("fuel-toast", { caption: "The fuel expense's toast: at the top on a phone, clear of the bottom bar", highlight: toast });
   await quiet();
 }
 
