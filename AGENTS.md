@@ -63,7 +63,7 @@ TypeScript strict + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` + 
 
 **One command layer, one write path** (§1, §5). Every mutation — web form, offline sync, CSV import, future AI agent — is a named, versioned command (`register-asset.v1`) through the same pipeline: authenticate → authorize → module check → idempotency → schema → optimistic concurrency → invariants → approval rules → **atomic commit** (records + command receipt + append-only audit event in one transaction). No adapter writes to the database directly. The one sanctioned exception is authentication state (sessions and credentials in `apps/api/src/auth/local.ts`); artifact registration in `apps/api/src/artifacts/routes.ts` still writes directly and is due to become a `register-artifact` command. Reads are plain REST/SQL views (CQRS-lite, no projections).
 
-Canonical HTTP writes use `POST /v1/commands/:name` with `{ version, envelope, payload }`. The older generic `POST /v1/commands` shape is a temporary compatibility facade (ADR-0002). Add no new callers of it, tests included.
+HTTP writes use `POST /v1/commands/:name` with `{ version, envelope, payload }`. The generic `POST /v1/commands` (name in the body) was removed (ADR-0015); `GET /v1/commands` is the command catalog.
 
 Adding a command touches three places:
 1. **Payload schema** in `packages/contracts/src/commands/<name>.ts` — Zod object composing `commandEnvelope` from `envelope.ts`, plus a co-located test.

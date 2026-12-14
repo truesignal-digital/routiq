@@ -47,10 +47,9 @@ describe("Command receipts for failed commands", () => {
     const idempotencyKey = opts.idempotencyKey ?? `idem-${randomUUID()}`;
     const response = await testApp.app.inject({
       method: "POST",
-      url: "/v1/commands",
+      url: "/v1/commands/register-asset",
       headers: { authorization: `Bearer ${token}` },
       payload: {
-        name: "register-asset",
         version: 1,
         envelope: {
           commandId,
@@ -243,10 +242,9 @@ describe("Command receipts for failed commands", () => {
 
     const response = await testApp.app.inject({
       method: "POST",
-      url: "/v1/commands",
+      url: "/v1/commands/register-asset",
       headers: { authorization: `Bearer ${seeded.token}` },
       payload: {
-        name: "register-asset",
         version: 1,
         envelope: {
           commandId,
@@ -315,7 +313,7 @@ describe("Command receipts for failed commands", () => {
     // First execution
     const response1 = await testApp.app.inject({
       method: "POST",
-      url: "/v1/commands",
+      url: "/v1/commands/register-asset",
       headers: { authorization: `Bearer ${seeded.token}` },
       payload: body,
     });
@@ -326,7 +324,7 @@ describe("Command receipts for failed commands", () => {
     // Exact retry
     const response2 = await testApp.app.inject({
       method: "POST",
-      url: "/v1/commands",
+      url: "/v1/commands/register-asset",
       headers: { authorization: `Bearer ${seeded.token}` },
       payload: body,
     });

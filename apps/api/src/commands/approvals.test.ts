@@ -48,10 +48,9 @@ describe("approval evaluation", () => {
     const idempotencyKey = opts.idempotencyKey ?? `idem-${randomUUID()}`;
     const response = await testApp.app.inject({
       method: "POST",
-      url: "/v1/commands",
+      url: "/v1/commands/register-asset",
       headers: { authorization: `Bearer ${token}` },
       payload: {
-        name: "register-asset",
         version: 1,
         envelope: {
           commandId,

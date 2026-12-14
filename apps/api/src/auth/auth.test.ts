@@ -321,7 +321,10 @@ describe("username/PIN login", () => {
 });
 
 describe("protected surfaces", () => {
-  it.each(["/v1/me", "/v1/commands"])("%s without a token → AUTH_REQUIRED", async (url) => {
+  it.each([
+    "/v1/me",
+    "/v1/commands",
+  ])("%s without a token → AUTH_REQUIRED", async (url) => {
     const res = await ctx.app.inject({ method: "GET", url });
     expect(res.statusCode).toBe(401);
     expect(res.json()).toEqual({ error: { code: "AUTH_REQUIRED" } });
