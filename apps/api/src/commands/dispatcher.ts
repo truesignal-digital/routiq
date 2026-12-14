@@ -433,6 +433,15 @@ export async function dispatchCommand(
       }),
     );
   }
+  // `row_version` is a Postgres integer: a larger expectedVersion can match no
+  // row, and binding it against the column fails in Postgres as a 500 (#796, N6).
+  if ((outer.data.envelope.expectedVersion ?? 0) > ROW_VERSION_MAX) {
+    return commandErrorResponse(
+      new CommandError(400, "VALIDATION_FAILED", {
+        issues: [{ code: "too_big", path: ["envelope", "expectedVersion"] }],
+      }),
+    );
+  }
 
   /**
    * What every receipt for this call stores — success, replay comparison and
@@ -708,7 +717,9 @@ export async function dispatchCommand(
       } else if (inputDataException(error)) {
         // A time past what Postgres stores (an offset carrying year 1 into
         // year 0, or 9999 into 10000), or text it cannot encode: the
-        // request's own values, not a server bug.
+        // request's own values, not a server bug. Logged in case a value the
+        // server computed went out of range instead.
+        log?.warn?.({ err: error, event: "command.input_data_exception" });
         commandError = new CommandError(400, "VALIDATION_FAILED");
       } else {
         reportFailure(error);
@@ -965,6 +976,9 @@ function elapsedMs(started: number): number {
 }
 
 /** §5.3 optimistic concurrency: mutations of existing rows must carry expectedVersion. */
+/** The largest `row_version` Postgres can hold (`integer`). */
+export const ROW_VERSION_MAX = 2_147_483_647;
+
 export function checkOptimisticVersion(envelope: CommandEnvelope, currentVersion: number): void {
   if (envelope.expectedVersion === undefined) {
     throw new CommandError(400, "EXPECTED_VERSION_REQUIRED");

@@ -62,4 +62,6 @@ What it found, all fixed with an example in `found-by-fuzzing.test.ts`. The HTTP
 - Year arithmetic dropped leading zeros (`lock-period` wrote `23-12-01`; `addDays` read years 0–99 as 1900–1999 and wrote 10000 as `+010000`; `monthBounds` and `shiftMonth` the same): reads over `to=9999-12-31` crashed, and a vehicle's finance for `0023-01` charted months no period matches. Years are now padded to four digits.
 - `record-meter-reading` on an unknown vehicle hit the foreign key and answered 500; it now answers `REFERENCE_NOT_FOUND`.
 
-Filed, not fixed here: accepted expenses at the maximum amount (#799) or dated in year 1 or 9999 (#800) make some reads answer 500.
+- An `expectedVersion` past what Postgres `integer` holds (2147483648) answered 500 on commands that compare `row_version`; the dispatcher now refuses it with `VALIDATION_FAILED`, and the fuzzer's envelopes draw versions at that edge.
+- An expense dated in year 1 broke `/v1/todo`: the open month 0001-01 "ended" on `1-02-01` (#800). Years are padded there too.
+- Two accepted expenses at the contract's maximum amount summed past the largest safe integer and crashed `/v1/todo`, `/v1/finance/overview` and `/v1/dashboard` (#799). `serializeMinor` now refuses such a total with `422 TOTAL_TOO_LARGE`. Bounding amounts in the contract (a new command version) is still open on #799.

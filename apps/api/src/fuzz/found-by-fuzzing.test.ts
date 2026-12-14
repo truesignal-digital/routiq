@@ -94,6 +94,64 @@ describe("found by fuzzing", () => {
     expect(series.map((month) => month.periodCode)).toEqual(["0022-08", "0022-09", "0022-10", "0022-11", "0022-12", "0023-01"]);
   });
 
+  it("refuses an expectedVersion no row_version can hold, instead of crashing on Postgres", async () => {
+    // rename-branch bound 2147483648 against an integer column and answered 500 (review round 3, N6).
+    const send = (expectedVersion: number) =>
+      ctx.app.inject({
+        method: "POST",
+        url: "/v1/commands/rename-branch",
+        headers: { authorization: `Bearer ${token}` },
+        payload: { version: 1, envelope: { commandId: randomUUID(), idempotencyKey: randomUUID(), origin: "HUMAN_UI", expectedVersion }, payload: { branchId: randomUUID(), name: "Douala Port" } },
+      });
+    for (const version of [2_147_483_648, Number.MAX_SAFE_INTEGER]) {
+      const response = await send(version);
+      expect(response.statusCode, `${version}: ${response.body}`).toBe(400);
+      expect(code(response)).toBe("VALIDATION_FAILED");
+    }
+    const largest = await send(2_147_483_647);
+    expect(largest.statusCode, largest.body).toBeLessThan(500);
+  });
+
+  /** A fresh workspace with a director, so stored expenses here meet no other test's. */
+  async function freshWorkspace() {
+    const { workspace } = await seedWorkspace(ctx.db);
+    const director = await seedMember(ctx.db, { workspaceId: workspace.id, role: "DIRECTOR", allBranches: true });
+    return (await createSession(ctx.db, { principalId: director.principal.id, workspaceId: workspace.id })).token;
+  }
+
+  const expense = (session: string, economicDate: string, amountMinor: number) =>
+    ctx.app.inject({
+      method: "POST",
+      url: "/v1/commands/record-expense",
+      headers: { authorization: `Bearer ${session}` },
+      payload: {
+        version: 1,
+        envelope: { commandId: randomUUID(), idempotencyKey: randomUUID(), origin: "HUMAN_UI" },
+        payload: { entryId: randomUUID(), branchCode: "DLA", categoryCode: "FUEL", economicDate, amountMinor, paymentMethod: "CASH", postings: [{ amountMinor }] },
+      },
+    });
+
+  it("reads the to-do list after an expense dated in year 1", async () => {
+    // The open month 0001-01 ended on "1-02-01", which the response schema refused (#800).
+    const session = await freshWorkspace();
+    expect((await expense(session, "0001-01-01", 1000)).statusCode).toBe(200);
+    const todo = await ctx.app.inject({ method: "GET", url: "/v1/todo", headers: { authorization: `Bearer ${session}` } });
+    expect(todo.statusCode, todo.body.slice(0, 300)).toBe(200);
+    const rows = (JSON.parse(todo.body) as { rows: { code: string; since: string }[] }).rows;
+    expect(rows.find((row) => row.code === "PERIOD_OPEN")?.since).toBe("0001-02-01T00:00:00.000Z");
+  });
+
+  it("refuses a total past the largest safe integer with a stable code instead of crashing", async () => {
+    // Two accepted expenses at the contract's maximum sum past what the wire carries (#799).
+    const session = await freshWorkspace();
+    for (let i = 0; i < 2; i++) expect((await expense(session, "2026-03-01", Number.MAX_SAFE_INTEGER)).statusCode).toBe(200);
+    for (const url of ["/v1/todo", "/v1/finance/overview", "/v1/dashboard"]) {
+      const response = await ctx.app.inject({ method: "GET", url, headers: { authorization: `Bearer ${session}` } });
+      expect(response.statusCode, `${url}: ${response.body.slice(0, 200)}`).toBe(422);
+      expect(code(response), url).toBe("TOTAL_TOO_LARGE");
+    }
+  });
+
   it("refuses nesting deeper than the contracts describe, without walking it recursively", async () => {
     let deep: unknown = "a\u0000b";
     for (let level = 0; level < 3000; level++) deep = { n: deep };

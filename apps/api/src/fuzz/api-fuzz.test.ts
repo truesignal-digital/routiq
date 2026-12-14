@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import fc from "fast-check";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { AUTH_ERROR_CODES, COMMAND_ERROR_CODES, COMMAND_ORIGINS, TOGGLEABLE_MODULE_CODES, VALIDATION_ERROR_CODES } from "@routiq/contracts";
+import { AUTH_ERROR_CODES, COMMAND_ERROR_CODES, COMMAND_ORIGINS, READ_ERROR_CODES, TOGGLEABLE_MODULE_CODES, VALIDATION_ERROR_CODES } from "@routiq/contracts";
 import { createSession } from "../auth/local.js";
 import { renderSnapshot } from "../commands/contract-snapshots.js";
 import { listCommandDefinitions } from "../commands/dispatcher.js";
@@ -34,7 +34,7 @@ const options = (numRuns: number) => ({ numRuns, ...(SEED === undefined ? {} : {
 const budget = (requests: number) => Math.max(30_000, requests * 60);
 
 const KNOWN_CODES = new Set<string>([...AUTH_ERROR_CODES, ...VALIDATION_ERROR_CODES, ...COMMAND_ERROR_CODES]);
-const READ_CODES = new Set<string>([...KNOWN_CODES, "REFERENCE_NOT_FOUND", "ROLE_FORBIDDEN", "MODULE_DISABLED"]);
+const READ_CODES = new Set<string>([...KNOWN_CODES, ...READ_ERROR_CODES, "REFERENCE_NOT_FOUND", "ROLE_FORBIDDEN", "MODULE_DISABLED"]);
 
 const definitions = listCommandDefinitions();
 const schemas = new Map(definitions.map((def) => [`${def.name}.v${def.version}`, JSON.parse(renderSnapshot(def)) as JsonSchema]));
@@ -159,7 +159,11 @@ describe("API fuzz", () => {
         fc.constantFrom(...EDGE_DATES).map((day) => `${day}T00:00:00.000Z`),
         fc.constantFrom(...EDGE_TIMES),
       ),
-      expectedVersion: fc.integer({ min: 0, max: 5 }),
+      // Small versions meet real rows; the int4 edge and past it meet a Postgres integer column (review round 3, N6).
+      expectedVersion: fc.oneof(
+        { weight: 4, arbitrary: fc.integer({ min: 0, max: 5 }) },
+        { weight: 1, arbitrary: fc.constantFrom(2_147_483_647, 2_147_483_648, Number.MAX_SAFE_INTEGER) },
+      ),
     },
     { requiredKeys: ["commandId", "idempotencyKey", "origin"] },
   );

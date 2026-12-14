@@ -26,7 +26,7 @@ type RefusalCode =
  */
 export class ReadRefusal extends Error {
   constructor(
-    readonly status: 400 | 403 | 404,
+    readonly status: 400 | 403 | 404 | 422,
     readonly code: RefusalCode,
     readonly metadata?: Record<string, unknown>,
   ) {
