@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 808159,
+    "ceiling": 835832,
     "raises": [
       {
         "date": "2026-10-06",
@@ -331,11 +331,17 @@
         "from": 807117,
         "to": 808159,
         "reason": "#770 slice 1: the Overview's widgets, ready-made dashboards and their switcher (+1042 B gzip over develop at c911db25)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 808159,
+        "to": 835832,
+        "reason": "Stock (#753, #757) over develop at 25ad30e7: the lazy Stock page with the Base UI combobox behind the part picker, the Receive parts and Cancel receipt forms and the Receipts list and panel"
       }
     ]
   },
   "web.initial-css-gzip": {
-    "ceiling": 23756,
+    "ceiling": 23827,
     "raises": [
       {
         "date": "2026-10-06",
@@ -426,11 +432,17 @@
         "from": 23462,
         "to": 23756,
         "reason": "Train 2026-12-13 (#742, #741, #744, #743, #748, #751, #749, #750): branch scope picker, money refresh and missing receipts, pilot words and small UI, session end and sign-in, picture preview, refused work order, vehicle import, Excel export; one raise replaces the seven per-PR raises. +294 B gzip over develop's 23462 B, measured on the train tip (#744 toast position classes and #748 picture preview dialog; their records summed to 337 B)."
+      },
+      {
+        "date": "2026-12-14",
+        "from": 23756,
+        "to": 23827,
+        "reason": "Stock (#753) over develop at 25ad30e7: the classes the Stock row and its route first use"
       }
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 290976,
+    "ceiling": 294820,
     "raises": [
       {
         "date": "2026-10-06",
@@ -725,6 +737,12 @@
         "from": 290869,
         "to": 290976,
         "reason": "#770 slice 1: switcher words in both locales and the dashboard search param (+107 B gzip over develop at c911db25)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 290976,
+        "to": 294820,
+        "reason": "Stock (#753, #757) over develop at 25ad30e7: the Stock sidebar row, route and loader, and the fr/en strings for parts, receiving parts, receipts and cancelling a receipt in the locale catalogs"
       }
     ]
   }
