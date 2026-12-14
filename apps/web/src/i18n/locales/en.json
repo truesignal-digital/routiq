@@ -216,7 +216,7 @@
     "RECORDING_THRESHOLD_NOT_BELOW_CEILING": "The amount that posts directly must stay below the amount Finance approves up to.",
     "EXPORT_TOO_LARGE": "Too many rows for one file. Pick a month or add a filter.",
     "CURRENT_PIN_INCORRECT": "The current PIN is not right.",
-    "PIN_CHANGE_LOCKED": "Too many wrong PINs. Try again in 15 minutes, or ask an administrator to reset your PIN.",
+    "PIN_CHANGE_LOCKED": "Too many wrong PINs, so your login is locked for a while. Try again later, or ask an administrator to reset your PIN.",
     "PIN_CHANGE_REQUIRED": "Choose your own PIN before you continue."
   },
   "assets": {

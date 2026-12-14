@@ -34,7 +34,8 @@ whatever its access says.
   (username + PIN). A PIN someone else set (the vendor at provisioning, an
   Administrator adding or resetting it) is replaced by the person at their
   next sign-in, before anything else opens; anyone may change their own PIN
-  from My settings (`change-my-pin`).
+  from My settings (`change-my-pin`). Wrong PINs typed there count with
+  wrong sign-ins: five lock the login for 15 minutes.
 - **Fonction** (what they do: Chauffeur, Mécanicien, Hôtesse…) is not **Rôle**
   (what they may do in the app).
 - **Chauffeur attitré** is the regular driver of a vehicle. It is optional and

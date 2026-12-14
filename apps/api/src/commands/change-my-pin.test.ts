@@ -121,8 +121,40 @@ describe("change-my-pin.v1", () => {
     const retryAfter = body.error.metadata.retryAfterSeconds as number;
     expect(retryAfter).toBeGreaterThan(0);
     expect(retryAfter).toBeLessThanOrEqual(15 * 60);
-    // Sign-in is its own count: the member is not locked out of the app.
-    expect((await login(m.username, m.pin)).statusCode).toBe(200);
+    // One counter for the PIN wherever it is typed: sign-in is locked too, so
+    // a guesser cannot move to the sign-in screen for five more tries.
+    expect((await login(m.username, m.pin)).json()).toMatchObject({ error: { code: "AUTH_LOCKED" } });
+  });
+
+  it("counts wrong PINs typed at sign-in and here together", async () => {
+    const m = await member();
+    for (let attempt = 0; attempt < 3; attempt++) await login(m.username, "0000");
+    for (let attempt = 0; attempt < 2; attempt++) {
+      expect((await change(m.token, { currentPin: "0000", newPin: "905173" })).statusCode).toBe(422);
+    }
+    expect((await change(m.token, { currentPin: m.pin, newPin: "905173" })).statusCode).toBe(429);
+  });
+
+  it("holds the limit when guesses arrive all at once, and never lets the right PIN through behind them", async () => {
+    const m = await member();
+    // Wrong guesses fired together, with the right PIN in the middle of them.
+    const guesses = Array.from({ length: 40 }, (_, i) => (i === 20 ? m.pin : String(1000 + i)));
+    const responses = await Promise.all(guesses.map((pin) => change(m.token, { currentPin: pin, newPin: "905173" })));
+    const codes = responses.map((response) => (response.statusCode === 200 ? "OK" : response.json().error.code));
+
+    // The right PIN either got in before the fifth wrong one or was refused as
+    // locked. Getting in resets the count, as a right PIN at sign-in does, so
+    // at most five wrong PINs come before it and five after.
+    const right = codes[20];
+    expect(["OK", "PIN_CHANGE_LOCKED"]).toContain(right);
+    const wrongAllowed = right === "OK" ? 10 : 5;
+    expect(codes.filter((code) => code === "CURRENT_PIN_INCORRECT").length).toBeLessThanOrEqual(wrongAllowed);
+    expect(codes.filter((code) => code === "PIN_CHANGE_LOCKED").length).toBeGreaterThanOrEqual(39 - wrongAllowed);
+    if (right === "OK") {
+      expect((await login(m.username, "905173")).statusCode).toBe(200);
+    } else {
+      expect((await login(m.username, "905173")).statusCode).not.toBe(200);
+    }
   });
 
   it("refuses while the login itself is locked from wrong sign-ins", async () => {

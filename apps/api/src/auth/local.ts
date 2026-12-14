@@ -147,6 +147,63 @@ export async function loginWithPin(db: Db, input: LoginRequest): Promise<LoginRe
   });
 }
 
+/** Where a member's current PIN stands when they try to change it (`change-my-pin`). */
+export type CurrentPinCheck =
+  | { ok: true }
+  | { ok: false; code: "CURRENT_PIN_INCORRECT" }
+  | { ok: false; code: "PIN_CHANGE_LOCKED"; retryAfterSeconds: number }
+  | { ok: false; code: "REFERENCE_NOT_FOUND" };
+
+/**
+ * Checks a signed-in member's current PIN, counting a wrong one on the same
+ * counter sign-in uses: five wrong PINs, whether typed at sign-in or in Change
+ * my PIN, lock the credential for fifteen minutes. Without that, a thief holding
+ * an unlocked phone could guess the PIN here without limit.
+ *
+ * Run it in a transaction of its own that commits (the dispatcher's `precheck`),
+ * never inside the command's: a refused command rolls back, and a count written
+ * there would roll back with it. Same shape as {@link loginWithPin}: the hash is
+ * checked before the row lock, then the lock is taken and the row re-read, so
+ * parallel wrong guesses cannot lose increments and a right one cannot get past
+ * a lockout that a parallel guess just set.
+ */
+export async function checkCurrentPin(
+  tx: Pick<Db, "select" | "update">,
+  opts: { workspaceId: string; principalId: string; pin: string },
+): Promise<CurrentPinCheck> {
+  const own = and(eq(credentials.workspaceId, opts.workspaceId), eq(credentials.principalId, opts.principalId));
+  const [seen] = await tx.select().from(credentials).where(own);
+  if (!seen || seen.disabledAt) return { ok: false, code: "REFERENCE_NOT_FOUND" };
+
+  const lockedFor = (lockedUntil: Date | null, at: number) =>
+    lockedUntil && lockedUntil.getTime() > at ? Math.ceil((lockedUntil.getTime() - at) / 1000) : undefined;
+  const lockedAtStart = lockedFor(seen.lockedUntil, Date.now());
+  if (lockedAtStart !== undefined) {
+    return { ok: false, code: "PIN_CHANGE_LOCKED", retryAfterSeconds: lockedAtStart };
+  }
+
+  const pinMatches = await verifyPin(opts.pin, seen.pinHash);
+
+  const [current] = await tx.select().from(credentials).where(own).for("update");
+  if (!current || current.disabledAt) return { ok: false, code: "REFERENCE_NOT_FOUND" };
+  const commitTime = Date.now();
+  const lockedNow = lockedFor(current.lockedUntil, commitTime);
+  if (lockedNow !== undefined) return { ok: false, code: "PIN_CHANGE_LOCKED", retryAfterSeconds: lockedNow };
+  // The PIN changed while it was being hashed: what was checked is no longer the PIN.
+  if (pinMatches && current.pinHash === seen.pinHash) return { ok: true };
+
+  const failedAttempts = current.failedAttempts + 1;
+  await tx
+    .update(credentials)
+    .set(
+      failedAttempts >= MAX_PIN_ATTEMPTS
+        ? { failedAttempts: 0, lockedUntil: new Date(commitTime + PIN_LOCKOUT_MS) }
+        : { failedAttempts },
+    )
+    .where(eq(credentials.id, current.id));
+  return { ok: false, code: "CURRENT_PIN_INCORRECT" };
+}
+
 /** Local implementation of the identity seam: opaque tokens in the sessions table. */
 export class LocalSessionProvider implements IdentityProvider {
   constructor(private readonly db: Db) {}

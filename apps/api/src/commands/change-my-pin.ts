@@ -1,44 +1,10 @@
 import { changeMyPinPayload, ROLES, type ChangeMyPinPayload } from "@routiq/contracts";
-import { and, desc, eq, gt, ne } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
+import { checkCurrentPin } from "../auth/local.js";
 import { hashPin, verifyPin } from "../auth/pin.js";
-import { commands, credentials, memberships, sessions } from "../db/schema.js";
-import { appendAuditEvent, CommandError, registerCommand, type CommandContext, type Tx } from "./dispatcher.js";
+import { credentials, memberships, sessions } from "../db/schema.js";
+import { appendAuditEvent, CommandError, registerCommand } from "./dispatcher.js";
 import { redactSecrets } from "./redaction.js";
-
-/** Five wrong current PINs within fifteen minutes stop PIN changes for the rest of that window. */
-export const MAX_WRONG_CURRENT_PINS = 5;
-export const WRONG_CURRENT_PIN_WINDOW_MS = 15 * 60 * 1000;
-
-/**
- * How long PIN changes stay refused, in seconds, or undefined when they are open.
- *
- * A wrong current PIN refuses the command, which rolls its transaction back, so
- * a counter written on the credential would roll back with it. What survives is
- * the REJECTED receipt the dispatcher writes for every refusal, so the count is
- * taken from those. This holds a thief who has a session but not the PIN to five
- * guesses per window here, on top of the five that sign-in allows.
- */
-async function lockedForSeconds(tx: Tx, ctx: CommandContext, now: number): Promise<number | undefined> {
-  const recent = await tx
-    .select({ at: commands.executedAt })
-    .from(commands)
-    .where(
-      and(
-        eq(commands.workspaceId, ctx.workspaceId),
-        eq(commands.initiatedByPrincipalId, ctx.principalId),
-        eq(commands.commandType, "change-my-pin"),
-        eq(commands.failureCode, "CURRENT_PIN_INCORRECT"),
-        gt(commands.executedAt, new Date(now - WRONG_CURRENT_PIN_WINDOW_MS)),
-      ),
-    )
-    .orderBy(desc(commands.executedAt))
-    .limit(MAX_WRONG_CURRENT_PINS);
-
-  const oldestCounted = recent[MAX_WRONG_CURRENT_PINS - 1];
-  if (oldestCounted === undefined) return undefined;
-  // Open again once the oldest of the five leaves the window.
-  return Math.max(1, Math.ceil((oldestCounted.at.getTime() + WRONG_CURRENT_PIN_WINDOW_MS - now) / 1000));
-}
 
 /**
  * A member replaces their own PIN (settings design, "Change my PIN"). Until
@@ -66,6 +32,29 @@ registerCommand<ChangeMyPinPayload>({
   // key that looks like a secret, at any depth.
   redactPayload: redactSecrets,
 
+  // The guess is counted in a transaction that commits, on the counter sign-in
+  // uses: a refusal from `execute` rolls back, so a count kept there would not
+  // survive it, and parallel guesses would each see a clean slate.
+  async precheck(tx, ctx, payload) {
+    const check = await checkCurrentPin(tx, {
+      workspaceId: ctx.workspaceId,
+      principalId: ctx.principalId,
+      pin: payload.currentPin,
+    });
+    if (check.ok) return undefined;
+    switch (check.code) {
+      case "CURRENT_PIN_INCORRECT":
+        return new CommandError(422, "CURRENT_PIN_INCORRECT");
+      case "PIN_CHANGE_LOCKED":
+        return new CommandError(429, "PIN_CHANGE_LOCKED", { retryAfterSeconds: check.retryAfterSeconds });
+      case "REFERENCE_NOT_FOUND":
+        return new CommandError(422, "REFERENCE_NOT_FOUND", {
+          referenceType: "credential",
+          referenceCode: ctx.principalId,
+        });
+    }
+  },
+
   async execute(tx, ctx, envelope, payload) {
     // Same lock order as sign-in and reset-member-pin: the credential first,
     // then sessions, so none of the three can deadlock another.
@@ -81,16 +70,14 @@ registerCommand<ChangeMyPinPayload>({
       });
     }
 
+    // Checked again under this transaction's lock: the precheck committed
+    // before it, and a parallel guess or reset may have landed in between.
     const now = Date.now();
-    const signInLockedFor =
-      credential.lockedUntil && credential.lockedUntil.getTime() > now
-        ? Math.ceil((credential.lockedUntil.getTime() - now) / 1000)
-        : undefined;
-    const retryAfterSeconds = signInLockedFor ?? (await lockedForSeconds(tx, ctx, now));
-    if (retryAfterSeconds !== undefined) {
-      throw new CommandError(429, "PIN_CHANGE_LOCKED", { retryAfterSeconds });
+    if (credential.lockedUntil && credential.lockedUntil.getTime() > now) {
+      throw new CommandError(429, "PIN_CHANGE_LOCKED", {
+        retryAfterSeconds: Math.ceil((credential.lockedUntil.getTime() - now) / 1000),
+      });
     }
-
     if (!(await verifyPin(payload.currentPin, credential.pinHash))) {
       throw new CommandError(422, "CURRENT_PIN_INCORRECT");
     }
