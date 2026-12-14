@@ -74,3 +74,12 @@ export async function nextWorkOrderNumber(tx: Tx, ctx: CommandContext): Promise<
 export async function nextIssueNumber(tx: Tx, ctx: CommandContext): Promise<number> {
   return Number(await nextScopedSequence(tx, ctx, "ISSUE"));
 }
+
+/**
+ * Stock movements are numbered per workspace (docs/specs/stock.md), like work
+ * orders: one counter for every store and kind, gap-free and rolled back with
+ * a refused command.
+ */
+export async function nextStockMovementNumber(tx: Tx, ctx: CommandContext): Promise<number> {
+  return Number(await nextScopedSequence(tx, ctx, "STOCK_MOVEMENT"));
+}

@@ -220,6 +220,9 @@
     "PIN_CHANGE_LOCKED": "Trop de codes erronés : votre accès est verrouillé pour un moment. Réessayez plus tard, ou demandez à un administrateur de réinitialiser votre code PIN.",
     "PIN_CHANGE_REQUIRED": "Choisissez votre propre code PIN avant de continuer.",
     "INVENTORY_ITEM_NAME_TAKEN": "Un article porte déjà ce nom. Choisissez-le dans la liste ou donnez un autre nom.",
+    "STOCK_RECEIPT_ALREADY_REVERSED": "Cette réception a déjà été annulée.",
+    "STOCK_RECEIPT_EXPENSE_PENDING": "La facture de cette réception attend encore dans Argent. Approuvez-la ou rejetez-la d'abord, puis annulez la réception.",
+    "STOCK_VALUATION_REFUSED": "Le magasin ne peut pas prendre cette quantité ou ce montant. Vérifiez les chiffres et réessayez.",
     "PARTY_NAME_TAKEN": "Un fournisseur porte déjà ce nom. Choisissez-le dans la liste, ou donnez à celui-ci un nom qui les distingue."
   },
   "assets": {
@@ -1893,8 +1896,78 @@
     "notify": {
       "success": {
         "partCreated": "Article créé",
-        "partUpdated": "Article mis à jour"
+        "partUpdated": "Article mis à jour",
+        "received": "Articles réceptionnés",
+        "receivedInvoiceWaits": "Articles réceptionnés. La facture attend une approbation dans Argent.",
+        "receiptReversed": "Réception annulée"
+      },
+      "warnings": {
+        "EVIDENCE_MISSING": "Aucune photo de facture jointe."
       }
+    },
+    "receive": {
+      "description": "Les articles entrent au magasin de l'agence, et la facture du fournisseur est enregistrée dans Argent.",
+      "groups": {
+        "what": "Ce qui est arrivé",
+        "invoice": "Fournisseur et facture"
+      },
+      "part": "Article",
+      "partRequired": "Choisissez l'article reçu.",
+      "quantity": "Quantité",
+      "unitPrice": "Prix unitaire",
+      "total": "Total",
+      "date": "Date de réception",
+      "branch": "Agence",
+      "supplier": "Fournisseur",
+      "paymentMethod": "Moyen de paiement",
+      "invoice": "Photo de la facture",
+      "warrantyStart": "Début de garantie",
+      "warrantyEnd": "Fin de garantie",
+      "warrantyKm": "Limite de garantie en km",
+      "kmUnit": "km",
+      "paymentReference": "Référence du paiement"
+    },
+    "receipts": {
+      "title": "Réceptions",
+      "loading": "Chargement des réceptions…",
+      "loadFailed": "Impossible de charger les réceptions.",
+      "empty": "Aucune réception de {part} pour l'instant.",
+      "columns": {
+        "date": "Date",
+        "supplier": "Fournisseur",
+        "quantity": "Quantité",
+        "unitPrice": "Prix unitaire",
+        "total": "Total",
+        "warrantyEnd": "Fin de garantie",
+        "status": "Statut"
+      },
+      "status": {
+        "received": "Réceptionné",
+        "reversed": "Annulée",
+        "reversal": "Annulation",
+        "negative": "Sous zéro"
+      },
+      "quantityLine": "Qté {quantity}",
+      "quantityPriceLine": "{quantity} × {price}",
+      "warrantyLine": "Gar. {date}"
+    },
+    "receipt": {
+      "title": "Réception",
+      "reversalTitle": "Annulation de réception",
+      "loading": "Chargement de la réception…",
+      "loadFailed": "Impossible de charger la réception.",
+      "store": "Magasin",
+      "entry": "Facture dans Argent",
+      "warranty": "Garantie",
+      "kmLimit": "{km, number} km",
+      "quantityWithUnit": "{quantity} {unit}",
+      "openReversal": "Voir l'annulation",
+      "openReceipt": "Voir la réception annulée"
+    },
+    "reverse": {
+      "description": "Retire {quantity} × {part} du magasin pour {total}, et annule la facture dans Argent. La réception reste dans l'historique.",
+      "reason": "Motif",
+      "otherReason": "Motif en vos mots"
     }
   },
   "persons": {
@@ -2781,6 +2854,19 @@
       "label": "Modifier l'article",
       "submit": "Enregistrer l'article",
       "submitting": "Enregistrement…"
+    },
+    "receive-stock": {
+      "label": "Réceptionner des articles",
+      "short": "Réceptionner",
+      "submit": "Réceptionner les articles",
+      "submitting": "Réception…"
+    },
+    "reverse-stock-receipt": {
+      "label": "Annuler la réception",
+      "short": "Annuler la réception",
+      "submit": "Annuler la réception",
+      "submitting": "Annulation…",
+      "dismiss": "Garder la réception"
     },
     "register-supplier": {
       "label": "Nouveau fournisseur",

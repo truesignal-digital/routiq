@@ -28,6 +28,8 @@ import { canReadEntry } from "../reads/money-scope.js";
 import { ANY_ROLE, defineRead, type ReadTx } from "../reads/define-read.js";
 import { invalidRequest, notFound, ReadRefusal } from "../reads/read-gate.js";
 import { linkedArtifact } from "../reads/record-artifacts.js";
+import { STOCK_READER_ROLES } from "../reads/inventory-items.js";
+import { scopedMovementCommand } from "../reads/stock-movements.js";
 
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
@@ -457,6 +459,29 @@ export function registerArtifactRoutes(
         if (!issue) throw notFound();
         await requireScopedAsset(tx, auth, issue.assetId);
         return linkedArtifact(tx, auth.workspaceId, issue.createdByCommandId, artifactId);
+      }),
+  );
+
+  /**
+   * The invoice photo of a stock receipt (#757), for a caller who may read the
+   * movement: the INVENTORY module, a Stock role, the movement's store in the
+   * caller's branches, the file linked by the command that recorded it.
+   */
+  defineRead(
+    app,
+    { db, requireAuth },
+    {
+      path: "/v1/stock/movements/:movementId/artifacts/:artifactId/download-url",
+      module: "INVENTORY",
+      roles: STOCK_READER_ROLES,
+      branchScope: "per-record",
+    },
+    async ({ req, reply, auth, read }) =>
+      sendDownloadUrl(req, reply, auth, read, "stock_movement_download_url.failed", async (tx, auth) => {
+        const params = z.object({ movementId: z.uuid(), artifactId: z.uuid() }).safeParse(req.params);
+        if (!params.success) throw invalidRequest();
+        const commandId = await scopedMovementCommand(tx, auth, params.data.movementId);
+        return linkedArtifact(tx, auth.workspaceId, commandId, params.data.artifactId);
       }),
   );
 

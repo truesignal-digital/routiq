@@ -119,6 +119,22 @@ export const COMMAND_ERROR_CODES = [
    * "Filtre à huile" = " filtre a HUILE ".
    */
   "INVENTORY_ITEM_NAME_TAKEN",
+  /**
+   * `reverse-stock-receipt` on a receipt already taken back (#757). A receipt
+   * is reversed at most once (`stock_movements_reverses_uq`).
+   */
+  "STOCK_RECEIPT_ALREADY_REVERSED",
+  /**
+   * `reverse-stock-receipt` while the receipt's invoice still waits in Money's
+   * approval queue: approve or reject the invoice first, then take the
+   * receipt back.
+   */
+  "STOCK_RECEIPT_EXPENSE_PENDING",
+  /**
+   * The store's arithmetic refused the movement (`packages/domain`
+   * stock-valuation's RangeError): a quantity or a value it cannot take.
+   */
+  "STOCK_VALUATION_REFUSED",
   /** A username already exists in this workspace (`credentials_ws_username_uq`). */
   "USERNAME_TAKEN",
   /** Demoting or deactivating the workspace's only remaining active DIRECTOR. */

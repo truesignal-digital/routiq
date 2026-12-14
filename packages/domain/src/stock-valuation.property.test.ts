@@ -6,6 +6,7 @@ import {
   issueStock,
   receiveStock,
   returnStock,
+  reverseStockReceipt,
   roundHalfEven,
   type StockBucket,
 } from "./stock-valuation.js";
@@ -133,6 +134,41 @@ describe("stock valuation on every input", () => {
           expect(b.totalValueMinor).toBe(valueSum);
           if (b.qtyOnHand > 0n) expect(b.lastUnitCostMinor).toBe(roundHalfEven(b.totalValueMinor, b.qtyOnHand));
         }
+      }),
+    );
+  });
+
+  it("a receipt and its reversal sum to zero, whatever happened between them", () => {
+    const between = fc.array(
+      fc.oneof(
+        fc.record({ kind: fc.constant("receive" as const), q: qty, c: cost }),
+        fc.record({ kind: fc.constant("issue" as const), q: qty }),
+      ),
+      { maxLength: 10 },
+    );
+    fc.assert(
+      fc.property(receipts, qty, cost, between, (before, q, c, ops) => {
+        let b = receiveStock(stocked(before), q, c);
+        let qtySum = b.qtyOnHand;
+        let valueSum = b.totalValueMinor;
+        for (const o of ops) {
+          if (o.kind === "receive") {
+            b = receiveStock(b, o.q, o.c);
+            qtySum += o.q;
+            valueSum += o.c;
+          } else {
+            const issue = issueStock(b, o.q);
+            b = issue.bucket;
+            qtySum -= o.q;
+            valueSum -= issue.costMinor;
+          }
+        }
+        const reversal = reverseStockReceipt(b, { qty: q, costMinor: c });
+        expect(reversal.deltaQty).toBe(-q);
+        expect(reversal.valueDeltaMinor).toBe(-c);
+        expect(reversal.bucket.qtyOnHand).toBe(qtySum - q);
+        expect(reversal.bucket.totalValueMinor).toBe(valueSum - c);
+        expect(reversal.negativeBalance).toBe(reversal.bucket.qtyOnHand < 0n || reversal.bucket.totalValueMinor < 0n);
       }),
     );
   });
