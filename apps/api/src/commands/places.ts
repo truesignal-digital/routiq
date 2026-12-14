@@ -47,18 +47,28 @@ export async function resolveOrCreatePlace(
   const existing = await findPlace(tx, ctx, normalized);
   if (existing) return existing.id;
 
-  await tx
-    .insert(places)
-    .values({
-      id: ref.placeId,
-      workspaceId: ctx.workspaceId,
-      name: ref.name.trim(),
-      normalizedName: normalized,
-      createdByCommandId,
-    })
-    .onConflictDoNothing();
+  const insert = (id: string) =>
+    tx
+      .insert(places)
+      .values({
+        id,
+        workspaceId: ctx.workspaceId,
+        name: ref.name.trim(),
+        normalizedName: normalized,
+        createdByCommandId,
+      })
+      .onConflictDoNothing();
 
+  await insert(ref.placeId);
   const created = await findPlace(tx, ctx, normalized);
-  if (!created) throw new Error(`place upsert failed: ${normalized}`);
-  return created.id;
+  if (created) return created.id;
+
+  // The proposed id is already taken, by another name or in another workspace
+  // (places.id is global). Nothing references a place by client id, so take a
+  // server id instead of failing as a 500 (#796, N13), and say nothing about
+  // what holds the client's id.
+  await insert(crypto.randomUUID());
+  const fallback = await findPlace(tx, ctx, normalized);
+  if (!fallback) throw new Error(`place upsert failed: ${normalized}`);
+  return fallback.id;
 }

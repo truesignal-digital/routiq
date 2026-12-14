@@ -131,6 +131,12 @@ describe("API fuzz", () => {
         tripAsset,
       );
     }
+    // A place already in use: a later place reference drawing this id under another name must still resolve (N13).
+    const placeId = randomUUID();
+    await seed("record-movement-leg", {
+      legId: randomUUID(), activityId: trips[0], legNo: 1,
+      origin: { kind: "place", placeId, name: "Douala Port" }, destination: { kind: "text", text: "Edea" },
+    });
     const plannedTrip = await seed("plan-trip", {
       activityId: randomUUID(), branchCode: "DLA", activityTypeCode: "HAULAGE_JOB", templateCode: "TRUCKING",
       plannedStartAt: "2027-01-05T08:00:00+01:00", plannedAssetId: assetId, plannedDriverPersonId: personId,
@@ -142,7 +148,7 @@ describe("API fuzz", () => {
     });
     ids = [
       assetId, branch.id, director.principal.id, driver.principal.id, ...categories.slice(0, 6).map((row) => row.id),
-      personId, ...trips, plannedTrip, issueId, workOrderId, expenseId,
+      personId, ...trips, plannedTrip, issueId, workOrderId, expenseId, placeId,
     ];
     known = { ids, codes: ["DLA", ...categories.map((row) => row.code)] };
 

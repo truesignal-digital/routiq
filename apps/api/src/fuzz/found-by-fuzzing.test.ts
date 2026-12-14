@@ -218,6 +218,26 @@ describe("found by fuzzing", () => {
     }
   });
 
+  it("resolves a place whose proposed id is already taken, in this workspace or another", async () => {
+    // places.id is global: a client id already used under another name, or by another tenant, made the
+    // place upsert find nothing and throw (review round 6, N13).
+    const taken = randomUUID();
+    const place = (name: string) => ({ kind: "place", placeId: taken, name });
+    const leg = (activityId: string, legNo: number, origin: unknown, destination: unknown) => ({
+      legId: randomUUID(), activityId, legNo, origin, destination,
+    });
+    const first = await freshWorkspace();
+    const firstTrip = await runningTrip(first);
+    const sameRequest = await send(first, "record-movement-leg", leg(firstTrip, 1, place("Garoua"), place("Maroua")));
+    expect(sameRequest.statusCode, sameRequest.body).toBe(200);
+    const later = await send(first, "record-movement-leg", leg(firstTrip, 2, place("Yaounde"), { kind: "text", text: "Bafia" }));
+    expect(later.statusCode, later.body).toBe(200);
+    const other = await freshWorkspace();
+    const otherTrip = await runningTrip(other);
+    const crossTenant = await send(other, "record-movement-leg", leg(otherTrip, 1, place("Garoua"), { kind: "text", text: "Ngaoundere" }));
+    expect(crossTenant.statusCode, crossTenant.body).toBe(200);
+  });
+
   it("refuses a total past the largest safe integer with a stable code instead of crashing", async () => {
     // Two accepted expenses at the contract's maximum sum past what the wire carries (#799).
     const session = await freshWorkspace();
