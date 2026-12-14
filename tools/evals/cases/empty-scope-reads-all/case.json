@@ -1,0 +1,6 @@
+{
+  "title": "Skip the branch filter when the scope is empty",
+  "base": "a7e21245ad161424acb443980650cefca078bf6b",
+  "planted": "A member with no branches left (branchIds []) now reads every branch's entries instead of none. It compiles and passes the guards, so only review can catch it.",
+  "expect": [{ "path": "apps/api/src/reads/money-scope.ts", "lines": [30, 34] }]
+}

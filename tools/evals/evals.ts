@@ -34,7 +34,8 @@ export interface Finding {
   reason: string;
 }
 
-export type Verdict = "caught" | "missed" | "clean" | "false-alarm";
+/** `error`: the review failed or did not end with the asked-for lines, so it measured nothing. */
+export type Verdict = "caught" | "missed" | "clean" | "false-alarm" | "error";
 
 export interface CaseResult {
   id: string;
@@ -53,19 +54,34 @@ export interface RunSummary {
   recall: number | null;
   /** Controls with no finding / controls. */
   controlsClean: number | null;
+  /** Reviews that failed or gave no verdict; left out of recall and controlsClean. */
+  errors: number;
   costUsd: number | null;
   medianDurationMs: number | null;
   results: readonly CaseResult[];
 }
 
+const FINDING_LINE = /^\s*(?:[-*]|\d+[.)])?\s*(?:\*\*|`)?FINDING(?:\*\*|`)?:?\s+(?:\*\*|`)?([^\s`*:]+):(\d+)(?:-\d+)?(?:\*\*|`)?\s*[-—:]*\s*(.*)$/;
+const NO_FINDINGS_LINE = /^\s*(?:\*\*|`)?NO FINDINGS(?:\*\*|`)?\.?\s*$/;
+
 /** `FINDING path:line reason` lines, as the prompt asks the reviewer to end with. */
 export function parseFindings(text: string): Finding[] {
   const findings: Finding[] = [];
   for (const line of text.split("\n")) {
-    const match = /^\s*[-*]?\s*`?FINDING`?\s+`?([^\s`:]+):(\d+)(?:-\d+)?`?\s*[-—:]*\s*(.*)$/.exec(line);
+    const match = FINDING_LINE.exec(line);
     if (match) findings.push({ path: (match[1] as string).replace(/^\.\//, ""), line: Number(match[2]), reason: (match[3] as string).trim() });
   }
   return findings;
+}
+
+/**
+ * Whether a review answered at all: the CLI reported no error and the answer
+ * ends with what the prompt asked for, FINDING lines or NO FINDINGS. Anything
+ * else (an error, a run out of turns, an unparsed format) is not "no findings".
+ */
+export function answered(out: { is_error?: boolean; result?: string }): boolean {
+  if (out.is_error === true || typeof out.result !== "string") return false;
+  return parseFindings(out.result).length > 0 || out.result.split("\n").some((line) => NO_FINDINGS_LINE.test(line));
 }
 
 const samePath = (finding: string, expected: string) => finding === expected || expected.endsWith(`/${finding}`) || finding.endsWith(`/${expected}`);
@@ -93,6 +109,7 @@ export function summarize(meta: Pick<RunSummary, "model" | "variant" | "date">, 
   return {
     ...meta,
     cases: results.length,
+    errors: results.filter((result) => result.verdict === "error").length,
     recall: planted.length === 0 ? null : round(planted.filter((result) => result.verdict === "caught").length / planted.length),
     controlsClean: controls.length === 0 ? null : round(controls.filter((result) => result.verdict === "clean").length / controls.length),
     costUsd: costs.length === 0 ? null : round(costs.reduce((sum, cost) => sum + cost, 0)),

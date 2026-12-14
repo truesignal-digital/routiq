@@ -10,7 +10,7 @@ Each case in `tools/evals/cases/<id>/` is a small change on a pinned base commit
 
 | Case | Planted bug |
 |---|---|
-| `branch-scope-inverted` | Branch-scoped callers read every branch's entries |
+| `empty-scope-reads-all` | A member with no branches left reads every branch's entries |
 | `driver-sees-revenue` | Drivers read revenue they recorded (#593) |
 | `replay-ignores-version` | A retry under another command version replays instead of 409 |
 | `postings-may-fall-short` | Postings below the entry amount pass the command check (§3.4) |
@@ -37,4 +37,4 @@ It needs the `claude` CLI signed in, and spends about one review's tokens per ca
 - A bug that got past review in real life becomes a case: plant the same mistake on a recent base, describe it in `case.json`, add the patch with `git diff > change.patch`.
 - Keep the cases few and sharp. Six cases give a rough signal: run each variant two or three times before trusting a difference.
 
-No results are committed yet. The first run needs a machine where the `claude` CLI is signed in.
+No results are committed yet. The first run needs a machine where the `claude` CLI is signed in. A review that errors or does not end with FINDING lines or NO FINDINGS is graded `error`, left out of recall, and makes the run exit 1, so a broken run never reads as a clean one. The plain variant runs with the skills deleted from its worktree and the Skill and Task tools denied.

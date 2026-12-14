@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { grade, parseFindings, prompt, summarize, type CaseResult } from "./evals.js";
+import { answered, grade, parseFindings, prompt, summarize, type CaseResult } from "./evals.js";
 import { loadCases } from "./run.js";
 import { run } from "../verify/proc.js";
 import { REPO_ROOT } from "../verify/slot.js";
@@ -21,6 +21,24 @@ describe("parseFindings", () => {
       { path: "apps/api/src/commands/dispatcher.ts", line: 1105, reason: "version ignored" },
       { path: "tools/x.ts", line: 7, reason: "something" },
     ]);
+  });
+});
+
+describe("parseFindings, more shapes", () => {
+  it("reads bold, numbered and colon shapes", () => {
+    const text = ["**FINDING** a/b.ts:3 bold", "1. FINDING a/c.ts:4 numbered", "FINDING: a/d.ts:5 colon"].join("\n");
+    expect(parseFindings(text).map((finding) => `${finding.path}:${finding.line}`)).toEqual(["a/b.ts:3", "a/c.ts:4", "a/d.ts:5"]);
+  });
+});
+
+describe("answered", () => {
+  it("counts a review only when the CLI succeeded and the answer ends as asked", () => {
+    expect(answered({ is_error: false, result: "Looks fine.\nNO FINDINGS" })).toBe(true);
+    expect(answered({ is_error: false, result: "FINDING a.ts:1 bad" })).toBe(true);
+    expect(answered({ is_error: true, result: "Execution error" })).toBe(false);
+    expect(answered({ is_error: false, result: "I started reviewing but ran out of turns." })).toBe(false);
+    expect(answered({ is_error: true, result: "FINDING a.ts:1 bad" })).toBe(false);
+    expect(answered({})).toBe(false);
   });
 });
 
@@ -54,6 +72,14 @@ describe("summarize", () => {
     expect(summary.recall).toBe(0.667);
     expect(summary.controlsClean).toBe(0.5);
     expect(summary.costUsd).toBe(2);
+    expect(summary.errors).toBe(0);
+  });
+
+  it("leaves failed reviews out of recall and controlsClean, and counts them", () => {
+    const summary = summarize({ model: "m", variant: "plain", date: "2026-12-14" }, [result("a", "caught"), result("b", "error"), result("c", "error")]);
+    expect(summary.recall).toBe(1);
+    expect(summary.controlsClean).toBeNull();
+    expect(summary.errors).toBe(2);
   });
 });
 

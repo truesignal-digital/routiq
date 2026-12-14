@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { run } from "../verify/proc.js";
 import { REPO_ROOT } from "../verify/slot.js";
-import { VARIANTS, grade, parseFindings, prompt, summarize, type CaseResult, type EvalCase, type Variant } from "./evals.js";
+import { VARIANTS, answered, grade, parseFindings, prompt, summarize, type CaseResult, type EvalCase, type Variant } from "./evals.js";
 
 const CASES_DIR = path.join(REPO_ROOT, "tools/evals/cases");
 const RESULTS_DIR = path.join(REPO_ROOT, "docs/evals/results");
@@ -25,13 +25,25 @@ function git(args: string[], cwd = REPO_ROOT): string {
   return result.stdout;
 }
 
-/** Applies a case's patch on its base in a throwaway worktree and commits it, as an author would have. */
-function stage(evalCase: EvalCase & { patch: string }): string {
+/** Skill files the plain arm must not be able to load, or it is not a control. */
+const SKILL_PATHS = [".claude/skills", ".agents/skills"];
+
+/**
+ * Applies a case's patch on its base in a throwaway worktree and commits it, as
+ * an author would have. For the plain variant the skills are then deleted from
+ * the working tree (uncommitted, so the reviewed commit is the same).
+ */
+function stage(evalCase: EvalCase & { patch: string }, variant: Variant): string {
   const dir = mkdtempSync(path.join(tmpdir(), `routiq-eval-${evalCase.id}-`));
   git(["worktree", "add", "--detach", dir, evalCase.base]);
   git(["apply", evalCase.patch], dir);
   git(["-c", "user.name=eval", "-c", "user.email=eval@example.invalid", "commit", "-qam", evalCase.title], dir);
+  if (variant === "plain") for (const skills of SKILL_PATHS) removeTree(path.join(dir, skills));
   return dir;
+}
+
+function removeTree(target: string): void {
+  rmSync(target, { recursive: true, force: true });
 }
 
 function unstage(dir: string): void {
@@ -46,25 +58,33 @@ interface ClaudeJson {
   is_error?: boolean;
 }
 
-function review(dir: string, model: string, text: string): ClaudeJson {
+const READ_TOOLS = "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*)";
+
+function review(dir: string, model: string, variant: Variant, text: string): ClaudeJson {
   const result = run(
     "claude",
     [
       "-p", text,
       "--model", model,
       "--output-format", "json",
-      "--allowedTools", "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*)",
+      // The skill runs its two axes in sub-agents; the plain arm gets neither skills nor sub-agents.
+      "--allowedTools", variant === "skill" ? `${READ_TOOLS},Skill,Task` : READ_TOOLS,
+      ...(variant === "plain" ? ["--disallowedTools", "Skill,Task"] : []),
     ],
     { cwd: dir },
   );
-  if (result.code !== 0) throw new Error(`claude -p failed (${result.code}): ${result.stderr.trim().slice(0, 400)}`);
-  return JSON.parse(result.stdout) as ClaudeJson;
+  if (result.code !== 0) return { is_error: true, result: `claude -p exited ${result.code}: ${(result.stderr.trim() || result.stdout.trim()).slice(0, 400)}` };
+  try {
+    return JSON.parse(result.stdout) as ClaudeJson;
+  } catch {
+    return { is_error: true, result: `unreadable claude -p output: ${result.stdout.slice(0, 400)}` };
+  }
 }
 
 const HELP = `pnpm evals [check | run --model <id> [--variant skill|plain] [--case <filter>]]
 
   check   every case's patch applies to its base (cheap; runs in pnpm test too)
-  run     review each case with \`claude -p\` and grade it; saves docs/evals/results/<date>-<model>-<variant>.json
+  run     review each case with \`claude -p\` and grade it; saves docs/evals/results/<date>-<time>-<model>-<variant>.json
           needs the claude CLI signed in; spends model tokens (about one review per case)
 
 Variants: ${Object.keys(VARIANTS).join(", ")}`;
@@ -81,10 +101,11 @@ if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === path.reso
       process.stdout.write(`${HELP}\n`);
     } else if (command === "check") {
       for (const evalCase of loadCases(flag("case"))) {
-        const index = path.join(mkdtempSync(path.join(tmpdir(), "routiq-eval-index-")), "index");
-        const env = { ...process.env, GIT_INDEX_FILE: index };
+        const indexDir = mkdtempSync(path.join(tmpdir(), "routiq-eval-index-"));
+        const env = { ...process.env, GIT_INDEX_FILE: path.join(indexDir, "index") };
         const read = run("git", ["read-tree", evalCase.base], { cwd: REPO_ROOT, env });
         const apply = read.code === 0 ? run("git", ["apply", "--cached", "--check", evalCase.patch], { cwd: REPO_ROOT, env }) : read;
+        removeTree(indexDir);
         process.stdout.write(`${apply.code === 0 ? "OK  " : "FAIL"} ${evalCase.id}${apply.code === 0 ? "" : `: ${apply.stderr.trim()}`}\n`);
         if (apply.code !== 0) process.exitCode = 1;
       }
@@ -92,16 +113,18 @@ if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === path.reso
       const model = flag("model");
       if (model === undefined) throw new Error("--model is required, e.g. --model claude-fable-5-2");
       const variant = (flag("variant") ?? "skill") as Variant;
-      if (!(variant in VARIANTS)) throw new Error(`unknown variant "${variant}"`);
+      if (!Object.hasOwn(VARIANTS, variant)) throw new Error(`unknown variant "${variant}"`);
       const results: CaseResult[] = [];
       for (const evalCase of loadCases(flag("case"))) {
-        const dir = stage(evalCase);
+        const dir = stage(evalCase, variant);
         try {
-          const out = review(dir, model, prompt(variant, evalCase));
-          const findings = parseFindings(out.result ?? "");
-          const verdict = grade(evalCase, findings);
+          const out = review(dir, model, variant, prompt(variant, evalCase));
+          const ok = answered(out);
+          const findings = ok ? parseFindings(out.result ?? "") : [];
+          const verdict = ok ? grade(evalCase, findings) : "error";
           results.push({ id: evalCase.id, verdict, findings, costUsd: out.total_cost_usd ?? null, durationMs: out.duration_ms ?? null });
-          process.stdout.write(`${verdict.padEnd(11)} ${evalCase.id}\n`);
+          const why = ok ? "" : `: ${(out.result ?? "no result").split("\n")[0]?.slice(0, 200)}`;
+          process.stdout.write(`${verdict.padEnd(11)} ${evalCase.id}${why}\n`);
         } finally {
           unstage(dir);
         }
@@ -109,9 +132,13 @@ if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === path.reso
       const date = new Date().toISOString().slice(0, 10);
       const summary = summarize({ model, variant, date }, results);
       mkdirSync(RESULTS_DIR, { recursive: true });
-      const file = path.join(RESULTS_DIR, `${date}-${model}-${variant}.json`);
+      const stamp = new Date().toISOString().slice(11, 19).replaceAll(":", "");
+      const partial = flag("case") === undefined ? "" : "-partial";
+      const file = path.join(RESULTS_DIR, `${date}-${stamp}-${model}-${variant}${partial}.json`);
       writeFileSync(file, `${JSON.stringify(summary, null, 2)}\n`);
-      process.stdout.write(`\nrecall ${summary.recall ?? "n/a"}, controls clean ${summary.controlsClean ?? "n/a"}, cost $${summary.costUsd ?? "n/a"}\nSaved ${path.relative(REPO_ROOT, file)}\n`);
+      process.stdout.write(`\nrecall ${summary.recall ?? "n/a"}, controls clean ${summary.controlsClean ?? "n/a"}, errors ${summary.errors}, cost $${summary.costUsd ?? "n/a"}\nSaved ${path.relative(REPO_ROOT, file)}\n`);
+      // A run with failed reviews measured less than it claims: fail loudly, keep the file for the record.
+      if (summary.errors > 0) process.exitCode = 1;
     } else {
       throw new Error(`unknown command "${command}"\n${HELP}`);
     }
