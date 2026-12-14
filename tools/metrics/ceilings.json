@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 808159,
+    "ceiling": 818529,
     "raises": [
       {
         "date": "2026-10-06",
@@ -331,6 +331,12 @@
         "from": 807117,
         "to": 808159,
         "reason": "#770 slice 1: the Overview's widgets, ready-made dashboards and their switcher (+1042 B gzip over develop at c911db25)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 808159,
+        "to": 818529,
+        "reason": "Suppliers (#754): the Suppliers screen, supplier picker and forms, and the Money › By supplier screen, each lazy-loaded"
       }
     ]
   },
@@ -430,7 +436,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 290976,
+    "ceiling": 293402,
     "raises": [
       {
         "date": "2026-10-06",
@@ -725,6 +731,12 @@
         "from": 290869,
         "to": 290976,
         "reason": "#770 slice 1: switcher words in both locales and the dashboard search param (+107 B gzip over develop at c911db25)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 290976,
+        "to": 293402,
+        "reason": "Suppliers (#754): the fr and en strings for the supplier list, picker and spend report ship in the eager locale bundles (~1.8 kB of the 2.4 kB), plus the Suppliers route and sidebar row"
       }
     ]
   }
