@@ -291,7 +291,7 @@ export function ReportIssueForm({
     if (!result.ok) return;
     const reading = await sendOdometer(odometer, "MANUAL", t);
     await commit("issueReported", [...result.outcome.warnings, ...reading.warnings], reading.extraLines);
-    if (reading.refused !== undefined) notifyCommandError("activities", reading.refused);
+    if (reading.refused !== undefined) notifyCommandError("maintenance", reading.refused);
     finish();
   }
 
@@ -465,7 +465,7 @@ function CreateWorkOrderFields({
     if (!result.ok) return;
     const reading = await sendOdometer(odometer, "WORK_ORDER", t);
     await commit("workOrderCreated", [...result.outcome.warnings, ...reading.warnings], reading.extraLines);
-    if (reading.refused !== undefined) notifyCommandError("activities", reading.refused);
+    if (reading.refused !== undefined) notifyCommandError("maintenance", reading.refused);
     finish();
   }
 
@@ -683,7 +683,7 @@ export function CompleteWorkOrderForm({
       [...result.outcome.warnings, ...reading.warnings],
       reading.extraLines,
     );
-    if (reading.refused !== undefined) notifyCommandError("activities", reading.refused);
+    if (reading.refused !== undefined) notifyCommandError("maintenance", reading.refused);
     finish();
   }
 

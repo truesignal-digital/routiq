@@ -350,12 +350,9 @@ function KmCoverage({ usage }: { usage: FleetUsageResponse }) {
           ? // Trips off: only readings can give km (#755), so no trip is "missing".
             t("overview.usage.kmKnown", { known: knownVehicles, total: vehicles })
           : t("assets.overview.km.some", { known: knownVehicles, total: vehicles, missing: tripsWithoutKm })}
+      {/* Its own line: a reading went down, so those km are not counted (#755). */}
       {decreased > 0 && (
-        <>
-          {" "}
-          {t("finance.overview.fuel.notCounted.kmUnknown", { count: decreased })}{" "}
-          {t("warnings.METER_READING_DECREASED")}
-        </>
+        <span className="block">{t("finance.overview.fuel.notCounted.kmUnknown", { count: decreased })}</span>
       )}
     </p>
   );
