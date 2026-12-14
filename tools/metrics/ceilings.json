@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 839701,
+    "ceiling": 839887,
     "raises": [
       {
         "date": "2026-10-06",
@@ -349,6 +349,12 @@
         "from": 819493,
         "to": 839701,
         "reason": "Stock parts page and part picker (#753)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 839701,
+        "to": 839887,
+        "reason": "TOTAL_TOO_LARGE read refusal message in fr and en (#796, #799): a stable code the screens show instead of a crash"
       }
     ]
   },
@@ -454,7 +460,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 295056,
+    "ceiling": 295128,
     "raises": [
       {
         "date": "2026-10-06",
@@ -761,6 +767,12 @@
         "from": 293377,
         "to": 295056,
         "reason": "Stock parts page and part picker (#753)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 295056,
+        "to": 295128,
+        "reason": "TOTAL_TOO_LARGE read refusal message in fr and en (#796, #799): a stable code the screens show instead of a crash"
       }
     ]
   }
