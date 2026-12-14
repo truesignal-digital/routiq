@@ -196,13 +196,14 @@ curl -fsS "$(sed -n 's/^PUBLIC_URL=//p' /srv/routiq/prod.env)/health"
 ```
 
 The demo stack is the same, with `routiq-demo`, `docker-compose.demo.yml`,
-`routiq-demo-web` and `/srv/routiq/demo.env` (its network re-attaches on the
-next demo deploy).
+`routiq-demo-web`, `/srv/routiq/demo.env` and loopback port 8080 (its
+network re-attaches on the next demo deploy; if `demo.env` has no
+`PUBLIC_URL`, check the demo's public address by hand).
 
 On a new box: set it up as the production box runbook says, put the env file
 and `/srv/routiq/backup.env` back from the password manager, then
 `routiq-backup fetch -p routiq-prod`, `routiq-backup drill -p routiq-prod`,
-the four commands above from `up -d postgres storage`, and the step that
+the three commands above from `up -d postgres storage`, and the step that
 puts production back on its public address.
 
 Pick an older backup with `--backup 20261214T010000Z`. Anything written
