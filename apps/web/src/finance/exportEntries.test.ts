@@ -26,7 +26,7 @@ describe("downloadEntriesExport (#429)", () => {
       fetchImpl,
     );
 
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true, fileName: "ngwa-écritures-2026-09.xlsx" });
     expect(fetchImpl).toHaveBeenCalledWith(
       "/v1/finance/entries/export?status=LEDGER&periodCode=2026-09&lang=en",
       expect.anything(),

@@ -1,4 +1,7 @@
-import { financialEntryPayload } from "@routiq/contracts";
+import {
+  financialEntryPayload,
+  recordExpensePayload,
+} from "@routiq/contracts";
 import type { z } from "zod";
 import {
   assetBranchIds,
@@ -9,15 +12,25 @@ import {
   CommandError,
   registerCommand,
   resolveCommand,
+  type CommandContext,
   type CommandDefinition,
+  type Tx,
 } from "./dispatcher.js";
 import {
   namesCompletedWorkOrder,
   writeFinancialEntry,
   type FinancialEntryWriteRequest,
 } from "./financial-entry-writer.js";
+import { findSupplier } from "./suppliers.js";
 
 type FinancialEntryPayload = z.infer<typeof financialEntryPayload>;
+type RecordExpensePayload = z.infer<typeof recordExpensePayload>;
+
+/** The payee as the writer stores it: a supplier from the list, or typed text. */
+interface Payee {
+  partyId?: string;
+  counterpartyName?: string;
+}
 
 interface FinancialEntryCommandConfig {
   name: string;
@@ -74,15 +87,46 @@ export function requireRecordRole(
   }
 }
 
-function financialEntryCommand(
-  config: FinancialEntryCommandConfig,
-): CommandDefinition<FinancialEntryPayload> {
+/**
+ * record-expense v2's supplier (ADR-0016): a party of this workspace, active,
+ * in its supplier role; anything else is REFERENCE_NOT_FOUND, the same answer
+ * whether the id is another workspace's, unknown, or no longer offered. The
+ * entry stores the id and the supplier's name at this moment as
+ * `counterparty_name`, so every screen and export reading the text keeps
+ * working and a later rename leaves what the entry said alone. A
+ * `counterpartyName` sent beside `supplierId` gives way to the supplier's name:
+ * the entry names one payee.
+ */
+async function resolvePayee(
+  tx: Tx,
+  ctx: CommandContext,
+  payload: { supplierId?: string | undefined; counterpartyName?: string | undefined },
+): Promise<Payee> {
+  if (payload.supplierId === undefined) {
+    return payload.counterpartyName === undefined ? {} : { counterpartyName: payload.counterpartyName };
+  }
+  const supplier = await findSupplier(tx, ctx, payload.supplierId);
+  if (!supplier || !supplier.active) {
+    throw new CommandError(422, "REFERENCE_NOT_FOUND", {
+      referenceType: "supplier",
+      referenceId: payload.supplierId,
+    });
+  }
+  return { partyId: supplier.id, counterpartyName: supplier.displayName };
+}
+
+function financialEntryCommand<P extends FinancialEntryPayload & { supplierId?: string | undefined }>(
+  config: FinancialEntryCommandConfig & {
+    version: 1 | 2;
+    payloadSchema: CommandDefinition<P>["payloadSchema"];
+  },
+): CommandDefinition<P> {
   return {
     name: config.name,
-    version: 1,
+    version: config.version,
     module: "FINANCE",
     allowedRoles: config.allowedRoles,
-    payloadSchema: financialEntryPayload,
+    payloadSchema: config.payloadSchema,
     approvalMode: "SUBMIT",
     branchAuthorization: {
       kind: "branches",
@@ -110,11 +154,13 @@ function financialEntryCommand(
 
     async execute(tx, ctx, envelope, payload, approval) {
       requireWorkOrderAttribution(ctx.role, payload, config.name);
+      const { supplierId: _supplierId, counterpartyName: _counterpartyName, ...facts } = payload;
       const request: FinancialEntryWriteRequest = {
         direction: config.direction,
         categoryKind: config.categoryKind,
         categoryRefType: config.categoryRefType,
-        ...payload,
+        ...facts,
+        ...(await resolvePayee(tx, ctx, payload)),
       };
       const { status, warnings } = await writeFinancialEntry(
         tx,
@@ -134,17 +180,34 @@ function financialEntryCommand(
   };
 }
 
+const RECORD_EXPENSE = {
+  name: "record-expense",
+  direction: "EXPENSE",
+  categoryKind: "EXPENSE_CATEGORY",
+  categoryRefType: "expenseCategory",
+  allowedRoles: ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"],
+} as const satisfies FinancialEntryCommandConfig;
+
+// v2 (#754): the payee may be a supplier from the list.
 registerCommand(
-  financialEntryCommand({
-    name: "record-expense",
-    direction: "EXPENSE",
-    categoryKind: "EXPENSE_CATEGORY",
-    categoryRefType: "expenseCategory",
-    allowedRoles: ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"],
+  financialEntryCommand<RecordExpensePayload>({
+    ...RECORD_EXPENSE,
+    version: 2,
+    payloadSchema: recordExpensePayload,
+  }),
+);
+// v1, frozen: free-text payee only. Kept for queued envelopes and older clients.
+registerCommand(
+  financialEntryCommand<FinancialEntryPayload>({
+    ...RECORD_EXPENSE,
+    version: 1,
+    payloadSchema: financialEntryPayload,
   }),
 );
 registerCommand(
-  financialEntryCommand({
+  financialEntryCommand<FinancialEntryPayload>({
+    version: 1,
+    payloadSchema: financialEntryPayload,
     name: "record-revenue",
     direction: "REVENUE",
     categoryKind: "REVENUE_CATEGORY",

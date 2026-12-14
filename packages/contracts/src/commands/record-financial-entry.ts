@@ -41,14 +41,30 @@ export const financialEntryPayload = z.object({
   postings: z.array(financialEntryPostingPayload).min(1),
 });
 
-export const recordExpensePayload = financialEntryPayload;
+/**
+ * record-expense v2 (#754, ADR-0016): the payee may be a supplier from the
+ * list. The server writes the supplier's current name into `counterpartyName`
+ * itself, so a v2 payload naming a supplier leaves `counterpartyName` out.
+ */
+export const recordExpensePayload = financialEntryPayload.extend({
+  supplierId: z.uuid().optional(),
+});
+/** v1, frozen as shipped: free-text payee only. Kept for queued envelopes. */
+export const recordExpenseV1Payload = financialEntryPayload;
 export const recordRevenuePayload = financialEntryPayload;
 
 export const recordExpenseCommand = z.object({
   name: z.literal("record-expense"),
-  version: z.literal(1),
+  version: z.literal(2),
   envelope: commandEnvelope,
   payload: recordExpensePayload,
+});
+
+export const recordExpenseV1Command = /* @__PURE__ */ z.object({
+  name: z.literal("record-expense"),
+  version: z.literal(1),
+  envelope: commandEnvelope,
+  payload: recordExpenseV1Payload,
 });
 
 export const recordRevenueCommand = z.object({
@@ -59,4 +75,5 @@ export const recordRevenueCommand = z.object({
 });
 
 export type RecordExpenseCommand = z.infer<typeof recordExpenseCommand>;
+export type RecordExpenseV1Command = z.infer<typeof recordExpenseV1Command>;
 export type RecordRevenueCommand = z.infer<typeof recordRevenueCommand>;

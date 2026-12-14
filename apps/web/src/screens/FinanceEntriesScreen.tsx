@@ -39,6 +39,7 @@ import { useEntries, type UseEntriesParams } from "@/finance/useEntries.js";
 import { formatDate, formatMonth } from "@/lib/format.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 import { useBranchScopedParams } from "@/shell/branch-scope.js";
+import { useSuppliers } from "@/suppliers/useSuppliers.js";
 
 const STATUS_OPTIONS = financialEntryFilters.shape.status.unwrap().options;
 const DIRECTION_OPTIONS = financialEntryFilters.shape.direction.unwrap().options;
@@ -108,6 +109,7 @@ function FinanceEntriesContent() {
     assetId: search.assetId ?? "",
     evidence: search.evidence ?? "",
     economicMonth: search.economicMonth ?? "",
+    supplier: search.supplier ?? "",
   }), [search]);
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>(searchFilters);
   // Restore the list lens on history navigation as well as fresh deep links.
@@ -125,6 +127,8 @@ function FinanceEntriesContent() {
         status: STATUS_OPTIONS.find((status) => status === values["status"]),
         direction: DIRECTION_OPTIONS.find((direction) => direction === values["direction"]),
         assetId: values["assetId"] || undefined,
+        // A supplier-spend row's drill-down (#754), shown as a chip; cleared with the rest.
+        supplier: supplierFilter(values["supplier"]),
         view: search.view === "waiting" ? undefined : search.view,
       },
     });
@@ -166,6 +170,7 @@ function FinanceEntriesContent() {
     ...(filterValues["economicMonth"] ? { economicMonth: filterValues["economicMonth"] } : {}),
     ...(filterValues["evidence"] === "MISSING" ? { evidence: "MISSING" as const } : {}),
     ...(filterValues["assetId"] ? { assetId: filterValues["assetId"] } : {}),
+    ...(filterValues["supplier"] ? { supplier: filterValues["supplier"] } : {}),
   };
   const entriesQuery = useEntries({
     ...listFilters,
@@ -267,6 +272,20 @@ function FinanceEntriesContent() {
                 <MonthChip
                   month={filterValues["economicMonth"]}
                   onClear={() => setFilter("economicMonth", "")}
+                />
+              ),
+            },
+          ]
+        : []),
+      ...(filterValues["supplier"]
+        ? [
+            {
+              columnId: "supplier",
+              type: "custom" as const,
+              render: (
+                <SupplierChip
+                  supplier={filterValues["supplier"]}
+                  onClear={() => setFilter("supplier", "")}
                 />
               ),
             },
@@ -449,6 +468,43 @@ function FinanceEntriesContent() {
         />
       )}
     </>
+  );
+}
+
+/** The URL's supplier filter: a supplier id or `NONE`, anything else dropped. */
+function supplierFilter(value: string | undefined): string | undefined {
+  return value === undefined || value === "" ? undefined : value;
+}
+
+/**
+ * The supplier a spend row opened the list on (#754), named and removable.
+ * The name comes from the supplier list by id, never from the entries' text.
+ */
+function SupplierChip({ supplier, onClear }: { supplier: string; onClear: () => void }) {
+  const { t } = useTranslation();
+  const known = useSuppliers({ includeInactive: "true" }, supplier !== "NONE");
+  const displayName =
+    supplier === "NONE"
+      ? undefined
+      : known.data?.pages.flatMap((page) => page.items).find((item) => item.id === supplier)?.displayName;
+  const name =
+    supplier === "NONE"
+      ? t("finance.suppliers.notLinked")
+      : displayName === undefined
+        ? t("finance.entries.filters.oneSupplier")
+        : t("finance.entries.filters.supplier", { name: displayName });
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      size="desktop-sm"
+      data-slot="money-supplier-chip"
+      aria-label={t("finance.money.lens.clear", { name })}
+      onClick={onClear}
+    >
+      {name}
+      <X aria-hidden />
+    </Button>
   );
 }
 
