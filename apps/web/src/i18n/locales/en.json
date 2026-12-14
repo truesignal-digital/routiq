@@ -708,6 +708,7 @@
       "lateCostReasonPlaceholder": "Invoice received after the close",
       "lateCostHint": "This work is completed: the invoice goes to approval, whatever its amount.",
       "lockedMonthHint": "The month of this date is locked: the entry will wait until it is reopened in Accounting months (Director).",
+      "lateMonthHint": "The month of this date is locked: the entry will be posted in {month}, as a late posting.",
       "paymentRefLabel": "Payment reference (optional)",
       "paymentRefPlaceholder": "Receipt #, Transfer #…",
       "assetLabel": "Asset (optional)",

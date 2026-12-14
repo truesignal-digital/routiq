@@ -708,6 +708,7 @@
       "lateCostReasonPlaceholder": "Facture reçue après clôture",
       "lateCostHint": "Ces travaux sont terminés : la facture passe en validation, quel que soit son montant.",
       "lockedMonthHint": "Le mois de cette date est verrouillé : l'écriture attendra sa réouverture dans « Mois comptables » (Direction).",
+      "lateMonthHint": "Le mois de cette date est verrouillé : l'écriture sera passée en {month}, en comptabilisation tardive.",
       "paymentRefLabel": "Référence de paiement (optionnel)",
       "paymentRefPlaceholder": "N° de reçu, N° de virement…",
       "assetLabel": "Actif (optionnel)",

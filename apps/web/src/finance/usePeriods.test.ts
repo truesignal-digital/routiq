@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PeriodRead } from "@routiq/contracts";
 import { mergeImplicitCurrentPeriod, validateReopenReason } from "./model.js";
 import { canManagePeriods } from "./permissions.js";
-import { postingWaitsForReopen } from "./usePeriods.js";
+import { latePostingPeriod, postingWaitsForReopen } from "./usePeriods.js";
 
 // The current month comes from the server, cut in the workspace's time zone;
 // the device clock never decides it (#591).
@@ -150,5 +150,29 @@ describe("postingWaitsForReopen", () => {
       postingWaitsForReopen({ currentPeriodCode: "2026-11", periods: [row("2026-10", "LOCKED")] }, "2026-10-03"),
     ).toBe(false);
     expect(postingWaitsForReopen(undefined, "2026-11-12")).toBe(false);
+  });
+});
+
+// #782: a date in a locked month posts late into the open current month, and the form says which.
+describe("latePostingPeriod", () => {
+  const row = (periodCode: string, status: "OPEN" | "LOCKED"): PeriodRead => ({
+    periodCode,
+    status,
+    lockedAt: null,
+    entryCount: 0,
+    rowVersion: 1,
+  });
+
+  it("names the current month when the date's month is locked and the current month is open", () => {
+    const periods = { currentPeriodCode: "2026-11", periods: [row("2026-11", "OPEN"), row("2026-10", "LOCKED")] };
+    expect(latePostingPeriod(periods, "2026-10-03")).toBe("2026-11");
+    expect(latePostingPeriod({ currentPeriodCode: "2026-11", periods: [row("2026-10", "LOCKED")] }, "2026-10-03")).toBe("2026-11");
+  });
+
+  it("is silent when the date's month is open, the entry would wait, or the months are unknown", () => {
+    expect(latePostingPeriod({ currentPeriodCode: "2026-11", periods: [row("2026-10", "LOCKED")] }, "2026-09-03")).toBeUndefined();
+    expect(latePostingPeriod({ currentPeriodCode: "2026-11", periods: [row("2026-11", "LOCKED"), row("2026-10", "LOCKED")] }, "2026-10-03")).toBeUndefined();
+    expect(latePostingPeriod({ currentPeriodCode: "2026-11", periods: [row("2026-11", "OPEN")] }, "2026-11-12")).toBeUndefined();
+    expect(latePostingPeriod(undefined, "2026-10-03")).toBeUndefined();
   });
 });
