@@ -58,6 +58,10 @@
     ],
     "packages/contracts/src/commands/record-financial-entry.ts": [
       "duplicates"
+    ],
+    "tools/guards/scan.ts": [
+      "exports",
+      "types"
     ]
   }
 }
