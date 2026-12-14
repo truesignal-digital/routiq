@@ -3494,6 +3494,12 @@
       "branches": "Profit by branch",
       "todoCount": "{count, plural, one {# thing waits} other {# things wait}}"
     },
+    "switcher": {
+      "label": "Dashboard shown",
+      "company": "Company",
+      "money": "Money",
+      "fleet": "Fleet"
+    },
     "tiles": {
       "revenue": "Revenue",
       "expenses": "Expenses",
