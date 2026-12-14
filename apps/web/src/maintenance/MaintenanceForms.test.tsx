@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { IssueListItem } from "@routiq/contracts";
+import type { AssetDetail, IssueListItem, ModuleCode, Role } from "@routiq/contracts";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { assetDetailQueryKey } from "../assets/useAssetDetail.js";
+import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import type { CommandClient, SubmitResult } from "../commands/client.js";
 import { i18n } from "../i18n/index.js";
 import { openSelect } from "../test-select.js";
-import { CreateWorkOrderForm, ReleaseForm, ReportIssueForm } from "./MaintenanceDialogs.js";
+import { CompleteWorkOrderForm, CreateWorkOrderForm, ReleaseForm, ReportIssueForm } from "./MaintenanceDialogs.js";
 
 const mocks = vi.hoisted(() => ({ toastAdd: vi.fn(), useIssues: vi.fn() }));
 
@@ -18,6 +20,8 @@ vi.mock("@/components/ui/toast.js", () => ({ toast: { add: mocks.toastAdd } }));
 vi.mock("./useMaintenance.js", () => ({
   maintenanceQueryKey: (slug: string | undefined) => ["ws", slug, "maintenance"],
   useIssues: mocks.useIssues,
+  // No order detail: the close form's cost section waits, the odometer does not.
+  useWorkOrder: () => ({ data: undefined, isError: false }),
 }));
 
 const ASSET_ID = "00000000-0000-4000-8000-000000000004";
@@ -203,3 +207,117 @@ describe("ReleaseForm on the override path", () => {
 function user() {
   return userEvent.setup();
 }
+
+/** The odometer every form that touches a vehicle asks for (#755). */
+describe("the odometer on the workshop and problem forms", () => {
+  // Trips off: the workshop still reads the odometer.
+  const NO_TRIPS: ModuleCode[] = ["CORE", "ASSETS", "MAINTENANCE", "FINANCE"];
+
+  function me(role: Role): MeContext {
+    return {
+      workspaceId: "11111111-1111-4111-8111-111111111111",
+      principalId: "22222222-2222-4222-8222-222222222222",
+      principalType: "HUMAN",
+      membershipId: "33333333-3333-4333-8333-333333333333",
+      role,
+      branchScope: "ALL",
+      enabledModules: NO_TRIPS,
+      enabledPresets: ["TRUCKING"],
+      timezone: "Africa/Douala",
+      displayName: "Awa Ndiaye",
+      workspaceName: "Sotrafret",
+    };
+  }
+
+  function asVehicle(role: Role, node: ReactNode) {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+    queryClient.setQueryData(assetDetailQueryKey(sessionIdentity.workspaceSlug, ASSET_ID), {
+      id: ASSET_ID,
+      lastReading: { readingType: "ODOMETER", value: 101_200 },
+    } as unknown as AssetDetail);
+    return render(
+      <QueryClientProvider client={queryClient}>
+        <MeCtx.Provider value={me(role)}>
+          <Sheet open>
+            <SheetContent>{node}</SheetContent>
+          </Sheet>
+        </MeCtx.Provider>
+      </QueryClientProvider>,
+    );
+  }
+
+  it("opens a work order with the last reading shown, and saves the new reading with it, Trips off", async () => {
+    const client = recordingClient(committed);
+    asVehicle(
+      "TECHNICIAN",
+      <CreateWorkOrderForm surface="panel" pinnedAssetId={ASSET_ID} client={client} onDismiss={vi.fn()} />,
+    );
+    expect(await screen.findByText("Last reading: 101,200 km")).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("Description"), "Oil change");
+    await userEvent.type(screen.getByLabelText("Expected cost"), "0");
+    await userEvent.type(screen.getByLabelText("Odometer"), "101500");
+    await userEvent.click(screen.getByRole("button", { name: "Create the work order" }));
+
+    await waitFor(() => expect(client.seen).toHaveLength(2));
+    expect(client.seen.map((submission) => submission.name)).toEqual(["create-work-order", "record-meter-reading"]);
+    expect(client.seen[1]!.payload).toMatchObject({
+      assetId: ASSET_ID,
+      readingType: "ODOMETER",
+      value: 101_500,
+      source: "WORK_ORDER",
+    });
+  });
+
+  it("warns under a reading lower than the last one, and still saves it", async () => {
+    const client = recordingClient(committed);
+    asVehicle(
+      "DRIVER",
+      <ReportIssueForm surface="panel" pinnedAssetId={ASSET_ID} client={client} onDismiss={vi.fn()} />,
+    );
+    await userEvent.type(await screen.findByLabelText("Odometer"), "100000");
+    expect(screen.getByText("The reading is lower than the previous one")).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("Description"), "Tyre worn");
+    await userEvent.click(screen.getByRole("button", { name: "Report the problem" }));
+
+    await waitFor(() => expect(client.seen).toHaveLength(2));
+    expect(client.seen[1]!.payload).toMatchObject({ value: 100_000, source: "MANUAL" });
+  });
+
+  it("sends no reading when the odometer is left empty", async () => {
+    const client = recordingClient(committed);
+    asVehicle(
+      "DRIVER",
+      <ReportIssueForm surface="panel" pinnedAssetId={ASSET_ID} client={client} onDismiss={vi.fn()} />,
+    );
+    await userEvent.type(await screen.findByLabelText("Description"), "Tyre worn");
+    await userEvent.click(screen.getByRole("button", { name: "Report the problem" }));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]!.name).toBe("report-issue");
+  });
+
+  it("asks for the odometer when closing a work order", async () => {
+    asVehicle(
+      "TECHNICIAN",
+      <CompleteWorkOrderForm
+        surface="panel"
+        workOrder={{ id: "wo-1", number: 4, assetId: ASSET_ID, status: "APPROVED", issueId: null, rowVersion: 3 }}
+        client={recordingClient(committed)}
+        onDismiss={vi.fn()}
+      />,
+    );
+    expect(await screen.findByLabelText("Odometer")).toBeTruthy();
+    expect(screen.getByText("Last reading: 101,200 km")).toBeTruthy();
+  });
+
+  it("does not offer the odometer to a role that cannot record readings", async () => {
+    for (const role of ["CASHIER", "FINANCE"] as const) {
+      const view = asVehicle(
+        role,
+        <ReportIssueForm surface="panel" pinnedAssetId={ASSET_ID} client={recordingClient(committed)} onDismiss={vi.fn()} />,
+      );
+      await screen.findByLabelText("Description");
+      expect(screen.queryByLabelText("Odometer"), role).toBeNull();
+      view.unmount();
+    }
+  });
+});

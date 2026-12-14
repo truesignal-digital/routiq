@@ -10,6 +10,7 @@ export interface EntriesExportParams {
   evidence?: string | undefined;
   assetId?: string | undefined;
   branchId?: string | undefined;
+  supplier?: string | undefined;
 }
 
 export type EntriesExportResult = { ok: true; fileName: string } | { ok: false; code: string };

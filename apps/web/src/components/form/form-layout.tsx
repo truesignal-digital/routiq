@@ -41,6 +41,7 @@ export type FieldKind =
   | "choice"
   | "person"
   | "vehicle"
+  | "supplier"
   | "file"
   | "reading"
   | "quantity"
