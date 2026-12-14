@@ -1,7 +1,9 @@
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { francs, readAs } from "../arrange.js";
 import type { DriveScript } from "../browser.js";
 import { apiEntries, listedEntryNumbers, type ListedEntry } from "../entries.js";
+import { REPO_ROOT } from "../slot.js";
 import { checkXlsx, downloadExport, exportDir } from "../xlsx.js";
 
 /**
@@ -11,9 +13,11 @@ import { checkXlsx, downloadExport, exportDir } from "../xlsx.js";
  * header rows and Check formulas in the UI language, an amount on every row,
  * date cells, Entries rows = the rows on screen and the API's, Books rows = the
  * API's books view, the file name.
- * Totals: where the role has the Money Overview, the expenses and revenue tiles
- * are read off the screen, must equal GET /v1/finance/overview, and the month
- * file's Check B11/B12 must equal the tiles. A tile that never shows fails.
+ * Totals: where the role has the Money Overview (MONEY_OVERVIEW_READER_ROLES),
+ * GET /v1/finance/overview, read through the web app's /v1 proxy like the
+ * screen's own read, must answer 200; the expenses and revenue tiles are read
+ * off the screen, must equal it, and the month file's Check B11/B12 must equal
+ * the tiles. A tile that never shows fails.
  * Every other file's B11/B12 must equal the posted rows of the API's books view
  * for the same query. A cashier's file must name the cashier's branch in Check B5
  * and hold only entries the director's list places in that branch.
@@ -31,17 +35,29 @@ const LEDGER = new Set(["POSTED", "REVERSED"]);
 const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log, apiGet, evidenceDir, state }) => {
   const width = page.viewportSize()?.width ?? 1440;
   const phone = width < 768;
-  const overviewRead = await apiGet("/v1/finance/overview");
-  const overview =
-    overviewRead.status === 200
-      ? (overviewRead.body as { currency: string; period: { from: string; expenseMinor: number; revenueMinor: number } })
-      : undefined;
+  const rolesFile = pathToFileURL(path.join(REPO_ROOT, "packages/contracts/src/roles.ts")).href;
+  const { MONEY_OVERVIEW_READER_ROLES } = (await import(rolesFile)) as { MONEY_OVERVIEW_READER_ROLES: readonly string[] };
+  const hasOverview = MONEY_OVERVIEW_READER_ROLES.includes(account.role);
+  const overviewRead = await page.evaluate(async () => {
+    const raw = window.localStorage.getItem("routiq.sessions.v1");
+    const parsed = raw === null ? {} : (JSON.parse(raw) as { activeKey?: string; sessions?: Record<string, { token?: string }> });
+    const token = parsed.activeKey === undefined ? undefined : parsed.sessions?.[parsed.activeKey]?.token;
+    const res = await fetch("/v1/finance/overview", { headers: token === undefined ? {} : { authorization: `Bearer ${token}` } });
+    const text = await res.text();
+    return { status: res.status, text };
+  });
+  if (hasOverview && overviewRead.status !== 200) {
+    throw new Error(`GET /v1/finance/overview answered ${overviewRead.status} for ${account.role}, a role with the Money Overview, so its tiles cannot be checked: ${overviewRead.text.slice(0, 200)}`);
+  }
+  const overview = hasOverview
+    ? (JSON.parse(overviewRead.text) as { currency: string; period: { from: string; expenseMinor: number; revenueMinor: number } })
+    : undefined;
   const month = overview?.period.from.slice(0, 7) ?? new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Douala" }).slice(0, 7);
   const currency = overview?.currency ?? "XAF";
   const dir = exportDir(evidenceDir);
   const listWord = t("ecritures", "entries");
   const wrong: string[] = [];
-  log(`GET /v1/finance/overview → ${overviewRead.status}${overview === undefined ? "" : `: expenseMinor ${overview.period.expenseMinor}, revenueMinor ${overview.period.revenueMinor} from ${overview.period.from}`}`);
+  log(`GET /v1/finance/overview → ${overviewRead.status} (${account.role} ${hasOverview ? "has" : "has no"} Money Overview)${overview === undefined ? "" : `: expenseMinor ${overview.period.expenseMinor}, revenueMinor ${overview.period.revenueMinor} from ${overview.period.from}`}`);
 
   // The screen's own totals, where this role can read the Money Overview.
   let tiles: Totals | undefined;

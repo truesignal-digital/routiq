@@ -4,10 +4,12 @@ Run with an isolated interpreter, since the file is untrusted input:
   python3 -I tools/verify/xlsx-check.py FILE --expect LAYOUT_JSON
       [--entries-rows N] [--books-rows N] [--expense N] [--revenue N]
 
-LAYOUT_JSON is what the export's own builder writes for the file's language
-(tools/verify/xlsx.ts reads it from apps/api/src/reads/entries-export):
+LAYOUT_JSON holds the export's words for the file's language
+(tools/verify/xlsx.ts reads them from apps/api/src/reads/entries-export):
 {"sheets": [...], "headers": {sheet: {"row": n, "cells": [...]}},
- "formulas": {"C11": "SUMIFS(...)", ...}, "words": {"expense", "revenue", "yes"}}.
+ "words": {"expense", "revenue", "yes", "no"}}.
+The Check sheet's formulas are written here from the column letters below and
+those words, so a wrong formula in the builder fails.
 
 Prints one JSON report and exits 1 when a check fails. Formulas carry no cached
 value in these files (Excel recalculates on open), so the Check sheet's C and D
@@ -111,6 +113,37 @@ def read_sheet(root, shared, custom, xfs):
     return cells
 
 
+def quoted_sheet(name):
+    return "'%s'" % name.replace("'", "''")
+
+
+def quoted_text(value):
+    return '"%s"' % value.replace('"', '""')
+
+
+def check_formulas(entries_sheet, books_sheet, words):
+    """The Check sheet's formulas, written from ENTRIES/BOOKS and the sheet words, not read from the export's builder."""
+    e, b = quoted_sheet(entries_sheet), quoted_sheet(books_sheet)
+    yes, no = quoted_text(words["yes"]), quoted_text(words["no"])
+
+    def rng(sheet, column):
+        return "%s!$%s:$%s" % (sheet, column, column)
+
+    formulas = {}
+    for row, direction in ((11, "expense"), (12, "revenue")):
+        word = quoted_text(words[direction])
+        formulas["C%d" % row] = "SUMIFS(%s,%s,%s,%s,$B$8)" % (rng(e, ENTRIES["inTotals"]), rng(e, ENTRIES["type"]), word, rng(e, ENTRIES["currency"]))
+        formulas["D%d" % row] = "SUMIFS(%s,%s,%s,%s,$B$8,%s,%s)" % (
+            rng(b, BOOKS["amount"]), rng(b, BOOKS["type"]), word, rng(b, BOOKS["currency"]), rng(b, BOOKS["countsInTotals"]), yes,
+        )
+    formulas["C13"] = "C12-C11"
+    formulas["D13"] = "D12-D11"
+    for row in (11, 12, 13):
+        formulas["E%d" % row] = "IF(AND(B{r}=C{r},B{r}=D{r}),{y},{n})".format(r=row, y=yes, n=no)
+    formulas["B15"] = "IF(AND(E11={y},E12={y},E13={y}),{y},{n})".format(y=yes, n=no)
+    return formulas
+
+
 def rows_of(cells):
     by_row = {}
     for ref, cell in cells.items():
@@ -144,6 +177,7 @@ def main():
         cells = book["sheets"].get(sheet, {})
         got = [(cells.get("%s%d" % (letter(i), header["row"])) or {}).get("value") or "" for i in range(len(header["cells"]))]
         expect(got == header["cells"], "%s row %d header is %s, expected %s" % (sheet, header["row"], got, header["cells"]))
+    formulas = check_formulas(layout["sheets"][0], layout["sheets"][1], words)
     entry_rows = rows_of(book["sheets"].get(entries_name, {}))[1:]
     book_rows = rows_of(book["sheets"].get(books_name, {}))[1:]
     check = book["sheets"].get(check_name, {})
@@ -211,12 +245,12 @@ def main():
         for col in "CDE":
             ref = "%s%d" % (col, row)
             c = cell(ref)
-            expect(c["formula"] == layout["formulas"][ref], "Check %s formula is %r, the export writes %r" % (ref, c["formula"], layout["formulas"][ref]))
+            expect(c["formula"] == formulas[ref], "Check %s formula is %r, expected %r" % (ref, c["formula"], formulas[ref]))
             expect(not c["cached"], "Check %s carries a cached value %r" % (ref, c["value"]))
         expect(computed["C_" + key] == routiq[key], "Check C%d recomputed %s != B%d %s" % (row, computed["C_" + key], row, routiq[key]))
         expect(computed["D_" + key] == routiq[key], "Check D%d recomputed %s != B%d %s" % (row, computed["D_" + key], row, routiq[key]))
     b15 = cell("B15")
-    expect(b15["formula"] == layout["formulas"]["B15"], "Check B15 formula is %r, the export writes %r" % (b15["formula"], layout["formulas"]["B15"]))
+    expect(b15["formula"] == formulas["B15"], "Check B15 formula is %r, expected %r" % (b15["formula"], formulas["B15"]))
     expect(not b15["cached"], "Check B15 carries a cached value %r" % b15["value"])
     if None not in (routiq["expense"], routiq["revenue"], routiq["net"]):
         expect(routiq["net"] == routiq["revenue"] - routiq["expense"], "Check B13 is not B12 - B11")

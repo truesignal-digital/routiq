@@ -71,12 +71,11 @@ export async function downloadExport(
   }
 }
 
-/** What the export's builder writes, whatever the rows: sheet names, header rows, the Check sheet's formulas. */
+/** The export's words for one language and the header rows its builder writes. xlsx-check.py writes the Check formulas itself. */
 export interface XlsxLayout {
   sheets: string[];
   headers: Record<string, { row: number; cells: string[] }>;
-  formulas: Record<string, string>;
-  words: { expense: string; revenue: string; yes: string };
+  words: { expense: string; revenue: string; yes: string; no: string };
 }
 
 type BuiltCell = { value?: unknown } | null | undefined;
@@ -87,13 +86,13 @@ interface Builder {
     entries: [],
     totals: { expenseMinor: bigint; revenueMinor: bigint },
   ) => Array<{ sheet: string; data: BuiltCell[][] }>;
-  CHECK_ROWS: { table: number; expenses: number; revenue: number; net: number; matches: number };
+  CHECK_ROWS: { table: number };
 }
-type Words = Record<"en" | "fr", { direction: { EXPENSE: string; REVENUE: string }; yes: string }>;
+type Words = Record<"en" | "fr", { sheets: { entries: string; books: string; check: string }; direction: { EXPENSE: string; REVENUE: string }; yes: string; no: string }>;
 
 const BUILDER_DIR = path.join(REPO_ROOT, "apps/api/src/reads/entries-export");
 
-/** Runs the export's own builder on an empty list, so the check compares the file with the source, not with a copy of its text. */
+/** Runs the export's own builder on an empty list for its header rows. */
 export async function exportLayout(lang: "en" | "fr"): Promise<XlsxLayout> {
   const { buildWorkbook, CHECK_ROWS } = (await import(pathToFileURL(path.join(BUILDER_DIR, "workbook.ts")).href)) as Builder;
   const { EXPORT_WORDS } = (await import(pathToFileURL(path.join(BUILDER_DIR, "words.ts")).href)) as { EXPORT_WORDS: Words };
@@ -103,21 +102,15 @@ export async function exportLayout(lang: "en" | "fr"): Promise<XlsxLayout> {
   if (entries === undefined || books === undefined || check === undefined) throw new Error("buildWorkbook returned fewer than three sheets");
   const textOf = (cell: BuiltCell) => (typeof cell?.value === "string" ? cell.value : "");
   const row = (sheet: { data: BuiltCell[][] }, n: number) => (sheet.data[n - 1] ?? []).map(textOf);
-  const formulas: Record<string, string> = {};
-  for (const n of [CHECK_ROWS.expenses, CHECK_ROWS.revenue, CHECK_ROWS.net]) {
-    const cells = row(check, n);
-    for (const [i, col] of ["C", "D", "E"].entries()) formulas[`${col}${n}`] = cells[i + 2] ?? "";
-  }
-  formulas[`B${CHECK_ROWS.matches}`] = row(check, CHECK_ROWS.matches)[1] ?? "";
+  const { sheets } = words;
   return {
-    sheets: [entries.sheet, books.sheet, check.sheet],
+    sheets: [sheets.entries, sheets.books, sheets.check],
     headers: {
-      [entries.sheet]: { row: 1, cells: row(entries, 1) },
-      [books.sheet]: { row: 1, cells: row(books, 1) },
-      [check.sheet]: { row: CHECK_ROWS.table, cells: row(check, CHECK_ROWS.table) },
+      [sheets.entries]: { row: 1, cells: row(entries, 1) },
+      [sheets.books]: { row: 1, cells: row(books, 1) },
+      [sheets.check]: { row: CHECK_ROWS.table, cells: row(check, CHECK_ROWS.table) },
     },
-    formulas,
-    words: { expense: words.direction.EXPENSE, revenue: words.direction.REVENUE, yes: words.yes },
+    words: { expense: words.direction.EXPENSE, revenue: words.direction.REVENUE, yes: words.yes, no: words.no },
   };
 }
 

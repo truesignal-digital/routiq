@@ -89,7 +89,19 @@ describe("xlsx-check.py on a workbook the export's builder wrote", () => {
       const row = sheet(sheets, 2).data[10];
       if (row !== undefined) row[2] = { value: "B11", type: "Formula" };
     });
-    expect(failures.some((f) => f.startsWith("Check C11 formula is 'B11', the export writes 'SUMIFS("))).toBe(true);
+    expect(failures.some((f) => f.startsWith("Check C11 formula is 'B11', expected 'SUMIFS("))).toBe(true);
+  });
+
+  it("fails a builder whose Entries sums read the amount column instead of the in-totals one", async () => {
+    const failures = await checked("sums-amount", (sheets) => {
+      for (const n of [10, 11]) {
+        const cell = sheet(sheets, 2).data[n]?.[2];
+        if (cell !== undefined && cell !== null && typeof cell.value === "string") cell.value = cell.value.replaceAll("$J:$J", "$H:$H");
+      }
+    });
+    const c11 = failures.find((f) => f.startsWith("Check C11 formula is"));
+    expect(c11).toMatch(/^Check C11 formula is 'SUMIFS\(\\'Entries\\'!\$H:\$H,.*', expected 'SUMIFS\(\\'Entries\\'!\$J:\$J,/);
+    expect(failures.some((f) => f.startsWith("Check C12 formula is"))).toBe(true);
   });
 
   it("fails a file with no data rows unless the caller expects an empty list", async () => {
