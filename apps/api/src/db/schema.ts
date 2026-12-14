@@ -8,6 +8,7 @@ import {
   PRINCIPAL_TYPES,
   PROFITABILITY_LAYERS,
   ROLES,
+  STOCK_MOVEMENT_KINDS,
   SUMMARY_SCHEDULES,
   TEMPLATE_CODES,
   TRIP_CANCELLATION_REASONS,
@@ -1486,3 +1487,89 @@ export const inventoryItems = pgTable(
     uniqueIndex("inventory_items_ws_name_key_uq").on(t.workspaceId, t.nameKey),
   ],
 );
+
+/**
+ * The quantity and value ledger of the stores (docs/specs/stock.md, #757).
+ * Append-only: routiq_app has no UPDATE or DELETE on it (migration 0054). A
+ * receipt is taken back by a RECEIPT_REVERSAL row that names it, at most once
+ * (`stock_movements_reverses_uq`); the original stays. Quantity and value are
+ * SIGNED, so a store's balance is the sum of its rows.
+ */
+export const stockMovements = pgTable(
+  "stock_movements",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    /** Per workspace, from number_counters ('STOCK_MOVEMENT'), gap-free. */
+    movementNumber: integer("movement_number").notNull(),
+    kind: text("kind", { enum: STOCK_MOVEMENT_KINDS }).notNull(),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => inventoryItems.id),
+    locationId: uuid("location_id")
+      .notNull()
+      .references(() => stockLocations.id),
+    /** Signed whole units of the part's unit. */
+    quantity: integer("quantity").notNull(),
+    /** Signed XAF (exponent 0). A receipt's value is quantity × unit price, exactly. */
+    valueMinor: bigint("value_minor", { mode: "bigint" }).notNull(),
+    currency: char("currency", { length: 3 }).notNull().default("XAF"),
+    economicDate: date("economic_date").notNull(),
+    /** NEGATIVE_BALANCE when the movement took the balance below zero. */
+    flags: text("flags").array().notNull().default(sql`'{}'::text[]`),
+    reversesMovementId: uuid("reverses_movement_id").references((): AnyPgColumn => stockMovements.id),
+    /** The receipt's invoice in Money; null for a movement worth 0. */
+    financialEntryId: uuid("financial_entry_id").references(() => financialEntries.id),
+    assetId: uuid("asset_id").references(() => assets.id),
+    workOrderId: uuid("work_order_id").references(() => workOrders.id),
+    reasonCode: text("reason_code"),
+    reasonText: text("reason_text"),
+    supplierName: text("supplier_name"),
+    warrantyStartDate: date("warranty_start_date"),
+    warrantyEndDate: date("warranty_end_date"),
+    warrantyKmLimit: integer("warranty_km_limit"),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("stock_movements_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("stock_movements_ws_number_uq").on(t.workspaceId, t.movementNumber),
+    uniqueIndex("stock_movements_reverses_uq").on(t.workspaceId, t.reversesMovementId),
+    index("stock_movements_ws_item_date_idx").on(t.workspaceId, t.itemId, t.economicDate),
+  ],
+);
+
+/**
+ * One row per part and store: a cache of its movements, written by the same
+ * command in the same transaction, never on its own. The arithmetic is
+ * `packages/domain/src/stock-valuation.ts`: a ratio, never a stored average.
+ */
+export const stockBuckets = pgTable(
+  "stock_buckets",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => inventoryItems.id),
+    locationId: uuid("location_id")
+      .notNull()
+      .references(() => stockLocations.id),
+    qtyOnHand: bigint("qty_on_hand", { mode: "bigint" }).notNull().default(sql`0`),
+    totalValueMinor: bigint("total_value_minor", { mode: "bigint" }).notNull().default(sql`0`),
+    lastUnitCostMinor: bigint("last_unit_cost_minor", { mode: "bigint" }).notNull().default(sql`0`),
+    currency: char("currency", { length: 3 }).notNull().default("XAF"),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    rowVersion: integer("row_version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.workspaceId, t.itemId, t.locationId] })],
+);
+

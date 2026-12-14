@@ -218,7 +218,10 @@
     "CURRENT_PIN_INCORRECT": "The current PIN is not right.",
     "PIN_CHANGE_LOCKED": "Too many wrong PINs, so your login is locked for a while. Try again later, or ask an administrator to reset your PIN.",
     "PIN_CHANGE_REQUIRED": "Choose your own PIN before you continue.",
-    "INVENTORY_ITEM_NAME_TAKEN": "A part with this name already exists. Pick it from the list or use another name."
+    "INVENTORY_ITEM_NAME_TAKEN": "A part with this name already exists. Pick it from the list or use another name.",
+    "STOCK_RECEIPT_ALREADY_REVERSED": "This receipt was already cancelled.",
+    "STOCK_RECEIPT_EXPENSE_PENDING": "The invoice of this receipt is still waiting in Money. Approve or reject it first, then cancel the receipt.",
+    "STOCK_VALUATION_REFUSED": "The store cannot take this quantity or amount. Check the figures and try again."
   },
   "assets": {
     "notify": {
@@ -1866,8 +1869,74 @@
     "notify": {
       "success": {
         "partCreated": "Part created",
-        "partUpdated": "Part updated"
+        "partUpdated": "Part updated",
+        "received": "Parts received",
+        "receivedInvoiceWaits": "Parts received. The invoice waits for approval in Money.",
+        "receiptReversed": "Receipt cancelled"
       }
+    },
+    "receive": {
+      "description": "The parts go into the branch's store, and the supplier invoice is recorded in Money.",
+      "groups": {
+        "what": "What arrived",
+        "invoice": "Supplier and invoice"
+      },
+      "part": "Part",
+      "partRequired": "Pick the part that arrived.",
+      "quantity": "Quantity",
+      "unitPrice": "Unit price",
+      "total": "Total",
+      "date": "Date received",
+      "branch": "Branch",
+      "supplier": "Supplier",
+      "paymentMethod": "Payment method",
+      "invoice": "Invoice photo",
+      "warrantyStart": "Warranty starts",
+      "warrantyEnd": "Warranty ends",
+      "warrantyKm": "Warranty km limit",
+      "kmUnit": "km",
+      "paymentReference": "Payment reference"
+    },
+    "receipts": {
+      "title": "Receipts",
+      "loading": "Loading receipts…",
+      "loadFailed": "Could not load the receipts.",
+      "empty": "No receipts of {part} yet.",
+      "columns": {
+        "date": "Date",
+        "supplier": "Supplier",
+        "quantity": "Quantity",
+        "unitPrice": "Unit price",
+        "total": "Total",
+        "warrantyEnd": "Warranty ends",
+        "status": "Status"
+      },
+      "status": {
+        "received": "Received",
+        "reversed": "Cancelled",
+        "reversal": "Cancellation",
+        "negative": "Below zero"
+      },
+      "quantityLine": "Qty {quantity}",
+      "warrantyLine": "Warranty to {date}"
+    },
+    "receipt": {
+      "title": "Receipt",
+      "reversalTitle": "Receipt cancellation",
+      "loading": "Loading the receipt…",
+      "loadFailed": "Could not load the receipt.",
+      "store": "Store",
+      "entry": "Invoice in Money",
+      "warranty": "Warranty",
+      "kmLimit": "{km, number} km",
+      "quantityWithUnit": "{quantity} {unit}",
+      "openReversal": "See the cancellation",
+      "openReceipt": "See the cancelled receipt"
+    },
+    "reverse": {
+      "description": "Takes {quantity} × {part} back out of the store at {total}, and cancels the invoice in Money. The receipt stays in the history.",
+      "reason": "Reason",
+      "otherReason": "Reason in your words"
     }
   },
   "persons": {
@@ -2754,6 +2823,19 @@
       "label": "Edit part",
       "submit": "Save the part",
       "submitting": "Saving…"
+    },
+    "receive-stock": {
+      "label": "Receive parts",
+      "short": "Receive",
+      "submit": "Receive the parts",
+      "submitting": "Receiving…"
+    },
+    "reverse-stock-receipt": {
+      "label": "Cancel receipt",
+      "short": "Cancel receipt",
+      "submit": "Cancel receipt",
+      "submitting": "Cancelling…",
+      "dismiss": "Keep receipt"
     }
   },
   "vehicle": {

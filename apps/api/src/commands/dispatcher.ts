@@ -717,6 +717,8 @@ export async function dispatchCommand(
               ? new CommandError(409, "DUPLICATE_BRANCH_NAME")
             : violation.constraint === "inventory_items_ws_name_key_uq"
               ? new CommandError(409, "INVENTORY_ITEM_NAME_TAKEN")
+            : violation.constraint === "stock_movements_reverses_uq"
+              ? new CommandError(409, "STOCK_RECEIPT_ALREADY_REVERSED")
             : new CommandError(
                 409,
                 violation.constraint === "assets_ws_code_uq"

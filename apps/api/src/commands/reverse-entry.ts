@@ -64,11 +64,27 @@ registerCommand<ReverseEntryV1Payload>({
 
 type ExecuteArgs = Parameters<CommandDefinition<ReverseEntryPayload>["execute"]>;
 
+/**
+ * The reversal path itself, for a command that takes back a record together
+ * with the entry it wrote (`reverse-stock-receipt` reverses the receipt's
+ * invoice, #757). That command checks its own record's state; the entry's
+ * version on screen is reverse-entry's concern only.
+ */
+export function reverseFinancialEntry(
+  tx: ExecuteArgs[0],
+  ctx: ExecuteArgs[1],
+  envelope: ExecuteArgs[2],
+  payload: ReverseEntryPayload,
+) {
+  return executeReversal(tx, ctx, envelope, payload, { checkVersion: false });
+}
+
 async function executeReversal(
   tx: ExecuteArgs[0],
   ctx: ExecuteArgs[1],
   envelope: ExecuteArgs[2],
   payload: ReverseEntryPayload,
+  options: { checkVersion: boolean } = { checkVersion: true },
 ) {
   const [original] = await tx
     .select()
@@ -88,7 +104,7 @@ async function executeReversal(
     });
   }
 
-  checkOptimisticVersion(envelope, original.rowVersion);
+  if (options.checkVersion) checkOptimisticVersion(envelope, original.rowVersion);
 
   // One level only (#130): undoing a mistaken reversal means recording the
   // entry again, never reversing the reversal.

@@ -52,6 +52,12 @@ export const COMMAND_QUEUEABILITY = {
    * (INVENTORY_ITEM_NAME_TAKEN) and the technician picks the existing one.
    */
   "create-inventory-item": true,
+  /*
+   * Parts that arrived at the store (#757): a fact with client ids for the
+   * movement and its invoice entry. The stock is in the store whatever the
+   * invoice's approval; the expense waits in Money above the band.
+   */
+  "receive-stock": true,
 
   /*
    * Decisions — never queued.
@@ -119,6 +125,11 @@ export const COMMAND_QUEUEABILITY = {
   "update-asset-details": false,
   /* An edit of a part against the version on screen, for the same reason. */
   "update-inventory-item": false,
+  /*
+   * Taking a receipt back is a correction of what was recorded, reversing its
+   * invoice in Money too, like reverse-entry: it needs the current state.
+   */
+  "reverse-stock-receipt": false,
   /*
    * Edits of a planned trip against the version on screen, for the same
    * reason: a late replay would overwrite someone else's change or fail on the

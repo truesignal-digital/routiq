@@ -20,3 +20,13 @@ export function canEditParts(role: Role | undefined): boolean {
 export function canReadStock(role: Role | undefined): boolean {
   return role !== undefined && STOCK_PAGE_ROLES.includes(role);
 }
+
+/** Receiving parts into the store (receive-stock): Direction, the Administrateur, the Technicien. */
+export function canReceiveStock(role: Role | undefined): boolean {
+  return role === "DIRECTOR" || role === "ADMIN" || role === "TECHNICIAN";
+}
+
+/** Taking a receipt back (reverse-stock-receipt): Direction and the Administrateur. */
+export function canReverseReceipts(role: Role | undefined): boolean {
+  return role === "DIRECTOR" || role === "ADMIN";
+}
