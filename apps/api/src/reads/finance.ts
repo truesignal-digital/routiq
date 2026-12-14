@@ -180,7 +180,7 @@ export function monthBounds(month: string): { from: string; to: string } {
   const nextMonth = monthNumber === 12 ? 1 : monthNumber + 1;
   return {
     from: `${month}-01`,
-    to: `${nextYear}-${String(nextMonth).padStart(2, "0")}-01`,
+    to: `${String(nextYear).padStart(4, "0")}-${String(nextMonth).padStart(2, "0")}-01`,
   };
 }
 

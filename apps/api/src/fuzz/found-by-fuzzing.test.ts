@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createSession } from "../auth/local.js";
-import { hasNul } from "../edge.js";
+import { MAX_DEPTH, storable } from "../edge.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedMember, seedWorkspace } from "../test/seed.js";
 
@@ -35,8 +35,52 @@ describe("found by fuzzing", () => {
     const response = await command("lock-period", { periodCode: "2026-01", note: "a\u0000b" });
     expect(response.statusCode).toBe(400);
     expect(code(response)).toBe("VALIDATION_FAILED");
-    expect(hasNul({ list: [{ ["k\u0000"]: 1 }] })).toBe(true);
-    expect(hasNul({ list: [{ k: "plain" }] })).toBe(false);
+    expect(storable({ list: [{ ["k\u0000"]: 1 }] })).toBe(false);
+    expect(storable({ list: [{ k: "plain", emoji: "\ud83d\ude00" }] })).toBe(true);
+  });
+
+  it("refuses a lone UTF-16 surrogate, which Postgres jsonb cannot store", async () => {
+    const response = await command("lock-period", { periodCode: "2026-01", note: "a\ud800b" });
+    expect(response.statusCode, response.body).toBe(400);
+    expect(code(response)).toBe("VALIDATION_FAILED");
+  });
+
+  it("refuses a date in year 0000 anywhere, the envelope included", async () => {
+    const response = await ctx.app.inject({
+      method: "POST",
+      url: "/v1/commands/lock-period",
+      headers: { authorization: `Bearer ${token}` },
+      payload: { version: 1, envelope: { commandId: randomUUID(), idempotencyKey: randomUUID(), origin: "OFFLINE_SYNC", clientOccurredAt: "0000-01-01T00:00:00.000Z" }, payload: { periodCode: "2026-02" } },
+    });
+    expect(response.statusCode, response.body).toBe(400);
+    expect(code(response)).toBe("VALIDATION_FAILED");
+  });
+
+  it("refuses nesting deeper than the contracts describe, without walking it recursively", async () => {
+    let deep: unknown = "a\u0000b";
+    for (let level = 0; level < 3000; level++) deep = { n: deep };
+    expect(storable(deep)).toBe(false);
+    let shallow: unknown = "ok";
+    for (let level = 0; level < MAX_DEPTH - 1; level++) shallow = { n: shallow };
+    expect(storable(shallow)).toBe(true);
+    const response = await command("create-branch", { branchId: randomUUID(), code: "DEEP", name: "Deep", extra: deep });
+    expect(response.statusCode, response.body.slice(0, 200)).toBe(400);
+    expect(code(response)).toBe("VALIDATION_FAILED");
+  });
+
+  it("answers a malformed URL with a stable code", async () => {
+    for (const url of ["/v1/assets/%E0%A4%A", "/v1/%ZZ"]) {
+      const response = await ctx.app.inject({ method: "GET", url, headers: { authorization: `Bearer ${token}` } });
+      expect(response.statusCode, url).toBe(400);
+      expect(code(response), url).toBe("VALIDATION_FAILED");
+    }
+  });
+
+  it("reads a date range that ends on 9999-12-31 or starts in year 1", async () => {
+    for (const range of ["from=9999-12-31&to=9999-12-31", "from=0001-01-01&to=9999-12-31"]) {
+      const response = await ctx.app.inject({ method: "GET", url: `/v1/activities?${range}`, headers: { authorization: `Bearer ${token}` } });
+      expect(response.statusCode, `${range}: ${response.body.slice(0, 200)}`).toBe(200);
+    }
   });
 
   it("answers an unparseable or poisoned body with a stable code", async () => {

@@ -98,32 +98,76 @@ function resolve(steps: readonly (Request | { kind: string; pick: number })[]): 
 const reversed = (value: Record<string, unknown>) => Object.fromEntries(Object.entries(value).reverse());
 
 describe("differential replay", () => {
-  type Side = { ctx: Awaited<ReturnType<typeof createTestApp>>; token: string; state: () => Promise<string> };
+  type Side = { ctx: Awaited<ReturnType<typeof createTestApp>>; token: string; state: () => Promise<Record<string, string[]>> };
   const sides: Side[] = [];
+
+  /** Every client-generated id across all runs: equal on both sides, so kept; any other uuid is the server's and differs. */
+  const clientIds = new Set<string>();
+  const UUID_ANYWHERE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+  const TIMESTAMP = /^\d{4,}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
+  /** Server-made ids, wall-clock times and salted hashes differ between the databases by design; everything else must match. */
+  function normalize(value: unknown): unknown {
+    if (typeof value === "string") {
+      if (TIMESTAMP.test(value)) return "<time>";
+      // A PIN hash is salted afresh on each side.
+      if (value.startsWith("scrypt:")) return "<salted-hash>";
+      // Ids also hide inside text, like a counter scope "ENTRY:<branch id>:2026".
+      return value.replace(UUID_ANYWHERE, (id) => (clientIds.has(id.toLowerCase()) ? id.toLowerCase() : "<server-id>"));
+    }
+    if (Array.isArray(value)) return value.map(normalize);
+    if (value !== null && typeof value === "object") {
+      return Object.fromEntries(Object.entries(value).filter(([key]) => !/(_at|_ms)$/.test(key) && key !== "created_at").map(([key, item]) => [key, normalize(item)]));
+    }
+    return value;
+  }
+
+  /** Tables whose rows differ, each with a row only one side has: empty when the databases agree. */
+  async function differences(a: Side, b: Side): Promise<string[]> {
+    const [left, right] = [await a.state(), await b.state()];
+    return Object.keys(left).flatMap((table) => {
+      const l = left[table] ?? [];
+      const r = right[table] ?? [];
+      if (JSON.stringify(l) === JSON.stringify(r)) return [];
+      const onlyLeft = l.find((row) => !r.includes(row));
+      const onlyRight = r.find((row) => !l.includes(row));
+      return [`${table}: ${l.length} rows without retries, ${r.length} with; only without: ${onlyLeft ?? "-"}; only with: ${onlyRight ?? "-"}`];
+    });
+  }
 
   async function side(): Promise<Side> {
     const ctx = await createTestApp({ isolated: true });
     const { workspace } = await seedWorkspace(ctx.db, "replay");
     const director = await seedMember(ctx.db, { workspaceId: workspace.id, role: "DIRECTOR", allBranches: true });
     const { token } = await createSession(ctx.db, { principalId: director.principal.id, workspaceId: workspace.id });
-    const tables = (await ctx.db.execute(sql`
+    const tables = ((await ctx.db.execute(sql`
       select quote_ident(table_schema) || '.' || quote_ident(table_name) as name from information_schema.tables
       where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog', 'information_schema', 'drizzle')
         and not (table_schema = 'public' and table_name in ('commands', 'sessions'))
       order by 1
-    `)).rows as { name: string }[];
-    const counts = [
-      ...tables.map((table) => `select '${table.name}' as t, count(*)::int as n from ${table.name}`),
-      "select 'commands(EXECUTED)' as t, count(*)::int as n from public.commands where status = 'EXECUTED'",
-    ].join(" union all ");
-    // Counts per table, plus the business facts themselves where ids are the client's (equal on both sides).
-    const facts = sql`
-      select coalesce(json_agg(json_build_array(e.id, e.amount_minor::text, e.status, e.reverses_entry_id) order by e.id), '[]'::json)::text as entries,
-             (select coalesce(json_agg(b.code order by b.code), '[]'::json)::text from branches b) as branches
-      from financial_entries e
-    `;
-    const state = async () =>
-      JSON.stringify({ counts: (await ctx.db.execute(sql.raw(counts))).rows, facts: (await ctx.db.execute(facts)).rows });
+    `)).rows as { name: string }[]).map((row) => row.name);
+    // Every row of every table, as JSON; of `commands` only the successes, since refusals leave a receipt per attempt.
+    const dump = async () => {
+      const out: Record<string, string[]> = {};
+      for (const table of [...tables, "commands(EXECUTED)"]) {
+        const query =
+          table === "commands(EXECUTED)"
+            ? "select to_jsonb(c) - 'id' - 'result' - 'duration_ms' as row from public.commands c where status = 'EXECUTED'"
+            : `select to_jsonb(t) as row from ${table} t`;
+        const rows = (await ctx.db.execute(sql.raw(query))).rows as { row: unknown }[];
+        out[table] = rows.map((row) => JSON.stringify(normalize(row.row))).sort();
+      }
+      return out;
+    };
+    // Only what the commands changed is compared: the seeds differ (random names), the commands must not.
+    const seeded = await dump();
+    const state = async () => {
+      const now = await dump();
+      return Object.fromEntries(Object.entries(now).map(([table, rows]) => {
+        const before = new Set(seeded[table] ?? []);
+        const gone = (seeded[table] ?? []).filter((row) => !rows.includes(row)).map((row) => `- ${row}`);
+        return [table, [...gone, ...rows.filter((row) => !before.has(row)).map((row) => `+ ${row}`)]];
+      }));
+    };
     return { ctx, token, state };
   }
 
@@ -155,6 +199,7 @@ describe("differential replay", () => {
         const [a, b] = sides as [Side, Side];
         const requests = resolve(steps);
         const envelopes = requests.map(() => ({ commandId: randomUUID(), idempotencyKey: randomUUID() }));
+        for (const found of JSON.stringify([requests, envelopes]).match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi) ?? []) clientIds.add(found.toLowerCase());
 
         const firstA: Answer[] = [];
         for (const [i, request] of requests.entries()) firstA.push(await send(a, request, envelopes[i]!));
@@ -181,12 +226,19 @@ describe("differential replay", () => {
           expect(late, `${request.name} late retry`).toEqual({ ...firstB[i]!, replay: true });
         }
 
-        expect(await b.state(), "retries changed the data").toBe(await a.state());
+        expect(await differences(a, b), "retries changed the data").toEqual([]);
       }),
       { numRuns: RUNS, ...(SEED === undefined ? {} : { seed: SEED }) },
     );
     // The sequences must exercise both paths, or the comparison proves little.
     expect(successes, "commands that succeeded").toBeGreaterThan(RUNS);
     expect(refusals, "commands that were refused").toBeGreaterThan(RUNS);
-  });
+
+    // The comparison itself must see a change in any column, not only counts.
+    const [a, b] = sides as [Side, Side];
+    expect(await differences(a, b)).toEqual([]);
+    await b.ctx.db.execute(sql`update branches set timezone = 'Africa/Lagos' where code = 'DLA'`);
+    expect(await differences(a, b), "a changed branch time zone goes unnoticed").not.toEqual([]);
+    await b.ctx.db.execute(sql`update branches set timezone = 'Africa/Douala' where code = 'DLA'`);
+  }, Math.max(60_000, RUNS * 5_000));
 });

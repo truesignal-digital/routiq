@@ -32,8 +32,22 @@ export function addDays(isoDate: string, delta: number): string {
   if (year === undefined || month === undefined || day === undefined) {
     throw new Error(`not an ISO date: ${isoDate}`);
   }
-  const shifted = new Date(Date.UTC(year, month - 1, day) + delta * MS_PER_DAY);
-  return shifted.toISOString().slice(0, 10);
+  // setUTCFullYear, not Date.UTC: Date.UTC reads years 0-99 as 1900-1999.
+  const start = new Date(0);
+  start.setUTCFullYear(year, month - 1, day);
+  return isoDateOf(new Date(start.getTime() + delta * MS_PER_DAY));
+}
+
+/**
+ * A Date's UTC calendar date as YYYY-MM-DD, with the year padded to four
+ * digits. `toISOString` writes year 10000 as "+010000", which sliced to ten
+ * characters is not a date (found by the API fuzzer: `to=9999-12-31` crashed).
+ */
+export function isoDateOf(date: Date): string {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  return `${String(year).padStart(4, "0")}-${month}-${day}`;
 }
 
 /** The `days` calendar dates ending at `endDate`, ascending. */
@@ -48,7 +62,9 @@ export function isoWeek(isoDate: string): { from: string; to: string } {
     throw new Error(`not an ISO date: ${isoDate}`);
   }
   // getUTCDay: Sunday 0 … Saturday 6; Monday starts the week.
-  const sinceMonday = (new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7;
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  const sinceMonday = (date.getUTCDay() + 6) % 7;
   const from = addDays(isoDate, -sinceMonday);
   return { from, to: addDays(from, 6) };
 }

@@ -23,14 +23,28 @@ const isoDate = fc
   .date({ min: new Date("2000-01-01T00:00:00Z"), max: new Date("2099-12-31T00:00:00Z"), noInvalidDate: true })
   .map((date) => date.toISOString());
 
-function stringFor(schema: JsonSchema): fc.Arbitrary<string> {
+/** Valid ISO dates at the edges of the calendar: Zod accepts them all, Postgres and date math may not. */
+export const EDGE_DATES = ["0000-01-01", "0001-01-01", "0099-12-31", "1899-12-31", "9999-12-31"] as const;
+
+/**
+ * What the database already holds (a seeded vehicle, branch, members, categories): ids for uuid fields and codes
+ * for `...Code` fields, drawn half the time so generated requests reach past "not found" into handlers.
+ */
+export type Known = { readonly ids: readonly string[]; readonly codes: readonly string[] };
+const NOTHING: Known = { ids: [], codes: [] };
+
+function uuidFor(known: Known): fc.Arbitrary<string> {
+  return known.ids.length === 0 ? fc.uuid({ version: 4 }) : fc.oneof(fc.constantFrom(...known.ids), fc.uuid({ version: 4 }));
+}
+
+function stringFor(schema: JsonSchema, known: Known = NOTHING): fc.Arbitrary<string> {
   switch (schema["format"]) {
     case "uuid":
-      return fc.uuid({ version: 4 });
+      return uuidFor(known);
     case "date":
-      return isoDate.map((iso) => iso.slice(0, 10));
+      return fc.oneof({ weight: 6, arbitrary: isoDate.map((iso) => iso.slice(0, 10)) }, { weight: 1, arbitrary: fc.constantFrom(...EDGE_DATES) });
     case "date-time":
-      return isoDate;
+      return fc.oneof({ weight: 6, arbitrary: isoDate }, { weight: 1, arbitrary: fc.constantFrom(...EDGE_DATES).map((day) => `${day}T23:59:59.999Z`) });
   }
   const minLength = num(schema["minLength"]) ?? 0;
   const maxLength = Math.min(num(schema["maxLength"]) ?? minLength + 24, minLength + 64);
@@ -57,14 +71,14 @@ function integerFor(schema: JsonSchema): fc.Arbitrary<number> {
 }
 
 /** A value the schema accepts (or close to it, where a pattern or format is beyond this generator). */
-export function schemaValue(schema: JsonSchema, depth = 0): fc.Arbitrary<unknown> {
+export function schemaValue(schema: JsonSchema, known: Known = NOTHING, depth = 0): fc.Arbitrary<unknown> {
   if ("const" in schema) return fc.constant(schema["const"]);
   const enumValues = schema["enum"];
   if (Array.isArray(enumValues) && enumValues.length > 0) return fc.constantFrom(...(enumValues as unknown[]));
   const choices = (schema["anyOf"] ?? schema["oneOf"]) as unknown;
   if (Array.isArray(choices)) {
     const members = choices.filter(isSchema);
-    if (members.length > 0) return fc.oneof(...members.map((member) => schemaValue(member, depth + 1)));
+    if (members.length > 0) return fc.oneof(...members.map((member) => schemaValue(member, known, depth + 1)));
   }
   if (depth > MAX_DEPTH) return fc.constant(null);
 
@@ -78,31 +92,33 @@ export function schemaValue(schema: JsonSchema, depth = 0): fc.Arbitrary<unknown
     case "number":
       return fc.double({ min: num(schema["minimum"]) ?? -1e9, max: num(schema["maximum"]) ?? 1e9, noNaN: true, noDefaultInfinity: true });
     case "string":
-      return stringFor(schema);
+      return stringFor(schema, known);
     case "array": {
       const items = isSchema(schema["items"]) ? schema["items"] : {};
       const minLength = num(schema["minItems"]) ?? 0;
       const maxLength = Math.max(minLength, Math.min(num(schema["maxItems"]) ?? MAX_ITEMS, MAX_ITEMS));
-      return fc.array(schemaValue(items, depth + 1), { minLength, maxLength });
+      return fc.array(schemaValue(items, known, depth + 1), { minLength, maxLength });
     }
     case "object":
-      return objectFor(schema, depth);
+      return objectFor(schema, known, depth);
   }
   return fc.jsonValue({ maxDepth: 2 });
 }
 
-function objectFor(schema: JsonSchema, depth: number): fc.Arbitrary<unknown> {
+function objectFor(schema: JsonSchema, known: Known, depth: number): fc.Arbitrary<unknown> {
   const properties = isSchema(schema["properties"]) ? schema["properties"] : {};
   const required = Array.isArray(schema["required"]) ? (schema["required"] as string[]) : [];
   const keys = Object.keys(properties);
   if (keys.length === 0 && isSchema(schema["additionalProperties"])) {
     const keySchema = isSchema(schema["propertyNames"]) ? schema["propertyNames"] : { type: "string", minLength: 1, maxLength: 20 };
-    return fc.dictionary(stringFor(keySchema), schemaValue(schema["additionalProperties"], depth + 1), { maxKeys: MAX_ITEMS });
+    return fc.dictionary(stringFor(keySchema), schemaValue(schema["additionalProperties"], known, depth + 1), { maxKeys: MAX_ITEMS });
   }
   const model: Record<string, fc.Arbitrary<unknown>> = {};
   for (const key of keys) {
     const property = properties[key];
-    model[key] = schemaValue(isSchema(property) ? property : {}, depth + 1);
+    const value = schemaValue(isSchema(property) ? property : {}, known, depth + 1);
+    const isCode = /Code$/.test(key) && isSchema(property) && property["type"] === "string" && known.codes.length > 0;
+    model[key] = isCode ? fc.oneof(fc.constantFrom(...known.codes), value) : value;
   }
   return fc.record(model, { requiredKeys: required.filter((key) => key in model) });
 }
@@ -131,6 +147,13 @@ export const hostileLeaf: fc.Arbitrary<unknown> = fc.oneof(
     "9999-99-99T99:99:99Z",
     "'; drop table commands; --",
     "\u0000",
+    "a\ud800b",
+    "\udc00",
+    "\ud83d",
+    ...EDGE_DATES,
+    "0000-01-01T00:00:00.000Z",
+    "9999-12-31T23:59:59.999Z",
+    "0000-01",
     "‮́😀",
     "../../../../etc/passwd",
     "__proto__",
@@ -139,6 +162,14 @@ export const hostileLeaf: fc.Arbitrary<unknown> = fc.oneof(
     { workspaceId: "00000000-0000-0000-0000-000000000000" },
   ),
   fc.string({ maxLength: 40, unit: "binary" }),
+  // Code units, so lone surrogates come up: graphemes and code points never produce them.
+  fc.string({ maxLength: 12, unit: fc.integer({ min: 0, max: 0xffff }).map((unit) => String.fromCharCode(unit)) }),
+  // Nesting far past anything the contracts describe.
+  fc.integer({ min: 30, max: 3000 }).map((depth) => {
+    let nested: unknown = "deep";
+    for (let level = 0; level < depth; level++) nested = { n: nested };
+    return nested;
+  }),
   fc.integer(),
   fc.jsonValue({ maxDepth: 2 }),
 );
@@ -176,7 +207,7 @@ export function hostile(value: unknown): fc.Arbitrary<unknown> {
 }
 
 /** A payload for `schema`: mostly valid, often with one hostile edit. */
-export function fuzzedPayload(schema: JsonSchema): fc.Arbitrary<unknown> {
-  const valid = schemaValue(schema);
+export function fuzzedPayload(schema: JsonSchema, known: Known = NOTHING): fc.Arbitrary<unknown> {
+  const valid = schemaValue(schema, known);
   return fc.oneof({ weight: 2, arbitrary: valid }, { weight: 3, arbitrary: valid.chain(hostile) });
 }

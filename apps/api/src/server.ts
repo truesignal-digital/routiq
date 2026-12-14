@@ -2,7 +2,7 @@ import "dotenv/config";
 import { MODULE_CODES, type MeResponse } from "@routiq/contracts";
 import { eq, sql } from "drizzle-orm";
 import Fastify from "fastify";
-import { installEdge } from "./edge.js";
+import { frameworkError, installEdge } from "./edge.js";
 import { LocalSessionProvider } from "./auth/local.js";
 import { makeRequireAuth, registerAuthRoutes } from "./auth/plugin.js";
 import type { IdentityProvider } from "./auth/types.js";
@@ -91,7 +91,7 @@ export function buildServer({
 }: ServerDeps) {
   // Auto request-logging is off because Fastify's completion line binds reply.log
   // before routes can attach commandId/workspaceId (§8: both on every log line).
-  const app = Fastify({ logger, disableRequestLogging: true });
+  const app = Fastify({ logger, disableRequestLogging: true, frameworkErrors: frameworkError });
   const requireAuth = makeRequireAuth(authDb, identity);
   // Before any route: a /v1 GET registered without defineRead fails the boot.
   requireReadGates(app);
