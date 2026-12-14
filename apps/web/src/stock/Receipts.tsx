@@ -55,7 +55,14 @@ function useReceiptColumns(): DataTableColumn<StockMovementListItem>[] {
       {
         id: "supplier",
         header: t("stock.receipts.columns.supplier"),
-        meta: { phone: "meta", label: t("stock.receipts.columns.supplier"), phoneText: (item) => item.supplierName },
+        // Last on the phone line: the only long text, so the ellipsis cuts it
+        // and not the price or the warranty (#828 review).
+        meta: {
+          phone: "meta",
+          phoneOrder: 3,
+          label: t("stock.receipts.columns.supplier"),
+          phoneText: (item) => item.supplierName,
+        },
         cell: ({ row }) => row.original.supplierName ?? <NotRecorded />,
       },
       {
@@ -63,8 +70,16 @@ function useReceiptColumns(): DataTableColumn<StockMovementListItem>[] {
         header: t("stock.receipts.columns.quantity"),
         meta: {
           phone: "meta",
+          phoneOrder: 1,
           label: t("stock.receipts.columns.quantity"),
-          phoneText: (item) => t("stock.receipts.quantityLine", { quantity: item.quantity }),
+          // "10 × 5 000 FCFA": the unit price rides with the quantity on a phone.
+          phoneText: (item) =>
+            item.unitPriceMinor === null
+              ? t("stock.receipts.quantityLine", { quantity: item.quantity })
+              : t("stock.receipts.quantityPriceLine", {
+                  quantity: item.quantity,
+                  price: formatMoney(item.unitPriceMinor, { currency: item.currency }),
+                }),
         },
         cell: ({ row }) => <span className="tabular-nums">{row.original.quantity}</span>,
       },
@@ -90,6 +105,7 @@ function useReceiptColumns(): DataTableColumn<StockMovementListItem>[] {
         header: t("stock.receipts.columns.warrantyEnd"),
         meta: {
           phone: "meta",
+          phoneOrder: 2,
           label: t("stock.receipts.columns.warrantyEnd"),
           phoneText: (item) =>
             item.warrantyEndDate === null

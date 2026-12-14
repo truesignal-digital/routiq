@@ -1873,6 +1873,9 @@
         "received": "Articles réceptionnés",
         "receivedInvoiceWaits": "Articles réceptionnés. La facture attend une approbation dans Argent.",
         "receiptReversed": "Réception annulée"
+      },
+      "warnings": {
+        "EVIDENCE_MISSING": "Aucune photo de facture jointe."
       }
     },
     "receive": {
@@ -1918,7 +1921,8 @@
         "negative": "Sous zéro"
       },
       "quantityLine": "Qté {quantity}",
-      "warrantyLine": "Garantie jusqu'au {date}"
+      "quantityPriceLine": "{quantity} × {price}",
+      "warrantyLine": "Gar. {date}"
     },
     "receipt": {
       "title": "Réception",

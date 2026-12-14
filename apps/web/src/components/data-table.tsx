@@ -104,6 +104,13 @@ declare module "@tanstack/react-table" {
      * included.
      */
     phoneText?: (row: TData) => string | null;
+    /**
+     * Where the column falls inside its phone slot, lower first; columns
+     * without one keep column order, after those that have one. A `meta`
+     * line puts its short facts first so the long one (a supplier name) is
+     * the part the ellipsis cuts, while the desktop table keeps its order.
+     */
+    phoneOrder?: number;
     /** Already-localized display name, used by the column visibility menu. */
     label?: string;
   }
@@ -846,7 +853,8 @@ function DataTableRowDrawer<TData>({
 /**
  * One phone list row: two lines, divided from its neighbours by a 1 px line, no
  * card border. Each slot takes the columns that declared its role, in column
- * order, so every list on a phone reads the same way.
+ * order unless a column sets `phoneOrder`, so every list on a phone reads the
+ * same way.
  */
 function DataTablePhoneRow<TData>({
   cells,
@@ -861,14 +869,20 @@ function DataTablePhoneRow<TData>({
 }) {
   const selectionCell = cells.find((cell) => cell.column.id === SELECTION_COLUMN_ID);
   const slot = (role: DataTablePhoneRole) =>
-    cells.flatMap((cell) => {
-      if (cell.column.id === SELECTION_COLUMN_ID || cell.column.id === ACTIONS_COLUMN_ID) {
-        return [];
-      }
-      if (cell.column.columnDef.meta?.phone !== role) return [];
-      const content = phoneContent(cell);
-      return content === null ? [] : [{ cell, content }];
-    });
+    cells
+      .flatMap((cell) => {
+        if (cell.column.id === SELECTION_COLUMN_ID || cell.column.id === ACTIONS_COLUMN_ID) {
+          return [];
+        }
+        if (cell.column.columnDef.meta?.phone !== role) return [];
+        const content = phoneContent(cell);
+        return content === null ? [] : [{ cell, content }];
+      })
+      .sort(
+        (a, b) =>
+          (a.cell.column.columnDef.meta?.phoneOrder ?? Number.MAX_SAFE_INTEGER) -
+          (b.cell.column.columnDef.meta?.phoneOrder ?? Number.MAX_SAFE_INTEGER),
+      );
 
   const title = slot("title");
   const meta = slot("meta");

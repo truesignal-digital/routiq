@@ -1873,6 +1873,9 @@
         "received": "Parts received",
         "receivedInvoiceWaits": "Parts received. The invoice waits for approval in Money.",
         "receiptReversed": "Receipt cancelled"
+      },
+      "warnings": {
+        "EVIDENCE_MISSING": "No invoice photo attached."
       }
     },
     "receive": {
@@ -1918,7 +1921,8 @@
         "negative": "Below zero"
       },
       "quantityLine": "Qty {quantity}",
-      "warrantyLine": "Warranty to {date}"
+      "quantityPriceLine": "{quantity} × {price}",
+      "warrantyLine": "Warranty {date}"
     },
     "receipt": {
       "title": "Receipt",
