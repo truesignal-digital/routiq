@@ -2,7 +2,7 @@ import { COMING_UP_ROLES, type ModuleCode, type Role } from "@routiq/contracts";
 import { contributes, PAGE_TABS } from "@/modules/manifest.js";
 
 /** The Trips page's tabs, Overview first (dashboards.html#rule). */
-export const TRIPS_TABS = ["overview", "list", "planning"] as const;
+const TRIPS_TABS = ["overview", "list", "planning"] as const;
 export type TripsTab = (typeof TRIPS_TABS)[number];
 
 export const TRIPS_TAB_PATH = {

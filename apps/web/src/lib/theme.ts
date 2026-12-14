@@ -9,7 +9,7 @@ export type ResolvedTheme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "routiq-theme";
 
-export const themeModes: readonly ThemeMode[] = ["light", "dark", "system"];
+const themeModes: readonly ThemeMode[] = ["light", "dark", "system"];
 
 const SYSTEM_DARK_QUERY = "(prefers-color-scheme: dark)";
 

@@ -7,7 +7,7 @@ import { retryRead } from "./query-retry.js";
  * invalidate what they change at once. Kept apart from query-client.ts, which
  * builds the cache when imported.
  */
-export const FRESH_MS = 30_000;
+const FRESH_MS = 30_000;
 
 /** Lists an administrator edits now and then: the member, categories, branches, asset classes (#495). */
 export const REFERENCE_STALE_MS = 5 * 60_000;

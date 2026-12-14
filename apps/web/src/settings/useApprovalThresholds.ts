@@ -42,7 +42,7 @@ function isLastChange(value: unknown): boolean {
   );
 }
 
-export function isApprovalThresholdsResponse(value: unknown): value is ApprovalThresholdsResponse {
+function isApprovalThresholdsResponse(value: unknown): value is ApprovalThresholdsResponse {
   return (
     isRecord(value) &&
     typeof value["currency"] === "string" &&
@@ -59,7 +59,7 @@ export function isApprovalThresholdsResponse(value: unknown): value is ApprovalT
   );
 }
 
-export async function fetchApprovalThresholds(
+async function fetchApprovalThresholds(
   token: string,
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,
@@ -74,7 +74,7 @@ export async function fetchApprovalThresholds(
   return body;
 }
 
-export function approvalThresholdsKey(workspaceSlug: string | undefined) {
+function approvalThresholdsKey(workspaceSlug: string | undefined) {
   return ["ws", workspaceSlug, "approval-thresholds"] as const;
 }
 

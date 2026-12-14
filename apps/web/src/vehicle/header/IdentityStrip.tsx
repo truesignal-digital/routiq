@@ -14,7 +14,7 @@ export function makeAndModel(asset: { manufacturer: string | null; model: string
   return [asset.manufacturer, asset.model].filter(Boolean).join(" ");
 }
 
-export function Plate({ plate }: { plate: string | null }) {
+function Plate({ plate }: { plate: string | null }) {
   const { t } = useTranslation();
   if (!plate) return <span>{t("vehicle.header.noPlate")}</span>;
   return (

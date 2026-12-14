@@ -66,7 +66,7 @@ export function activitiesQueryOptions(workspaceSlug: string | undefined, params
   return listQueryOptions(["ws", workspaceSlug, "activities", params], workspaceSlug, params, fetchActivities);
 }
 
-export async function fetchActivity(
+async function fetchActivity(
   token: string,
   activityId: string,
   signal?: AbortSignal,
@@ -115,7 +115,7 @@ function isActivitySummary(value: unknown): value is ActivitySummary {
   );
 }
 
-export async function fetchActivitySummary(
+async function fetchActivitySummary(
   token: string,
   params: { branchId?: string } = {},
   signal?: AbortSignal,

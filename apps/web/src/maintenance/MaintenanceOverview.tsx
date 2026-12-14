@@ -171,7 +171,7 @@ function OffRoadCard({
   );
 }
 
-export function maintenanceTiles(
+function maintenanceTiles(
   summary: MaintenanceSummary | undefined,
   t: Translate,
   language: string | undefined,
@@ -245,7 +245,7 @@ export function maintenanceTiles(
  * then the work orders waiting on a decision, then the other problems.
  * Problems are ranked from the open list the Problems tab shows.
  */
-export function maintenanceToDo(
+function maintenanceToDo(
   summary: MaintenanceSummary,
   openIssues: readonly IssueListItem[],
   t: Translate,

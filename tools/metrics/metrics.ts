@@ -18,7 +18,7 @@ export const METRICS = {
 export type MetricId = keyof typeof METRICS;
 export type Values = Record<MetricId, number>;
 
-export interface Raise {
+interface Raise {
   date: string;
   from: number;
   to: number;
@@ -77,7 +77,7 @@ export function measureWebBuild(dist: string): Values {
 export const NOISE_BYTES = 64;
 
 /** A drop this large asks for `pnpm metrics tighten`; smaller ones are left until the next tighten. */
-export const TIGHTEN_BYTES = 1024;
+const TIGHTEN_BYTES = 1024;
 
 export type Verdict =
   | { id: MetricId; status: "unset"; value: number }

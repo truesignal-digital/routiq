@@ -14,7 +14,7 @@ const defOf = (schema: z.ZodType) => (schema as unknown as { _zod: { def: Def } 
  * The part of a form's schema that validates one field, by its dotted name.
  * Pipes are read on their input side, which is what the field holds.
  */
-export function fieldSchema(schema: z.ZodType, name: string): z.ZodType | undefined {
+function fieldSchema(schema: z.ZodType, name: string): z.ZodType | undefined {
   let current: z.ZodType | undefined = schema;
   for (const key of name.split(".")) {
     current = objectOf(current)?.[key];

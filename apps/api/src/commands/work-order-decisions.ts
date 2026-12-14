@@ -124,7 +124,7 @@ async function writeStatus(
  * approve-entry holds, for the same reason: a threshold that the person who
  * tripped it can clear themselves is not a threshold.
  */
-export const approveWorkOrder: CommandDefinition<ApproveWorkOrderPayload> = {
+const approveWorkOrder: CommandDefinition<ApproveWorkOrderPayload> = {
   name: "approve-work-order",
   version: 1,
   module: "MAINTENANCE",
@@ -161,7 +161,7 @@ export const approveWorkOrder: CommandDefinition<ApproveWorkOrderPayload> = {
  * as its approving pair — refusing your own request is as much a decision on it
  * as granting it.
  */
-export const rejectWorkOrder: CommandDefinition<RejectWorkOrderPayload> = {
+const rejectWorkOrder: CommandDefinition<RejectWorkOrderPayload> = {
   name: "reject-work-order",
   version: 1,
   module: "MAINTENANCE",
@@ -212,7 +212,7 @@ export const rejectWorkOrder: CommandDefinition<RejectWorkOrderPayload> = {
  * checked is the money that was spent, and whoever wrote that number down is
  * the maker of this decision.
  */
-export const approveWorkOrderClosure: CommandDefinition<ApproveWorkOrderClosurePayload> =
+const approveWorkOrderClosure: CommandDefinition<ApproveWorkOrderClosurePayload> =
   {
     name: "approve-work-order-closure",
     version: 1,
@@ -258,7 +258,7 @@ export const approveWorkOrderClosure: CommandDefinition<ApproveWorkOrderClosureP
  * workshop resubmits. The held completion facts are cleared so an APPROVED row
  * never shows a completion nobody accepted; the trail keeps them.
  */
-export const rejectWorkOrderCompletion: CommandDefinition<RejectWorkOrderCompletionPayload> =
+const rejectWorkOrderCompletion: CommandDefinition<RejectWorkOrderCompletionPayload> =
   {
     name: "reject-work-order-completion",
     version: 1,

@@ -7,7 +7,7 @@ import type { FinanceOverviewResponse } from "@routiq/contracts";
  * expenses, vehicle profit minus company costs to company profit.
  */
 export const DLA = "aaaaaaaa-0000-4000-8000-000000000001";
-export const YDE = "aaaaaaaa-0000-4000-8000-000000000002";
+const YDE = "aaaaaaaa-0000-4000-8000-000000000002";
 
 const category = (
   code: string,

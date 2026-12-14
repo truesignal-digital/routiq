@@ -12,7 +12,7 @@ import { amountKind, cancellationReasonWords } from "@/finance/model.js";
 import { useMeContext } from "@/auth/me.js";
 import { formatDate, formatMoney, formatPaymentMethod, localizedLabel } from "@/lib/format.js";
 
-export const ENTRY_TABS = ["overview", "receipt", "history"] as const;
+const ENTRY_TABS = ["overview", "receipt", "history"] as const;
 export type EntryTab = (typeof ENTRY_TABS)[number];
 
 /** The trucks the entry's lines are booked on, each once, in line order. */

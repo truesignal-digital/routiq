@@ -6,7 +6,7 @@ export interface PlaceListResponse {
   items: PlaceListItem[];
 }
 
-export async function fetchPlaces(
+async function fetchPlaces(
   token: string,
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,

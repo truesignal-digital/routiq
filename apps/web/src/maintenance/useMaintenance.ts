@@ -31,7 +31,7 @@ export interface UseWorkOrdersParams {
   assetId?: string;
 }
 
-export async function fetchWorkOrders(
+async function fetchWorkOrders(
   token: string,
   params: UseWorkOrdersParams & { cursor?: string } = {},
   signal?: AbortSignal,
@@ -56,7 +56,7 @@ export function workOrdersQueryOptions(workspaceSlug: string | undefined, params
   return listQueryOptions([...maintenanceQueryKey(workspaceSlug), "work-orders", params], workspaceSlug, params, fetchWorkOrders);
 }
 
-export async function fetchWorkOrder(
+async function fetchWorkOrder(
   token: string,
   workOrderId: string,
   signal?: AbortSignal,
@@ -102,7 +102,7 @@ export interface UseIssuesParams {
   status?: IssueStatus;
 }
 
-export async function fetchIssues(
+async function fetchIssues(
   token: string,
   params: {
     branchId?: string;
@@ -162,7 +162,7 @@ function isMaintenanceSummary(value: unknown): value is MaintenanceSummary {
   );
 }
 
-export async function fetchMaintenanceSummary(
+async function fetchMaintenanceSummary(
   token: string,
   params: { branchId?: string } = {},
   signal?: AbortSignal,

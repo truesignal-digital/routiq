@@ -64,7 +64,7 @@ const kindOf = (type: unknown): FieldKind | undefined =>
     : undefined
 
 /** The kit fields a form writes, in order, read from its JSX before it renders. */
-export function fieldsIn(children: ReactNode): FieldEntry[] {
+function fieldsIn(children: ReactNode): FieldEntry[] {
   return Children.toArray(children).flatMap((child) => {
     if (!isValidElement(child)) return []
     const props = child.props as { name?: unknown; label?: unknown; children?: ReactNode }
@@ -85,7 +85,7 @@ function groupsIn(children: ReactNode): number {
 }
 
 /** The size rules each layout holds a form to (form-layouts.html, "Pick a layout"). */
-export const LAYOUT_LIMITS: Readonly<Record<FormLayoutKind, { fields?: number; groups?: number }>> = {
+const LAYOUT_LIMITS: Readonly<Record<FormLayoutKind, { fields?: number; groups?: number }>> = {
   "quick-entry": { fields: 6 },
   record: { fields: 14, groups: 4 },
   "line-items": {},
@@ -332,7 +332,7 @@ export function FormGroup({ title, children }: { title: string; children: ReactN
  * (form-layouts.html, "Which fields share a row"). Date + time is one
  * `DateTimeField`, so it needs no pair.
  */
-export const FORM_PAIRS = {
+const FORM_PAIRS = {
   "amount-date": [["money"], ["date", "datetime"]],
   "from-to": [["text", "person", "vehicle"], ["text", "person", "vehicle"]],
   "quantity-unit-price": [["quantity"], ["money"]],

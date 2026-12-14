@@ -18,7 +18,7 @@ const REFUSED_STATUSES = ["_401", "_403", "_404", "_409"];
  * conflict), or there is no session to ask with. Asking again only delays the
  * screen's answer and holds back the background screen preload (#600).
  */
-export function isRefused(error: unknown): boolean {
+function isRefused(error: unknown): boolean {
   return (
     error instanceof Error &&
     (REFUSED_STATUSES.some((status) => error.message.endsWith(status)) ||

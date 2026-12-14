@@ -26,7 +26,7 @@ import {
 import { RecordHistorySheet } from "@/components/record-history-sheet.js";
 
 /** This vehicle's signed share of the entry: its own posting lines, nothing else. */
-export function vehicleShare(entry: Pick<FinancialEntryDetail, "postings">, assetId: string): number {
+function vehicleShare(entry: Pick<FinancialEntryDetail, "postings">, assetId: string): number {
   return entry.postings
     .filter((posting) => posting.assetId === assetId)
     .reduce((sum, posting) => sum + posting.amountMinor, 0);

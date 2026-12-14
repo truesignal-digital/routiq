@@ -47,7 +47,7 @@ export interface LastReading {
  * Which asset the reading is on: one of a trip's trucks, chosen in the form,
  * or the one vehicle the form was opened from.
  */
-export type ReadingTarget =
+type ReadingTarget =
   | { assets: readonly ReadingAssetChoice[] }
   | { pinnedAssetId: string; pinnedAssetLabel?: string | undefined };
 

@@ -17,13 +17,13 @@ function isCount(value: unknown): value is number | null {
   return value === null || (typeof value === "number" && Number.isInteger(value) && value >= 0);
 }
 
-export function isNavCounts(value: unknown): value is NavCountsResponse {
+function isNavCounts(value: unknown): value is NavCountsResponse {
   if (typeof value !== "object" || value === null) return false;
   const body = value as Record<string, unknown>;
   return isCount(body.moneyWaiting) && isCount(body.maintenanceNew);
 }
 
-export async function fetchNavCounts(token: string, fetchImpl: typeof fetch = fetch): Promise<NavCountsResponse> {
+async function fetchNavCounts(token: string, fetchImpl: typeof fetch = fetch): Promise<NavCountsResponse> {
   const response = await fetchImpl("/v1/nav-counts", { headers: { authorization: `Bearer ${token}` } });
   if (!response.ok) throw new Error(`NAV_COUNTS_${response.status}`);
   const body: unknown = await response.json();

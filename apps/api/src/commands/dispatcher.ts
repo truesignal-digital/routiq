@@ -287,7 +287,7 @@ export function registerCommand<P>(def: CommandDefinition<P>): void {
 }
 
 /** Nobody approves a record they submitted (ADR-0009): these commands must name its maker. */
-export function isDecisionCommand(name: string): boolean {
+function isDecisionCommand(name: string): boolean {
   return /^(approve|reject)-/.test(name);
 }
 

@@ -110,7 +110,7 @@ function assignedValue(code: string, name: string, kinds: string): string | unde
  * The source text from `start` to the first top-level `end`, or `,` unless
  * `end` is `;`, stepping over nested brackets, strings and templates. Trimmed.
  */
-export function firstArgument(code: string, start: number, end = ")"): string {
+function firstArgument(code: string, start: number, end = ")"): string {
   let depth = 0;
   let index = start;
   while (index < code.length) {

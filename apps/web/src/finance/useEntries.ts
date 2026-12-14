@@ -4,7 +4,7 @@ import { listQueryOptions } from "../lib/list-query.js";
 import { useBranchScopedParams } from "../shell/branch-scope.js";
 import type { FinancialEntryListResponse } from "@routiq/contracts";
 
-export async function fetchFinanceEntries(
+async function fetchFinanceEntries(
   token: string,
   params?: {
     status?: string;

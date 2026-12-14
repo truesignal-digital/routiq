@@ -25,6 +25,7 @@ pnpm workspace monorepo (never npm/yarn). Node ≥ 24.
 pnpm typecheck                    # all packages (tsc --noEmit)
 pnpm lint                         # repo guards (tools/guards); see "Guards and the ratchet"
 pnpm lint:tighten                 # lower guard baselines after you remove violations
+pnpm deadcode                     # unused files, exports, types and dependencies (knip); must report none
 pnpm verify --help                # run and drive the real app on an isolated slot, with evidence (skill: verify-routiq)
 pnpm observe report               # what happened in the field: command ledger + web telemetry (ADR-0011), read-only
 pnpm metrics                      # first-load size against its ceilings (after a web build)

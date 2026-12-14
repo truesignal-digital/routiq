@@ -33,7 +33,7 @@ type DismissIssuePayload = z.infer<typeof dismissIssuePayload>;
  * state are decoupled, and a resolved issue on a grounded truck is a normal
  * state for the screen to show.
  */
-export async function markIssueResolved(
+async function markIssueResolved(
   tx: Tx,
   ctx: CommandContext,
   envelope: CommandEnvelope,
@@ -118,7 +118,7 @@ function requireOpen(
  * resolves (roles-and-access reference). Branch scope still applies through
  * the issue's asset.
  */
-export const resolveIssue: CommandDefinition<ResolveIssuePayload> = {
+const resolveIssue: CommandDefinition<ResolveIssuePayload> = {
   name: "resolve-issue",
   version: 1,
   module: "MAINTENANCE",
@@ -149,7 +149,7 @@ export const resolveIssue: CommandDefinition<ResolveIssuePayload> = {
  * Dismissal does not release a grounded asset either; it only makes an override
  * release possible (see release-asset-to-service).
  */
-export const dismissIssue: CommandDefinition<DismissIssuePayload> = {
+const dismissIssue: CommandDefinition<DismissIssuePayload> = {
   name: "dismiss-issue",
   version: 1,
   module: "MAINTENANCE",

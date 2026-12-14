@@ -23,7 +23,7 @@ import { EmptyState } from "@/components/page";
 import { formatDate, formatDayMonth, formatMoney } from "@/lib/format.js";
 
 /** Widest first, the way the range reads on the card. */
-export const CHART_RANGES = [90, 30, 7] as const;
+const CHART_RANGES = [90, 30, 7] as const;
 export type ChartRange = (typeof CHART_RANGES)[number];
 
 /** The slot the chart occupies, held even when there is nothing to draw. */

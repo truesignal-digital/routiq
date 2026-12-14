@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { sessionStore, useActiveSession } from "../auth/store.js";
 import type { PeriodsResponse } from "@routiq/contracts";
 
-export async function fetchPeriods(
+async function fetchPeriods(
   token: string,
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,

@@ -22,7 +22,7 @@ export function resetSearch(next: Search = {}): void {
   publish(next);
 }
 
-export function currentSearch(): Search {
+function currentSearch(): Search {
   return current;
 }
 

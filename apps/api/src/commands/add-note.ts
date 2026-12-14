@@ -18,7 +18,7 @@ import { requireAsset } from "./work-order-lookup.js";
  * (§3.4), and a note is one — `operationalAssetId` makes the dispatcher refuse
  * it with ASSET_NOT_OPERATIONAL.
  */
-export const addNote: CommandDefinition<AddNotePayload> = {
+const addNote: CommandDefinition<AddNotePayload> = {
   name: "add-note",
   version: 1,
   module: "CORE",

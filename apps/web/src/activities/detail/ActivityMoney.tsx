@@ -38,7 +38,7 @@ export function pendingNetMinor(entries: readonly Entry[]): number {
   );
 }
 
-export function netToneClass(minor: number): string {
+function netToneClass(minor: number): string {
   if (minor < 0) return "text-destructive";
   if (minor > 0) return "text-success-foreground";
   return "";

@@ -4,7 +4,7 @@ import type { Page } from "playwright-core";
 import type { Viewport } from "./args.js";
 
 /** One painted frame of the page; `t` is seconds since the cast started. */
-export interface CastFrame {
+interface CastFrame {
   file: string;
   t: number;
 }

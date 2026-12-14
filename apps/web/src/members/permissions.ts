@@ -30,7 +30,7 @@ export function pickableRoles(actor: Pick<MemberActor, "role"> | undefined): rea
 }
 
 /** Whether `scope` sits inside the actor's own branches. ALL fits only an ALL actor. */
-export function scopeWithinActor(actorScope: BranchScope, scope: BranchScope): boolean {
+function scopeWithinActor(actorScope: BranchScope, scope: BranchScope): boolean {
   if (actorScope === "ALL") return true;
   if (scope === "ALL") return false;
   return scope.every((branchId) => actorScope.includes(branchId));

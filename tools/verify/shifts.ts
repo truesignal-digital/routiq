@@ -11,8 +11,8 @@ import type { Page } from "playwright-core";
  * A whole-page CLS score misses what users notice: each shift here is small, so
  * the sum stays "good" while the sidebar visibly rebuilds.
  */
-export const SHIFT_REGIONS = ["sidebar", "header", "notice", "page"] as const;
-export type ShiftRegion = (typeof SHIFT_REGIONS)[number];
+const SHIFT_REGIONS = ["sidebar", "header", "notice", "page"] as const;
+type ShiftRegion = (typeof SHIFT_REGIONS)[number];
 
 export interface Shift {
   /** ms since the document's time origin */

@@ -36,7 +36,7 @@ export type DetailsProblem =
   | "notANumber"
   | "invalid";
 
-export const DISPOSED_STATUSES = ["SOLD", "RETIRED", "WRITTEN_OFF"] as const;
+const DISPOSED_STATUSES = ["SOLD", "RETIRED", "WRITTEN_OFF"] as const;
 
 export function isDisposed(status: string): boolean {
   return (DISPOSED_STATUSES as readonly string[]).includes(status);

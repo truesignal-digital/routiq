@@ -1,6 +1,6 @@
 /** Client side of presign → PUT → finalize (§6 "blobs first"; spine ticket 09 API). */
 
-export interface FinalizedArtifact {
+interface FinalizedArtifact {
   id: string;
   sha256: string;
   sizeBytes: number;

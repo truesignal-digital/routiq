@@ -87,7 +87,7 @@ export function Chronologie({
  * one line for what was booked in branches the reader cannot see (#643): an
  * amount, never those lines' details.
  */
-export function CostLines({
+function CostLines({
   lines,
   otherBranchesMinor = 0,
   currency,

@@ -9,7 +9,7 @@ import { summaryStorageKey, useSummaryNotice } from "./summary-notice.js";
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 
-export interface ExpensesUpWords {
+interface ExpensesUpWords {
   window: "soFar" | "lastMonth";
   comparisonMonth: string;
 }
@@ -41,7 +41,7 @@ function formatDay(iso: string, language: string | undefined, weekday: boolean):
 }
 
 /** One sentence per kind of big change, each whole (no stitched phrases). */
-export function noticeChangeSentences(
+function noticeChangeSentences(
   notice: OverviewNotice,
   t: Translate,
   language: string | undefined,

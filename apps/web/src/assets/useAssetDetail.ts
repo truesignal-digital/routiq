@@ -4,7 +4,7 @@ import { useActiveSession } from "../auth/store.js";
 import { authed } from "../lib/list-query.js";
 import { retryUnlessNotFound } from "../lib/query-retry.js";
 
-export async function fetchAssetDetail(
+async function fetchAssetDetail(
   token: string,
   assetId: string,
   signal?: AbortSignal,

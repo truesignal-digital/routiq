@@ -41,7 +41,7 @@ import {
  * functions over the reads, so every rule here is unit-tested without a screen.
  */
 
-export type Grounded = Extract<AssetAvailability, { state: "GROUNDED" }>;
+type Grounded = Extract<AssetAvailability, { state: "GROUNDED" }>;
 
 export { isActiveWorkOrder };
 
@@ -468,7 +468,7 @@ export function groundingStep(
 // ---------------------------------------------------------------------------
 // The status sentence
 
-export type GroundedPhase =
+type GroundedPhase =
   | "noWorkOrder"
   | "repairRefused"
   | "awaitingAuthorization"
@@ -631,7 +631,7 @@ export function situationOf(
 // Attention: the to-do list
 
 /** Who an item is waiting on, when it is not the viewer. */
-export type WaitingOn =
+type WaitingOn =
   | "workshop"
   | "finance"
   | "financePeer"
@@ -678,7 +678,7 @@ function waitingOn(item: AssetAttentionItem): WaitingOn {
   return WAITING_ON[item.code];
 }
 
-export function attentionRecord(
+function attentionRecord(
   item: AssetAttentionItem,
   asset: Pick<AssetDetail, "availability">,
 ): PanelRef | null {

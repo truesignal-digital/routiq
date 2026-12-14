@@ -9,7 +9,7 @@ import truckingFr from "./trucking.fr.json";
  * keys whose wording changes. Every key must already exist in both base
  * catalogs — the overlay renames concepts, it never introduces messages.
  */
-export type PresetOverlay = Record<string, unknown>;
+type PresetOverlay = Record<string, unknown>;
 
 export interface PresetVocabulary {
   fr: PresetOverlay;

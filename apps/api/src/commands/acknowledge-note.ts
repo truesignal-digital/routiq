@@ -35,7 +35,7 @@ async function noteAssetBranchIds(
  * note waits for the team. One acknowledgement per note; a second one, from
  * another member or another tab, succeeds without adding a row.
  */
-export const acknowledgeNote: CommandDefinition<AcknowledgeNotePayload> = {
+const acknowledgeNote: CommandDefinition<AcknowledgeNotePayload> = {
   name: "acknowledge-note",
   version: 1,
   module: "CORE",

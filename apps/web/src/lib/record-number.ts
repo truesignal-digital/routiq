@@ -35,7 +35,7 @@ export function recordNumberText(
 }
 
 /** `recordNumberText` bound to the reader's language. */
-export function useRecordNumber(): (kind: NumberedRecordKind, number: number | null | undefined) => string {
+function useRecordNumber(): (kind: NumberedRecordKind, number: number | null | undefined) => string {
   const { t } = useTranslation();
   return (kind, number) => recordNumberText(t, kind, number);
 }

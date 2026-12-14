@@ -57,15 +57,15 @@ export type SheetLoadState = "LADEN" | "EMPTY" | "PARTIAL";
 
 /** The contract's leg endpoint union, so the picker's output reaches the
  * payload untouched. */
-export type SheetEndpointState = LegEndpoint;
+type SheetEndpointState = LegEndpoint;
 
-export interface SheetReadingState {
+interface SheetReadingState {
   /** Raw input; blank means no reading was taken, never a reading of zero. */
   value: string;
   readingType: SheetReadingType;
 }
 
-export interface SheetSegmentRow {
+interface SheetSegmentRow {
   segmentId: string;
   assetId: string;
   role: SheetSegmentRole;
@@ -74,13 +74,13 @@ export interface SheetSegmentRow {
   endedAt?: string;
 }
 
-export interface SheetCrewRow {
+interface SheetCrewRow {
   activityPersonId: string;
   personId: string;
   role: SheetCrewRole;
 }
 
-export interface SheetLegRow {
+interface SheetLegRow {
   legId: string;
   /** Display order only — the payload renumbers from array position. */
   legNo: number;
@@ -93,7 +93,7 @@ export interface SheetLegRow {
   loadState?: SheetLoadState;
 }
 
-export interface SheetEntryRow {
+interface SheetEntryRow {
   entryId: string;
   direction: SheetEntryDirection;
   categoryCode: string;

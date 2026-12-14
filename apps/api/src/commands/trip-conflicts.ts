@@ -57,7 +57,7 @@ export function windowEndSql(timezone: string, trip: TripTable = activities): SQ
 }
 
 /** The booked window as a range: `[start, end)`. */
-export function bookedWindowSql(timezone: string, trip: TripTable = activities): SQL {
+function bookedWindowSql(timezone: string, trip: TripTable = activities): SQL {
   return sql`tstzrange(${windowStartSql(trip)}, ${windowEndSql(timezone, trip)}, '[)')`;
 }
 

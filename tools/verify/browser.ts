@@ -10,7 +10,7 @@ import { SHIFT_PROBE } from "./shifts.js";
 import { REPO_ROOT } from "./slot.js";
 import { newRunDir, requireState, type SlotState } from "./stack.js";
 
-export interface ShotOptions {
+interface ShotOptions {
   /** One English sentence for the reel: what this frame proves. Defaults to the label. */
   caption?: string;
   /** Outlines this element and dims the rest, so a reviewer sees what changed. */
@@ -50,7 +50,7 @@ export interface RunMetrics {
   domNodes: number;
 }
 
-export interface ExpectedRefusal {
+interface ExpectedRefusal {
   /** Integer HTTP status in the 400–499 range. */
   status: number;
   /** Pattern matched against the full response URL. */
@@ -87,7 +87,7 @@ export type DriveScript = (ctx: DriveContext) => Promise<void>;
 const FLOW_DIR = path.join(REPO_ROOT, "tools/verify/flows");
 
 /** `flow:<name>` → tools/verify/flows/<name>.ts; a path → that file (relative to where pnpm was run); otherwise a route. */
-export function classifyTarget(target: string, initCwd: string): { kind: "route"; route: string } | { kind: "script"; file: string } {
+function classifyTarget(target: string, initCwd: string): { kind: "route"; route: string } | { kind: "script"; file: string } {
   if (target.startsWith("flow:")) return { kind: "script", file: path.join(FLOW_DIR, `${target.slice(5)}.ts`) };
   if (/\.(ts|mts|js|mjs)$/.test(target)) {
     const fromCwd = path.resolve(initCwd, target);

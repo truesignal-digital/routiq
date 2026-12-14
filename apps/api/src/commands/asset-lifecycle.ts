@@ -22,7 +22,7 @@ import {
 import { assetBranchIds } from "./branch-authorization.js";
 import { custodianIneligibility } from "./custodian-eligibility.js";
 
-export const commissionAsset: CommandDefinition<CommissionAssetPayload> = {
+const commissionAsset: CommandDefinition<CommissionAssetPayload> = {
   name: "commission-asset",
   module: "ASSETS",
   version: 1,
@@ -117,7 +117,7 @@ function assertBranchAcceptsArrival(
   }
 }
 
-export const assignAsset: CommandDefinition<AssignAssetPayload> = {
+const assignAsset: CommandDefinition<AssignAssetPayload> = {
   name: "assign-asset",
   module: "ASSETS",
   version: 1,

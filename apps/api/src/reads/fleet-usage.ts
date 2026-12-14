@@ -286,7 +286,7 @@ interface VehicleKm {
 }
 
 /** Each vehicle's km over the trips closed in the window, by TRIP_KM_RULE. */
-export async function vehicleKm(tx: TenantTx, workspaceId: string, trips: SQL): Promise<Map<string, VehicleKm>> {
+async function vehicleKm(tx: TenantTx, workspaceId: string, trips: SQL): Promise<Map<string, VehicleKm>> {
   const byVehicle = new Map<string, VehicleKm>();
   for (const carried of (await tripKm(tx, workspaceId, trips)).carried) {
     const sums = byVehicle.get(carried.assetId) ?? { km: 0, known: true, tripsClosed: 0, tripsFromOdometer: 0, tripsWithoutKm: 0 };
@@ -328,13 +328,13 @@ export function percentAbove(value: bigint | null, middle: bigint | null): numbe
   return percent > FUEL_OUTLIER_PERCENT ? percent : null;
 }
 
-export interface FuelPerKmRow {
+interface FuelPerKmRow {
   assetId: string;
   fuelPerKm: bigint | null;
 }
 
 /** Fuel per km per vehicle and the fleet median: the money Overview's lines ÷ known km. */
-export function fuelPerKmFigures(
+function fuelPerKmFigures(
   vehicleIds: readonly string[],
   km: Map<string, VehicleKm>,
   expenses: Map<string, VehicleExpense>,

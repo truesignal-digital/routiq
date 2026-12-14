@@ -22,7 +22,7 @@ export const COMMAND_INTENTS = {
 
 type Intents = typeof COMMAND_INTENTS;
 
-export type CommandIntentRef = {
+type CommandIntentRef = {
   [C in keyof Intents]: { command: C; intent: Intents[C][number] };
 }[keyof Intents];
 

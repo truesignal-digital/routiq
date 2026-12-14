@@ -16,7 +16,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Structural, like every read here: the server's schema already holds the details. */
-export function isTodoResponse(value: unknown): value is TodoResponse {
+function isTodoResponse(value: unknown): value is TodoResponse {
   return (
     isRecord(value) &&
     typeof value["businessDate"] === "string" &&
@@ -25,7 +25,7 @@ export function isTodoResponse(value: unknown): value is TodoResponse {
   );
 }
 
-export function isComingUpResponse(value: unknown): value is ComingUpResponse {
+function isComingUpResponse(value: unknown): value is ComingUpResponse {
   return (
     isRecord(value) &&
     typeof value["businessDate"] === "string" &&
@@ -36,13 +36,13 @@ export function isComingUpResponse(value: unknown): value is ComingUpResponse {
   );
 }
 
-export async function fetchTodo(token: string, signal?: AbortSignal, fetchImpl: typeof fetch = fetch): Promise<TodoResponse> {
+async function fetchTodo(token: string, signal?: AbortSignal, fetchImpl: typeof fetch = fetch): Promise<TodoResponse> {
   const body = await readAttention("/v1/todo", token, signal, fetchImpl);
   if (!isTodoResponse(body)) throw new Error("TODO_SHAPE");
   return body;
 }
 
-export async function fetchComingUp(
+async function fetchComingUp(
   token: string,
   days: 14 | 30,
   signal?: AbortSignal,

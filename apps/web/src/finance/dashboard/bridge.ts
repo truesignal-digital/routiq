@@ -22,7 +22,7 @@ export type BridgeStep =
     };
 
 /** Expense categories shown as their own bar; the rest fold into one, so the chart stays readable. */
-export const BRIDGE_CATEGORY_BARS = 5;
+const BRIDGE_CATEGORY_BARS = 5;
 
 /**
  * From the comparison window's profit to this window's, in steps that add up

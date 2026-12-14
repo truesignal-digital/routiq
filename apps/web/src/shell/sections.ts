@@ -6,12 +6,12 @@ import { canAdministerMembers } from "../members/permissions.js";
 import { moduleNavRows } from "../modules/manifest.js";
 
 /** The sidebar's groups, in order: the work of the day, then the company's own set-up. */
-export const SECTION_GROUPS = [
+const SECTION_GROUPS = [
   { key: "daily", labelKey: "shell.groups.daily" },
   { key: "company", labelKey: "shell.groups.company" },
 ] as const;
 
-export type SectionGroupKey = (typeof SECTION_GROUPS)[number]["key"];
+type SectionGroupKey = (typeof SECTION_GROUPS)[number]["key"];
 
 export interface ShellSection {
   key: string;
@@ -84,7 +84,7 @@ const CORE_SECTIONS: readonly Omit<ShellSection, "module">[] = [
 export const CORE_SECTION_KEYS: readonly string[] = CORE_SECTIONS.map((section) => section.key);
 
 /** Every row, core's and the installed modules', each module row placed beside the row it names. */
-export function allSections(): ShellSection[] {
+function allSections(): ShellSection[] {
   const rows: ShellSection[] = [...CORE_SECTIONS];
   let pending = moduleNavRows();
   // A row may be placed by another module's row, so keep placing until none moves.

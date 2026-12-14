@@ -23,7 +23,7 @@ import type { PanelRef } from "./model.js";
  * documents and the workspace reads below — so a write on the vehicle can
  * refresh all of them at once.
  */
-export function vehicleQueryKey(workspaceSlug: string | undefined, assetId: string): unknown[] {
+function vehicleQueryKey(workspaceSlug: string | undefined, assetId: string): unknown[] {
   return ["ws", workspaceSlug, "asset", assetId];
 }
 

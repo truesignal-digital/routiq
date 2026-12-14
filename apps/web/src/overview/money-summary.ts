@@ -5,7 +5,7 @@ import { formatMoney, formatMonth, formatPercent, localizedLabel } from "@/lib/f
 type Translate = ReturnType<typeof useTranslation>["t"];
 
 /** "October": the month alone, as a sentence names it. */
-export function monthName(isoDate: string, language: string | undefined): string {
+function monthName(isoDate: string, language: string | undefined): string {
   return formatMonth(isoDate.slice(0, 10), language, { year: false });
 }
 

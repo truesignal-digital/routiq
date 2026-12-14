@@ -71,7 +71,7 @@ export function defaultCostChoice(recorded: RecordedCost, canRecordCost: boolean
   return canRecordCost ? "AMOUNT" : null;
 }
 
-export function lineAmount(line: CostLineDraft): number | null {
+function lineAmount(line: CostLineDraft): number | null {
   const amount = parseMoneyXaf(line.amountInput);
   return amount !== null && amount > 0 ? amount : null;
 }

@@ -41,7 +41,7 @@ export function activityRequirements(templateCode: string): ActivityRequirements
   return requirements;
 }
 
-export type CloseBlocker = "MISSING_ACTUAL_DATES" | "NO_ASSET_SEGMENT";
+type CloseBlocker = "MISSING_ACTUAL_DATES" | "NO_ASSET_SEGMENT";
 
 export interface CompletenessInput {
   startedAt: Date | null;

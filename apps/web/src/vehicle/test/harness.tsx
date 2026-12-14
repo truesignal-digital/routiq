@@ -78,7 +78,7 @@ export interface VehicleScenario {
   command?: (name: string, body: CommandBody) => { status: number; body: unknown };
 }
 
-export interface CommandBody {
+interface CommandBody {
   version: number;
   envelope: Record<string, unknown>;
   payload: Record<string, unknown>;

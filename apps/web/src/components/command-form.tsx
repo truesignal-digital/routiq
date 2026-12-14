@@ -273,7 +273,7 @@ export function DiscardGuardScope({
 }
 
 /** Cancel inside a guarded sheet asks before it drops typed data. */
-export function useGuardedDismiss(onDismiss: () => void): () => void {
+function useGuardedDismiss(onDismiss: () => void): () => void {
   const guard = useContext(DiscardGuardContext)
   return () => (guard === undefined ? onDismiss() : guard.confirm(onDismiss))
 }

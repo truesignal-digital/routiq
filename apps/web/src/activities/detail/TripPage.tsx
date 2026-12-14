@@ -11,7 +11,7 @@ import type { StatusBlockProps } from "@/components/status-block.js";
 import { formatDateTime, formatMoney, localizedLabel, profitOrLoss } from "@/lib/format.js";
 import { postedNetMinor } from "./ActivityMoney.js";
 
-export const TRIP_TABS = ["overview", "legs", "money", "history"] as const;
+const TRIP_TABS = ["overview", "legs", "money", "history"] as const;
 export type TripTab = (typeof TRIP_TABS)[number];
 
 type Entry = NonNullable<ActivityDetail["financialEntries"]>[number];
@@ -20,7 +20,7 @@ type Reading = ActivityDetail["readings"][number];
 const IN_THE_BOOKS: ReadonlySet<Entry["status"]> = new Set(["POSTED", "REVERSED"]);
 
 /** Posted revenue and posted expenses, each as a positive sum; reversals subtract. */
-export function postedTotals(entries: readonly Entry[]): { revenue: number; expenses: number; revenueLines: number } {
+function postedTotals(entries: readonly Entry[]): { revenue: number; expenses: number; revenueLines: number } {
   let revenue = 0;
   let expenses = 0;
   let revenueLines = 0;
@@ -37,7 +37,7 @@ export function postedTotals(entries: readonly Entry[]): { revenue: number; expe
 }
 
 /** The carriers' meter at departure and at arrival: the readings the completeness check looks for. */
-export function tripReadings(activity: Pick<ActivityDetail, "segments" | "readings">): {
+function tripReadings(activity: Pick<ActivityDetail, "segments" | "readings">): {
   start: Reading | undefined;
   end: Reading | undefined;
 } {

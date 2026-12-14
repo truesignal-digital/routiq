@@ -21,13 +21,13 @@ const SEVERITY_COLOUR: Record<TodoRow["severity"], string> = {
   INFO: "text-muted-foreground",
 };
 
-export interface AttentionTarget {
+interface AttentionTarget {
   to: string;
   search?: Record<string, string>;
 }
 
 /** Where a row's one button leads. Summed rows open the list behind them across every branch, as they count. */
-export function todoTarget(row: TodoRow): AttentionTarget {
+function todoTarget(row: TodoRow): AttentionTarget {
   const assetId = row.asset?.id;
   switch (row.link.kind) {
     case "asset":

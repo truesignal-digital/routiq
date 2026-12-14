@@ -52,7 +52,7 @@ type ReleaseAssetToServicePayload = z.infer<typeof releaseAssetToServicePayload>
  * touched (#28 — release and resolution are decoupled). Lifecycle status is
  * untouched too — the truck never stopped being IN_SERVICE (§3.4).
  */
-export const releaseAssetToService: CommandDefinition<ReleaseAssetToServicePayload> =
+const releaseAssetToService: CommandDefinition<ReleaseAssetToServicePayload> =
   {
     name: "release-asset-to-service",
     version: 1,

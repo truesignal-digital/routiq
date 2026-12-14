@@ -53,7 +53,7 @@ type CancelWorkOrderPayload = z.infer<typeof cancelWorkOrderPayload>;
  * The asset's branch goes into the rule context, so a branch-scoped threshold
  * matches (#47 finding 5).
  */
-export const createWorkOrder: CommandDefinition<CreateWorkOrderPayload> = {
+const createWorkOrder: CommandDefinition<CreateWorkOrderPayload> = {
   name: "create-work-order",
   version: 1,
   module: "MAINTENANCE",
@@ -424,7 +424,7 @@ const completionDefinition = {
  * approver is asked to look at, and a held completion acts on its
  * resolve-the-issue flag only once approved.
  */
-export const completeWorkOrder: CommandDefinition<CompleteWorkOrderPayload> = {
+const completeWorkOrder: CommandDefinition<CompleteWorkOrderPayload> = {
   ...completionDefinition,
   version: 2,
   payloadSchema: completeWorkOrderPayload,
@@ -467,7 +467,7 @@ export const completeWorkOrder: CommandDefinition<CompleteWorkOrderPayload> = {
  * what it declares elsewhere; it can only be held for review, never waved
  * through.
  */
-export const completeWorkOrderV1: CommandDefinition<CompleteWorkOrderV1Payload> = {
+const completeWorkOrderV1: CommandDefinition<CompleteWorkOrderV1Payload> = {
   ...completionDefinition,
   version: 1,
   payloadSchema: completeWorkOrderV1Payload,
@@ -515,7 +515,7 @@ const CANCELLABLE = new Set<WorkOrderRow["status"]>([
  * would rewrite the reason the first cancellation recorded. The same
  * signalement can spawn a new order.
  */
-export const cancelWorkOrder: CommandDefinition<CancelWorkOrderPayload> = {
+const cancelWorkOrder: CommandDefinition<CancelWorkOrderPayload> = {
   name: "cancel-work-order",
   version: 1,
   module: "MAINTENANCE",

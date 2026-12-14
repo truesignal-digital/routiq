@@ -8,7 +8,7 @@ export interface AssetRegistrationReference {
   branches: Array<{ id: string; code: string; name: string }>;
 }
 
-export async function fetchAssetRegistrationReference(
+async function fetchAssetRegistrationReference(
   token: string,
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,

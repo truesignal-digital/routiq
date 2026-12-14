@@ -228,7 +228,7 @@ export const ReadingField = kitField(function ReadingField({ readingType, last, 
   )
 }, "reading")
 
-export interface ChoiceOption {
+interface ChoiceOption {
   value: string
   label: string
 }

@@ -93,7 +93,7 @@ function auditLines(rows: Array<PostingRow | PostingInsert>) {
  * replaced only when their content moves; the database still checks at commit
  * that they sum to the entry (0031, 0034).
  */
-export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = {
+const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = {
   name: COMMAND,
   version: 1,
   module: "FINANCE",

@@ -9,6 +9,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "lint": "pnpm --filter @routiq/tools lint",
+    "deadcode": "knip",
     "lint:tighten": "pnpm --filter @routiq/tools tighten",
     "verify": "pnpm --silent --filter @routiq/tools verify",
     "metrics": "pnpm --silent --filter @routiq/tools metrics",
@@ -18,5 +19,8 @@
     "db:migrate": "pnpm --filter @routiq/api db:migrate",
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true"
   },
-  "packageManager": "pnpm@10.28.0"
+  "packageManager": "pnpm@10.28.0",
+  "devDependencies": {
+    "knip": "^6.56.0"
+  }
 }

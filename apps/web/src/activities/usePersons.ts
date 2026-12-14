@@ -7,7 +7,7 @@ export interface PersonListResponse {
   items: PersonListItem[];
 }
 
-export async function fetchPersons(
+async function fetchPersons(
   token: string,
   params: { branchId?: string; active?: boolean; search?: string } = {},
   signal?: AbortSignal,

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    "apps/api": {
+      "entry": [
+        "src/boot.ts",
+        "scripts/*.ts"
+      ],
+      "project": [
+        "src/**/*.ts",
+        "scripts/**/*.ts"
+      ]
+    },
+    "apps/web": {
+      "project": [
+        "src/**/*.{ts,tsx}"
+      ],
+      "ignoreDependencies": [
+        "tailwindcss",
+        "tw-animate-css"
+      ]
+    },
+    "packages/contracts": {
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
+    "packages/domain": {
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
+    "tools": {
+      "entry": [
+        "*/cli.ts",
+        "ratchet.ts",
+        "pr-evidence.ts",
+        "verify/flows/*.ts",
+        "perf/run.ts"
+      ],
+      "project": [
+        "**/*.ts"
+      ]
+    }
+  },
+  "ignore": [
+    "docs/**",
+    ".agents/**"
+  ],
+  "ignoreBinaries": [
+    "ffmpeg",
+    "ffprobe"
+  ],
+  "ignoreIssues": {
+    "apps/web/src/components/ui/**": [
+      "exports",
+      "types"
+    ],
+    "packages/contracts/src/commands/record-financial-entry.ts": [
+      "duplicates"
+    ],
+    "tools/guards/scan.ts": [
+      "exports",
+      "types"
+    ]
+  }
+}

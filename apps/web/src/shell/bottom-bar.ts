@@ -8,7 +8,7 @@ import { visibleSections, type ShellSection } from "./sections.js";
  * The driver's middle place becomes "My truck" once a login links to its
  * person (#266); until then it is Trucks.
  */
-export const BOTTOM_BAR_PLACES: Record<Role, readonly string[]> = {
+const BOTTOM_BAR_PLACES: Record<Role, readonly string[]> = {
   DIRECTOR: ["home", "assets", "finances"],
   ADMIN: ["home", "assets", "finances"],
   FINANCE: ["home", "finances", "assets"],

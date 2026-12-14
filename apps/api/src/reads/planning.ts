@@ -43,7 +43,7 @@ import {
 import { dayStartSql, workspaceTimezone } from "./workspace-day.js";
 
 /** ADR-0012 §7: the people who plan, and those who work around the plan. Not the counter, not drivers. */
-export const PLANNING_ROLES = ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN"] as const;
+const PLANNING_ROLES = ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN"] as const;
 
 const DISPOSED = ["SOLD", "RETIRED", "WRITTEN_OFF"] as const;
 const LIVE_WORK_ORDER = ["SUBMITTED", "APPROVED", "COMPLETION_SUBMITTED"] as const;

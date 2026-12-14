@@ -12,7 +12,7 @@ export interface ToDoItem {
 }
 
 /** At most five rows: past that a list stops being "what needs me". */
-export const TO_DO_LIMIT = 5;
+const TO_DO_LIMIT = 5;
 
 /**
  * What needs me? (dashboards.html, ToDo): the caller ranks the rows; the list

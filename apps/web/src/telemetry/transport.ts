@@ -1,9 +1,9 @@
 import { TELEMETRY_BATCH_MAX, type TelemetryEvent } from "@routiq/contracts";
 
 export const STORAGE_KEY = "routiq.telemetry.v1";
-export const STORED_MAX = 200;
-export const FLUSH_THRESHOLD = 20;
-export const FLUSH_INTERVAL_MS = 15_000;
+const STORED_MAX = 200;
+const FLUSH_THRESHOLD = 20;
+const FLUSH_INTERVAL_MS = 15_000;
 const BACKOFF_START_MS = 15_000;
 const BACKOFF_MAX_MS = 5 * 60_000;
 
