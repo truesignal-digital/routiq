@@ -22,7 +22,7 @@ import { nextEntryNumber } from "./numbering.js";
 import { assertOwnTrip } from "./own-records.js";
 import { resolvePostingPeriod } from "./periods.js";
 
-export interface FinancialEntryPostingWriteRequest {
+interface FinancialEntryPostingWriteRequest {
   assetId?: string | undefined;
   activityId?: string | undefined;
   workOrderId?: string | undefined;
@@ -627,7 +627,7 @@ export function postingRowsFor(
 }
 
 /** Posting rows as the audit trail stores them: JSON-safe, nulls explicit. */
-export function auditPostings(rows: ReturnType<typeof postingRowsFor>) {
+function auditPostings(rows: ReturnType<typeof postingRowsFor>) {
   return rows.map((posting) => ({
     ...posting,
     assetId: posting.assetId ?? null,

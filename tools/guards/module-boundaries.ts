@@ -23,12 +23,12 @@ import { isTestFile, type SourceFile, type Violation } from "./scan.js";
  * core barrel that re-exports a module file is caught at the barrel.
  */
 
-export type ModuleCode = "ASSETS" | "DOCUMENTS" | "FINANCE" | "ACTIVITIES" | "MAINTENANCE" | "SCHEDULING";
+type ModuleCode = "ASSETS" | "DOCUMENTS" | "FINANCE" | "ACTIVITIES" | "MAINTENANCE" | "SCHEDULING";
 
 const WEB = "apps/web/src/";
 
 /** Path prefixes under apps/web/src/, extension left off so a prefix can name one file. */
-export const MODULE_ROOTS: Record<ModuleCode, readonly string[]> = {
+const MODULE_ROOTS: Record<ModuleCode, readonly string[]> = {
   ASSETS: ["modules/assets/", "assets/", "screens/AssetRegisterScreen", "screens/AssetsStub", "vehicle/forms/CustodianField"],
   DOCUMENTS: ["modules/documents/", "documents/", "vehicle/tabs/DocumentsTab", "vehicle/panel/DocumentRecord"],
   FINANCE: [
@@ -61,7 +61,7 @@ export const MODULE_ROOTS: Record<ModuleCode, readonly string[]> = {
 };
 
 /** The composition boundary: the only files that may import every module. */
-export const COMPOSITION: readonly string[] = [
+const COMPOSITION: readonly string[] = [
   "modules/index.ts",
   "modules/app-shell.ts",
   "router.tsx",
@@ -135,7 +135,7 @@ export function resolveSpecifier(from: string, specifier: string): string | unde
 }
 
 /** The modules each web manifest says it uses: `uses: ["ACTIVITIES", …]` in `src/modules/<module>/manifest.ts`. */
-export function declaredUses(files: readonly SourceFile[]): Map<ModuleCode, Set<ModuleCode>> {
+function declaredUses(files: readonly SourceFile[]): Map<ModuleCode, Set<ModuleCode>> {
   const uses = new Map<ModuleCode, Set<ModuleCode>>();
   for (const file of files) {
     if (!/^apps\/web\/src\/modules\/[^/]+\/manifest\.ts$/.test(file.path)) continue;

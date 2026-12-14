@@ -9,7 +9,7 @@ export type DashboardCardKey =
   | "openPeriodRevenue";
 
 /** Home's panels under the tiles. */
-export const HOME_PANEL_KEYS = ["moneyChart", "recentEntries"] as const;
+const HOME_PANEL_KEYS = ["moneyChart", "recentEntries"] as const;
 export type HomePanelKey = (typeof HOME_PANEL_KEYS)[number];
 
 /**
@@ -17,8 +17,8 @@ export type HomePanelKey = (typeof HOME_PANEL_KEYS)[number];
  * do and profit by vehicle and branch. Built on the money read, so the Money
  * module owns it; without it Home keeps its tiles and panels.
  */
-export const HOME_OVERVIEW_KEY = "overview";
-export type HomeOverviewKey = typeof HOME_OVERVIEW_KEY;
+const HOME_OVERVIEW_KEY = "overview";
+type HomeOverviewKey = typeof HOME_OVERVIEW_KEY;
 
 /** What Home holds that a module can own: the tiles, the panels and the Overview. */
 export type HomeCardKey = DashboardCardKey | HomePanelKey | HomeOverviewKey;

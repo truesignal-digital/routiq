@@ -3,7 +3,7 @@ import { useActiveSession } from "../auth/store.js";
 import { listQueryOptions } from "../lib/list-query.js";
 import type { PendingApprovalsResponse } from "@routiq/contracts";
 
-export async function fetchApprovals(
+async function fetchApprovals(
   token: string,
   params?: { branchId?: string; sort?: string; cursor?: string },
   signal?: AbortSignal,

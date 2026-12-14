@@ -5,7 +5,7 @@ import type { CommandStatusStore } from "./store.js";
 
 /** Codes a submit can fail with: the contracts registry, the client-side
  * NETWORK_ERROR, or an unknown future code (string) that renders generically. */
-export type SubmitErrorCode = ApiErrorCode | "NETWORK_ERROR" | (string & {});
+type SubmitErrorCode = ApiErrorCode | "NETWORK_ERROR" | (string & {});
 
 export type SubmitResult =
   | { ok: true; outcome: CommandResult }

@@ -51,7 +51,7 @@ const VALUE_FLAGS: Record<string, readonly string[]> = {
   status: [],
 };
 
-export const COMMAND_NAMES = ["up", "doctor", "status", "login", "drive", "ui", "api", "db", "logs", "down", "reel"] as const;
+const COMMAND_NAMES = ["up", "doctor", "status", "login", "drive", "ui", "api", "db", "logs", "down", "reel"] as const;
 
 interface Parsed {
   positionals: string[];

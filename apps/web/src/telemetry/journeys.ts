@@ -25,7 +25,7 @@ export function journeyName(kind: string, what: string): string {
  * Resolves true once no query has been fetching for two consecutive frames,
  * or false after the timeout.
  */
-export function whenQueriesSettle(
+function whenQueriesSettle(
   queries: QueryActivity,
   timeoutMs = SETTLE_TIMEOUT_MS,
 ): { settled: Promise<boolean>; cancel: () => void } {

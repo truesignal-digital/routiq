@@ -14,7 +14,7 @@ const ROAD = "M53 50C37 53 16 70 4 93H43C45 74 51 60 62 50Z";
 const PIN =
   "M58 22.5a7.5 7.5 0 0 1 7.5 7.5c0 4.4-3.6 7.4-7.5 12.5c-3.9-5.1-7.5-8.1-7.5-12.5a7.5 7.5 0 0 1 7.5-7.5z";
 
-export function RoutiqMark({
+function RoutiqMark({
   className,
   title,
 }: {
@@ -74,7 +74,7 @@ export function RoutiqMark({
 }
 
 /** The name as the logo sets it: wide caps, the Q in brand blue. */
-export function RoutiqWordmark({ className }: { className?: string | undefined }) {
+function RoutiqWordmark({ className }: { className?: string | undefined }) {
   return (
     <span
       className={cn("font-heading font-semibold tracking-[0.16em] uppercase", className)}

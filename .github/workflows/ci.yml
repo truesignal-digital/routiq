@@ -73,6 +73,10 @@ jobs:
         env:
           GUARD_BASE_REF: origin/develop
 
+      # Dead code: unused files, exports, types and dependencies (knip.json).
+      # Zero allowed; delete what nothing uses rather than leave it to be copied.
+      - run: pnpm deadcode
+
       - name: Apply migrations (drizzle-kit CLI path)
         run: pnpm db:migrate
         env:

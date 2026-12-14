@@ -12,7 +12,7 @@ export interface ClosedSummary {
   changeKeys: string[];
 }
 
-export const SUMMARY_STORAGE_PREFIX = "routiq-summary-closed";
+const SUMMARY_STORAGE_PREFIX = "routiq-summary-closed";
 
 export function summaryStorageKey(workspaceId: string, principalId: string, page: string): string {
   return `${SUMMARY_STORAGE_PREFIX}:${workspaceId}:${principalId}:${page}`;

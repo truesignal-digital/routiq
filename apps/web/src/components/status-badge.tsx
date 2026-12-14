@@ -72,4 +72,4 @@ function StatusBadge({
   )
 }
 
-export { StatusBadge, statusBadgeVariants, TONE_ICONS }
+export { StatusBadge,   }

@@ -55,7 +55,7 @@ import {
   type FinanceFormState,
 } from "./model.js";
 
-export type EntryDirection = "EXPENSE" | "REVENUE";
+type EntryDirection = "EXPENSE" | "REVENUE";
 
 /** What else the entry's line is attributed to, besides the vehicle. */
 export type EntryLink = { workOrderId: string } | { activityId: string };

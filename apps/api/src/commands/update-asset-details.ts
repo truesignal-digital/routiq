@@ -72,7 +72,7 @@ function validationFailed(field: string, reason: string): CommandError {
  * workspace running the finance module, may set it — the same people who see
  * it on the card.
  */
-export const updateAssetDetails: CommandDefinition<UpdateAssetDetailsPayload> = {
+const updateAssetDetails: CommandDefinition<UpdateAssetDetailsPayload> = {
   name: "update-asset-details",
   version: 1,
   module: "ASSETS",

@@ -73,7 +73,7 @@ export interface EntryFormRow {
   attributeToActivity: boolean;
 }
 
-export interface ReadingFormValues {
+interface ReadingFormValues {
   value: string;
   readingType: SheetReadingType;
 }

@@ -6,7 +6,7 @@ import type {
 } from "@routiq/contracts";
 import { sessionStore, useActiveSession } from "../auth/store.js";
 
-export async function fetchHistory(
+async function fetchHistory(
   token: string,
   entityType: HistoryEntityType,
   entityId: string,
@@ -61,7 +61,7 @@ export function useHistory(
   });
 }
 
-export async function fetchHistoryEvent(
+async function fetchHistoryEvent(
   token: string,
   entityType: HistoryEntityType,
   entityId: string,

@@ -5,12 +5,12 @@
  */
 export const LANGUAGE_STORAGE_KEY = "routiq-language";
 
-export const appLanguages = ["fr-CM", "en"] as const;
+const appLanguages = ["fr-CM", "en"] as const;
 export type AppLanguage = (typeof appLanguages)[number];
 
 export const DEFAULT_LANGUAGE: AppLanguage = "fr-CM";
 
-export function isAppLanguage(value: unknown): value is AppLanguage {
+function isAppLanguage(value: unknown): value is AppLanguage {
   return appLanguages.some((language) => language === value);
 }
 

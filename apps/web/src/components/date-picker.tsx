@@ -12,7 +12,7 @@ import {
 import { formatDate } from "@/lib/format.js"
 import { cn } from "@/lib/utils"
 
-export interface DatePickerProps {
+interface DatePickerProps {
   /** An ISO calendar date, `YYYY-MM-DD`, or "" for none. */
   value: string
   onChange: (value: string) => void

@@ -31,7 +31,7 @@ export function nowLocal(): string {
 }
 
 /** A `date` value for today, in the operator's own zone. */
-export function todayLocal(): string {
+function todayLocal(): string {
   return nowLocal().slice(0, 10);
 }
 

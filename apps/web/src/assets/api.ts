@@ -151,7 +151,7 @@ function isAssetListItem(value: unknown): value is AssetListItem {
 }
 
 /** A tile owned by a module that is off is null, never a missing key read as zero. */
-export function isAssetOverview(value: unknown): value is AssetOverview {
+function isAssetOverview(value: unknown): value is AssetOverview {
   if (!isRecord(value)) return false;
   const counted = (bucket: unknown) => bucket === null || (isRecord(bucket) && isCount(bucket["count"]));
   return isCount(value["total"]) && isCount(value["canDrive"]) && counted(value["grounded"]) && counted(value["idle"]);

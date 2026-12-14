@@ -3,7 +3,7 @@ import { activities, activityAssetSegments, meterReadings, movementLegs } from "
 import type { TenantTx } from "../db/tenant.js";
 
 /** Where a trip's km came from (TRIP_KM_RULE): its legs, else its odometer readings. */
-export type KmSource = "LEGS" | "ODOMETER";
+type KmSource = "LEGS" | "ODOMETER";
 
 export interface CarriedKm {
   tripId: string;

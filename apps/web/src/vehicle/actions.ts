@@ -45,7 +45,7 @@ import {
  * `vehicle.actions.<key>`.
  */
 
-export const ACTION_GROUPS = [
+const ACTION_GROUPS = [
   "capture",
   "maintenance",
   "operations",
@@ -61,7 +61,7 @@ export type ActionGroup = (typeof ACTION_GROUPS)[number];
  * the latter) — when the vehicle has one, else the action is locked;
  * `navigate` leaves the panel for a screen or a tab.
  */
-export type ActionOpen = "form" | "record" | "record-form" | "navigate";
+type ActionOpen = "form" | "record" | "record-form" | "navigate";
 
 export interface VehicleActionDef {
   key: VehicleActionKey;
@@ -315,7 +315,7 @@ export function actionAvailability(
 }
 
 /** The identity strip's buttons: what this role does most, nothing else. */
-export const HEADER_ACTIONS: Record<Role, readonly VehicleActionKey[]> = {
+const HEADER_ACTIONS: Record<Role, readonly VehicleActionKey[]> = {
   DIRECTOR: ["record-expense"],
   ADMIN: ["record-expense"],
   FINANCE: ["record-expense"],
@@ -325,7 +325,7 @@ export const HEADER_ACTIONS: Record<Role, readonly VehicleActionKey[]> = {
 };
 
 /** The phone bar: the first three of these this role can take right now, then More. */
-export const QUICK_ACTIONS: Record<Role, readonly VehicleActionKey[]> = {
+const QUICK_ACTIONS: Record<Role, readonly VehicleActionKey[]> = {
   DIRECTOR: ["review-entry", "record-expense", "report-issue", "start-trip"],
   ADMIN: ["record-expense", "report-issue", "start-trip", "renew-document"],
   FINANCE: ["review-entry", "record-expense", "attach-evidence", "reverse-entry"],
@@ -335,7 +335,7 @@ export const QUICK_ACTIONS: Record<Role, readonly VehicleActionKey[]> = {
 };
 
 /** The all-actions sheet lists the role's own area first. */
-export const GROUP_FIRST: Record<Role, ActionGroup | null> = {
+const GROUP_FIRST: Record<Role, ActionGroup | null> = {
   DIRECTOR: null,
   ADMIN: null,
   FINANCE: "money",

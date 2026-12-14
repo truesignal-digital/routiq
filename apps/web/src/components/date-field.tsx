@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils"
 
 type Kind = "date" | "datetime"
 
-export interface DateFieldProps {
+interface DateFieldProps {
   /**
    * DateField: an ISO date, `YYYY-MM-DD`. DateTimeField: a wall clock with no
    * zone, `YYYY-MM-DDTHH:mm`, the value a `datetime-local` input used to give,

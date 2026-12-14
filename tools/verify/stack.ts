@@ -40,7 +40,7 @@ export interface SlotState {
 
 const statePath = (slot: number) => path.join(slotDir(slot), "state.json");
 
-export function readState(slot: number): SlotState | undefined {
+function readState(slot: number): SlotState | undefined {
   const file = statePath(slot);
   if (!existsSync(file)) return undefined;
   return JSON.parse(readFileSync(file, "utf8")) as SlotState;

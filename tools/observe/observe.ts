@@ -12,7 +12,7 @@ export async function connect(url: string): Promise<pg.Client> {
   return client;
 }
 
-export async function rows(client: pg.Client, sql: string, params: unknown[]): Promise<Row[]> {
+async function rows(client: pg.Client, sql: string, params: unknown[]): Promise<Row[]> {
   return (await client.query(sql, params)).rows as Row[];
 }
 

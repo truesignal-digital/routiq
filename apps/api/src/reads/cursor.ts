@@ -8,12 +8,12 @@ import { z } from "zod";
  * decode, so a tampered or stale cursor is `undefined` rather than a crash —
  * callers turn that into `400 VALIDATION_FAILED` (ADR-0003).
  */
-export interface CursorCodec<TPayload> {
+interface CursorCodec<TPayload> {
   encode(payload: TPayload): string;
   decode(cursor: string): TPayload | undefined;
 }
 
-export function cursorCodec<TSchema extends z.ZodType>(
+function cursorCodec<TSchema extends z.ZodType>(
   schema: TSchema,
 ): CursorCodec<z.output<TSchema>> {
   return {
@@ -38,7 +38,7 @@ export function cursorCodec<TSchema extends z.ZodType>(
  * ordering that minted it — re-sorting mid-walk would otherwise skip and
  * duplicate rows with no error anywhere (ADR-0003).
  */
-export const keysetCursor = z.object({
+const keysetCursor = z.object({
   field: z.string().min(1),
   direction: z.enum(sortDirections),
   value: z.union([z.string(), z.number(), z.null()]),
@@ -117,7 +117,7 @@ const isoDate = z.iso.date();
 const INT64_MIN = -(2n ** 63n);
 const INT64_MAX = 2n ** 63n - 1n;
 
-export const isIsoTimestamp = (value: Exclude<KeysetValue, null>): boolean =>
+const isIsoTimestamp = (value: Exclude<KeysetValue, null>): boolean =>
   typeof value === "string" && isoTimestamp.safeParse(value).success;
 export const isIsoDate = (value: Exclude<KeysetValue, null>): boolean =>
   typeof value === "string" && isoDate.safeParse(value).success;

@@ -26,7 +26,7 @@ type ReportIssuePayload = z.infer<typeof reportIssuePayload>;
  * interval (see `groundAssetForIssue`). change-issue-severity grounds through
  * the same function when a report is marked safety-critical later (#96).
  */
-export const reportIssue: CommandDefinition<ReportIssuePayload> = {
+const reportIssue: CommandDefinition<ReportIssuePayload> = {
   name: "report-issue",
   version: 1,
   module: "MAINTENANCE",

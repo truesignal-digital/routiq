@@ -14,7 +14,7 @@ export function isCompanySettingsResponse(value: unknown): value is CompanySetti
   );
 }
 
-export async function fetchCompanySettings(
+async function fetchCompanySettings(
   token: string,
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,
@@ -29,7 +29,7 @@ export async function fetchCompanySettings(
   return body;
 }
 
-export function companySettingsKey(workspaceSlug: string | undefined) {
+function companySettingsKey(workspaceSlug: string | undefined) {
   return ["ws", workspaceSlug, "company-settings"] as const;
 }
 

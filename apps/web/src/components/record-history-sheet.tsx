@@ -41,7 +41,7 @@ import { historyNote, Timeline, timelineAct, timelineActor } from "@/components/
  * operator nothing about what happened, so they stay out of the chips and an
  * event left with nothing else drops out of the default view.
  */
-export const BOOKKEEPING_FIELDS = new Set([
+const BOOKKEEPING_FIELDS = new Set([
   "id",
   "workspaceId",
   "rowVersion",
@@ -69,7 +69,7 @@ function eventAction(eventType: string): string {
   return dot === -1 ? eventType : eventType.slice(dot + 1);
 }
 
-export function isLifecycleEvent(eventType: string): boolean {
+function isLifecycleEvent(eventType: string): boolean {
   const action = eventAction(eventType);
   return !FIELD_EDIT_ACTIONS.some(
     (verb) =>

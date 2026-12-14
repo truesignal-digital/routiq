@@ -93,7 +93,7 @@ const NO_FILTER_VALUES: DataTableFilterValues = {};
  * `meta` joined by " · ", `status` under the value. `hidden` stays off the
  * phone. One row anatomy for every list, so screens cannot drift into cards.
  */
-export type DataTablePhoneRole = "title" | "meta" | "value" | "status" | "hidden";
+type DataTablePhoneRole = "title" | "meta" | "value" | "status" | "hidden";
 
 declare module "@tanstack/react-table" {
   interface ColumnMeta<TData extends RowData, TValue> {
@@ -143,7 +143,7 @@ export type DataTableFilter = {
 export type DataTableFilterValues = Record<string, string>;
 
 /** Side panel opened by activating a row, per the dashboard-01 row viewer. */
-export interface DataTableRowViewer<TData> {
+interface DataTableRowViewer<TData> {
   /** Drawer body for the activated row. */
   render: (row: TData) => ReactNode;
   title: (row: TData) => string;
@@ -188,7 +188,7 @@ export interface DataTableRowAction<TData> {
   destructive?: boolean;
 }
 
-export interface DataTableLoadMore {
+interface DataTableLoadMore {
   hasNextPage: boolean;
   isFetching: boolean;
   onLoadMore: () => void;
@@ -200,7 +200,7 @@ export interface DataTableLoadMore {
   pageSize?: number;
 }
 
-export interface DataTablePagination {
+interface DataTablePagination {
   /** Rows per page until the operator picks another size. */
   defaultPageSize?: number;
 }

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { sessionStore, useActiveSession } from "../auth/store.js";
 import type { FinancialEntryDetail } from "@routiq/contracts";
 
-export async function fetchFinanceEntry(
+async function fetchFinanceEntry(
   entryId: string,
   token: string,
   signal?: AbortSignal,

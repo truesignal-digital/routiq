@@ -19,7 +19,7 @@ import { notifyCommandSuccess, type NotifyNamespace } from "@/lib/notify.js";
 import type { FormIssue } from "@/components/command-form.js";
 
 /** The success toast: `<namespace>.notify.success.<message>`. */
-export interface CommandFormSuccess {
+interface CommandFormSuccess {
   namespace: NotifyNamespace;
   message: string;
 }

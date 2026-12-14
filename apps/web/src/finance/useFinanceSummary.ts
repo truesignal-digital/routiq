@@ -4,7 +4,7 @@ import { useActiveSession } from "../auth/store.js";
 import { authed } from "../lib/list-query.js";
 import { useBranchScopedParams, type BranchScopedParams } from "../shell/branch-scope.js";
 
-export async function fetchFinanceSummary(
+async function fetchFinanceSummary(
   token: string,
   branchId: string | undefined,
   signal?: AbortSignal,
@@ -22,7 +22,7 @@ export async function fetchFinanceSummary(
   return body;
 }
 
-export function isFinanceSummary(value: unknown): value is FinanceSummaryResponse {
+function isFinanceSummary(value: unknown): value is FinanceSummaryResponse {
   if (typeof value !== "object" || value === null) return false;
   const summary = value as Partial<Record<keyof FinanceSummaryResponse, unknown>>;
   return (

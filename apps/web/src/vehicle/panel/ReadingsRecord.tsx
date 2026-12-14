@@ -14,7 +14,7 @@ import { PanelFooter, PanelLoading, PanelMissing, useFormHost } from "./shared.j
  * The change from the previous CURRENT reading of the same meter; superseded
  * readings are listed and flagged but never enter a delta.
  */
-export function readingDeltas(items: readonly AssetReadingItem[]): Map<string, number> {
+function readingDeltas(items: readonly AssetReadingItem[]): Map<string, number> {
   const deltas = new Map<string, number>();
   const current = items.filter((item) => item.supersededById === null);
   for (let index = 0; index < current.length; index += 1) {

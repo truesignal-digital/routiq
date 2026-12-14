@@ -4,7 +4,7 @@ import { journeyName, trackRoutes, type JourneyOutcome, type QueryActivity, type
 import { createTransport, type Transport } from "./transport.js";
 import { observeVitals } from "./vitals.js";
 
-export type { JourneyOutcome } from "./journeys.js";
+;
 export type ErrorSource = Extract<TelemetryEvent, { kind: "error" }>["source"];
 
 type CommonField = "sessionId" | "occurredAt" | "route" | "appVersion";

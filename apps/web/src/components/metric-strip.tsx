@@ -8,10 +8,10 @@ import { moneyFigure, notRecorded } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
 
 /** Neutral states a count; warning marks the bucket that wants someone's attention. */
-export type MetricTone = "neutral" | "warning";
+type MetricTone = "neutral" | "warning";
 
 /** A page the tile opens; `search` presets that page's filters. */
-export interface MetricLink {
+interface MetricLink {
   to: string;
   search?: Record<string, string | undefined>;
 }

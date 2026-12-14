@@ -9,7 +9,7 @@ import { sessionStore, useActiveSession } from "./store.js";
 /** The signed-in member as `/v1/me` describes them (`reads/me.ts` in contracts). */
 export type MeContext = MeResponse;
 
-export async function fetchMe(
+async function fetchMe(
   token: string,
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,

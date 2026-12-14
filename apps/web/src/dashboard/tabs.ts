@@ -18,7 +18,7 @@ export function activeDashboardTab(pathname: string): DashboardTab {
 }
 
 /** The range picker's choices as the address spells them; this month is no parameter at all. */
-export const DASHBOARD_RANGE_PARAMS = ["3-months", "12-months"] as const;
+const DASHBOARD_RANGE_PARAMS = ["3-months", "12-months"] as const;
 export type DashboardRangeParam = (typeof DASHBOARD_RANGE_PARAMS)[number];
 
 export function rangeFromParam(param: DashboardRangeParam | undefined): OverviewRange {

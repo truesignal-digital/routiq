@@ -1,6 +1,6 @@
 import { i18n } from "../i18n/index.js";
 
-export type MoneyDirection = "REVENUE" | "EXPENSE";
+type MoneyDirection = "REVENUE" | "EXPENSE";
 
 /**
  * Where an amount is read decides its sign, so the same entry never reads "+"
@@ -196,7 +196,7 @@ function toDate(value: string | Date | null | undefined): Date | null {
  * The calendar each app language writes dates in: day first, 24-hour clock.
  * English is British English here ("29 July 2026"), never the US order (#712).
  */
-export function dateLocale(language?: string | null): string {
+function dateLocale(language?: string | null): string {
   const resolved = language ?? i18n.resolvedLanguage ?? "fr-CM";
   if (resolved.startsWith("en")) return "en-GB";
   if (resolved.startsWith("fr")) return "fr-FR";

@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/popover"
 import { formatDate } from "@/lib/format.js"
 
-export interface DateRangePickerProps {
+interface DateRangePickerProps {
   fromValue?: string | undefined
   toValue?: string | undefined
   onFromChange: (value: string) => void

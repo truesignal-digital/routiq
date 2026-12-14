@@ -8,10 +8,10 @@ import type { Db } from "../db/client.js";
 import { telemetryEvents } from "../db/schema.js";
 
 /** Days a telemetry event is kept (ADR-0011). */
-export const TELEMETRY_RETENTION_DAYS = 90;
+const TELEMETRY_RETENTION_DAYS = 90;
 
 /** Events one sender (a workspace, or an address before sign-in) may send per minute. */
-export const TELEMETRY_EVENTS_PER_MINUTE = 300;
+const TELEMETRY_EVENTS_PER_MINUTE = 300;
 
 /**
  * Groups one error across sessions and releases: the message with its numbers
@@ -29,7 +29,7 @@ export function errorFingerprint(message: string, stack: string | undefined): st
   return createHash("sha256").update(`${shape}\n${frame ?? ""}`).digest("hex").slice(0, 16);
 }
 
-export function toRow(event: TelemetryEvent, auth: Pick<AuthContext, "workspaceId" | "role"> | undefined): typeof telemetryEvents.$inferInsert {
+function toRow(event: TelemetryEvent, auth: Pick<AuthContext, "workspaceId" | "role"> | undefined): typeof telemetryEvents.$inferInsert {
   const common = {
     occurredAt: new Date(event.occurredAt),
     workspaceId: auth?.workspaceId ?? null,

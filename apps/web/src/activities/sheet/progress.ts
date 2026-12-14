@@ -24,7 +24,7 @@ export const SHEET_SECTION_FIELDS: Readonly<Record<SheetSectionId, readonly stri
 };
 
 /** The fields a sheet cannot be recorded without, in the order the sheet asks for them. */
-export const SHEET_REQUIRED = ["branchCode", "activityTypeCode", "primaryAssetId", "startedAt", "endedAt"] as const;
+const SHEET_REQUIRED = ["branchCode", "activityTypeCode", "primaryAssetId", "startedAt", "endedAt"] as const;
 export type SheetRequiredField = (typeof SHEET_REQUIRED)[number];
 
 const REQUIRED_IN: Readonly<Record<SheetSectionId, readonly SheetRequiredField[]>> = {

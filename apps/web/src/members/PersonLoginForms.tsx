@@ -18,7 +18,7 @@ import { createCommandIntent } from "../commands/intent.js";
 import { canManageMember, type MemberActor } from "./permissions.js";
 
 /** The person a login form is opened on: its version rides along as expectedVersion. */
-export type PersonLoginTarget = Pick<PersonListItem, "id" | "displayName" | "rowVersion" | "loginPrincipalId">;
+type PersonLoginTarget = Pick<PersonListItem, "id" | "displayName" | "rowVersion" | "loginPrincipalId">;
 
 /** A login the form may offer. */
 export interface LoginChoice {

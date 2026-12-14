@@ -24,7 +24,7 @@ type ChangeIssueSeverityPayload = z.infer<typeof changeIssueSeverityPayload>;
  * Opérations" is ADMIN since ADR-0009 (OPS_MANAGER became ADMIN), and
  * DIRECTOR may do anything ADMIN may.
  */
-export const SEVERITY_LOWERING_ROLES = ["DIRECTOR", "ADMIN"] as const satisfies readonly Role[];
+const SEVERITY_LOWERING_ROLES = ["DIRECTOR", "ADMIN"] as const satisfies readonly Role[];
 
 const DISPOSED = ["SOLD", "RETIRED", "WRITTEN_OFF"];
 
@@ -41,7 +41,7 @@ const DISPOSED = ["SOLD", "RETIRED", "WRITTEN_OFF"];
  * rules. The report's own columns stay as written; the trail keeps who changed
  * the mark, when, from what, to what, and why.
  */
-export const changeIssueSeverity: CommandDefinition<ChangeIssueSeverityPayload> = {
+const changeIssueSeverity: CommandDefinition<ChangeIssueSeverityPayload> = {
   name: "change-issue-severity",
   version: 1,
   module: "MAINTENANCE",

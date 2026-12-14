@@ -17,7 +17,7 @@ import {
  * member, so the notice stays dismissed on every device; the read shows the
  * latest change the member has not acknowledged.
  */
-export const acknowledgeApprovalRules: CommandDefinition<AcknowledgeApprovalRulesPayload> = {
+const acknowledgeApprovalRules: CommandDefinition<AcknowledgeApprovalRulesPayload> = {
   name: "acknowledge-approval-rules",
   version: 1,
   module: "CORE",

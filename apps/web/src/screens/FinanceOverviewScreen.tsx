@@ -38,8 +38,8 @@ import {
 } from "@/lib/format.js";
 
 /** The range picker's choices as the address spells them; this month is the bare `/finance`. */
-export const OVERVIEW_RANGE_PARAMS = ["3-months", "12-months"] as const;
-export type OverviewRangeParam = (typeof OVERVIEW_RANGE_PARAMS)[number];
+const OVERVIEW_RANGE_PARAMS = ["3-months", "12-months"] as const;
+type OverviewRangeParam = (typeof OVERVIEW_RANGE_PARAMS)[number];
 
 const RANGE_FROM_PARAM: Record<OverviewRangeParam, OverviewRange> = {
   "3-months": "THREE_MONTHS",
@@ -263,7 +263,7 @@ function FuelPerKmCard({ usage }: { usage: FleetUsageResponse | undefined }) {
 type Translate = ReturnType<typeof useTranslation>["t"];
 
 /** The month before the current one: the month a close is due for. */
-export function closeMonth(current: string | undefined): string | undefined {
+function closeMonth(current: string | undefined): string | undefined {
   if (current === undefined) return undefined;
   const [year, month] = current.split("-").map(Number);
   if (year === undefined || month === undefined) return undefined;

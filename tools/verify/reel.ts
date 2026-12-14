@@ -86,7 +86,7 @@ export function planReel(after: RunSummary, before?: RunSummary): Slide[] {
   return all.map((pair, i): Slide => ({ kind: "pair", index: i + 1, total: all.length, ...pair }));
 }
 
-export const METRIC_LABELS: Record<keyof RunMetrics, string> = {
+const METRIC_LABELS: Record<keyof RunMetrics, string> = {
   apiRequests: "API requests",
   consoleErrors: "Console errors",
   failedRequests: "Failed requests",
@@ -207,21 +207,21 @@ export function frameAt(track: Track, c: number): string {
 // The timeline: an intro, one step per slot (play up to the shot, then dwell
 // on it while the camera eases into the highlight), and the measurements.
 
-export const FPS = 30;
+const FPS = 30;
 const INTRO = 1.5;
 const FADE = 0.4;
 const DWELL = 1.6;
 const DWELL_ZOOM = 2.6;
 const END = 4.5;
 
-export interface StepPane {
+interface StepPane {
   from: number;
   to: number;
   beat: Frame | undefined;
   failed: boolean;
 }
 
-export interface Step {
+interface Step {
   start: number;
   play: number;
   dwell: number;
@@ -269,7 +269,7 @@ const ease = (x: number) => {
 };
 
 /** 0 → 1 → 0 across a dwell: ease in, hold, ease out before the next step plays. */
-export function zoomCurve(t: number, dwell: number): number {
+function zoomCurve(t: number, dwell: number): number {
   return ease(t / 0.55) * (1 - ease((t - (dwell - 0.5)) / 0.5));
 }
 
@@ -310,7 +310,7 @@ export function camera(box: Box | undefined, viewport: Viewport, scale: number, 
   return { k, tx: fit(clip.x + clip.width / 2, viewport.width, pane.w), ty: fit(clip.y + clip.height / 2, viewport.height, pane.h) };
 }
 
-export interface PaneState {
+interface PaneState {
   /** The pane's header: who is signed in on a single run, the commit on a comparison. */
   label: string;
   src: string;

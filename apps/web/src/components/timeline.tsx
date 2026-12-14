@@ -6,7 +6,7 @@ import { formatDateTime, formatDayLong, formatTime, localDayKey } from "@/lib/fo
 import { cn } from "@/lib/utils.js";
 
 /** i18next reads "." as a key separator, hence the dashes. */
-export function historyEventLabelKey(eventType: string): string {
+function historyEventLabelKey(eventType: string): string {
   return `history.event.${eventType.split(".").join("-")}`;
 }
 

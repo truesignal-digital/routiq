@@ -23,7 +23,7 @@ import { assertOwnRecord } from "./own-records.js";
  * and DRIVER attach only to entries they recorded themselves
  * (docs/reference/roles-and-access.md, "own").
  */
-export const attachEvidence: CommandDefinition<AttachEvidencePayload> = {
+const attachEvidence: CommandDefinition<AttachEvidencePayload> = {
   name: "attach-evidence",
   version: 1,
   module: "FINANCE",

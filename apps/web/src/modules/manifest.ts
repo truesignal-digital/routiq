@@ -39,7 +39,7 @@ export const FIELD_SLOTS = [
   /** The vehicle's status sentence naming its last trip, or that it has none. */
   "vehicle.lastTrip",
 ] as const;
-export type FieldSlot = (typeof FIELD_SLOTS)[number];
+type FieldSlot = (typeof FIELD_SLOTS)[number];
 
 /**
  * Tabs a module adds to another module's page (dashboards.html#rule): the
@@ -66,12 +66,12 @@ export interface ModuleNavRow extends Omit<ShellSection, "module"> {
 const anchorOf = (place: NavRowPlace): string => ("after" in place ? place.after : place.before);
 
 /** A count on a module's row; `listKey` is the query key its list refreshes under. */
-export interface ModuleNavCount {
+interface ModuleNavCount {
   key: NavCountKey;
   listKey: (workspaceSlug: string | undefined) => unknown[];
 }
 
-export type PanelKind = PanelRef["kind"];
+type PanelKind = PanelRef["kind"];
 
 export interface WebModuleManifest {
   code: ToggleableModuleCode;

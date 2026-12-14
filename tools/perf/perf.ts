@@ -30,7 +30,7 @@ export interface Run {
   incomplete?: string[];
 }
 
-export interface Raise {
+interface Raise {
   date: string;
   from: number;
   to: number;
@@ -40,7 +40,7 @@ export interface Raise {
 export type Ceilings = Record<string, { ceiling: number; kind: Kind; raises?: Raise[] }>;
 
 const HERE = (file: string) => fileURLToPath(new URL(file, import.meta.url));
-export const CEILINGS_PATH = HERE("./ceilings.json");
+const CEILINGS_PATH = HERE("./ceilings.json");
 export const HISTORY_PATH = HERE("../../docs/performance/history.jsonl");
 export const README_PATH = HERE("../../docs/performance/README.md");
 
@@ -68,7 +68,7 @@ export function tolerance(kind: Kind, ceiling: number): number {
  * of requests on a shared machine, and it read 50, 177, 202, 445 and 527 ms
  * across runs of identical API code.
  */
-export const isGated = (name: string) => !name.startsWith("api.");
+const isGated = (name: string) => !name.startsWith("api.");
 
 export type Verdict =
   | { name: string; status: "new"; value: number }

@@ -1,9 +1,9 @@
 import type { SourceFile, Violation } from "./scan.js";
 
-export const MIGRATIONS_DIR = "apps/api/drizzle";
+const MIGRATIONS_DIR = "apps/api/drizzle";
 export const JOURNAL = `${MIGRATIONS_DIR}/meta/_journal.json`;
 /** Where guards.test.ts puts develop's journal, read with `git show`, so M2 can compare against it. */
-export const BASE_JOURNAL = `@base/${JOURNAL}`;
+const BASE_JOURNAL = `@base/${JOURNAL}`;
 
 interface JournalEntry {
   idx: number;

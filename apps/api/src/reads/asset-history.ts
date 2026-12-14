@@ -257,7 +257,7 @@ const SOURCES: readonly HistorySource[] = [
 ];
 
 /** The sources this caller may see under this filter: module on, role allowed, kind asked for. */
-export function activeSources(
+function activeSources(
   modules: ReadonlySet<ModuleCode>,
   auth: AuthContext,
   kinds: readonly VehicleHistoryKind[] | undefined,

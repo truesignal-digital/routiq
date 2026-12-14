@@ -115,7 +115,7 @@ export function TripsOverview() {
 }
 
 /** What the Trips figures leave out: closed trips missing fuel or km; fuel is a money fact, not counted while Money is off. */
-export function tripCounted(summary: ActivitySummary, t: Translate): string {
+function tripCounted(summary: ActivitySummary, t: Translate): string {
   const { fuel, km } = summary.closedMissing;
   return t("activities.overview.summary.counted", { fuelCounted: fuel === null ? "no" : "yes", fuel: fuel ?? 0, km });
 }
@@ -124,7 +124,7 @@ export function tripCounted(summary: ActivitySummary, t: Translate): string {
  * Five tiles (dashboards.html#trips): closed, open, km, km driven empty and
  * closed with missing data. Started this week reads in the weekly chart.
  */
-export function tripTiles(
+function tripTiles(
   summary: ActivitySummary | undefined,
   t: Translate,
   language: string | undefined,
@@ -305,7 +305,7 @@ function RoutesCard({
 }
 
 /** Open trips, then closed trips missing a fact; at most one row each, the list one tap away. */
-export function tripToDo(summary: ActivitySummary, t: Translate, language: string | undefined): ToDoItem[] {
+function tripToDo(summary: ActivitySummary, t: Translate, language: string | undefined): ToDoItem[] {
   const items: ToDoItem[] = [];
   if (summary.open > 0) {
     const oldest = summary.oldestOpen;

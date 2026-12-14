@@ -11,7 +11,7 @@ export const PANEL_RECORD_KINDS = [
   "document",
   "note",
 ] as const;
-export type PanelRecordKind = (typeof PANEL_RECORD_KINDS)[number];
+type PanelRecordKind = (typeof PANEL_RECORD_KINDS)[number];
 
 export type PanelRef = { kind: PanelRecordKind; id: string } | { kind: "readings" };
 

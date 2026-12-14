@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils"
 
-export interface ChipOption<K extends string> {
+interface ChipOption<K extends string> {
   key: K
   label: string
   count?: number | undefined

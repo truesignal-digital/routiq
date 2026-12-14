@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { sessionStore, useActiveSession } from "../auth/store.js";
 import type { AssetDocumentsReadResponse } from "@routiq/contracts";
 
-export async function fetchAssetDocuments(
+async function fetchAssetDocuments(
   assetId: string,
   token: string,
   signal?: AbortSignal,

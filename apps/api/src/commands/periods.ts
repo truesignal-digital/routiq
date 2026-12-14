@@ -12,7 +12,7 @@ export interface PeriodResolution {
 }
 
 /** 'YYYY-MM' of an ISO date string. economic_date is a plain date — no timezone math. */
-export function periodCodeOf(isoDate: string): string {
+function periodCodeOf(isoDate: string): string {
   return isoDate.slice(0, 7);
 }
 

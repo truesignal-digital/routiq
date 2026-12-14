@@ -1,7 +1,7 @@
 import type { ModuleCode, Role } from "@routiq/contracts";
 
 /** Reading the fleet is open to every role; the module flag is the only gate. */
-export function canViewAssets(
+function canViewAssets(
   enabledModules: readonly ModuleCode[] | undefined,
 ): boolean {
   return enabledModules?.includes("ASSETS") ?? false;

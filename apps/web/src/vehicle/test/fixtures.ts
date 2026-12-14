@@ -25,15 +25,15 @@ import { viewerOf, type Viewer } from "../model.js";
 export const ASSET_ID = "00000000-0000-4000-8000-00000000a001";
 export const BRANCH_ID = "00000000-0000-4000-8000-00000000b001";
 export const ISSUE_ID = "00000000-0000-4000-8000-00000000c001";
-export const ISSUE_NUMBER = 3;
-export const OTHER_ISSUE_NUMBER = 5;
+const ISSUE_NUMBER = 3;
+const OTHER_ISSUE_NUMBER = 5;
 export const OTHER_ISSUE_ID = "00000000-0000-4000-8000-00000000c002";
 export const WORK_ORDER_ID = "00000000-0000-4000-8000-00000000d001";
 /** Shown "OT-0007" in French, "WO-0007" in English (#608). */
 export const WORK_ORDER_NUMBER = 7;
 export const ENTRY_ID = "00000000-0000-4000-8000-00000000e001";
-export const DOCUMENT_ID = "00000000-0000-4000-8000-00000000f001";
-export const INTERVAL_ID = "00000000-0000-4000-8000-00000000a0a1";
+const DOCUMENT_ID = "00000000-0000-4000-8000-00000000f001";
+const INTERVAL_ID = "00000000-0000-4000-8000-00000000a0a1";
 export const NOTE_ID = "00000000-0000-4000-8000-00000000a0b1";
 
 /** The principal the tests sign in as; `other` made everything else. */

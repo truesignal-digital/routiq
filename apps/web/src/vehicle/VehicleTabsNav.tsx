@@ -28,7 +28,7 @@ const GATE: Partial<Record<VehicleTab, keyof VehicleGates>> = {
 };
 
 /** Whether a tab is there for this viewer: its module on (manifest) and its gate open. */
-export function tabShown(
+function tabShown(
   tab: VehicleTab,
   gates: VehicleGates,
   enabledModules: readonly ModuleCode[],
