@@ -280,10 +280,9 @@ describe("provision-workspace.v3", () => {
     const assetId = randomUUID();
     const response = await testApp.app.inject({
       method: "POST",
-      url: "/v1/commands",
+      url: "/v1/commands/register-asset",
       headers: { authorization: `Bearer ${login.session.token}` },
       payload: {
-        name: "register-asset",
         version: 1,
         envelope: {
           commandId: randomUUID(),

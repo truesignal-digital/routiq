@@ -158,7 +158,7 @@ describe("record-revenue.v1", () => {
     });
     return ctx.app.inject({
       method: "POST",
-      url: "/v1/commands",
+      url: "/v1/commands/record-revenue",
       headers: { authorization: `Bearer ${token}` },
       payload: command,
     });

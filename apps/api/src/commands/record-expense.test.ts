@@ -799,10 +799,9 @@ describe("record-expense.v1", () => {
   ) {
     return ctx.app.inject({
       method: "POST",
-      url: "/v1/commands",
+      url: `/v1/commands/${name}`,
       headers: { authorization: `Bearer ${authToken}` },
       payload: {
-        name,
         version: 1,
         envelope: {
           commandId: envelope.commandId ?? randomUUID(),
