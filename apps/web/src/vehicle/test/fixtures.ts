@@ -329,6 +329,7 @@ export function entryRow(overrides: Partial<FinancialEntryListItem> = {}): Finan
     isLatePosting: false,
     branchId: BRANCH_ID,
     counterpartyName: "Garage Tchinda",
+    supplierId: null,
     paymentMethod: "CASH",
     estimateStatus: "ACTUAL",
     postedAt: null,

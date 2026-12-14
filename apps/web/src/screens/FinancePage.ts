@@ -8,3 +8,4 @@ export { FinanceOverviewScreen } from "./FinanceOverviewScreen.js";
 export { FinanceEntriesScreen } from "./FinanceEntriesScreen.js";
 export { FinanceApproveScreen } from "./FinanceApproveScreen.js";
 export { FinanceRecordScreen } from "./FinanceRecordScreen.js";
+export { FinanceSuppliersScreen } from "./FinanceSuppliersScreen.js";

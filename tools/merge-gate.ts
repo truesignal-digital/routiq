@@ -144,6 +144,8 @@ export function parseReport(body: string): ParsedReport {
   const fromHeader = (pattern: RegExp) => header.map((line) => pattern.exec(line)?.[1]).find((v) => v !== undefined);
   // The verdict belongs to the header too: a later "Verdict:" line cannot stand in for a missing or odd one.
   const verdictLine = header.find((line) => /^\s*(?:#+\s*)?[-*]?\s*\**(?:Overall\s+)?Verdict\**\s*[:—-]/i.test(line));
+  // A list or heading marker is not the separator: "- Verdict: APPROVE" reads APPROVE, not "Verdict: APPROVE" (#797).
+  const verdictText = verdictLine?.replace(/^\s*(?:#+\s*)?[-*]?\s*/, "");
   const cells: string[] = [];
   let column = -1;
   for (const line of lines) {
@@ -168,6 +170,8 @@ export function parseReport(body: string): ParsedReport {
     reviewer: fromHeader(/Reviewer model:\s*([^·\n|]+)/i)?.trim() ?? "",
     verdict: verdictLine === undefined ? undefined : bare(verdictLine.replace(/^[^:—-]*[:—-]/, "")).replace(/\.$/, ""),
     cells,
+    // Overrides the verdict above with the marker-free reading (#797).
+    ...(verdictText === undefined ? {} : { verdict: bare(verdictText.replace(/^[^:—-]*[:—-]/, "")).replace(/\.$/, "") }),
   };
 }
 

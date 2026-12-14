@@ -6,7 +6,7 @@
 -- store's average, and an allocation entry (+value in STOCK_ADJUSTMENT, −value
 -- in STOCK_PURCHASE, both on the branch).
 --
--- Table conventions as in 0053 and 0054: composite tenant FKs, RLS with
+-- Table conventions as in 0054 and 0055: composite tenant FKs, RLS with
 -- FORCE, explicit grants. Every statement is idempotent, so
 -- migration-replay.test.ts can re-apply the file.
 

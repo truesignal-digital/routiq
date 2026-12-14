@@ -1,4 +1,4 @@
-import type { Role } from "@routiq/contracts";
+import { seesStockValue, type Role } from "@routiq/contracts";
 
 // role-config: who has Stock work (docs/specs/stock.md, Proposed 2). The
 // server enforces every read and write; these only decide what to offer.
@@ -37,12 +37,13 @@ export function canIssueStock(role: Role | undefined): boolean {
 }
 
 /**
- * What an issue cost (docs/specs/stock.md, Proposed 2): the Technicien issues
- * and returns parts by count; the value is for Direction, the Administrateur
- * and Finance.
+ * What a part's movements are worth (docs/specs/stock.md, Proposed 2): the
+ * Technicien receives, issues and returns parts by count; unit price and value
+ * are for Direction, the Administrateur and Finance. The reads send them to no
+ * one else (#834); this only decides which columns to draw.
  */
 export function canSeeStockValue(role: Role | undefined): boolean {
-  return role === "DIRECTOR" || role === "ADMIN" || role === "FINANCE";
+  return seesStockValue(role);
 }
 
 /** Counting a part (count-stock): the Administrateur and the Technicien (#759). */

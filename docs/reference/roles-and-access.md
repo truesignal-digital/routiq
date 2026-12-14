@@ -94,6 +94,8 @@ whatever its access says.
 | Maintenance | Stock: take parts out of the store to a work order in progress or straight to a vehicle (French "Sortir des articles"; above the balance it warns, saves and flags the movement; the cost goes on the vehicle at the store's average price) | ✓ | ✓ | — | — | ✓ | — |
 | Maintenance | Stock: return parts of one issue to the store (at most what is still out; the vehicle's cost goes down by the same share) | ✓ | ✓ | — | — | ✓ | — |
 | Maintenance | Stock: see what was taken out of the store, in a part's history and on a work order (the Technicien sees counts, not cost) | V | V | V | — | V | — |
+| Maintenance | Stock: see what the store is worth: the Overview's store value, and average price and value per part with the total (owner-accepted Proposed 2, #760) | V | V | V | — | — | — |
+| Maintenance | Stock: see quantities on hand per part, the parts below zero, and every movement of the store (the Technicien sees counts, not cost) | V | V | V | — | V | — |
 | Maintenance | Stock: count a part (the system quantity at the time is kept beside it; a count that differs needs a reason and waits, and the balance does not change until it is approved; a count equal to the system is recorded as checked) | — | ✓ | — | — | ✓ | — |
 | Maintenance | Stock: approve or reject a count (an approval sets the store to the count at the average price; the counter never decides their own count; Direction decides only an Administrateur's own count, so an Administrateur's count is approved by another Administrateur or by Direction, #759) | A | A | — | — | — | — |
 | Maintenance | Stock: see the counts (waiting and decided) and a part's approved counts with reason, counter and approver | V | V | — | — | V | — |
@@ -116,7 +118,10 @@ whatever its access says.
 | Money | Lock a period (the whole company's month; open question below) | ✓ | — | ✓ | — | — | — |
 | Money | Reopen a locked period | ✓ | — | — | — | — | — |
 | Money | Pay suppliers, in instalments, with receipts *(planned)* | A | V | ✓ | ✓ cash | — | — |
-| Money | Suppliers list *(planned)* | ✓ | ✓ | ✓ | V | V | — |
+| Money | See the suppliers list and pick a supplier on an expense (ADR-0016) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Money | Add a supplier, from the list or the expense form's picker | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Money | Rename, re-kind or deactivate a supplier | ✓ | ✓ | ✓ | — | — | — |
+| Money | Spend per supplier for a month (same money scope as the entries) | ✓ | ✓ | ✓ | V branch entries | — | V own expenses |
 | Money | Customers, bills and what they owe *(planned, transport companies, ADR-0014)* | ✓ | ✓ | ✓ | ✓ record payments | — | — |
 | Documents | Add or renew a vehicle document | ✓ | ✓ | ✓ | — | — | — |
 | Documents | See documents and expiry | ✓ | ✓ | ✓ | — | V | V |

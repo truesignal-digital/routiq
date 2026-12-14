@@ -127,11 +127,13 @@ function useIssueColumns(showValue: boolean): DataTableColumn<StockMovementListI
               meta: {
                 phone: "value" as const,
                 label: t("stock.issues.columns.value"),
-                phoneText: (item: StockMovementListItem) => formatMoney(Math.abs(item.valueMinor)),
+                phoneText: (item: StockMovementListItem) =>
+                  item.valueMinor === null ? null : formatMoney(Math.abs(item.valueMinor)),
               },
-              cell: ({ row }: { row: { original: StockMovementListItem } }) => (
-                <span className="tabular-nums">{formatMoney(Math.abs(row.original.valueMinor))}</span>
-              ),
+              cell: ({ row }: { row: { original: StockMovementListItem } }) =>
+                row.original.valueMinor === null ? null : (
+                  <span className="tabular-nums">{formatMoney(Math.abs(row.original.valueMinor))}</span>
+                ),
             } satisfies DataTableColumn<StockMovementListItem>,
           ]
         : []),
@@ -269,7 +271,9 @@ export function WorkOrderParts({ workOrder, onIssue, onReturn }: WorkOrderPartsP
                     })}
                   </span>
                 </span>
-                {showValue && <span className="tabular-nums">{formatMoney(Math.abs(row.valueMinor))}</span>}
+                {showValue && row.valueMinor !== null && (
+                  <span className="tabular-nums">{formatMoney(Math.abs(row.valueMinor))}</span>
+                )}
                 {onReturn !== undefined && remaining > 0 && (
                   <Button type="button" variant="outline" onClick={() => onReturn(returnable)}>
                     <Undo2 className="size-4" aria-hidden />

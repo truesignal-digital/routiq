@@ -43,6 +43,7 @@ import "./commands/add-note.js";
 import "./commands/acknowledge-note.js";
 import "./commands/attach-evidence.js";
 import "./commands/update-pending-entry.js";
+import "./commands/suppliers.js";
 import "./commands/acknowledge-approval-rules.js";
 import "./commands/inventory-items.js";
 import "./commands/stock-receipts.js";
@@ -77,6 +78,8 @@ import { registerCompanySettingsReadRoutes } from "./reads/company-settings.js";
 import { registerInventoryReadRoutes } from "./reads/inventory-items.js";
 import { registerStockIssueReadRoutes, registerStockMovementReadRoutes } from "./reads/stock-movements.js";
 import { registerStockCountReadRoutes } from "./reads/stock-counts.js";
+import { registerStockOverviewReadRoutes } from "./reads/stock-overview.js";
+import { registerSupplierReadRoutes } from "./reads/suppliers.js";
 import { ANY_ROLE, defineRead, requireReadGates } from "./reads/define-read.js";
 import { enabledModuleSet } from "./reads/read-gate.js";
 import { workspaceTimezone } from "./reads/workspace-day.js";
@@ -157,6 +160,7 @@ export function buildServer({
   registerCommandRoutes(app, db, requireAuth);
   registerAssetReadRoutes(app, db, requireAuth);
   registerFinanceReadRoutes(app, db, requireAuth);
+  registerSupplierReadRoutes(app, db, requireAuth);
   registerFinanceSummaryReadRoutes(app, db, requireAuth);
   registerEntriesExportReadRoutes(app, db, requireAuth, entryExportRowLimit);
   registerFinanceOverviewReadRoutes(app, db, requireAuth);
@@ -177,6 +181,7 @@ export function buildServer({
   registerStockMovementReadRoutes(app, db, requireAuth);
   registerStockIssueReadRoutes(app, db, requireAuth);
   registerStockCountReadRoutes(app, db, requireAuth);
+  registerStockOverviewReadRoutes(app, db, requireAuth);
   if (storage) registerArtifactRoutes(app, db, storage, requireAuth);
   const readDeps = { db, requireAuth };
   defineRead(app, readDeps, { path: "/v1/me", module: "CORE", roles: ANY_ROLE, branchScope: "workspace" }, async ({ auth, read }) => {

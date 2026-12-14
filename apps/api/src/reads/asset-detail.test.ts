@@ -667,10 +667,10 @@ describe("GET /v1/assets/:assetId header facts", () => {
     expect(body.availability.workOrders).toEqual([]);
   });
 
-  it("answers NOT_ASSESSED and no reading when their modules are off", async () => {
+  it("answers NOT_ASSESSED with Maintenance off, and keeps the last reading with Trips off (#755)", async () => {
     const body = await detail(gatedAdmin.token, gatedAssetId);
     expect(body.availability).toEqual({ state: "NOT_ASSESSED" });
-    expect(body.lastReading).toBeNull();
+    expect(body.lastReading).toMatchObject({ readingType: "ODOMETER", value: 1000 });
   });
 
   it("shows the newest current odometer reading, ignoring superseded ones and hours", async () => {

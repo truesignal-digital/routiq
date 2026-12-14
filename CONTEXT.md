@@ -58,12 +58,12 @@ A vehicle with an open availability interval. A safety-critical issue opens one 
 _Avoid_: out of service (a lifecycle word), broken down, unavailable flag
 
 **Known Km** (fr: **Km connus**):
-The km a vehicle covered in a period, counted from any odometer reading taken on it, whatever recorded it (a trip, a fuel entry, a repair, a problem report or a reading on its own), and from closed trips' legs; never the same distance counted twice. When the period's readings and trips give no km, the vehicle's km are **not known**, and it is left out of every cost or fuel per km and of **Utilization**.
-Decided 2026-12-13 (ADR-0014), not built yet: today the km come only from trips closed in the period, each trip from its legs, else from the odometer readings taken on it.
+The km a vehicle covered in a period, counted from any odometer reading taken on it, whatever recorded it (a trip, a fuel entry, a repair, a problem report or a reading on its own): the latest reading at or before the period's end less the latest one before its start (or the first one inside it when there is none before). Superseded readings never count. With fewer than two readings, the km of the trips closed in the period that it carried, each from its legs, else from the odometer readings taken on it; never the two added, so the same distance is never counted twice. A reading lower than the one before it, or a closed trip with no km, makes the vehicle's km **not known**: it is left out of every cost or fuel per km and of **Utilization**. A vehicle with no readings to compare and no trip drove 0 known km, and is left out the same way.
+Built 2026-12-14 (#755, `VEHICLE_KM_RULE`). Readings belong to the Vehicles module, so they are recorded with Trips off.
 _Avoid_: mileage, estimated km, distance (alone)
 
 **Utilization** (fr: **Utilisation**):
-A vehicle's average km per day and per month, from its **Known Km**. Planned (ADR-0014); the odometer will be asked on every form that touches a vehicle so the readings come often.
+A vehicle's average km per day and per month, from its **Known Km**. Planned (ADR-0014); the odometer is asked on every form that touches a vehicle (fuel, problem report, opening and closing a work order) so the readings come often.
 _Avoid_: on the road (the share of days on a trip), idle capacity
 
 **Daily Status** (fr: **État du jour**):
@@ -119,9 +119,29 @@ _Avoid_: profit, savings, cost of ownership (its own term)
 What a vehicle has cost since it was bought: its purchase price plus every expense recorded on it since purchase, grouped (fuel, repairs, documents, other), minus its sale price once sold. No depreciation. The card lists what it includes and from which date. Planned (ADR-0014).
 _Avoid_: total cost of operation, depreciation, book value
 
+**Party** (fr: **Tiers**):
+A company or individual outside the fleet's staff that the fleet pays or that pays the fleet. One party list in core; a party takes roles, **Supplier** now and Customer with the Customers module, and may hold both. Duplicates by name are refused, never merged by guessing (ADR-0016). Not a **Person** (ADR-0010).
+_Avoid_: contact, account (alone), counterparty (alone)
+
 **Supplier** (fr: **Fournisseur**):
-A company the fleet pays: a garage, a fuel station, a parts seller. Kept in one supplier list and picked on expenses, fuel entries and stock receipts instead of typed text; spend per supplier per period is its report. Not a **Person** (ADR-0010). Planned, built with Stock (ADR-0014); today the payee is free text on the entry.
+A **Party** in its supplier role: a garage, a fuel station, a parts seller the fleet pays. Kept in one supplier list and picked on expenses, fuel entries and stock receipts instead of typed text; spend per supplier per period is its report. Entries recorded before the list keep their typed text and are never matched to a supplier by name (ADR-0016). Built for expenses and fuel (#754); stock receipts pick it once Stock lands (ADR-0014).
 _Avoid_: vendor (the software vendor in this glossary), counterparty (alone)
+
+**Part** (fr: **Article**):
+A thing the workshop keeps in its store and fits on vehicles: a filter, brake pads, oil by the litre. Created explicitly, deactivated and never deleted. Valued at weighted average per part and store (`docs/specs/stock.md`).
+_Avoid_: product, item (in the UI), inventory item (in the UI; the code's name)
+
+**Store** (fr: **Magasin**):
+Where parts are kept, under a branch; one "Magasin principal" per branch by default.
+_Avoid_: warehouse, depot, stock location (in the UI; the code's name)
+
+**Receipt** (fr: **Réception**), **Issue** (fr: **Sortie**), **Return** (fr: **Retour**), **Adjustment** (fr: **Ajustement**):
+The four stock movements: parts in from a supplier, parts out to a work order or a vehicle, parts back from an issue, and the approved correction after a count. "Sortie" names a stock issue only, never money spent (that is an **Expense**). A stock **Issue** is not a reported vehicle problem (fr: Signalement), and a stock **Receipt** is not the paper receipt behind an entry (**Evidence State**); say "stock issue" and "stock receipt" where both could be meant.
+_Avoid_: purchase (for a receipt), consumption, write-off (for an adjustment)
+
+**Count** (fr: **Inventaire**):
+Counting a part in the store and entering the physical quantity; the difference waits for approval by someone other than the counter. The counting act only, never the module's name: the module is **Stock**.
+_Avoid_: stocktake, inventory (as a module name)
 
 **Revenue** (fr: **Recettes**):
 Money the company earns for its work (freight, fares), recorded as revenue entries.

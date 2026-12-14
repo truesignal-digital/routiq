@@ -50,6 +50,7 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
   { pattern: "/maintenance/work-orders", trail: [{ labelKey: "maintenance.page.tabs.work-orders" }] },
   { pattern: "/stock/parts", trail: [{ labelKey: "stock.page.tabs.parts" }] },
   { pattern: "/stock/counts", trail: [{ labelKey: "stock.page.tabs.counts" }] },
+  { pattern: "/stock/movements", trail: [{ labelKey: "stock.page.tabs.movements" }] },
   // The vehicle workspace: its sections are tabs on one record, so every
   // section shares the record's crumb and the tabs say where you are.
   ...["", "/maintenance", "/money", "/trips", "/documents", "/history", "/details"].map((section) => ({
@@ -68,6 +69,7 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
   // name their tab under it so a phone gets a step back up.
   { pattern: "/finance/entries", trail: [{ labelKey: "finance.page.tabs.entries" }] },
   { pattern: "/finance/approve", trail: [{ labelKey: "finance.page.tabs.approve" }] },
+  { pattern: "/finance/suppliers", trail: [{ labelKey: "finance.page.tabs.suppliers" }] },
   {
     pattern: "/finance/entries/$entryId",
     trail: [
@@ -81,6 +83,7 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
   { pattern: "/finance/periods", trail: [{ labelKey: "finance.periods.title" }] },
   { pattern: "/my-settings", trail: [{ labelKey: "mySettings.title" }] },
   { pattern: "/more/persons", trail: [{ labelKey: "persons.title" }] },
+  { pattern: "/more/suppliers", trail: [{ labelKey: "suppliers.title" }] },
   { pattern: "/more/users", trail: [{ labelKey: "users.title" }] },
   { pattern: "/more/branches", trail: [{ labelKey: "branches.title" }] },
   { pattern: "/more/company", trail: [{ labelKey: "settings.title" }] },

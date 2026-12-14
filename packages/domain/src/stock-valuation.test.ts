@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_STOCK_BUCKET,
   adjustStock,
+  displayedAverageUnitCost,
   issueStock,
   receiveStock,
   returnStock,
@@ -318,5 +319,25 @@ describe("reverseStockReceipt", () => {
     expect(() => reverseStockReceipt(EMPTY_STOCK_BUCKET, { qty: 1n, costMinor: -1n })).toThrow(
       new RangeError("receipt cost must not be negative, got -1"),
     );
+  });
+});
+
+describe("displayedAverageUnitCost", () => {
+  it("shows 5 000 for 6 filters worth 30 000", () => {
+    expect(displayedAverageUnitCost(6n, 30_000n)).toBe(5_000n);
+  });
+
+  it("rounds a non-integer average half-even, for display only", () => {
+    // 3 parts worth 10 000: 3 333.33 shows 3 333; 2 worth 5 001: 2 500.5 shows 2 500.
+    expect(displayedAverageUnitCost(3n, 10_000n)).toBe(3_333n);
+    expect(displayedAverageUnitCost(2n, 5_001n)).toBe(2_500n);
+  });
+
+  it("has no average when nothing is on hand", () => {
+    expect(displayedAverageUnitCost(0n, 0n)).toBeNull();
+  });
+
+  it("has none for a balance below zero either", () => {
+    expect(displayedAverageUnitCost(-2n, -10_000n)).toBeNull();
   });
 });
