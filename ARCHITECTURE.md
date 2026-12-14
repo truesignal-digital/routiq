@@ -299,6 +299,8 @@ The pilot's stated purpose includes discovering "which approval steps are real v
 
 authenticate → authorize (role, branch) → module enabled (§3.3a) → idempotency lookup → schema validation → optimistic concurrency (`row_version`) → reference validation (same workspace, effective dates) → state-transition checks → domain invariants → evidence policy → approval rule evaluation → **atomic commit** (records + command receipt + audit event + any pg-boss job in one transaction).
 
+Precheck (optional, one user today: `change-my-pin`): a command may declare a `precheck` whose writes must outlast its own refusal, such as counting a wrong current PIN. It runs after the role, principal and schema checks, in a transaction of its own that commits, and before the command's main transaction; a refusal it returns is thrown only after that commit. It is skipped when the module is off and when the idempotency key already has a receipt (the retry replays). The main transaction re-checks whatever it relies on, since nothing holds between the two. Contract: `precheck` on `CommandDefinition` in `apps/api/src/commands/dispatcher.ts`.
+
 Idempotency: workspace-scoped `(workspace_id, idempotency_key)` unique. Exact retry returns the original result; same key with different payload → 409. Fuzzy duplicate detection (two identical fuel purchases are legal) raises a warning, never blocks.
 
 ### 5.4 Evidence policy
