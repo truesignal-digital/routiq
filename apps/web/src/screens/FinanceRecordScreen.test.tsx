@@ -224,7 +224,6 @@ describe("finance record form", () => {
     await user.tab();
     // Grouped the way English reads money, as the rest of the screen shows it.
     expect((amount as HTMLInputElement).value).toBe("125 000");
-    await user.type(screen.getByLabelText("Counterparty (optional)"), "Fuel Station");
     await user.type(screen.getByLabelText("Description (optional)"), "Diesel");
     await user.type(screen.getByLabelText("Payment reference (optional)"), "R-42");
     await openSelect(user, screen.getByLabelText("Asset (optional)"));
@@ -233,6 +232,7 @@ describe("finance record form", () => {
 
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledOnce());
     const submission = mocks.submit.mock.calls[0]?.[0];
+    expect(submission.version).toBe(2);
     expect(submission.payload).toEqual(
       toRecordExpensePayload({
         entryId: ENTRY_ID,
@@ -241,7 +241,6 @@ describe("finance record form", () => {
         categoryCode: "FUEL",
         amountMinor: 125_000,
         paymentMethod: "CASH",
-        counterpartyName: "Fuel Station",
         description: "Diesel",
         paymentReference: "R-42",
         assetId: ASSET_ID,

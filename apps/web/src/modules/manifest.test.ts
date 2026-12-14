@@ -130,6 +130,7 @@ describe("the application's sidebar", () => {
       ["activities", "ACTIVITIES"],
       ["maintenance", "MAINTENANCE"],
       ["finances", "FINANCE"],
+      ["suppliers", "core"],
       ["persons", "ACTIVITIES"],
       ["users", "core"],
       ["branches", "core"],
@@ -139,7 +140,7 @@ describe("the application's sidebar", () => {
   });
 
   it("keeps core's rows with every module off", () => {
-    expect(visibleSections("DIRECTOR", ["CORE"]).map((row) => row.key)).toEqual(["home", "users", "branches"]);
+    expect(visibleSections("DIRECTOR", ["CORE"]).map((row) => row.key)).toEqual(["home", "suppliers", "users", "branches"]);
   });
 });
 
@@ -176,7 +177,7 @@ describe("a module's contributions", () => {
   it("place a module's row beside the row it names, and own the pages under it", () => {
     installModules([fixture]);
     const keys = visibleSections("DIRECTOR", ["CORE", "ASSETS", "DOCUMENTS", "ACTIVITIES"]).map((row) => row.key);
-    expect(keys).toEqual(["home", "papers", "users", "branches"]);
+    expect(keys).toEqual(["home", "papers", "suppliers", "users", "branches"]);
     expect(pageOwner("/papers/42")?.code).toBe("DOCUMENTS");
     expect(pageOwner("/papers-archive")).toBeUndefined();
     expect(pageOwner("/more/users")).toBeUndefined();

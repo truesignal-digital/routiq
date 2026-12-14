@@ -88,6 +88,7 @@ const entry: FinancialEntryDetail = {
   isLatePosting: false,
   branchId: "00000000-0000-4000-8000-000000000020",
   counterpartyName: "Total Douala",
+  supplierId: null,
   paymentMethod: "CASH",
   estimateStatus: "ACTUAL",
   postedAt: "2026-07-01T10:00:00.000Z",

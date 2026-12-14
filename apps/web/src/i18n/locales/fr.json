@@ -217,7 +217,8 @@
     "EXPORT_TOO_LARGE": "Trop de lignes pour un seul fichier. Choisissez un mois ou ajoutez un filtre.",
     "CURRENT_PIN_INCORRECT": "Le code PIN actuel n'est pas le bon.",
     "PIN_CHANGE_LOCKED": "Trop de codes erronés : votre accès est verrouillé pour un moment. Réessayez plus tard, ou demandez à un administrateur de réinitialiser votre code PIN.",
-    "PIN_CHANGE_REQUIRED": "Choisissez votre propre code PIN avant de continuer."
+    "PIN_CHANGE_REQUIRED": "Choisissez votre propre code PIN avant de continuer.",
+    "PARTY_NAME_TAKEN": "Un fournisseur porte déjà ce nom. Choisissez-le dans la liste, ou donnez à celui-ci un nom qui les distingue."
   },
   "assets": {
     "notify": {
@@ -720,7 +721,9 @@
       "evidenceLabel": "Justificatif (optionnel)",
       "branchLabel": "Agence",
       "chooseBranch": "Choisir une agence…",
-      "branchesFailed": "Impossible de charger les agences. Actualisez cette page."
+      "branchesFailed": "Impossible de charger les agences. Actualisez cette page.",
+      "supplierLabel": "Fournisseur",
+      "typedBefore": "Saisi sur l'écriture annulée : {name}"
     },
     "entries": {
       "title": "Argent",
@@ -837,7 +840,9 @@
         "periodPlaceholder": "Période (AAAA-MM)",
         "asset": "Actif",
         "assetOption": "{code} — {name}",
-        "economicMonth": "Datées de {month}"
+        "economicMonth": "Datées de {month}",
+        "supplier": "Fournisseur : {name}",
+        "oneSupplier": "Un fournisseur"
       },
       "events": {
         "cancelledIn": "Annulée en {month}",
@@ -927,7 +932,8 @@
         "overview": "Vue d'ensemble",
         "entries": "Écritures",
         "approve": "À approuver",
-        "waitingCount": "{count, plural, one {écriture en attente} other {écritures en attente}}"
+        "waitingCount": "{count, plural, one {écriture en attente} other {écritures en attente}}",
+        "suppliers": "Par fournisseur"
       }
     },
     "overview": {
@@ -1004,6 +1010,25 @@
     "export": {
       "button": "Exporter vers Excel",
       "preparing": "Préparation du fichier…"
+    },
+    "suppliers": {
+      "title": "Dépenses par fournisseur, {month}",
+      "description": "Dépenses comptabilisées du mois, annulations déduites. Ouvrez une ligne pour voir ses écritures.",
+      "monthLabel": "Mois",
+      "monthPrev": "Mois précédent",
+      "monthNext": "Mois suivant",
+      "loading": "Chargement des dépenses par fournisseur…",
+      "loadFailed": "Impossible de charger les dépenses par fournisseur. Veuillez réessayer.",
+      "empty": "Aucune dépense comptabilisée ce mois-ci.",
+      "total": "Total",
+      "notLinked": "Sans fournisseur de la liste",
+      "notLinkedHint": "Bénéficiaire saisi à la main ou laissé vide",
+      "entryCount": "{count, plural, one {# écriture} other {# écritures}}",
+      "columns": {
+        "supplier": "Fournisseur",
+        "entries": "Écritures",
+        "amount": "Montant"
+      }
     }
   },
   "common": {
@@ -2671,6 +2696,16 @@
       "label": "Changer mon code PIN",
       "submit": "Changer le code",
       "submitting": "Changement…"
+    },
+    "register-supplier": {
+      "label": "Nouveau fournisseur",
+      "submit": "Ajouter le fournisseur",
+      "submitting": "Ajout…"
+    },
+    "update-supplier": {
+      "label": "Modifier le fournisseur",
+      "submit": "Enregistrer le fournisseur",
+      "submitting": "Enregistrement…"
     }
   },
   "vehicle": {
@@ -2691,7 +2726,8 @@
         "odometer": "Relevé",
         "station": "Station",
         "receipt": "Photo du reçu",
-        "hint": "Au-delà du seuil, elle attend une approbation."
+        "hint": "Au-delà du seuil, elle attend une approbation.",
+        "stationPlaceholder": "Choisir la station"
       },
       "note": {
         "description": "Une remarque dans l'historique du véhicule. Une note n'est jamais modifiée ; une correction est une nouvelle note.",
@@ -3765,5 +3801,58 @@
       "mismatch": "Les deux nouveaux codes ne correspondent pas."
     },
     "chooseTitle": "Choisissez votre code PIN"
+  },
+  "suppliers": {
+    "title": "Fournisseurs",
+    "lead": "Les garages, stations-service et vendeurs de pièces que l'entreprise paie. Les dépenses et le carburant choisissent leur fournisseur dans cette liste.",
+    "searchPlaceholder": "Rechercher un nom",
+    "showInactive": "Afficher les fournisseurs inactifs",
+    "loading": "Chargement des fournisseurs…",
+    "loadFailed": "Impossible de charger vos fournisseurs. Veuillez réessayer.",
+    "retry": "Réessayer",
+    "empty": "Aucun fournisseur pour l'instant. Ajoutez les garages et stations-service que vous payez, ou créez-en un depuis le formulaire de dépense.",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "kinds": {
+      "GARAGE": "Garage",
+      "FUEL_STATION": "Station-service",
+      "PARTS_SELLER": "Vendeur de pièces",
+      "OTHER": "Autre"
+    },
+    "fields": {
+      "displayName": "Nom",
+      "kind": "Type",
+      "phone": "Téléphone",
+      "active": "Statut"
+    },
+    "actions": {
+      "deactivate": "Désactiver",
+      "reactivate": "Réactiver"
+    },
+    "form": {
+      "registerDescription": "Une entreprise que la flotte paie : un garage, une station-service, un vendeur de pièces.",
+      "editDescription": "Les écritures déjà enregistrées gardent le nom avec lequel elles l'ont été.",
+      "hint": "Toute personne qui enregistre une dépense peut le choisir aussitôt.",
+      "activeHelp": "Un fournisseur inactif quitte les listes de choix et garde son historique."
+    },
+    "picker": {
+      "placeholder": "Choisir un fournisseur",
+      "search": "Rechercher un fournisseur",
+      "loading": "Recherche…",
+      "loadFailed": "Impossible de charger les fournisseurs.",
+      "empty": "Aucun fournisseur ne correspond.",
+      "clear": "Aucun fournisseur",
+      "create": "Créer le fournisseur « {name} »",
+      "createEmpty": "Créer un fournisseur",
+      "back": "Retour à la liste"
+    },
+    "notify": {
+      "success": {
+        "registered": "Fournisseur ajouté",
+        "updated": "Fournisseur mis à jour",
+        "deactivated": "Fournisseur désactivé : {name}",
+        "reactivated": "Fournisseur réactivé : {name}"
+      }
+    }
   }
 }

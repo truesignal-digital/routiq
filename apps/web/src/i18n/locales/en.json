@@ -217,7 +217,8 @@
     "EXPORT_TOO_LARGE": "Too many rows for one file. Pick a month or add a filter.",
     "CURRENT_PIN_INCORRECT": "The current PIN is not right.",
     "PIN_CHANGE_LOCKED": "Too many wrong PINs, so your login is locked for a while. Try again later, or ask an administrator to reset your PIN.",
-    "PIN_CHANGE_REQUIRED": "Choose your own PIN before you continue."
+    "PIN_CHANGE_REQUIRED": "Choose your own PIN before you continue.",
+    "PARTY_NAME_TAKEN": "A supplier with this name already exists. Pick it from the list, or give this one a name that tells them apart."
   },
   "assets": {
     "notify": {
@@ -720,7 +721,9 @@
       "evidenceLabel": "Supporting document (optional)",
       "branchLabel": "Branch",
       "chooseBranch": "Choose a branch…",
-      "branchesFailed": "We couldn't load branches. Retry this page."
+      "branchesFailed": "We couldn't load branches. Retry this page.",
+      "supplierLabel": "Supplier",
+      "typedBefore": "Typed on the cancelled entry: {name}"
     },
     "entries": {
       "title": "Money",
@@ -837,7 +840,9 @@
         "periodPlaceholder": "Period (YYYY-MM)",
         "asset": "Asset",
         "assetOption": "{code} — {name}",
-        "economicMonth": "Dated {month}"
+        "economicMonth": "Dated {month}",
+        "supplier": "Supplier: {name}",
+        "oneSupplier": "One supplier"
       },
       "events": {
         "cancelledIn": "Cancelled in {month}",
@@ -927,7 +932,8 @@
         "overview": "Overview",
         "entries": "Entries",
         "approve": "To approve",
-        "waitingCount": "{count, plural, one {entry waiting} other {entries waiting}}"
+        "waitingCount": "{count, plural, one {entry waiting} other {entries waiting}}",
+        "suppliers": "By supplier"
       }
     },
     "overview": {
@@ -1004,6 +1010,25 @@
     "export": {
       "button": "Export to Excel",
       "preparing": "Preparing the file…"
+    },
+    "suppliers": {
+      "title": "Spend by supplier, {month}",
+      "description": "Posted expenses of the month, cancellations subtracted. Open a row to see its entries.",
+      "monthLabel": "Month",
+      "monthPrev": "Previous month",
+      "monthNext": "Next month",
+      "loading": "Loading the spend by supplier…",
+      "loadFailed": "We couldn't load the spend by supplier. Please retry.",
+      "empty": "No posted expense this month.",
+      "total": "Total",
+      "notLinked": "Not linked to a supplier",
+      "notLinkedHint": "Payee typed or left blank",
+      "entryCount": "{count, plural, one {# entry} other {# entries}}",
+      "columns": {
+        "supplier": "Supplier",
+        "entries": "Entries",
+        "amount": "Amount"
+      }
     }
   },
   "common": {
@@ -2671,6 +2696,16 @@
       "label": "Change my PIN",
       "submit": "Change PIN",
       "submitting": "Changing…"
+    },
+    "register-supplier": {
+      "label": "New supplier",
+      "submit": "Add supplier",
+      "submitting": "Adding…"
+    },
+    "update-supplier": {
+      "label": "Edit supplier",
+      "submit": "Save supplier",
+      "submitting": "Saving…"
     }
   },
   "vehicle": {
@@ -2691,7 +2726,8 @@
         "odometer": "Reading",
         "station": "Station",
         "receipt": "Receipt photo",
-        "hint": "Above the approval limit, it waits for an approver."
+        "hint": "Above the approval limit, it waits for an approver.",
+        "stationPlaceholder": "Choose the station"
       },
       "note": {
         "description": "A remark on the vehicle's history. Notes are never edited; a correction is another note.",
@@ -3765,5 +3801,58 @@
       "mismatch": "The two new PINs do not match."
     },
     "chooseTitle": "Choose your PIN"
+  },
+  "suppliers": {
+    "title": "Suppliers",
+    "lead": "The garages, fuel stations and parts sellers the company pays. Expenses and fuel pick their supplier from this list.",
+    "searchPlaceholder": "Search a name",
+    "showInactive": "Show inactive suppliers",
+    "loading": "Loading suppliers…",
+    "loadFailed": "We couldn't load your suppliers. Please retry.",
+    "retry": "Try again",
+    "empty": "No supplier yet. Add the garages and fuel stations you pay, or create one from the expense form.",
+    "active": "Active",
+    "inactive": "Inactive",
+    "kinds": {
+      "GARAGE": "Garage",
+      "FUEL_STATION": "Fuel station",
+      "PARTS_SELLER": "Parts seller",
+      "OTHER": "Other"
+    },
+    "fields": {
+      "displayName": "Name",
+      "kind": "Kind",
+      "phone": "Phone",
+      "active": "Status"
+    },
+    "actions": {
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate"
+    },
+    "form": {
+      "registerDescription": "A company the fleet pays: a garage, a fuel station, a parts seller.",
+      "editDescription": "Entries already recorded keep the name they were recorded with.",
+      "hint": "Everyone recording an expense can pick it right away.",
+      "activeHelp": "An inactive supplier leaves the pickers and keeps its history."
+    },
+    "picker": {
+      "placeholder": "Choose a supplier",
+      "search": "Search a supplier",
+      "loading": "Searching…",
+      "loadFailed": "We couldn't load the suppliers.",
+      "empty": "No supplier matches.",
+      "clear": "No supplier",
+      "create": "Create supplier “{name}”",
+      "createEmpty": "Create a supplier",
+      "back": "Back to the list"
+    },
+    "notify": {
+      "success": {
+        "registered": "Supplier added",
+        "updated": "Supplier updated",
+        "deactivated": "Supplier deactivated: {name}",
+        "reactivated": "Supplier reactivated: {name}"
+      }
+    }
   }
 }

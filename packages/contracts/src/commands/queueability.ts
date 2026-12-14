@@ -175,6 +175,12 @@ export const COMMAND_QUEUEABILITY = {
    * acknowledge online.
    */
   "acknowledge-note": false,
+  /*
+   * A rename, re-kind or deactivation said against the supplier as it stands
+   * (expectedVersion); replayed later it could overwrite a change the author
+   * never saw, like update-pending-entry.
+   */
+  "update-supplier": false,
 } as const satisfies Record<string, boolean>;
 
 export type QueueableCommandName = keyof typeof COMMAND_QUEUEABILITY;
