@@ -30,6 +30,7 @@ pnpm observe report               # what happened in the field: command ledger +
 pnpm metrics                      # first-load size against its ceilings (after a web build)
 pnpm merge-gate <pr> --sha <head>  # may an agent merge this PR into develop without the owner? (tools/merge-gate.ts)
 pnpm perf run --slot N            # the performance ledger on a built slot (pnpm verify up --built); docs/performance/README.md is before vs today
+pnpm scorecard take --days 30      # delivery scorecard: cost, reliability, quality, speed (docs/scorecard/README.md)
 pnpm test                         # all packages (vitest run)
 pnpm --filter @routiq/api test     # one package
 pnpm --filter @routiq/api exec vitest run src/server.test.ts   # single test file
