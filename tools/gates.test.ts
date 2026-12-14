@@ -253,6 +253,22 @@ describe("git guardrails hook", () => {
         expect(decide(command, context())).toMatch(/every flag after `merge`/);
       });
 
+      it.each([
+        `env -u GITHUB_TOKEN GH_CONFIG_DIR=/home/u/.config/gh gh pr merge 601 --squash --admin`,
+        `env -i GH_CONFIG_DIR=/home/u/.config/gh gh pr merge 601 --admin -s`,
+        `timeout 120 env GH_CONFIG_DIR=/home/u/.config/gh gh pr merge 601 --squash --delete-branch`,
+        `sudo -E GH_CONFIG_DIR=/root/.config/gh gh pr merge 601 --admin -s`,
+        `flock /tmp/gh gh pr merge 601 --admin -s`,
+      ])("checks the real gh when an earlier word ends in /gh: %s", (command) => {
+        expect(decide(command, context())).toMatch(/--admin|Deleting remote branches/);
+      });
+
+      it("gates the real gh after a word ending in /gh", () => {
+        const { ctx, calls } = gated("merge-gate: refused");
+        expect(decide(`nice env GH_CONFIG_DIR=/x/gh gh pr merge 601 --squash --match-head-commit ${SHA}`, ctx)).toMatch(/refused/);
+        expect(calls).toHaveLength(1);
+      });
+
       it("leaves other gh pr commands that mention merge alone", () => {
         expect(decide("gh pr create --title merge --body merge", context())).toBeUndefined();
         expect(decide("gh pr view 601 --json mergeable", context())).toBeUndefined();

@@ -3,7 +3,6 @@ import { readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { fileURLToPath } from "node:url";
 
 /**
  * Claude Code PreToolUse hook for Bash. Agents push their own feature branches,
@@ -373,6 +372,22 @@ function decideIn(command: string, context: Context, startCwd: string | undefine
   return undefined;
 }
 
+/** The gh checks for a call whose first token is gh: merge, api, aliases, and flags written before merge. */
+function decideGhCall(call: string[], segment: Segment, context: Context): string | undefined {
+  const [group, action] = [call[1], call[2]];
+  if (group === "pr" && action === "merge") return decidePrMerge(call.slice(3), segment, context);
+  if (group === "api") return decideGhApi(call.slice(2));
+  if (group === "alias" && (action === "set" || action === "import")) return "gh aliases hide commands from the guardrails.";
+  const words: string[] = [];
+  for (let i = 1; i < call.length && words.length < 2; i++) {
+    const word = call[i] as string;
+    if (word === "-R" || word === "--repo") i++;
+    else if (!word.startsWith("-")) words.push(word);
+  }
+  if (words[0] === "pr" && words[1] === "merge") return "Write `gh pr merge` with every flag after `merge`, so the guardrails check the merge.";
+  return undefined;
+}
+
 function decideSegment(segment: Segment, previous: Segment | undefined, context: Context, depth: number): string | undefined {
   const { tokens } = segment;
   const script = shellScript(segment, previous);
@@ -381,6 +396,14 @@ function decideSegment(segment: Segment, previous: Segment | undefined, context:
     if (reason !== undefined) return reason;
   }
   const gh = tokens.findIndex((t) => commandName(t) === "gh");
+  // A NAME=value word or a path argument can end in /gh (GH_CONFIG_DIR=~/.config/gh, flock /tmp/gh) and be taken
+  // for the command above; every other word that names gh is checked here, so the real gh is never skipped.
+  for (let at = 0; at < tokens.length; at++) {
+    const word = tokens[at] as string;
+    if (at === gh || /^[A-Za-z_][A-Za-z0-9_]*=/.test(word) || commandName(word) !== "gh") continue;
+    const reason = decideGhCall(tokens.slice(at), segment, context);
+    if (reason !== undefined) return reason;
+  }
   if (gh !== -1) {
     const [group, action] = [tokens[gh + 1], tokens[gh + 2]];
     if (group === "pr" && action === "merge") return decidePrMerge(tokens.slice(gh + 3), segment, context);
@@ -436,7 +459,7 @@ function gateOf(selector: string | undefined, sha: string, repo: string | undefi
     return "Could not read the PR number for the merge gate.";
   }
   const owner = env["ROUTIQ_OWNER_REQUESTED"] === pr ? ["--owner-requested"] : [];
-  const script = fileURLToPath(new URL("../../tools/merge-gate.ts", import.meta.url));
+  const script = decodeURIComponent(new URL("../../tools/merge-gate.ts", import.meta.url).pathname);
   try {
     execFileSync(process.execPath, ["--no-warnings", script, pr ?? "", "--sha", sha, ...(repo === undefined ? [] : ["--repo", repo]), ...owner], { ...opts, stdio: ["ignore", "pipe", "pipe"] });
     return undefined;
