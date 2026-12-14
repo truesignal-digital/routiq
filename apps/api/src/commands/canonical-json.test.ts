@@ -36,6 +36,8 @@ function shuffled(value: unknown, seed: number): unknown {
   return value;
 }
 
+const asWire = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
+
 describe("canonicalJson (idempotency comparison)", () => {
   it("gives one text for a payload whatever order its keys arrive in", () => {
     fc.assert(fc.property(payload, fc.integer(), (value, seed) => canonicalJson(shuffled(value, seed)) === canonicalJson(value)));
@@ -74,7 +76,8 @@ describe("canonicalJson (idempotency comparison)", () => {
 
   it("never lets two different payloads share a text", () => {
     fc.assert(
-      fc.property(payload, payload, (left, right) => canonicalJson(left) !== canonicalJson(right) || isDeepStrictEqual(left, right)),
+      // Compared as wire JSON: a payload has no prototype, and the generator can make null-prototype objects.
+      fc.property(payload, payload, (left, right) => canonicalJson(left) !== canonicalJson(right) || isDeepStrictEqual(asWire(left), asWire(right))),
     );
     // Equal texts from generated pairs are rare, so also check payloads that differ by one leaf.
     fc.assert(
