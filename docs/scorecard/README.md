@@ -47,4 +47,4 @@ Agent spend is the one number no script here can read: model usage lives in the 
 
 ## Baseline (2026-12-14, last 30 days)
 
-The first snapshot is [`2026-12-14.json`](2026-12-14.json). What it says: one PR merged into develop in 30 days while ten waited a median 24 days; four in ten CI runs failed; four in ten reviewed PRs were sent back. Delivery speed and first-pass quality are where the room is.
+The first snapshot is [`2026-12-14.json`](2026-12-14.json). What it says: one PR merged into develop in 30 days while ten waited a median 24 days; four in ten CI runs failed; four in ten PRs opened or merged in the window were sent back by review. Delivery speed and first-pass quality are where the room is.

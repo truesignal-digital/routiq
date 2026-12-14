@@ -26,6 +26,8 @@ const snapshots = () =>
     .filter((name) => /^\d{4}-\d{2}-\d{2}\.json$/.test(name))
     .sort()
     .map((name) => path.join(SCORECARD_DIR, name));
+// pnpm runs the script from tools/; paths on the command line are relative to where it was typed.
+const fromCaller = (file: string) => path.resolve(process.env["INIT_CWD"] ?? process.cwd(), file);
 const load = (file: string) => JSON.parse(readFileSync(file, "utf8")) as Snapshot;
 
 try {
@@ -56,7 +58,7 @@ try {
       process.stdout.write(`\nSaved ${path.relative(path.dirname(path.dirname(SCORECARD_DIR)), file)}\n`);
     }
   } else if (command === "compare") {
-    const files = positional.length >= 3 ? [positional[1] as string, positional[2] as string] : snapshots().slice(-2);
+    const files = positional.length >= 3 ? [fromCaller(positional[1] as string), fromCaller(positional[2] as string)] : snapshots().slice(-2);
     if (files.length < 2) throw new Error("need two snapshots: pass two files, or save another with pnpm scorecard take --write");
     const [before, after] = files.map((file) => load(file)) as [Snapshot, Snapshot];
     process.stdout.write(`${path.basename(files[0] as string)} -> ${path.basename(files[1] as string)}\n${renderChanges(compare(before, after))}\n`);

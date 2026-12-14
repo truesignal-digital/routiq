@@ -118,7 +118,7 @@ export function compute(facts: Facts, window: Window): Snapshot {
   const ci = runs.filter((run) => run.workflow === "CI" && run.conclusion !== null && run.conclusion !== "cancelled" && run.conclusion !== "skipped");
   const developCi = ci.filter((run) => run.event === "push" && run.branch === "develop");
   const totalMinutes = runs.reduce((sum, run) => sum + Math.max(0, minutes(run)), 0);
-  const spend = facts.spend.filter((entry) => entry.date >= window.from.slice(0, 10) && entry.date < window.to.slice(0, 10));
+  const spend = facts.spend.filter((entry) => entry.date > window.from.slice(0, 10) && entry.date <= window.to.slice(0, 10));
 
   const values: Record<MetricId, number | null> = {
     "speed.pr-lead-time-days": roundOrNull(median(merged.map((pull) => (Date.parse(pull.mergedAt as string) - Date.parse(pull.createdAt)) / DAY_MS))),

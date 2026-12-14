@@ -106,12 +106,15 @@ describe("compute", () => {
           { date: "2026-11-03", usd: 12.5 },
           { date: "2026-11-30", usd: 2.25 },
           { date: "2026-12-01", usd: 100 },
+          { date: "2026-11-01", usd: 1000 },
+          { date: "2026-12-02", usd: 10000 },
         ],
       }),
       window,
     );
     expect(snapshot.values["quality.bugs-opened"]).toBe(2);
-    expect(snapshot.values["cost.agent-usd"]).toBe(14.75);
+    // A spend day counts in the snapshot taken that day, and not in the one 30 days later.
+    expect(snapshot.values["cost.agent-usd"]).toBe(114.75);
   });
 
   it("reports nothing rather than zero when there is nothing to measure", () => {

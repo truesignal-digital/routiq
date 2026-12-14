@@ -28,11 +28,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Take the snapshot
         run: |
-          pnpm scorecard take --days 30 --write | tee "$RUNNER_TEMP/scorecard.txt"
+          set -euo pipefail
+          echo "SNAPSHOT=docs/scorecard/$(date -u +%F).json" >> "$GITHUB_ENV"
+          pnpm --silent scorecard take --days 30 --write | tee "$RUNNER_TEMP/scorecard.txt"
           { echo '```'; cat "$RUNNER_TEMP/scorecard.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v4
         with:
           name: scorecard
-          path: docs/scorecard/*.json
+          # Only the file this run wrote, never a committed older snapshot.
+          path: ${{ env.SNAPSHOT }}
+          if-no-files-found: error
