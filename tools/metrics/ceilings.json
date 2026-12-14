@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 808159,
+    "ceiling": 808279,
     "raises": [
       {
         "date": "2026-10-06",
@@ -331,6 +331,12 @@
         "from": 807117,
         "to": 808159,
         "reason": "#770 slice 1: the Overview's widgets, ready-made dashboards and their switcher (+1042 B gzip over develop at c911db25)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 808159,
+        "to": 808279,
+        "reason": "Small-bugs train: #774 #775 #776 #777 #780 (PR #817) and #808: export saved toast, missing-receipt link, import row code, Rejected wording, sticky-footer scroll padding, dashboard kept on Profit tabs"
       }
     ]
   },
