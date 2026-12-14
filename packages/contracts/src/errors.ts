@@ -111,6 +111,12 @@ export const COMMAND_ERROR_CODES = [
   "CATEGORY_ALREADY_ACTIVE",
   "PRESET_ALREADY_SET",
   "LAST_PRESET",
+  /**
+   * A part whose name another part of this workspace already has, compared
+   * trimmed and without case or accents (`inventory_items_ws_name_key_uq`):
+   * "Filtre à huile" = " filtre a HUILE ".
+   */
+  "INVENTORY_ITEM_NAME_TAKEN",
   /** A username already exists in this workspace (`credentials_ws_username_uq`). */
   "USERNAME_TAKEN",
   /** Demoting or deactivating the workspace's only remaining active DIRECTOR. */

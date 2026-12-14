@@ -218,6 +218,7 @@
     "CURRENT_PIN_INCORRECT": "The current PIN is not right.",
     "PIN_CHANGE_LOCKED": "Too many wrong PINs, so your login is locked for a while. Try again later, or ask an administrator to reset your PIN.",
     "PIN_CHANGE_REQUIRED": "Choose your own PIN before you continue.",
+    "INVENTORY_ITEM_NAME_TAKEN": "A part with this name already exists. Pick it from the list or use another name.",
     "PARTY_NAME_TAKEN": "A supplier with this name already exists. Pick it from the list, or give this one a name that tells them apart."
   },
   "assets": {
@@ -1826,6 +1827,75 @@
       "at": "Rejected on"
     }
   },
+  "stock": {
+    "title": "Stock",
+    "subtitle": "The parts the workshop keeps in its store.",
+    "page": {
+      "tabs": {
+        "label": "Page sections",
+        "parts": "Parts"
+      }
+    },
+    "parts": {
+      "find": "Find a part",
+      "selected": "Selected part",
+      "columns": {
+        "name": "Part",
+        "unit": "Unit",
+        "category": "Category",
+        "minimum": "Minimum in stock",
+        "status": "Status"
+      },
+      "status": {
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "filters": {
+        "show": "Show",
+        "active": "Active parts",
+        "all": "All parts"
+      },
+      "loading": "Loading parts…",
+      "loadFailed": "Could not load the parts.",
+      "retry": "Retry",
+      "empty": "No parts yet. Type a name in Find a part to create the first one."
+    },
+    "picker": {
+      "placeholder": "Type a part name",
+      "searching": "Searching…",
+      "empty": "No part matches.",
+      "create": "Create part “{name}”",
+      "loadFailed": "The search failed. Try again.",
+      "clear": "Clear the part",
+      "open": "Show parts"
+    },
+    "units": {
+      "PIECE": "Piece",
+      "SET": "Set",
+      "LITRE": "Litre",
+      "KG": "Kilogram",
+      "METRE": "Metre",
+      "PAIR": "Pair"
+    },
+    "form": {
+      "createDescription": "The part joins the company list and is offered wherever a part is picked.",
+      "editDescription": "A deactivated part is no longer offered, and keeps its history.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Oil filter",
+      "unit": "Unit",
+      "category": "Category",
+      "noCategory": "No category",
+      "minimum": "Minimum in stock",
+      "minimumHelp": "Used later for low-stock alerts.",
+      "status": "Status"
+    },
+    "notify": {
+      "success": {
+        "partCreated": "Part created",
+        "partUpdated": "Part updated"
+      }
+    }
+  },
   "persons": {
     "title": "People",
     "searchPlaceholder": "Search a name",
@@ -2268,7 +2338,8 @@
         "FINANCE": "Finance",
         "ACTIVITIES": "Activities",
         "MAINTENANCE": "Maintenance",
-        "SCHEDULING": "Scheduling"
+        "SCHEDULING": "Scheduling",
+        "INVENTORY": "Stock"
       },
       "categoryKind": {
         "ASSET_CLASS": "Asset class",
@@ -2276,7 +2347,8 @@
         "REVENUE_CATEGORY": "Revenue category",
         "EXPENSE_CATEGORY": "Expense category",
         "DOCUMENT_TYPE": "Document type",
-        "ISSUE_TYPE": "Problem type"
+        "ISSUE_TYPE": "Problem type",
+        "PART_CATEGORY": "Part category"
       },
       "evidencePolicy": {
         "RECEIPT_EXPECTED": "Receipt expected",
@@ -2697,6 +2769,17 @@
       "label": "Change my PIN",
       "submit": "Change PIN",
       "submitting": "Changing…"
+    },
+    "create-inventory-item": {
+      "label": "Create part",
+      "short": "Part",
+      "submit": "Create the part",
+      "submitting": "Creating…"
+    },
+    "update-inventory-item": {
+      "label": "Edit part",
+      "submit": "Save the part",
+      "submitting": "Saving…"
     },
     "register-supplier": {
       "label": "New supplier",

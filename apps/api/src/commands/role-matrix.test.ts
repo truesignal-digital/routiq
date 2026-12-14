@@ -89,6 +89,9 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "update-approval-threshold":           [x, x, _, _, _, _], // company settings: Direction and Administrators (#711)
   "set-summary-schedule":                [x, x, _, _, _, _],
   "acknowledge-approval-rules":          [x, x, x, x, x, x], // each member their own notice (#422)
+  // Stock (docs/specs/stock.md, #753)
+  "create-inventory-item":               [x, x, _, _, x, _],
+  "update-inventory-item":               [x, x, _, _, _, _],
   // enable-module, disable-module and set-template-preset are platform scope
   // (ADR-0005): a vendor operator runs them, no tenant role does.
 };

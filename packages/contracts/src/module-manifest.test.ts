@@ -45,8 +45,13 @@ describe("module manifests", () => {
     expect(moduleManifest("MAINTENANCE").requires).toEqual([]);
   });
 
+  it("make Stock need vehicles and Money (docs/specs/stock.md)", () => {
+    expect(moduleManifest("INVENTORY").requires).toEqual(["ASSETS", "FINANCE"]);
+  });
+
   it("derive the off-by-default list from the preset defaults", () => {
-    expect(MODULES_OFF_BY_DEFAULT).toEqual(["SCHEDULING"]);
+    expect(MODULES_OFF_BY_DEFAULT).toEqual(["SCHEDULING", "INVENTORY"]);
+    expect(isModuleOn("INVENTORY", undefined)).toBe(false);
     expect(isModuleOn("SCHEDULING", undefined)).toBe(false);
     expect(isModuleOn("MAINTENANCE", undefined)).toBe(true);
     expect(isModuleOn("MAINTENANCE", { enabled: false })).toBe(false);

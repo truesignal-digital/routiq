@@ -2,6 +2,7 @@ import {
   CANCELLATION_REASON_CODES,
   CATEGORY_KINDS,
   EVIDENCE_POLICIES,
+  INVENTORY_UNITS,
   MODULE_CODES,
   NOTE_ENTITY_TYPES,
   PRINCIPAL_TYPES,
@@ -1463,5 +1464,72 @@ export const telemetryEvents = telemetry.table(
   (t) => [
     index("telemetry_events_received_idx").on(t.receivedAt),
     index("telemetry_events_kind_name_idx").on(t.kind, t.name, t.receivedAt),
+  ],
+);
+
+/**
+ * A magasin (Stock spec, docs/specs/stock.md): where parts are kept, under a
+ * branch. One default "Magasin principal" per branch, created the first time a
+ * command needs it (`ensureDefaultStockLocation`) inside that command's
+ * transaction, and by migration 0053 for every branch of a workspace that had
+ * INVENTORY on. No command creates a second one yet. Rows the migration made
+ * carry no command.
+ */
+export const stockLocations = pgTable(
+  "stock_locations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    branchId: uuid("branch_id")
+      .notNull()
+      .references(() => branches.id),
+    name: text("name").notNull(),
+    isDefault: boolean("is_default").notNull().default(false),
+    active: boolean("active").notNull().default(true),
+    createdByCommandId: uuid("created_by_command_id").references(() => commands.id),
+    rowVersion: integer("row_version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("stock_locations_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("stock_locations_ws_branch_default_uq")
+      .on(t.workspaceId, t.branchId)
+      .where(sql`${t.isDefault}`),
+  ],
+);
+
+/**
+ * A part (Article, docs/specs/stock.md, #753). Belongs to the workspace, not a
+ * branch: every magasin stocks the same parts. `name_key` is the name trimmed,
+ * without case or accents (`inventoryItemNameKey` in @routiq/contracts); it is
+ * unique per workspace and is what the search matches. Deactivated, never
+ * deleted.
+ */
+export const inventoryItems = pgTable(
+  "inventory_items",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    name: text("name").notNull(),
+    nameKey: text("name_key").notNull(),
+    /** A category of kind PART_CATEGORY. */
+    categoryId: uuid("category_id").references(() => categories.id),
+    unit: text("unit", { enum: INVENTORY_UNITS }).notNull(),
+    /** Unused until low-stock alerts. */
+    minimumQuantity: integer("minimum_quantity"),
+    active: boolean("active").notNull().default(true),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    rowVersion: integer("row_version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("inventory_items_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("inventory_items_ws_name_key_uq").on(t.workspaceId, t.nameKey),
   ],
 );
