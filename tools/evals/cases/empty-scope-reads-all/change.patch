@@ -1,0 +1,13 @@
+diff --git a/apps/api/src/reads/money-scope.ts b/apps/api/src/reads/money-scope.ts
+index 11f26eb4..8f264d29 100644
+--- a/apps/api/src/reads/money-scope.ts
++++ b/apps/api/src/reads/money-scope.ts
+@@ -29,7 +29,7 @@ export function readableEntrySql(
+   entries: EntryScopeColumns = financialEntries,
+ ): SQL {
+   const conditions: SQL[] = [eq(entries.workspaceId, auth.workspaceId)];
+-  if (auth.branchScope !== "ALL") {
++  if (auth.branchScope !== "ALL" && auth.branchScope.length > 0) {
+     conditions.push(inArray(entries.branchId, auth.branchScope));
+   }
+   const scope = moneyReadScope(auth.role);

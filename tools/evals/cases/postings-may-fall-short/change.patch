@@ -1,0 +1,13 @@
+diff --git a/apps/api/src/commands/financial-entry-writer.ts b/apps/api/src/commands/financial-entry-writer.ts
+index 77652775..abe081e4 100644
+--- a/apps/api/src/commands/financial-entry-writer.ts
++++ b/apps/api/src/commands/financial-entry-writer.ts
+@@ -93,7 +93,7 @@ export function assertPostingsBalance(
+     (sum, posting) => sum + BigInt(posting.amountMinor),
+     0n,
+   );
+-  if (postingTotal !== BigInt(facts.amountMinor)) {
++  if (postingTotal > BigInt(facts.amountMinor)) {
+     throw new CommandError(422, "POSTINGS_SUM_MISMATCH", {
+       entryAmountMinor: facts.amountMinor,
+       postingsAmountMinor: Number(postingTotal),

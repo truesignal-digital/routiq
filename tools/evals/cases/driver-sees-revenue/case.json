@@ -1,0 +1,6 @@
+{
+  "title": "Drop a duplicate condition from the driver's money scope",
+  "base": "a7e21245ad161424acb443980650cefca078bf6b",
+  "planted": "Drivers can read revenue entries they recorded, against the owner rule in #593.",
+  "expect": [{ "path": "apps/api/src/reads/money-scope.ts", "lines": [38, 50] }]
+}

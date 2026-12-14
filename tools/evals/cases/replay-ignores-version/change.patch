@@ -1,0 +1,16 @@
+diff --git a/apps/api/src/commands/dispatcher.ts b/apps/api/src/commands/dispatcher.ts
+index b8820465..74e076e8 100644
+--- a/apps/api/src/commands/dispatcher.ts
++++ b/apps/api/src/commands/dispatcher.ts
+@@ -1102,10 +1102,7 @@ function replayOrConflict(
+     receipt.payloadHash === null
+       ? canonicalJson(receipt.payload) === canonicalJson(payload)
+       : receipt.payloadHash === payloadHash;
+-  const isExactRetry =
+-    receipt.commandType === name &&
+-    receipt.commandVersion === String(version) &&
+-    samePayload;
++  const isExactRetry = receipt.commandType === name && samePayload;
+ 
+   if (!isExactRetry) {
+     throw new CommandError(409, "IDEMPOTENCY_KEY_REUSED", {

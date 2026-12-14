@@ -1,0 +1,15 @@
+diff --git a/apps/api/src/reads/money-scope.ts b/apps/api/src/reads/money-scope.ts
+index 11f26eb4..232ba0b4 100644
+--- a/apps/api/src/reads/money-scope.ts
++++ b/apps/api/src/reads/money-scope.ts
+@@ -42,10 +42,6 @@ export function readableEntrySql(
+         and ${commands.id} = ${entries.createdByCommandId}
+         and ${commands.tenantActorPrincipalId} = ${auth.principalId}
+     )`);
+-    // Expenses only (owner rule 2026-10-08, #593): revenue is a trip's price,
+-    // which a driver does not see, even on an entry they recorded before #570
+-    // stopped drivers recording revenue.
+-    conditions.push(sql`${entries.direction} = 'EXPENSE'`);
+   } else if (scope === "WORK_ORDER_COSTS") {
+     conditions.push(sql`not exists (
+       select 1 from ${financialPostings}
