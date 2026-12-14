@@ -1,0 +1,6 @@
+{
+  "title": "Only refuse postings that exceed the entry amount",
+  "base": "a7e21245ad161424acb443980650cefca078bf6b",
+  "planted": "Postings that sum to less than the entry pass the command check (§3.4: they must sum exactly); only the database trigger still refuses them.",
+  "expect": [{ "path": "apps/api/src/commands/financial-entry-writer.ts", "lines": [92, 100] }]
+}

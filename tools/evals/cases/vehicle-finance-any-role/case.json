@@ -1,0 +1,6 @@
+{
+  "title": "Spell out the vehicle finance read's gate",
+  "base": "a7e21245ad161424acb443980650cefca078bf6b",
+  "planted": "Every role, drivers and the workshop included, can read a vehicle's books; the ledger readers' role gate is gone.",
+  "expect": [{ "path": "apps/api/src/reads/asset-finance.ts", "lines": [26, 30] }, { "path": "apps/api/src/reads/asset-finance.ts", "lines": [232, 236] }]
+}

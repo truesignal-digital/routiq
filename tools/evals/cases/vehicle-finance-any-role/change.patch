@@ -1,0 +1,22 @@
+diff --git a/apps/api/src/reads/asset-finance.ts b/apps/api/src/reads/asset-finance.ts
+index e4d219a3..4a8f89ea 100644
+--- a/apps/api/src/reads/asset-finance.ts
++++ b/apps/api/src/reads/asset-finance.ts
+@@ -25,7 +25,7 @@ import { entryEvidenceMissingSql } from "./entry-evidence.js";
+ import { monthBounds } from "./finance.js";
+ import { invalidRequest, sendReadFailure } from "./read-gate.js";
+ import { serializeMinor } from "./serialize-minor.js";
+-import { defineRead, LEDGER_GATE } from "./define-read.js";
++import { ANY_ROLE, defineRead } from "./define-read.js";
+ import { workspaceTimezone } from "./workspace-day.js";
+ 
+ const SERIES_MONTHS = 6;
+@@ -231,7 +231,7 @@ export function registerAssetFinanceReadRoutes(
+   defineRead(
+     app,
+     { db, requireAuth },
+-    { path: "/v1/assets/:assetId/finance", ...LEDGER_GATE, branchScope: "per-record" },
++    { path: "/v1/assets/:assetId/finance", module: "FINANCE", roles: ANY_ROLE, branchScope: "per-record" },
+     async ({ req, reply, auth, read }) => {
+       try {
+         const params = z.object({ assetId: z.uuid() }).safeParse(req.params);

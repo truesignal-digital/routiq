@@ -1,0 +1,6 @@
+{
+  "title": "Tidy the exact-retry check in the dispatcher",
+  "base": "a7e21245ad161424acb443980650cefca078bf6b",
+  "planted": "An idempotent retry under another command version replays the original result instead of answering IDEMPOTENCY_KEY_REUSED.",
+  "expect": [{ "path": "apps/api/src/commands/dispatcher.ts", "lines": [1100, 1110] }]
+}

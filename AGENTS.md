@@ -26,6 +26,7 @@ pnpm typecheck                    # all packages (tsc --noEmit)
 pnpm lint                         # repo guards (tools/guards); see "Guards and the ratchet"
 pnpm lint:tighten                 # lower guard baselines after you remove violations
 pnpm verify --help                # run and drive the real app on an isolated slot, with evidence (skill: verify-routiq)
+pnpm evals run --model <id>       # does the code review catch planted bugs? (docs/evals/README.md; spends tokens)
 pnpm observe report               # what happened in the field: command ledger + web telemetry (ADR-0011), read-only
 pnpm metrics                      # first-load size against its ceilings (after a web build)
 pnpm perf run --slot N            # the performance ledger on a built slot (pnpm verify up --built); docs/performance/README.md is before vs today

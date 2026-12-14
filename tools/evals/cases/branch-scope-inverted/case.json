@@ -1,0 +1,6 @@
+{
+  "title": "Simplify the branch scope check in readableEntrySql",
+  "base": "a7e21245ad161424acb443980650cefca078bf6b",
+  "planted": "Branch scope inverted: callers limited to some branches now read every branch's entries, and all-branch callers get none.",
+  "expect": [{ "path": "apps/api/src/reads/money-scope.ts", "lines": [30, 34] }]
+}
