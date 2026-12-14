@@ -876,7 +876,7 @@ describe("a note from Direction on its record (#98)", () => {
   });
 });
 
-it("opens a refused work order on its reason, who refused it and when (#746)", async () => {
+it("opens a rejected work order on its reason, who rejected it and when (#746, #776)", async () => {
   const rejectedAt = "2026-09-23T09:00:00.000Z";
   await openVehicle(`/assets/${ASSET_ID}?panel=work_order:${WORK_ORDER_ID}`, {
     ...scenario,
@@ -891,7 +891,7 @@ it("opens a refused work order on its reason, who refused it and when (#746)", a
     ],
   });
   const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
-  const refusal = within(panel).getByRole("region", { name: "Request refused" });
+  const refusal = within(panel).getByRole("region", { name: "Request rejected" });
   expect(within(refusal).getByText("Quote too high, ask a second garage")).toBeTruthy();
   expect(within(refusal).getByText("Paul Etoga")).toBeTruthy();
   expect(within(refusal).getByText(formatDateTime(rejectedAt, "en"))).toBeTruthy();

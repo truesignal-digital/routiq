@@ -139,8 +139,9 @@ export const COMMAND_ERROR_CODES = [
    */
   "CURRENT_PIN_INCORRECT",
   /**
-   * `change-my-pin` after five wrong current PINs in fifteen minutes, or while
-   * the login itself is locked; `metadata.retryAfterSeconds` says how long.
+   * `change-my-pin` while the login is locked. Wrong PINs typed at sign-in and
+   * wrong current PINs here count on one counter; the fifth locks both doors for
+   * fifteen minutes. `metadata.retryAfterSeconds` says how long.
    */
   "PIN_CHANGE_LOCKED",
   /** DIRECTOR always covers every branch, so its branch scope can only be ALL. */
