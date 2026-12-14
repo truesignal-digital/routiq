@@ -36,9 +36,10 @@ described as planned until its PR merges.
 What the owner decided for each:
 
 - **Stock (go-live).** Receipts only, no purchase orders. Value at weighted
-  average. No seventh role: the Technicien receives and issues parts, the
-  Administrateur approves count adjustments. History per part lists every
-  receipt (date, supplier, quantity, price). The spec is written separately.
+  average (decided on #27). No seventh role: the Technicien receives and
+  issues parts, the Administrateur approves count adjustments. History per
+  part lists every receipt (date, supplier, quantity, price). The spec is
+  written separately.
 - **Suppliers.** One list of the companies the fleet pays (garages, fuel
   stations, parts sellers), picked on expenses, fuel entries and stock
   receipts instead of typed text. Report: spend per supplier per period. This
@@ -56,7 +57,7 @@ What the owner decided for each:
   one small mail interface; the sender address is read from the environment.
   Email is optional on a person (no address means in-app only) and required
   for Direction, Administrateur and Finance. Notifications are outside the
-  gate and the first thing built after it.
+  gate and third in the order above.
 - **Service reminders.** Triggered by km or time, whichever comes first.
   Defined once, attached to many vehicles. Due ones show in the to-do list.
   Closing a work order made from a reminder restarts its count.
