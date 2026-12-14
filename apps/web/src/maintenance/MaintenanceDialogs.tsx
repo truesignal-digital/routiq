@@ -59,7 +59,7 @@ import { commandClient, type CommandClient } from "../commands/instance.js";
 import { useCommandLabel, type CommandName } from "../commands/labels.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import { parseMoneyXaf } from "../lib/format.js";
-import { notifyCommandSuccess } from "../lib/notify.js";
+import { notifyCommandError, notifyCommandSuccess } from "../lib/notify.js";
 import { ALL_BRANCHES } from "../shell/branch-context.js";
 import { recordNumberText } from "@/lib/record-number.js";
 import {
@@ -191,11 +191,11 @@ async function sendOdometer(
   odometer: OdometerReading,
   source: "MANUAL" | "WORK_ORDER",
   t: (key: string) => string,
-): Promise<{ warnings: readonly string[]; extraLines: readonly string[] }> {
+): Promise<{ warnings: readonly string[]; extraLines: readonly string[]; refused?: string }> {
   const reading = await odometer.send(source);
   if (reading === undefined) return { warnings: [], extraLines: [] };
-  if (!reading.ok) return { warnings: [], extraLines: [t("vehicle.forms.odometer.notSaved")] };
-  return { warnings: reading.outcome.warnings, extraLines: [t("vehicle.forms.odometer.saved")] };
+  if (!reading.ok) return { warnings: [], extraLines: [], refused: reading.code };
+  return { warnings: reading.outcome.warnings, extraLines: [t("vehicle.forms.fuel.readingSaved")] };
 }
 
 function AssetField({
@@ -291,6 +291,7 @@ export function ReportIssueForm({
     if (!result.ok) return;
     const reading = await sendOdometer(odometer, "MANUAL", t);
     await commit("issueReported", [...result.outcome.warnings, ...reading.warnings], reading.extraLines);
+    if (reading.refused !== undefined) notifyCommandError("activities", reading.refused);
     finish();
   }
 
@@ -464,6 +465,7 @@ function CreateWorkOrderFields({
     if (!result.ok) return;
     const reading = await sendOdometer(odometer, "WORK_ORDER", t);
     await commit("workOrderCreated", [...result.outcome.warnings, ...reading.warnings], reading.extraLines);
+    if (reading.refused !== undefined) notifyCommandError("activities", reading.refused);
     finish();
   }
 
@@ -681,6 +683,7 @@ export function CompleteWorkOrderForm({
       [...result.outcome.warnings, ...reading.warnings],
       reading.extraLines,
     );
+    if (reading.refused !== undefined) notifyCommandError("activities", reading.refused);
     finish();
   }
 

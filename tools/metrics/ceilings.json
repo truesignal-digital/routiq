@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 807117,
+    "ceiling": 808122,
     "raises": [
       {
         "date": "2026-10-06",
@@ -325,6 +325,12 @@
         "from": 804136,
         "to": 807117,
         "reason": "PIN sign-in for go-live (owner decision 2026-12-14): the fr and en strings for Choose your PIN and Change my PIN ship with the locale catalogs, plus the choose-pin route and server sign-out"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 807117,
+        "to": 808122,
+        "reason": "#755: the odometer field on the work-order (open and close) and problem-report forms, and the km coverage line, about 1 kB gzip in lazy chunks (WorkOrderSheet, TrucksPage); the first load does not grow"
       }
     ]
   },

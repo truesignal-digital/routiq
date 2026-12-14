@@ -73,7 +73,7 @@ export function useOdometerReading(
 
   const field = offered ? (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{t("vehicle.forms.odometer.label")}</Label>
+      <Label htmlFor={id}>{t("form.group.odometer")}</Label>
       <div className="flex items-center gap-2">
         <Input
           id={id}
@@ -81,18 +81,18 @@ export function useOdometerReading(
           autoComplete="off"
           value={raw}
           aria-invalid={!usable || undefined}
-          aria-describedby={`${id}-help`}
+          aria-describedby={last === undefined ? undefined : `${id}-help`}
           onChange={(event) => setRaw(event.target.value)}
         />
         <span className="text-sm text-muted-foreground">{t("form.units.km")}</span>
       </div>
-      <p id={`${id}-help`} className={lower ? "text-xs text-warning-foreground" : "text-xs text-muted-foreground"}>
-        {lower
-          ? t("vehicle.forms.odometer.lower", { value: last })
-          : last === undefined
-            ? t("vehicle.forms.odometer.optional")
-            : t("form.reading.last", { readingType: "ODOMETER", value: last })}
-      </p>
+      {last !== undefined && (
+        <div id={`${id}-help`} className="flex flex-col gap-0.5 text-xs">
+          <p className="text-muted-foreground">{t("form.reading.last", { readingType: "ODOMETER", value: last })}</p>
+          {/* Warn, never refuse: the reading is saved and the server flags it too. */}
+          {lower && <p className="text-warning-foreground">{t("warnings.METER_READING_DECREASED")}</p>}
+        </div>
+      )}
     </div>
   ) : null;
 

@@ -422,8 +422,7 @@
       },
       "km": {
         "all": "This month, km are known for every vehicle ({count, number}).",
-        "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have no finished activity} one {# activity has no km} other {# activities have no km}}.",
-        "decreased": "{count, plural, one {# vehicle has} other {# vehicles have}} a reading lower than the one before: their km are not known."
+        "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have no finished activity} one {# activity has no km} other {# activities have no km}}."
       },
       "board": {
         "title": "Fleet board",
@@ -2713,13 +2712,6 @@
         "currentNone": "Currently nobody.",
         "hint": "Only workspace members whose branches cover this vehicle can be its assigned driver. A driver without a login is not offered.",
         "empty": "No member can be this vehicle's assigned driver yet."
-      },
-      "odometer": {
-        "label": "Odometer",
-        "optional": "Optional. Read it off the dashboard if you can.",
-        "lower": "Lower than the last reading ({value, number} km). It will be saved and flagged.",
-        "saved": "Odometer reading saved",
-        "notSaved": "The odometer reading was not saved."
       }
     },
     "page": {

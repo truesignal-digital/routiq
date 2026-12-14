@@ -275,7 +275,7 @@ describe("the odometer on the workshop and problem forms", () => {
       <ReportIssueForm surface="panel" pinnedAssetId={ASSET_ID} client={client} onDismiss={vi.fn()} />,
     );
     await userEvent.type(await screen.findByLabelText("Odometer"), "100000");
-    expect(screen.getByText("Lower than the last reading (101,200 km). It will be saved and flagged.")).toBeTruthy();
+    expect(screen.getByText("The reading is lower than the previous one")).toBeTruthy();
     await userEvent.type(screen.getByLabelText("Description"), "Tyre worn");
     await userEvent.click(screen.getByRole("button", { name: "Report the problem" }));
 

@@ -346,11 +346,15 @@ function KmCoverage({ usage }: { usage: FleetUsageResponse }) {
     <p data-slot="km-coverage" className="-mt-2 text-xs text-muted-foreground">
       {knownVehicles === vehicles
         ? t("assets.overview.km.all", { count: vehicles })
-        : t("assets.overview.km.some", { known: knownVehicles, total: vehicles, missing: tripsWithoutKm })}
+        : usage.trips === null
+          ? // Trips off: only readings can give km (#755), so no trip is "missing".
+            t("overview.usage.kmKnown", { known: knownVehicles, total: vehicles })
+          : t("assets.overview.km.some", { known: knownVehicles, total: vehicles, missing: tripsWithoutKm })}
       {decreased > 0 && (
         <>
           {" "}
-          {t("assets.overview.km.decreased", { count: decreased })}
+          {t("finance.overview.fuel.notCounted.kmUnknown", { count: decreased })}{" "}
+          {t("warnings.METER_READING_DECREASED")}
         </>
       )}
     </p>

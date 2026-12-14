@@ -78,7 +78,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await openAction(t("Signaler un problème", "Report a problem"));
   const report = page.getByRole("dialog", { name: t("Signaler un problème", "Report a problem") });
   await report.getByLabel(t("Compteur", "Odometer"), { exact: true }).fill(String(lower));
-  const warning = report.getByText(t("Inférieur au dernier relevé", "Lower than the last reading"));
+  const warning = report.getByText(t("Le relevé est inférieur au précédent", "The reading is lower than the previous one"));
   await warning.waitFor();
   await report.getByLabel("Description", { exact: true }).fill("Pneu avant usé");
   await shot("report-lower", {
