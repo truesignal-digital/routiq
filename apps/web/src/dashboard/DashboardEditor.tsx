@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import {
   closestCenter,
   DndContext,
@@ -14,6 +14,7 @@ import {
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
+  type KeyboardCoordinateGetter,
   type UniqueIdentifier,
 } from "@dnd-kit/core";
 import {
@@ -28,7 +29,7 @@ import { GripVertical, Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { RemoveMyDashboardPayload, SaveMyDashboardPayload } from "@routiq/contracts";
 import { FilterChips } from "@/components/filter-chips";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { notifyCommandError, notifyCommandSuccess } from "@/lib/notify.js";
@@ -114,6 +115,22 @@ const collisions: CollisionDetection = (args) => {
 };
 
 /**
+ * The arrow keys move a row among rows and a widget among widgets. Without
+ * this a row's Up would land on a widget inside it, where a phone stacks them.
+ */
+const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
+  const { droppableContainers, active } = args.context;
+  const type = dragData(active?.data.current)?.type;
+  // Only what the getter reads: the enabled containers and a lookup by id.
+  const sameType = {
+    getEnabled: () =>
+      droppableContainers.getEnabled().filter((container) => dragData(container.data.current)?.type === type),
+    get: (id: UniqueIdentifier | null | undefined) => droppableContainers.get(id),
+  } as unknown as typeof droppableContainers;
+  return sortableKeyboardCoordinates(event, { ...args, context: { ...args.context, droppableContainers: sameType } });
+};
+
+/**
  * Builds or changes one of the viewer's own dashboards (#770 slice 2): drag a
  * widget to another place or row (a row holds up to three), drag a row by its
  * handle, take widgets off or put them back, name it, save. Mouse, touch and
@@ -146,7 +163,7 @@ export function DashboardEditor({
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, { coordinateGetter: keyboardCoordinates }),
   );
 
   const widgetName = (widget: DashboardWidget) => t(`dashboard.widgets.${widget}.title`);
@@ -366,17 +383,12 @@ function EditorRowView({
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Button
+        <DragHandle
           ref={setActivatorNodeRef}
-          variant="ghost"
-          size="icon"
-          className="cursor-grab touch-none"
-          aria-label={t("dashboard.editor.moveRow", { number })}
+          label={t("dashboard.editor.moveRow", { number })}
           {...attributes}
           {...listeners}
-        >
-          <GripVertical aria-hidden />
-        </Button>
+        />
         <span className="text-sm font-medium">{t("dashboard.editor.row", { number })}</span>
         <span className="text-xs text-muted-foreground">
           {t("dashboard.editor.rowCount", { count: row.widgets.length, max: MAX_ROW_WIDGETS })}
@@ -423,17 +435,12 @@ function WidgetTile({ widget, name, onRemove }: { widget: DashboardWidget; name:
         widget={widget}
         name={name}
         handle={
-          <Button
+          <DragHandle
             ref={setActivatorNodeRef}
-            variant="ghost"
-            size="icon"
-            className="cursor-grab touch-none"
-            aria-label={t("dashboard.editor.moveWidget", { widget: name })}
+            label={t("dashboard.editor.moveWidget", { widget: name })}
             {...attributes}
             {...listeners}
-          >
-            <GripVertical aria-hidden />
-          </Button>
+          />
         }
         action={
           <Button variant="ghost" size="icon" aria-label={t("dashboard.editor.removeWidget", { widget: name })} onClick={onRemove}>
@@ -473,5 +480,23 @@ function WidgetTileFace({
       </div>
       {action}
     </div>
+  );
+}
+
+/**
+ * The grip a row or widget is dragged by. A plain button, not the Button
+ * primitive: dnd-kit's keyboard sensor picks up and drops on Space, and the
+ * primitive's own Space handling would swallow the drop.
+ */
+function DragHandle({ label, className, ...props }: { label: string } & ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "cursor-grab touch-none", className)}
+      {...props}
+    >
+      <GripVertical aria-hidden />
+    </button>
   );
 }

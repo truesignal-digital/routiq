@@ -69,6 +69,7 @@ whatever its access says.
 | Area | Feature | Direction | Administrateur | Finance | Caissier | Technicien | Chauffeur |
 |---|---|---|---|---|---|---|---|
 | Home | Home dashboard | ✓ | ✓ | ✓ money view | ✓ cash view | ✓ work queue | ✓ own trips |
+| Home | My own dashboards: build, drag, save, remove (#770); each person sees only their own | ✓ | ✓ | ✓ | — | — | — |
 | Home | Reports page *(planned)* | ✓ | ✓ | ✓ money reports | — | — | — |
 | Vehicles | See vehicles and the vehicle workspace | ✓ | ✓ | ✓ | V | V | V |
 | Vehicles | Register and commission a vehicle | ✓ | ✓ | — | — | — | — |
