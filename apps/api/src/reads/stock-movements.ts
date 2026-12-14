@@ -160,7 +160,19 @@ function toListItem(row: MovementRow, showValue: boolean) {
 
 /** Newest first: by date, then by number within a day (the later recorded first). */
 const NEWEST_FIRST: ListSort<"date"> = { field: "date", direction: "desc" };
-const cursorValue = z.string().regex(/^\d{4}-\d{2}-\d{2}#\d{1,10}$/);
+const INT4_MAX = 2_147_483_647;
+/**
+ * A movement cursor is `<economic date>#<movement number>`. Both halves are
+ * bound as SQL casts (`::date`, `::integer`), so a forged cursor must be refused
+ * here, not by Postgres: a real calendar date and a number that fits int4 (#840).
+ */
+const cursorValue = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}#\d{1,10}$/)
+  .refine((value) => {
+    const [date = "", number = ""] = value.split("#");
+    return z.iso.date().safeParse(date).success && Number(number) <= INT4_MAX;
+  });
 
 const itemParams = z.object({ itemId: z.uuid() });
 const movementParams = z.object({ movementId: z.uuid() });
