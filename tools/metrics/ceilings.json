@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 807117,
+    "ceiling": 807281,
     "raises": [
       {
         "date": "2026-10-06",
@@ -325,6 +325,12 @@
         "from": 804136,
         "to": 807117,
         "reason": "PIN sign-in for go-live (owner decision 2026-12-14): the fr and en strings for Choose your PIN and Change my PIN ship with the locale catalogs, plus the choose-pin route and server sign-out"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 807117,
+        "to": 807281,
+        "reason": "Small pilot fixes #774 #775 #776 #777 #780 (PR #817): export saved toast, missing-receipt link, import row code, Rejected wording, sticky-footer scroll padding"
       }
     ]
   },
