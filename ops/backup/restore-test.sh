@@ -181,6 +181,14 @@ after="$(find "$DEST/$B" -mindepth 1 -maxdepth 1 -type d -name '2*' | sort)"
 if "$TOOL" status -p "$B" 2>/dev/null; then fail "status passed after a failed drill"; fi
 echo "ok: a failed drill skips prune and offsite, and status reports it"
 
+# A drill that dies before its checks (here: the dump no longer matches its
+# checksum) must still mark the backup FAILED.
+hard="$(find "$DEST/$B" -mindepth 1 -maxdepth 1 -type d -name '2*' | sort | tail -n1)"
+printf '\x00' | dd of="$hard/database.dump" bs=1 seek=4096 conv=notrunc status=none
+if "$TOOL" drill -p "$B" --backup "$hard" 2>/dev/null; then fail "drill passed a corrupted dump"; fi
+grep -q '^FAILED' "$hard/DRILL" || fail "a drill that died early left the backup unmarked"
+echo "ok: a drill that dies early still marks the backup FAILED"
+
 step "prune keeps the newest"
 "$TOOL" prune -p "$A" --dry-run
 

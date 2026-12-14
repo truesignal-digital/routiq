@@ -68,9 +68,12 @@ when it did not do what it says.
   the backup's `DRILL` file.
 - **prune**: nightly backups keep the newest of each of the last 7 days, 4
   ISO weeks and 6 months; tagged backups keep the newest 5; the newest backup
-  and the object mirror are never deleted. A backup that failed its drill
-  never fills a slot, so bad nights cannot push good backups out, and a night
-  whose drill fails skips prune and offsite altogether.
+  and the object mirror are never deleted. Only nightly backups that passed
+  a drill fill a slot or go off-box: one that failed, or whose drill never
+  finished, is deleted by the next good night (unless it is the newest), so
+  bad nights cannot push proven backups out. Copy one aside first if you
+  want to inspect it. A night whose drill fails skips prune and offsite
+  altogether. An untagged backup taken by hand counts only once drilled.
 - **status**: fails unless the newest nightly backup is under 26 hours old
   and passed its drill.
 
@@ -90,7 +93,8 @@ postgres service running.
 ## Setting up a box
 
 Production runs on the demo's server and deploys through its self-hosted
-runner (`docs/howto/production-box.md`). Backups run as that runner's user,
+runner (`docs/howto/production-box.md`, `ops/prod/` and
+`docker-compose.prod.yml` come with the production box change, #802). Backups run as that runner's user,
 which already has Docker access. `<runner>` below is that user.
 
 1. `/srv/routiq/backups` exists, mode 700, owned by `<runner>`

@@ -381,9 +381,22 @@ check_artifacts() {
 
 # -------------------------------------------------------------------- drill
 
+# Whatever ends a drill early (an unreadable dump, a Postgres that will not
+# start, a failed pg_restore) marks the backup FAILED on the way out; only the
+# pass line below marks it ok.
+drill_exit() {
+  docker rm -f "$DRILL_CONTAINER" >/dev/null 2>&1 || true
+  if [ -n "${DRILL_DIR:-}" ] && [ "${DRILL_PASSED:-0}" != 1 ]; then
+    printf 'FAILED %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(basename "$DRILL_DIR")" \
+      | tee "$DRILL_DIR/DRILL" >"$(project_dir)/last-drill.txt" 2>/dev/null || true
+  fi
+}
+
 cmd_drill() {
   local dir image name result=0
   dir="$(resolve_backup)"
+  DRILL_DIR="$dir" DRILL_PASSED=0 DRILL_CONTAINER=""
+  trap drill_exit EXIT
   verify_dir "$dir"
   image="$(manifest_get "$dir" postgres_image)"
   PG_USER="$(manifest_get "$dir" superuser)"
@@ -394,7 +407,6 @@ cmd_drill() {
   docker run -d --rm --name "$name" --network none \
     -e POSTGRES_USER="$PG_USER" -e POSTGRES_DB="$PG_DB" -e POSTGRES_PASSWORD="drill-$$" \
     "$image" >/dev/null
-  trap 'docker rm -f "$DRILL_CONTAINER" >/dev/null 2>&1 || true' EXIT
   PG_CONTAINER="$name"
   # TCP only answers once initdb's temporary server has gone and the real one is up.
   local i
@@ -408,13 +420,10 @@ cmd_drill() {
   check_artifacts "$dir" || result=1
   local report
   report="$(project_dir)/last-drill.txt"
-  if [ "$result" = 0 ]; then
-    printf 'ok %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(basename "$dir")" | tee "$dir/DRILL" >"$report"
-    log "drill passed: $(basename "$dir") restores and matches its manifest"
-  else
-    printf 'FAILED %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(basename "$dir")" | tee "$dir/DRILL" >"$report"
-    die "drill failed for $(basename "$dir")"
-  fi
+  [ "$result" = 0 ] || die "drill failed for $(basename "$dir")"
+  printf 'ok %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(basename "$dir")" | tee "$dir/DRILL" >"$report"
+  DRILL_PASSED=1
+  log "drill passed: $(basename "$dir") restores and matches its manifest"
 }
 
 # ------------------------------------------------------------------ restore
@@ -483,24 +492,27 @@ retained() {
   grep -E -- '-[a-z0-9-]+$' <<<"$all" | sort -r | head -n "$KEEP_TAGGED" || true
 }
 
-# Backups whose drill failed: they never fill a retention slot, so a run of
-# bad nights cannot push the good backups out.
-failed_backups() {
+# Nightly (untagged) backups that have not passed a drill: failed, or never
+# drilled. They never fill a retention slot and never go off-box, so a run of
+# bad nights cannot push the proven backups out. Tagged (pre-deploy) backups
+# are database-only, kept by count, and not drilled by nightly.
+unproven_backups() {
   local name
   while IFS= read -r name; do
     [ -n "$name" ] || continue
-    grep -q '^FAILED' "$(project_dir)/$name/DRILL" 2>/dev/null && printf '%s\n' "$name"
+    [[ "$name" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || continue
+    grep -q '^ok' "$(project_dir)/$name/DRILL" 2>/dev/null || printf '%s\n' "$name"
   done < <(list_backups)
   return 0
 }
 
 cmd_prune() {
   need_project
-  local all failed keep name removed=0
+  local all unproven keep name removed=0
   all="$(list_backups)"
   [ -n "$all" ] || { log "nothing to prune"; return 0; }
-  failed="$(failed_backups)"
-  keep="$( { grep -vxF -f <(printf '%s\n' "$failed") <<<"$all" || true; } | retained)"
+  unproven="$(unproven_backups)"
+  keep="$( { grep -vxF -f <(printf '%s\n' "$unproven") <<<"$all" || true; } | retained)"
   # The newest backup stays even when it failed: it is the evidence.
   keep="$(printf '%s\n%s\n' "$keep" "$(tail -n1 <<<"$all")")"
   while IFS= read -r name; do
@@ -542,7 +554,7 @@ cmd_fetch() {
 }
 
 # Copies, never syncs: a wiped or replaced box must not delete the off-box
-# copies. Backups that failed their drill stay home. After a good copy the
+# copies. Nightly backups that have not passed a drill stay home. After a good copy the
 # remote is pruned by the same retention policy as the box, applied to what
 # the remote holds, so it always keeps its newest backup. The object mirror is
 # never pruned.
@@ -555,12 +567,12 @@ cmd_offsite() {
   run=(docker run --rm --user "$(id -u):$(id -g)" --env-file "$OFFSITE_ENV" -v "$(project_dir):/backups:ro" "$RCLONE_IMAGE" --contimeout 30s --timeout 5m --retries 3 --low-level-retries 5)
   while IFS= read -r name; do
     [ -n "$name" ] && excludes+=(--exclude "$name/**")
-  done < <(failed_backups)
+  done < <(unproven_backups)
   log "offsite: copying $(project_dir) to $remote"
   "${run[@]}" copy /backups "$remote" --exclude '.partial-*/**' --exclude 'last-drill.txt' --exclude '*.log' "${excludes[@]}" --transfers 4 \
     || die "offsite copy failed"
-  remote_all="$("${run[@]}" lsf --dirs-only "$remote" | tr -d '/' | grep -E "$NAME_RE" | sort || true)" \
-    || die "listing $remote failed"
+  remote_all="$("${run[@]}" lsf --dirs-only "$remote")" || die "listing $remote failed"
+  remote_all="$(tr -d '/' <<<"$remote_all" | grep -E "$NAME_RE" | sort || true)"
   keep="$(retained <<<"$remote_all")"
   while IFS= read -r name; do
     [ -n "$name" ] || continue

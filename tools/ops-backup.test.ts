@@ -12,9 +12,14 @@ const tool = fileURLToPath(new URL("../ops/backup/routiq-backup", import.meta.ur
 const project = "routiq-prod";
 let root = "";
 
-function backupsFor(names: string[]): string {
+// Nightly (untagged) backups get a passed drill unless `drilled` is false:
+// only those count toward retention.
+function backupsFor(names: string[], drilled = true): string {
   root = mkdtempSync(join(tmpdir(), "routiq-prune-"));
-  for (const name of names) mkdirSync(join(root, project, name), { recursive: true });
+  for (const name of names) {
+    mkdirSync(join(root, project, name), { recursive: true });
+    if (drilled && /^\d{8}T\d{6}Z$/.test(name)) writeFileSync(join(root, project, name, "DRILL"), `ok 2026-12-14T01:05:00Z ${name}\n`);
+  }
   mkdirSync(join(root, project, "objects"), { recursive: true });
   return root;
 }
@@ -46,21 +51,21 @@ describe("routiq-backup status", () => {
 
   it("passes on a recent nightly backup that passed its drill", () => {
     const name = stamp(new Date(now.getTime() - 3_600_000));
-    backupsFor([name]);
+    backupsFor([name], false);
     writeFileSync(join(root, project, name, "DRILL"), `ok now ${name}\n`);
     expect(status()).toBe(0);
   });
 
   it("fails when only a pre-deploy backup is recent", () => {
     const old = stamp(new Date(now.getTime() - 40 * 86_400_000));
-    backupsFor([old, `${stamp(now)}-pre-deploy`]);
+    backupsFor([old, `${stamp(now)}-pre-deploy`], false);
     writeFileSync(join(root, project, old, "DRILL"), `ok then ${old}\n`);
     expect(status()).not.toBe(0);
   });
 
   it("fails when the newest nightly backup failed or skipped its drill", () => {
     const name = stamp(new Date(now.getTime() - 3_600_000));
-    backupsFor([name]);
+    backupsFor([name], false);
     expect(status()).not.toBe(0);
     writeFileSync(join(root, project, name, "DRILL"), `FAILED now ${name}\n`);
     expect(status()).not.toBe(0);
@@ -132,6 +137,20 @@ describe("routiq-backup prune", () => {
     const kept = prune();
 
     expect(kept).toEqual([...days.slice(7), days[0], "objects"].sort());
+  });
+
+  it("never lets an undrilled nightly backup take a retention slot", () => {
+    // A drill that died before writing its verdict leaves no DRILL file: such
+    // a backup is not proven and must not push proven ones out.
+    const days = Array.from({ length: 14 }, (_, i) => nightly(new Date(Date.UTC(2026, 11, 14) - i * 86_400_000)));
+    backupsFor(days);
+    for (const name of days.slice(1, 7)) rmSync(join(root, project, name, "DRILL"));
+
+    const kept = prune();
+
+    // The 7 daily slots go to proven nights only: Dec 14, then Dec 7 back to
+    // Dec 2. Dec 1 shares its ISO week with Dec 6, so it goes.
+    expect(kept).toEqual([days[0], ...days.slice(7, 13), "objects"].sort());
   });
 
   it("never touches the object mirror or unrelated files", () => {
