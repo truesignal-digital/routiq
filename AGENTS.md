@@ -29,6 +29,7 @@ pnpm verify --help                # run and drive the real app on an isolated sl
 pnpm observe report               # what happened in the field: command ledger + web telemetry (ADR-0011), read-only
 pnpm metrics                      # first-load size against its ceilings (after a web build)
 pnpm perf run --slot N            # the performance ledger on a built slot (pnpm verify up --built); docs/performance/README.md is before vs today
+pnpm scorecard take --days 30      # delivery scorecard: cost, reliability, quality, speed (docs/scorecard/README.md)
 pnpm test                         # all packages (vitest run)
 pnpm --filter @routiq/api test     # one package
 pnpm --filter @routiq/api exec vitest run src/server.test.ts   # single test file

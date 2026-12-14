@@ -14,6 +14,7 @@
     "metrics": "pnpm --silent --filter @routiq/tools metrics",
     "observe": "pnpm --silent --filter @routiq/tools observe",
     "perf": "pnpm --silent --filter @routiq/tools perf",
+    "scorecard": "pnpm --silent --filter @routiq/tools scorecard",
     "db:generate": "pnpm --filter @routiq/api db:generate",
     "db:migrate": "pnpm --filter @routiq/api db:migrate",
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true"
