@@ -66,6 +66,7 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
   // name their tab under it so a phone gets a step back up.
   { pattern: "/finance/entries", trail: [{ labelKey: "finance.page.tabs.entries" }] },
   { pattern: "/finance/approve", trail: [{ labelKey: "finance.page.tabs.approve" }] },
+  { pattern: "/finance/suppliers", trail: [{ labelKey: "finance.page.tabs.suppliers" }] },
   {
     pattern: "/finance/entries/$entryId",
     trail: [
@@ -79,6 +80,7 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
   { pattern: "/finance/periods", trail: [{ labelKey: "finance.periods.title" }] },
   { pattern: "/my-settings", trail: [{ labelKey: "mySettings.title" }] },
   { pattern: "/more/persons", trail: [{ labelKey: "persons.title" }] },
+  { pattern: "/more/suppliers", trail: [{ labelKey: "suppliers.title" }] },
   { pattern: "/more/users", trail: [{ labelKey: "users.title" }] },
   { pattern: "/more/branches", trail: [{ labelKey: "branches.title" }] },
   { pattern: "/more/company", trail: [{ labelKey: "settings.title" }] },

@@ -11,7 +11,7 @@ import {
   type ListSort,
 } from "@routiq/contracts";
 import { entryEvidenceState } from "@routiq/domain";
-import { and, asc, desc, eq, gte, inArray, lt, not, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, not, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
@@ -194,7 +194,8 @@ export type EntryFilters = Omit<z.infer<typeof financialEntryFilters>, "view">;
  * reads through this too, so the file and the list cannot disagree.
  */
 export function entryFilterConditions(auth: AuthContext, filters: EntryFilters): SQL[] {
-  const { status, direction, periodCode, economicMonth, evidence, assetId, branchId } = filters;
+  const { status, direction, periodCode, economicMonth, evidence, assetId, branchId, supplier } =
+    filters;
   const conditions: SQL[] = [readableEntrySql(auth)];
   if (branchId) {
     conditions.push(eq(financialEntries.branchId, branchId));
@@ -217,6 +218,13 @@ export function entryFilterConditions(auth: AuthContext, filters: EntryFilters):
   }
   if (evidence === "MISSING") {
     conditions.push(entryEvidenceMissingSql());
+  }
+  // A supplier-spend row opens its entries (ADR-0016): by id, or NONE for the
+  // entries that name no supplier from the list.
+  if (supplier === "NONE") {
+    conditions.push(isNull(financialEntries.partyId));
+  } else if (supplier) {
+    conditions.push(eq(financialEntries.partyId, supplier));
   }
   // EXISTS, not a join: an entry may carry several postings on the same
   // asset, and duplicated rows would corrupt the keyset page size. Correlated
@@ -356,6 +364,7 @@ function entryItemColumns(assetId: string | undefined) {
     isLatePosting: financialEntries.isLatePosting,
     branchId: financialEntries.branchId,
     counterpartyName: financialEntries.counterpartyName,
+    supplierId: financialEntries.partyId,
     paymentMethod: financialEntries.paymentMethod,
     paymentReference: financialEntries.paymentReference,
     estimateStatus: financialEntries.estimateStatus,
@@ -426,6 +435,7 @@ interface EntryItemRow extends EntryLinkRow {
   isLatePosting: boolean;
   branchId: string;
   counterpartyName: string | null;
+  supplierId: string | null;
   paymentMethod: EntryRow["paymentMethod"];
   paymentReference: string | null;
   estimateStatus: EntryRow["estimateStatus"];
@@ -462,6 +472,7 @@ function toEntryItem(row: EntryItemRow, withAsset: boolean): FinancialEntryListI
     isLatePosting: row.isLatePosting,
     branchId: row.branchId,
     counterpartyName: row.counterpartyName,
+    supplierId: row.supplierId,
     paymentMethod: row.paymentMethod,
     estimateStatus: row.estimateStatus,
     postedAt: row.postedAt?.toISOString() ?? null,
@@ -520,6 +531,7 @@ export function registerFinanceReadRoutes(
           evidence,
           assetId,
           branchId,
+          supplier,
           view = "events",
           cursor,
           limit,
@@ -543,6 +555,7 @@ export function registerFinanceReadRoutes(
             evidence,
             assetId,
             branchId,
+            supplier,
           });
           // One line per event (#427): a cancellation in its original's window
           // folds into the original's line. A WHERE condition, so the keyset
@@ -667,6 +680,7 @@ export function registerFinanceReadRoutes(
               isLatePosting: financialEntries.isLatePosting,
               branchId: financialEntries.branchId,
               counterpartyName: financialEntries.counterpartyName,
+              supplierId: financialEntries.partyId,
               description: financialEntries.description,
               paymentMethod: financialEntries.paymentMethod,
               paymentReference: financialEntries.paymentReference,
@@ -875,6 +889,7 @@ export function registerFinanceReadRoutes(
           isLatePosting: entry.isLatePosting,
           branchId: entry.branchId,
           counterpartyName: entry.counterpartyName,
+          supplierId: entry.supplierId,
           paymentMethod: entry.paymentMethod,
           estimateStatus: entry.estimateStatus,
           postedAt: entry.postedAt?.toISOString() ?? null,

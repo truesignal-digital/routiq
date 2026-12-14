@@ -5,6 +5,7 @@ import type { WebModuleManifest } from "../manifest.js";
  * Assets: the fleet list and every vehicle's own page (contract:
  * `MODULE_MANIFESTS` in `@routiq/contracts`). Off, the Trucks row and the
  * pages under /assets go, with the vehicle actions that change the vehicle.
+ * Odometer readings are the vehicle's own facts (#755): they stay with Trips off.
  */
 export const assetsManifest: WebModuleManifest = {
   code: "ASSETS",
@@ -15,9 +16,9 @@ export const assetsManifest: WebModuleManifest = {
   navCounts: [],
   homeCards: ["assets"],
   vehicleTabs: [],
-  vehicleActions: ["change-custodian", "transfer-branch", "commission"],
-  recordPanels: [],
-  historyKinds: [],
+  vehicleActions: ["change-custodian", "transfer-branch", "commission", "record-reading"],
+  recordPanels: ["readings"],
+  historyKinds: ["READINGS"],
   fields: [],
   pageTabs: [],
 };

@@ -3,6 +3,8 @@ import { canApproveEntries, canReadFinance, canReadFinanceEntries } from "../fin
 import { approvalsQueryOptions } from "../finance/useApprovals.js";
 import { entriesQueryOptions, type UseEntriesParams } from "../finance/useEntries.js";
 import { financeSummaryQueryOptions } from "../finance/useFinanceSummary.js";
+import { supplierSpendQueryOptions } from "../finance/useSupplierSpend.js";
+import { workspaceMonth } from "../lib/workspace-day.js";
 import { ambientBranchId } from "../shell/branch-context.js";
 import { scopedParams } from "../shell/branch-scope.js";
 import { ensure, ensureList, scope, settle, type LoaderArgs } from "./scope.js";
@@ -14,6 +16,7 @@ interface MoneySearch {
   economicMonth?: string | undefined;
   evidence?: string | undefined;
   assetId?: string | undefined;
+  supplier?: string | undefined;
   view?: string | undefined;
   branch?: "all" | undefined;
 }
@@ -27,7 +30,7 @@ export async function financeEntries(args: LoaderArgs & { deps: MoneySearch }): 
   const s = await scope(args);
   // The screen reads nothing before this check; a direct link must not either.
   if (!canReadFinanceEntries(s.me?.role, s.me?.enabledModules)) return;
-  const { status, direction, economicMonth, assetId, view } = args.deps;
+  const { status, direction, economicMonth, assetId, supplier, view } = args.deps;
   const periodCode = args.deps.periodCode?.trim() ?? "";
   const evidence = args.deps.evidence === "MISSING" ? "MISSING" : undefined;
   const books = view === "books" && canReadFinance(s.me?.role, s.me?.enabledModules);
@@ -47,6 +50,7 @@ export async function financeEntries(args: LoaderArgs & { deps: MoneySearch }): 
             ...(economicMonth ? { economicMonth } : {}),
             ...(evidence ? { evidence } : {}),
             ...(assetId ? { assetId } : {}),
+            ...(supplier ? { supplier } : {}),
             ...(books ? { view: "books" as const } : {}),
             sort: "postedAt:desc",
           },
@@ -60,4 +64,12 @@ export async function financeEntries(args: LoaderArgs & { deps: MoneySearch }): 
         approvalsQueryOptions(s.slug, { ...(queueBranch === undefined ? {} : { branchId: queueBranch }), sort: "submittedAt:asc" }),
       ),
   );
+}
+
+/** Money › By supplier (#754): the month in the address, or this month in the workspace's calendar. */
+export async function financeSupplierSpend(args: LoaderArgs & { deps: { month?: string | undefined } }): Promise<void> {
+  const s = await scope(args);
+  if (!canReadFinanceEntries(s.me?.role, s.me?.enabledModules)) return;
+  const month = args.deps.month ?? workspaceMonth(s.me?.timezone ?? "Africa/Douala");
+  await settle(ensure(s.client, supplierSpendQueryOptions(s.slug, month)));
 }

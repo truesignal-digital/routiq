@@ -23,6 +23,7 @@ import {
   type CommandDefinition,
   type Tx,
 } from "./dispatcher.js";
+import { isModuleEnabled } from "../modules/registry.js";
 import { assertOwnTrip } from "./own-records.js";
 import { resolveOrCreatePlace } from "./places.js";
 import { requireAsset } from "./work-order-lookup.js";
@@ -303,10 +304,15 @@ async function loadReadingActivity(
   if (activity.status !== "OPEN") throw notRunning;
 }
 
+/**
+ * A reading is the vehicle's own fact (#755): the fuel, workshop and problem
+ * forms ask for the odometer, so the command belongs to Vehicles and works
+ * with Trips off. Only a reading taken on a trip needs Trips on.
+ */
 const recordMeterReading: CommandDefinition<RecordMeterReadingPayload> = {
   name: "record-meter-reading",
   version: 1,
-  module: "ACTIVITIES",
+  module: "ASSETS",
   allowedRoles: ["DIRECTOR", "ADMIN", "TECHNICIAN", "DRIVER"],
   payloadSchema: recordMeterReadingPayload,
   operationalAssetId: (payload) => payload.assetId,
@@ -326,6 +332,9 @@ const recordMeterReading: CommandDefinition<RecordMeterReadingPayload> = {
     // Found by the API fuzzer: an unknown vehicle reached the insert and failed its foreign key as a 500.
     await requireAsset(tx, ctx, payload.assetId);
     if (payload.activityId !== undefined) {
+      if (!(await isModuleEnabled(tx, ctx.workspaceId, "ACTIVITIES"))) {
+        throw new CommandError(403, "MODULE_DISABLED", { module: "ACTIVITIES" });
+      }
       await loadReadingActivity(tx, ctx, payload.activityId, payload.assetId, envelope.origin);
     }
 

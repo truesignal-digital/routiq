@@ -171,12 +171,21 @@ describe("GET /v1/assets/usage", () => {
   it("counts km from legs, else the corrected odometer, and says whose km are not known", async () => {
     const body = await usage(actors.DIRECTOR);
     expect(body.kmRule).toBe("LEGS_THEN_ODOMETER");
-    expect(vehicle(body, "VH001").period).toEqual({ km: 600, known: true, tripsClosed: 1, tripsFromOdometer: 0, tripsWithoutKm: 0 });
-    expect(vehicle(body, "VH002").period).toEqual({ km: 500, known: true, tripsClosed: 1, tripsFromOdometer: 1, tripsWithoutKm: 0 });
+    expect(vehicle(body, "VH001").period).toEqual({ km: 600, known: true, source: "TRIPS", readingDecreased: false, tripsClosed: 1, tripsFromOdometer: 0, tripsWithoutKm: 0 });
+    // Its readings give its km before any trip does (#755): the corrected end less the start.
+    expect(vehicle(body, "VH002").period).toEqual({
+      km: 500,
+      known: true,
+      source: "READINGS",
+      readingDecreased: false,
+      tripsClosed: 1,
+      tripsFromOdometer: 0,
+      tripsWithoutKm: 0,
+    });
     expect(vehicle(body, "VH003").period?.km).toBe(200);
-    expect(vehicle(body, "VH004").period).toEqual({ km: 0, known: false, tripsClosed: 1, tripsFromOdometer: 0, tripsWithoutKm: 1 });
+    expect(vehicle(body, "VH004").period).toEqual({ km: 0, known: false, source: null, readingDecreased: false, tripsClosed: 1, tripsFromOdometer: 0, tripsWithoutKm: 1 });
     // No trip closed: 0 km, known.
-    expect(vehicle(body, "VH006").period).toEqual({ km: 0, known: true, tripsClosed: 0, tripsFromOdometer: 0, tripsWithoutKm: 0 });
+    expect(vehicle(body, "VH006").period).toEqual({ km: 0, known: true, source: null, readingDecreased: false, tripsClosed: 0, tripsFromOdometer: 0, tripsWithoutKm: 0 });
     // The fleet count names only vehicles with km on file: no trip is not "known".
     expect(body.km?.period).toEqual({ vehicles: 7, knownVehicles: 3, knownKm: 1300 });
     expect(body.km?.comparison).toEqual({ vehicles: 7, knownVehicles: 0, knownKm: 0 });
@@ -318,12 +327,12 @@ describe("GET /v1/assets/usage", () => {
       await setModule(ctx.db, offWorkspace.assets, "ASSETS", false);
     });
 
-    it("without Trips, knows no km, no money per km, and calls no day available", async () => {
+    it("without Trips, counts km from readings only (none here), and calls no day available", async () => {
       const body = await usage(directors.trips!);
-      expect(body.km).toBeNull();
+      expect(body.km?.period).toEqual({ vehicles: 1, knownVehicles: 0, knownKm: 0 });
       expect(body.trips).toBeNull();
-      expect(body.money).toBeNull();
-      expect(vehicle(body, "VH100").period).toBeNull();
+      expect(body.money?.period.costPerKmMinor).toBeNull();
+      expect(vehicle(body, "VH100").period).toMatchObject({ km: 0, source: null, tripsClosed: 0 });
       expect(vehicle(body, "VH100").days.at(-1)).toBe("GROUNDED");
       expect(vehicle(body, "VH100").days.slice(0, -1).every((day) => day === "NOT_RECORDED")).toBe(true);
     });
@@ -342,7 +351,7 @@ describe("GET /v1/assets/usage", () => {
 });
 
 describe("fleet usage arithmetic", () => {
-  const km = (value: number, known = true) => ({ km: value, known, tripsClosed: 1, tripsFromOdometer: 0, tripsWithoutKm: known ? 0 : 1 });
+  const km = (value: number, known = true) => ({ km: value, known, source: "TRIPS" as const, readingDecreased: false, tripsClosed: 1, tripsFromOdometer: 0, tripsWithoutKm: known ? 0 : 1 });
 
   it("rounds per km to the nearest unit and gives none without known km or money", () => {
     expect(perKm(210_000n, km(1300))).toBe(162n);

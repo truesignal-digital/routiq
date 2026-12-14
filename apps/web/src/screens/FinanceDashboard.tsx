@@ -13,7 +13,18 @@ import { ErrorState } from "@/components/page";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { comingUpLine, ComingUpIcon, todoItem } from "@/dashboard/attention-words.js";
-import { rangeFromParam, type DashboardRangeParam } from "@/dashboard/tabs.js";
+import { dashboardTabSearch, rangeFromParam, type DashboardRangeParam } from "@/dashboard/tabs.js";
+import {
+  chosenDashboard,
+  dashboardParam,
+  dashboardsFor,
+  type DashboardLayout,
+  type DashboardParam,
+  type DashboardRow,
+  type DashboardWidget,
+  type ReadyDashboardKey,
+  type RowLayout,
+} from "@/dashboard/widgets.js";
 import { useComingUp, useTodo } from "@/dashboard/useFleetAttention.js";
 import { BranchProfitBars, BranchProfitTable, branchRows } from "@/finance/dashboard/BranchProfit.js";
 import { profitBridge } from "@/finance/dashboard/bridge.js";
@@ -26,6 +37,7 @@ import { moneySummaryText } from "@/overview/money-summary.js";
 import { SummaryStatusBadge } from "@/overview/SummaryStatusBadge.js";
 import { useMoneyOverview } from "@/overview/useMoneyOverview.js";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { cn } from "@/lib/utils";
 import { currencyUnit, formatMoney, formatPercent, localizedLabel, profitOrLoss } from "@/lib/format.js";
 import { contributes } from "@/modules/manifest.js";
 import { useAmbientBranchId } from "@/shell/branch-context.js";
@@ -45,11 +57,13 @@ type Translate = ReturnType<typeof useTranslation>["t"];
 
 /** The money read for the range in the address and the shell's branch, with what every tab derives from it. */
 function useDashboardMoney() {
-  const search: { range?: DashboardRangeParam | undefined } = useSearch({ strict: false });
+  const search: { range?: DashboardRangeParam | undefined; dashboard?: DashboardParam | undefined } = useSearch({
+    strict: false,
+  });
   const query = useMoneyOverview(rangeFromParam(search.range));
   const branchId = useAmbientBranchId();
   const overview = query.data;
-  return { query, overview, branchId, mode: dashboardMode(overview), range: search.range };
+  return { query, overview, branchId, mode: dashboardMode(overview), range: search.range, board: search.dashboard };
 }
 
 function useWindows(overview: FinanceOverviewResponse | undefined) {
@@ -65,7 +79,16 @@ function useWindows(overview: FinanceOverviewResponse | undefined) {
 }
 
 /** The range picker and the window it reads, the same on every money tab; changing it keeps the tab. */
-function RangeBar({ overview, range }: { overview: FinanceOverviewResponse | undefined; range: DashboardRangeParam | undefined }) {
+function RangeBar({
+  overview,
+  range,
+  board,
+}: {
+  overview: FinanceOverviewResponse | undefined;
+  range: DashboardRangeParam | undefined;
+  /** The Overview's chosen dashboard, kept when the range changes. */
+  board?: DashboardParam | undefined;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -78,7 +101,7 @@ function RangeBar({ overview, range }: { overview: FinanceOverviewResponse | und
         options={RANGE_CHIPS.map((option) => ({ key: option.key, label: t(`finance.overview.range.${option.key}`) }))}
         onChange={(key) => {
           const option = RANGE_CHIPS.find((candidate) => candidate.key === key);
-          void navigate({ to: pathname, search: option?.param === undefined ? {} : { range: option.param } });
+          void navigate({ to: pathname, search: dashboardTabSearch(option?.param, board) });
         }}
       />
       {windows !== undefined && (
@@ -97,208 +120,345 @@ function OverviewError({ onRetry }: { onRetry: () => void }) {
 
 /**
  * Dashboard › Overview (#666, dashboards.html#home): are we making money, what
- * changed it, what needs me. Branch and range change every region except To
+ * changed it, what needs me. Branch and range change every widget except To
  * do and Coming up, which count the whole Branch Scope. A company with no
  * revenue (an internal fleet) sees its expenses and costs, never a profit.
+ *
+ * The Overview shows one of the ready-made dashboards (#770): rows of widgets
+ * from `dashboard/widgets.ts`, Company first, each with only the widgets the
+ * viewer may see. The choice rides in the address beside the range.
  */
 export function DashboardOverviewTab() {
-  const { t, i18n } = useTranslation();
-  const isMobile = useIsMobile();
   const me = useMeContext();
-  const { query, overview, branchId, mode, range } = useDashboardMoney();
-  const windows = useWindows(overview);
+  const money = useDashboardMoney();
+  const windows = useWindows(money.overview);
+  const offered = dashboardsFor(me?.role, me?.enabledModules);
+  const board = chosenDashboard(offered, money.board);
+
+  return (
+    <div
+      data-slot="dashboard-overview"
+      data-mode={money.mode}
+      data-dashboard={board?.key}
+      className="flex flex-col gap-5"
+    >
+      {offered.length > 1 && board !== undefined && (
+        <DashboardSwitcher offered={offered} chosen={board.key} />
+      )}
+      <RangeBar overview={money.overview} range={money.range} board={money.board} />
+      {money.query.isError && <OverviewError onRetry={() => void money.query.refetch()} />}
+      {board?.rows.map((row) => (
+        <WidgetRow key={row.widgets.map((placement) => placement.widget).join("-")} row={row} money={money} windows={windows} />
+      ))}
+    </div>
+  );
+}
+
+/** The ready-made dashboards as chips; choosing one keeps the range. */
+function DashboardSwitcher({ offered, chosen }: { offered: readonly DashboardLayout[]; chosen: ReadyDashboardKey }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  return (
+    <div data-slot="dashboard-switcher">
+      <FilterChips
+        label={t("dashboard.switcher.label")}
+        value={chosen}
+        options={offered.map((layout) => ({ key: layout.key, label: t(`dashboard.switcher.${layout.key}`) }))}
+        // From the address as it is, not as rendered: a range chosen a moment ago may not have drawn yet.
+        onChange={(key) =>
+          void navigate({
+            to: "/",
+            search: (previous: { range?: DashboardRangeParam | undefined }) =>
+              dashboardTabSearch(previous.range, dashboardParam(key)),
+          })
+        }
+      />
+    </div>
+  );
+}
+
+/** Each row layout's columns on a wide screen, spelled whole so Tailwind sees them (dashboards.html). */
+const ROW_CLASS: Record<Exclude<RowLayout, "full">, string> = {
+  lead: "lg:grid-cols-[1.35fr_1fr]",
+  halves: "lg:grid-cols-2",
+  thirds: "lg:grid-cols-3",
+};
+
+type DashboardMoney = ReturnType<typeof useDashboardMoney>;
+type Windows = ReturnType<typeof useWindows>;
+
+/** One row of widgets: a single widget stands alone, several share the row's columns. */
+function WidgetRow({ row, money, windows }: { row: DashboardRow; money: DashboardMoney; windows: Windows }) {
+  const [only] = row.widgets;
+  if (row.layout === "full" && only !== undefined) {
+    return <DashboardWidgetView widget={only.widget} money={money} windows={windows} />;
+  }
+  return (
+    <div data-row={row.layout} className={cn("grid gap-4", row.layout !== "full" && ROW_CLASS[row.layout])}>
+      {row.widgets.map((placement) => (
+        <div
+          key={placement.widget}
+          data-widget={placement.widget}
+          className={cn("flex min-w-0 flex-col *:flex-1", placement.phoneFirst && "order-first lg:order-none")}
+        >
+          <DashboardWidgetView widget={placement.widget} money={money} windows={windows} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DashboardWidgetView({ widget, money, windows }: { widget: DashboardWidget; money: DashboardMoney; windows: Windows }) {
+  switch (widget) {
+    case "summary":
+      return <SummaryWidget money={money} windows={windows} />;
+    case "why":
+      return <WhyWidget money={money} windows={windows} />;
+    case "todo":
+      return <TodoWidget />;
+    case "vehicles":
+      return <VehiclesWidget money={money} windows={windows} />;
+    case "months":
+      return <MonthsWidget money={money} />;
+    case "branches":
+      return <BranchesWidget money={money} windows={windows} />;
+    case "comingUp":
+      return <ComingUpCard />;
+  }
+}
+
+/** The summary sentence over the tiles: revenue, expenses, profit and the fleet. */
+function SummaryWidget({ money, windows }: { money: DashboardMoney; windows: Windows }) {
+  const { t, i18n } = useTranslation();
+  const me = useMeContext();
+  const { query, overview, mode, range } = money;
   // role-config: the vehicles tile is the Vehicles module's, as on Home.
   const showFleet = contributes("homeCards", "assets", me?.enabledModules);
   // The Trucks Overview's read, so both tiles show one count (#699).
   const fleet = useAssetOverview(showFleet);
   // Cost per km for the same range: a fleet figure, read with the fleet (#668).
   const usage = useFleetUsage(rangeFromParam(range), showFleet);
-  const todo = useTodo();
-  const rows = overview === undefined ? [] : vehicleRows(overview, branchId);
-  const steps = overview === undefined || mode !== "profit" ? undefined : profitBridge(overview);
   const words = overview === undefined ? undefined : moneySummaryText(overview, t, i18n.resolvedLanguage);
-
   return (
-    <div data-slot="dashboard-overview" data-mode={mode} className="flex flex-col gap-5">
-      <RangeBar overview={overview} range={range} />
-      {query.isError && <OverviewError onRetry={() => void query.refetch()} />}
+    <OverviewSummary
+      page="dashboard"
+      notice={overview?.notice}
+      sentence={words?.sentence}
+      details={words?.details}
+      badge={words === undefined ? undefined : <SummaryStatusBadge {...words.badge} />}
+      expensesUp={words?.expensesUp}
+      counted={overview === undefined ? null : <CountedLine overview={overview} mode={mode} />}
+    >
+      <OverviewTiles
+        overview={overview}
+        mode={mode}
+        fleet={showFleet ? fleet.data : undefined}
+        showFleet={showFleet}
+        usage={showFleet ? usage.data : undefined}
+        isPending={query.isPending || (showFleet && fleet.isPending)}
+        isError={query.isError}
+        comparisonShort={windows?.comparisonShort}
+      />
+    </OverviewSummary>
+  );
+}
 
-      <OverviewSummary
-        page="dashboard"
-        notice={overview?.notice}
-        sentence={words?.sentence}
-        details={words?.details}
-        badge={words === undefined ? undefined : <SummaryStatusBadge {...words.badge} />}
-        expensesUp={words?.expensesUp}
-        counted={overview === undefined ? null : <CountedLine overview={overview} mode={mode} />}
-      >
-        <OverviewTiles
-          overview={overview}
-          mode={mode}
-          fleet={showFleet ? fleet.data : undefined}
-          showFleet={showFleet}
-          usage={showFleet ? usage.data : undefined}
-          isPending={query.isPending || (showFleet && fleet.isPending)}
-          isError={query.isError}
-          comparisonShort={windows?.comparisonShort}
-        />
-      </OverviewSummary>
+/** What changed the result: the profit bridge, or the categories that moved without revenue. */
+function WhyWidget({ money, windows }: { money: DashboardMoney; windows: Windows }) {
+  const { t } = useTranslation();
+  const { overview, mode } = money;
+  const steps = overview === undefined || mode !== "profit" ? undefined : profitBridge(overview);
+  return (
+    <Card data-slot="dashboard-why">
+      <CardHeader>
+        <CardTitle>{t(mode === "profit" ? "dashboard.bridge.title" : "dashboard.categories.title")}</CardTitle>
+        <CardDescription>
+          {windows === undefined || overview === undefined
+            ? t(mode === "profit" ? "dashboard.bridge.question" : "dashboard.categories.question")
+            : t(mode === "profit" ? "dashboard.bridge.description" : "dashboard.categories.description", {
+                comparison: windows.comparisonShort,
+                period: windows.periodShort,
+                currency: currencyUnit(overview.currency),
+              })}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {overview === undefined ? (
+          <Skeleton className="h-48 w-full" />
+        ) : steps !== undefined && windows !== undefined ? (
+          <ProfitBridge
+            steps={steps}
+            currency={overview.currency}
+            periodLabel={windows.periodShort}
+            comparisonLabel={windows.comparisonShort}
+          />
+        ) : (
+          <CategoryChanges overview={overview} windows={windows} />
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
-      <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
-        <Card data-slot="dashboard-why">
-          <CardHeader>
-            <CardTitle>{t(mode === "profit" ? "dashboard.bridge.title" : "dashboard.categories.title")}</CardTitle>
-            <CardDescription>
-              {windows === undefined || overview === undefined
-                ? t(mode === "profit" ? "dashboard.bridge.question" : "dashboard.categories.question")
-                : t(mode === "profit" ? "dashboard.bridge.description" : "dashboard.categories.description", {
-                    comparison: windows.comparisonShort,
-                    period: windows.periodShort,
-                    currency: currencyUnit(overview.currency),
-                  })}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {overview === undefined ? (
-              <Skeleton className="h-48 w-full" />
-            ) : steps !== undefined && windows !== undefined ? (
-              <ProfitBridge
-                steps={steps}
-                currency={overview.currency}
-                periodLabel={windows.periodShort}
-                comparisonLabel={windows.comparisonShort}
-              />
-            ) : (
-              <CategoryChanges overview={overview} windows={windows} />
-            )}
-          </CardContent>
-        </Card>
-
-        {/* On a phone people act first: To do comes before any chart. */}
-        <Card data-slot="dashboard-todo-card" className="order-first lg:order-none">
-          <CardHeader>
-            <CardTitle>{t("dashboard.todo.title")}</CardTitle>
-            <CardDescription>{t("dashboard.todo.description")}</CardDescription>
-            {todo.data !== undefined && todo.data.totalCount > 0 && (
-              <CardAction>
-                <CardLink to="/to-do">{t("dashboard.todo.seeAll", { count: todo.data.totalCount })}</CardLink>
-              </CardAction>
-            )}
-          </CardHeader>
-          <CardContent>
-            {todo.isError ? (
-              <ErrorState
-                message={t("dashboard.todo.loadFailed")}
-                retryLabel={t("home.retry")}
-                onRetry={() => void todo.refetch()}
-              />
-            ) : todo.data === undefined ? (
-              <Skeleton className="h-32 w-full" />
-            ) : (
-              <ToDoList
-                items={todo.data.rows.map((row) => todoItem(row, t, i18n.resolvedLanguage))}
-                empty={t("dashboard.todo.empty")}
-              />
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card data-slot="dashboard-vehicles-card">
-        <CardHeader>
-          <CardTitle>
-            {t(isMobile && mode === "profit" ? "dashboard.vehicles.atALossTitle" : `dashboard.vehicles.title.${mode}`)}
-          </CardTitle>
-          <CardDescription>
-            {windows === undefined
-              ? null
-              : t(`dashboard.vehicles.description.${mode}`, { period: windows.periodShort })}
-          </CardDescription>
+/** The first To do rows across the whole Branch Scope, with a link to all of them. */
+function TodoWidget() {
+  const { t, i18n } = useTranslation();
+  const todo = useTodo();
+  return (
+    <Card data-slot="dashboard-todo-card">
+      <CardHeader>
+        <CardTitle>{t("dashboard.todo.title")}</CardTitle>
+        <CardDescription>{t("dashboard.todo.description")}</CardDescription>
+        {todo.data !== undefined && todo.data.totalCount > 0 && (
           <CardAction>
-            <CardLink to="/profit-by-vehicle" range={range}>
-              {t("dashboard.openTab")}
-            </CardLink>
+            <CardLink to="/to-do">{t("dashboard.todo.seeAll", { count: todo.data.totalCount })}</CardLink>
           </CardAction>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          {overview === undefined ? (
-            <Skeleton className="h-48 w-full" />
-          ) : overview.vehicles === null ? (
-            <p className="py-2 text-sm text-muted-foreground">{t("dashboard.vehicles.unavailable")}</p>
-          ) : isMobile && mode === "profit" ? (
-            <VehiclesAtALoss rows={vehiclesAtALoss(rows)} currency={overview.currency} />
-          ) : (
-            <>
-              <VehicleProfitTable
-                overview={overview}
-                rows={rows}
-                mode={mode}
-                limit={isMobile ? 3 : OVERVIEW_VEHICLE_ROWS}
-              />
-              {!isMobile && (
-                <CompanyLinesList overview={overview} rows={rows} mode={mode} branchChosen={branchId !== undefined} />
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
+        )}
+      </CardHeader>
+      <CardContent>
+        {todo.isError ? (
+          <ErrorState
+            message={t("dashboard.todo.loadFailed")}
+            retryLabel={t("home.retry")}
+            onRetry={() => void todo.refetch()}
+          />
+        ) : todo.data === undefined ? (
+          <Skeleton className="h-32 w-full" />
+        ) : (
+          <ToDoList
+            items={todo.data.rows.map((row) => todoItem(row, t, i18n.resolvedLanguage))}
+            empty={t("dashboard.todo.empty")}
+          />
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card data-slot="dashboard-months">
-          <CardHeader>
-            <CardTitle>{t(`dashboard.months.title.${mode}`)}</CardTitle>
-            <CardDescription>{t(`dashboard.months.description.${mode}`, { currency: currencyUnit(overview?.currency) })}</CardDescription>
-            <CardAction>
-              <CardLink to="/finance">{t("dashboard.months.open")}</CardLink>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            {overview === undefined ? (
-              <Skeleton className="h-48 w-full" />
-            ) : (
-              <MoneyMonthsChart series={overview.series} currency={overview.currency} mode={mode} />
+/** Each vehicle's result, losses first; on a phone only the vehicles at a loss. */
+function VehiclesWidget({ money, windows }: { money: DashboardMoney; windows: Windows }) {
+  const { t } = useTranslation();
+  const isMobile = useIsMobile();
+  const { overview, branchId, mode, range } = money;
+  const rows = overview === undefined ? [] : vehicleRows(overview, branchId);
+  return (
+    <Card data-slot="dashboard-vehicles-card">
+      <CardHeader>
+        <CardTitle>
+          {t(isMobile && mode === "profit" ? "dashboard.vehicles.atALossTitle" : `dashboard.vehicles.title.${mode}`)}
+        </CardTitle>
+        <CardDescription>
+          {windows === undefined
+            ? null
+            : t(`dashboard.vehicles.description.${mode}`, { period: windows.periodShort })}
+        </CardDescription>
+        <CardAction>
+          <CardLink to="/profit-by-vehicle" range={range} board={money.board}>
+            {t("dashboard.openTab")}
+          </CardLink>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {overview === undefined ? (
+          <Skeleton className="h-48 w-full" />
+        ) : overview.vehicles === null ? (
+          <p className="py-2 text-sm text-muted-foreground">{t("dashboard.vehicles.unavailable")}</p>
+        ) : isMobile && mode === "profit" ? (
+          <VehiclesAtALoss rows={vehiclesAtALoss(rows)} currency={overview.currency} />
+        ) : (
+          <>
+            <VehicleProfitTable
+              overview={overview}
+              rows={rows}
+              mode={mode}
+              limit={isMobile ? 3 : OVERVIEW_VEHICLE_ROWS}
+            />
+            {!isMobile && (
+              <CompanyLinesList overview={overview} rows={rows} mode={mode} branchChosen={branchId !== undefined} />
             )}
-          </CardContent>
-        </Card>
-        <Card data-slot="dashboard-branches-card">
-          <CardHeader>
-            <CardTitle>{t(`dashboard.branches.title.${mode}`)}</CardTitle>
-            <CardDescription>
-              {windows === undefined || overview === undefined
-                ? null
-                : t(`dashboard.branches.description.${mode}`, { period: windows.periodShort, currency: currencyUnit(overview.currency) })}
-            </CardDescription>
-            <CardAction>
-              <CardLink to="/profit-by-branch" range={range}>
-                {t("dashboard.openTab")}
-              </CardLink>
-            </CardAction>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {overview === undefined ? (
-              <Skeleton className="h-32 w-full" />
-            ) : overview.branches === null ? (
-              <p className="py-2 text-sm text-muted-foreground">{t("dashboard.vehicles.unavailable")}</p>
-            ) : (
-              <>
-                <BranchProfitBars rows={branchRows(overview, branchId)} currency={overview.currency} mode={mode} />
-                <CompanyCostsNote overview={overview} />
-              </>
-            )}
-          </CardContent>
-        </Card>
-        <ComingUpCard />
-      </div>
-    </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Revenue and expenses, month by month. */
+function MonthsWidget({ money }: { money: DashboardMoney }) {
+  const { t } = useTranslation();
+  const { overview, mode } = money;
+  return (
+    <Card data-slot="dashboard-months">
+      <CardHeader>
+        <CardTitle>{t(`dashboard.months.title.${mode}`)}</CardTitle>
+        <CardDescription>{t(`dashboard.months.description.${mode}`, { currency: currencyUnit(overview?.currency) })}</CardDescription>
+        <CardAction>
+          <CardLink to="/finance">{t("dashboard.months.open")}</CardLink>
+        </CardAction>
+      </CardHeader>
+      <CardContent>
+        {overview === undefined ? (
+          <Skeleton className="h-48 w-full" />
+        ) : (
+          <MoneyMonthsChart series={overview.series} currency={overview.currency} mode={mode} />
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Vehicle profit by branch, company costs left out and named. */
+function BranchesWidget({ money, windows }: { money: DashboardMoney; windows: Windows }) {
+  const { t } = useTranslation();
+  const { overview, branchId, mode, range } = money;
+  return (
+    <Card data-slot="dashboard-branches-card">
+      <CardHeader>
+        <CardTitle>{t(`dashboard.branches.title.${mode}`)}</CardTitle>
+        <CardDescription>
+          {windows === undefined || overview === undefined
+            ? null
+            : t(`dashboard.branches.description.${mode}`, { period: windows.periodShort, currency: currencyUnit(overview.currency) })}
+        </CardDescription>
+        <CardAction>
+          <CardLink to="/profit-by-branch" range={range} board={money.board}>
+            {t("dashboard.openTab")}
+          </CardLink>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {overview === undefined ? (
+          <Skeleton className="h-32 w-full" />
+        ) : overview.branches === null ? (
+          <p className="py-2 text-sm text-muted-foreground">{t("dashboard.vehicles.unavailable")}</p>
+        ) : (
+          <>
+            <BranchProfitBars rows={branchRows(overview, branchId)} currency={overview.currency} mode={mode} />
+            <CompanyCostsNote overview={overview} />
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
 /** A card header's link to the page behind it; the money tabs keep the range. */
-function CardLink({ to, range, children }: { to: string; range?: DashboardRangeParam | undefined; children: ReactNode }) {
+function CardLink({
+  to,
+  range,
+  board,
+  children,
+}: {
+  to: string;
+  range?: DashboardRangeParam | undefined;
+  /** The Overview's dashboard, so the tab's own Overview link brings the reader back to it (#770). */
+  board?: DashboardParam | undefined;
+  children: ReactNode;
+}) {
   return (
     <Link
       to={to}
-      search={range === undefined ? {} : { range }}
+      search={dashboardTabSearch(range, board)}
       className="text-sm font-medium whitespace-nowrap underline-offset-4 hover:underline"
     >
       {children}
@@ -482,6 +642,8 @@ function profitTile(
 function CountedLine({ overview, mode }: { overview: FinanceOverviewResponse; mode: DashboardMode }) {
   const { t } = useTranslation();
   const { counted, notCounted, currency } = overview;
+  // The month the list can name, as the Money tile's link does; other ranges open every missing receipt.
+  const economicMonth = overview.range === "THIS_MONTH" ? overview.period.from.slice(0, 7) : undefined;
   const sentences = [
     mode === "profit" ? t("dashboard.counted.profitMeans") : null,
     counted.closedTrips === null
@@ -505,7 +667,14 @@ function CountedLine({ overview, mode }: { overview: FinanceOverviewResponse; mo
       <span data-slot="dashboard-counted">{sentences.join(" ")}</span>
       {notCounted.missingReceipt.count > 0 && (
         <span data-slot="dashboard-missing-receipt" className="block basis-full">
-          {t("finance.overview.counted.missingReceipt", { count: notCounted.missingReceipt.count })}
+          {/* The rows it counts, like the Money tile and the Entries chip (#777). */}
+          <Link
+            to="/finance/entries"
+            search={{ evidence: "MISSING", economicMonth }}
+            className="underline underline-offset-4 hover:text-foreground"
+          >
+            {t("finance.overview.counted.missingReceipt", { count: notCounted.missingReceipt.count })}
+          </Link>
         </span>
       )}
     </>
@@ -611,12 +780,12 @@ function ComingUpCard() {
 /** Dashboard › Profit by vehicle: every vehicle, then the lines from all vehicles to company profit. */
 export function DashboardVehiclesTab() {
   const { t } = useTranslation();
-  const { query, overview, branchId, mode, range } = useDashboardMoney();
+  const { query, overview, branchId, mode, range, board } = useDashboardMoney();
   const windows = useWindows(overview);
   const rows = overview === undefined ? [] : vehicleRows(overview, branchId);
   return (
     <div data-slot="dashboard-vehicles" data-mode={mode} className="flex flex-col gap-5">
-      <RangeBar overview={overview} range={range} />
+      <RangeBar overview={overview} range={range} board={board} />
       {query.isError && <OverviewError onRetry={() => void query.refetch()} />}
       <Card>
         <CardHeader>
@@ -645,11 +814,11 @@ export function DashboardVehiclesTab() {
 /** Dashboard › Profit by branch: each branch's vehicles, revenue, expenses and vehicle profit. */
 export function DashboardBranchesTab() {
   const { t } = useTranslation();
-  const { query, overview, branchId, mode, range } = useDashboardMoney();
+  const { query, overview, branchId, mode, range, board } = useDashboardMoney();
   const windows = useWindows(overview);
   return (
     <div data-slot="dashboard-branches" data-mode={mode} className="flex flex-col gap-5">
-      <RangeBar overview={overview} range={range} />
+      <RangeBar overview={overview} range={range} board={board} />
       {query.isError && <OverviewError onRetry={() => void query.refetch()} />}
       <Card>
         <CardHeader>
