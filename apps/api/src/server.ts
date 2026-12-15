@@ -48,6 +48,7 @@ import "./commands/suppliers.js";
 import "./commands/acknowledge-approval-rules.js";
 import "./commands/inventory-items.js";
 import "./commands/stock-receipts.js";
+import "./commands/opening-stock.js";
 import "./commands/stock-issues.js";
 import "./commands/stock-counts.js";
 import { registerArtifactRoutes } from "./artifacts/routes.js";

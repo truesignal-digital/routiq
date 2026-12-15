@@ -1914,7 +1914,8 @@
         "counted": "Inventaire enregistré. Il attend l'approbation d'un Administrateur.",
         "countMatched": "Inventaire enregistré : il correspond au système.",
         "countApproved": "Inventaire approuvé : le magasin est ajusté",
-        "countRejected": "Inventaire rejeté"
+        "countRejected": "Inventaire rejeté",
+        "openingRecorded": "Stock d'ouverture enregistré"
       },
       "warnings": {
         "EVIDENCE_MISSING": "Aucune photo de facture jointe."
@@ -1982,7 +1983,22 @@
     "reverse": {
       "description": "Retire {quantity} × {part} du magasin pour {total}, et annule la facture dans Argent. La réception reste dans l'historique.",
       "reason": "Motif",
-      "otherReason": "Motif en vos mots"
+      "otherReason": "Motif en vos mots",
+      "openingDescription": "Retire {quantity} × {part} du magasin pour {total}. Le stock d'ouverture n'a pas de facture dans Argent, donc rien n'y change. Le stock d'ouverture reste dans l'historique."
+    },
+    "opening": {
+      "kind": "Stock d'ouverture",
+      "title": "Stock d'ouverture",
+      "description": "Les articles déjà en rayon quand vous commencez avec Stock, au prix d'une unité. Ils entrent au magasin de l'agence à ce prix. Rien n'est enregistré dans Argent : ces articles ont été payés avant ROUTIQ.",
+      "groups": {
+        "what": "Ce qui est en rayon"
+      },
+      "partRequired": "Choisissez l'article en rayon.",
+      "quantity": "Quantité en rayon",
+      "total": "Valeur en magasin",
+      "date": "Date du comptage",
+      "note": "Note",
+      "noMoney": "Rien dans Argent : ces articles ont été payés avant ROUTIQ."
     },
     "issue": {
       "description": "Les articles sortent du magasin de l'agence du véhicule. Leur coût va sur le véhicule dans Argent, au prix moyen du magasin.",
@@ -2124,7 +2140,7 @@
         "countsWaiting": "Inventaires en attente",
         "countsWaitingHint": "À approuver ou rejeter"
       },
-      "counted": "Prix moyen pondéré par article et par magasin. Les articles déjà en rayon avant la mise en place du Stock comptent une fois réceptionnés.",
+      "counted": "Prix moyen pondéré par article et par magasin. Les articles déjà en rayon avant la mise en place du Stock comptent une fois saisis en stock d'ouverture.",
       "loadFailed": "Impossible de charger les chiffres du magasin."
     },
     "movements": {
@@ -3055,6 +3071,12 @@
       "submit": "Annuler la réception",
       "submitting": "Annulation…",
       "dismiss": "Garder la réception"
+    },
+    "record-opening-stock": {
+      "label": "Saisir le stock d'ouverture",
+      "short": "Stock d'ouverture",
+      "submit": "Saisir le stock d'ouverture",
+      "submitting": "Enregistrement…"
     },
     "issue-stock": {
       "label": "Sortir des articles",

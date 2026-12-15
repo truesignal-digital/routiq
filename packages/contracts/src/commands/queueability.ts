@@ -59,6 +59,12 @@ export const COMMAND_QUEUEABILITY = {
    */
   "receive-stock": true,
   /*
+   * Parts already on the shelf at go-live (docs/specs/stock.md, owner
+   * decision 2026-12-15): a fact with a client id for the movement. It writes
+   * nothing in Money, so a replay touches the store only.
+   */
+  "record-opening-stock": true,
+  /*
    * Parts that left the store to a work order or a vehicle, and parts that
    * came back (#758): facts with client ids for the movement and its
    * allocation entry. Over the balance is flagged, never refused; a replay

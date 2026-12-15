@@ -97,6 +97,8 @@ const MATRIX: Readonly<Record<string, Row>> = {
   // Stock receipts (#757): the workshop receives; taking a receipt back is a correction
   "receive-stock":                       [x, x, _, _, x, _],
   "reverse-stock-receipt":               [x, x, _, _, _, _],
+  // Opening stock (owner, 2026-12-15): parts on the shelf at go-live, no entry in Money
+  "record-opening-stock":                [x, x, _, _, _, _],
   // Stock issues (#758): the workshop takes parts out and brings back what it did not fit
   "issue-stock":                         [x, x, _, _, x, _],
   "return-stock":                        [x, x, _, _, x, _],

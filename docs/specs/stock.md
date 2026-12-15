@@ -1,6 +1,6 @@
 # Stock base: spec and slices
 
-Spec for issue #32 (map #27, roadmap #36, scope ADR-0014). It gathers every decision already taken on #27, #29, #30 and the owner's decisions of 2026-10-08 and 2026-12-13, and settles what they left to the spec: the module, the tables, the command names, how money moves, which roles read value, and which slices make the go-live Stock base. Nothing decided earlier is reopened. Three points below are marked **Proposed (owner to confirm)**; they are built as written unless the owner says otherwise.
+Spec for issue #32 (map #27, roadmap #36, scope ADR-0014). It gathers every decision already taken on #27, #29, #30 and the owner's decisions of 2026-10-08 and 2026-12-13, and settles what they left to the spec: the module, the tables, the command names, how money moves, which roles read value, and which slices make the go-live Stock base. Nothing decided earlier is reopened. The points below marked **Proposed (owner to confirm)** are built as written unless the owner says otherwise. Proposed 4 (opening stock) was decided by the owner on 2026-12-15 (below).
 
 ## What the go-live Stock base is
 
@@ -14,7 +14,7 @@ A workshop store that a Technicien runs from a phone:
 
 All five are inside the go-live gate.
 
-**Opening stock.** Parts already on the shelf at go-live enter by a count (slice 6), which values them at 0 because they have no price yet; the store value understates until those parts are received again. **Proposed 4 (owner to confirm):** accept that for go-live, or add an opening receipt (a receipt with a price and no expense in Money) in slice 3. Purchase orders, transfers between stores, reservations, batch and serial numbers, barcodes, low-stock alerts and fuel tanks are Later (ARCHITECTURE.md §13 #13 as amended by #29).
+**Opening stock.** Parts already on the shelf at go-live enter through an opening receipt: `record-opening-stock`, a receipt with a price that writes no expense in Money, so the store value and the cost of parts issued to vehicles are right from day one (owner, 2026-12-15, deciding Proposed 4). A count (slice 6) is no longer the way in for priced parts: it would value them at 0. Purchase orders, transfers between stores, reservations, batch and serial numbers, barcodes, low-stock alerts and fuel tanks are Later (ARCHITECTURE.md §13 #13 as amended by #29).
 
 Tires are stock parts fitted through a work order, with a wheel position (owner, 2026-12-13). They build on slice 4 in #771, after the base. This spec does not set the wheel-position list; #771 asks the owner for it. Following each tire with tread depth and pressure is Later.
 
@@ -37,7 +37,7 @@ Every table carries `workspace_id`, composite tenant foreign keys, `created_by_c
 
 ### `stock_locations` (Magasin)
 
-`id, workspace_id, branch_id, name, is_default, active, row_version`. One default "Magasin principal" per branch, created the first time a command needs it (receive, issue, count) inside that command's transaction, and by the migration for every existing branch of a workspace that has `INVENTORY` on. Unique `(workspace_id, branch_id) WHERE is_default`. The picker hides while a branch has one magasin, which is every branch at go-live: no command creates a second one yet.
+`id, workspace_id, branch_id, name, is_default, active, row_version`. One default "Magasin principal" per branch, created the first time a command needs it (receive, opening stock, issue, count) inside that command's transaction, and by the migration for every existing branch of a workspace that has `INVENTORY` on. Unique `(workspace_id, branch_id) WHERE is_default`. The picker hides while a branch has one magasin, which is every branch at go-live: no command creates a second one yet.
 
 ### `inventory_items` (Article)
 
@@ -56,6 +56,7 @@ The quantity and value ledger. Append-only: no UPDATE or DELETE grant.
 - `kind`: `RECEIPT`, `RECEIPT_REVERSAL`, `ISSUE`, `RETURN`, `ADJUSTMENT`.
 - Signs: receipts, returns and found stock are positive; issues, receipt reversals and shrinkage are negative. A bucket's balance is the sum of its movements.
 - `flags`: `NEGATIVE_BALANCE` when an issue took the balance below zero.
+- An opening receipt is a `RECEIPT` with `reason_code = 'OPENING_STOCK'`, no `financial_entry_id` and no `supplier_name` (`stock_movements_opening_ck`, migration 0059); its note is `reason_text`. No new kind or flag: the `flags` CHECK allows only `NEGATIVE_BALANCE`, and `reason_code` was free on a receipt. Reads expose `opening: true` on the receipt and on its reversal.
 - An adjustment is written only when it is approved. The pending count lives in `stock_counts` (below), so a balance never contains an undecided figure.
 
 ### `stock_buckets`
@@ -77,7 +78,8 @@ All go through `registerCommand`, each with a catalog approval default and an of
 | `create-inventory-item.v1` | Direction, Administrateur, Technicien | Auto | One article. Technicien may create from the receipt, issue and count forms (#753). |
 | `update-inventory-item.v1` | Direction, Administrateur | Auto | Name, category, unit (only while the part has no movement), minimum, active. Plain edit with audit (ADR-0008). |
 | `receive-stock.v1` | Direction, Administrateur, Technicien | Auto for the stock; the invoice follows record-expense's rules | A `RECEIPT` movement, the bucket, and one expense entry (below). |
-| `reverse-stock-receipt.v1` | Direction, Administrateur | Auto | A `RECEIPT_REVERSAL` of the full receipt, at the receipt's own value, and the reversal of its expense entry. A receipt is reversed at most once. Allowed even when parts from it were already issued: a balance that goes below zero is flagged `NEGATIVE_BALANCE`, as an issue would be. |
+| `reverse-stock-receipt.v1` | Direction, Administrateur | Auto | A `RECEIPT_REVERSAL` of the full receipt, at the receipt's own value, and the reversal of its expense entry. A receipt is reversed at most once. Allowed even when parts from it were already issued: a balance that goes below zero is flagged `NEGATIVE_BALANCE`, as an issue would be. An opening receipt is reversed the same way, at its own value, with no entry to reverse. |
+| `record-opening-stock.v1` | Direction, Administrateur | Auto | Parts already on the shelf at go-live: part, whole quantity above 0, unit price above 0, economic date, optional note; no supplier, payment method or invoice. Ensures the branch's default Magasin, writes a `RECEIPT` movement at quantity × unit price marked `reason_code = OPENING_STOCK` (the note in `reason_text`) through `receiveStock`, updates the bucket, and writes no financial entry (`financial_entry_id` null). Offline-queueable fact. |
 | `issue-stock.v1` | Direction, Administrateur, Technicien | Auto | An `ISSUE` movement to a work order (and its vehicle) or to a vehicle, the bucket, and one allocation entry (below). Over the balance: warns, saves, flags `NEGATIVE_BALANCE`. |
 | `return-stock.v1` | Direction, Administrateur, Technicien | Auto | A `RETURN` movement against one issue, capped at the issue's net remaining quantity, priced cumulative-proportionally; reverses that share of the allocation. |
 | `count-stock.v1` | Administrateur, Technicien | Always waits | A `SUBMITTED` count with the system quantity and difference; a reason is required when the difference is not zero. A count equal to the system needs no approval and is stored `APPROVED` with no movement. |
@@ -95,7 +97,8 @@ Reason codes for a count: `DAMAGED`, `LOST`, `FOUND`, `ENTRY_ERROR`, `OTHER` (te
 One canonical cost per economic fact, and the vehicle shows a part's cost once (#758):
 
 - **Receipt.** `receive-stock` writes one EXPENSE entry in Money in the same transaction: category `STOCK_PURCHASE` ("Achats pour le magasin"), the receiving branch, no vehicle, the supplier as `counterparty_name`, amount = quantity × unit price, payment method from the form. It follows record-expense's approval rules: above the band it waits in Money's approval queue like any expense (owner, 2026-10-08). The stock is in the store either way: a part that arrived has arrived (§6 facts). Rejecting the expense leaves the receipt; reversing the receipt reverses both.
-- **Issue.** `issue-stock` writes one allocation entry with two postings of the issue's cost: `+cost` on the vehicle (and work order) in category `PARTS` ("Pièces"), and `−cost` on the branch, no vehicle, in `STOCK_PURCHASE`. Company totals do not change (the money was spent at the receipt); the vehicle's Money shows the part once, at the store's average; Company Costs show only what is still in the store. The vehicle's Money shows the vehicle posting as "Pièces du magasin" with the part and quantity.
+- **Opening stock.** `record-opening-stock` writes nothing in Money: those parts were paid for before ROUTIQ. The store's value rises by quantity × unit price; no entry, no posting.
+- **Issue.** `issue-stock` writes one allocation entry with two postings of the issue's cost: `+cost` on the vehicle (and work order) in category `PARTS` ("Pièces"), and `−cost` on the branch, no vehicle, in `STOCK_PURCHASE`. Company totals do not change (the money was spent at the receipt); the vehicle's Money shows the part once, at the store's average; Company Costs show only what is still in the store. The vehicle's Money shows the vehicle posting as "Pièces du magasin" with the part and quantity. An issue of opening stock posts the same pair (+cost on the vehicle in `PARTS`, −cost on the branch in `STOCK_PURCHASE`), so company totals still do not change: that money was spent before ROUTIQ. While opening stock is being used, `STOCK_PURCHASE` can therefore go below zero for a period; that negative is the value of opening parts that left the store.
 - **Return.** One allocation entry reversing its share: `−share` on the vehicle (and work order) in `PARTS`, `+share` on the branch in `STOCK_PURCHASE`.
 - **Adjustment.** On approval, one allocation entry: `+valueDelta` on the branch in `STOCK_ADJUSTMENT` ("Écarts d'inventaire") and `−valueDelta` on the branch in `STOCK_PURCHASE`, with `valueDelta` signed (shrinkage negative in stock, so `STOCK_ADJUSTMENT` carries a positive cost; found stock the reverse). Shrinkage is a visible company cost and found stock reduces it.
 - **Period lock** applies to all of these postings, exactly as for expenses (`resolvePostingPeriod`): a movement dated in a locked month posts to the open current month as a late posting, and when the current month is itself locked the command is refused with `PERIOD_LOCKED`. A stock fact captured offline that replays into a locked current month is refused the same way an expense is today; an outbox deferral is the outbox's work (§6), not this module's.
@@ -123,7 +126,7 @@ Every read declares module `INVENTORY`, its roles, and branch scope (a caller se
 | `GET /v1/inventory-items/:itemId` | same | The part, on hand per magasin, average price and value for roles that see value. |
 | `GET /v1/stock/movements/:movementId` | same | One movement: a receipt with its invoice entry, evidence and warranty; an issue with its work order and vehicle; a count with its decision (#757 "each row opens the receipt"). Slice 3. |
 | `GET /v1/stock/movements` | same | Every movement of the store, newest first, filterable by kind and part: the Movements tab. Slice 5. |
-| `GET /v1/inventory-items/:itemId/movements` | same | Every movement, newest first: receipts with date, supplier, quantity, unit price, total, warranty end; issues with work order and vehicle; counts with reason, counter and approver; reversed rows marked, originals kept (#757). |
+| `GET /v1/inventory-items/:itemId/movements` | same | Every movement, newest first: receipts with date, supplier, quantity, unit price, total, warranty end; opening receipts as "Opening stock" / "Stock d'ouverture" with no supplier or invoice (price and total for the value roles only); issues with work order and vehicle; counts with reason, counter and approver; reversed rows marked, originals kept (#757). |
 | `GET /v1/stock/summary` | Direction, Administrateur, Finance | Store value, part count, negative-balance count, counts waiting (#760). |
 | `GET /v1/stock/levels` | same, quantities for Technicien | Parts list with quantity, average price and value; the total equals the sum of the rows to the franc and says when it includes flagged parts. |
 | `GET /v1/stock/counts?status=` | Administrateur, Technicien | Counts waiting, with system and counted quantity. |
@@ -142,7 +145,8 @@ At go-live the receipt takes the supplier as text, the way expenses do today (`c
 
 ## Forms (apps/web/AGENTS.md paved paths)
 
-- **Part picker** (#753): a combobox that searches `/v1/inventory-items?q=` as you type and offers "Créer l'article « … »" when nothing matches; creating opens a small inline form (name prefilled, unit, category) and returns to the form with the new part selected, without leaving it. Used by receive, issue and count.
+- **Part picker** (#753): a combobox that searches `/v1/inventory-items?q=` as you type and offers "Créer l'article « … »" when nothing matches; creating opens a small inline form (name prefilled, unit, category) and returns to the form with the new part selected, without leaving it. Used by receive, opening stock, issue and count.
+- **Record opening stock** (Direction, Administrateur): part (the picker, with inline create), quantity, unit price, the store value shown, date, optional note. No supplier, payment or invoice; the form says nothing is written in Money.
 - **Receive parts**: part, quantity, unit price, total shown, date, supplier, payment method, invoice photo, "More details" for warranty. One part per receipt at go-live; a multi-line delivery is several receipts.
 - **Issue parts**: from a work order ("Pièces du magasin") or a vehicle page; part, quantity, date; shows the balance and warns when the issue goes below it.
 - **Count**: part, system quantity shown, counted quantity, difference, reason. Admins see "Counts waiting" with approve and reject.

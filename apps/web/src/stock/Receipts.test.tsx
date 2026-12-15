@@ -20,6 +20,7 @@ const receipt: StockMovementListItem = {
   id: RECEIPT_ID,
   movementNumber: 1,
   kind: "RECEIPT",
+  opening: false,
   economicDate: "2026-12-10",
   quantity: 10,
   unitPriceMinor: 5_000,
@@ -152,6 +153,20 @@ describe("PartReceipts on a phone (#757, #828 review)", () => {
       expect(screen.queryByText("Total")).toBeNull();
     });
 
+    it("shows opening stock with its price and no supplier (owner, 2026-12-15)", async () => {
+      served = [{ ...receipt, opening: true, supplierName: null, warrantyEndDate: null }];
+      const { container } = show();
+      expect(await metaLines(container)).toEqual(["10 × 5 000 FCFA · Opening stock"]);
+      expect(container.querySelector('[data-slot="data-table-row"]')?.textContent).not.toContain("Not recorded");
+    });
+
+    it("shows the Technicien opening stock by count, with no price", async () => {
+      served = [{ ...receipt, opening: true, supplierName: null, warrantyEndDate: null, unitPriceMinor: null, valueMinor: null }];
+      const { container } = show("TECHNICIAN");
+      expect(await metaLines(container)).toEqual(["Qty 10 · Opening stock"]);
+      expect(container.querySelector('[data-slot="data-table-row"]')?.textContent).not.toContain("FCFA");
+    });
+
     it("says no receipts yet instead of a zero row", async () => {
       served = [];
       show();
@@ -167,6 +182,12 @@ describe("PartReceipts on a phone (#757, #828 review)", () => {
       const { container } = show();
       const [line] = await metaLines(container);
       expect(line).toMatch(new RegExp(`^10 × 5 000 FCFA · Gar\\. 30/06/2027 · ${SUPPLIER}$`));
+    });
+
+    it("calls opening stock « Stock d'ouverture »", async () => {
+      served = [{ ...receipt, opening: true, supplierName: null, warrantyEndDate: null }];
+      const { container } = show();
+      expect(await metaLines(container)).toEqual(["10 × 5 000 FCFA · Stock d'ouverture"]);
     });
   });
 });

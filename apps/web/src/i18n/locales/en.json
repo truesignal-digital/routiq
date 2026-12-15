@@ -1914,7 +1914,8 @@
         "counted": "Count saved. It waits for an Administrator's approval.",
         "countMatched": "Count saved: it matches the system.",
         "countApproved": "Count approved: the store is adjusted",
-        "countRejected": "Count rejected"
+        "countRejected": "Count rejected",
+        "openingRecorded": "Opening stock recorded"
       },
       "warnings": {
         "EVIDENCE_MISSING": "No invoice photo attached."
@@ -1982,7 +1983,22 @@
     "reverse": {
       "description": "Takes {quantity} × {part} back out of the store at {total}, and cancels the invoice in Money. The receipt stays in the history.",
       "reason": "Reason",
-      "otherReason": "Reason in your words"
+      "otherReason": "Reason in your words",
+      "openingDescription": "Takes {quantity} × {part} back out of the store at {total}. Opening stock has no invoice in Money, so nothing changes there. The opening stock stays in the history."
+    },
+    "opening": {
+      "kind": "Opening stock",
+      "title": "Opening stock",
+      "description": "Parts already on the shelf when you start using Stock, at what one cost. They go into the branch's store at that price. Nothing is recorded in Money: these parts were paid for before ROUTIQ.",
+      "groups": {
+        "what": "What is on the shelf"
+      },
+      "partRequired": "Pick the part on the shelf.",
+      "quantity": "Quantity on the shelf",
+      "total": "Store value",
+      "date": "Date counted",
+      "note": "Note",
+      "noMoney": "Nothing in Money: these parts were paid for before ROUTIQ."
     },
     "issue": {
       "description": "The parts leave the store of the vehicle's branch. Their cost goes on the vehicle in Money at the store's average price.",
@@ -2124,7 +2140,7 @@
         "countsWaiting": "Counts waiting",
         "countsWaitingHint": "Approve or reject them"
       },
-      "counted": "Weighted average price per part and store. Parts already on the shelf before Stock was set up count once they are received.",
+      "counted": "Weighted average price per part and store. Parts already on the shelf before Stock was set up count once they are recorded as opening stock.",
       "loadFailed": "Could not load the store’s figures."
     },
     "movements": {
@@ -3055,6 +3071,12 @@
       "submit": "Cancel receipt",
       "submitting": "Cancelling…",
       "dismiss": "Keep receipt"
+    },
+    "record-opening-stock": {
+      "label": "Record opening stock",
+      "short": "Opening stock",
+      "submit": "Record opening stock",
+      "submitting": "Recording…"
     },
     "issue-stock": {
       "label": "Take parts out",
