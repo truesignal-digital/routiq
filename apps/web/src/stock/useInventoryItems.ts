@@ -1,5 +1,5 @@
 import { keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type { InventoryItem, InventoryItemListResponse } from "@routiq/contracts";
+import type { InventoryItem, InventoryItemDetail, InventoryItemListResponse } from "@routiq/contracts";
 import { useActiveSession } from "../auth/store.js";
 import { authed, listQueryOptions } from "../lib/list-query.js";
 
@@ -90,16 +90,21 @@ export function usePartSearch(q: string, enabled = true) {
   return useQuery({ ...options, enabled: options.enabled !== false && enabled });
 }
 
-function isInventoryItem(value: unknown): value is InventoryItem {
-  return typeof value === "object" && value !== null && typeof (value as { id?: unknown }).id === "string";
+function isInventoryItem(value: unknown): value is InventoryItemDetail {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as { id?: unknown }).id === "string" &&
+    Array.isArray((value as { onHand?: unknown }).onHand)
+  );
 }
 
-/** One part, as its edit form needs it (its version included). */
+/** One part, as its edit form needs it (its version included), with its balance per store. */
 export function inventoryItemQueryOptions(workspaceSlug: string | undefined, itemId: string | undefined) {
   return queryOptions({
     queryKey: [...stockQueryKey(workspaceSlug), "item", itemId],
     enabled: workspaceSlug !== undefined && itemId !== undefined,
-    queryFn: authed(async (token, signal): Promise<InventoryItem> => {
+    queryFn: authed(async (token, signal): Promise<InventoryItemDetail> => {
       const response = await fetch(`/v1/inventory-items/${encodeURIComponent(itemId ?? "")}`, {
         headers: { authorization: `Bearer ${token}` },
         ...(signal === undefined ? {} : { signal }),

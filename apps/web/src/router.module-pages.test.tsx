@@ -60,10 +60,19 @@ describe("module pages open on Overview, and old filtered links keep working", (
     expect(location.search).toEqual(search);
   });
 
-  it("opens Stock on its Parts tab, keeping the all-parts filter (#753)", async () => {
-    expect(await land("/stock")).toEqual({ pathname: "/stock/parts", search: {} });
+  it("opens Stock on its Overview, keeping the Parts and Movements filters (#753, #760)", async () => {
+    expect(await land("/stock")).toEqual({ pathname: "/stock", search: {} });
     expect(await land("/stock/parts?show=all")).toEqual({ pathname: "/stock/parts", search: { show: "all" } });
+    expect(await land("/stock/parts?show=negative")).toEqual({ pathname: "/stock/parts", search: { show: "negative" } });
+    expect(await land("/stock/movements?kind=ISSUE")).toEqual({ pathname: "/stock/movements", search: { kind: "ISSUE" } });
+    expect(await land("/stock/movements?kind=SOLD")).toEqual({ pathname: "/stock/movements", search: {} });
     expect(await land("/stock/parts?show=everything")).toEqual({ pathname: "/stock/parts", search: {} });
+  });
+
+  it("opens Stock's Counts tab on the counts waiting, keeping a decided filter (#759)", async () => {
+    expect(await land("/stock/counts")).toEqual({ pathname: "/stock/counts", search: {} });
+    expect(await land("/stock/counts?status=REJECTED")).toEqual({ pathname: "/stock/counts", search: { status: "REJECTED" } });
+    expect(await land("/stock/counts?status=WAITING")).toEqual({ pathname: "/stock/counts", search: {} });
   });
 
   it("drops a filter value no list knows rather than failing the page", async () => {

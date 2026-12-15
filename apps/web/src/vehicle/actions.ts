@@ -16,6 +16,7 @@ import {
   FilePlus2,
   Fuel,
   Gauge,
+  PackageMinus,
   Paperclip,
   PlayCircle,
   Receipt,
@@ -112,6 +113,7 @@ export const VEHICLE_ACTIONS: readonly VehicleActionDef[] = [
     open: "form",
   },
   { key: "create-work-order", group: "maintenance", icon: ClipboardPlus, roles: WORKSHOP, open: "form" },
+  { key: "issue-stock", group: "maintenance", icon: PackageMinus, roles: WORKSHOP, open: "form" },
   { key: "approve-work-order", group: "maintenance", icon: BadgeCheck, roles: WORK_ORDER_DECIDERS, open: "record-form" },
   { key: "complete-work-order", group: "maintenance", icon: ClipboardCheck, roles: WORKSHOP, open: "record-form" },
   { key: "approve-completion", group: "maintenance", icon: ClipboardCheck, roles: WORK_ORDER_DECIDERS, open: "record-form" },
@@ -310,6 +312,7 @@ export function actionAvailability(
     case "transfer-branch":
     case "add-document":
     case "reverse-entry":
+    case "issue-stock":
       return enabled();
   }
 }

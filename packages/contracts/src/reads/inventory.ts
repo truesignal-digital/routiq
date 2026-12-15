@@ -43,11 +43,29 @@ export const inventoryItem = z.object({
 
 export const inventoryItemListResponse = listResponse(inventoryItem);
 
-/** `GET /v1/inventory-items/:itemId`. */
-export const inventoryItemDetail = inventoryItem;
+/**
+ * One store's balance of the part (#758): what the issue form shows and warns
+ * against. Quantities only: value is for the roles that read it (Proposed 2)
+ * and comes with the Stock Overview (slice 5). A store that never held the
+ * part is absent; a negative quantity is an overdrawn store.
+ */
+export const inventoryItemOnHand = z.object({
+  locationId: z.uuid(),
+  locationName: z.string(),
+  branchId: z.uuid(),
+  /** The store's branch by code, as a vehicle names its branch. */
+  branchCode: z.string(),
+  quantity: z.number().int(),
+});
+
+/** `GET /v1/inventory-items/:itemId`: the part, and its balance in each store of the caller's branches. */
+export const inventoryItemDetail = inventoryItem.extend({
+  onHand: z.array(inventoryItemOnHand),
+});
 
 export type InventoryItemListQuery = z.input<typeof inventoryItemListQuery>;
 export type InventoryItem = z.infer<typeof inventoryItem>;
 export type InventoryItemCategory = z.infer<typeof inventoryItemCategory>;
 export type InventoryItemListResponse = z.infer<typeof inventoryItemListResponse>;
 export type InventoryItemDetail = z.infer<typeof inventoryItemDetail>;
+export type InventoryItemOnHand = z.infer<typeof inventoryItemOnHand>;

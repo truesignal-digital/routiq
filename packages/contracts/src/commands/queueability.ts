@@ -53,6 +53,27 @@ export const COMMAND_QUEUEABILITY = {
    */
   "create-inventory-item": true,
   /*
+   * Parts that arrived at the store (#757): a fact with client ids for the
+   * movement and its invoice entry. The stock is in the store whatever the
+   * invoice's approval; the expense waits in Money above the band.
+   */
+  "receive-stock": true,
+  /*
+   * Parts that left the store to a work order or a vehicle, and parts that
+   * came back (#758): facts with client ids for the movement and its
+   * allocation entry. Over the balance is flagged, never refused; a replay
+   * into a locked current month is refused like an expense's (PERIOD_LOCKED).
+   */
+  "issue-stock": true,
+  "return-stock": true,
+  /*
+   * A count of a part on the shelf (#759): a fact with a client id. The
+   * server stores the system quantity when the count arrives; a difference
+   * waits for an Administrateur, so a replay never moves the balance by itself.
+   */
+  "count-stock": true,
+
+  /*
    * Suppliers (ADR-0016). Registering is a fact: the driver at a station with
    * no signal creates it from the expense form, which picks its client id
    * before the server answers, and the expense queued behind it names it. A
@@ -132,6 +153,17 @@ export const COMMAND_QUEUEABILITY = {
   "update-asset-details": false,
   /* An edit of a part against the version on screen, for the same reason. */
   "update-inventory-item": false,
+  /*
+   * Taking a receipt back is a correction of what was recorded, reversing its
+   * invoice in Money too, like reverse-entry: it needs the current state.
+   */
+  "reverse-stock-receipt": false,
+  /*
+   * Deciding a count (#759) is a decision: it applies the difference to the
+   * balance as it is at approval, so it needs the server.
+   */
+  "approve-stock-count": false,
+  "reject-stock-count": false,
   /*
    * Edits of a planned trip against the version on screen, for the same
    * reason: a late replay would overwrite someone else's change or fail on the

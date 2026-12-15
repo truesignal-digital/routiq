@@ -47,6 +47,9 @@ import "./commands/update-pending-entry.js";
 import "./commands/suppliers.js";
 import "./commands/acknowledge-approval-rules.js";
 import "./commands/inventory-items.js";
+import "./commands/stock-receipts.js";
+import "./commands/stock-issues.js";
+import "./commands/stock-counts.js";
 import { registerArtifactRoutes } from "./artifacts/routes.js";
 import { listCommands } from "./commands/dispatcher.js";
 import { commandPayloadHmacKey } from "./commands/payload-fingerprint.js";
@@ -75,6 +78,9 @@ import { registerApprovalThresholdsReadRoutes } from "./reads/approval-threshold
 import { registerCompanySettingsReadRoutes } from "./reads/company-settings.js";
 import { registerMyDashboardsReadRoutes } from "./reads/my-dashboards.js";
 import { registerInventoryReadRoutes } from "./reads/inventory-items.js";
+import { registerStockIssueReadRoutes, registerStockMovementReadRoutes } from "./reads/stock-movements.js";
+import { registerStockCountReadRoutes } from "./reads/stock-counts.js";
+import { registerStockOverviewReadRoutes } from "./reads/stock-overview.js";
 import { registerSupplierReadRoutes } from "./reads/suppliers.js";
 import { ANY_ROLE, defineRead, requireReadGates } from "./reads/define-read.js";
 import { enabledModuleSet } from "./reads/read-gate.js";
@@ -175,6 +181,10 @@ export function buildServer({
   registerCompanySettingsReadRoutes(app, db, requireAuth);
   registerMyDashboardsReadRoutes(app, db, requireAuth);
   registerInventoryReadRoutes(app, db, requireAuth);
+  registerStockMovementReadRoutes(app, db, requireAuth);
+  registerStockIssueReadRoutes(app, db, requireAuth);
+  registerStockCountReadRoutes(app, db, requireAuth);
+  registerStockOverviewReadRoutes(app, db, requireAuth);
   if (storage) registerArtifactRoutes(app, db, storage, requireAuth);
   const readDeps = { db, requireAuth };
   defineRead(app, readDeps, { path: "/v1/me", module: "CORE", roles: ANY_ROLE, branchScope: "workspace" }, async ({ auth, read }) => {

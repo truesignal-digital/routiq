@@ -112,6 +112,8 @@ const SCOPE_TARGETS: readonly ScopeTargetDeclaration[] = [
       "record-journey-sheet.v1",
       "record-haulage-job-sheet.v1",
       "plan-trip.v1",
+      "receive-stock.v1",
+      "count-stock.v1",
     ],
     meaning: "the branch the record is filed under or moved to; branchAuthorization checks it against the caller's scope",
   },

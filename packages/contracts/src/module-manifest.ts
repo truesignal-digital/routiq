@@ -208,8 +208,28 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
     // such preset yet (TEMPLATE_CODES), so it is off for trucking and bus, and
     // the vendor turns it on (ADR-0005).
     presetDefaults: /* @__PURE__ */ everyPreset(false),
-    commands: ["create-inventory-item", "update-inventory-item"],
-    reads: ["/v1/inventory-items", "/v1/inventory-items/:itemId"],
+    commands: [
+      "create-inventory-item",
+      "update-inventory-item",
+      "receive-stock",
+      "reverse-stock-receipt",
+      "issue-stock",
+      "return-stock",
+      "count-stock",
+      "approve-stock-count",
+      "reject-stock-count",
+    ],
+    reads: [
+      "/v1/inventory-items",
+      "/v1/inventory-items/:itemId",
+      "/v1/inventory-items/:itemId/movements",
+      "/v1/stock/movements/:movementId",
+      "/v1/stock/issues",
+      "/v1/stock/counts",
+      "/v1/stock/summary",
+      "/v1/stock/levels",
+      "/v1/stock/movements",
+    ],
     // The counter and drivers have no Stock work (docs/specs/stock.md, Proposed 2).
     roles: ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN"],
     whenOff: /* @__PURE__ */ offState("No Stock page and no part picker; parts and their history are kept."),

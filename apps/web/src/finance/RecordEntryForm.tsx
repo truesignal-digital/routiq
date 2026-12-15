@@ -42,6 +42,7 @@ import { useAssetRegistrationReference } from "../reference/asset-registration.j
 import { useAssetOptions } from "../assets/useAssetOptions.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
+import { manualCategories } from "../categories/manual.js";
 import { useCategories } from "../categories/useCategories.js";
 import { formatMonth, localizedLabel } from "../lib/format.js";
 import { notifyCommandSuccess } from "../lib/notify.js";
@@ -550,7 +551,7 @@ export function RecordEntryForm({
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  {(categoriesQuery.data ?? []).map((category) => (
+                  {manualCategories(categoriesQuery.data ?? [], editing?.category.code).map((category) => (
                     <SelectItem key={category.code} value={category.code}>
                       {localizedLabel(category)}
                     </SelectItem>

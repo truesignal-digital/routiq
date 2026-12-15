@@ -24,8 +24,10 @@ import {
   commands,
   financialEntries,
   financialPostings,
+  inventoryItems,
   postingPeriods,
   principals,
+  stockMovements,
   workOrders,
 } from "../db/schema.js";
 import { commandActors, toActor } from "./actors.js";
@@ -64,6 +66,7 @@ import {
 } from "./entry-cancellation.js";
 import type { AuthContext } from "../auth/types.js";
 import { canReadEntry, readableEntrySql } from "./money-scope.js";
+import { ordinaryEntrySql } from "./entry-kind.js";
 import { sendReadFailure } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { workspaceTimezone } from "./workspace-day.js";
@@ -193,10 +196,21 @@ export type EntryFilters = Omit<z.infer<typeof financialEntryFilters>, "view">;
  * filter. Reads `postingPeriods` as the list joins it. The Excel export (#429)
  * reads through this too, so the file and the list cannot disagree.
  */
-export function entryFilterConditions(auth: AuthContext, filters: EntryFilters): SQL[] {
+export function entryFilterConditions(
+  auth: AuthContext,
+  filters: EntryFilters,
+  options: { withAllocations?: boolean } = {},
+): SQL[] {
   const { status, direction, periodCode, economicMonth, evidence, assetId, branchId, supplier } =
     filters;
   const conditions: SQL[] = [readableEntrySql(auth)];
+  // Money lists money that moved. An allocation entry (a part's cost moved
+  // from the store to a vehicle, #758) is listed only on that vehicle's
+  // Money, where it is how the vehicle sees its parts once. It pays no
+  // supplier, so a supplier-spend drill-down never lists it.
+  if (!(options.withAllocations === true && assetId && !supplier)) {
+    conditions.push(ordinaryEntrySql());
+  }
   if (branchId) {
     conditions.push(eq(financialEntries.branchId, branchId));
   }
@@ -371,6 +385,24 @@ function entryItemColumns(assetId: string | undefined) {
     postedAt: financialEntries.postedAt,
     rowVersion: financialEntries.rowVersion,
     reversesEntryId: financialEntries.reversesEntryId,
+    entryKind: financialEntries.entryKind,
+    // An allocation entry's movement: the part and the quantity (#758).
+    stockMovement: sql<StockMovementRef | null>`(
+      select json_build_object(
+        'id', ${stockMovements.id},
+        'kind', ${stockMovements.kind},
+        'itemName', ${inventoryItems.name},
+        'quantity', abs(${stockMovements.quantity})
+      )
+      from ${stockMovements}
+      inner join ${inventoryItems}
+        on ${inventoryItems.workspaceId} = ${stockMovements.workspaceId}
+        and ${inventoryItems.id} = ${stockMovements.itemId}
+      where ${financialEntries.entryKind} = 'ALLOCATION'
+        and ${stockMovements.workspaceId} = ${financialEntries.workspaceId}
+        and ${stockMovements.financialEntryId} = ${financialEntries.id}
+      limit 1
+    )`,
     artifactCount: entryArtifactCountSql(),
     // The generated masking column: NULL for PLATFORM receipts, so the
     // principals join finds nothing and the operator stays unnamed.
@@ -415,6 +447,7 @@ function entryItemColumns(assetId: string | undefined) {
 }
 
 type EntryRow = typeof financialEntries.$inferSelect;
+type StockMovementRef = NonNullable<FinancialEntryListItem["stockMovement"]>;
 type CategoryRow = typeof categories.$inferSelect;
 
 /** A row of `entryItemColumns` as the joins above leave it. */
@@ -442,6 +475,8 @@ interface EntryItemRow extends EntryLinkRow {
   postedAt: Date | null;
   rowVersion: number;
   reversesEntryId: string | null;
+  entryKind: EntryRow["entryKind"];
+  stockMovement: StockMovementRef | null;
   artifactCount: number;
   recorderPrincipalId: string | null;
   recorderDisplayName: string | null;
@@ -486,12 +521,16 @@ function toEntryItem(row: EntryItemRow, withAsset: boolean): FinancialEntryListI
       scope: row.recorderScope,
     }),
     evidence: {
-      state: entryEvidenceState({
-        policy: row.evidencePolicy,
-        artifactCount: row.artifactCount,
-        paymentMethod: row.paymentMethod,
-        paymentReference: row.paymentReference,
-      }),
+      // An allocation moved no money and has no receipt to wait for (#758).
+      state:
+        row.entryKind === "ALLOCATION"
+          ? "NOT_EXPECTED"
+          : entryEvidenceState({
+              policy: row.evidencePolicy,
+              artifactCount: row.artifactCount,
+              paymentMethod: row.paymentMethod,
+              paymentReference: row.paymentReference,
+            }),
       artifactCount: row.artifactCount,
     },
     assetShareMinor:
@@ -505,6 +544,7 @@ function toEntryItem(row: EntryItemRow, withAsset: boolean): FinancialEntryListI
         }
       : null,
     links: toEntryLinks(row),
+    ...(row.stockMovement === null ? {} : { stockMovement: row.stockMovement }),
   };
 }
 
@@ -547,16 +587,21 @@ export function registerFinanceReadRoutes(
             return { error: "VALIDATION_FAILED" };
           }
 
-          const conditions = entryFilterConditions(auth, {
-            status,
-            direction,
-            periodCode,
-            economicMonth,
-            evidence,
-            assetId,
-            branchId,
-            supplier,
-          });
+          const conditions = entryFilterConditions(
+            auth,
+            {
+              status,
+              direction,
+              periodCode,
+              economicMonth,
+              evidence,
+              assetId,
+              branchId,
+              supplier,
+            },
+            // The vehicle's Money shows its parts from the store (#758).
+            { withAllocations: true },
+          );
           // One line per event (#427): a cancellation in its original's window
           // folds into the original's line. A WHERE condition, so the keyset
           // page size stays exact.
@@ -1088,6 +1133,8 @@ export function registerFinanceReadRoutes(
                 eq(financialEntries.workspaceId, postingPeriods.workspaceId),
                 eq(financialEntries.postingPeriodId, postingPeriods.id),
                 inArray(financialEntries.status, [...ledgerEntryStatuses]),
+                // The month's entries are the money that moved in it (#758).
+                ordinaryEntrySql(),
               ),
             )
             .where(eq(postingPeriods.workspaceId, auth.workspaceId))

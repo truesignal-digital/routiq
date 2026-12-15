@@ -219,6 +219,12 @@
     "PIN_CHANGE_LOCKED": "Trop de codes erronés : votre accès est verrouillé pour un moment. Réessayez plus tard, ou demandez à un administrateur de réinitialiser votre code PIN.",
     "PIN_CHANGE_REQUIRED": "Choisissez votre propre code PIN avant de continuer.",
     "INVENTORY_ITEM_NAME_TAKEN": "Un article porte déjà ce nom. Choisissez-le dans la liste ou donnez un autre nom.",
+    "STOCK_RECEIPT_ALREADY_REVERSED": "Cette réception a déjà été annulée.",
+    "STOCK_RECEIPT_EXPENSE_PENDING": "La facture de cette réception attend encore dans Argent. Approuvez-la ou rejetez-la d'abord, puis annulez la réception.",
+    "STOCK_VALUATION_REFUSED": "Le magasin ne peut pas prendre cette quantité ou ce montant. Vérifiez les chiffres et réessayez.",
+    "STOCK_RETURN_EXCEEDS_ISSUE": "Plus d'articles qu'il n'en reste sortis sur cette sortie. Vérifiez la quantité.",
+    "STOCK_COUNT_REASON_REQUIRED": "Le comptage diffère du système : indiquez pourquoi.",
+    "STOCK_COUNT_ADMIN_DECIDES": "La Direction ne décide que les inventaires faits par un Administrateur. Demandez à un Administrateur.",
     "PARTY_NAME_TAKEN": "Un fournisseur porte déjà ce nom. Choisissez-le dans la liste, ou donnez à celui-ci un nom qui les distingue."
   },
   "assets": {
@@ -1097,7 +1103,8 @@
     "DRIVER_DOUBLE_BOOKED": "Ce chauffeur est déjà prévu sur une autre activité au même moment.",
     "VEHICLE_GROUNDED": "Ce véhicule est immobilisé en ce moment. Il doit être remis en service avant de partir.",
     "TRIP_STARTED_OFF_PLAN": "Démarré avec un autre véhicule ou un autre chauffeur que ceux prévus.",
-    "TRIP_STARTED_AFTER_CANCELLATION": "Cette activité avait été annulée, mais elle a été démarrée hors connexion. Elle est de nouveau en cours."
+    "TRIP_STARTED_AFTER_CANCELLATION": "Cette activité avait été annulée, mais elle a été démarrée hors connexion. Elle est de nouveau en cours.",
+    "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Comptez l'étagère et réceptionnez ce qui manque."
   },
   "activities": {
     "title": "Activités",
@@ -1835,7 +1842,10 @@
     "page": {
       "tabs": {
         "label": "Sections de la page",
-        "parts": "Articles"
+        "parts": "Articles",
+        "counts": "Inventaires",
+        "overview": "Vue d’ensemble",
+        "movements": "Mouvements"
       }
     },
     "parts": {
@@ -1855,7 +1865,8 @@
       "filters": {
         "show": "Afficher",
         "active": "Articles actifs",
-        "all": "Tous les articles"
+        "all": "Tous les articles",
+        "negative": "Sous zéro"
       },
       "loading": "Chargement des articles…",
       "loadFailed": "Impossible de charger les articles.",
@@ -1894,8 +1905,257 @@
     "notify": {
       "success": {
         "partCreated": "Article créé",
-        "partUpdated": "Article mis à jour"
+        "partUpdated": "Article mis à jour",
+        "received": "Articles réceptionnés",
+        "receivedInvoiceWaits": "Articles réceptionnés. La facture attend une approbation dans Argent.",
+        "receiptReversed": "Réception annulée",
+        "issued": "Articles sortis",
+        "returned": "Articles retournés au magasin",
+        "counted": "Inventaire enregistré. Il attend l'approbation d'un Administrateur.",
+        "countMatched": "Inventaire enregistré : il correspond au système.",
+        "countApproved": "Inventaire approuvé : le magasin est ajusté",
+        "countRejected": "Inventaire rejeté"
+      },
+      "warnings": {
+        "EVIDENCE_MISSING": "Aucune photo de facture jointe."
       }
+    },
+    "receive": {
+      "description": "Les articles entrent au magasin de l'agence, et la facture du fournisseur est enregistrée dans Argent.",
+      "groups": {
+        "what": "Ce qui est arrivé",
+        "invoice": "Fournisseur et facture"
+      },
+      "part": "Article",
+      "partRequired": "Choisissez l'article reçu.",
+      "quantity": "Quantité",
+      "unitPrice": "Prix unitaire",
+      "total": "Total",
+      "date": "Date de réception",
+      "branch": "Agence",
+      "supplier": "Fournisseur",
+      "paymentMethod": "Moyen de paiement",
+      "invoice": "Photo de la facture",
+      "warrantyStart": "Début de garantie",
+      "warrantyEnd": "Fin de garantie",
+      "warrantyKm": "Limite de garantie en km",
+      "kmUnit": "km",
+      "paymentReference": "Référence du paiement"
+    },
+    "receipts": {
+      "title": "Réceptions",
+      "loading": "Chargement des réceptions…",
+      "loadFailed": "Impossible de charger les réceptions.",
+      "empty": "Aucune réception de {part} pour l'instant.",
+      "columns": {
+        "date": "Date",
+        "supplier": "Fournisseur",
+        "quantity": "Quantité",
+        "unitPrice": "Prix unitaire",
+        "total": "Total",
+        "warrantyEnd": "Fin de garantie",
+        "status": "Statut"
+      },
+      "status": {
+        "received": "Réceptionné",
+        "reversed": "Annulée",
+        "reversal": "Annulation",
+        "negative": "Sous zéro"
+      },
+      "quantityLine": "Qté {quantity}",
+      "quantityPriceLine": "{quantity} × {price}",
+      "warrantyLine": "Gar. {date}"
+    },
+    "receipt": {
+      "title": "Réception",
+      "reversalTitle": "Annulation de réception",
+      "loading": "Chargement de la réception…",
+      "loadFailed": "Impossible de charger la réception.",
+      "store": "Magasin",
+      "entry": "Facture dans Argent",
+      "warranty": "Garantie",
+      "kmLimit": "{km, number} km",
+      "quantityWithUnit": "{quantity} {unit}",
+      "openReversal": "Voir l'annulation",
+      "openReceipt": "Voir la réception annulée"
+    },
+    "reverse": {
+      "description": "Retire {quantity} × {part} du magasin pour {total}, et annule la facture dans Argent. La réception reste dans l'historique.",
+      "reason": "Motif",
+      "otherReason": "Motif en vos mots"
+    },
+    "issue": {
+      "description": "Les articles sortent du magasin de l'agence du véhicule. Leur coût va sur le véhicule dans Argent, au prix moyen du magasin.",
+      "vehicle": "Véhicule",
+      "workOrder": "Ordre de travail",
+      "workOrderTarget": "{number} · {vehicle}",
+      "partRequired": "Choisissez l'article qui sort du magasin.",
+      "inStore": "En magasin : {quantity} {unit}",
+      "belowBalance": "Le magasin en a {balance}. Cette sortie porte son solde à {after} : elle est enregistrée et signalée pour qu'on compte l'étagère.",
+      "date": "Date de sortie"
+    },
+    "return": {
+      "description": "{part} revient au magasin depuis {target}. Il en reste au plus {remaining} {unit} sortis.",
+      "remaining": "Encore sortis : {remaining} {unit}",
+      "date": "Date du retour"
+    },
+    "issues": {
+      "title": "Articles sortis",
+      "workOrderTitle": "Pièces du magasin",
+      "loading": "Chargement des articles sortis…",
+      "loadFailed": "Impossible de charger les articles sortis.",
+      "empty": "Aucun {part} sorti pour l'instant.",
+      "noneOnWorkOrder": "Aucune pièce du magasin sur cet ordre de travail pour l'instant.",
+      "direct": "Directement au véhicule",
+      "outLine": "{quantity, plural, one {# sorti} other {# sortis}}",
+      "backLine": "{quantity, plural, one {# retourné} other {# retournés}}",
+      "lineSummary": "{quantity} {unit} · {date}",
+      "lineSummaryReturned": "{quantity} {unit} · {date} · {returned, plural, one {# retourné} other {# retournés}}",
+      "columns": {
+        "date": "Date",
+        "vehicle": "Véhicule",
+        "workOrder": "Ordre de travail",
+        "quantity": "Quantité",
+        "value": "Coût",
+        "status": "État"
+      },
+      "status": {
+        "issued": "Sorti",
+        "partlyReturned": "{returned, plural, one {# retourné} other {# retournés}}",
+        "allReturned": "Tout retourné",
+        "return": "Retour"
+      }
+    },
+    "count": {
+      "description": "Ce qui est sur l'étagère. S'il diffère du système, un Administrateur approuve avant que le magasin change.",
+      "partRequired": "Choisissez l'article compté.",
+      "system": "Le système indique :",
+      "quantityUnit": "{quantity} {unit}",
+      "counted": "Compté sur l'étagère",
+      "difference": "Écart :",
+      "waitsForApproval": "attend l'approbation",
+      "reason": "Motif de l'écart",
+      "reasonPlaceholder": "Choisissez un motif",
+      "reasonText": "Dites ce qui s'est passé",
+      "reasonRequired": "Le comptage diffère du système : choisissez un motif.",
+      "reasonTextRequired": "Dites ce qui s'est passé.",
+      "reasons": {
+        "DAMAGED": "Abîmé",
+        "LOST": "Perdu",
+        "FOUND": "Retrouvé",
+        "ENTRY_ERROR": "Erreur de saisie",
+        "OTHER": "Autre"
+      }
+    },
+    "counts": {
+      "loading": "Chargement des inventaires…",
+      "loadFailed": "Impossible de charger les inventaires.",
+      "empty": {
+        "SUBMITTED": "Aucun inventaire n'attend de décision.",
+        "APPROVED": "Aucun inventaire approuvé pour l'instant.",
+        "REJECTED": "Aucun inventaire rejeté."
+      },
+      "filters": {
+        "show": "Afficher",
+        "waiting": "Inventaires en attente",
+        "approved": "Approuvés",
+        "rejected": "Rejetés"
+      },
+      "columns": {
+        "part": "Article",
+        "quantities": "Compté / système",
+        "reason": "Motif",
+        "countedBy": "Compté par",
+        "decidedBy": "Décidé par",
+        "status": "Statut",
+        "date": "Date",
+        "people": "Compté et approuvé par"
+      },
+      "quantities": "{counted} compté(s) · système {system} · {difference}",
+      "historyQuantities": "{counted} compté(s) · {change}",
+      "countedByLine": "{name}, {date}",
+      "people": "Compté par {counter} · approuvé par {approver}",
+      "noDifference": "Aucun écart",
+      "waiting": "En attente",
+      "matched": "Conforme au système",
+      "status": {
+        "SUBMITTED": "En attente",
+        "APPROVED": "Approuvé",
+        "REJECTED": "Rejeté"
+      },
+      "approveHint": "Approuver fixe la quantité de {part} au magasin à ce qui a été compté.",
+      "rejectHint": "Rejeter laisse la quantité de {part} au magasin telle quelle. La personne qui a compté voit votre motif.",
+      "facts": {
+        "counted": "Compté",
+        "systemThen": "Système au comptage",
+        "systemNow": "Au magasin maintenant",
+        "reason": "Motif",
+        "countedBy": "Compté par"
+      },
+      "change": "Le magasin change de {change} pour arriver à {counted} {unit}.",
+      "changeMoved": "Des articles ont bougé depuis le comptage : le magasin change de {change} pour arriver à {counted} {unit}.",
+      "rejectReason": "Motif du rejet",
+      "note": "Note",
+      "optional": "(facultatif)",
+      "historyTitle": "Inventaires",
+      "historyEmpty": "Aucun inventaire de {part} avec un écart approuvé pour l'instant."
+    },
+    "levels": {
+      "columns": {
+        "quantity": "En stock",
+        "average": "Prix moyen",
+        "value": "Valeur"
+      },
+      "onHandLine": "{quantity} en stock",
+      "noneOnHand": "Aucun en stock",
+      "negative": "Sous zéro",
+      "total": "Valeur de ces articles : {value}",
+      "totalIncludesFlagged": "{count, plural, one {Inclut # article sous zéro} other {Inclut # articles sous zéro}}"
+    },
+    "overview": {
+      "tiles": {
+        "value": "Valeur du magasin",
+        "valueIncludesFlagged": "{count, plural, one {Inclut # article sous zéro} other {Inclut # articles sous zéro}}",
+        "valueInfo": "Les articles en stock à leur prix moyen pondéré, d’après chaque réception, sortie et retour des magasins de vos agences.",
+        "parts": "Articles en stock",
+        "partsHint": "{count, plural, one {sur # article} other {sur # articles}}",
+        "negative": "Solde négatif",
+        "negativeHint": "Articles à compter",
+        "countsWaiting": "Inventaires en attente",
+        "countsWaitingHint": "À approuver ou rejeter"
+      },
+      "counted": "Prix moyen pondéré par article et par magasin. Les articles déjà en rayon avant la mise en place du Stock comptent une fois réceptionnés.",
+      "loadFailed": "Impossible de charger les chiffres du magasin."
+    },
+    "movements": {
+      "columns": {
+        "date": "Date",
+        "part": "Article",
+        "quantity": "Quantité",
+        "value": "Valeur",
+        "where": "Véhicule ou fournisseur",
+        "kind": "Mouvement"
+      },
+      "kinds": {
+        "RECEIPT": "Réception",
+        "RECEIPT_REVERSAL": "Réception annulée",
+        "ISSUE": "Sorti",
+        "RETURN": "Retour",
+        "ADJUSTMENT": "Ajustement"
+      },
+      "filters": {
+        "part": "Article",
+        "kind": "Mouvement",
+        "all": "Tous",
+        "RECEIPT": "Réceptions",
+        "RECEIPT_REVERSAL": "Réceptions annulées",
+        "ISSUE": "Articles sortis",
+        "RETURN": "Retours"
+      },
+      "vehicleWorkOrder": "{vehicle} · {workOrder}",
+      "loading": "Chargement des mouvements…",
+      "loadFailed": "Impossible de charger les mouvements.",
+      "empty": "Aucun mouvement pour l’instant."
     }
   },
   "persons": {
@@ -2783,6 +3043,49 @@
       "submit": "Enregistrer l'article",
       "submitting": "Enregistrement…"
     },
+    "receive-stock": {
+      "label": "Réceptionner des articles",
+      "short": "Réceptionner",
+      "submit": "Réceptionner les articles",
+      "submitting": "Réception…"
+    },
+    "reverse-stock-receipt": {
+      "label": "Annuler la réception",
+      "short": "Annuler la réception",
+      "submit": "Annuler la réception",
+      "submitting": "Annulation…",
+      "dismiss": "Garder la réception"
+    },
+    "issue-stock": {
+      "label": "Sortir des articles",
+      "short": "Sortir",
+      "submit": "Sortir les articles",
+      "submitting": "Sortie…"
+    },
+    "return-stock": {
+      "label": "Retourner des articles",
+      "short": "Retourner",
+      "submit": "Retourner les articles",
+      "submitting": "Retour…"
+    },
+    "count-stock": {
+      "label": "Compter un article",
+      "short": "Compter",
+      "submit": "Enregistrer l'inventaire",
+      "submitting": "Enregistrement…"
+    },
+    "approve-stock-count": {
+      "label": "Approuver l'inventaire",
+      "short": "Approuver",
+      "submit": "Approuver l'inventaire",
+      "submitting": "Approbation…"
+    },
+    "reject-stock-count": {
+      "label": "Rejeter l'inventaire",
+      "short": "Rejeter",
+      "submit": "Rejeter l'inventaire",
+      "submitting": "Rejet…"
+    },
     "register-supplier": {
       "label": "Nouveau fournisseur",
       "submit": "Ajouter le fournisseur",
@@ -3175,7 +3478,9 @@
       "forTrip": "pour l'activité {number}",
       "forWorkOrder": "pour l'ordre de travail {ref}",
       "ofEntry": "sur une écriture de {amount}",
-      "lifetime": "Depuis l'enregistrement, toutes écritures comptabilisées : Recettes {revenue} · Dépenses {expenses} · {result}. Montants saisis dans ROUTIQ : ni trésorerie, ni impôts, ni remboursements de prêt."
+      "lifetime": "Depuis l'enregistrement, toutes écritures comptabilisées : Recettes {revenue} · Dépenses {expenses} · {result}. Montants saisis dans ROUTIQ : ni trésorerie, ni impôts, ni remboursements de prêt.",
+      "storeParts": "Pièces du magasin · {part} × {quantity}",
+      "storePartsReturned": "Pièces rendues au magasin · {part} × {quantity}"
     },
     "layers": {
       "DIRECT": "Direct",
@@ -3519,6 +3824,9 @@
         "search": "Rechercher une action",
         "searchPlaceholder": "Rechercher, ex. plein, renouveler, valider",
         "noMatch": "Aucune action ne correspond à « {query} »."
+      },
+      "issue-stock": {
+        "description": "Des articles du magasin vont sur ce véhicule, au prix moyen du magasin."
       }
     },
     "badge": {

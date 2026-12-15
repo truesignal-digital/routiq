@@ -117,6 +117,42 @@ export const COMMAND_ERROR_CODES = [
    * "Filtre à huile" = " filtre a HUILE ".
    */
   "INVENTORY_ITEM_NAME_TAKEN",
+  /**
+   * `reverse-stock-receipt` on a receipt already taken back (#757). A receipt
+   * is reversed at most once (`stock_movements_reverses_uq`).
+   */
+  "STOCK_RECEIPT_ALREADY_REVERSED",
+  /**
+   * `reverse-stock-receipt` while the receipt's invoice still waits in Money's
+   * approval queue: approve or reject the invoice first, then take the
+   * receipt back.
+   */
+  "STOCK_RECEIPT_EXPENSE_PENDING",
+  /**
+   * The store's arithmetic refused the movement (`packages/domain`
+   * stock-valuation's RangeError): a quantity or a value it cannot take.
+   */
+  "STOCK_VALUATION_REFUSED",
+  /**
+   * `return-stock` for more than the issue still has out: what was issued less
+   * what already came back (#758). `metadata.remainingQuantity` says how many
+   * may still come back.
+   */
+  "STOCK_RETURN_EXCEEDS_ISSUE",
+  /**
+   * `count-stock` with no reason while the count differs from the system
+   * (#759): only the server knows the system quantity at the time of the
+   * count, so it is the one that asks. `metadata.systemQuantity` says what the
+   * store held.
+   */
+  "STOCK_COUNT_REASON_REQUIRED",
+  /**
+   * Direction approving or rejecting a count that an Administrateur did not
+   * make (docs/specs/stock.md, Proposed 3): an Administrateur decides counts;
+   * Direction decides only an Administrateur's own, so that no Administrateur
+   * waits on themselves.
+   */
+  "STOCK_COUNT_ADMIN_DECIDES",
   /** A username already exists in this workspace (`credentials_ws_username_uq`). */
   "USERNAME_TAKEN",
   /** Demoting or deactivating the workspace's only remaining active DIRECTOR. */
@@ -331,6 +367,12 @@ export const COMMAND_WARNING_CODES = [
    * the trip's `discrepancy_codes`.
    */
   "TRIP_STARTED_AFTER_CANCELLATION",
+  /**
+   * An issue took the store's balance of the part below zero (#758). Warn,
+   * don't block: the part left the shelf. The movement keeps the
+   * NEGATIVE_BALANCE flag until a receipt or a count brings the balance back.
+   */
+  "STOCK_NEGATIVE_BALANCE",
 ] as const;
 
 export type CommandWarningCode = (typeof COMMAND_WARNING_CODES)[number];

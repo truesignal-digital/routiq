@@ -3,11 +3,14 @@ import { AssetActionForm } from "@/assets/AssetActions.js";
 import { DocumentForm } from "@/documents/DocumentForm.js";
 import { RecordEntryForm } from "@/finance/RecordEntryForm.js";
 import { CreateWorkOrderForm, ReportIssueForm } from "@/maintenance/MaintenanceDialogs.js";
+import { Suspense } from "react";
+import { moduleVehicleForm } from "../../modules/manifest.js";
 import { useVehicle } from "../context.js";
 import { AddNoteForm } from "../forms/AddNoteForm.js";
 import { useCustodianSlot } from "../forms/CustodianField.js";
 import { LogFuelForm } from "../forms/LogFuelForm.js";
 import type { StepKey } from "../model.js";
+import { PanelLoading } from "./shared.js";
 
 /**
  * A form about the vehicle itself, with no record behind it: the panel's only
@@ -108,8 +111,15 @@ export function StandaloneForm({ stepKey }: { stepKey: StepKey }) {
           onDismiss={dismiss}
         />
       );
-    default:
-      return null;
+    default: {
+      // A module's own action (Stock's Issue parts): its manifest draws the form.
+      const ModuleForm = moduleVehicleForm(stepKey);
+      return ModuleForm === undefined ? null : (
+        <Suspense fallback={<PanelLoading />}>
+          <ModuleForm />
+        </Suspense>
+      );
+    }
   }
 }
 

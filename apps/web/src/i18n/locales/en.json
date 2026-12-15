@@ -219,6 +219,12 @@
     "PIN_CHANGE_LOCKED": "Too many wrong PINs, so your login is locked for a while. Try again later, or ask an administrator to reset your PIN.",
     "PIN_CHANGE_REQUIRED": "Choose your own PIN before you continue.",
     "INVENTORY_ITEM_NAME_TAKEN": "A part with this name already exists. Pick it from the list or use another name.",
+    "STOCK_RECEIPT_ALREADY_REVERSED": "This receipt was already cancelled.",
+    "STOCK_RECEIPT_EXPENSE_PENDING": "The invoice of this receipt is still waiting in Money. Approve or reject it first, then cancel the receipt.",
+    "STOCK_VALUATION_REFUSED": "The store cannot take this quantity or amount. Check the figures and try again.",
+    "STOCK_RETURN_EXCEEDS_ISSUE": "More parts than are still out. Check the quantity.",
+    "STOCK_COUNT_REASON_REQUIRED": "The count differs from the system: say why.",
+    "STOCK_COUNT_ADMIN_DECIDES": "Direction decides only a count an Administrator made. Ask an Administrator.",
     "PARTY_NAME_TAKEN": "A supplier with this name already exists. Pick it from the list, or give this one a name that tells them apart."
   },
   "assets": {
@@ -1097,7 +1103,8 @@
     "DRIVER_DOUBLE_BOOKED": "This driver is already booked on another activity at the same time.",
     "VEHICLE_GROUNDED": "This vehicle is grounded right now. It must be released to service before it leaves.",
     "TRIP_STARTED_OFF_PLAN": "Started with a vehicle or driver other than the one planned.",
-    "TRIP_STARTED_AFTER_CANCELLATION": "This activity had been cancelled, but it was started offline. It is running again."
+    "TRIP_STARTED_AFTER_CANCELLATION": "This activity had been cancelled, but it was started offline. It is running again.",
+    "STOCK_NEGATIVE_BALANCE": "The store had fewer than that, so its balance is below zero. Count the shelf and receive what is missing."
   },
   "activities": {
     "title": "Activities",
@@ -1835,7 +1842,10 @@
     "page": {
       "tabs": {
         "label": "Page sections",
-        "parts": "Parts"
+        "parts": "Parts",
+        "counts": "Counts",
+        "overview": "Overview",
+        "movements": "Movements"
       }
     },
     "parts": {
@@ -1855,7 +1865,8 @@
       "filters": {
         "show": "Show",
         "active": "Active parts",
-        "all": "All parts"
+        "all": "All parts",
+        "negative": "Below zero"
       },
       "loading": "Loading parts…",
       "loadFailed": "Could not load the parts.",
@@ -1894,8 +1905,257 @@
     "notify": {
       "success": {
         "partCreated": "Part created",
-        "partUpdated": "Part updated"
+        "partUpdated": "Part updated",
+        "received": "Parts received",
+        "receivedInvoiceWaits": "Parts received. The invoice waits for approval in Money.",
+        "receiptReversed": "Receipt cancelled",
+        "issued": "Parts taken out",
+        "returned": "Parts returned to the store",
+        "counted": "Count saved. It waits for an Administrator's approval.",
+        "countMatched": "Count saved: it matches the system.",
+        "countApproved": "Count approved: the store is adjusted",
+        "countRejected": "Count rejected"
+      },
+      "warnings": {
+        "EVIDENCE_MISSING": "No invoice photo attached."
       }
+    },
+    "receive": {
+      "description": "The parts go into the branch's store, and the supplier invoice is recorded in Money.",
+      "groups": {
+        "what": "What arrived",
+        "invoice": "Supplier and invoice"
+      },
+      "part": "Part",
+      "partRequired": "Pick the part that arrived.",
+      "quantity": "Quantity",
+      "unitPrice": "Unit price",
+      "total": "Total",
+      "date": "Date received",
+      "branch": "Branch",
+      "supplier": "Supplier",
+      "paymentMethod": "Payment method",
+      "invoice": "Invoice photo",
+      "warrantyStart": "Warranty starts",
+      "warrantyEnd": "Warranty ends",
+      "warrantyKm": "Warranty km limit",
+      "kmUnit": "km",
+      "paymentReference": "Payment reference"
+    },
+    "receipts": {
+      "title": "Receipts",
+      "loading": "Loading receipts…",
+      "loadFailed": "Could not load the receipts.",
+      "empty": "No receipts of {part} yet.",
+      "columns": {
+        "date": "Date",
+        "supplier": "Supplier",
+        "quantity": "Quantity",
+        "unitPrice": "Unit price",
+        "total": "Total",
+        "warrantyEnd": "Warranty ends",
+        "status": "Status"
+      },
+      "status": {
+        "received": "Received",
+        "reversed": "Cancelled",
+        "reversal": "Cancellation",
+        "negative": "Below zero"
+      },
+      "quantityLine": "Qty {quantity}",
+      "quantityPriceLine": "{quantity} × {price}",
+      "warrantyLine": "Wty {date}"
+    },
+    "receipt": {
+      "title": "Receipt",
+      "reversalTitle": "Receipt cancellation",
+      "loading": "Loading the receipt…",
+      "loadFailed": "Could not load the receipt.",
+      "store": "Store",
+      "entry": "Invoice in Money",
+      "warranty": "Warranty",
+      "kmLimit": "{km, number} km",
+      "quantityWithUnit": "{quantity} {unit}",
+      "openReversal": "See the cancellation",
+      "openReceipt": "See the cancelled receipt"
+    },
+    "reverse": {
+      "description": "Takes {quantity} × {part} back out of the store at {total}, and cancels the invoice in Money. The receipt stays in the history.",
+      "reason": "Reason",
+      "otherReason": "Reason in your words"
+    },
+    "issue": {
+      "description": "The parts leave the store of the vehicle's branch. Their cost goes on the vehicle in Money at the store's average price.",
+      "vehicle": "Vehicle",
+      "workOrder": "Work order",
+      "workOrderTarget": "{number} · {vehicle}",
+      "partRequired": "Pick the part that leaves the store.",
+      "inStore": "In store: {quantity} {unit}",
+      "belowBalance": "The store holds {balance}. Taking this out brings its balance to {after}: it is saved and flagged so someone counts the shelf.",
+      "date": "Date issued"
+    },
+    "return": {
+      "description": "{part} back to the store from {target}. At most {remaining} {unit} are still out.",
+      "remaining": "Still out: {remaining} {unit}",
+      "date": "Date returned"
+    },
+    "issues": {
+      "title": "Taken out",
+      "workOrderTitle": "Parts from the store",
+      "loading": "Loading parts taken out…",
+      "loadFailed": "Could not load the parts taken out.",
+      "empty": "No {part} taken out yet.",
+      "noneOnWorkOrder": "No parts from the store on this work order yet.",
+      "direct": "Straight to the vehicle",
+      "outLine": "{quantity} out",
+      "backLine": "{quantity} back",
+      "lineSummary": "{quantity} {unit} · {date}",
+      "lineSummaryReturned": "{quantity} {unit} · {date} · {returned} back",
+      "columns": {
+        "date": "Date",
+        "vehicle": "Vehicle",
+        "workOrder": "Work order",
+        "quantity": "Quantity",
+        "value": "Cost",
+        "status": "Status"
+      },
+      "status": {
+        "issued": "Taken out",
+        "partlyReturned": "{returned} returned",
+        "allReturned": "All returned",
+        "return": "Return"
+      }
+    },
+    "count": {
+      "description": "What is on the shelf. When it differs from the system, an Administrator approves before the store changes.",
+      "partRequired": "Pick the part you counted.",
+      "system": "System says:",
+      "quantityUnit": "{quantity} {unit}",
+      "counted": "Counted on the shelf",
+      "difference": "Difference:",
+      "waitsForApproval": "waits for approval",
+      "reason": "Reason for the difference",
+      "reasonPlaceholder": "Choose a reason",
+      "reasonText": "Say what happened",
+      "reasonRequired": "The count differs from the system: choose a reason.",
+      "reasonTextRequired": "Say what happened.",
+      "reasons": {
+        "DAMAGED": "Damaged",
+        "LOST": "Lost",
+        "FOUND": "Found",
+        "ENTRY_ERROR": "Entry error",
+        "OTHER": "Other"
+      }
+    },
+    "counts": {
+      "loading": "Loading counts…",
+      "loadFailed": "Could not load the counts.",
+      "empty": {
+        "SUBMITTED": "No count waits for a decision.",
+        "APPROVED": "No approved count yet.",
+        "REJECTED": "No rejected count."
+      },
+      "filters": {
+        "show": "Show",
+        "waiting": "Counts waiting",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "columns": {
+        "part": "Part",
+        "quantities": "Counted / system",
+        "reason": "Reason",
+        "countedBy": "Counted by",
+        "decidedBy": "Decided by",
+        "status": "Status",
+        "date": "Date",
+        "people": "Counted and approved by"
+      },
+      "quantities": "{counted} counted · system {system} · {difference}",
+      "historyQuantities": "{counted} counted · {change}",
+      "countedByLine": "{name}, {date}",
+      "people": "Counted by {counter} · approved by {approver}",
+      "noDifference": "No difference",
+      "waiting": "Waiting",
+      "matched": "Matched the system",
+      "status": {
+        "SUBMITTED": "Waiting",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected"
+      },
+      "approveHint": "Approving sets the store's quantity of {part} to what was counted.",
+      "rejectHint": "Rejecting leaves the store's quantity of {part} as it is. The counter sees your reason.",
+      "facts": {
+        "counted": "Counted",
+        "systemThen": "System at the count",
+        "systemNow": "In the store now",
+        "reason": "Reason",
+        "countedBy": "Counted by"
+      },
+      "change": "The store changes by {change} to {counted} {unit}.",
+      "changeMoved": "Parts moved since the count: the store changes by {change} to {counted} {unit}.",
+      "rejectReason": "Reason for rejecting",
+      "note": "Note",
+      "optional": "(optional)",
+      "historyTitle": "Counts",
+      "historyEmpty": "No approved count of {part} with a difference yet."
+    },
+    "levels": {
+      "columns": {
+        "quantity": "On hand",
+        "average": "Average price",
+        "value": "Value"
+      },
+      "onHandLine": "{quantity} on hand",
+      "noneOnHand": "None on hand",
+      "negative": "Below zero",
+      "total": "Value of these parts: {value}",
+      "totalIncludesFlagged": "{count, plural, one {Includes # part below zero} other {Includes # parts below zero}}"
+    },
+    "overview": {
+      "tiles": {
+        "value": "Store value",
+        "valueIncludesFlagged": "{count, plural, one {Includes # part below zero} other {Includes # parts below zero}}",
+        "valueInfo": "The parts on hand at their weighted average price, from every receipt, part taken out and return in your branches’ stores.",
+        "parts": "Parts in stock",
+        "partsHint": "{count, plural, one {of # part} other {of # parts}}",
+        "negative": "Negative balance",
+        "negativeHint": "Count these parts",
+        "countsWaiting": "Counts waiting",
+        "countsWaitingHint": "Approve or reject them"
+      },
+      "counted": "Weighted average price per part and store. Parts already on the shelf before Stock was set up count once they are received.",
+      "loadFailed": "Could not load the store’s figures."
+    },
+    "movements": {
+      "columns": {
+        "date": "Date",
+        "part": "Part",
+        "quantity": "Quantity",
+        "value": "Value",
+        "where": "Vehicle or supplier",
+        "kind": "Movement"
+      },
+      "kinds": {
+        "RECEIPT": "Receipt",
+        "RECEIPT_REVERSAL": "Receipt cancelled",
+        "ISSUE": "Taken out",
+        "RETURN": "Return",
+        "ADJUSTMENT": "Adjustment"
+      },
+      "filters": {
+        "part": "Part",
+        "kind": "Movement",
+        "all": "All",
+        "RECEIPT": "Receipts",
+        "RECEIPT_REVERSAL": "Cancelled receipts",
+        "ISSUE": "Taken out",
+        "RETURN": "Returns"
+      },
+      "vehicleWorkOrder": "{vehicle} · {workOrder}",
+      "loading": "Loading movements…",
+      "loadFailed": "Could not load the movements.",
+      "empty": "No movements yet."
     }
   },
   "persons": {
@@ -2783,6 +3043,49 @@
       "submit": "Save the part",
       "submitting": "Saving…"
     },
+    "receive-stock": {
+      "label": "Receive parts",
+      "short": "Receive",
+      "submit": "Receive the parts",
+      "submitting": "Receiving…"
+    },
+    "reverse-stock-receipt": {
+      "label": "Cancel receipt",
+      "short": "Cancel receipt",
+      "submit": "Cancel receipt",
+      "submitting": "Cancelling…",
+      "dismiss": "Keep receipt"
+    },
+    "issue-stock": {
+      "label": "Take parts out",
+      "short": "Take out",
+      "submit": "Take the parts out",
+      "submitting": "Taking out…"
+    },
+    "return-stock": {
+      "label": "Return parts",
+      "short": "Return",
+      "submit": "Return the parts",
+      "submitting": "Returning…"
+    },
+    "count-stock": {
+      "label": "Count a part",
+      "short": "Count",
+      "submit": "Save the count",
+      "submitting": "Saving…"
+    },
+    "approve-stock-count": {
+      "label": "Approve count",
+      "short": "Approve",
+      "submit": "Approve the count",
+      "submitting": "Approving…"
+    },
+    "reject-stock-count": {
+      "label": "Reject count",
+      "short": "Reject",
+      "submit": "Reject the count",
+      "submitting": "Rejecting…"
+    },
     "register-supplier": {
       "label": "New supplier",
       "submit": "Add supplier",
@@ -3175,7 +3478,9 @@
       "forTrip": "for activity {number}",
       "forWorkOrder": "for work order {ref}",
       "ofEntry": "of a {amount} entry",
-      "lifetime": "Lifetime, all posted entries since registration: Revenue {revenue} · Expenses {expenses} · {result}. Recorded in ROUTIQ: not cash paid, and taxes and loan repayments are not in it."
+      "lifetime": "Lifetime, all posted entries since registration: Revenue {revenue} · Expenses {expenses} · {result}. Recorded in ROUTIQ: not cash paid, and taxes and loan repayments are not in it.",
+      "storeParts": "Parts from the store · {part} × {quantity}",
+      "storePartsReturned": "Parts back to the store · {part} × {quantity}"
     },
     "layers": {
       "DIRECT": "Direct",
@@ -3519,6 +3824,9 @@
         "search": "Search actions",
         "searchPlaceholder": "Search, e.g. fuel, renew, sign off",
         "noMatch": "No action matches “{query}”."
+      },
+      "issue-stock": {
+        "description": "Parts from the store go on this vehicle, at the store's average price."
       }
     },
     "badge": {

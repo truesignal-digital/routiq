@@ -161,6 +161,30 @@ describe("Details", () => {
 });
 
 describe("Money", () => {
+  // #758: parts from the store are an allocation: the part and how many, the
+  // vehicle's share, no "of entry 0", no receipt mark, no menu.
+  it("shows parts from the store with the part and the quantity", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/money?period=2026-09`, {
+      role: "FINANCE",
+      entries: [
+        entryRow({
+          status: "POSTED",
+          postingPeriodCode: "2026-09",
+          category: { code: "PARTS", labelFr: "Pièces", labelEn: "Parts", layer: "MAINTENANCE" },
+          amountMinor: 0,
+          assetShareMinor: 11_000,
+          counterpartyName: null,
+          paymentMethod: "OTHER",
+          evidence: { state: "NOT_EXPECTED", artifactCount: 0 },
+          stockMovement: { id: "00000000-0000-4000-8000-0000000000f1", kind: "ISSUE", itemName: "Filtre à huile", quantity: 2 },
+        }),
+      ],
+    });
+    expect(await screen.findByText("Parts from the store · Filtre à huile × 2")).toBeTruthy();
+    expect(screen.queryByText(/of entry/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /DLA-2026-00006/ })).toBeNull();
+  });
+
   it("reads the month from the URL and names each chip's basis in its query", async () => {
     const recorded = await openVehicle(`/assets/${ASSET_ID}/money?period=2026-08`, {
       role: "FINANCE",

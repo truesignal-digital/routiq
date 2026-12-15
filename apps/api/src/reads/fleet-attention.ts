@@ -39,6 +39,7 @@ import { readableEntrySql } from "./money-scope.js";
 import { invalidRequest } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { dayStartSql, workspaceTimezone } from "./workspace-day.js";
+import { ordinaryEntrySql } from "./entry-kind.js";
 
 /** No new operational records after these (§4.1), so nothing on them waits. */
 const DISPOSED = ["SOLD", "RETIRED", "WRITTEN_OFF"] as const;
@@ -290,6 +291,8 @@ async function periodRows(tx: TenantTx, auth: AuthContext, today: Today): Promis
   const end = nextMonthStart(period.periodCode);
   const inMonth: SQL[] = [
     eq(financialEntries.workspaceId, auth.workspaceId),
+    // The month's waiting and unreceipted entries: never an allocation (#758).
+    ordinaryEntrySql(),
     gte(financialEntries.economicDate, `${period.periodCode}-01`),
     lt(financialEntries.economicDate, end),
   ];

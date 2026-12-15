@@ -178,6 +178,20 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // from the forms that pick one; Direction and the Administrateur edit it.
     ...wildcard(["create-inventory-item"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
     ...wildcard(["update-inventory-item"], DIRECTOR_ADMIN),
+    // Receiving parts is a fact the workshop records (migration 0055); the
+    // invoice it writes follows record-expense's band, evaluated in the
+    // handler. Taking a receipt back is Direction's and the Administrateur's.
+    ...wildcard(["receive-stock"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
+    ...wildcard(["reverse-stock-receipt"], DIRECTOR_ADMIN),
+    // Parts leave the store to a work order or a vehicle, and come back
+    // (migration 0056): facts the workshop records, with no band.
+    ...wildcard(["issue-stock", "return-stock"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
+    // A count is a fact the Administrateur and the Technicien record; when it
+    // differs it always waits for a decision (migration 0057). The
+    // Administrateur decides, and Direction too, which the handler narrows to
+    // an Administrateur's own count (docs/specs/stock.md, Proposed 3).
+    ...wildcard(["count-stock"], ["ADMIN", "TECHNICIAN"]),
+    ...wildcard(["approve-stock-count", "reject-stock-count"], DIRECTOR_ADMIN),
 
     // A receipt, the author's edit of a pending entry, and a note change no
     // posted amount, so there is no band: whoever could record may do them.
@@ -262,6 +276,41 @@ export const corePack: {
       labelEn: "Insurance",
       profitabilityLayer: "OWNERSHIP",
       evidencePolicy: "RECEIPT_EXPECTED",
+    },
+    // The invoice of every stock receipt (docs/specs/stock.md, #757). Every
+    // workspace has it, so it is there whenever the vendor turns Stock on.
+    // Mirrored for existing workspaces by migration 0055.
+    {
+      kind: "EXPENSE_CATEGORY",
+      code: "STOCK_PURCHASE",
+      active: true,
+      labelFr: "Achats pour le magasin",
+      labelEn: "Store purchases",
+      profitabilityLayer: "MAINTENANCE",
+      evidencePolicy: "RECEIPT_EXPECTED",
+    },
+    // Where an issued part's cost lands on the vehicle (docs/specs/stock.md,
+    // #758). Mirrored for existing workspaces by migration 0056.
+    {
+      kind: "EXPENSE_CATEGORY",
+      code: "PARTS",
+      active: true,
+      labelFr: "Pièces",
+      labelEn: "Parts",
+      profitabilityLayer: "MAINTENANCE",
+      evidencePolicy: "RECEIPT_EXPECTED",
+    },
+    // Where an approved count's difference lands (docs/specs/stock.md, #759):
+    // shrinkage is a company cost, found stock reduces it. No receipt: the
+    // count is the evidence. Mirrored for existing workspaces by migration 0057.
+    {
+      kind: "EXPENSE_CATEGORY",
+      code: "STOCK_ADJUSTMENT",
+      active: true,
+      labelFr: "Écarts d'inventaire",
+      labelEn: "Stock count differences",
+      profitabilityLayer: "MAINTENANCE",
+      evidencePolicy: "NO_RECEIPT_EXPECTED",
     },
     {
       kind: "EXPENSE_CATEGORY",

@@ -13,7 +13,8 @@ const WORKSHOP_PAGE_ROLES: readonly Role[] = ["DIRECTOR", "ADMIN", "TECHNICIAN"]
 export const maintenanceManifest: WebModuleManifest = {
   code: "MAINTENANCE",
   // A work order is on a vehicle, and its cost lines are money entries.
-  uses: ["ASSETS", "FINANCE"],
+  // A work order shows the parts it took from the store (Stock), while Stock is on.
+  uses: ["ASSETS", "FINANCE", "INVENTORY"],
   navRows: [
     {
       key: "maintenance",

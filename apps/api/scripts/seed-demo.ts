@@ -283,6 +283,24 @@ async function resetDemoWorkspace(slug: string): Promise<boolean> {
     await tx
       .delete(schema.meterReadings)
       .where(eq(schema.meterReadings.workspaceId, workspace.id));
+    // Stock cites financial entries, parts and stores; it goes first, and the
+    // parts and stores after it. A count cites its adjustment movement, so
+    // counts go before movements.
+    await tx
+      .delete(schema.stockCounts)
+      .where(eq(schema.stockCounts.workspaceId, workspace.id));
+    await tx
+      .delete(schema.stockBuckets)
+      .where(eq(schema.stockBuckets.workspaceId, workspace.id));
+    await tx
+      .delete(schema.stockMovements)
+      .where(eq(schema.stockMovements.workspaceId, workspace.id));
+    await tx
+      .delete(schema.stockLocations)
+      .where(eq(schema.stockLocations.workspaceId, workspace.id));
+    await tx
+      .delete(schema.inventoryItems)
+      .where(eq(schema.inventoryItems.workspaceId, workspace.id));
     await tx
       .delete(schema.financialEntries)
       .where(eq(schema.financialEntries.workspaceId, workspace.id));

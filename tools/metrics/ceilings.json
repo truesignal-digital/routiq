@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 862541,
+    "ceiling": 887215,
     "raises": [
       {
         "date": "2026-10-06",
@@ -353,13 +353,37 @@
       {
         "date": "2026-12-14",
         "from": 839701,
-        "to": 862541,
+        "to": 846972,
+        "reason": "Stock receipts (#757) over develop at c3e98f6b: the Receive parts and Cancel receipt forms and the lazy Receipts list and panel (+7271 B gzip)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 846972,
+        "to": 856504,
+        "reason": "Stock issues (#758): the Take parts out and Return parts forms, the part's Taken out history and Parts from the store on work orders, plus their fr/en strings"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 856504,
+        "to": 860259,
+        "reason": "Stock Overview, value columns and Movements tab (#760)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 860259,
+        "to": 864549,
+        "reason": "Count form, Counts tab and approval dialog (#759)"
+      },
+      {
+        "date": "2026-12-15",
+        "from": 864549,
+        "to": 887215,
         "reason": "#770 slice 2: drag-and-drop dashboard editor (dnd-kit core and sortable, mouse, touch and keyboard), in its own lazy chunk"
       }
     ]
   },
   "web.initial-css-gzip": {
-    "ceiling": 23920,
+    "ceiling": 23945,
     "raises": [
       {
         "date": "2026-10-06",
@@ -458,15 +482,15 @@
         "reason": "Stock parts page and part picker (#753)"
       },
       {
-        "date": "2026-12-14",
+        "date": "2026-12-15",
         "from": 23848,
-        "to": 23920,
+        "to": 23945,
         "reason": "#770 slice 2: dashboard editor row and tile classes"
       }
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 296514,
+    "ceiling": 303474,
     "raises": [
       {
         "date": "2026-10-06",
@@ -777,7 +801,31 @@
       {
         "date": "2026-12-14",
         "from": 295056,
-        "to": 296514,
+        "to": 297076,
+        "reason": "Stock receipts (#757) over develop at c3e98f6b: the Receive parts and Cancel receipt words and error codes in the first-load i18n catalogs, and the receive-stock and reverse-stock-receipt contracts in the shared contracts chunk (+2020 B gzip)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 297076,
+        "to": 298788,
+        "reason": "Stock issues (#758): the Take parts out and Return parts forms' fr/en strings, the part's Taken out history and Parts from the store on work orders; the locales ship in the first load"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 298788,
+        "to": 299963,
+        "reason": "Stock Overview, value columns and Movements tab (#760)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 299963,
+        "to": 302019,
+        "reason": "Count form, Counts tab and approval dialog (#759)"
+      },
+      {
+        "date": "2026-12-15",
+        "from": 302019,
+        "to": 303474,
         "reason": "#770 slice 2: own dashboards in the switcher (read hook, Edit/New buttons) and the editor's words in both locales; the editor itself loads lazily"
       }
     ]

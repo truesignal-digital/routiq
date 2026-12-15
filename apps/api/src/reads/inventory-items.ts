@@ -6,12 +6,12 @@ import {
   type ListSort,
   type Role,
 } from "@routiq/contracts";
-import { and, eq, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { Db } from "../db/client.js";
-import { categories, inventoryItems } from "../db/schema.js";
+import { branches, categories, inventoryItems, stockBuckets, stockLocations } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import {
   afterKeyset,
@@ -149,13 +149,43 @@ export function registerInventoryReadRoutes(app: FastifyInstance, db: Db, requir
     async ({ req, auth, read }) => {
       const params = itemParams.safeParse(req.params);
       if (!params.success) throw notFound();
-      const [row] = await read((tx) =>
-        selectItems(tx)
+      const found = await read(async (tx) => {
+        const [row] = await selectItems(tx)
           .where(and(eq(inventoryItems.workspaceId, auth.workspaceId), eq(inventoryItems.id, params.data.itemId)))
-          .limit(1),
-      );
-      if (row === undefined) throw notFound();
-      return inventoryItemDetail.parse(toItem(row));
+          .limit(1);
+        if (row === undefined) return undefined;
+        // The part's balance in each store of the caller's branches (#758):
+        // a store belongs to a branch, so its quantities are branch-scoped.
+        const conditions: SQL[] = [eq(stockBuckets.workspaceId, auth.workspaceId), eq(stockBuckets.itemId, row.id)];
+        if (auth.branchScope !== "ALL") {
+          conditions.push(auth.branchScope.length === 0 ? sql`false` : inArray(stockLocations.branchId, [...auth.branchScope]));
+        }
+        const onHand = await tx
+          .select({
+            locationId: stockLocations.id,
+            locationName: stockLocations.name,
+            branchId: stockLocations.branchId,
+            branchCode: branches.code,
+            quantity: stockBuckets.qtyOnHand,
+          })
+          .from(stockBuckets)
+          .innerJoin(
+            stockLocations,
+            and(eq(stockLocations.workspaceId, stockBuckets.workspaceId), eq(stockLocations.id, stockBuckets.locationId)),
+          )
+          .innerJoin(
+            branches,
+            and(eq(branches.workspaceId, stockLocations.workspaceId), eq(branches.id, stockLocations.branchId)),
+          )
+          .where(and(...conditions))
+          .orderBy(asc(stockLocations.name));
+        return { row, onHand };
+      });
+      if (found === undefined) throw notFound();
+      return inventoryItemDetail.parse({
+        ...toItem(found.row),
+        onHand: found.onHand.map((store) => ({ ...store, quantity: Number(store.quantity) })),
+      });
     },
   );
 }

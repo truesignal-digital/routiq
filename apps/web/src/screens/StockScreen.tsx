@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
-import { Package, Pencil, Plus } from "lucide-react";
+import { Navigate, useMatches, useNavigate, useSearch } from "@tanstack/react-router";
+import { ClipboardCheck, Package, PackagePlus, Pencil, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { InventoryItem } from "@routiq/contracts";
+import type { InventoryItem, StockLevel } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { DataTable, type DataTableRowAction } from "@/components/data-table";
@@ -13,26 +13,78 @@ import { Button } from "@/components/ui/button";
 import { usePartColumns } from "@/stock/columns.js";
 import { CreatePartForm, EditPartForm, type PartChoice } from "@/stock/PartForms.js";
 import { PartPicker } from "@/stock/PartPicker.js";
-import { canCreateParts, canEditParts } from "@/stock/permissions.js";
-import { useInventoryItem, useInventoryItems } from "@/stock/useInventoryItems.js";
+import { CountsList, PartCounts } from "@/stock/Counts.js";
+import { CountStockForm } from "@/stock/CountStockForm.js";
+import { MovementsTab, type MovementFilter } from "@/stock/Movements.js";
+import {
+  canCountStock,
+  canCreateParts,
+  canEditParts,
+  canReadCounts,
+  canReceiveStock,
+  canSeeStockValue,
+} from "@/stock/permissions.js";
+import { ReceivePartsForm } from "@/stock/ReceivePartsForm.js";
+import { PartIssues } from "@/stock/Issues.js";
+import { PartReceipts } from "@/stock/Receipts.js";
+import { StockOverview } from "@/stock/StockOverview.js";
+import { useInventoryItem } from "@/stock/useInventoryItems.js";
+import { stockLevelsParams, useStockLevels, type PartsShown } from "@/stock/useStockOverview.js";
+import { formatMoney } from "@/lib/format.js";
 
-type StockTab = "parts";
-type PartsShown = "active" | "all";
+type StockTab = "overview" | "parts" | "movements" | "counts";
+
+const STOCK_TAB_PATH: Record<StockTab, string> = {
+  overview: "/stock",
+  parts: "/stock/parts",
+  movements: "/stock/movements",
+  counts: "/stock/counts",
+};
+
+export function stockTabOf(routeId: string | undefined): StockTab {
+  if (routeId === "/app/stock/parts") return "parts";
+  if (routeId === "/app/stock/movements") return "movements";
+  if (routeId === "/app/stock/counts") return "counts";
+  return "overview";
+}
 
 /**
- * The Stock page (docs/specs/stock.md, #753). Its tabs will be Overview,
- * Parts, Movements and Counts; this slice builds Parts: find a part as you
- * type, create one when it does not exist, and the list of every part. The
- * shell opens it only while Stock is on (`ModulePageGate`).
+ * The Stock page (docs/specs/stock.md): Overview (the store's value, #760),
+ * Parts (find, create and list parts with what each holds, #753), Movements
+ * (every movement of the store) and Counts (the counts waiting for a
+ * decision, and the decided ones, #759). The shell opens it only while Stock
+ * is on (`ModulePageGate`).
  */
 export function StockScreen() {
   const { t } = useTranslation();
   const label = useCommandLabel();
   const me = useMeContext();
   const canCreate = canCreateParts(me?.role);
+  const canReceive = canReceiveStock(me?.role);
+  // role-config: the Overview is the store's value, which the Technicien does not read (Proposed 2).
+  const seesValue = canSeeStockValue(me?.role);
+  // role-config: the Administrateur and the Technicien count; Direction reads counts to decide them.
+  const canCount = canCountStock(me?.role);
+  const showCounts = canReadCounts(me?.role);
   const [creating, setCreating] = useState(false);
+  const [receiving, setReceiving] = useState(false);
+  const [counting, setCounting] = useState(false);
+  const tab = stockTabOf(useMatches({ select: (matches) => matches.at(-1)?.routeId }));
 
-  const tabs: ModulePageTab<StockTab>[] = [{ key: "parts", label: t("stock.page.tabs.parts"), to: "/stock/parts" }];
+  if (tab === "overview" && me !== undefined && !seesValue) return <Navigate to="/stock/parts" replace />;
+  if (tab === "counts" && me !== undefined && !showCounts) return <Navigate to="/stock/parts" replace />;
+
+  const keys: StockTab[] = [
+    ...(seesValue ? (["overview"] as const) : []),
+    "parts",
+    "movements",
+    ...(showCounts ? (["counts"] as const) : []),
+  ];
+  const tabs: ModulePageTab<StockTab>[] = keys.map((key) => ({
+    key,
+    label: t(`stock.page.tabs.${key}`),
+    to: STOCK_TAB_PATH[key],
+  }));
 
   return (
     <ModulePage
@@ -40,23 +92,63 @@ export function StockScreen() {
       description={t("stock.subtitle")}
       tabsLabel={t("stock.page.tabs.label")}
       tabs={tabs}
-      active="parts"
+      active={tab}
       action={
-        canCreate && (
-          <Button type="button" onClick={() => setCreating(true)}>
-            <Plus className="size-4" aria-hidden />
-            {label("create-inventory-item")}
-          </Button>
+        (canCreate || canReceive || canCount) && (
+          <div className="flex flex-wrap gap-2">
+            {canCreate && (
+              <Button type="button" variant={canReceive || canCount ? "outline" : "default"} onClick={() => setCreating(true)}>
+                <Plus className="size-4" aria-hidden />
+                {label("create-inventory-item")}
+              </Button>
+            )}
+            {canReceive && (
+              <Button type="button" variant={tab === "counts" ? "outline" : "default"} onClick={() => setReceiving(true)}>
+                <PackagePlus className="size-4" aria-hidden />
+                {label("receive-stock")}
+              </Button>
+            )}
+            {canCount && (
+              <Button
+                type="button"
+                variant={tab === "counts" || !canReceive ? "default" : "outline"}
+                onClick={() => setCounting(true)}
+              >
+                <ClipboardCheck className="size-4" aria-hidden />
+                {label("count-stock")}
+              </Button>
+            )}
+          </div>
         )
       }
     >
-      <PartsTab />
+      {tab === "overview" && <StockOverview />}
+      {tab === "parts" && <PartsTab />}
+      {tab === "movements" && <StockMovements />}
+      {tab === "counts" && <CountsTab />}
       {creating && <CreatePartForm onDismiss={() => setCreating(false)} />}
+      {receiving && <ReceivePartsForm onDismiss={() => setReceiving(false)} />}
+      {counting && <CountStockForm onDismiss={() => setCounting(false)} />}
     </ModulePage>
   );
 }
 
-/** Stock › Parts: the part picker, the part it found, and the list. */
+/** Stock › Movements, its kind filter in the address. */
+function StockMovements() {
+  const navigate = useNavigate();
+  const search = useSearch({ from: "/app/stock/movements" });
+  const kind: MovementFilter = search.kind ?? "ALL";
+  return (
+    <MovementsTab
+      kind={kind}
+      onKindChange={(next) =>
+        void navigate({ to: "/stock/movements", replace: true, search: next === "ALL" ? {} : { kind: next } })
+      }
+    />
+  );
+}
+
+/** Stock › Parts: the part picker, the part it found, and the list with what each part holds. */
 function PartsTab() {
   const { t } = useTranslation();
   const label = useCommandLabel();
@@ -64,17 +156,23 @@ function PartsTab() {
   const me = useMeContext();
   const canCreate = canCreateParts(me?.role);
   const canEdit = canEditParts(me?.role);
+  const canReceive = canReceiveStock(me?.role);
+  const canCount = canCountStock(me?.role);
+  const [receivingPicked, setReceivingPicked] = useState(false);
+  const [countingPicked, setCountingPicked] = useState(false);
   const search = useSearch({ from: "/app/stock/parts" });
-  const shown: PartsShown = search.show === "all" ? "all" : "active";
+  const shown: PartsShown = search.show ?? "active";
   const [picked, setPicked] = useState<PartChoice | null>(null);
   const [editing, setEditing] = useState<InventoryItem | undefined>(undefined);
 
-  const itemsQuery = useInventoryItems(shown === "all" ? { includeInactive: true } : {});
+  const itemsQuery = useStockLevels(stockLevelsParams(shown));
   const items = itemsQuery.data?.pages.flatMap((page) => page.items) ?? [];
-  const columns = usePartColumns();
+  const firstPage = itemsQuery.data?.pages[0];
+  const total = firstPage?.total ?? null;
+  const columns = usePartColumns(firstPage?.valueShown ?? false);
   const pickedItem = useInventoryItem(picked?.id);
 
-  const rowActions = (item: InventoryItem): DataTableRowAction<InventoryItem>[] =>
+  const rowActions = (item: StockLevel): DataTableRowAction<StockLevel>[] =>
     canEdit
       ? [{ key: "edit", label: label("update-inventory-item"), icon: Pencil, onSelect: () => setEditing(item) }]
       : [];
@@ -90,15 +188,38 @@ function PartsTab() {
               <span className="font-medium">{picked.name}</span>
               <span className="text-muted-foreground"> · {t(`stock.units.${picked.unit}`)}</span>
             </p>
-            {canEdit && pickedItem.data !== undefined && (
-              <Button type="button" variant="outline" onClick={() => setEditing(pickedItem.data)}>
-                <Pencil className="size-4" aria-hidden />
-                {label("update-inventory-item")}
-              </Button>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {canEdit && pickedItem.data !== undefined && (
+                <Button type="button" variant="outline" onClick={() => setEditing(pickedItem.data)}>
+                  <Pencil className="size-4" aria-hidden />
+                  {label("update-inventory-item")}
+                </Button>
+              )}
+              {canReceive && (
+                <Button type="button" variant="outline" onClick={() => setReceivingPicked(true)}>
+                  <PackagePlus className="size-4" aria-hidden />
+                  {label("receive-stock")}
+                </Button>
+              )}
+              {canCount && (
+                <Button type="button" variant="outline" onClick={() => setCountingPicked(true)}>
+                  <ClipboardCheck className="size-4" aria-hidden />
+                  {label("count-stock")}
+                </Button>
+              )}
+            </div>
           </div>
         )}
+        {picked !== null && <PartReceipts key={picked.id} itemId={picked.id} partName={picked.name} />}
+        {picked !== null && <PartIssues key={`issues-${picked.id}`} item={picked} />}
+        {picked !== null && <PartCounts key={`counts-${picked.id}`} item={picked} />}
       </section>
+      {picked !== null && receivingPicked && (
+        <ReceivePartsForm key={picked.id} part={picked} onDismiss={() => setReceivingPicked(false)} />
+      )}
+      {picked !== null && countingPicked && (
+        <CountStockForm key={`count-${picked.id}`} part={picked} onDismiss={() => setCountingPicked(false)} />
+      )}
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <FilterChips
@@ -106,14 +227,30 @@ function PartsTab() {
           label={t("stock.parts.filters.show")}
           value={shown}
           onChange={(next: PartsShown) =>
-            void navigate({ to: "/stock/parts", replace: true, search: next === "all" ? { show: "all" } : {} })
+            void navigate({ to: "/stock/parts", replace: true, search: next === "active" ? {} : { show: next } })
           }
           options={[
             { key: "active", label: t("stock.parts.filters.active") },
             { key: "all", label: t("stock.parts.filters.all") },
+            { key: "negative", label: t("stock.parts.filters.negative") },
           ]}
         />
       </div>
+
+      {total !== null && (
+        // The total of every part the filter matches: the sum of the rows'
+        // exact values, to the franc, once every page is loaded (#760).
+        <p data-slot="stock-levels-total" className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-lg bg-muted/50 px-4 py-3 text-sm">
+          <span className="font-medium">
+            {t("stock.levels.total", { value: formatMoney(total.valueMinor, { currency: total.currency }) })}
+          </span>
+          {total.includesFlagged && (
+            <span data-slot="stock-levels-total-flagged" className="text-warning-foreground">
+              {t("stock.levels.totalIncludesFlagged", { count: total.flaggedParts })}
+            </span>
+          )}
+        </p>
+      )}
 
       {itemsQuery.isError ? (
         <ErrorState
@@ -129,6 +266,11 @@ function PartsTab() {
             data={items}
             getRowId={(row) => row.id}
             primaryColumn={{ columnId: "name" }}
+            // The part opens above the list with its Receipts history (#757).
+            onRowClick={(row) => {
+              setPicked({ id: row.id, name: row.name, unit: row.unit });
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
             rowActions={rowActions}
             loadMore={{
               hasNextPage: itemsQuery.hasNextPage ?? false,
@@ -156,6 +298,38 @@ function PartsTab() {
           onDismiss={() => setEditing(undefined)}
         />
       )}
+    </>
+  );
+}
+
+type CountsShown = "SUBMITTED" | "APPROVED" | "REJECTED";
+
+/** Stock › Counts (#759): "Counts waiting" by default, then the approved and the rejected ones. */
+function CountsTab() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const status = useSearch({ from: "/app/stock/counts", select: (search) => search.status });
+  const shown: CountsShown = status ?? "SUBMITTED";
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <FilterChips
+          layout="wrap"
+          label={t("stock.counts.filters.show")}
+          value={shown}
+          onChange={(next: CountsShown) =>
+            void navigate({ to: "/stock/counts", replace: true, search: next === "SUBMITTED" ? {} : { status: next } })
+          }
+          options={[
+            { key: "SUBMITTED", label: t("stock.counts.filters.waiting") },
+            { key: "APPROVED", label: t("stock.counts.filters.approved") },
+            { key: "REJECTED", label: t("stock.counts.filters.rejected") },
+          ]}
+        />
+      </div>
+      <div className="mt-4">
+        <CountsList shown={shown} />
+      </div>
     </>
   );
 }
