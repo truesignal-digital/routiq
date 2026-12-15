@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 864549,
+    "ceiling": 887215,
     "raises": [
       {
         "date": "2026-10-06",
@@ -373,11 +373,17 @@
         "from": 860259,
         "to": 864549,
         "reason": "Count form, Counts tab and approval dialog (#759)"
+      },
+      {
+        "date": "2026-12-15",
+        "from": 864549,
+        "to": 887215,
+        "reason": "#770 slice 2: drag-and-drop dashboard editor (dnd-kit core and sortable, mouse, touch and keyboard), in its own lazy chunk"
       }
     ]
   },
   "web.initial-css-gzip": {
-    "ceiling": 23848,
+    "ceiling": 23945,
     "raises": [
       {
         "date": "2026-10-06",
@@ -474,11 +480,17 @@
         "from": 23756,
         "to": 23848,
         "reason": "Stock parts page and part picker (#753)"
+      },
+      {
+        "date": "2026-12-15",
+        "from": 23848,
+        "to": 23945,
+        "reason": "#770 slice 2: dashboard editor row and tile classes"
       }
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 302019,
+    "ceiling": 303474,
     "raises": [
       {
         "date": "2026-10-06",
@@ -809,6 +821,12 @@
         "from": 299963,
         "to": 302019,
         "reason": "Count form, Counts tab and approval dialog (#759)"
+      },
+      {
+        "date": "2026-12-15",
+        "from": 302019,
+        "to": 303474,
+        "reason": "#770 slice 2: own dashboards in the switcher (read hook, Edit/New buttons) and the editor's words in both locales; the editor itself loads lazily"
       }
     ]
   }

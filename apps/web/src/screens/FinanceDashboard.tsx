@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
 import type { AssetOverview, FinanceOverviewResponse, FleetUsageResponse } from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
@@ -14,17 +14,26 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Skeleton } from "@/components/ui/skeleton";
 import { comingUpLine, ComingUpIcon, todoItem } from "@/dashboard/attention-words.js";
 import { dashboardTabSearch, rangeFromParam, type DashboardRangeParam } from "@/dashboard/tabs.js";
+import { Pencil, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useInvalidateMyDashboards, useMyDashboards } from "@/dashboard/useMyDashboards.js";
 import {
   chosenDashboard,
+  DASHBOARD_WIDGETS,
   dashboardParam,
   dashboardsFor,
+  widgetVisible,
   type DashboardLayout,
   type DashboardParam,
   type DashboardRow,
   type DashboardWidget,
-  type ReadyDashboardKey,
   type RowLayout,
 } from "@/dashboard/widgets.js";
+
+// The editor and its drag-and-drop load only when someone edits (#770 slice 2).
+const DashboardEditor = lazy(() =>
+  import("@/dashboard/DashboardEditor.js").then((module) => ({ default: module.DashboardEditor })),
+);
 import { useComingUp, useTodo } from "@/dashboard/useFleetAttention.js";
 import { BranchProfitBars, BranchProfitTable, branchRows } from "@/finance/dashboard/BranchProfit.js";
 import { profitBridge } from "@/finance/dashboard/bridge.js";
@@ -132,8 +141,52 @@ export function DashboardOverviewTab() {
   const me = useMeContext();
   const money = useDashboardMoney();
   const windows = useWindows(money.overview);
-  const offered = dashboardsFor(me?.role, me?.enabledModules);
+  const mine = useMyDashboards();
+  const offered = dashboardsFor(me?.role, me?.enabledModules, mine.data?.dashboards);
   const board = chosenDashboard(offered, money.board);
+  const [editing, setEditing] = useState<"change" | "new" | null>(null);
+  const navigate = useNavigate();
+  const invalidate = useInvalidateMyDashboards();
+  const { t } = useTranslation();
+  // role-config: the widgets this viewer may place are the ones they may see.
+  const available = DASHBOARD_WIDGETS.filter((widget) => widgetVisible(widget, me?.role, me?.enabledModules));
+
+  const show = (key: string) =>
+    void navigate({
+      to: "/",
+      search: (previous: { range?: DashboardRangeParam | undefined }) => dashboardTabSearch(previous.range, dashboardParam(key)),
+    });
+
+  if (editing !== null && board !== undefined) {
+    const changing = editing === "change" ? board : undefined;
+    const readyName = board.ready === undefined ? undefined : t(`dashboard.switcher.${board.ready}`);
+    return (
+      <div data-slot="dashboard-overview" data-dashboard={board.key} className="flex flex-col gap-5">
+        <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+          <DashboardEditor
+            key={`${editing}-${board.key}`}
+            mine={changing?.mine}
+            rows={changing?.rows ?? []}
+            name={
+              editing === "new"
+                ? t("dashboard.editor.newName")
+                : t("dashboard.editor.copyName", { name: readyName ?? board.mine?.name ?? "" })
+            }
+            available={available}
+            onSaved={(id) => {
+              void invalidate().then(() => show(id));
+              setEditing(null);
+            }}
+            onRemoved={() => {
+              void invalidate().then(() => show("company"));
+              setEditing(null);
+            }}
+            onCancel={() => setEditing(null)}
+          />
+        </Suspense>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -142,8 +195,20 @@ export function DashboardOverviewTab() {
       data-dashboard={board?.key}
       className="flex flex-col gap-5"
     >
-      {offered.length > 1 && board !== undefined && (
-        <DashboardSwitcher offered={offered} chosen={board.key} />
+      {board !== undefined && (
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+          {offered.length > 1 ? <DashboardSwitcher offered={offered} chosen={board.key} onChoose={show} /> : <span />}
+          <div className="flex shrink-0 gap-2">
+            <Button variant="outline" onClick={() => setEditing("change")}>
+              <Pencil data-icon="inline-start" aria-hidden />
+              {t("dashboard.editor.edit")}
+            </Button>
+            <Button variant="outline" onClick={() => setEditing("new")}>
+              <Plus data-icon="inline-start" aria-hidden />
+              {t("dashboard.editor.new")}
+            </Button>
+          </div>
+        </div>
       )}
       <RangeBar overview={money.overview} range={money.range} board={money.board} />
       {money.query.isError && <OverviewError onRetry={() => void money.query.refetch()} />}
@@ -154,24 +219,28 @@ export function DashboardOverviewTab() {
   );
 }
 
-/** The ready-made dashboards as chips; choosing one keeps the range. */
-function DashboardSwitcher({ offered, chosen }: { offered: readonly DashboardLayout[]; chosen: ReadyDashboardKey }) {
+/** The ready-made dashboards, then the viewer's own, as chips; choosing one keeps the range. */
+function DashboardSwitcher({
+  offered,
+  chosen,
+  onChoose,
+}: {
+  offered: readonly DashboardLayout[];
+  chosen: string;
+  onChoose: (key: string) => void;
+}) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   return (
-    <div data-slot="dashboard-switcher">
+    <div data-slot="dashboard-switcher" className="min-w-0">
       <FilterChips
         label={t("dashboard.switcher.label")}
         value={chosen}
-        options={offered.map((layout) => ({ key: layout.key, label: t(`dashboard.switcher.${layout.key}`) }))}
+        options={offered.map((layout) => ({
+          key: layout.key,
+          label: layout.ready !== undefined ? t(`dashboard.switcher.${layout.ready}`) : (layout.mine?.name ?? ""),
+        }))}
         // From the address as it is, not as rendered: a range chosen a moment ago may not have drawn yet.
-        onChange={(key) =>
-          void navigate({
-            to: "/",
-            search: (previous: { range?: DashboardRangeParam | undefined }) =>
-              dashboardTabSearch(previous.range, dashboardParam(key)),
-          })
-        }
+        onChange={onChoose}
       />
     </div>
   );

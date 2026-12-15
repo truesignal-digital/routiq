@@ -17,6 +17,7 @@ import {
   TRIP_CANCELLATION_REASONS,
   type ActivityCompletenessCode,
   type CommandWarningCode,
+  type DashboardRowData,
   type TripDiscrepancyCode,
 } from "@routiq/contracts";
 import { sql } from "drizzle-orm";
@@ -1436,6 +1437,42 @@ export const companySettings = pgTable("company_settings", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   rowVersion: integer("row_version").notNull().default(1),
 });
+
+/**
+ * A person's own dashboards (#770): a name and rows of widgets, saved by
+ * `save-my-dashboard` and read back by `GET /v1/dashboards/mine` on any
+ * device. The owner is the member who saved it; nobody else reads or changes
+ * it. `remove-my-dashboard` stamps `removed_at` and the row stays, like every
+ * record a command wrote (§10).
+ */
+export const dashboards = pgTable(
+  "dashboards",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    ownerPrincipalId: uuid("owner_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    name: text("name").notNull(),
+    rows: jsonb("rows").$type<DashboardRowData[]>().notNull(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    updatedByCommandId: uuid("updated_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    rowVersion: integer("row_version").notNull().default(1),
+  },
+  (t) => [
+    uniqueIndex("dashboards_ws_id_uq").on(t.workspaceId, t.id),
+    index("dashboards_ws_owner_idx").on(t.workspaceId, t.ownerPrincipalId, t.createdAt),
+  ],
+);
 
 /**
  * Field telemetry from the web app (ADR-0011). Its own schema because it is

@@ -407,6 +407,13 @@
       "when": 1797292237360,
       "tag": "0057_stock_counts",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797293997584,
+      "tag": "0058_my_dashboards",
+      "breakpoints": true
     }
   ]
 }

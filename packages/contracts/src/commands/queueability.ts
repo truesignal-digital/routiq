@@ -137,6 +137,9 @@ export const COMMAND_QUEUEABILITY = {
    * sessions: replayed later it could undo a reset made in between.
    */
   "change-my-pin": false,
+  /* A person's own dashboards are a view, not a fact: saved with the server, like a setting. */
+  "save-my-dashboard": false,
+  "remove-my-dashboard": false,
   "link-person-login": false,
   "unlink-person-login": false,
   "cancel-work-order": false,

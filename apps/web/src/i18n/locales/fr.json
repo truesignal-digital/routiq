@@ -664,6 +664,8 @@
         "recorded": "Écriture enregistrée",
         "updated": "Écriture modifiée, toujours en attente d'approbation",
         "updatedPosted": "Écriture modifiée et comptabilisée",
+        "dashboardSaved": "Tableau « {name} » enregistré",
+        "dashboardRemoved": "Tableau « {name} » supprimé",
         "exported": "Fichier Excel téléchargé : {fileName}"
       },
       "warnings": {
@@ -3093,6 +3095,17 @@
       "label": "Modifier le fournisseur",
       "submit": "Enregistrer le fournisseur",
       "submitting": "Enregistrement…"
+    },
+    "save-my-dashboard": {
+      "label": "Enregistrer le tableau",
+      "submit": "Enregistrer le tableau",
+      "submitting": "Enregistrement…"
+    },
+    "remove-my-dashboard": {
+      "label": "Supprimer le tableau",
+      "submit": "Supprimer",
+      "submitting": "Suppression…",
+      "dismiss": "Le garder"
     }
   },
   "vehicle": {
@@ -4124,6 +4137,69 @@
           "title": "{count, plural, one {# activité prévue} other {# activités prévues}}",
           "detail": "{without, plural, =0 {véhicules affectés} one {# sans véhicule pour l’instant} other {# sans véhicule pour l’instant}}"
         }
+      }
+    },
+    "editor": {
+      "edit": "Modifier le tableau",
+      "new": "Nouveau tableau",
+      "title": "Éditeur de tableau de bord",
+      "name": "Nom",
+      "newName": "Mon tableau",
+      "copyName": "Mon tableau {name}",
+      "newHint": "Enregistré sur votre compte : vous le retrouverez sur tous vos appareils. Les tableaux tout prêts restent tels quels.",
+      "cancel": "Annuler",
+      "hint": "Faites glisser un widget par sa poignée pour le déplacer dans une ligne ou vers une autre ; une ligne en contient trois au plus. Faites glisser une ligne par sa poignée pour changer l'ordre.",
+      "row": "Ligne {number}",
+      "rowCount": "{count} sur {max}",
+      "moveRow": "Déplacer la ligne {number}",
+      "moveWidget": "Déplacer {widget}",
+      "removeWidget": "Retirer {widget} du tableau",
+      "pair": {
+        "label": "Colonnes de la ligne {number}",
+        "lead": "Large et étroite",
+        "halves": "Deux moitiés"
+      },
+      "empty": "Ce tableau n'a encore aucun widget. Ajoutez-en un ci-dessous.",
+      "unused": "Widgets absents de ce tableau",
+      "allPlaced": "Tous les widgets sont sur ce tableau.",
+      "add": "Ajouter {widget}",
+      "removeConfirm": "Supprimer « {name} » ? Il disparaît de tous vos appareils.",
+      "dnd": {
+        "instructions": "Pour prendre un élément, appuyez sur espace ou entrée. Déplacez-le avec les flèches, posez-le avec espace ou entrée, ou annulez avec échap.",
+        "picked": "{item} pris.",
+        "over": "{item} est sur {target}.",
+        "dropped": "{item} posé sur {target}.",
+        "cancelled": "Déplacement de {item} annulé."
+      }
+    },
+    "widgets": {
+      "summary": {
+        "title": "Résumé",
+        "description": "Recettes, dépenses et bénéfice, avec les chiffres de la flotte."
+      },
+      "why": {
+        "title": "Ce qui a changé le bénéfice",
+        "description": "Chaque cause du changement depuis la période précédente."
+      },
+      "todo": {
+        "title": "À faire",
+        "description": "Ce qui vous attend, la sécurité d'abord, puis l'argent."
+      },
+      "vehicles": {
+        "title": "Bénéfice par véhicule",
+        "description": "Les véhicules qui ont le plus rapporté ou coûté."
+      },
+      "months": {
+        "title": "Mois par mois",
+        "description": "Recettes et dépenses de chaque mois."
+      },
+      "branches": {
+        "title": "Bénéfice par agence",
+        "description": "Recettes, dépenses et bénéfice de chaque agence."
+      },
+      "comingUp": {
+        "title": "À venir",
+        "description": "Documents et entretiens dus dans les 14 prochains jours."
       }
     }
   },
