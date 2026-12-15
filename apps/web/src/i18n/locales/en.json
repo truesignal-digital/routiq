@@ -2140,7 +2140,7 @@
         "countsWaiting": "Counts waiting",
         "countsWaitingHint": "Approve or reject them"
       },
-      "counted": "Weighted average price per part and store. Parts already on the shelf before Stock was set up count once they are received.",
+      "counted": "Weighted average price per part and store. Parts already on the shelf before Stock was set up count once they are recorded as opening stock.",
       "loadFailed": "Could not load the store’s figures."
     },
     "movements": {

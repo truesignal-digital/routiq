@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 887215,
+    "ceiling": 888566,
     "raises": [
       {
         "date": "2026-10-06",
@@ -379,6 +379,12 @@
         "from": 864549,
         "to": 887215,
         "reason": "#770 slice 2: drag-and-drop dashboard editor (dnd-kit core and sortable, mouse, touch and keyboard), in its own lazy chunk"
+      },
+      {
+        "date": "2026-12-15",
+        "from": 887215,
+        "to": 888566,
+        "reason": "Opening stock (owner decision 2026-12-15, #32) over develop at 39407b97: the OpeningStockForm chunk on the Stock page and its fr and en words in the i18n catalogs, +1351 B gzip"
       }
     ]
   },
@@ -490,7 +496,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 303474,
+    "ceiling": 303960,
     "raises": [
       {
         "date": "2026-10-06",
@@ -827,6 +833,12 @@
         "from": 302019,
         "to": 303474,
         "reason": "#770 slice 2: own dashboards in the switcher (read hook, Edit/New buttons) and the editor's words in both locales; the editor itself loads lazily"
+      },
+      {
+        "date": "2026-12-15",
+        "from": 303474,
+        "to": 303960,
+        "reason": "Opening stock (owner decision 2026-12-15, #32) over develop at 39407b97: the Record opening stock command words, its form and history words (stock.opening.*, reverse.openingDescription) in the first-load fr and en i18n catalogs, +486 B gzip"
       }
     ]
   }

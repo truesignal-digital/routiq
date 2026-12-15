@@ -317,9 +317,12 @@ function ReceiptFacts({
           </Button>
         )}
       </div>
-      <FactsSection title={t("stock.receive.groups.what")}>
+      <FactsSection title={detail.opening ? t("stock.opening.groups.what") : t("stock.receive.groups.what")}>
         <Fact label={t("stock.receive.part")} value={detail.item.name} />
-        <Fact label={t("stock.receive.date")} value={formatDate(detail.economicDate)} />
+        <Fact
+          label={detail.opening ? t("stock.opening.date") : t("stock.receive.date")}
+          value={formatDate(detail.economicDate)}
+        />
         <Fact
           label={t("stock.receive.quantity")}
           value={

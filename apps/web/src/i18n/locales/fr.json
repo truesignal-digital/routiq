@@ -2140,7 +2140,7 @@
         "countsWaiting": "Inventaires en attente",
         "countsWaitingHint": "À approuver ou rejeter"
       },
-      "counted": "Prix moyen pondéré par article et par magasin. Les articles déjà en rayon avant la mise en place du Stock comptent une fois réceptionnés.",
+      "counted": "Prix moyen pondéré par article et par magasin. Les articles déjà en rayon avant la mise en place du Stock comptent une fois saisis en stock d'ouverture.",
       "loadFailed": "Impossible de charger les chiffres du magasin."
     },
     "movements": {
