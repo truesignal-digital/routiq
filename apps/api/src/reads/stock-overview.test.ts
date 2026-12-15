@@ -102,6 +102,7 @@ describe("stock overview reads", () => {
       partCount: 4,
       partsInStock: 1,
       negativeBalanceCount: 0,
+      countsWaiting: 0,
     } satisfies StockSummary);
   });
 
@@ -272,6 +273,24 @@ describe("stock overview reads", () => {
     const doualaValue = ((await summary(admin.token)).body as StockSummary).storeValueMinor;
     const allValue = ((await summary(director.token)).body as StockSummary).storeValueMinor;
     expect(allValue - doualaValue).toBe(12_000);
+  });
+
+  it("counts the counts waiting in the caller's stores, and gives Finance none (#759)", async () => {
+    // Douala holds 7 filters; the technician counts 5 and the count waits.
+    await api.ok(technician.token, "count-stock", {
+      countId: randomUUID(),
+      itemId: filters,
+      branchCode: "DLA",
+      countedQuantity: 5,
+      reasonCode: "LOST",
+    });
+    expect(((await summary(director.token)).body as StockSummary).countsWaiting).toBe(1);
+    expect(((await summary(admin.token)).body as StockSummary).countsWaiting).toBe(1);
+    // Finance reads the store's value, not its counts.
+    expect(((await summary(finance.token)).body as StockSummary).countsWaiting).toBeNull();
+    // A waiting count changes no balance.
+    const douala = (await levels(technician.token)).body as StockLevelListResponse;
+    expect(douala.items.find((row) => row.id === filters)?.quantity).toBe(7);
   });
 
   it("refuses every Stock overview read while Stock is off", async () => {

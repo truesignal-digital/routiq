@@ -139,6 +139,20 @@ export const COMMAND_ERROR_CODES = [
    * may still come back.
    */
   "STOCK_RETURN_EXCEEDS_ISSUE",
+  /**
+   * `count-stock` with no reason while the count differs from the system
+   * (#759): only the server knows the system quantity at the time of the
+   * count, so it is the one that asks. `metadata.systemQuantity` says what the
+   * store held.
+   */
+  "STOCK_COUNT_REASON_REQUIRED",
+  /**
+   * Direction approving or rejecting a count that an Administrateur did not
+   * make (docs/specs/stock.md, Proposed 3): an Administrateur decides counts;
+   * Direction decides only an Administrateur's own, so that no Administrateur
+   * waits on themselves.
+   */
+  "STOCK_COUNT_ADMIN_DECIDES",
   /** A username already exists in this workspace (`credentials_ws_username_uq`). */
   "USERNAME_TAKEN",
   /** Demoting or deactivating the workspace's only remaining active DIRECTOR. */

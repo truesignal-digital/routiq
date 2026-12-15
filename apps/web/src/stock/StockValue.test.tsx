@@ -104,6 +104,7 @@ describe("Stock value (#760)", () => {
         partCount: 4,
         partsInStock: 1,
         negativeBalanceCount: 1,
+        countsWaiting: 2,
       } satisfies StockSummary,
     });
     wrap(<StockOverview />);
@@ -119,6 +120,29 @@ describe("Stock value (#760)", () => {
       "/stock/parts?show=negative",
     );
     expect(within(document.querySelector('[data-metric="parts"]') as HTMLElement).getByText("of 4 parts")).toBeTruthy();
+    // Counts waiting (#759) open Stock › Counts.
+    const waiting = document.querySelector('[data-metric="counts-waiting"]') as HTMLElement;
+    expect(text(waiting.querySelector('[data-slot="metric-value"]'))).toBe("2");
+    expect(waiting.dataset.tone).toBe("warning");
+    expect(within(waiting).getByRole("link", { name: "Counts waiting" }).getAttribute("href")).toBe("/stock/counts");
+  });
+
+  it("shows no counts-waiting tile to a role that does not read counts", async () => {
+    serve({
+      "/v1/stock/summary": {
+        storeValueMinor: 0,
+        currency: "XAF",
+        partCount: 0,
+        partsInStock: 0,
+        negativeBalanceCount: 0,
+        countsWaiting: null,
+      } satisfies StockSummary,
+    });
+    wrap(<StockOverview />);
+    await waitFor(() =>
+      expect(text(document.querySelector('[data-metric="store-value"] [data-slot="metric-value"]'))).toBe("0 FCFA"),
+    );
+    expect(document.querySelector('[data-metric="counts-waiting"]')).toBeNull();
   });
 
   it("lists quantity, average price and value per part, and flags a part below zero", () => {

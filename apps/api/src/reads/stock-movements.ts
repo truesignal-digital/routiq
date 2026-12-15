@@ -31,6 +31,7 @@ import { defineRead } from "./define-read.js";
 import { STOCK_READER_ROLES } from "./inventory-items.js";
 import { invalidRequest, notFound } from "./read-gate.js";
 import { commandArtifacts } from "./record-artifacts.js";
+import { countsOfMovements } from "./stock-counts.js";
 
 /**
  * The stores a caller sees are those of the branches in their scope
@@ -234,9 +235,15 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
           rows.length > limit && last !== undefined
             ? encodeKeysetCursor(NEWEST_FIRST, `${last.economicDate}#${last.movementNumber}`, last.id)
             : null;
+        // An adjustment row says which count it came from (#759).
+        const counts = await countsOfMovements(
+          tx,
+          auth.workspaceId,
+          page.filter((row) => row.kind === "ADJUSTMENT").map((row) => row.id),
+        );
         const showValue = seesStockValue(auth.role);
         return stockMovementListResponse.parse({
-          items: page.map((row) => toListItem(row, showValue)),
+          items: page.map((row) => ({ ...toListItem(row, showValue), count: counts.get(row.id) ?? null })),
           nextCursor,
         });
       });

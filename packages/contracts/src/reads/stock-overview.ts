@@ -9,7 +9,8 @@ import { stockMovementListItem } from "./stock-movements.js";
  * `GET /v1/stock/summary` (#760): the Stock Overview's tiles, over the stores
  * of the caller's branches. The store value is the sum of the buckets' values,
  * a negative bucket included (`negativeBalanceCount` says how many parts hold
- * one). Counts waiting arrive with counts (slice 6).
+ * one). `countsWaiting` is how many counts wait for a decision in those
+ * stores (#759): null for Finance, who does not read counts.
  */
 export const stockSummary = z.object({
   storeValueMinor: z.number().int(),
@@ -20,6 +21,8 @@ export const stockSummary = z.object({
   partsInStock: z.number().int().nonnegative(),
   /** Parts with at least one store below zero. */
   negativeBalanceCount: z.number().int().nonnegative(),
+  /** Counts SUBMITTED in the caller's stores; null for a role that does not read counts. */
+  countsWaiting: z.number().int().nonnegative().nullable(),
 });
 
 /** Which parts the levels list keeps: every part, or only those below zero. */

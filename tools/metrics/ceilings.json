@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 860259,
+    "ceiling": 864549,
     "raises": [
       {
         "date": "2026-10-06",
@@ -367,6 +367,12 @@
         "from": 856504,
         "to": 860259,
         "reason": "Stock Overview, value columns and Movements tab (#760)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 860259,
+        "to": 864549,
+        "reason": "Count form, Counts tab and approval dialog (#759)"
       }
     ]
   },
@@ -472,7 +478,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 299963,
+    "ceiling": 302019,
     "raises": [
       {
         "date": "2026-10-06",
@@ -797,6 +803,12 @@
         "from": 298788,
         "to": 299963,
         "reason": "Stock Overview, value columns and Movements tab (#760)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 299963,
+        "to": 302019,
+        "reason": "Count form, Counts tab and approval dialog (#759)"
       }
     ]
   }

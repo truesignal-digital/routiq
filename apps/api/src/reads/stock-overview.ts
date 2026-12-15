@@ -12,7 +12,7 @@ import type { FastifyInstance } from "fastify";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { AuthContext } from "../auth/types.js";
 import type { Db } from "../db/client.js";
-import { categories, inventoryItems, stockBuckets, stockLocations } from "../db/schema.js";
+import { categories, inventoryItems, stockBuckets, stockCounts, stockLocations } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import {
   afterKeyset,
@@ -25,6 +25,7 @@ import {
 import { defineRead } from "./define-read.js";
 import { nameMatches, STOCK_READER_ROLES } from "./inventory-items.js";
 import { invalidRequest } from "./read-gate.js";
+import { STOCK_COUNT_READER_ROLES } from "./stock-counts.js";
 import { inCallerBranches } from "./stock-movements.js";
 
 /**
@@ -81,12 +82,25 @@ export function registerStockOverviewReadRoutes(app: FastifyInstance, db: Db, re
           .select({ count: sql<number>`count(*)::int` })
           .from(inventoryItems)
           .where(and(eq(inventoryItems.workspaceId, auth.workspaceId), eq(inventoryItems.active, true)));
+        // Counts waiting (#759), in the caller's stores, for the roles that read counts.
+        const readsCounts = STOCK_COUNT_READER_ROLES.includes(auth.role);
+        const [waiting] = readsCounts
+          ? await tx
+              .select({ count: sql<number>`count(*)::int` })
+              .from(stockCounts)
+              .innerJoin(
+                stockLocations,
+                and(eq(stockLocations.workspaceId, stockCounts.workspaceId), eq(stockLocations.id, stockCounts.locationId)),
+              )
+              .where(and(eq(stockCounts.workspaceId, auth.workspaceId), eq(stockCounts.status, "SUBMITTED"), inCallerBranches(auth)))
+          : [];
         return stockSummary.parse({
           storeValueMinor: Number(totals?.storeValue ?? 0),
           currency: "XAF",
           partCount: catalogue?.count ?? 0,
           partsInStock: totals?.partsInStock ?? 0,
           negativeBalanceCount: totals?.negative ?? 0,
+          countsWaiting: readsCounts ? (waiting?.count ?? 0) : null,
         });
       }),
   );

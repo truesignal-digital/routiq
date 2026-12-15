@@ -98,6 +98,11 @@ const MATRIX: Readonly<Record<string, Row>> = {
   // Stock issues (#758): the workshop takes parts out and brings back what it did not fit
   "issue-stock":                         [x, x, _, _, x, _],
   "return-stock":                        [x, x, _, _, x, _],
+  // Stock counts (#759): the Administrateur and the Technicien count; the
+  // Administrateur decides, Direction only an Administrateur's count (Proposed 3)
+  "count-stock":                         [_, x, _, _, x, _],
+  "approve-stock-count":                 [x, x, _, _, _, _],
+  "reject-stock-count":                  [x, x, _, _, _, _],
   // enable-module, disable-module and set-template-preset are platform scope
   // (ADR-0005): a vendor operator runs them, no tenant role does.
 };

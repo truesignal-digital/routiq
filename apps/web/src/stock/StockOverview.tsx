@@ -9,7 +9,7 @@ type Translate = ReturnType<typeof useTranslation>["t"];
 
 function stockTiles(summary: StockSummary | undefined, t: Translate, language: string | undefined): MetricTiles {
   const negative = summary?.negativeBalanceCount ?? 0;
-  return [
+  const tiles = [
     {
       id: "store-value",
       label: t("stock.overview.tiles.value"),
@@ -35,11 +35,26 @@ function stockTiles(summary: StockSummary | undefined, t: Translate, language: s
       link: { to: "/stock/parts", search: { show: "negative" } },
     },
   ] as const;
+  // Counts waiting (#759): Direction and the Administrateur decide them; Finance reads none (null).
+  const waiting = summary?.countsWaiting;
+  if (waiting === null || waiting === undefined) return tiles;
+  return [
+    ...tiles,
+    {
+      id: "counts-waiting",
+      label: t("stock.overview.tiles.countsWaiting"),
+      value: formatCount(waiting, language),
+      tone: waiting > 0 ? "warning" : "neutral",
+      ...(waiting > 0 ? { hint: t("stock.overview.tiles.countsWaitingHint") } : {}),
+      link: { to: "/stock/counts" },
+    },
+  ] as const;
 }
 
 /**
  * Stock › Overview (#760, stock.html "Stock page"): what the store is worth,
- * how many parts it holds and how many are below zero. Server figures from
+ * how many parts it holds, how many are below zero and, for those who
+ * decide counts, how many counts wait (#759). Server figures from
  * `/v1/stock/summary`; Direction, the Administrateur and Finance only.
  */
 export function StockOverview() {

@@ -400,6 +400,13 @@
       "when": 1797286508481,
       "tag": "0056_stock_issues",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797292237360,
+      "tag": "0057_stock_counts",
+      "breakpoints": true
     }
   ]
 }

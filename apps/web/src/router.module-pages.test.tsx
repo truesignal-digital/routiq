@@ -69,6 +69,12 @@ describe("module pages open on Overview, and old filtered links keep working", (
     expect(await land("/stock/parts?show=everything")).toEqual({ pathname: "/stock/parts", search: {} });
   });
 
+  it("opens Stock's Counts tab on the counts waiting, keeping a decided filter (#759)", async () => {
+    expect(await land("/stock/counts")).toEqual({ pathname: "/stock/counts", search: {} });
+    expect(await land("/stock/counts?status=REJECTED")).toEqual({ pathname: "/stock/counts", search: { status: "REJECTED" } });
+    expect(await land("/stock/counts?status=WAITING")).toEqual({ pathname: "/stock/counts", search: {} });
+  });
+
   it("drops a filter value no list knows rather than failing the page", async () => {
     const location = await land("/assets/list?availability=PARKED");
     expect(location.pathname).toBe("/assets/list");

@@ -223,6 +223,8 @@
     "STOCK_RECEIPT_EXPENSE_PENDING": "La facture de cette réception attend encore dans Argent. Approuvez-la ou rejetez-la d'abord, puis annulez la réception.",
     "STOCK_VALUATION_REFUSED": "Le magasin ne peut pas prendre cette quantité ou ce montant. Vérifiez les chiffres et réessayez.",
     "STOCK_RETURN_EXCEEDS_ISSUE": "Plus d'articles qu'il n'en reste sortis sur cette sortie. Vérifiez la quantité.",
+    "STOCK_COUNT_REASON_REQUIRED": "Le comptage diffère du système : indiquez pourquoi.",
+    "STOCK_COUNT_ADMIN_DECIDES": "La Direction ne décide que les inventaires faits par un Administrateur. Demandez à un Administrateur.",
     "PARTY_NAME_TAKEN": "Un fournisseur porte déjà ce nom. Choisissez-le dans la liste, ou donnez à celui-ci un nom qui les distingue."
   },
   "assets": {
@@ -1839,6 +1841,7 @@
       "tabs": {
         "label": "Sections de la page",
         "parts": "Articles",
+        "counts": "Inventaires",
         "overview": "Vue d’ensemble",
         "movements": "Mouvements"
       }
@@ -1905,7 +1908,11 @@
         "receivedInvoiceWaits": "Articles réceptionnés. La facture attend une approbation dans Argent.",
         "receiptReversed": "Réception annulée",
         "issued": "Articles sortis",
-        "returned": "Articles retournés au magasin"
+        "returned": "Articles retournés au magasin",
+        "counted": "Inventaire enregistré. Il attend l'approbation d'un Administrateur.",
+        "countMatched": "Inventaire enregistré : il correspond au système.",
+        "countApproved": "Inventaire approuvé : le magasin est ajusté",
+        "countRejected": "Inventaire rejeté"
       },
       "warnings": {
         "EVIDENCE_MISSING": "Aucune photo de facture jointe."
@@ -2017,6 +2024,80 @@
         "return": "Retour"
       }
     },
+    "count": {
+      "description": "Ce qui est sur l'étagère. S'il diffère du système, un Administrateur approuve avant que le magasin change.",
+      "partRequired": "Choisissez l'article compté.",
+      "system": "Le système indique :",
+      "quantityUnit": "{quantity} {unit}",
+      "counted": "Compté sur l'étagère",
+      "difference": "Écart :",
+      "waitsForApproval": "attend l'approbation",
+      "reason": "Motif de l'écart",
+      "reasonPlaceholder": "Choisissez un motif",
+      "reasonText": "Dites ce qui s'est passé",
+      "reasonRequired": "Le comptage diffère du système : choisissez un motif.",
+      "reasonTextRequired": "Dites ce qui s'est passé.",
+      "reasons": {
+        "DAMAGED": "Abîmé",
+        "LOST": "Perdu",
+        "FOUND": "Retrouvé",
+        "ENTRY_ERROR": "Erreur de saisie",
+        "OTHER": "Autre"
+      }
+    },
+    "counts": {
+      "loading": "Chargement des inventaires…",
+      "loadFailed": "Impossible de charger les inventaires.",
+      "empty": {
+        "SUBMITTED": "Aucun inventaire n'attend de décision.",
+        "APPROVED": "Aucun inventaire approuvé pour l'instant.",
+        "REJECTED": "Aucun inventaire rejeté."
+      },
+      "filters": {
+        "show": "Afficher",
+        "waiting": "Inventaires en attente",
+        "approved": "Approuvés",
+        "rejected": "Rejetés"
+      },
+      "columns": {
+        "part": "Article",
+        "quantities": "Compté / système",
+        "reason": "Motif",
+        "countedBy": "Compté par",
+        "decidedBy": "Décidé par",
+        "status": "Statut",
+        "date": "Date",
+        "people": "Compté et approuvé par"
+      },
+      "quantities": "{counted} compté(s) · système {system} · {difference}",
+      "historyQuantities": "{counted} compté(s) · {change}",
+      "countedByLine": "{name}, {date}",
+      "people": "Compté par {counter} · approuvé par {approver}",
+      "noDifference": "Aucun écart",
+      "waiting": "En attente",
+      "matched": "Conforme au système",
+      "status": {
+        "SUBMITTED": "En attente",
+        "APPROVED": "Approuvé",
+        "REJECTED": "Rejeté"
+      },
+      "approveHint": "Approuver fixe la quantité de {part} au magasin à ce qui a été compté.",
+      "rejectHint": "Rejeter laisse la quantité de {part} au magasin telle quelle. La personne qui a compté voit votre motif.",
+      "facts": {
+        "counted": "Compté",
+        "systemThen": "Système au comptage",
+        "systemNow": "Au magasin maintenant",
+        "reason": "Motif",
+        "countedBy": "Compté par"
+      },
+      "change": "Le magasin change de {change} pour arriver à {counted} {unit}.",
+      "changeMoved": "Des articles ont bougé depuis le comptage : le magasin change de {change} pour arriver à {counted} {unit}.",
+      "rejectReason": "Motif du rejet",
+      "note": "Note",
+      "optional": "(facultatif)",
+      "historyTitle": "Inventaires",
+      "historyEmpty": "Aucun inventaire de {part} avec un écart approuvé pour l'instant."
+    },
     "levels": {
       "columns": {
         "quantity": "En stock",
@@ -2037,7 +2118,9 @@
         "parts": "Articles en stock",
         "partsHint": "{count, plural, one {sur # article} other {sur # articles}}",
         "negative": "Solde négatif",
-        "negativeHint": "Articles à compter"
+        "negativeHint": "Articles à compter",
+        "countsWaiting": "Inventaires en attente",
+        "countsWaitingHint": "À approuver ou rejeter"
       },
       "counted": "Prix moyen pondéré par article et par magasin. Les articles déjà en rayon avant la mise en place du Stock comptent une fois réceptionnés.",
       "loadFailed": "Impossible de charger les chiffres du magasin."
@@ -2982,6 +3065,24 @@
       "short": "Retourner",
       "submit": "Retourner les articles",
       "submitting": "Retour…"
+    },
+    "count-stock": {
+      "label": "Compter un article",
+      "short": "Compter",
+      "submit": "Enregistrer l'inventaire",
+      "submitting": "Enregistrement…"
+    },
+    "approve-stock-count": {
+      "label": "Approuver l'inventaire",
+      "short": "Approuver",
+      "submit": "Approuver l'inventaire",
+      "submitting": "Approbation…"
+    },
+    "reject-stock-count": {
+      "label": "Rejeter l'inventaire",
+      "short": "Rejeter",
+      "submit": "Rejeter l'inventaire",
+      "submitting": "Rejet…"
     },
     "register-supplier": {
       "label": "Nouveau fournisseur",
