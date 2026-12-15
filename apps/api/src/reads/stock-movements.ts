@@ -1,4 +1,5 @@
 import {
+  OPENING_STOCK_REASON,
   STOCK_MOVEMENT_GROUP_KINDS,
   seesStockValue,
   stockLedgerQuery,
@@ -47,6 +48,21 @@ export function inCallerBranches(auth: AuthContext): SQL {
 /** The reversal of a receipt, joined to it so the receipt row says it was taken back. */
 const reversals = alias(stockMovements, "reversals");
 
+/**
+ * An opening receipt, or the reversal of one (owner decision 2026-12-15): the
+ * receipt carries `OPENING_STOCK` in reason_code; its reversal carries its own
+ * cancellation reason, so it asks the receipt it names.
+ */
+const openingSql = sql<boolean>`(
+  (${stockMovements.kind} = 'RECEIPT' and ${stockMovements.reasonCode} is not distinct from ${OPENING_STOCK_REASON})
+  or (${stockMovements.kind} = 'RECEIPT_REVERSAL' and exists (
+    select 1 from ${stockMovements} as o
+    where o.workspace_id = ${stockMovements.workspaceId}
+      and o.id = ${stockMovements.reversesMovementId}
+      and o.reason_code = ${OPENING_STOCK_REASON}
+  ))
+)`;
+
 /** On an issue: how many of its parts came back, the sum of its returns (#758). */
 const returnedQuantitySql = sql<number | null>`case when ${stockMovements.kind} = 'ISSUE' then (
   select coalesce(sum(r.quantity), 0)::int from ${stockMovements} as r
@@ -59,6 +75,7 @@ const movementColumns = {
   id: stockMovements.id,
   movementNumber: stockMovements.movementNumber,
   kind: stockMovements.kind,
+  opening: openingSql,
   itemId: stockMovements.itemId,
   economicDate: stockMovements.economicDate,
   quantity: stockMovements.quantity,
@@ -138,6 +155,7 @@ function toListItem(row: MovementRow, showValue: boolean) {
     id: row.id,
     movementNumber: row.movementNumber,
     kind: row.kind,
+    opening: row.opening,
     economicDate: row.economicDate,
     quantity: row.quantity,
     unitPriceMinor: showValue ? unitPrice(row) : null,

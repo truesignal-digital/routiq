@@ -213,6 +213,7 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "update-inventory-item",
       "receive-stock",
       "reverse-stock-receipt",
+      "record-opening-stock",
       "issue-stock",
       "return-stock",
       "count-stock",

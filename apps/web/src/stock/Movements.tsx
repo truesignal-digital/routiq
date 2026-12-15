@@ -25,12 +25,14 @@ function formatSignedCount(quantity: number): string {
 
 const OPENS_RECEIPT: ReadonlySet<StockMovementKind> = new Set(["RECEIPT", "RECEIPT_REVERSAL"]);
 
-function KindBadge({ row }: { row: Pick<StockLedgerItem, "kind" | "flags"> }) {
+function KindBadge({ row }: { row: Pick<StockLedgerItem, "kind" | "flags" | "opening"> }) {
   const { t } = useTranslation();
+  // An opening receipt reads "Opening stock"; its reversal stays "Receipt cancelled".
+  const kindLabel = row.opening && row.kind === "RECEIPT" ? t("stock.opening.kind") : t(`stock.movements.kinds.${row.kind}`);
   return (
     <span className="flex flex-wrap gap-1">
       <StatusBadge tone={row.kind === "RECEIPT" || row.kind === "RETURN" ? "success" : "neutral"} icon={null}>
-        {t(`stock.movements.kinds.${row.kind}`)}
+        {kindLabel}
       </StatusBadge>
       {row.flags.includes("NEGATIVE_BALANCE") && (
         <StatusBadge tone="warning">{t("stock.receipts.status.negative")}</StatusBadge>
@@ -49,6 +51,9 @@ function whereText(row: StockLedgerItem, t: ReturnType<typeof useTranslation>["t
           workOrder: recordNumberText(t, "work_order", row.workOrder.number),
         });
   }
+  // Opening stock came from no supplier: the receipt's badge says "Opening
+  // stock", and its reversal says where the parts it took back came from.
+  if (row.opening) return row.kind === "RECEIPT_REVERSAL" ? t("stock.opening.kind") : null;
   return row.supplierName;
 }
 

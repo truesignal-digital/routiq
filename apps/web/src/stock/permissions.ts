@@ -31,6 +31,14 @@ export function canReverseReceipts(role: Role | undefined): boolean {
   return role === "DIRECTOR" || role === "ADMIN";
 }
 
+/**
+ * Recording parts already on the shelf at go-live (record-opening-stock; owner
+ * decision 2026-12-15): Direction and the Administrateur.
+ */
+export function canRecordOpeningStock(role: Role | undefined): boolean {
+  return role === "DIRECTOR" || role === "ADMIN";
+}
+
 /** Taking parts out of the store, and bringing them back (issue-stock, return-stock): the workshop. */
 export function canIssueStock(role: Role | undefined): boolean {
   return role === "DIRECTOR" || role === "ADMIN" || role === "TECHNICIAN";

@@ -91,6 +91,7 @@ whatever its access says.
 | Maintenance | Stock: edit or deactivate a part (name, unit, category, minimum) | ✓ | ✓ | — | — | — | — |
 | Maintenance | Stock: receive parts into the store with the supplier invoice (the parts are in the store at once; the invoice is an expense in Money that waits for approval above the record-expense band) | ✓ | ✓ | — | — | ✓ | — |
 | Maintenance | Stock: cancel a receipt (takes the parts back out at the receipt's own value and cancels its invoice; at most once) | ✓ | ✓ | — | — | — | — |
+| Maintenance | Stock: record opening stock (parts already on the shelf at go-live, with a unit price; the store value and the cost of parts later issued are right from day one; nothing is written in Money, because the parts were paid for before ROUTIQ; cancelled like a receipt) | ✓ | ✓ | — | — | — | — |
 | Maintenance | Stock: see a part's receipts and open one | V | V | V | — | V | — |
 | Maintenance | Stock: take parts out of the store to a work order in progress or straight to a vehicle (French "Sortir des articles"; above the balance it warns, saves and flags the movement; the cost goes on the vehicle at the store's average price) | ✓ | ✓ | — | — | ✓ | — |
 | Maintenance | Stock: return parts of one issue to the store (at most what is still out; the vehicle's cost goes down by the same share) | ✓ | ✓ | — | — | ✓ | — |

@@ -46,6 +46,7 @@ function movement(overrides: Partial<StockLedgerItem>): StockLedgerItem {
     id: "88888888-8888-4888-8888-888888888888",
     movementNumber: 2,
     kind: "ISSUE",
+    opening: false,
     economicDate: "2026-12-14",
     quantity: -4,
     unitPriceMinor: null,

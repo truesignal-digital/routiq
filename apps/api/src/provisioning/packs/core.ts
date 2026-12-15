@@ -183,6 +183,10 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // handler. Taking a receipt back is Direction's and the Administrateur's.
     ...wildcard(["receive-stock"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
     ...wildcard(["reverse-stock-receipt"], DIRECTOR_ADMIN),
+    // Parts already on the shelf at go-live enter by an opening receipt with
+    // a price and no entry in Money (migration 0059): Direction's and the
+    // Administrateur's, with no band.
+    ...wildcard(["record-opening-stock"], DIRECTOR_ADMIN),
     // Parts leave the store to a work order or a vehicle, and come back
     // (migration 0056): facts the workshop records, with no band.
     ...wildcard(["issue-stock", "return-stock"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),

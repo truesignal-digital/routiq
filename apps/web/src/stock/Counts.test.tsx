@@ -172,6 +172,7 @@ describe("Stock counts (#759)", () => {
       id: "99999999-9999-4999-8999-999999999999",
       movementNumber: 9,
       kind: "ADJUSTMENT",
+      opening: false,
       economicDate: "2026-12-14",
       quantity: -2,
       unitPriceMinor: null,

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { INVENTORY_UNITS } from "../commands/inventory-item.js";
+import { OPENING_STOCK_REASON } from "../commands/opening-stock.js";
 import { cancellationReasonCode } from "../commands/reverse-entry.js";
 import { STOCK_COUNT_REASON_CODES } from "../commands/stock-count.js";
 import { STOCK_MOVEMENT_FLAGS, STOCK_MOVEMENT_KINDS, STOCK_PAYMENT_METHODS } from "../commands/stock-receipt.js";
@@ -67,6 +68,12 @@ export const stockMovementListItem = z.object({
   id: z.uuid(),
   movementNumber: z.number().int().positive(),
   kind: z.enum(STOCK_MOVEMENT_KINDS),
+  /**
+   * Opening stock (owner decision 2026-12-15): a RECEIPT of parts that were
+   * on the shelf at go-live, with a price and no supplier or invoice, or the
+   * reversal of one. Shown as "Opening stock" / "Stock d'ouverture".
+   */
+  opening: z.boolean(),
   economicDate: z.iso.date(),
   quantity: z.number().int(),
   unitPriceMinor: z.number().int().nullable(),
@@ -135,8 +142,14 @@ export const stockMovementDetail = stockMovementListItem.extend({
   item: z.object({ id: z.uuid(), name: z.string(), unit: z.enum(INVENTORY_UNITS) }),
   warrantyStartDate: z.iso.date().nullable(),
   warrantyKmLimit: z.number().int().nullable(),
-  /** A receipt reversal's reason (reverse-entry's list), or an adjustment's count reason (#759). */
-  reasonCode: z.union([cancellationReasonCode, z.enum(STOCK_COUNT_REASON_CODES)]).nullable(),
+  /**
+   * A receipt reversal's reason (reverse-entry's list), an adjustment's count
+   * reason (#759), or `OPENING_STOCK` on an opening receipt, whose note is
+   * `reasonText`.
+   */
+  reasonCode: z
+    .union([cancellationReasonCode, z.enum(STOCK_COUNT_REASON_CODES), z.literal(OPENING_STOCK_REASON)])
+    .nullable(),
   reasonText: z.string().nullable(),
   entry: stockMovementEntry.nullable(),
   evidence: z.array(recordArtifact),

@@ -97,9 +97,15 @@ function useReceiptColumns(showValue: boolean): DataTableColumn<StockMovementLis
           phone: "meta",
           phoneOrder: 3,
           label: t("stock.receipts.columns.supplier"),
-          phoneText: (item) => item.supplierName,
+          // Opening stock came from no supplier: it was on the shelf at go-live.
+          phoneText: (item) => (item.opening ? t("stock.opening.kind") : item.supplierName),
         },
-        cell: ({ row }) => row.original.supplierName ?? <NotRecorded />,
+        cell: ({ row }) =>
+          row.original.opening ? (
+            <span data-slot="opening-stock">{t("stock.opening.kind")}</span>
+          ) : (
+            (row.original.supplierName ?? <NotRecorded />)
+          ),
       },
       {
         id: "quantity",
@@ -229,7 +235,11 @@ export function ReceiptPanel({
   const [reversing, setReversing] = useState(false);
   const detail = movement.data;
   const title =
-    detail?.kind === "RECEIPT_REVERSAL" ? t("stock.receipt.reversalTitle") : t("stock.receipt.title");
+    detail?.kind === "RECEIPT_REVERSAL"
+      ? t("stock.receipt.reversalTitle")
+      : detail?.opening === true
+        ? t("stock.opening.title")
+        : t("stock.receipt.title");
 
   return (
     <FormPanel onClose={onClose}>
@@ -237,7 +247,13 @@ export function ReceiptPanel({
         <ReverseReceiptForm
           surface="panel"
           back={{ label: title, onBack: () => setReversing(false) }}
-          receipt={{ id: detail.id, partName: detail.item.name, quantity: detail.quantity, valueMinor: detail.valueMinor }}
+          receipt={{
+            id: detail.id,
+            partName: detail.item.name,
+            quantity: detail.quantity,
+            valueMinor: detail.valueMinor,
+            opening: detail.opening,
+          }}
           onDone={() => setReversing(false)}
           onDismiss={() => setReversing(false)}
         />
@@ -323,40 +339,53 @@ function ReceiptFacts({
         {detail.kind === "RECEIPT_REVERSAL" && (
           <Fact label={t("stock.reverse.reason")} value={detail.reasonCode === null ? null : t(`reasonCodes.${detail.reasonCode}`)} />
         )}
-        {detail.reasonText !== null && <Fact label={t("stock.reverse.otherReason")} value={detail.reasonText} wide />}
-      </FactsSection>
-      <FactsSection title={t("stock.receive.groups.invoice")}>
-        <Fact label={t("stock.receive.supplier")} value={detail.supplierName} />
-        {entry !== null && (
-          <>
-            <Fact
-              label={t("stock.receive.paymentMethod")}
-              value={t(`finance.record.paymentMethods.${entry.paymentMethod.toLowerCase()}`)}
-            />
-            <Fact
-              label={t("stock.receipt.entry")}
-              value={
-                <span className="flex flex-wrap items-center gap-2">
-                  {canReadEntry ? (
-                    <Link
-                      to="/finance/entries/$entryId"
-                      params={{ entryId: entry.id }}
-                      className={buttonVariants({ variant: "link", className: "h-auto px-0" })}
-                    >
-                      <RecordNumber>{entry.entryNumber}</RecordNumber>
-                    </Link>
-                  ) : (
-                    <RecordNumber>{entry.entryNumber}</RecordNumber>
-                  )}
-                  <EntryStatusBadge status={entry.status} />
-                </span>
-              }
-              wide
-            />
-          </>
+        {detail.reasonText !== null && (
+          <Fact
+            label={detail.kind === "RECEIPT" && detail.opening ? t("stock.opening.note") : t("stock.reverse.otherReason")}
+            value={detail.reasonText}
+            wide
+          />
         )}
       </FactsSection>
-      {detail.kind === "RECEIPT" && (
+      {detail.opening ? (
+        // Opening stock has no supplier and no invoice: it was paid for before ROUTIQ.
+        <p data-slot="opening-no-money" className="text-sm text-muted-foreground">
+          {t("stock.opening.noMoney")}
+        </p>
+      ) : (
+        <FactsSection title={t("stock.receive.groups.invoice")}>
+          <Fact label={t("stock.receive.supplier")} value={detail.supplierName} />
+          {entry !== null && (
+            <>
+              <Fact
+                label={t("stock.receive.paymentMethod")}
+                value={t(`finance.record.paymentMethods.${entry.paymentMethod.toLowerCase()}`)}
+              />
+              <Fact
+                label={t("stock.receipt.entry")}
+                value={
+                  <span className="flex flex-wrap items-center gap-2">
+                    {canReadEntry ? (
+                      <Link
+                        to="/finance/entries/$entryId"
+                        params={{ entryId: entry.id }}
+                        className={buttonVariants({ variant: "link", className: "h-auto px-0" })}
+                      >
+                        <RecordNumber>{entry.entryNumber}</RecordNumber>
+                      </Link>
+                    ) : (
+                      <RecordNumber>{entry.entryNumber}</RecordNumber>
+                    )}
+                    <EntryStatusBadge status={entry.status} />
+                  </span>
+                }
+                wide
+              />
+            </>
+          )}
+        </FactsSection>
+      )}
+      {detail.kind === "RECEIPT" && !detail.opening && (
         <FactsSection title={t("stock.receipt.warranty")}>
           <Fact label={t("stock.receive.warrantyStart")} value={detail.warrantyStartDate === null ? null : formatDate(detail.warrantyStartDate)} />
           <Fact label={t("stock.receive.warrantyEnd")} value={detail.warrantyEndDate === null ? null : formatDate(detail.warrantyEndDate)} />
@@ -368,7 +397,7 @@ function ReceiptFacts({
           />
         </FactsSection>
       )}
-      {detail.kind === "RECEIPT" && (
+      {detail.kind === "RECEIPT" && !detail.opening && (
         <section className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold">{t("stock.receive.invoice")}</h3>
           {detail.evidence.length === 0 ? (

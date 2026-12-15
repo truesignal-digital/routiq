@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Navigate, useMatches, useNavigate, useSearch } from "@tanstack/react-router";
-import { ClipboardCheck, Package, PackagePlus, Pencil, Plus } from "lucide-react";
+import { Archive, ClipboardCheck, Package, PackagePlus, Pencil, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { InventoryItem, StockLevel } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
@@ -22,8 +22,10 @@ import {
   canEditParts,
   canReadCounts,
   canReceiveStock,
+  canRecordOpeningStock,
   canSeeStockValue,
 } from "@/stock/permissions.js";
+import { OpeningStockForm } from "@/stock/OpeningStockForm.js";
 import { ReceivePartsForm } from "@/stock/ReceivePartsForm.js";
 import { PartIssues } from "@/stock/Issues.js";
 import { PartReceipts } from "@/stock/Receipts.js";
@@ -61,6 +63,8 @@ export function StockScreen() {
   const me = useMeContext();
   const canCreate = canCreateParts(me?.role);
   const canReceive = canReceiveStock(me?.role);
+  // role-config: parts on the shelf at go-live are Direction's and the Administrateur's (owner, 2026-12-15).
+  const canOpen = canRecordOpeningStock(me?.role);
   // role-config: the Overview is the store's value, which the Technicien does not read (Proposed 2).
   const seesValue = canSeeStockValue(me?.role);
   // role-config: the Administrateur and the Technicien count; Direction reads counts to decide them.
@@ -68,6 +72,7 @@ export function StockScreen() {
   const showCounts = canReadCounts(me?.role);
   const [creating, setCreating] = useState(false);
   const [receiving, setReceiving] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [counting, setCounting] = useState(false);
   const tab = stockTabOf(useMatches({ select: (matches) => matches.at(-1)?.routeId }));
 
@@ -94,7 +99,7 @@ export function StockScreen() {
       tabs={tabs}
       active={tab}
       action={
-        (canCreate || canReceive || canCount) && (
+        (canCreate || canReceive || canOpen || canCount) && (
           <div className="flex flex-wrap gap-2">
             {canCreate && (
               <Button type="button" variant={canReceive || canCount ? "outline" : "default"} onClick={() => setCreating(true)}>
@@ -106,6 +111,12 @@ export function StockScreen() {
               <Button type="button" variant={tab === "counts" ? "outline" : "default"} onClick={() => setReceiving(true)}>
                 <PackagePlus className="size-4" aria-hidden />
                 {label("receive-stock")}
+              </Button>
+            )}
+            {canOpen && (
+              <Button type="button" variant="outline" onClick={() => setOpening(true)}>
+                <Archive className="size-4" aria-hidden />
+                {label("record-opening-stock")}
               </Button>
             )}
             {canCount && (
@@ -128,6 +139,7 @@ export function StockScreen() {
       {tab === "counts" && <CountsTab />}
       {creating && <CreatePartForm onDismiss={() => setCreating(false)} />}
       {receiving && <ReceivePartsForm onDismiss={() => setReceiving(false)} />}
+      {opening && <OpeningStockForm onDismiss={() => setOpening(false)} />}
       {counting && <CountStockForm onDismiss={() => setCounting(false)} />}
     </ModulePage>
   );

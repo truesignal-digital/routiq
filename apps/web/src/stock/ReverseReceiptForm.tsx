@@ -30,7 +30,8 @@ const reverseReceiptValues = z
 type ReverseReceiptValues = z.infer<typeof reverseReceiptValues>;
 
 export interface ReverseReceiptFormProps {
-  receipt: { id: string; partName: string; quantity: number; valueMinor: number };
+  /** `opening`: an opening receipt, which has no invoice in Money to cancel. */
+  receipt: { id: string; partName: string; quantity: number; valueMinor: number; opening?: boolean | undefined };
   surface?: "sheet" | "panel" | undefined;
   back?: CommandFormBack | undefined;
   client?: CommandClient | undefined;
@@ -92,7 +93,7 @@ export function ReverseReceiptForm({
       back={back}
       tone="destructive"
       title={label("reverse-stock-receipt")}
-      description={t("stock.reverse.description", {
+      description={t(receipt.opening === true ? "stock.reverse.openingDescription" : "stock.reverse.description", {
         quantity: receipt.quantity,
         part: receipt.partName,
         total: formatMoney(receipt.valueMinor),

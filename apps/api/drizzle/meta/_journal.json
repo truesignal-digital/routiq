@@ -414,6 +414,13 @@
       "when": 1797293997584,
       "tag": "0058_my_dashboards",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797331982551,
+      "tag": "0059_opening_stock",
+      "breakpoints": true
     }
   ]
 }
