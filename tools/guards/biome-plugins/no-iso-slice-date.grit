@@ -1,0 +1,3 @@
+`$date.toISOString().slice(0, 10)` as $call where {
+  register_diagnostic(span = $call, message = "toISOString writes year 10000 as +010000, so slicing 10 characters is not a date. Format the year, month and day yourself, as `isoDateOf` in apps/api/src/reads/business-date.ts does (found by the API fuzzer, #796).")
+}

@@ -534,6 +534,16 @@ const CASES: { id: string; bad: SourceFile[]; good: SourceFile[] }[] = [
       file("apps/api/src/reads/x.test.ts", "await ctx.db.execute(sql.raw(migrationSql));"),
     ],
   },
+  {
+    id: "L1",
+    bad: [file("apps/api/src/reads/x.ts", "export const day = Date.UTC(2026, 0, 1);\n")],
+    good: [file("apps/api/src/reads/x.ts", "export const day = new Date(0);\n")],
+  },
+  {
+    id: "L2",
+    bad: [file("apps/web/src/x.ts", "export const a = {b:1}\n")],
+    good: [file("apps/web/src/x.ts", "export const a = { b: 1 };\n")],
+  },
 ];
 
 describe("every rule", () => {
@@ -779,6 +789,37 @@ describe("C2 no define in the web build", () => {
       'export default defineConfig({\n  plugins: [{ name: "routiq-version", transformIndexHtml: () => [] }],\n});',
     );
     expect(rule("C2").check([config])).toEqual([]);
+  });
+});
+
+describe("L1 Biome lint and L2 Biome format", () => {
+  const clean = file("apps/api/src/reads/x.ts", "export const one = 1;\n");
+
+  it("flags a Biome rule and a GritQL plugin finding, with the rule's name", () => {
+    const found = rule("L1").check([
+      file("apps/api/src/reads/x.ts", "export const day = Date.UTC(2026, 0, 1);\nexport const count: any = 1;\n"),
+    ]);
+    const named = found.map((v) => [v.line, v.text.split(":")[0]]).sort(([a], [b]) => Number(a) - Number(b));
+    expect(named).toEqual([
+      [1, "plugin"],
+      [2, "lint/suspicious/noExplicitAny"],
+    ]);
+  });
+
+  it("flags the ISO-slice date plugin", () => {
+    const found = rule("L1").check([file("tools/x.ts", "export const d = new Date().toISOString().slice(0, 10);\n")]);
+    expect(found.map((v) => v.text)).toEqual([expect.stringContaining("year 10000")]);
+  });
+
+  it("flags a file the formatter would change, once", () => {
+    const messy = file("packages/domain/src/x.ts", "export const a = {b:1,\n  c:2}\nexport const d = 'e'\n");
+    expect(rule("L2").check([messy, clean]).map((v) => [v.path, v.line])).toEqual([["packages/domain/src/x.ts", 1]]);
+  });
+
+  it("accepts clean, formatted code and leaves files outside its scope alone", () => {
+    const outside = file("docs/x.ts", "export let a: any = Date.UTC(1,1)");
+    expect(rule("L1").check([clean, outside])).toEqual([]);
+    expect(rule("L2").check([clean, outside])).toEqual([]);
   });
 });
 

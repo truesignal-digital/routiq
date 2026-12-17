@@ -32,6 +32,10 @@ export const PROTECTED = [
   "tools/ratchet.ts",
   ".github/workflows/review-binding.yml",
   "tools/review-binding.ts",
+  "biome.json",
+  "tools/guards/biome.ts",
+  "tools/guards/biome-plugins/no-date-utc.grit",
+  "tools/guards/biome-plugins/no-iso-slice-date.grit",
 ];
 
 export const CEILING_FILES = ["tools/metrics/ceilings.json", "tools/perf/ceilings.json"];

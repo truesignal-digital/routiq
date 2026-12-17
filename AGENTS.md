@@ -25,6 +25,7 @@ pnpm workspace monorepo (never npm/yarn). Node ≥ 24.
 pnpm typecheck                    # all packages (tsc --noEmit)
 pnpm lint                         # repo guards (tools/guards); see "Guards and the ratchet"
 pnpm lint:tighten                 # lower guard baselines after you remove violations
+pnpm format                       # Biome-format the files you changed since origin/develop (guard L2)
 pnpm verify --help                # run and drive the real app on an isolated slot, with evidence (skill: verify-routiq)
 pnpm observe report               # what happened in the field: command ledger + web telemetry (ADR-0011), read-only
 pnpm metrics                      # first-load size against its ceilings (after a web build)
@@ -133,6 +134,7 @@ Performance is ratcheted too. `pnpm perf run` measures every screen on the pilot
 - A new violation fails, and so does a violation in a new file.
 - When you remove violations, the count drops below its baseline and `pnpm lint` fails until you run `pnpm lint:tighten` and commit the lower baseline. That locks the improvement in.
 - If a guard blocks you, change the code, or stop and ask. Never edit a rule to let your change through, never delete a rule, and never raise a baseline by hand. The only exception is an ADR in `docs/adr/`, cited by a `Trust-Exception: ADR-NNNN` commit trailer. The `ratchet` PR check enforces this: it runs the base branch's copy of `tools/ratchet.ts` and fails on a raised baseline, a removed rule, removed lines in the guard machinery, a new `.scratch/` file, or a metrics/perf ceiling raised without the record `pnpm metrics raise` / `pnpm perf raise` writes. It accepts only a trailer whose ADR exists.
+- Biome runs as two of these guards (`tools/guards/biome.ts`): `L1 biome-lint` (Biome's recommended rules plus the GritQL plugins in `tools/guards/biome-plugins/`, configured in `biome.json`) and `L2 biome-format` (one count per file the formatter would change). New files must be clean and formatted; old files format as they are touched (`pnpm format`). A pattern that needs syntax, not a line regex, is a GritQL plugin.
 - When a bug or review finding shows a new class of mistake, add a rule for it, with a case in `tools/guards/rules.test.ts`.
 
 ## Repeated mistakes and what stops them
