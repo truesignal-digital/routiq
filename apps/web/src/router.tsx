@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import type { StockMovementKind } from "@routiq/contracts";
 import {
   createRootRouteWithContext,
   createRoute,
@@ -72,6 +73,7 @@ const TripsOverview = lazyScreen(() => import("./activities/TripsPage.js"), "Tri
 const ActivitiesScreen = lazyScreen(() => import("./activities/TripsPage.js"), "ActivitiesScreen");
 const PlanningTab = lazyScreen(() => import("./scheduling/PlanningTab.js"), "PlanningTab");
 const MaintenanceScreen = lazyScreen(() => import("./screens/MaintenanceScreen.js"), "MaintenanceScreen");
+const StockScreen = lazyScreen(() => import("./screens/StockScreen.js"), "StockScreen");
 const ActivityDetailScreen = lazyScreen(() => import("./screens/ActivityDetailScreen.js"), "ActivityDetailScreen");
 const ActivitySheetScreen = lazyScreen(() => import("./screens/ActivitySheetScreen.js"), "ActivitySheetScreen");
 const FinanceEntryDetailScreen = lazyScreen(() => import("./screens/FinanceEntryDetailScreen.js"), "FinanceEntryDetailScreen");
@@ -157,6 +159,7 @@ const LOADERS = {
   activities: () => import("./routes/activities.loader.js"),
   finance: () => import("./routes/finance.loader.js"),
   maintenance: () => import("./routes/maintenance.loader.js"),
+  stock: () => import("./routes/stock.loader.js"),
   suppliers: () => import("./routes/suppliers.loader.js"),
 };
 
@@ -234,8 +237,8 @@ const homeRoute = createRoute({
   id: "home",
   validateSearch: z.object({
     range: z.enum(["3-months", "12-months"]).optional().catch(undefined),
-    // The Overview's ready-made dashboard, as `DASHBOARD_PARAMS` in dashboard/widgets.ts spells it (#770).
-    dashboard: z.enum(["money", "fleet"]).optional().catch(undefined),
+    // The Overview's dashboard (#770): a ready-made one as `DASHBOARD_PARAMS` spells it, or one of the viewer's own by id.
+    dashboard: z.union([z.enum(["money", "fleet"]), z.uuid()]).optional().catch(undefined),
   }),
   loader: (args) => startReads(args, () => LOADERS.home().then((load) => load.home(args))),
   pendingComponent: HomeSkeleton,
@@ -630,6 +633,57 @@ const maintenanceWorkOrdersRoute = createRoute({
   loader: (args) => startReads(args, () => LOADERS.maintenance().then((load) => load.maintenanceWorkOrders(args))),
 });
 
+/**
+ * The Stock page (#753, #760): Overview at the bare address, then Parts and
+ * Movements, each with its own address. The screen sends a role that does
+ * not read the store's value from the Overview to Parts.
+ */
+const stockRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/stock",
+  pendingComponent: ModuleListSkeleton,
+  component: StockScreen,
+});
+
+const stockOverviewRoute = createRoute({
+  getParentRoute: () => stockRoute,
+  path: "/",
+  loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockOverview(args))),
+});
+
+const stockPartsRoute = createRoute({
+  getParentRoute: () => stockRoute,
+  path: "parts",
+  // Words, not `true`: the router reads a bare `true` as a boolean.
+  validateSearch: z.object({ show: z.enum(["all", "negative"]).optional().catch(undefined) }),
+  loaderDeps: ({ search }) => search,
+  loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockParts(args))),
+});
+
+/** Stock › Counts (#759): counts waiting by default; `status` shows the decided ones. */
+const stockCountsRoute = createRoute({
+  getParentRoute: () => stockRoute,
+  path: "counts",
+  validateSearch: z.object({ status: z.enum(["APPROVED", "REJECTED"]).optional().catch(undefined) }),
+  loaderDeps: ({ search }) => search,
+  loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockCounts(args))),
+});
+
+const stockMovementsRoute = createRoute({
+  getParentRoute: () => stockRoute,
+  path: "movements",
+  // The kinds spelled here, not imported: the contract's module carries the
+  // receipt schemas, which would join the first load.
+  validateSearch: z.object({
+    kind: z
+      .enum(["RECEIPT", "RECEIPT_REVERSAL", "ISSUE", "RETURN", "ADJUSTMENT"] as const satisfies readonly StockMovementKind[])
+      .optional()
+      .catch(undefined),
+  }),
+  loaderDeps: ({ search }) => search,
+  loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockMovements(args))),
+});
+
 const financeEntryDetailRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/finance/entries/$entryId",
@@ -744,6 +798,7 @@ const routeTree = rootRoute.addChildren([
     activityRecordRoute,
     activityDetailRoute,
     maintenanceRoute.addChildren([maintenanceOverviewRoute, maintenanceProblemsRoute, maintenanceWorkOrdersRoute]),
+    stockRoute.addChildren([stockOverviewRoute, stockPartsRoute, stockMovementsRoute, stockCountsRoute]),
     financeRoute.addChildren([
       financeOverviewRoute,
       financeRecordRoute,
@@ -821,6 +876,7 @@ export const SCREENS_BY_USE = [
   FinanceOverviewScreen,
   FinanceEntriesScreen,
   MaintenanceScreen,
+  StockScreen,
   ActivityDetailScreen,
   FinanceEntryDetailScreen,
   MaintenanceTab,

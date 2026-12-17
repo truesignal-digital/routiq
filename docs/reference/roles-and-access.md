@@ -69,6 +69,7 @@ whatever its access says.
 | Area | Feature | Direction | Administrateur | Finance | Caissier | Technicien | Chauffeur |
 |---|---|---|---|---|---|---|---|
 | Home | Home dashboard | ✓ | ✓ | ✓ money view | ✓ cash view | ✓ work queue | ✓ own trips |
+| Home | My own dashboards: build, drag, save, remove (#770); each person sees only their own | ✓ | ✓ | ✓ | — | — | — |
 | Home | Reports page *(planned)* | ✓ | ✓ | ✓ money reports | — | — | — |
 | Vehicles | See vehicles and the vehicle workspace | ✓ | ✓ | ✓ | V | V | V |
 | Vehicles | Register and commission a vehicle | ✓ | ✓ | — | — | — | — |
@@ -86,8 +87,20 @@ whatever its access says.
 | Maintenance | Approve a work order and its completion | A | A | — | — | — | — |
 | Maintenance | Resolve or dismiss a problem | ✓ | ✓ | — | — | ✓ | — |
 | Maintenance | Release a vehicle to service | ✓ | ✓ | — | — | — | — |
-| Maintenance | Stock: receive parts and issue them to a work order or a vehicle *(planned, ADR-0014; purchase orders later)* | ✓ | ✓ | — | — | ✓ | — |
-| Maintenance | Stock: count a part and adjust the balance (the approver is never the counter; who approves an Administrateur's own count is open, #759) *(planned, ADR-0014)* | — | A | — | — | S | — |
+| Maintenance | Stock: create a part (also from the part picker, without leaving the form) | ✓ | ✓ | — | — | ✓ | — |
+| Maintenance | Stock: edit or deactivate a part (name, unit, category, minimum) | ✓ | ✓ | — | — | — | — |
+| Maintenance | Stock: receive parts into the store with the supplier invoice (the parts are in the store at once; the invoice is an expense in Money that waits for approval above the record-expense band) | ✓ | ✓ | — | — | ✓ | — |
+| Maintenance | Stock: cancel a receipt (takes the parts back out at the receipt's own value and cancels its invoice; at most once) | ✓ | ✓ | — | — | — | — |
+| Maintenance | Stock: record opening stock (parts already on the shelf at go-live, with a unit price; the store value and the cost of parts later issued are right from day one; nothing is written in Money, because the parts were paid for before ROUTIQ; cancelled like a receipt) | ✓ | ✓ | — | — | — | — |
+| Maintenance | Stock: see a part's receipts and open one | V | V | V | — | V | — |
+| Maintenance | Stock: take parts out of the store to a work order in progress or straight to a vehicle (French "Sortir des articles"; above the balance it warns, saves and flags the movement; the cost goes on the vehicle at the store's average price) | ✓ | ✓ | — | — | ✓ | — |
+| Maintenance | Stock: return parts of one issue to the store (at most what is still out; the vehicle's cost goes down by the same share) | ✓ | ✓ | — | — | ✓ | — |
+| Maintenance | Stock: see what was taken out of the store, in a part's history and on a work order (the Technicien sees counts, not cost) | V | V | V | — | V | — |
+| Maintenance | Stock: see what the store is worth: the Overview's store value, and average price and value per part with the total (owner-accepted Proposed 2, #760) | V | V | V | — | — | — |
+| Maintenance | Stock: see quantities on hand per part, the parts below zero, and every movement of the store (the Technicien sees counts, not cost) | V | V | V | — | V | — |
+| Maintenance | Stock: count a part (the system quantity at the time is kept beside it; a count that differs needs a reason and waits, and the balance does not change until it is approved; a count equal to the system is recorded as checked) | — | ✓ | — | — | ✓ | — |
+| Maintenance | Stock: approve or reject a count (an approval sets the store to the count at the average price; the counter never decides their own count; Direction decides only an Administrateur's own count, so an Administrateur's count is approved by another Administrateur or by Direction, #759) | A | A | — | — | — | — |
+| Maintenance | Stock: see the counts (waiting and decided) and a part's approved counts with reason, counter and approver | V | V | — | — | V | — |
 | Trips | Record a trip (sheets, legs, crew) | ✓ | ✓ | — | — | — | S own |
 | Trips | Close a trip | ✓ | ✓ | — | — | — | ✓ own |
 | Trips | Reopen a closed trip | ✓ | ✓ | — | — | — | — |

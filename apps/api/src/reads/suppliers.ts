@@ -23,6 +23,7 @@ import {
   type KeysetColumn,
 } from "./cursor.js";
 import { defineRead, ENTRIES_GATE } from "./define-read.js";
+import { ordinaryEntrySql } from "./entry-kind.js";
 import { monthBounds } from "./finance.js";
 import { readableEntrySql } from "./money-scope.js";
 import { invalidRequest } from "./read-gate.js";
@@ -137,6 +138,10 @@ export function registerSupplierReadRoutes(app: FastifyInstance, db: Db, require
           .where(
             and(
               readableEntrySql(auth),
+              // Money paid to someone. An allocation (a part's cost moved from
+              // the store to a vehicle, #758) pays no supplier: counted here it
+              // would add a line to "No supplier" that Money never lists.
+              ordinaryEntrySql(),
               eq(financialEntries.direction, "EXPENSE"),
               inArray(financialEntries.status, [...ledgerEntryStatuses]),
               eq(financialEntries.currency, currency),

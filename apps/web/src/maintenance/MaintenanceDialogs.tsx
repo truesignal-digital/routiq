@@ -49,6 +49,7 @@ import { useWorkspaceToday } from "../auth/workspace-day.js";
 import { useActiveSession } from "../auth/store.js";
 import { useMoneyRefresh } from "../lib/useMoneyRefresh.js";
 import { PinnedAssetField } from "../assets/PinnedAssetField.js";
+import { manualCategories } from "../categories/manual.js";
 import { useOdometerReading, type OdometerReading } from "../assets/OdometerReading.js";
 import { useCategories } from "../categories/useCategories.js";
 import { canAddWorkOrderCost } from "../finance/permissions.js";
@@ -584,7 +585,7 @@ export function CompleteWorkOrderForm({
   const detailQuery = useWorkOrder(workOrder.id);
   const detail = detailQuery.data;
   const categoriesQuery = useCategories("EXPENSE_CATEGORY", canRecordCost);
-  const categories = categoriesQuery.data ?? [];
+  const categories = manualCategories(categoriesQuery.data ?? []);
   const repairCategory = categories.find((category) => category.code === REPAIR_CATEGORY_CODE);
   // Loaded and without the repair category: the first line asks for one.
   const askCategory = categoriesQuery.isSuccess && repairCategory === undefined;

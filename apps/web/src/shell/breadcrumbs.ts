@@ -48,6 +48,9 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
   { pattern: "/activities/planning", trail: [{ labelKey: "activities.page.tabs.planning" }] },
   { pattern: "/maintenance/problems", trail: [{ labelKey: "maintenance.page.tabs.problems" }] },
   { pattern: "/maintenance/work-orders", trail: [{ labelKey: "maintenance.page.tabs.work-orders" }] },
+  { pattern: "/stock/parts", trail: [{ labelKey: "stock.page.tabs.parts" }] },
+  { pattern: "/stock/counts", trail: [{ labelKey: "stock.page.tabs.counts" }] },
+  { pattern: "/stock/movements", trail: [{ labelKey: "stock.page.tabs.movements" }] },
   // The vehicle workspace: its sections are tabs on one record, so every
   // section shares the record's crumb and the tabs say where you are.
   ...["", "/maintenance", "/money", "/trips", "/documents", "/history", "/details"].map((section) => ({

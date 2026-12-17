@@ -44,6 +44,7 @@ export const VEHICLE_ACTION_KEYS = [
   "add-note",
   "report-issue",
   "create-work-order",
+  "issue-stock",
   "approve-work-order",
   "complete-work-order",
   "approve-completion",

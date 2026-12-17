@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_STOCK_BUCKET,
   adjustStock,
+  displayedAverageUnitCost,
   issueStock,
   receiveStock,
   returnStock,
+  reverseStockReceipt,
   roundHalfEven,
   type StockBucket,
 } from "./stock-valuation.js";
@@ -245,5 +247,97 @@ describe("adjustStock", () => {
     expect(() => adjustStock(EMPTY_STOCK_BUCKET, -1n)).toThrow(
       new RangeError("counted quantity must not be negative, got -1"),
     );
+  });
+});
+
+describe("reverseStockReceipt", () => {
+  it("takes the receipt's own quantity and cost back out, not the average", () => {
+    // 10 at 1 000, then 10 at 5 000: the average is 3 000, the second receipt
+    // still leaves with its own 50 000.
+    const held = receiveStock(receiveStock(EMPTY_STOCK_BUCKET, 10n, 10_000n), 10n, 50_000n);
+    expect(reverseStockReceipt(held, { qty: 10n, costMinor: 50_000n })).toEqual({
+      deltaQty: -10n,
+      valueDeltaMinor: -50_000n,
+      negativeBalance: false,
+      bucket: bucket(10n, 10_000n, 1_000n),
+    });
+  });
+
+  it("lands the only receipt on exactly 0/0 and keeps the last unit cost", () => {
+    const held = receiveStock(EMPTY_STOCK_BUCKET, 10n, 50_000n);
+    expect(reverseStockReceipt(held, { qty: 10n, costMinor: 50_000n })).toEqual({
+      deltaQty: -10n,
+      valueDeltaMinor: -50_000n,
+      negativeBalance: false,
+      bucket: bucket(0n, 0n, 5_000n),
+    });
+  });
+
+  it("flags a balance taken below zero by parts already issued", () => {
+    const issued = issueStock(receiveStock(EMPTY_STOCK_BUCKET, 10n, 50_000n), 4n).bucket;
+    expect(reverseStockReceipt(issued, { qty: 10n, costMinor: 50_000n })).toEqual({
+      deltaQty: -10n,
+      valueDeltaMinor: -50_000n,
+      negativeBalance: true,
+      bucket: bucket(-4n, -20_000n, 5_000n),
+    });
+  });
+
+  it("flags a value taken below zero while the quantity stays positive", () => {
+    // 10 at 1 000 and 10 at 5 000, 5 issued at the 3 000 average: reversing the
+    // dearer receipt leaves 5 parts worth -5 000.
+    const held = receiveStock(receiveStock(EMPTY_STOCK_BUCKET, 10n, 10_000n), 10n, 50_000n);
+    const issued = issueStock(held, 5n).bucket;
+    const reversal = reverseStockReceipt(issued, { qty: 10n, costMinor: 50_000n });
+    expect(reversal.negativeBalance).toBe(true);
+    expect(reversal.bucket).toEqual(bucket(5n, -5_000n, -1_000n));
+  });
+
+  it("does not flag a bucket left at exactly zero", () => {
+    const zeroQty = reverseStockReceipt(bucket(10n, 60_000n, 6_000n), { qty: 10n, costMinor: 50_000n });
+    expect(zeroQty.negativeBalance).toBe(false);
+    expect(zeroQty.bucket).toEqual(bucket(0n, 10_000n, 6_000n));
+    const zeroValue = reverseStockReceipt(bucket(12n, 50_000n, 4_167n), { qty: 10n, costMinor: 50_000n });
+    expect(zeroValue.negativeBalance).toBe(false);
+    expect(zeroValue.bucket).toEqual(bucket(2n, 0n, 0n));
+  });
+
+  it("reverses a free receipt", () => {
+    expect(reverseStockReceipt(bucket(3n, 900n, 300n), { qty: 1n, costMinor: 0n })).toEqual({
+      deltaQty: -1n,
+      valueDeltaMinor: 0n,
+      negativeBalance: false,
+      bucket: bucket(2n, 900n, 450n),
+    });
+  });
+
+  it("refuses a receipt that is not positive in quantity or is negative in cost", () => {
+    expect(() => reverseStockReceipt(EMPTY_STOCK_BUCKET, { qty: 0n, costMinor: 1n })).toThrow(
+      new RangeError("received quantity must be a positive whole number, got 0"),
+    );
+    expect(() => reverseStockReceipt(EMPTY_STOCK_BUCKET, { qty: -2n, costMinor: 1n })).toThrow(RangeError);
+    expect(() => reverseStockReceipt(EMPTY_STOCK_BUCKET, { qty: 1n, costMinor: -1n })).toThrow(
+      new RangeError("receipt cost must not be negative, got -1"),
+    );
+  });
+});
+
+describe("displayedAverageUnitCost", () => {
+  it("shows 5 000 for 6 filters worth 30 000", () => {
+    expect(displayedAverageUnitCost(6n, 30_000n)).toBe(5_000n);
+  });
+
+  it("rounds a non-integer average half-even, for display only", () => {
+    // 3 parts worth 10 000: 3 333.33 shows 3 333; 2 worth 5 001: 2 500.5 shows 2 500.
+    expect(displayedAverageUnitCost(3n, 10_000n)).toBe(3_333n);
+    expect(displayedAverageUnitCost(2n, 5_001n)).toBe(2_500n);
+  });
+
+  it("has no average when nothing is on hand", () => {
+    expect(displayedAverageUnitCost(0n, 0n)).toBeNull();
+  });
+
+  it("has none for a balance below zero either", () => {
+    expect(displayedAverageUnitCost(-2n, -10_000n)).toBeNull();
   });
 });

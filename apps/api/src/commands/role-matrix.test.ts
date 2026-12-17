@@ -76,6 +76,8 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "reactivate-member":                   [x, x, _, _, _, _],
   "reset-member-pin":                    [x, x, _, _, _, _],
   "change-my-pin":                       [x, x, x, x, x, x], // their own PIN only
+  "save-my-dashboard":                   [x, x, x, _, _, _], // their own dashboards, the Overview's readers (#770)
+  "remove-my-dashboard":                 [x, x, x, _, _, _],
   "link-person-login":                   [x, x, _, _, _, _], // ADMIN: logins it may manage, people in its branches
   "unlink-person-login":                 [x, x, _, _, _, _],
   // Settings
@@ -89,6 +91,22 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "update-approval-threshold":           [x, x, _, _, _, _], // company settings: Direction and Administrators (#711)
   "set-summary-schedule":                [x, x, _, _, _, _],
   "acknowledge-approval-rules":          [x, x, x, x, x, x], // each member their own notice (#422)
+  // Stock (docs/specs/stock.md, #753)
+  "create-inventory-item":               [x, x, _, _, x, _],
+  "update-inventory-item":               [x, x, _, _, _, _],
+  // Stock receipts (#757): the workshop receives; taking a receipt back is a correction
+  "receive-stock":                       [x, x, _, _, x, _],
+  "reverse-stock-receipt":               [x, x, _, _, _, _],
+  // Opening stock (owner, 2026-12-15): parts on the shelf at go-live, no entry in Money
+  "record-opening-stock":                [x, x, _, _, _, _],
+  // Stock issues (#758): the workshop takes parts out and brings back what it did not fit
+  "issue-stock":                         [x, x, _, _, x, _],
+  "return-stock":                        [x, x, _, _, x, _],
+  // Stock counts (#759): the Administrateur and the Technicien count; the
+  // Administrateur decides, Direction only an Administrateur's count (Proposed 3)
+  "count-stock":                         [_, x, _, _, x, _],
+  "approve-stock-count":                 [x, x, _, _, _, _],
+  "reject-stock-count":                  [x, x, _, _, _, _],
   // enable-module, disable-module and set-template-preset are platform scope
   // (ADR-0005): a vendor operator runs them, no tenant role does.
 };

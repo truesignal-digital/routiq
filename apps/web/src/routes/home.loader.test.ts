@@ -47,6 +47,7 @@ describe("Home's loaders (#496, #666)", () => {
       "finance/overview/THREE_MONTHS/ALL",
       "finance/todo",
       "coming-up/14",
+      "dashboards/mine",
       "assets/overview/{}",
       "assets/usage/THREE_MONTHS/ALL",
     ]);

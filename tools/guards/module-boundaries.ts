@@ -23,7 +23,7 @@ import { isTestFile, type SourceFile, type Violation } from "./scan.js";
  * core barrel that re-exports a module file is caught at the barrel.
  */
 
-export type ModuleCode = "ASSETS" | "DOCUMENTS" | "FINANCE" | "ACTIVITIES" | "MAINTENANCE" | "SCHEDULING";
+export type ModuleCode = "ASSETS" | "DOCUMENTS" | "FINANCE" | "ACTIVITIES" | "MAINTENANCE" | "SCHEDULING" | "INVENTORY";
 
 const WEB = "apps/web/src/";
 
@@ -58,6 +58,7 @@ export const MODULE_ROOTS: Record<ModuleCode, readonly string[]> = {
     "vehicle/panel/IssueRecord",
   ],
   SCHEDULING: ["modules/scheduling/", "scheduling/"],
+  INVENTORY: ["modules/inventory/", "stock/", "screens/StockScreen"],
 };
 
 /** The composition boundary: the only files that may import every module. */
@@ -72,6 +73,7 @@ export const COMPOSITION: readonly string[] = [
   "routes/activities.loader.ts",
   "routes/finance.loader.ts",
   "routes/maintenance.loader.ts",
+  "routes/stock.loader.ts",
 ];
 
 export type Owner = { kind: "core" } | { kind: "composition" } | { kind: "module"; code: ModuleCode };

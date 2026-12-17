@@ -107,13 +107,16 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "record-expense",
       "record-revenue",
       "reject-entry",
+      "remove-my-dashboard",
       "reopen-period",
       "reverse-entry",
+      "save-my-dashboard",
       "update-pending-entry",
     ],
     reads: [
       "/v1/approval-thresholds",
       "/v1/assets/:assetId/finance",
+      "/v1/dashboards/mine",
       "/v1/finance/approvals",
       "/v1/finance/entries",
       "/v1/finance/entries/:entryId",
@@ -196,6 +199,41 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
     reads: ["/v1/planning"],
     roles: ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN", "DRIVER"],
     whenOff: /* @__PURE__ */ offState("No planning; trips start as they do today."),
+  },
+  {
+    code: "INVENTORY",
+    // Parts are issued to vehicles, and a receipt writes its supplier invoice in Money.
+    requires: ["ASSETS", "FINANCE"],
+    // The spec turns Stock on for the internal-fleet preset only; there is no
+    // such preset yet (TEMPLATE_CODES), so it is off for trucking and bus, and
+    // the vendor turns it on (ADR-0005).
+    presetDefaults: /* @__PURE__ */ everyPreset(false),
+    commands: [
+      "create-inventory-item",
+      "update-inventory-item",
+      "receive-stock",
+      "reverse-stock-receipt",
+      "record-opening-stock",
+      "issue-stock",
+      "return-stock",
+      "count-stock",
+      "approve-stock-count",
+      "reject-stock-count",
+    ],
+    reads: [
+      "/v1/inventory-items",
+      "/v1/inventory-items/:itemId",
+      "/v1/inventory-items/:itemId/movements",
+      "/v1/stock/movements/:movementId",
+      "/v1/stock/issues",
+      "/v1/stock/counts",
+      "/v1/stock/summary",
+      "/v1/stock/levels",
+      "/v1/stock/movements",
+    ],
+    // The counter and drivers have no Stock work (docs/specs/stock.md, Proposed 2).
+    roles: ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN"],
+    whenOff: /* @__PURE__ */ offState("No Stock page and no part picker; parts and their history are kept."),
   },
 ];
 

@@ -532,6 +532,9 @@ function CommandFormBody(props: CommandFormProps) {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    // A form opened over another (create a part from the receipt form) sits
+    // in a portal; React would still bubble its submit to the form below.
+    event.stopPropagation()
     if (!ready || submitting) return
     onSubmit()
   }

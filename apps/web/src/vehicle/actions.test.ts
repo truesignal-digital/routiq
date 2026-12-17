@@ -28,6 +28,7 @@ import {
   VEHICLE_ACTIONS,
   type VehicleFacts,
 } from "./actions.js";
+import { canIssueStock } from "../stock/permissions.js";
 import { VEHICLE_ACTION_KEYS, type VehicleActionKey } from "./model.js";
 import {
   ALL_MODULES,
@@ -54,6 +55,7 @@ const HELPERS: Record<VehicleActionKey, Helper> = {
   "add-note": () => true,
   "report-issue": canReportIssues,
   "create-work-order": canManageWorkOrders,
+  "issue-stock": (role, modules) => modules.includes("INVENTORY") && canIssueStock(role),
   "complete-work-order": canManageWorkOrders,
   "cancel-work-order": canManageWorkOrders,
   "approve-work-order": canApproveWorkOrders,

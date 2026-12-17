@@ -3,6 +3,7 @@ import { canOpenEntriesList, showsDashboardOverview } from "../dashboard/cards.j
 import { rangeFromParam, type DashboardRangeParam } from "../dashboard/tabs.js";
 import { dashboardQueryOptions, HOME_RANGE_DAYS } from "../dashboard/useDashboard.js";
 import { comingUpQueryOptions, todoQueryOptions } from "../dashboard/useFleetAttention.js";
+import { myDashboardsQueryOptions } from "../dashboard/useMyDashboards.js";
 import { entriesQueryOptions } from "../finance/useEntries.js";
 import { fleetUsageQueryOptions } from "../overview/useFleetUsage.js";
 import { moneyOverviewQueryOptions } from "../overview/useMoneyOverview.js";
@@ -32,7 +33,8 @@ function moneyRead(s: Scope, range: DashboardRangeParam | undefined) {
 
 /**
  * Dashboard › Overview (#666): the money read for the range, To do, Coming up,
- * the fleet counts and, with the fleet, cost per km for the range (#668).
+ * the fleet counts and, with the fleet, cost per km for the range (#668),
+ * and the viewer's own dashboards for the switcher (#770).
  */
 export async function dashboardOverview(args: LoaderArgs & { deps: RangeSearch }): Promise<void> {
   const s = await scope(args);
@@ -42,6 +44,7 @@ export async function dashboardOverview(args: LoaderArgs & { deps: RangeSearch }
     moneyRead(s, args.deps.range),
     ensure(s.client, todoQueryOptions(s.slug)),
     ensure(s.client, comingUpQueryOptions(s.slug, 14)),
+    ensure(s.client, myDashboardsQueryOptions(s.slug)),
     fleet && ensure(s.client, assetOverviewQueryOptions(s.slug, scopedParams({}, s.branch))),
     fleet && ensure(s.client, fleetUsageQueryOptions(s.slug, rangeFromParam(args.deps.range), ambientBranchId(s.branch))),
   );
