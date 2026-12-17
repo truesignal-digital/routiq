@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -307,6 +307,118 @@ describe("FormLayout focus", () => {
       ),
     });
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Amount")));
+  });
+
+  const renderStationAmount = () =>
+    renderKit({
+      kind: "edit-in-place",
+      schema: z.object({ station: z.string().optional(), amount: z.number().positive() }),
+      children: (
+        <>
+          <TextField name="station" label="Station" />
+          <MoneyField name="amount" label="Amount" />
+        </>
+      ),
+    });
+
+  const pickListeners = (spy: { mock: { calls: unknown[][] } }) =>
+    spy.mock.calls
+      .flatMap(([type, , options]) =>
+        (type === "pointerdown" || type === "keydown") && typeof options === "object" && options !== null && "signal" in options
+          ? [`${type}:${(options as { signal: AbortSignal }).signal.aborted ? "off" : "on"}`]
+          : [],
+      )
+      .sort();
+
+  it("leaves focus in the field the person picked before the open focus lands", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      renderStationAmount();
+      const station = screen.getByLabelText("Station");
+      fireEvent.pointerDown(station);
+      station.focus();
+      act(() => vi.advanceTimersByTime(100));
+      expect(document.activeElement).toBe(station);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops listening and never focuses when the form closes before the open focus lands", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const listen = vi.spyOn(document, "addEventListener");
+    try {
+      const { unmount } = renderStationAmount();
+      const focus = vi.spyOn(screen.getByLabelText("Amount"), "focus");
+      act(() => vi.advanceTimersByTime(20));
+      expect(pickListeners(listen)).toEqual(["keydown:on", "pointerdown:on"]);
+      unmount();
+      act(() => vi.advanceTimersByTime(100));
+      expect(focus).not.toHaveBeenCalled();
+      expect(pickListeners(listen)).toEqual(["keydown:off", "pointerdown:off"]);
+    } finally {
+      listen.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops listening once the open focus lands, so a later pick keeps its field", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const listen = vi.spyOn(document, "addEventListener");
+    try {
+      renderStationAmount();
+      expect(pickListeners(listen)).toEqual(["keydown:on", "pointerdown:on"]);
+      act(() => vi.advanceTimersByTime(100));
+      expect(document.activeElement).toBe(screen.getByLabelText("Amount"));
+      expect(pickListeners(listen)).toEqual(["keydown:off", "pointerdown:off"]);
+      const station = screen.getByLabelText("Station");
+      fireEvent.pointerDown(station);
+      station.focus();
+      act(() => vi.advanceTimersByTime(100));
+      expect(document.activeElement).toBe(station);
+    } finally {
+      listen.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("focuses in the open timer itself, so nothing queued after it overrides a pick", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      renderStationAmount();
+      act(() => vi.advanceTimersByTime(50));
+      expect(document.activeElement).toBe(screen.getByLabelText("Amount"));
+      const station = screen.getByLabelText("Station");
+      fireEvent.pointerDown(station);
+      station.focus();
+      act(() => vi.advanceTimersByTime(10));
+      expect(document.activeElement).toBe(station);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("focuses the visible field, not a hidden input that shares its name", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      renderKit({
+        kind: "edit-in-place",
+        schema: z.object({ amount: z.number().positive() }),
+        children: (
+          <>
+            <input type="hidden" name="amount" data-testid="hidden-amount" />
+            <MoneyField name="amount" label="Amount" />
+          </>
+        ),
+      });
+      const hidden = screen.getByTestId("hidden-amount");
+      const hiddenFocus = vi.spyOn(hidden, "focus");
+      act(() => vi.advanceTimersByTime(100));
+      expect(hiddenFocus).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(screen.getByLabelText("Amount"));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

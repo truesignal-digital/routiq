@@ -217,16 +217,34 @@ export function FormLayout<Values extends FieldValues, Payload>({
     [kind, schema, fields.length, setBusy],
   )
 
-  // Focus waits a tick: the sheet or dialog moves focus into itself first.
+  // Focus waits a tick: the sheet or dialog moves focus into itself first. A
+  // click or key press before then means the person chose a field: leave it.
   const firstEmptyRequired = fields.find(
     (field) => isRequired(schema as z.ZodType, field.name) && isEmpty(form.form.getValues(field.name as Path<Values>)),
   )?.name
   const focusTarget = useRef(firstEmptyRequired)
+  const bodyRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const name = focusTarget.current
     if (name === undefined) return
-    const timer = setTimeout(() => form.form.setFocus(name as Path<Values>), 50)
-    return () => clearTimeout(timer)
+    const listening = new AbortController()
+    const timer = setTimeout(() => {
+      listening.abort()
+      // Focus now: setFocus defers to a later task, where it would override a field picked in between.
+      const input = [...(bodyRef.current?.querySelectorAll<HTMLElement>("[name]") ?? [])].find(
+        (element) => element.getAttribute("name") === name && element.getAttribute("type") !== "hidden",
+      )
+      if (input === undefined) form.form.setFocus(name as Path<Values>)
+      else input.focus()
+    }, 50)
+    const giveWay = () => {
+      clearTimeout(timer)
+      listening.abort()
+    }
+    for (const type of ["pointerdown", "keydown"]) {
+      document.addEventListener(type, giveWay, { capture: true, signal: listening.signal })
+    }
+    return giveWay
   }, [form.form])
 
   const chosenSurface = SURFACE_OF_KIND[kind] === "sheet" ? (surface ?? "sheet") : SURFACE_OF_KIND[kind]
@@ -250,6 +268,7 @@ export function FormLayout<Values extends FieldValues, Payload>({
   const body = (
     <LayoutContext.Provider value={context}>
       <div
+        ref={bodyRef}
         data-slot="form-layout"
         data-kind={kind}
         className={cn(
