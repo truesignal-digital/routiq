@@ -1679,9 +1679,15 @@ export const stockBuckets = pgTable(
  * A count of one part in one store (docs/specs/stock.md, #759). The system
  * quantity at the time of the count is kept beside what was counted. A count
  * that differs waits SUBMITTED, and the balance holds no undecided figure:
- * only approval writes the ADJUSTMENT movement, of `counted − on hand` at
- * that moment. A count equal to the system is APPROVED at once, with no
- * movement. Decided once; the row is never deleted.
+ * only approval writes the ADJUSTMENT movement. A count equal to the system
+ * is APPROVED at once, with no movement. Decided once; the row is never
+ * deleted.
+ *
+ * Proposed (#843, pending the owner's choice): `bucket_row_version` is the
+ * store balance's `row_version` when the count was made. Approval is refused
+ * with STOCK_COUNT_STALE when the balance has moved since (or when the
+ * version is null, for counts made before migration 0060), so an approval
+ * never overwrites movements made after the count.
  */
 export const stockCounts = pgTable(
   "stock_counts",
@@ -1698,6 +1704,8 @@ export const stockCounts = pgTable(
       .references(() => stockLocations.id),
     countedQuantity: integer("counted_quantity").notNull(),
     systemQuantity: integer("system_quantity").notNull(),
+    /** The balance's row_version at count time; null for counts made before 0060 (#843, proposed). */
+    bucketRowVersion: integer("bucket_row_version"),
     reasonCode: text("reason_code", { enum: STOCK_COUNT_REASON_CODES }),
     reasonText: text("reason_text"),
     status: text("status", { enum: STOCK_COUNT_STATUSES }).notNull(),

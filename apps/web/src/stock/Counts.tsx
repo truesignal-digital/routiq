@@ -15,6 +15,7 @@ import { DataTable, type DataTableColumn, type DataTableRowAction } from "@/comp
 import { NotRecorded } from "@/components/not-recorded.js";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { StatusBadge } from "@/components/status-badge.js";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate, formatDateTime } from "@/lib/format.js";
@@ -208,6 +209,7 @@ export function CountsList({ shown }: CountsListProps) {
           surface="dialog"
           count={deciding.count}
           decision={deciding.decision}
+          onReject={(count) => setDeciding({ count, decision: "reject" })}
           onDismiss={() => setDeciding(undefined)}
         />
       )}
@@ -222,17 +224,31 @@ export interface StockCountDecisionFormProps {
   decision: CountDecision;
   client?: CommandClient | undefined;
   onDone?: (() => void) | undefined;
+  /** Opens the reject form for the count as last known: offered when approval is blocked. */
+  onReject?: ((count: StockCountListItem) => void) | undefined;
   onDismiss: () => void;
 }
 
 /**
  * Approve or reject one count (#759): a decision on an existing record, so a
  * centred dialog. It shows what was counted, what the system said then and
- * what the store holds now: an approval sets the store to the count, so when
- * parts moved since, the change is `counted − now`, not the difference seen
- * at count time. A rejection needs a reason.
+ * what the store holds now. A rejection needs a reason.
+ *
+ * Proposed (#843, pending the owner's choice): a stale count (the store moved
+ * since the count, or that cannot be checked) cannot be approved. The dialog
+ * says so and offers Reject instead. The read's `stale` flag decides it up
+ * front; a STOCK_COUNT_STALE answer from the server, when the list was out of
+ * date, blocks approval the same way and refreshes the list.
  */
-export function StockCountDecisionForm({ surface, count, decision, client = commandClient, onDone, onDismiss }: StockCountDecisionFormProps) {
+export function StockCountDecisionForm({
+  surface,
+  count: opened,
+  decision,
+  client = commandClient,
+  onDone,
+  onReject,
+  onDismiss,
+}: StockCountDecisionFormProps) {
   const { t } = useTranslation();
   const label = useCommandLabel();
   const queryClient = useQueryClient();
@@ -244,11 +260,13 @@ export function StockCountDecisionForm({ surface, count, decision, client = comm
   const approveIntent = useRef<CommandIntent<ApproveStockCountPayload> | undefined>(undefined);
   const rejectIntent = useRef<CommandIntent<RejectStockCountPayload> | undefined>(undefined);
   const command = decision === "approve" ? "approve-stock-count" : "reject-stock-count";
+  // The count as last known: a STOCK_COUNT_STALE answer updates what the store
+  // holds, and Reject opens with the same figure.
+  const [count, setCount] = useState(opened);
   const trimmed = text.trim();
-  const ready = decision === "approve" || trimmed !== "";
+  const blocked = decision === "approve" && count.stale;
+  const ready = decision === "approve" ? !blocked : trimmed !== "";
   const unit = t(`stock.units.${count.item.unit}`);
-  const change = count.countedQuantity - count.onHandQuantity;
-  const moved = count.onHandQuantity !== count.systemQuantity;
 
   async function submit() {
     if (!ready) return;
@@ -263,7 +281,17 @@ export function StockCountDecisionForm({ surface, count, decision, client = comm
       rejectIntent.current ??= createCommandIntent<RejectStockCountPayload>(client, "reject-stock-count", 1);
       return rejectIntent.current.submit({ countId: count.id, reason: trimmed }, { expectedVersion: count.rowVersion });
     });
-    if (!result.ok) return;
+    if (!result.ok) {
+      if (result.code === "STOCK_COUNT_STALE") {
+        // The list was out of date: show the stale explanation instead of a
+        // banner, and refresh the list behind the dialog.
+        submission.setError(undefined);
+        const onHand = result.metadata?.["onHandQuantity"];
+        setCount({ ...count, stale: true, ...(typeof onHand === "number" ? { onHandQuantity: onHand } : {}) });
+        await queryClient.invalidateQueries({ queryKey: stockQueryKey(session?.workspaceSlug) });
+      }
+      return;
+    }
     notifyCommandSuccess("stock", decision === "approve" ? "countApproved" : "countRejected", result.outcome.warnings);
     await queryClient.invalidateQueries({ queryKey: stockQueryKey(session?.workspaceSlug) });
     await queryClient.invalidateQueries({ queryKey: ["ws", session?.workspaceSlug, "finance"] });
@@ -306,14 +334,30 @@ export function StockCountDecisionForm({ surface, count, decision, client = comm
           })}
         </dd>
       </dl>
-      {decision === "approve" && (
-        <p data-slot="count-decision-change" className="text-sm">
-          {t(moved ? "stock.counts.changeMoved" : "stock.counts.change", {
-            change: signedQuantity(change),
-            counted: count.countedQuantity,
-            unit,
-          })}
-        </p>
+      {blocked ? (
+        <div
+          role="alert"
+          data-slot="count-decision-stale"
+          className="flex flex-col gap-2 rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning-foreground"
+        >
+          <p className="font-semibold">{t("stock.counts.staleTitle")}</p>
+          <p>{t("stock.counts.staleBody", { part: count.item.name })}</p>
+          {onReject !== undefined && (
+            <Button type="button" variant="outline" className="self-start" onClick={() => onReject(count)}>
+              {label("reject-stock-count")}
+            </Button>
+          )}
+        </div>
+      ) : (
+        decision === "approve" && (
+          <p data-slot="count-decision-change" className="text-sm">
+            {t("stock.counts.change", {
+              change: signedQuantity(count.countedQuantity - count.systemQuantity),
+              counted: count.countedQuantity,
+              unit,
+            })}
+          </p>
+        )
       )}
       {decision === "reject" ? (
         <ReasonField id="count-decision-text" label={t("stock.counts.rejectReason")} value={text} onChange={setText} />

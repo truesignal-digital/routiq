@@ -225,6 +225,7 @@
     "STOCK_RETURN_EXCEEDS_ISSUE": "Plus d'articles qu'il n'en reste sortis sur cette sortie. Vérifiez la quantité.",
     "STOCK_COUNT_REASON_REQUIRED": "Le comptage diffère du système : indiquez pourquoi.",
     "STOCK_COUNT_ADMIN_DECIDES": "La Direction ne décide que les inventaires faits par un Administrateur. Demandez à un Administrateur.",
+    "STOCK_COUNT_STALE": "Le stock a bougé depuis ce comptage. Rejetez-le et comptez à nouveau.",
     "PARTY_NAME_TAKEN": "Un fournisseur porte déjà ce nom. Choisissez-le dans la liste, ou donnez à celui-ci un nom qui les distingue."
   },
   "assets": {
@@ -2109,7 +2110,8 @@
         "countedBy": "Compté par"
       },
       "change": "Le magasin change de {change} pour arriver à {counted} {unit}.",
-      "changeMoved": "Des articles ont bougé depuis le comptage : le magasin change de {change} pour arriver à {counted} {unit}.",
+      "staleTitle": "Le stock a bougé depuis ce comptage",
+      "staleBody": "Du stock de {part} est entré ou sorti du magasin depuis le comptage, ou ROUTIQ ne peut pas le vérifier. Approuver effacerait ces mouvements. Rejetez ce comptage et comptez à nouveau.",
       "rejectReason": "Motif du rejet",
       "note": "Note",
       "optional": "(facultatif)",

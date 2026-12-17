@@ -67,7 +67,7 @@ Why weighted average (for the future ADR; decided on #27 and #29, not reopened).
 
 ### `stock_counts`
 
-`id, workspace_id, item_id, location_id, counted_quantity, system_quantity (at count time), reason_code, reason_text, status (SUBMITTED, APPROVED, REJECTED), counted_by_principal_id, decided_by_principal_id, decided_at, rejected_reason, adjustment_movement_id, row_version, created_by_command_id`.
+`id, workspace_id, item_id, location_id, counted_quantity, system_quantity (at count time), bucket_row_version (the balance's `row_version` at count time; proposed for #843, migration 0060), reason_code, reason_text, status (SUBMITTED, APPROVED, REJECTED), counted_by_principal_id, decided_by_principal_id, decided_at, rejected_reason, adjustment_movement_id, row_version, created_by_command_id`.
 
 ## Commands
 
@@ -83,7 +83,7 @@ All go through `registerCommand`, each with a catalog approval default and an of
 | `issue-stock.v1` | Direction, Administrateur, Technicien | Auto | An `ISSUE` movement to a work order (and its vehicle) or to a vehicle, the bucket, and one allocation entry (below). Over the balance: warns, saves, flags `NEGATIVE_BALANCE`. |
 | `return-stock.v1` | Direction, Administrateur, Technicien | Auto | A `RETURN` movement against one issue, capped at the issue's net remaining quantity, priced cumulative-proportionally; reverses that share of the allocation. |
 | `count-stock.v1` | Administrateur, Technicien | Always waits | A `SUBMITTED` count with the system quantity and difference; a reason is required when the difference is not zero. A count equal to the system needs no approval and is stored `APPROVED` with no movement. |
-| `approve-stock-count.v1` | Administrateur (see Proposed 3) | Decision | The `ADJUSTMENT` movement at the current average, its allocation entry, the bucket. The counter is the count's maker, so the dispatcher's maker-checker refuses them with `MAKER_CANNOT_APPROVE`. |
+| `approve-stock-count.v1` | Administrateur (see Proposed 3) | Decision | The `ADJUSTMENT` movement at the current average, its allocation entry, the bucket. The counter is the count's maker, so the dispatcher's maker-checker refuses them with `MAKER_CANNOT_APPROVE`. A count the balance has moved past is refused with `STOCK_COUNT_STALE` (see Proposed 5). |
 | `reject-stock-count.v1` | Administrateur (see Proposed 3) | Decision | Status `REJECTED` with a reason; no movement. |
 
 `issue-stock` to a work order accepts only an `APPROVED` order, the work in progress. A `SUBMITTED` order is not yet authorized spend, and `COMPLETION_SUBMITTED`, `COMPLETED`, `REJECTED` and `CANCELLED` orders are all refused with `WORK_ORDER_NOT_OPEN`; a part fitted after the close is issued to the vehicle. The order's vehicle is the issue's vehicle.
@@ -129,9 +129,11 @@ Every read declares module `INVENTORY`, its roles, and branch scope (a caller se
 | `GET /v1/inventory-items/:itemId/movements` | same | Every movement, newest first: receipts with date, supplier, quantity, unit price, total, warranty end; opening receipts as "Opening stock" / "Stock d'ouverture" with no supplier or invoice (price and total for the value roles only); issues with work order and vehicle; counts with reason, counter and approver; reversed rows marked, originals kept (#757). |
 | `GET /v1/stock/summary` | Direction, Administrateur, Finance | Store value, part count, negative-balance count, counts waiting (#760). |
 | `GET /v1/stock/levels` | same, quantities for Technicien | Parts list with quantity, average price and value; the total equals the sum of the rows to the franc and says when it includes flagged parts. |
-| `GET /v1/stock/counts?status=` | Administrateur, Technicien | Counts waiting, with system and counted quantity. |
+| `GET /v1/stock/counts?status=` | Administrateur, Technicien | Counts waiting, with system and counted quantity, the quantity on hand now, and `stale` (Proposed 5). |
 
 **Proposed 2 (owner to confirm):** value (average price, value, store total) is shown to Direction, Administrateur and Finance. Technicien sees quantities only. Caissier and Chauffeur have no Stock access.
+
+**Proposed 5 (owner to choose, #843; not decided):** approving a count used to set the store to the counted quantity, so any receipt, issue or return made between the count and the approval was wiped out. The candidate rule: `count-stock` records the balance's `row_version` beside the system quantity, under the balance's lock. `approve-stock-count` locks the balance and, before writing anything, refuses with `STOCK_COUNT_STALE` (409) when the version has changed since the count, even when the moves net to zero. Nothing is written and the count stays `SUBMITTED`; it can be rejected, and someone counts again. Counts made before migration 0060 have no recorded version and are refused the same way (no backfill: no record proves the balance did not move since). A fresh approval therefore always moves the store by exactly `counted − system`. `GET /v1/stock/counts` returns a `stale` flag computed by the same check (`false` once decided), and the Approve dialog blocks approval and offers Reject. Gap kept: an offline count's system quantity and version are taken when the server receives it, not when the shelf was counted.
 
 **Proposed 3 (owner to confirm, #759 open point):** a count made by an Administrateur is approved by another Administrateur or by Direction. Direction approves only in that case; the counter never approves their own count.
 

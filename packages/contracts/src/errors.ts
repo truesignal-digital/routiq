@@ -153,6 +153,14 @@ export const COMMAND_ERROR_CODES = [
    * waits on themselves.
    */
   "STOCK_COUNT_ADMIN_DECIDES",
+  /**
+   * PROPOSED (#843, pending the owner's choice): `approve-stock-count` on a
+   * count whose store balance moved since it was made, or that kept no
+   * balance version (made before migration 0060). Nothing is written and the
+   * count stays SUBMITTED: reject it and count again. `metadata` carries
+   * `systemQuantity`, `onHandQuantity` and `versionRecorded`.
+   */
+  "STOCK_COUNT_STALE",
   /** A username already exists in this workspace (`credentials_ws_username_uq`). */
   "USERNAME_TAKEN",
   /** Demoting or deactivating the workspace's only remaining active DIRECTOR. */

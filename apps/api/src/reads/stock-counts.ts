@@ -34,6 +34,18 @@ function inCallerBranches(auth: AuthContext): SQL {
   return inArray(stockLocations.branchId, [...auth.branchScope]);
 }
 
+/**
+ * Proposed (#843, pending the owner's choice): a waiting count is stale when
+ * the store balance it was counted against has moved since, or when that
+ * cannot be checked because the count kept no balance version (made before
+ * migration 0060) or the balance row is missing. approve-stock-count refuses
+ * a stale count with STOCK_COUNT_STALE, and this read's `stale` flag uses the
+ * same test, so the dialog and the server agree.
+ */
+export function isStockCountStale(recordedBucketVersion: number | null, currentBucketVersion: number | null): boolean {
+  return recordedBucketVersion === null || currentBucketVersion === null || recordedBucketVersion !== currentBucketVersion;
+}
+
 function actor(principalId: string | null, displayName: string | null): HistoryActor {
   return { principalId, displayName, scope: "WORKSPACE" };
 }
@@ -43,8 +55,9 @@ const NEWEST_FIRST: ListSort<"countedAt"> = { field: "countedAt", direction: "de
 /**
  * `GET /v1/stock/counts?status=&itemId=` (#759): the counts of the stores in
  * the caller's branches, newest first. "Counts waiting" is `status=SUBMITTED`;
- * each row carries the store's quantity now beside the one at count time, so
- * the decider sees what an approval will actually change.
+ * each row carries the store's quantity now beside the one at count time, and
+ * (proposed, #843) a `stale` flag that says whether approval would be refused
+ * because the store moved since the count.
  */
 export function registerStockCountReadRoutes(app: FastifyInstance, db: Db, requireAuth: RequireAuth) {
   defineRead(
@@ -77,6 +90,7 @@ export function registerStockCountReadRoutes(app: FastifyInstance, db: Db, requi
             branchId: stockLocations.branchId,
             branchCode: branches.code,
             onHand: stockBuckets.qtyOnHand,
+            bucketRowVersion: stockBuckets.rowVersion,
             counterName: counters.displayName,
             deciderName: deciders.displayName,
           })
@@ -120,6 +134,8 @@ export function registerStockCountReadRoutes(app: FastifyInstance, db: Db, requi
               systemQuantity: count.systemQuantity,
               differenceQuantity: count.countedQuantity - count.systemQuantity,
               onHandQuantity: Number(row.onHand ?? 0n),
+              // Decided counts are never stale: there is nothing left to approve.
+              stale: count.status === "SUBMITTED" && isStockCountStale(count.bucketRowVersion, row.bucketRowVersion),
               reasonCode: count.reasonCode,
               reasonText: count.reasonText,
               countedBy: actor(count.countedByPrincipalId, row.counterName),
