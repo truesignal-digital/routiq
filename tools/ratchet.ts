@@ -40,6 +40,59 @@ export const PROTECTED = [
 
 export const CEILING_FILES = ["tools/metrics/ceilings.json", "tools/perf/ceilings.json"];
 
+/** The linter's config. Removed lines are caught as protected machinery; this also catches an added line that weakens it. */
+export const LINT_CONFIG = "biome.json";
+
+const STRENGTH: Record<string, number> = { off: 0, none: 0, info: 1, warn: 2, recommended: 2, error: 3, on: 3, all: 3 };
+
+/** path → value for every leaf; an array leaf's path ends in `[]=<value>`, so membership is the key. */
+function leaves(value: unknown, path = ""): Map<string, unknown> {
+  const out = new Map<string, unknown>();
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (item !== null && typeof item === "object") for (const [k, v] of leaves(item, `${path}[]`)) out.set(k, v);
+      else out.set(`${path}[]=${String(item)}`, item);
+    }
+  } else if (value !== null && typeof value === "object") {
+    for (const [key, child] of Object.entries(value)) for (const [k, v] of leaves(child, path === "" ? key : `${path}.${key}`)) out.set(k, v);
+  } else {
+    out.set(path, value);
+  }
+  return out;
+}
+
+const weakValue = (value: unknown) => value === false || (typeof value === "string" && (STRENGTH[value] ?? 2) < 2);
+
+/**
+ * What a change to the linter's config gives up: a setting removed or loosened
+ * (a severity may only go up), or a new setting that turns something off,
+ * lowers it to info, excludes files, or adds an override or ignore.
+ */
+export function weakenedLintConfig(base: unknown, head: unknown): string[] {
+  if (base === undefined) return [];
+  if (head === undefined) return [`${LINT_CONFIG} removed`];
+  const before = leaves(base);
+  const after = leaves(head);
+  const found: string[] = [];
+  for (const [path, value] of before) {
+    if (!after.has(path)) {
+      found.push(`${LINT_CONFIG}: ${path} removed`);
+      continue;
+    }
+    const now = after.get(path);
+    if (now === value) continue;
+    const stronger = typeof value === "string" && typeof now === "string" && (STRENGTH[now] ?? -1) > (STRENGTH[value] ?? 99);
+    if (!stronger) found.push(`${LINT_CONFIG}: ${path} ${JSON.stringify(value)} → ${JSON.stringify(now)}`);
+  }
+  for (const [path, value] of after) {
+    if (before.has(path)) continue;
+    if (weakValue(value) || /(^|\.)(overrides|ignore\w*)(\.|\[|$)/i.test(path) || /^files\.includes\[\]=!/.test(path)) {
+      found.push(`${LINT_CONFIG}: added ${path}${path.includes("[]=") ? "" : ` = ${JSON.stringify(value)}`}`);
+    }
+  }
+  return found;
+}
+
 export interface RatchetInput {
   base: Baselines | undefined;
   head: Baselines;
@@ -52,6 +105,8 @@ export interface RatchetInput {
   ceilings: readonly { path: string; base: Ceilings | undefined; head: Ceilings }[];
   /** A cited ADR that exists, e.g. "ADR-0007". */
   exception: string | undefined;
+  /** The linter's config, parsed, as on the base branch and at the PR head. */
+  lintConfig?: { base: unknown; head: unknown };
 }
 
 /** Ceilings that went up without a new raise record ending at the new value. */
@@ -83,6 +138,7 @@ export function ratchet(input: RatchetInput): { blocking: string[]; excused: str
   }
   for (const path of input.rewritten) weakened.push(`guard machinery rewritten: ${path}`);
   for (const file of input.ceilings) weakened.push(...handRaisedCeilings(file.path, file.base, file.head));
+  if (input.lintConfig !== undefined) weakened.push(...weakenedLintConfig(input.lintConfig.base, input.lintConfig.head));
   const scratch = input.scratchAdded.map((path) => `new file in the legacy tracker (use a GitHub issue): ${path}`);
   return input.exception === undefined
     ? { blocking: [...weakened, ...scratch], excused: [] }
@@ -145,6 +201,7 @@ if (isMain()) {
       head: json<Ceilings>(headFile(path)) ?? {},
     })),
     exception: citedException(git(["log", "--format=%B", `${base}..HEAD`]) ?? "", existsSync("docs/adr") ? readdirSync("docs/adr") : []),
+    lintConfig: { base: json<unknown>(git(["show", `${base}:${LINT_CONFIG}`])), head: json<unknown>(headFile(LINT_CONFIG)) },
   });
   for (const line of result.excused) console.log(`Allowed by Trust-Exception: ${line}`);
   if (result.blocking.length > 0) {

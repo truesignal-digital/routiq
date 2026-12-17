@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { decide, segments, type Context } from "../.claude/hooks/git-guardrails.js";
 import { changesBehaviour, evidenceProblems, section } from "./pr-evidence.js";
-import { citedException, handRaisedCeilings, ratchet, ruleIds, type Ceilings, type RatchetInput } from "./ratchet.js";
+import { citedException, handRaisedCeilings, ratchet, ruleIds, weakenedLintConfig, type Ceilings, type RatchetInput } from "./ratchet.js";
 
 describe("git guardrails hook", () => {
   const bases: Record<string, string> = { "601": "develop", "602": "main", "603": "release/x" };
@@ -559,5 +559,59 @@ describe("ratchet", () => {
 
   it("skips the baseline comparison when the base branch has no baselines yet", () => {
     expect(ratchet(input({ base: undefined, head: { H9: { "a.tsx": 9 } } })).blocking).toEqual([]);
+  });
+  describe("the linter's config", () => {
+    const config = {
+      files: { includes: ["apps/**/*.ts", "!**/dist"] },
+      plugins: ["./a.grit"],
+      linter: { domains: { react: "recommended" }, rules: { preset: "recommended", style: { noNonNullAssertion: "off" } } },
+    };
+    const head = (change: (c: typeof config & Record<string, unknown>) => void) => {
+      const copy = structuredClone(config) as typeof config & Record<string, unknown>;
+      change(copy);
+      return copy;
+    };
+
+    it("accepts the same config, a new plugin, a stricter severity and a rule turned on", () => {
+      const stricter = head((c) => {
+        c.plugins.push("./b.grit");
+        c.linter.domains.react = "all";
+        (c.linter.rules as Record<string, unknown>)["suspicious"] = { noConsole: "error" };
+        c.linter.rules.style.noNonNullAssertion = "warn";
+      });
+      expect(weakenedLintConfig(config, config)).toEqual([]);
+      expect(weakenedLintConfig(config, stricter)).toEqual([]);
+    });
+
+    it("blocks a rule turned off, a domain dropped, an excluded tree, an override and a removed plugin", () => {
+      const weaker = head((c) => {
+        (c.linter.rules as Record<string, unknown>)["suspicious"] = { noExplicitAny: "off", noFocusedTests: { level: "info" } };
+        c.linter.domains.react = "none";
+        c.files.includes.push("!apps/web");
+        c["overrides"] = [{ includes: ["apps/web/**"], linter: { enabled: true } }];
+        c.plugins = [];
+      });
+      expect(weakenedLintConfig(config, weaker)).toEqual([
+        "biome.json: plugins[]=./a.grit removed",
+        'biome.json: linter.domains.react "recommended" → "none"',
+        "biome.json: added files.includes[]=!apps/web",
+        'biome.json: added linter.rules.suspicious.noExplicitAny = "off"',
+        'biome.json: added linter.rules.suspicious.noFocusedTests.level = "info"',
+        "biome.json: added overrides[].includes[]=apps/web/**",
+        "biome.json: added overrides[].linter.enabled = true",
+      ]);
+    });
+
+    it("blocks deleting the config, and through the ratchet unless an exception is cited", () => {
+      expect(weakenedLintConfig(config, undefined)).toEqual(["biome.json removed"]);
+      expect(weakenedLintConfig(undefined, config)).toEqual([]);
+      const off = head((c) => {
+        c.linter.rules.preset = "none";
+      });
+      expect(ratchet(input({ lintConfig: { base: config, head: off } })).blocking).toEqual([
+        'biome.json: linter.rules.preset "recommended" → "none"',
+      ]);
+      expect(ratchet(input({ lintConfig: { base: config, head: off }, exception: "ADR-0001" })).blocking).toEqual([]);
+    });
   });
 });

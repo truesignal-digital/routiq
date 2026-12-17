@@ -122,3 +122,18 @@ export function biomeFormatViolations(files: readonly SourceFile[]): Violation[]
       text: "not formatted: run `pnpm format` (biome format --write) on this file",
     }));
 }
+
+/** Every Biome suppression comment: each one switches a guard off for its file, line or range. */
+export function biomeSuppressions(files: readonly SourceFile[]): Violation[] {
+  return files
+    .filter((file) => inBiomeScope(file.path) && !file.path.startsWith("tools/guards/"))
+    .flatMap((file) =>
+      file.content
+        .split("\n")
+        .flatMap((text, index) =>
+          /\bbiome-ignore(-all|-start|-end)?\b/.test(text)
+            ? [{ path: file.path, line: index + 1, text: text.trim() }]
+            : [],
+        ),
+    );
+}

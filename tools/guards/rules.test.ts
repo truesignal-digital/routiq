@@ -544,6 +544,18 @@ const CASES: { id: string; bad: SourceFile[]; good: SourceFile[] }[] = [
     bad: [file("apps/web/src/x.ts", "export const a = {b:1}\n")],
     good: [file("apps/web/src/x.ts", "export const a = { b: 1 };\n")],
   },
+  {
+    id: "L3",
+    bad: [
+      file("apps/web/src/x.ts", "// biome-ignore-all lint: legacy\nexport const a = 1;"),
+      file("apps/api/src/y.ts", "// biome-ignore lint/suspicious/noExplicitAny: wire\nlet a: any;"),
+    ],
+    good: [
+      file("tools/guards/rules.ts", 'fix: "A biome-ignore comment switches L1 off"'),
+      file("docs/x.ts", "// biome-ignore-all lint: x"),
+      file("apps/web/src/x.ts", "export const ignore = 1;"),
+    ],
+  },
 ];
 
 describe("every rule", () => {
@@ -809,6 +821,20 @@ describe("L1 Biome lint and L2 Biome format", () => {
   it("flags the ISO-slice date plugin", () => {
     const found = rule("L1").check([file("tools/x.ts", "export const d = new Date().toISOString().slice(0, 10);\n")]);
     expect(found.map((v) => v.text)).toEqual([expect.stringContaining("year 10000")]);
+  });
+
+  it("runs Biome's React and test domain rules", () => {
+    const found = rule("L1").check([
+      file(
+        "apps/web/src/x.tsx",
+        'import { useState } from "react";\n\nexport function X({ on }: { on: boolean }) {\n  if (on) {\n    useState(0);\n  }\n  return null;\n}\n',
+      ),
+      file("apps/web/src/x.test.ts", 'import { it } from "vitest";\n\nit.only("x", () => {});\n'),
+    ]);
+    expect(found.map((v) => `${v.path}:${v.text.split(":")[0]}`).sort()).toEqual([
+      "apps/web/src/x.test.ts:lint/suspicious/noFocusedTests",
+      "apps/web/src/x.tsx:lint/correctness/useHookAtTopLevel",
+    ]);
   });
 
   it("flags a file the formatter would change, once", () => {

@@ -18,6 +18,7 @@
   "plugins": ["./tools/guards/biome-plugins/no-date-utc.grit", "./tools/guards/biome-plugins/no-iso-slice-date.grit"],
   "linter": {
     "enabled": true,
+    "domains": { "react": "recommended", "test": "recommended" },
     "rules": {
       "preset": "recommended",
       "style": {

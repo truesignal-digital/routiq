@@ -1,4 +1,4 @@
-import { biomeFormatViolations, biomeLintViolations } from "./biome.js";
+import { biomeFormatViolations, biomeLintViolations, biomeSuppressions } from "./biome.js";
 import { migrationIntegrity, migrationsBehindBase } from "./migrations.js";
 import { moduleBoundaryViolations } from "./module-boundaries.js";
 import { isTestFile, matchFile, matchLines, type SourceFile, type Violation } from "./scan.js";
@@ -768,7 +768,13 @@ export const RULES: readonly Rule[] = [
   {
     id: "L2",
     name: "biome-format",
-    fix: "Run `pnpm format` (or `pnpm exec biome format --write <file>`) and commit the result. New files must be formatted; an old file listed in baselines.json may stay as it is until someone formats it, then `pnpm lint:tighten` locks it in.",
+    fix: "Run `pnpm exec biome format --write <file>` and commit the result (`pnpm format` does the same for every file changed since origin/develop, once committed). New files must be formatted; an old file listed in baselines.json may stay as it is until someone formats it, then `pnpm lint:tighten` locks it in. Never format a protected guard file (tools/ratchet.ts PROTECTED): the ratchet reads a rewrite as weakening it.",
     check: biomeFormatViolations,
+  },
+  {
+    id: "L3",
+    name: "no-biome-suppressions",
+    fix: "A biome-ignore comment switches L1 or L2 off for its file, line or range. Fix the code instead. If a finding is a false positive, stop and ask: the rule changes in biome.json, which the owner reviews.",
+    check: biomeSuppressions,
   },
 ];
