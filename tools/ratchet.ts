@@ -45,10 +45,18 @@ export const LINT_CONFIG = "biome.json";
 
 const STRENGTH: Record<string, number> = { off: 0, none: 0, info: 1, warn: 2, recommended: 2, error: 3, on: 3, all: 3 };
 
-/** path → value for every leaf; an array leaf's path ends in `[]=<value>`, so membership is the key. */
+/**
+ * path → value for every leaf; an array leaf's path ends in `[]=<value>`, so
+ * membership is the key. An empty array or object is a leaf of its own
+ * (`path[]`, `path{}`): Biome reads `"includes": []` as "no files".
+ */
 function leaves(value: unknown, path = ""): Map<string, unknown> {
   const out = new Map<string, unknown>();
-  if (Array.isArray(value)) {
+  if (Array.isArray(value) && value.length === 0) {
+    out.set(`${path}[]`, value);
+  } else if (value !== null && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 0) {
+    out.set(`${path}{}`, value);
+  } else if (Array.isArray(value)) {
     for (const item of value) {
       if (item !== null && typeof item === "object") for (const [k, v] of leaves(item, `${path}[]`)) out.set(k, v);
       else out.set(`${path}[]=${String(item)}`, item);
@@ -94,7 +102,8 @@ export function weakenedLintConfig(base: unknown, head: unknown): string[] {
   }
   for (const [path, value] of after) {
     if (before.has(path) || STRENGTHENING.some((known) => known(path, value))) continue;
-    found.push(`${LINT_CONFIG}: added ${path}${path.includes("[]=") ? "" : ` = ${JSON.stringify(value)}`}`);
+    const shown = path.includes("[]=") || path.endsWith("[]") || path.endsWith("{}") ? "" : ` = ${JSON.stringify(value)}`;
+    found.push(`${LINT_CONFIG}: added ${path}${shown}`);
   }
   return found;
 }

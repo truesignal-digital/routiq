@@ -595,6 +595,7 @@ describe("ratchet", () => {
         "biome.json: plugins[]=./a.grit removed",
         'biome.json: linter.domains.react "recommended" → "none"',
         "biome.json: added files.includes[]=!apps/web",
+        "biome.json: added plugins[]",
         'biome.json: added linter.rules.suspicious.noExplicitAny = "off"',
         'biome.json: added linter.rules.suspicious.noFocusedTests.level = "info"',
         "biome.json: added overrides[].includes[]=apps/web/**",
@@ -621,6 +622,17 @@ describe("ratchet", () => {
         "biome.json: added linter.rules.correctness.useExhaustiveDependencies.options.hooks[].name = \"useX\"",
         "biome.json: added linter.rules.correctness.useExhaustiveDependencies.options.hooks[].stableResult = true",
       ].sort());
+    });
+
+    it("blocks an empty list or object, which Biome reads as no files", () => {
+      const empty = head((c) => {
+        (c.linter as Record<string, unknown>)["includes"] = [];
+        c["formatter"] = { includes: [] };
+        c["overrides"] = [{}];
+      });
+      expect(weakenedLintConfig(config, empty).sort()).toEqual(
+        ["biome.json: added formatter.includes[]", "biome.json: added linter.includes[]", "biome.json: added overrides[]{}"].sort(),
+      );
     });
 
     it("blocks deleting the config, and through the ratchet unless an exception is cited", () => {
