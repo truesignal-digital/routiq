@@ -602,6 +602,27 @@ describe("ratchet", () => {
       ]);
     });
 
+    it("blocks any other new setting, since Biome can narrow a run in ways no deny-list names", () => {
+      const narrower = head((c) => {
+        (c.linter as Record<string, unknown>)["includes"] = ["**", "!apps/**"];
+        (c.files as Record<string, unknown>)["maxSize"] = 1;
+        c["extends"] = ["./relaxed.json"];
+        c["formatter"] = { includes: ["tools/**"] };
+        (c.linter.rules as Record<string, unknown>)["correctness"] = {
+          useExhaustiveDependencies: { level: "error", options: { hooks: [{ name: "useX", stableResult: true }] } },
+        };
+      });
+      expect(weakenedLintConfig(config, narrower).sort()).toEqual([
+        "biome.json: added files.maxSize = 1",
+        "biome.json: added linter.includes[]=**",
+        "biome.json: added linter.includes[]=!apps/**",
+        "biome.json: added extends[]=./relaxed.json",
+        "biome.json: added formatter.includes[]=tools/**",
+        "biome.json: added linter.rules.correctness.useExhaustiveDependencies.options.hooks[].name = \"useX\"",
+        "biome.json: added linter.rules.correctness.useExhaustiveDependencies.options.hooks[].stableResult = true",
+      ].sort());
+    });
+
     it("blocks deleting the config, and through the ratchet unless an exception is cited", () => {
       expect(weakenedLintConfig(config, undefined)).toEqual(["biome.json removed"]);
       expect(weakenedLintConfig(undefined, config)).toEqual([]);

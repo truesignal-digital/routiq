@@ -61,12 +61,20 @@ function leaves(value: unknown, path = ""): Map<string, unknown> {
   return out;
 }
 
-const weakValue = (value: unknown) => value === false || (typeof value === "string" && (STRENGTH[value] ?? 2) < 2);
+/** New settings known to only add checks: a plugin, a file brought into scope, a rule, group or domain turned on. */
+const STRENGTHENING: readonly ((path: string, value: unknown) => boolean)[] = [
+  (path) => /^plugins\[\]=/.test(path),
+  (path) => /^files\.includes\[\]=[^!]/.test(path),
+  (path, value) => /^linter\.rules\.\w+(\.\w+(\.level)?)?$/.test(path) && typeof value === "string" && ["warn", "error", "on"].includes(value),
+  (path, value) => /^linter\.domains\.\w+$/.test(path) && (value === "recommended" || value === "all"),
+];
 
 /**
- * What a change to the linter's config gives up: a setting removed or loosened
- * (a severity may only go up), or a new setting that turns something off,
- * lowers it to info, excludes files, or adds an override or ignore.
+ * What a change to the linter's config may give up. An existing setting must
+ * stay, or move to a stronger severity; a new setting passes only when it is a
+ * known strengthening (STRENGTHENING). Anything else (scope keys, size limits,
+ * `extends`, overrides, rule options) is read as weakening: an allow-list,
+ * because Biome has more ways to narrow a run than a deny-list can name.
  */
 export function weakenedLintConfig(base: unknown, head: unknown): string[] {
   if (base === undefined) return [];
@@ -85,10 +93,8 @@ export function weakenedLintConfig(base: unknown, head: unknown): string[] {
     if (!stronger) found.push(`${LINT_CONFIG}: ${path} ${JSON.stringify(value)} → ${JSON.stringify(now)}`);
   }
   for (const [path, value] of after) {
-    if (before.has(path)) continue;
-    if (weakValue(value) || /(^|\.)(overrides|ignore\w*)(\.|\[|$)/i.test(path) || /^files\.includes\[\]=!/.test(path)) {
-      found.push(`${LINT_CONFIG}: added ${path}${path.includes("[]=") ? "" : ` = ${JSON.stringify(value)}`}`);
-    }
+    if (before.has(path) || STRENGTHENING.some((known) => known(path, value))) continue;
+    found.push(`${LINT_CONFIG}: added ${path}${path.includes("[]=") ? "" : ` = ${JSON.stringify(value)}`}`);
   }
   return found;
 }

@@ -549,6 +549,7 @@ const CASES: { id: string; bad: SourceFile[]; good: SourceFile[] }[] = [
     bad: [
       file("apps/web/src/x.ts", "// biome-ignore-all lint: legacy\nexport const a = 1;"),
       file("apps/api/src/y.ts", "// biome-ignore lint/suspicious/noExplicitAny: wire\nlet a: any;"),
+      file("tools/guards/x.ts", "// biome-ignore-all format: x"),
     ],
     good: [
       file("tools/guards/rules.ts", 'fix: "A biome-ignore comment switches L1 off"'),

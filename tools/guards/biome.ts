@@ -123,10 +123,13 @@ export function biomeFormatViolations(files: readonly SourceFile[]): Violation[]
     }));
 }
 
+/** The files that name the comment to guard against it. */
+const NAMES_SUPPRESSIONS = new Set(["tools/guards/biome.ts", "tools/guards/rules.ts", "tools/guards/rules.test.ts"]);
+
 /** Every Biome suppression comment: each one switches a guard off for its file, line or range. */
 export function biomeSuppressions(files: readonly SourceFile[]): Violation[] {
   return files
-    .filter((file) => inBiomeScope(file.path) && !file.path.startsWith("tools/guards/"))
+    .filter((file) => inBiomeScope(file.path) && !NAMES_SUPPRESSIONS.has(file.path))
     .flatMap((file) =>
       file.content
         .split("\n")
