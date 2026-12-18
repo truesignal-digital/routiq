@@ -1,4 +1,4 @@
-import type { CommandEnvelope, CommandOrigin, CommandWarningCode } from "@routiq/contracts";
+import { STOCK_ONLY_CATEGORY_CODES, type CommandEnvelope, type CommandOrigin, type CommandWarningCode } from "@routiq/contracts";
 import { entryEvidenceState } from "@routiq/domain";
 import { and, eq, inArray } from "drizzle-orm";
 import {
@@ -112,6 +112,7 @@ export async function writeFinancialEntry(
   envelope: CommandEnvelope,
   request: FinancialEntryWriteRequest,
   approval: ApprovalDecision,
+  source: "manual" | "stock-receipt" = "manual",
 ): Promise<FinancialEntryWriteResult> {
   assertPostingsBalance(request);
 
@@ -126,6 +127,7 @@ export async function writeFinancialEntry(
     ctx,
     request,
     envelope.origin,
+    source,
   );
   // record-expense asks for review already (`requiresReview`); this holds for
   // every other caller, so no path posts a late repair invoice unseen (#82).
@@ -282,6 +284,7 @@ export async function resolveEntryReferences(
     "direction" | "categoryCode" | "categoryKind" | "categoryRefType" | "postings" | "description"
   >,
   origin: CommandOrigin,
+  source: "manual" | "stock-receipt" | { previousCategoryCode: string },
 ): Promise<EntryReferences> {
   let lateWorkOrderCost = false;
   const categoryMatches = await tx
@@ -312,6 +315,19 @@ export async function resolveEntryReferences(
       referenceType: request.categoryRefType,
       referenceCode: request.categoryCode,
     });
+  }
+
+  if (request.direction === "EXPENSE" && source !== "stock-receipt") {
+    const previous = typeof source === "object" ? source.previousCategoryCode : undefined;
+    if (
+      previous !== request.categoryCode &&
+      (STOCK_ONLY_CATEGORY_CODES.includes(request.categoryCode) ||
+        (previous !== undefined && STOCK_ONLY_CATEGORY_CODES.includes(previous)))
+    ) {
+      throw new CommandError(422, "VALIDATION_FAILED", {
+        issues: [{ code: "custom", path: ["categoryCode"] }],
+      });
+    }
   }
 
   const requestedAssetIds = [

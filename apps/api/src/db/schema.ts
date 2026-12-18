@@ -8,7 +8,7 @@ import {
   PRINCIPAL_TYPES,
   PROFITABILITY_LAYERS,
   ROLES,
-  STOCK_COUNT_REASON_CODES,
+  STORED_STOCK_COUNT_REASONS,
   STOCK_COUNT_STATUSES,
   STOCK_MOVEMENT_KINDS,
   SUMMARY_SCHEDULES,
@@ -1706,7 +1706,7 @@ export const stockCounts = pgTable(
     systemQuantity: integer("system_quantity").notNull(),
     /** The balance's row_version at count time; null for counts made before 0060 (#843). */
     bucketRowVersion: integer("bucket_row_version"),
-    reasonCode: text("reason_code", { enum: STOCK_COUNT_REASON_CODES }),
+    reasonCode: text("reason_code", { enum: STORED_STOCK_COUNT_REASONS }),
     reasonText: text("reason_text"),
     status: text("status", { enum: STOCK_COUNT_STATUSES }).notNull(),
     countedByPrincipalId: uuid("counted_by_principal_id")

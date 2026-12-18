@@ -21,7 +21,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   await page.getByRole("heading", { level: 1, name: "Stock" }).waitFor();
   await quiet();
 
-  const picker = page.getByLabel(t("Trouver un article", "Find a part"));
+  const picker = page.getByLabel(t("Trouver un article", "Find an item"));
   await picker.click();
   await picker.pressSequentially("fil", { delay: 120 });
   const oilFilter = page.getByRole("option", { name: /Filtre à huile/ }).first();
@@ -35,15 +35,15 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   await receipts.waitFor();
   await quiet();
   await shot("part-picked", {
-    caption: "“fil” finds Filtre à huile; its page offers Receive parts and lists its receipts",
+    caption: "“fil” finds Filtre à huile; its page offers Receive items and lists its receipts",
     highlight: picked,
   });
 
-  await picked.getByRole("button", { name: t("Réceptionner des articles", "Receive parts"), exact: true }).click();
-  const form = page.getByRole("dialog", { name: t("Réceptionner des articles", "Receive parts") });
+  await picked.getByRole("button", { name: t("Réceptionner des articles", "Receive items"), exact: true }).click();
+  const form = page.getByRole("dialog", { name: t("Réceptionner des articles", "Receive items") });
   await form.waitFor();
-  const part = form.getByLabel(t("Article", "Part"), { exact: false }).first();
-  if ((await part.inputValue()) !== "Filtre à huile") throw new Error(`the form opened with part "${await part.inputValue()}"`);
+  const part = form.getByLabel(t("Article", "Item"), { exact: false }).first();
+  if ((await part.inputValue()) !== "Filtre à huile") throw new Error(`the form opened with item "${await part.inputValue()}"`);
   await form.getByLabel(t("Quantité", "Quantity"), { exact: true }).fill("10");
   await form.getByLabel(t("Prix unitaire", "Unit price"), { exact: true }).fill("5000");
   // With every branch in view the form asks which store the parts went into.
@@ -54,7 +54,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   const total = form.locator("[data-slot='receipt-total']");
   await total.getByText(/50\s?000/).waitFor();
   await shot("receive-form", {
-    caption: "Receive parts opens on Filtre à huile: 10 at 5 000 makes 50 000, into Douala's store, from Auto Pièces Akwa",
+    caption: "Receive items opens on Filtre à huile: 10 at 5 000 makes 50 000, into Douala's store, from Auto Pièces Akwa",
     highlight: total,
   });
 
@@ -64,13 +64,13 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   await warrantyEnd.blur();
   await shot("warranty", { caption: "The warranty end date folds under More details", highlight: warrantyEnd });
 
-  await form.getByRole("button", { name: t("Réceptionner les articles", "Receive the parts"), exact: true }).click();
+  await form.getByRole("button", { name: t("Réceptionner les articles", "Receive the items"), exact: true }).click();
   await form.waitFor({ state: "detached" });
   const row = rows.filter({ hasText: "Auto Pièces Akwa" }).first();
   await row.waitFor();
   await quiet();
   await shot("in-history", {
-    caption: "The receipt is in the part's Receipts: date, supplier, 10, 5 000, 50 000, warranty end",
+    caption: "The receipt is in the item's Receipts: date, supplier, 10, 5 000, 50 000, warranty end",
     highlight: row,
   });
 

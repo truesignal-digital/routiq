@@ -35,7 +35,7 @@ function Host({ canCreate, client }: { canCreate: boolean; client?: ReturnType<t
   const [value, setValue] = useState<PartChoice | null>(null);
   return (
     <>
-      <PartPicker label="Part" value={value} onChange={setValue} canCreate={canCreate} client={client} />
+      <PartPicker label="Item" value={value} onChange={setValue} canCreate={canCreate} client={client} />
       <output data-testid="chosen">{value === null ? "" : `${value.name} (${value.unit})`}</output>
     </>
   );
@@ -64,9 +64,9 @@ describe("PartPicker (#753)", () => {
     sessionStore.logout(identity);
   });
 
-  it("finds a part by the start of its name as you type, and selects it", async () => {
+  it("finds an item by the start of its name as you type, and selects it", async () => {
     const { user } = open(true);
-    await user.type(screen.getByLabelText("Part"), "fil");
+    await user.type(screen.getByLabelText("Item"), "fil");
     // Before the search answers, the list shows the first parts by name.
     await waitFor(() => expect(screen.queryByRole("option", { name: /Câble/ })).toBeNull());
     const option = screen.getByRole("option", { name: /Filtre à huile/ });
@@ -74,47 +74,47 @@ describe("PartPicker (#753)", () => {
     expect(screen.getByTestId("chosen").textContent).toBe("Filtre à huile (PIECE)");
   });
 
-  it("never offers to create a name a part already has, whatever its case or accents", async () => {
+  it("never offers to create a name an item already has, whatever its case or accents", async () => {
     const { user } = open(true);
-    await user.type(screen.getByLabelText("Part"), "FILTRE A HUILE");
+    await user.type(screen.getByLabelText("Item"), "FILTRE A HUILE");
     await waitFor(() => expect(searches.at(-1)).toBe("filtre a huile"));
     expect(await screen.findByRole("option", { name: /Filtre à huile/ })).toBeTruthy();
-    expect(screen.queryByRole("option", { name: /Create part/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /Create item/ })).toBeNull();
   });
 
   it("finds a word inside the name, without accents", async () => {
     const { user } = open(true);
-    await user.type(screen.getByLabelText("Part"), "embr");
+    await user.type(screen.getByLabelText("Item"), "embr");
     expect(await screen.findByRole("option", { name: /Câble d'embrayage/ })).toBeTruthy();
   });
 
   it("searches once the typing pauses, not on every key", async () => {
     const { user } = open(true);
-    await user.type(screen.getByLabelText("Part"), "filtre");
+    await user.type(screen.getByLabelText("Item"), "filtre");
     await waitFor(() => expect(searches.at(-1)).toBe("filtre"));
     expect(searches).not.toContain("f");
     expect(searches).not.toContain("fil");
   });
 
-  it("offers to create a name no part has, and the new part comes back selected", async () => {
+  it("offers to create a name no item has, and the new item comes back selected", async () => {
     const { user, client } = open(true);
-    await user.type(screen.getByLabelText("Part"), "Courroie");
-    const create = await screen.findByRole("option", { name: "Create part “Courroie”" });
+    await user.type(screen.getByLabelText("Item"), "Courroie");
+    const create = await screen.findByRole("option", { name: "Create item “Courroie”" });
     await user.click(create);
 
     const name = await screen.findByLabelText("Name");
     expect((name as HTMLInputElement).value).toBe("Courroie");
-    await user.click(screen.getByRole("button", { name: "Create the part" }));
+    await user.click(screen.getByRole("button", { name: "Create the item" }));
 
     await waitFor(() => expect(client.seen).toHaveLength(1));
     expect(client.seen[0]).toMatchObject({ name: "create-inventory-item", payload: { name: "Courroie", unit: "PIECE" } });
     await waitFor(() => expect(screen.getByTestId("chosen").textContent).toBe("Courroie (PIECE)"));
   });
 
-  it("offers no create line to a role that cannot create parts", async () => {
+  it("offers no create line to a role that cannot create items", async () => {
     const { user } = open(false);
-    await user.type(screen.getByLabelText("Part"), "Courroie");
-    expect(await screen.findByText("No part matches.")).toBeTruthy();
-    expect(screen.queryByRole("option", { name: /Create part/ })).toBeNull();
+    await user.type(screen.getByLabelText("Item"), "Courroie");
+    expect(await screen.findByText("No item matches.")).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /Create item/ })).toBeNull();
   });
 });

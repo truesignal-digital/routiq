@@ -97,7 +97,7 @@ describe("Stock value (#760)", () => {
     sessionStore.logout(identity);
   });
 
-  it("shows the store value, the parts in stock and the parts below zero on the Overview", async () => {
+  it("shows the store value, the items in stock and the items below zero on the Overview", async () => {
     serve({
       "/v1/stock/summary": {
         storeValueMinor: 30_000,
@@ -114,13 +114,13 @@ describe("Stock value (#760)", () => {
       expect(text(found?.querySelector('[data-slot="metric-value"]'))).toBe("30 000 FCFA");
       return found as HTMLElement;
     });
-    expect(within(tile).getByText("Includes 1 part below zero")).toBeTruthy();
+    expect(within(tile).getByText("Includes 1 item below zero")).toBeTruthy();
     const negative = document.querySelector('[data-metric="negative"]') as HTMLElement;
     expect(negative.dataset.tone).toBe("warning");
     expect(within(negative).getByRole("link", { name: "Negative balance" }).getAttribute("href")).toBe(
       "/stock/parts?show=negative",
     );
-    expect(within(document.querySelector('[data-metric="parts"]') as HTMLElement).getByText("of 4 parts")).toBeTruthy();
+    expect(within(document.querySelector('[data-metric="parts"]') as HTMLElement).getByText("of 4 items")).toBeTruthy();
     // Counts waiting (#759) open Stock › Counts.
     const waiting = document.querySelector('[data-metric="counts-waiting"]') as HTMLElement;
     expect(text(waiting.querySelector('[data-slot="metric-value"]'))).toBe("2");
@@ -146,7 +146,7 @@ describe("Stock value (#760)", () => {
     expect(document.querySelector('[data-metric="counts-waiting"]')).toBeNull();
   });
 
-  it("lists quantity, average price and value per part, and flags a part below zero", () => {
+  it("lists quantity, average price and value per item, and flags an item below zero", () => {
     wrap(
       <PartsList
         valueShown
@@ -171,7 +171,7 @@ describe("Stock value (#760)", () => {
     expect(screen.queryByText(/FCFA/)).toBeNull();
   });
 
-  it("lists every movement with its part, signed quantity and value, and filters by kind", async () => {
+  it("lists every movement with its item, signed quantity and value, and filters by kind", async () => {
     const fetchMock = serve({
       "/v1/stock/movements": {
         items: [

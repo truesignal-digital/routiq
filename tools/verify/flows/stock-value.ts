@@ -42,9 +42,9 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     await filters.waitFor();
     await quiet();
     if ((await tabs.getByText(t("Vue d’ensemble", "Overview")).count()) > 0) throw new Error("the Technicien sees the Overview tab");
-    if ((await page.getByText(/FCFA/).count()) > 0) throw new Error("the Technicien's parts list shows an amount");
+    if ((await page.getByText(/FCFA/).count()) > 0) throw new Error("the Technicien's items list shows an amount");
     await shot("technician-parts", {
-      caption: "The Technicien opens Stock on Parts: no Overview, quantities and the below-zero flag, no price or value",
+      caption: "The Technicien opens Stock on Items: no Overview, quantities and the below-zero flag, no price or value",
       highlight: filters,
     });
     const read = await levels();
@@ -58,7 +58,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     await rowsOf(moves).filter({ hasText: "Filtre à huile" }).first().waitFor();
     await quiet();
     if ((await moves.getByText(/FCFA/).count()) > 0) throw new Error("the Technicien's movements show an amount");
-    await shot("technician-movements", { caption: "Movements for the Technicien: parts and signed quantities, no value", highlight: moves });
+    await shot("technician-movements", { caption: "Movements for the Technicien: items and signed quantities, no value", highlight: moves });
     const ledger = (await apiGet("/v1/stock/movements")).body as Ledger;
     if (ledger.valueShown || ledger.items.some((row) => row.valueMinor !== null)) throw new Error("GET /v1/stock/movements gives the Technicien value");
     log("api cross-check: levels and movements carry no value for the Technicien; summary 403");
@@ -77,15 +77,15 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     throw new Error(`the store starts at ${start.storeValueMinor} with ${start.negativeBalanceCount} below zero (see the preconditions)`);
   }
   await shot("overview-empty", {
-    caption: "Stock opens on its Overview: the store is worth 0 and one part, Balais, is below zero",
+    caption: "Stock opens on its Overview: the store is worth 0 and one item, Balais, is below zero",
     highlight: overview,
   });
 
   // 2. Receive 10 filters at 5 000: 50 000.
-  await page.getByRole("button", { name: t("Réceptionner des articles", "Receive parts"), exact: true }).first().click();
-  const form = page.getByRole("dialog", { name: t("Réceptionner des articles", "Receive parts") });
+  await page.getByRole("button", { name: t("Réceptionner des articles", "Receive items"), exact: true }).first().click();
+  const form = page.getByRole("dialog", { name: t("Réceptionner des articles", "Receive items") });
   await form.waitFor();
-  const part = form.getByLabel(t("Article", "Part"), { exact: false }).first();
+  const part = form.getByLabel(t("Article", "Item"), { exact: false }).first();
   await part.click();
   await part.pressSequentially("fil", { delay: 120 });
   await page.getByRole("option", { name: /Filtre à huile/ }).first().click();
@@ -95,8 +95,8 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await form.getByLabel(t("Fournisseur", "Supplier"), { exact: true }).fill("Auto Pièces Akwa");
   await form.getByLabel(t("Fournisseur", "Supplier"), { exact: true }).blur();
   await form.locator("[data-slot='receipt-total']").getByText(/50\s?000/).waitFor();
-  await shot("receive", { caption: "Receive parts: 10 Filtre à huile at 5 000 into Douala's store", highlight: form });
-  await form.getByRole("button", { name: t("Réceptionner les articles", "Receive the parts"), exact: true }).click();
+  await shot("receive", { caption: "Receive items: 10 Filtre à huile at 5 000 into Douala's store", highlight: form });
+  await form.getByRole("button", { name: t("Réceptionner les articles", "Receive the items"), exact: true }).click();
   await form.waitFor({ state: "detached" });
   await valueTile.getByText(/^50\s000$/).waitFor();
   await quiet();
@@ -115,17 +115,17 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await ((await more.isVisible()) ? more : page.getByRole("button", { name: t("Plus", "More"), exact: true })).click();
   await page
     .getByRole("dialog", { name: t("Toutes les actions", "All actions") })
-    .getByRole("button", { name: new RegExp(t("Sortir des articles", "Take parts out")) })
+    .getByRole("button", { name: new RegExp(t("Sortir des articles", "Take items out")) })
     .click();
-  const issue = page.getByRole("dialog", { name: t("Sortir des articles", "Take parts out") });
+  const issue = page.getByRole("dialog", { name: t("Sortir des articles", "Take items out") });
   await issue.waitFor();
-  const issuePart = issue.getByLabel(t("Article", "Part"), { exact: false }).first();
+  const issuePart = issue.getByLabel(t("Article", "Item"), { exact: false }).first();
   await issuePart.click();
   await issuePart.pressSequentially("fil", { delay: 120 });
   await page.getByRole("option", { name: /Filtre à huile/ }).first().click();
   await issue.getByLabel(t("Quantité", "Quantity"), { exact: true }).fill("4");
-  await shot("issue", { caption: "VH003 → Take parts out: 4 Filtre à huile at the store's average price", highlight: issue });
-  await issue.getByRole("button", { name: t("Sortir les articles", "Take the parts out"), exact: true }).click();
+  await shot("issue", { caption: "VH003 → Take items out: 4 Filtre à huile at the store's average price", highlight: issue });
+  await issue.getByRole("button", { name: t("Sortir les articles", "Take the items out"), exact: true }).click();
   await issue.waitFor({ state: "detached" });
   await quiet();
 
@@ -138,7 +138,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   log("api cross-check: after taking 4 out the store value is 30 000");
 
   // 4. The parts list: quantity, average, value; the total to the franc; the flag.
-  await tabs.getByRole("tab", { name: t("Articles", "Parts") }).click();
+  await tabs.getByRole("tab", { name: t("Articles", "Items") }).click();
   const list = page.locator("body");
   const filters = rowsOf(list).filter({ hasText: "Filtre à huile" }).first();
   await filters.waitFor();
@@ -146,12 +146,12 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await total.locator("[data-slot='stock-levels-total-flagged']").waitFor();
   await quiet();
   await shot("parts-value", {
-    caption: "Parts: Filtre à huile 6 on hand, average 5 000, value 30 000; Balais −2 flagged Below zero",
+    caption: "Items: Filtre à huile 6 on hand, average 5 000, value 30 000; Balais −2 flagged Below zero",
     highlight: filters,
   });
   await total.scrollIntoViewIfNeeded();
   await shot("parts-total", {
-    caption: "The total is the sum of the rows, 30 000 XAF, and says it includes 1 part below zero",
+    caption: "The total is the sum of the rows, 30 000 XAF, and says it includes 1 item below zero",
     highlight: total,
   });
   const read = await levels();
@@ -163,7 +163,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   }
   if (wipers?.negativeBalance !== true || wipers.quantity !== -2) throw new Error(`Balais reads ${JSON.stringify(wipers)}, not −2 flagged`);
   if (read.total?.valueMinor !== sum || read.total.includesFlagged !== true || read.total.flaggedParts !== 1) {
-    throw new Error(`the total ${JSON.stringify(read.total)} is not the rows' sum ${sum} with 1 flagged part`);
+    throw new Error(`the total ${JSON.stringify(read.total)} is not the rows' sum ${sum} with 1 flagged item`);
   }
   log(`api cross-check: levels total ${sum} = sum of rows; Filtre à huile 6 × 5 000 = 30 000; Balais −2 flagged`);
 
@@ -172,7 +172,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await rowsOf(list).filter({ hasText: "Balais" }).first().waitFor();
   await rowsOf(list).filter({ hasText: "Filtre à huile" }).first().waitFor({ state: "detached" });
   await quiet();
-  await shot("below-zero", { caption: "Below zero keeps only Balais, the part to count", highlight: rowsOf(list).filter({ hasText: "Balais" }).first() });
+  await shot("below-zero", { caption: "Below zero keeps only Balais, the item to count", highlight: rowsOf(list).filter({ hasText: "Balais" }).first() });
 
   // 5. Movements: every movement of the store, newest first, by kind.
   await tabs.getByRole("tab", { name: t("Mouvements", "Movements") }).click();
@@ -180,7 +180,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await rowsOf(moves).filter({ hasText: "Auto Pièces Akwa" }).first().waitFor();
   await quiet();
   await shot("movements", {
-    caption: "Movements: the receipt of 10 from Auto Pièces Akwa and the parts taken out to VH003, newest first, with their value",
+    caption: "Movements: the receipt of 10 from Auto Pièces Akwa and the items taken out to VH003, newest first, with their value",
     highlight: moves,
   });
   await moves.getByRole("radio", { name: t("Articles sortis", "Taken out"), exact: true }).click();

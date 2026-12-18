@@ -33,6 +33,7 @@ describe("countStockPayload (#759)", () => {
 
   it("accepts an empty bin, refuses a negative or fractional count", () => {
     expect(countStockPayload.safeParse({ ...count, countedQuantity: 0 }).success).toBe(true);
+    expect(countStockPayload.safeParse({ ...count, countedQuantity: 0, reasonCode: "VALUE_CORRECTION" }).success).toBe(false);
     for (const countedQuantity of [-1, 1.5]) {
       expect(countStockPayload.safeParse({ ...count, countedQuantity }).success).toBe(false);
     }

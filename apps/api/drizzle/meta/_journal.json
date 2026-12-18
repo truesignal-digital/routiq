@@ -428,6 +428,13 @@
       "when": 1797400000000,
       "tag": "0060_stock_count_bucket_version",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797590216552,
+      "tag": "0061_stock_value_only_adjustment",
+      "breakpoints": true
     }
   ]
 }

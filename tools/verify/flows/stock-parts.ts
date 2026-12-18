@@ -5,7 +5,7 @@ import { openSidebar, type DriveScript } from "../browser.js";
  * transports-ngwa (`entitlement --enable-module INVENTORY`, features/settings.md)
  * and a part named "Filtre à huile", created with `create-inventory-item`
  * through `pnpm verify api`. As the technician: "fil" finds "Filtre à huile";
- * a name no part has offers "Create part", which creates it inline and comes
+ * a name no part has offers "Create item", which creates it inline and comes
  * back selected; the new part is in the list and in the next search; a second
  * "filtre a huile" (other case, no accent) is refused with the translated
  * message. Desktop or `--viewport 390x844`, fr or en.
@@ -18,9 +18,9 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, expectRefu
   await page.waitForURL(/\/stock\/parts$/);
   await quiet();
   const list = page.locator("[data-slot='data-table'], table").first();
-  await shot("parts-list", { caption: "Stock opens on Parts: the part picker above the list of parts" });
+  await shot("parts-list", { caption: "Stock opens on Items: the item picker above the list of items" });
 
-  const picker = page.getByLabel(t("Trouver un article", "Find a part"));
+  const picker = page.getByLabel(t("Trouver un article", "Find an item"));
   await picker.click();
   await picker.pressSequentially("fil", { delay: 120 });
   const oilFilter = page.getByRole("option", { name: /Filtre à huile/ });
@@ -31,33 +31,33 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, expectRefu
   const name = `Courroie d'alternateur ${new Date().toISOString().slice(11, 19).replaceAll(":", "")}`;
   await picker.fill("");
   await picker.pressSequentially(name, { delay: 40 });
-  const offer = page.getByRole("option", { name: t(`Créer l'article « ${name} »`, `Create part “${name}”`) });
+  const offer = page.getByRole("option", { name: t(`Créer l'article « ${name} »`, `Create item “${name}”`) });
   await offer.waitFor();
-  await shot("create-offer", { caption: "A name no part has: the last line offers to create it", highlight: offer });
+  await shot("create-offer", { caption: "A name no item has: the last line offers to create it", highlight: offer });
 
   await offer.click();
-  const form = page.getByRole("dialog", { name: t("Créer un article", "Create part") });
+  const form = page.getByRole("dialog", { name: t("Créer un article", "Create item") });
   const nameField = form.getByLabel(t("Nom", "Name"), { exact: true });
   await nameField.waitFor();
   if ((await nameField.inputValue()) !== name) throw new Error(`the create form opened with "${await nameField.inputValue()}", not "${name}"`);
   await shot("create-form", { caption: "The create form opens over the page with the typed name filled in", highlight: form });
 
-  await form.getByRole("button", { name: t("Créer l'article", "Create the part"), exact: true }).click();
+  await form.getByRole("button", { name: t("Créer l'article", "Create the item"), exact: true }).click();
   await form.waitFor({ state: "detached" });
   const picked = page.locator("[data-slot='picked-part']");
   await picked.getByText(name, { exact: true }).waitFor();
   if ((await picker.inputValue()) !== name) throw new Error(`the picker holds "${await picker.inputValue()}" after creating, not "${name}"`);
   await quiet();
-  await shot("created-selected", { caption: "The new part comes back selected in the picker, without leaving the page", highlight: picked });
+  await shot("created-selected", { caption: "The new item comes back selected in the picker, without leaving the page", highlight: picked });
 
   await list.getByText(name, { exact: true }).first().waitFor();
-  await shot("in-list", { caption: "The new part is in the list of parts", highlight: list.getByText(name, { exact: true }).first() });
+  await shot("in-list", { caption: "The new item is in the list of items", highlight: list.getByText(name, { exact: true }).first() });
 
   await picker.fill("");
   await picker.pressSequentially("courroie", { delay: 80 });
   const found = page.getByRole("option", { name: new RegExp(name) });
   await found.waitFor();
-  await shot("next-search", { caption: "The next search finds the new part", highlight: found });
+  await shot("next-search", { caption: "The next search finds the new item", highlight: found });
   await page.keyboard.press("Escape");
 
   const search = await apiGet(`/v1/inventory-items?q=${encodeURIComponent("courroie d'alt")}`);
@@ -68,19 +68,19 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, expectRefu
   log(`api cross-check: the search read finds "${name}"`);
 
   expectRefusal({ status: 409, url: /\/v1\/commands\/create-inventory-item$/ });
-  await page.getByRole("button", { name: t("Créer un article", "Create part"), exact: true }).click();
-  const again = page.getByRole("dialog", { name: t("Créer un article", "Create part") });
+  await page.getByRole("button", { name: t("Créer un article", "Create item"), exact: true }).click();
+  const again = page.getByRole("dialog", { name: t("Créer un article", "Create item") });
   await again.getByLabel(t("Nom", "Name"), { exact: true }).fill("filtre a huile");
-  await again.getByRole("button", { name: t("Créer l'article", "Create the part"), exact: true }).click();
+  await again.getByRole("button", { name: t("Créer l'article", "Create the item"), exact: true }).click();
   const refusal = again.getByText(
     t(
       "Un article porte déjà ce nom. Choisissez-le dans la liste ou donnez un autre nom.",
-      "A part with this name already exists. Pick it from the list or use another name.",
+      "An item with this name already exists. Pick it from the list or use another name.",
     ),
   );
   await refusal.waitFor();
   await shot("duplicate-refused", {
-    caption: "“filtre a huile” is refused: a part with this name already exists, whatever the case or accents",
+    caption: "“filtre a huile” is refused: an item with this name already exists, whatever the case or accents",
     highlight: refusal,
   });
 
@@ -89,7 +89,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, expectRefu
     (item) => item.name.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "") === "filtre a huile",
   );
   if (filters.length !== 1) throw new Error(`expected one "Filtre à huile", the read has ${filters.length}`);
-  log("api cross-check: still exactly one part named Filtre à huile");
+  log("api cross-check: still exactly one item named Filtre à huile");
 };
 
 export default flow;

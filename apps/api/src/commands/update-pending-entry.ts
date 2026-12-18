@@ -4,7 +4,7 @@ import {
   type UpdatePendingEntryPayload,
 } from "@routiq/contracts";
 import { and, asc, eq } from "drizzle-orm";
-import { commands, financialEntries, financialPostings } from "../db/schema.js";
+import { categories, commands, financialEntries, financialPostings } from "../db/schema.js";
 import { entryEvidenceFiles } from "../reads/entry-evidence.js";
 import { evaluateApproval } from "./approvals.js";
 import { assetBranchIds } from "./branch-authorization.js";
@@ -145,8 +145,12 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
     }
 
     const [maker] = await tx
-      .select({ initiatedByPrincipalId: commands.initiatedByPrincipalId })
+      .select({ initiatedByPrincipalId: commands.initiatedByPrincipalId, categoryCode: categories.code })
       .from(commands)
+      .innerJoin(categories, and(
+        eq(categories.workspaceId, commands.workspaceId),
+        eq(categories.id, entry.categoryId),
+      ))
       .where(
         and(
           eq(commands.workspaceId, ctx.workspaceId),
@@ -211,6 +215,7 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
       ctx,
       facts,
       envelope.origin,
+      { previousCategoryCode: maker.categoryCode },
     );
 
     // Under the standalone command's rules, as the sheets evaluate their

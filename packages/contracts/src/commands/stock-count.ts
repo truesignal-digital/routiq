@@ -7,11 +7,13 @@ import { STOCK_QUANTITY_MAX } from "./stock-receipt.js";
  * lost, found, an earlier entry was wrong, or something else, said in words.
  */
 export const STOCK_COUNT_REASON_CODES = ["DAMAGED", "LOST", "FOUND", "ENTRY_ERROR", "OTHER"] as const;
+/** VALUE_CORRECTION is assigned by the server, never chosen on a count form. */
+export const STORED_STOCK_COUNT_REASONS = [...STOCK_COUNT_REASON_CODES, "VALUE_CORRECTION"] as const;
 export type StockCountReasonCode = (typeof STOCK_COUNT_REASON_CODES)[number];
 
 /**
  * A count waits (`SUBMITTED`) until an Administrateur decides it; a count equal
- * to the system is stored `APPROVED` at once, with no movement.
+ * to the system is stored `APPROVED` at once unless an empty bin still carries value.
  */
 export const STOCK_COUNT_STATUSES = ["SUBMITTED", "APPROVED", "REJECTED"] as const;
 export type StockCountStatus = (typeof STOCK_COUNT_STATUSES)[number];
@@ -31,7 +33,7 @@ const reasonText = z.string().trim().min(1).max(500);
  * needs a reason (the server refuses a missing one with
  * STOCK_COUNT_REASON_REQUIRED, since only it knows the system quantity); the
  * balance does not change until the count is approved. A count equal to the
- * system is stored APPROVED with no movement, and its reason is ignored.
+ * system needs no reason. A zero count with residual value still waits for approval.
  */
 export const countStockPayload = z
   .strictObject({

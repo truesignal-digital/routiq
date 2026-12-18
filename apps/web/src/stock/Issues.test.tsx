@@ -55,7 +55,7 @@ describe("WorkOrderParts (#758)", () => {
     sessionStore.logout(identity);
   });
 
-  it("lists the parts the work order took, and returns what is still out", async () => {
+  it("lists the items the work order took, and returns what is still out", async () => {
     const onReturn = vi.fn();
     const user = open([issue({ returnedQuantity: 1 }), issue({ id: "99999999-9999-4999-8999-999999999999", returnedQuantity: 3 })], {
       onReturn,
@@ -64,20 +64,20 @@ describe("WorkOrderParts (#758)", () => {
     expect((await screen.findAllByText("Filtre à huile")).length).toBe(2);
     expect(screen.getByText(/3 Piece · .* · 1 back/)).toBeTruthy();
     // The fully returned line offers no return.
-    const returns = screen.getAllByRole("button", { name: "Return parts" });
+    const returns = screen.getAllByRole("button", { name: "Return items" });
     expect(returns).toHaveLength(1);
     await user.click(returns[0]!);
     expect(onReturn).toHaveBeenCalledWith(expect.objectContaining({ issued: 3, returned: 1, target: "WO-0007" }));
-    expect(screen.getByRole("button", { name: "Take parts out" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Take items out" })).toBeTruthy();
   });
 
   it("offers no issue on a work order that is not in progress, nor to a viewer who may not issue", async () => {
     open([], { workOrder: { id: WORK_ORDER_ID, number: 7, open: false }, onIssue: vi.fn() });
-    expect(await screen.findByText("No parts from the store on this work order yet.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Take parts out" })).toBeNull();
+    expect(await screen.findByText("No items from the store on this work order yet.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Take items out" })).toBeNull();
     cleanup();
     open([]);
-    expect(await screen.findByText("No parts from the store on this work order yet.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Take parts out" })).toBeNull();
+    expect(await screen.findByText("No items from the store on this work order yet.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Take items out" })).toBeNull();
   });
 });

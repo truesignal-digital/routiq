@@ -2,7 +2,7 @@ import { z } from "zod";
 import { INVENTORY_UNITS } from "../commands/inventory-item.js";
 import { OPENING_STOCK_REASON } from "../commands/opening-stock.js";
 import { cancellationReasonCode } from "../commands/reverse-entry.js";
-import { STOCK_COUNT_REASON_CODES } from "../commands/stock-count.js";
+import { STORED_STOCK_COUNT_REASONS } from "../commands/stock-count.js";
 import { STOCK_MOVEMENT_FLAGS, STOCK_MOVEMENT_KINDS, STOCK_PAYMENT_METHODS } from "../commands/stock-receipt.js";
 import type { Role } from "../roles.js";
 import { recordArtifact } from "./artifacts.js";
@@ -49,7 +49,7 @@ export const stockMovementCount = z.object({
   id: z.uuid(),
   countedQuantity: z.number().int().nonnegative(),
   systemQuantity: z.number().int(),
-  reasonCode: z.enum(STOCK_COUNT_REASON_CODES).nullable(),
+  reasonCode: z.enum(STORED_STOCK_COUNT_REASONS).nullable(),
   reasonText: z.string().nullable(),
   countedBy: historyActor,
   approvedBy: historyActor.nullable(),
@@ -148,7 +148,7 @@ export const stockMovementDetail = stockMovementListItem.extend({
    * `reasonText`.
    */
   reasonCode: z
-    .union([cancellationReasonCode, z.enum(STOCK_COUNT_REASON_CODES), z.literal(OPENING_STOCK_REASON)])
+    .union([cancellationReasonCode, z.enum(STORED_STOCK_COUNT_REASONS), z.literal(OPENING_STOCK_REASON)])
     .nullable(),
   reasonText: z.string().nullable(),
   entry: stockMovementEntry.nullable(),

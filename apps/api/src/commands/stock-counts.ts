@@ -71,7 +71,7 @@ function countState(row: CountRow): Record<string, unknown> {
  * system quantity at that moment (read under the bucket's lock). A count
  * that differs waits SUBMITTED and must say why (STOCK_COUNT_REASON_REQUIRED
  * otherwise); the balance does not move until it is approved. A count equal
- * to the system is stored APPROVED at once, with no movement and no reason.
+ * to the system is stored APPROVED at once unless zero units still carry value.
  *
  * Owner decision (#843, 2026-12-17): the count also keeps the
  * balance's `row_version`, read under the same lock, so approval can tell
@@ -104,8 +104,10 @@ const countStockCommand: CommandDefinition<CountStockPayload> = {
     // concurrent movement of this part in this store is changing.
     const bucketRow = await lockBucket(tx, ctx, envelope.commandId, item.id, location.id);
     const systemQuantity = Number(bucketRow.qtyOnHand);
-    const matches = payload.countedQuantity === systemQuantity;
-    if (!matches && payload.reasonCode === undefined) {
+    const quantityMatches = payload.countedQuantity === systemQuantity;
+    const valueOnly = quantityMatches && systemQuantity === 0 && bucketRow.totalValueMinor !== 0n;
+    const matches = quantityMatches && !valueOnly;
+    if (!quantityMatches && payload.reasonCode === undefined) {
       throw new CommandError(422, "STOCK_COUNT_REASON_REQUIRED", { systemQuantity });
     }
 
@@ -120,9 +122,8 @@ const countStockCommand: CommandDefinition<CountStockPayload> = {
         countedQuantity: payload.countedQuantity,
         systemQuantity,
         bucketRowVersion: bucketRow.rowVersion,
-        // A count that matches needs no reason: nothing is adjusted.
-        reasonCode: matches ? null : (payload.reasonCode ?? null),
-        reasonText: matches ? null : (payload.reasonText ?? null),
+        reasonCode: valueOnly ? "VALUE_CORRECTION" : quantityMatches ? null : (payload.reasonCode ?? null),
+        reasonText: quantityMatches ? null : (payload.reasonText ?? null),
         status: matches ? "APPROVED" : "SUBMITTED",
         countedByPrincipalId: ctx.principalId,
         countedByRole: ctx.role,
@@ -264,9 +265,7 @@ const approveStockCountCommand: CommandDefinition<ApproveStockCountPayload> = {
     const warnings = new Set<CommandWarningCode>();
     const children: CommandOutcomeChild[] = [];
     let movementId: string | null = null;
-    // A fresh count has on hand = system ≠ counted, so this always holds;
-    // the guard stays so a zero change never writes an empty movement.
-    if (adjustment.deltaQty !== 0n) {
+    if (adjustment.deltaQty !== 0n || adjustment.valueDeltaMinor !== 0n) {
       const bucketVersion = await saveBucket(tx, ctx, bucketRow, adjustment.bucket);
       const economicDate = currentBusinessDate(new Date(), await workspaceTimezone(tx, ctx.workspaceId));
       let entryId: string | null = null;
@@ -277,7 +276,7 @@ const approveStockCountCommand: CommandDefinition<ApproveStockCountPayload> = {
           entryId: payload.entryId,
           branch,
           economicDate,
-          description: `${item?.name ?? ""} × ${adjustment.deltaQty > 0n ? "+" : ""}${adjustment.deltaQty}`,
+          description: adjustment.deltaQty === 0n ? (item?.name ?? "") : `${item?.name ?? ""} × ${adjustment.deltaQty > 0n ? "+" : ""}${adjustment.deltaQty}`,
           lines: [
             { categoryCode: STOCK_ADJUSTMENT_CATEGORY, amountMinor: -adjustment.valueDeltaMinor },
             { categoryCode: STOCK_PURCHASE_CATEGORY, amountMinor: adjustment.valueDeltaMinor },

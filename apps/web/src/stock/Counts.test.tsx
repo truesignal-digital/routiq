@@ -97,6 +97,20 @@ describe("Stock counts (#759)", () => {
     expect(screen.getByRole("menuitem", { name: "Reject count" })).toBeTruthy();
   });
 
+  it("explains why an empty bin needs a decision despite no quantity difference", async () => {
+    const row = count({
+      countedQuantity: 0, systemQuantity: 0, differenceQuantity: 0, onHandQuantity: 0,
+      reasonCode: "VALUE_CORRECTION",
+    });
+    respond({ items: [row], nextCursor: null });
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" />);
+    const reason = "Clear the remaining value of an empty bin";
+    expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
+    await user.click(screen.getAllByRole("button", { name: /Actions/ })[0]!);
+    await user.click(await screen.findByRole("menuitem", { name: "Approve count" }));
+    expect(within(await screen.findByRole("dialog")).getByText(reason)).toBeTruthy();
+  });
+
   it("offers the counter no decision on their own count", async () => {
     respond({ items: [count({ countedBy: { principalId: ADMIN, displayName: "Admin Akwa", scope: "WORKSPACE" }, countedByRole: "ADMIN" })], nextCursor: null });
     renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" />);
@@ -260,14 +274,17 @@ describe("Stock counts (#759)", () => {
     });
   });
 
-  it("shows a part's approved counts with the reason, who counted and who approved", async () => {
+  it.each([
+    { quantity: -2, counted: 7, system: 9, reasonCode: "DAMAGED", label: "Damaged", change: "7 counted · −2" },
+    { quantity: 0, counted: 0, system: 0, reasonCode: "VALUE_CORRECTION", label: "Clear the remaining value of an empty bin", change: "0 counted · 0" },
+  ] as const)("shows an approved $reasonCode count and both people in item history", async ({ quantity, counted, system, reasonCode, label, change }) => {
     const adjustment = {
       id: "99999999-9999-4999-8999-999999999999",
       movementNumber: 9,
       kind: "ADJUSTMENT",
       opening: false,
       economicDate: "2026-12-14",
-      quantity: -2,
+      quantity,
       unitPriceMinor: null,
       valueMinor: -10_000,
       currency: "XAF",
@@ -282,9 +299,9 @@ describe("Stock counts (#759)", () => {
       returnedQuantity: null,
       count: {
         id: COUNT_ID,
-        countedQuantity: 7,
-        systemQuantity: 9,
-        reasonCode: "DAMAGED",
+        countedQuantity: counted,
+        systemQuantity: system,
+        reasonCode,
         reasonText: null,
         countedBy: { principalId: TECH, displayName: "Tech Bonaberi", scope: "WORKSPACE" },
         approvedBy: { principalId: ADMIN, displayName: "Admin Akwa", scope: "WORKSPACE" },
@@ -292,8 +309,8 @@ describe("Stock counts (#759)", () => {
     } satisfies StockMovementListItem;
     respond({ items: [adjustment], nextCursor: null });
     renderWith(me(TECH, "TECHNICIAN"), <PartCounts item={{ id: "11111111-1111-4111-8111-111111111111", name: "Filtre à huile" }} />);
-    expect((await screen.findAllByText("7 counted · −2")).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Damaged").length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(change)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Counted by Tech Bonaberi · approved by Admin Akwa").length).toBeGreaterThan(0);
     const fetchMock = vi.mocked(fetch);
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain("group=COUNTS");
