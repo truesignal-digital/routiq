@@ -18,7 +18,7 @@ describeCommandForm("CountStockForm", {
   command: "count-stock",
   render: ({ client, onDismiss }) => <CountStockForm part={filter} branchCode="DLA" client={client} onDismiss={onDismiss} />,
   opened: () => {
-    expect((screen.getByLabelText(/^Part/) as HTMLInputElement).value).toBe("Filtre à huile");
+    expect((screen.getByLabelText(/^Item/) as HTMLInputElement).value).toBe("Filtre à huile");
     expect((screen.getByLabelText(/^Counted on the shelf/) as HTMLInputElement).value).toBe("");
   },
   fill: async (user) => {

@@ -23,7 +23,7 @@ describeCommandForm("OpeningStockForm", {
   command: "record-opening-stock",
   render: ({ client, onDismiss }) => <OpeningStockForm part={filter} branchCode="DLA" client={client} onDismiss={onDismiss} />,
   opened: () => {
-    expect((screen.getByLabelText(/^Part/) as HTMLInputElement).value).toBe("Filtre à huile");
+    expect((screen.getByLabelText(/^Item/) as HTMLInputElement).value).toBe("Filtre à huile");
     expect((screen.getByLabelText("Quantity on the shelf") as HTMLInputElement).value).toBe("");
     expect(screen.queryByLabelText("Supplier")).toBeNull();
     expect(screen.queryByLabelText("Payment method")).toBeNull();

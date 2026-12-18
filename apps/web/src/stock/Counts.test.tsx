@@ -277,7 +277,7 @@ describe("Stock counts (#759)", () => {
   it.each([
     { quantity: -2, counted: 7, system: 9, reasonCode: "DAMAGED", label: "Damaged", change: "7 counted · −2" },
     { quantity: 0, counted: 0, system: 0, reasonCode: "VALUE_CORRECTION", label: "Clear the remaining value of an empty bin", change: "0 counted · 0" },
-  ] as const)("shows an approved $reasonCode count and both people in part history", async ({ quantity, counted, system, reasonCode, label, change }) => {
+  ] as const)("shows an approved $reasonCode count and both people in item history", async ({ quantity, counted, system, reasonCode, label, change }) => {
     const adjustment = {
       id: "99999999-9999-4999-8999-999999999999",
       movementNumber: 9,

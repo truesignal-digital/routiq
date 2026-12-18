@@ -21,7 +21,7 @@ describeCommandForm("IssuePartsForm", {
   render: ({ client, onDismiss }) => <IssuePartsForm target={vehicle} part={filter} client={client} onDismiss={onDismiss} />,
   opened: () => {
     expect(screen.getByText("LT 123 AB")).toBeTruthy();
-    expect((screen.getByLabelText(/^Part/) as HTMLInputElement).value).toBe("Filtre à huile");
+    expect((screen.getByLabelText(/^Item/) as HTMLInputElement).value).toBe("Filtre à huile");
     expect((screen.getByLabelText(/^Quantity/) as HTMLInputElement).value).toBe("");
   },
   fill: async (user) => {
@@ -82,7 +82,7 @@ describe("IssuePartsForm (#758)", () => {
     await waitFor(() =>
       expect(document.querySelector("[data-slot=issue-below-balance]")?.textContent).toMatch(/holds 3.*balance to -2/),
     );
-    await user.click(screen.getByRole("button", { name: "Take the parts out" }));
+    await user.click(screen.getByRole("button", { name: "Take the items out" }));
     await waitFor(() => expect(client.seen).toHaveLength(1));
     expect(client.seen[0]?.payload).toMatchObject({ quantity: 5, assetId: ASSET_ID });
   });

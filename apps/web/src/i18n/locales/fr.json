@@ -2018,11 +2018,11 @@
     },
     "issues": {
       "title": "Articles sortis",
-      "workOrderTitle": "Pièces du magasin",
+      "workOrderTitle": "Articles du magasin",
       "loading": "Chargement des articles sortis…",
       "loadFailed": "Impossible de charger les articles sortis.",
       "empty": "Aucun {part} sorti pour l'instant.",
-      "noneOnWorkOrder": "Aucune pièce du magasin sur cet ordre de travail pour l'instant.",
+      "noneOnWorkOrder": "Aucun article du magasin sur cet ordre de travail pour l'instant.",
       "direct": "Directement au véhicule",
       "outLine": "{quantity, plural, one {# sorti} other {# sortis}}",
       "backLine": "{quantity, plural, one {# retourné} other {# retournés}}",
@@ -3502,8 +3502,8 @@
       "forWorkOrder": "pour l'ordre de travail {ref}",
       "ofEntry": "sur une écriture de {amount}",
       "lifetime": "Depuis l'enregistrement, toutes écritures comptabilisées : Recettes {revenue} · Dépenses {expenses} · {result}. Montants saisis dans ROUTIQ : ni trésorerie, ni impôts, ni remboursements de prêt.",
-      "storeParts": "Pièces du magasin · {part} × {quantity}",
-      "storePartsReturned": "Pièces rendues au magasin · {part} × {quantity}"
+      "storeParts": "Articles du magasin · {part} × {quantity}",
+      "storePartsReturned": "Articles rendus au magasin · {part} × {quantity}"
     },
     "layers": {
       "DIRECT": "Direct",

@@ -68,10 +68,10 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     const before = await balance();
     if (before !== 9) throw new Error(`Douala holds ${before} Filtre à huile, the flow needs 9 (see the preconditions)`);
     await openStock();
-    await page.getByRole("button", { name: t("Compter un article", "Count a part"), exact: true }).first().click();
-    const form = page.getByRole("dialog", { name: t("Compter un article", "Count a part") });
+    await page.getByRole("button", { name: t("Compter un article", "Count an item"), exact: true }).first().click();
+    const form = page.getByRole("dialog", { name: t("Compter un article", "Count an item") });
     await form.waitFor();
-    const picker = form.getByLabel(t("Article", "Part"), { exact: false }).first();
+    const picker = form.getByLabel(t("Article", "Item"), { exact: false }).first();
     await picker.click();
     await picker.pressSequentially("fil", { delay: 120 });
     await page.getByRole("option", { name: /Filtre à huile/ }).first().click();
@@ -84,7 +84,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     const difference = form.locator("[data-slot='count-difference']");
     await difference.getByText("−2").waitFor();
     await shot("count-difference", {
-      caption: "Count a part: the system says 9 Filtre à huile in Douala's store, 7 are on the shelf, the difference is −2 and waits for approval",
+      caption: "Count an item: the system says 9 Filtre à huile in Douala's store, 7 are on the shelf, the difference is −2 and waits for approval",
       highlight: form,
     });
     await form.getByRole("button", { name: t("Enregistrer l'inventaire", "Save the count"), exact: true }).click();
@@ -145,14 +145,14 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   const history = ((await apiGet(`/v1/inventory-items/${found.id}/movements?group=COUNTS`)).body as { items?: Movement[] }).items ?? [];
   const adjustment = history.find((movement) => movement.kind === "ADJUSTMENT" && movement.quantity === -2);
   if (adjustment?.count?.approvedBy?.displayName == null || adjustment.count.reasonCode !== "LOST") {
-    throw new Error("the part's history has no −2 adjustment with its reason and approver");
+    throw new Error("the item's history has no −2 adjustment with its reason and approver");
   }
   log(
     `api cross-check: Douala 9 → ${after}; adjustment ${adjustment.id} −2, LOST, counted by ${adjustment.count.countedBy.displayName}, approved by ${adjustment.count.approvedBy.displayName}`,
   );
 
   await nav("/stock/parts");
-  const find = page.getByLabel(t("Trouver un article", "Find a part"));
+  const find = page.getByLabel(t("Trouver un article", "Find an item"));
   await find.click();
   await find.pressSequentially("fil", { delay: 120 });
   await page.getByRole("option", { name: /Filtre à huile/ }).first().click();
@@ -162,7 +162,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await counts.scrollIntoViewIfNeeded();
   await quiet();
   await shot("part-history", {
-    caption: "The part's Counts history: 7 counted, −2, Lost, counted by the Administrator and approved by Direction",
+    caption: "The item's Counts history: 7 counted, −2, Lost, counted by the Administrator and approved by Direction",
     highlight: counts,
   });
 };

@@ -67,12 +67,12 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await quiet();
   await parts.scrollIntoViewIfNeeded();
   await shot("work-order-parts", {
-    caption: "VH003's brake repair is in progress: its Parts from the store section offers Take parts out",
+    caption: "VH003's brake repair is in progress: its Items from the store section offers Take items out",
     highlight: parts,
   });
 
-  await parts.getByRole("button", { name: t("Sortir des articles", "Take parts out"), exact: true }).click();
-  const picker = panel.getByLabel(t("Article", "Part"), { exact: false }).first();
+  await parts.getByRole("button", { name: t("Sortir des articles", "Take items out"), exact: true }).click();
+  const picker = panel.getByLabel(t("Article", "Item"), { exact: false }).first();
   await picker.click();
   await picker.pressSequentially("fil", { delay: 120 });
   const option = page.getByRole("option", { name: /Filtre à huile/ }).first();
@@ -82,10 +82,10 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await help.waitFor();
   await panel.getByLabel(t("Quantité", "Quantity"), { exact: true }).fill("2");
   await shot("issue-to-work-order", {
-    caption: `Take parts out on the work order: Filtre à huile, ${before} in Douala's store, 2 out`,
+    caption: `Take items out on the work order: Filtre à huile, ${before} in Douala's store, 2 out`,
     highlight: panel,
   });
-  await panel.getByRole("button", { name: t("Sortir les articles", "Take the parts out"), exact: true }).click();
+  await panel.getByRole("button", { name: t("Sortir les articles", "Take the items out"), exact: true }).click();
   const line = parts.locator("li").filter({ hasText: "Filtre à huile" }).first();
   await line.waitFor();
   await quiet();
@@ -111,11 +111,11 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await ((await more.isVisible()) ? more : page.getByRole("button", { name: t("Plus", "More"), exact: true })).click();
   await page
     .getByRole("dialog", { name: t("Toutes les actions", "All actions") })
-    .getByRole("button", { name: new RegExp(t("Sortir des articles", "Take parts out")) })
+    .getByRole("button", { name: new RegExp(t("Sortir des articles", "Take items out")) })
     .click();
-  const form = page.getByRole("dialog", { name: t("Sortir des articles", "Take parts out") });
+  const form = page.getByRole("dialog", { name: t("Sortir des articles", "Take items out") });
   await form.waitFor();
-  const vehiclePicker = form.getByLabel(t("Article", "Part"), { exact: false }).first();
+  const vehiclePicker = form.getByLabel(t("Article", "Item"), { exact: false }).first();
   await vehiclePicker.click();
   await vehiclePicker.pressSequentially("fil", { delay: 120 });
   await page.getByRole("option", { name: /Filtre à huile/ }).first().click();
@@ -127,7 +127,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     caption: `Straight to VH003, ${over} when the store holds ${afterWorkOrder}: the form warns the balance goes below zero, and still saves`,
     highlight: warning,
   });
-  await form.getByRole("button", { name: t("Sortir les articles", "Take the parts out"), exact: true }).click();
+  await form.getByRole("button", { name: t("Sortir les articles", "Take the items out"), exact: true }).click();
   await form.waitFor({ state: "detached" });
   await quiet();
   await shot("saved-with-warning", { caption: "Saved; the toast says the store's balance is below zero" });
@@ -138,11 +138,11 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
 
   // 3. The vehicle's Money shows each once; the company list does not.
   await nav(`/assets/${vehicle.id}/money`);
-  const storeRows = page.getByText(new RegExp(`${t("Pièces du magasin", "Parts from the store")} · Filtre à huile × (2|${over})`));
+  const storeRows = page.getByText(new RegExp(`${t("Articles du magasin", "Items from the store")} · Filtre à huile × (2|${over})`));
   await storeRows.first().waitFor();
   await quiet();
   await shot("vehicle-money", {
-    caption: "VH003's Money: Parts from the store · Filtre à huile × 2 and × the rest, each at the store's average price",
+    caption: "VH003's Money: Items from the store · Filtre à huile × 2 and × the rest, each at the store's average price",
     highlight: storeRows.first(),
   });
   type Entry = { id: string; entryNumber: string; assetShareMinor: number | null; stockMovement?: { id: string } };
@@ -163,7 +163,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   // 4. The part's history, and a return from the work order.
   await (await openSidebar(page)).getByRole("link", { name: "Stock", exact: true }).click();
   await page.getByRole("heading", { level: 1, name: "Stock" }).waitFor();
-  const find = page.getByLabel(t("Trouver un article", "Find a part"));
+  const find = page.getByLabel(t("Trouver un article", "Find an item"));
   await find.click();
   await find.pressSequentially("fil", { delay: 120 });
   await page.getByRole("option", { name: /Filtre à huile/ }).first().click();
@@ -172,19 +172,19 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await history.getByText("VH003").first().waitFor();
   await quiet();
   await shot("part-history", {
-    caption: "The part's Taken out history: each issue with its date, VH003, the work order or Straight to the vehicle, and the flag",
+    caption: "The item's Taken out history: each issue with its date, VH003, the work order or Straight to the vehicle, and the flag",
     highlight: history,
   });
 
   await nav(`/assets/${vehicle.id}/maintenance?panel=work_order:${order.id}`);
   const again = page.getByRole("dialog").last().locator("[data-slot='work-order-parts']");
   await again.waitFor();
-  await again.getByRole("button", { name: t("Retourner des articles", "Return parts"), exact: true }).first().click();
+  await again.getByRole("button", { name: t("Retourner des articles", "Return items"), exact: true }).first().click();
   const returnForm = page.getByRole("dialog").last();
   await returnForm.getByLabel(t("Quantité", "Quantity"), { exact: true }).fill("1");
-  await shot("return-form", { caption: "Return parts: 1 of the 2 was not fitted and goes back to the store", highlight: returnForm });
+  await shot("return-form", { caption: "Return items: 1 of the 2 was not fitted and goes back to the store", highlight: returnForm });
   const beforeReturn = await balance();
-  await returnForm.getByRole("button", { name: t("Retourner les articles", "Return the parts"), exact: true }).click();
+  await returnForm.getByRole("button", { name: t("Retourner les articles", "Return the items"), exact: true }).click();
   await page.getByRole("dialog").last().locator("[data-slot='work-order-parts']").getByText(/1 (back|retourné)/).first().waitFor();
   await quiet();
   await page.getByRole("dialog").last().locator("[data-slot='work-order-parts']").scrollIntoViewIfNeeded();
