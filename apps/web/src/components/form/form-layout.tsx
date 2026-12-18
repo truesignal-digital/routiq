@@ -180,21 +180,12 @@ const SURFACE_OF_KIND = {
 export function FormLayout<Values extends FieldValues, Payload>({
   kind,
   form,
-  title,
-  description,
-  hint,
   pinned,
   surface,
-  back,
   command,
   ready,
-  cancelLabel,
-  tone,
-  informativeCodes,
-  conflict,
-  approval,
-  onReload,
   children,
+  ...chrome
 }: FormLayoutProps<Values, Payload>) {
   const fields = fieldsIn(children)
   const groups = groupsIn(children)
@@ -249,22 +240,6 @@ export function FormLayout<Values extends FieldValues, Payload>({
 
   const chosenSurface = SURFACE_OF_KIND[kind] === "sheet" ? (surface ?? "sheet") : SURFACE_OF_KIND[kind]
   const { formProps } = form
-  const shared = {
-    ...formProps,
-    kind,
-    hint,
-    description,
-    back,
-    cancelLabel,
-    tone,
-    informativeCodes,
-    conflict,
-    approval,
-    onReload,
-    command: command ?? formProps.command,
-    ready: formProps.ready && (ready ?? true) && busy.size === 0,
-  }
-
   const body = (
     <LayoutContext.Provider value={context}>
       <div
@@ -285,27 +260,18 @@ export function FormLayout<Values extends FieldValues, Payload>({
 
   return (
     <Form {...form.form}>
-      {chosenSurface === "page" ? (
-        <CommandForm
-          {...shared}
-          surface="page"
-          title={title}
-          className={
-            kind === "long-capture" ? "mx-auto w-full max-w-[760px] border-0 bg-transparent p-0" : undefined
-          }
-        >
-          {body}
-        </CommandForm>
-      ) : (
-        <CommandForm
-          {...shared}
-          surface={chosenSurface}
-          title={title}
-          width={kind === "line-items" ? "line-items" : undefined}
-        >
-          {body}
-        </CommandForm>
-      )}
+      <CommandForm
+        {...chrome}
+        {...formProps}
+        kind={kind}
+        surface={chosenSurface}
+        command={command ?? formProps.command}
+        ready={formProps.ready && (ready ?? true) && busy.size === 0}
+        width={kind === "line-items" ? "line-items" : undefined}
+        className={kind === "long-capture" ? "mx-auto w-full max-w-[760px] border-0 bg-transparent p-0" : undefined}
+      >
+        {body}
+      </CommandForm>
     </Form>
   )
 }

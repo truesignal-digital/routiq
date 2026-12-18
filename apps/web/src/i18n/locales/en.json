@@ -115,7 +115,7 @@
     "signIn": "Sign in",
     "signingIn": "Signing in…",
     "sessionEnded": "Your session has ended. Sign in again.",
-    "lockedFor": "{minutes, plural, one {Account locked after several attempts. Try again in # minute, or ask an administrator to reset your PIN.} other {Account locked after several attempts. Try again in # minutes, or ask an administrator to reset your PIN.}}"
+    "lockedFor": "Account locked after several attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}, or ask an administrator to reset your PIN."
   },
   "notify": {
     "success": {
@@ -216,7 +216,7 @@
     "RECORDING_THRESHOLD_NOT_BELOW_CEILING": "The amount that posts directly must stay below the amount Finance approves up to.",
     "EXPORT_TOO_LARGE": "Too many rows for one file. Pick a month or add a filter.",
     "CURRENT_PIN_INCORRECT": "The current PIN is not right.",
-    "PIN_CHANGE_LOCKED": "Too many wrong PINs, so your login is locked for a while. Try again later, or ask an administrator to reset your PIN.",
+    "PIN_CHANGE_LOCKED": "Account temporarily locked after several attempts. Try again later, or ask an administrator to reset your PIN.",
     "PIN_CHANGE_REQUIRED": "Choose your own PIN before you continue.",
     "INVENTORY_ITEM_NAME_TAKEN": "A part with this name already exists. Pick it from the list or use another name.",
     "STOCK_RECEIPT_ALREADY_REVERSED": "This receipt was already cancelled.",
@@ -4286,10 +4286,10 @@
   "pin": {
     "current": "Current PIN",
     "new": "New PIN",
-    "newHelp": "At least 4 digits. Choose one only you know.",
+    "newHelp": "Use at least 4 digits. Keep your PIN private.",
     "confirm": "New PIN again",
-    "changeHint": "Type the PIN you sign in with now, then the new one twice.",
-    "chooseHint": "Your PIN was set by someone else. Choose your own before you continue: type the PIN you were given, then your new one twice.",
+    "changeHint": "Enter your current PIN, then your new PIN twice.",
+    "chooseHint": "Enter the PIN you received, then choose and confirm your own.",
     "otherDevices": "Your other devices will be signed out.",
     "signOutInstead": "Sign out",
     "errors": {
