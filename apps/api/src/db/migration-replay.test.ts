@@ -54,6 +54,7 @@ const MIGRATIONS = [
   "0046_platform_scope_entitlement_rules",
   "0048_maintenance_numbers",
   "0049_document_types_visite_carte_grise",
+  "0060_stock_count_bucket_version",
 ];
 
 function statementsOf(migration: string): string[] {

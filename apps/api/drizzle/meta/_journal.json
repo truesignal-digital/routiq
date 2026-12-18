@@ -421,6 +421,13 @@
       "when": 1797331982551,
       "tag": "0059_opening_stock",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797400000000,
+      "tag": "0060_stock_count_bucket_version",
+      "breakpoints": true
     }
   ]
 }

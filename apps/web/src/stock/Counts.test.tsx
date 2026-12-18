@@ -32,6 +32,7 @@ function count(overrides: Partial<StockCountListItem> = {}): StockCountListItem 
     systemQuantity: 9,
     differenceQuantity: -2,
     onHandQuantity: 9,
+    stale: false,
     reasonCode: "LOST",
     reasonText: null,
     countedBy: { principalId: TECH, displayName: "Tech Bonaberi", scope: "WORKSPACE" },
@@ -140,13 +141,105 @@ describe("Stock counts (#759)", () => {
     await waitFor(() => expect(onDismiss).toHaveBeenCalled());
   });
 
-  it("says when parts moved since the count: the change is counted − now", async () => {
+  // Owner decision (#843, 2026-12-17): a stale count cannot be approved.
+  it("blocks approving a stale count, says why, and offers Reject instead", async () => {
+    respond({});
+    const client = fakeClient();
+    const onReject = vi.fn();
+    const user = renderWith(
+      me(ADMIN, "ADMIN"),
+      <StockCountDecisionForm
+        surface="dialog"
+        count={count({ onHandQuantity: 5, stale: true })}
+        decision="approve"
+        client={client}
+        onReject={onReject}
+        onDismiss={vi.fn()}
+      />,
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Stock moved or could not be verified. Reject this count and count again.")).toBeTruthy();
+    expect(within(dialog).getByRole("alert").textContent).toContain("Reject this count and count again.");
+    expect(within(dialog).queryByText(/The store changes by/)).toBeNull();
+    const approve = within(dialog).getByRole("button", { name: "Approve the count" }) as HTMLButtonElement;
+    expect(approve.disabled).toBe(true);
+    await user.click(within(dialog).getByRole("button", { name: "Reject count" }));
+    expect(onReject).toHaveBeenCalledTimes(1);
+    expect(client.seen).toHaveLength(0);
+  });
+
+  it("blocks a stale count even when the quantities net to the same figure", async () => {
     respond({});
     renderWith(
       me(ADMIN, "ADMIN"),
-      <StockCountDecisionForm surface="dialog" count={count({ onHandQuantity: 8 })} decision="approve" client={fakeClient()} onDismiss={vi.fn()} />,
+      <StockCountDecisionForm surface="dialog" count={count({ stale: true })} decision="approve" client={fakeClient()} onDismiss={vi.fn()} />,
     );
-    expect(await screen.findByText("Parts moved since the count: the store changes by −1 to 7 Piece.")).toBeTruthy();
+    expect(await screen.findByText("Stock moved or could not be verified. Reject this count and count again.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Approve the count" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("leaves Reject available on a stale count", async () => {
+    respond({});
+    const client = fakeClient();
+    const user = renderWith(
+      me(ADMIN, "ADMIN"),
+      <StockCountDecisionForm surface="dialog" count={count({ stale: true })} decision="reject" client={client} onDismiss={vi.fn()} />,
+    );
+    await user.type(await screen.findByLabelText(/Reason for rejecting/), "Recompter");
+    await user.click(screen.getByRole("button", { name: "Reject the count" }));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]).toMatchObject({ name: "reject-stock-count", payload: { countId: COUNT_ID, reason: "Recompter" } });
+  });
+
+  it("shows the stale explanation and blocks approval when the server answers STOCK_COUNT_STALE", async () => {
+    respond({ items: [], nextCursor: null });
+    const client = fakeClient({
+      ok: false,
+      code: "STOCK_COUNT_STALE",
+      metadata: { systemQuantity: 9, onHandQuantity: 8, versionRecorded: true },
+    });
+    const onReject = vi.fn();
+    const onDismiss = vi.fn();
+    const user = renderWith(
+      me(ADMIN, "ADMIN"),
+      <StockCountDecisionForm surface="dialog" count={count()} decision="approve" client={client} onReject={onReject} onDismiss={onDismiss} />,
+    );
+    const dialog = await screen.findByRole("dialog");
+    const approve = within(dialog).getByRole("button", { name: "Approve the count" }) as HTMLButtonElement;
+    expect(approve.disabled).toBe(false);
+    const inStoreNow = () => within(dialog).getByText("In the store now").nextElementSibling?.textContent;
+    expect(inStoreNow()).toContain("9");
+    await user.click(approve);
+    expect(await within(dialog).findByText("Stock moved or could not be verified. Reject this count and count again.")).toBeTruthy();
+    expect(client.seen).toHaveLength(1);
+    expect((within(dialog).getByRole("button", { name: "Approve the count" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(inStoreNow()).toContain("8");
+    await user.click(within(dialog).getByRole("button", { name: "Reject count" }));
+    expect(onReject).toHaveBeenCalledWith(expect.objectContaining({ onHandQuantity: 8, stale: true }));
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("keeps the refused quantity when the decider switches to Reject from the list", async () => {
+    const refusal = {
+      error: { code: "STOCK_COUNT_STALE", metadata: { systemQuantity: 9, onHandQuantity: 8, versionRecorded: true } },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) =>
+        Promise.resolve(
+          String(input).includes("/v1/commands/")
+            ? new Response(JSON.stringify(refusal), { status: 409 })
+            : new Response(JSON.stringify({ items: [count()], nextCursor: null }), { status: 200 }),
+        ),
+      ),
+    );
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" />);
+    await user.click((await screen.findAllByRole("button", { name: /Actions/ }))[0]!);
+    await user.click(await screen.findByRole("menuitem", { name: "Approve count" }));
+    await user.click(await screen.findByRole("button", { name: "Approve the count" }));
+    await user.click(await screen.findByRole("button", { name: "Reject count" }));
+    const rejecting = await screen.findByRole("dialog", { name: "Reject count" });
+    expect(within(rejecting).getByText("In the store now").nextElementSibling?.textContent).toContain("8");
   });
 
   it("rejects only with a reason", async () => {
