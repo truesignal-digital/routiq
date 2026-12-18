@@ -1683,7 +1683,7 @@ export const stockBuckets = pgTable(
  * is APPROVED at once, with no movement. Decided once; the row is never
  * deleted.
  *
- * Proposed (#843, pending the owner's choice): `bucket_row_version` is the
+ * Owner decision (#843, 2026-12-17): `bucket_row_version` is the
  * store balance's `row_version` when the count was made. Approval is refused
  * with STOCK_COUNT_STALE when the balance has moved since (or when the
  * version is null, for counts made before migration 0060), so an approval
@@ -1704,7 +1704,7 @@ export const stockCounts = pgTable(
       .references(() => stockLocations.id),
     countedQuantity: integer("counted_quantity").notNull(),
     systemQuantity: integer("system_quantity").notNull(),
-    /** The balance's row_version at count time; null for counts made before 0060 (#843, proposed). */
+    /** The balance's row_version at count time; null for counts made before 0060 (#843). */
     bucketRowVersion: integer("bucket_row_version"),
     reasonCode: text("reason_code", { enum: STOCK_COUNT_REASON_CODES }),
     reasonText: text("reason_text"),

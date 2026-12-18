@@ -234,7 +234,7 @@ export interface StockCountDecisionFormProps {
  * centred dialog. It shows what was counted, what the system said then and
  * what the store holds now. A rejection needs a reason.
  *
- * Proposed (#843, pending the owner's choice): a stale count (the store moved
+ * Owner decision (#843, 2026-12-17): a stale count (the store moved
  * since the count, or that cannot be checked) cannot be approved. The dialog
  * says so and offers Reject instead. The read's `stale` flag decides it up
  * front; a STOCK_COUNT_STALE answer from the server, when the list was out of

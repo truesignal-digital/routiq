@@ -141,7 +141,7 @@ describe("Stock counts (#759)", () => {
     await waitFor(() => expect(onDismiss).toHaveBeenCalled());
   });
 
-  // Proposed (#843, pending the owner's choice): a stale count cannot be approved.
+  // Owner decision (#843, 2026-12-17): a stale count cannot be approved.
   it("blocks approving a stale count, says why, and offers Reject instead", async () => {
     respond({});
     const client = fakeClient();

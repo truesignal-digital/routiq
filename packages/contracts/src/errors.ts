@@ -154,7 +154,7 @@ export const COMMAND_ERROR_CODES = [
    */
   "STOCK_COUNT_ADMIN_DECIDES",
   /**
-   * PROPOSED (#843, pending the owner's choice): `approve-stock-count` on a
+   * Owner decision (#843, 2026-12-17): `approve-stock-count` on a
    * count whose store balance moved since it was made, or that kept no
    * balance version (made before migration 0060). Nothing is written and the
    * count stays SUBMITTED: reject it and count again. `metadata` carries

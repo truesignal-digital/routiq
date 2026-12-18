@@ -73,7 +73,7 @@ function countState(row: CountRow): Record<string, unknown> {
  * otherwise); the balance does not move until it is approved. A count equal
  * to the system is stored APPROVED at once, with no movement and no reason.
  *
- * Proposed (#843, pending the owner's choice): the count also keeps the
+ * Owner decision (#843, 2026-12-17): the count also keeps the
  * balance's `row_version`, read under the same lock, so approval can tell
  * whether the store moved since the count.
  */
@@ -212,8 +212,8 @@ async function loadPending(
  * priced at the store's current average; a count of 0 sets the value to
  * exactly 0. The count's reason goes on the movement.
  *
- * Stale counts, PROPOSED (#843, pending the owner's choice): when the store's
- * balance has moved since the count (its `row_version` differs from the one
+ * Stale counts (#843, owner decision 2026-12-17): when the store's balance
+ * has moved since the count, even by moves that net to zero (its `row_version` differs from the one
  * the count kept), approval is refused with 409 STOCK_COUNT_STALE before
  * anything is written. Applying the count anyway would overwrite the
  * movements made in between. A count with no recorded version (made before
@@ -250,7 +250,7 @@ const approveStockCountCommand: CommandDefinition<ApproveStockCountPayload> = {
       .limit(1);
 
     const bucketRow = await lockBucket(tx, ctx, envelope.commandId, count.itemId, count.locationId);
-    // Proposed (#843): checked under the bucket's lock and before any write,
+    // #843: checked under the bucket's lock and before any write,
     // so no movement can slip in between the check and the adjustment.
     if (isStockCountStale(count.bucketRowVersion, bucketRow.rowVersion)) {
       throw new CommandError(409, "STOCK_COUNT_STALE", {

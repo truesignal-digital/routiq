@@ -24,7 +24,7 @@ export const stockCountListItem = z.object({
   differenceQuantity: z.number().int(),
   onHandQuantity: z.number().int(),
   /**
-   * PROPOSED (#843, pending the owner's choice): true when approval would be
+   * Owner decision (#843, 2026-12-17): true when approval would be
    * refused with STOCK_COUNT_STALE, because the store's balance moved since
    * the count or the count kept no balance version to check against. Computed
    * by the server with the same test as the approval. Always false once the

@@ -60,8 +60,8 @@ export const countStockPayload = z
  * Nobody approves their own count (MAKER_CANNOT_APPROVE). Direction decides a
  * count only when an Administrateur made it (STOCK_COUNT_ADMIN_DECIDES).
  *
- * PROPOSED (#843, pending the owner's choice): a count the store balance has
- * moved past since it was made is refused with STOCK_COUNT_STALE and nothing
+ * Owner decision (#843, 2026-12-17): a count the store balance has moved past
+ * since it was made, even by moves that net to zero, is refused with STOCK_COUNT_STALE and nothing
  * is written; it can still be rejected, and someone counts again. The
  * payload does not change.
  */

@@ -15,8 +15,8 @@ import { setModule } from "../test/vendor.js";
  * the ADJUSTMENT at the store's average and its allocation entry;
  * reject-stock-count writes nothing but the decision. The counter never
  * decides; Direction decides only an Administrateur's count (Proposed 3).
- * Proposed for #843 (pending the owner's choice): a count the balance has
- * moved past is refused with STOCK_COUNT_STALE.
+ * Owner decision for #843 (2026-12-17): a count the balance has moved past,
+ * even by moves that net to zero, is refused with STOCK_COUNT_STALE.
  */
 describe("count-stock, approve-stock-count, reject-stock-count", () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -299,9 +299,7 @@ describe("count-stock, approve-stock-count, reject-stock-count", () => {
     expect(await ctx.db.select().from(financialEntries).where(eq(financialEntries.id, free.entryId))).toEqual([]);
   });
 
-  // Proposed (#843, pending the owner's choice): a count the store balance has
-  // moved past is refused with STOCK_COUNT_STALE and nothing is written.
-  describe("stale counts (proposed, #843)", () => {
+  describe("stale counts (#843)", () => {
     async function issueOne(itemId: string, quantity = 1) {
       await api.ok(technician.token, "issue-stock", {
         movementId: randomUUID(),
@@ -339,35 +337,36 @@ describe("count-stock, approve-stock-count, reject-stock-count", () => {
       expect(await countRow(payload.countId)).toMatchObject({ bucketRowVersion: store?.rowVersion });
     });
 
-    it("refuses after an issue: nothing written, the count stays waiting, reject works, a recount approves", async () => {
+    it("refuses an outdated count without writing, then accepts a fresh count after rejection", async () => {
       const itemId = await newPart("Filtre à air 843");
       await receive(itemId, 9, 1_000);
       const payload = await submit(technician, itemId, 7); // −2 when counted
       expect((await listed(itemId))[0]).toMatchObject({ id: payload.countId, stale: false });
-      await issueOne(itemId); // the store holds 8
-      expect((await listed(itemId))[0]).toMatchObject({ systemQuantity: 9, onHandQuantity: 8, stale: true });
+      await issueOne(itemId, 4); // the store holds 5
+      expect((await listed(itemId))[0]).toMatchObject({ systemQuantity: 9, onHandQuantity: 5, stale: true });
 
       const before = (await movementsOf(itemId)).length;
       const decision = approval(payload.countId);
       const refused = await api.send(admin.token, "approve-stock-count", decision, { expectedVersion: 1 });
       expect(refused.status).toBe(409);
       expect(refused.body).toMatchObject({
-        error: { code: "STOCK_COUNT_STALE", metadata: { systemQuantity: 9, onHandQuantity: 8, versionRecorded: true } },
+        error: { code: "STOCK_COUNT_STALE", metadata: { systemQuantity: 9, onHandQuantity: 5, versionRecorded: true } },
       });
       await expectNothingWritten(itemId, decision, before);
-      expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 8n, totalValueMinor: 8_000n });
+      expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 5n, totalValueMinor: 5_000n });
       expect(await countRow(payload.countId)).toMatchObject({ status: "SUBMITTED", rowVersion: 1, adjustmentMovementId: null });
 
       await api.ok(admin.token, "reject-stock-count", { countId: payload.countId, reason: "Recompter" }, { expectedVersion: 1 });
       expect(await countRow(payload.countId)).toMatchObject({ status: "REJECTED" });
       expect((await listed(itemId)).find((row) => row.id === payload.countId)).toMatchObject({ stale: false });
 
-      const recount = await submit(technician, itemId, 7);
+      const recount = await submit(technician, itemId, 3);
+      expect(await countRow(recount.countId)).toMatchObject({ systemQuantity: 5, countedQuantity: 3 });
       const fresh = approval(recount.countId);
       await api.ok(admin.token, "approve-stock-count", fresh, { expectedVersion: 1 });
       const [movement] = await ctx.db.select().from(stockMovements).where(eq(stockMovements.id, fresh.movementId));
-      expect(movement).toMatchObject({ kind: "ADJUSTMENT", quantity: -1, valueMinor: -1_000n });
-      expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 7n, totalValueMinor: 7_000n });
+      expect(movement).toMatchObject({ kind: "ADJUSTMENT", quantity: -2, valueMinor: -2_000n });
+      expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 3n, totalValueMinor: 3_000n });
     });
 
     it("refuses after a receipt", async () => {

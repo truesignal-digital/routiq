@@ -1,4 +1,5 @@
--- Stock counts, #843 (PROPOSED, pending the owner's choice on issue 843):
+-- Stock counts, #843 (owner decision 2026-12-17: recount when the store moved,
+-- even when the moves net to zero):
 -- remember which state of the store balance a count was made against, so an
 -- approval can refuse a count the balance has moved past instead of
 -- overwriting the movements made in between.

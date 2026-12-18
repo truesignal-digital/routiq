@@ -35,8 +35,9 @@ function inCallerBranches(auth: AuthContext): SQL {
 }
 
 /**
- * Proposed (#843, pending the owner's choice): a waiting count is stale when
- * the store balance it was counted against has moved since, or when that
+ * Owner decision (#843, 2026-12-17): a waiting count is stale when the store
+ * balance it was counted against has moved since (even by moves that net to
+ * zero), or when that
  * cannot be checked because the count kept no balance version (made before
  * migration 0060) or the balance row is missing. approve-stock-count refuses
  * a stale count with STOCK_COUNT_STALE, and this read's `stale` flag uses the
@@ -56,7 +57,7 @@ const NEWEST_FIRST: ListSort<"countedAt"> = { field: "countedAt", direction: "de
  * `GET /v1/stock/counts?status=&itemId=` (#759): the counts of the stores in
  * the caller's branches, newest first. "Counts waiting" is `status=SUBMITTED`;
  * each row carries the store's quantity now beside the one at count time, and
- * (proposed, #843) a `stale` flag that says whether approval would be refused
+ * (#843, owner decision 2026-12-17) a `stale` flag that says whether approval would be refused
  * because the store moved since the count.
  */
 export function registerStockCountReadRoutes(app: FastifyInstance, db: Db, requireAuth: RequireAuth) {
