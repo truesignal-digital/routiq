@@ -7,11 +7,13 @@ import { STOCK_QUANTITY_MAX } from "./stock-receipt.js";
  * lost, found, an earlier entry was wrong, or something else, said in words.
  */
 export const STOCK_COUNT_REASON_CODES = ["DAMAGED", "LOST", "FOUND", "ENTRY_ERROR", "OTHER"] as const;
+/** VALUE_CORRECTION is assigned by the server, never chosen on a count form. */
+export const STORED_STOCK_COUNT_REASONS = [...STOCK_COUNT_REASON_CODES, "VALUE_CORRECTION"] as const;
 export type StockCountReasonCode = (typeof STOCK_COUNT_REASON_CODES)[number];
 
 /**
  * A count waits (`SUBMITTED`) until an Administrateur decides it; a count equal
- * to the system is stored `APPROVED` at once, with no movement.
+ * to the system is stored `APPROVED` at once unless an empty bin still carries value.
  */
 export const STOCK_COUNT_STATUSES = ["SUBMITTED", "APPROVED", "REJECTED"] as const;
 export type StockCountStatus = (typeof STOCK_COUNT_STATUSES)[number];
@@ -31,7 +33,7 @@ const reasonText = z.string().trim().min(1).max(500);
  * needs a reason (the server refuses a missing one with
  * STOCK_COUNT_REASON_REQUIRED, since only it knows the system quantity); the
  * balance does not change until the count is approved. A count equal to the
- * system is stored APPROVED with no movement, and its reason is ignored.
+ * system needs no reason. A zero count with residual value still waits for approval.
  */
 export const countStockPayload = z
   .strictObject({
@@ -50,7 +52,7 @@ export const countStockPayload = z
 
 /**
  * `approve-stock-count.v1`: an Administrateur accepts a waiting count. The
- * server writes an ADJUSTMENT movement of `counted − on hand now`, priced at
+ * server writes an ADJUSTMENT movement of `counted − system`, priced at
  * the store's current average (`adjustStock`; a count of 0 sets the value to
  * 0), the store's balance, and, when the value moved, one allocation entry
  * (+value on the branch in STOCK_ADJUSTMENT, −value in STOCK_PURCHASE). The
@@ -59,6 +61,11 @@ export const countStockPayload = z
  *
  * Nobody approves their own count (MAKER_CANNOT_APPROVE). Direction decides a
  * count only when an Administrateur made it (STOCK_COUNT_ADMIN_DECIDES).
+ *
+ * Owner decision (#843, 2026-12-17): a count the store balance has moved past
+ * since it was made, even by moves that net to zero, is refused with STOCK_COUNT_STALE and nothing
+ * is written; it can still be rejected, and someone counts again. The
+ * payload does not change.
  */
 export const approveStockCountPayload = z.strictObject({
   countId: z.uuid(),

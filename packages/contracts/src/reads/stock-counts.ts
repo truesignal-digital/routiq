@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { INVENTORY_UNITS } from "../commands/inventory-item.js";
-import { STOCK_COUNT_REASON_CODES, STOCK_COUNT_STATUSES } from "../commands/stock-count.js";
+import { STORED_STOCK_COUNT_REASONS, STOCK_COUNT_STATUSES } from "../commands/stock-count.js";
 import { ROLES } from "../roles.js";
 import { historyActor } from "./history.js";
 import { listQuery, listResponse } from "./list.js";
@@ -9,9 +9,8 @@ import { stockMovementLocation } from "./stock-movements.js";
 /**
  * One count (docs/specs/stock.md, #759). `systemQuantity` is what the store
  * held when the count was made; `differenceQuantity` is `counted − system`.
- * While the count waits, `onHandQuantity` is what the store holds now: an
- * approval applies `counted − onHand`, so the decider sees both when a
- * movement happened in between. After the decision, `decidedBy` and
+ * While the count waits, `onHandQuantity` is what the store holds now, and
+ * `stale` says whether the store moved since the count. After the decision, `decidedBy` and
  * `decidedAt` say who and when; `adjustmentMovementId` is the movement an
  * approved count with a difference wrote.
  */
@@ -24,7 +23,15 @@ export const stockCountListItem = z.object({
   systemQuantity: z.number().int(),
   differenceQuantity: z.number().int(),
   onHandQuantity: z.number().int(),
-  reasonCode: z.enum(STOCK_COUNT_REASON_CODES).nullable(),
+  /**
+   * Owner decision (#843, 2026-12-17): true when approval would be
+   * refused with STOCK_COUNT_STALE, because the store's balance moved since
+   * the count or the count kept no balance version to check against. Computed
+   * by the server with the same test as the approval. Always false once the
+   * count is decided.
+   */
+  stale: z.boolean(),
+  reasonCode: z.enum(STORED_STOCK_COUNT_REASONS).nullable(),
   reasonText: z.string().nullable(),
   countedBy: historyActor,
   /** The counter's role when they counted: Direction decides only an Administrateur's count. */

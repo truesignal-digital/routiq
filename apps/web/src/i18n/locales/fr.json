@@ -225,6 +225,7 @@
     "STOCK_RETURN_EXCEEDS_ISSUE": "Plus d'articles qu'il n'en reste sortis sur cette sortie. Vérifiez la quantité.",
     "STOCK_COUNT_REASON_REQUIRED": "Le comptage diffère du système : indiquez pourquoi.",
     "STOCK_COUNT_ADMIN_DECIDES": "La Direction ne décide que les inventaires faits par un Administrateur. Demandez à un Administrateur.",
+    "STOCK_COUNT_STALE": "Le stock a changé ou n’a pas pu être vérifié. Rejetez ce comptage et recomptez.",
     "PARTY_NAME_TAKEN": "Un fournisseur porte déjà ce nom. Choisissez-le dans la liste, ou donnez à celui-ci un nom qui les distingue."
   },
   "assets": {
@@ -2017,11 +2018,11 @@
     },
     "issues": {
       "title": "Articles sortis",
-      "workOrderTitle": "Pièces du magasin",
+      "workOrderTitle": "Articles du magasin",
       "loading": "Chargement des articles sortis…",
       "loadFailed": "Impossible de charger les articles sortis.",
       "empty": "Aucun {part} sorti pour l'instant.",
-      "noneOnWorkOrder": "Aucune pièce du magasin sur cet ordre de travail pour l'instant.",
+      "noneOnWorkOrder": "Aucun article du magasin sur cet ordre de travail pour l'instant.",
       "direct": "Directement au véhicule",
       "outLine": "{quantity, plural, one {# sorti} other {# sortis}}",
       "backLine": "{quantity, plural, one {# retourné} other {# retournés}}",
@@ -2043,7 +2044,7 @@
       }
     },
     "count": {
-      "description": "Ce qui est sur l'étagère. S'il diffère du système, un Administrateur approuve avant que le magasin change.",
+      "description": "Saisissez la quantité en rayon. Tout écart doit être approuvé.",
       "partRequired": "Choisissez l'article compté.",
       "system": "Le système indique :",
       "quantityUnit": "{quantity} {unit}",
@@ -2059,6 +2060,7 @@
         "DAMAGED": "Abîmé",
         "LOST": "Perdu",
         "FOUND": "Retrouvé",
+        "VALUE_CORRECTION": "Annuler la valeur restante du stock vide",
         "ENTRY_ERROR": "Erreur de saisie",
         "OTHER": "Autre"
       }
@@ -2099,8 +2101,8 @@
         "APPROVED": "Approuvé",
         "REJECTED": "Rejeté"
       },
-      "approveHint": "Approuver fixe la quantité de {part} au magasin à ce qui a été compté.",
-      "rejectHint": "Rejeter laisse la quantité de {part} au magasin telle quelle. La personne qui a compté voit votre motif.",
+      "approveHint": "Ajuster le stock de {part} à la quantité comptée.",
+      "rejectHint": "Le stock de {part} reste inchangé. Votre motif sera visible par la personne qui a compté.",
       "facts": {
         "counted": "Compté",
         "systemThen": "Système au comptage",
@@ -2109,7 +2111,6 @@
         "countedBy": "Compté par"
       },
       "change": "Le magasin change de {change} pour arriver à {counted} {unit}.",
-      "changeMoved": "Des articles ont bougé depuis le comptage : le magasin change de {change} pour arriver à {counted} {unit}.",
       "rejectReason": "Motif du rejet",
       "note": "Note",
       "optional": "(facultatif)",
@@ -3501,8 +3502,8 @@
       "forWorkOrder": "pour l'ordre de travail {ref}",
       "ofEntry": "sur une écriture de {amount}",
       "lifetime": "Depuis l'enregistrement, toutes écritures comptabilisées : Recettes {revenue} · Dépenses {expenses} · {result}. Montants saisis dans ROUTIQ : ni trésorerie, ni impôts, ni remboursements de prêt.",
-      "storeParts": "Pièces du magasin · {part} × {quantity}",
-      "storePartsReturned": "Pièces rendues au magasin · {part} × {quantity}"
+      "storeParts": "Articles du magasin · {part} × {quantity}",
+      "storePartsReturned": "Articles rendus au magasin · {part} × {quantity}"
     },
     "layers": {
       "DIRECT": "Direct",

@@ -222,6 +222,7 @@ const receiveStockCommand: CommandDefinition<ReceiveStockPayload> = {
         postings: [{ amountMinor: totalMinor, assetAttribution: "DIRECT" }],
       },
       invoiceApproval,
+      "stock-receipt",
     );
 
     const bucketRow = await lockBucket(tx, ctx, envelope.commandId, item.id, location.id);

@@ -57,7 +57,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   await action.click();
   const form = page.getByRole("dialog", { name: t("Saisir le stock d'ouverture", "Record opening stock") });
   await form.waitFor();
-  const part = form.getByLabel(t("Article", "Part"), { exact: false }).first();
+  const part = form.getByLabel(t("Article", "Item"), { exact: false }).first();
   await part.click();
   await part.pressSequentially("fil", { delay: 120 });
   await page.getByRole("option", { name: /Filtre à huile/ }).first().click();
@@ -89,8 +89,8 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   log("api cross-check: after the opening receipt the store value is 50 000");
 
   // 4. The part's history: an "Opening stock" row.
-  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Articles", "Parts") }).click();
-  const picker = page.getByLabel(t("Trouver un article", "Find a part"));
+  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Articles", "Items") }).click();
+  const picker = page.getByLabel(t("Trouver un article", "Find an item"));
   await picker.click();
   await picker.pressSequentially("fil", { delay: 120 });
   await page.getByRole("option", { name: /Filtre à huile/ }).first().click();
@@ -102,7 +102,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   await row.waitFor();
   await quiet();
   await shot("in-history", {
-    caption: "The part's Receipts show the row as Opening stock: 10 × 5 000, 50 000, no supplier",
+    caption: "The item's Receipts show the row as Opening stock: 10 × 5 000, 50 000, no supplier",
     highlight: row,
   });
 
@@ -150,7 +150,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   await page.getByRole("heading", { level: 1 }).first().waitFor();
   await quiet();
   await shot("money-unchanged", {
-    caption: "In Money nothing was added: those parts were paid for before ROUTIQ",
+    caption: "In Money nothing was added: those items were paid for before ROUTIQ",
   });
 };
 

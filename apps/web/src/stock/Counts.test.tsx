@@ -32,6 +32,7 @@ function count(overrides: Partial<StockCountListItem> = {}): StockCountListItem 
     systemQuantity: 9,
     differenceQuantity: -2,
     onHandQuantity: 9,
+    stale: false,
     reasonCode: "LOST",
     reasonText: null,
     countedBy: { principalId: TECH, displayName: "Tech Bonaberi", scope: "WORKSPACE" },
@@ -96,6 +97,20 @@ describe("Stock counts (#759)", () => {
     expect(screen.getByRole("menuitem", { name: "Reject count" })).toBeTruthy();
   });
 
+  it("explains why an empty bin needs a decision despite no quantity difference", async () => {
+    const row = count({
+      countedQuantity: 0, systemQuantity: 0, differenceQuantity: 0, onHandQuantity: 0,
+      reasonCode: "VALUE_CORRECTION",
+    });
+    respond({ items: [row], nextCursor: null });
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" />);
+    const reason = "Clear the remaining value of an empty bin";
+    expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
+    await user.click(screen.getAllByRole("button", { name: /Actions/ })[0]!);
+    await user.click(await screen.findByRole("menuitem", { name: "Approve count" }));
+    expect(within(await screen.findByRole("dialog")).getByText(reason)).toBeTruthy();
+  });
+
   it("offers the counter no decision on their own count", async () => {
     respond({ items: [count({ countedBy: { principalId: ADMIN, displayName: "Admin Akwa", scope: "WORKSPACE" }, countedByRole: "ADMIN" })], nextCursor: null });
     renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" />);
@@ -140,13 +155,105 @@ describe("Stock counts (#759)", () => {
     await waitFor(() => expect(onDismiss).toHaveBeenCalled());
   });
 
-  it("says when parts moved since the count: the change is counted − now", async () => {
+  // Owner decision (#843, 2026-12-17): a stale count cannot be approved.
+  it("blocks approving a stale count, says why, and offers Reject instead", async () => {
+    respond({});
+    const client = fakeClient();
+    const onReject = vi.fn();
+    const user = renderWith(
+      me(ADMIN, "ADMIN"),
+      <StockCountDecisionForm
+        surface="dialog"
+        count={count({ onHandQuantity: 5, stale: true })}
+        decision="approve"
+        client={client}
+        onReject={onReject}
+        onDismiss={vi.fn()}
+      />,
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Stock moved or could not be verified. Reject this count and count again.")).toBeTruthy();
+    expect(within(dialog).getByRole("alert").textContent).toContain("Reject this count and count again.");
+    expect(within(dialog).queryByText(/The store changes by/)).toBeNull();
+    const approve = within(dialog).getByRole("button", { name: "Approve the count" }) as HTMLButtonElement;
+    expect(approve.disabled).toBe(true);
+    await user.click(within(dialog).getByRole("button", { name: "Reject count" }));
+    expect(onReject).toHaveBeenCalledTimes(1);
+    expect(client.seen).toHaveLength(0);
+  });
+
+  it("blocks a stale count even when the quantities net to the same figure", async () => {
     respond({});
     renderWith(
       me(ADMIN, "ADMIN"),
-      <StockCountDecisionForm surface="dialog" count={count({ onHandQuantity: 8 })} decision="approve" client={fakeClient()} onDismiss={vi.fn()} />,
+      <StockCountDecisionForm surface="dialog" count={count({ stale: true })} decision="approve" client={fakeClient()} onDismiss={vi.fn()} />,
     );
-    expect(await screen.findByText("Parts moved since the count: the store changes by −1 to 7 Piece.")).toBeTruthy();
+    expect(await screen.findByText("Stock moved or could not be verified. Reject this count and count again.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Approve the count" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("leaves Reject available on a stale count", async () => {
+    respond({});
+    const client = fakeClient();
+    const user = renderWith(
+      me(ADMIN, "ADMIN"),
+      <StockCountDecisionForm surface="dialog" count={count({ stale: true })} decision="reject" client={client} onDismiss={vi.fn()} />,
+    );
+    await user.type(await screen.findByLabelText(/Reason for rejecting/), "Recompter");
+    await user.click(screen.getByRole("button", { name: "Reject the count" }));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]).toMatchObject({ name: "reject-stock-count", payload: { countId: COUNT_ID, reason: "Recompter" } });
+  });
+
+  it("shows the stale explanation and blocks approval when the server answers STOCK_COUNT_STALE", async () => {
+    respond({ items: [], nextCursor: null });
+    const client = fakeClient({
+      ok: false,
+      code: "STOCK_COUNT_STALE",
+      metadata: { systemQuantity: 9, onHandQuantity: 8, versionRecorded: true },
+    });
+    const onReject = vi.fn();
+    const onDismiss = vi.fn();
+    const user = renderWith(
+      me(ADMIN, "ADMIN"),
+      <StockCountDecisionForm surface="dialog" count={count()} decision="approve" client={client} onReject={onReject} onDismiss={onDismiss} />,
+    );
+    const dialog = await screen.findByRole("dialog");
+    const approve = within(dialog).getByRole("button", { name: "Approve the count" }) as HTMLButtonElement;
+    expect(approve.disabled).toBe(false);
+    const inStoreNow = () => within(dialog).getByText("In the store now").nextElementSibling?.textContent;
+    expect(inStoreNow()).toContain("9");
+    await user.click(approve);
+    expect(await within(dialog).findByText("Stock moved or could not be verified. Reject this count and count again.")).toBeTruthy();
+    expect(client.seen).toHaveLength(1);
+    expect((within(dialog).getByRole("button", { name: "Approve the count" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(inStoreNow()).toContain("8");
+    await user.click(within(dialog).getByRole("button", { name: "Reject count" }));
+    expect(onReject).toHaveBeenCalledWith(expect.objectContaining({ onHandQuantity: 8, stale: true }));
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("keeps the refused quantity when the decider switches to Reject from the list", async () => {
+    const refusal = {
+      error: { code: "STOCK_COUNT_STALE", metadata: { systemQuantity: 9, onHandQuantity: 8, versionRecorded: true } },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) =>
+        Promise.resolve(
+          String(input).includes("/v1/commands/")
+            ? new Response(JSON.stringify(refusal), { status: 409 })
+            : new Response(JSON.stringify({ items: [count()], nextCursor: null }), { status: 200 }),
+        ),
+      ),
+    );
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" />);
+    await user.click((await screen.findAllByRole("button", { name: /Actions/ }))[0]!);
+    await user.click(await screen.findByRole("menuitem", { name: "Approve count" }));
+    await user.click(await screen.findByRole("button", { name: "Approve the count" }));
+    await user.click(await screen.findByRole("button", { name: "Reject count" }));
+    const rejecting = await screen.findByRole("dialog", { name: "Reject count" });
+    expect(within(rejecting).getByText("In the store now").nextElementSibling?.textContent).toContain("8");
   });
 
   it("rejects only with a reason", async () => {
@@ -167,14 +274,17 @@ describe("Stock counts (#759)", () => {
     });
   });
 
-  it("shows a part's approved counts with the reason, who counted and who approved", async () => {
+  it.each([
+    { quantity: -2, counted: 7, system: 9, reasonCode: "DAMAGED", label: "Damaged", change: "7 counted · −2" },
+    { quantity: 0, counted: 0, system: 0, reasonCode: "VALUE_CORRECTION", label: "Clear the remaining value of an empty bin", change: "0 counted · 0" },
+  ] as const)("shows an approved $reasonCode count and both people in item history", async ({ quantity, counted, system, reasonCode, label, change }) => {
     const adjustment = {
       id: "99999999-9999-4999-8999-999999999999",
       movementNumber: 9,
       kind: "ADJUSTMENT",
       opening: false,
       economicDate: "2026-12-14",
-      quantity: -2,
+      quantity,
       unitPriceMinor: null,
       valueMinor: -10_000,
       currency: "XAF",
@@ -189,9 +299,9 @@ describe("Stock counts (#759)", () => {
       returnedQuantity: null,
       count: {
         id: COUNT_ID,
-        countedQuantity: 7,
-        systemQuantity: 9,
-        reasonCode: "DAMAGED",
+        countedQuantity: counted,
+        systemQuantity: system,
+        reasonCode,
         reasonText: null,
         countedBy: { principalId: TECH, displayName: "Tech Bonaberi", scope: "WORKSPACE" },
         approvedBy: { principalId: ADMIN, displayName: "Admin Akwa", scope: "WORKSPACE" },
@@ -199,8 +309,8 @@ describe("Stock counts (#759)", () => {
     } satisfies StockMovementListItem;
     respond({ items: [adjustment], nextCursor: null });
     renderWith(me(TECH, "TECHNICIAN"), <PartCounts item={{ id: "11111111-1111-4111-8111-111111111111", name: "Filtre à huile" }} />);
-    expect((await screen.findAllByText("7 counted · −2")).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Damaged").length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(change)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Counted by Tech Bonaberi · approved by Admin Akwa").length).toBeGreaterThan(0);
     const fetchMock = vi.mocked(fetch);
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain("group=COUNTS");

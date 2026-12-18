@@ -23,7 +23,7 @@ describeCommandForm("ReceivePartsForm", {
     <ReceivePartsForm part={filter} branchCode="DLA" client={client} onDismiss={onDismiss} />
   ),
   opened: () => {
-    expect((screen.getByLabelText(/^Part/) as HTMLInputElement).value).toBe("Filtre à huile");
+    expect((screen.getByLabelText(/^Item/) as HTMLInputElement).value).toBe("Filtre à huile");
     expect((screen.getByLabelText("Quantity") as HTMLInputElement).value).toBe("");
     expect((screen.getByLabelText("Supplier") as HTMLInputElement).value).toBe("");
   },
@@ -75,10 +75,10 @@ describe("ReceivePartsForm (#757)", () => {
     );
     const user = userEvent.setup();
     await fill(user);
-    await user.click(screen.getByRole("button", { name: "Receive the parts" }));
+    await user.click(screen.getByRole("button", { name: "Receive the items" }));
     await waitFor(() => expect(onDismiss).toHaveBeenCalled());
     expect(toasts).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Parts received. The invoice waits for approval in Money." }),
+      expect.objectContaining({ title: "Items received. The invoice waits for approval in Money." }),
     );
     toasts.mockRestore();
   });

@@ -12,6 +12,7 @@ import { and, eq } from "drizzle-orm";
 import { branches, inventoryItems, stockCounts, stockLocations, stockMovements } from "../db/schema.js";
 import { isModuleEnabled } from "../modules/registry.js";
 import { currentBusinessDate } from "../reads/business-date.js";
+import { isStockCountStale } from "../reads/stock-counts.js";
 import { workspaceTimezone } from "../reads/workspace-day.js";
 import { writeAllocationEntry } from "./allocation-entry.js";
 import { branchIdsByCode, resolveTargetBranch } from "./branch-authorization.js";
@@ -49,6 +50,7 @@ function countState(row: CountRow): Record<string, unknown> {
     locationId: row.locationId,
     countedQuantity: row.countedQuantity,
     systemQuantity: row.systemQuantity,
+    bucketRowVersion: row.bucketRowVersion,
     reasonCode: row.reasonCode,
     reasonText: row.reasonText,
     status: row.status,
@@ -69,7 +71,11 @@ function countState(row: CountRow): Record<string, unknown> {
  * system quantity at that moment (read under the bucket's lock). A count
  * that differs waits SUBMITTED and must say why (STOCK_COUNT_REASON_REQUIRED
  * otherwise); the balance does not move until it is approved. A count equal
- * to the system is stored APPROVED at once, with no movement and no reason.
+ * to the system is stored APPROVED at once unless zero units still carry value.
+ *
+ * Owner decision (#843, 2026-12-17): the count also keeps the
+ * balance's `row_version`, read under the same lock, so approval can tell
+ * whether the store moved since the count.
  */
 const countStockCommand: CommandDefinition<CountStockPayload> = {
   name: "count-stock",
@@ -98,8 +104,10 @@ const countStockCommand: CommandDefinition<CountStockPayload> = {
     // concurrent movement of this part in this store is changing.
     const bucketRow = await lockBucket(tx, ctx, envelope.commandId, item.id, location.id);
     const systemQuantity = Number(bucketRow.qtyOnHand);
-    const matches = payload.countedQuantity === systemQuantity;
-    if (!matches && payload.reasonCode === undefined) {
+    const quantityMatches = payload.countedQuantity === systemQuantity;
+    const valueOnly = quantityMatches && systemQuantity === 0 && bucketRow.totalValueMinor !== 0n;
+    const matches = quantityMatches && !valueOnly;
+    if (!quantityMatches && payload.reasonCode === undefined) {
       throw new CommandError(422, "STOCK_COUNT_REASON_REQUIRED", { systemQuantity });
     }
 
@@ -113,9 +121,9 @@ const countStockCommand: CommandDefinition<CountStockPayload> = {
         locationId: location.id,
         countedQuantity: payload.countedQuantity,
         systemQuantity,
-        // A count that matches needs no reason: nothing is adjusted.
-        reasonCode: matches ? null : (payload.reasonCode ?? null),
-        reasonText: matches ? null : (payload.reasonText ?? null),
+        bucketRowVersion: bucketRow.rowVersion,
+        reasonCode: valueOnly ? "VALUE_CORRECTION" : quantityMatches ? null : (payload.reasonCode ?? null),
+        reasonText: quantityMatches ? null : (payload.reasonText ?? null),
         status: matches ? "APPROVED" : "SUBMITTED",
         countedByPrincipalId: ctx.principalId,
         countedByRole: ctx.role,
@@ -130,7 +138,7 @@ const countStockCommand: CommandDefinition<CountStockPayload> = {
       entityType: "stock_count",
       entityId: count.id,
       afterState: countState(count),
-      changedFields: ["countedQuantity", "systemQuantity", "reasonCode", "reasonText", "status"],
+      changedFields: ["countedQuantity", "systemQuantity", "bucketRowVersion", "reasonCode", "reasonText", "status"],
     });
 
     return {
@@ -201,16 +209,18 @@ async function loadPending(
 
 /**
  * `approve-stock-count.v1` (docs/specs/stock.md, #759). Sets the store's
- * quantity to what was counted: one ADJUSTMENT movement of
- * `counted − on hand now` (#29, `adjustStock`), priced at the store's current
- * average; a count of 0 sets the value to exactly 0. The count's reason goes
- * on the movement.
+ * quantity to what was counted: one ADJUSTMENT movement (#29, `adjustStock`),
+ * priced at the store's current average; a count of 0 sets the value to
+ * exactly 0. The count's reason goes on the movement.
  *
- * Stale counts: when parts moved between the count and the decision, the
- * approval still applies `counted − on hand at approval`, not the difference
- * seen at count time. The decider sees both quantities on the Counts tab. If
- * the store already holds exactly what was counted, the count is approved
- * with no movement.
+ * Stale counts (#843, owner decision 2026-12-17): when the store's balance
+ * has moved since the count, even by moves that net to zero (its `row_version` differs from the one
+ * the count kept), approval is refused with 409 STOCK_COUNT_STALE before
+ * anything is written. Applying the count anyway would overwrite the
+ * movements made in between. A count with no recorded version (made before
+ * migration 0060) is refused the same way, because it cannot be checked. The
+ * count stays SUBMITTED; the decider rejects it and someone counts again. So
+ * an approved count always moves the store by exactly `counted − system`.
  *
  * The value moves with one allocation entry on the count's branch:
  * `−valueDelta` in STOCK_ADJUSTMENT and `+valueDelta` in STOCK_PURCHASE,
@@ -241,12 +251,21 @@ const approveStockCountCommand: CommandDefinition<ApproveStockCountPayload> = {
       .limit(1);
 
     const bucketRow = await lockBucket(tx, ctx, envelope.commandId, count.itemId, count.locationId);
+    // #843: checked under the bucket's lock and before any write,
+    // so no movement can slip in between the check and the adjustment.
+    if (isStockCountStale(count.bucketRowVersion, bucketRow.rowVersion)) {
+      throw new CommandError(409, "STOCK_COUNT_STALE", {
+        systemQuantity: count.systemQuantity,
+        onHandQuantity: Number(bucketRow.qtyOnHand),
+        versionRecorded: count.bucketRowVersion !== null,
+      });
+    }
     const adjustment = valuate(() => adjustStock(bucketOf(bucketRow), BigInt(count.countedQuantity)));
 
     const warnings = new Set<CommandWarningCode>();
     const children: CommandOutcomeChild[] = [];
     let movementId: string | null = null;
-    if (adjustment.deltaQty !== 0n) {
+    if (adjustment.deltaQty !== 0n || adjustment.valueDeltaMinor !== 0n) {
       const bucketVersion = await saveBucket(tx, ctx, bucketRow, adjustment.bucket);
       const economicDate = currentBusinessDate(new Date(), await workspaceTimezone(tx, ctx.workspaceId));
       let entryId: string | null = null;
@@ -257,7 +276,7 @@ const approveStockCountCommand: CommandDefinition<ApproveStockCountPayload> = {
           entryId: payload.entryId,
           branch,
           economicDate,
-          description: `${item?.name ?? ""} × ${adjustment.deltaQty > 0n ? "+" : ""}${adjustment.deltaQty}`,
+          description: adjustment.deltaQty === 0n ? (item?.name ?? "") : `${item?.name ?? ""} × ${adjustment.deltaQty > 0n ? "+" : ""}${adjustment.deltaQty}`,
           lines: [
             { categoryCode: STOCK_ADJUSTMENT_CATEGORY, amountMinor: -adjustment.valueDeltaMinor },
             { categoryCode: STOCK_PURCHASE_CATEGORY, amountMinor: adjustment.valueDeltaMinor },
@@ -283,8 +302,8 @@ const approveStockCountCommand: CommandDefinition<ApproveStockCountPayload> = {
           economicDate,
           flags: [],
           financialEntryId: entryId,
-          // The count needed a reason to differ; a count whose difference
-          // vanished before approval writes no movement, so this is set.
+          // The count needed a reason to differ, so this is set; the fallback
+          // only satisfies the type.
           reasonCode: count.reasonCode ?? "OTHER",
           reasonText: count.reasonText,
           createdByCommandId: envelope.commandId,

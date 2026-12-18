@@ -15,6 +15,8 @@ import { setModule } from "../test/vendor.js";
  * the ADJUSTMENT at the store's average and its allocation entry;
  * reject-stock-count writes nothing but the decision. The counter never
  * decides; Direction decides only an Administrateur's count (Proposed 3).
+ * Owner decision for #843 (2026-12-17): a count the balance has moved past,
+ * even by moves that net to zero, is refused with STOCK_COUNT_STALE.
  */
 describe("count-stock, approve-stock-count, reject-stock-count", () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -53,8 +55,9 @@ describe("count-stock, approve-stock-count, reject-stock-count", () => {
   }
 
   async function receive(itemId: string, quantity: number, unitPriceMinor: number) {
+    const movementId = randomUUID();
     await api.ok(technician.token, "receive-stock", {
-      movementId: randomUUID(),
+      movementId,
       entryId: randomUUID(),
       itemId,
       branchCode: "DLA",
@@ -64,6 +67,7 @@ describe("count-stock, approve-stock-count, reject-stock-count", () => {
       supplierName: "Auto Pièces Akwa",
       paymentMethod: "CASH",
     });
+    return movementId;
   }
 
   function count(itemId: string, countedQuantity: number, extra: Record<string, unknown> = {}) {
@@ -92,6 +96,45 @@ describe("count-stock, approve-stock-count, reject-stock-count", () => {
       .where(eq(financialPostings.financialEntryId, entryId))
       .orderBy(financialPostings.lineNo);
   }
+
+  it.each([1_000, 2_000])("clears residual value after reversing a %i XAF receipt with no units left", async (price) => {
+    const itemId = await newPart(`Recount ${price}`);
+    const receiptMovementId = await receive(itemId, 1, price);
+    await receive(itemId, 1, 3_000 - price);
+    await api.ok(technician.token, "issue-stock", {
+      movementId: randomUUID(), entryId: randomUUID(), itemId, assetId, quantity: 1, economicDate: today,
+    });
+    await api.ok(director.token, "reverse-stock-receipt", {
+      receiptMovementId, reversalMovementId: randomUUID(), reversalEntryId: randomUUID(), reasonCode: "ENTERED_TWICE",
+    });
+    const residual = BigInt(1_500 - price);
+    expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 0n, totalValueMinor: residual });
+    const recount = count(itemId, 0);
+    expect(await api.ok(technician.token, "count-stock", recount)).toMatchObject({ recordStatus: "SUBMITTED" });
+    expect(await countRow(recount.countId)).toMatchObject({ reasonCode: "VALUE_CORRECTION" });
+    expect(await bucket(itemId)).toMatchObject({ totalValueMinor: residual });
+
+    const decision = approval(recount.countId);
+    await api.ok(admin.token, "approve-stock-count", decision, { expectedVersion: 1 });
+    expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 0n, totalValueMinor: 0n });
+    const [movement] = await ctx.db.select().from(stockMovements).where(eq(stockMovements.id, decision.movementId));
+    expect(movement).toMatchObject({ kind: "ADJUSTMENT", quantity: 0, valueMinor: -residual, financialEntryId: decision.entryId });
+    expect(await postingsOf(decision.entryId)).toEqual([
+      { lineNo: 1, amountMinor: residual, category: "STOCK_ADJUSTMENT" },
+      { lineNo: 2, amountMinor: -residual, category: "STOCK_PURCHASE" },
+    ]);
+    const history = await api.get(technician.token, `/v1/inventory-items/${itemId}/movements?group=COUNTS`);
+    expect(history.status).toBe(200);
+    expect(history.body).toMatchObject({
+      items: [{ id: decision.movementId, quantity: 0, valueMinor: null, count: { reasonCode: "VALUE_CORRECTION" } }],
+    });
+    const detail = await api.get(admin.token, `/v1/stock/movements/${decision.movementId}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body).toMatchObject({ quantity: 0, reasonCode: "VALUE_CORRECTION", valueMinor: Number(-residual) });
+    const clean = count(itemId, 0);
+    expect(await api.ok(technician.token, "count-stock", clean)).toMatchObject({ recordStatus: "APPROVED" });
+    expect(await countRow(clean.countId)).toMatchObject({ adjustmentMovementId: null });
+  });
 
   it("counts 7 where the system says 9: the count waits, asks for a reason, and the balance stays 9", async () => {
     const itemId = await newPart("Filtre à huile 759");
@@ -297,27 +340,184 @@ describe("count-stock, approve-stock-count, reject-stock-count", () => {
     expect(await ctx.db.select().from(financialEntries).where(eq(financialEntries.id, free.entryId))).toEqual([]);
   });
 
-  it("a stale count: approval applies counted − on hand at approval, not the difference seen at count time", async () => {
-    const itemId = await newPart("Filtre à air 759");
-    await receive(itemId, 9, 1_000);
-    const payload = await submit(technician, itemId, 7); // −2 when counted
-    // One part leaves for a vehicle before the decision: the store holds 8.
-    await api.ok(technician.token, "issue-stock", {
-      movementId: randomUUID(),
-      entryId: randomUUID(),
-      itemId,
-      quantity: 1,
-      economicDate: today,
-      assetId,
-    });
-    const listed = await api.get(admin.token, `/v1/stock/counts?status=SUBMITTED&itemId=${itemId}`);
-    expect((listed.body as StockCountListResponse).items[0]).toMatchObject({ systemQuantity: 9, onHandQuantity: 8 });
+  describe("stale counts (#843)", () => {
+    async function issueOne(itemId: string, quantity = 1) {
+      await api.ok(technician.token, "issue-stock", {
+        movementId: randomUUID(),
+        entryId: randomUUID(),
+        itemId,
+        quantity,
+        economicDate: today,
+        assetId,
+      });
+    }
 
-    const decision = approval(payload.countId);
-    await api.ok(admin.token, "approve-stock-count", decision, { expectedVersion: 1 });
-    const [movement] = await ctx.db.select().from(stockMovements).where(eq(stockMovements.id, decision.movementId));
-    expect(movement).toMatchObject({ quantity: -1, valueMinor: -1_000n });
-    expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 7n, totalValueMinor: 7_000n });
+    async function movementsOf(itemId: string) {
+      return ctx.db.select().from(stockMovements).where(eq(stockMovements.itemId, itemId));
+    }
+
+    async function listed(itemId: string) {
+      const reply = await api.get(admin.token, `/v1/stock/counts?itemId=${itemId}`);
+      expect(reply.status).toBe(200);
+      return (reply.body as StockCountListResponse).items;
+    }
+
+    async function expectNothingWritten(itemId: string, decision: ReturnType<typeof approval>, before: number) {
+      expect(await ctx.db.select().from(stockMovements).where(eq(stockMovements.id, decision.movementId))).toEqual([]);
+      expect(await ctx.db.select().from(financialEntries).where(eq(financialEntries.id, decision.entryId))).toEqual([]);
+      expect(await postingsOf(decision.entryId)).toEqual([]);
+      expect(await movementsOf(itemId)).toHaveLength(before);
+    }
+
+    it("records the balance's row version on the count", async () => {
+      const itemId = await newPart("Filtre gasoil 843");
+      await receive(itemId, 9, 1_000);
+      const payload = await submit(technician, itemId, 7);
+      const store = await bucket(itemId);
+      expect(store).toBeDefined();
+      expect(await countRow(payload.countId)).toMatchObject({ bucketRowVersion: store?.rowVersion });
+    });
+
+    it("refuses an outdated count without writing, then accepts a fresh count after rejection", async () => {
+      const itemId = await newPart("Filtre à air 843");
+      await receive(itemId, 9, 1_000);
+      const payload = await submit(technician, itemId, 7); // −2 when counted
+      expect((await listed(itemId))[0]).toMatchObject({ id: payload.countId, stale: false });
+      await issueOne(itemId, 4); // the store holds 5
+      expect((await listed(itemId))[0]).toMatchObject({ systemQuantity: 9, onHandQuantity: 5, stale: true });
+
+      const before = (await movementsOf(itemId)).length;
+      const decision = approval(payload.countId);
+      const refused = await api.send(admin.token, "approve-stock-count", decision, { expectedVersion: 1 });
+      expect(refused.status).toBe(409);
+      expect(refused.body).toMatchObject({
+        error: { code: "STOCK_COUNT_STALE", metadata: { systemQuantity: 9, onHandQuantity: 5, versionRecorded: true } },
+      });
+      await expectNothingWritten(itemId, decision, before);
+      expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 5n, totalValueMinor: 5_000n });
+      expect(await countRow(payload.countId)).toMatchObject({ status: "SUBMITTED", rowVersion: 1, adjustmentMovementId: null });
+
+      await api.ok(admin.token, "reject-stock-count", { countId: payload.countId, reason: "Recompter" }, { expectedVersion: 1 });
+      expect(await countRow(payload.countId)).toMatchObject({ status: "REJECTED" });
+      expect((await listed(itemId)).find((row) => row.id === payload.countId)).toMatchObject({ stale: false });
+
+      const recount = await submit(technician, itemId, 3);
+      expect(await countRow(recount.countId)).toMatchObject({ systemQuantity: 5, countedQuantity: 3 });
+      const fresh = approval(recount.countId);
+      await api.ok(admin.token, "approve-stock-count", fresh, { expectedVersion: 1 });
+      const [movement] = await ctx.db.select().from(stockMovements).where(eq(stockMovements.id, fresh.movementId));
+      expect(movement).toMatchObject({ kind: "ADJUSTMENT", quantity: -2, valueMinor: -2_000n });
+      expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 3n, totalValueMinor: 3_000n });
+    });
+
+    it("refuses after a receipt", async () => {
+      const itemId = await newPart("Courroie 843");
+      await receive(itemId, 4, 2_000);
+      const payload = await submit(technician, itemId, 3);
+      await receive(itemId, 2, 2_000);
+      const before = (await movementsOf(itemId)).length;
+      const decision = approval(payload.countId);
+      const refused = await api.send(admin.token, "approve-stock-count", decision, { expectedVersion: 1 });
+      expect(refused.status).toBe(409);
+      expect(refused.body).toMatchObject({ error: { code: "STOCK_COUNT_STALE" } });
+      await expectNothingWritten(itemId, decision, before);
+      expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 6n });
+    });
+
+    it("refuses when the moves net to zero: the quantity is back but the shelf was touched", async () => {
+      const itemId = await newPart("Joint 843");
+      await receive(itemId, 5, 1_000);
+      const payload = await submit(technician, itemId, 4);
+      await issueOne(itemId);
+      await receive(itemId, 1, 1_000);
+      expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 5n });
+      expect((await listed(itemId))[0]).toMatchObject({ systemQuantity: 5, onHandQuantity: 5, stale: true });
+      const refused = await api.send(admin.token, "approve-stock-count", approval(payload.countId), { expectedVersion: 1 });
+      expect(refused.status).toBe(409);
+      expect(refused.body).toMatchObject({ error: { code: "STOCK_COUNT_STALE" } });
+    });
+
+    it("two waiting counts on one store: approving one makes the other stale", async () => {
+      const itemId = await newPart("Ampoule 843");
+      await receive(itemId, 9, 1_000);
+      const first = await submit(technician, itemId, 8);
+      const second = await submit(admin, itemId, 7);
+      await api.ok(secondAdmin.token, "approve-stock-count", approval(first.countId), { expectedVersion: 1 });
+      expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 8n });
+      const refused = await api.send(secondAdmin.token, "approve-stock-count", approval(second.countId), { expectedVersion: 1 });
+      expect(refused.status).toBe(409);
+      expect(refused.body).toMatchObject({ error: { code: "STOCK_COUNT_STALE" } });
+      expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 8n });
+      const rows = await listed(itemId);
+      expect(rows.find((row) => row.id === first.countId)).toMatchObject({ status: "APPROVED", stale: false });
+      expect(rows.find((row) => row.id === second.countId)).toMatchObject({ status: "SUBMITTED", stale: true });
+    });
+
+    it("an approval racing an issue: either order is legal and the balance equals its movements", async () => {
+      const itemId = await newPart("Bougie 843");
+      await receive(itemId, 9, 1_000);
+      const payload = await submit(technician, itemId, 7);
+      const decision = approval(payload.countId);
+      const [approved] = await Promise.all([
+        api.send(admin.token, "approve-stock-count", decision, { expectedVersion: 1 }),
+        issueOne(itemId),
+      ]);
+      const store = await bucket(itemId);
+      const total = (await movementsOf(itemId)).reduce((sum, row) => sum + BigInt(row.quantity), 0n);
+      expect(store?.qtyOnHand).toBe(total);
+      if (approved.status === 200) {
+        // The approval locked first: the store went to 7, then the issue took 1.
+        expect(store).toMatchObject({ qtyOnHand: 6n });
+        expect(await countRow(payload.countId)).toMatchObject({ status: "APPROVED" });
+      } else {
+        expect(approved.status).toBe(409);
+        expect(approved.body).toMatchObject({ error: { code: "STOCK_COUNT_STALE" } });
+        expect(store).toMatchObject({ qtyOnHand: 8n });
+        expect(await countRow(payload.countId)).toMatchObject({ status: "SUBMITTED" });
+      }
+    });
+
+    it("an exact retry of a successful approval replays it, even after later moves; a refused retry is refused again", async () => {
+      const itemId = await newPart("Rondelle 843");
+      await receive(itemId, 9, 1_000);
+      const payload = await submit(technician, itemId, 7);
+      const decision = approval(payload.countId);
+      const envelope = { commandId: randomUUID(), idempotencyKey: `test-${randomUUID()}`, expectedVersion: 1 };
+      const first = await api.send(admin.token, "approve-stock-count", decision, envelope);
+      expect(first.status).toBe(200);
+      await issueOne(itemId); // 6
+      const replay = await api.send(admin.token, "approve-stock-count", decision, envelope);
+      expect(replay.status).toBe(200);
+      expect(replay.body).toMatchObject({ recordId: payload.countId, recordStatus: "APPROVED", idempotentReplay: true });
+      const adjustments = (await movementsOf(itemId)).filter((row) => row.kind === "ADJUSTMENT");
+      expect(adjustments).toHaveLength(1);
+      expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 6n });
+
+      const stale = await submit(technician, itemId, 5);
+      await issueOne(itemId); // 5
+      const staleDecision = approval(stale.countId);
+      const staleEnvelope = { commandId: randomUUID(), idempotencyKey: `test-${randomUUID()}`, expectedVersion: 1 };
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const refused = await api.send(admin.token, "approve-stock-count", staleDecision, staleEnvelope);
+        expect(refused.status).toBe(409);
+        expect(refused.body).toMatchObject({ error: { code: "STOCK_COUNT_STALE" } });
+      }
+      expect(await countRow(stale.countId)).toMatchObject({ status: "SUBMITTED" });
+    });
+
+    it("a count with no recorded version (made before 0060) is refused and can be rejected", async () => {
+      const itemId = await newPart("Rétroviseur 843");
+      await receive(itemId, 4, 1_000);
+      const payload = await submit(technician, itemId, 3);
+      await ctx.db.update(stockCounts).set({ bucketRowVersion: null }).where(eq(stockCounts.id, payload.countId));
+      expect((await listed(itemId))[0]).toMatchObject({ systemQuantity: 4, onHandQuantity: 4, stale: true });
+      const refused = await api.send(admin.token, "approve-stock-count", approval(payload.countId), { expectedVersion: 1 });
+      expect(refused.status).toBe(409);
+      expect(refused.body).toMatchObject({ error: { code: "STOCK_COUNT_STALE", metadata: { versionRecorded: false } } });
+      expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 4n });
+      await api.ok(admin.token, "reject-stock-count", { countId: payload.countId, reason: "Ancien comptage" }, { expectedVersion: 1 });
+      expect(await countRow(payload.countId)).toMatchObject({ status: "REJECTED" });
+    });
   });
 
   it("counts are read by the Administrateur, the Technicien and Direction, not Finance; Direction may not count", async () => {
