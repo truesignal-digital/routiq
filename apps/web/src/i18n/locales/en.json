@@ -225,7 +225,7 @@
     "STOCK_RETURN_EXCEEDS_ISSUE": "More parts than are still out. Check the quantity.",
     "STOCK_COUNT_REASON_REQUIRED": "The count differs from the system: say why.",
     "STOCK_COUNT_ADMIN_DECIDES": "Direction decides only a count an Administrator made. Ask an Administrator.",
-    "STOCK_COUNT_STALE": "Stock moved since this count. Reject it and count again.",
+    "STOCK_COUNT_STALE": "Stock moved or could not be verified. Reject this count and count again.",
     "PARTY_NAME_TAKEN": "A supplier with this name already exists. Pick it from the list, or give this one a name that tells them apart."
   },
   "assets": {
@@ -2044,7 +2044,7 @@
       }
     },
     "count": {
-      "description": "What is on the shelf. When it differs from the system, an Administrator approves before the store changes.",
+      "description": "Enter the quantity on the shelf. Differences need approval.",
       "partRequired": "Pick the part you counted.",
       "system": "System says:",
       "quantityUnit": "{quantity} {unit}",
@@ -2100,8 +2100,8 @@
         "APPROVED": "Approved",
         "REJECTED": "Rejected"
       },
-      "approveHint": "Approving sets the store's quantity of {part} to what was counted.",
-      "rejectHint": "Rejecting leaves the store's quantity of {part} as it is. The counter sees your reason.",
+      "approveHint": "Set the balance for {part} to the counted quantity.",
+      "rejectHint": "Stock of {part} stays unchanged. The counter sees your reason.",
       "facts": {
         "counted": "Counted",
         "systemThen": "System at the count",
@@ -2110,8 +2110,6 @@
         "countedBy": "Counted by"
       },
       "change": "The store changes by {change} to {counted} {unit}.",
-      "staleTitle": "Stock moved since this count",
-      "staleBody": "Stock of {part} came into or left the store after the count, or ROUTIQ cannot check this. Approving would wipe out those movements. Reject this count and count again.",
       "rejectReason": "Reason for rejecting",
       "note": "Note",
       "optional": "(optional)",

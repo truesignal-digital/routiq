@@ -225,7 +225,7 @@
     "STOCK_RETURN_EXCEEDS_ISSUE": "Plus d'articles qu'il n'en reste sortis sur cette sortie. Vérifiez la quantité.",
     "STOCK_COUNT_REASON_REQUIRED": "Le comptage diffère du système : indiquez pourquoi.",
     "STOCK_COUNT_ADMIN_DECIDES": "La Direction ne décide que les inventaires faits par un Administrateur. Demandez à un Administrateur.",
-    "STOCK_COUNT_STALE": "Le stock a bougé depuis ce comptage. Rejetez-le et comptez à nouveau.",
+    "STOCK_COUNT_STALE": "Le stock a changé ou n’a pas pu être vérifié. Rejetez ce comptage et recomptez.",
     "PARTY_NAME_TAKEN": "Un fournisseur porte déjà ce nom. Choisissez-le dans la liste, ou donnez à celui-ci un nom qui les distingue."
   },
   "assets": {
@@ -2044,7 +2044,7 @@
       }
     },
     "count": {
-      "description": "Ce qui est sur l'étagère. S'il diffère du système, un Administrateur approuve avant que le magasin change.",
+      "description": "Saisissez la quantité en rayon. Tout écart doit être approuvé.",
       "partRequired": "Choisissez l'article compté.",
       "system": "Le système indique :",
       "quantityUnit": "{quantity} {unit}",
@@ -2100,8 +2100,8 @@
         "APPROVED": "Approuvé",
         "REJECTED": "Rejeté"
       },
-      "approveHint": "Approuver fixe la quantité de {part} au magasin à ce qui a été compté.",
-      "rejectHint": "Rejeter laisse la quantité de {part} au magasin telle quelle. La personne qui a compté voit votre motif.",
+      "approveHint": "Ajuster le stock de {part} à la quantité comptée.",
+      "rejectHint": "Le stock de {part} reste inchangé. Votre motif sera visible par la personne qui a compté.",
       "facts": {
         "counted": "Compté",
         "systemThen": "Système au comptage",
@@ -2110,8 +2110,6 @@
         "countedBy": "Compté par"
       },
       "change": "Le magasin change de {change} pour arriver à {counted} {unit}.",
-      "staleTitle": "Le stock a bougé depuis ce comptage",
-      "staleBody": "Du stock de {part} est entré ou sorti du magasin depuis le comptage, ou ROUTIQ ne peut pas le vérifier. Approuver effacerait ces mouvements. Rejetez ce comptage et comptez à nouveau.",
       "rejectReason": "Motif du rejet",
       "note": "Note",
       "optional": "(facultatif)",

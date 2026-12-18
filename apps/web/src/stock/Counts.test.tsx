@@ -158,8 +158,8 @@ describe("Stock counts (#759)", () => {
       />,
     );
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Stock moved since this count")).toBeTruthy();
-    expect(within(dialog).getByText(/Reject this count and count again\./)).toBeTruthy();
+    expect(within(dialog).getByText("Stock moved or could not be verified. Reject this count and count again.")).toBeTruthy();
+    expect(within(dialog).getByRole("alert").textContent).toContain("Reject this count and count again.");
     expect(within(dialog).queryByText(/The store changes by/)).toBeNull();
     const approve = within(dialog).getByRole("button", { name: "Approve the count" }) as HTMLButtonElement;
     expect(approve.disabled).toBe(true);
@@ -174,7 +174,7 @@ describe("Stock counts (#759)", () => {
       me(ADMIN, "ADMIN"),
       <StockCountDecisionForm surface="dialog" count={count({ stale: true })} decision="approve" client={fakeClient()} onDismiss={vi.fn()} />,
     );
-    expect(await screen.findByText("Stock moved since this count")).toBeTruthy();
+    expect(await screen.findByText("Stock moved or could not be verified. Reject this count and count again.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Approve the count" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -210,7 +210,7 @@ describe("Stock counts (#759)", () => {
     const inStoreNow = () => within(dialog).getByText("In the store now").nextElementSibling?.textContent;
     expect(inStoreNow()).toContain("9");
     await user.click(approve);
-    expect(await within(dialog).findByText("Stock moved since this count")).toBeTruthy();
+    expect(await within(dialog).findByText("Stock moved or could not be verified. Reject this count and count again.")).toBeTruthy();
     expect(client.seen).toHaveLength(1);
     expect((within(dialog).getByRole("button", { name: "Approve the count" }) as HTMLButtonElement).disabled).toBe(true);
     expect(inStoreNow()).toContain("8");
