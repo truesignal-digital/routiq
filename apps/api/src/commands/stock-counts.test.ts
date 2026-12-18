@@ -123,6 +123,14 @@ describe("count-stock, approve-stock-count, reject-stock-count", () => {
       { lineNo: 1, amountMinor: residual, category: "STOCK_ADJUSTMENT" },
       { lineNo: 2, amountMinor: -residual, category: "STOCK_PURCHASE" },
     ]);
+    const history = await api.get(technician.token, `/v1/inventory-items/${itemId}/movements?group=COUNTS`);
+    expect(history.status).toBe(200);
+    expect(history.body).toMatchObject({
+      items: [{ id: decision.movementId, quantity: 0, valueMinor: null, count: { reasonCode: "VALUE_CORRECTION" } }],
+    });
+    const detail = await api.get(admin.token, `/v1/stock/movements/${decision.movementId}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body).toMatchObject({ quantity: 0, reasonCode: "VALUE_CORRECTION", valueMinor: Number(-residual) });
     const clean = count(itemId, 0);
     expect(await api.ok(technician.token, "count-stock", clean)).toMatchObject({ recordStatus: "APPROVED" });
     expect(await countRow(clean.countId)).toMatchObject({ adjustmentMovementId: null });

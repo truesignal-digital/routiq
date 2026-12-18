@@ -1,3 +1,4 @@
+import { getJson, withSearch } from "./stock-read.js";
 import { keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { InventoryItem, InventoryItemDetail, InventoryItemListResponse } from "@routiq/contracts";
 import { useActiveSession } from "../auth/store.js";
@@ -12,16 +13,6 @@ export interface InventoryItemsParams {
   q?: string;
   includeInactive?: boolean;
   limit?: number;
-}
-
-function itemsUrl(params: InventoryItemsParams & { cursor?: string }): string {
-  const search = new URLSearchParams();
-  if (params.q !== undefined && params.q.trim() !== "") search.set("q", params.q.trim());
-  if (params.includeInactive === true) search.set("includeInactive", "true");
-  if (params.limit !== undefined) search.set("limit", String(params.limit));
-  if (params.cursor !== undefined) search.set("cursor", params.cursor);
-  const query = search.toString();
-  return query === "" ? "/v1/inventory-items" : `/v1/inventory-items?${query}`;
 }
 
 export function isInventoryItemList(value: unknown): value is InventoryItemListResponse {
@@ -39,14 +30,13 @@ export async function fetchInventoryItems(
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<InventoryItemListResponse> {
-  const response = await fetchImpl(itemsUrl(params), {
-    headers: { authorization: `Bearer ${token}` },
-    ...(signal === undefined ? {} : { signal }),
+  const url = withSearch("/v1/inventory-items", {
+    q: params.q?.trim(),
+    includeInactive: params.includeInactive ? "true" : undefined,
+    limit: params.limit?.toString(),
+    cursor: params.cursor,
   });
-  if (!response.ok) throw new Error(`INVENTORY_ITEMS_${response.status}`);
-  const body: unknown = await response.json();
-  if (!isInventoryItemList(body)) throw new Error("INVENTORY_ITEMS_SHAPE");
-  return body;
+  return getJson(token, url, isInventoryItemList, "INVENTORY_ITEMS", signal, fetchImpl);
 }
 
 /** The Parts tab's list, by name, keyset paged (ADR-0003). */
@@ -104,16 +94,9 @@ export function inventoryItemQueryOptions(workspaceSlug: string | undefined, ite
   return queryOptions({
     queryKey: [...stockQueryKey(workspaceSlug), "item", itemId],
     enabled: workspaceSlug !== undefined && itemId !== undefined,
-    queryFn: authed(async (token, signal): Promise<InventoryItemDetail> => {
-      const response = await fetch(`/v1/inventory-items/${encodeURIComponent(itemId ?? "")}`, {
-        headers: { authorization: `Bearer ${token}` },
-        ...(signal === undefined ? {} : { signal }),
-      });
-      if (!response.ok) throw new Error(`INVENTORY_ITEM_${response.status}`);
-      const body: unknown = await response.json();
-      if (!isInventoryItem(body)) throw new Error("INVENTORY_ITEM_SHAPE");
-      return body;
-    }),
+    queryFn: authed((token, signal) =>
+      getJson(token, `/v1/inventory-items/${encodeURIComponent(itemId ?? "")}`, isInventoryItem, "INVENTORY_ITEM", signal, fetch),
+    ),
   });
 }
 

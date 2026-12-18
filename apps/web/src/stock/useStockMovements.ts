@@ -1,3 +1,4 @@
+import { getJson, withSearch } from "./stock-read.js";
 import { queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type {
   StockIssueListResponse,
@@ -34,18 +35,10 @@ export async function fetchPartMovements(
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<StockMovementListResponse> {
-  const search = new URLSearchParams();
-  if (params.group !== undefined) search.set("group", params.group);
-  if (params.cursor !== undefined) search.set("cursor", params.cursor);
-  const query = search.size === 0 ? "" : `?${search.toString()}`;
-  const response = await fetchImpl(`/v1/inventory-items/${encodeURIComponent(params.itemId)}/movements${query}`, {
-    headers: { authorization: `Bearer ${token}` },
-    ...(signal === undefined ? {} : { signal }),
+  const url = withSearch(`/v1/inventory-items/${encodeURIComponent(params.itemId)}/movements`, {
+    group: params.group, cursor: params.cursor,
   });
-  if (!response.ok) throw new Error(`STOCK_MOVEMENTS_${response.status}`);
-  const body: unknown = await response.json();
-  if (!isStockMovementList(body)) throw new Error("STOCK_MOVEMENTS_SHAPE");
-  return body;
+  return getJson(token, url, isStockMovementList, "STOCK_MOVEMENTS", signal, fetchImpl);
 }
 
 /**
@@ -79,16 +72,9 @@ export function workOrderIssuesQueryOptions(workspaceSlug: string | undefined, w
   return queryOptions({
     queryKey: [...stockQueryKey(workspaceSlug), "work-order-issues", workOrderId],
     enabled: workspaceSlug !== undefined,
-    queryFn: authed(async (token, signal): Promise<StockIssueListResponse> => {
-      const response = await fetch(`/v1/stock/issues?workOrderId=${encodeURIComponent(workOrderId)}`, {
-        headers: { authorization: `Bearer ${token}` },
-        ...(signal === undefined ? {} : { signal }),
-      });
-      if (!response.ok) throw new Error(`STOCK_ISSUES_${response.status}`);
-      const body: unknown = await response.json();
-      if (!isStockIssueList(body)) throw new Error("STOCK_ISSUES_SHAPE");
-      return body;
-    }),
+    queryFn: authed((token, signal) =>
+      getJson(token, `/v1/stock/issues?workOrderId=${encodeURIComponent(workOrderId)}`, isStockIssueList, "STOCK_ISSUES", signal, fetch),
+    ),
   });
 }
 
@@ -103,16 +89,9 @@ export function stockMovementQueryOptions(workspaceSlug: string | undefined, mov
   return queryOptions({
     queryKey: [...stockQueryKey(workspaceSlug), "movement", movementId],
     enabled: workspaceSlug !== undefined,
-    queryFn: authed(async (token, signal): Promise<StockMovementDetail> => {
-      const response = await fetch(`/v1/stock/movements/${encodeURIComponent(movementId)}`, {
-        headers: { authorization: `Bearer ${token}` },
-        ...(signal === undefined ? {} : { signal }),
-      });
-      if (!response.ok) throw new Error(`STOCK_MOVEMENT_${response.status}`);
-      const body: unknown = await response.json();
-      if (!isStockMovementDetail(body)) throw new Error("STOCK_MOVEMENT_SHAPE");
-      return body;
-    }),
+    queryFn: authed((token, signal) =>
+      getJson(token, `/v1/stock/movements/${encodeURIComponent(movementId)}`, isStockMovementDetail, "STOCK_MOVEMENT", signal, fetch),
+    ),
   });
 }
 
