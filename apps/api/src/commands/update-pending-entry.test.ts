@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "../db/client.js";
-import { auditEvents, financialEntries, financialPostings, memberships } from "../db/schema.js";
+import { auditEvents, categories, financialEntries, financialPostings, memberships } from "../db/schema.js";
 import { inWorkspace } from "../db/tenant.js";
 import { apiClient, seedActor, type Actor } from "../test/client.js";
 import { createTestApp } from "../test/fixture.js";
@@ -161,6 +161,38 @@ describe("update-pending-entry.v1", () => {
       expect(reply.status).toBe(422);
       expect(reply.body.error?.code).toBe("POSTINGS_SUM_MISMATCH");
       expect((await entryRow(entryId))?.amountMinor).toBe(150_000n);
+    });
+
+    it.each(["STOCK_PURCHASE", "STOCK_ADJUSTMENT"])("refuses %s on new and edited manual expenses", async (categoryCode) => {
+      for (const version of [1, 2]) {
+        const entryId = randomUUID();
+        const reply = await api.send(author.token, "record-expense", {
+          entryId, branchCode: "DLA", categoryCode, economicDate, amountMinor: 150_000,
+          paymentMethod: "CASH", postings: [{ assetId, amountMinor: 150_000 }],
+        }, {}, version);
+        expect(reply).toMatchObject({ status: 422, body: { error: { code: "VALIDATION_FAILED" } } });
+        expect(await entryRow(entryId)).toBeUndefined();
+      }
+      const { entryId } = await recordExpense(150_000);
+      const original = await entryRow(entryId);
+      const reply = await edit(author, entryId, { categoryCode }, 1);
+      expect(reply).toMatchObject({ status: 422, body: { error: { code: "VALIDATION_FAILED" } } });
+      expect(await entryRow(entryId)).toEqual(original);
+    });
+
+    it("keeps a legacy pending Stock expense in its original category", async () => {
+      const { entryId } = await recordExpense(150_000);
+      const categoryCode = "STOCK_PURCHASE";
+      const [stock] = await db.select().from(categories)
+        .where(and(eq(categories.workspaceId, workspaceId), eq(categories.code, categoryCode)));
+      if (!stock) throw new Error("Missing stock category");
+      // Simulate a pending expense recorded before #838.
+      await db.update(financialEntries).set({ categoryId: stock.id }).where(eq(financialEntries.id, entryId));
+      const refused = await edit(author, entryId, { categoryCode: "FUEL" }, 1);
+      expect(refused).toMatchObject({ status: 422, body: { error: { code: "VALIDATION_FAILED" } } });
+      const kept = await edit(author, entryId, { categoryCode, description: "Original invoice" }, 1);
+      expect(kept.status).toBe(200);
+      expect(await entryRow(entryId)).toMatchObject({ categoryId: stock.id, description: "Original invoice" });
     });
 
     it("refuses a category of the other direction", async () => {

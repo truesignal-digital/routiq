@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { INVENTORY_UNITS } from "../commands/inventory-item.js";
-import { STOCK_COUNT_REASON_CODES, STOCK_COUNT_STATUSES } from "../commands/stock-count.js";
+import { STORED_STOCK_COUNT_REASONS, STOCK_COUNT_STATUSES } from "../commands/stock-count.js";
 import { ROLES } from "../roles.js";
 import { historyActor } from "./history.js";
 import { listQuery, listResponse } from "./list.js";
@@ -31,7 +31,7 @@ export const stockCountListItem = z.object({
    * count is decided.
    */
   stale: z.boolean(),
-  reasonCode: z.enum(STOCK_COUNT_REASON_CODES).nullable(),
+  reasonCode: z.enum(STORED_STOCK_COUNT_REASONS).nullable(),
   reasonText: z.string().nullable(),
   countedBy: historyActor,
   /** The counter's role when they counted: Direction decides only an Administrateur's count. */

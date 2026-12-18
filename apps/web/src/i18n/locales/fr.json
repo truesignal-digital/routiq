@@ -2060,6 +2060,7 @@
         "DAMAGED": "Abîmé",
         "LOST": "Perdu",
         "FOUND": "Retrouvé",
+        "VALUE_CORRECTION": "Annuler la valeur restante du stock vide",
         "ENTRY_ERROR": "Erreur de saisie",
         "OTHER": "Autre"
       }

@@ -97,6 +97,16 @@ describe("Stock counts (#759)", () => {
     expect(screen.getByRole("menuitem", { name: "Reject count" })).toBeTruthy();
   });
 
+  it("explains why an empty bin needs a decision despite no quantity difference", async () => {
+    const row = count({
+      countedQuantity: 0, systemQuantity: 0, differenceQuantity: 0, onHandQuantity: 0,
+      reasonCode: "VALUE_CORRECTION",
+    });
+    respond({ items: [row], nextCursor: null });
+    renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" />);
+    expect((await screen.findAllByText("Clear the remaining value of an empty bin")).length).toBeGreaterThan(0);
+  });
+
   it("offers the counter no decision on their own count", async () => {
     respond({ items: [count({ countedBy: { principalId: ADMIN, displayName: "Admin Akwa", scope: "WORKSPACE" }, countedByRole: "ADMIN" })], nextCursor: null });
     renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" />);

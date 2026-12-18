@@ -55,8 +55,9 @@ describe("count-stock, approve-stock-count, reject-stock-count", () => {
   }
 
   async function receive(itemId: string, quantity: number, unitPriceMinor: number) {
+    const movementId = randomUUID();
     await api.ok(technician.token, "receive-stock", {
-      movementId: randomUUID(),
+      movementId,
       entryId: randomUUID(),
       itemId,
       branchCode: "DLA",
@@ -66,6 +67,7 @@ describe("count-stock, approve-stock-count, reject-stock-count", () => {
       supplierName: "Auto Pièces Akwa",
       paymentMethod: "CASH",
     });
+    return movementId;
   }
 
   function count(itemId: string, countedQuantity: number, extra: Record<string, unknown> = {}) {
@@ -94,6 +96,37 @@ describe("count-stock, approve-stock-count, reject-stock-count", () => {
       .where(eq(financialPostings.financialEntryId, entryId))
       .orderBy(financialPostings.lineNo);
   }
+
+  it.each([1_000, 2_000])("clears residual value after reversing a %i XAF receipt with no units left", async (price) => {
+    const itemId = await newPart(`Recount ${price}`);
+    const receiptMovementId = await receive(itemId, 1, price);
+    await receive(itemId, 1, 3_000 - price);
+    await api.ok(technician.token, "issue-stock", {
+      movementId: randomUUID(), entryId: randomUUID(), itemId, assetId, quantity: 1, economicDate: today,
+    });
+    await api.ok(director.token, "reverse-stock-receipt", {
+      receiptMovementId, reversalMovementId: randomUUID(), reversalEntryId: randomUUID(), reasonCode: "ENTERED_TWICE",
+    });
+    const residual = BigInt(1_500 - price);
+    expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 0n, totalValueMinor: residual });
+    const recount = count(itemId, 0);
+    expect(await api.ok(technician.token, "count-stock", recount)).toMatchObject({ recordStatus: "SUBMITTED" });
+    expect(await countRow(recount.countId)).toMatchObject({ reasonCode: "VALUE_CORRECTION" });
+    expect(await bucket(itemId)).toMatchObject({ totalValueMinor: residual });
+
+    const decision = approval(recount.countId);
+    await api.ok(admin.token, "approve-stock-count", decision, { expectedVersion: 1 });
+    expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 0n, totalValueMinor: 0n });
+    const [movement] = await ctx.db.select().from(stockMovements).where(eq(stockMovements.id, decision.movementId));
+    expect(movement).toMatchObject({ kind: "ADJUSTMENT", quantity: 0, valueMinor: -residual, financialEntryId: decision.entryId });
+    expect(await postingsOf(decision.entryId)).toEqual([
+      { lineNo: 1, amountMinor: residual, category: "STOCK_ADJUSTMENT" },
+      { lineNo: 2, amountMinor: -residual, category: "STOCK_PURCHASE" },
+    ]);
+    const clean = count(itemId, 0);
+    expect(await api.ok(technician.token, "count-stock", clean)).toMatchObject({ recordStatus: "APPROVED" });
+    expect(await countRow(clean.countId)).toMatchObject({ adjustmentMovementId: null });
+  });
 
   it("counts 7 where the system says 9: the count waits, asks for a reason, and the balance stays 9", async () => {
     const itemId = await newPart("Filtre à huile 759");

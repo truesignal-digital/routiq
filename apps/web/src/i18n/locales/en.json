@@ -2060,6 +2060,7 @@
         "DAMAGED": "Damaged",
         "LOST": "Lost",
         "FOUND": "Found",
+        "VALUE_CORRECTION": "Clear the remaining value of an empty bin",
         "ENTRY_ERROR": "Entry error",
         "OTHER": "Other"
       }
