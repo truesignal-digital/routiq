@@ -115,7 +115,7 @@
     "signIn": "Se connecter",
     "signingIn": "Connexion…",
     "sessionEnded": "Votre session est terminée. Reconnectez-vous.",
-    "lockedFor": "{minutes, plural, one {Compte verrouillé après plusieurs tentatives. Réessayez dans # minute, ou demandez à un administrateur de réinitialiser votre code PIN.} other {Compte verrouillé après plusieurs tentatives. Réessayez dans # minutes, ou demandez à un administrateur de réinitialiser votre code PIN.}}"
+    "lockedFor": "Compte verrouillé après plusieurs tentatives. Réessayez dans {minutes, plural, one {# minute} other {# minutes}}, ou demandez à un administrateur de réinitialiser votre code PIN."
   },
   "notify": {
     "success": {
@@ -216,7 +216,7 @@
     "RECORDING_THRESHOLD_NOT_BELOW_CEILING": "Le montant enregistré directement doit rester inférieur au montant jusqu'auquel la Finance approuve.",
     "EXPORT_TOO_LARGE": "Trop de lignes pour un seul fichier. Choisissez un mois ou ajoutez un filtre.",
     "CURRENT_PIN_INCORRECT": "Le code PIN actuel n'est pas le bon.",
-    "PIN_CHANGE_LOCKED": "Trop de codes erronés : votre accès est verrouillé pour un moment. Réessayez plus tard, ou demandez à un administrateur de réinitialiser votre code PIN.",
+    "PIN_CHANGE_LOCKED": "Compte temporairement verrouillé après plusieurs tentatives. Réessayez plus tard, ou demandez à un administrateur de réinitialiser votre code PIN.",
     "PIN_CHANGE_REQUIRED": "Choisissez votre propre code PIN avant de continuer.",
     "INVENTORY_ITEM_NAME_TAKEN": "Un article porte déjà ce nom. Choisissez-le dans la liste ou donnez un autre nom.",
     "STOCK_RECEIPT_ALREADY_REVERSED": "Cette réception a déjà été annulée.",
@@ -4287,10 +4287,10 @@
   "pin": {
     "current": "Code PIN actuel",
     "new": "Nouveau code PIN",
-    "newHelp": "Au moins 4 chiffres. Choisissez-en un que vous seul connaissez.",
+    "newHelp": "Au moins 4 chiffres. Gardez ce code secret.",
     "confirm": "Nouveau code PIN, encore une fois",
-    "changeHint": "Saisissez votre code PIN actuel, puis le nouveau deux fois.",
-    "chooseHint": "Votre code PIN a été choisi par quelqu'un d'autre. Choisissez le vôtre avant de continuer : saisissez le code reçu, puis votre nouveau code deux fois.",
+    "changeHint": "Saisissez votre code actuel, puis le nouveau deux fois.",
+    "chooseHint": "Saisissez le code reçu, puis choisissez et confirmez le vôtre.",
     "otherDevices": "Vos autres appareils seront déconnectés.",
     "signOutInstead": "Se déconnecter",
     "errors": {

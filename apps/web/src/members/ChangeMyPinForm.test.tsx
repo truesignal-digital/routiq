@@ -11,6 +11,10 @@ async function fill(user: ReturnType<typeof userEvent.setup>, values: { current:
   await user.type(screen.getByLabelText(/^Current PIN/), values.current);
   await user.type(screen.getByLabelText(/^New PIN(?! again)/), values.next);
   await user.type(screen.getByLabelText(/^New PIN again/), values.again);
+  const typed = [/^Current PIN/, /^New PIN(?! again)/, /^New PIN again/].map(
+    (label) => (screen.getByLabelText(label) as HTMLInputElement).value,
+  );
+  expect(typed).toEqual([values.current, values.next, values.again]);
 }
 
 describeCommandForm("ChangeMyPinForm", {
