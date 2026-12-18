@@ -6,6 +6,7 @@ import type { Db } from "../db/client.js";
 import { approvalRules } from "../db/schema.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedMember, seedWorkspace } from "../test/seed.js";
+import { setModule } from "../test/vendor.js";
 import { z } from "zod";
 import { listCommands, registerCommand } from "./dispatcher.js";
 import { currentPeriodCode } from "./periods.js";
@@ -14,6 +15,12 @@ import { currentPeriodCode } from "./periods.js";
 interface Pending {
   payload: Record<string, unknown>;
   expectedVersion: number;
+  /**
+   * The member who made the record, when it is not the Direction maker: a
+   * stock count is made by an Administrateur, whose own count Direction
+   * decides (docs/specs/stock.md, Proposed 3).
+   */
+  maker?: string;
 }
 
 /**
@@ -30,6 +37,7 @@ describe("maker/checker on every decision command", () => {
   let assetId: string;
   let makerToken: string;
   let checkerToken: string;
+  let adminMakerToken: string;
 
   beforeAll(async () => {
     ctx = await createTestApp();
@@ -45,6 +53,9 @@ describe("maker/checker on every decision command", () => {
     };
     makerToken = await token();
     checkerToken = await token();
+    const admin = await seedMember(db, { workspaceId, role: "ADMIN", allBranches: true });
+    adminMakerToken = (await createSession(db, { workspaceId, principalId: admin.principal.id })).token;
+    await setModule(db, workspaceId, "INVENTORY", true);
 
     // Tenant rules that hold Direction's own records for review: its unbounded
     // money rules go, and work orders above 100 000 need an Administrateur.
@@ -164,6 +175,29 @@ describe("maker/checker on every decision command", () => {
     return workOrderId;
   }
 
+  /** A count of 7 where the store holds 0: it waits for a decision. */
+  async function submittedCount(): Promise<Pending> {
+    const itemId = randomUUID();
+    const created = await post(makerToken, "create-inventory-item", {
+      id: itemId,
+      name: `Filtre ${itemId.slice(0, 8)}`,
+      unit: "PIECE",
+    });
+    expect(created.statusCode, created.body).toBe(200);
+    const countId = randomUUID();
+    await expectOk(
+      await post(adminMakerToken, "count-stock", {
+        countId,
+        itemId,
+        branchCode: "DLA",
+        countedQuantity: 7,
+        reasonCode: "FOUND",
+      }),
+      "SUBMITTED",
+    );
+    return { payload: { countId }, expectedVersion: 1, maker: adminMakerToken };
+  }
+
   const DECISIONS: Record<string, () => Promise<Pending>> = {
     "approve-entry": async () => ({ payload: { entryId: await pendingEntry() }, expectedVersion: 1 }),
     "reject-entry": async () => ({
@@ -186,6 +220,14 @@ describe("maker/checker on every decision command", () => {
       payload: { workOrderId: await completionSubmitted(), reason: "Facture manquante" },
       expectedVersion: 3,
     }),
+    "approve-stock-count": async () => {
+      const pending = await submittedCount();
+      return { ...pending, payload: { ...pending.payload, movementId: randomUUID(), entryId: randomUUID() } };
+    },
+    "reject-stock-count": async () => {
+      const pending = await submittedCount();
+      return { ...pending, payload: { ...pending.payload, reason: "Recompter" } };
+    },
   };
 
   it("covers every registered decision command", () => {
@@ -212,7 +254,7 @@ describe("maker/checker on every decision command", () => {
   for (const [name, makePending] of Object.entries(DECISIONS)) {
     it(`${name} refuses the member who made the record, not a colleague`, async () => {
       const pending = await makePending();
-      const byMaker = await post(makerToken, name, pending.payload, {
+      const byMaker = await post(pending.maker ?? makerToken, name, pending.payload, {
         expectedVersion: pending.expectedVersion,
       });
       expect(byMaker.statusCode).toBe(403);

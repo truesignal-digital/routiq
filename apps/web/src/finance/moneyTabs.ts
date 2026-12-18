@@ -1,14 +1,15 @@
-import type { ModuleCode, Role } from "@routiq/contracts";
+import { moneyReadScope, type ModuleCode, type Role } from "@routiq/contracts";
 import { canApproveEntries, canReadFinanceEntries, canReadMoneyOverview } from "./permissions.js";
 
 /** The Money page's tabs, Overview first (dashboards.html#rule). */
-export const MONEY_TABS = ["overview", "entries", "approve"] as const;
+export const MONEY_TABS = ["overview", "entries", "approve", "suppliers"] as const;
 export type MoneyTab = (typeof MONEY_TABS)[number];
 
 export const MONEY_TAB_PATH = {
   overview: "/finance",
   entries: "/finance/entries",
   approve: "/finance/approve",
+  suppliers: "/finance/suppliers",
 } as const satisfies Record<MoneyTab, string>;
 
 /**
@@ -18,6 +19,7 @@ export const MONEY_TAB_PATH = {
 export function activeMoneyTab(pathname: string): MoneyTab {
   const segment = pathname.split("/").filter(Boolean)[1];
   if (segment === "approve") return "approve";
+  if (segment === "suppliers") return "suppliers";
   if (segment === "entries" || segment === "record") return "entries";
   return "overview";
 }
@@ -45,5 +47,9 @@ export function moneyTabShown(
       return canReadFinanceEntries(role, enabledModules);
     case "approve":
       return canApproveEntries(role, enabledModules);
+    // Spend per supplier reads inside the same money scope as the entries
+    // (#754). A driver's Money is their own entries alone, with no tab bar.
+    case "suppliers":
+      return canReadFinanceEntries(role, enabledModules) && role !== undefined && moneyReadScope(role) !== "OWN_ENTRIES";
   }
 }

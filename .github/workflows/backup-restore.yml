@@ -1,0 +1,47 @@
+# Proves that a ROUTIQ backup restores (ops/backup/README.md): a seeded
+# appliance stack is backed up, drilled, copied off-box encrypted, restored
+# onto empty volumes, and must boot with identical row counts and receipt
+# bytes. Runs nightly, and on any PR that touches what a restore depends on.
+name: Backup restore
+
+on:
+  schedule:
+    - cron: '30 3 * * *'  # 03:30 UTC, after the nightly cold start
+  workflow_dispatch: {}
+  pull_request:
+    paths:
+      - 'ops/backup/**'
+      - 'docker-compose.yml'
+      - 'apps/api/Dockerfile'
+      - 'apps/api/drizzle/**'
+      - '.github/workflows/backup-restore.yml'
+
+concurrency:
+  group: backup-restore-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  restore:
+    name: backup-restore
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Anonymous Docker Hub pulls are rate-limited per runner IP (#603); the
+      # script pulls postgres, rustfs and rclone, so route the daemon through
+      # Google's mirror of Docker Hub, as ci.yml does for testcontainers.
+      - name: Use the Docker Hub mirror
+        run: |
+          config=/etc/docker/daemon.json
+          current="$(sudo cat "$config" 2>/dev/null || echo '{}')"
+          jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' <<<"$current" | sudo tee "$config"
+          sudo systemctl restart docker
+
+      - name: Back up, drill, copy off-box, restore and compare
+        run: ops/backup/restore-test.sh

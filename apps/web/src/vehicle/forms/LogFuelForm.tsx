@@ -10,16 +10,19 @@ import {
 import { useCommandLabel } from "@/commands/labels.js";
 import type { CommandFormBack } from "@/components/command-form.js";
 import { DateTimeField } from "@/components/form/date-fields.js";
-import { ChoiceField, FileField, MoneyField, ReadingField, TextField } from "@/components/form/fields.js";
+import { ChoiceField, FileField, MoneyField, ReadingField } from "@/components/form/fields.js";
 import { FormGroup, FormLayout, FormOptional } from "@/components/form/form-layout.js";
 import { useCommandForm, type CommandFormSent } from "@/components/use-command-form.js";
 import { localToIso, nowLocal } from "../../activities/local-time.js";
+import { canRecordReadings } from "../../activities/permissions.js";
 import type { LastReading } from "../../activities/ReadingForm.js";
 import { PinnedAssetField } from "../../assets/PinnedAssetField.js";
+import { useMeContext } from "../../auth/me.js";
 import { useActiveSession } from "../../auth/store.js";
 import { commandClient, type CommandClient } from "../../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../../commands/intent.js";
 import { toRecordExpensePayload } from "../../finance/model.js";
+import { SupplierField } from "../../suppliers/SupplierField.js";
 
 type ExpensePayload = ReturnType<typeof toRecordExpensePayload>;
 type ReadingPayload = z.infer<typeof recordMeterReadingPayload>;
@@ -30,7 +33,8 @@ const logFuelValues = z.object({
   paymentMethod: recordExpensePayload.shape.paymentMethod,
   at: z.iso.datetime({ local: true }),
   odometer: recordMeterReadingPayload.shape.value.optional(),
-  station: recordExpensePayload.shape.counterpartyName,
+  /** The station, picked from the supplier list (ADR-0016): where the fuel was bought. */
+  station: recordExpensePayload.shape.supplierId,
   /** Stored receipt photos; they travel on the expense's envelope. */
   receipt: z.array(z.uuid()),
 });
@@ -76,6 +80,9 @@ export function LogFuelForm({
   const label = useCommandLabel();
   const queryClient = useQueryClient();
   const session = useActiveSession();
+  const me = useMeContext();
+  // A role the reading command refuses (FINANCE) is not offered the field.
+  const withReading = canRecordReadings(me?.role, me?.enabledModules);
 
   // Both ids are minted once per opening, so any retry replays rather than
   // booking a second fill-up or a second reading.
@@ -96,8 +103,8 @@ export function LogFuelForm({
   async function send(values: LogFuelValues): Promise<CommandFormSent> {
     let expense = committed.current;
     if (expense === undefined) {
-      expenseIntent.current ??= createCommandIntent<ExpensePayload>(client, "record-expense", 1);
-      const station = values.station?.trim();
+      expenseIntent.current ??= createCommandIntent<ExpensePayload>(client, "record-expense", 2);
+      const station = values.station;
       const result = await expenseIntent.current.submit(
         toRecordExpensePayload({
           entryId: ids.entryId,
@@ -107,7 +114,7 @@ export function LogFuelForm({
           amountMinor: values.amountMinor,
           paymentMethod: values.paymentMethod,
           assetId,
-          ...(station === undefined || station === "" ? {} : { counterpartyName: station }),
+          ...(station === undefined ? {} : { supplierId: station }),
         }),
         values.receipt.length > 0 ? { sourceArtifactIds: values.receipt } : {},
       );
@@ -139,7 +146,7 @@ export function LogFuelForm({
     };
   }
 
-  const fuel = useCommandForm(logFuelValues, "record-expense", 1, {
+  const fuel = useCommandForm(logFuelValues, "record-expense", 2, {
     defaults: () => ({ paymentMethod: "CASH" as const, at: nowLocal(), receipt: [] }),
     // Above the tenant's threshold the expense waits for an approver; the
     // toast says so instead of claiming it was posted.
@@ -169,7 +176,7 @@ export function LogFuelForm({
       form={fuel}
       surface={surface}
       title={label({ command: "record-expense", intent: "fuel" })}
-      description={t("vehicle.forms.fuel.description")}
+      description={t(withReading ? "vehicle.forms.fuel.description" : "vehicle.forms.fuel.descriptionWithoutReading")}
       hint={t("vehicle.forms.logFuel.hint")}
       pinned={<PinnedAssetField assetId={assetId} label={assetLabel} />}
       back={back}
@@ -195,19 +202,29 @@ export function LogFuelForm({
         />
         <DateTimeField name="at" label={t("vehicle.forms.logFuel.when")} disabled={expenseLocked} />
       </FormGroup>
-      <FormGroup title={t("form.group.odometer")}>
-        <ReadingField
-          name="odometer"
-          label={t("vehicle.forms.logFuel.odometer")}
-          readingType="ODOMETER"
-          last={odometerLast}
-        />
-      </FormGroup>
+      {withReading && (
+        <FormGroup title={t("form.group.odometer")}>
+          <ReadingField
+            name="odometer"
+            label={t("vehicle.forms.logFuel.odometer")}
+            readingType="ODOMETER"
+            last={odometerLast}
+          />
+        </FormGroup>
+      )}
       {!expenseLocked && (
-        <FormOptional>
-          <TextField name="station" label={t("vehicle.forms.logFuel.station")} maxLength={160} />
+        <>
+          <FormOptional>
+            <SupplierField
+              name="station"
+              label={t("vehicle.forms.logFuel.station")}
+              placeholder={t("vehicle.forms.logFuel.stationPlaceholder")}
+              defaultKind="FUEL_STATION"
+              client={client}
+            />
+          </FormOptional>
           <FileField name="receipt" label={t("vehicle.forms.logFuel.receipt")} camera />
-        </FormOptional>
+        </>
       )}
     </FormLayout>
   );

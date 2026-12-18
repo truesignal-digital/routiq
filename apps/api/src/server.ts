@@ -30,6 +30,8 @@ import "./commands/appoint-director.js";
 import "./commands/category.js";
 import "./commands/set-template-preset.js";
 import "./commands/members.js";
+import "./commands/change-my-pin.js";
+import "./commands/my-dashboards.js";
 import "./commands/person-login.js";
 import "./commands/report-issue.js";
 import "./commands/issue-decisions.js";
@@ -42,7 +44,13 @@ import "./commands/add-note.js";
 import "./commands/acknowledge-note.js";
 import "./commands/attach-evidence.js";
 import "./commands/update-pending-entry.js";
+import "./commands/suppliers.js";
 import "./commands/acknowledge-approval-rules.js";
+import "./commands/inventory-items.js";
+import "./commands/stock-receipts.js";
+import "./commands/opening-stock.js";
+import "./commands/stock-issues.js";
+import "./commands/stock-counts.js";
 import { registerArtifactRoutes } from "./artifacts/routes.js";
 import { listCommands } from "./commands/dispatcher.js";
 import { commandPayloadHmacKey } from "./commands/payload-fingerprint.js";
@@ -61,6 +69,7 @@ import { registerFleetUsageReadRoutes } from "./reads/fleet-usage.js";
 import { registerFinanceReadRoutes } from "./reads/finance.js";
 import { registerFinanceOverviewReadRoutes } from "./reads/finance-overview.js";
 import { registerFinanceSummaryReadRoutes } from "./reads/finance-summary.js";
+import { registerEntriesExportReadRoutes } from "./reads/entries-export/route.js";
 import { registerMemberReadRoutes } from "./reads/members.js";
 import { registerBranchReadRoutes } from "./reads/branches.js";
 import { registerHistoryReadRoutes } from "./reads/history.js";
@@ -68,6 +77,12 @@ import { registerMaintenanceReadRoutes } from "./reads/maintenance.js";
 import { registerApprovalChainReadRoutes } from "./reads/approval-chain.js";
 import { registerApprovalThresholdsReadRoutes } from "./reads/approval-thresholds.js";
 import { registerCompanySettingsReadRoutes } from "./reads/company-settings.js";
+import { registerMyDashboardsReadRoutes } from "./reads/my-dashboards.js";
+import { registerInventoryReadRoutes } from "./reads/inventory-items.js";
+import { registerStockIssueReadRoutes, registerStockMovementReadRoutes } from "./reads/stock-movements.js";
+import { registerStockCountReadRoutes } from "./reads/stock-counts.js";
+import { registerStockOverviewReadRoutes } from "./reads/stock-overview.js";
+import { registerSupplierReadRoutes } from "./reads/suppliers.js";
 import { ANY_ROLE, defineRead, requireReadGates } from "./reads/define-read.js";
 import { enabledModuleSet } from "./reads/read-gate.js";
 import { workspaceTimezone } from "./reads/workspace-day.js";
@@ -79,6 +94,8 @@ export interface ServerDeps {
   identity?: IdentityProvider;
   storage?: ObjectStorage;
   logger?: boolean | object;
+  /** Above this many rows the entries export refuses; tests lower it. */
+  entryExportRowLimit?: number;
 }
 
 export function buildServer({
@@ -87,6 +104,7 @@ export function buildServer({
   identity = new LocalSessionProvider(authDb),
   storage,
   logger = true,
+  entryExportRowLimit,
 }: ServerDeps) {
   // Auto request-logging is off because Fastify's completion line binds reply.log
   // before routes can attach commandId/workspaceId (§8: both on every log line).
@@ -145,7 +163,9 @@ export function buildServer({
   registerCommandRoutes(app, db, requireAuth);
   registerAssetReadRoutes(app, db, requireAuth);
   registerFinanceReadRoutes(app, db, requireAuth);
+  registerSupplierReadRoutes(app, db, requireAuth);
   registerFinanceSummaryReadRoutes(app, db, requireAuth);
+  registerEntriesExportReadRoutes(app, db, requireAuth, entryExportRowLimit);
   registerFinanceOverviewReadRoutes(app, db, requireAuth);
   registerDashboardReadRoutes(app, db, requireAuth);
   registerNavCountsReadRoutes(app, db, requireAuth);
@@ -160,6 +180,12 @@ export function buildServer({
   registerApprovalChainReadRoutes(app, db, requireAuth);
   registerApprovalThresholdsReadRoutes(app, db, requireAuth);
   registerCompanySettingsReadRoutes(app, db, requireAuth);
+  registerMyDashboardsReadRoutes(app, db, requireAuth);
+  registerInventoryReadRoutes(app, db, requireAuth);
+  registerStockMovementReadRoutes(app, db, requireAuth);
+  registerStockIssueReadRoutes(app, db, requireAuth);
+  registerStockCountReadRoutes(app, db, requireAuth);
+  registerStockOverviewReadRoutes(app, db, requireAuth);
   if (storage) registerArtifactRoutes(app, db, storage, requireAuth);
   const readDeps = { db, requireAuth };
   defineRead(app, readDeps, { path: "/v1/me", module: "CORE", roles: ANY_ROLE, branchScope: "workspace" }, async ({ auth, read }) => {
@@ -186,8 +212,10 @@ export function buildServer({
     if (displayName === undefined || workspaceName === undefined) {
       throw new Error("me: principal or workspace row missing for a verified session");
     }
+    // The session id stays on the server: nothing in the app needs it.
+    const { sessionId: _session, ...member } = auth;
     return {
-      ...auth,
+      ...member,
       displayName,
       workspaceName,
       timezone,

@@ -161,6 +161,30 @@ describe("Details", () => {
 });
 
 describe("Money", () => {
+  // #758: parts from the store are an allocation: the part and how many, the
+  // vehicle's share, no "of entry 0", no receipt mark, no menu.
+  it("shows items from the store with the item and the quantity", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/money?period=2026-09`, {
+      role: "FINANCE",
+      entries: [
+        entryRow({
+          status: "POSTED",
+          postingPeriodCode: "2026-09",
+          category: { code: "PARTS", labelFr: "Pièces", labelEn: "Parts", layer: "MAINTENANCE" },
+          amountMinor: 0,
+          assetShareMinor: 11_000,
+          counterpartyName: null,
+          paymentMethod: "OTHER",
+          evidence: { state: "NOT_EXPECTED", artifactCount: 0 },
+          stockMovement: { id: "00000000-0000-4000-8000-0000000000f1", kind: "ISSUE", itemName: "Filtre à huile", quantity: 2 },
+        }),
+      ],
+    });
+    expect(await screen.findByText("Items from the store · Filtre à huile × 2")).toBeTruthy();
+    expect(screen.queryByText(/of entry/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /DLA-2026-00006/ })).toBeNull();
+  });
+
   it("reads the month from the URL and names each chip's basis in its query", async () => {
     const recorded = await openVehicle(`/assets/${ASSET_ID}/money?period=2026-08`, {
       role: "FINANCE",
@@ -640,6 +664,25 @@ describe("Maintenance and Trips", () => {
     expect(row("Replace the right rear tyre valve").getByText("No cost")).toBeTruthy();
     expect(row("Recharge the A/C").getByText(/55 000/)).toBeTruthy();
     expect(screen.queryByText(/FCFA\s0$/)).toBeNull();
+  });
+
+  it("shows a refused order's status and the start of its reason on its row (#746)", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/maintenance`, {
+      role: "ADMIN",
+      workOrders: [
+        workOrderRow("REJECTED", {
+          issue: null,
+          rejectedAt: "2026-09-23T09:00:00.000Z",
+          rejectReason: "Quote too high, ask a second garage",
+        }),
+      ],
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /^Done/ }));
+    const item = screen.getByText("Brake repair: replace pads and air valve").closest("li");
+    if (item === null) throw new Error("no row for the refused order");
+    expect(within(item).getByText("Rejected")).toBeTruthy();
+    expect(within(item).getByText("Quote too high, ask a second garage")).toBeTruthy();
   });
 
   it("gives each trip one state and shows its start and end as times (#94)", async () => {

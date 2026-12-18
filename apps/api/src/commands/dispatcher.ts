@@ -36,6 +36,7 @@ import {
   type ApprovalContext,
   type ApprovalDecision,
 } from "./approvals.js";
+import { canonicalJson } from "./canonical-json.js";
 import { fingerprintCanonical } from "./payload-fingerprint.js";
 import { redactSecrets } from "./redaction.js";
 
@@ -175,6 +176,18 @@ export interface CommandDefinition<P> {
    * (`FOR UPDATE`) so its maker cannot change before `execute` runs.
    */
   maker?(tx: Tx, ctx: CommandContext, payload: P): Promise<string | undefined>;
+  /**
+   * A check whose writes must outlast its own refusal (`change-my-pin` counts a
+   * wrong current PIN). It runs in a transaction of its own that COMMITS, after
+   * the role, principal and schema checks and before the command's transaction;
+   * the refusal it returns is thrown only once that commit is done, so a count
+   * it wrote stands. Everything a refusal inside `execute` writes rolls back.
+   * Skipped when the module is off (the command's own transaction refuses it)
+   * and on a retry whose idempotency key already has a receipt, which replays.
+   * The command's transaction runs afterwards and must re-check what it relies
+   * on: nothing holds between the two.
+   */
+  precheck?(tx: Tx, ctx: CommandContext, payload: P): Promise<CommandError | undefined>;
   /** Filter values approval rules may match on (branch, category, amount). May read via tx. */
   approvalContext?(tx: Tx, ctx: CommandContext, payload: P): Promise<ApprovalContext>;
   /**
@@ -503,6 +516,16 @@ export async function dispatchCommand(
     }
 
     try {
+      const precheck = definition.precheck;
+      if (precheck) {
+        const refusal = await inWorkspace(tenantDb, ctx.workspaceId, async (tx) => {
+          if (!(await isModuleEnabled(tx, ctx.workspaceId, definition.module))) return undefined;
+          if (await findReceipt(tx, ctx.workspaceId, outer.data.envelope.idempotencyKey)) return undefined;
+          return precheck(tx, ctx, parsedPayload.data);
+        });
+        if (refusal) throw refusal;
+      }
+
       return await inWorkspace(tenantDb, ctx.workspaceId, async (tx) => {
         const authorizedBranchIds =
           definition.branchAuthorization.kind === "branches"
@@ -692,6 +715,12 @@ export async function dispatchCommand(
               ? new CommandError(409, "DUPLICATE_BRANCH_CODE")
             : violation.constraint === "branches_ws_name_uq"
               ? new CommandError(409, "DUPLICATE_BRANCH_NAME")
+            : violation.constraint === "inventory_items_ws_name_key_uq"
+              ? new CommandError(409, "INVENTORY_ITEM_NAME_TAKEN")
+            : violation.constraint === "stock_movements_reverses_uq"
+              ? new CommandError(409, "STOCK_RECEIPT_ALREADY_REVERSED")
+            : violation.constraint === "parties_ws_active_name_uq"
+              ? new CommandError(409, "PARTY_NAME_TAKEN")
             : new CommandError(
                 409,
                 violation.constraint === "assets_ws_code_uq"
@@ -1125,23 +1154,6 @@ function replayOrConflict(
  */
 function fingerprint(value: unknown): string {
   return fingerprintCanonical(canonicalJson(value));
-}
-
-function canonicalJson(value: unknown): string {
-  return JSON.stringify(canonicalize(value));
-}
-
-function canonicalize(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonicalize);
-  if (value !== null && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value)
-        .filter((entry) => entry[1] !== undefined)
-        .sort(([left], [right]) => left.localeCompare(right))
-        .map(([key, entryValue]) => [key, canonicalize(entryValue)]),
-    );
-  }
-  return value;
 }
 
 function isCommandOutcome(value: unknown): value is CommandOutcome {

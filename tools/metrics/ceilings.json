@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 788742,
+    "ceiling": 888566,
     "raises": [
       {
         "date": "2026-10-06",
@@ -313,11 +313,83 @@
         "from": 781435,
         "to": 788742,
         "reason": "Record pages share one frame (#662): fr/en words for the record header, status block sentences (waiting, rejected, cancelled, missing receipt, trip on the road or closed with gaps), Overview sections, context column and tabs, about 1.8 kB gzip in the always-loaded catalog after trimming duplicates and preset overlays; under 10 ms on a pilot phone at about 5 ms per kB (re-recorded on develop 677b3f7b)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 788742,
+        "to": 804136,
+        "reason": "Train 2026-12-13/14 (#742, #741, #744, #743, #748, #751, #749, #750, #782): branch scope picker, money refresh and missing receipts, pilot words and small UI, session end and sign-in, picture preview, refused work order, vehicle import, Excel export, late-posting hint; one raise replaces the seven per-PR raises. +15394 B gzip over develop's 788742 B, measured on the train tip. The vehicle import screen is most of it and is lazy."
+      },
+      {
+        "date": "2026-12-14",
+        "from": 804136,
+        "to": 807117,
+        "reason": "PIN sign-in for go-live (owner decision 2026-12-14): the fr and en strings for Choose your PIN and Change my PIN ship with the locale catalogs, plus the choose-pin route and server sign-out"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 807117,
+        "to": 808159,
+        "reason": "#770 slice 1: the Overview's widgets, ready-made dashboards and their switcher (+1042 B gzip over develop at c911db25)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 808159,
+        "to": 809164,
+        "reason": "#755: the odometer field on the work-order (open and close) and problem-report forms, and the km coverage line, about 1 kB gzip in lazy chunks (WorkOrderSheet, TrucksPage); the first load does not grow (re-measured over develop 25ad30e7)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 809164,
+        "to": 819493,
+        "reason": "Suppliers (#754): the Suppliers screen, supplier picker and forms, and the Money › By supplier screen, each lazy-loaded"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 819493,
+        "to": 839701,
+        "reason": "Stock parts page and part picker (#753)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 839701,
+        "to": 846972,
+        "reason": "Stock receipts (#757) over develop at c3e98f6b: the Receive parts and Cancel receipt forms and the lazy Receipts list and panel (+7271 B gzip)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 846972,
+        "to": 856504,
+        "reason": "Stock issues (#758): the Take parts out and Return parts forms, the part's Taken out history and Parts from the store on work orders, plus their fr/en strings"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 856504,
+        "to": 860259,
+        "reason": "Stock Overview, value columns and Movements tab (#760)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 860259,
+        "to": 864549,
+        "reason": "Count form, Counts tab and approval dialog (#759)"
+      },
+      {
+        "date": "2026-12-15",
+        "from": 864549,
+        "to": 887215,
+        "reason": "#770 slice 2: drag-and-drop dashboard editor (dnd-kit core and sortable, mouse, touch and keyboard), in its own lazy chunk"
+      },
+      {
+        "date": "2026-12-15",
+        "from": 887215,
+        "to": 888566,
+        "reason": "Opening stock (owner decision 2026-12-15, #32) over develop at 39407b97: the OpeningStockForm chunk on the Stock page and its fr and en words in the i18n catalogs, +1351 B gzip"
       }
     ]
   },
   "web.initial-css-gzip": {
-    "ceiling": 23462,
+    "ceiling": 23945,
     "raises": [
       {
         "date": "2026-10-06",
@@ -402,11 +474,29 @@
         "from": 23330,
         "to": 23462,
         "reason": "#663 FormPage: container-query grid for the 760 px form column and 300 px So far column, sticky footer above the phone bottom bar (re-recorded on develop 2946600c)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 23462,
+        "to": 23756,
+        "reason": "Train 2026-12-13 (#742, #741, #744, #743, #748, #751, #749, #750): branch scope picker, money refresh and missing receipts, pilot words and small UI, session end and sign-in, picture preview, refused work order, vehicle import, Excel export; one raise replaces the seven per-PR raises. +294 B gzip over develop's 23462 B, measured on the train tip (#744 toast position classes and #748 picture preview dialog; their records summed to 337 B)."
+      },
+      {
+        "date": "2026-12-14",
+        "from": 23756,
+        "to": 23848,
+        "reason": "Stock parts page and part picker (#753)"
+      },
+      {
+        "date": "2026-12-15",
+        "from": 23848,
+        "to": 23945,
+        "reason": "#770 slice 2: dashboard editor row and tile classes"
       }
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 285204,
+    "ceiling": 303960,
     "raises": [
       {
         "date": "2026-10-06",
@@ -683,6 +773,72 @@
         "from": 283840,
         "to": 285204,
         "reason": "Record pages share one frame (#662): fr/en words for the record header, status block sentences (waiting, rejected, cancelled, missing receipt, trip on the road or closed with gaps), Overview sections, context column and tabs, about 1.8 kB gzip in the always-loaded catalog after trimming duplicates and preset overlays; under 10 ms on a pilot phone at about 5 ms per kB (re-recorded on develop 677b3f7b)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 285204,
+        "to": 289525,
+        "reason": "Train 2026-12-13 (#742, #741, #744, #743, #748, #751, #749, #750): branch scope picker, money refresh and missing receipts, pilot words and small UI, session end and sign-in, picture preview, refused work order, vehicle import, Excel export; one raise replaces the seven per-PR raises. +4321 B gzip over develop's 285204 B, measured on the train tip (the seven per-PR records summed to 4567 B); about 22 ms on a pilot phone at about 5 ms per kB."
+      },
+      {
+        "date": "2026-12-14",
+        "from": 289525,
+        "to": 290869,
+        "reason": "PIN sign-in for go-live (owner decision 2026-12-14): the fr and en strings for Choose your PIN and Change my PIN ship with the locale catalogs, plus the choose-pin route and server sign-out"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 290869,
+        "to": 290976,
+        "reason": "#770 slice 1: switcher words in both locales and the dashboard search param (+107 B gzip over develop at c911db25)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 290976,
+        "to": 293377,
+        "reason": "Suppliers (#754): the fr and en strings for the supplier list, picker and spend report ship in the eager locale bundles (~1.8 kB of the 2.4 kB), plus the Suppliers route and sidebar row"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 293377,
+        "to": 295056,
+        "reason": "Stock parts page and part picker (#753)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 295056,
+        "to": 297076,
+        "reason": "Stock receipts (#757) over develop at c3e98f6b: the Receive parts and Cancel receipt words and error codes in the first-load i18n catalogs, and the receive-stock and reverse-stock-receipt contracts in the shared contracts chunk (+2020 B gzip)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 297076,
+        "to": 298788,
+        "reason": "Stock issues (#758): the Take parts out and Return parts forms' fr/en strings, the part's Taken out history and Parts from the store on work orders; the locales ship in the first load"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 298788,
+        "to": 299963,
+        "reason": "Stock Overview, value columns and Movements tab (#760)"
+      },
+      {
+        "date": "2026-12-14",
+        "from": 299963,
+        "to": 302019,
+        "reason": "Count form, Counts tab and approval dialog (#759)"
+      },
+      {
+        "date": "2026-12-15",
+        "from": 302019,
+        "to": 303474,
+        "reason": "#770 slice 2: own dashboards in the switcher (read hook, Edit/New buttons) and the editor's words in both locales; the editor itself loads lazily"
+      },
+      {
+        "date": "2026-12-15",
+        "from": 303474,
+        "to": 303960,
+        "reason": "Opening stock (owner decision 2026-12-15, #32) over develop at 39407b97: the Record opening stock command words, its form and history words (stock.opening.*, reverse.openingDescription) in the first-load fr and en i18n catalogs, +486 B gzip"
       }
     ]
   }

@@ -76,6 +76,7 @@ export function TrucksOverview() {
       overview: overviewQuery.data,
       summary: summaryQuery.data,
       comingUp: documentsShown ? comingUpQuery.data : null,
+      documents: todoQuery.data === undefined || comingUpQuery.data === undefined ? undefined : documentRows,
       usage: usageQuery.data,
       groundingCounted,
       t,
@@ -182,6 +183,7 @@ export function overviewTiles({
   overview,
   summary,
   comingUp,
+  documents,
   usage,
   groundingCounted,
   t,
@@ -191,6 +193,8 @@ export function overviewTiles({
   summary: AssetSummary | undefined;
   /** Null when this viewer gets no Documents tab. */
   comingUp: ComingUpResponse | undefined | null;
+  /** The rows the documents card lists (expired, then due), undefined while either read loads. */
+  documents?: FleetDocumentRow[] | undefined;
   /** The km and daily-status read; its board days give "on the road". */
   usage?: FleetUsageResponse | undefined;
   groundingCounted: boolean;
@@ -236,13 +240,13 @@ export function overviewTiles({
   // Trips off: no day can be on the road, so the tile goes rather than reading 0 %.
   if (usage === undefined || usage.trips !== null) tiles.push(onTheRoadTile(usage, t, language));
   if (comingUp !== null) {
-    const due = comingUp?.rows.filter((row) => row.code === "DOCUMENT_DUE") ?? [];
-    const first = due[0];
+    // The same rows as the card under it: expired papers count too.
+    const first = documents?.[0];
     tiles.push({
       id: "documents-due",
-      label: t("assets.overview.tiles.documentsDue", { days: FLEET_DOCUMENT_WINDOW_DAYS }),
-      value: comingUp === undefined ? null : String(due.length),
-      ...(comingUp === undefined
+      label: t("assets.overview.due.window", { days: FLEET_DOCUMENT_WINDOW_DAYS }),
+      value: documents === undefined ? null : String(documents.length),
+      ...(documents === undefined
         ? {}
         : {
             hint:
@@ -250,10 +254,10 @@ export function overviewTiles({
                 ? t("assets.overview.tiles.documentsDueNone")
                 : t("assets.overview.tiles.documentsDueFirst", {
                     code: first.asset?.assetCode ?? "",
-                    date: formatDate(first.dueDate, language),
+                    date: formatDate(first.expiresAt, language),
                   }),
           }),
-      link: { to: "/assets/documents", search: { expiry: "DUE_30" } },
+      link: { to: "/assets/documents" },
     });
   }
   if (overview === undefined || overview.idle !== null) {
@@ -336,11 +340,20 @@ function KmCoverage({ usage }: { usage: FleetUsageResponse }) {
   const { vehicles, knownVehicles } = usage.km.period;
   if (vehicles === 0) return null;
   const tripsWithoutKm = usage.vehicles.reduce((sum, vehicle) => sum + (vehicle.period?.tripsWithoutKm ?? 0), 0);
+  // A reading below the one before it leaves the vehicle's km unknown (#755): say so, never count it.
+  const decreased = usage.vehicles.filter((vehicle) => vehicle.period?.readingDecreased === true).length;
   return (
     <p data-slot="km-coverage" className="-mt-2 text-xs text-muted-foreground">
       {knownVehicles === vehicles
         ? t("assets.overview.km.all", { count: vehicles })
-        : t("assets.overview.km.some", { known: knownVehicles, total: vehicles, missing: tripsWithoutKm })}
+        : usage.trips === null
+          ? // Trips off: only readings can give km (#755), so no trip is "missing".
+            t("overview.usage.kmKnown", { known: knownVehicles, total: vehicles })
+          : t("assets.overview.km.some", { known: knownVehicles, total: vehicles, missing: tripsWithoutKm })}
+      {/* Its own line: a reading went down, so those km are not counted (#755). */}
+      {decreased > 0 && (
+        <span className="block">{t("finance.overview.fuel.notCounted.kmUnknown", { count: decreased })}</span>
+      )}
     </p>
   );
 }

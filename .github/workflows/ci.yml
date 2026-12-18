@@ -82,6 +82,11 @@ jobs:
       # present on ubuntu-latest, so no DATABASE_URL is needed here.
       - run: pnpm test
 
+      # Mutation testing on the pure core (stryker.config.json in each package):
+      # fails when the tests would no longer catch a planted bug as often as
+      # the recorded floor (thresholds.break). docs/testing/property-and-mutation.md
+      - run: pnpm mutation
+
       # End to end over HTTP against the migrated service Postgres above:
       # login, idempotent replay, module gates, finance approval and reversal.
       - name: Smoke the API end to end
@@ -101,3 +106,10 @@ jobs:
       # validity check only — the full cold-start boot is a nightly job.
       - name: Validate docker-compose.yml
         run: docker compose config -q
+
+      # The production stack and its box scripts (docs/howto/production-box.md).
+      # The example env file stands in for the box's real one.
+      - name: Validate the production stack
+        run: |
+          ROUTIQ_ENV_FILE=ops/prod/prod.env.example docker compose -f docker-compose.prod.yml config -q
+          shellcheck ops/prod/*.sh

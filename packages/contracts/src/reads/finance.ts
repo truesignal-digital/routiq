@@ -60,12 +60,30 @@ export const financialEntryFilters = z.object({
   assetId: z.uuid().optional(),
   branchId: z.uuid().optional(),
   /**
+   * Expenses paid to one supplier (ADR-0016), or `NONE`: entries that name no
+   * supplier by id, typed text or blank. How a supplier-spend row opens its
+   * entries.
+   */
+  supplier: z.union([z.uuid(), z.literal("NONE")]).optional(),
+  /**
    * `events` (default): one line per real event (#427). A cancellation whose
    * original falls in the same filtered window is left out and named on the
    * original instead. `books`: every signed row, originals and cancellations.
    */
   view: z.enum(["events", "books"]).optional(),
 });
+
+/**
+ * `GET /v1/finance/entries/export` (#429): the list's filters, without the
+ * view (the file holds both), and the language its headers are written in.
+ */
+export const financialEntryExportQuery = financialEntryFilters.omit({ view: true }).extend({
+  lang: z.enum(["fr", "en"]).optional(),
+});
+export type FinancialEntryExportQuery = z.infer<typeof financialEntryExportQuery>;
+
+/** Above this many rows the export refuses with EXPORT_TOO_LARGE: narrow the filters. */
+export const ENTRY_EXPORT_ROW_LIMIT = 50_000;
 
 /** The cancellation of an original entry, as its line in a money list names it (#427). */
 export const entryCancellation = z.object({
@@ -105,6 +123,8 @@ export const financialEntryListItem = z.object({
   isLatePosting: z.boolean(),
   branchId: z.uuid(),
   counterpartyName: z.string().nullable(),
+  /** The supplier the entry was paid to, when picked from the list (ADR-0016). */
+  supplierId: z.uuid().nullable(),
   paymentMethod: z.enum(["CASH", "MOMO", "OM", "BANK", "OTHER"]),
   estimateStatus: z.enum(["ACTUAL", "ESTIMATED"]),
   postedAt: z.iso.datetime().nullable(),
@@ -151,6 +171,22 @@ export const financialEntryListItem = z.object({
     /** The work order's description, its title on the vehicle's Maintenance tab (#547). */
     workOrderDescription: z.string().nullable(),
   }),
+  /**
+   * On an allocation entry only (docs/specs/stock.md, #758): the stock
+   * movement that moved a part's cost from the store to the vehicle, with the
+   * part and the quantity, so the vehicle's Money says "Pièces du magasin ·
+   * Filtre à huile × 2". Absent on every ordinary entry. Allocation entries
+   * are listed only with an `assetId` filter: the vehicle's Money.
+   */
+  stockMovement: z
+    .object({
+      id: z.uuid(),
+      kind: z.enum(["ISSUE", "RETURN"]),
+      itemName: z.string(),
+      /** Whole units of the part, always positive: the kind says which way. */
+      quantity: z.number().int().positive(),
+    })
+    .optional(),
 });
 
 /** `entries`, not `items`: the published key on /v1/finance/entries (ADR-0003). */

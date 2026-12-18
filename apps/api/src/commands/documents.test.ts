@@ -59,9 +59,11 @@ describe("Documents Command", () => {
   });
 
   const postCommand = async (body: unknown, authToken?: string) => {
+    // The command's name goes in the URL (ADR-0002); the named route ignores a name left in the body.
+    const name = (body as { name?: unknown } | null)?.name;
     return app.inject({
       method: "POST",
-      url: "/v1/commands",
+      url: `/v1/commands/${encodeURIComponent(String(name))}`,
       payload: body as object,
       headers: authToken ? { authorization: `Bearer ${authToken}` } : {},
     });

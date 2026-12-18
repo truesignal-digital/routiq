@@ -1,4 +1,4 @@
-import type { CommandEnvelope, CommandOrigin, CommandWarningCode } from "@routiq/contracts";
+import { STOCK_ONLY_CATEGORY_CODES, type CommandEnvelope, type CommandOrigin, type CommandWarningCode } from "@routiq/contracts";
 import { entryEvidenceState } from "@routiq/domain";
 import { and, eq, inArray } from "drizzle-orm";
 import {
@@ -41,6 +41,11 @@ export interface FinancialEntryWriteRequest {
   categoryCode: string;
   economicDate: string;
   counterpartyName?: string | undefined;
+  /**
+   * The supplier from the list (record-expense v2, ADR-0016). The caller has
+   * checked it and put its name in `counterpartyName`.
+   */
+  partyId?: string | undefined;
   description?: string | undefined;
   amountMinor: number;
   currency: string;
@@ -71,7 +76,7 @@ const WORK_ORDER_COST_STATUSES = new Set(["APPROVED", "COMPLETED"]);
 const LATE_COST_REVIEW: ApprovalDecision = { outcome: "APPROVAL_REQUIRED", ruleId: null };
 
 /** What an entry says, apart from where it is booked: the part an edit may change. */
-export type FinancialEntryFacts = Omit<FinancialEntryWriteRequest, "entryId" | "branchCode">;
+export type FinancialEntryFacts = Omit<FinancialEntryWriteRequest, "entryId" | "branchCode" | "partyId">;
 
 export type EntryCategory = Pick<typeof categories.$inferSelect, "id" | "evidencePolicy">;
 
@@ -107,6 +112,7 @@ export async function writeFinancialEntry(
   envelope: CommandEnvelope,
   request: FinancialEntryWriteRequest,
   approval: ApprovalDecision,
+  source: "manual" | "stock-receipt" = "manual",
 ): Promise<FinancialEntryWriteResult> {
   assertPostingsBalance(request);
 
@@ -121,6 +127,7 @@ export async function writeFinancialEntry(
     ctx,
     request,
     envelope.origin,
+    source,
   );
   // record-expense asks for review already (`requiresReview`); this holds for
   // every other caller, so no path posts a late repair invoice unseen (#82).
@@ -160,6 +167,7 @@ export async function writeFinancialEntry(
     ...(request.counterpartyName === undefined
       ? {}
       : { counterpartyName: request.counterpartyName }),
+    ...(request.partyId === undefined ? {} : { partyId: request.partyId }),
     ...(request.description === undefined
       ? {}
       : { description: request.description }),
@@ -206,6 +214,7 @@ export async function writeFinancialEntry(
       isLatePosting: period?.isLatePosting ?? false,
       branchId: branch.id,
       counterpartyName: request.counterpartyName ?? null,
+      partyId: request.partyId ?? null,
       description: request.description ?? null,
       amountMinor: request.amountMinor,
       currency: request.currency,
@@ -233,6 +242,7 @@ export async function writeFinancialEntry(
       "isLatePosting",
       "branchId",
       "counterpartyName",
+      "partyId",
       "description",
       "amountMinor",
       "currency",
@@ -274,6 +284,7 @@ export async function resolveEntryReferences(
     "direction" | "categoryCode" | "categoryKind" | "categoryRefType" | "postings" | "description"
   >,
   origin: CommandOrigin,
+  source: "manual" | "stock-receipt" | { previousCategoryCode: string },
 ): Promise<EntryReferences> {
   let lateWorkOrderCost = false;
   const categoryMatches = await tx
@@ -304,6 +315,19 @@ export async function resolveEntryReferences(
       referenceType: request.categoryRefType,
       referenceCode: request.categoryCode,
     });
+  }
+
+  if (request.direction === "EXPENSE" && source !== "stock-receipt") {
+    const previous = typeof source === "object" ? source.previousCategoryCode : undefined;
+    if (
+      previous !== request.categoryCode &&
+      (STOCK_ONLY_CATEGORY_CODES.includes(request.categoryCode) ||
+        (previous !== undefined && STOCK_ONLY_CATEGORY_CODES.includes(previous)))
+    ) {
+      throw new CommandError(422, "VALIDATION_FAILED", {
+        issues: [{ code: "custom", path: ["categoryCode"] }],
+      });
+    }
   }
 
   const requestedAssetIds = [

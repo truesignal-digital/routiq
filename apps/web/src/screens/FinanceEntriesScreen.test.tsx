@@ -251,6 +251,21 @@ vi.mock("../finance/useEntry.js", () => ({
   }),
 }));
 
+// The supplier chip names its supplier from the list, by id (#754).
+const SUPPLIER_ID = "00000000-0000-4000-8000-0000000000f1";
+vi.mock("../suppliers/useSuppliers.js", () => ({
+  useSuppliers: () => ({
+    data: {
+      pages: [
+        {
+          items: [{ id: SUPPLIER_ID, displayName: "Garage Tchinda", kind: "GARAGE", phone: null, active: true, rowVersion: 1 }],
+          nextCursor: null,
+        },
+      ],
+    },
+  }),
+}));
+
 // The summary's history button owns a read this suite has no client for.
 vi.mock("@/components/record-history-sheet.js", () => ({ RecordHistorySheet: () => null }));
 
@@ -768,6 +783,29 @@ describe("Entries tab (#664)", () => {
     );
   });
 
+  it("opens the month its count is for, and shows no count on a list of another window", async () => {
+    const user = userEvent.setup();
+    render(<FinanceEntriesScreen />);
+    await user.click(screen.getByRole("button", { name: /finance\.money\.lens\.missing/ }));
+    expect(navigate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: expect.objectContaining({ evidence: "MISSING", economicMonth: "2026-10" }) }),
+    );
+
+    // The To-do opens every month still due: the chip's month count would not be these rows.
+    cleanup();
+    routeSearch.current = { evidence: "MISSING" };
+    render(<FinanceEntriesScreen />);
+    expect(issuedQueries.at(-1)).not.toHaveProperty("economicMonth");
+    const allDue = screen.getByRole("button", { name: /finance\.money\.lens\.missing/ });
+    expect(allDue.textContent).not.toContain("1");
+
+    cleanup();
+    routeSearch.current = { evidence: "MISSING", economicMonth: "2026-10" };
+    render(<FinanceEntriesScreen />);
+    expect(issuedQueries.at(-1)).toMatchObject({ evidence: "MISSING", economicMonth: "2026-10" });
+    expect(screen.getByRole("button", { name: /finance\.money\.lens\.missing/ }).textContent).toContain("1");
+  });
+
   it("names the month an Overview tile opened it on, and drops it on request", async () => {
     const user = userEvent.setup();
     routeSearch.current = { status: "LEDGER", direction: "EXPENSE", economicMonth: "2026-10" };
@@ -780,6 +818,30 @@ describe("Entries tab (#664)", () => {
         search: expect.objectContaining({ economicMonth: undefined, status: "LEDGER", direction: "EXPENSE" }),
       }),
     );
+  });
+
+  it("lists a supplier's entries from a spend row, names the supplier, and drops it on request (#754)", async () => {
+    const user = userEvent.setup();
+    routeSearch.current = { supplier: SUPPLIER_ID, economicMonth: "2026-10", status: "LEDGER", direction: "EXPENSE" };
+    render(<FinanceEntriesScreen />);
+
+    expect(issuedQueries.at(-1)).toMatchObject({ supplier: SUPPLIER_ID, economicMonth: "2026-10", status: "LEDGER" });
+    const chip = document.querySelector("[data-slot='money-supplier-chip']")!;
+    expect(chip.textContent).toBe("finance.entries.filters.supplier");
+    await user.click(chip as HTMLElement);
+    expect(navigate).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        search: expect.objectContaining({ supplier: undefined, economicMonth: "2026-10", status: "LEDGER" }),
+      }),
+    );
+  });
+
+  it("names the entries that point at no supplier (#754)", () => {
+    routeSearch.current = { supplier: "NONE", status: "LEDGER" };
+    render(<FinanceEntriesScreen />);
+
+    expect(issuedQueries.at(-1)).toMatchObject({ supplier: "NONE" });
+    expect(document.querySelector("[data-slot='money-supplier-chip']")!.textContent).toBe("finance.suppliers.notLinked");
   });
 
   it("never renders the approval queue: that is the To approve tab", () => {

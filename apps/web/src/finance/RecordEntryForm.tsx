@@ -13,6 +13,8 @@ import {
 } from "@/components/command-form.js";
 import { MoneyInput } from "@/components/money-input.js";
 import { RuleHint } from "../approval-rules/RuleHint.js";
+import { useMeContext } from "../auth/me.js";
+import { Note } from "../vehicle/parts.js";
 import { RecordText } from "@/components/record-number";
 import { FileUpload } from "@/components/ui/file-upload";
 import {
@@ -35,12 +37,14 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { PinnedAssetField } from "../assets/PinnedAssetField.js";
+import { SupplierPicker } from "../suppliers/SupplierPicker.js";
 import { useAssetRegistrationReference } from "../reference/asset-registration.js";
 import { useAssetOptions } from "../assets/useAssetOptions.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
+import { manualCategories } from "../categories/manual.js";
 import { useCategories } from "../categories/useCategories.js";
-import { localizedLabel } from "../lib/format.js";
+import { formatMonth, localizedLabel } from "../lib/format.js";
 import { notifyCommandSuccess } from "../lib/notify.js";
 import { ALL_BRANCHES } from "../shell/branch-context.js";
 import {
@@ -54,6 +58,8 @@ import {
   toUpdatePendingEntryPayload,
   type FinanceFormState,
 } from "./model.js";
+import { canReadFinance } from "./permissions.js";
+import { latePostingPeriod, postingWaitsForReopen, usePeriods } from "./usePeriods.js";
 
 export type EntryDirection = "EXPENSE" | "REVENUE";
 
@@ -131,6 +137,8 @@ interface RecordFormValues {
   paymentMethod: (typeof PAYMENT_METHODS)[number];
   economicDate: string;
   counterpartyName: string;
+  /** The supplier picked from the list, on a new expense only (record-expense v2). */
+  supplierId: string;
   description: string;
   paymentReference: string;
   assetId: string;
@@ -165,7 +173,7 @@ export function RecordEntryForm({
   recordAgainFrom,
   lateCost: lateCostProp = false,
 }: RecordEntryFormProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const label = useCommandLabel();
   const [entryId] = useState(() => editing?.id ?? crypto.randomUUID());
   // Created on first submit, not on render: cancelling opens no intent.
@@ -198,6 +206,7 @@ export function RecordEntryForm({
         paymentMethod: z.enum(PAYMENT_METHODS),
         economicDate: z.string().min(1, t("form.errors.required")),
         counterpartyName: z.string(),
+        supplierId: z.string(),
         description: lateCost
           ? z.string().trim().min(1, t("form.errors.required"))
           : z.string(),
@@ -221,6 +230,7 @@ export function RecordEntryForm({
             paymentMethod: "CASH",
             economicDate: new Date().toISOString().split("T")[0]!,
             counterpartyName: "",
+            supplierId: "",
             description: "",
             paymentReference: "",
             assetId: pinnedAssetId ?? "",
@@ -233,6 +243,8 @@ export function RecordEntryForm({
             paymentMethod: prefill.paymentMethod,
             economicDate: prefill.economicDate,
             counterpartyName: prefill.counterpartyName ?? "",
+            // Never matched by name (ADR-0016): a copied entry picks its supplier again.
+            supplierId: "",
             description: prefill.description ?? "",
             paymentReference: prefill.paymentReference ?? "",
             assetId: prefill.postings[0]?.assetId ?? pinnedAssetId ?? "",
@@ -244,6 +256,11 @@ export function RecordEntryForm({
   const amountInput = form.watch("amountInput");
   const paymentMethod = form.watch("paymentMethod");
   const economicDate = form.watch("economicDate");
+  const me = useMeContext();
+  // role-config: only the ledger readers may read the months; for the others the form stays silent.
+  const periods = usePeriods(editing === undefined && canReadFinance(me?.role, me?.enabledModules));
+  const monthLocked = editing === undefined && postingWaitsForReopen(periods.data, economicDate);
+  const lateMonth = editing === undefined && !monthLocked ? latePostingPeriod(periods.data, economicDate) : undefined;
   const description = form.watch("description");
   const categoriesQuery = useCategories(
     direction === "EXPENSE" ? "EXPENSE_CATEGORY" : "REVENUE_CATEGORY",
@@ -305,6 +322,9 @@ export function RecordEntryForm({
       amountMinor,
       paymentMethod: values.paymentMethod,
       ...(values.counterpartyName ? { counterpartyName: values.counterpartyName } : {}),
+      ...(values.direction === "EXPENSE" && editing === undefined && values.supplierId
+        ? { supplierId: values.supplierId }
+        : {}),
       ...(values.description ? { description: values.description } : {}),
       ...(values.paymentReference ? { paymentReference: values.paymentReference } : {}),
       ...(values.assetId ? { assetId: values.assetId } : {}),
@@ -341,11 +361,10 @@ export function RecordEntryForm({
 
     const intentRef =
       values.direction === "EXPENSE" ? intentExpenseRef : intentRevenueRef;
-    intentRef.current ??= createCommandIntent<RecordPayload>(
-      client,
-      values.direction === "EXPENSE" ? "record-expense" : "record-revenue",
-      1,
-    );
+    // record-expense v2 names the supplier by id (ADR-0016); revenue keeps v1.
+    intentRef.current ??= values.direction === "EXPENSE"
+      ? createCommandIntent<RecordPayload>(client, "record-expense", 2)
+      : createCommandIntent<RecordPayload>(client, "record-revenue", 1);
 
     const result = await intentRef.current.submit(
       payload,
@@ -532,7 +551,7 @@ export function RecordEntryForm({
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  {(categoriesQuery.data ?? []).map((category) => (
+                  {manualCategories(categoriesQuery.data ?? [], editing?.category.code).map((category) => (
                     <SelectItem key={category.code} value={category.code}>
                       {localizedLabel(category)}
                     </SelectItem>
@@ -560,7 +579,13 @@ export function RecordEntryForm({
                   placeholder={t("finance.record.amountPlaceholder")}
                 />
               </FormControl>
-              {lateCost ? (
+              {monthLocked ? (
+                <Note tone="warning">{t("finance.record.lockedMonthHint")}</Note>
+              ) : lateMonth !== undefined ? (
+                <Note tone="warning">
+                  {t("finance.record.lateMonthHint", { month: formatMonth(lateMonth, i18n.language) })}
+                </Note>
+              ) : lateCost ? (
                 <FormDescription>{t("finance.record.lateCostHint")}</FormDescription>
               ) : (
                 editing === undefined && (
@@ -621,6 +646,40 @@ export function RecordEntryForm({
           )}
         />
 
+        {editing !== undefined && editing.supplierId !== null ? (
+          // The supplier an entry names stays as recorded: an edit changes the
+          // amount and its details, not who was paid (ADR-0016).
+          <div className="flex flex-col gap-1" data-slot="entry-supplier">
+            <span className="text-sm font-medium">{t("finance.record.supplierLabel")}</span>
+            <p className="text-sm text-muted-foreground">{editing.counterpartyName ?? t("common.notRecorded")}</p>
+          </div>
+        ) : direction === "EXPENSE" && editing === undefined ? (
+          <FormField
+            control={form.control}
+            name="supplierId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t("finance.record.supplierLabel")}</FormLabel>
+                <FormControl>
+                  <SupplierPicker
+                    triggerRef={field.ref}
+                    value={field.value || undefined}
+                    onChange={(supplier) => field.onChange(supplier?.id ?? "")}
+                    onBlur={field.onBlur}
+                    defaultKind={categoryCode === "FUEL" ? "FUEL_STATION" : "GARAGE"}
+                    client={client}
+                  />
+                </FormControl>
+                {prefill?.counterpartyName && (
+                  <FormDescription>
+                    {t("finance.record.typedBefore", { name: prefill.counterpartyName })}
+                  </FormDescription>
+                )}
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        ) : (
         <FormField
           control={form.control}
           name="counterpartyName"
@@ -638,6 +697,7 @@ export function RecordEntryForm({
             </FormItem>
           )}
         />
+        )}
 
         {!lateCost && descriptionField}
 

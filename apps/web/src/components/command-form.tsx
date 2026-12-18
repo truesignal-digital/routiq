@@ -201,7 +201,9 @@ export function formPanelClassName(
   width: FormPanelWidth = "record",
 ): string {
   return cn(
-    "gap-0 overflow-y-auto",
+    // The sticky footer (up to two lines of hint and the buttons) sits over the
+    // scrolled content: a field scrolled or focused into view stops above it (#780).
+    "gap-0 overflow-y-auto scroll-pb-28",
     isMobile
       ? "h-[92dvh] max-h-[92dvh] rounded-t-xl"
       : width === "line-items"
@@ -530,6 +532,9 @@ function CommandFormBody(props: CommandFormProps) {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    // A form opened over another (create a part from the receipt form) sits
+    // in a portal; React would still bubble its submit to the form below.
+    event.stopPropagation()
     if (!ready || submitting) return
     onSubmit()
   }

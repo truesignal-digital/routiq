@@ -39,6 +39,11 @@ export const APPEND_ONLY_TABLES = {
   /** A person's links to logins (#569): a link is ended, never rewritten or removed. */
   personLogins: { update: ["ended_at", "ended_by_command_id"], delete: "never" },
   /**
+   * The stores' quantity and value ledger (#757): a receipt is taken back by a
+   * RECEIPT_REVERSAL row that names it; nothing is edited (0055).
+   */
+  stockMovements: { update: [], delete: "never" },
+  /**
    * Posted lines are immutable (trigger financial_postings_immutable). A
    * pending entry's author may replace its lines (#85): the delete trigger
    * financial_postings_pending_delete refuses every other delete (0034).

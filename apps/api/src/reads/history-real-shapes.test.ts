@@ -15,6 +15,7 @@ import { dispatchCommand } from "../commands/dispatcher.js";
 import { platformDb } from "../db/platform.js";
 import { auditEvents, postingPeriods, principals } from "../db/schema.js";
 import { apiClient, seedActor, type Actor } from "../test/client.js";
+import { chooseOwnPin } from "../test/own-pin.js";
 import { createTestApp } from "../test/fixture.js";
 import { setModule, setPreset } from "../test/vendor.js";
 import { seedAsset } from "../test/seed.js";
@@ -89,6 +90,8 @@ describe("record history against the shapes the real commands store", () => {
     });
     expect(provisioned.status, JSON.stringify(provisioned.body)).toBe(200);
     director = (await createSession(ctx.db, { workspaceId, principalId: adminId })).token;
+    // Provisioning set Direction's PIN, so Direction chooses their own first.
+    await chooseOwnPin(ctx.app, director, "482913");
     manager = await seedActor(ctx.db, { workspaceId, role: "ADMIN", displayName: "Boris" });
     mechanic = await seedActor(ctx.db, { workspaceId, role: "TECHNICIAN", displayName: "Hervé" });
 

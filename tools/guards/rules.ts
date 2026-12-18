@@ -154,6 +154,7 @@ const DECISION_SURFACES: ReadonlySet<string> = new Set([
   "CancelWorkOrderForm",
   "IssueDecisionForm",
   "IssueSeverityForm",
+  "StockCountDecisionForm",
   "ReleaseForm",
   "CloseTripDialog",
   "ReopenTripDialog",

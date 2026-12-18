@@ -4,7 +4,14 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { i18n } from "../i18n/index.js";
-import { CommandForm, PinnedField, ReasonField, type CommandFormProps, type CommandSurface } from "./command-form.js";
+import {
+  CommandForm,
+  formPanelClassName,
+  PinnedField,
+  ReasonField,
+  type CommandFormProps,
+  type CommandSurface,
+} from "./command-form.js";
 import { Sheet, SheetContent } from "./ui/sheet.js";
 
 beforeAll(async () => {
@@ -263,6 +270,14 @@ describe("CommandForm in a dialog taller than the window (#470)", () => {
     expect(body?.contains(screen.getByRole("textbox", { name: "Summary" }))).toBe(true);
     expect(body?.contains(screen.getByRole("heading", { name: "Cancel work order" }))).toBe(false);
     expect(body?.contains(footerButtons().at(-1) ?? null)).toBe(false);
+  });
+});
+
+describe("the form panel under its sticky footer (#780)", () => {
+  it.each([true, false])("keeps a field scrolled into view clear of the footer (phone %s)", (isMobile) => {
+    // jsdom has no layout; the scroll padding is what stops the browser short of the footer.
+    expect(formPanelClassName(isMobile).split(" ")).toContain("scroll-pb-28");
+    expect(formPanelClassName(isMobile, "line-items").split(" ")).toContain("scroll-pb-28");
   });
 });
 

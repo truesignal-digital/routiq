@@ -211,7 +211,7 @@ export async function loadAvailability(
 /**
  * The newest current reading, ODOMETER first: a vehicle with a kilometre count
  * is read by it, and HOURS is the fallback for plant that only runs standing.
- * The caller answers null when ACTIVITIES is off.
+ * Readings belong to ASSETS (#755), so every vehicle page has it.
  */
 export async function loadLastReading(
   tx: TenantTx,
@@ -241,6 +241,7 @@ export async function loadLastReading(
     .orderBy(
       sql`(${meterReadings.readingType} = 'ODOMETER') desc`,
       desc(meterReadings.observedAt),
+      desc(meterReadings.createdAt),
       desc(meterReadings.id),
     )
     .limit(1);

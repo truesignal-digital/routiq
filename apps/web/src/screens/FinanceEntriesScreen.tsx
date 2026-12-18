@@ -19,6 +19,7 @@ import { useMeContext } from "@/auth/me.js";
 import { assetDisplayName } from "@/assets/display.js";
 import { useAssets } from "@/assets/useAssets.js";
 import { EntrySummary } from "@/finance/EntrySummary.js";
+import { ExportEntriesButton } from "@/finance/ExportEntriesButton.js";
 import { ReverseEntryForm } from "@/finance/EntryDecisionForms.js";
 import { RecordAgainSheet } from "@/finance/RecordAgainSheet.js";
 import {
@@ -34,9 +35,11 @@ import {
   useFinanceEntryColumns,
   type FinanceEntryColumnId,
 } from "@/finance/entryColumns.js";
-import { useEntries } from "@/finance/useEntries.js";
+import { useEntries, type UseEntriesParams } from "@/finance/useEntries.js";
 import { formatDate, formatMonth } from "@/lib/format.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
+import { useBranchScopedParams } from "@/shell/branch-scope.js";
+import { useSuppliers } from "@/suppliers/useSuppliers.js";
 
 const STATUS_OPTIONS = financialEntryFilters.shape.status.unwrap().options;
 const DIRECTION_OPTIONS = financialEntryFilters.shape.direction.unwrap().options;
@@ -106,6 +109,7 @@ function FinanceEntriesContent() {
     assetId: search.assetId ?? "",
     evidence: search.evidence ?? "",
     economicMonth: search.economicMonth ?? "",
+    supplier: search.supplier ?? "",
   }), [search]);
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>(searchFilters);
   // Restore the list lens on history navigation as well as fresh deep links.
@@ -123,11 +127,19 @@ function FinanceEntriesContent() {
         status: STATUS_OPTIONS.find((status) => status === values["status"]),
         direction: DIRECTION_OPTIONS.find((direction) => direction === values["direction"]),
         assetId: values["assetId"] || undefined,
+        // A supplier-spend row's drill-down (#754), shown as a chip; cleared with the rest.
+        supplier: supplierFilter(values["supplier"]),
         view: search.view === "waiting" ? undefined : search.view,
       },
     });
   };
   const setFilter = (key: string, value: string) => changeFilters({ ...filterValues, [key]: value });
+  // Only shown where it is the rows the chip opens: the summary month, by economic date.
+  const chipMonth = filterValues["economicMonth"] ?? "";
+  const missingCount =
+    summary !== undefined && (chipMonth === summary.month || (chipMonth === "" && filterValues["evidence"] !== "MISSING"))
+      ? summary.missingReceipt.count
+      : undefined;
   const changeBooks = (next: boolean) =>
     void navigate({
       to: "/finance/entries",
@@ -151,16 +163,22 @@ function FinanceEntriesContent() {
 
   // `sort` rides in the query key, so reordering starts a fresh cursor rather
   // than stitching pages from two different orders together.
-  const entriesQuery = useEntries({
+  const listFilters: Omit<UseEntriesParams, "view" | "sort"> = {
     ...(filterValues["status"] ? { status: filterValues["status"] } : {}),
     ...(filterValues["direction"] ? { direction: filterValues["direction"] } : {}),
     ...(periodCode ? { periodCode } : {}),
     ...(filterValues["economicMonth"] ? { economicMonth: filterValues["economicMonth"] } : {}),
     ...(filterValues["evidence"] === "MISSING" ? { evidence: "MISSING" as const } : {}),
     ...(filterValues["assetId"] ? { assetId: filterValues["assetId"] } : {}),
+    ...(filterValues["supplier"] ? { supplier: filterValues["supplier"] } : {}),
+  };
+  const entriesQuery = useEntries({
+    ...listFilters,
     ...(books ? { view: "books" as const } : {}),
     ...(sort ? { sort } : {}),
   });
+  // The file holds both views (Entries and Books sheets), so only the filters ride along.
+  const exportParams = useBranchScopedParams(listFilters);
 
   const assetsQuery = useAssets();
   const {
@@ -233,8 +251,15 @@ function FinanceEntriesContent() {
         render: (
           <MissingReceiptToggle
             pressed={filterValues["evidence"] === "MISSING"}
-            count={summary?.missingReceipt.count}
-            onToggle={(pressed) => setFilter("evidence", pressed ? "MISSING" : "")}
+            count={missingCount}
+            onToggle={(pressed) =>
+              changeFilters({
+                ...filterValues,
+                evidence: pressed ? "MISSING" : "",
+                // The count is the summary month's, so pressing opens that month.
+                economicMonth: pressed && !filterValues["economicMonth"] ? (summary?.month ?? "") : (filterValues["economicMonth"] ?? ""),
+              })
+            }
           />
         ),
       },
@@ -247,6 +272,20 @@ function FinanceEntriesContent() {
                 <MonthChip
                   month={filterValues["economicMonth"]}
                   onClear={() => setFilter("economicMonth", "")}
+                />
+              ),
+            },
+          ]
+        : []),
+      ...(filterValues["supplier"]
+        ? [
+            {
+              columnId: "supplier",
+              type: "custom" as const,
+              render: (
+                <SupplierChip
+                  supplier={filterValues["supplier"]}
+                  onClear={() => setFilter("supplier", "")}
                 />
               ),
             },
@@ -266,8 +305,13 @@ function FinanceEntriesContent() {
             },
           ]
         : []),
+      {
+        columnId: "export",
+        type: "custom" as const,
+        render: <ExportEntriesButton params={exportParams} />,
+      },
     ],
-    [assetOptions, t, filterValues, summary?.missingReceipt.count, canReadBooks, books],
+    [assetOptions, t, filterValues, missingCount, summary?.month, canReadBooks, books, exportParams],
   );
 
   const allEntries = entriesQuery.data?.pages.flatMap((page) => page.entries) ?? [];
@@ -424,6 +468,43 @@ function FinanceEntriesContent() {
         />
       )}
     </>
+  );
+}
+
+/** The URL's supplier filter: a supplier id or `NONE`, anything else dropped. */
+function supplierFilter(value: string | undefined): string | undefined {
+  return value === undefined || value === "" ? undefined : value;
+}
+
+/**
+ * The supplier a spend row opened the list on (#754), named and removable.
+ * The name comes from the supplier list by id, never from the entries' text.
+ */
+function SupplierChip({ supplier, onClear }: { supplier: string; onClear: () => void }) {
+  const { t } = useTranslation();
+  const known = useSuppliers({ includeInactive: "true" }, supplier !== "NONE");
+  const displayName =
+    supplier === "NONE"
+      ? undefined
+      : known.data?.pages.flatMap((page) => page.items).find((item) => item.id === supplier)?.displayName;
+  const name =
+    supplier === "NONE"
+      ? t("finance.suppliers.notLinked")
+      : displayName === undefined
+        ? t("finance.entries.filters.oneSupplier")
+        : t("finance.entries.filters.supplier", { name: displayName });
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      size="desktop-sm"
+      data-slot="money-supplier-chip"
+      aria-label={t("finance.money.lens.clear", { name })}
+      onClick={onClear}
+    >
+      {name}
+      <X aria-hidden />
+    </Button>
   );
 }
 

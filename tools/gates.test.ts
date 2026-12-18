@@ -165,6 +165,128 @@ describe("git guardrails hook", () => {
       decide("gh pr merge 601 --admin", ctx);
       expect(ctx.views).toEqual([]);
     });
+
+    describe("merge gate (owner decision 2026-12-14: strict gates, risky paths wait)", () => {
+      const gated = (verdict: string | undefined) => {
+        const calls: { selector: string | undefined; sha: string; repo: string | undefined; env: Record<string, string> }[] = [];
+        return {
+          calls,
+          ctx: { ...context(), mergeGate: (selector: string | undefined, sha: string, repo: string | undefined, env: Record<string, string>) => (calls.push({ selector, sha, repo, env }), verdict) },
+        };
+      };
+
+      it("blocks a develop merge the gate refuses, with the gate's reasons", () => {
+        const { ctx } = gated("merge-gate: #601 needs the owner or more work: No review:approve label.");
+        expect(decide(`gh pr merge 601 --merge --match-head-commit ${SHA}`, ctx)).toMatch(/No review:approve label/);
+      });
+
+      it("allows a develop merge the gate passes, handing it the PR, the pinned head and inline env", () => {
+        const { ctx, calls } = gated(undefined);
+        expect(decide(`ROUTIQ_OWNER_REQUESTED=601 gh pr merge 601 --merge --match-head-commit=${SHA}`, ctx)).toBeUndefined();
+        expect(calls).toEqual([{ selector: "601", sha: SHA, repo: undefined, env: { ROUTIQ_OWNER_REQUESTED: "601" } }]);
+      });
+
+      it("hands the gate the repository gh merges in", () => {
+        const { ctx, calls } = gated(undefined);
+        decide(`gh pr merge 601 -R o/r --merge --match-head-commit ${SHA}`, ctx);
+        decide(`gh pr merge 601 --repo=o/s --merge --match-head-commit ${SHA}`, ctx);
+        expect(calls.map((call) => call.repo)).toEqual(["o/r", "o/s"]);
+      });
+
+      it.each([`gh pr merge 601 -R a/b -R o/r --merge --match-head-commit ${SHA}`, `gh pr merge 601 -R a/b --repo=o/r --merge --match-head-commit ${SHA}`])(
+        "refuses a merge naming two repositories: %s",
+        (command) => {
+          const { ctx, calls } = gated(undefined);
+          expect(decide(command, ctx)).toMatch(/one of each part|more than one repository/);
+          expect(calls).toEqual([]);
+        },
+      );
+
+      it.each([
+        [`gh pr merge 601 -R a/b -Ro/r --merge --match-head-commit ${SHA}`, /-R owner\/name/],
+        [`gh pr merge 601 -R=o/r --merge --match-head-commit ${SHA}`, /-R owner\/name/],
+        [`gh pr merge 601 -sR o/r --match-head-commit ${SHA}`, /-R owner\/name/],
+        [`gh pr merge 601 -sRo/r --match-head-commit ${SHA}`, /-R owner\/name/],
+        [`GH_REPO=a/b gh pr merge 601 -R o/r --merge --match-head-commit ${SHA}`, /not GH_REPO or GH_HOST/],
+        [`GH_REPO=a/b gh pr merge 601 --merge --match-head-commit ${SHA}`, /not GH_REPO or GH_HOST/],
+        [`GH_HOST=ghe.example gh pr merge 601 --merge --match-head-commit ${SHA}`, /not GH_REPO or GH_HOST/],
+        [`gh pr merge https://github.com/o/r/pull/601 --merge --match-head-commit ${SHA}`, /exactly as|by number, not by URL/],
+      ])("refuses a repository the gate could misread: %s", (command, reason) => {
+        const { ctx, calls } = gated(undefined);
+        expect(decide(command, ctx)).toMatch(reason);
+        expect(calls).toEqual([]);
+      });
+
+      it.each([
+        [`gh pr merge -sb 601 602 --match-head-commit ${SHA}`, "a clustered flag taking the next word"],
+        [`gh pr merge 601 -st x --match-head-commit ${SHA}`, "a clustered subject flag"],
+        [`gh pr merge 601 -s --match-head-commit=${SHA} --match-head-commit ${"a".repeat(40)}`, "a second pin"],
+        [`gh pr merge 601 -s -b "--match-head-commit=${SHA}" --match-head-commit ${"a".repeat(40)}`, "a pin hidden in a body"],
+        [`gh pr merge --squash #601 --match-head-commit ${SHA}`, "a #-prefixed number the shell drops"],
+        [`gh pr merge feature-branch --merge --match-head-commit ${SHA}`, "a branch selector"],
+        [`gh pr merge --merge --match-head-commit ${SHA}`, "no PR number"],
+        [`gh pr merge 601 --match-head-commit ${SHA}`, "no merge method"],
+        [`gh pr merge 601 -- --merge --match-head-commit ${SHA}`, "a -- separator"],
+      ])("refuses a merge not in the one gated form: %s (%s)", (command) => {
+        const { ctx, calls } = gated(undefined);
+        expect(decide(command, ctx)).toMatch(/A gated merge is written exactly as/);
+        expect(calls).toEqual([]);
+      });
+
+      it.each([
+        `gh pr merge 601 --merge --match-head-commit ${SHA}`,
+        `gh pr merge 601 -R o/r --squash --match-head-commit=${SHA}`,
+        `gh pr merge --rebase --repo o/r --match-head-commit ${SHA} 601`,
+      ])("lets the one gated form through to the gate: %s", (command) => {
+        const { ctx, calls } = gated(undefined);
+        expect(decide(command, ctx)).toBeUndefined();
+        expect(calls).toHaveLength(1);
+      });
+
+      it.each([
+        `gh pr -R o/r merge 601 -s --match-head-commit ${SHA}`,
+        `gh pr -Ro/r merge 601 --admin -s`,
+        `gh pr --repo o/r merge 601 -sd`,
+        `gh -R o/r pr merge 601 --admin -s`,
+        `gh --repo=o/r pr merge 601 -s`,
+      ])("refuses flags before merge, which would skip every merge check: %s", (command) => {
+        expect(decide(command, context())).toMatch(/every flag after `merge`/);
+      });
+
+      it.each([
+        `env -u GITHUB_TOKEN GH_CONFIG_DIR=/home/u/.config/gh gh pr merge 601 --squash --admin`,
+        `env -i GH_CONFIG_DIR=/home/u/.config/gh gh pr merge 601 --admin -s`,
+        `timeout 120 env GH_CONFIG_DIR=/home/u/.config/gh gh pr merge 601 --squash --delete-branch`,
+        `sudo -E GH_CONFIG_DIR=/root/.config/gh gh pr merge 601 --admin -s`,
+        `flock /tmp/gh gh pr merge 601 --admin -s`,
+      ])("checks the real gh when an earlier word ends in /gh: %s", (command) => {
+        expect(decide(command, context())).toMatch(/--admin|Deleting remote branches/);
+      });
+
+      it("gates the real gh after a word ending in /gh", () => {
+        const { ctx, calls } = gated("merge-gate: refused");
+        expect(decide(`nice env GH_CONFIG_DIR=/x/gh gh pr merge 601 --squash --match-head-commit ${SHA}`, ctx)).toMatch(/refused/);
+        expect(calls).toHaveLength(1);
+      });
+
+      it("leaves other gh pr commands that mention merge alone", () => {
+        expect(decide("gh pr create --title merge --body merge", context())).toBeUndefined();
+        expect(decide("gh pr view 601 --json mergeable", context())).toBeUndefined();
+      });
+
+      it.each([
+        "gh api -X PUT repos/o/r/pulls/601/ccr/auto_merge -f merge_method=squash",
+        "gh api -X PUT repos/o/r/pulls/601/auto_merge",
+      ])("blocks the auto-merge route: %s", (command) => {
+        expect(decide(command, context())).toMatch(/Auto-merge/);
+      });
+
+      it("does not run the gate for a merge already refused on base", () => {
+        const { ctx, calls } = gated(undefined);
+        expect(decide(`gh pr merge 602 --merge --match-head-commit ${SHA}`, ctx)).toMatch(/main/);
+        expect(calls).toEqual([]);
+      });
+    });
   });
 
   it("tracks cd and inline env per command", () => {

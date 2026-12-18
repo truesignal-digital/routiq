@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AssetOverview, ComingUpResponse, FinanceOverviewResponse, FleetUsageResponse, ModuleCode, Role, TodoResponse } from "@routiq/contracts";
+import type { AssetOverview, ComingUpResponse, FinanceOverviewResponse, FleetUsageResponse, ModuleCode, MyDashboard, Role, TodoResponse } from "@routiq/contracts";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { DLA, internalFleetOverview, testOverview } from "../finance/dashboard/test-overview.js";
 import { i18n } from "../i18n/index.js";
@@ -14,7 +14,7 @@ const navigate = vi.fn();
 
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => navigate,
-  useSearch: () => ({}),
+  useSearch: () => state.search,
   useRouterState: ({ select }: { select: (state: { location: { pathname: string } }) => unknown }) =>
     select({ location: { pathname: "/" } }),
   Link: ({
@@ -39,6 +39,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 const state = vi.hoisted(() => ({
+  search: {} as { range?: string; dashboard?: string },
   overview: undefined as FinanceOverviewResponse | undefined,
   branchId: undefined as string | undefined,
   mobile: false,
@@ -47,6 +48,7 @@ const state = vi.hoisted(() => ({
   usage: undefined as FleetUsageResponse | undefined,
   usageEnabled: [] as boolean[],
   fleet: undefined as AssetOverview | undefined,
+  mine: [] as MyDashboard[],
 }));
 
 vi.mock("../overview/useMoneyOverview.js", () => ({
@@ -64,6 +66,10 @@ vi.mock("../assets/useAssetOverview.js", () => ({
 vi.mock("../dashboard/useFleetAttention.js", () => ({
   useTodo: () => ({ data: state.todo, isError: false, refetch: vi.fn() }),
   useComingUp: () => ({ data: state.comingUp, isError: false, refetch: vi.fn() }),
+}));
+vi.mock("../dashboard/useMyDashboards.js", () => ({
+  useMyDashboards: () => ({ data: { dashboards: state.mine }, isError: false }),
+  useInvalidateMyDashboards: () => () => Promise.resolve(),
 }));
 vi.mock("../shell/branch-context.js", () => ({ useAmbientBranchId: () => state.branchId }));
 vi.mock("../hooks/use-mobile", () => ({ useIsMobile: () => state.mobile }));
@@ -147,6 +153,8 @@ const digits = (text: string | null | undefined) => (text ?? "").replace(/\D/g, 
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");
+  state.search = {};
+  navigate.mockClear();
   state.overview = testOverview();
   state.branchId = undefined;
   state.mobile = false;
@@ -155,6 +163,7 @@ beforeEach(async () => {
   state.usage = undefined;
   state.usageEnabled = [];
   state.fleet = FLEET;
+  state.mine = [];
   vi.stubGlobal("ResizeObserver", class {
     observe() {}
     unobserve() {}
@@ -206,6 +215,14 @@ describe("Dashboard › Overview", () => {
     expect(counted).toContain("84 posted entries and 27 closed");
     expect(counted).toContain("6 entries in the period wait for approval");
     expect(counted).toContain("5 ");
+    expect(counted).not.toContain("no receipt");
+    expect(document.querySelector("[data-slot='dashboard-missing-receipt']")?.textContent).toBe(
+      "4 entries in the period have no receipt.",
+    );
+    // It opens the rows it counts (#777).
+    expect(screen.getByRole("link", { name: "4 entries in the period have no receipt." }).getAttribute("href")).toBe(
+      "/finance/entries?evidence=MISSING&economicMonth=2026-10",
+    );
   });
 
   it("opens on the 1st with last month's summary above the tiles and the expenses jump named (#667)", () => {
@@ -278,7 +295,7 @@ describe("Dashboard › Overview", () => {
   it("puts the top five To do rows first on a phone, with a link to all of them", () => {
     renderTab(<DashboardOverviewTab />);
     const card = document.querySelector("[data-slot='dashboard-todo-card']") as HTMLElement;
-    expect(card.className).toContain("order-first");
+    expect(card.closest("[data-widget='todo']")?.className).toContain("order-first");
     expect(within(card).getAllByRole("listitem")).toHaveLength(5);
     expect(within(card).getByRole("link", { name: "See all 7" }).getAttribute("href")).toBe("/to-do");
     expect(within(card).getByText("Ranked by safety, then money · all your branches")).toBeTruthy();
@@ -408,5 +425,132 @@ describe("Dashboard › Profit by vehicle and Profit by branch", () => {
     expect(document.querySelector("[data-slot='company-costs-note']")?.textContent).toBe(
       `Company costs (${money(640_000)}) are not split by branch.`,
     );
+  });
+});
+
+describe("Dashboard › Overview › ready-made dashboards (#770)", () => {
+  const widgetSlots = () =>
+    [...document.querySelectorAll("[data-slot^='dashboard-'], [data-slot='overview-summary']")]
+      .map((element) => element.getAttribute("data-slot"))
+      .filter((slot) => slot !== "dashboard-overview" && slot !== "dashboard-switcher" && slot !== "dashboard-period");
+
+  it("opens on Company, the Overview as before, with a switcher naming the three", () => {
+    renderTab(<DashboardOverviewTab />);
+    const overview = document.querySelector("[data-slot='dashboard-overview']");
+    expect(overview?.getAttribute("data-dashboard")).toBe("company");
+    const switcher = screen.getByRole("radiogroup", { name: "Dashboard shown" });
+    expect(within(switcher).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Company", "Money", "Fleet"]);
+    expect(within(switcher).getByRole("radio", { name: "Company" }).getAttribute("aria-checked")).toBe("true");
+    for (const slot of ["dashboard-why", "dashboard-todo-card", "dashboard-vehicles-card", "dashboard-months", "dashboard-branches-card", "dashboard-coming-up"]) {
+      expect(document.querySelector(`[data-slot='${slot}']`), slot).not.toBeNull();
+    }
+    expect(tileIds().length).toBeGreaterThan(0);
+    // The old Overview's columns (dashboards.html .grid2 and three thirds), not a new grid.
+    const todoRow = document.querySelector("[data-widget='todo']")?.parentElement;
+    expect(todoRow?.className).toContain("lg:grid-cols-[1.35fr_1fr]");
+    expect(document.querySelector("[data-widget='comingUp']")?.parentElement?.className).toContain("lg:grid-cols-3");
+  });
+
+  it("keeps the dashboard on the cards' links to the Profit tabs", () => {
+    state.search = { dashboard: "money", range: "3-months" };
+    renderTab(<DashboardOverviewTab />);
+    const vehicles = document.querySelector("[data-slot='dashboard-vehicles-card']") as HTMLElement;
+    expect(within(vehicles).getByRole("link", { name: "Open the tab" }).getAttribute("href")).toBe(
+      "/profit-by-vehicle?range=3-months&dashboard=money",
+    );
+  });
+
+  it("shows Fleet as To do, Coming up and the vehicles, with no money summary or charts", () => {
+    state.search = { dashboard: "fleet" };
+    renderTab(<DashboardOverviewTab />);
+    expect(document.querySelector("[data-slot='dashboard-overview']")?.getAttribute("data-dashboard")).toBe("fleet");
+    expect(widgetSlots()).toEqual(["dashboard-todo-card", "dashboard-coming-up", "dashboard-vehicles-card"]);
+    expect(tileIds()).toEqual([]);
+  });
+
+  it("shows Money without To do or Coming up", () => {
+    state.search = { dashboard: "money" };
+    renderTab(<DashboardOverviewTab />);
+    expect(document.querySelector("[data-slot='dashboard-todo-card']")).toBeNull();
+    expect(document.querySelector("[data-slot='dashboard-coming-up']")).toBeNull();
+    for (const slot of ["dashboard-why", "dashboard-months", "dashboard-vehicles-card", "dashboard-branches-card"]) {
+      expect(document.querySelector(`[data-slot='${slot}']`), slot).not.toBeNull();
+    }
+  });
+
+  it("switches by address and keeps the range; Company is the bare address", async () => {
+    state.search = { range: "3-months" };
+    const user = userEvent.setup();
+    renderTab(<DashboardOverviewTab />);
+    const lastSearch = () => {
+      const call = navigate.mock.lastCall?.[0] as { to: string; search: (previous: object) => object };
+      expect(call.to).toBe("/");
+      // Built from the address at the moment of the click, so a range chosen just before is kept.
+      return call.search({ range: "3-months" });
+    };
+    await user.click(screen.getByRole("radio", { name: "Fleet" }));
+    expect(lastSearch()).toEqual({ range: "3-months", dashboard: "fleet" });
+    await user.click(screen.getByRole("radio", { name: "Company" }));
+    expect(lastSearch()).toEqual({ range: "3-months" });
+  });
+
+  it("keeps the chosen dashboard when the range changes", async () => {
+    state.search = { dashboard: "money" };
+    const user = userEvent.setup();
+    renderTab(<DashboardOverviewTab />);
+    await user.click(screen.getByRole("radio", { name: "12 months" }));
+    expect(navigate).toHaveBeenLastCalledWith({ to: "/", search: { range: "12-months", dashboard: "money" } });
+  });
+
+  it.each([
+    ["Profit by vehicle", () => <DashboardVehiclesTab />],
+    ["Profit by branch", () => <DashboardBranchesTab />],
+  ])("keeps the chosen dashboard when the range changes on %s (#808)", async (_tab, tab) => {
+    state.search = { dashboard: "fleet" };
+    const user = userEvent.setup();
+    renderTab(tab());
+    await user.click(screen.getByRole("radio", { name: "12 months" }));
+    expect(navigate).toHaveBeenLastCalledWith({ to: "/", search: { range: "12-months", dashboard: "fleet" } });
+  });
+});
+
+describe("Dashboard › Overview › my own dashboards (#770 slice 2)", () => {
+  const MINE: MyDashboard = {
+    id: "0b7c1a52-3f0e-4c3a-9a51-6f5b1d1c2e3f",
+    name: "Monday",
+    version: 2,
+    rows: [
+      { layout: "halves", widgets: ["todo", "comingUp"] },
+      { layout: "full", widgets: ["months"] },
+    ],
+  };
+
+  it("offers the viewer's own dashboards after the ready-made ones, and opens one by its id", () => {
+    state.mine = [MINE];
+    state.search = { dashboard: MINE.id };
+    renderTab(<DashboardOverviewTab />);
+    const switcher = screen.getByRole("radiogroup", { name: "Dashboard shown" });
+    expect(within(switcher).getAllByRole("radio").map((radio) => radio.textContent)).toEqual([
+      "Company",
+      "Money",
+      "Fleet",
+      "Monday",
+    ]);
+    expect(document.querySelector("[data-slot='dashboard-overview']")?.getAttribute("data-dashboard")).toBe(MINE.id);
+    expect(document.querySelector("[data-widget='todo']")?.parentElement?.className).toContain("lg:grid-cols-2");
+    expect(document.querySelector("[data-slot='dashboard-why']")).toBeNull();
+    expect(document.querySelector("[data-slot='dashboard-months']")).not.toBeNull();
+  });
+
+  it("opens the editor on the dashboard shown, and closes it on Cancel", async () => {
+    const user = userEvent.setup();
+    renderTab(<DashboardOverviewTab />);
+    await user.click(screen.getByRole("button", { name: "Edit dashboard" }));
+    const editor = await screen.findByRole("region", { name: "Dashboard editor" });
+    expect(within(editor).getByLabelText("Name")).toHaveProperty("value", "My Company");
+    expect(within(editor).getAllByRole("button", { name: /^Move row/ })).toHaveLength(4);
+    await user.click(within(editor).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("region", { name: "Dashboard editor" })).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "Dashboard shown" })).not.toBeNull();
   });
 });

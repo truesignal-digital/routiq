@@ -33,11 +33,13 @@ import { decidablePendingEntries } from "./approvals-queue.js";
 import { daysBetween, documentAttentionRows, evidenceStillDueSql, maintenanceItems } from "./asset-attention.js";
 import { addDays, currentBusinessDate } from "./business-date.js";
 import { defineRead } from "./define-read.js";
+import { entryEvidenceMissingSql } from "./entry-evidence.js";
 import { fuelOutliers } from "./fleet-usage.js";
 import { readableEntrySql } from "./money-scope.js";
 import { invalidRequest } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { dayStartSql, workspaceTimezone } from "./workspace-day.js";
+import { ordinaryEntrySql } from "./entry-kind.js";
 
 /** No new operational records after these (§4.1), so nothing on them waits. */
 const DISPOSED = ["SOLD", "RETIRED", "WRITTEN_OFF"] as const;
@@ -238,7 +240,11 @@ async function approvalRows(tx: TenantTx, auth: AuthContext, today: Today): Prom
   return [...byCurrency.values()].map((sum) => summedRow("ENTRIES_AWAITING_APPROVAL", sum, today));
 }
 
-/** Entries the caller may read that still owe a receipt (ENTRY_EVIDENCE_MISSING), per currency. */
+/**
+ * Entries the caller may read that still owe a receipt, per currency, in any
+ * month: the rows `/v1/finance/entries?evidence=MISSING` lists with no month.
+ * A locked month still takes a receipt (attach-evidence ignores the lock).
+ */
 async function evidenceRows(tx: TenantTx, auth: AuthContext, today: Today): Promise<TodoRow[]> {
   const sums = await tx
     .select({
@@ -248,7 +254,7 @@ async function evidenceRows(tx: TenantTx, auth: AuthContext, today: Today): Prom
       oldest: sql<Date>`min(${financialEntries.createdAt})`.mapWith(financialEntries.createdAt),
     })
     .from(financialEntries)
-    .where(and(readableEntrySql(auth), evidenceStillDueSql()))
+    .where(and(readableEntrySql(auth), entryEvidenceMissingSql()))
     .groupBy(financialEntries.currency);
   return sums.map((sum) =>
     summedRow("ENTRIES_EVIDENCE_MISSING", { ...sum, amountMinor: BigInt(sum.amountMinor) }, today),
@@ -285,6 +291,8 @@ async function periodRows(tx: TenantTx, auth: AuthContext, today: Today): Promis
   const end = nextMonthStart(period.periodCode);
   const inMonth: SQL[] = [
     eq(financialEntries.workspaceId, auth.workspaceId),
+    // The month's waiting and unreceipted entries: never an allocation (#758).
+    ordinaryEntrySql(),
     gte(financialEntries.economicDate, `${period.periodCode}-01`),
     lt(financialEntries.economicDate, end),
   ];
@@ -323,9 +331,9 @@ async function periodRows(tx: TenantTx, auth: AuthContext, today: Today): Promis
  * fuel per km this month (#668), by the Money Overview's own figures. `since`
  * is the month's first day, when the month's figures started counting.
  */
-async function fuelRows(tx: TenantTx, auth: AuthContext, today: Today): Promise<TodoRow[]> {
+async function fuelRows(tx: TenantTx, auth: AuthContext, today: Today, tripsOn: boolean): Promise<TodoRow[]> {
   const since = `${today.businessDate.slice(0, 7)}-01T00:00:00.000Z`;
-  return (await fuelOutliers(tx, auth, today.timezone)).map((outlier) => ({
+  return (await fuelOutliers(tx, auth, today.timezone, tripsOn)).map((outlier) => ({
     code: "FUEL_PER_KM_HIGH",
     severity: "WARNING",
     link: { kind: "asset", id: outlier.assetId, number: outlier.assetCode },
@@ -377,9 +385,9 @@ async function loadTodo(tx: TenantTx, auth: AuthContext, modules: ReadonlySet<Mo
     if (todoWaitsOn("ENTRIES_AWAITING_APPROVAL", auth.role)) rows.push(...(await approvalRows(tx, auth, today)));
     if (todoWaitsOn("ENTRIES_EVIDENCE_MISSING", auth.role)) rows.push(...(await evidenceRows(tx, auth, today)));
     if (todoWaitsOn("PERIOD_OPEN", auth.role)) rows.push(...(await periodRows(tx, auth, today)));
-    // Km come from trips and belong to vehicles: fuel per km needs both modules.
-    if (modules.has("ACTIVITIES") && modules.has("ASSETS") && todoWaitsOn("FUEL_PER_KM_HIGH", auth.role)) {
-      rows.push(...(await fuelRows(tx, auth, today)));
+    // Km come from the vehicle's readings, else its trips (#755): fuel per km needs Vehicles only.
+    if (modules.has("ASSETS") && todoWaitsOn("FUEL_PER_KM_HIGH", auth.role)) {
+      rows.push(...(await fuelRows(tx, auth, today, modules.has("ACTIVITIES"))));
     }
   }
   const ranked = rankTodo(rows);

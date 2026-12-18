@@ -188,10 +188,9 @@ describe("Sentry Observability", () => {
       const commandId = randomUUID();
       const response = await ctx.app.inject({
         method: "POST",
-        url: "/v1/commands",
+        url: "/v1/commands/sentry-explode",
         headers: { authorization: `Bearer ${token}` },
         payload: {
-          name: "sentry-explode",
           version: 1,
           envelope: {
             commandId,
@@ -227,10 +226,9 @@ describe("Sentry Observability", () => {
       // 400: invalid payload
       let response = await ctx.app.inject({
         method: "POST",
-        url: "/v1/commands",
+        url: "/v1/commands/register-asset",
         headers: { authorization: `Bearer ${token}` },
         payload: {
-          name: "register-asset",
           version: 1,
           envelope: {
             commandId: randomUUID(),
@@ -264,10 +262,9 @@ describe("Sentry Observability", () => {
 
       response = await ctx.app.inject({
         method: "POST",
-        url: "/v1/commands",
+        url: "/v1/commands/register-asset",
         headers: { authorization: `Bearer ${limitedToken}` },
         payload: {
-          name: "register-asset",
           version: 1,
           envelope: {
             commandId: randomUUID(),
@@ -294,10 +291,9 @@ describe("Sentry Observability", () => {
       const idempotencyKey = `idem-${randomUUID()}`;
       response = await ctx.app.inject({
         method: "POST",
-        url: "/v1/commands",
+        url: "/v1/commands/register-asset",
         headers: { authorization: `Bearer ${token}` },
         payload: {
-          name: "register-asset",
           version: 1,
           envelope: {
             commandId: randomUUID(),
@@ -320,10 +316,9 @@ describe("Sentry Observability", () => {
       // 409: duplicate idempotency key
       response = await ctx.app.inject({
         method: "POST",
-        url: "/v1/commands",
+        url: "/v1/commands/register-asset",
         headers: { authorization: `Bearer ${token}` },
         payload: {
-          name: "register-asset",
           version: 1,
           envelope: {
             commandId: randomUUID(),

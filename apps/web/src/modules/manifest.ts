@@ -1,3 +1,4 @@
+import type { ComponentType } from "react";
 import type {
   ModuleCode,
   NavCountKey,
@@ -36,6 +37,8 @@ export const FIELD_SLOTS = [
   "assets.attentionGrounding",
   /** A trip's money: its entries and net on the trip's page. */
   "trip.money",
+  /** A work order's "Parts from the store": what it took from the store, and Issue parts. */
+  "workOrder.stockParts",
   /** The vehicle's status sentence naming its last trip, or that it has none. */
   "vehicle.lastTrip",
 ] as const;
@@ -96,6 +99,13 @@ export interface WebModuleManifest {
   fields: readonly FieldSlot[];
   /** Tabs it adds to another module's page (PAGE_TABS). */
   pageTabs: readonly PageTabKey[];
+  /**
+   * The vehicle panel's form for an action this module adds, when no core
+   * file draws it: the panel renders it in place, and the form reads the
+   * vehicle from the vehicle context. Lazy, so the module's form loads only
+   * when it opens.
+   */
+  vehicleForms?: Partial<Record<VehicleActionKey, ComponentType>> | undefined;
 }
 
 /** The slots a manifest fills by key, as opposed to nav rows, which it defines whole. */
@@ -152,6 +162,15 @@ export function contributes(
 ): boolean {
   const owner = contributionOwner(slot, key);
   return owner === undefined || (enabledModules?.includes(owner) ?? false);
+}
+
+/** The form a module draws for one of its vehicle actions; undefined when core draws it. */
+export function moduleVehicleForm(key: string): ComponentType | undefined {
+  for (const manifest of installed) {
+    const form = manifest.vehicleForms?.[key as VehicleActionKey];
+    if (form !== undefined) return form;
+  }
+  return undefined;
 }
 
 /** Every module's sidebar rows, each with its owner as `module`. */

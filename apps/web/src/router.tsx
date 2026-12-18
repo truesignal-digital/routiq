@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import type { StockMovementKind } from "@routiq/contracts";
 import {
   createRootRouteWithContext,
   createRoute,
@@ -42,6 +43,7 @@ import { lazyScreen, retryFailedScreens } from "./shell/lazy-screen.js";
  * and search validation run before a screen's code arrives.
  */
 const AssetRegisterScreen = lazyScreen(() => import("./screens/AssetRegisterScreen.js"), "AssetRegisterScreen");
+const ImportVehiclesScreen = lazyScreen(() => import("./assets/import/ImportVehiclesScreen.js"), "ImportVehiclesScreen");
 // The Trucks page's frame, its Overview and its list load as one chunk, like
 // the Money tabs (#664); the Documents tab is the Documents module's own file.
 const TrucksFrame = lazyScreen(() => import("./assets/TrucksPage.js"), "TrucksFrame");
@@ -55,19 +57,23 @@ const DashboardTodoTab = lazyScreen(() => import("./dashboard/DashboardTodoTab.j
 const DashboardOverviewTab = lazyScreen(() => import("./screens/FinanceDashboard.js"), "DashboardOverviewTab");
 const DashboardVehiclesTab = lazyScreen(() => import("./screens/FinanceDashboard.js"), "DashboardVehiclesTab");
 const DashboardBranchesTab = lazyScreen(() => import("./screens/FinanceDashboard.js"), "DashboardBranchesTab");
+const ChoosePinScreen = lazyScreen(() => import("./screens/ChoosePinScreen.js"), "ChoosePinScreen");
 const MySettingsScreen = lazyScreen(() => import("./screens/MySettingsScreen.js"), "MySettingsScreen");
 const PersonsScreen = lazyScreen(() => import("./screens/PersonsScreen.js"), "PersonsScreen");
+const SuppliersScreen = lazyScreen(() => import("./screens/SuppliersScreen.js"), "SuppliersScreen");
 const UsersScreen = lazyScreen(() => import("./screens/UsersScreen.js"), "UsersScreen");
 const FinanceRecordScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceRecordScreen");
 const FinanceEntriesScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceEntriesScreen");
 const FinanceScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceScreen");
 const FinanceOverviewScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceOverviewScreen");
 const FinanceApproveScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceApproveScreen");
+const FinanceSuppliersScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceSuppliersScreen");
 const TripsFrame = lazyScreen(() => import("./activities/TripsPage.js"), "TripsFrame");
 const TripsOverview = lazyScreen(() => import("./activities/TripsPage.js"), "TripsOverview");
 const ActivitiesScreen = lazyScreen(() => import("./activities/TripsPage.js"), "ActivitiesScreen");
 const PlanningTab = lazyScreen(() => import("./scheduling/PlanningTab.js"), "PlanningTab");
 const MaintenanceScreen = lazyScreen(() => import("./screens/MaintenanceScreen.js"), "MaintenanceScreen");
+const StockScreen = lazyScreen(() => import("./screens/StockScreen.js"), "StockScreen");
 const ActivityDetailScreen = lazyScreen(() => import("./screens/ActivityDetailScreen.js"), "ActivityDetailScreen");
 const ActivitySheetScreen = lazyScreen(() => import("./screens/ActivitySheetScreen.js"), "ActivitySheetScreen");
 const FinanceEntryDetailScreen = lazyScreen(() => import("./screens/FinanceEntryDetailScreen.js"), "FinanceEntryDetailScreen");
@@ -153,6 +159,8 @@ const LOADERS = {
   activities: () => import("./routes/activities.loader.js"),
   finance: () => import("./routes/finance.loader.js"),
   maintenance: () => import("./routes/maintenance.loader.js"),
+  stock: () => import("./routes/stock.loader.js"),
+  suppliers: () => import("./routes/suppliers.loader.js"),
 };
 
 /**
@@ -188,13 +196,26 @@ const loginRoute = createRoute({
   component: LoginScreen,
 });
 
+/** A PIN someone else set is replaced here before the shell opens (owner decision 2026-12-14). */
+const choosePinRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/choose-pin",
+  beforeLoad: () => {
+    if (!sessionStore.getActive()) throw redirect({ to: "/login" });
+  },
+  component: ChoosePinScreen,
+});
+
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "app",
   beforeLoad: ({ location }) => {
-    if (!sessionStore.getActive()) {
+    const session = sessionStore.getActive();
+    if (!session) {
       throw redirect({ to: "/login", search: { redirect: location.href } });
     }
+    // Before any loader starts a read the API would refuse (PIN_CHANGE_REQUIRED).
+    if (session.pinChangeRequired) throw redirect({ to: "/choose-pin" });
   },
   loader: ({ context, location }) =>
     import("./shell/shell-loader.js").then(({ loadShell }) => loadShell(context.queryClient, location.href)),
@@ -216,6 +237,8 @@ const homeRoute = createRoute({
   id: "home",
   validateSearch: z.object({
     range: z.enum(["3-months", "12-months"]).optional().catch(undefined),
+    // The Overview's dashboard (#770): a ready-made one as `DASHBOARD_PARAMS` spells it, or one of the viewer's own by id.
+    dashboard: z.union([z.enum(["money", "fleet"]), z.uuid()]).optional().catch(undefined),
   }),
   loader: (args) => startReads(args, () => LOADERS.home().then((load) => load.home(args))),
   pendingComponent: HomeSkeleton,
@@ -316,6 +339,13 @@ const assetsNewRoute = createRoute({
   path: "/assets/new",
   pendingComponent: ScreenPending,
   component: AssetRegisterScreen,
+});
+
+const assetsImportRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/assets/import",
+  pendingComponent: ScreenPending,
+  component: ImportVehiclesScreen,
 });
 
 /**
@@ -479,6 +509,24 @@ const financeApproveRoute = createRoute({
   errorComponent: SectionError,
 });
 
+// Spend per supplier for a month (#754); the bare address is this month.
+const financeSuppliersRoute = createRoute({
+  getParentRoute: () => financeRoute,
+  path: "suppliers",
+  validateSearch: z.object({
+    month: z
+      .string()
+      .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+      .optional()
+      .catch(undefined),
+  }),
+  loaderDeps: ({ search }) => search,
+  loader: (args) => startReads(args, () => LOADERS.finance().then((load) => load.financeSupplierSpend(args))),
+  component: FinanceSuppliersScreen,
+  pendingComponent: TabSkeleton,
+  errorComponent: SectionError,
+});
+
 /**
  * The Trips page (#665): one header over Overview, Trips and, while
  * Scheduling is on, Planning. A trip's page and its sheet sit outside.
@@ -585,6 +633,57 @@ const maintenanceWorkOrdersRoute = createRoute({
   loader: (args) => startReads(args, () => LOADERS.maintenance().then((load) => load.maintenanceWorkOrders(args))),
 });
 
+/**
+ * The Stock page (#753, #760): Overview at the bare address, then Parts and
+ * Movements, each with its own address. The screen sends a role that does
+ * not read the store's value from the Overview to Parts.
+ */
+const stockRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/stock",
+  pendingComponent: ModuleListSkeleton,
+  component: StockScreen,
+});
+
+const stockOverviewRoute = createRoute({
+  getParentRoute: () => stockRoute,
+  path: "/",
+  loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockOverview(args))),
+});
+
+const stockPartsRoute = createRoute({
+  getParentRoute: () => stockRoute,
+  path: "parts",
+  // Words, not `true`: the router reads a bare `true` as a boolean.
+  validateSearch: z.object({ show: z.enum(["all", "negative"]).optional().catch(undefined) }),
+  loaderDeps: ({ search }) => search,
+  loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockParts(args))),
+});
+
+/** Stock › Counts (#759): counts waiting by default; `status` shows the decided ones. */
+const stockCountsRoute = createRoute({
+  getParentRoute: () => stockRoute,
+  path: "counts",
+  validateSearch: z.object({ status: z.enum(["APPROVED", "REJECTED"]).optional().catch(undefined) }),
+  loaderDeps: ({ search }) => search,
+  loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockCounts(args))),
+});
+
+const stockMovementsRoute = createRoute({
+  getParentRoute: () => stockRoute,
+  path: "movements",
+  // The kinds spelled here, not imported: the contract's module carries the
+  // receipt schemas, which would join the first load.
+  validateSearch: z.object({
+    kind: z
+      .enum(["RECEIPT", "RECEIPT_REVERSAL", "ISSUE", "RETURN", "ADJUSTMENT"] as const satisfies readonly StockMovementKind[])
+      .optional()
+      .catch(undefined),
+  }),
+  loaderDeps: ({ search }) => search,
+  loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockMovements(args))),
+});
+
 const financeEntryDetailRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/finance/entries/$entryId",
@@ -646,6 +745,15 @@ const personsRoute = createRoute({
   component: PersonsScreen,
 });
 
+// Suppliers are core (ADR-0016): the garages, stations and parts sellers every preset pays.
+const suppliersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/more/suppliers",
+  loader: (args) => startReads(args, () => LOADERS.suppliers().then((load) => load.suppliers(args))),
+  pendingComponent: SettingsListSkeleton,
+  component: SuppliersScreen,
+});
+
 const usersRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/more/users",
@@ -669,11 +777,13 @@ const companySettingsRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
+  choosePinRoute,
   appRoute.addChildren([
     homeRoute.addChildren([indexRoute, dashboardTodoRoute, dashboardVehiclesRoute, dashboardBranchesRoute]),
     assetsRoute.addChildren([assetsOverviewRoute, assetsListRoute, assetsDocumentsRoute]),
-    // Before the $assetId route, or "new" reads as an asset id.
+    // Before the $assetId route, or "new" and "import" read as an asset id.
     assetsNewRoute,
+    assetsImportRoute,
     assetDetailRoute.addChildren([
       vehicleNowRoute,
       vehicleMaintenanceRoute,
@@ -688,11 +798,13 @@ const routeTree = rootRoute.addChildren([
     activityRecordRoute,
     activityDetailRoute,
     maintenanceRoute.addChildren([maintenanceOverviewRoute, maintenanceProblemsRoute, maintenanceWorkOrdersRoute]),
+    stockRoute.addChildren([stockOverviewRoute, stockPartsRoute, stockMovementsRoute, stockCountsRoute]),
     financeRoute.addChildren([
       financeOverviewRoute,
       financeRecordRoute,
       financeEntriesRoute,
       financeApproveRoute,
+      financeSuppliersRoute,
     ]),
     financeEntryDetailRoute,
     financeApprovalsRoute,
@@ -700,6 +812,7 @@ const routeTree = rootRoute.addChildren([
     moreRoute,
     mySettingsRoute,
     personsRoute,
+    suppliersRoute,
     usersRoute,
     branchesRoute,
     companySettingsRoute,
@@ -763,6 +876,7 @@ export const SCREENS_BY_USE = [
   FinanceOverviewScreen,
   FinanceEntriesScreen,
   MaintenanceScreen,
+  StockScreen,
   ActivityDetailScreen,
   FinanceEntryDetailScreen,
   MaintenanceTab,
@@ -775,11 +889,16 @@ export const SCREENS_BY_USE = [
   PlanningTab,
   FinanceRecordScreen,
   FinanceApproveScreen,
+  FinanceSuppliersScreen,
   ActivitySheetScreen,
   AssetRegisterScreen,
+  ImportVehiclesScreen,
   MySettingsScreen,
+  // Opened once per new login or PIN reset, so last among what a member may meet.
+  ChoosePinScreen,
   FinancePeriodsScreen,
   PersonsScreen,
+  SuppliersScreen,
   UsersScreen,
   BranchesScreen,
   CompanySettingsScreen,

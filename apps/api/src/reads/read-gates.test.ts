@@ -117,7 +117,13 @@ describe("read gates (#59)", () => {
   });
 
   it("serves identity and reference reads to every role, whatever modules are off", async () => {
-    for (const url of ["/v1/me", "/v1/commands", "/v1/categories?kind=EXPENSE_CATEGORY", "/v1/reference/asset-registration"]) {
+    const urls = [
+      "/v1/me",
+      "/v1/commands",
+      "/v1/categories?kind=EXPENSE_CATEGORY",
+      "/v1/reference/asset-registration",
+    ];
+    for (const url of urls) {
       expect((await read(token("technician"), url)).statusCode, url).toBe(200);
       expect((await read(token("closedAdmin"), url)).statusCode, url).toBe(200);
     }

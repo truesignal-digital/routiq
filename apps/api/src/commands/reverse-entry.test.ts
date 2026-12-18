@@ -491,10 +491,9 @@ describe("reverse-entry.v1", () => {
   ) {
     return ctx.app.inject({
       method: "POST",
-      url: "/v1/commands",
+      url: `/v1/commands/${name}`,
       headers: { authorization: `Bearer ${token}` },
       payload: {
-        name,
         version: 1,
         envelope: {
           commandId: randomUUID(),

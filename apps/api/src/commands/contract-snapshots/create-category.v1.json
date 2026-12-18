@@ -15,7 +15,8 @@
         "REVENUE_CATEGORY",
         "EXPENSE_CATEGORY",
         "DOCUMENT_TYPE",
-        "ISSUE_TYPE"
+        "ISSUE_TYPE",
+        "PART_CATEGORY"
       ]
     },
     "code": {

@@ -7,6 +7,8 @@ export const AUTH_ERROR_CODES = [
   "AUTH_INVALID_TOKEN",
   "AUTH_INVALID_CREDENTIALS",
   "AUTH_LOCKED",
+  /** 403: the member must replace a PIN someone else set before anything else (`change-my-pin`). */
+  "PIN_CHANGE_REQUIRED",
 ] as const;
 
 export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
@@ -19,6 +21,14 @@ export type ValidationErrorCode = (typeof VALIDATION_ERROR_CODES)[number];
 export const TELEMETRY_ERROR_CODES = ["RATE_LIMITED"] as const;
 
 export type TelemetryErrorCode = (typeof TELEMETRY_ERROR_CODES)[number];
+
+/**
+ * A read that refuses on its own terms. `EXPORT_TOO_LARGE`: an export above
+ * its row limit (#429); `metadata` carries `limit` and `count`.
+ */
+export const READ_ERROR_CODES = ["EXPORT_TOO_LARGE"] as const;
+
+export type ReadErrorCode = (typeof READ_ERROR_CODES)[number];
 
 export const COMMAND_ERROR_CODES = [
   "COMMAND_NOT_FOUND",
@@ -89,11 +99,68 @@ export const COMMAND_ERROR_CODES = [
   "DUPLICATE_WORKSPACE_SLUG",
   "PRESET_DISABLED",
   "DUPLICATE_CATEGORY_CODE",
+  /**
+   * `register-supplier` or `update-supplier` naming a supplier the way another
+   * active party of the workspace is already named, compared trimmed, without
+   * case and with single spaces (ADR-0016). `metadata.partyId` is the one that
+   * holds the name. Duplicates are refused, never merged.
+   */
+  "PARTY_NAME_TAKEN",
   "CATEGORY_LAYER_INVALID",
   "CATEGORY_ALREADY_INACTIVE",
   "CATEGORY_ALREADY_ACTIVE",
   "PRESET_ALREADY_SET",
   "LAST_PRESET",
+  /**
+   * A part whose name another part of this workspace already has, compared
+   * trimmed and without case or accents (`inventory_items_ws_name_key_uq`):
+   * "Filtre à huile" = " filtre a HUILE ".
+   */
+  "INVENTORY_ITEM_NAME_TAKEN",
+  /**
+   * `reverse-stock-receipt` on a receipt already taken back (#757). A receipt
+   * is reversed at most once (`stock_movements_reverses_uq`).
+   */
+  "STOCK_RECEIPT_ALREADY_REVERSED",
+  /**
+   * `reverse-stock-receipt` while the receipt's invoice still waits in Money's
+   * approval queue: approve or reject the invoice first, then take the
+   * receipt back.
+   */
+  "STOCK_RECEIPT_EXPENSE_PENDING",
+  /**
+   * The store's arithmetic refused the movement (`packages/domain`
+   * stock-valuation's RangeError): a quantity or a value it cannot take.
+   */
+  "STOCK_VALUATION_REFUSED",
+  /**
+   * `return-stock` for more than the issue still has out: what was issued less
+   * what already came back (#758). `metadata.remainingQuantity` says how many
+   * may still come back.
+   */
+  "STOCK_RETURN_EXCEEDS_ISSUE",
+  /**
+   * `count-stock` with no reason while the count differs from the system
+   * (#759): only the server knows the system quantity at the time of the
+   * count, so it is the one that asks. `metadata.systemQuantity` says what the
+   * store held.
+   */
+  "STOCK_COUNT_REASON_REQUIRED",
+  /**
+   * Direction approving or rejecting a count that an Administrateur did not
+   * make (docs/specs/stock.md, Proposed 3): an Administrateur decides counts;
+   * Direction decides only an Administrateur's own, so that no Administrateur
+   * waits on themselves.
+   */
+  "STOCK_COUNT_ADMIN_DECIDES",
+  /**
+   * Owner decision (#843, 2026-12-17): `approve-stock-count` on a
+   * count whose store balance moved since it was made, or that kept no
+   * balance version (made before migration 0060). Nothing is written and the
+   * count stays SUBMITTED: reject it and count again. `metadata` carries
+   * `systemQuantity`, `onHandQuantity` and `versionRecorded`.
+   */
+  "STOCK_COUNT_STALE",
   /** A username already exists in this workspace (`credentials_ws_username_uq`). */
   "USERNAME_TAKEN",
   /** Demoting or deactivating the workspace's only remaining active DIRECTOR. */
@@ -116,6 +183,17 @@ export const COMMAND_ERROR_CODES = [
    * login belongs to one person (ADR-0010); unlink it from them first.
    */
   "LOGIN_ALREADY_LINKED",
+  /**
+   * `change-my-pin` with a current PIN that does not open the caller's login.
+   * Counts toward PIN_CHANGE_LOCKED.
+   */
+  "CURRENT_PIN_INCORRECT",
+  /**
+   * `change-my-pin` while the login is locked. Wrong PINs typed at sign-in and
+   * wrong current PINs here count on one counter; the fifth locks both doors for
+   * fifteen minutes. `metadata.retryAfterSeconds` says how long.
+   */
+  "PIN_CHANGE_LOCKED",
   /** DIRECTOR always covers every branch, so its branch scope can only be ALL. */
   "DIRECTOR_REQUIRES_ALL_BRANCHES",
   /** Deactivating the workspace's only remaining active branch. */
@@ -297,6 +375,12 @@ export const COMMAND_WARNING_CODES = [
    * the trip's `discrepancy_codes`.
    */
   "TRIP_STARTED_AFTER_CANCELLATION",
+  /**
+   * An issue took the store's balance of the part below zero (#758). Warn,
+   * don't block: the part left the shelf. The movement keeps the
+   * NEGATIVE_BALANCE flag until a receipt or a count brings the balance back.
+   */
+  "STOCK_NEGATIVE_BALANCE",
 ] as const;
 
 export type CommandWarningCode = (typeof COMMAND_WARNING_CODES)[number];
@@ -341,7 +425,7 @@ export const TRIP_CONFLICT_CODES = [
 
 export type TripConflictCode = (typeof TRIP_CONFLICT_CODES)[number];
 
-export type ApiErrorCode = AuthErrorCode | ValidationErrorCode | CommandErrorCode;
+export type ApiErrorCode = AuthErrorCode | ValidationErrorCode | CommandErrorCode | ReadErrorCode;
 
 export interface ApiError {
   error: { code: ApiErrorCode; metadata?: Record<string, unknown> };

@@ -2,16 +2,22 @@ import {
   CANCELLATION_REASON_CODES,
   CATEGORY_KINDS,
   EVIDENCE_POLICIES,
+  INVENTORY_UNITS,
   MODULE_CODES,
   NOTE_ENTITY_TYPES,
   PRINCIPAL_TYPES,
   PROFITABILITY_LAYERS,
   ROLES,
+  STORED_STOCK_COUNT_REASONS,
+  STOCK_COUNT_STATUSES,
+  STOCK_MOVEMENT_KINDS,
   SUMMARY_SCHEDULES,
+  SUPPLIER_KINDS,
   TEMPLATE_CODES,
   TRIP_CANCELLATION_REASONS,
   type ActivityCompletenessCode,
   type CommandWarningCode,
+  type DashboardRowData,
   type TripDiscrepancyCode,
 } from "@routiq/contracts";
 import { sql } from "drizzle-orm";
@@ -153,6 +159,12 @@ export const credentials = pgTable(
     pinHash: text("pin_hash").notNull(),
     failedAttempts: integer("failed_attempts").notNull().default(0),
     lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    /**
+     * The PIN was set by someone other than the member (provisioning, add-member,
+     * reset-member-pin), so they must choose their own before doing anything
+     * else. `change-my-pin` clears it; `requireAuth` holds every other route.
+     */
+    pinChangeRequired: boolean("pin_change_required").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     disabledAt: timestamp("disabled_at", { withTimezone: true }),
   },
@@ -565,8 +577,17 @@ export const financialEntries = pgTable(
     branchId: uuid("branch_id")
       .notNull()
       .references(() => branches.id),
-    /** Counterparty entity deferred — free text at MTP. */
+    /**
+     * The payee as text: typed, or the supplier's name when the entry picked one
+     * (ADR-0016), written at that moment so a later rename does not rewrite it.
+     */
     counterpartyName: text("counterparty_name"),
+    /**
+     * The supplier the entry was paid to, picked from the list (ADR-0016). Null
+     * on revenue and on entries that typed the payee. Composite tenant FK
+     * `(workspace_id, party_id)` in migration 0053; never changes after insert.
+     */
+    partyId: uuid("party_id").references((): AnyPgColumn => parties.id),
     description: text("description"),
     /** SIGNED minor units (XAF exponent 0). Reversal entries carry the negated amount. */
     amountMinor: bigint("amount_minor", { mode: "bigint" }).notNull(),
@@ -591,6 +612,15 @@ export const financialEntries = pgTable(
      */
     reversalReasonCode: text("reversal_reason_code", { enum: CANCELLATION_REASON_CODES }),
     reversalReasonText: text("reversal_reason_text"),
+    /**
+     * ORDINARY: money that moved, listed in Money. ALLOCATION (docs/specs/stock.md,
+     * #758): a cost moved from the store to a vehicle; amount 0, two signed
+     * postings in their own categories, POSTED at once, never listed with the
+     * entries and never edited or cancelled in Money. Set once at insert.
+     */
+    entryKind: text("entry_kind", { enum: ["ORDINARY", "ALLOCATION"] })
+      .notNull()
+      .default("ORDINARY"),
     postedAt: timestamp("posted_at", { withTimezone: true }),
     rowVersion: integer("row_version").notNull().default(1),
     createdByCommandId: uuid("created_by_command_id")
@@ -603,6 +633,43 @@ export const financialEntries = pgTable(
     // An entry is reversed at most once — structural backstop for ENTRY_ALREADY_REVERSED.
     uniqueIndex("financial_entries_reverses_uq").on(t.workspaceId, t.reversesEntryId),
     index("financial_entries_ws_period_idx").on(t.workspaceId, t.postingPeriodId),
+  ],
+);
+
+/**
+ * A company or individual outside the fleet's own staff that the fleet pays or
+ * that pays it (ADR-0016). Roles are columns: `supplier_kind` is non-null
+ * exactly when the party is a supplier. Workspace-wide, no branch. Deactivated,
+ * never deleted. Two active parties never share a `normalized_name`.
+ */
+export const parties = pgTable(
+  "parties",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    displayName: text("display_name").notNull(),
+    /** Trimmed, lower-case, single spaces: the search and duplicate key. */
+    normalizedName: text("normalized_name").notNull(),
+    partyType: text("party_type", { enum: ["COMPANY", "INDIVIDUAL"] })
+      .notNull()
+      .default("COMPANY"),
+    /** The supplier role (CHECK in migration 0053). */
+    supplierKind: text("supplier_kind", { enum: SUPPLIER_KINDS }),
+    phone: text("phone"),
+    active: boolean("active").notNull().default(true),
+    rowVersion: integer("row_version").notNull().default(1),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("parties_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("parties_ws_active_name_uq")
+      .on(t.workspaceId, t.normalizedName)
+      .where(sql`${t.active}`),
   ],
 );
 
@@ -1372,6 +1439,42 @@ export const companySettings = pgTable("company_settings", {
 });
 
 /**
+ * A person's own dashboards (#770): a name and rows of widgets, saved by
+ * `save-my-dashboard` and read back by `GET /v1/dashboards/mine` on any
+ * device. The owner is the member who saved it; nobody else reads or changes
+ * it. `remove-my-dashboard` stamps `removed_at` and the row stays, like every
+ * record a command wrote (§10).
+ */
+export const dashboards = pgTable(
+  "dashboards",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    ownerPrincipalId: uuid("owner_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    name: text("name").notNull(),
+    rows: jsonb("rows").$type<DashboardRowData[]>().notNull(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    updatedByCommandId: uuid("updated_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    rowVersion: integer("row_version").notNull().default(1),
+  },
+  (t) => [
+    uniqueIndex("dashboards_ws_id_uq").on(t.workspaceId, t.id),
+    index("dashboards_ws_owner_idx").on(t.workspaceId, t.ownerPrincipalId, t.createdAt),
+  ],
+);
+
+/**
  * Field telemetry from the web app (ADR-0011). Its own schema because it is
  * measurement, not business state: no command writes it, no read serves it to
  * a tenant, and the runtime role may only INSERT (plus DELETE of expired rows,
@@ -1410,5 +1513,222 @@ export const telemetryEvents = telemetry.table(
   (t) => [
     index("telemetry_events_received_idx").on(t.receivedAt),
     index("telemetry_events_kind_name_idx").on(t.kind, t.name, t.receivedAt),
+  ],
+);
+
+/**
+ * A magasin (Stock spec, docs/specs/stock.md): where parts are kept, under a
+ * branch. One default "Magasin principal" per branch, created the first time a
+ * command needs it (`ensureDefaultStockLocation`) inside that command's
+ * transaction, and by migration 0054 for every branch of a workspace that had
+ * INVENTORY on. No command creates a second one yet. Rows the migration made
+ * carry no command.
+ */
+export const stockLocations = pgTable(
+  "stock_locations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    branchId: uuid("branch_id")
+      .notNull()
+      .references(() => branches.id),
+    name: text("name").notNull(),
+    isDefault: boolean("is_default").notNull().default(false),
+    active: boolean("active").notNull().default(true),
+    createdByCommandId: uuid("created_by_command_id").references(() => commands.id),
+    rowVersion: integer("row_version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("stock_locations_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("stock_locations_ws_branch_default_uq")
+      .on(t.workspaceId, t.branchId)
+      .where(sql`${t.isDefault}`),
+  ],
+);
+
+/**
+ * A part (Article, docs/specs/stock.md, #753). Belongs to the workspace, not a
+ * branch: every magasin stocks the same parts. `name_key` is the name trimmed,
+ * without case or accents (`inventoryItemNameKey` in @routiq/contracts); it is
+ * unique per workspace and is what the search matches. Deactivated, never
+ * deleted.
+ */
+export const inventoryItems = pgTable(
+  "inventory_items",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    name: text("name").notNull(),
+    nameKey: text("name_key").notNull(),
+    /** A category of kind PART_CATEGORY. */
+    categoryId: uuid("category_id").references(() => categories.id),
+    unit: text("unit", { enum: INVENTORY_UNITS }).notNull(),
+    /** Unused until low-stock alerts. */
+    minimumQuantity: integer("minimum_quantity"),
+    active: boolean("active").notNull().default(true),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    rowVersion: integer("row_version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("inventory_items_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("inventory_items_ws_name_key_uq").on(t.workspaceId, t.nameKey),
+  ],
+);
+
+/**
+ * The quantity and value ledger of the stores (docs/specs/stock.md, #757).
+ * Append-only: routiq_app has no UPDATE or DELETE on it (migration 0055). A
+ * receipt is taken back by a RECEIPT_REVERSAL row that names it, at most once
+ * (`stock_movements_reverses_uq`); the original stays. Quantity and value are
+ * SIGNED, so a store's balance is the sum of its rows.
+ */
+export const stockMovements = pgTable(
+  "stock_movements",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    /** Per workspace, from number_counters ('STOCK_MOVEMENT'), gap-free. */
+    movementNumber: integer("movement_number").notNull(),
+    kind: text("kind", { enum: STOCK_MOVEMENT_KINDS }).notNull(),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => inventoryItems.id),
+    locationId: uuid("location_id")
+      .notNull()
+      .references(() => stockLocations.id),
+    /** Signed whole units of the part's unit. */
+    quantity: integer("quantity").notNull(),
+    /** Signed XAF (exponent 0). A receipt's value is quantity × unit price, exactly. */
+    valueMinor: bigint("value_minor", { mode: "bigint" }).notNull(),
+    currency: char("currency", { length: 3 }).notNull().default("XAF"),
+    economicDate: date("economic_date").notNull(),
+    /** NEGATIVE_BALANCE when the movement took the balance below zero. */
+    flags: text("flags").array().notNull().default(sql`'{}'::text[]`),
+    reversesMovementId: uuid("reverses_movement_id").references((): AnyPgColumn => stockMovements.id),
+    /** The receipt's invoice in Money; null for a movement worth 0. */
+    financialEntryId: uuid("financial_entry_id").references(() => financialEntries.id),
+    assetId: uuid("asset_id").references(() => assets.id),
+    workOrderId: uuid("work_order_id").references(() => workOrders.id),
+    reasonCode: text("reason_code"),
+    reasonText: text("reason_text"),
+    supplierName: text("supplier_name"),
+    warrantyStartDate: date("warranty_start_date"),
+    warrantyEndDate: date("warranty_end_date"),
+    warrantyKmLimit: integer("warranty_km_limit"),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("stock_movements_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("stock_movements_ws_number_uq").on(t.workspaceId, t.movementNumber),
+    // A receipt is reversed at most once; an issue takes as many partial
+    // returns as it has parts out (#758), each naming it.
+    uniqueIndex("stock_movements_reverses_uq")
+      .on(t.workspaceId, t.reversesMovementId)
+      .where(sql`${t.kind} = 'RECEIPT_REVERSAL'`),
+    index("stock_movements_ws_reverses_idx").on(t.workspaceId, t.reversesMovementId),
+    index("stock_movements_ws_item_date_idx").on(t.workspaceId, t.itemId, t.economicDate),
+    index("stock_movements_ws_work_order_idx").on(t.workspaceId, t.workOrderId),
+  ],
+);
+
+/**
+ * One row per part and store: a cache of its movements, written by the same
+ * command in the same transaction, never on its own. The arithmetic is
+ * `packages/domain/src/stock-valuation.ts`: a ratio, never a stored average.
+ */
+export const stockBuckets = pgTable(
+  "stock_buckets",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => inventoryItems.id),
+    locationId: uuid("location_id")
+      .notNull()
+      .references(() => stockLocations.id),
+    qtyOnHand: bigint("qty_on_hand", { mode: "bigint" }).notNull().default(sql`0`),
+    totalValueMinor: bigint("total_value_minor", { mode: "bigint" }).notNull().default(sql`0`),
+    lastUnitCostMinor: bigint("last_unit_cost_minor", { mode: "bigint" }).notNull().default(sql`0`),
+    currency: char("currency", { length: 3 }).notNull().default("XAF"),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    rowVersion: integer("row_version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.workspaceId, t.itemId, t.locationId] })],
+);
+
+
+/**
+ * A count of one part in one store (docs/specs/stock.md, #759). The system
+ * quantity at the time of the count is kept beside what was counted. A count
+ * that differs waits SUBMITTED, and the balance holds no undecided figure:
+ * only approval writes the ADJUSTMENT movement. A count equal to the system
+ * is APPROVED at once, with no movement. Decided once; the row is never
+ * deleted.
+ *
+ * Owner decision (#843, 2026-12-17): `bucket_row_version` is the
+ * store balance's `row_version` when the count was made. Approval is refused
+ * with STOCK_COUNT_STALE when the balance has moved since (or when the
+ * version is null, for counts made before migration 0060), so an approval
+ * never overwrites movements made after the count.
+ */
+export const stockCounts = pgTable(
+  "stock_counts",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => inventoryItems.id),
+    locationId: uuid("location_id")
+      .notNull()
+      .references(() => stockLocations.id),
+    countedQuantity: integer("counted_quantity").notNull(),
+    systemQuantity: integer("system_quantity").notNull(),
+    /** The balance's row_version at count time; null for counts made before 0060 (#843). */
+    bucketRowVersion: integer("bucket_row_version"),
+    reasonCode: text("reason_code", { enum: STORED_STOCK_COUNT_REASONS }),
+    reasonText: text("reason_text"),
+    status: text("status", { enum: STOCK_COUNT_STATUSES }).notNull(),
+    countedByPrincipalId: uuid("counted_by_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    /** The counter's role when they counted: Direction decides only an Administrateur's count. */
+    countedByRole: text("counted_by_role", { enum: ROLES }).notNull(),
+    decidedByPrincipalId: uuid("decided_by_principal_id").references(() => principals.id),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decisionNote: text("decision_note"),
+    rejectedReason: text("rejected_reason"),
+    adjustmentMovementId: uuid("adjustment_movement_id").references(() => stockMovements.id),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    rowVersion: integer("row_version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("stock_counts_ws_id_uq").on(t.workspaceId, t.id),
+    index("stock_counts_ws_status_created_idx").on(t.workspaceId, t.status, t.createdAt),
+    index("stock_counts_ws_item_idx").on(t.workspaceId, t.itemId),
+    uniqueIndex("stock_counts_ws_adjustment_uq").on(t.workspaceId, t.adjustmentMovementId),
   ],
 );

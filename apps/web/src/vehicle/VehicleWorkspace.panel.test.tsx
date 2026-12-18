@@ -537,6 +537,7 @@ it("opens an issue's photo through the issue's own route", async () => {
   const user = userEvent.setup();
   const panel = await screen.findByRole("dialog", { name: /Kekem/ });
   expect(within(panel).getByText("voyant-frein.jpg")).toBeTruthy();
+  expect(within(panel).getByRole("button", { name: "View voyant-frein.jpg" })).toBeTruthy();
   await user.click(within(panel).getAllByRole("button", { name: "Open the file" })[0]!);
   const path = `/v1/issues/${ISSUE_ID}/artifacts/00000000-0000-4000-8000-0000000000e1/download-url`;
   await waitFor(() => expect(open).toHaveBeenCalledWith(`https://files.test${path}`, "_blank", "noopener"));
@@ -873,4 +874,28 @@ describe("a note from Direction on its record (#98)", () => {
     expect(within(panel).queryByText("Note from the Director")).toBeNull();
     expect(within(panel).queryByRole("button", { name: "Mark as seen" })).toBeNull();
   });
+});
+
+it("opens a rejected work order on its reason, who rejected it and when (#746, #776)", async () => {
+  const rejectedAt = "2026-09-23T09:00:00.000Z";
+  await openVehicle(`/assets/${ASSET_ID}?panel=work_order:${WORK_ORDER_ID}`, {
+    ...scenario,
+    asset: asset(),
+    workOrders: [workOrderRow("REJECTED")],
+    workOrderDetails: [
+      workOrderDetail("REJECTED", {
+        rejectedAt,
+        rejectReason: "Quote too high, ask a second garage",
+        rejectedBy: actor(OTHER_ID, "Paul Etoga"),
+      }),
+    ],
+  });
+  const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
+  const refusal = within(panel).getByRole("region", { name: "Request rejected" });
+  expect(within(refusal).getByText("Quote too high, ask a second garage")).toBeTruthy();
+  expect(within(refusal).getByText("Paul Etoga")).toBeTruthy();
+  expect(within(refusal).getByText(formatDateTime(rejectedAt, "en"))).toBeTruthy();
+  // First in the panel body, ahead of the problem link and the facts.
+  const fromProblem = within(panel).getByRole("button", { name: `From problem ${ISSUE_REF}` });
+  expect(refusal.compareDocumentPosition(fromProblem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });

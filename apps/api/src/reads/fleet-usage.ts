@@ -7,6 +7,7 @@ import {
   FUEL_OUTLIER_PERCENT,
   OFF_ROAD_MONTHS,
   TRIP_KM_RULE,
+  VEHICLE_KM_RULE,
   type DailyStatus,
   type FleetUsageResponse,
   type FleetUsageRoute,
@@ -40,6 +41,7 @@ import { overviewWindows, postedLineConditions, vehicleExpenses, type DateWindow
 import { invalidRequest } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { tripKm } from "./trip-km.js";
+import { NO_KM, vehicleKm, type InstantWindow, type VehicleKm } from "./vehicle-km.js";
 import { readableTripSql } from "./trip-scope.js";
 import { dayStartSql, workspaceTimezone } from "./workspace-day.js";
 
@@ -277,33 +279,12 @@ function closedIn(
   )!;
 }
 
-interface VehicleKm {
-  km: number;
-  known: boolean;
-  tripsClosed: number;
-  tripsFromOdometer: number;
-  tripsWithoutKm: number;
-}
 
-/** Each vehicle's km over the trips closed in the window, by TRIP_KM_RULE. */
-export async function vehicleKm(tx: TenantTx, workspaceId: string, trips: SQL): Promise<Map<string, VehicleKm>> {
-  const byVehicle = new Map<string, VehicleKm>();
-  for (const carried of (await tripKm(tx, workspaceId, trips)).carried) {
-    const sums = byVehicle.get(carried.assetId) ?? { km: 0, known: true, tripsClosed: 0, tripsFromOdometer: 0, tripsWithoutKm: 0 };
-    sums.tripsClosed += 1;
-    if (carried.km === null) {
-      sums.tripsWithoutKm += 1;
-      sums.known = false;
-    } else {
-      sums.km += carried.km;
-      if (carried.source === "ODOMETER") sums.tripsFromOdometer += 1;
-    }
-    byVehicle.set(carried.assetId, sums);
-  }
-  return byVehicle;
-}
-
-const NO_TRIPS: VehicleKm = { km: 0, known: true, tripsClosed: 0, tripsFromOdometer: 0, tripsWithoutKm: 0 };
+/** A window of business days as instants in the workspace's time zone. */
+const instants = (window: DateWindow, timezone: string): InstantWindow => ({
+  from: dayStartSql(window.from, timezone),
+  to: dayStartSql(addDays(window.to, 1), timezone),
+});
 
 /** Minor units per km, rounded to the nearest unit; null unless km are known, not zero, and money was recorded. */
 export function perKm(amount: bigint, km: VehicleKm | undefined): bigint | null {
@@ -341,7 +322,7 @@ export function fuelPerKmFigures(
 ): { rows: FuelPerKmRow[]; median: bigint | null } {
   const rows = vehicleIds.map((assetId) => ({
     assetId,
-    fuelPerKm: perKm(expenses.get(assetId)?.fuel ?? 0n, km.get(assetId) ?? NO_TRIPS),
+    fuelPerKm: perKm(expenses.get(assetId)?.fuel ?? 0n, km.get(assetId) ?? NO_KM),
   }));
   return { rows, median: median(rows.flatMap((row) => (row.fuelPerKm === null ? [] : [row.fuelPerKm]))) };
 }
@@ -363,13 +344,20 @@ export async function fuelOutliers(
   tx: TenantTx,
   auth: AuthContext,
   timezone: string,
+  tripsOn: boolean,
 ): Promise<{ assetId: string; assetCode: string; branchId: string; fuelPerKm: bigint; median: bigint; percent: number; currency: string }[]> {
   const today = currentBusinessDate(new Date(), timezone);
   const { period } = overviewWindows(today, "THIS_MONTH");
   const vehicles = await loadVehicles(tx, auth, undefined, timezone);
   if (vehicles.length === 0) return [];
   const currency = await workspaceCurrency(tx, auth.workspaceId);
-  const km = await vehicleKm(tx, auth.workspaceId, closedIn(auth, undefined, period, timezone, "VEHICLES"));
+  const km = await vehicleKm(
+    tx,
+    auth.workspaceId,
+    vehicles.map((vehicle) => vehicle.id),
+    instants(period, timezone),
+    tripsOn ? closedIn(auth, undefined, period, timezone, "VEHICLES") : null,
+  );
   const expenses = await vehicleExpenses(tx, auth, undefined, currency, period);
   const figures = fuelPerKmFigures(
     vehicles.map((vehicle) => vehicle.id),
@@ -523,7 +511,7 @@ async function loadUsage(
   const { period, comparison } = overviewWindows(today, range);
   const tripsOn = modules.has("ACTIVITIES");
   const maintenanceOn = modules.has("MAINTENANCE");
-  const moneyOn = tripsOn && modules.has("FINANCE") && canReadLedger(auth.role);
+  const moneyOn = modules.has("FINANCE") && canReadLedger(auth.role);
 
   const vehicles = await loadVehicles(tx, auth, branchId, timezone);
   const vehicleIds = vehicles.map((vehicle) => vehicle.id);
@@ -536,17 +524,20 @@ async function loadUsage(
   const facts = await loadFacts(tx, auth.workspaceId, modules, vehicleIds, firstDay, timezone);
   const statuses = judgeDays(vehicles, facts, firstDay, today, tripsOn);
 
-  const kmPeriod = tripsOn ? await vehicleKm(tx, auth.workspaceId, closedIn(auth, branchId, period, timezone, "VEHICLES")) : null;
-  const kmComparison = tripsOn ? await vehicleKm(tx, auth.workspaceId, closedIn(auth, branchId, comparison, timezone, "VEHICLES")) : null;
+  // Known Km (#755): readings first, whatever recorded them, so km are known with Trips off too.
+  const kmFor = (window: DateWindow) =>
+    vehicleKm(tx, auth.workspaceId, vehicleIds, instants(window, timezone), tripsOn ? closedIn(auth, branchId, window, timezone, "VEHICLES") : null);
+  const kmPeriod = await kmFor(period);
+  const kmComparison = await kmFor(comparison);
 
   const currency = await workspaceCurrency(tx, auth.workspaceId);
   const expensesPeriod = moneyOn ? await vehicleExpenses(tx, auth, branchId, currency, period) : null;
   const expensesComparison = moneyOn ? await vehicleExpenses(tx, auth, branchId, currency, comparison) : null;
 
   const costPerKm = (expenses: Map<string, VehicleExpense>, km: Map<string, VehicleKm>, id: string) =>
-    perKm(expenses.get(id)?.expense ?? 0n, km.get(id) ?? NO_TRIPS);
+    perKm(expenses.get(id)?.expense ?? 0n, km.get(id) ?? NO_KM);
   const fuel =
-    expensesPeriod !== null && kmPeriod !== null ? fuelPerKmFigures(vehicleIds, kmPeriod, expensesPeriod) : null;
+    expensesPeriod !== null ? fuelPerKmFigures(vehicleIds, kmPeriod, expensesPeriod) : null;
   const fuelById = new Map(fuel?.rows.map((row) => [row.assetId, row.fuelPerKm]) ?? []);
   const costMedian =
     expensesPeriod !== null && kmPeriod !== null
@@ -578,8 +569,8 @@ async function loadUsage(
     let knownVehicles = 0;
     let knownKm = 0;
     for (const id of vehicleIds) {
-      const sums = km.get(id) ?? NO_TRIPS;
-      if (!sums.known) continue;
+      const sums = km.get(id) ?? NO_KM;
+      if (!sums.known || sums.km <= 0) continue;
       knownVehicles += 1;
       knownKm += sums.km;
     }
@@ -598,11 +589,12 @@ async function loadUsage(
     period,
     comparison,
     kmRule: TRIP_KM_RULE,
+    vehicleKmRule: VEHICLE_KM_RULE,
     boardDays,
     vehicles: vehicles.map((vehicle) => {
       const byDay = statuses.get(vehicle.id);
       const money =
-        expensesPeriod === null || kmPeriod === null
+        expensesPeriod === null
           ? null
           : (() => {
               const sums = expensesPeriod.get(vehicle.id) ?? { expense: 0n, fuel: 0n };
@@ -622,12 +614,12 @@ async function loadUsage(
         registrationNumber: vehicle.registrationNumber,
         branchId: vehicle.branchId,
         days: boardDays.map((day) => byDay?.get(day) ?? "NOT_RECORDED"),
-        period: kmPeriod === null ? null : { ...(kmPeriod.get(vehicle.id) ?? NO_TRIPS) },
-        comparison: kmComparison === null ? null : { ...(kmComparison.get(vehicle.id) ?? NO_TRIPS) },
+        period: { ...(kmPeriod.get(vehicle.id) ?? NO_KM) },
+        comparison: { ...(kmComparison.get(vehicle.id) ?? NO_KM) },
         money,
       };
     }),
-    km: kmPeriod === null || kmComparison === null ? null : { period: fleetKm(kmPeriod), comparison: fleetKm(kmComparison) },
+    km: { period: fleetKm(kmPeriod), comparison: fleetKm(kmComparison) },
     onTheRoad: { last: onTheRoad(statuses, boardDays), previous: onTheRoad(statuses, previousDays) },
     offRoadByMonth: maintenanceOn
       ? months.map((periodCode) => {
@@ -641,7 +633,7 @@ async function loadUsage(
         })
       : null,
     money:
-      expensesPeriod === null || expensesComparison === null || kmPeriod === null || kmComparison === null
+      expensesPeriod === null || expensesComparison === null
         ? null
         : {
             currency,

@@ -184,6 +184,24 @@ const addedMembers: AddedMember[] = [
   },
 ];
 
+/**
+ * The demo's PINs are published to the testing team (team-testing-guide.md)
+ * and shared by everyone who tries a role, so none of them may be forced to
+ * change: the first tester would lock the rest out. Real workspaces keep the
+ * flag provisioning and add-member set (owner decision 2026-12-14).
+ */
+async function releaseDemoPins(): Promise<void> {
+  const demo = await authDb
+    .select({ id: schema.workspaces.id })
+    .from(schema.workspaces)
+    .where(inArray(schema.workspaces.slug, [...DEMO_WORKSPACE_SLUGS]));
+  if (demo.length === 0) return;
+  await authDb
+    .update(schema.credentials)
+    .set({ pinChangeRequired: false })
+    .where(inArray(schema.credentials.workspaceId, demo.map((workspace) => workspace.id)));
+}
+
 async function resetDemoWorkspace(slug: string): Promise<boolean> {
   assertResettable(slug);
 
@@ -265,9 +283,31 @@ async function resetDemoWorkspace(slug: string): Promise<boolean> {
     await tx
       .delete(schema.meterReadings)
       .where(eq(schema.meterReadings.workspaceId, workspace.id));
+    // Stock cites financial entries, parts and stores; it goes first, and the
+    // parts and stores after it. A count cites its adjustment movement, so
+    // counts go before movements.
+    await tx
+      .delete(schema.stockCounts)
+      .where(eq(schema.stockCounts.workspaceId, workspace.id));
+    await tx
+      .delete(schema.stockBuckets)
+      .where(eq(schema.stockBuckets.workspaceId, workspace.id));
+    await tx
+      .delete(schema.stockMovements)
+      .where(eq(schema.stockMovements.workspaceId, workspace.id));
+    await tx
+      .delete(schema.stockLocations)
+      .where(eq(schema.stockLocations.workspaceId, workspace.id));
+    await tx
+      .delete(schema.inventoryItems)
+      .where(eq(schema.inventoryItems.workspaceId, workspace.id));
     await tx
       .delete(schema.financialEntries)
       .where(eq(schema.financialEntries.workspaceId, workspace.id));
+    // After the entries that name them (ADR-0016).
+    await tx
+      .delete(schema.parties)
+      .where(eq(schema.parties.workspaceId, workspace.id));
     // After postings (which cite work orders) and availability intervals
     // (which cite the signalement that opened them).
     await tx
@@ -1187,6 +1227,7 @@ try {
     [workspaceSlug]: await seedTransportsNgwa(),
     "littoral-voyages": await seedLittoralVoyages(),
   };
+  await releaseDemoPins();
   console.log(JSON.stringify(summary, null, 2));
 } catch (error) {  console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

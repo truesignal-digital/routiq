@@ -11,7 +11,7 @@ import {
   type ListSort,
 } from "@routiq/contracts";
 import { entryEvidenceState } from "@routiq/domain";
-import { and, asc, desc, eq, exists, gte, inArray, lt, not, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, not, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
@@ -24,8 +24,10 @@ import {
   commands,
   financialEntries,
   financialPostings,
+  inventoryItems,
   postingPeriods,
   principals,
+  stockMovements,
   workOrders,
 } from "../db/schema.js";
 import { commandActors, toActor } from "./actors.js";
@@ -62,7 +64,9 @@ import {
   foldedCancellationSql,
   toEntryCancellation,
 } from "./entry-cancellation.js";
+import type { AuthContext } from "../auth/types.js";
 import { canReadEntry, readableEntrySql } from "./money-scope.js";
+import { ordinaryEntrySql } from "./entry-kind.js";
 import { sendReadFailure } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { workspaceTimezone } from "./workspace-day.js";
@@ -182,6 +186,72 @@ export function monthBounds(month: string): { from: string; to: string } {
     from: `${month}-01`,
     to: `${nextYear}-${String(nextMonth).padStart(2, "0")}-01`,
   };
+}
+
+export type EntryFilters = Omit<z.infer<typeof financialEntryFilters>, "view">;
+
+/**
+ * The rows `/v1/finance/entries` lists for these filters, before folding and
+ * paging: the caller's workspace, branch and money scope (#264), then each
+ * filter. Reads `postingPeriods` as the list joins it. The Excel export (#429)
+ * reads through this too, so the file and the list cannot disagree.
+ */
+export function entryFilterConditions(
+  auth: AuthContext,
+  filters: EntryFilters,
+  options: { withAllocations?: boolean } = {},
+): SQL[] {
+  const { status, direction, periodCode, economicMonth, evidence, assetId, branchId, supplier } =
+    filters;
+  const conditions: SQL[] = [readableEntrySql(auth)];
+  // Money lists money that moved. An allocation entry (a part's cost moved
+  // from the store to a vehicle, #758) is listed only on that vehicle's
+  // Money, where it is how the vehicle sees its parts once. It pays no
+  // supplier, so a supplier-spend drill-down never lists it.
+  if (!(options.withAllocations === true && assetId && !supplier)) {
+    conditions.push(ordinaryEntrySql());
+  }
+  if (branchId) {
+    conditions.push(eq(financialEntries.branchId, branchId));
+  }
+  if (status === "LEDGER") {
+    conditions.push(inArray(financialEntries.status, [...ledgerEntryStatuses]));
+  } else if (status) {
+    conditions.push(eq(financialEntries.status, status));
+  }
+  if (direction) {
+    conditions.push(eq(financialEntries.direction, direction));
+  }
+  if (periodCode) {
+    conditions.push(eq(postingPeriods.periodCode, periodCode));
+  }
+  if (economicMonth) {
+    const { from, to } = monthBounds(economicMonth);
+    conditions.push(gte(financialEntries.economicDate, from));
+    conditions.push(lt(financialEntries.economicDate, to));
+  }
+  if (evidence === "MISSING") {
+    conditions.push(entryEvidenceMissingSql());
+  }
+  // A supplier-spend row opens its entries (ADR-0016): by id, or NONE for the
+  // entries that name no supplier from the list.
+  if (supplier === "NONE") {
+    conditions.push(isNull(financialEntries.partyId));
+  } else if (supplier) {
+    conditions.push(eq(financialEntries.partyId, supplier));
+  }
+  // EXISTS, not a join: an entry may carry several postings on the same
+  // asset, and duplicated rows would corrupt the keyset page size. Correlated
+  // on workspace_id as well as the entry id, so it only sees the caller's tenant.
+  if (assetId) {
+    conditions.push(sql`exists (
+      select 1 from ${financialPostings}
+      where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
+        and ${financialPostings.financialEntryId} = ${financialEntries.id}
+        and ${financialPostings.assetId} = ${assetId}
+    )`);
+  }
+  return conditions;
 }
 
 /**
@@ -308,12 +378,31 @@ function entryItemColumns(assetId: string | undefined) {
     isLatePosting: financialEntries.isLatePosting,
     branchId: financialEntries.branchId,
     counterpartyName: financialEntries.counterpartyName,
+    supplierId: financialEntries.partyId,
     paymentMethod: financialEntries.paymentMethod,
     paymentReference: financialEntries.paymentReference,
     estimateStatus: financialEntries.estimateStatus,
     postedAt: financialEntries.postedAt,
     rowVersion: financialEntries.rowVersion,
     reversesEntryId: financialEntries.reversesEntryId,
+    entryKind: financialEntries.entryKind,
+    // An allocation entry's movement: the part and the quantity (#758).
+    stockMovement: sql<StockMovementRef | null>`(
+      select json_build_object(
+        'id', ${stockMovements.id},
+        'kind', ${stockMovements.kind},
+        'itemName', ${inventoryItems.name},
+        'quantity', abs(${stockMovements.quantity})
+      )
+      from ${stockMovements}
+      inner join ${inventoryItems}
+        on ${inventoryItems.workspaceId} = ${stockMovements.workspaceId}
+        and ${inventoryItems.id} = ${stockMovements.itemId}
+      where ${financialEntries.entryKind} = 'ALLOCATION'
+        and ${stockMovements.workspaceId} = ${financialEntries.workspaceId}
+        and ${stockMovements.financialEntryId} = ${financialEntries.id}
+      limit 1
+    )`,
     artifactCount: entryArtifactCountSql(),
     // The generated masking column: NULL for PLATFORM receipts, so the
     // principals join finds nothing and the operator stays unnamed.
@@ -358,6 +447,7 @@ function entryItemColumns(assetId: string | undefined) {
 }
 
 type EntryRow = typeof financialEntries.$inferSelect;
+type StockMovementRef = NonNullable<FinancialEntryListItem["stockMovement"]>;
 type CategoryRow = typeof categories.$inferSelect;
 
 /** A row of `entryItemColumns` as the joins above leave it. */
@@ -378,12 +468,15 @@ interface EntryItemRow extends EntryLinkRow {
   isLatePosting: boolean;
   branchId: string;
   counterpartyName: string | null;
+  supplierId: string | null;
   paymentMethod: EntryRow["paymentMethod"];
   paymentReference: string | null;
   estimateStatus: EntryRow["estimateStatus"];
   postedAt: Date | null;
   rowVersion: number;
   reversesEntryId: string | null;
+  entryKind: EntryRow["entryKind"];
+  stockMovement: StockMovementRef | null;
   artifactCount: number;
   recorderPrincipalId: string | null;
   recorderDisplayName: string | null;
@@ -414,6 +507,7 @@ function toEntryItem(row: EntryItemRow, withAsset: boolean): FinancialEntryListI
     isLatePosting: row.isLatePosting,
     branchId: row.branchId,
     counterpartyName: row.counterpartyName,
+    supplierId: row.supplierId,
     paymentMethod: row.paymentMethod,
     estimateStatus: row.estimateStatus,
     postedAt: row.postedAt?.toISOString() ?? null,
@@ -427,12 +521,16 @@ function toEntryItem(row: EntryItemRow, withAsset: boolean): FinancialEntryListI
       scope: row.recorderScope,
     }),
     evidence: {
-      state: entryEvidenceState({
-        policy: row.evidencePolicy,
-        artifactCount: row.artifactCount,
-        paymentMethod: row.paymentMethod,
-        paymentReference: row.paymentReference,
-      }),
+      // An allocation moved no money and has no receipt to wait for (#758).
+      state:
+        row.entryKind === "ALLOCATION"
+          ? "NOT_EXPECTED"
+          : entryEvidenceState({
+              policy: row.evidencePolicy,
+              artifactCount: row.artifactCount,
+              paymentMethod: row.paymentMethod,
+              paymentReference: row.paymentReference,
+            }),
       artifactCount: row.artifactCount,
     },
     assetShareMinor:
@@ -446,6 +544,7 @@ function toEntryItem(row: EntryItemRow, withAsset: boolean): FinancialEntryListI
         }
       : null,
     links: toEntryLinks(row),
+    ...(row.stockMovement === null ? {} : { stockMovement: row.stockMovement }),
   };
 }
 
@@ -472,6 +571,7 @@ export function registerFinanceReadRoutes(
           evidence,
           assetId,
           branchId,
+          supplier,
           view = "events",
           cursor,
           limit,
@@ -487,66 +587,26 @@ export function registerFinanceReadRoutes(
             return { error: "VALIDATION_FAILED" };
           }
 
-          // Workspace, branch scope and the caller's money scope (#264).
-          const conditions: SQL[] = [readableEntrySql(auth)];
-
-          // Also apply branchId filter if provided (works for both ALL and scoped)
-          if (branchId) {
-            conditions.push(eq(financialEntries.branchId, branchId));
-          }
-
-          if (status === "LEDGER") {
-            conditions.push(inArray(financialEntries.status, [...ledgerEntryStatuses]));
-          } else if (status) {
-            conditions.push(eq(financialEntries.status, status));
-          }
-          if (direction) {
-            conditions.push(eq(financialEntries.direction, direction));
-          }
-
-          if (periodCode) {
-            conditions.push(eq(postingPeriods.periodCode, periodCode));
-          }
-          if (economicMonth) {
-            const { from, to } = monthBounds(economicMonth);
-            conditions.push(gte(financialEntries.economicDate, from));
-            conditions.push(lt(financialEntries.economicDate, to));
-          }
-          if (evidence === "MISSING") {
-            conditions.push(entryEvidenceMissingSql());
-          }
+          const conditions = entryFilterConditions(
+            auth,
+            {
+              status,
+              direction,
+              periodCode,
+              economicMonth,
+              evidence,
+              assetId,
+              branchId,
+              supplier,
+            },
+            // The vehicle's Money shows its parts from the store (#758).
+            { withAllocations: true },
+          );
           // One line per event (#427): a cancellation in its original's window
           // folds into the original's line. A WHERE condition, so the keyset
           // page size stays exact.
           if (view === "events") {
             conditions.push(not(foldedCancellationSql(auth, periodCode)));
-          }
-
-          // EXISTS, not a join: an entry may carry several postings on the same
-          // asset, and duplicated rows would corrupt the keyset page size. The
-          // subquery is correlated on workspace_id as well as the entry id, so
-          // it can only ever see postings inside the caller's tenant.
-          if (assetId) {
-            conditions.push(
-              exists(
-                tx
-                  .select({ one: sql`1` })
-                  .from(financialPostings)
-                  .where(
-                    and(
-                      eq(
-                        financialPostings.workspaceId,
-                        financialEntries.workspaceId,
-                      ),
-                      eq(
-                        financialPostings.financialEntryId,
-                        financialEntries.id,
-                      ),
-                      eq(financialPostings.assetId, assetId),
-                    ),
-                  ),
-              ),
-            );
           }
 
           if (decodedCursor) {
@@ -665,6 +725,7 @@ export function registerFinanceReadRoutes(
               isLatePosting: financialEntries.isLatePosting,
               branchId: financialEntries.branchId,
               counterpartyName: financialEntries.counterpartyName,
+              supplierId: financialEntries.partyId,
               description: financialEntries.description,
               paymentMethod: financialEntries.paymentMethod,
               paymentReference: financialEntries.paymentReference,
@@ -873,6 +934,7 @@ export function registerFinanceReadRoutes(
           isLatePosting: entry.isLatePosting,
           branchId: entry.branchId,
           counterpartyName: entry.counterpartyName,
+          supplierId: entry.supplierId,
           paymentMethod: entry.paymentMethod,
           estimateStatus: entry.estimateStatus,
           postedAt: entry.postedAt?.toISOString() ?? null,
@@ -1070,7 +1132,9 @@ export function registerFinanceReadRoutes(
               and(
                 eq(financialEntries.workspaceId, postingPeriods.workspaceId),
                 eq(financialEntries.postingPeriodId, postingPeriods.id),
-                eq(financialEntries.status, "POSTED"),
+                inArray(financialEntries.status, [...ledgerEntryStatuses]),
+                // The month's entries are the money that moved in it (#758).
+                ordinaryEntrySql(),
               ),
             )
             .where(eq(postingPeriods.workspaceId, auth.workspaceId))
