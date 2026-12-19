@@ -1,3 +1,4 @@
+import { biomeFormatViolations, biomeLintViolations, biomeSuppressions } from "./biome.js";
 import { migrationIntegrity, migrationsBehindBase } from "./migrations.js";
 import { moduleBoundaryViolations } from "./module-boundaries.js";
 import { isTestFile, matchFile, matchLines, type SourceFile, type Violation } from "./scan.js";
@@ -757,5 +758,23 @@ export const RULES: readonly Rule[] = [
     name: "sql-from-bound-values",
     fix: "Build SQL with the drizzle sql`...` template, which binds every ${value} as a parameter, or pg's query(text, [values]) with $1, $2 placeholders. Never put a value into SQL text with ${}, + or .join(), and never pass anything but a string literal to sql.raw. A dynamic table or column name goes through sql.identifier() (or pg.escapeIdentifier()) after it is checked against an allowlist. Limits and details: tools/guards/sql.ts.",
     check: (files) => files.filter((file) => isProductionSource(file.path)).flatMap(unsafeSqlConstruction),
+  },
+  {
+    id: "L1",
+    name: "biome-lint",
+    fix: "Fix what Biome reports (its message names the rule; `pnpm exec biome lint <file>` shows the fix). The rules are Biome's recommended set plus the GritQL plugins in tools/guards/biome-plugins, configured in biome.json. Never turn a rule off to get through; that is a Trust-Exception.",
+    check: biomeLintViolations,
+  },
+  {
+    id: "L2",
+    name: "biome-format",
+    fix: "Run `pnpm exec biome format --write <file>` and commit the result (`pnpm format` does the same for every file changed since origin/develop, once committed). New files must be formatted; an old file listed in baselines.json may stay as it is until someone formats it, then `pnpm lint:tighten` locks it in. Never format a protected guard file (tools/ratchet.ts PROTECTED): the ratchet reads a rewrite as weakening it.",
+    check: biomeFormatViolations,
+  },
+  {
+    id: "L3",
+    name: "no-biome-suppressions",
+    fix: "A biome-ignore comment switches L1 or L2 off for its file, line or range. Fix the code instead. If a finding is a false positive, stop and ask: the rule changes in biome.json, which the owner reviews.",
+    check: biomeSuppressions,
   },
 ];

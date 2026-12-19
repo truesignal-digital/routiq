@@ -80,6 +80,7 @@ describe("merge gate", () => {
     ["a migration", { files: ["apps/api/drizzle/0040_x.sql"] }, /database migration/],
     ["an auth change", { files: ["apps/api/src/auth/local.ts"] }, /authentication/],
     ["a guard change", { files: ["tools/guards/rules.ts"] }, /guard machinery/],
+    ["a lint config change", { files: ["biome.json"] }, /lint and format config/],
     ["a root rule change", { files: ["AGENTS.md"] }, /agent rules/],
     ["a nested rule change", { files: ["apps/web/AGENTS.md"] }, /agent rules/],
     ["a nested CLAUDE.md", { files: ["apps/web/CLAUDE.md"] }, /agent rules/],

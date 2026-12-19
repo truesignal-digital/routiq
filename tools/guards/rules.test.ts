@@ -534,6 +534,29 @@ const CASES: { id: string; bad: SourceFile[]; good: SourceFile[] }[] = [
       file("apps/api/src/reads/x.test.ts", "await ctx.db.execute(sql.raw(migrationSql));"),
     ],
   },
+  {
+    id: "L1",
+    bad: [file("apps/api/src/reads/x.ts", "export const day = Date.UTC(2026, 0, 1);\n")],
+    good: [file("apps/api/src/reads/x.ts", "export const day = new Date(0);\n")],
+  },
+  {
+    id: "L2",
+    bad: [file("apps/web/src/x.ts", "export const a = {b:1}\n")],
+    good: [file("apps/web/src/x.ts", "export const a = { b: 1 };\n")],
+  },
+  {
+    id: "L3",
+    bad: [
+      file("apps/web/src/x.ts", "// biome-ignore-all lint: legacy\nexport const a = 1;"),
+      file("apps/api/src/y.ts", "// biome-ignore lint/suspicious/noExplicitAny: wire\nlet a: any;"),
+      file("tools/guards/x.ts", "// biome-ignore-all format: x"),
+    ],
+    good: [
+      file("tools/guards/rules.ts", 'fix: "A biome-ignore comment switches L1 off"'),
+      file("docs/x.ts", "// biome-ignore-all lint: x"),
+      file("apps/web/src/x.ts", "export const ignore = 1;"),
+    ],
+  },
 ];
 
 describe("every rule", () => {
@@ -779,6 +802,51 @@ describe("C2 no define in the web build", () => {
       'export default defineConfig({\n  plugins: [{ name: "routiq-version", transformIndexHtml: () => [] }],\n});',
     );
     expect(rule("C2").check([config])).toEqual([]);
+  });
+});
+
+describe("L1 Biome lint and L2 Biome format", () => {
+  const clean = file("apps/api/src/reads/x.ts", "export const one = 1;\n");
+
+  it("flags a Biome rule and a GritQL plugin finding, with the rule's name", () => {
+    const found = rule("L1").check([
+      file("apps/api/src/reads/x.ts", "export const day = Date.UTC(2026, 0, 1);\nexport const count: any = 1;\n"),
+    ]);
+    const named = found.map((v) => [v.line, v.text.split(":")[0]]).sort(([a], [b]) => Number(a) - Number(b));
+    expect(named).toEqual([
+      [1, "plugin"],
+      [2, "lint/suspicious/noExplicitAny"],
+    ]);
+  });
+
+  it("flags the ISO-slice date plugin", () => {
+    const found = rule("L1").check([file("tools/x.ts", "export const d = new Date().toISOString().slice(0, 10);\n")]);
+    expect(found.map((v) => v.text)).toEqual([expect.stringContaining("year 10000")]);
+  });
+
+  it("runs Biome's React and test domain rules", () => {
+    const found = rule("L1").check([
+      file(
+        "apps/web/src/x.tsx",
+        'import { useState } from "react";\n\nexport function X({ on }: { on: boolean }) {\n  if (on) {\n    useState(0);\n  }\n  return null;\n}\n',
+      ),
+      file("apps/web/src/x.test.ts", 'import { it } from "vitest";\n\nit.only("x", () => {});\n'),
+    ]);
+    expect(found.map((v) => `${v.path}:${v.text.split(":")[0]}`).sort()).toEqual([
+      "apps/web/src/x.test.ts:lint/suspicious/noFocusedTests",
+      "apps/web/src/x.tsx:lint/correctness/useHookAtTopLevel",
+    ]);
+  });
+
+  it("flags a file the formatter would change, once", () => {
+    const messy = file("packages/domain/src/x.ts", "export const a = {b:1,\n  c:2}\nexport const d = 'e'\n");
+    expect(rule("L2").check([messy, clean]).map((v) => [v.path, v.line])).toEqual([["packages/domain/src/x.ts", 1]]);
+  });
+
+  it("accepts clean, formatted code and leaves files outside its scope alone", () => {
+    const outside = file("docs/x.ts", "export let a: any = Date.UTC(1,1)");
+    expect(rule("L1").check([clean, outside])).toEqual([]);
+    expect(rule("L2").check([clean, outside])).toEqual([]);
   });
 });
 

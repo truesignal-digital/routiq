@@ -44,6 +44,7 @@ export const OWNER_PATHS: readonly { pattern: RegExp; why: string }[] = [
   { pattern: /^apps\/api\/src\/commands\/(dispatcher\.ts$|contract-snapshots\/)/, why: "the command pipeline and its contracts" },
   { pattern: /^packages\/contracts\/src\/(envelope|client-scope|errors)\.ts$/, why: "the command envelope" },
   { pattern: /^tools\/guards\//, why: "guard machinery" },
+  { pattern: /^biome\.json$/, why: "lint and format config" },
   { pattern: /^tools\/(ratchet|pr-evidence|review-binding|merge-gate|gates)(\.test)?\.ts$/, why: "merge and guard checks" },
   { pattern: /^tools\/(metrics|perf)\/ceilings\.json$/, why: "ratchet ceilings" },
   { pattern: /^\.github\//, why: "CI and branch protection" },

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { decide, segments, type Context } from "../.claude/hooks/git-guardrails.js";
 import { changesBehaviour, evidenceProblems, section } from "./pr-evidence.js";
-import { citedException, handRaisedCeilings, ratchet, ruleIds, type Ceilings, type RatchetInput } from "./ratchet.js";
+import { citedException, handRaisedCeilings, ratchet, ruleIds, weakenedLintConfig, type Ceilings, type RatchetInput } from "./ratchet.js";
 
 describe("git guardrails hook", () => {
   const bases: Record<string, string> = { "601": "develop", "602": "main", "603": "release/x" };
@@ -559,5 +559,92 @@ describe("ratchet", () => {
 
   it("skips the baseline comparison when the base branch has no baselines yet", () => {
     expect(ratchet(input({ base: undefined, head: { H9: { "a.tsx": 9 } } })).blocking).toEqual([]);
+  });
+  describe("the linter's config", () => {
+    const config = {
+      files: { includes: ["apps/**/*.ts", "!**/dist"] },
+      plugins: ["./a.grit"],
+      linter: { domains: { react: "recommended" }, rules: { preset: "recommended", style: { noNonNullAssertion: "off" } } },
+    };
+    const head = (change: (c: typeof config & Record<string, unknown>) => void) => {
+      const copy = structuredClone(config) as typeof config & Record<string, unknown>;
+      change(copy);
+      return copy;
+    };
+
+    it("accepts the same config, a new plugin, a stricter severity and a rule turned on", () => {
+      const stricter = head((c) => {
+        c.plugins.push("./b.grit");
+        c.linter.domains.react = "all";
+        (c.linter.rules as Record<string, unknown>)["suspicious"] = { noConsole: "error" };
+        c.linter.rules.style.noNonNullAssertion = "warn";
+      });
+      expect(weakenedLintConfig(config, config)).toEqual([]);
+      expect(weakenedLintConfig(config, stricter)).toEqual([]);
+    });
+
+    it("blocks a rule turned off, a domain dropped, an excluded tree, an override and a removed plugin", () => {
+      const weaker = head((c) => {
+        (c.linter.rules as Record<string, unknown>)["suspicious"] = { noExplicitAny: "off", noFocusedTests: { level: "info" } };
+        c.linter.domains.react = "none";
+        c.files.includes.push("!apps/web");
+        c["overrides"] = [{ includes: ["apps/web/**"], linter: { enabled: true } }];
+        c.plugins = [];
+      });
+      expect(weakenedLintConfig(config, weaker)).toEqual([
+        "biome.json: plugins[]=./a.grit removed",
+        'biome.json: linter.domains.react "recommended" → "none"',
+        "biome.json: added files.includes[]=!apps/web",
+        "biome.json: added plugins[]",
+        'biome.json: added linter.rules.suspicious.noExplicitAny = "off"',
+        'biome.json: added linter.rules.suspicious.noFocusedTests.level = "info"',
+        "biome.json: added overrides[].includes[]=apps/web/**",
+        "biome.json: added overrides[].linter.enabled = true",
+      ]);
+    });
+
+    it("blocks any other new setting, since Biome can narrow a run in ways no deny-list names", () => {
+      const narrower = head((c) => {
+        (c.linter as Record<string, unknown>)["includes"] = ["**", "!apps/**"];
+        (c.files as Record<string, unknown>)["maxSize"] = 1;
+        c["extends"] = ["./relaxed.json"];
+        c["formatter"] = { includes: ["tools/**"] };
+        (c.linter.rules as Record<string, unknown>)["correctness"] = {
+          useExhaustiveDependencies: { level: "error", options: { hooks: [{ name: "useX", stableResult: true }] } },
+        };
+      });
+      expect(weakenedLintConfig(config, narrower).sort()).toEqual([
+        "biome.json: added files.maxSize = 1",
+        "biome.json: added linter.includes[]=**",
+        "biome.json: added linter.includes[]=!apps/**",
+        "biome.json: added extends[]=./relaxed.json",
+        "biome.json: added formatter.includes[]=tools/**",
+        "biome.json: added linter.rules.correctness.useExhaustiveDependencies.options.hooks[].name = \"useX\"",
+        "biome.json: added linter.rules.correctness.useExhaustiveDependencies.options.hooks[].stableResult = true",
+      ].sort());
+    });
+
+    it("blocks an empty list or object, which Biome reads as no files", () => {
+      const empty = head((c) => {
+        (c.linter as Record<string, unknown>)["includes"] = [];
+        c["formatter"] = { includes: [] };
+        c["overrides"] = [{}];
+      });
+      expect(weakenedLintConfig(config, empty).sort()).toEqual(
+        ["biome.json: added formatter.includes[]", "biome.json: added linter.includes[]", "biome.json: added overrides[]{}"].sort(),
+      );
+    });
+
+    it("blocks deleting the config, and through the ratchet unless an exception is cited", () => {
+      expect(weakenedLintConfig(config, undefined)).toEqual(["biome.json removed"]);
+      expect(weakenedLintConfig(undefined, config)).toEqual([]);
+      const off = head((c) => {
+        c.linter.rules.preset = "none";
+      });
+      expect(ratchet(input({ lintConfig: { base: config, head: off } })).blocking).toEqual([
+        'biome.json: linter.rules.preset "recommended" → "none"',
+      ]);
+      expect(ratchet(input({ lintConfig: { base: config, head: off }, exception: "ADR-0001" })).blocking).toEqual([]);
+    });
   });
 });
