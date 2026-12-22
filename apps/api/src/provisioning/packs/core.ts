@@ -212,6 +212,14 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     ...wildcard(["self-approve-purchase-order"], ["DIRECTOR"]),
     // Goods that arrived are a fact, with no band (migration 0064).
     ...wildcard(["cancel-purchase-order", "receive-purchase-order"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
+    // A transfer always waits for a manager of the source branch (migration
+    // 0065); what left and what arrived are facts, with no band.
+    ...alwaysReviewed(["submit-transfer-order"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
+    ...wildcard(["approve-transfer-order", "reject-transfer-order", "settle-transfer-discrepancy"], DIRECTOR_ADMIN),
+    ...wildcard(
+      ["cancel-transfer-order", "dispatch-transfer", "confirm-transfer-arrival"],
+      ["DIRECTOR", "ADMIN", "TECHNICIAN"],
+    ),
 
     // A receipt, the author's edit of a pending entry, and a note change no
     // posted amount, so there is no band: whoever could record may do them.
@@ -341,6 +349,17 @@ export const corePack: {
       active: true,
       labelFr: "Reçu, non facturé",
       labelEn: "Received, not invoiced",
+      profitabilityLayer: "MAINTENANCE",
+      evidencePolicy: "NO_RECEIPT_EXPECTED",
+    },
+    // Store value that went from one branch to another: it sums to 0 over the
+    // company. Mirrored for existing workspaces by migration 0065.
+    {
+      kind: "EXPENSE_CATEGORY",
+      code: "STOCK_TRANSFER",
+      active: true,
+      labelFr: "Transferts de stock entre agences",
+      labelEn: "Stock transfers between branches",
       profitabilityLayer: "MAINTENANCE",
       evidencePolicy: "NO_RECEIPT_EXPECTED",
     },

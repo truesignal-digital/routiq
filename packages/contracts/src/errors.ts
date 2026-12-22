@@ -184,6 +184,14 @@ export const COMMAND_ERROR_CODES = [
    * `metadata.orderId` names the order.
    */
   "STOCK_RECEIPT_FROM_ORDER",
+  /** Cancelling a transfer: only whoever asked for it, or a manager of the source branch. */
+  "TRANSFER_NOT_REQUESTER",
+  /** Settling a transfer's missing units takes somebody who neither dispatched nor confirmed it. */
+  "TRANSFER_SETTLER_TOOK_PART",
+  /** More units to settle than the line still has in transit. `metadata.inTransit` says how many. */
+  "TRANSFER_SETTLEMENT_OVER_TRANSIT",
+  /** Dispatching a transfer of which the source store holds nothing. */
+  "TRANSFER_NOTHING_TO_DISPATCH",
   /** A username already exists in this workspace (`credentials_ws_username_uq`). */
   "USERNAME_TAKEN",
   /** Demoting or deactivating the workspace's only remaining active DIRECTOR. */
@@ -410,6 +418,17 @@ export const COMMAND_WARNING_CODES = [
    * and is not in the store.
    */
   "PURCHASE_RECEIPT_OVER_ORDER",
+  /**
+   * More was loaded than the transfer was approved for or than the books say
+   * the source store holds. The excess is kept on the dispatch and moved no
+   * stock: count the source store.
+   */
+  "TRANSFER_DISPATCH_OVER_STOCK",
+  /**
+   * More arrived than was still in transit. The excess is kept on the
+   * confirmation and moved no stock: count the destination store.
+   */
+  "TRANSFER_ARRIVAL_OVER_DISPATCH",
 ] as const;
 
 export type CommandWarningCode = (typeof COMMAND_WARNING_CODES)[number];

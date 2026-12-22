@@ -299,6 +299,7 @@ describe("Stock counts (#759)", () => {
       workOrder: null,
       returnedQuantity: null,
       purchaseOrder: null,
+      transferOrder: null,
       count: {
         id: COUNT_ID,
         countedQuantity: counted,

@@ -155,7 +155,7 @@ export async function acceptedByLine(tx: Tx, ctx: CommandContext, orderId: strin
 }
 
 /** Every item is this company's and still in use, so the store can take it. */
-async function requireActiveItems(tx: Tx, ctx: CommandContext, itemIds: readonly string[]): Promise<void> {
+export async function requireActiveItems(tx: Tx, ctx: CommandContext, itemIds: readonly string[]): Promise<void> {
   const wanted = [...new Set(itemIds)];
   const rows = await tx
     .select({ id: inventoryItems.id })

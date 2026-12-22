@@ -227,6 +227,27 @@ describe("maker/checker on every decision command", () => {
     return { payload, expectedVersion: 1 };
   }
 
+  async function submittedTransferOrder(): Promise<Pending> {
+    const itemId = randomUUID();
+    const item = await post(makerToken, "create-inventory-item", {
+      id: itemId,
+      name: `Pneu ${itemId.slice(0, 8)}`,
+      unit: "PIECE",
+    });
+    expect(item.statusCode, item.body).toBe(200);
+    const payload = { transferId: randomUUID() };
+    await expectOk(
+      await post(makerToken, "submit-transfer-order", {
+        ...payload,
+        sourceBranchCode: "DLA",
+        destinationBranchCode: "YDE",
+        lines: [{ lineKey: randomUUID(), itemId, quantity: 2 }],
+      }),
+      "WAITING_APPROVAL",
+    );
+    return { payload, expectedVersion: 1 };
+  }
+
   const DECISIONS: Record<string, () => Promise<Pending>> = {
     "approve-entry": async () => ({ payload: { entryId: await pendingEntry() }, expectedVersion: 1 }),
     "reject-entry": async () => ({
@@ -263,6 +284,11 @@ describe("maker/checker on every decision command", () => {
     "reject-purchase-order": async () => {
       const pending = await submittedPurchaseOrder();
       return { ...pending, payload: { ...pending.payload, reason: "Trop cher" } };
+    },
+    "approve-transfer-order": async () => submittedTransferOrder(),
+    "reject-transfer-order": async () => {
+      const pending = await submittedTransferOrder();
+      return { ...pending, payload: { ...pending.payload, reason: "Stock insuffisant" } };
     },
   };
 

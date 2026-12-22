@@ -79,6 +79,13 @@ export const COMMAND_QUEUEABILITY = {
    */
   "receive-purchase-order": true,
   /*
+   * Stock that left on a truck and stock that got off it: facts with client
+   * ids. The server moves at most what the books allow and keeps the rest on
+   * the record with a warning.
+   */
+  "dispatch-transfer": true,
+  "confirm-transfer-arrival": true,
+  /*
    * A count of a part on the shelf (#759): a fact with a client id. The
    * server stores the system quantity when the count arrives; a difference
    * waits for an Administrateur, so a replay never moves the balance by itself.
@@ -186,6 +193,11 @@ export const COMMAND_QUEUEABILITY = {
   "reject-purchase-order": false,
   "self-approve-purchase-order": false,
   "cancel-purchase-order": false,
+  "submit-transfer-order": false,
+  "approve-transfer-order": false,
+  "reject-transfer-order": false,
+  "cancel-transfer-order": false,
+  "settle-transfer-discrepancy": false,
   /*
    * Edits of a planned trip against the version on screen, for the same
    * reason: a late replay would overwrite someone else's change or fail on the

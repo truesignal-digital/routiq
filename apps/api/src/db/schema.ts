@@ -17,6 +17,7 @@ import {
   SUMMARY_SCHEDULES,
   SUPPLIER_KINDS,
   TEMPLATE_CODES,
+  TRANSFER_SETTLEMENT_OUTCOMES,
   TRIP_CANCELLATION_REASONS,
   type ActivityCompletenessCode,
   type CommandWarningCode,
@@ -1638,6 +1639,11 @@ export const stockMovements = pgTable(
      * shared with the delivery's other lines, and never an invoice.
      */
     purchaseReceiptLineId: uuid("purchase_receipt_line_id").references((): AnyPgColumn => purchaseReceiptLines.id),
+    /**
+     * The transfer line these units left or arrived on (migration 0065). A
+     * TRANSFER_IN into the source store is units that came back.
+     */
+    transferOrderLineId: uuid("transfer_order_line_id").references((): AnyPgColumn => transferOrderLines.id),
     warrantyStartDate: date("warranty_start_date"),
     warrantyEndDate: date("warranty_end_date"),
     warrantyKmLimit: integer("warranty_km_limit"),
@@ -1655,6 +1661,11 @@ export const stockMovements = pgTable(
       .on(t.workspaceId, t.reversesMovementId)
       .where(sql`${t.kind} = 'RECEIPT_REVERSAL'`),
     uniqueIndex("stock_movements_purchase_receipt_line_uq").on(t.workspaceId, t.purchaseReceiptLineId),
+    // A line leaves the source store once, however many times it arrives.
+    uniqueIndex("stock_movements_transfer_out_uq")
+      .on(t.workspaceId, t.transferOrderLineId)
+      .where(sql`${t.kind} = 'TRANSFER_OUT'`),
+    index("stock_movements_ws_transfer_line_idx").on(t.workspaceId, t.transferOrderLineId),
     index("stock_movements_ws_reverses_idx").on(t.workspaceId, t.reversesMovementId),
     index("stock_movements_ws_item_date_idx").on(t.workspaceId, t.itemId, t.economicDate),
     index("stock_movements_ws_work_order_idx").on(t.workspaceId, t.workOrderId),
@@ -1962,5 +1973,187 @@ export const purchaseReceiptRefusals = pgTable(
   (t) => [
     uniqueIndex("purchase_receipt_refusals_ws_id_uq").on(t.workspaceId, t.id),
     uniqueIndex("purchase_receipt_refusals_receipt_line_uq").on(t.workspaceId, t.receiptId, t.lineNo),
+  ],
+);
+
+/**
+ * Stock asked to go from one branch's store to another's
+ * (docs/specs/stock-management.md, "Transfer orders"). Its status is computed:
+ * the decision, the cancellation and the one dispatch are here, the units still
+ * in transit follow from its movements and settlements.
+ */
+export const transferOrders = pgTable(
+  "transfer_orders",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    /** Per workspace, from number_counters ('TRANSFER_ORDER'), gap-free. */
+    transferNumber: integer("transfer_number").notNull(),
+    requesterPrincipalId: uuid("requester_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    sourceBranchId: uuid("source_branch_id")
+      .notNull()
+      .references(() => branches.id),
+    sourceStoreId: uuid("source_store_id")
+      .notNull()
+      .references(() => stockLocations.id),
+    destinationBranchId: uuid("destination_branch_id")
+      .notNull()
+      .references(() => branches.id),
+    destinationStoreId: uuid("destination_store_id")
+      .notNull()
+      .references(() => stockLocations.id),
+    /** Null while it waits for the source branch. */
+    approved: boolean("approved"),
+    decidedByPrincipalId: uuid("decided_by_principal_id").references(() => principals.id),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    /** The approver's note, or why it was refused. */
+    decisionNote: text("decision_note"),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancelledByPrincipalId: uuid("cancelled_by_principal_id").references(() => principals.id),
+    cancelReason: text("cancel_reason"),
+    dispatchedAt: timestamp("dispatched_at", { withTimezone: true }),
+    dispatchedByPrincipalId: uuid("dispatched_by_principal_id").references(() => principals.id),
+    dispatchDate: date("dispatch_date"),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    rowVersion: integer("row_version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("transfer_orders_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("transfer_orders_ws_number_uq").on(t.workspaceId, t.transferNumber),
+    index("transfer_orders_ws_created_idx").on(t.workspaceId, t.createdAt, t.id),
+    index("transfer_orders_ws_source_idx").on(t.workspaceId, t.sourceBranchId),
+    index("transfer_orders_ws_destination_idx").on(t.workspaceId, t.destinationBranchId),
+  ],
+);
+
+/**
+ * One part of a transfer. What was asked never changes; the dispatch sets, once,
+ * the value its units are carried at and what was loaded beyond what could leave.
+ */
+export const transferOrderLines = pgTable(
+  "transfer_order_lines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    transferId: uuid("transfer_id")
+      .notNull()
+      .references(() => transferOrders.id),
+    lineKey: uuid("line_key").notNull(),
+    lineNo: integer("line_no").notNull(),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => inventoryItems.id),
+    quantity: integer("quantity").notNull(),
+    /** Null until the dispatch, and for a line of which nothing left. */
+    carriedValueMinor: bigint("carried_value_minor", { mode: "bigint" }),
+    /** Null until the dispatch, and for a line it left out. */
+    dispatchExcessQty: integer("dispatch_excess_qty"),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+  },
+  (t) => [
+    uniqueIndex("transfer_order_lines_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("transfer_order_lines_transfer_key_uq").on(t.workspaceId, t.transferId, t.lineKey),
+    index("transfer_order_lines_ws_item_idx").on(t.workspaceId, t.itemId),
+  ],
+);
+
+/** One arrival counted at the destination, never edited, with its two entries in Money (null when worth 0). */
+export const transferConfirmations = pgTable(
+  "transfer_confirmations",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    transferId: uuid("transfer_id")
+      .notNull()
+      .references(() => transferOrders.id),
+    confirmedByPrincipalId: uuid("confirmed_by_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    economicDate: date("economic_date").notNull(),
+    sourceEntryId: uuid("source_entry_id").references(() => financialEntries.id),
+    destinationEntryId: uuid("destination_entry_id").references(() => financialEntries.id),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("transfer_confirmations_ws_id_uq").on(t.workspaceId, t.id),
+    index("transfer_confirmations_ws_transfer_idx").on(t.workspaceId, t.transferId, t.createdAt),
+  ],
+);
+
+/**
+ * What was counted of one line on one confirmation: the movement that took it
+ * into the store (null when none was still in transit) and what was above it.
+ */
+export const transferConfirmationLines = pgTable(
+  "transfer_confirmation_lines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    confirmationId: uuid("confirmation_id")
+      .notNull()
+      .references(() => transferConfirmations.id),
+    transferLineId: uuid("transfer_line_id")
+      .notNull()
+      .references(() => transferOrderLines.id),
+    movementId: uuid("movement_id").references(() => stockMovements.id),
+    excessQty: integer("excess_qty").notNull(),
+  },
+  (t) => [
+    uniqueIndex("transfer_confirmation_lines_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("transfer_confirmation_lines_line_uq").on(t.workspaceId, t.confirmationId, t.transferLineId),
+    uniqueIndex("transfer_confirmation_lines_movement_uq").on(t.workspaceId, t.movementId),
+  ],
+);
+
+/** What became of units that never arrived: back in the source store by a movement, or written off by an entry. */
+export const transferSettlements = pgTable(
+  "transfer_settlements",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    transferId: uuid("transfer_id")
+      .notNull()
+      .references(() => transferOrders.id),
+    transferLineId: uuid("transfer_line_id")
+      .notNull()
+      .references(() => transferOrderLines.id),
+    outcome: text("outcome", { enum: TRANSFER_SETTLEMENT_OUTCOMES }).notNull(),
+    quantity: integer("quantity").notNull(),
+    valueMinor: bigint("value_minor", { mode: "bigint" }).notNull(),
+    reason: text("reason").notNull(),
+    settledByPrincipalId: uuid("settled_by_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    economicDate: date("economic_date").notNull(),
+    movementId: uuid("movement_id").references(() => stockMovements.id),
+    entryId: uuid("entry_id").references(() => financialEntries.id),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("transfer_settlements_ws_id_uq").on(t.workspaceId, t.id),
+    index("transfer_settlements_ws_transfer_idx").on(t.workspaceId, t.transferId, t.createdAt),
   ],
 );

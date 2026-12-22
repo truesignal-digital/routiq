@@ -157,6 +157,31 @@ export function returnStock(bucket: StockBucket, issued: IssuedStock, qty: bigin
   };
 }
 
+/** Units that left one store together and reach the other in one or several parts. */
+export interface CarriedStock {
+  qty: bigint;
+  valueMinor: bigint;
+  /** Units of it already accounted for, at the destination or by a settlement. */
+  accountedQty: bigint;
+}
+
+/**
+ * The value `qty` of the carried units take with them, priced cumulatively as a
+ * return is, so the parts sum to exactly the carried value once every unit is
+ * accounted for.
+ */
+export function carriedShare(carried: CarriedStock, qty: bigint): bigint {
+  requirePositive("moved quantity", qty);
+  requirePositive("carried quantity", carried.qty);
+  if (carried.accountedQty < 0n) refuse(`accounted quantity must not be negative, got ${carried.accountedQty}`);
+  const after = carried.accountedQty + qty;
+  if (after > carried.qty) refuse(`cannot move ${qty}: only ${carried.qty - carried.accountedQty} are in transit`);
+  return (
+    roundHalfEven(carried.valueMinor * after, carried.qty) -
+    roundHalfEven(carried.valueMinor * carried.accountedQty, carried.qty)
+  );
+}
+
 export interface StockAdjustment {
   /** `counted − qtyOnHand`: positive is found stock, negative is shrinkage. */
   deltaQty: bigint;
