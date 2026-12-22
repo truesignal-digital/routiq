@@ -135,6 +135,30 @@ _Avoid_: product, item (in the UI), inventory item (in the UI; the code's name)
 Where parts are kept, under a branch; one "Magasin principal" per branch by default.
 _Avoid_: warehouse, depot, stock location (in the UI; the code's name)
 
+**Purchase order** (fr: **Bon de commande**):
+A request to buy specified parts from one **Supplier** for a destination **Store**, with quantities and prices. One authorization can cover several deliveries and matching invoices. A maintenance work order is optional.
+_Avoid_: requisition, stock receipt, work order
+
+**Revision** (fr: **Révision**):
+One version of a **Purchase order**'s lines, prices and supplier. Every change after submission is a new revision under the same number, with its own approval state; the revision in force is the latest approved one. Printed from the second revision on, as "BC-0042 rév. 2".
+_Avoid_: draft, amendment, edit (of a submitted order)
+
+**Supplier invoice** (fr: **Facture fournisseur**):
+The **Supplier**'s bill against one **Purchase order**, and its one **Expense**: posted "on account" on the invoice date and unpaid until supplier payments cover it. Goods received on the order and not yet billed show as "received, not invoiced"; an order-linked stock **Receipt** writes no expense. A direct receipt keeps its own expense.
+_Avoid_: bill, receipt (for the invoice), payment
+
+**Supplier return** (fr: **Retour fournisseur**):
+Parts sent back from a **Store** to the **Supplier** against an order receipt, at the price the supplier charged; the quantity becomes expected again on the order. Not a stock **Return**, which brings parts back from an issue.
+_Avoid_: return (alone), refund (that is money, recorded as a negative supplier payment)
+
+**Price difference** (fr: **Écart de prix d'achat**):
+The gap between a **Supplier invoice** price and the value the parts entered the store at. The share for units the store still holds changes the store's value; the rest is a branch cost in its own category. Posted issues are never re-costed.
+_Avoid_: variance (in the UI), price adjustment
+
+**Transfer order** (fr: **Bon de transfert**):
+An instruction to move parts between two **Stores** of the same company. Dispatched parts remain company stock in transit until the destination accounts for them.
+_Avoid_: purchase order, vehicle transfer
+
 **Receipt** (fr: **Réception**), **Issue** (fr: **Sortie**), **Return** (fr: **Retour**), **Adjustment** (fr: **Ajustement**):
 The four stock movements: parts in from a supplier, parts out to a work order or a vehicle, parts back from an issue, and the approved correction after a count. "Sortie" names a stock issue only, never money spent (that is an **Expense**). A stock **Issue** is not a reported vehicle problem (fr: Signalement), and a stock **Receipt** is not the paper receipt behind an entry (**Evidence State**); say "stock issue" and "stock receipt" where both could be meant.
 _Avoid_: purchase (for a receipt), consumption, write-off (for an adjustment)
