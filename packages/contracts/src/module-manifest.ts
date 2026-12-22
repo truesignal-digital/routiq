@@ -219,6 +219,13 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "count-stock",
       "approve-stock-count",
       "reject-stock-count",
+      "submit-transfer-order",
+      "approve-transfer-order",
+      "reject-transfer-order",
+      "cancel-transfer-order",
+      "dispatch-transfer",
+      "confirm-transfer-arrival",
+      "settle-transfer-discrepancy",
     ],
     reads: [
       "/v1/inventory-items",
@@ -230,6 +237,8 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "/v1/stock/summary",
       "/v1/stock/levels",
       "/v1/stock/movements",
+      "/v1/transfer-orders",
+      "/v1/transfer-orders/:transferId",
     ],
     // The counter and drivers have no Stock work (docs/specs/stock.md, Proposed 2).
     roles: ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN"],
