@@ -1,5 +1,5 @@
 {
-  "id": "5f1bb6c4-89e8-479a-9c81-d901675b75c6",
+  "id": "5d6961e7-6fa8-4680-bd36-1240cda961ca",
   "prevId": "77977a7c-1863-45f0-935d-8e8d380abf11",
   "version": "7",
   "dialect": "postgresql",
@@ -8662,6 +8662,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
+        },
+        "created_by_command_id": {
+          "name": "created_by_command_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
         }
       },
       "indexes": {
@@ -8781,6 +8787,19 @@
           "tableTo": "stock_movements",
           "columnsFrom": [
             "movement_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "transfer_confirmation_lines_created_by_command_id_commands_id_fk": {
+          "name": "transfer_confirmation_lines_created_by_command_id_commands_id_fk",
+          "tableFrom": "transfer_confirmation_lines",
+          "tableTo": "commands",
+          "columnsFrom": [
+            "created_by_command_id"
           ],
           "columnsTo": [
             "id"
@@ -8991,6 +9010,173 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.transfer_dispatch_lines": {
+      "name": "transfer_dispatch_lines",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "transfer_line_id": {
+          "name": "transfer_line_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "movement_id": {
+          "name": "movement_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "excess_qty": {
+          "name": "excess_qty",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by_command_id": {
+          "name": "created_by_command_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "transfer_dispatch_lines_ws_id_uq": {
+          "name": "transfer_dispatch_lines_ws_id_uq",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "transfer_dispatch_lines_line_uq": {
+          "name": "transfer_dispatch_lines_line_uq",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "transfer_line_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "transfer_dispatch_lines_movement_uq": {
+          "name": "transfer_dispatch_lines_movement_uq",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "movement_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "transfer_dispatch_lines_workspace_id_workspaces_id_fk": {
+          "name": "transfer_dispatch_lines_workspace_id_workspaces_id_fk",
+          "tableFrom": "transfer_dispatch_lines",
+          "tableTo": "workspaces",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "transfer_dispatch_lines_transfer_line_id_transfer_order_lines_id_fk": {
+          "name": "transfer_dispatch_lines_transfer_line_id_transfer_order_lines_id_fk",
+          "tableFrom": "transfer_dispatch_lines",
+          "tableTo": "transfer_order_lines",
+          "columnsFrom": [
+            "transfer_line_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "transfer_dispatch_lines_movement_id_stock_movements_id_fk": {
+          "name": "transfer_dispatch_lines_movement_id_stock_movements_id_fk",
+          "tableFrom": "transfer_dispatch_lines",
+          "tableTo": "stock_movements",
+          "columnsFrom": [
+            "movement_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "transfer_dispatch_lines_created_by_command_id_commands_id_fk": {
+          "name": "transfer_dispatch_lines_created_by_command_id_commands_id_fk",
+          "tableFrom": "transfer_dispatch_lines",
+          "tableTo": "commands",
+          "columnsFrom": [
+            "created_by_command_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.transfer_order_lines": {
       "name": "transfer_order_lines",
       "schema": "",
@@ -9037,18 +9223,6 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
-        },
-        "carried_value_minor": {
-          "name": "carried_value_minor",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "dispatch_excess_qty": {
-          "name": "dispatch_excess_qty",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_by_command_id": {
           "name": "created_by_command_id",
