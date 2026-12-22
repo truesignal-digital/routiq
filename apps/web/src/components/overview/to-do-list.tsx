@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export interface ToDoItem {
   key: string;
   icon?: ReactNode;
   title: ReactNode;
   detail?: ReactNode;
-  /** One button per row: the page where the work is done. */
-  action: { label: string; to: string; search?: Record<string, string | undefined> };
+  /** One button per row: the page where the work is done. Left out when the viewer cannot open that page. */
+  action?: { label: string; to: string; search?: Record<string, string | undefined> };
 }
 
 /** At most five rows: past that a list stops being "what needs me". */
@@ -23,10 +24,13 @@ export function ToDoList({
   items,
   empty,
   limit = TO_DO_LIMIT,
+  actionBelowOnPhone = false,
 }: {
   items: readonly ToDoItem[];
   empty: ReactNode;
   limit?: number;
+  /** For rows of several lines: on a phone the text takes the width and the button goes under it. */
+  actionBelowOnPhone?: boolean;
 }) {
   if (items.length === 0) {
     return <p className="py-2 text-sm text-muted-foreground">{empty}</p>;
@@ -40,17 +44,19 @@ export function ToDoList({
           className="flex flex-wrap items-center gap-3 border-b py-3 last:border-b-0 sm:flex-nowrap"
         >
           {item.icon !== undefined && <span className="text-muted-foreground">{item.icon}</span>}
-          <div className="min-w-0 flex-1">
+          <div className={cn("min-w-0 flex-1", actionBelowOnPhone && "max-sm:basis-[calc(100%-2rem)]")}>
             <p className="text-sm font-semibold">{item.title}</p>
             {item.detail !== undefined && <p className="text-xs text-muted-foreground">{item.detail}</p>}
           </div>
-          <Link
-            to={item.action.to}
-            {...(item.action.search === undefined ? {} : { search: item.action.search })}
-            className={buttonVariants({ variant: "outline", size: "desktop-sm" })}
-          >
-            {item.action.label}
-          </Link>
+          {item.action !== undefined && (
+            <Link
+              to={item.action.to}
+              {...(item.action.search === undefined ? {} : { search: item.action.search })}
+              className={cn(buttonVariants({ variant: "outline", size: "desktop-sm" }), actionBelowOnPhone && "max-sm:ml-7")}
+            >
+              {item.action.label}
+            </Link>
+          )}
         </li>
       ))}
     </ul>

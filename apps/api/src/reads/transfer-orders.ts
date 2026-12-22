@@ -35,6 +35,7 @@ import type { TenantTx } from "../db/tenant.js";
 import { decodeTimestampCursor, encodeKeysetCursor, microsecondKey } from "./cursor.js";
 import { defineRead } from "./define-read.js";
 import { invalidRequest, notFound } from "./read-gate.js";
+import { branchInScope } from "./stock-scope.js";
 
 /** Whoever asks, decides, sends or counts, and Finance, which reads the value moving between branches. */
 export const TRANSFER_ORDER_READER_ROLES: readonly Role[] = ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN"];
@@ -48,12 +49,17 @@ const deciders = alias(principals, "deciders");
 const cancellers = alias(principals, "cancellers");
 const dispatchers = alias(principals, "dispatchers");
 
-/** Both ends read a transfer: one gives the stock, the other waits for it. */
-function inCallerBranches(auth: AuthContext): SQL {
-  if (auth.branchScope === "ALL") return sql`true`;
-  if (auth.branchScope.length === 0) return sql`false`;
-  const held = [...auth.branchScope];
-  return or(inArray(transferOrders.sourceBranchId, held), inArray(transferOrders.destinationBranchId, held))!;
+/**
+ * Both ends read a transfer: one gives the stock, the other waits for it. A
+ * branch asked for is either end, of a transfer the caller already reads.
+ */
+export function transferInScope(auth: AuthContext, branchId?: string): SQL {
+  const read = or(
+    branchInScope(transferOrders.sourceBranchId, auth),
+    branchInScope(transferOrders.destinationBranchId, auth),
+  )!;
+  if (branchId === undefined) return read;
+  return and(read, or(eq(transferOrders.sourceBranchId, branchId), eq(transferOrders.destinationBranchId, branchId)))!;
 }
 
 function actor(principalId: string, displayName: string | null): HistoryActor {
@@ -90,7 +96,10 @@ const statusSql = sql<TransferOrderStatus>`(case
   else 'COMPLETE'
 end)`;
 
-function transferQuery(tx: TenantTx) {
+/** Not finished: waiting for a decision, to be dispatched, or with units still between the stores. */
+export const openTransferSql = sql`${statusSql} in ('WAITING_APPROVAL', 'APPROVED', 'IN_TRANSIT')`;
+
+export function transferQuery(tx: TenantTx) {
   return tx
     .select({
       transfer: transferOrders,
@@ -187,12 +196,12 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
     async ({ req, auth, read }) => {
       const parsed = transferOrderListQuery.safeParse(req.query);
       if (!parsed.success) throw invalidRequest();
-      const { cursor, limit, status } = parsed.data;
+      const { cursor, limit, status, branchId } = parsed.data;
       const decoded = cursor === undefined ? undefined : decodeTimestampCursor(cursor, NEWEST_FIRST);
       if (cursor !== undefined && decoded === undefined) throw invalidRequest();
 
       return read(async (tx) => {
-        const conditions: SQL[] = [eq(transferOrders.workspaceId, auth.workspaceId), inCallerBranches(auth)];
+        const conditions: SQL[] = [eq(transferOrders.workspaceId, auth.workspaceId), transferInScope(auth, branchId)];
         if (status !== undefined) conditions.push(sql`${statusSql} = ${status}`);
         if (decoded !== undefined) {
           conditions.push(
@@ -239,7 +248,7 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
       return read(async (tx) => {
         const { workspaceId } = auth;
         const [row] = await transferQuery(tx)
-          .where(and(eq(transferOrders.workspaceId, workspaceId), eq(transferOrders.id, transferId), inCallerBranches(auth)))
+          .where(and(eq(transferOrders.workspaceId, workspaceId), eq(transferOrders.id, transferId), transferInScope(auth)))
           .limit(1);
         if (row === undefined) throw notFound();
         const { transfer } = row;

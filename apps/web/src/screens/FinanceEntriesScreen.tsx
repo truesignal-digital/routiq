@@ -18,6 +18,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { useMeContext } from "@/auth/me.js";
 import { assetDisplayName } from "@/assets/display.js";
 import { useAssets } from "@/assets/useAssets.js";
+import { useCategories } from "@/categories/useCategories.js";
 import { EntrySummary } from "@/finance/EntrySummary.js";
 import { ExportEntriesButton } from "@/finance/ExportEntriesButton.js";
 import { ReverseEntryForm } from "@/finance/EntryDecisionForms.js";
@@ -36,7 +37,7 @@ import {
   type FinanceEntryColumnId,
 } from "@/finance/entryColumns.js";
 import { useEntries, type UseEntriesParams } from "@/finance/useEntries.js";
-import { formatDate, formatMonth } from "@/lib/format.js";
+import { formatDate, formatMonth, localizedLabel } from "@/lib/format.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 import { useBranchScopedParams } from "@/shell/branch-scope.js";
 import { useSuppliers } from "@/suppliers/useSuppliers.js";
@@ -110,6 +111,7 @@ function FinanceEntriesContent() {
     evidence: search.evidence ?? "",
     economicMonth: search.economicMonth ?? "",
     supplier: search.supplier ?? "",
+    category: search.category ?? "",
   }), [search]);
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>(searchFilters);
   // Restore the list lens on history navigation as well as fresh deep links.
@@ -129,6 +131,8 @@ function FinanceEntriesContent() {
         assetId: values["assetId"] || undefined,
         // A supplier-spend row's drill-down (#754), shown as a chip; cleared with the rest.
         supplier: supplierFilter(values["supplier"]),
+        // A Dashboard reason's drill-down, shown as a chip; cleared with the rest.
+        category: values["category"] || undefined,
         view: search.view === "waiting" ? undefined : search.view,
       },
     });
@@ -171,6 +175,7 @@ function FinanceEntriesContent() {
     ...(filterValues["evidence"] === "MISSING" ? { evidence: "MISSING" as const } : {}),
     ...(filterValues["assetId"] ? { assetId: filterValues["assetId"] } : {}),
     ...(filterValues["supplier"] ? { supplier: filterValues["supplier"] } : {}),
+    ...(filterValues["category"] ? { category: filterValues["category"] } : {}),
   };
   const entriesQuery = useEntries({
     ...listFilters,
@@ -286,6 +291,21 @@ function FinanceEntriesContent() {
                 <SupplierChip
                   supplier={filterValues["supplier"]}
                   onClear={() => setFilter("supplier", "")}
+                />
+              ),
+            },
+          ]
+        : []),
+      ...(filterValues["category"]
+        ? [
+            {
+              columnId: "category",
+              type: "custom" as const,
+              render: (
+                <CategoryChip
+                  code={filterValues["category"]}
+                  direction={DIRECTION_OPTIONS.find((direction) => direction === filterValues["direction"])}
+                  onClear={() => setFilter("category", "")}
                 />
               ),
             },
@@ -499,6 +519,39 @@ function SupplierChip({ supplier, onClear }: { supplier: string; onClear: () => 
       variant="secondary"
       size="desktop-sm"
       data-slot="money-supplier-chip"
+      aria-label={t("finance.money.lens.clear", { name })}
+      onClick={onClear}
+    >
+      {name}
+      <X aria-hidden />
+    </Button>
+  );
+}
+
+/** The category a Dashboard reason opened the list on, named and removable. */
+function CategoryChip({
+  code,
+  direction,
+  onClear,
+}: {
+  code: string;
+  direction: (typeof DIRECTION_OPTIONS)[number] | undefined;
+  onClear: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const expenses = useCategories("EXPENSE_CATEGORY", direction !== "REVENUE").data;
+  const revenue = useCategories("REVENUE_CATEGORY", direction !== "EXPENSE").data;
+  const category = [...(expenses ?? []), ...(revenue ?? [])].find((option) => option.code === code);
+  const name =
+    category === undefined
+      ? t("finance.entries.filters.oneCategory")
+      : t("finance.entries.filters.category", { name: localizedLabel(category, i18n.resolvedLanguage) });
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      size="desktop-sm"
+      data-slot="money-category-chip"
       aria-label={t("finance.money.lens.clear", { name })}
       onClick={onClear}
     >

@@ -25,8 +25,24 @@ const category = (
   comparison: { expenseMinor: comparison, companyCostMinor: company ? comparison : 0 },
 });
 
+type Change = FinanceOverviewResponse["changes"][number];
+
+const change = (kind: Change["kind"], category: Change["category"], periodMinor: number, comparisonMinor: number): Change => ({
+  kind,
+  category,
+  periodMinor,
+  comparisonMinor,
+  changeMinor: periodMinor - comparisonMinor,
+});
+
+export const revenueChange = (period: number, comparison: number) => change("REVENUE", null, period, comparison);
+
+export const categoryChange = (code: string, labelEn: string, labelFr: string, period: number, comparison: number) =>
+  change("CATEGORY", { code, labelEn, labelFr }, period, comparison);
+
 export function testOverview(overrides: Partial<FinanceOverviewResponse> = {}): FinanceOverviewResponse {
   return {
+    asOf: "2026-10-09T08:00:00.000Z",
     currency: "XAF",
     range: "THIS_MONTH",
     branchId: null,
@@ -38,6 +54,15 @@ export function testOverview(overrides: Partial<FinanceOverviewResponse> = {}): 
       revenueMinor: 20_000_000 + index * 100_000,
       expenseMinor: 17_000_000 + index * 50_000,
     })),
+    changes: [
+      revenueChange(9_560_000, 8_900_000),
+      categoryChange("FUEL", "Fuel", "Carburant", 3_000_000, 2_580_000),
+      categoryChange("REPAIRS", "Repairs", "Réparations", 1_200_000, 840_000),
+      categoryChange("OTHER", "Other vehicle costs", "Autres coûts véhicule", 2_450_000, 2_550_000),
+      categoryChange("OFFICE", "Office rent", "Loyer du bureau", 640_000, 600_000),
+      categoryChange("TOLLS", "Tolls and checkpoints", "Péages et contrôles", 400_000, 360_000),
+    ],
+    stockMoves: null,
     expensesByCategory: [
       category("FUEL", "Fuel", "Carburant", 3_000_000, 2_580_000),
       category("REPAIRS", "Repairs", "Réparations", 1_200_000, 840_000),
@@ -88,10 +113,10 @@ export function testOverview(overrides: Partial<FinanceOverviewResponse> = {}): 
       { branchId: YDE, code: "YDE", name: "Yaoundé", vehicleCount: 1, revenueMinor: 5_560_000, expenseMinor: 4_130_000, vehicleProfitMinor: 1_430_000 },
     ],
     companyProfit: {
-      period: { vehicleProfitMinor: 2_510_000, revenueWithoutVehicleMinor: 0, companyCostsMinor: 640_000, companyProfitMinor: 1_870_000 },
-      comparison: { vehicleProfitMinor: 2_570_000, revenueWithoutVehicleMinor: 0, companyCostsMinor: 600_000, companyProfitMinor: 1_970_000 },
+      period: { vehicleProfitMinor: 2_510_000, revenueWithoutVehicleMinor: 0, companyCostsMinor: 640_000, ordinaryCompanyCostsMinor: 640_000, partsFromStoreMinor: 0, companyProfitMinor: 1_870_000 },
+      comparison: { vehicleProfitMinor: 2_570_000, revenueWithoutVehicleMinor: 0, companyCostsMinor: 600_000, ordinaryCompanyCostsMinor: 600_000, partsFromStoreMinor: 0, companyProfitMinor: 1_970_000 },
     },
-    counted: { postedEntries: 84, closedTrips: 27 },
+    counted: { postedEntries: 84, comparisonPostedEntries: 80, closedTrips: 27 },
     notCounted: {
       waitingApproval: { count: 6, amountMinor: 1_140_000 },
       missingReceipt: { count: 4, amountMinor: 210_000 },
@@ -125,11 +150,12 @@ export function internalFleetOverview(): FinanceOverviewResponse {
     period: { ...base.period, revenueMinor: 0, profitMinor: -7_690_000 },
     comparison: { ...base.comparison, revenueMinor: 0, profitMinor: -6_930_000 },
     series: base.series.map((month) => ({ ...month, revenueMinor: 0 })),
+    changes: base.changes.filter((row) => row.kind !== "REVENUE"),
     vehicles: (base.vehicles ?? []).map((row) => ({ ...row, revenueMinor: 0, profitMinor: -row.expenseMinor })),
     branches: (base.branches ?? []).map((row) => ({ ...row, revenueMinor: 0, vehicleProfitMinor: -row.expenseMinor })),
     companyProfit: {
-      period: { vehicleProfitMinor: -7_050_000, revenueWithoutVehicleMinor: 0, companyCostsMinor: 640_000, companyProfitMinor: -7_690_000 },
-      comparison: { vehicleProfitMinor: -6_330_000, revenueWithoutVehicleMinor: 0, companyCostsMinor: 600_000, companyProfitMinor: -6_930_000 },
+      period: { vehicleProfitMinor: -7_050_000, revenueWithoutVehicleMinor: 0, companyCostsMinor: 640_000, ordinaryCompanyCostsMinor: 640_000, partsFromStoreMinor: 0, companyProfitMinor: -7_690_000 },
+      comparison: { vehicleProfitMinor: -6_330_000, revenueWithoutVehicleMinor: 0, companyCostsMinor: 600_000, ordinaryCompanyCostsMinor: 600_000, partsFromStoreMinor: 0, companyProfitMinor: -6_930_000 },
     },
   });
 }

@@ -130,11 +130,17 @@ function fileSlug(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-function describeFilters(words: ExportWords, query: FinancialEntryExportQuery, ownEntries: boolean): string {
+function describeFilters(
+  words: ExportWords,
+  query: FinancialEntryExportQuery,
+  categoryLabel: string | null,
+  ownEntries: boolean,
+): string {
   const parts: string[] = [];
   if (query.status === "LEDGER") parts.push(words.check.statusFilter(words.ledgerStatus));
   else if (query.status) parts.push(words.check.statusFilter(words.status[query.status]));
   if (query.direction) parts.push(words.check.directionFilter(words.direction[query.direction]));
+  if (categoryLabel !== null) parts.push(words.check.categoryFilter(categoryLabel));
   if (query.evidence === "MISSING") parts.push(words.check.missingReceipt);
   if (ownEntries) parts.push(words.check.ownEntries);
   return parts.length === 0 ? words.check.noFilter : parts.join(" · ");
@@ -277,6 +283,23 @@ async function loadExport(
       .where(and(eq(branches.workspaceId, auth.workspaceId), eq(branches.id, query.branchId)));
     branchName = branch?.name ?? null;
   }
+  let categoryLabel: string | null = null;
+  if (query.category) {
+    // Revenue and expense categories may share a code; the direction tells them apart.
+    const kinds = { EXPENSE: ["EXPENSE_CATEGORY"], REVENUE: ["REVENUE_CATEGORY"] } as const;
+    const [category] = await tx
+      .select({ fr: categories.labelFr, en: categories.labelEn })
+      .from(categories)
+      .where(
+        and(
+          eq(categories.workspaceId, auth.workspaceId),
+          eq(categories.code, query.category),
+          inArray(categories.kind, query.direction ? kinds[query.direction] : [...kinds.EXPENSE, ...kinds.REVENUE]),
+        ),
+      )
+      .limit(1);
+    categoryLabel = (lang === "en" ? category?.en : category?.fr) ?? query.category;
+  }
 
   const exportedOn = currentBusinessDate(new Date(), await workspaceTimezone(tx, auth.workspaceId));
   const company = workspace?.name ?? "";
@@ -294,7 +317,7 @@ async function loadExport(
       list: assetCode === null ? words.check.allEntries : words.check.vehicle(assetCode),
       period: describePeriod(words, query),
       branch: branchName ?? words.check.allBranches,
-      filters: describeFilters(words, query, moneyReadScope(auth.role) === "OWN_ENTRIES"),
+      filters: describeFilters(words, query, categoryLabel, moneyReadScope(auth.role) === "OWN_ENTRIES"),
       exportedOn,
       currency,
     },

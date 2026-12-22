@@ -24,6 +24,7 @@ import { LoginScreen } from "./screens/LoginScreen.js";
 import { PANEL_PATTERN } from "./vehicle/model.js";
 import { queryClient } from "./lib/query-client.js";
 import { FLEET_DOCUMENT_FILTERS } from "./overview/fleet-documents.js";
+import { OVERVIEW_RANGE_PARAMS } from "./overview/range-params.js";
 // Static, unlike the shell: a skeleton must draw the moment a screen is
 // pending, and these add almost nothing the sign-in page does not carry.
 import {
@@ -242,7 +243,7 @@ const homeRoute = createRoute({
   getParentRoute: () => appRoute,
   id: "home",
   validateSearch: z.object({
-    range: z.enum(["3-months", "12-months"]).optional().catch(undefined),
+    range: z.enum(OVERVIEW_RANGE_PARAMS).optional().catch(undefined),
     // The Overview's dashboard (#770): a ready-made one as `DASHBOARD_PARAMS` spells it, or one of the viewer's own by id.
     dashboard: z.union([z.enum(["money", "fleet"]), z.uuid()]).optional().catch(undefined),
   }),
@@ -474,7 +475,7 @@ const financeOverviewRoute = createRoute({
   path: "/",
   // The range picker; this month is the bare address.
   validateSearch: z.object({
-    range: z.enum(["3-months", "12-months"]).optional().catch(undefined),
+    range: z.enum(OVERVIEW_RANGE_PARAMS).optional().catch(undefined),
   }),
   component: FinanceOverviewScreen,
   pendingComponent: TabSkeleton,
@@ -661,7 +662,7 @@ const stockPartsRoute = createRoute({
   getParentRoute: () => stockRoute,
   path: "parts",
   // Words, not `true`: the router reads a bare `true` as a boolean.
-  validateSearch: z.object({ show: z.enum(["all", "negative"]).optional().catch(undefined) }),
+  validateSearch: z.object({ show: z.enum(["all", "negative", "low"]).optional().catch(undefined) }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockParts(args))),
 });

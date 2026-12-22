@@ -385,7 +385,7 @@
   },
   "dashboard": {
     "counted": {
-      "postedAndTrips": "Compté : {count, plural, one {# écriture comptabilisée} other {# écritures comptabilisées}} et {closed, plural, one {# trajet clôturé} other {# trajets clôturés}}."
+      "postedAndTrips": "Compté ({period}) : {count, plural, one {# écriture comptabilisée} other {# écritures comptabilisées}} et {closed, plural, one {# trajet clôturé} other {# trajets clôturés}}."
     },
     "vehicles": {
       "columns": {

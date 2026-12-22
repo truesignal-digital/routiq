@@ -84,6 +84,7 @@ import { registerMyDashboardsReadRoutes } from "./reads/my-dashboards.js";
 import { registerInventoryReadRoutes } from "./reads/inventory-items.js";
 import { registerStockIssueReadRoutes, registerStockMovementReadRoutes } from "./reads/stock-movements.js";
 import { registerStockCountReadRoutes } from "./reads/stock-counts.js";
+import { registerStockOpenWorkReadRoutes } from "./reads/stock-open-work.js";
 import { registerStockOverviewReadRoutes } from "./reads/stock-overview.js";
 import { registerPurchaseOrderReadRoutes } from "./reads/purchase-orders.js";
 import { registerTransferOrderReadRoutes } from "./reads/transfer-orders.js";
@@ -191,6 +192,7 @@ export function buildServer({
   registerStockIssueReadRoutes(app, db, requireAuth);
   registerStockCountReadRoutes(app, db, requireAuth);
   registerStockOverviewReadRoutes(app, db, requireAuth);
+  registerStockOpenWorkReadRoutes(app, db, requireAuth);
   registerPurchaseOrderReadRoutes(app, db, requireAuth);
   registerTransferOrderReadRoutes(app, db, requireAuth);
   if (storage) registerArtifactRoutes(app, db, storage, requireAuth);

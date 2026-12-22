@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { financeOverviewResponse, type FinanceOverviewResponse, type Role } from "@routiq/contracts";
+import {
+  financeOverviewResponse,
+  type FinancialEntryListResponse,
+  type FinanceOverviewResponse,
+  type Role,
+} from "@routiq/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { branches } from "../db/schema.js";
 import { apiClient, seedActor, type Actor } from "../test/client.js";
@@ -23,6 +28,17 @@ describe("overview windows", () => {
     expect(overviewWindows("2026-03-31", "THIS_MONTH").comparison).toEqual({ from: "2026-02-01", to: "2026-02-28" });
     expect(overviewWindows("2028-03-30", "THIS_MONTH").comparison).toEqual({ from: "2028-02-01", to: "2028-02-29" });
     expect(overviewWindows("2027-01-05", "THIS_MONTH").comparison).toEqual({ from: "2026-12-01", to: "2026-12-05" });
+  });
+
+  it("compares last month whole with the month before it, whole, across a year", () => {
+    expect(overviewWindows("2026-12-22", "LAST_MONTH")).toEqual({
+      period: { from: "2026-11-01", to: "2026-11-30" },
+      comparison: { from: "2026-10-01", to: "2026-10-31" },
+    });
+    expect(overviewWindows("2027-01-31", "LAST_MONTH")).toEqual({
+      period: { from: "2026-12-01", to: "2026-12-31" },
+      comparison: { from: "2026-11-01", to: "2026-11-30" },
+    });
   });
 
   it("uses whole closed months against the months just before", () => {
@@ -310,8 +326,8 @@ describe("GET /v1/finance/overview", () => {
   it("company profit is the vehicles' profit less company costs", async () => {
     const body = await overview(actors.DIRECTOR);
     expect(body.companyProfit).toEqual({
-      period: { vehicleProfitMinor: 390_000, revenueWithoutVehicleMinor: 40_000, companyCostsMinor: 85_000, companyProfitMinor: 345_000 },
-      comparison: { vehicleProfitMinor: 110_000, revenueWithoutVehicleMinor: 0, companyCostsMinor: 10_000, companyProfitMinor: 100_000 },
+      period: { vehicleProfitMinor: 390_000, revenueWithoutVehicleMinor: 40_000, companyCostsMinor: 85_000, ordinaryCompanyCostsMinor: 85_000, partsFromStoreMinor: 0, companyProfitMinor: 345_000 },
+      comparison: { vehicleProfitMinor: 110_000, revenueWithoutVehicleMinor: 0, companyCostsMinor: 10_000, ordinaryCompanyCostsMinor: 10_000, partsFromStoreMinor: 0, companyProfitMinor: 100_000 },
     });
     expectIdentity(body);
 
@@ -323,13 +339,62 @@ describe("GET /v1/finance/overview", () => {
     expect(company.companyProfitMinor).toBe(
       yaounde.vehicles!.reduce((sum, vehicle) => sum + vehicle.profitMinor, 0) - company.companyCostsMinor,
     );
-    expect(company).toEqual({ vehicleProfitMinor: 200_000, revenueWithoutVehicleMinor: 0, companyCostsMinor: 25_000, companyProfitMinor: 175_000 });
+    expect(company).toEqual({ vehicleProfitMinor: 200_000, revenueWithoutVehicleMinor: 0, companyCostsMinor: 25_000, ordinaryCompanyCostsMinor: 25_000, partsFromStoreMinor: 0, companyProfitMinor: 175_000 });
     expectIdentity(yaounde);
+  });
+
+  it("says what changed, biggest first, and the changes add up to the change in profit", async () => {
+    const lines = (body: FinanceOverviewResponse) =>
+      body.changes.map((line) => [line.category?.code ?? line.kind, line.periodMinor, line.comparisonMinor, line.changeMinor]);
+    const effect = (body: FinanceOverviewResponse) =>
+      body.changes.reduce((sum, line) => sum + (line.kind === "REVENUE" ? line.changeMinor : -line.changeMinor), 0);
+
+    const body = await overview(actors.DIRECTOR);
+    expect(lines(body)).toEqual([
+      ["REVENUE", 840_000, 200_000, 640_000],
+      ["FUEL", 330_000, 90_000, 240_000],
+      ["REPAIRS", 80_000, 0, 80_000],
+      ["INSURANCE", 85_000, 10_000, 75_000],
+    ]);
+    expect(effect(body)).toBe(345_000 - 100_000);
+    // Stock is off here: no store figures at all, rather than zeros.
+    expect(body.stockMoves).toBeNull();
+
+    // One branch: only its own lines, and still exact.
+    const yaounde = await overview(actors.DIRECTOR, `?branchId=${yaoundeId}`);
+    expect(lines(yaounde)).toEqual([
+      ["REVENUE", 300_000, 0, 300_000],
+      ["FUEL", 100_000, 0, 100_000],
+      ["INSURANCE", 25_000, 0, 25_000],
+    ]);
+    expect(effect(yaounde)).toBe(yaounde.period.profitMinor! - yaounde.comparison.profitMinor!);
+
+    // An administrator of Douala narrowing to Yaoundé reads nothing, not everything.
+    expect((await overview(actors.ADMIN, `?branchId=${yaoundeId}`)).changes).toEqual([]);
+  });
+
+  it("opens each reason on the entries that add up to it", async () => {
+    const entries = async (actor: Actor, query: string) =>
+      ((await api.get(actor.token, `/v1/finance/entries?status=LEDGER&view=books&limit=100&${query}`)).body as FinancialEntryListResponse).entries;
+    const total = (rows: FinancialEntryListResponse["entries"]) => rows.reduce((sum, row) => sum + row.amountMinor, 0);
+
+    const { changes } = await overview(actors.DIRECTOR);
+    for (const line of changes) {
+      const category = line.category === null ? "direction=REVENUE" : `direction=EXPENSE&category=${line.category.code}`;
+      expect(total(await entries(actors.DIRECTOR, `${category}&economicMonth=${month}`))).toBe(line.periodMinor);
+      expect(total(await entries(actors.DIRECTOR, `${category}&economicMonth=${shiftMonth(month, -1)}`))).toBe(line.comparisonMinor);
+    }
+
+    // Narrowed to Douala, the filter lists Douala's fuel only, whoever asks.
+    const doualaFuel = await entries(actors.DIRECTOR, `category=FUEL&economicMonth=${month}&branchId=${doualaId}`);
+    expect(total(doualaFuel)).toBe(230_000);
+    expect(total(await entries(actors.ADMIN, `category=FUEL&economicMonth=${month}`))).toBe(230_000);
+    expect(await entries(actors.DIRECTOR, "category=NO_SUCH_CATEGORY")).toEqual([]);
   });
 
   it("counts what was not counted: waiting, missing receipts, open trips", async () => {
     const body = await overview(actors.DIRECTOR);
-    expect(body.counted).toEqual({ postedEntries: 11, closedTrips: 2 });
+    expect(body.counted).toEqual({ postedEntries: 11, comparisonPostedEntries: 3, closedTrips: 2 });
     expect(body.notCounted.waitingApproval).toEqual({ count: 1, amountMinor: 300_000 });
     expect(body.notCounted.openTrips).toBe(1);
     expect(body.notCounted.otherCurrencyEntries).toBe(0);
@@ -358,7 +423,8 @@ describe("GET /v1/finance/overview", () => {
   it("serves finance the same books", async () => {
     const director = await overview(actors.DIRECTOR);
     const finance = await overview(actors.FINANCE);
-    expect(finance).toEqual(director);
+    // Read a moment apart: the same figures at a later time.
+    expect({ ...finance, asOf: director.asOf }).toEqual(director);
   });
 
   it("keeps an administrator inside their branches, and a narrowing never widens", async () => {

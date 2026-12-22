@@ -6,14 +6,13 @@ import { useMeContext } from "@/auth/me.js";
 import { useAssetOverview } from "@/assets/useAssetOverview.js";
 import { FilterChips } from "@/components/filter-chips";
 import { MetricStrip, metricTiles, moneyMetric, type MetricTile } from "@/components/metric-strip.js";
-import { CompareBars } from "@/components/overview/compare-bars.js";
 import { OverviewSummary } from "@/components/overview/overview-summary.js";
 import { ToDoList } from "@/components/overview/to-do-list.js";
 import { ErrorState } from "@/components/page";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { comingUpLine, ComingUpIcon, todoItem } from "@/dashboard/attention-words.js";
-import { dashboardTabSearch, rangeFromParam, type DashboardRangeParam } from "@/dashboard/tabs.js";
+import { dashboardTabSearch } from "@/dashboard/tabs.js";
 import { Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useInvalidateMyDashboards, useMyDashboards } from "@/dashboard/useMyDashboards.js";
@@ -36,10 +35,10 @@ const DashboardEditor = lazy(() =>
 );
 import { useComingUp, useTodo } from "@/dashboard/useFleetAttention.js";
 import { BranchProfitBars, BranchProfitTable, branchRows } from "@/finance/dashboard/BranchProfit.js";
-import { profitBridge } from "@/finance/dashboard/bridge.js";
 import { MoneyMonthsChart } from "@/finance/dashboard/MoneyMonthsChart.js";
 import { dashboardMode, vehicleRows, vehiclesAtALoss, type DashboardMode } from "@/finance/dashboard/money-view.js";
-import { ProfitBridge } from "@/finance/dashboard/ProfitBridge.js";
+import { NotCountedYet } from "@/finance/NotCountedYet.js";
+import { ResultStory } from "@/finance/dashboard/ResultStory.js";
 import { CompanyLinesList, VehicleProfitTable, VehiclesAtALoss } from "@/finance/dashboard/VehicleProfit.js";
 import { useFleetUsage } from "@/overview/useFleetUsage.js";
 import { moneySummaryText } from "@/overview/money-summary.js";
@@ -47,26 +46,23 @@ import { SummaryStatusBadge } from "@/overview/SummaryStatusBadge.js";
 import { useMoneyOverview } from "@/overview/useMoneyOverview.js";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { currencyUnit, formatMoney, formatPercent, localizedLabel, profitOrLoss } from "@/lib/format.js";
+import { currencyUnit, formatMoney, formatPercent, profitOrLoss } from "@/lib/format.js";
 import { contributes } from "@/modules/manifest.js";
 import { useAmbientBranchId } from "@/shell/branch-context.js";
-import { windowLabel } from "@/overview/window-label.js";
+import { hasPeriod, postedHint, postedWindows } from "@/overview/posted-windows.js";
+import { RangeBar, useWindowLabels } from "@/overview/RangeBar.js";
+import { rangeFromParam, type OverviewRangeParam } from "@/overview/range-params.js";
+import { singleMonth, windowLabel } from "@/overview/window-label.js";
 import { changeHint } from "./FinanceOverviewScreen.js";
 
 /** Vehicle rows on the Overview's card; the tab lists every one. */
 const OVERVIEW_VEHICLE_ROWS = 5;
 
-const RANGE_CHIPS = [
-  { key: "month", param: undefined },
-  { key: "3-months", param: "3-months" },
-  { key: "12-months", param: "12-months" },
-] as const satisfies readonly { key: string; param: DashboardRangeParam | undefined }[];
-
 type Translate = ReturnType<typeof useTranslation>["t"];
 
 /** The money read for the range in the address and the shell's branch, with what every tab derives from it. */
 function useDashboardMoney() {
-  const search: { range?: DashboardRangeParam | undefined; dashboard?: DashboardParam | undefined } = useSearch({
+  const search: { range?: OverviewRangeParam | undefined; dashboard?: DashboardParam | undefined } = useSearch({
     strict: false,
   });
   const query = useMoneyOverview(rangeFromParam(search.range));
@@ -75,50 +71,25 @@ function useDashboardMoney() {
   return { query, overview, branchId, mode: dashboardMode(overview), range: search.range, board: search.dashboard };
 }
 
-function useWindows(overview: FinanceOverviewResponse | undefined) {
-  const { i18n } = useTranslation();
-  if (overview === undefined) return undefined;
-  const language = i18n.resolvedLanguage;
-  return {
-    period: windowLabel(overview.period, overview.range, language),
-    comparison: windowLabel(overview.comparison, overview.range, language),
-    periodShort: windowLabel(overview.period, overview.range, language, "short"),
-    comparisonShort: windowLabel(overview.comparison, overview.range, language, "short"),
-  };
-}
-
-/** The range picker and the window it reads, the same on every money tab; changing it keeps the tab. */
-function RangeBar({
+/** The period picker on every money tab: changing it keeps the tab and the chosen dashboard. */
+function DashboardRangeBar({
   overview,
   range,
   board,
 }: {
   overview: FinanceOverviewResponse | undefined;
-  range: DashboardRangeParam | undefined;
-  /** The Overview's chosen dashboard, kept when the range changes. */
+  range: OverviewRangeParam | undefined;
   board?: DashboardParam | undefined;
 }) {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const windows = useWindows(overview);
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-      <FilterChips
-        label={t("finance.overview.range.label")}
-        value={range ?? "month"}
-        options={RANGE_CHIPS.map((option) => ({ key: option.key, label: t(`finance.overview.range.${option.key}`) }))}
-        onChange={(key) => {
-          const option = RANGE_CHIPS.find((candidate) => candidate.key === key);
-          void navigate({ to: pathname, search: dashboardTabSearch(option?.param, board) });
-        }}
-      />
-      {windows !== undefined && (
-        <p data-slot="dashboard-period" className="text-sm text-muted-foreground">
-          {t("finance.overview.period", { period: windows.period, comparison: windows.comparison })}
-        </p>
-      )}
-    </div>
+    <RangeBar
+      overview={overview}
+      range={range}
+      slot="dashboard-period"
+      onChange={(param) => void navigate({ to: pathname, search: dashboardTabSearch(param, board) })}
+    />
   );
 }
 
@@ -140,7 +111,7 @@ function OverviewError({ onRetry }: { onRetry: () => void }) {
 export function DashboardOverviewTab() {
   const me = useMeContext();
   const money = useDashboardMoney();
-  const windows = useWindows(money.overview);
+  const windows = useWindowLabels(money.overview);
   const mine = useMyDashboards();
   const offered = dashboardsFor(me?.role, me?.enabledModules, mine.data?.dashboards);
   const board = chosenDashboard(offered, money.board);
@@ -154,7 +125,7 @@ export function DashboardOverviewTab() {
   const show = (key: string) =>
     void navigate({
       to: "/",
-      search: (previous: { range?: DashboardRangeParam | undefined }) => dashboardTabSearch(previous.range, dashboardParam(key)),
+      search: (previous: { range?: OverviewRangeParam | undefined }) => dashboardTabSearch(previous.range, dashboardParam(key)),
     });
 
   if (editing !== null && board !== undefined) {
@@ -210,7 +181,7 @@ export function DashboardOverviewTab() {
           </div>
         </div>
       )}
-      <RangeBar overview={money.overview} range={money.range} board={money.board} />
+      <DashboardRangeBar overview={money.overview} range={money.range} board={money.board} />
       {money.query.isError && <OverviewError onRetry={() => void money.query.refetch()} />}
       {board?.rows.map((row) => (
         <WidgetRow key={row.widgets.map((placement) => placement.widget).join("-")} row={row} money={money} windows={windows} />
@@ -254,7 +225,7 @@ const ROW_CLASS: Record<Exclude<RowLayout, "full">, string> = {
 };
 
 type DashboardMoney = ReturnType<typeof useDashboardMoney>;
-type Windows = ReturnType<typeof useWindows>;
+type Windows = ReturnType<typeof useWindowLabels>;
 
 /** One row of widgets: a single widget stands alone, several share the row's columns. */
 function WidgetRow({ row, money, windows }: { row: DashboardRow; money: DashboardMoney; windows: Windows }) {
@@ -332,37 +303,20 @@ function SummaryWidget({ money, windows }: { money: DashboardMoney; windows: Win
   );
 }
 
-/** What changed the result: the profit bridge, or the categories that moved without revenue. */
+/** The result in words and the main reasons it changed, with the records behind each. */
 function WhyWidget({ money, windows }: { money: DashboardMoney; windows: Windows }) {
   const { t } = useTranslation();
   const { overview, mode } = money;
-  const steps = overview === undefined || mode !== "profit" ? undefined : profitBridge(overview);
   return (
     <Card data-slot="dashboard-why">
       <CardHeader>
         <CardTitle>{t(mode === "profit" ? "dashboard.bridge.title" : "dashboard.categories.title")}</CardTitle>
-        <CardDescription>
-          {windows === undefined || overview === undefined
-            ? t(mode === "profit" ? "dashboard.bridge.question" : "dashboard.categories.question")
-            : t(mode === "profit" ? "dashboard.bridge.description" : "dashboard.categories.description", {
-                comparison: windows.comparisonShort,
-                period: windows.periodShort,
-                currency: currencyUnit(overview.currency),
-              })}
-        </CardDescription>
       </CardHeader>
       <CardContent>
-        {overview === undefined ? (
+        {overview === undefined || windows === undefined ? (
           <Skeleton className="h-48 w-full" />
-        ) : steps !== undefined && windows !== undefined ? (
-          <ProfitBridge
-            steps={steps}
-            currency={overview.currency}
-            periodLabel={windows.periodShort}
-            comparisonLabel={windows.comparisonShort}
-          />
         ) : (
-          <CategoryChanges overview={overview} windows={windows} />
+          <ResultStory overview={overview} mode={mode} windows={windows} />
         )}
       </CardContent>
     </Card>
@@ -433,7 +387,10 @@ function VehiclesWidget({ money, windows }: { money: DashboardMoney; windows: Wi
         ) : overview.vehicles === null ? (
           <p className="py-2 text-sm text-muted-foreground">{t("dashboard.vehicles.unavailable")}</p>
         ) : isMobile && mode === "profit" ? (
-          <VehiclesAtALoss rows={vehiclesAtALoss(rows)} currency={overview.currency} />
+          <>
+            <VehiclesAtALoss rows={vehiclesAtALoss(rows)} currency={overview.currency} />
+            <StorePartsNote overview={overview} withCompanyLines={false} />
+          </>
         ) : (
           <>
             <VehicleProfitTable
@@ -445,6 +402,7 @@ function VehiclesWidget({ money, windows }: { money: DashboardMoney; windows: Wi
             {!isMobile && (
               <CompanyLinesList overview={overview} rows={rows} mode={mode} branchChosen={branchId !== undefined} />
             )}
+            <StorePartsNote overview={overview} withCompanyLines={!isMobile} />
           </>
         )}
       </CardContent>
@@ -519,7 +477,7 @@ function CardLink({
   children,
 }: {
   to: string;
-  range?: DashboardRangeParam | undefined;
+  range?: OverviewRangeParam | undefined;
   /** The Overview's dashboard, so the tab's own Overview link brings the reader back to it (#770). */
   board?: DashboardParam | undefined;
   children: ReactNode;
@@ -563,22 +521,28 @@ function OverviewTiles({
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
   const currency = overview?.currency ?? "XAF";
-  const economicMonth = overview?.range === "THIS_MONTH" ? overview.period.from.slice(0, 7) : undefined;
+  const economicMonth = overview === undefined ? undefined : singleMonth(overview.period);
+  const posted = overview === undefined ? undefined : postedWindows(overview.counted);
   const moved = (current: number, previous: number) =>
-    comparisonShort === undefined ? undefined : changeHint(current, previous, comparisonShort, currency, t, language);
+    comparisonShort === undefined || posted === undefined
+      ? undefined
+      : (postedHint(posted, comparisonShort, t) ?? changeHint(current, previous, comparisonShort, currency, t, language));
 
   const moneyTile = (
     id: string,
     label: string,
     current: number | undefined,
     previous: number | undefined,
+    info: string,
     link?: MetricTile["link"],
   ): MetricTile => {
     const hint = current === undefined || previous === undefined ? undefined : moved(current, previous);
     return {
       id,
       label,
-      ...moneyMetric(current, currency),
+      // Nothing posted is not zero: the tile shows no figure and says so.
+      ...moneyMetric(hasPeriod(posted) ? current : undefined, currency),
+      info,
       ...(hint === undefined ? {} : { hint }),
       ...(link === undefined ? {} : { link }),
     };
@@ -592,8 +556,8 @@ function OverviewTiles({
   const company = overview?.companyProfit;
   if (mode === "profit") {
     tiles.push(
-      moneyTile("revenue", t("dashboard.tiles.revenue"), overview?.period.revenueMinor, overview?.comparison.revenueMinor, entriesLink("REVENUE")),
-      moneyTile("expenses", t("dashboard.tiles.expenses"), overview?.period.expenseMinor, overview?.comparison.expenseMinor, entriesLink("EXPENSE")),
+      moneyTile("revenue", t("dashboard.tiles.revenue"), overview?.period.revenueMinor, overview?.comparison.revenueMinor, t("dashboard.tiles.revenueInfo"), entriesLink("REVENUE")),
+      moneyTile("expenses", t("dashboard.tiles.expenses"), overview?.period.expenseMinor, overview?.comparison.expenseMinor, t("dashboard.tiles.expensesInfo"), entriesLink("EXPENSE")),
       profitTile(overview, comparisonShort, t, language),
     );
   } else {
@@ -602,13 +566,14 @@ function OverviewTiles({
         ? undefined
         : overview[window].expenseMinor - company[window].companyCostsMinor;
     tiles.push(
-      moneyTile("expenses", t("dashboard.tiles.expenses"), overview?.period.expenseMinor, overview?.comparison.expenseMinor, entriesLink("EXPENSE")),
-      moneyTile("vehicleCosts", t("dashboard.tiles.vehicleCosts"), vehicleCost("period"), vehicleCost("comparison")),
+      moneyTile("expenses", t("dashboard.tiles.expenses"), overview?.period.expenseMinor, overview?.comparison.expenseMinor, t("dashboard.tiles.expensesInfo"), entriesLink("EXPENSE")),
+      moneyTile("vehicleCosts", t("dashboard.tiles.vehicleCosts"), vehicleCost("period"), vehicleCost("comparison"), t("dashboard.tiles.vehicleCostsInfo")),
       moneyTile(
         "companyCosts",
         t("dashboard.tiles.companyCosts"),
-        company?.period.companyCostsMinor,
-        company?.comparison.companyCostsMinor,
+        company?.period.ordinaryCompanyCostsMinor,
+        company?.comparison.ordinaryCompanyCostsMinor,
+        t("dashboard.tiles.companyCostsInfo"),
       ),
     );
   }
@@ -680,15 +645,20 @@ function profitTile(
   const current = overview?.period.profitMinor ?? undefined;
   const previous = overview?.comparison.profitMinor ?? undefined;
   const currency = overview?.currency ?? "XAF";
-  const result = current === undefined ? undefined : profitOrLoss(current, { currency });
+  const posted = overview === undefined ? undefined : postedWindows(overview.counted);
+  const known = hasPeriod(posted) ? current : undefined;
+  const result = known === undefined ? undefined : profitOrLoss(known, { currency });
   const base: MetricTile = {
     id: "profit",
     label: result?.label ?? t("common.profit"),
-    ...moneyMetric(current === undefined ? undefined : Math.abs(current), currency),
+    ...moneyMetric(known === undefined ? undefined : Math.abs(known), currency),
+    info: t("dashboard.tiles.profitInfo"),
     ...(result?.kind === "loss" ? { tone: "warning" as const } : {}),
     link: { to: "/finance" },
   };
   if (current === undefined || previous === undefined || overview === undefined || comparisonShort === undefined) return base;
+  const nothing = posted === undefined ? undefined : postedHint(posted, comparisonShort, t);
+  if (nothing !== undefined) return { ...base, hint: nothing };
   const change =
     current === previous
       ? t("finance.overview.change.same", { period: comparisonShort })
@@ -709,21 +679,17 @@ function profitTile(
  * or an open trip never passes for a complete month.
  */
 function CountedLine({ overview, mode }: { overview: FinanceOverviewResponse; mode: DashboardMode }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { counted, notCounted, currency } = overview;
+  // The sentence above can speak of another month than the range chosen, so the count names its own.
+  const period = windowLabel(overview.period, overview.range, i18n.resolvedLanguage, "short");
   // The month the list can name, as the Money tile's link does; other ranges open every missing receipt.
-  const economicMonth = overview.range === "THIS_MONTH" ? overview.period.from.slice(0, 7) : undefined;
+  const economicMonth = singleMonth(overview.period);
   const sentences = [
     mode === "profit" ? t("dashboard.counted.profitMeans") : null,
     counted.closedTrips === null
-      ? t("finance.overview.counted.posted", { count: counted.postedEntries })
-      : t("dashboard.counted.postedAndTrips", { count: counted.postedEntries, closed: counted.closedTrips }),
-    notCounted.waitingApproval.count > 0
-      ? t("finance.overview.counted.waiting", {
-          count: notCounted.waitingApproval.count,
-          amount: formatMoney(notCounted.waitingApproval.amountMinor, { currency }),
-        })
-      : null,
+      ? t("finance.overview.counted.posted", { count: counted.postedEntries, period })
+      : t("dashboard.counted.postedAndTrips", { count: counted.postedEntries, closed: counted.closedTrips, period }),
     notCounted.openTrips !== null && notCounted.openTrips > 0
       ? t("finance.overview.counted.openTrips", { count: notCounted.openTrips })
       : null,
@@ -733,7 +699,15 @@ function CountedLine({ overview, mode }: { overview: FinanceOverviewResponse; mo
   ].filter((sentence): sentence is string => sentence !== null);
   return (
     <>
-      <span data-slot="dashboard-counted">{sentences.join(" ")}</span>
+      <span data-slot="dashboard-counted">
+        {sentences.join(" ")}
+        {notCounted.waitingApproval.count > 0 && (
+          <>
+            {" "}
+            <NotCountedYet overview={overview} />
+          </>
+        )}
+      </span>
       {notCounted.missingReceipt.count > 0 && (
         <span data-slot="dashboard-missing-receipt" className="block basis-full">
           {/* The rows it counts, like the Money tile and the Entries chip (#777). */}
@@ -750,42 +724,35 @@ function CountedLine({ overview, mode }: { overview: FinanceOverviewResponse; mo
   );
 }
 
-/** The internal fleet's "why": each expense category against the comparison window. */
-function CategoryChanges({
-  overview,
-  windows,
-}: {
-  overview: FinanceOverviewResponse;
-  windows: ReturnType<typeof useWindows>;
-}) {
-  const { t, i18n } = useTranslation();
-  const rows = overview.expensesByCategory.map((category) => ({
-    key: category.code,
-    label: localizedLabel(category, i18n.resolvedLanguage),
-    value: category.period.expenseMinor,
-    comparison: category.comparison.expenseMinor,
-  }));
-  if (rows.length === 0) return <p className="py-2 text-sm text-muted-foreground">{t("finance.overview.categories.empty")}</p>;
-  return (
-    <CompareBars
-      rows={rows}
-      format={(minor) => formatMoney(minor, { currency: overview.currency })}
-      periodLabel={windows?.period ?? ""}
-      comparisonLabel={windows?.comparison ?? ""}
-      comparisonText={(amount) => t("finance.overview.categories.versus", { amount })}
-      otherLabel={(count) => t("finance.overview.categories.other", { count })}
-    />
-  );
-}
-
 /** Company costs stay out of the branch figures, and the card says so with the amount. */
 function CompanyCostsNote({ overview }: { overview: FinanceOverviewResponse }) {
   const { t } = useTranslation();
-  const costs = overview.companyProfit?.period.companyCostsMinor;
-  if (costs === undefined) return null;
+  const company = overview.companyProfit?.period;
+  if (company === undefined) return null;
+  const money = (minor: number) => formatMoney(minor, { currency: overview.currency });
   return (
     <p data-slot="company-costs-note" className="text-xs text-muted-foreground">
-      {t("dashboard.branches.companyCostsNote", { amount: formatMoney(costs, { currency: overview.currency }) })}
+      {t("dashboard.branches.companyCostsNote", { amount: money(company.ordinaryCompanyCostsMinor) })}
+      {company.partsFromStoreMinor > 0 && ` ${t("dashboard.branches.partsNote", { amount: money(company.partsFromStoreMinor) })}`}
+    </p>
+  );
+}
+
+/**
+ * Why vehicles can show costs while the company shows none: parts taken from
+ * the store. The company lines say it when there is anything posted; without
+ * them, or with nothing posted, a sentence does.
+ */
+function StorePartsNote({ overview, withCompanyLines }: { overview: FinanceOverviewResponse; withCompanyLines: boolean }) {
+  const { t } = useTranslation();
+  const minor = overview.companyProfit?.period.partsFromStoreMinor ?? 0;
+  const nothingPosted = overview.counted.postedEntries === 0;
+  if (minor <= 0 || (withCompanyLines && !nothingPosted)) return null;
+  return (
+    <p data-slot="store-parts-note" className="text-xs text-muted-foreground">
+      {t(nothingPosted ? "dashboard.vehicles.onlyStoreParts" : "dashboard.vehicles.storeParts", {
+        amount: formatMoney(minor, { currency: overview.currency }),
+      })}
     </p>
   );
 }
@@ -850,11 +817,11 @@ function ComingUpCard() {
 export function DashboardVehiclesTab() {
   const { t } = useTranslation();
   const { query, overview, branchId, mode, range, board } = useDashboardMoney();
-  const windows = useWindows(overview);
+  const windows = useWindowLabels(overview);
   const rows = overview === undefined ? [] : vehicleRows(overview, branchId);
   return (
     <div data-slot="dashboard-vehicles" data-mode={mode} className="flex flex-col gap-5">
-      <RangeBar overview={overview} range={range} board={board} />
+      <DashboardRangeBar overview={overview} range={range} board={board} />
       {query.isError && <OverviewError onRetry={() => void query.refetch()} />}
       <Card>
         <CardHeader>
@@ -884,10 +851,10 @@ export function DashboardVehiclesTab() {
 export function DashboardBranchesTab() {
   const { t } = useTranslation();
   const { query, overview, branchId, mode, range, board } = useDashboardMoney();
-  const windows = useWindows(overview);
+  const windows = useWindowLabels(overview);
   return (
     <div data-slot="dashboard-branches" data-mode={mode} className="flex flex-col gap-5">
-      <RangeBar overview={overview} range={range} board={board} />
+      <DashboardRangeBar overview={overview} range={range} board={board} />
       {query.isError && <OverviewError onRetry={() => void query.refetch()} />}
       <Card>
         <CardHeader>

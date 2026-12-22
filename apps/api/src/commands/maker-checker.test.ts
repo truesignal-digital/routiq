@@ -236,6 +236,18 @@ describe("maker/checker on every decision command", () => {
       unit: "PIECE",
     });
     expect(item.statusCode, item.body).toBe(200);
+    const stock = await post(makerToken, "receive-stock", {
+      movementId: randomUUID(),
+      entryId: randomUUID(),
+      itemId,
+      branchCode: "DLA",
+      quantity: 2,
+      unitPriceMinor: 1_000,
+      economicDate: new Date().toISOString().slice(0, 10),
+      supplierName: "Garage Akwa",
+      paymentMethod: "CASH",
+    });
+    expect(stock.statusCode, stock.body).toBe(200);
     const payload = { transferId: randomUUID() };
     await expectOk(
       await post(makerToken, "submit-transfer-order", {

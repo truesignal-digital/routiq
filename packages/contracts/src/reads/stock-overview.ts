@@ -5,6 +5,37 @@ import { inventoryItem, inventoryItemListQuery } from "./inventory.js";
 import { listQuery, listResponse } from "./list.js";
 import { stockMovementListItem } from "./stock-movements.js";
 
+/** `branchId` narrows to one branch inside the caller's scope; it never widens it. */
+const branchId = z.uuid().optional();
+
+/** `GET /v1/stock/summary?branchId=`. */
+export const stockSummaryQuery = z.object({ branchId });
+
+/**
+ * Goods between two stores: they left one and nobody has confirmed them at the
+ * other, so they are on no shelf and in no store's value. `outgoingUnits` left
+ * the stores in view, `incomingUnits` are on their way to them; over the whole
+ * company both name the same goods. `valueMinor` is what the outgoing units
+ * are carried at: it stays with the branch that sent them until the arrival.
+ */
+export const stockInTransit = z.object({
+  outgoingUnits: z.number().int().nonnegative(),
+  incomingUnits: z.number().int().nonnegative(),
+  valueMinor: z.number().int().nonnegative(),
+});
+
+/**
+ * Items under their minimum. An item has one minimum for the whole company, so
+ * it is compared with what every store holds together, on the shelves, whatever
+ * branch the reader is looking at. `withoutMinimum` items were never given one:
+ * nothing is known about them, which is not the same as enough stock.
+ */
+export const stockBelowMinimum = z.object({
+  below: z.number().int().nonnegative(),
+  withMinimum: z.number().int().nonnegative(),
+  withoutMinimum: z.number().int().nonnegative(),
+});
+
 /**
  * `GET /v1/stock/summary` (#760): the Stock Overview's tiles, over the stores
  * of the caller's branches. The store value is the sum of the buckets' values,
@@ -13,6 +44,8 @@ import { stockMovementListItem } from "./stock-movements.js";
  * stores (#759): null for Finance, who does not read counts.
  */
 export const stockSummary = z.object({
+  /** When these figures were read. */
+  asOf: z.iso.datetime(),
   storeValueMinor: z.number().int(),
   currency: z.string(),
   /** Active parts in the workspace's catalogue. */
@@ -23,19 +56,25 @@ export const stockSummary = z.object({
   negativeBalanceCount: z.number().int().nonnegative(),
   /** Counts SUBMITTED in the caller's stores; null for a role that does not read counts. */
   countsWaiting: z.number().int().nonnegative().nullable(),
+  inTransit: stockInTransit,
+  /** Null for a caller who does not read every store: the company's total is not theirs to see. */
+  belowMinimum: stockBelowMinimum.nullable(),
 });
 
-/** Which parts the levels list keeps: every part, or only those below zero. */
-export const STOCK_LEVEL_FILTERS = ["negative"] as const;
+/** Which parts the levels list keeps: every part, those below zero, or those under their minimum. */
+export const STOCK_LEVEL_FILTERS = ["negative", "below_minimum"] as const;
 export type StockLevelFilter = (typeof STOCK_LEVEL_FILTERS)[number];
 
 /**
  * `GET /v1/stock/levels`: the Parts tab's list with what each part holds. The
- * same filters as the parts list (`q`, `includeInactive`), plus `only=negative`.
+ * same filters as the parts list (`q`, `includeInactive`), plus `only` and
+ * `branchId`. `only=below_minimum` matches nothing for a caller who does not
+ * read every store (`minimumsChecked` is false).
  * Ordered by name; keyset paged (ADR-0003).
  */
 export const stockLevelListQuery = inventoryItemListQuery.extend({
   only: z.enum(STOCK_LEVEL_FILTERS).optional(),
+  branchId,
 });
 
 /**
@@ -44,13 +83,20 @@ export const stockLevelListQuery = inventoryItemListQuery.extend({
  * quantity, rounded half-even for display only, never stored and never summed.
  * Both are null for a role that does not read value, and the average is null
  * when nothing is on hand. `negativeBalance` flags a part one of whose stores
- * is below zero; it is a quantity, so every reader sees it.
+ * is below zero; it is a quantity, so every reader sees it. `branches` says
+ * where the quantity is; `inTransit` is beside it, never inside it.
+ * `minimumCheck` compares the whole company's shelves with the item's minimum:
+ * null when it has none or is inactive, or for a caller who does not read
+ * every store.
  */
 export const stockLevel = inventoryItem.extend({
   quantity: z.number().int(),
   averageUnitCostMinor: z.number().int().nullable(),
   valueMinor: z.number().int().nullable(),
   negativeBalance: z.boolean(),
+  branches: z.array(z.object({ id: z.uuid(), name: z.string(), quantity: z.number().int() })),
+  inTransit: stockInTransit.omit({ valueMinor: true }),
+  minimumCheck: z.object({ companyQuantity: z.number().int(), below: z.boolean() }).nullable(),
 });
 
 /**
@@ -69,17 +115,20 @@ export const stockLevelListResponse = listResponse(stockLevel).extend({
   /** Whether this caller reads value; when false every value is null and `total` is null. */
   valueShown: z.boolean(),
   total: stockLevelTotal.nullable(),
+  /** Whether this caller reads every store, so minimums could be compared at all. */
+  minimumsChecked: z.boolean(),
 });
 
 /**
  * `GET /v1/stock/movements` (the Movements tab): every movement of the
- * caller's stores, newest first, by date then number, filterable by kind and
- * part.
+ * caller's stores, newest first, by date then number, filterable by kind,
+ * part and branch.
  */
 export const stockLedgerQuery = listQuery(
   {
     kind: z.enum(STOCK_MOVEMENT_KINDS).optional(),
     itemId: z.uuid().optional(),
+    branchId,
   },
   { defaultLimit: 50 },
 );
@@ -98,6 +147,7 @@ export const stockLedgerResponse = listResponse(stockLedgerItem).extend({
 });
 
 export type StockSummary = z.infer<typeof stockSummary>;
+export type StockBelowMinimum = z.infer<typeof stockBelowMinimum>;
 export type StockLevel = z.infer<typeof stockLevel>;
 export type StockLevelTotal = z.infer<typeof stockLevelTotal>;
 export type StockLevelListQuery = z.input<typeof stockLevelListQuery>;

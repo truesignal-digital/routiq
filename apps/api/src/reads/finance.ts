@@ -201,7 +201,7 @@ export function entryFilterConditions(
   filters: EntryFilters,
   options: { withAllocations?: boolean } = {},
 ): SQL[] {
-  const { status, direction, periodCode, economicMonth, evidence, assetId, branchId, supplier } =
+  const { status, direction, periodCode, economicMonth, evidence, assetId, branchId, supplier, category } =
     filters;
   const conditions: SQL[] = [readableEntrySql(auth)];
   // Money lists money that moved. An allocation entry (a part's cost moved
@@ -239,6 +239,14 @@ export function entryFilterConditions(
     conditions.push(isNull(financialEntries.partyId));
   } else if (supplier) {
     conditions.push(eq(financialEntries.partyId, supplier));
+  }
+  if (category) {
+    conditions.push(sql`exists (
+      select 1 from ${categories}
+      where ${categories.workspaceId} = ${financialEntries.workspaceId}
+        and ${categories.id} = ${financialEntries.categoryId}
+        and ${categories.code} = ${category}
+    )`);
   }
   // EXISTS, not a join: an entry may carry several postings on the same
   // asset, and duplicated rows would corrupt the keyset page size. Correlated
@@ -572,6 +580,7 @@ export function registerFinanceReadRoutes(
           assetId,
           branchId,
           supplier,
+          category,
           view = "events",
           cursor,
           limit,
@@ -598,6 +607,7 @@ export function registerFinanceReadRoutes(
               assetId,
               branchId,
               supplier,
+              category,
             },
             // The vehicle's Money shows its parts from the store (#758).
             { withAllocations: true },

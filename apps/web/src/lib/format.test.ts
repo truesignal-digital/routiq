@@ -9,6 +9,7 @@ import {
   formatDateFull,
   formatDateInput,
   formatDateRange,
+  startOfSentence,
   formatDateTime,
   formatDayLong,
   formatDayMonth,
@@ -185,6 +186,12 @@ describe("format", () => {
     it("writes a span of days or of whole months", () => {
       expect(formatDateRange("2026-10-01", "2026-10-10", "en", { unit: "days" })).toBe("1–10 October");
       expect(formatDateRange("2026-07-01", "2026-09-30", "en", { unit: "months" })).toBe("July\u2009–\u2009September 2026");
+    });
+
+    it("starts a sentence with a capital, whatever value it opens with", () => {
+      expect(startOfSentence("décembre 2025 : un bénéfice.", "fr-CM")).toBe("Décembre 2025 : un bénéfice.");
+      expect(startOfSentence("été 2026", "fr-CM")).toBe("Été 2026");
+      expect(startOfSentence("1–22 décembre : une perte.", "fr-CM")).toBe("1–22 décembre : une perte.");
     });
 
     it("puts thin spaces round the dash only between two months or years", () => {

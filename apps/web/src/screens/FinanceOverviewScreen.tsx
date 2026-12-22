@@ -4,13 +4,11 @@ import type {
   FinanceOverviewResponse,
   FinanceSummaryResponse,
   FleetUsageResponse,
-  OverviewRange,
   PeriodRead,
 } from "@routiq/contracts";
 import { CalendarCheck, ClipboardCheck, ReceiptText } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useMeContext } from "@/auth/me.js";
-import { FilterChips } from "@/components/filter-chips";
 import { MetricStrip, metricTiles, moneyMetric, type MetricTile } from "@/components/metric-strip.js";
 import { CompareBars } from "@/components/overview/compare-bars.js";
 import { RankedBars } from "@/components/overview/ranked-bars.js";
@@ -20,10 +18,14 @@ import { ErrorState } from "@/components/page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { canApproveEntries, canManagePeriods, canReadFinance, canReadMoneyOverview } from "@/finance/permissions.js";
+import { NotCountedYet } from "@/finance/NotCountedYet.js";
 import { useFinanceSummary } from "@/finance/useFinanceSummary.js";
 import { useFleetUsage } from "@/overview/useFleetUsage.js";
 import { useMoneyOverview } from "@/overview/useMoneyOverview.js";
-import { windowLabel } from "@/overview/window-label.js";
+import { hasPeriod, postedHint, postedWindows } from "@/overview/posted-windows.js";
+import { RangeBar, useWindowLabels } from "@/overview/RangeBar.js";
+import { rangeFromParam, type OverviewRangeParam } from "@/overview/range-params.js";
+import { singleMonth, windowLabel } from "@/overview/window-label.js";
 import { usePeriods } from "@/finance/usePeriods.js";
 import { moneySummaryText } from "@/overview/money-summary.js";
 import { SummaryStatusBadge } from "@/overview/SummaryStatusBadge.js";
@@ -36,23 +38,6 @@ import {
   formatRelativeTime,
   localizedLabel,
 } from "@/lib/format.js";
-
-/** The range picker's choices as the address spells them; this month is the bare `/finance`. */
-export const OVERVIEW_RANGE_PARAMS = ["3-months", "12-months"] as const;
-export type OverviewRangeParam = (typeof OVERVIEW_RANGE_PARAMS)[number];
-
-const RANGE_FROM_PARAM: Record<OverviewRangeParam, OverviewRange> = {
-  "3-months": "THREE_MONTHS",
-  "12-months": "TWELVE_MONTHS",
-};
-
-const RANGE_CHIPS = [
-  { key: "month", range: "THIS_MONTH", param: undefined },
-  { key: "3-months", range: "THREE_MONTHS", param: "3-months" },
-  { key: "12-months", range: "TWELVE_MONTHS", param: "12-months" },
-] as const satisfies readonly { key: string; range: OverviewRange; param: OverviewRangeParam | undefined }[];
-
-type RangeChip = (typeof RANGE_CHIPS)[number]["key"];
 
 /**
  * Money › Overview (#664, dashboards.html#money): how the period went, where
@@ -75,8 +60,7 @@ function MoneyOverview() {
   const navigate = useNavigate();
   const me = useMeContext();
   const search: { range?: OverviewRangeParam | undefined } = useSearch({ strict: false });
-  const range = search.range === undefined ? "THIS_MONTH" : RANGE_FROM_PARAM[search.range];
-  const chip: RangeChip = search.range ?? "month";
+  const range = rangeFromParam(search.range);
   const overviewQuery = useMoneyOverview(range);
   const overview = overviewQuery.data;
   const summaryQuery = useFinanceSummary();
@@ -95,22 +79,12 @@ function MoneyOverview() {
 
   return (
     <div data-slot="money-overview" className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <FilterChips
-          label={t("finance.overview.range.label")}
-          value={chip}
-          options={RANGE_CHIPS.map((option) => ({ key: option.key, label: t(`finance.overview.range.${option.key}`) }))}
-          onChange={(key) => {
-            const option = RANGE_CHIPS.find((candidate) => candidate.key === key);
-            void navigate({ to: "/finance", search: option?.param === undefined ? {} : { range: option.param } });
-          }}
-        />
-        {windows !== undefined && (
-          <p data-slot="money-overview-period" className="text-sm text-muted-foreground">
-            {t("finance.overview.period", { period: windows.period, comparison: windows.comparison })}
-          </p>
-        )}
-      </div>
+      <RangeBar
+        slot="money-overview-period"
+        overview={overview}
+        range={search.range}
+        onChange={(next) => void navigate({ to: "/finance", search: next === undefined ? {} : { range: next } })}
+      />
 
       {overviewQuery.isError && (
         <ErrorState
@@ -270,17 +244,6 @@ export function closeMonth(current: string | undefined): string | undefined {
   return month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, "0")}`;
 }
 
-function useWindowLabels(overview: FinanceOverviewResponse | undefined) {
-  const { i18n } = useTranslation();
-  if (overview === undefined) return undefined;
-  const language = i18n.resolvedLanguage;
-  return {
-    period: windowLabel(overview.period, overview.range, language),
-    comparison: windowLabel(overview.comparison, overview.range, language),
-    comparisonShort: windowLabel(overview.comparison, overview.range, language, "short"),
-  };
-}
-
 /**
  * "▲ 11% vs Sep 1 – 9": the change against the same days of the comparison
  * window, arrow and words so colour is never alone. A change that rounds to
@@ -329,21 +292,23 @@ function OverviewTiles({
 }) {
   const { t, i18n } = useTranslation();
   const currency = overview?.currency ?? summary?.currency ?? "XAF";
-  // A month so far filters the list to that month; whole months filter by kind only.
-  const economicMonth = overview?.range === "THIS_MONTH" ? overview.period.from.slice(0, 7) : undefined;
+  // A window in one month filters the list to that month; longer ones filter by kind only.
+  const economicMonth = overview === undefined ? undefined : singleMonth(overview.period);
+  const posted = overview === undefined ? undefined : postedWindows(overview.counted);
   const hint = (current: number, previous: number) =>
-    comparisonShort === undefined
+    comparisonShort === undefined || posted === undefined
       ? undefined
-      : changeHint(current, previous, comparisonShort, currency, t, i18n.resolvedLanguage);
+      : postedHint(posted, comparisonShort, t) ?? changeHint(current, previous, comparisonShort, currency, t, i18n.resolvedLanguage);
 
   const ledgerTile = (direction: "EXPENSE" | "REVENUE"): MetricTile => {
     const key = direction === "EXPENSE" ? "expenseMinor" : "revenueMinor";
-    const value = overview?.period[key];
+    const value = hasPeriod(posted) ? overview?.period[key] : undefined;
     const changed = overview === undefined ? undefined : hint(overview.period[key], overview.comparison[key]);
     return {
       id: direction === "EXPENSE" ? "expenses" : "revenue",
       label: t(direction === "EXPENSE" ? "finance.overview.tiles.expenses" : "finance.overview.tiles.revenue"),
       ...moneyMetric(value, currency),
+      info: t(direction === "EXPENSE" ? "dashboard.tiles.expensesInfo" : "dashboard.tiles.revenueInfo"),
       ...(changed === undefined ? {} : { hint: changed }),
       link: { to: "/finance/entries", search: { status: "LEDGER", direction, economicMonth } },
     };
@@ -434,16 +399,11 @@ export function closeHint(
  * a missing receipt or an open trip never passes for a complete month.
  */
 function CountedLine({ overview }: { overview: FinanceOverviewResponse }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { counted, notCounted, currency } = overview;
+  const period = windowLabel(overview.period, overview.range, i18n.resolvedLanguage, "short");
   const sentences = [
-    t("finance.overview.counted.posted", { count: counted.postedEntries }),
-    notCounted.waitingApproval.count > 0
-      ? t("finance.overview.counted.waiting", {
-          count: notCounted.waitingApproval.count,
-          amount: formatMoney(notCounted.waitingApproval.amountMinor, { currency }),
-        })
-      : null,
+    t("finance.overview.counted.posted", { count: counted.postedEntries, period }),
     notCounted.openTrips !== null && notCounted.openTrips > 0
       ? t("finance.overview.counted.openTrips", { count: notCounted.openTrips })
       : null,
@@ -453,7 +413,15 @@ function CountedLine({ overview }: { overview: FinanceOverviewResponse }) {
   ].filter((sentence): sentence is string => sentence !== null);
   return (
     <>
-      <span data-slot="money-counted">{sentences.join(" ")}</span>
+      <span data-slot="money-counted">
+        {sentences.join(" ")}
+        {notCounted.waitingApproval.count > 0 && (
+          <>
+            {" "}
+            <NotCountedYet overview={overview} />
+          </>
+        )}
+      </span>
       {notCounted.missingReceipt.count > 0 && (
         <span data-slot="money-missing-receipt" className="block basis-full">
           {t("finance.overview.counted.missingReceipt", { count: notCounted.missingReceipt.count })}
@@ -474,13 +442,22 @@ function CategoryCard({
 }) {
   const { t, i18n } = useTranslation();
   const currency = overview?.currency ?? "XAF";
-  const economicMonth = overview?.range === "THIS_MONTH" ? overview.period.from.slice(0, 7) : undefined;
-  const rows = (overview?.expensesByCategory ?? []).map((category) => ({
-    key: category.code,
-    label: localizedLabel(category, i18n.resolvedLanguage),
-    value: category.period.expenseMinor,
-    comparison: category.comparison.expenseMinor,
-  }));
+  const economicMonth = overview === undefined ? undefined : singleMonth(overview.period);
+  // The server's own changes: parts moved in or out of the store spend nothing, so they aren't in them.
+  const rows = (overview?.changes ?? [])
+    .flatMap((change) =>
+      change.category === null
+        ? []
+        : [
+            {
+              key: change.category.code,
+              label: localizedLabel(change.category, i18n.resolvedLanguage),
+              value: change.periodMinor,
+              comparison: change.comparisonMinor,
+            },
+          ],
+    )
+    .sort((a, b) => b.value - a.value || b.comparison - a.comparison);
 
   return (
     <Card data-slot="money-categories">

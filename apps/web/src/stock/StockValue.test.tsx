@@ -27,6 +27,13 @@ const text = (element: Element | null | undefined) => element?.textContent?.repl
 
 const identity = { username: "stock-value-test", workspaceSlug: "stock-value-test" };
 
+/** Nothing between stores, no minimum set. */
+const QUIET = {
+  asOf: "2026-12-22T09:00:00.000Z",
+  inTransit: { outgoingUnits: 0, incomingUnits: 0, valueMinor: 0 },
+  belowMinimum: null,
+} satisfies Partial<StockSummary>;
+
 function level(overrides: Partial<StockLevel>): StockLevel {
   return {
     id: "11111111-1111-4111-8111-111111111111",
@@ -40,6 +47,9 @@ function level(overrides: Partial<StockLevel>): StockLevel {
     averageUnitCostMinor: 5_000,
     valueMinor: 30_000,
     negativeBalance: false,
+    branches: [],
+    inTransit: { outgoingUnits: 0, incomingUnits: 0 },
+    minimumCheck: null,
     ...overrides,
   };
 }
@@ -112,6 +122,7 @@ describe("Stock value (#760)", () => {
         partsInStock: 1,
         negativeBalanceCount: 1,
         countsWaiting: 2,
+        ...QUIET,
       } satisfies StockSummary,
     });
     wrap(<StockOverview />);
@@ -126,7 +137,7 @@ describe("Stock value (#760)", () => {
     expect(within(negative).getByRole("link", { name: "Negative balance" }).getAttribute("href")).toBe(
       "/stock/parts?show=negative",
     );
-    expect(within(document.querySelector('[data-metric="parts"]') as HTMLElement).getByText("of 4 items")).toBeTruthy();
+    expect(within(document.querySelector('[data-metric="parts"]') as HTMLElement).getByText("of 4 items in the catalogue")).toBeTruthy();
     // Counts waiting (#759) open Stock › Counts.
     const waiting = document.querySelector('[data-metric="counts-waiting"]') as HTMLElement;
     expect(text(waiting.querySelector('[data-slot="metric-value"]'))).toBe("2");
@@ -143,6 +154,7 @@ describe("Stock value (#760)", () => {
         partsInStock: 0,
         negativeBalanceCount: 0,
         countsWaiting: null,
+        ...QUIET,
       } satisfies StockSummary,
     });
     wrap(<StockOverview />);
@@ -219,10 +231,8 @@ describe("Stock value (#760)", () => {
     expect(await screen.findByText("TO-0004")).toBeTruthy();
     expect(screen.getByText("Transfer received")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Filtre à huile" }));
-    expect(navigate).toHaveBeenCalledWith({
-      to: "/stock/transfers/$transferId",
-      params: { transferId: transferOrder.id },
-    });
+    expect(navigate).toHaveBeenCalledWith({ to: `/stock/transfers/${transferOrder.id}` });
+    expect(screen.getByRole("link", { name: "TO-0004" }).getAttribute("href")).toBe(`/stock/transfers/${transferOrder.id}`);
   });
 
   it("asks the read for one kind when the address names it", async () => {

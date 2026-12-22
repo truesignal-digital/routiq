@@ -166,7 +166,9 @@ function KmCell({ row }: { row: OverviewVehicleRow }) {
 /**
  * Under the vehicle table: all vehicles, company costs, company profit, from
  * the server's parts so the lines add up (dashboards.html, "Company profit =
- * profit of all trucks − company costs"). An internal fleet adds its costs.
+ * profit of all trucks − company costs"). Parts from the store are in the
+ * vehicles' costs already, so their line gives them back and a part used
+ * twice is never counted twice. An internal fleet adds its costs.
  */
 export function CompanyLinesList({
   overview,
@@ -185,7 +187,10 @@ export function CompanyLinesList({
   const currency = overview.currency;
   const money = (minor: number) => formatMoney(minor, { currency });
   const pl = (minor: number) => profitOrLoss(minor, { currency }).text;
-  const minus = (minor: number) => formatMoney(-minor, { currency, sign: { context: "net" } });
+  const signed = (minor: number) => formatMoney(minor, { currency, sign: { context: "net" } });
+  const nothingPosted = overview.counted.postedEntries === 0;
+  const partsFromStore = (minor: number) =>
+    minor === 0 ? [] : [{ key: "partsFromStore", label: t("dashboard.vehicles.lines.partsFromStore"), value: signed(minor) }];
 
   const items: { key: string; label: string; value: string; total?: boolean }[] =
     mode === "profit"
@@ -205,15 +210,18 @@ export function CompanyLinesList({
                 {
                   key: "revenueWithoutVehicle",
                   label: t("dashboard.vehicles.lines.revenueWithoutVehicle"),
-                  value: formatMoney(lines.revenueWithoutVehicleMinor, { currency, sign: { context: "net" } }),
+                  value: signed(lines.revenueWithoutVehicleMinor),
                 },
               ]
             : []),
-          { key: "companyCosts", label: t("dashboard.vehicles.lines.companyCosts"), value: minus(lines.companyCostsMinor) },
+          { key: "companyCosts", label: t("dashboard.vehicles.lines.companyCosts"), value: signed(-lines.ordinaryCompanyCostsMinor) },
+          ...partsFromStore(lines.partsFromStoreMinor),
           {
             key: "companyProfit",
             label: t(lines.companyProfitMinor < 0 ? "dashboard.vehicles.lines.companyLoss" : "dashboard.vehicles.lines.companyProfit"),
-            value: profitOrLoss(lines.companyProfitMinor, { currency }).amount,
+            value: nothingPosted
+              ? t("finance.overview.change.nothingPosted")
+              : profitOrLoss(lines.companyProfitMinor, { currency }).amount,
             total: true,
           },
         ]
@@ -228,8 +236,14 @@ export function CompanyLinesList({
           ...(lines.otherVehicleExpenseMinor !== 0
             ? [{ key: "other", label: t("dashboard.vehicles.lines.otherVehicleCosts"), value: money(lines.otherVehicleExpenseMinor) }]
             : []),
-          { key: "companyCosts", label: t("dashboard.vehicles.lines.companyCostsPlus"), value: money(lines.companyCostsMinor) },
-          { key: "expenses", label: t("dashboard.vehicles.lines.allExpenses"), value: money(lines.expenseMinor), total: true },
+          { key: "companyCosts", label: t("dashboard.vehicles.lines.companyCostsPlus"), value: money(lines.ordinaryCompanyCostsMinor) },
+          ...partsFromStore(-lines.partsFromStoreMinor),
+          {
+            key: "expenses",
+            label: t("dashboard.vehicles.lines.allExpenses"),
+            value: nothingPosted ? t("finance.overview.change.nothingPosted") : money(lines.expenseMinor),
+            total: true,
+          },
         ];
 
   return (

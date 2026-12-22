@@ -1,16 +1,31 @@
 import type { StockMovementKind, TransferOrderStatus } from "@routiq/contracts";
 import { categoriesQueryOptions } from "../categories/useCategories.js";
 import { canReadCounts, canReadStock, canReadTransfers, canSeeStockValue } from "../stock/permissions.js";
-import { stockCountsQueryOptions } from "../stock/useStockCounts.js";
-import { stockLedgerQueryOptions, stockLevelsParams, stockLevelsQueryOptions, stockSummaryQueryOptions, type PartsShown } from "../stock/useStockOverview.js";
-import { transferOrderQueryOptions, transferOrdersQueryOptions } from "../stock/useTransferOrders.js";
+import { stockOpenWorkQueryOptions } from "../stock/useStockOpenWork.js";
+import { stockCountsQueryOptions, type StockCountsParams } from "../stock/useStockCounts.js";
+import {
+  stockLedgerQueryOptions,
+  stockLevelsParams,
+  stockLevelsQueryOptions,
+  stockSummaryQueryOptions,
+  type PartsShown,
+  type StockLedgerParams,
+} from "../stock/useStockOverview.js";
+import { transferOrderQueryOptions, transferOrdersQueryOptions, type TransferOrdersParams } from "../stock/useTransferOrders.js";
+import { scopedParams } from "../shell/branch-scope.js";
 import { ensure, ensureList, scope, settle, type LoaderArgs } from "./scope.js";
 
-/** Stock › Overview (#760): the store's value, for the roles that read it. */
+/** Stock › Overview (#760): figures, open work, balances and latest changes, for the roles that read the store's value. */
 export async function stockOverview(args: LoaderArgs): Promise<void> {
-  const { client, slug, me } = await scope(args);
+  const { client, slug, me, branch } = await scope(args);
   if (!canSeeStockValue(me?.role)) return;
-  await settle(ensure(client, stockSummaryQueryOptions(slug)));
+  const scoped = scopedParams({}, branch);
+  await settle(
+    ensure(client, stockSummaryQueryOptions(slug, scoped)),
+    ensure(client, stockOpenWorkQueryOptions(slug, scoped)),
+    ensureList(client, stockLevelsQueryOptions(slug, scoped)),
+    ensureList(client, stockLedgerQueryOptions(slug, scoped)),
+  );
 }
 
 /**
@@ -18,10 +33,12 @@ export async function stockOverview(args: LoaderArgs): Promise<void> {
  * categories the create form offers.
  */
 export async function stockParts(args: LoaderArgs & { deps: { show?: Exclude<PartsShown, "active"> | undefined } }): Promise<void> {
-  const { client, slug, me } = await scope(args);
+  const { client, slug, me, branch } = await scope(args);
   if (!canReadStock(me?.role)) return;
   await settle(
-    ensureList(client, stockLevelsQueryOptions(slug, stockLevelsParams(args.deps.show))),
+    ensureList(client, stockLevelsQueryOptions(slug, scopedParams(stockLevelsParams(args.deps.show), branch))),
+    // The Parts tab opens on the open work for a role without an Overview.
+    ...(canSeeStockValue(me?.role) ? [] : [ensure(client, stockOpenWorkQueryOptions(slug, scopedParams({}, branch)))]),
     ensure(client, categoriesQueryOptions(slug, "PART_CATEGORY")),
   );
 }
@@ -30,25 +47,26 @@ export async function stockParts(args: LoaderArgs & { deps: { show?: Exclude<Par
 export async function stockCounts(
   args: LoaderArgs & { deps: { status?: "APPROVED" | "REJECTED" | undefined } },
 ): Promise<void> {
-  const { client, slug, me } = await scope(args);
+  const { client, slug, me, branch } = await scope(args);
   if (!canReadCounts(me?.role)) return;
-  await settle(ensureList(client, stockCountsQueryOptions(slug, { status: args.deps.status ?? "SUBMITTED" })));
+  await settle(ensureList(client, stockCountsQueryOptions(slug, scopedParams<StockCountsParams>({ status: args.deps.status ?? "SUBMITTED" }, branch))));
 }
 
 /** Stock › Movements: every movement of the store under the URL's kind. */
 export async function stockMovements(args: LoaderArgs & { deps: { kind?: StockMovementKind | undefined } }): Promise<void> {
-  const { client, slug, me } = await scope(args);
+  const { client, slug, me, branch } = await scope(args);
   if (!canReadStock(me?.role)) return;
-  await settle(ensureList(client, stockLedgerQueryOptions(slug, args.deps.kind === undefined ? {} : { kind: args.deps.kind })));
+  const params: StockLedgerParams = args.deps.kind === undefined ? {} : { kind: args.deps.kind };
+  await settle(ensureList(client, stockLedgerQueryOptions(slug, scopedParams(params, branch))));
 }
 
 /** Stock › Transfer orders: the transfers the URL's filter shows. */
 export async function transferOrders(
   args: LoaderArgs & { deps: { status?: TransferOrderStatus | undefined } },
 ): Promise<void> {
-  const { client, slug, me } = await scope(args);
+  const { client, slug, me, branch } = await scope(args);
   if (!canReadTransfers(me?.role)) return;
-  await settle(ensureList(client, transferOrdersQueryOptions(slug, { status: args.deps.status })));
+  await settle(ensureList(client, transferOrdersQueryOptions(slug, scopedParams<TransferOrdersParams>({ status: args.deps.status }, branch))));
 }
 
 export async function transferOrder(args: LoaderArgs & { params: { transferId: string } }): Promise<void> {

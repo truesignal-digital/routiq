@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import type { FinanceOverviewResponse, FinanceSummaryResponse, FleetUsageResponse, OverviewNotice, OverviewRange, Role } from "@routiq/contracts";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { i18n } from "../i18n/index.js";
+import { categoryChange, revenueChange } from "../finance/dashboard/test-overview.js";
 import { testUsage } from "../overview/test-usage.js";
 
 const navigate = vi.fn();
@@ -47,6 +48,8 @@ const companyProfit = {
   vehicleProfitMinor: 0,
   revenueWithoutVehicleMinor: 0,
   companyCostsMinor: 0,
+  ordinaryCompanyCostsMinor: 0,
+  partsFromStoreMinor: 0,
   companyProfitMinor: 0,
 };
 
@@ -54,6 +57,7 @@ function overview(view: FinanceOverviewResponse["view"], range: OverviewRange = 
   const profit = view === "PROFIT";
   const months = range !== "THIS_MONTH";
   return {
+    asOf: "2026-10-09T08:00:00.000Z",
     currency: "XAF",
     range,
     branchId: null,
@@ -69,6 +73,12 @@ function overview(view: FinanceOverviewResponse["view"], range: OverviewRange = 
       revenueMinor: 0,
       expenseMinor: 0,
     })),
+    changes: [
+      revenueChange(9_560_000, 8_935_000),
+      categoryChange("REPAIRS", "Repairs", "Réparations", 1_200_000, 780_000),
+      categoryChange("FUEL", "Fuel", "Carburant", 3_900_000, 3_480_000),
+    ],
+    stockMoves: null,
     expensesByCategory: [
       {
         code: "REPAIRS",
@@ -90,7 +100,7 @@ function overview(view: FinanceOverviewResponse["view"], range: OverviewRange = 
     vehicles: profit ? [] : null,
     branches: profit ? [] : null,
     companyProfit: profit ? { period: companyProfit, comparison: companyProfit } : null,
-    counted: { postedEntries: 148, closedTrips: 27 },
+    counted: { ...state.posted, closedTrips: 27 },
     notCounted: {
       waitingApproval: { count: 6, amountMinor: 1_140_000 },
       missingReceipt: { count: 4, amountMinor: 586_000 },
@@ -125,6 +135,7 @@ const NOT_DUE: OverviewNotice = { today: "2026-10-09", schedule: "MONDAY_AND_MON
 const state = vi.hoisted(() => ({
   view: "PROFIT" as "PROFIT" | "REVENUE_AND_EXPENSES",
   ranges: [] as string[],
+  posted: { postedEntries: 148, comparisonPostedEntries: 131 },
   notice: { today: "2026-10-09", schedule: "MONDAY_AND_MONTH_START", scheduledOn: "2026-10-05", scheduledToday: null, changes: [] } as OverviewNotice,
 }));
 
@@ -220,6 +231,7 @@ beforeEach(() => {
   routeSearch.current = {};
   state.view = "PROFIT";
   state.ranges = [];
+  state.posted = { postedEntries: 148, comparisonPostedEntries: 131 };
   usageState.current = testUsage();
   usageState.calls = [];
   state.notice = NOT_DUE;
@@ -253,9 +265,9 @@ describe("Money Overview (#664)", () => {
     const text = (node: HTMLElement | null) => node?.textContent?.replace(/\s/g, " ") ?? "";
     expect(text(tile("expenses"))).toContain("▲ 11% vs 1–9 Sept");
     expect(text(tile("revenue"))).toContain("▲ 7% vs 1–9 Sept");
-    expect(text(document.querySelector('[data-slot="money-overview-period"]'))).toBe(
-      "1–9 October compared with 1–9 September",
-    );
+    const scope = text(document.querySelector('[data-slot="money-overview-period"]'));
+    expect(scope).toContain("1–9 October, compared with 1–9 September. Both are partial months.");
+    expect(scope).toContain("All my branches · as of ");
     expect(tile("close").textContent).toContain("Open");
     expect(tile("close").textContent).toContain("154 entries");
   });
@@ -276,6 +288,33 @@ describe("Money Overview (#664)", () => {
     const rows = within(card).getAllByRole("listitem").map((row) => row.textContent?.replace(/\s/g, " "));
     expect(rows[0]).toMatch(/^Fuel.*3 900 000 FCFA vs .*3 480 000 FCFA$/);
     expect(rows[1]).toMatch(/^Repairs.*1 200 000 FCFA vs .*780 000 FCFA$/);
+  });
+
+  it("shows no figure for a month with nothing posted, and says so instead of 0", () => {
+    state.posted = { postedEntries: 0, comparisonPostedEntries: 131 };
+    renderAs("FINANCE");
+    expect(tile("expenses").textContent).toContain("Not recorded");
+    expect(tile("expenses").textContent).toContain("Nothing posted yet");
+    expect(tile("expenses").textContent).not.toMatch(/FCFA|▲|▼/);
+  });
+
+  it("compares with nothing when the comparison has no posted entry", () => {
+    state.posted = { postedEntries: 148, comparisonPostedEntries: 0 };
+    renderAs("FINANCE");
+    const text = tile("expenses").textContent?.replace(/\s/g, " ") ?? "";
+    expect(text).toContain("7 690 000 FCFA");
+    expect(text).toContain("Nothing posted for 1–9 Sept");
+    expect(text).not.toMatch(/▲|▼/);
+  });
+
+  it("opens the approval queue from the figure left out, for those who approve", () => {
+    renderAs("FINANCE");
+    const waiting = { name: /Not counted: 6 entries in the period wait for approval/ };
+    expect(screen.getByRole("link", waiting).getAttribute("href")).toBe("/finance/approve");
+    cleanup();
+    renderAs("ADMIN");
+    expect(screen.queryByRole("link", waiting)).toBeNull();
+    expect(document.querySelector('[data-slot="money-counted"]')?.textContent).toContain("Not counted: 6 entries");
   });
 
   it("lists what waits, each with its one button", () => {
@@ -299,7 +338,7 @@ describe("Money Overview (#664)", () => {
     renderAs("FINANCE");
 
     const line = document.querySelector('[data-slot="money-counted"]')?.textContent ?? "";
-    expect(line).toContain("Counted: 148 posted entries.");
+    expect(line).toContain("Counted (1–9 Oct): 148 posted entries.");
     expect(line).toContain("Not counted: 6 entries in the period wait for approval");
     expect(line).toContain("5 activities are still open");
     // Most of those entries are in the totals: their own line, not under "Not counted".
@@ -328,16 +367,16 @@ describe("Money Overview (#664)", () => {
     const user = userEvent.setup();
     renderAs("FINANCE");
 
-    await user.click(screen.getByRole("radio", { name: "3 months" }));
+    await user.click(screen.getByRole("radio", { name: "Last 3 months" }));
     expect(navigate).toHaveBeenLastCalledWith({ to: "/finance", search: { range: "3-months" } });
 
     cleanup();
     routeSearch.current = { range: "3-months" };
     renderAs("FINANCE");
     expect(state.ranges.at(-1)).toBe("THREE_MONTHS");
-    expect(screen.getByRole("radio", { name: "3 months" }).getAttribute("aria-checked")).toBe("true");
-    expect(document.querySelector('[data-slot="money-overview-period"]')?.textContent?.replace(/\s/g, " ")).toBe(
-      "July – September 2026 compared with April – June 2026",
+    expect(screen.getByRole("radio", { name: "Last 3 months" }).getAttribute("aria-checked")).toBe("true");
+    expect(document.querySelector('[data-slot="money-overview-period"]')?.textContent?.replace(/\s/g, " ")).toContain(
+      "July – September 2026, compared with April – June 2026. These are complete months.",
     );
     // Whole months filter the list by kind; a single month would not match the figure.
     expect(tile("expenses").querySelector("a")?.getAttribute("href")).toBe(

@@ -17,6 +17,7 @@ interface MoneySearch {
   evidence?: string | undefined;
   assetId?: string | undefined;
   supplier?: string | undefined;
+  category?: string | undefined;
   view?: string | undefined;
   branch?: "all" | undefined;
 }
@@ -30,7 +31,7 @@ export async function financeEntries(args: LoaderArgs & { deps: MoneySearch }): 
   const s = await scope(args);
   // The screen reads nothing before this check; a direct link must not either.
   if (!canReadFinanceEntries(s.me?.role, s.me?.enabledModules)) return;
-  const { status, direction, economicMonth, assetId, supplier, view } = args.deps;
+  const { status, direction, economicMonth, assetId, supplier, category, view } = args.deps;
   const periodCode = args.deps.periodCode?.trim() ?? "";
   const evidence = args.deps.evidence === "MISSING" ? "MISSING" : undefined;
   const books = view === "books" && canReadFinance(s.me?.role, s.me?.enabledModules);
@@ -51,6 +52,7 @@ export async function financeEntries(args: LoaderArgs & { deps: MoneySearch }): 
             ...(evidence ? { evidence } : {}),
             ...(assetId ? { assetId } : {}),
             ...(supplier ? { supplier } : {}),
+            ...(category ? { category } : {}),
             ...(books ? { view: "books" as const } : {}),
             sort: "postedAt:desc",
           },

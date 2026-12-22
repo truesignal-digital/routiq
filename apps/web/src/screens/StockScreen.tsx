@@ -9,7 +9,7 @@ import { PAGE_TABS } from "@/modules/manifest.js";
 import { DataTable, type DataTableRowAction } from "@/components/data-table";
 import { FilterChips } from "@/components/filter-chips";
 import { ModulePage, type ModulePageTab } from "@/components/module-page.js";
-import { EmptyState, ErrorState, LoadingState } from "@/components/page";
+import { ErrorState, LoadingState } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { usePartColumns } from "@/stock/columns.js";
 import { CreatePartForm, EditPartForm, type PartChoice } from "@/stock/PartForms.js";
@@ -36,6 +36,8 @@ import { StockOverview } from "@/stock/StockOverview.js";
 import { useInventoryItem } from "@/stock/useInventoryItems.js";
 import { stockLevelsParams, useStockLevels, type PartsShown } from "@/stock/useStockOverview.js";
 import { formatMoney } from "@/lib/format.js";
+import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
+import { OpenWork } from "@/stock/OpenWork.js";
 
 type StockTab = "overview" | "parts" | "movements" | "counts" | "orders" | "transfers";
 
@@ -58,7 +60,8 @@ export function stockTabOf(routeId: string | undefined): StockTab {
 }
 
 /**
- * The Stock page (docs/specs/stock.md): Overview (the store's value, #760),
+ * The Stock page (docs/specs/stock.md): Overview (what waits, what is on hand,
+ * what changed and the store's value, #760),
  * Parts (find, create and list parts with what each holds, #753), Movements
  * (every movement of the store), Counts (the counts waiting for a decision,
  * and the decided ones, #759), Purchase orders, the Purchasing module's tab, and
@@ -195,6 +198,13 @@ function PartsTab() {
   const total = firstPage?.total ?? null;
   const columns = usePartColumns(firstPage?.valueShown ?? false);
   const pickedItem = useInventoryItem(picked?.id);
+  // An empty filter is not an empty catalogue: say which one it is.
+  const emptyText =
+    shown === "low"
+      ? t(firstPage?.minimumsChecked === true ? "stock.parts.emptyLow" : "stock.parts.minimumsNotChecked")
+      : shown === "negative"
+        ? t("stock.parts.emptyNegative")
+        : t("stock.parts.empty");
 
   const rowActions = (item: StockLevel): DataTableRowAction<StockLevel>[] =>
     canEdit
@@ -203,6 +213,12 @@ function PartsTab() {
 
   return (
     <>
+      {/* The Technicien has no Overview, and dispatches, receives and confirms: their work is here. */}
+      {me !== undefined && !canSeeStockValue(me.role) && (
+        <div className="mb-6">
+          <OpenWork onlyMine />
+        </div>
+      )}
       <section className="flex flex-col gap-3 rounded-lg border p-4">
         <PartPicker label={t("stock.parts.find")} value={picked} onChange={setPicked} canCreate={canCreate} />
         {picked !== null && (
@@ -256,10 +272,19 @@ function PartsTab() {
           options={[
             { key: "active", label: t("stock.parts.filters.active") },
             { key: "all", label: t("stock.parts.filters.all") },
+            ...(firstPage?.minimumsChecked === true || shown === "low"
+              ? [{ key: "low" as const, label: t("stock.parts.filters.low") }]
+              : []),
             { key: "negative", label: t("stock.parts.filters.negative") },
           ]}
         />
       </div>
+
+      <BranchScopeLine
+        className="mt-4"
+        count={itemsQuery.isPending ? undefined : items.length}
+        hasMore={itemsQuery.hasNextPage}
+      />
 
       {total !== null && (
         // The total of every part the filter matches: the sum of the rows'
@@ -305,7 +330,11 @@ function PartsTab() {
               itemsQuery.isPending ? (
                 <LoadingState label={t("stock.parts.loading")} />
               ) : (
-                <EmptyState icon={<Package className="size-7" aria-hidden />} message={t("stock.parts.empty")} />
+                <BranchScopedEmptyState
+                  icon={<Package className="size-7" aria-hidden />}
+                  message={emptyText}
+                  firstRun={{ message: emptyText }}
+                />
               )
             }
           />

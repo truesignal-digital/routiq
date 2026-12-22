@@ -417,6 +417,16 @@ describe("GET /v1/finance/entries/export (#429)", () => {
     expect(figures.entries_.every((row) => row["Montant"]?.kind === "number")).toBe(true);
   });
 
+  it("holds one category's entries when the list is filtered by it, and says so", async () => {
+    const filters = `economicMonth=${current}&category=FREIGHT_REVENUE`;
+    const list = await api.get(director.token, `/v1/finance/entries?limit=100&view=books&${filters}`);
+    const books = financialEntryListResponse.parse(list.body).entries;
+    expect(books.map((entry) => [entry.category.code, entry.amountMinor])).toEqual([["FREIGHT_REVENUE", 250_000]]);
+    const figures = checkFigures((await exported(director.token, filters)).file, FR);
+    expect(figures.books_.map((row) => row["N°"]?.value).sort()).toEqual(books.map((entry) => entry.entryNumber).sort());
+    expect(figures.check.get("B6")?.value).toBe(`Catégorie : ${books[0]?.category.labelFr}`);
+  });
+
   it("refuses above the row limit with a stable code", async () => {
     const small = buildServer({ db: ctx.runtimeDb, authDb: ctx.db, logger: false, entryExportRowLimit: 2 });
     await small.ready();

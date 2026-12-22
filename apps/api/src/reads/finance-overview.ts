@@ -9,9 +9,11 @@ import {
   OVERVIEW_SERIES_MONTHS,
   type FinanceOverviewResponse,
   type MoneySummary,
+  type OverviewChange,
   type OverviewCompanyProfit,
   type OverviewNoticeChange,
   type OverviewRange,
+  type OverviewStockMoves,
   type SummaryTemplate,
 } from "@routiq/contracts";
 import { and, eq, gte, inArray, lt, lte, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
@@ -71,7 +73,7 @@ export function overviewWindows(
       comparison: { from: `${previous}-01`, to: `${previous}-${String(day).padStart(2, "0")}` },
     };
   }
-  const months = range === "THREE_MONTHS" ? 3 : 12;
+  const months = range === "LAST_MONTH" ? 1 : range === "THREE_MONTHS" ? 3 : 12;
   return {
     period: { from: `${shiftMonth(month, -months)}-01`, to: lastDayOf(shiftMonth(month, -1)) },
     comparison: {
@@ -233,6 +235,7 @@ async function loadOverview(
   const lineRows = await tx
     .select({
       inPeriod: sql<boolean>`${inPeriod}`,
+      ordinary: sql<boolean>`${ordinaryEntrySql()}`,
       direction: financialEntries.direction,
       assetId: financialPostings.assetId,
       categoryId: financialPostings.categoryId,
@@ -243,7 +246,7 @@ async function loadOverview(
     .where(and(...posted, or(inPeriod, within(comparison))))
     // By position: the same expression written twice binds its dates twice,
     // and Postgres would not see the two as one group key.
-    .groupBy(sql`1`, sql`2`, sql`3`, sql`4`);
+    .groupBy(sql`1`, sql`2`, sql`3`, sql`4`, sql`5`);
 
   const seriesRows = await tx
     .select({
@@ -272,10 +275,26 @@ async function loadOverview(
     string,
     { period: { expense: bigint; company: bigint }; comparison: { expense: bigint; company: bigint } }
   >();
+  // Money that moved, by line: revenue under null, each expense category under its id.
+  const moved = new Map<string | null, Record<"period" | "comparison", bigint>>();
+  // Allocations: they sum to zero inside one entry, so only their split is news.
+  const allocatedToVehicles = { period: 0n, comparison: 0n };
+  const allocatedByCategory = new Map<string, Record<"period" | "comparison", bigint>>();
+  const tally = <K>(into: Map<K, Record<"period" | "comparison", bigint>>, key: K, window: "period" | "comparison", amount: bigint) => {
+    const sums = into.get(key) ?? { period: 0n, comparison: 0n };
+    sums[window] += amount;
+    into.set(key, sums);
+  };
   for (const row of lineRows) {
     const amount = BigInt(row.amountMinor);
     const window = row.inPeriod ? "period" : "comparison";
     add(totals[window], row.direction, amount);
+    if (row.ordinary) {
+      tally(moved, row.direction === "REVENUE" ? null : row.categoryId, window, amount);
+    } else {
+      if (row.assetId !== null) allocatedToVehicles[window] += amount;
+      tally(allocatedByCategory, row.categoryId, window, amount);
+    }
     if (row.assetId === null) {
       if (row.direction === "EXPENSE") companyCosts[window] += amount;
       else revenueWithoutVehicle[window] += amount;
@@ -334,6 +353,45 @@ async function loadOverview(
     .filter((row) => row.period.expenseMinor !== 0 || row.comparison.expenseMinor !== 0)
     .sort((a, b) => b.period.expenseMinor - a.period.expenseMinor || a.code.localeCompare(b.code));
 
+  const categoryById = new Map(categoryRows.map((category) => [category.id, category]));
+  const changes = [...moved]
+    .map(([categoryId, sums]): OverviewChange => {
+      const category = categoryId === null ? undefined : categoryById.get(categoryId);
+      return {
+        kind: categoryId === null ? "REVENUE" : "CATEGORY",
+        category:
+          category === undefined
+            ? null
+            : { code: category.code, labelFr: category.labelFr, labelEn: category.labelEn },
+        periodMinor: serializeMinor(sums.period),
+        comparisonMinor: serializeMinor(sums.comparison),
+        changeMinor: serializeMinor(sums.period - sums.comparison),
+      };
+    })
+    .filter((line) => line.periodMinor !== 0 || line.comparisonMinor !== 0)
+    .sort(
+      (a, b) =>
+        Math.abs(b.changeMinor) - Math.abs(a.changeMinor) ||
+        (a.category?.code ?? "").localeCompare(b.category?.code ?? ""),
+    );
+
+  const allocated = (code: string, sign: 1n | -1n) => {
+    const id = categoryRows.find((category) => category.code === code)?.id;
+    const sums = (id === undefined ? undefined : allocatedByCategory.get(id)) ?? { period: 0n, comparison: 0n };
+    return { periodMinor: serializeMinor(sign * sums.period), comparisonMinor: serializeMinor(sign * sums.comparison) };
+  };
+  const stockMoves: OverviewStockMoves | null =
+    withProfit && modules.has("INVENTORY")
+      ? {
+          partsOnVehicles: {
+            periodMinor: serializeMinor(allocatedToVehicles.period),
+            comparisonMinor: serializeMinor(allocatedToVehicles.comparison),
+          },
+          countDifferences: allocated("STOCK_ADJUSTMENT", 1n),
+          receivedNotInvoiced: allocated("STOCK_RECEIVED_NOT_INVOICED", -1n),
+        }
+      : null;
+
   const seriesByMonth = new Map<string, Money>();
   for (const row of seriesRows) {
     const month = seriesByMonth.get(row.periodCode) ?? zero();
@@ -353,10 +411,12 @@ async function loadOverview(
     vehicleProfitMinor: serializeMinor(vehicleSum),
     revenueWithoutVehicleMinor: serializeMinor(revenueWithoutVehicle[window]),
     companyCostsMinor: serializeMinor(companyCosts[window]),
+    ordinaryCompanyCostsMinor: serializeMinor(companyCosts[window] + allocatedToVehicles[window]),
+    partsFromStoreMinor: serializeMinor(allocatedToVehicles[window]),
     companyProfitMinor: serializeMinor(vehicleSum + revenueWithoutVehicle[window] - companyCosts[window]),
   });
 
-  const gaps = await loadGaps(tx, readable, currency, period);
+  const gaps = await loadGaps(tx, readable, currency, period, comparison);
 
   const earned =
     totals.period.revenue !== 0n ||
@@ -387,6 +447,7 @@ async function loadOverview(
   });
 
   return {
+    asOf: new Date().toISOString(),
     currency,
     range,
     branchId: branchId ?? null,
@@ -401,6 +462,8 @@ async function loadOverview(
         expenseMinor: serializeMinor(month.expense),
       };
     }),
+    changes,
+    stockMoves,
     expensesByCategory,
     vehicles,
     branches: branchRows,
@@ -412,6 +475,7 @@ async function loadOverview(
       : null,
     counted: {
       postedEntries: gaps.postedEntries,
+      comparisonPostedEntries: gaps.comparisonPostedEntries,
       closedTrips: trips === null ? null : trips.closedTrips,
     },
     notCounted: {
@@ -428,7 +492,9 @@ async function loadOverview(
 /**
  * The summary sentence's template and values (#667): profit for a company
  * that records revenue and a viewer who reads profit, expenses otherwise,
- * over `summaryWindows`. Also the big change the money read alone can see:
+ * over `summaryWindows`. It reads money that moved only: an allocation moves a
+ * cost from the store to a vehicle and nets to zero, so it is never a reason
+ * the result changed and never makes an empty month look counted. Also the big change the money read alone can see:
  * expenses at least `EXPENSES_UP_PERCENT` % above the comparison.
  */
 async function loadSummary(
@@ -454,7 +520,7 @@ async function loadSummary(
     })
     .from(financialPostings)
     .innerJoin(financialEntries, entryJoin)
-    .where(and(...posted, or(inPeriod, within(windows.comparison))))
+    .where(and(...posted, ordinaryEntrySql(), or(inPeriod, within(windows.comparison))))
     .groupBy(sql`1`, sql`2`, sql`3`);
 
   const totals = { period: zero(), comparison: zero() };
@@ -481,7 +547,7 @@ async function loadSummary(
   const [earlier] = await tx
     .select({ one: sql<number>`1` })
     .from(financialEntries)
-    .where(and(...posted, lt(financialEntries.economicDate, windows.period.from)))
+    .where(and(...posted, ordinaryEntrySql(), lt(financialEntries.economicDate, windows.period.from)))
     .limit(1);
 
   let template: SummaryTemplate;
@@ -728,7 +794,7 @@ async function loadBranches(
 }
 
 /** What the period's totals count, and what they leave out, over the same readable entries. */
-async function loadGaps(tx: TenantTx, readable: SQL[], currency: string, period: DateWindow) {
+async function loadGaps(tx: TenantTx, readable: SQL[], currency: string, period: DateWindow, comparison: DateWindow) {
   const inPeriod = within(period);
   const absolute = sql`abs(${financialEntries.amountMinor})`;
   const isPosted = inArray(financialEntries.status, [...ledgerEntryStatuses]);
@@ -746,8 +812,13 @@ async function loadGaps(tx: TenantTx, readable: SQL[], currency: string, period:
     .from(financialEntries)
     // Entries counted are money that moved: never an allocation (#758).
     .where(and(...readable, inPeriod, ordinaryEntrySql()));
+  const [before] = await tx
+    .select({ postedEntries: sql<number>`count(*)::int` })
+    .from(financialEntries)
+    .where(and(...readable, within(comparison), isPosted, eq(financialEntries.currency, currency), ordinaryEntrySql()));
   return {
     postedEntries: row?.postedEntries ?? 0,
+    comparisonPostedEntries: before?.postedEntries ?? 0,
     waitingApproval: { count: row?.waitingCount ?? 0, amountMinor: serializeMinor(BigInt(row?.waitingMinor ?? "0")) },
     missingReceipt: { count: row?.missingCount ?? 0, amountMinor: serializeMinor(BigInt(row?.missingMinor ?? "0")) },
     otherCurrencyEntries: row?.otherCurrency ?? 0,

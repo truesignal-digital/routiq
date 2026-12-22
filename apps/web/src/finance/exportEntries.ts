@@ -11,6 +11,7 @@ export interface EntriesExportParams {
   assetId?: string | undefined;
   branchId?: string | undefined;
   supplier?: string | undefined;
+  category?: string | undefined;
 }
 
 export type EntriesExportResult = { ok: true; fileName: string } | { ok: false; code: string };

@@ -4,7 +4,9 @@ import {
   stockLedgerQuery,
   stockLevelListQuery,
   stockLevelListResponse,
+  stockSummaryQuery,
 } from "./stock-overview.js";
+import { stockOpenWorkQuery } from "./stock-open-work.js";
 
 describe("stock overview contracts", () => {
   it("shows value to Direction, the Administrateur and Finance only (Proposed 2)", () => {
@@ -38,12 +40,26 @@ describe("stock overview contracts", () => {
           averageUnitCostMinor: null,
           valueMinor: null,
           negativeBalance: false,
+          branches: [{ id: "31b8bec4-6d0f-4a30-a510-01ad8426bca1", name: "Douala", quantity: 6 }],
+          inTransit: { outgoingUnits: 0, incomingUnits: 0 },
+          minimumCheck: null,
         },
       ],
       nextCursor: null,
       valueShown: false,
       total: null,
+      minimumsChecked: false,
     });
     expect(withheld.total).toBeNull();
+  });
+
+  it("narrows to one branch by its id, and to items under their minimum", () => {
+    const branchId = "31b8bec4-6d0f-4a30-a510-01ad8426bca1";
+    expect(stockSummaryQuery.parse({ branchId })).toEqual({ branchId });
+    expect(stockLevelListQuery.parse({ branchId, only: "below_minimum" })).toMatchObject({ branchId, only: "below_minimum" });
+    expect(stockLedgerQuery.parse({ branchId })).toMatchObject({ branchId });
+    for (const query of [stockSummaryQuery, stockLevelListQuery, stockLedgerQuery, stockOpenWorkQuery]) {
+      expect(query.safeParse({ branchId: "DLA" }).success).toBe(false);
+    }
   });
 });

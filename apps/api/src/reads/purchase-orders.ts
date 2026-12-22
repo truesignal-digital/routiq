@@ -15,7 +15,6 @@ import { alias } from "drizzle-orm/pg-core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
-import type { AuthContext } from "../auth/types.js";
 import type { Db } from "../db/client.js";
 import {
   branches,
@@ -34,6 +33,7 @@ import type { TenantTx } from "../db/tenant.js";
 import { decodeTimestampCursor, encodeKeysetCursor, microsecondKey } from "./cursor.js";
 import { defineRead } from "./define-read.js";
 import { invalidRequest, notFound } from "./read-gate.js";
+import { branchInScope } from "./stock-scope.js";
 
 /** Whoever orders and decides. Finance joins with supplier invoices. */
 export const PURCHASE_ORDER_READER_ROLES: readonly Role[] = ["DIRECTOR", "ADMIN", "TECHNICIAN"];
@@ -43,12 +43,6 @@ const submitters = alias(principals, "submitters");
 const deciders = alias(principals, "deciders");
 const cancellers = alias(principals, "cancellers");
 const receivers = alias(principals, "receivers");
-
-function inCallerBranches(auth: AuthContext): SQL {
-  if (auth.branchScope === "ALL") return sql`true`;
-  if (auth.branchScope.length === 0) return sql`false`;
-  return inArray(purchaseOrders.branchId, [...auth.branchScope]);
-}
 
 function actor(principalId: string, displayName: string | null): HistoryActor {
   return { principalId, displayName, scope: "WORKSPACE" };
@@ -79,7 +73,33 @@ function matches(search: string): SQL {
   return number === undefined ? byName : or(eq(purchaseOrders.orderNumber, Number(number)), byName)!;
 }
 
-function orderQuery(tx: TenantTx) {
+/** What went into the store on every delivery so far. */
+const acceptedUnitsSql = sql<number>`(
+  select coalesce(sum(${purchaseReceiptLines.acceptedQty}), 0)::int from ${purchaseReceiptLines}
+  join ${purchaseReceipts}
+    on ${purchaseReceipts.workspaceId} = ${purchaseReceiptLines.workspaceId}
+    and ${purchaseReceipts.id} = ${purchaseReceiptLines.receiptId}
+  where ${purchaseReceipts.workspaceId} = ${purchaseOrders.workspaceId}
+    and ${purchaseReceipts.orderId} = ${purchaseOrders.id}
+)`;
+
+const orderedUnitsSql = sql<number>`(
+  select coalesce(sum(${purchaseOrderLines.quantity}), 0)::int from ${purchaseOrderLines}
+  where ${purchaseOrderLines.workspaceId} = ${purchaseOrders.workspaceId}
+    and ${purchaseOrderLines.revisionId} = ${purchaseOrderRevisions.id}
+)`;
+
+/**
+ * Not finished: waiting for a decision, rejected and still correctable, or
+ * approved with goods still to come. No line is ever accepted above what it
+ * orders, so the two sums are equal only when every line is complete.
+ */
+export const openOrderSql = sql`(
+  ${purchaseOrders.cancelledAt} is null
+  and (${purchaseOrderRevisions.state} <> 'APPROVED' or ${acceptedUnitsSql} < ${orderedUnitsSql})
+)`;
+
+export function orderQuery(tx: TenantTx) {
   return tx
     .select({
       order: purchaseOrders,
@@ -90,27 +110,15 @@ function orderQuery(tx: TenantTx) {
       storeName: stockLocations.name,
       requesterName: requesters.displayName,
       submitterName: submitters.displayName,
+      deciderName: deciders.displayName,
       cancellerName: cancellers.displayName,
       lineCount: sql<number>`(
         select count(*)::int from ${purchaseOrderLines}
         where ${purchaseOrderLines.workspaceId} = ${purchaseOrders.workspaceId}
           and ${purchaseOrderLines.revisionId} = ${purchaseOrderRevisions.id}
       )`,
-      orderedUnits: sql<number>`(
-        select coalesce(sum(${purchaseOrderLines.quantity}), 0)::int from ${purchaseOrderLines}
-        where ${purchaseOrderLines.workspaceId} = ${purchaseOrders.workspaceId}
-          and ${purchaseOrderLines.revisionId} = ${purchaseOrderRevisions.id}
-      )`,
-      // No line is ever accepted above what it orders, so the two sums are
-      // equal only when every line is complete.
-      acceptedUnits: sql<number>`(
-        select coalesce(sum(${purchaseReceiptLines.acceptedQty}), 0)::int from ${purchaseReceiptLines}
-        join ${purchaseReceipts}
-          on ${purchaseReceipts.workspaceId} = ${purchaseReceiptLines.workspaceId}
-          and ${purchaseReceipts.id} = ${purchaseReceiptLines.receiptId}
-        where ${purchaseReceipts.workspaceId} = ${purchaseOrders.workspaceId}
-          and ${purchaseReceipts.orderId} = ${purchaseOrders.id}
-      )`,
+      orderedUnits: orderedUnitsSql,
+      acceptedUnits: acceptedUnitsSql,
     })
     .from(purchaseOrders)
     .innerJoin(
@@ -131,6 +139,7 @@ function orderQuery(tx: TenantTx) {
     )
     .leftJoin(requesters, eq(requesters.id, purchaseOrders.requesterPrincipalId))
     .leftJoin(submitters, eq(submitters.id, purchaseOrderRevisions.submittedByPrincipalId))
+    .leftJoin(deciders, eq(deciders.id, purchaseOrderRevisions.decidedByPrincipalId))
     .leftJoin(cancellers, eq(cancellers.id, purchaseOrders.cancelledByPrincipalId))
     .$dynamic();
 }
@@ -219,7 +228,7 @@ async function deliveriesOf(tx: TenantTx, workspaceId: string, orderId: string):
   });
 }
 
-function listItem(row: OrderRow): PurchaseOrderListItem {
+export function listItem(row: OrderRow): PurchaseOrderListItem {
   const { order, revision } = row;
   const status = statusOf(order, revision.state);
   return {
@@ -259,12 +268,12 @@ export function registerPurchaseOrderReadRoutes(app: FastifyInstance, db: Db, re
     async ({ req, auth, read }) => {
       const parsed = purchaseOrderListQuery.safeParse(req.query);
       if (!parsed.success) throw invalidRequest();
-      const { cursor, limit, status, search } = parsed.data;
+      const { cursor, limit, status, search, branchId } = parsed.data;
       const decoded = cursor === undefined ? undefined : decodeTimestampCursor(cursor, NEWEST_FIRST);
       if (cursor !== undefined && decoded === undefined) throw invalidRequest();
 
       return read(async (tx) => {
-        const conditions: SQL[] = [eq(purchaseOrders.workspaceId, auth.workspaceId), inCallerBranches(auth)];
+        const conditions: SQL[] = [eq(purchaseOrders.workspaceId, auth.workspaceId), branchInScope(purchaseOrders.branchId, auth, branchId)];
         if (status !== undefined) conditions.push(statusIs(status));
         if (search !== undefined && search !== "") conditions.push(matches(search));
         if (decoded !== undefined) {
@@ -305,7 +314,7 @@ export function registerPurchaseOrderReadRoutes(app: FastifyInstance, db: Db, re
 
       return read(async (tx) => {
         const [row] = await orderQuery(tx)
-          .where(and(eq(purchaseOrders.workspaceId, auth.workspaceId), eq(purchaseOrders.id, orderId), inCallerBranches(auth)))
+          .where(and(eq(purchaseOrders.workspaceId, auth.workspaceId), eq(purchaseOrders.id, orderId), branchInScope(purchaseOrders.branchId, auth)))
           .limit(1);
         if (row === undefined) throw notFound();
         const { order } = row;

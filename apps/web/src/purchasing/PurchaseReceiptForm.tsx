@@ -98,6 +98,7 @@ export function PurchaseReceiptForm({ order, client = commandClient, onDone, onD
     });
     if (!result.ok) return result;
     await queryClient.invalidateQueries({ queryKey: stockQueryKey(session?.workspaceSlug) });
+    await queryClient.invalidateQueries({ queryKey: ["ws", session?.workspaceSlug, "finance"] });
     return result;
   }
 

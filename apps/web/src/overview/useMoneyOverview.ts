@@ -39,11 +39,13 @@ export function isMoneyOverview(value: unknown): value is FinanceOverviewRespons
   if (typeof value !== "object" || value === null) return false;
   const body = value as Partial<Record<keyof FinanceOverviewResponse, unknown>>;
   return (
+    typeof body.asOf === "string" &&
     typeof body.currency === "string" &&
     typeof body.range === "string" &&
     (body.view === "PROFIT" || body.view === "REVENUE_AND_EXPENSES") &&
     isWindow(body.period) &&
     isWindow(body.comparison) &&
+    Array.isArray(body.changes) &&
     Array.isArray(body.expensesByCategory) &&
     typeof body.counted === "object" &&
     body.counted !== null &&
