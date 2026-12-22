@@ -2302,6 +2302,7 @@
       "loading": "Chargement des ordres de transfert…",
       "loadFailed": "Impossible de charger les ordres de transfert.",
       "empty": "Aucun ordre de transfert ici pour l'instant.",
+      "oneBranch": "Pour demander un transfert, il faut avoir accès à deux agences. Vous avez accès à une seule.",
       "notFound": "Cet ordre de transfert n'existe pas, ou il concerne des agences où vous ne travaillez pas.",
       "route": "{from} → {to}",
       "storeLine": "{store}, {branch}",

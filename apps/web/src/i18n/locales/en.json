@@ -2302,6 +2302,7 @@
       "loading": "Loading transfer orders…",
       "loadFailed": "Could not load the transfer orders.",
       "empty": "No transfer orders here yet.",
+      "oneBranch": "To ask for a transfer, you need access to two branches. You have access to one.",
       "notFound": "This transfer order does not exist, or it is between branches you do not work in.",
       "route": "{from} → {to}",
       "storeLine": "{store}, {branch}",
