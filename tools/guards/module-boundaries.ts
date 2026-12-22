@@ -58,7 +58,7 @@ export const MODULE_ROOTS: Record<ModuleCode, readonly string[]> = {
     "vehicle/panel/IssueRecord",
   ],
   SCHEDULING: ["modules/scheduling/", "scheduling/"],
-  INVENTORY: ["modules/inventory/", "stock/", "screens/StockScreen"],
+  INVENTORY: ["modules/inventory/", "stock/", "screens/StockScreen", "screens/TransferOrder"],
   PURCHASING: ["modules/purchasing/", "purchasing/", "screens/PurchaseOrder"],
 };
 

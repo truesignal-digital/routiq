@@ -23,6 +23,7 @@ import {
   canEditParts,
   canReadCounts,
   canReadPurchaseOrders,
+  canReadTransfers,
   canReceiveStock,
   canRecordOpeningStock,
   canSeeStockValue,
@@ -36,7 +37,7 @@ import { useInventoryItem } from "@/stock/useInventoryItems.js";
 import { stockLevelsParams, useStockLevels, type PartsShown } from "@/stock/useStockOverview.js";
 import { formatMoney } from "@/lib/format.js";
 
-type StockTab = "overview" | "parts" | "movements" | "counts" | "orders";
+type StockTab = "overview" | "parts" | "movements" | "counts" | "orders" | "transfers";
 
 const STOCK_TAB_PATH: Record<StockTab, string> = {
   overview: "/stock",
@@ -44,6 +45,7 @@ const STOCK_TAB_PATH: Record<StockTab, string> = {
   movements: "/stock/movements",
   counts: "/stock/counts",
   orders: PAGE_TABS["stock.orders"].to,
+  transfers: "/stock/transfers",
 };
 
 export function stockTabOf(routeId: string | undefined): StockTab {
@@ -51,6 +53,7 @@ export function stockTabOf(routeId: string | undefined): StockTab {
   if (routeId === "/app/stock/movements") return "movements";
   if (routeId === "/app/stock/counts") return "counts";
   if (routeId === "/app/stock/orders") return "orders";
+  if (routeId === "/app/stock/transfers") return "transfers";
   return "overview";
 }
 
@@ -58,8 +61,8 @@ export function stockTabOf(routeId: string | undefined): StockTab {
  * The Stock page (docs/specs/stock.md): Overview (the store's value, #760),
  * Parts (find, create and list parts with what each holds, #753), Movements
  * (every movement of the store), Counts (the counts waiting for a decision,
- * and the decided ones, #759) and Purchase orders, the Purchasing module's tab. The shell opens it only while Stock
- * is on (`ModulePageGate`).
+ * and the decided ones, #759), Purchase orders, the Purchasing module's tab, and
+ * Transfer orders between two branches. The shell opens it only while Stock is on (`ModulePageGate`).
  */
 export function StockScreen() {
   const { t } = useTranslation();
@@ -90,6 +93,7 @@ export function StockScreen() {
     "movements",
     ...(showCounts ? (["counts"] as const) : []),
     ...(showOrders ? (["orders"] as const) : []),
+    ...(canReadTransfers(me?.role) ? (["transfers"] as const) : []),
   ];
   const tabs: ModulePageTab<StockTab>[] = keys.map((key) => ({
     key,
@@ -105,8 +109,8 @@ export function StockScreen() {
       tabs={tabs}
       active={tab}
       action={
-        // The Purchase orders tab carries its own button.
-        tab !== "orders" && (canCreate || canReceive || canOpen || canCount) && (
+        // The two order tabs carry their own button.
+        tab !== "orders" && tab !== "transfers" && (canCreate || canReceive || canOpen || canCount) && (
           <div className="flex flex-wrap gap-2">
             {canCreate && (
               <Button type="button" variant={canReceive || canCount ? "outline" : "default"} onClick={() => setCreating(true)}>
@@ -144,7 +148,7 @@ export function StockScreen() {
       {tab === "parts" && <PartsTab />}
       {tab === "movements" && <StockMovements />}
       {tab === "counts" && <CountsTab />}
-      {tab === "orders" && <Outlet />}
+      {(tab === "orders" || tab === "transfers") && <Outlet />}
       {creating && <CreatePartForm onDismiss={() => setCreating(false)} />}
       {receiving && <ReceivePartsForm onDismiss={() => setReceiving(false)} />}
       {opening && <OpeningStockForm onDismiss={() => setOpening(false)} />}
