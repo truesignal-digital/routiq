@@ -4,6 +4,8 @@ import {
   purchaseOrderListResponse,
   type HistoryActor,
   type ListSort,
+  type PurchaseDeliveryState,
+  type PurchaseDeliveryView,
   type PurchaseOrderListItem,
   type PurchaseOrderStatus,
   type Role,
@@ -22,7 +24,11 @@ import {
   purchaseOrderLines,
   purchaseOrderRevisions,
   purchaseOrders,
+  purchaseReceiptLines,
+  purchaseReceiptRefusals,
+  purchaseReceipts,
   stockLocations,
+  stockMovements,
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import { decodeTimestampCursor, encodeKeysetCursor, microsecondKey } from "./cursor.js";
@@ -36,6 +42,7 @@ const requesters = alias(principals, "requesters");
 const submitters = alias(principals, "submitters");
 const deciders = alias(principals, "deciders");
 const cancellers = alias(principals, "cancellers");
+const receivers = alias(principals, "receivers");
 
 function inCallerBranches(auth: AuthContext): SQL {
   if (auth.branchScope === "ALL") return sql`true`;
@@ -89,6 +96,21 @@ function orderQuery(tx: TenantTx) {
         where ${purchaseOrderLines.workspaceId} = ${purchaseOrders.workspaceId}
           and ${purchaseOrderLines.revisionId} = ${purchaseOrderRevisions.id}
       )`,
+      orderedUnits: sql<number>`(
+        select coalesce(sum(${purchaseOrderLines.quantity}), 0)::int from ${purchaseOrderLines}
+        where ${purchaseOrderLines.workspaceId} = ${purchaseOrders.workspaceId}
+          and ${purchaseOrderLines.revisionId} = ${purchaseOrderRevisions.id}
+      )`,
+      // No line is ever accepted above what it orders, so the two sums are
+      // equal only when every line is complete.
+      acceptedUnits: sql<number>`(
+        select coalesce(sum(${purchaseReceiptLines.acceptedQty}), 0)::int from ${purchaseReceiptLines}
+        join ${purchaseReceipts}
+          on ${purchaseReceipts.workspaceId} = ${purchaseReceiptLines.workspaceId}
+          and ${purchaseReceipts.id} = ${purchaseReceiptLines.receiptId}
+        where ${purchaseReceipts.workspaceId} = ${purchaseOrders.workspaceId}
+          and ${purchaseReceipts.orderId} = ${purchaseOrders.id}
+      )`,
     })
     .from(purchaseOrders)
     .innerJoin(
@@ -115,12 +137,96 @@ function orderQuery(tx: TenantTx) {
 
 type OrderRow = Awaited<ReturnType<typeof orderQuery>>[number];
 
+function deliveryOf(status: PurchaseOrderStatus, row: OrderRow): PurchaseDeliveryState | null {
+  if (status !== "APPROVED") return null;
+  if (row.acceptedUnits === 0) return "AWAITING";
+  return row.acceptedUnits < row.orderedUnits ? "PARTIAL" : "COMPLETE";
+}
+
+/** Every delivery against the order, newest first, with what the store took and what it did not. */
+async function deliveriesOf(tx: TenantTx, workspaceId: string, orderId: string): Promise<PurchaseDeliveryView[]> {
+  const receipts = await tx
+    .select({ receipt: purchaseReceipts, receiverName: receivers.displayName })
+    .from(purchaseReceipts)
+    .leftJoin(receivers, eq(receivers.id, purchaseReceipts.receivedByPrincipalId))
+    .where(and(eq(purchaseReceipts.workspaceId, workspaceId), eq(purchaseReceipts.orderId, orderId)))
+    .orderBy(desc(purchaseReceipts.createdAt), desc(purchaseReceipts.id));
+  if (receipts.length === 0) return [];
+  const receiptIds = receipts.map(({ receipt }) => receipt.id);
+  const item = { id: inventoryItems.id, name: inventoryItems.name, unit: inventoryItems.unit };
+  const accepted = await tx
+    .select({
+      receiptId: purchaseReceiptLines.receiptId,
+      lineKey: purchaseReceiptLines.lineKey,
+      quantity: purchaseReceiptLines.acceptedQty,
+      movementId: stockMovements.id,
+      valueMinor: stockMovements.valueMinor,
+      item,
+    })
+    .from(purchaseReceiptLines)
+    .innerJoin(
+      stockMovements,
+      and(
+        eq(stockMovements.workspaceId, purchaseReceiptLines.workspaceId),
+        eq(stockMovements.purchaseReceiptLineId, purchaseReceiptLines.id),
+      ),
+    )
+    .innerJoin(
+      inventoryItems,
+      and(eq(inventoryItems.workspaceId, stockMovements.workspaceId), eq(inventoryItems.id, stockMovements.itemId)),
+    )
+    .where(and(eq(purchaseReceiptLines.workspaceId, workspaceId), inArray(purchaseReceiptLines.receiptId, receiptIds)))
+    .orderBy(asc(stockMovements.movementNumber));
+  const refused = await tx
+    .select({
+      receiptId: purchaseReceiptRefusals.receiptId,
+      quantity: purchaseReceiptRefusals.quantity,
+      reason: purchaseReceiptRefusals.reason,
+      item,
+    })
+    .from(purchaseReceiptRefusals)
+    .innerJoin(
+      inventoryItems,
+      and(
+        eq(inventoryItems.workspaceId, purchaseReceiptRefusals.workspaceId),
+        eq(inventoryItems.id, purchaseReceiptRefusals.itemId),
+      ),
+    )
+    .where(
+      and(eq(purchaseReceiptRefusals.workspaceId, workspaceId), inArray(purchaseReceiptRefusals.receiptId, receiptIds)),
+    )
+    .orderBy(asc(purchaseReceiptRefusals.lineNo));
+
+  return receipts.map(({ receipt, receiverName }) => {
+    const taken = accepted.filter((line) => line.receiptId === receipt.id);
+    return {
+      id: receipt.id,
+      economicDate: receipt.economicDate,
+      receivedBy: actor(receipt.receivedByPrincipalId, receiverName),
+      receivedAt: receipt.createdAt.toISOString(),
+      deliveryNoteNumber: receipt.deliveryNoteNumber,
+      valueMinor: Number(taken.reduce((sum, line) => sum + line.valueMinor, 0n)),
+      accepted: taken.map((line) => ({
+        lineKey: line.lineKey,
+        item: line.item,
+        quantity: line.quantity,
+        movementId: line.movementId,
+      })),
+      refused: refused
+        .filter((line) => line.receiptId === receipt.id)
+        .map((line) => ({ item: line.item, quantity: line.quantity, reason: line.reason })),
+    };
+  });
+}
+
 function listItem(row: OrderRow): PurchaseOrderListItem {
   const { order, revision } = row;
+  const status = statusOf(order, revision.state);
   return {
     id: order.id,
     orderNumber: order.orderNumber,
-    status: statusOf(order, revision.state),
+    status,
+    delivery: deliveryOf(status, row),
     supplier: { id: revision.partyId, name: revision.supplierName },
     branch: { id: order.branchId, code: row.branchCode, name: row.branchName },
     store: { id: order.storeId, name: row.storeName },
@@ -221,6 +327,12 @@ export function registerPurchaseOrderReadRoutes(app: FastifyInstance, db: Db, re
           .where(and(eq(purchaseOrderRevisions.workspaceId, auth.workspaceId), eq(purchaseOrderRevisions.orderId, order.id)))
           .orderBy(desc(purchaseOrderRevisions.revisionNo));
 
+        const deliveries = await deliveriesOf(tx, auth.workspaceId, order.id);
+        const received = new Map<string, number>();
+        for (const { lineKey, quantity } of deliveries.flatMap((delivery) => delivery.accepted)) {
+          received.set(lineKey, (received.get(lineKey) ?? 0) + quantity);
+        }
+
         return purchaseOrderDetail.parse({
           ...listItem(row),
           lines: lines.map(({ line, itemName, itemUnit }) => ({
@@ -230,7 +342,9 @@ export function registerPurchaseOrderReadRoutes(app: FastifyInstance, db: Db, re
             quantity: line.quantity,
             unitPriceMinor: Number(line.unitPriceMinor),
             totalMinor: Number(BigInt(line.quantity) * line.unitPriceMinor),
+            receivedQuantity: received.get(line.lineKey) ?? 0,
           })),
+          deliveries,
           revisions: revisions.map(({ revision, submitterName, deciderName }) => ({
             id: revision.id,
             revisionNo: revision.revisionNo,

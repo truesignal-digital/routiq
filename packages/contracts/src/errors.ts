@@ -176,6 +176,14 @@ export const COMMAND_ERROR_CODES = [
    * store it is delivered to does not change. `metadata.branchCode` says which.
    */
   "PURCHASE_ORDER_BRANCH_FIXED",
+  /** Cancelling a purchase order whose goods are already in the store. */
+  "PURCHASE_ORDER_ALREADY_RECEIVED",
+  /**
+   * `reverse-stock-receipt` on goods received against a purchase order: the
+   * order counts them, and their entry in Money is the whole delivery's.
+   * `metadata.orderId` names the order.
+   */
+  "STOCK_RECEIPT_FROM_ORDER",
   /** A username already exists in this workspace (`credentials_ws_username_uq`). */
   "USERNAME_TAKEN",
   /** Demoting or deactivating the workspace's only remaining active DIRECTOR. */
@@ -396,6 +404,12 @@ export const COMMAND_WARNING_CODES = [
    * NEGATIVE_BALANCE flag until a receipt or a count brings the balance back.
    */
   "STOCK_NEGATIVE_BALANCE",
+  /**
+   * A delivery held more than the purchase order still expects, or its order
+   * was cancelled. The receipt is kept; the excess is on it as not accepted
+   * and is not in the store.
+   */
+  "PURCHASE_RECEIPT_OVER_ORDER",
 ] as const;
 
 export type CommandWarningCode = (typeof COMMAND_WARNING_CODES)[number];

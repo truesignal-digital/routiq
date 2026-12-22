@@ -52,6 +52,7 @@ import "./commands/opening-stock.js";
 import "./commands/stock-issues.js";
 import "./commands/stock-counts.js";
 import "./commands/purchase-orders.js";
+import "./commands/purchase-receipts.js";
 import { registerArtifactRoutes } from "./artifacts/routes.js";
 import { listCommands } from "./commands/dispatcher.js";
 import { commandPayloadHmacKey } from "./commands/payload-fingerprint.js";

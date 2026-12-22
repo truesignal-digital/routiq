@@ -20,6 +20,8 @@ import {
   purchaseOrderLines,
   purchaseOrderRevisions,
   purchaseOrders,
+  purchaseReceiptLines,
+  purchaseReceipts,
 } from "../db/schema.js";
 import { branchIdsByCode, resolveTargetBranch } from "./branch-authorization.js";
 import {
@@ -93,11 +95,11 @@ export async function lockPurchaseOrder(tx: Tx, ctx: CommandContext, orderId: st
 
 type LockedOrder = NonNullable<Awaited<ReturnType<typeof lockPurchaseOrder>>>;
 
-function orderNotFound(orderId: string): CommandError {
+export function orderNotFound(orderId: string): CommandError {
   return new CommandError(422, "REFERENCE_NOT_FOUND", { referenceType: "purchase_order", referenceId: orderId });
 }
 
-const orderBranch = {
+export const orderBranch = {
   kind: "branches" as const,
   async resolve(tx: Tx, ctx: CommandContext, payload: { orderId: string }) {
     const found = await lockPurchaseOrder(tx, ctx, payload.orderId);
@@ -126,13 +128,30 @@ async function submitter(
   return revision?.submittedByPrincipalId;
 }
 
-async function bumpOrder(tx: Tx, ctx: CommandContext, order: PurchaseOrderRow): Promise<number> {
+export async function bumpOrder(tx: Tx, ctx: CommandContext, order: PurchaseOrderRow): Promise<number> {
   const rowVersion = order.rowVersion + 1;
   await tx
     .update(purchaseOrders)
     .set({ rowVersion })
     .where(and(eq(purchaseOrders.workspaceId, ctx.workspaceId), eq(purchaseOrders.id, order.id)));
   return rowVersion;
+}
+
+/** What the store took of each order line, over every delivery so far. */
+export async function acceptedByLine(tx: Tx, ctx: CommandContext, orderId: string): Promise<Map<string, number>> {
+  const rows = await tx
+    .select({ lineKey: purchaseReceiptLines.lineKey, accepted: sql<number>`sum(${purchaseReceiptLines.acceptedQty})::int` })
+    .from(purchaseReceiptLines)
+    .innerJoin(
+      purchaseReceipts,
+      and(
+        eq(purchaseReceipts.workspaceId, purchaseReceiptLines.workspaceId),
+        eq(purchaseReceipts.id, purchaseReceiptLines.receiptId),
+      ),
+    )
+    .where(and(eq(purchaseReceipts.workspaceId, ctx.workspaceId), eq(purchaseReceipts.orderId, orderId)))
+    .groupBy(purchaseReceiptLines.lineKey);
+  return new Map(rows.map((row) => [row.lineKey, row.accepted]));
 }
 
 /** Every item is this company's and still in use, so the store can take it. */
@@ -421,6 +440,10 @@ const cancelPurchaseOrderCommand: CommandDefinition<CancelPurchaseOrderPayload> 
     }
     if (ctx.role === "TECHNICIAN" && found.order.requesterPrincipalId !== ctx.principalId) {
       throw new CommandError(403, "PURCHASE_ORDER_NOT_REQUESTER");
+    }
+    // The company owes for goods the store took, so the order stands.
+    if ((await acceptedByLine(tx, ctx, found.order.id)).size > 0) {
+      throw new CommandError(409, "PURCHASE_ORDER_ALREADY_RECEIVED");
     }
 
     let revision = found.latest;

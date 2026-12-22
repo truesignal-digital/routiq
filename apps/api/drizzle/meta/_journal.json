@@ -449,6 +449,13 @@
       "when": 1797924425746,
       "tag": "0063_purchase_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797926639414,
+      "tag": "0064_purchase_receipts",
+      "breakpoints": true
     }
   ]
 }

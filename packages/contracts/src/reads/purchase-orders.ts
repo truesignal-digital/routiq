@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { INVENTORY_UNITS } from "../commands/inventory-item.js";
 import { PURCHASE_DECISION_KINDS, PURCHASE_REVISION_STATES } from "../commands/purchase-order.js";
+import { PURCHASE_REFUSAL_REASONS } from "../commands/purchase-receipt.js";
 import { historyActor } from "./history.js";
 import { listQuery, listResponse } from "./list.js";
 
@@ -11,6 +12,10 @@ import { listQuery, listResponse } from "./list.js";
 export const PURCHASE_ORDER_STATUSES = ["WAITING_APPROVAL", "APPROVED", "REJECTED", "CANCELLED"] as const;
 export type PurchaseOrderStatus = (typeof PURCHASE_ORDER_STATUSES)[number];
 
+/** How much of an approved order is in the store, computed from its receipts. */
+export const PURCHASE_DELIVERY_STATES = ["AWAITING", "PARTIAL", "COMPLETE"] as const;
+export type PurchaseDeliveryState = (typeof PURCHASE_DELIVERY_STATES)[number];
+
 const timestamp = z.iso.datetime({ offset: true });
 const amountMinor = z.number().int().nonnegative();
 
@@ -19,6 +24,8 @@ export const purchaseOrderListItem = z.object({
   /** A plain number; the client writes it "BC-0042" or "PO-0042". */
   orderNumber: z.number().int().positive(),
   status: z.enum(PURCHASE_ORDER_STATUSES),
+  /** Null until the order is approved, and once it is cancelled. */
+  delivery: z.enum(PURCHASE_DELIVERY_STATES).nullable(),
   /** The supplier of the latest revision, under the name it had when it was submitted. */
   supplier: z.object({ id: z.uuid(), name: z.string() }),
   branch: z.object({ id: z.uuid(), code: z.string(), name: z.string() }),
@@ -44,6 +51,27 @@ export const purchaseOrderLineView = z.object({
   quantity: z.number().int().positive(),
   unitPriceMinor: amountMinor,
   totalMinor: amountMinor,
+  /** What went into the store on every delivery so far. */
+  receivedQuantity: z.number().int().nonnegative(),
+});
+
+const deliveredItem = z.object({ id: z.uuid(), name: z.string(), unit: z.enum(INVENTORY_UNITS) });
+
+/** One delivery against the order: what went into the store and what did not. */
+export const purchaseDeliveryView = z.object({
+  id: z.uuid(),
+  economicDate: z.iso.date(),
+  receivedBy: historyActor,
+  receivedAt: timestamp,
+  deliveryNoteNumber: z.string().nullable(),
+  /** What the accepted goods entered the store at, in total. */
+  valueMinor: amountMinor,
+  accepted: z.array(
+    z.object({ lineKey: z.uuid(), item: deliveredItem, quantity: z.number().int().positive(), movementId: z.uuid() }),
+  ),
+  refused: z.array(
+    z.object({ item: deliveredItem, quantity: z.number().int().positive(), reason: z.enum(PURCHASE_REFUSAL_REASONS) }),
+  ),
 });
 
 export const purchaseOrderRevisionView = z.object({
@@ -66,6 +94,8 @@ export const purchaseOrderDetail = purchaseOrderListItem.extend({
   lines: z.array(purchaseOrderLineView),
   /** Every version submitted, newest first. */
   revisions: z.array(purchaseOrderRevisionView),
+  /** Every delivery recorded against the order, newest first. */
+  deliveries: z.array(purchaseDeliveryView),
   cancellation: z.object({ by: historyActor, at: timestamp, reason: z.string() }).nullable(),
 });
 
@@ -83,6 +113,7 @@ export const purchaseOrderListResponse = listResponse(purchaseOrderListItem);
 
 export type PurchaseOrderListItem = z.infer<typeof purchaseOrderListItem>;
 export type PurchaseOrderLineView = z.infer<typeof purchaseOrderLineView>;
+export type PurchaseDeliveryView = z.infer<typeof purchaseDeliveryView>;
 export type PurchaseOrderRevisionView = z.infer<typeof purchaseOrderRevisionView>;
 export type PurchaseOrderDetail = z.infer<typeof purchaseOrderDetail>;
 export type PurchaseOrderListQuery = z.input<typeof purchaseOrderListQuery>;

@@ -102,6 +102,11 @@ export const stockMovementListItem = z.object({
    */
   returnedQuantity: z.number().int().nonnegative().nullable(),
   /**
+   * On a receipt that came with a delivery: its purchase order. The order
+   * counts those goods, so such a receipt is not reversed on its own.
+   */
+  purchaseOrder: z.object({ id: z.uuid(), orderNumber: z.number().int().positive() }).nullable(),
+  /**
    * On an adjustment in a part's history: the count it came from (#759).
    * Absent where a list does not join counts.
    */

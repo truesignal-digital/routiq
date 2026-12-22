@@ -8,6 +8,7 @@ import {
   PRINCIPAL_TYPES,
   PROFITABILITY_LAYERS,
   PURCHASE_DECISION_KINDS,
+  PURCHASE_REFUSAL_REASONS,
   PURCHASE_REVISION_STATES,
   ROLES,
   STORED_STOCK_COUNT_REASONS,
@@ -1631,6 +1632,12 @@ export const stockMovements = pgTable(
     partyId: uuid("party_id").references(() => parties.id),
     /** The supplier's name when the receipt was recorded. */
     supplierName: text("supplier_name"),
+    /**
+     * The delivery line these goods came in on (migration 0064); null for a
+     * receipt without an order. Its entry in Money is the whole delivery's,
+     * shared with the delivery's other lines, and never an invoice.
+     */
+    purchaseReceiptLineId: uuid("purchase_receipt_line_id").references((): AnyPgColumn => purchaseReceiptLines.id),
     warrantyStartDate: date("warranty_start_date"),
     warrantyEndDate: date("warranty_end_date"),
     warrantyKmLimit: integer("warranty_km_limit"),
@@ -1647,6 +1654,7 @@ export const stockMovements = pgTable(
     uniqueIndex("stock_movements_reverses_uq")
       .on(t.workspaceId, t.reversesMovementId)
       .where(sql`${t.kind} = 'RECEIPT_REVERSAL'`),
+    uniqueIndex("stock_movements_purchase_receipt_line_uq").on(t.workspaceId, t.purchaseReceiptLineId),
     index("stock_movements_ws_reverses_idx").on(t.workspaceId, t.reversesMovementId),
     index("stock_movements_ws_item_date_idx").on(t.workspaceId, t.itemId, t.economicDate),
     index("stock_movements_ws_work_order_idx").on(t.workspaceId, t.workOrderId),
@@ -1859,5 +1867,94 @@ export const purchaseOrderLines = pgTable(
     uniqueIndex("purchase_order_lines_ws_id_uq").on(t.workspaceId, t.id),
     uniqueIndex("purchase_order_lines_revision_key_uq").on(t.workspaceId, t.revisionId, t.lineKey),
     index("purchase_order_lines_ws_item_idx").on(t.workspaceId, t.itemId),
+  ],
+);
+
+/**
+ * One delivery against an order, never edited. It keeps the revision in force
+ * when the server recorded it, whose prices its goods entered the store at,
+ * and the one entry in Money that says they are received and not invoiced:
+ * null when nothing was accepted or what was accepted is worth 0.
+ */
+export const purchaseReceipts = pgTable(
+  "purchase_receipts",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => purchaseOrders.id),
+    revisionId: uuid("revision_id")
+      .notNull()
+      .references(() => purchaseOrderRevisions.id),
+    storeId: uuid("store_id")
+      .notNull()
+      .references(() => stockLocations.id),
+    receivedByPrincipalId: uuid("received_by_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    economicDate: date("economic_date").notNull(),
+    deliveryNoteNumber: text("delivery_note_number"),
+    allocationEntryId: uuid("allocation_entry_id").references(() => financialEntries.id),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("purchase_receipts_ws_id_uq").on(t.workspaceId, t.id),
+    index("purchase_receipts_ws_order_idx").on(t.workspaceId, t.orderId, t.createdAt),
+  ],
+);
+
+/**
+ * What of one order line went into the store on one delivery. The movement
+ * that put it there names this row, so the two cannot disagree.
+ */
+export const purchaseReceiptLines = pgTable(
+  "purchase_receipt_lines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    receiptId: uuid("receipt_id")
+      .notNull()
+      .references(() => purchaseReceipts.id),
+    /** The order line, by the key it keeps across revisions. */
+    lineKey: uuid("line_key").notNull(),
+    acceptedQty: integer("accepted_qty").notNull(),
+  },
+  (t) => [
+    uniqueIndex("purchase_receipt_lines_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("purchase_receipt_lines_receipt_key_uq").on(t.workspaceId, t.receiptId, t.lineKey),
+  ],
+);
+
+/** What came with a delivery and stayed the supplier's, with the reason. It moved no stock. */
+export const purchaseReceiptRefusals = pgTable(
+  "purchase_receipt_refusals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    receiptId: uuid("receipt_id")
+      .notNull()
+      .references(() => purchaseReceipts.id),
+    lineNo: integer("line_no").notNull(),
+    /** Null for goods the order never asked for. */
+    lineKey: uuid("line_key"),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => inventoryItems.id),
+    quantity: integer("quantity").notNull(),
+    reason: text("reason", { enum: PURCHASE_REFUSAL_REASONS }).notNull(),
+  },
+  (t) => [
+    uniqueIndex("purchase_receipt_refusals_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("purchase_receipt_refusals_receipt_line_uq").on(t.workspaceId, t.receiptId, t.lineNo),
   ],
 );

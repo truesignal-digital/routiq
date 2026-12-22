@@ -210,7 +210,8 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     ...alwaysReviewed(["submit-purchase-order"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
     ...wildcard(["approve-purchase-order", "reject-purchase-order"], DIRECTOR_ADMIN),
     ...wildcard(["self-approve-purchase-order"], ["DIRECTOR"]),
-    ...wildcard(["cancel-purchase-order"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
+    // Goods that arrived are a fact, with no band (migration 0064).
+    ...wildcard(["cancel-purchase-order", "receive-purchase-order"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
 
     // A receipt, the author's edit of a pending entry, and a note change no
     // posted amount, so there is no band: whoever could record may do them.
@@ -328,6 +329,18 @@ export const corePack: {
       active: true,
       labelFr: "Écarts d'inventaire",
       labelEn: "Stock count differences",
+      profitabilityLayer: "MAINTENANCE",
+      evidencePolicy: "NO_RECEIPT_EXPECTED",
+    },
+    // What suppliers delivered on an order and have not invoiced yet
+    // (docs/specs/stock-management.md): the other side of the store's value
+    // until the invoice. Mirrored for existing workspaces by migration 0064.
+    {
+      kind: "EXPENSE_CATEGORY",
+      code: "STOCK_RECEIVED_NOT_INVOICED",
+      active: true,
+      labelFr: "Reçu, non facturé",
+      labelEn: "Received, not invoiced",
       profitabilityLayer: "MAINTENANCE",
       evidencePolicy: "NO_RECEIPT_EXPECTED",
     },

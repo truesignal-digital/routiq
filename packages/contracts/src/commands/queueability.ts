@@ -73,6 +73,12 @@ export const COMMAND_QUEUEABILITY = {
   "issue-stock": true,
   "return-stock": true,
   /*
+   * A delivery against a purchase order: a fact with client ids for the
+   * receipt, its movements and its entry. The order is read when it replays:
+   * what it no longer expects is kept as not accepted, never refused.
+   */
+  "receive-purchase-order": true,
+  /*
    * A count of a part on the shelf (#759): a fact with a client id. The
    * server stores the system quantity when the count arrives; a difference
    * waits for an Administrateur, so a replay never moves the balance by itself.

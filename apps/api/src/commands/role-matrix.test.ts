@@ -114,6 +114,7 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "reject-purchase-order":               [x, x, _, _, _, _],
   "self-approve-purchase-order":         [x, _, _, _, _, _],
   "cancel-purchase-order":               [x, x, _, _, x, _],
+  "receive-purchase-order":              [x, x, _, _, x, _],
   // enable-module, disable-module and set-template-preset are platform scope
   // (ADR-0005): a vendor operator runs them, no tenant role does.
 };
