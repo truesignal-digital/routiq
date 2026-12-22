@@ -145,6 +145,14 @@ const receivePurchaseOrderCommand: CommandDefinition<ReceivePurchaseOrderPayload
       }
     }
 
+    // Every bucket is locked here, in item order and before any number is
+    // drawn, as an issue or a count does: two deliveries of the same items, or
+    // a delivery and an issue, never each hold what the other waits for.
+    accepted.sort((a, b) => (a.line.itemId < b.line.itemId ? -1 : a.line.itemId > b.line.itemId ? 1 : a.line.lineNo - b.line.lineNo));
+    for (const itemId of new Set(accepted.map(({ line }) => line.itemId))) {
+      await lockBucket(tx, ctx, envelope.commandId, itemId, order.storeId);
+    }
+
     const totalMinor = accepted.reduce((sum, { valueMinor }) => sum + valueMinor, 0n);
     const children: CommandOutcomeChild[] = [];
     let entryId: string | null = null;
@@ -177,9 +185,6 @@ const receivePurchaseOrderCommand: CommandDefinition<ReceivePurchaseOrderPayload
       createdByCommandId: envelope.commandId,
     });
 
-    // Buckets are locked in item order, so two deliveries of the same items
-    // on different orders cannot wait on each other.
-    accepted.sort((a, b) => (a.line.itemId < b.line.itemId ? -1 : a.line.itemId > b.line.itemId ? 1 : a.line.lineNo - b.line.lineNo));
     for (const { line, movementId, quantity, valueMinor } of accepted) {
       const [receiptLine] = await tx
         .insert(purchaseReceiptLines)
@@ -193,6 +198,7 @@ const receivePurchaseOrderCommand: CommandDefinition<ReceivePurchaseOrderPayload
         .returning({ id: purchaseReceiptLines.id });
       if (!receiptLine) throw new Error("purchase_receipt_lines insert returned no row");
 
+      // Read again: another line of this delivery may have changed it.
       const bucketRow = await lockBucket(tx, ctx, envelope.commandId, line.itemId, order.storeId);
       const next = valuate(() => receiveStock(bucketOf(bucketRow), BigInt(quantity), valueMinor));
       const bucketVersion = await saveBucket(tx, ctx, bucketRow, next);

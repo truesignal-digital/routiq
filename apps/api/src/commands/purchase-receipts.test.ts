@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import type { PurchaseOrderDetail, StockMovementListResponse } from "@routiq/contracts";
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   branches,
   categories,
   financialEntries,
   financialPostings,
+  numberCounters,
   postingPeriods,
   purchaseReceipts,
   stockBuckets,
@@ -242,6 +243,34 @@ describe("receive-purchase-order", () => {
       ),
     );
     expect(await bucket(tires.itemId)).toMatchObject({ qtyOnHand: 8n, totalValueMinor: 1_200_000n });
+  });
+
+  it("waits for a store's item before it holds any number, as an issue does, so the two cannot deadlock", async () => {
+    const { tires, filters, orderId } = await tireOrder();
+    await api.ok(technician.token, "receive-purchase-order", delivery(orderId, [[tires, 1], [filters, 1]]));
+    for (const held of [tires, filters]) {
+      let receiving: Promise<unknown> | undefined;
+      await ctx.db.transaction(async (tx) => {
+        await tx.select().from(stockBuckets).where(eq(stockBuckets.itemId, held.itemId)).for("update");
+        receiving = api.ok(technician.token, "receive-purchase-order", delivery(orderId, [[tires, 1], [filters, 1]]));
+        await expect
+          .poll(async () => {
+            const blocked = await tx.execute(
+              sql`select 1 from pg_stat_activity where pg_backend_pid() = any(pg_blocking_pids(pid))`,
+            );
+            return blocked.rows.length;
+          })
+          .toBe(1);
+        const counters = await tx
+          .select({ scope: numberCounters.scope })
+          .from(numberCounters)
+          .where(eq(numberCounters.workspaceId, company.workspaceId))
+          .for("update", { skipLocked: true });
+        const scopes = counters.map(({ scope }) => scope.split(":")[0]);
+        expect(scopes).toEqual(expect.arrayContaining(["ENTRY", "STOCK_MOVEMENT"]));
+      }).finally(() => receiving);
+    }
+    expect(await bucket(tires.itemId)).toMatchObject({ qtyOnHand: 3n });
   });
 
   it("is complete once the rest arrives", async () => {
