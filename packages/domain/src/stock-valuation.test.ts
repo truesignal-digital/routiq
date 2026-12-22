@@ -1,8 +1,8 @@
-import {
-  carriedShare, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   EMPTY_STOCK_BUCKET,
   adjustStock,
+  carriedShare,
   displayedAverageUnitCost,
   issueStock,
   receiveStock,
