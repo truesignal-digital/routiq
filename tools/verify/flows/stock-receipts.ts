@@ -20,6 +20,9 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   await (await openSidebar(page)).getByRole("link", { name: "Stock", exact: true }).click();
   await page.getByRole("heading", { level: 1, name: "Stock" }).waitFor();
   await quiet();
+  // Stock opens on Overview for the roles that see its value; the picker is on Items.
+  await page.getByRole("tab", { name: t("Articles", "Items"), exact: true }).click();
+  await quiet();
 
   const picker = page.getByLabel(t("Trouver un article", "Find an item"));
   await picker.click();
