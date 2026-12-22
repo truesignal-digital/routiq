@@ -149,6 +149,8 @@ export const NoteField = kitField(function NoteField({
 export interface MoneyFieldProps extends KitFieldProps {
   /** The form's main amount: 48 px tall on a phone. */
   main?: boolean | undefined
+  /** The person changed or cleared the amount; a value the form sets, or leaving the field, is not that. */
+  onTyped?: (() => void) | undefined
 }
 
 /**
@@ -163,6 +165,7 @@ export const MoneyField = kitField(function MoneyField({
   placeholder,
   disabled,
   main = false,
+  onTyped,
 }: MoneyFieldProps) {
   const { field, frame, describedBy, required, error } = useKitField(name, help)
   const { text, type } = useTypedText(field.value, (value) =>
@@ -177,6 +180,8 @@ export const MoneyField = kitField(function MoneyField({
         value={text}
         onValueChange={(next) => {
           const parsed = wholeValue(next)
+          // MoneyInput also calls this on blur, to regroup the digits.
+          if (!Object.is(parsed, field.value)) onTyped?.()
           type(next, parsed)
           field.onChange(parsed)
         }}

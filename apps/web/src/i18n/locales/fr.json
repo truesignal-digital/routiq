@@ -2306,6 +2306,7 @@
         "itemRequired": "Choisissez l'article à commander.",
         "quantity": "Quantité",
         "unitPrice": "Prix unitaire",
+        "lastPrice": "Dernier prix : {amount}, {date}",
         "addLine": "Ajouter une ligne",
         "removeLine": "Retirer la ligne {position}",
         "total": "Total"

@@ -21,6 +21,8 @@
   .tag-diff { font: 700 10.5px var(--font-sans); padding: 2px 7px; border-radius: 5px; background: color-mix(in oklch, var(--warning) 25%, white); color: var(--warning-foreground); }
   .pstatic { position: relative; background: white; border: 1px solid var(--border); border-radius: 14px; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgb(15 23 42 / .07); }
   .pstatic.w560 { width: 560px; } .pstatic.w390 { width: 390px; border-radius: 26px; border: 8px solid oklch(0.2 0.01 256); min-height: 760px; }
+  .lastprice { margin: -4px 36px 0 0; text-align: right; white-space: nowrap; font-size: 13px; color: var(--muted-foreground); }
+  .lastprice b { font-weight: 500; color: var(--foreground); }
   .linerow { display: grid; grid-template-columns: 1.6fr .8fr 1fr 1fr 28px; gap: 8px; align-items: center; }
   .linehead { font-size: 12px; color: var(--muted-foreground); font-weight: 600; }
   .total { display: flex; justify-content: space-between; padding: 10px 12px; background: var(--muted); border-radius: 10px; font-weight: 650; }
@@ -229,7 +231,9 @@
             <div class="fs"><div class="fs-h">Lines</div>
               <div class="linerow linehead"><span>Article</span><span style="text-align:right">Qty</span><span style="text-align:right">Unit price</span><span style="text-align:right">Total</span><span></span></div>
               <div class="linerow"><div class="input filled">Brake pads (set)</div><div class="input filled num" style="justify-content:flex-end">2</div><div class="input filled num" style="justify-content:flex-end">60 000</div><b class="num" style="text-align:right">120 000</b><span style="color:var(--muted-foreground)"><i data-i="x"></i></span></div>
+              <p class="lastprice num">Last price: <b>60 000 FCFA</b>, 3 Dec</p>
               <div class="linerow"><div class="input filled">Brake fluid DOT4</div><div class="input filled num" style="justify-content:flex-end">4</div><div class="input filled num" style="justify-content:flex-end">4 500</div><b class="num" style="text-align:right">18 000</b><span style="color:var(--muted-foreground)"><i data-i="x"></i></span></div>
+              <p class="lastprice num">Last price: <b>4 200 FCFA</b>, 14 Nov 2025</p>
               <div class="linerow"><div class="input filled">Oil filter (Kerax)</div><div class="input filled num" style="justify-content:flex-end">6</div><div class="input filled num" style="justify-content:flex-end">8 000</div><b class="num" style="text-align:right">48 000</b><span style="color:var(--muted-foreground)"><i data-i="x"></i></span></div>
               <button class="btn" style="align-self:flex-start"><i data-i="plus"></i>Add a line</button>
               <div class="total"><span>Total</span><span class="num">186 000 XAF</span></div>
@@ -250,6 +254,7 @@
             <tr><td>New article / supplier / magasin</td><td><span class="tag-have">Record</span> panel under Company</td></tr>
           </tbody></table>
           <p class="caption">No new layout needed: the six layouts already cover purchasing. Pairs used: supplier + destination, from + to, quantity + unit price.</p>
+          <p class="caption">New purchase order: the unit price starts from the latest approved order to that supplier, and "Last price" stays under the line when somebody types another (brake fluid). An item never ordered from that supplier starts empty, with no such line (oil filter).</p>
         </div>
       </div>
     </section>

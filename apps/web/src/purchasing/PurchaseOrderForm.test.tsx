@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PurchaseOrderDetail } from "@routiq/contracts";
+import type { PurchaseLastPrice, PurchaseOrderDetail } from "@routiq/contracts";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
@@ -14,6 +14,8 @@ import { PurchaseOrderForm } from "./PurchaseOrderForm.js";
 const FILTER_ID = "11111111-1111-4111-8111-111111111111";
 const TIRE_ID = "11111111-1111-4111-8111-111111111112";
 const SUPPLIER_ID = "44444444-4444-4444-8444-444444444444";
+const OTHER_SUPPLIER_ID = "44444444-4444-4444-8444-444444444445";
+const THIS_YEAR = new Date().getFullYear();
 const uuid = expect.stringMatching(/^[0-9a-f-]{36}$/);
 const sessionIdentity = { username: "herve", workspaceSlug: "sotrafret" };
 
@@ -36,7 +38,16 @@ const items = [
   { id: TIRE_ID, name: "Pneu 315/80" },
 ].map((item) => ({ ...item, unit: "PIECE", category: null, minimumQuantity: null, active: true, rowVersion: 1 }));
 
+/** What the server answers for each supplier; a supplier missing here is a failed lookup. */
+let lastPrices: Record<string, PurchaseLastPrice[] | Promise<PurchaseLastPrice[]>>;
+const price = (itemId: string, unitPriceMinor: number, submittedAt = `${THIS_YEAR}-06-03T10:00:00.000Z`) => ({
+  itemId,
+  unitPriceMinor,
+  submittedAt,
+});
+
 beforeEach(() => {
+  lastPrices = {};
   sessionStore.save({ ...sessionIdentity, token: "token", expiresAt: "2099-01-01T00:00:00Z" });
   vi.stubGlobal(
     "fetch",
@@ -47,9 +58,19 @@ beforeEach(() => {
       if (url.pathname === "/v1/reference/asset-registration") {
         return json({ assetClasses: [], branches: [{ id: "b1", code: "DLA", name: "Douala" }] });
       }
+      const prices = lastPrices[url.searchParams.get("supplierId") ?? ""];
+      if (url.pathname === "/v1/purchase-orders/last-prices" && prices !== undefined) {
+        // One price a page, so the form has to ask for every page.
+        const all = await prices;
+        const at = Number(url.searchParams.get("cursor") ?? 0);
+        return json({ items: all.slice(at, at + 1), nextCursor: at + 1 < all.length ? String(at + 1) : null });
+      }
       if (url.pathname !== "/v1/suppliers") return new Response("{}", { status: 503 });
       return json({
-        items: [{ id: SUPPLIER_ID, displayName: "Garage Akwa", kind: "PARTS_SELLER", phone: null, active: true, rowVersion: 1 }],
+        items: [
+          { id: SUPPLIER_ID, displayName: "Garage Akwa" },
+          { id: OTHER_SUPPLIER_ID, displayName: "Pneus du Wouri" },
+        ].map((supplier) => ({ ...supplier, kind: "PARTS_SELLER", phone: null, active: true, rowVersion: 1 })),
         nextCursor: null,
       });
     }),
@@ -155,5 +176,132 @@ describe("PurchaseOrderForm", () => {
       lines: [{ lineKey: order.lines[0]!.lineKey, itemId: FILTER_ID, quantity: 6, unitPriceMinor: 5000 }],
     });
     expect(payload.revisionId).not.toBe(order.revisionId);
+  });
+
+  describe("the last price", () => {
+    const priceField = (line = 0) => screen.getAllByLabelText<HTMLInputElement>("Unit price")[line]!;
+    const shownPrice = (line = 0) => priceField(line).value.replace(/\D/g, "");
+    const lastPriceLine = () => document.querySelector("[data-slot=last-price]")?.textContent?.replace(/\s/g, " ");
+    async function pickSupplier(user: UserEvent, name: RegExp) {
+      await user.click(screen.getByRole("combobox", { name: "Supplier" }));
+      await user.click(await screen.findByRole("option", { name }));
+    }
+    async function changeItem(user: UserEvent, name: string) {
+      await user.clear(screen.getByRole("combobox", { name: /^Item/ }));
+      await pickItem(user, 0, name);
+    }
+
+    it("fills the price in, says where it comes from, and sends it", async () => {
+      lastPrices = { [SUPPLIER_ID]: [price(TIRE_ID, 125_000), price(FILTER_ID, 5_500, "2025-11-14T10:00:00.000Z")] };
+      const { client, user } = open();
+      await pickSupplier(user, /Garage Akwa/);
+      await pickItem(user, 0, "Pneu 315/80");
+      await waitFor(() => expect(shownPrice()).toBe("125000"));
+      expect(lastPriceLine()).toBe("Last price: 125 000 FCFA, 3 Jun");
+      await user.type(screen.getByLabelText("Quantity"), "2");
+      await waitFor(() => expect(total()).toMatch(/250\D000/));
+      await user.click(screen.getByRole("button", { name: "Add a line" }));
+      await pickItem(user, 1, "Filtre à huile");
+      await waitFor(() => expect(shownPrice(1)).toBe("5500"));
+      expect(document.querySelectorAll("[data-slot=last-price]")[1]?.textContent).toContain("14 Nov 2025");
+      await user.type(screen.getAllByLabelText("Quantity")[1]!, "1");
+      await submit(user);
+      await waitFor(() => expect(client.seen).toHaveLength(1));
+      expect(client.seen[0]!.payload).toMatchObject({ lines: [{ unitPriceMinor: 125_000 }, { unitPriceMinor: 5_500 }] });
+    });
+
+    it("leaves the field empty, with no line, for an item never bought there", async () => {
+      lastPrices = { [SUPPLIER_ID]: [price(TIRE_ID, 125_000)] };
+      const { user } = open();
+      await pickSupplier(user, /Garage Akwa/);
+      await pickItem(user, 0, "Pneu 315/80");
+      await waitFor(() => expect(shownPrice()).toBe("125000"));
+      await changeItem(user, "Filtre à huile");
+      await waitFor(() => expect(shownPrice()).toBe(""));
+      expect(lastPriceLine()).toBeUndefined();
+    });
+
+    it("follows the supplier while nobody typed, even after passing through the field", async () => {
+      lastPrices = { [SUPPLIER_ID]: [price(TIRE_ID, 125_000)], [OTHER_SUPPLIER_ID]: [price(TIRE_ID, 119_000)] };
+      const { user } = open();
+      await pickSupplier(user, /Garage Akwa/);
+      await pickItem(user, 0, "Pneu 315/80");
+      await waitFor(() => expect(shownPrice()).toBe("125000"));
+      await user.click(priceField());
+      await user.tab();
+      await pickSupplier(user, /Pneus du Wouri/);
+      await waitFor(() => expect(shownPrice()).toBe("119000"));
+      expect(lastPriceLine()).toContain("119 000 FCFA");
+    });
+
+    it("clears a filled-in price when the new supplier has none", async () => {
+      lastPrices = { [SUPPLIER_ID]: [price(TIRE_ID, 125_000)], [OTHER_SUPPLIER_ID]: [] };
+      const { user } = open();
+      await pickSupplier(user, /Garage Akwa/);
+      await pickItem(user, 0, "Pneu 315/80");
+      await waitFor(() => expect(shownPrice()).toBe("125000"));
+      await pickSupplier(user, /Pneus du Wouri/);
+      await waitFor(() => expect(shownPrice()).toBe(""));
+      expect(lastPriceLine()).toBeUndefined();
+    });
+
+    it.each([["another price", "118000"], ["nothing", ""]])("keeps %s typed over it when the supplier changes", async (_, typed) => {
+      lastPrices = { [SUPPLIER_ID]: [price(TIRE_ID, 125_000)], [OTHER_SUPPLIER_ID]: [price(TIRE_ID, 119_000)] };
+      const { user } = open();
+      await pickSupplier(user, /Garage Akwa/);
+      await pickItem(user, 0, "Pneu 315/80");
+      await waitFor(() => expect(shownPrice()).toBe("125000"));
+      await user.clear(priceField());
+      if (typed !== "") await user.type(priceField(), typed);
+      expect(lastPriceLine()).toContain("125 000 FCFA");
+      await pickSupplier(user, /Pneus du Wouri/);
+      await waitFor(() => expect(lastPriceLine()).toContain("119 000 FCFA"));
+      expect(shownPrice()).toBe(typed);
+    });
+
+    it("replaces even a typed price when the item changes", async () => {
+      lastPrices = { [SUPPLIER_ID]: [price(TIRE_ID, 125_000), price(FILTER_ID, 5_500)] };
+      const { user } = open();
+      await pickSupplier(user, /Garage Akwa/);
+      await pickItem(user, 0, "Pneu 315/80");
+      await waitFor(() => expect(shownPrice()).toBe("125000"));
+      await user.clear(priceField());
+      await user.type(priceField(), "118000");
+      await changeItem(user, "Filtre à huile");
+      await waitFor(() => expect(shownPrice()).toBe("5500"));
+    });
+
+    it("keeps the prices of the order being corrected, whatever the supplier", async () => {
+      lastPrices = { [SUPPLIER_ID]: [price(FILTER_ID, 5_500)], [OTHER_SUPPLIER_ID]: [price(FILTER_ID, 6_000)] };
+      const { user } = open(purchaseOrder({ status: "REJECTED" }));
+      await waitFor(() => expect(lastPriceLine()).toContain("5 500 FCFA"));
+      expect(shownPrice()).toBe("5000");
+      await pickSupplier(user, /Pneus du Wouri/);
+      await waitFor(() => expect(lastPriceLine()).toContain("6 000 FCFA"));
+      expect(shownPrice()).toBe("5000");
+      await changeItem(user, "Pneu 315/80");
+      await waitFor(() => expect(shownPrice()).toBe(""));
+    });
+
+    it("does not touch what was typed when the answer comes late", async () => {
+      let answer!: (prices: PurchaseLastPrice[]) => void;
+      lastPrices = { [SUPPLIER_ID]: new Promise((resolve) => (answer = resolve)) };
+      const { user } = open();
+      await pickSupplier(user, /Garage Akwa/);
+      await pickItem(user, 0, "Pneu 315/80");
+      await user.type(priceField(), "118000");
+      await act(async () => answer([price(TIRE_ID, 125_000)]));
+      await waitFor(() => expect(lastPriceLine()).toContain("125 000 FCFA"));
+      expect(shownPrice()).toBe("118000");
+    });
+
+    it("sends the order as before when the lookup fails", async () => {
+      const { client, user } = open();
+      await fill(user);
+      expect(lastPriceLine()).toBeUndefined();
+      await submit(user);
+      await waitFor(() => expect(client.seen).toHaveLength(1));
+      expect(client.seen[0]!.payload).toMatchObject({ lines: [{ itemId: FILTER_ID, unitPriceMinor: 5000 }] });
+    });
   });
 });

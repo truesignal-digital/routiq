@@ -2306,6 +2306,7 @@
         "itemRequired": "Pick the item to order.",
         "quantity": "Quantity",
         "unitPrice": "Unit price",
+        "lastPrice": "Last price: {amount}, {date}",
         "addLine": "Add a line",
         "removeLine": "Remove line {position}",
         "total": "Total"

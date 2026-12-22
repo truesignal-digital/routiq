@@ -111,6 +111,23 @@ export const purchaseOrderListQuery = listQuery(
 );
 export const purchaseOrderListResponse = listResponse(purchaseOrderListItem);
 
+/** What an item cost on the latest approved order to a supplier. */
+export const purchaseLastPrice = z.object({
+  itemId: z.uuid(),
+  unitPriceMinor: amountMinor,
+  /** When the approved version was sent for approval. */
+  submittedAt: timestamp,
+});
+
+/**
+ * `GET /v1/purchase-orders/last-prices?supplierId=`: one row per item on the
+ * approved orders to that supplier the caller may read, keyset paged by item.
+ * Waiting, rejected and cancelled orders do not count. When one order holds
+ * the item twice, its first line counts.
+ */
+export const purchaseLastPriceListQuery = listQuery({ supplierId: z.uuid() }, { defaultLimit: 100 });
+export const purchaseLastPriceListResponse = listResponse(purchaseLastPrice);
+
 export type PurchaseOrderListItem = z.infer<typeof purchaseOrderListItem>;
 export type PurchaseOrderLineView = z.infer<typeof purchaseOrderLineView>;
 export type PurchaseDeliveryView = z.infer<typeof purchaseDeliveryView>;
@@ -118,3 +135,5 @@ export type PurchaseOrderRevisionView = z.infer<typeof purchaseOrderRevisionView
 export type PurchaseOrderDetail = z.infer<typeof purchaseOrderDetail>;
 export type PurchaseOrderListQuery = z.input<typeof purchaseOrderListQuery>;
 export type PurchaseOrderListResponse = z.infer<typeof purchaseOrderListResponse>;
+export type PurchaseLastPrice = z.infer<typeof purchaseLastPrice>;
+export type PurchaseLastPriceListResponse = z.infer<typeof purchaseLastPriceListResponse>;

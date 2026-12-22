@@ -1,13 +1,14 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
-import { useController, useFieldArray, type Control } from "react-hook-form";
+import { useController, useFieldArray, type UseFormReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import {
   PURCHASE_ORDER_LINES_MAX,
   purchaseOrderLine,
   purchaseOrderTotal,
+  type PurchaseLastPrice,
   type PurchaseOrderDetail,
   type SubmitPurchaseOrderPayload,
 } from "@routiq/contracts";
@@ -16,7 +17,7 @@ import { ChoiceField, MoneyField, QuantityField } from "@/components/form/fields
 import { FormGroup, FormLayout, FormPair } from "@/components/form/form-layout.js";
 import { Button } from "@/components/ui/button";
 import { useCommandForm, type CommandFormSent } from "@/components/use-command-form.js";
-import { formatMoney } from "@/lib/format.js";
+import { formatDate, formatDayMonth, formatMoney } from "@/lib/format.js";
 import { useRecordNumber } from "@/lib/record-number.js";
 import { useMeContext } from "../auth/me.js";
 import { useActiveSession } from "../auth/store.js";
@@ -29,6 +30,7 @@ import { PartPicker } from "../stock/PartPicker.js";
 import { canCreateParts } from "../stock/permissions.js";
 import { stockQueryKey } from "../stock/useInventoryItems.js";
 import { SupplierField } from "../suppliers/SupplierField.js";
+import { useLastPurchasePrices } from "./usePurchaseOrders.js";
 
 /** The order as the form holds it; `send` adds the ids. */
 const purchaseOrderValues = z.object({
@@ -115,6 +117,7 @@ export function PurchaseOrderForm({ order, client = commandClient, onDone, onDis
   );
   const { fields, append, remove } = useFieldArray({ control, name: "lines", keyName: "rowKey" });
   const lines = state.form.watch("lines");
+  const lastPrices = useLastPurchasePrices(state.form.watch("supplierId")).data;
   const complete = lines.length > 0 && lines.every((line) => lineTotal(line) !== undefined);
 
   return (
@@ -147,8 +150,9 @@ export function PurchaseOrderForm({ order, client = commandClient, onDone, onDis
         {fields.map((field, index) => (
           <OrderLineRow
             key={field.rowKey}
-            control={control}
+            form={state.form}
             index={index}
+            lastPrices={lastPrices}
             item={order?.lines.find((line) => line.lineKey === field.lineKey)?.item}
             total={lineTotal(lines[index])}
             onRemove={fields.length > 1 ? () => remove(index) : undefined}
@@ -176,16 +180,41 @@ export function PurchaseOrderForm({ order, client = commandClient, onDone, onDis
   );
 }
 
+/** "Last price: 125 000 FCFA, 3 Dec", with the year once it is not this one. */
+function LastPrice({ price }: { price: PurchaseLastPrice }) {
+  const { t } = useTranslation();
+  const amount = formatMoney(price.unitPriceMinor);
+  const sent = new Date(price.submittedAt);
+  const date =
+    sent.getFullYear() === new Date().getFullYear()
+      ? formatDayMonth(sent, undefined, { month: "short" })
+      : formatDate(sent, undefined, "short");
+  const [before, after] = t("stock.orders.form.lastPrice", { amount, date }).split(amount);
+  return (
+    <p data-slot="last-price" className="-mt-1 text-end text-[13px] whitespace-nowrap text-muted-foreground tabular-nums">
+      {before}
+      <span className="font-medium text-foreground">{amount}</span>
+      {after}
+    </p>
+  );
+}
+
+/**
+ * One item with its quantity and price. The price starts from the last
+ * approved order to the supplier and follows it until somebody types one.
+ */
 function OrderLineRow({
-  control,
+  form,
   index,
+  lastPrices,
   item,
   total,
   onRemove,
   client,
 }: {
-  control: Control<PurchaseOrderInput, unknown, PurchaseOrderValues>;
+  form: UseFormReturn<PurchaseOrderInput, unknown, PurchaseOrderValues>;
   index: number;
+  lastPrices: readonly PurchaseLastPrice[] | undefined;
   /** The item the corrected version starts from. */
   item: PartChoice | undefined;
   total: number | undefined;
@@ -195,8 +224,20 @@ function OrderLineRow({
   const { t } = useTranslation();
   const me = useMeContext();
   const [chosen, setChosen] = useState<PartChoice | null>(item ?? null);
-  const { field, fieldState } = useController({ control, name: `lines.${index}.itemId` });
+  const { field, fieldState } = useController({ control: form.control, name: `lines.${index}.itemId` });
   const position = index + 1;
+  const priceName = `lines.${index}.unitPriceMinor` as const;
+  const last = lastPrices?.find((price) => price.itemId === chosen?.id);
+  const lastPriceMinor = last?.unitPriceMinor;
+  // Refs, so an answer that lands while somebody types sees the typing.
+  const priceTyped = useRef(item !== undefined);
+  const pricedItemId = useRef(item?.id);
+
+  useEffect(() => {
+    if (priceTyped.current || Object.is(form.getValues(priceName), lastPriceMinor)) return;
+    // The form holds an empty amount as undefined, which its input type leaves out.
+    form.setValue(priceName, lastPriceMinor as number, { shouldValidate: form.formState.isSubmitted });
+  }, [form, priceName, lastPriceMinor, chosen?.id]);
 
   return (
     <div data-slot="order-line" className="flex flex-col gap-3 rounded-lg bg-muted/40 p-3">
@@ -219,6 +260,11 @@ function OrderLineRow({
         label={t("stock.orders.form.item")}
         value={chosen}
         onChange={(next) => {
+          if (next !== null) {
+            // Another item's price means nothing here, typed or not.
+            if (pricedItemId.current !== undefined && pricedItemId.current !== next.id) priceTyped.current = false;
+            pricedItemId.current = next.id;
+          }
           setChosen(next);
           field.onChange(next?.id);
         }}
@@ -234,8 +280,15 @@ function OrderLineRow({
           label={t("stock.orders.form.quantity")}
           unit={chosen === null ? "" : t(`stock.units.${chosen.unit}`)}
         />
-        <MoneyField name={`lines.${index}.unitPriceMinor`} label={t("stock.orders.form.unitPrice")} />
+        <MoneyField
+          name={priceName}
+          label={t("stock.orders.form.unitPrice")}
+          onTyped={() => {
+            priceTyped.current = true;
+          }}
+        />
       </FormPair>
+      {last !== undefined && <LastPrice price={last} />}
       {total !== undefined && (
         <p className="text-end text-sm font-medium tabular-nums">{formatMoney(total)}</p>
       )}
