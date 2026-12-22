@@ -3,7 +3,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createSession } from "../auth/local.js";
 import type { Db } from "../db/client.js";
-import { approvalRules } from "../db/schema.js";
+import { approvalRules, branches } from "../db/schema.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedMember, seedWorkspace } from "../test/seed.js";
 import { setModule } from "../test/vendor.js";
@@ -57,6 +57,7 @@ describe("maker/checker on every decision command", () => {
     adminMakerToken = (await createSession(db, { workspaceId, principalId: admin.principal.id })).token;
     await setModule(db, workspaceId, "INVENTORY", true);
     await setModule(db, workspaceId, "PURCHASING", true);
+    await db.insert(branches).values({ workspaceId, code: "YDE", name: "Yaoundé" });
 
     // Tenant rules that hold Direction's own records for review: its unbounded
     // money rules go, and work orders above 100 000 need an Administrateur.

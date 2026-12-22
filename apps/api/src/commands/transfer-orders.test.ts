@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import type { StockMovementListResponse, TransferOrderDetail, TransferOrderListResponse } from "@routiq/contracts";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   branches,
   categories,
   financialEntries,
   financialPostings,
+  postingPeriods,
   stockBuckets,
   stockLocations,
   stockMovements,
@@ -43,7 +44,7 @@ describe("transfer orders", () => {
     api = apiClient(ctx.app);
     ({ workspaceId, douala, yaounde } = await company());
     const [garoua] = await ctx.db.insert(branches).values({ workspaceId, code: "GAR", name: "Garoua" }).returning();
-    const seat = (role: Actor["displayName"] & ("ADMIN" | "TECHNICIAN"), branchId: string) =>
+    const seat = (role: "ADMIN" | "TECHNICIAN", branchId: string) =>
       seedActor(ctx.db, { workspaceId, role, branchIds: [branchId] });
     director = await seedActor(ctx.db, { workspaceId, role: "DIRECTOR" });
     finance = await seedActor(ctx.db, { workspaceId, role: "FINANCE" });
@@ -257,5 +258,221 @@ describe("transfer orders", () => {
       kind: "TRANSFER_IN",
       transferOrder: { id: transfer.transferId },
     });
+  });
+
+  async function refusal(actor: Actor, name: string, payload: Record<string, unknown>, extra: Record<string, unknown> = {}) {
+    const reply = await api.send(actor.token, name, payload, extra);
+    return { status: reply.status, error: (reply.body as { error?: { code: string; metadata?: unknown } }).error };
+  }
+
+  const refusedWith = (status: number, code: string, metadata?: unknown) => ({
+    status,
+    error: expect.objectContaining(metadata === undefined ? { code } : { code, metadata }),
+  });
+
+  it("waits for a second person whichever end asks, a Director included, and refuses a third branch", async () => {
+    const itemId = await stocked(4, 1_000);
+    await submitted(itemId, 1, doualaTechnician);
+    await submitted(itemId, 1, yaoundeTechnician);
+    await submitted(itemId, 1, director);
+    expect(await refusal(garouaAdmin, "submit-transfer-order", request(itemId, 1))).toEqual(refusedWith(403, "ROLE_FORBIDDEN"));
+    expect(await movementCount(itemId)).toBe(1);
+  });
+
+  it("is decided by the source branch, and never by whoever asked", async () => {
+    const itemId = await stocked(4, 1_000);
+    const { transferId } = await submitted(itemId, 1, doualaAdmin);
+    const at = { expectedVersion: 1 };
+    expect(await refusal(yaoundeAdmin, "approve-transfer-order", { transferId }, at)).toEqual(refusedWith(403, "ROLE_FORBIDDEN"));
+    expect(await refusal(doualaTechnician, "approve-transfer-order", { transferId }, at)).toEqual(refusedWith(403, "ROLE_FORBIDDEN"));
+    expect(await refusal(doualaAdmin, "approve-transfer-order", { transferId }, at)).toEqual(
+      refusedWith(403, "MAKER_CANNOT_APPROVE"),
+    );
+    await api.ok(director.token, "reject-transfer-order", { transferId, reason: "On en a besoin" }, at);
+    expect(await detail(doualaAdmin, transferId)).toMatchObject({
+      status: "REJECTED",
+      decision: { approved: false, note: "On en a besoin", by: { principalId: director.principalId } },
+    });
+    expect((await refusal(director, "approve-transfer-order", { transferId }, { expectedVersion: 2 })).error?.code).toBe(
+      "INVALID_STATE_TRANSITION",
+    );
+  });
+
+  it("shows source figures only to the source branch, value only to value roles, and nothing to a third branch", async () => {
+    const { transferId } = await sent(3, 1_000);
+    expect((await detail(doualaAdmin, transferId)).lines[0]).toMatchObject({ sourceOnHand: 0, carriedValueMinor: 3_000 });
+    expect((await detail(finance, transferId)).lines[0]).toMatchObject({ sourceOnHand: 0, carriedValueMinor: 3_000 });
+    expect((await detail(doualaTechnician, transferId)).lines[0]).toMatchObject({ sourceOnHand: 0, carriedValueMinor: null });
+    expect((await detail(yaoundeAdmin, transferId)).lines[0]).toMatchObject({ sourceOnHand: null, carriedValueMinor: null });
+    expect((await api.get(garouaAdmin.token, `/v1/transfer-orders/${transferId}`)).status).toBe(404);
+
+    const list = async (actor: Actor) =>
+      (await api.get(actor.token, "/v1/transfer-orders?status=IN_TRANSIT&limit=100")).body as TransferOrderListResponse;
+    const row = (await list(yaoundeTechnician)).items.find((item) => item.id === transferId);
+    expect(row).toMatchObject({
+      status: "IN_TRANSIT",
+      source: { branch: { code: "DLA" } },
+      destination: { branch: { code: "YDE" } },
+      lineCount: 1,
+      requestedUnits: 3,
+      inTransitUnits: 3,
+    });
+    expect((await list(garouaAdmin)).items).toEqual([]);
+  });
+
+  it("is called off before anything left, by the requester or a manager of the source branch", async () => {
+    const itemId = await stocked(4, 1_000);
+    const mine = await submitted(itemId, 1);
+    const cancel = (transfer: Transfer) => ({ transferId: transfer.transferId, reason: "Plus besoin" });
+    expect(await refusal(yaoundeAdmin, "cancel-transfer-order", cancel(mine), { expectedVersion: 1 })).toEqual(
+      refusedWith(403, "TRANSFER_NOT_REQUESTER"),
+    );
+    await api.ok(yaoundeTechnician.token, "cancel-transfer-order", cancel(mine), { expectedVersion: 1 });
+    expect(await detail(yaoundeAdmin, mine.transferId)).toMatchObject({
+      status: "CANCELLED",
+      cancellation: { reason: "Plus besoin", by: { principalId: yaoundeTechnician.principalId } },
+    });
+
+    const agreed = await approved(itemId, 1);
+    await api.ok(doualaAdmin.token, "cancel-transfer-order", cancel(agreed), { expectedVersion: 2 });
+    expect((await refusal(doualaTechnician, "dispatch-transfer", moved(agreed, 1))).error?.code).toBe("INVALID_STATE_TRANSITION");
+
+    const gone = await approved(itemId, 1);
+    await api.ok(doualaTechnician.token, "dispatch-transfer", moved(gone, 1));
+    expect((await refusal(doualaAdmin, "cancel-transfer-order", cancel(gone), { expectedVersion: 3 })).error?.code).toBe(
+      "INVALID_STATE_TRANSITION",
+    );
+  });
+
+  it("sends at most what the store holds, once, at the average cost", async () => {
+    const itemId = await stocked(6, 1_000);
+    const transfer = await approved(itemId, 10);
+    expect(await refusal(yaoundeAdmin, "dispatch-transfer", moved(transfer, 10))).toEqual(refusedWith(403, "ROLE_FORBIDDEN"));
+    expect(await api.ok(doualaTechnician.token, "dispatch-transfer", moved(transfer, 10))).toMatchObject({
+      warnings: ["TRANSFER_DISPATCH_OVER_STOCK"],
+    });
+    expect(await bucket(itemId, douala)).toEqual({ quantity: 0, value: 0 });
+    expect(await detail(doualaAdmin, transfer.transferId)).toMatchObject({
+      dispatch: { lines: [{ quantity: 6, excessQuantity: 4 }] },
+      lines: [{ dispatchedQuantity: 6, inTransitQuantity: 6, carriedValueMinor: 6_000 }],
+    });
+    expect((await refusal(doualaAdmin, "dispatch-transfer", moved(transfer, 1))).error?.code).toBe("INVALID_STATE_TRANSITION");
+  });
+
+  it("refuses a dispatch with nothing to move, and one of a transfer nobody approved", async () => {
+    const itemId = await stocked(0, 0);
+    const empty = await approved(itemId, 2);
+    expect(await refusal(doualaTechnician, "dispatch-transfer", moved(empty, 2))).toEqual(
+      refusedWith(409, "TRANSFER_NOTHING_TO_DISPATCH"),
+    );
+    expect(await detail(doualaAdmin, empty.transferId)).toMatchObject({ status: "APPROVED", dispatch: null });
+    const waiting = await submitted(itemId, 2);
+    expect((await refusal(doualaTechnician, "dispatch-transfer", moved(waiting, 2))).error?.code).toBe("INVALID_STATE_TRANSITION");
+  });
+
+  it("is confirmed by the destination and not by whoever sent it; the last units take the remainder", async () => {
+    const itemId = await stocked(2, 100);
+    await receive(itemId, 1, 101);
+    const transfer = await approved(itemId, 3);
+    await api.ok(director.token, "dispatch-transfer", moved(transfer, 3));
+    expect(await refusal(doualaAdmin, "confirm-transfer-arrival", arrival(transfer, 3))).toEqual(refusedWith(403, "ROLE_FORBIDDEN"));
+    expect(await refusal(director, "confirm-transfer-arrival", arrival(transfer, 3))).toEqual(
+      refusedWith(403, "MAKER_CANNOT_APPROVE"),
+    );
+    for (let unit = 0; unit < 2; unit += 1) {
+      await api.ok(yaoundeTechnician.token, "confirm-transfer-arrival", arrival(transfer, 1));
+    }
+    const last = arrival(transfer, 4);
+    expect(await api.ok(yaoundeTechnician.token, "confirm-transfer-arrival", last)).toMatchObject({
+      recordStatus: "COMPLETE",
+      warnings: ["TRANSFER_ARRIVAL_OVER_DISPATCH"],
+    });
+    expect(await bucket(itemId, yaounde)).toEqual({ quantity: 3, value: 301 });
+    const { confirmations } = await detail(yaoundeAdmin, transfer.transferId);
+    expect(confirmations).toHaveLength(3);
+    expect(confirmations[0]).toMatchObject({ id: last.confirmationId, lines: [{ quantity: 1, excessQuantity: 3 }] });
+  });
+
+  it("answers a retried dispatch and arrival without moving anything twice", async () => {
+    const itemId = await stocked(5, 1_000);
+    const transfer = await approved(itemId, 5);
+    const out = moved(transfer, 5);
+    const outKey = { idempotencyKey: randomUUID() };
+    await api.ok(doualaTechnician.token, "dispatch-transfer", out, outKey);
+    await api.ok(doualaTechnician.token, "dispatch-transfer", out, outKey);
+    const arrived = arrival(transfer, 3);
+    const inKey = { idempotencyKey: randomUUID() };
+    const first = await api.ok(yaoundeTechnician.token, "confirm-transfer-arrival", arrived, inKey);
+    const again = await api.ok(yaoundeTechnician.token, "confirm-transfer-arrival", arrived, inKey);
+    expect(again).toMatchObject({ recordId: first.recordId });
+    expect(await movementCount(itemId)).toBe(3);
+    const confirmations = await ctx.db
+      .select()
+      .from(transferConfirmations)
+      .where(eq(transferConfirmations.transferId, transfer.transferId));
+    expect(confirmations).toHaveLength(1);
+  });
+
+  it("writes lost units off on the source branch, by somebody who handled neither end", async () => {
+    const transfer = await sent(10, 150_000);
+    await api.ok(yaoundeTechnician.token, "confirm-transfer-arrival", arrival(transfer, 9));
+    const lost = settlement(transfer, "LOST", 1);
+    expect(await refusal(yaoundeAdmin, "settle-transfer-discrepancy", lost)).toEqual(refusedWith(403, "ROLE_FORBIDDEN"));
+    expect(await refusal(doualaAdmin, "settle-transfer-discrepancy", settlement(transfer, "LOST", 2))).toEqual(
+      refusedWith(409, "TRANSFER_SETTLEMENT_OVER_TRANSIT", { inTransit: 1 }),
+    );
+    const before = await movementCount(transfer.itemId);
+    expect(await api.ok(doualaAdmin.token, "settle-transfer-discrepancy", lost)).toMatchObject({ recordStatus: "COMPLETE" });
+    expect(await movementCount(transfer.itemId)).toBe(before);
+    expect(await postings(lost.entryId)).toEqual({
+      branchId: douala,
+      kind: "ALLOCATION",
+      status: "POSTED",
+      lines: { STOCK_ADJUSTMENT: 150_000, STOCK_PURCHASE: -150_000 },
+    });
+    expect(await detail(doualaAdmin, transfer.transferId)).toMatchObject({
+      status: "COMPLETE",
+      settlements: [{ id: lost.settlementId, outcome: "LOST", quantity: 1 }],
+      lines: [{ confirmedQuantity: 9, settledQuantity: 1, inTransitQuantity: 0 }],
+    });
+  });
+
+  it("refuses a settlement by whoever dispatched or confirmed", async () => {
+    const itemId = await stocked(3, 1_000);
+    const transfer = await approved(itemId, 3);
+    await api.ok(doualaAdmin.token, "dispatch-transfer", moved(transfer, 3));
+    await api.ok(director.token, "confirm-transfer-arrival", arrival(transfer, 2));
+    for (const actor of [doualaAdmin, director]) {
+      expect(await refusal(actor, "settle-transfer-discrepancy", settlement(transfer, "DAMAGED", 1))).toEqual(
+        refusedWith(403, "TRANSFER_SETTLER_TOOK_PART"),
+      );
+    }
+  });
+
+  it("puts units found again back in the source store at their value, without a Money entry", async () => {
+    const transfer = await sent(4, 2_500);
+    await api.ok(yaoundeTechnician.token, "confirm-transfer-arrival", arrival(transfer, 3));
+    const back = settlement(transfer, "BACK_AT_SOURCE", 1);
+    expect(await api.ok(doualaAdmin.token, "settle-transfer-discrepancy", back)).toMatchObject({ recordStatus: "COMPLETE" });
+    expect(await bucket(transfer.itemId, douala)).toEqual({ quantity: 1, value: 2_500 });
+    expect(await bucket(transfer.itemId, yaounde)).toEqual({ quantity: 3, value: 7_500 });
+    expect((await postings(back.entryId)).lines).toEqual({});
+    expect(await detail(doualaAdmin, transfer.transferId)).toMatchObject({
+      lines: [{ confirmedQuantity: 3, settledQuantity: 1, inTransitQuantity: 0 }],
+    });
+  });
+
+  // Last: it locks the company's current month.
+  it("refuses an arrival in a locked month, and writes nothing", async () => {
+    const transfer = await sent(2, 1_000);
+    const periodCode = TODAY.slice(0, 7);
+    const [current] = await ctx.db
+      .select({ rowVersion: postingPeriods.rowVersion })
+      .from(postingPeriods)
+      .where(and(eq(postingPeriods.workspaceId, workspaceId), eq(postingPeriods.periodCode, periodCode)));
+    await api.ok(finance.token, "lock-period", { periodCode }, current === undefined ? {} : { expectedVersion: current.rowVersion });
+    expect((await refusal(yaoundeTechnician, "confirm-transfer-arrival", arrival(transfer, 2))).error?.code).toBe("PERIOD_LOCKED");
+    expect(await bucket(transfer.itemId, yaounde)).toBeNull();
+    expect(await detail(doualaAdmin, transfer.transferId)).toMatchObject({ inTransitUnits: 2, confirmations: [] });
   });
 });

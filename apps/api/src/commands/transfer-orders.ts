@@ -24,6 +24,7 @@ import {
   stockMovements,
   transferConfirmationLines,
   transferConfirmations,
+  transferDispatchLines,
   transferOrderLines,
   transferOrders,
   transferSettlements,
@@ -61,7 +62,8 @@ import {
 export const STOCK_TRANSFER_CATEGORY = "STOCK_TRANSFER";
 
 type TransferRow = typeof transferOrders.$inferSelect;
-type LineRow = typeof transferOrderLines.$inferSelect;
+/** A line, with the value its units left at: null until some did. */
+type LineRow = typeof transferOrderLines.$inferSelect & { carriedValueMinor: bigint | null };
 
 function transferState(transfer: TransferRow): Record<string, unknown> {
   return {
@@ -227,11 +229,24 @@ function isComplete(progress: ReadonlyMap<string, LineProgress>): boolean {
 
 async function linesByKey(tx: Tx, ctx: CommandContext, transferId: string): Promise<(lineKey: string) => LineRow> {
   const lines = await tx
-    .select()
+    .select({ line: transferOrderLines, carriedValueMinor: sql<string | null>`-${stockMovements.valueMinor}` })
     .from(transferOrderLines)
+    .leftJoin(
+      stockMovements,
+      and(
+        eq(stockMovements.workspaceId, transferOrderLines.workspaceId),
+        eq(stockMovements.transferOrderLineId, transferOrderLines.id),
+        eq(stockMovements.kind, "TRANSFER_OUT"),
+      ),
+    )
     .where(and(eq(transferOrderLines.workspaceId, ctx.workspaceId), eq(transferOrderLines.transferId, transferId)))
     .orderBy(asc(transferOrderLines.lineNo));
-  const byKey = new Map(lines.map((line) => [line.lineKey, line]));
+  const byKey = new Map(
+    lines.map(({ line, carriedValueMinor }) => [
+      line.lineKey,
+      { ...line, carriedValueMinor: carriedValueMinor === null ? null : BigInt(carriedValueMinor) },
+    ]),
+  );
   return (lineKey) => {
     const line = byKey.get(lineKey);
     if (line === undefined) {
@@ -517,7 +532,7 @@ const dispatchTransferCommand: CommandDefinition<DispatchTransferPayload> = {
       const quantity = Math.min(loadedQty, line.quantity, Math.max(0, Number(bucket.qtyOnHand)));
       const excessQuantity = loadedQty - quantity;
       if (excessQuantity > 0) warnings.add("TRANSFER_DISPATCH_OVER_STOCK");
-      let carriedValueMinor: bigint | null = null;
+      let carriedValueMinor = 0n;
       if (quantity > 0) {
         const issue = valuate(() => issueStock(bucket, BigInt(quantity)));
         carriedValueMinor = issue.costMinor;
@@ -534,11 +549,14 @@ const dispatchTransferCommand: CommandDefinition<DispatchTransferPayload> = {
           next: issue.bucket,
         });
       }
-      await tx
-        .update(transferOrderLines)
-        .set({ carriedValueMinor, dispatchExcessQty: excessQuantity })
-        .where(and(eq(transferOrderLines.workspaceId, ctx.workspaceId), eq(transferOrderLines.id, line.id)));
-      sent.push({ lineKey: line.lineKey, quantity, excessQuantity, valueMinor: Number(carriedValueMinor ?? 0n) });
+      await tx.insert(transferDispatchLines).values({
+        workspaceId: ctx.workspaceId,
+        transferLineId: line.id,
+        movementId: quantity > 0 ? movementId : null,
+        excessQty: excessQuantity,
+        createdByCommandId: envelope.commandId,
+      });
+      sent.push({ lineKey: line.lineKey, quantity, excessQuantity, valueMinor: Number(carriedValueMinor) });
     }
     if (sent.every((line) => line.quantity === 0)) throw new CommandError(409, "TRANSFER_NOTHING_TO_DISPATCH");
 
@@ -660,6 +678,7 @@ const confirmTransferArrivalCommand: CommandDefinition<ConfirmTransferArrivalPay
         transferLineId: line.id,
         movementId: quantity > 0 ? movementId : null,
         excessQty: excessQuantity,
+        createdByCommandId: envelope.commandId,
       });
     }
 

@@ -2033,10 +2033,7 @@ export const transferOrders = pgTable(
   ],
 );
 
-/**
- * One part of a transfer. What was asked never changes; the dispatch sets, once,
- * the value its units are carried at and what was loaded beyond what could leave.
- */
+/** One part of a transfer, as asked and approved, never edited. */
 export const transferOrderLines = pgTable(
   "transfer_order_lines",
   {
@@ -2053,10 +2050,6 @@ export const transferOrderLines = pgTable(
       .notNull()
       .references(() => inventoryItems.id),
     quantity: integer("quantity").notNull(),
-    /** Null until the dispatch, and for a line of which nothing left. */
-    carriedValueMinor: bigint("carried_value_minor", { mode: "bigint" }),
-    /** Null until the dispatch, and for a line it left out. */
-    dispatchExcessQty: integer("dispatch_excess_qty"),
     createdByCommandId: uuid("created_by_command_id")
       .notNull()
       .references(() => commands.id),
@@ -2065,6 +2058,34 @@ export const transferOrderLines = pgTable(
     uniqueIndex("transfer_order_lines_ws_id_uq").on(t.workspaceId, t.id),
     uniqueIndex("transfer_order_lines_transfer_key_uq").on(t.workspaceId, t.transferId, t.lineKey),
     index("transfer_order_lines_ws_item_idx").on(t.workspaceId, t.itemId),
+  ],
+);
+
+/**
+ * A line the one dispatch loaded: the movement that took its units out, whose
+ * value they are carried at (null when none could leave), and what was loaded
+ * beyond that. A line left out has no row.
+ */
+export const transferDispatchLines = pgTable(
+  "transfer_dispatch_lines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    transferLineId: uuid("transfer_line_id")
+      .notNull()
+      .references(() => transferOrderLines.id),
+    movementId: uuid("movement_id").references(() => stockMovements.id),
+    excessQty: integer("excess_qty").notNull(),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+  },
+  (t) => [
+    uniqueIndex("transfer_dispatch_lines_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("transfer_dispatch_lines_line_uq").on(t.workspaceId, t.transferLineId),
+    uniqueIndex("transfer_dispatch_lines_movement_uq").on(t.workspaceId, t.movementId),
   ],
 );
 
@@ -2115,6 +2136,9 @@ export const transferConfirmationLines = pgTable(
       .references(() => transferOrderLines.id),
     movementId: uuid("movement_id").references(() => stockMovements.id),
     excessQty: integer("excess_qty").notNull(),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
   },
   (t) => [
     uniqueIndex("transfer_confirmation_lines_ws_id_uq").on(t.workspaceId, t.id),

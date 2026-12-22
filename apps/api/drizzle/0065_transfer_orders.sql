@@ -1,6 +1,7 @@
 -- Transfer orders (docs/specs/stock-management.md, "Transfer orders"): stock
 -- asked to go from one branch's store to another's. transfer_orders holds the
 -- request, the decision and the one dispatch; transfer_order_lines its parts;
+-- transfer_dispatch_lines what was loaded;
 -- transfer_confirmations and their lines what the destination counted;
 -- transfer_settlements what became of units that never arrived.
 --
@@ -14,7 +15,8 @@ CREATE TABLE IF NOT EXISTS "transfer_confirmation_lines" (
 	"confirmation_id" uuid NOT NULL,
 	"transfer_line_id" uuid NOT NULL,
 	"movement_id" uuid,
-	"excess_qty" integer NOT NULL
+	"excess_qty" integer NOT NULL,
+	"created_by_command_id" uuid NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "transfer_confirmations" (
@@ -37,8 +39,15 @@ CREATE TABLE IF NOT EXISTS "transfer_order_lines" (
 	"line_no" integer NOT NULL,
 	"item_id" uuid NOT NULL,
 	"quantity" integer NOT NULL,
-	"carried_value_minor" bigint,
-	"dispatch_excess_qty" integer,
+	"created_by_command_id" uuid NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "transfer_dispatch_lines" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"workspace_id" uuid NOT NULL,
+	"transfer_line_id" uuid NOT NULL,
+	"movement_id" uuid,
+	"excess_qty" integer NOT NULL,
 	"created_by_command_id" uuid NOT NULL
 );
 --> statement-breakpoint
@@ -84,6 +93,36 @@ CREATE TABLE IF NOT EXISTS "transfer_settlements" (
 );
 --> statement-breakpoint
 ALTER TABLE "stock_movements" ADD COLUMN IF NOT EXISTS "transfer_order_line_id" uuid;
+--> statement-breakpoint
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_constraint WHERE conname = 'transfer_dispatch_lines_workspace_id_workspaces_id_fk' AND conrelid = 'transfer_dispatch_lines'::regclass) THEN
+    ALTER TABLE "transfer_dispatch_lines" ADD CONSTRAINT "transfer_dispatch_lines_workspace_id_workspaces_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."workspaces"("id") ON DELETE no action ON UPDATE no action;
+  END IF;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_constraint WHERE conname = 'transfer_dispatch_lines_transfer_line_id_transfer_order_lines_id_fk' AND conrelid = 'transfer_dispatch_lines'::regclass) THEN
+    ALTER TABLE "transfer_dispatch_lines" ADD CONSTRAINT "transfer_dispatch_lines_transfer_line_id_transfer_order_lines_id_fk" FOREIGN KEY ("transfer_line_id") REFERENCES "public"."transfer_order_lines"("id") ON DELETE no action ON UPDATE no action;
+  END IF;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_constraint WHERE conname = 'transfer_dispatch_lines_movement_id_stock_movements_id_fk' AND conrelid = 'transfer_dispatch_lines'::regclass) THEN
+    ALTER TABLE "transfer_dispatch_lines" ADD CONSTRAINT "transfer_dispatch_lines_movement_id_stock_movements_id_fk" FOREIGN KEY ("movement_id") REFERENCES "public"."stock_movements"("id") ON DELETE no action ON UPDATE no action;
+  END IF;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_constraint WHERE conname = 'transfer_dispatch_lines_created_by_command_id_commands_id_fk' AND conrelid = 'transfer_dispatch_lines'::regclass) THEN
+    ALTER TABLE "transfer_dispatch_lines" ADD CONSTRAINT "transfer_dispatch_lines_created_by_command_id_commands_id_fk" FOREIGN KEY ("created_by_command_id") REFERENCES "public"."commands"("id") ON DELETE no action ON UPDATE no action;
+  END IF;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_constraint WHERE conname = 'transfer_confirmation_lines_created_by_command_id_commands_id_fk' AND conrelid = 'transfer_confirmation_lines'::regclass) THEN
+    ALTER TABLE "transfer_confirmation_lines" ADD CONSTRAINT "transfer_confirmation_lines_created_by_command_id_commands_id_fk" FOREIGN KEY ("created_by_command_id") REFERENCES "public"."commands"("id") ON DELETE no action ON UPDATE no action;
+  END IF;
+END $$;
 --> statement-breakpoint
 DO $$ BEGIN
   IF NOT EXISTS (SELECT FROM pg_constraint WHERE conname = 'transfer_confirmation_lines_workspace_id_workspaces_id_fk' AND conrelid = 'transfer_confirmation_lines'::regclass) THEN
@@ -281,6 +320,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS "transfer_confirmations_ws_id_uq" ON "transfer
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "transfer_confirmations_ws_transfer_idx" ON "transfer_confirmations" USING btree ("workspace_id","transfer_id","created_at");
 --> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "transfer_dispatch_lines_ws_id_uq" ON "transfer_dispatch_lines" USING btree ("workspace_id","id");
+--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "transfer_dispatch_lines_line_uq" ON "transfer_dispatch_lines" USING btree ("workspace_id","transfer_line_id");
+--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "transfer_dispatch_lines_movement_uq" ON "transfer_dispatch_lines" USING btree ("workspace_id","movement_id");
+--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "transfer_order_lines_ws_id_uq" ON "transfer_order_lines" USING btree ("workspace_id","id");
 --> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "transfer_order_lines_transfer_key_uq" ON "transfer_order_lines" USING btree ("workspace_id","transfer_id","line_key");
@@ -327,6 +372,9 @@ BEGIN
       ('transfer_order_lines', 'transfer_order_lines_ws_transfer_fk', 'transfer_id', 'transfer_orders'),
       ('transfer_order_lines', 'transfer_order_lines_ws_item_fk', 'item_id', 'inventory_items'),
       ('transfer_order_lines', 'transfer_order_lines_ws_command_fk', 'created_by_command_id', 'commands'),
+      ('transfer_dispatch_lines', 'transfer_dispatch_lines_ws_line_fk', 'transfer_line_id', 'transfer_order_lines'),
+      ('transfer_dispatch_lines', 'transfer_dispatch_lines_ws_movement_fk', 'movement_id', 'stock_movements'),
+      ('transfer_dispatch_lines', 'transfer_dispatch_lines_ws_command_fk', 'created_by_command_id', 'commands'),
       ('transfer_confirmations', 'transfer_confirmations_ws_transfer_fk', 'transfer_id', 'transfer_orders'),
       ('transfer_confirmations', 'transfer_confirmations_ws_source_entry_fk', 'source_entry_id', 'financial_entries'),
       ('transfer_confirmations', 'transfer_confirmations_ws_destination_entry_fk', 'destination_entry_id', 'financial_entries'),
@@ -334,6 +382,7 @@ BEGIN
       ('transfer_confirmation_lines', 'transfer_confirmation_lines_ws_confirmation_fk', 'confirmation_id', 'transfer_confirmations'),
       ('transfer_confirmation_lines', 'transfer_confirmation_lines_ws_line_fk', 'transfer_line_id', 'transfer_order_lines'),
       ('transfer_confirmation_lines', 'transfer_confirmation_lines_ws_movement_fk', 'movement_id', 'stock_movements'),
+      ('transfer_confirmation_lines', 'transfer_confirmation_lines_ws_command_fk', 'created_by_command_id', 'commands'),
       ('transfer_settlements', 'transfer_settlements_ws_transfer_fk', 'transfer_id', 'transfer_orders'),
       ('transfer_settlements', 'transfer_settlements_ws_line_fk', 'transfer_line_id', 'transfer_order_lines'),
       ('transfer_settlements', 'transfer_settlements_ws_movement_fk', 'movement_id', 'stock_movements'),
@@ -391,7 +440,15 @@ DO $$ BEGIN
   IF NOT EXISTS (SELECT FROM pg_constraint WHERE conname = 'transfer_order_lines_values_ck' AND conrelid = 'transfer_order_lines'::regclass) THEN
     ALTER TABLE transfer_order_lines
       ADD CONSTRAINT transfer_order_lines_values_ck
-      CHECK (line_no > 0 AND quantity > 0 AND carried_value_minor >= 0 AND dispatch_excess_qty >= 0);
+      CHECK (line_no > 0 AND quantity > 0);
+  END IF;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_constraint WHERE conname = 'transfer_dispatch_lines_values_ck' AND conrelid = 'transfer_dispatch_lines'::regclass) THEN
+    ALTER TABLE transfer_dispatch_lines
+      ADD CONSTRAINT transfer_dispatch_lines_values_ck
+      CHECK (excess_qty >= 0 AND (movement_id IS NOT NULL OR excess_qty > 0));
   END IF;
 END $$;
 --> statement-breakpoint
@@ -460,6 +517,19 @@ DO $$ BEGIN
   END IF;
 END $$;
 --> statement-breakpoint
+ALTER TABLE transfer_dispatch_lines ENABLE ROW LEVEL SECURITY;
+ALTER TABLE transfer_dispatch_lines FORCE ROW LEVEL SECURITY;
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'transfer_dispatch_lines' AND policyname = 'tenant_isolation'
+  ) THEN
+    CREATE POLICY tenant_isolation ON transfer_dispatch_lines
+      USING (workspace_id = current_setting('app.workspace_id', true)::uuid)
+      WITH CHECK (workspace_id = current_setting('app.workspace_id', true)::uuid);
+  END IF;
+END $$;
+--> statement-breakpoint
 ALTER TABLE transfer_confirmations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE transfer_confirmations FORCE ROW LEVEL SECURITY;
 DO $$ BEGIN
@@ -500,11 +570,10 @@ DO $$ BEGIN
 END $$;
 --> statement-breakpoint
 -- Runtime grants (§4.4 layer 1): a decision, a cancellation and the dispatch
--- update the transfer; the dispatch fills in two columns of its lines; what was
--- counted or settled is written once.
+-- update the transfer; what was asked, loaded, counted or settled is written
+-- once.
 GRANT SELECT, INSERT, UPDATE ON transfer_orders TO routiq_app;
-GRANT SELECT, INSERT, UPDATE (carried_value_minor, dispatch_excess_qty) ON transfer_order_lines TO routiq_app;
-GRANT SELECT, INSERT ON transfer_confirmations, transfer_confirmation_lines, transfer_settlements TO routiq_app;
+GRANT SELECT, INSERT ON transfer_order_lines, transfer_dispatch_lines, transfer_confirmations, transfer_confirmation_lines, transfer_settlements TO routiq_app;
 --> statement-breakpoint
 -- Store value that went from one branch to another, for workspaces that predate
 -- it (a new one gets it from provisioning/packs/core.ts).

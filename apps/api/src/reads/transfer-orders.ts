@@ -26,6 +26,7 @@ import {
   stockMovements,
   transferConfirmationLines,
   transferConfirmations,
+  transferDispatchLines,
   transferOrderLines,
   transferOrders,
   transferSettlements,
@@ -242,6 +243,8 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
         const lineRows = await tx
           .select({
             line: transferOrderLines,
+            carriedValueMinor: sql<string | null>`-${stockMovements.valueMinor}`,
+            dispatchExcessQty: transferDispatchLines.excessQty,
             item: { id: inventoryItems.id, name: inventoryItems.name, unit: inventoryItems.unit },
             onHand: stockBuckets.qtyOnHand,
           })
@@ -249,6 +252,20 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
           .innerJoin(
             inventoryItems,
             and(eq(inventoryItems.workspaceId, transferOrderLines.workspaceId), eq(inventoryItems.id, transferOrderLines.itemId)),
+          )
+          .leftJoin(
+            transferDispatchLines,
+            and(
+              eq(transferDispatchLines.workspaceId, transferOrderLines.workspaceId),
+              eq(transferDispatchLines.transferLineId, transferOrderLines.id),
+            ),
+          )
+          .leftJoin(
+            stockMovements,
+            and(
+              eq(stockMovements.workspaceId, transferDispatchLines.workspaceId),
+              eq(stockMovements.id, transferDispatchLines.movementId),
+            ),
           )
           .leftJoin(
             stockBuckets,
@@ -309,7 +326,7 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
         const dispatched = transfer.dispatchedAt !== null;
         return transferOrderDetail.parse({
           ...listItem(row),
-          lines: lines.map(({ line, item, onHand, progress: units }) => ({
+          lines: lines.map(({ line, item, onHand, carriedValueMinor, progress: units }) => ({
             lineKey: line.lineKey,
             lineNo: line.lineNo,
             item,
@@ -319,7 +336,7 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
             settledQuantity: units.settled,
             inTransitQuantity: units.inTransit,
             sourceOnHand: holdsSource ? Number(onHand ?? 0) : null,
-            carriedValueMinor: valueShown && dispatched ? Number(line.carriedValueMinor ?? 0n) : null,
+            carriedValueMinor: valueShown && dispatched ? Number(carriedValueMinor ?? 0) : null,
           })),
           decision:
             transfer.approved === null || transfer.decidedByPrincipalId === null || transfer.decidedAt === null
@@ -346,12 +363,12 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
                   at: transfer.dispatchedAt.toISOString(),
                   economicDate: transfer.dispatchDate,
                   lines: lines
-                    .filter(({ line }) => line.dispatchExcessQty !== null)
-                    .map(({ line, item, progress: units }) => ({
+                    .filter(({ dispatchExcessQty }) => dispatchExcessQty !== null)
+                    .map(({ line, item, dispatchExcessQty, progress: units }) => ({
                       lineKey: line.lineKey,
                       item,
                       quantity: units.dispatched,
-                      excessQuantity: line.dispatchExcessQty,
+                      excessQuantity: dispatchExcessQty,
                     })),
                 },
           confirmations: confirmations.map(({ confirmation, name }) => ({

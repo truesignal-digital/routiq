@@ -49,9 +49,9 @@ export const APPEND_ONLY_TABLES = {
   purchaseReceipts: { update: [], delete: "never" },
   purchaseReceiptLines: { update: [], delete: "never" },
   purchaseReceiptRefusals: { update: [], delete: "never" },
-  /** What was asked never changes; the one dispatch fills in what it is carried at (0065). */
-  transferOrderLines: { update: ["carried_value_minor", "dispatch_excess_qty"], delete: "never" },
-  /** What arrived, and what became of the rest (0065). */
+  /** What was asked, what left, what arrived, and what became of the rest (0065). */
+  transferOrderLines: { update: [], delete: "never" },
+  transferDispatchLines: { update: [], delete: "never" },
   transferConfirmations: { update: [], delete: "never" },
   transferConfirmationLines: { update: [], delete: "never" },
   transferSettlements: { update: [], delete: "never" },

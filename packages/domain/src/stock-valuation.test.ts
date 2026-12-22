@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  carriedShare,
   EMPTY_STOCK_BUCKET,
   adjustStock,
+  carriedShare,
   displayedAverageUnitCost,
   issueStock,
   receiveStock,
