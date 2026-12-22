@@ -36,6 +36,7 @@ const receipt: StockMovementListItem = {
   asset: null,
   workOrder: null,
   returnedQuantity: null,
+  purchaseOrder: null,
 };
 
 const reversed: StockMovementListItem = { ...receipt, reversedByMovementId: REVERSAL_ID };

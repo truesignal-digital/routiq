@@ -62,6 +62,7 @@ function movement(overrides: Partial<StockLedgerItem>): StockLedgerItem {
     asset: { id: "22222222-2222-4222-8222-222222222222", assetCode: "LT-101", registrationNumber: null },
     workOrder: null,
     returnedQuantity: 0,
+    purchaseOrder: null,
     item: { id: "11111111-1111-4111-8111-111111111111", name: "Filtre à huile", unit: "PIECE" },
     ...overrides,
   };

@@ -31,6 +31,7 @@ function issue(overrides: Partial<StockIssueListItem>): StockIssueListItem {
     asset: { id: "22222222-2222-4222-8222-222222222222", assetCode: "TRK-01", registrationNumber: "LT 123 AB" },
     workOrder: { id: WORK_ORDER_ID, number: 7 },
     returnedQuantity: 0,
+    purchaseOrder: null,
     item: { id: "11111111-1111-4111-8111-111111111111", name: "Filtre à huile", unit: "PIECE" },
     ...overrides,
   } as StockIssueListItem;
