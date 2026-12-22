@@ -353,6 +353,17 @@ describe("carriedShare", () => {
 
   it("refuses more than is in transit, and nothing at all", () => {
     expect(() => carriedShare({ qty: 3n, valueMinor: 100n, accountedQty: 2n }, 2n)).toThrow("only 1 are in transit");
-    expect(() => carriedShare({ qty: 3n, valueMinor: 100n, accountedQty: 0n }, 0n)).toThrow();
+    expect(() => carriedShare({ qty: 3n, valueMinor: 100n, accountedQty: 0n }, 0n)).toThrow(
+      new RangeError("moved quantity must be a positive whole number, got 0"),
+    );
+  });
+
+  it("refuses units that never left, and a negative number already accounted for", () => {
+    expect(() => carriedShare({ qty: 0n, valueMinor: 100n, accountedQty: 0n }, 1n)).toThrow(
+      new RangeError("carried quantity must be a positive whole number, got 0"),
+    );
+    expect(() => carriedShare({ qty: 3n, valueMinor: 100n, accountedQty: -1n }, 1n)).toThrow(
+      new RangeError("accounted quantity must not be negative, got -1"),
+    );
   });
 });
