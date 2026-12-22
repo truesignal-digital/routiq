@@ -62,7 +62,7 @@ import {
 export const STOCK_TRANSFER_CATEGORY = "STOCK_TRANSFER";
 
 type TransferRow = typeof transferOrders.$inferSelect;
-/** A line, with the value the dispatch gave its units: null until then, and for a line it left out. */
+/** A line, with the value its units left at: null until some did. */
 type LineRow = typeof transferOrderLines.$inferSelect & { carriedValueMinor: bigint | null };
 
 function transferState(transfer: TransferRow): Record<string, unknown> {
@@ -229,18 +229,24 @@ function isComplete(progress: ReadonlyMap<string, LineProgress>): boolean {
 
 async function linesByKey(tx: Tx, ctx: CommandContext, transferId: string): Promise<(lineKey: string) => LineRow> {
   const lines = await tx
-    .select({ line: transferOrderLines, carriedValueMinor: transferDispatchLines.carriedValueMinor })
+    .select({ line: transferOrderLines, carriedValueMinor: sql<string | null>`-${stockMovements.valueMinor}` })
     .from(transferOrderLines)
     .leftJoin(
-      transferDispatchLines,
+      stockMovements,
       and(
-        eq(transferDispatchLines.workspaceId, transferOrderLines.workspaceId),
-        eq(transferDispatchLines.transferLineId, transferOrderLines.id),
+        eq(stockMovements.workspaceId, transferOrderLines.workspaceId),
+        eq(stockMovements.transferOrderLineId, transferOrderLines.id),
+        eq(stockMovements.kind, "TRANSFER_OUT"),
       ),
     )
     .where(and(eq(transferOrderLines.workspaceId, ctx.workspaceId), eq(transferOrderLines.transferId, transferId)))
     .orderBy(asc(transferOrderLines.lineNo));
-  const byKey = new Map(lines.map(({ line, carriedValueMinor }) => [line.lineKey, { ...line, carriedValueMinor }]));
+  const byKey = new Map(
+    lines.map(({ line, carriedValueMinor }) => [
+      line.lineKey,
+      { ...line, carriedValueMinor: carriedValueMinor === null ? null : BigInt(carriedValueMinor) },
+    ]),
+  );
   return (lineKey) => {
     const line = byKey.get(lineKey);
     if (line === undefined) {
@@ -546,7 +552,7 @@ const dispatchTransferCommand: CommandDefinition<DispatchTransferPayload> = {
       await tx.insert(transferDispatchLines).values({
         workspaceId: ctx.workspaceId,
         transferLineId: line.id,
-        carriedValueMinor,
+        movementId: quantity > 0 ? movementId : null,
         excessQty: excessQuantity,
         createdByCommandId: envelope.commandId,
       });

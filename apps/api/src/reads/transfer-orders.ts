@@ -243,7 +243,7 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
         const lineRows = await tx
           .select({
             line: transferOrderLines,
-            carriedValueMinor: transferDispatchLines.carriedValueMinor,
+            carriedValueMinor: sql<string | null>`-${stockMovements.valueMinor}`,
             dispatchExcessQty: transferDispatchLines.excessQty,
             item: { id: inventoryItems.id, name: inventoryItems.name, unit: inventoryItems.unit },
             onHand: stockBuckets.qtyOnHand,
@@ -258,6 +258,13 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
             and(
               eq(transferDispatchLines.workspaceId, transferOrderLines.workspaceId),
               eq(transferDispatchLines.transferLineId, transferOrderLines.id),
+            ),
+          )
+          .leftJoin(
+            stockMovements,
+            and(
+              eq(stockMovements.workspaceId, transferDispatchLines.workspaceId),
+              eq(stockMovements.id, transferDispatchLines.movementId),
             ),
           )
           .leftJoin(
@@ -329,7 +336,7 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
             settledQuantity: units.settled,
             inTransitQuantity: units.inTransit,
             sourceOnHand: holdsSource ? Number(onHand ?? 0) : null,
-            carriedValueMinor: valueShown && dispatched ? Number(carriedValueMinor ?? 0n) : null,
+            carriedValueMinor: valueShown && dispatched ? Number(carriedValueMinor ?? 0) : null,
           })),
           decision:
             transfer.approved === null || transfer.decidedByPrincipalId === null || transfer.decidedAt === null

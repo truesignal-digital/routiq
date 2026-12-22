@@ -2056,9 +2056,9 @@ export const transferOrderLines = pgTable(
 );
 
 /**
- * A line the one dispatch loaded: the value its units are carried at (0 when
- * none could leave) and what was loaded beyond what could leave. A line left
- * out has no row.
+ * A line the one dispatch loaded: the movement that took its units out, whose
+ * value they are carried at (null when none could leave), and what was loaded
+ * beyond that. A line left out has no row.
  */
 export const transferDispatchLines = pgTable(
   "transfer_dispatch_lines",
@@ -2070,7 +2070,7 @@ export const transferDispatchLines = pgTable(
     transferLineId: uuid("transfer_line_id")
       .notNull()
       .references(() => transferOrderLines.id),
-    carriedValueMinor: bigint("carried_value_minor", { mode: "bigint" }).notNull(),
+    movementId: uuid("movement_id").references(() => stockMovements.id),
     excessQty: integer("excess_qty").notNull(),
     createdByCommandId: uuid("created_by_command_id")
       .notNull()
@@ -2079,6 +2079,7 @@ export const transferDispatchLines = pgTable(
   (t) => [
     uniqueIndex("transfer_dispatch_lines_ws_id_uq").on(t.workspaceId, t.id),
     uniqueIndex("transfer_dispatch_lines_line_uq").on(t.workspaceId, t.transferLineId),
+    uniqueIndex("transfer_dispatch_lines_movement_uq").on(t.workspaceId, t.movementId),
   ],
 );
 
