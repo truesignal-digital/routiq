@@ -150,6 +150,7 @@ export function movementState(row: MovementRow): Record<string, unknown> {
     partyId: row.partyId,
     supplierName: row.supplierName,
     purchaseReceiptLineId: row.purchaseReceiptLineId,
+    transferOrderLineId: row.transferOrderLineId,
     warrantyStartDate: row.warrantyStartDate,
     warrantyEndDate: row.warrantyEndDate,
     warrantyKmLimit: row.warrantyKmLimit,

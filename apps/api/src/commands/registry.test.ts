@@ -121,6 +121,16 @@ const SCOPE_TARGETS: readonly ScopeTargetDeclaration[] = [
     meaning: "the branch the record is filed under or moved to; branchAuthorization checks it against the caller's scope",
   },
   {
+    path: "sourceBranchCode",
+    commands: ["submit-transfer-order.v1"],
+    meaning: "the branch the parts leave; branchAuthorization wants this one or the destination in the caller's scope",
+  },
+  {
+    path: "destinationBranchCode",
+    commands: ["submit-transfer-order.v1"],
+    meaning: "the branch the parts go to; branchAuthorization wants this one or the source in the caller's scope",
+  },
+  {
     path: "branchId",
     commands: ["create-branch.v1", "rename-branch.v1", "set-branch-status.v1"],
     meaning: "the branch being created, renamed or (de)activated; DIRECTOR-only, looked up in the caller's workspace",

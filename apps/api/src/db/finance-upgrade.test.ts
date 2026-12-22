@@ -81,8 +81,9 @@ it(
       );
       // The eight before 0055, STOCK_PURCHASE, which 0055 gives every workspace,
       // PARTS, which 0056 gives every workspace, STOCK_ADJUSTMENT, which 0057
-      // gives every workspace, and STOCK_RECEIVED_NOT_INVOICED, which 0064 does.
-      expect(categories.rows).toHaveLength(12);
+      // gives every workspace, STOCK_RECEIVED_NOT_INVOICED, which 0064 does, and
+      // STOCK_TRANSFER, which 0065 does.
+      expect(categories.rows).toHaveLength(13);
       expect(
         categories.rows.find((row) => row.code === "FUEL"),
       ).toMatchObject({ profitability_layer: "DIRECT" });

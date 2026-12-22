@@ -115,6 +115,15 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "self-approve-purchase-order":         [x, _, _, _, _, _],
   "cancel-purchase-order":               [x, x, _, _, x, _],
   "receive-purchase-order":              [x, x, _, _, x, _],
+  // Transfer orders: somebody at either end asks, a manager of the source
+  // branch decides and settles, the workshop sends and counts
+  "submit-transfer-order":               [x, x, _, _, x, _],
+  "approve-transfer-order":              [x, x, _, _, _, _],
+  "reject-transfer-order":               [x, x, _, _, _, _],
+  "cancel-transfer-order":               [x, x, _, _, x, _],
+  "dispatch-transfer":                   [x, x, _, _, x, _],
+  "confirm-transfer-arrival":            [x, x, _, _, x, _],
+  "settle-transfer-discrepancy":         [x, x, _, _, _, _],
   // enable-module, disable-module and set-template-preset are platform scope
   // (ADR-0005): a vendor operator runs them, no tenant role does.
 };
