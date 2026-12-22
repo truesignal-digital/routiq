@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Navigate, useMatches, useNavigate, useSearch } from "@tanstack/react-router";
+import { Navigate, Outlet, useMatches, useNavigate, useSearch } from "@tanstack/react-router";
 import { Archive, ClipboardCheck, Package, PackagePlus, Pencil, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { InventoryItem, StockLevel } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
+import { PAGE_TABS } from "@/modules/manifest.js";
 import { DataTable, type DataTableRowAction } from "@/components/data-table";
 import { FilterChips } from "@/components/filter-chips";
 import { ModulePage, type ModulePageTab } from "@/components/module-page.js";
@@ -21,6 +22,7 @@ import {
   canCreateParts,
   canEditParts,
   canReadCounts,
+  canReadPurchaseOrders,
   canReceiveStock,
   canRecordOpeningStock,
   canSeeStockValue,
@@ -34,27 +36,29 @@ import { useInventoryItem } from "@/stock/useInventoryItems.js";
 import { stockLevelsParams, useStockLevels, type PartsShown } from "@/stock/useStockOverview.js";
 import { formatMoney } from "@/lib/format.js";
 
-type StockTab = "overview" | "parts" | "movements" | "counts";
+type StockTab = "overview" | "parts" | "movements" | "counts" | "orders";
 
 const STOCK_TAB_PATH: Record<StockTab, string> = {
   overview: "/stock",
   parts: "/stock/parts",
   movements: "/stock/movements",
   counts: "/stock/counts",
+  orders: PAGE_TABS["stock.orders"].to,
 };
 
 export function stockTabOf(routeId: string | undefined): StockTab {
   if (routeId === "/app/stock/parts") return "parts";
   if (routeId === "/app/stock/movements") return "movements";
   if (routeId === "/app/stock/counts") return "counts";
+  if (routeId === "/app/stock/orders") return "orders";
   return "overview";
 }
 
 /**
  * The Stock page (docs/specs/stock.md): Overview (the store's value, #760),
  * Parts (find, create and list parts with what each holds, #753), Movements
- * (every movement of the store) and Counts (the counts waiting for a
- * decision, and the decided ones, #759). The shell opens it only while Stock
+ * (every movement of the store), Counts (the counts waiting for a decision,
+ * and the decided ones, #759) and Purchase orders, the Purchasing module's tab. The shell opens it only while Stock
  * is on (`ModulePageGate`).
  */
 export function StockScreen() {
@@ -70,6 +74,7 @@ export function StockScreen() {
   // role-config: the Administrateur and the Technicien count; Direction reads counts to decide them.
   const canCount = canCountStock(me?.role);
   const showCounts = canReadCounts(me?.role);
+  const showOrders = canReadPurchaseOrders(me?.role, me?.enabledModules);
   const [creating, setCreating] = useState(false);
   const [receiving, setReceiving] = useState(false);
   const [opening, setOpening] = useState(false);
@@ -84,6 +89,7 @@ export function StockScreen() {
     "parts",
     "movements",
     ...(showCounts ? (["counts"] as const) : []),
+    ...(showOrders ? (["orders"] as const) : []),
   ];
   const tabs: ModulePageTab<StockTab>[] = keys.map((key) => ({
     key,
@@ -99,7 +105,8 @@ export function StockScreen() {
       tabs={tabs}
       active={tab}
       action={
-        (canCreate || canReceive || canOpen || canCount) && (
+        // The Purchase orders tab carries its own button.
+        tab !== "orders" && (canCreate || canReceive || canOpen || canCount) && (
           <div className="flex flex-wrap gap-2">
             {canCreate && (
               <Button type="button" variant={canReceive || canCount ? "outline" : "default"} onClick={() => setCreating(true)}>
@@ -137,6 +144,7 @@ export function StockScreen() {
       {tab === "parts" && <PartsTab />}
       {tab === "movements" && <StockMovements />}
       {tab === "counts" && <CountsTab />}
+      {tab === "orders" && <Outlet />}
       {creating && <CreatePartForm onDismiss={() => setCreating(false)} />}
       {receiving && <ReceivePartsForm onDismiss={() => setReceiving(false)} />}
       {opening && <OpeningStockForm onDismiss={() => setOpening(false)} />}

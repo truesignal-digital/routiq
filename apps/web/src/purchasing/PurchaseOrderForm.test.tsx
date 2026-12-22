@@ -1,0 +1,159 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PurchaseOrderDetail } from "@routiq/contracts";
+import { MeCtx, type MeContext } from "../auth/me.js";
+import { sessionStore } from "../auth/store.js";
+import { i18n } from "../i18n/index.js";
+import { describeCommandForm, fakeClient } from "../test/form-harness.js";
+import { purchaseOrder } from "../test/purchase-order.js";
+import { PurchaseOrderForm } from "./PurchaseOrderForm.js";
+
+const FILTER_ID = "11111111-1111-4111-8111-111111111111";
+const TIRE_ID = "11111111-1111-4111-8111-111111111112";
+const SUPPLIER_ID = "44444444-4444-4444-8444-444444444444";
+const uuid = expect.stringMatching(/^[0-9a-f-]{36}$/);
+const sessionIdentity = { username: "herve", workspaceSlug: "sotrafret" };
+
+const technician: MeContext = {
+  workspaceId: "11111111-1111-4111-8111-111111111119",
+  principalId: "22222222-2222-4222-8222-222222222222",
+  principalType: "HUMAN",
+  membershipId: "33333333-3333-4333-8333-333333333333",
+  role: "TECHNICIAN",
+  branchScope: "ALL",
+  enabledModules: ["CORE", "ASSETS", "FINANCE", "INVENTORY", "PURCHASING"],
+  enabledPresets: ["TRUCKING"],
+  timezone: "Africa/Douala",
+  displayName: "Hervé Nkoulou",
+  workspaceName: "Sotrafret",
+};
+
+const items = [
+  { id: FILTER_ID, name: "Filtre à huile" },
+  { id: TIRE_ID, name: "Pneu 315/80" },
+].map((item) => ({ ...item, unit: "PIECE", category: null, minimumQuantity: null, active: true, rowVersion: 1 }));
+
+beforeEach(() => {
+  sessionStore.save({ ...sessionIdentity, token: "token", expiresAt: "2099-01-01T00:00:00Z" });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string) => {
+      const url = new URL(input, "http://test");
+      const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+      if (url.pathname === "/v1/inventory-items") return json({ items, nextCursor: null });
+      if (url.pathname === "/v1/reference/asset-registration") {
+        return json({ assetClasses: [], branches: [{ id: "b1", code: "DLA", name: "Douala" }] });
+      }
+      if (url.pathname !== "/v1/suppliers") return new Response("{}", { status: 503 });
+      return json({
+        items: [{ id: SUPPLIER_ID, displayName: "Garage Akwa", kind: "PARTS_SELLER", phone: null, active: true, rowVersion: 1 }],
+        nextCursor: null,
+      });
+    }),
+  );
+});
+
+afterEach(() => {
+  sessionStore.logout(sessionIdentity);
+  vi.unstubAllGlobals();
+});
+
+async function pickItem(user: UserEvent, line: number, name: string) {
+  await user.type(screen.getAllByRole("combobox", { name: /^Item/ })[line]!, name.slice(0, 3));
+  await user.click(await screen.findByRole("option", { name: new RegExp(name) }));
+}
+
+async function fill(user: UserEvent) {
+  await user.click(screen.getByRole("combobox", { name: "Supplier" }));
+  await user.click(await screen.findByRole("option", { name: /Garage Akwa/ }));
+  await pickItem(user, 0, "Filtre à huile");
+  await user.type(screen.getByLabelText("Quantity"), "10");
+  await user.type(screen.getByLabelText("Unit price"), "5000");
+  await user.tab();
+}
+
+describeCommandForm("PurchaseOrderForm", {
+  command: "submit-purchase-order",
+  render: ({ client, onDismiss }) => (
+    <MeCtx.Provider value={technician}>
+      <PurchaseOrderForm client={client} onDismiss={onDismiss} />
+    </MeCtx.Provider>
+  ),
+  opened: () => {
+    expect(screen.getByRole("combobox", { name: "Supplier" }).textContent).toContain("Choose a supplier");
+    expect(document.querySelectorAll("[data-slot=order-line]")).toHaveLength(1);
+  },
+  fill,
+  payload: {
+    orderId: uuid,
+    revisionId: uuid,
+    branchCode: "DLA",
+    supplierId: SUPPLIER_ID,
+    lines: [{ lineKey: uuid, itemId: FILTER_ID, quantity: 10, unitPriceMinor: 5000 }],
+  },
+});
+
+describe("PurchaseOrderForm", () => {
+  beforeAll(() => i18n.changeLanguage("en"));
+  afterAll(() => i18n.changeLanguage("fr-CM"));
+  afterEach(cleanup);
+
+  function open(order?: PurchaseOrderDetail) {
+    const client = fakeClient();
+    const onDone = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MeCtx.Provider value={technician}>
+          <PurchaseOrderForm order={order} client={client} onDone={onDone} onDismiss={vi.fn()} />
+        </MeCtx.Provider>
+      </QueryClientProvider>,
+    );
+    return { client, onDone, user: userEvent.setup() };
+  }
+  const total = () => document.querySelector("[data-slot=order-total]")?.textContent;
+  const submit = (user: UserEvent) => user.click(screen.getByRole("button", { name: "Send for approval" }));
+
+  it("adds lines, totals them, and sends the ones left", async () => {
+    const { client, onDone, user } = open();
+    await fill(user);
+    await user.click(screen.getByRole("button", { name: "Add a line" }));
+    // A line nobody filled has no total, so the order has none yet.
+    expect(total()).not.toMatch(/50/);
+    await pickItem(user, 1, "Pneu 315/80");
+    await user.type(screen.getAllByLabelText("Quantity")[1]!, "8");
+    await user.type(screen.getAllByLabelText("Unit price")[1]!, "150000");
+    await waitFor(() => expect(total()).toMatch(/1\D250\D000/));
+    await user.click(screen.getByRole("button", { name: /Remove line 1/ }));
+    await waitFor(() => expect(total()).toMatch(/1\D200\D000/));
+    await submit(user);
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    const payload = client.seen[0]!.payload as { orderId: string };
+    expect(payload).toMatchObject({
+      lines: [{ lineKey: uuid, itemId: TIRE_ID, quantity: 8, unitPriceMinor: 150000 }],
+    });
+    expect(onDone).toHaveBeenCalledWith(payload.orderId);
+  });
+
+  it("corrects a rejected order: same order and lines, a new version, and the row version it read", async () => {
+    const order = purchaseOrder({ status: "REJECTED" });
+    const { client, user } = open(order);
+    const quantity = screen.getByLabelText("Quantity");
+    await user.clear(quantity);
+    await user.type(quantity, "6");
+    await submit(user);
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]!.envelope).toMatchObject({ expectedVersion: 2 });
+    const payload = client.seen[0]!.payload as { revisionId: string };
+    expect(payload).toEqual({
+      orderId: order.id,
+      revisionId: uuid,
+      branchCode: "DLA",
+      supplierId: SUPPLIER_ID,
+      lines: [{ lineKey: order.lines[0]!.lineKey, itemId: FILTER_ID, quantity: 6, unitPriceMinor: 5000 }],
+    });
+    expect(payload.revisionId).not.toBe(order.revisionId);
+  });
+});

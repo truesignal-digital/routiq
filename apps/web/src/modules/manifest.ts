@@ -47,13 +47,14 @@ export type FieldSlot = (typeof FIELD_SLOTS)[number];
 /**
  * Tabs a module adds to another module's page (dashboards.html#rule): the
  * Trucks page's Documents tab is the Documents module's, the Trips page's
- * Planning tab the Scheduling module's. Core names each tab's address and
- * words; the host page shows it only while its owner is on, and the shell's
+ * Planning tab the Scheduling module's, the Stock page's Purchase orders tab
+ * the Purchasing module's. Core names each tab's address and words; the host page shows it only while its owner is on, and the shell's
  * gate answers a direct link to it while the owner is off.
  */
 export const PAGE_TABS = {
   "assets.documents": { to: "/assets/documents", labelKey: "assets.page.tabs.documents" },
   "activities.planning": { to: "/activities/planning", labelKey: "activities.page.tabs.planning" },
+  "stock.orders": { to: "/stock/orders", labelKey: "stock.page.tabs.orders" },
 } as const satisfies Record<string, { to: string; labelKey: string }>;
 export type PageTabKey = keyof typeof PAGE_TABS;
 export const PAGE_TAB_KEYS = Object.keys(PAGE_TABS) as readonly PageTabKey[];

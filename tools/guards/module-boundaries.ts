@@ -75,6 +75,7 @@ export const COMPOSITION: readonly string[] = [
   "routes/finance.loader.ts",
   "routes/maintenance.loader.ts",
   "routes/stock.loader.ts",
+  "routes/purchasing.loader.ts",
 ];
 
 export type Owner = { kind: "core" } | { kind: "composition" } | { kind: "module"; code: ModuleCode };

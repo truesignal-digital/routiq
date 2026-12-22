@@ -5,6 +5,7 @@ import { financeManifest } from "./finance/manifest.js";
 import { maintenanceManifest } from "./maintenance/manifest.js";
 import { inventoryManifest } from "./inventory/manifest.js";
 import { installModules, type WebModuleManifest } from "./manifest.js";
+import { purchasingManifest } from "./purchasing/manifest.js";
 import { schedulingManifest } from "./scheduling/manifest.js";
 
 /**
@@ -20,6 +21,7 @@ export const APP_MODULES: readonly WebModuleManifest[] = [
   maintenanceManifest,
   schedulingManifest,
   inventoryManifest,
+  purchasingManifest,
 ];
 
 export function installAppModules(): void {

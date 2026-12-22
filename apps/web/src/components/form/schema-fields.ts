@@ -17,21 +17,25 @@ const defOf = (schema: z.ZodType) => (schema as unknown as { _zod: { def: Def } 
 export function fieldSchema(schema: z.ZodType, name: string): z.ZodType | undefined {
   let current: z.ZodType | undefined = schema;
   for (const key of name.split(".")) {
-    current = objectOf(current)?.[key];
+    current = /^\d+$/.test(key) ? elementOf(current) : objectOf(current)?.[key];
     if (current === undefined) return undefined;
   }
   return current;
 }
 
-function objectOf(schema: z.ZodType | undefined): Record<string, z.ZodType> | undefined {
+function unwrapTo<K extends "shape" | "element">(schema: z.ZodType | undefined, part: K): Def[K] | undefined {
   let current = schema;
   while (current !== undefined) {
     const def = defOf(current);
-    if (def.shape !== undefined) return def.shape;
+    if (def[part] !== undefined) return def[part];
     current = def.type === "pipe" ? def.in : def.innerType;
   }
   return undefined;
 }
+
+const objectOf = (schema: z.ZodType | undefined) => unwrapTo(schema, "shape");
+/** A repeated row: `lines.0.quantity` reads the array's element. */
+const elementOf = (schema: z.ZodType | undefined) => unwrapTo(schema, "element");
 
 /**
  * A field is required when its schema refuses it left empty: neither nothing

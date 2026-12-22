@@ -226,7 +226,10 @@
     "STOCK_COUNT_REASON_REQUIRED": "The count differs from the system: say why.",
     "STOCK_COUNT_ADMIN_DECIDES": "Direction decides only a count an Administrator made. Ask an Administrator.",
     "STOCK_COUNT_STALE": "Stock moved or could not be verified. Reject this count and count again.",
-    "PARTY_NAME_TAKEN": "A supplier with this name already exists. Pick it from the list, or give this one a name that tells them apart."
+    "PARTY_NAME_TAKEN": "A supplier with this name already exists. Pick it from the list, or give this one a name that tells them apart.",
+    "PURCHASE_ORDER_NOT_REQUESTER": "Only the person who asked for this order, an Administrator or the Director can cancel it.",
+    "PURCHASE_ORDER_NOT_SUBMITTER": "You can approve yourself only an order you sent. Use Approve for this one.",
+    "PURCHASE_ORDER_BRANCH_FIXED": "The branch of an order cannot change. Cancel this order and make a new one."
   },
   "assets": {
     "notify": {
@@ -1055,7 +1058,8 @@
     "recordNumber": {
       "workOrder": "WO-{number}",
       "issue": "PRB-{number}",
-      "pending": "number pending"
+      "pending": "number pending",
+      "purchaseOrder": "PO-{number}"
     }
   },
   "dataTable": {
@@ -1846,7 +1850,8 @@
         "parts": "Items",
         "counts": "Counts",
         "overview": "Overview",
-        "movements": "Movements"
+        "movements": "Movements",
+        "orders": "Purchase orders"
       }
     },
     "parts": {
@@ -1916,7 +1921,11 @@
         "countMatched": "Count saved: it matches the system.",
         "countApproved": "Count approved: the store is adjusted",
         "countRejected": "Count rejected",
-        "openingRecorded": "Opening stock recorded"
+        "openingRecorded": "Opening stock recorded",
+        "orderSubmitted": "Purchase order sent. It waits for approval.",
+        "orderApproved": "Purchase order approved",
+        "orderRejected": "Purchase order rejected",
+        "orderCancelled": "Purchase order cancelled"
       },
       "warnings": {
         "EVIDENCE_MISSING": "No invoice photo attached."
@@ -2173,6 +2182,102 @@
       "loading": "Loading movements…",
       "loadFailed": "Could not load the movements.",
       "empty": "No movements yet."
+    },
+    "orders": {
+      "loading": "Loading purchase orders…",
+      "loadFailed": "Could not load the purchase orders.",
+      "empty": "No purchase order here yet.",
+      "notFound": "This purchase order does not exist, or it belongs to a branch you do not work in.",
+      "filters": {
+        "show": "Show",
+        "ALL": "All",
+        "WAITING_APPROVAL": "Waiting for approval",
+        "APPROVED": "Ordered",
+        "REJECTED": "Rejected",
+        "CANCELLED": "Cancelled"
+      },
+      "status": {
+        "WAITING_APPROVAL": "Waiting for approval",
+        "APPROVED": "Ordered",
+        "REJECTED": "Rejected",
+        "CANCELLED": "Cancelled"
+      },
+      "columns": {
+        "number": "Order",
+        "supplier": "Supplier",
+        "store": "Deliver to",
+        "total": "Total",
+        "requester": "Requested by",
+        "status": "Status"
+      },
+      "requestedLine": "{name}, {date}",
+      "storeLine": "{store}, {branch}",
+      "form": {
+        "description": "A second person approves the order before anything is bought. Nothing enters the store until the items arrive.",
+        "correctTitle": "Correct {number}",
+        "correctDescription": "This sends a new version for approval. The rejected one stays in the history.",
+        "who": "From whom, to where",
+        "supplier": "Supplier",
+        "branch": "Deliver to",
+        "lines": "Lines",
+        "line": "Line {position}",
+        "item": "Item",
+        "itemRequired": "Pick the item to order.",
+        "quantity": "Quantity",
+        "unitPrice": "Unit price",
+        "addLine": "Add a line",
+        "removeLine": "Remove line {position}",
+        "total": "Total"
+      },
+      "facts": {
+        "to": "To {store}, {branch}",
+        "requestedBy": "Requested by {name}, {date}",
+        "order": "The order",
+        "supplier": "Supplier",
+        "total": "Ordered",
+        "lines": "Lines",
+        "version": "Version",
+        "note": "Note"
+      },
+      "lines": {
+        "item": "Item",
+        "quantity": "Quantity",
+        "unitPrice": "Unit price",
+        "total": "Total"
+      },
+      "tabs": {
+        "lines": "Lines"
+      },
+      "block": {
+        "waiting": "Waiting for approval.",
+        "waitingYou": "Waiting for your approval.",
+        "waitingFollow": "Another Administrator or the Director decides.",
+        "waitingYouFollow": "{name} asks to buy for {total}.",
+        "selfFollow": "Another Administrator or Director can decide it. You may also approve it yourself: the history will say so.",
+        "rejected": "Rejected by {name}.",
+        "reason": "Reason: “{reason}”.",
+        "correct": "Correct and send again",
+        "cancelled": "Cancelled by {name}.",
+        "ordered": "Ordered.",
+        "orderedFollow": "Approved by {name}.",
+        "selfApprovedFollow": "Self-approved by {name}, Director."
+      },
+      "decision": {
+        "approve": "The supplier can deliver to {store} once it is approved.",
+        "self": "Nobody else checked this order. The history will show that you approved it yourself.",
+        "reject": "{name} sees your reason and can send a corrected version.",
+        "cancelling": "Nothing more is expected from this order.",
+        "rejectReason": "Reason for rejecting",
+        "cancelReason": "Reason for cancelling",
+        "note": "Note (optional)"
+      },
+      "history": {
+        "submitted": "Version {version} sent by {name}",
+        "approved": "Version {version} approved by {name}",
+        "selfApproved": "Version {version} self-approved by {name}, Director",
+        "rejected": "Version {version} rejected by {name}",
+        "cancelled": "Order cancelled by {name}"
+      }
     }
   },
   "persons": {
@@ -2618,7 +2723,8 @@
         "ACTIVITIES": "Activities",
         "MAINTENANCE": "Maintenance",
         "SCHEDULING": "Scheduling",
-        "INVENTORY": "Stock"
+        "INVENTORY": "Stock",
+        "PURCHASING": "Purchasing"
       },
       "categoryKind": {
         "ASSET_CLASS": "Asset class",
@@ -3129,6 +3235,38 @@
       "submit": "Remove",
       "submitting": "Removing…",
       "dismiss": "Keep it"
+    },
+    "submit-purchase-order": {
+      "label": "New purchase order",
+      "short": "New order",
+      "submit": "Send for approval",
+      "submitting": "Sending…"
+    },
+    "approve-purchase-order": {
+      "label": "Approve order",
+      "short": "Approve",
+      "submit": "Approve the order",
+      "submitting": "Approving…"
+    },
+    "reject-purchase-order": {
+      "label": "Reject order",
+      "short": "Reject",
+      "submit": "Reject the order",
+      "submitting": "Rejecting…",
+      "dismiss": "Keep order"
+    },
+    "self-approve-purchase-order": {
+      "label": "Approve my own order",
+      "short": "Approve myself",
+      "submit": "Approve my own order",
+      "submitting": "Approving…"
+    },
+    "cancel-purchase-order": {
+      "label": "Cancel order",
+      "short": "Cancel order",
+      "submit": "Cancel the order",
+      "submitting": "Cancelling…",
+      "dismiss": "Keep order"
     }
   },
   "vehicle": {

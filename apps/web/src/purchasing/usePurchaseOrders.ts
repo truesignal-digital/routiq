@@ -1,0 +1,71 @@
+import { queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import type { PurchaseOrderDetail, PurchaseOrderListResponse, PurchaseOrderStatus } from "@routiq/contracts";
+import { useActiveSession } from "../auth/store.js";
+import { authed, listQueryOptions } from "../lib/list-query.js";
+import { retryUnlessNotFound } from "../lib/query-retry.js";
+import { getJson, withSearch } from "../stock/stock-read.js";
+import { stockQueryKey } from "../stock/useInventoryItems.js";
+
+export interface PurchaseOrdersParams {
+  /** Absent is every order. */
+  status?: PurchaseOrderStatus | undefined;
+}
+
+export function isPurchaseOrderList(value: unknown): value is PurchaseOrderListResponse {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Array.isArray((value as { items?: unknown }).items) &&
+    "nextCursor" in value
+  );
+}
+
+export function isPurchaseOrderDetail(value: unknown): value is PurchaseOrderDetail {
+  if (typeof value !== "object" || value === null) return false;
+  const { id, lines, revisions } = value as Record<string, unknown>;
+  return typeof id === "string" && Array.isArray(lines) && Array.isArray(revisions);
+}
+
+export async function fetchPurchaseOrders(
+  token: string,
+  params: PurchaseOrdersParams & { cursor?: string },
+  signal?: AbortSignal,
+  fetchImpl: typeof fetch = fetch,
+): Promise<PurchaseOrderListResponse> {
+  const url = withSearch("/v1/purchase-orders", { status: params.status, cursor: params.cursor });
+  return getJson(token, url, isPurchaseOrderList, "PURCHASE_ORDERS", signal, fetchImpl);
+}
+
+/** The orders delivered to the stores of the caller's branches, newest first, keyset paged. */
+export function purchaseOrdersQueryOptions(workspaceSlug: string | undefined, params: PurchaseOrdersParams) {
+  return listQueryOptions(
+    [...stockQueryKey(workspaceSlug), "orders", params.status ?? "ALL"],
+    workspaceSlug,
+    params.status === undefined ? {} : { status: params.status },
+    fetchPurchaseOrders,
+  );
+}
+
+export function usePurchaseOrders(params: PurchaseOrdersParams) {
+  const session = useActiveSession();
+  return useInfiniteQuery(purchaseOrdersQueryOptions(session?.workspaceSlug, params));
+}
+
+/** One order with its lines and every version sent. */
+export function purchaseOrderQueryOptions(workspaceSlug: string | undefined, orderId: string) {
+  return queryOptions<PurchaseOrderDetail>({
+    queryKey: [...stockQueryKey(workspaceSlug), "order", orderId],
+    // An order outside the caller's branches is a 404: show that at once.
+    retry: retryUnlessNotFound,
+    retryOnMount: false,
+    enabled: workspaceSlug !== undefined,
+    queryFn: authed((token, signal) =>
+      getJson(token, `/v1/purchase-orders/${encodeURIComponent(orderId)}`, isPurchaseOrderDetail, "PURCHASE_ORDER", signal, fetch),
+    ),
+  });
+}
+
+export function usePurchaseOrder(orderId: string) {
+  const session = useActiveSession();
+  return useQuery(purchaseOrderQueryOptions(session?.workspaceSlug, orderId));
+}

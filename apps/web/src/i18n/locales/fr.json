@@ -226,7 +226,10 @@
     "STOCK_COUNT_REASON_REQUIRED": "Le comptage diffère du système : indiquez pourquoi.",
     "STOCK_COUNT_ADMIN_DECIDES": "La Direction ne décide que les inventaires faits par un Administrateur. Demandez à un Administrateur.",
     "STOCK_COUNT_STALE": "Le stock a changé ou n’a pas pu être vérifié. Rejetez ce comptage et recomptez.",
-    "PARTY_NAME_TAKEN": "Un fournisseur porte déjà ce nom. Choisissez-le dans la liste, ou donnez à celui-ci un nom qui les distingue."
+    "PARTY_NAME_TAKEN": "Un fournisseur porte déjà ce nom. Choisissez-le dans la liste, ou donnez à celui-ci un nom qui les distingue.",
+    "PURCHASE_ORDER_NOT_REQUESTER": "Seuls la personne qui a demandé cette commande, un Administrateur ou la Direction peuvent l'annuler.",
+    "PURCHASE_ORDER_NOT_SUBMITTER": "Vous ne pouvez approuver vous-même qu'une commande que vous avez envoyée. Utilisez Approuver pour celle-ci.",
+    "PURCHASE_ORDER_BRANCH_FIXED": "L'agence d'une commande ne change pas. Annulez cette commande et faites-en une nouvelle."
   },
   "assets": {
     "notify": {
@@ -1055,7 +1058,8 @@
     "recordNumber": {
       "workOrder": "OT-{number}",
       "issue": "PB-{number}",
-      "pending": "numéro en attente"
+      "pending": "numéro en attente",
+      "purchaseOrder": "BC-{number}"
     }
   },
   "dataTable": {
@@ -1846,7 +1850,8 @@
         "parts": "Articles",
         "counts": "Inventaires",
         "overview": "Vue d’ensemble",
-        "movements": "Mouvements"
+        "movements": "Mouvements",
+        "orders": "Bons de commande"
       }
     },
     "parts": {
@@ -1916,7 +1921,11 @@
         "countMatched": "Inventaire enregistré : il correspond au système.",
         "countApproved": "Inventaire approuvé : le magasin est ajusté",
         "countRejected": "Inventaire rejeté",
-        "openingRecorded": "Stock d'ouverture enregistré"
+        "openingRecorded": "Stock d'ouverture enregistré",
+        "orderSubmitted": "Bon de commande envoyé. Il attend une approbation.",
+        "orderApproved": "Bon de commande approuvé",
+        "orderRejected": "Bon de commande rejeté",
+        "orderCancelled": "Bon de commande annulé"
       },
       "warnings": {
         "EVIDENCE_MISSING": "Aucune photo de facture jointe."
@@ -2173,6 +2182,102 @@
       "loading": "Chargement des mouvements…",
       "loadFailed": "Impossible de charger les mouvements.",
       "empty": "Aucun mouvement pour l’instant."
+    },
+    "orders": {
+      "loading": "Chargement des bons de commande…",
+      "loadFailed": "Impossible de charger les bons de commande.",
+      "empty": "Aucun bon de commande ici pour l'instant.",
+      "notFound": "Ce bon de commande n'existe pas, ou il appartient à une agence où vous ne travaillez pas.",
+      "filters": {
+        "show": "Afficher",
+        "ALL": "Tous",
+        "WAITING_APPROVAL": "En attente d'approbation",
+        "APPROVED": "Commandés",
+        "REJECTED": "Rejetés",
+        "CANCELLED": "Annulés"
+      },
+      "status": {
+        "WAITING_APPROVAL": "En attente d'approbation",
+        "APPROVED": "Commandé",
+        "REJECTED": "Rejeté",
+        "CANCELLED": "Annulé"
+      },
+      "columns": {
+        "number": "Commande",
+        "supplier": "Fournisseur",
+        "store": "Livrer à",
+        "total": "Total",
+        "requester": "Demandé par",
+        "status": "Statut"
+      },
+      "requestedLine": "{name}, {date}",
+      "storeLine": "{store}, {branch}",
+      "form": {
+        "description": "Une deuxième personne approuve la commande avant tout achat. Rien n'entre au magasin avant l'arrivée des articles.",
+        "correctTitle": "Corriger {number}",
+        "correctDescription": "Une nouvelle version part en approbation. La version rejetée reste dans l'historique.",
+        "who": "De qui, vers où",
+        "supplier": "Fournisseur",
+        "branch": "Livrer à",
+        "lines": "Lignes",
+        "line": "Ligne {position}",
+        "item": "Article",
+        "itemRequired": "Choisissez l'article à commander.",
+        "quantity": "Quantité",
+        "unitPrice": "Prix unitaire",
+        "addLine": "Ajouter une ligne",
+        "removeLine": "Retirer la ligne {position}",
+        "total": "Total"
+      },
+      "facts": {
+        "to": "Vers {store}, {branch}",
+        "requestedBy": "Demandé par {name}, {date}",
+        "order": "La commande",
+        "supplier": "Fournisseur",
+        "total": "Commandé",
+        "lines": "Lignes",
+        "version": "Version",
+        "note": "Note"
+      },
+      "lines": {
+        "item": "Article",
+        "quantity": "Quantité",
+        "unitPrice": "Prix unitaire",
+        "total": "Total"
+      },
+      "tabs": {
+        "lines": "Lignes"
+      },
+      "block": {
+        "waiting": "En attente d'approbation.",
+        "waitingYou": "En attente de votre approbation.",
+        "waitingFollow": "Un autre Administrateur ou la Direction décide.",
+        "waitingYouFollow": "{name} demande un achat de {total}.",
+        "selfFollow": "Un autre Administrateur ou membre de la Direction peut décider. Vous pouvez aussi l'approuver vous-même : l'historique le dira.",
+        "rejected": "Rejetée par {name}.",
+        "reason": "Motif : « {reason} ».",
+        "correct": "Corriger et renvoyer",
+        "cancelled": "Annulée par {name}.",
+        "ordered": "Commandée.",
+        "orderedFollow": "Approuvée par {name}.",
+        "selfApprovedFollow": "Approuvée par {name} (Direction) pour sa propre demande."
+      },
+      "decision": {
+        "approve": "Le fournisseur peut livrer à {store} dès l'approbation.",
+        "self": "Personne d'autre n'a vérifié cette commande. L'historique dira que vous l'avez approuvée vous-même.",
+        "reject": "{name} verra votre motif et pourra envoyer une version corrigée.",
+        "cancelling": "Plus rien n'est attendu de cette commande.",
+        "rejectReason": "Motif du rejet",
+        "cancelReason": "Motif de l'annulation",
+        "note": "Note (facultatif)"
+      },
+      "history": {
+        "submitted": "Version {version} envoyée par {name}",
+        "approved": "Version {version} approuvée par {name}",
+        "selfApproved": "Version {version} approuvée par {name} (Direction) pour sa propre demande",
+        "rejected": "Version {version} rejetée par {name}",
+        "cancelled": "Commande annulée par {name}"
+      }
     }
   },
   "persons": {
@@ -2618,7 +2723,8 @@
         "ACTIVITIES": "Activités",
         "MAINTENANCE": "Maintenance",
         "SCHEDULING": "Planification",
-        "INVENTORY": "Stock"
+        "INVENTORY": "Stock",
+        "PURCHASING": "Achats"
       },
       "categoryKind": {
         "ASSET_CLASS": "Classe d'actif",
@@ -3129,6 +3235,38 @@
       "submit": "Supprimer",
       "submitting": "Suppression…",
       "dismiss": "Le garder"
+    },
+    "submit-purchase-order": {
+      "label": "Nouveau bon de commande",
+      "short": "Nouvelle commande",
+      "submit": "Envoyer pour approbation",
+      "submitting": "Envoi…"
+    },
+    "approve-purchase-order": {
+      "label": "Approuver la commande",
+      "short": "Approuver",
+      "submit": "Approuver la commande",
+      "submitting": "Approbation…"
+    },
+    "reject-purchase-order": {
+      "label": "Rejeter la commande",
+      "short": "Rejeter",
+      "submit": "Rejeter la commande",
+      "submitting": "Rejet…",
+      "dismiss": "Garder la commande"
+    },
+    "self-approve-purchase-order": {
+      "label": "Approuver ma propre commande",
+      "short": "Approuver moi-même",
+      "submit": "Approuver ma propre commande",
+      "submitting": "Approbation…"
+    },
+    "cancel-purchase-order": {
+      "label": "Annuler la commande",
+      "short": "Annuler la commande",
+      "submit": "Annuler la commande",
+      "submitting": "Annulation…",
+      "dismiss": "Garder la commande"
     }
   },
   "vehicle": {

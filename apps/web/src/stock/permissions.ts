@@ -1,4 +1,5 @@
-import { seesStockValue, type Role } from "@routiq/contracts";
+import { seesStockValue, type ModuleCode, type Role } from "@routiq/contracts";
+import { contributes } from "@/modules/manifest.js";
 
 // role-config: who has Stock work (docs/specs/stock.md, Proposed 2). The
 // server enforces every read and write; these only decide what to offer.
@@ -76,4 +77,18 @@ export function canDecideCount(
   if (me === undefined || count.countedBy.principalId === me.principalId) return false;
   if (me.role === "ADMIN") return true;
   return me.role === "DIRECTOR" && count.countedByRole === "ADMIN";
+}
+
+/**
+ * The Purchase orders tab (GET /v1/purchase-orders): the Purchasing module's
+ * tab on the Stock page, for whoever orders and decides.
+ */
+export function canReadPurchaseOrders(
+  role: Role | undefined,
+  enabledModules: readonly ModuleCode[] | undefined,
+): boolean {
+  return (
+    contributes("pageTabs", "stock.orders", enabledModules) &&
+    (role === "DIRECTOR" || role === "ADMIN" || role === "TECHNICIAN")
+  );
 }
