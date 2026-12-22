@@ -10,11 +10,11 @@ The operator keeps correcting agents in this repo for the same mistakes. Change 
 
 Assume every contributor is an agent that sees only the files it opened, copies the nearest example, and takes the shortest path that compiles. Design the repo so a change that looks right from one file is right for the whole repo.
 
-This is the loop behind "How trust works here" in `AGENTS.md`. Its four rungs (architecture, static checks, guidance, human review) are the levels below, and the current plan is in `docs/audits/2026-09-25-trust-audit.md`.
+Stop each mistake at the highest rung that works: architecture, static checks, guidance, human review. Those rungs are the levels below, and the current plan is in `docs/audits/2026-09-25-trust-audit.md`.
 
 ## Find the mistake classes
 
-First, read recent commits, reverts, PR review comments (`gh pr view <n> --comments`), issues labelled `walkthrough-finding`, `AGENTS.md`, `apps/web/AGENTS.md`, and comments that explain workarounds. Group the mistakes into classes. A class counts once it has happened twice.
+First, read recent commits, reverts, PR review comments (`gh pr view <n> --comments`), issues labelled `walkthrough-finding`, `CLAUDE.md`, `apps/web/CLAUDE.md`, and comments that explain workarounds. Group the mistakes into classes. A class counts once it has happened twice.
 
 ## Fix each class at the highest level that works
 
@@ -29,6 +29,12 @@ Then fix the most frequent classes now, one commit each. Prove each new check fa
 
 ## Keep the rule table
 
-Last, keep the table in `AGENTS.md` that pairs each rule with what enforces it. When the operator corrects you, fix the mistake and add the rule. If the rule was already there and nothing enforces it, that's a repeat, so fix it at the highest level in the same change. Drop a rule once its mistake can't happen.
+Last, keep the table below, which pairs each rule with what enforces it. When the operator corrects you, fix the mistake and add the rule. If the rule was already there and nothing enforces it, that's a repeat, so fix it at the highest level in the same change. Drop a rule once its mistake can't happen.
+
+| Rule | Enforced by | Evidence |
+|---|---|---|
+| A migration takes the next free number after develop's last, with one matching journal entry, a later `when`, and its snapshot chained. Fetch before you lint. | Guards `M1`, `M2` | 0018 (`be5780a`), 0030 (#111), 0032 taken by #111, #117 and #123 |
+| Web tests wait with `findBy*` or `waitFor` and the shared wait in `apps/web/src/test-setup.ts`, never a longer timeout. | `apps/web/src/test-setup.test.tsx` | #67, #120, #132 |
+| An API test that runs a migration's SQL uses `createTestApp({ isolated: true })`. | Guard `T1` | #104 |
 
 **Reply:** each class with its evidence, the level you picked, and why a higher level didn't work.

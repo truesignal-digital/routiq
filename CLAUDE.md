@@ -1,10 +1,10 @@
-# CLAUDE.md — ROUTIQ
-
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository. The rules shared by every agent live in `AGENTS.md`; keep them there, not here.
-
-@AGENTS.md
-
-## Claude Code specifics
-
-- Skills live in `.agents/skills/` and are symlinked into `.claude/skills/`. `skills-lock.json` pins their upstream versions.
-- Before changing anything under `apps/web/`, read `apps/web/AGENTS.md` (also imported by `apps/web/CLAUDE.md`).
+- ROUTIQ is fleet operations and spend tracking for companies in Cameroon: French first, low-end Android, patchy connections. `ARCHITECTURE.md` and `docs/adr/` decide design, `CONTEXT.md` decides words, `docs/design/consistency/` decides screens, and ADR-0014 decides what to build next.
+- Every write is a versioned command through `registerCommand`, except those in ADR-0006. A shipped payload never changes shape; add `vN+1` and keep `vN` working. Every read goes through `defineRead` with its module, roles and branch scope. Tenant, actor and branch come from auth, never from the client.
+- Core never imports a module. Core is the shell, sign-in, roles, branches, people, parties, approvals, history, categories, settings and the design system; anything else, or anything unsure, is a module. Turning one off hides its UI and keeps its data.
+- 1 XAF is 1 minor unit; never divide by 100. Posted money, stock, readings, documents and notes are never edited; a new record supersedes or reverses them.
+- Warn about missing data instead of blocking, and never invent a value in a report. The offline outbox is planned, not built. Differences between customers are data, not code. Nothing here names another project or a personal host.
+- While you work, run one test file: `pnpm --filter @routiq/api exec vitest run <file>` (Docker must be up). At the end, run `pnpm typecheck && pnpm lint && pnpm test` once.
+- When a check blocks you, change the code or stop and ask. Never weaken a guard, raise a baseline by hand or lengthen a test timeout. Stop a repeated mistake with a type, a guard or a test before adding a line here.
+- Done means a test proves it, you looked at it in the running app (`verify-routiq` skill) beside its mockup, its row in `featuremap.html` is updated, and the PR into `develop` follows the `pr` skill. File anything else that looks broken as its own issue.
+- With CI green, start the `code-review` skill yourself on a different model (Opus builds, Fable reviews), then fix and re-review until it approves. Every new commit needs a fresh review.
+- Merge your own `claude/` PR into `develop` once `pnpm merge-gate <pr> --sha <head>` passes (`docs/agents/review-workflow.md`). Any other merge, anything the gate holds for the owner, and everything into `main` waits until the owner asks in words.
