@@ -5,7 +5,8 @@ import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browse
 /**
  * Stock moves from Douala to Yaoundé (docs/specs/stock-management.md,
  * "Transfer orders"). Yaoundé's Administrateur, who holds only that branch,
- * asks for 2 tires and 4 filters; the Administrateur approves; the Technicien
+ * is refused more filters than Douala can give, then asks for 2 tires and 4
+ * filters; the Administrateur approves; the Technicien
  * dispatches from Douala; Yaoundé counts 3 of the 4 filters and confirms, and
  * the last one stays in transit until Direction says it was lost. Cross-checked on
  * `GET /v1/transfer-orders/:id`. Precondition: Stock on, and Pneu 315/80 R22.5
@@ -20,7 +21,13 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   const lines = form.locator("[data-slot='transfer-line']");
   await fillLine(page, lines.nth(0), t, "pneu", /Pneu 315\/80/, "2");
   await form.getByRole("button", { name: t("Ajouter une ligne", "Add a line") }).click();
-  await fillLine(page, lines.nth(1), t, "filtre", /Filtre à huile/, "4");
+  await fillLine(page, lines.nth(1), t, "filtre", /Filtre à huile/, "9999");
+  await form.getByText(t("Disponible à Douala", "Available in Douala"), { exact: false }).nth(1).waitFor();
+  await form.getByRole("button", { name: t("Envoyer pour approbation", "Send for approval"), exact: true }).click();
+  await form.getByText(t("1 point à corriger", "1 thing to fix"), { exact: false }).waitFor();
+  await quiet();
+  await shot("over-available", { caption: "Douala does not have 9,999 filters, so nothing is sent", highlight: lines.nth(1) });
+  await lines.nth(1).getByLabel(t("Quantité", "Quantity"), { exact: false }).fill("4");
   await quiet();
   await shot("ask", { caption: "Amadou, in Yaoundé, asks Douala for 2 tires and 4 filters", highlight: form });
   await form.getByRole("button", { name: t("Envoyer pour approbation", "Send for approval"), exact: true }).click();
@@ -55,7 +62,10 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
 
   await reopen("admin");
   await action(t("Approuver", "Approve")).click();
-  await page.getByRole("dialog").getByRole("button", { name: t("Approuver le transfert", "Approve the transfer") }).click();
+  const approve = page.getByRole("dialog").getByRole("button", { name: t("Approuver le transfert", "Approve the transfer") });
+  const approveHeight = (await approve.boundingBox())?.height ?? 0;
+  if (approveHeight < 40) throw new Error(`the approve button is ${approveHeight} px tall, too small to tap`);
+  await approve.click();
   await action(t("Expédier", "Dispatch")).waitFor();
   await quiet();
   await shot("approved", { caption: "Boris approves; Douala can load", highlight: block });

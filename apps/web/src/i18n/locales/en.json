@@ -235,7 +235,8 @@
     "TRANSFER_NOT_REQUESTER": "Only the person who asked for this transfer, or an Administrator or the Director of the sending branch, can cancel it.",
     "TRANSFER_SETTLER_TOOK_PART": "You dispatched this transfer or confirmed its arrival. Someone else at the sending branch must settle what is missing.",
     "TRANSFER_SETTLEMENT_OVER_TRANSIT": "Fewer units than that are still in transit. Refresh the page and check the quantity.",
-    "TRANSFER_NOTHING_TO_DISPATCH": "The sending store holds none of these items. Count the store before you dispatch."
+    "TRANSFER_OVER_AVAILABLE": "The sending store does not have enough of one of these items once other transfers are counted. Check the quantities and try again.",
+    "TRANSFER_DISPATCH_OVER_LIMIT": "A line is above what was approved or what the store holds. Nothing was dispatched: check the quantities."
   },
   "assets": {
     "notify": {
@@ -2414,6 +2415,8 @@
       "storeLine": "{store}, {branch}",
       "requestedLine": "{name}, {date}",
       "itemsLine": "{count, plural, one {# item} other {# items}}, {units, plural, one {# unit} other {# units}}",
+      "itemsLineShort": "{count, plural, one {# item} other {# items}}, {sent} of {units, plural, one {# unit} other {# units}} sent",
+      "sentShort": "{status}, {sent} of {requested} sent",
       "filters": {
         "show": "Show",
         "ALL": "All",
@@ -2445,12 +2448,17 @@
         "from": "From",
         "to": "To",
         "sameBranch": "Choose two different branches.",
+        "toOwnOnly": "You are asking another branch for stock, so it can only go to a branch where you work.",
         "lines": "Items",
         "line": "Line {position}",
         "item": "Item",
         "itemRequired": "Choose the item to transfer.",
         "itemTwice": "This item is already on another line. Put the whole quantity on one line.",
         "quantity": "Quantity",
+        "available": "{available, plural, =0 {None available in {branch}} other {Available in {branch}: #}}",
+        "checking": "Checking the stock in {branch}…",
+        "notChecked": "Could not check the stock in {branch}. It is checked when you send.",
+        "overAvailable": "{available, plural, =0 {The sending store has none to give.} other {The sending store can give # at most.}} Units held for other transfers do not count.",
         "addLine": "Add a line",
         "removeLine": "Remove line {position}"
       },
@@ -2487,7 +2495,8 @@
         "inTransitOwnFollow": "You dispatched this transfer. Someone else confirms the arrival in {to}.",
         "complete": "Transfer complete.",
         "completeFollow": "Everything dispatched has arrived in {to}.",
-        "completeSettledFollow": "Nothing is in transit any more. The history says what became of the missing units."
+        "completeSettledFollow": "Nothing is in transit any more. The history says what became of the missing units.",
+        "notSent": "{count, plural, one {# of the {requested} units requested was} other {# of the {requested} units requested were}} not sent. Make a new transfer order if still needed."
       },
       "decision": {
         "approve": "{branch} can dispatch the items as soon as you approve.",
@@ -2495,7 +2504,11 @@
         "cancelling": "Nothing has left the store. This transfer cannot be reopened.",
         "rejectReason": "Reason for rejecting",
         "cancelReason": "Reason for cancelling",
-        "note": "Note (optional)"
+        "note": "Note (optional)",
+        "approveShort": "Approve once {branch} has the missing units, or reject the request.",
+        "short": "{branch} cannot send all of this now",
+        "shortLine": "{item}: {requested} requested, {available, plural, =0 {none available} other {# available}}",
+        "shortFollow": "Units held for other transfers do not count."
       },
       "count": {
         "dispatch": "Record what was really loaded for {branch}. Leave a line at 0 if the item is not leaving.",
@@ -2505,7 +2518,14 @@
         "inTransit": "In transit: {quantity}",
         "dispatchDate": "Dispatch date",
         "arrivalDate": "Arrival date",
-        "nothing": "Enter a quantity for at least one item."
+        "nothing": "Enter a quantity for at least one item.",
+        "overApproved": "No more than the approved quantity: {most}.",
+        "overOnHand": "{most, plural, =0 {The store has none of this item. Enter 0.} other {The store holds only #.}}",
+        "staying": "Some units will not be sent",
+        "stayingLine": "{item}: {sent, plural, =0 {none of {requested} leave} one {# of {requested} leaves} other {# of {requested} leave}}, {count, plural, one {# stays} other {# stay}}",
+        "stayingFollow": "This transfer is dispatched once. Ask for the rest with a new transfer order.",
+        "none": "The store has none of these items",
+        "noneFollow": "Receive or count the stock first, or cancel the transfer."
       },
       "settle": {
         "description": "Say what became of units that left {branch} and never arrived.",

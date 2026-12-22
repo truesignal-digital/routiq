@@ -14,6 +14,8 @@ import { movedLines, today, transferCountValues, type TransferCountValues } from
 import { TransferFacts } from "./TransferFacts.js";
 import { stockQueryKey } from "./useInventoryItems.js";
 
+const arrivalValues = transferCountValues();
+
 export interface TransferArrivalFormProps {
   transfer: TransferOrderDetail;
   client?: CommandClient | undefined;
@@ -51,7 +53,7 @@ export function TransferArrivalForm({ transfer, client = commandClient, onDismis
   }
 
   const state = useCommandForm<TransferCountValues, TransferCountValues>(
-    transferCountValues,
+    arrivalValues,
     "confirm-transfer-arrival",
     1,
     {

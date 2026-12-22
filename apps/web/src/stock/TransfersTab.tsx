@@ -47,7 +47,7 @@ function useTransferColumns(): DataTableColumn<TransferOrderListItem>[] {
       { ...column("requester", { phone: "hidden" }), cell: ({ row }) => requested(row.original) },
       {
         ...column("status", { phone: "status" }),
-        cell: ({ row }) => <TransferStatusBadge status={row.original.status} />,
+        cell: ({ row }) => <TransferStatusBadge transfer={row.original} />,
       },
     ];
   }, [t, recordNumber]);

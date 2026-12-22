@@ -235,7 +235,8 @@
     "TRANSFER_NOT_REQUESTER": "Seuls la personne qui a demandé ce transfert, un Administrateur ou la Direction de l'agence d'origine peuvent l'annuler.",
     "TRANSFER_SETTLER_TOOK_PART": "Vous avez expédié ce transfert ou confirmé son arrivée. Une autre personne de l'agence d'origine doit régler ce qui manque.",
     "TRANSFER_SETTLEMENT_OVER_TRANSIT": "Il reste moins d'unités en route que cela. Actualisez la page et vérifiez la quantité.",
-    "TRANSFER_NOTHING_TO_DISPATCH": "Le magasin d'origine n'a aucun de ces articles. Faites l'inventaire avant d'expédier."
+    "TRANSFER_OVER_AVAILABLE": "Le magasin d'origine n'a pas assez de l'un de ces articles, une fois les autres transferts comptés. Vérifiez les quantités et réessayez.",
+    "TRANSFER_DISPATCH_OVER_LIMIT": "Une ligne dépasse la quantité approuvée ou le stock du magasin. Rien n'a été expédié : vérifiez les quantités."
   },
   "assets": {
     "notify": {
@@ -2414,6 +2415,8 @@
       "storeLine": "{store}, {branch}",
       "requestedLine": "{name}, {date}",
       "itemsLine": "{count, plural, one {# article} other {# articles}}, {units, plural, one {# unité} other {# unités}}",
+      "itemsLineShort": "{count, plural, one {# article} other {# articles}}, {sent, plural, one {# unité expédiée} other {# unités expédiées}} sur {units}",
+      "sentShort": "{status}, {sent} sur {requested}",
       "filters": {
         "show": "Afficher",
         "ALL": "Tous",
@@ -2445,12 +2448,17 @@
         "from": "De",
         "to": "Vers",
         "sameBranch": "Choisissez deux agences différentes.",
+        "toOwnOnly": "Vous demandez du stock à une autre agence : il ne peut aller que vers une agence où vous travaillez.",
         "lines": "Articles",
         "line": "Ligne {position}",
         "item": "Article",
         "itemRequired": "Choisissez l'article à transférer.",
         "itemTwice": "Cet article est déjà sur une autre ligne. Mettez toute la quantité sur une seule ligne.",
         "quantity": "Quantité",
+        "available": "{available, plural, =0 {Aucune unité disponible à {branch}} other {Disponible à {branch} : #}}",
+        "checking": "Vérification du stock à {branch}…",
+        "notChecked": "Impossible de vérifier le stock à {branch}. Il sera vérifié à l'envoi.",
+        "overAvailable": "{available, plural, =0 {Le magasin d'origine n'a aucune unité à donner.} other {Le magasin d'origine peut en donner # au maximum.}} Les unités réservées pour d'autres transferts ne comptent pas.",
         "addLine": "Ajouter une ligne",
         "removeLine": "Retirer la ligne {position}"
       },
@@ -2487,7 +2495,8 @@
         "inTransitOwnFollow": "Vous avez expédié ce transfert. Une autre personne confirme l'arrivée à {to}.",
         "complete": "Transfert terminé.",
         "completeFollow": "Tout ce qui a été expédié est arrivé à {to}.",
-        "completeSettledFollow": "Plus rien n'est en route. L'historique dit ce que sont devenues les unités manquantes."
+        "completeSettledFollow": "Plus rien n'est en route. L'historique dit ce que sont devenues les unités manquantes.",
+        "notSent": "{count, plural, one {# des {requested} unités demandées n'a pas été expédiée} other {# des {requested} unités demandées n'ont pas été expédiées}}. Faites un nouvel ordre de transfert si besoin."
       },
       "decision": {
         "approve": "L'agence {branch} pourra expédier les articles dès l'approbation.",
@@ -2495,7 +2504,11 @@
         "cancelling": "Rien n'a quitté le magasin. Ce transfert ne pourra pas être rouvert.",
         "rejectReason": "Motif du rejet",
         "cancelReason": "Motif de l'annulation",
-        "note": "Note (facultatif)"
+        "note": "Note (facultatif)",
+        "approveShort": "Approuvez quand l'agence {branch} aura les unités manquantes, ou rejetez la demande.",
+        "short": "L'agence {branch} ne peut pas tout envoyer maintenant",
+        "shortLine": "{item} : {requested, plural, one {# demandé} other {# demandés}}, {available, plural, =0 {aucun disponible} one {# disponible} other {# disponibles}}",
+        "shortFollow": "Les unités réservées pour d'autres transferts ne comptent pas."
       },
       "count": {
         "dispatch": "Indiquez ce qui a vraiment été chargé pour {branch}. Laissez 0 si l'article ne part pas.",
@@ -2505,7 +2518,14 @@
         "inTransit": "En route : {quantity}",
         "dispatchDate": "Date d'expédition",
         "arrivalDate": "Date d'arrivée",
-        "nothing": "Indiquez une quantité pour au moins un article."
+        "nothing": "Indiquez une quantité pour au moins un article.",
+        "overApproved": "Pas plus que la quantité approuvée : {most}.",
+        "overOnHand": "{most, plural, =0 {Le magasin n'a plus cet article. Indiquez 0.} other {Le magasin n'en a que #.}}",
+        "staying": "Des unités ne partiront pas",
+        "stayingLine": "{item} : {sent, plural, =0 {rien ne part sur {requested}} one {# sur {requested} part} other {# sur {requested} partent}}, {count, plural, one {# reste} other {# restent}}",
+        "stayingFollow": "Ce transfert ne s'expédie qu'une fois. Demandez le reste avec un nouvel ordre de transfert.",
+        "none": "Le magasin n'a aucun de ces articles",
+        "noneFollow": "Enregistrez d'abord une réception ou un inventaire, ou annulez le transfert."
       },
       "settle": {
         "description": "Dites ce que sont devenues les unités parties de {branch} et jamais arrivées.",

@@ -18,7 +18,7 @@ import {
   type TransferOrderStatus,
 } from "@routiq/contracts";
 import { carriedShare, issueStock, receiveStock } from "@routiq/domain";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import {
   branches,
   stockMovements,
@@ -272,8 +272,81 @@ function shareOf(line: LineRow, { dispatched, inTransit }: LineProgress, quantit
 }
 
 /** Buckets are locked in item order, so two transfers of the same items cannot wait on each other. */
-function inItemOrder<Moved extends { line: LineRow }>(moved: readonly Moved[]): Moved[] {
+function inItemOrder<Moved extends { line: Pick<LineRow, "itemId"> }>(moved: readonly Moved[]): Moved[] {
   return [...moved].sort((a, b) => (a.line.itemId < b.line.itemId ? -1 : a.line.itemId > b.line.itemId ? 1 : 0));
+}
+
+/**
+ * Units of each item that open transfers hold in a store: asked for or
+ * approved, and not dispatched. They still count in the store's balance, and
+ * the workshop may still use them.
+ *
+ * Between transfers that already exist the first asked comes first: for one of
+ * them, only the approved ones and those asked for before it hold units, so
+ * two waiting transfers never block each other.
+ */
+export async function heldForTransfers(
+  tx: Tx | TenantTx,
+  workspaceId: string,
+  storeId: string,
+  itemIds: readonly string[],
+  transfer?: Pick<TransferRow, "id" | "transferNumber">,
+): Promise<ReadonlyMap<string, number>> {
+  const rows = await tx
+    .select({ itemId: transferOrderLines.itemId, units: sql<number>`sum(${transferOrderLines.quantity})::int` })
+    .from(transferOrderLines)
+    .innerJoin(
+      transferOrders,
+      and(eq(transferOrders.workspaceId, transferOrderLines.workspaceId), eq(transferOrders.id, transferOrderLines.transferId)),
+    )
+    .where(
+      and(
+        eq(transferOrderLines.workspaceId, workspaceId),
+        inArray(transferOrderLines.itemId, [...itemIds]),
+        eq(transferOrders.sourceStoreId, storeId),
+        isNull(transferOrders.cancelledAt),
+        isNull(transferOrders.dispatchedAt),
+        or(isNull(transferOrders.approved), eq(transferOrders.approved, true)),
+        transfer === undefined
+          ? undefined
+          : and(
+              ne(transferOrders.id, transfer.id),
+              or(eq(transferOrders.approved, true), lt(transferOrders.transferNumber, transfer.transferNumber)),
+            ),
+      ),
+    )
+    .groupBy(transferOrderLines.itemId);
+  return new Map(rows.map(({ itemId, units }) => [itemId, units]));
+}
+
+/** What a store can give a transfer: what it holds, less what other transfers hold there. */
+export function availableToTransfer(onHand: number, held: number): number {
+  return Math.max(0, onHand - held);
+}
+
+/**
+ * Refuses lines the source store cannot give. The buckets are locked first, so
+ * two transfers asked for at once are counted one after the other.
+ */
+async function requireAvailable(
+  tx: Tx,
+  ctx: CommandContext,
+  commandId: string,
+  storeId: string,
+  lines: readonly Pick<LineRow, "itemId" | "quantity">[],
+  transfer?: TransferRow,
+): Promise<void> {
+  const onHand = new Map<string, number>();
+  for (const { line } of inItemOrder(lines.map((line) => ({ line })))) {
+    onHand.set(line.itemId, Number(bucketOf(await lockBucket(tx, ctx, commandId, line.itemId, storeId)).qtyOnHand));
+  }
+  const held = await heldForTransfers(tx, ctx.workspaceId, storeId, [...onHand.keys()], transfer);
+  for (const { itemId, quantity } of lines) {
+    const available = availableToTransfer(onHand.get(itemId) ?? 0, held.get(itemId) ?? 0);
+    if (quantity > available) {
+      throw new CommandError(409, "TRANSFER_OVER_AVAILABLE", { itemId, requested: quantity, available });
+    }
+  }
 }
 
 interface MovementRequest {
@@ -339,8 +412,8 @@ function transferLabel(transfer: TransferRow): string {
 
 /**
  * `submit-transfer-order.v1` (docs/specs/stock-management.md). Somebody at
- * either end asks; it always waits for a second person, of the source branch,
- * and moves nothing.
+ * either end asks for what the source store can give; it always waits for a
+ * second person, of the source branch, and moves nothing.
  */
 const submitTransferOrderCommand: CommandDefinition<SubmitTransferOrderPayload> = {
   name: "submit-transfer-order",
@@ -369,6 +442,7 @@ const submitTransferOrderCommand: CommandDefinition<SubmitTransferOrderPayload> 
     const destination = await resolveTargetBranch(tx, ctx, envelope, payload.destinationBranchCode);
     const sourceStore = await ensureDefaultStockLocation(tx, ctx, envelope, source.branch.id);
     const destinationStore = await ensureDefaultStockLocation(tx, ctx, envelope, destination.branch.id);
+    await requireAvailable(tx, ctx, envelope.commandId, sourceStore.id, payload.lines);
 
     const [transfer] = await tx
       .insert(transferOrders)
@@ -427,6 +501,14 @@ async function decide(
   checkOptimisticVersion(envelope, transfer.rowVersion);
   const to = decision.approved ? "APPROVED" : "REJECTED";
   requireStage(transfer, ["WAITING_APPROVAL"], to);
+  if (decision.approved) {
+    const lines = await tx
+      .select({ itemId: transferOrderLines.itemId, quantity: transferOrderLines.quantity })
+      .from(transferOrderLines)
+      .where(and(eq(transferOrderLines.workspaceId, ctx.workspaceId), eq(transferOrderLines.transferId, transfer.id)))
+      .orderBy(asc(transferOrderLines.lineNo));
+    await requireAvailable(tx, ctx, envelope.commandId, transfer.sourceStoreId, lines, transfer);
+  }
   const decided = await updateTransfer(tx, ctx, transfer, {
     ...decision,
     decidedByPrincipalId: ctx.principalId,
@@ -443,7 +525,11 @@ async function decide(
   return { recordId: transfer.id, rowVersion: decided.rowVersion, recordStatus: to, warnings: [] };
 }
 
-/** `approve-transfer-order.v1`: the source branch gives its stock; the dispatcher refuses the requester. */
+/**
+ * `approve-transfer-order.v1`: the source branch gives its stock, if it still
+ * has it: the workshop may have used some since the request. The dispatcher
+ * refuses the requester.
+ */
 const approveTransferOrderCommand: CommandDefinition<ApproveTransferOrderPayload> = {
   name: "approve-transfer-order",
   version: 1,
@@ -504,10 +590,11 @@ const cancelTransferOrderCommand: CommandDefinition<CancelTransferOrderPayload> 
 };
 
 /**
- * `dispatch-transfer.v1`: the one dispatch. What leaves is capped by what was
- * approved and by what the books hold, under the bucket's lock, so a transfer
- * never takes a store below zero. Its value travels with the units and reaches
- * Money when they arrive.
+ * `dispatch-transfer.v1`: the one dispatch. What was loaded leaves, all of it,
+ * or nothing does: more than was approved, or than the books hold under the
+ * bucket's lock, is refused, so a transfer never takes a store below zero and
+ * never leaves units behind unnoticed. Its value travels with the units and
+ * reaches Money when they arrive.
  */
 const dispatchTransferCommand: CommandDefinition<DispatchTransferPayload> = {
   name: "dispatch-transfer",
@@ -522,43 +609,48 @@ const dispatchTransferCommand: CommandDefinition<DispatchTransferPayload> = {
     const transfer = await requireTransfer(tx, ctx, payload.transferId);
     requireStage(transfer, ["APPROVED"], "IN_TRANSIT");
     const lineOf = await linesByKey(tx, ctx, transfer.id);
-    const loaded = inItemOrder(payload.lines.map((moved) => ({ ...moved, line: lineOf(moved.lineKey) })));
-
-    const warnings = new Set<CommandWarningCode>();
-    const sent: { lineKey: string; quantity: number; excessQuantity: number; valueMinor: number }[] = [];
-    for (const { line, movementId, quantity: loadedQty } of loaded) {
-      const bucketRow = await lockBucket(tx, ctx, envelope.commandId, line.itemId, transfer.sourceStoreId);
-      const bucket = bucketOf(bucketRow);
-      const quantity = Math.min(loadedQty, line.quantity, Math.max(0, Number(bucket.qtyOnHand)));
-      const excessQuantity = loadedQty - quantity;
-      if (excessQuantity > 0) warnings.add("TRANSFER_DISPATCH_OVER_STOCK");
-      let carriedValueMinor = 0n;
-      if (quantity > 0) {
-        const issue = valuate(() => issueStock(bucket, BigInt(quantity)));
-        carriedValueMinor = issue.costMinor;
-        await writeMovement(tx, ctx, envelope, {
-          id: movementId,
-          kind: "TRANSFER_OUT",
-          line,
-          storeId: transfer.sourceStoreId,
-          economicDate: payload.economicDate,
-          quantity: -quantity,
-          valueMinor: -issue.costMinor,
-          financialEntryId: null,
-          bucketRow,
-          next: issue.bucket,
+    const loaded: (DispatchTransferPayload["lines"][number] & {
+      line: LineRow;
+      bucketRow: Awaited<ReturnType<typeof lockBucket>>;
+    })[] = [];
+    for (const moved of inItemOrder(payload.lines.map((moved) => ({ ...moved, line: lineOf(moved.lineKey) })))) {
+      const bucketRow = await lockBucket(tx, ctx, envelope.commandId, moved.line.itemId, transfer.sourceStoreId);
+      const onHand = Number(bucketOf(bucketRow).qtyOnHand);
+      if (moved.quantity > Math.min(moved.line.quantity, onHand)) {
+        throw new CommandError(409, "TRANSFER_DISPATCH_OVER_LIMIT", {
+          itemId: moved.line.itemId,
+          loaded: moved.quantity,
+          approved: moved.line.quantity,
+          onHand,
         });
       }
+      loaded.push({ ...moved, bucketRow });
+    }
+
+    const sent: { lineKey: string; quantity: number; valueMinor: number }[] = [];
+    for (const { line, movementId, quantity, bucketRow } of loaded) {
+      const issue = valuate(() => issueStock(bucketOf(bucketRow), BigInt(quantity)));
+      await writeMovement(tx, ctx, envelope, {
+        id: movementId,
+        kind: "TRANSFER_OUT",
+        line,
+        storeId: transfer.sourceStoreId,
+        economicDate: payload.economicDate,
+        quantity: -quantity,
+        valueMinor: -issue.costMinor,
+        financialEntryId: null,
+        bucketRow,
+        next: issue.bucket,
+      });
       await tx.insert(transferDispatchLines).values({
         workspaceId: ctx.workspaceId,
         transferLineId: line.id,
-        movementId: quantity > 0 ? movementId : null,
-        excessQty: excessQuantity,
+        movementId,
+        excessQty: 0,
         createdByCommandId: envelope.commandId,
       });
-      sent.push({ lineKey: line.lineKey, quantity, excessQuantity, valueMinor: Number(carriedValueMinor) });
+      sent.push({ lineKey: line.lineKey, quantity, valueMinor: Number(issue.costMinor) });
     }
-    if (sent.every((line) => line.quantity === 0)) throw new CommandError(409, "TRANSFER_NOTHING_TO_DISPATCH");
 
     const dispatched = await updateTransfer(tx, ctx, transfer, {
       dispatchedAt: new Date(),
@@ -577,7 +669,7 @@ const dispatchTransferCommand: CommandDefinition<DispatchTransferPayload> = {
       recordId: transfer.id,
       rowVersion: dispatched.rowVersion,
       recordStatus: "IN_TRANSIT",
-      warnings: [...warnings],
+      warnings: [],
     };
   },
 };
@@ -624,6 +716,12 @@ const confirmTransferArrivalCommand: CommandDefinition<ConfirmTransferArrivalPay
         };
       }),
     );
+
+    // Before any number is drawn, as an issue or a delivery does, so an arrival
+    // never holds a number that whoever holds one of these buckets waits for.
+    for (const { line, quantity } of arrived) {
+      if (quantity > 0) await lockBucket(tx, ctx, envelope.commandId, line.itemId, transfer.destinationStoreId);
+    }
 
     const totalMinor = arrived.reduce((sum, { valueMinor }) => sum + valueMinor, 0n);
     const children: CommandOutcomeChild[] = [];

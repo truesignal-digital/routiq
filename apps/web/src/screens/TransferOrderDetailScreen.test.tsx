@@ -74,6 +74,26 @@ describe("TransferOrderDetailScreen", () => {
     expect(button("Dispatch")).toBeNull();
   });
 
+  it("tells the approver which items the store cannot send", async () => {
+    const [filters, tyres] = transferOrder().lines;
+    const lines = [{ ...filters!, sourceAvailable: 6 }, tyres!];
+    show(transferOrder({ lines }));
+    expect(await screen.findByText("Filtre à huile: 10 requested, 6 available")).toBeTruthy();
+    cleanup();
+    show(transferOrder({ lines }), { principalId: transferOrder().requester.principalId! });
+    await screen.findByText(/You asked for this transfer/);
+    expect(screen.queryByText("Filtre à huile: 10 requested, 6 available")).toBeNull();
+  });
+
+  it("never calls a transfer that left short plainly complete", async () => {
+    show(transferInTransit({ status: "COMPLETE", inTransitUnits: 0, dispatchedUnits: 10 }));
+    expect(await screen.findByText("Complete, 10 of 14 sent")).toBeTruthy();
+    expect(screen.queryByText("Complete")).toBeNull();
+    cleanup();
+    show(transferInTransit({ status: "COMPLETE", inTransitUnits: 0 }));
+    expect(await screen.findByText("Complete")).toBeTruthy();
+  });
+
   it("tells the requester that someone else decides", async () => {
     show(transferOrder(), { principalId: transferOrder().requester.principalId! });
     expect(await screen.findByText(/You asked for this transfer/)).toBeTruthy();

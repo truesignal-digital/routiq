@@ -22,6 +22,7 @@ export function transferOrder(over: Partial<TransferOrderDetail> = {}): Transfer
     lineCount: 2,
     requestedUnits: 14,
     inTransitUnits: 0,
+    dispatchedUnits: null,
     rowVersion: 2,
     lines: [
       {
@@ -31,6 +32,7 @@ export function transferOrder(over: Partial<TransferOrderDetail> = {}): Transfer
         item: { id: "11111111-1111-4111-8111-111111111111", name: "Filtre à huile", unit: "PIECE" },
         requestedQuantity: 10,
         sourceOnHand: 25,
+        sourceAvailable: 25,
       },
       {
         ...line,
@@ -39,6 +41,7 @@ export function transferOrder(over: Partial<TransferOrderDetail> = {}): Transfer
         item: { id: "11111111-1111-4111-8111-111111111112", name: "Pneu 315/80", unit: "PIECE" },
         requestedQuantity: 4,
         sourceOnHand: 6,
+        sourceAvailable: 6,
       },
     ],
     decision: null,
@@ -59,9 +62,10 @@ export function transferInTransit(over: Partial<TransferOrderDetail> = {}): Tran
     ...order,
     status: "IN_TRANSIT",
     inTransitUnits: 7,
+    dispatchedUnits: 14,
     lines: [
-      { ...filters!, dispatchedQuantity: 10, confirmedQuantity: 7, inTransitQuantity: 3 },
-      { ...tyres!, dispatchedQuantity: 4, inTransitQuantity: 4 },
+      { ...filters!, sourceAvailable: null, dispatchedQuantity: 10, confirmedQuantity: 7, inTransitQuantity: 3 },
+      { ...tyres!, sourceAvailable: null, dispatchedQuantity: 4, inTransitQuantity: 4 },
     ],
     dispatch: {
       by: awa,
