@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { Ban, Check, Clock, ShoppingCart, X } from "lucide-react";
+import { Ban, Check, Clock, PackageCheck, ShoppingCart, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { HistoryActor, PurchaseOrderDetail, PurchaseOrderLineView } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
@@ -15,11 +15,13 @@ import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format.js";
 import { isNotFound } from "@/lib/query-retry.js";
 import { useRecordNumber } from "@/lib/record-number.js";
-import { canCancelOrder, canDecideOrder, canOrder, canSelfApproveOrder } from "@/purchasing/permissions.js";
+import { canCancelOrder, canDecideOrder, canOrder, canReceiveOrder, canSelfApproveOrder } from "@/purchasing/permissions.js";
+import { PurchaseDeliveries } from "@/purchasing/PurchaseDeliveries.js";
 import { PurchaseOrderDecisionForm, type PurchaseOrderDecision } from "@/purchasing/PurchaseOrderDecisionForm.js";
 import { PurchaseOrderForm } from "@/purchasing/PurchaseOrderForm.js";
 import { PurchaseOrderHistory } from "@/purchasing/PurchaseOrderHistory.js";
 import { PurchaseOrderStatusBadge } from "@/purchasing/PurchaseOrderStatusBadge.js";
+import { expectedOf, PurchaseReceiptForm } from "@/purchasing/PurchaseReceiptForm.js";
 import { usePurchaseOrder } from "@/purchasing/usePurchaseOrders.js";
 import { OtherBranchNotice } from "@/shell/BranchScopeNotices.js";
 import { canReadPurchaseOrders } from "@/stock/permissions.js";
@@ -64,7 +66,7 @@ export function PurchaseOrderDetailScreen() {
   return <OrderPage order={query.data} />;
 }
 
-type OpenForm = PurchaseOrderDecision | "correct";
+type OpenForm = PurchaseOrderDecision | "correct" | "receive";
 
 function OrderPage({ order }: { order: PurchaseOrderDetail }) {
   const { t } = useTranslation();
@@ -83,7 +85,7 @@ function OrderPage({ order }: { order: PurchaseOrderDetail }) {
     <PageContainer className="pb-28 md:pb-6">
       <RecordHeader
         name={recordNumber("purchase_order", order.orderNumber)}
-        status={<PurchaseOrderStatusBadge status={order.status} />}
+        status={<PurchaseOrderStatusBadge order={order} />}
         facts={[
           order.supplier.name,
           t("stock.orders.facts.to", place),
@@ -113,6 +115,13 @@ function OrderPage({ order }: { order: PurchaseOrderDetail }) {
           <RecordTabs
             label={t("record.tabs.label")}
             overview={{ key: "overview", label: t("stock.orders.tabs.lines"), marker: <TabCount n={order.lines.length} /> }}
+            work={[
+              {
+                key: "deliveries",
+                label: t("stock.orders.tabs.receipts"),
+                marker: order.deliveries.length > 0 ? <TabCount n={order.deliveries.length} /> : undefined,
+              },
+            ]}
             history={{ key: "history", label: t("record.tabs.history") }}
             active={tab}
             onSelect={(next) =>
@@ -131,6 +140,15 @@ function OrderPage({ order }: { order: PurchaseOrderDetail }) {
               value={formatMoney(order.totalMinor, { currency: order.currency })}
               strong
             />
+            {order.deliveries.length > 0 && (
+              <ContextRow
+                label={t("stock.orders.facts.received")}
+                value={formatMoney(
+                  order.deliveries.reduce((sum, delivery) => sum + delivery.valueMinor, 0),
+                  { currency: order.currency },
+                )}
+              />
+            )}
             <ContextRow label={t("stock.orders.facts.supplier")} value={order.supplier.name} />
             <ContextRow label={t("stock.orders.facts.version")} value={order.revisionNo} />
             {current?.decisionNote != null && (
@@ -140,11 +158,13 @@ function OrderPage({ order }: { order: PurchaseOrderDetail }) {
         }
       >
         {tab === "overview" && <OrderLines order={order} />}
+        {tab === "deliveries" && <PurchaseDeliveries order={order} />}
         {tab === "history" && <PurchaseOrderHistory order={order} />}
       </RecordBody>
 
       {open === "correct" && <PurchaseOrderForm order={order} onDismiss={() => setOpen(undefined)} />}
-      {open !== undefined && open !== "correct" && (
+      {open === "receive" && <PurchaseReceiptForm order={order} onDismiss={() => setOpen(undefined)} />}
+      {open !== undefined && open !== "correct" && open !== "receive" && (
         <PurchaseOrderDecisionForm
           key={open}
           order={order}
@@ -189,6 +209,29 @@ function useOrderStatusBlock(order: PurchaseOrderDetail, onOpen: (form: OpenForm
     };
   }
   if (order.status === "APPROVED") {
+    const receive = canReceiveOrder(me, order)
+      ? { action: <Button onClick={() => onOpen("receive")}>{label("receive-purchase-order")}</Button> }
+      : {};
+    if (order.delivery === "COMPLETE") {
+      return {
+        tone: "success",
+        icon: PackageCheck,
+        lead: t("stock.orders.block.complete"),
+        follow: t("stock.orders.block.completeFollow", { date: formatDate(order.deliveries[0]?.economicDate) }),
+      };
+    }
+    if (order.delivery === "PARTIAL") {
+      return {
+        tone: "waiting",
+        icon: PackageCheck,
+        lead: t("stock.orders.block.partial"),
+        follow: t("stock.orders.block.expectedFollow", {
+          count: order.lines.reduce((sum, line) => sum + expectedOf(line), 0),
+          supplier: order.supplier.name,
+        }),
+        ...receive,
+      };
+    }
     return {
       tone: "neutral",
       icon: Check,
@@ -199,6 +242,7 @@ function useOrderStatusBlock(order: PurchaseOrderDetail, onOpen: (form: OpenForm
           : "stock.orders.block.orderedFollow",
         { name: nameOf(current?.decidedBy) },
       ),
+      ...receive,
     };
   }
   if (canDecideOrder(me, order)) {
@@ -250,6 +294,8 @@ function OrderLines({ order }: { order: PurchaseOrderDetail }) {
     };
     const quantity = (line: PurchaseOrderLineView) =>
       t("stock.count.quantityUnit", { quantity: line.quantity, unit: t(`stock.units.${line.item.unit}`) });
+    const received = (line: PurchaseOrderLineView) =>
+      t("stock.orders.lines.receivedOf", { received: line.receivedQuantity, ordered: line.quantity });
     const money = (amount: number) => formatMoney(amount, { currency: order.currency });
     return [
       {
@@ -263,6 +309,10 @@ function OrderLines({ order }: { order: PurchaseOrderDetail }) {
       {
         ...column("unitPrice", { phone: "meta", phoneText: (line) => money(line.unitPriceMinor) }),
         cell: ({ row }) => <span className="tabular-nums">{money(row.original.unitPriceMinor)}</span>,
+      },
+      {
+        ...column("received", { phone: "meta", phoneText: received }),
+        cell: ({ row }) => <span className="tabular-nums">{received(row.original)}</span>,
       },
       {
         ...column("total", { phone: "status" }),

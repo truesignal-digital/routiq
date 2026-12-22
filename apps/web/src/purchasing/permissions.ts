@@ -4,7 +4,7 @@ import type { PurchaseOrderListItem, Role } from "@routiq/contracts";
 // The server enforces every write; these only decide what to offer.
 
 type Viewer = { role: Role; principalId: string } | undefined;
-type Order = Pick<PurchaseOrderListItem, "status" | "submittedBy" | "requester">;
+type Order = Pick<PurchaseOrderListItem, "status" | "submittedBy" | "requester" | "delivery">;
 
 /** Asking for a purchase, and correcting a rejected one (submit-purchase-order). */
 export function canOrder(role: Role | undefined): boolean {
@@ -24,9 +24,15 @@ export function canSelfApproveOrder(me: Viewer, order: Order): boolean {
   );
 }
 
-/** Cancel: whoever asked for it, an Administrateur or Direction. */
+/** Receive a delivery (receive-purchase-order): whoever keeps the store, while the order still expects something. */
+export function canReceiveOrder(me: Viewer, order: Order): boolean {
+  return canOrder(me?.role) && order.status === "APPROVED" && order.delivery !== "COMPLETE";
+}
+
+/** Cancel: whoever asked for it, an Administrateur or Direction, until something is in the store. */
 export function canCancelOrder(me: Viewer, order: Order): boolean {
   if (me === undefined || order.status === "CANCELLED") return false;
+  if (order.delivery === "PARTIAL" || order.delivery === "COMPLETE") return false;
   if (me.role === "ADMIN" || me.role === "DIRECTOR") return true;
   return me.role === "TECHNICIAN" && order.requester.principalId === me.principalId;
 }

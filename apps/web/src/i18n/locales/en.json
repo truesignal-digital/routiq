@@ -229,7 +229,9 @@
     "PARTY_NAME_TAKEN": "A supplier with this name already exists. Pick it from the list, or give this one a name that tells them apart.",
     "PURCHASE_ORDER_NOT_REQUESTER": "Only the person who asked for this order, an Administrator or the Director can cancel it.",
     "PURCHASE_ORDER_NOT_SUBMITTER": "You can approve yourself only an order you sent. Use Approve for this one.",
-    "PURCHASE_ORDER_BRANCH_FIXED": "The branch of an order cannot change. Cancel this order and make a new one."
+    "PURCHASE_ORDER_BRANCH_FIXED": "The branch of an order cannot change. Cancel this order and make a new one.",
+    "PURCHASE_ORDER_ALREADY_RECEIVED": "Items from this order are already in the store, so it can no longer be cancelled.",
+    "STOCK_RECEIPT_FROM_ORDER": "This receipt belongs to a purchase order, so it cannot be cancelled here."
   },
   "assets": {
     "notify": {
@@ -1109,7 +1111,8 @@
     "VEHICLE_GROUNDED": "This vehicle is grounded right now. It must be released to service before it leaves.",
     "TRIP_STARTED_OFF_PLAN": "Started with a vehicle or driver other than the one planned.",
     "TRIP_STARTED_AFTER_CANCELLATION": "This activity had been cancelled, but it was started offline. It is running again.",
-    "STOCK_NEGATIVE_BALANCE": "The store had fewer than that, so its balance is below zero. Count the shelf and receive what is missing."
+    "STOCK_NEGATIVE_BALANCE": "The store had fewer than that, so its balance is below zero. Count the shelf and receive what is missing.",
+    "PURCHASE_RECEIPT_OVER_ORDER": "More came than the order still expected. The extra was not added to the store."
   },
   "activities": {
     "title": "Activities",
@@ -1925,7 +1928,8 @@
         "orderSubmitted": "Purchase order sent. It waits for approval.",
         "orderApproved": "Purchase order approved",
         "orderRejected": "Purchase order rejected",
-        "orderCancelled": "Purchase order cancelled"
+        "orderCancelled": "Purchase order cancelled",
+        "orderReceived": "Delivery received"
       },
       "warnings": {
         "EVIDENCE_MISSING": "No invoice photo attached."
@@ -1986,6 +1990,7 @@
       "entry": "Invoice in Money",
       "warranty": "Warranty",
       "kmLimit": "{km, number} km",
+      "order": "Purchase order",
       "quantityWithUnit": "{quantity} {unit}",
       "openReversal": "See the cancellation",
       "openReceipt": "See the cancelled receipt"
@@ -2236,6 +2241,7 @@
         "supplier": "Supplier",
         "total": "Ordered",
         "lines": "Lines",
+        "received": "In the store",
         "version": "Version",
         "note": "Note"
       },
@@ -2243,9 +2249,12 @@
         "item": "Item",
         "quantity": "Quantity",
         "unitPrice": "Unit price",
-        "total": "Total"
+        "total": "Total",
+        "received": "Received",
+        "receivedOf": "{received} of {ordered}"
       },
       "tabs": {
+        "receipts": "Deliveries",
         "lines": "Lines"
       },
       "block": {
@@ -2258,6 +2267,10 @@
         "reason": "Reason: “{reason}”.",
         "correct": "Correct and send again",
         "cancelled": "Cancelled by {name}.",
+        "partial": "Partly received.",
+        "complete": "Everything is in the store.",
+        "expectedFollow": "{count, plural, one {# item is} other {# items are}} still expected from {supplier}.",
+        "completeFollow": "The last delivery came in on {date}.",
         "ordered": "Ordered.",
         "orderedFollow": "Approved by {name}.",
         "selfApprovedFollow": "Self-approved by {name}, Director."
@@ -2272,11 +2285,46 @@
         "note": "Note (optional)"
       },
       "history": {
+        "receivedLine": "{item} × {quantity}",
+        "refusedLine": "{line} not accepted",
+        "received": "Delivery received by {name}",
         "submitted": "Version {version} sent by {name}",
         "approved": "Version {version} approved by {name}",
         "selfApproved": "Version {version} self-approved by {name}, Director",
         "rejected": "Version {version} rejected by {name}",
         "cancelled": "Order cancelled by {name}"
+      },
+      "delivery": {
+        "PARTIAL": "Partly received",
+        "COMPLETE": "Received"
+      },
+      "refusal": {
+        "DAMAGED": "Damaged",
+        "WRONG_ITEM": "Wrong item",
+        "OVER_ORDER": "Not ordered"
+      },
+      "receive": {
+        "description": "Count what arrived. You can receive the rest later.",
+        "from": "{number} · {supplier}, to {store}, {branch}",
+        "what": "What arrived",
+        "progress": "{expected} {unit} still expected, {ordered} ordered",
+        "accepted": "Put in the store",
+        "refused": "Not accepted",
+        "refusedHelp": "What went back with the supplier. Leave empty when everything is fine.",
+        "reason": "Why it was not accepted",
+        "reasonRequired": "Say why it was not accepted.",
+        "nothing": "Enter what arrived.",
+        "delivery": "The delivery",
+        "date": "Received on",
+        "note": "Delivery note number"
+      },
+      "deliveries": {
+        "empty": "Nothing has arrived yet.",
+        "title": "Received on {date}",
+        "by": "By {name}",
+        "note": "Delivery note {number}",
+        "accepted": "Put in the store",
+        "refused": "Not accepted"
       }
     }
   },
@@ -3267,6 +3315,12 @@
       "submit": "Cancel the order",
       "submitting": "Cancelling…",
       "dismiss": "Keep order"
+    },
+    "receive-purchase-order": {
+      "label": "Receive a delivery",
+      "short": "Receive",
+      "submit": "Put in the store",
+      "submitting": "Receiving…"
     }
   },
   "vehicle": {

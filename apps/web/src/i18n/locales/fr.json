@@ -229,7 +229,9 @@
     "PARTY_NAME_TAKEN": "Un fournisseur porte déjà ce nom. Choisissez-le dans la liste, ou donnez à celui-ci un nom qui les distingue.",
     "PURCHASE_ORDER_NOT_REQUESTER": "Seuls la personne qui a demandé cette commande, un Administrateur ou la Direction peuvent l'annuler.",
     "PURCHASE_ORDER_NOT_SUBMITTER": "Vous ne pouvez approuver vous-même qu'une commande que vous avez envoyée. Utilisez Approuver pour celle-ci.",
-    "PURCHASE_ORDER_BRANCH_FIXED": "L'agence d'une commande ne change pas. Annulez cette commande et faites-en une nouvelle."
+    "PURCHASE_ORDER_BRANCH_FIXED": "L'agence d'une commande ne change pas. Annulez cette commande et faites-en une nouvelle.",
+    "PURCHASE_ORDER_ALREADY_RECEIVED": "Des articles de cette commande sont déjà au magasin : elle ne peut plus être annulée.",
+    "STOCK_RECEIPT_FROM_ORDER": "Cette réception vient d'un bon de commande : elle ne peut pas être annulée ici."
   },
   "assets": {
     "notify": {
@@ -1109,7 +1111,8 @@
     "VEHICLE_GROUNDED": "Ce véhicule est immobilisé en ce moment. Il doit être remis en service avant de partir.",
     "TRIP_STARTED_OFF_PLAN": "Démarré avec un autre véhicule ou un autre chauffeur que ceux prévus.",
     "TRIP_STARTED_AFTER_CANCELLATION": "Cette activité avait été annulée, mais elle a été démarrée hors connexion. Elle est de nouveau en cours.",
-    "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Comptez l'étagère et réceptionnez ce qui manque."
+    "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Comptez l'étagère et réceptionnez ce qui manque.",
+    "PURCHASE_RECEIPT_OVER_ORDER": "Il est arrivé plus que ce que la commande attendait encore. Le surplus n'est pas entré au magasin."
   },
   "activities": {
     "title": "Activités",
@@ -1925,7 +1928,8 @@
         "orderSubmitted": "Bon de commande envoyé. Il attend une approbation.",
         "orderApproved": "Bon de commande approuvé",
         "orderRejected": "Bon de commande rejeté",
-        "orderCancelled": "Bon de commande annulé"
+        "orderCancelled": "Bon de commande annulé",
+        "orderReceived": "Livraison réceptionnée"
       },
       "warnings": {
         "EVIDENCE_MISSING": "Aucune photo de facture jointe."
@@ -1986,6 +1990,7 @@
       "entry": "Facture dans Argent",
       "warranty": "Garantie",
       "kmLimit": "{km, number} km",
+      "order": "Bon de commande",
       "quantityWithUnit": "{quantity} {unit}",
       "openReversal": "Voir l'annulation",
       "openReceipt": "Voir la réception annulée"
@@ -2236,6 +2241,7 @@
         "supplier": "Fournisseur",
         "total": "Commandé",
         "lines": "Lignes",
+        "received": "Au magasin",
         "version": "Version",
         "note": "Note"
       },
@@ -2243,9 +2249,12 @@
         "item": "Article",
         "quantity": "Quantité",
         "unitPrice": "Prix unitaire",
-        "total": "Total"
+        "total": "Total",
+        "received": "Reçu",
+        "receivedOf": "{received} sur {ordered}"
       },
       "tabs": {
+        "receipts": "Livraisons",
         "lines": "Lignes"
       },
       "block": {
@@ -2258,6 +2267,10 @@
         "reason": "Motif : « {reason} ».",
         "correct": "Corriger et renvoyer",
         "cancelled": "Annulée par {name}.",
+        "partial": "Réceptionnée en partie.",
+        "complete": "Tout est au magasin.",
+        "expectedFollow": "{count, plural, one {# article est encore attendu} other {# articles sont encore attendus}} de {supplier}.",
+        "completeFollow": "La dernière livraison est arrivée le {date}.",
         "ordered": "Commandée.",
         "orderedFollow": "Approuvée par {name}.",
         "selfApprovedFollow": "Approuvée par {name} (Direction) pour sa propre demande."
@@ -2272,11 +2285,46 @@
         "note": "Note (facultatif)"
       },
       "history": {
+        "receivedLine": "{item} × {quantity}",
+        "refusedLine": "{line} non accepté",
+        "received": "Livraison réceptionnée par {name}",
         "submitted": "Version {version} envoyée par {name}",
         "approved": "Version {version} approuvée par {name}",
         "selfApproved": "Version {version} approuvée par {name} (Direction) pour sa propre demande",
         "rejected": "Version {version} rejetée par {name}",
         "cancelled": "Commande annulée par {name}"
+      },
+      "delivery": {
+        "PARTIAL": "Réceptionnée en partie",
+        "COMPLETE": "Réceptionnée"
+      },
+      "refusal": {
+        "DAMAGED": "Abîmé",
+        "WRONG_ITEM": "Mauvais article",
+        "OVER_ORDER": "Non commandé"
+      },
+      "receive": {
+        "description": "Comptez ce qui est arrivé. Le reste pourra être réceptionné plus tard.",
+        "from": "{number} · {supplier}, vers {store}, {branch}",
+        "what": "Ce qui est arrivé",
+        "progress": "{expected} {unit} encore attendus, {ordered} commandés",
+        "accepted": "Entré au magasin",
+        "refused": "Non accepté",
+        "refusedHelp": "Ce qui est reparti avec le fournisseur. Laissez vide si tout est bon.",
+        "reason": "Pourquoi ce n'est pas accepté",
+        "reasonRequired": "Dites pourquoi ce n'est pas accepté.",
+        "nothing": "Saisissez ce qui est arrivé.",
+        "delivery": "La livraison",
+        "date": "Date de réception",
+        "note": "Numéro du bon de livraison"
+      },
+      "deliveries": {
+        "empty": "Rien n'est encore arrivé.",
+        "title": "Réceptionnée le {date}",
+        "by": "Par {name}",
+        "note": "Bon de livraison {number}",
+        "accepted": "Entré au magasin",
+        "refused": "Non accepté"
       }
     }
   },
@@ -3267,6 +3315,12 @@
       "submit": "Annuler la commande",
       "submitting": "Annulation…",
       "dismiss": "Garder la commande"
+    },
+    "receive-purchase-order": {
+      "label": "Réceptionner une livraison",
+      "short": "Réceptionner",
+      "submit": "Entrer au magasin",
+      "submitting": "Réception…"
     }
   },
   "vehicle": {

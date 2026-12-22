@@ -11,7 +11,7 @@ interface HistoryLine {
 
 /**
  * Everything decided about one order, newest first: each version sent, who
- * approved or rejected it and why, and the cancellation. A Director's approval
+ * approved or rejected it and why, each delivery, and the cancellation. A Director's approval
  * of their own order says so (ADR-0017).
  */
 export function PurchaseOrderHistory({ order }: { order: PurchaseOrderDetail }) {
@@ -42,6 +42,17 @@ export function PurchaseOrderHistory({ order }: { order: PurchaseOrderDetail }) 
             detail: order.cancellation.reason,
           },
         ]),
+    ...order.deliveries.map((delivery) => ({
+      key: delivery.id,
+      at: delivery.receivedAt,
+      text: t("stock.orders.history.received", { name: nameOf(delivery.receivedBy) }),
+      detail: [...delivery.accepted, ...delivery.refused.map((line) => ({ ...line, refused: true }))]
+        .map((line) => {
+          const text = t("stock.orders.history.receivedLine", { item: line.item.name, quantity: line.quantity });
+          return "refused" in line ? t("stock.orders.history.refusedLine", { line: text }) : text;
+        })
+        .join(", "),
+    })),
     ...order.revisions.flatMap((revision) => [
       ...decision(revision),
       {

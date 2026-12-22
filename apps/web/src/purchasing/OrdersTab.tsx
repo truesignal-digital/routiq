@@ -53,7 +53,7 @@ function useOrderColumns(): DataTableColumn<PurchaseOrderListItem>[] {
       { ...column("requester", { phone: "hidden" }), cell: ({ row }) => requested(row.original) },
       {
         ...column("status", { phone: "status" }),
-        cell: ({ row }) => <PurchaseOrderStatusBadge status={row.original.status} />,
+        cell: ({ row }) => <PurchaseOrderStatusBadge order={row.original} />,
       },
     ];
   }, [t, recordNumber]);
