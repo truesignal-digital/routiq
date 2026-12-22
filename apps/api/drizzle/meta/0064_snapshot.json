@@ -6628,6 +6628,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
+        },
+        "created_by_command_id": {
+          "name": "created_by_command_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
         }
       },
       "indexes": {
@@ -6706,6 +6712,19 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "purchase_receipt_lines_created_by_command_id_commands_id_fk": {
+          "name": "purchase_receipt_lines_created_by_command_id_commands_id_fk",
+          "tableFrom": "purchase_receipt_lines",
+          "tableTo": "commands",
+          "columnsFrom": [
+            "created_by_command_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6764,6 +6783,12 @@
         "reason": {
           "name": "reason",
           "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by_command_id": {
+          "name": "created_by_command_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": true
         }
@@ -6851,6 +6876,19 @@
           "tableTo": "inventory_items",
           "columnsFrom": [
             "item_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "purchase_receipt_refusals_created_by_command_id_commands_id_fk": {
+          "name": "purchase_receipt_refusals_created_by_command_id_commands_id_fk",
+          "tableFrom": "purchase_receipt_refusals",
+          "tableTo": "commands",
+          "columnsFrom": [
+            "created_by_command_id"
           ],
           "columnsTo": [
             "id"

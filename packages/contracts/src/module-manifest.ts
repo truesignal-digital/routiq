@@ -247,6 +247,7 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "reject-purchase-order",
       "self-approve-purchase-order",
       "cancel-purchase-order",
+      "receive-purchase-order",
     ],
     reads: ["/v1/purchase-orders", "/v1/purchase-orders/:orderId"],
     // Finance joins with supplier invoices; the counter with payments.

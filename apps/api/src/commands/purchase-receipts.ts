@@ -183,7 +183,13 @@ const receivePurchaseOrderCommand: CommandDefinition<ReceivePurchaseOrderPayload
     for (const { line, movementId, quantity, valueMinor } of accepted) {
       const [receiptLine] = await tx
         .insert(purchaseReceiptLines)
-        .values({ workspaceId: ctx.workspaceId, receiptId: payload.receiptId, lineKey: line.lineKey, acceptedQty: quantity })
+        .values({
+          workspaceId: ctx.workspaceId,
+          receiptId: payload.receiptId,
+          lineKey: line.lineKey,
+          acceptedQty: quantity,
+          createdByCommandId: envelope.commandId,
+        })
         .returning({ id: purchaseReceiptLines.id });
       if (!receiptLine) throw new Error("purchase_receipt_lines insert returned no row");
 
@@ -231,6 +237,7 @@ const receivePurchaseOrderCommand: CommandDefinition<ReceivePurchaseOrderPayload
           workspaceId: ctx.workspaceId,
           receiptId: payload.receiptId,
           lineNo: index + 1,
+          createdByCommandId: envelope.commandId,
         })),
       );
     }

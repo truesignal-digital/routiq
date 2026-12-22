@@ -1926,6 +1926,9 @@ export const purchaseReceiptLines = pgTable(
     /** The order line, by the key it keeps across revisions. */
     lineKey: uuid("line_key").notNull(),
     acceptedQty: integer("accepted_qty").notNull(),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
   },
   (t) => [
     uniqueIndex("purchase_receipt_lines_ws_id_uq").on(t.workspaceId, t.id),
@@ -1952,6 +1955,9 @@ export const purchaseReceiptRefusals = pgTable(
       .references(() => inventoryItems.id),
     quantity: integer("quantity").notNull(),
     reason: text("reason", { enum: PURCHASE_REFUSAL_REASONS }).notNull(),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
   },
   (t) => [
     uniqueIndex("purchase_receipt_refusals_ws_id_uq").on(t.workspaceId, t.id),

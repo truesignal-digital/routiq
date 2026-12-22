@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS "purchase_receipt_lines" (
 	"workspace_id" uuid NOT NULL,
 	"receipt_id" uuid NOT NULL,
 	"line_key" uuid NOT NULL,
-	"accepted_qty" integer NOT NULL
+	"accepted_qty" integer NOT NULL,
+	"created_by_command_id" uuid NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "purchase_receipt_refusals" (
@@ -23,7 +24,8 @@ CREATE TABLE IF NOT EXISTS "purchase_receipt_refusals" (
 	"line_key" uuid,
 	"item_id" uuid NOT NULL,
 	"quantity" integer NOT NULL,
-	"reason" text NOT NULL
+	"reason" text NOT NULL,
+	"created_by_command_id" uuid NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "purchase_receipts" (
@@ -114,6 +116,18 @@ DO $$ BEGIN
   END IF;
 END $$;
 --> statement-breakpoint
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_constraint WHERE conname = 'purchase_receipt_lines_created_by_command_id_commands_id_fk' AND conrelid = 'purchase_receipt_lines'::regclass) THEN
+    ALTER TABLE "purchase_receipt_lines" ADD CONSTRAINT "purchase_receipt_lines_created_by_command_id_commands_id_fk" FOREIGN KEY ("created_by_command_id") REFERENCES "public"."commands"("id") ON DELETE no action ON UPDATE no action;
+  END IF;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_constraint WHERE conname = 'purchase_receipt_refusals_created_by_command_id_commands_id_fk' AND conrelid = 'purchase_receipt_refusals'::regclass) THEN
+    ALTER TABLE "purchase_receipt_refusals" ADD CONSTRAINT "purchase_receipt_refusals_created_by_command_id_commands_id_fk" FOREIGN KEY ("created_by_command_id") REFERENCES "public"."commands"("id") ON DELETE no action ON UPDATE no action;
+  END IF;
+END $$;
+--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "purchase_receipt_lines_ws_id_uq" ON "purchase_receipt_lines" USING btree ("workspace_id","id");
 --> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "purchase_receipt_lines_receipt_key_uq" ON "purchase_receipt_lines" USING btree ("workspace_id","receipt_id","line_key");
@@ -148,8 +162,10 @@ BEGIN
       ('purchase_receipts', 'purchase_receipts_ws_entry_fk', 'allocation_entry_id', 'financial_entries'),
       ('purchase_receipts', 'purchase_receipts_ws_command_fk', 'created_by_command_id', 'commands'),
       ('purchase_receipt_lines', 'purchase_receipt_lines_ws_receipt_fk', 'receipt_id', 'purchase_receipts'),
+      ('purchase_receipt_lines', 'purchase_receipt_lines_ws_command_fk', 'created_by_command_id', 'commands'),
       ('purchase_receipt_refusals', 'purchase_receipt_refusals_ws_receipt_fk', 'receipt_id', 'purchase_receipts'),
       ('purchase_receipt_refusals', 'purchase_receipt_refusals_ws_item_fk', 'item_id', 'inventory_items'),
+      ('purchase_receipt_refusals', 'purchase_receipt_refusals_ws_command_fk', 'created_by_command_id', 'commands'),
       ('stock_movements', 'stock_movements_ws_purchase_receipt_line_fk', 'purchase_receipt_line_id', 'purchase_receipt_lines')
     ) AS t(tbl, conname, col, ref)
   LOOP
