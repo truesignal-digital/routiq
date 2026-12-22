@@ -1621,6 +1621,13 @@ export const stockMovements = pgTable(
     workOrderId: uuid("work_order_id").references(() => workOrders.id),
     reasonCode: text("reason_code"),
     reasonText: text("reason_text"),
+    /**
+     * The supplier picked from the list (receive-stock v2, ADR-0016); null when
+     * the name was typed. Composite tenant FK `(workspace_id, party_id)` in
+     * migration 0062.
+     */
+    partyId: uuid("party_id").references(() => parties.id),
+    /** The supplier's name when the receipt was recorded. */
     supplierName: text("supplier_name"),
     warrantyStartDate: date("warranty_start_date"),
     warrantyEndDate: date("warranty_end_date"),

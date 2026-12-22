@@ -113,6 +113,7 @@ const SCOPE_TARGETS: readonly ScopeTargetDeclaration[] = [
       "record-haulage-job-sheet.v1",
       "plan-trip.v1",
       "receive-stock.v1",
+      "receive-stock.v2",
       "record-opening-stock.v1",
       "count-stock.v1",
     ],

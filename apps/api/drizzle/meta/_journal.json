@@ -435,6 +435,13 @@
       "when": 1797590216552,
       "tag": "0061_stock_value_only_adjustment",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797923438065,
+      "tag": "0062_stock_receipt_supplier",
+      "breakpoints": true
     }
   ]
 }

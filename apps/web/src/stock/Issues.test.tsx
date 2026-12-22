@@ -21,6 +21,7 @@ function issue(overrides: Partial<StockIssueListItem>): StockIssueListItem {
     unitPriceMinor: null,
     valueMinor: -7_500,
     currency: "XAF",
+    supplierId: null,
     supplierName: null,
     warrantyEndDate: null,
     flags: [],

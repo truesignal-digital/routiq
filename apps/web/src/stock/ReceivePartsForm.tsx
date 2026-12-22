@@ -7,7 +7,7 @@ import {
   STOCK_PAYMENT_METHODS,
   stockQuantity,
   stockUnitPriceMinor,
-  type ReceiveStockPayload,
+  type ReceiveStockPayloadV2,
 } from "@routiq/contracts";
 import { useCommandLabel } from "@/commands/labels.js";
 import { DateField } from "@/components/form/date-fields.js";
@@ -21,6 +21,7 @@ import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import { useAssetRegistrationReference } from "../reference/asset-registration.js";
 import { useFollowShellBranch } from "../shell/branch-scope.js";
+import { SupplierField } from "../suppliers/SupplierField.js";
 import type { PartChoice } from "./PartForms.js";
 import { PartPicker } from "./PartPicker.js";
 import { canCreateParts } from "./permissions.js";
@@ -36,7 +37,7 @@ const receivePartsValues = z
     quantity: stockQuantity,
     unitPriceMinor: stockUnitPriceMinor,
     economicDate: isoDay,
-    supplierName: z.string().trim().min(1).max(160),
+    supplierId: z.uuid(),
     paymentMethod: z.enum(STOCK_PAYMENT_METHODS),
     /** The invoice photo; it travels on the envelope as `sourceArtifactIds`. */
     invoice: z.array(z.uuid()),
@@ -57,7 +58,7 @@ type ReceivePartsValues = z.infer<typeof receivePartsValues>;
 export function toReceiveStockPayload(
   ids: { movementId: string; entryId: string },
   values: ReceivePartsValues,
-): ReceiveStockPayload {
+): ReceiveStockPayloadV2 {
   return {
     ...ids,
     itemId: values.itemId,
@@ -65,7 +66,7 @@ export function toReceiveStockPayload(
     quantity: values.quantity,
     unitPriceMinor: values.unitPriceMinor,
     economicDate: values.economicDate,
-    supplierName: values.supplierName.trim(),
+    supplierId: values.supplierId,
     paymentMethod: values.paymentMethod,
     ...(values.paymentReference === undefined ? {} : { paymentReference: values.paymentReference.trim() }),
     ...(values.warrantyStartDate === undefined ? {} : { warrantyStartDate: values.warrantyStartDate }),
@@ -93,8 +94,8 @@ export interface ReceivePartsFormProps {
 
 /**
  * Receive parts (#757, docs/specs/stock.md "Forms"): one part per receipt,
- * its quantity and unit price with the total shown, the date, the supplier,
- * how it was paid and the invoice photo; the warranty folds under "More
+ * its quantity and unit price with the total shown, the date, the supplier
+ * from the list (created in place when missing), how it was paid and the invoice photo; the warranty folds under "More
  * details". The parts go into the branch's store; the invoice is an expense
  * in Money that waits for approval above the band, which the toast says.
  */
@@ -116,10 +117,10 @@ export function ReceivePartsForm({
   const [chosen, setChosen] = useState<PartChoice | null>(part ?? null);
   // Minted once per opening: a retry replays the same receipt and invoice.
   const [ids] = useState(() => ({ movementId: crypto.randomUUID(), entryId: crypto.randomUUID() }));
-  const intent = useRef<CommandIntent<ReceiveStockPayload> | undefined>(undefined);
+  const intent = useRef<CommandIntent<ReceiveStockPayloadV2> | undefined>(undefined);
 
   async function send(values: ReceivePartsValues): Promise<CommandFormSent> {
-    intent.current ??= createCommandIntent<ReceiveStockPayload>(client, "receive-stock", 1);
+    intent.current ??= createCommandIntent<ReceiveStockPayloadV2>(client, "receive-stock", 2);
     const result = await intent.current.submit(
       toReceiveStockPayload(ids, values),
       values.invoice.length > 0 ? { sourceArtifactIds: values.invoice } : {},
@@ -130,7 +131,7 @@ export function ReceivePartsForm({
     return result;
   }
 
-  const state = useCommandForm(receivePartsValues, "receive-stock", 1, {
+  const state = useCommandForm(receivePartsValues, "receive-stock", 2, {
     defaults: () => ({
       ...(part === undefined ? {} : { itemId: part.id }),
       branchCode: branchCode ?? "",
@@ -204,7 +205,7 @@ export function ReceivePartsForm({
         )}
       </FormGroup>
       <FormGroup title={t("stock.receive.groups.invoice")}>
-        <TextField name="supplierName" label={t("stock.receive.supplier")} maxLength={160} autoComplete="off" />
+        <SupplierField name="supplierId" label={t("stock.receive.supplier")} defaultKind="PARTS_SELLER" client={client} />
         <ChoiceField
           name="paymentMethod"
           label={t("stock.receive.paymentMethod")}

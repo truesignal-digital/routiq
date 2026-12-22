@@ -2,7 +2,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { MeCtx, type MeContext } from "../auth/me.js";
+import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
 import { committed, describeCommandForm, fakeClient } from "../test/form-harness.js";
 import type { PartChoice } from "./PartForms.js";
@@ -11,21 +13,65 @@ import { ReceivePartsForm, toReceiveStockPayload } from "./ReceivePartsForm.js";
 const ITEM_ID = "11111111-1111-4111-8111-111111111111";
 const filter: PartChoice = { id: ITEM_ID, name: "Filtre à huile", unit: "PIECE" };
 
+const SUPPLIER_ID = "44444444-4444-4444-8444-444444444444";
+const sessionIdentity = { username: "moussa", workspaceSlug: "sotrafret" };
+
+const technician: MeContext = {
+  workspaceId: "11111111-1111-4111-8111-111111111112",
+  principalId: "22222222-2222-4222-8222-222222222222",
+  principalType: "HUMAN",
+  membershipId: "33333333-3333-4333-8333-333333333333",
+  role: "TECHNICIAN",
+  branchScope: "ALL",
+  enabledModules: ["CORE", "ASSETS", "FINANCE", "INVENTORY"],
+  enabledPresets: ["TRUCKING"],
+  timezone: "Africa/Douala",
+  displayName: "Moussa Bello",
+  workspaceName: "Sotrafret",
+};
+
+beforeEach(() => {
+  sessionStore.save({
+    ...sessionIdentity,
+    token: "token",
+    expiresAt: new Date(Date.now() + 60_000).toISOString(),
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (!url.startsWith("/v1/suppliers")) return new Response("{}", { status: 503 });
+      const q = new URL(url, "http://test").searchParams.get("q") ?? "";
+      const items = "Auto Pièces Akwa".startsWith(q)
+        ? [{ id: SUPPLIER_ID, displayName: "Auto Pièces Akwa", kind: "PARTS_SELLER", phone: null, active: true, rowVersion: 1 }]
+        : [];
+      return new Response(JSON.stringify({ items, nextCursor: null }), { status: 200 });
+    }),
+  );
+});
+
+afterEach(() => {
+  sessionStore.logout(sessionIdentity);
+  vi.unstubAllGlobals();
+});
+
 async function fill(user: UserEvent) {
   await user.type(screen.getByLabelText("Quantity"), "10");
   await user.type(screen.getByLabelText("Unit price"), "5000");
-  await user.type(screen.getByLabelText("Supplier"), " Auto Pièces Akwa ");
+  await user.click(screen.getByRole("combobox", { name: "Supplier" }));
+  await user.click(await screen.findByRole("option", { name: /Auto Pièces Akwa/ }));
 }
 
 describeCommandForm("ReceivePartsForm", {
   command: "receive-stock",
+  // v2 names the supplier by its id (ADR-0016).
+  version: 2,
   render: ({ client, onDismiss }) => (
     <ReceivePartsForm part={filter} branchCode="DLA" client={client} onDismiss={onDismiss} />
   ),
   opened: () => {
     expect((screen.getByLabelText(/^Item/) as HTMLInputElement).value).toBe("Filtre à huile");
     expect((screen.getByLabelText("Quantity") as HTMLInputElement).value).toBe("");
-    expect((screen.getByLabelText("Supplier") as HTMLInputElement).value).toBe("");
+    expect(screen.getByRole("combobox", { name: "Supplier" }).textContent).toContain("Choose a supplier");
   },
   fill,
   payload: {
@@ -36,7 +82,7 @@ describeCommandForm("ReceivePartsForm", {
     quantity: 10,
     unitPriceMinor: 5000,
     economicDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-    supplierName: "Auto Pièces Akwa",
+    supplierId: SUPPLIER_ID,
     paymentMethod: "CASH",
   },
   refusal: "STOCK_VALUATION_REFUSED",
@@ -83,6 +129,41 @@ describe("ReceivePartsForm (#757)", () => {
     toasts.mockRestore();
   });
 
+  it("creates a missing supplier as a parts seller without leaving the form, and receives from it", async () => {
+    const client = fakeClient();
+    const onDismiss = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MeCtx.Provider value={technician}>
+          <ReceivePartsForm part={filter} branchCode="DLA" client={client} onDismiss={onDismiss} />
+        </MeCtx.Provider>
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Quantity"), "10");
+    await user.type(screen.getByLabelText("Unit price"), "5000");
+    await user.click(screen.getByRole("combobox", { name: "Supplier" }));
+    await user.type(screen.getByRole("searchbox", { name: "Search a supplier" }), "Pièces Bépanda");
+    await user.click(await screen.findByRole("button", { name: "Create supplier “Pièces Bépanda”" }));
+    expect(screen.getByRole("radio", { name: "Parts seller" }).getAttribute("aria-checked")).toBe("true");
+    await user.click(screen.getByRole("button", { name: "Add supplier" }));
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Supplier" }).textContent).toContain("Pièces Bépanda"),
+    );
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Receive the items" }));
+    await waitFor(() => expect(onDismiss).toHaveBeenCalled());
+    expect(client.seen.map(({ name, version }) => [name, version])).toEqual([
+      ["register-supplier", 1],
+      ["receive-stock", 2],
+    ]);
+    const created = client.seen[0]?.payload as { supplierId: string };
+    expect(created).toMatchObject({ displayName: "Pièces Bépanda", kind: "PARTS_SELLER" });
+    expect(client.seen[1]?.payload).toMatchObject({ supplierId: created.supplierId, quantity: 10 });
+    expect(client.seen[1]?.payload).not.toHaveProperty("supplierName");
+  });
+
   it("carries the warranty and payment reference only when given", () => {
     const ids = { movementId: "m", entryId: "e" };
     const base = {
@@ -91,13 +172,13 @@ describe("ReceivePartsForm (#757)", () => {
       quantity: 2,
       unitPriceMinor: 100,
       economicDate: "2026-12-01",
-      supplierName: " Akwa ",
+      supplierId: SUPPLIER_ID,
       paymentMethod: "MOMO" as const,
       invoice: [],
     };
     expect(toReceiveStockPayload(ids, base)).not.toHaveProperty("warrantyEndDate");
     expect(
       toReceiveStockPayload(ids, { ...base, warrantyEndDate: "2027-06-01", warrantyKmLimit: 20000, paymentReference: " MP-1 " }),
-    ).toMatchObject({ supplierName: "Akwa", warrantyEndDate: "2027-06-01", warrantyKmLimit: 20000, paymentReference: "MP-1" });
+    ).toMatchObject({ supplierId: SUPPLIER_ID, warrantyEndDate: "2027-06-01", warrantyKmLimit: 20000, paymentReference: "MP-1" });
   });
 });

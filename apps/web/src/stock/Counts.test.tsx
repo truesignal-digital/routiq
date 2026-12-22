@@ -288,6 +288,7 @@ describe("Stock counts (#759)", () => {
       unitPriceMinor: null,
       valueMinor: -10_000,
       currency: "XAF",
+      supplierId: null,
       supplierName: null,
       warrantyEndDate: null,
       flags: [],

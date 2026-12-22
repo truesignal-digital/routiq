@@ -79,6 +79,12 @@ export const stockMovementListItem = z.object({
   unitPriceMinor: z.number().int().nullable(),
   valueMinor: z.number().int().nullable(),
   currency: z.string(),
+  /**
+   * The supplier picked from the list (receive-stock v2, ADR-0016), and on the
+   * receipt's reversal. Null when the name was typed: it is never matched.
+   */
+  supplierId: z.uuid().nullable(),
+  /** The supplier's name as the receipt recorded it; a later rename leaves it alone. */
   supplierName: z.string().nullable(),
   warrantyEndDate: z.iso.date().nullable(),
   flags: z.array(z.enum(STOCK_MOVEMENT_FLAGS)),

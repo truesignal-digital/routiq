@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   receiptTotalMinor,
   receiveStockCommand,
+  receiveStockCommandV2,
   receiveStockPayload,
+  receiveStockPayloadV2,
   reverseStockReceiptCommand,
   reverseStockReceiptPayload,
 } from "./stock-receipt.js";
@@ -80,6 +82,32 @@ describe("receiveStockPayload", () => {
     expect(receiveStockPayload.safeParse({ ...receipt, supplierName: "  " }).success).toBe(false);
     expect(receiveStockPayload.safeParse({ ...receipt, paymentMethod: "CHEQUE" }).success).toBe(false);
     expect(receiveStockPayload.safeParse({ ...receipt, branchId: receipt.itemId }).success).toBe(false);
+  });
+});
+
+describe("receiveStockPayloadV2 (#754)", () => {
+  const { supplierName: _supplierName, ...facts } = receipt;
+  const picked = { ...facts, supplierId: "6ba7b815-9dad-11d1-80b4-00c04fd430c8" };
+
+  it("takes a supplier from the list in place of a typed name", () => {
+    expect(receiveStockPayloadV2.parse(picked).supplierId).toBe(picked.supplierId);
+    expect(receiveStockCommandV2.safeParse({ name: "receive-stock", version: 2, envelope, payload: picked }).success).toBe(true);
+    expect(receiveStockPayloadV2.safeParse(facts).success).toBe(false);
+    expect(receiveStockPayloadV2.safeParse({ ...picked, supplierId: "Garage Akwa" }).success).toBe(false);
+    expect(receiveStockPayloadV2.safeParse({ ...picked, supplierName: "Garage Akwa" }).success).toBe(false);
+  });
+
+  it("leaves v1 without a supplier id", () => {
+    expect(receiveStockPayload.safeParse({ ...receipt, supplierId: picked.supplierId }).success).toBe(false);
+  });
+
+  it("keeps v1's rules on the total and the warranty", () => {
+    expect(
+      receiveStockPayloadV2.safeParse({ ...picked, quantity: 1_000_000, unitPriceMinor: Number.MAX_SAFE_INTEGER }).success,
+    ).toBe(false);
+    expect(
+      receiveStockPayloadV2.safeParse({ ...picked, warrantyStartDate: "2027-01-02", warrantyEndDate: "2027-01-01" }).success,
+    ).toBe(false);
   });
 });
 

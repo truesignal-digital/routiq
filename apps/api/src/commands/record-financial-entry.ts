@@ -21,7 +21,7 @@ import {
   writeFinancialEntry,
   type FinancialEntryWriteRequest,
 } from "./financial-entry-writer.js";
-import { findSupplier } from "./suppliers.js";
+import { requireActiveSupplier } from "./suppliers.js";
 
 type FinancialEntryPayload = z.infer<typeof financialEntryPayload>;
 type RecordExpensePayload = z.infer<typeof recordExpensePayload>;
@@ -88,12 +88,9 @@ export function requireRecordRole(
 }
 
 /**
- * record-expense v2's supplier (ADR-0016): a party of this workspace, active,
- * in its supplier role; anything else is REFERENCE_NOT_FOUND, the same answer
- * whether the id is another workspace's, unknown, or no longer offered. The
- * entry stores the id and the supplier's name at this moment as
- * `counterparty_name`, so every screen and export reading the text keeps
- * working and a later rename leaves what the entry said alone. A
+ * record-expense v2's supplier (`requireActiveSupplier`, ADR-0016). The entry
+ * stores the id and the supplier's name at this moment as `counterparty_name`,
+ * so every screen and export reading the text keeps working. A
  * `counterpartyName` sent beside `supplierId` gives way to the supplier's name:
  * the entry names one payee.
  */
@@ -105,13 +102,7 @@ async function resolvePayee(
   if (payload.supplierId === undefined) {
     return payload.counterpartyName === undefined ? {} : { counterpartyName: payload.counterpartyName };
   }
-  const supplier = await findSupplier(tx, ctx, payload.supplierId);
-  if (!supplier || !supplier.active) {
-    throw new CommandError(422, "REFERENCE_NOT_FOUND", {
-      referenceType: "supplier",
-      referenceId: payload.supplierId,
-    });
-  }
+  const supplier = await requireActiveSupplier(tx, ctx, payload.supplierId);
   return { partyId: supplier.id, counterpartyName: supplier.displayName };
 }
 
