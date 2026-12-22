@@ -11,12 +11,14 @@ import { usePartColumns } from "./columns.js";
 import { MovementsTab } from "./Movements.js";
 import { StockOverview } from "./StockOverview.js";
 
+const navigate = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, search, children, ...props }: { to: string; search?: Record<string, string>; children?: ReactNode }) => (
     <a href={search === undefined ? to : `${to}?${new URLSearchParams(search).toString()}`} {...props}>
       {children}
     </a>
   ),
+  useNavigate: () => navigate,
 }));
 
 /** Text with the grouping and unit spaces (no-break, narrow no-break) as plain spaces. */

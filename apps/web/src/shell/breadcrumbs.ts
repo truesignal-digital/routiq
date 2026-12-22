@@ -59,6 +59,14 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
       { labelKey: "stock.orders.columns.number", record: true },
     ],
   },
+  { pattern: "/stock/transfers", trail: [{ labelKey: "stock.page.tabs.transfers" }] },
+  {
+    pattern: "/stock/transfers/$transferId",
+    trail: [
+      { labelKey: "stock.page.tabs.transfers", to: "/stock/transfers" },
+      { labelKey: "stock.transfers.columns.number", record: true },
+    ],
+  },
   // The vehicle workspace: its sections are tabs on one record, so every
   // section shares the record's crumb and the tabs say where you are.
   ...["", "/maintenance", "/money", "/trips", "/documents", "/history", "/details"].map((section) => ({
