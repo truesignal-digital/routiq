@@ -28,8 +28,8 @@ const items = [
   { id: FILTER_ID, name: "Filtre à huile", unit: "PIECE", category: null, minimumQuantity: null, active: true, rowVersion: 1 },
 ];
 const branches = [
-  { id: "b1", code: "DLA", name: "Douala" },
-  { id: "b2", code: "YDE", name: "Yaoundé" },
+  { code: "DLA", name: "Douala" },
+  { code: "YDE", name: "Yaoundé" },
 ];
 
 beforeEach(() => {
@@ -40,7 +40,6 @@ beforeEach(() => {
       const { pathname } = new URL(input, "http://test");
       const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
       if (pathname === "/v1/inventory-items") return json({ items, nextCursor: null });
-      if (pathname === "/v1/reference/asset-registration") return json({ assetClasses: [], branches });
       return new Response("{}", { status: 503 });
     }),
   );
@@ -67,7 +66,7 @@ describeCommandForm("TransferOrderForm", {
   command: "submit-transfer-order",
   render: ({ client, onDismiss }) => (
     <MeCtx.Provider value={technician}>
-      <TransferOrderForm client={client} onDismiss={onDismiss} />
+      <TransferOrderForm branches={branches} client={client} onDismiss={onDismiss} />
     </MeCtx.Provider>
   ),
   opened: () => expect(document.querySelectorAll("[data-slot=transfer-line]")).toHaveLength(1),

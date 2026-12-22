@@ -14,7 +14,6 @@ import { useMeContext } from "../auth/me.js";
 import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
-import { useAssetRegistrationReference } from "../reference/asset-registration.js";
 import { useFollowShellBranch } from "../shell/branch-scope.js";
 import type { PartChoice } from "./PartForms.js";
 import { PartPicker } from "./PartPicker.js";
@@ -55,6 +54,8 @@ type TransferValues = z.output<typeof transferValues>;
 const emptyLine = () => ({ lineKey: crypto.randomUUID() }) as TransferInput["lines"][number];
 
 export interface TransferOrderFormProps {
+  /** Every branch of the company: the other end is often one the viewer does not hold. */
+  branches: readonly { code: string; name: string }[];
   client?: CommandClient | undefined;
   /** The transfer sent, so the host can open it. */
   onDone?: ((transferId: string) => void) | undefined;
@@ -66,12 +67,11 @@ export interface TransferOrderFormProps {
  * (docs/specs/stock-management.md): it waits for a second person of the
  * sending branch, and moves nothing yet.
  */
-export function TransferOrderForm({ client = commandClient, onDone, onDismiss }: TransferOrderFormProps) {
+export function TransferOrderForm({ branches, client = commandClient, onDone, onDismiss }: TransferOrderFormProps) {
   const { t } = useTranslation();
   const label = useCommandLabel();
   const queryClient = useQueryClient();
   const session = useActiveSession();
-  const branches = useAssetRegistrationReference().data?.branches ?? [];
   const [transferId] = useState(() => crypto.randomUUID());
   const intent = useRef<CommandIntent<SubmitTransferOrderPayload> | undefined>(undefined);
 

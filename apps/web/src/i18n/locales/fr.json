@@ -2350,7 +2350,7 @@
       "loading": "Chargement des ordres de transfert…",
       "loadFailed": "Impossible de charger les ordres de transfert.",
       "empty": "Aucun ordre de transfert ici pour l'instant.",
-      "oneBranch": "Pour demander un transfert, il faut avoir accès à deux agences. Vous avez accès à une seule.",
+      "oneBranch": "Un transfert se fait entre deux agences, et votre entreprise n'en a qu'une.",
       "notFound": "Cet ordre de transfert n'existe pas, ou il concerne des agences où vous ne travaillez pas.",
       "route": "{from} → {to}",
       "storeLine": "{store}, {branch}",

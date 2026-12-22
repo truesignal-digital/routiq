@@ -12,7 +12,6 @@ import { PermissionDenied } from "@/components/permission-denied.js";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format.js";
 import { useRecordNumber } from "@/lib/record-number.js";
-import { useAssetRegistrationReference } from "@/reference/asset-registration.js";
 import { canAskTransfer, canReadTransfers } from "./permissions.js";
 import { TransferOrderForm } from "./TransferOrderForm.js";
 import { TransferStatusBadge } from "./TransferStatusBadge.js";
@@ -79,9 +78,8 @@ function TransfersList() {
   const status = useSearch({ from: "/app/stock/transfers", select: (search) => search.status });
   const shown: TransfersShown = status ?? "ALL";
   const [asking, setAsking] = useState(false);
-  // The reference lists the viewer's own branches: with one, no second end can be named.
-  const branches = useAssetRegistrationReference().data?.branches ?? [];
   const transfers = useTransferOrders({ status });
+  const branches = transfers.data?.pages[0]?.companyBranches ?? [];
   const rows = transfers.data?.pages.flatMap((page) => page.items) ?? [];
   const columns = useTransferColumns();
   const open = (transferId: string) =>
@@ -141,7 +139,7 @@ function TransfersList() {
           />
         )}
       </div>
-      {asking && <TransferOrderForm onDone={open} onDismiss={() => setAsking(false)} />}
+      {asking && <TransferOrderForm branches={branches} onDone={open} onDismiss={() => setAsking(false)} />}
     </>
   );
 }

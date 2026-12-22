@@ -4,15 +4,14 @@ import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browse
 
 /**
  * Stock moves from Douala to Yaoundé (docs/specs/stock-management.md,
- * "Transfer orders"). The Technicien asks for 2 tires and 4 filters; the
- * Administrateur approves; the Technicien dispatches from Douala; Yaoundé's
- * Administrateur counts 3 of the 4 filters and confirms, and the last one
- * stays in transit until Direction says it was lost. Cross-checked on
+ * "Transfer orders"). Yaoundé's Administrateur, who holds only that branch,
+ * asks for 2 tires and 4 filters; the Administrateur approves; the Technicien
+ * dispatches from Douala; Yaoundé counts 3 of the 4 filters and confirms, and
+ * the last one stays in transit until Direction says it was lost. Cross-checked on
  * `GET /v1/transfer-orders/:id`. Precondition: Stock on, and Pneu 315/80 R22.5
- * and Filtre à huile in Douala's store. Run with `--role technician`.
+ * and Filtre à huile in Douala's store. Run with `--role admin-yde`.
  */
 const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
-  page.setDefaultTimeout(6000);
   await openTransfers(page, t);
   await page.getByRole("button", { name: t("Nouvel ordre de transfert", "New transfer order") }).first().click();
   const form = page.getByRole("dialog", { name: t("Nouvel ordre de transfert", "New transfer order") });
@@ -23,7 +22,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await form.getByRole("button", { name: t("Ajouter une ligne", "Add a line") }).click();
   await fillLine(page, lines.nth(1), t, "filtre", /Filtre à huile/, "4");
   await quiet();
-  await shot("ask", { caption: "Hervé asks for 2 tires and 4 filters from Douala to Yaoundé", highlight: form });
+  await shot("ask", { caption: "Amadou, in Yaoundé, asks Douala for 2 tires and 4 filters", highlight: form });
   await form.getByRole("button", { name: t("Envoyer pour approbation", "Send for approval"), exact: true }).click();
   await form.waitFor({ state: "detached" });
   await quiet();

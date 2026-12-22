@@ -205,7 +205,13 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
           .limit(limit + 1);
         const page = rows.slice(0, limit);
         const last = page.at(-1);
+        const companyBranches = await tx
+          .select({ code: branches.code, name: branches.name })
+          .from(branches)
+          .where(and(eq(branches.workspaceId, auth.workspaceId), eq(branches.active, true)))
+          .orderBy(asc(branches.name));
         return transferOrderListResponse.parse({
+          companyBranches,
           items: page.map(listItem),
           nextCursor:
             rows.length > limit && last !== undefined

@@ -317,7 +317,10 @@ describe("transfer orders", () => {
       requestedUnits: 3,
       inTransitUnits: 3,
     });
-    expect((await list(garouaAdmin)).items).toEqual([]);
+    const garoua = await list(garouaAdmin);
+    expect(garoua.items).toEqual([]);
+    // Another branch's transfers stay hidden; its name does not, so it can be asked for stock.
+    expect(garoua.companyBranches.map(({ code }) => code)).toEqual(expect.arrayContaining(["DLA", "YDE"]));
   });
 
   it("is called off before anything left, by the requester or a manager of the source branch", async () => {

@@ -16,6 +16,7 @@ export function isTransferOrderList(value: unknown): value is TransferOrderListR
     typeof value === "object" &&
     value !== null &&
     Array.isArray((value as { items?: unknown }).items) &&
+    Array.isArray((value as { companyBranches?: unknown }).companyBranches) &&
     "nextCursor" in value
   );
 }

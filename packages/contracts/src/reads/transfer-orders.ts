@@ -122,7 +122,13 @@ export const transferOrderListQuery = listQuery(
   { status: z.enum(TRANSFER_ORDER_STATUSES).optional() },
   { defaultLimit: 50 },
 );
-export const transferOrderListResponse = listResponse(transferOrderListItem);
+export const transferOrderListResponse = listResponse(transferOrderListItem).extend({
+  /**
+   * Every open branch of the company, by name only: someone who holds one
+   * branch asks another for stock, so has to be able to name it.
+   */
+  companyBranches: z.array(z.object({ code: z.string(), name: z.string() })),
+});
 
 export type TransferEnd = z.infer<typeof transferEnd>;
 export type TransferOrderListItem = z.infer<typeof transferOrderListItem>;
