@@ -11,11 +11,12 @@ import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browse
  * `pnpm verify api`. The Technicien orders 8 tires at 150 000 and 10 filters
  * at 5 000 for Douala; the order waits and offers the requester no Approve.
  * The Administrateur opens it from Stock › Purchase orders and approves it.
- * Money and the store do not move (`GET /v1/finance/entries`,
- * `GET /v1/stock/movements`). Run with `--role technician`.
+ * The Technicien then receives the delivery: 7 good tires, 1 damaged, every
+ * filter; the order is partly received (`GET /v1/purchase-orders/:id`). Run
+ * with `--role technician`.
  * Desktop or `--viewport 390x844`, fr or en. Mutates the slot (one order).
  */
-const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
+const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => {
   await openOrders(page, t);
   await quiet();
   await page.getByRole("button", { name: t("Nouveau bon de commande", "New purchase order") }).first().click();
@@ -74,6 +75,68 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
     throw new Error(`GET /v1/purchase-orders/${orderId}: ${approved.status}, ${approved.totalMinor}`);
   }
   log(`order ${order.orderNumber} approved at ${approved.totalMinor}`);
+
+  // The delivery: 7 good tires, 1 damaged, every filter.
+  await signInAs(page, "technician");
+  await openOrders(page, t);
+  await page.getByRole("button", { name: new RegExp(`${order.orderNumber}$`) }).first().click();
+  await block.getByRole("button", { name: t("Réceptionner une livraison", "Receive a delivery") }).click();
+  const receive = page.getByRole("dialog", { name: t("Réceptionner une livraison", "Receive a delivery") });
+  const tires = receive.getByRole("group", { name: /Pneu 315\/80/ });
+  await tires.getByLabel(t("Entré au magasin", "Put in the store")).fill("7");
+  await tires.getByLabel(t("Non accepté", "Not accepted"), { exact: true }).fill("1");
+  await tires.getByText(t("Abîmé", "Damaged"), { exact: true }).click();
+  await receive.getByLabel(t("Numéro du bon de livraison", "Delivery note number")).fill("BL-2214");
+  await shot("receive", { caption: "Hervé receives the delivery: 7 good tires, 1 damaged, all the filters", highlight: tires });
+  await receive.getByRole("button", { name: t("Entrer au magasin", "Put in the store") }).click();
+  await receive.waitFor({ state: "detached" });
+  await block.getByText(t("Réceptionnée en partie.", "Partly received.")).waitFor();
+  await quiet();
+  await shot("partly-received", { caption: "7 of 8 tires are in the store; 1 is still expected", highlight: block });
+  await page.getByRole("tab", { name: t("Livraisons", "Deliveries") }).click();
+  await quiet();
+  await shot("deliveries", { caption: "The delivery: what went into the store, what was refused and why" });
+
+  const received = (await apiGet(`/v1/purchase-orders/${orderId}`)).body as {
+    delivery: string;
+    lines: { quantity: number; receivedQuantity: number }[];
+    deliveries: { valueMinor: number }[];
+  };
+  const counts = received.lines.map((line) => `${line.receivedQuantity}/${line.quantity}`).join(" ");
+  if (received.delivery !== "PARTIAL" || counts !== "7/8 10/10" || received.deliveries[0]?.valueMinor !== 1_100_000) {
+    throw new Error(`GET /v1/purchase-orders/${orderId}: ${received.delivery}, ${counts}, ${received.deliveries[0]?.valueMinor}`);
+  }
+  log(`received ${counts}, worth ${received.deliveries[0].valueMinor}`);
+
+  // One tire goes on VH003, and the vehicle carries its cost.
+  await signInAs(page, "admin");
+  const vehicles = (await apiGet("/v1/assets?search=VH003")).body as { items: { id: string }[] };
+  const vehicleId = vehicles.items[0]?.id;
+  if (vehicleId === undefined) throw new Error("GET /v1/assets?search=VH003 found no vehicle");
+  await nav(`/assets/${vehicleId}`);
+  const more = page.getByRole("button", { name: t("Plus d'actions", "More actions"), exact: true });
+  const moreOnPhone = page.getByRole("button", { name: t("Plus", "More"), exact: true });
+  await more.or(moreOnPhone).first().waitFor();
+  await ((await more.isVisible()) ? more : moreOnPhone).click();
+  await page
+    .getByRole("dialog", { name: t("Toutes les actions", "All actions") })
+    .getByRole("button", { name: new RegExp(t("Sortir des articles", "Take items out")) })
+    .click();
+  const issue = page.getByRole("dialog", { name: t("Sortir des articles", "Take items out") });
+  const item = issue.getByLabel(t("Article", "Item"), { exact: false }).first();
+  await item.click();
+  await item.pressSequentially("pneu", { delay: 80 });
+  await page.getByRole("option", { name: /Pneu 315\/80/ }).first().click();
+  await issue.getByLabel(t("Quantité", "Quantity"), { exact: true }).fill("1");
+  await quiet();
+  await shot("take-out", { caption: "Boris takes one tire out of the store for VH003", highlight: issue });
+  await issue.getByRole("button", { name: t("Sortir les articles", "Take the items out"), exact: true }).click();
+  await issue.waitFor({ state: "detached" });
+  await nav(`/assets/${vehicleId}/money`);
+  const cost = page.getByText(new RegExp(`${t("Articles du magasin", "Items from the store")} · Pneu 315/80 R22\\.5 × 1`)).first();
+  await cost.waitFor();
+  await quiet();
+  await shot("vehicle-cost", { caption: "The tire's 150 000 FCFA is on VH003, once", highlight: cost });
 };
 
 async function openOrders(page: Page, t: (fr: string, en: string) => string) {
