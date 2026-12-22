@@ -32,6 +32,7 @@ function issue(overrides: Partial<StockIssueListItem>): StockIssueListItem {
     workOrder: { id: WORK_ORDER_ID, number: 7 },
     returnedQuantity: 0,
     purchaseOrder: null,
+    transferOrder: null,
     item: { id: "11111111-1111-4111-8111-111111111111", name: "Filtre à huile", unit: "PIECE" },
     ...overrides,
   } as StockIssueListItem;
