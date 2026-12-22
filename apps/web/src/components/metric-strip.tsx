@@ -28,7 +28,7 @@ export interface MetricTile {
   value: string | null;
   /**
    * The API withholds this figure from the viewer. The value is left out, not
-   * called unrecorded: nobody failed to enter it (apps/web/AGENTS.md, Missing values).
+   * called unrecorded: nobody failed to enter it (docs/design/consistency/README.md, "Missing values").
    */
   withheld?: boolean;
   /** Small text after the value, such as a currency, so long amounts fit a phone tile. */

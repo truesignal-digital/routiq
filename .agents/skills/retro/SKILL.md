@@ -30,7 +30,7 @@ This skill looks at one session. The `correct` skill looks across many sessions 
 
 The implementing agent carries the most context: it explores, writes code and debugs. The reviewing agent gets a diff and carries the least. So standards belong to review and to checks, not to the implementer's always-loaded files.
 
-- `CLAUDE.md` loads into every agent here (`AGENTS.md` only points to it). Keep it to about 10 lines: pointers, and rules that nothing can enforce. Follow its trust rungs: architecture, then static checks, then guidance, then human review.
+- `CLAUDE.md` loads into every agent here (`AGENTS.md` only points to it). Keep it to about 10 lines: pointers, and rules that nothing can enforce. Follow the trust rungs in the `correct` skill: architecture, then static checks, then guidance, then human review.
 - `apps/web/CLAUDE.md` loads for web work only. Same limit.
 - Docs under `docs/` are reference files; point to them from `CLAUDE.md` or a skill. Look for an existing doc before writing a new one.
 - Skills live in `.agents/skills/<name>/` with a symlink in `.claude/skills/`. A skill's description is always in context, so it can carry a pointer. Follow `writing-great-skills`.

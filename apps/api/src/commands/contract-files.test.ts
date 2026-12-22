@@ -3,8 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * Every command contract ships with its own test (AGENTS.md, "Adding a
- * command"). Lives here rather than in @routiq/contracts, which stays free of
+ * Every command contract ships with its own test. Lives here rather than in @routiq/contracts, which stays free of
  * Node APIs. Shared helpers are not contracts. KNOWN_WITHOUT_TEST is a
  * baseline: it may only shrink, and a file that gains a test must leave it.
  */
