@@ -28,6 +28,8 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await quiet();
   const transferId = new URL(page.url()).pathname.split("/").pop() ?? "";
   const block = page.locator("[data-slot='status-block']");
+  // A phone moves the block's buttons to the bottom bar.
+  const action = (name: string) => page.getByRole("button", { name, exact: true });
   await shot("waiting", { caption: "The transfer waits for a second person in Douala; nothing has moved", highlight: block });
 
   const read = async () =>
@@ -52,14 +54,14 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await expectState("WAITING_APPROVAL", 0);
 
   await reopen("admin");
-  await block.getByRole("button", { name: t("Approuver", "Approve"), exact: true }).click();
+  await action(t("Approuver", "Approve")).click();
   await page.getByRole("dialog").getByRole("button", { name: t("Approuver le transfert", "Approve the transfer") }).click();
-  await block.getByRole("button", { name: t("Expédier", "Dispatch"), exact: true }).waitFor();
+  await action(t("Expédier", "Dispatch")).waitFor();
   await quiet();
   await shot("approved", { caption: "Boris approves; Douala can load", highlight: block });
 
   await reopen("technician");
-  await block.getByRole("button", { name: t("Expédier", "Dispatch"), exact: true }).click();
+  await action(t("Expédier", "Dispatch")).click();
   const dispatch = page.getByRole("dialog");
   await shot("dispatch", { caption: "Hervé records what was loaded in Douala", highlight: dispatch });
   await dispatch.getByRole("button", { name: t("Expédier", "Dispatch"), exact: true }).click();
@@ -69,7 +71,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await expectState("IN_TRANSIT", 6);
 
   await reopen("admin-yde");
-  await block.getByRole("button", { name: t("Confirmer l'arrivée", "Confirm arrival"), exact: true }).click();
+  await action(t("Confirmer l'arrivée", "Confirm arrival")).click();
   const arrival = page.getByRole("dialog");
   await arrival.getByLabel("Filtre à huile").fill("3");
   await shot("arrival", { caption: "Amadou, in Yaoundé, counts both tires but only 3 filters", highlight: arrival });
@@ -80,7 +82,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await expectState("IN_TRANSIT", 1);
 
   await reopen("director");
-  await block.getByRole("button", { name: t("Régler les manquants", "Settle missing units"), exact: true }).click();
+  await action(t("Régler les manquants", "Settle missing units")).click();
   const settle = page.getByRole("dialog");
   await settle.getByText(t("Perdu", "Lost"), { exact: true }).click();
   await settle.getByLabel(t("Motif", "Reason"), { exact: false }).fill("Carton ouvert à l'arrivée");

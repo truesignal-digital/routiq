@@ -44,10 +44,12 @@ const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => 
   await form.getByRole("button", { name: t("Envoyer pour approbation", "Send for approval") }).click();
   await form.waitFor({ state: "detached" });
   const block = page.locator("[data-slot='status-block']");
+  // A phone moves the block's buttons to the bottom bar.
+  const action = (name: string) => page.getByRole("button", { name, exact: true });
   await block.waitFor();
   await quiet();
   const orderId = new URL(page.url()).pathname.split("/").pop();
-  if ((await block.getByRole("button").count()) > 0) throw new Error("the requester is offered a decision on their own order");
+  if ((await action(t("Approuver", "Approve")).count()) > 0) throw new Error("the requester is offered a decision on their own order");
   await shot("waiting", { caption: "The order waits. Hervé can't approve what he asked for", highlight: block });
 
   await signInAs(page, "admin");
@@ -58,7 +60,7 @@ const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => 
   await row.waitFor();
   await shot("orders-list", { caption: "Boris, the administrator, sees it in Stock › Purchase orders", highlight: row });
   await page.getByRole("button", { name: new RegExp(`${order.orderNumber}$`) }).first().click();
-  await block.getByRole("button", { name: t("Approuver", "Approve"), exact: true }).click();
+  await action(t("Approuver", "Approve")).click();
   const decision = page.getByRole("dialog");
   await decision.getByRole("button", { name: t("Approuver la commande", "Approve the order") }).click();
   await decision.waitFor({ state: "detached" });
@@ -80,7 +82,7 @@ const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => 
   await signInAs(page, "technician");
   await openOrders(page, t);
   await page.getByRole("button", { name: new RegExp(`${order.orderNumber}$`) }).first().click();
-  await block.getByRole("button", { name: t("Réceptionner une livraison", "Receive a delivery") }).click();
+  await action(t("Réceptionner une livraison", "Receive a delivery")).click();
   const receive = page.getByRole("dialog", { name: t("Réceptionner une livraison", "Receive a delivery") });
   const tires = receive.getByRole("group", { name: /Pneu 315\/80/ });
   await tires.getByLabel(t("Entré au magasin", "Put in the store")).fill("7");
