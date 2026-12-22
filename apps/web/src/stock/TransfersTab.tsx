@@ -109,6 +109,9 @@ function TransfersList() {
           </Button>
         )}
       </div>
+      {canAskTransfer(me?.role) && branches.length === 1 && (
+        <p className="mt-2 text-sm text-muted-foreground">{t("stock.transfers.oneBranch")}</p>
+      )}
       <div className="mt-4">
         {transfers.isError ? (
           <ErrorState

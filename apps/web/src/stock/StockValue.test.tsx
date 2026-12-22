@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StockLedgerItem, StockLevel, StockLevelListResponse, StockSummary } from "@routiq/contracts";
 import { sessionStore } from "../auth/store.js";
 import { DataTable } from "../components/data-table.js";
+import { MeCtx, type MeContext } from "../auth/me.js";
 import { i18n } from "../i18n/index.js";
 import { usePartColumns } from "./columns.js";
 import { MovementsTab } from "./Movements.js";
@@ -199,6 +200,29 @@ describe("Stock value (#760)", () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url) === "/v1/stock/movements")).toBe(true);
     screen.getByRole("radio", { name: "Taken out" }).click();
     expect(onKindChange).toHaveBeenCalledWith("ISSUE");
+  });
+
+  it("names the transfer a movement belongs to, and opens it", async () => {
+    const transferOrder = { id: "55555555-5555-4555-8555-555555555555", transferNumber: 4 };
+    serve({
+      "/v1/stock/movements": {
+        items: [movement({ kind: "TRANSFER_IN", quantity: 3, valueMinor: 15_000, asset: null, transferOrder })],
+        nextCursor: null,
+        valueShown: true,
+      },
+    });
+    wrap(
+      <MeCtx.Provider value={{ role: "TECHNICIAN" } as MeContext}>
+        <MovementsTab kind="ALL" onKindChange={vi.fn()} />
+      </MeCtx.Provider>,
+    );
+    expect(await screen.findByText("TO-0004")).toBeTruthy();
+    expect(screen.getByText("Transfer received")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Filtre à huile" }));
+    expect(navigate).toHaveBeenCalledWith({
+      to: "/stock/transfers/$transferId",
+      params: { transferId: transferOrder.id },
+    });
   });
 
   it("asks the read for one kind when the address names it", async () => {
