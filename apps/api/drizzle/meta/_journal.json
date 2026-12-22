@@ -442,6 +442,13 @@
       "when": 1797923438065,
       "tag": "0062_stock_receipt_supplier",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797924425746,
+      "tag": "0063_purchase_orders",
+      "breakpoints": true
     }
   ]
 }

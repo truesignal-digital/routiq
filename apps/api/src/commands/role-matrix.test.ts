@@ -107,6 +107,13 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "count-stock":                         [_, x, _, _, x, _],
   "approve-stock-count":                 [x, x, _, _, _, _],
   "reject-stock-count":                  [x, x, _, _, _, _],
+  // Purchase orders (docs/specs/stock-management.md, ADR-0017): the workshop
+  // asks, a second person decides, and only a Director may approve their own
+  "submit-purchase-order":               [x, x, _, _, x, _],
+  "approve-purchase-order":              [x, x, _, _, _, _],
+  "reject-purchase-order":               [x, x, _, _, _, _],
+  "self-approve-purchase-order":         [x, _, _, _, _, _],
+  "cancel-purchase-order":               [x, x, _, _, x, _],
   // enable-module, disable-module and set-template-preset are platform scope
   // (ADR-0005): a vendor operator runs them, no tenant role does.
 };

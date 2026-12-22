@@ -171,6 +171,16 @@ export const COMMAND_QUEUEABILITY = {
   "approve-stock-count": false,
   "reject-stock-count": false,
   /*
+   * A purchase order draws its number and waits for a decision that others act
+   * on, and every step after it checks the version on screen: all need the
+   * server.
+   */
+  "submit-purchase-order": false,
+  "approve-purchase-order": false,
+  "reject-purchase-order": false,
+  "self-approve-purchase-order": false,
+  "cancel-purchase-order": false,
+  /*
    * Edits of a planned trip against the version on screen, for the same
    * reason: a late replay would overwrite someone else's change or fail on the
    * version. Cancelling is a decision, like cancel-work-order (ADR-0012 §5).

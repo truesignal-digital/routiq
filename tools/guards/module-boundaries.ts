@@ -23,7 +23,7 @@ import { isTestFile, type SourceFile, type Violation } from "./scan.js";
  * core barrel that re-exports a module file is caught at the barrel.
  */
 
-export type ModuleCode = "ASSETS" | "DOCUMENTS" | "FINANCE" | "ACTIVITIES" | "MAINTENANCE" | "SCHEDULING" | "INVENTORY";
+export type ModuleCode = "ASSETS" | "DOCUMENTS" | "FINANCE" | "ACTIVITIES" | "MAINTENANCE" | "SCHEDULING" | "INVENTORY" | "PURCHASING";
 
 const WEB = "apps/web/src/";
 
@@ -59,6 +59,7 @@ export const MODULE_ROOTS: Record<ModuleCode, readonly string[]> = {
   ],
   SCHEDULING: ["modules/scheduling/", "scheduling/"],
   INVENTORY: ["modules/inventory/", "stock/", "screens/StockScreen"],
+  PURCHASING: ["modules/purchasing/", "purchasing/", "screens/PurchaseOrder"],
 };
 
 /** The composition boundary: the only files that may import every module. */

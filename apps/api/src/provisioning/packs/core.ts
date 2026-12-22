@@ -34,6 +34,15 @@ function banded(
 }
 
 /**
+ * Rules no amount can satisfy (at least 1 and at most 0): each role may submit
+ * and every submission waits for a second person (ADR-0017). A company that
+ * wants small orders to pass is given a real band instead.
+ */
+function alwaysReviewed(commandTypes: readonly string[], roles: readonly Role[]): ApprovalRuleDefault[] {
+  return wildcard(commandTypes, roles).map((rule) => ({ ...rule, amountMinMinor: 1n, amountMaxMinor: 0n }));
+}
+
+/**
  * Catalog approval defaults (§5.1). A role in a command's `allowedRoles` with
  * no matching rule is answered APPROVAL_REQUIRED, so every allowed role has a
  * row here and no other role does (`role-matrix.test.ts`).
@@ -196,6 +205,12 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // an Administrateur's own count (docs/specs/stock.md, Proposed 3).
     ...wildcard(["count-stock"], ["ADMIN", "TECHNICIAN"]),
     ...wildcard(["approve-stock-count", "reject-stock-count"], DIRECTOR_ADMIN),
+    // A purchase order always waits (migration 0063). A second person decides
+    // it; a Director alone may approve their own by a command that says so.
+    ...alwaysReviewed(["submit-purchase-order"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
+    ...wildcard(["approve-purchase-order", "reject-purchase-order"], DIRECTOR_ADMIN),
+    ...wildcard(["self-approve-purchase-order"], ["DIRECTOR"]),
+    ...wildcard(["cancel-purchase-order"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
 
     // A receipt, the author's edit of a pending entry, and a note change no
     // posted amount, so there is no band: whoever could record may do them.

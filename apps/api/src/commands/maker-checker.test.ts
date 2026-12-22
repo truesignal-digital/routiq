@@ -56,6 +56,7 @@ describe("maker/checker on every decision command", () => {
     const admin = await seedMember(db, { workspaceId, role: "ADMIN", allBranches: true });
     adminMakerToken = (await createSession(db, { workspaceId, principalId: admin.principal.id })).token;
     await setModule(db, workspaceId, "INVENTORY", true);
+    await setModule(db, workspaceId, "PURCHASING", true);
 
     // Tenant rules that hold Direction's own records for review: its unbounded
     // money rules go, and work orders above 100 000 need an Administrateur.
@@ -198,6 +199,34 @@ describe("maker/checker on every decision command", () => {
     return { payload: { countId }, expectedVersion: 1, maker: adminMakerToken };
   }
 
+  async function submittedPurchaseOrder(): Promise<Pending> {
+    const itemId = randomUUID();
+    const item = await post(makerToken, "create-inventory-item", {
+      id: itemId,
+      name: `Pneu ${itemId.slice(0, 8)}`,
+      unit: "PIECE",
+    });
+    expect(item.statusCode, item.body).toBe(200);
+    const supplierId = randomUUID();
+    const supplier = await post(makerToken, "register-supplier", {
+      supplierId,
+      displayName: `Garage ${supplierId.slice(0, 8)}`,
+      kind: "PARTS_SELLER",
+    });
+    expect(supplier.statusCode, supplier.body).toBe(200);
+    const payload = { orderId: randomUUID(), revisionId: randomUUID() };
+    await expectOk(
+      await post(makerToken, "submit-purchase-order", {
+        ...payload,
+        branchCode: "DLA",
+        supplierId,
+        lines: [{ lineKey: randomUUID(), itemId, quantity: 8, unitPriceMinor: 150_000 }],
+      }),
+      "SUBMITTED",
+    );
+    return { payload, expectedVersion: 1 };
+  }
+
   const DECISIONS: Record<string, () => Promise<Pending>> = {
     "approve-entry": async () => ({ payload: { entryId: await pendingEntry() }, expectedVersion: 1 }),
     "reject-entry": async () => ({
@@ -227,6 +256,13 @@ describe("maker/checker on every decision command", () => {
     "reject-stock-count": async () => {
       const pending = await submittedCount();
       return { ...pending, payload: { ...pending.payload, reason: "Recompter" } };
+    },
+    // self-approve-purchase-order is not here: the one decision its maker
+    // takes, a Director's, under a name of its own (ADR-0017).
+    "approve-purchase-order": async () => submittedPurchaseOrder(),
+    "reject-purchase-order": async () => {
+      const pending = await submittedPurchaseOrder();
+      return { ...pending, payload: { ...pending.payload, reason: "Trop cher" } };
     },
   };
 

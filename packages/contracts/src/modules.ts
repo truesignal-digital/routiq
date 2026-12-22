@@ -12,6 +12,8 @@ export const TOGGLEABLE_MODULE_CODES = [
   "SCHEDULING",
   /** Stock, labelled "Stock" (docs/specs/stock.md). Depends on ASSETS and FINANCE. */
   "INVENTORY",
+  /** Purchase orders (docs/specs/stock-management.md). Depends on INVENTORY and FINANCE. */
+  "PURCHASING",
 ] as const;
 export const MODULE_CODES = ["CORE", ...TOGGLEABLE_MODULE_CODES] as const;
 

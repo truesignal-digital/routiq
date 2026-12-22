@@ -7,6 +7,8 @@ import {
   NOTE_ENTITY_TYPES,
   PRINCIPAL_TYPES,
   PROFITABILITY_LAYERS,
+  PURCHASE_DECISION_KINDS,
+  PURCHASE_REVISION_STATES,
   ROLES,
   STORED_STOCK_COUNT_REASONS,
   STOCK_COUNT_STATUSES,
@@ -1737,5 +1739,125 @@ export const stockCounts = pgTable(
     index("stock_counts_ws_status_created_idx").on(t.workspaceId, t.status, t.createdAt),
     index("stock_counts_ws_item_idx").on(t.workspaceId, t.itemId),
     uniqueIndex("stock_counts_ws_adjustment_uq").on(t.workspaceId, t.adjustmentMovementId),
+  ],
+);
+
+/**
+ * A purchase order (docs/specs/stock-management.md): one supplier, one store.
+ * What was asked for lives in its revisions, so a corrected order keeps its
+ * number and its first version. Its status is computed, never stored: from the
+ * latest revision and the cancellation. `row_version` moves with every change
+ * to the order or its revisions, so a decision made on an old page is refused.
+ */
+export const purchaseOrders = pgTable(
+  "purchase_orders",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    orderNumber: integer("order_number").notNull(),
+    /** Who first asked for it; a corrected revision has its own submitter. */
+    requesterPrincipalId: uuid("requester_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    branchId: uuid("branch_id")
+      .notNull()
+      .references(() => branches.id),
+    storeId: uuid("store_id")
+      .notNull()
+      .references(() => stockLocations.id),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancelledByPrincipalId: uuid("cancelled_by_principal_id").references(() => principals.id),
+    cancelReason: text("cancel_reason"),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    rowVersion: integer("row_version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("purchase_orders_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("purchase_orders_ws_number_uq").on(t.workspaceId, t.orderNumber),
+    index("purchase_orders_ws_created_idx").on(t.workspaceId, t.createdAt, t.id),
+    index("purchase_orders_ws_branch_idx").on(t.workspaceId, t.branchId),
+  ],
+);
+
+/**
+ * One version of an order: the supplier and the lines somebody submitted. Only
+ * the decision on it is ever written afterwards. At most one waits per order.
+ */
+export const purchaseOrderRevisions = pgTable(
+  "purchase_order_revisions",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => purchaseOrders.id),
+    revisionNo: integer("revision_no").notNull(),
+    partyId: uuid("party_id")
+      .notNull()
+      .references(() => parties.id),
+    /** The supplier's name when this was submitted; renaming it later changes no order. */
+    supplierName: text("supplier_name").notNull(),
+    state: text("state", { enum: PURCHASE_REVISION_STATES }).notNull(),
+    totalMinor: bigint("total_minor", { mode: "bigint" }).notNull(),
+    submittedByPrincipalId: uuid("submitted_by_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    decidedByPrincipalId: uuid("decided_by_principal_id").references(() => principals.id),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decisionKind: text("decision_kind", { enum: PURCHASE_DECISION_KINDS }),
+    decisionNote: text("decision_note"),
+    rejectedReason: text("rejected_reason"),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    rowVersion: integer("row_version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("purchase_order_revisions_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("purchase_order_revisions_order_no_uq").on(t.workspaceId, t.orderId, t.revisionNo),
+    uniqueIndex("purchase_order_revisions_waiting_uq")
+      .on(t.workspaceId, t.orderId)
+      .where(sql`state = 'SUBMITTED'`),
+  ],
+);
+
+/**
+ * The lines of one revision, never edited: a correction is a new revision.
+ * `line_key` names the same line across revisions, so a receipt keeps pointing
+ * at it.
+ */
+export const purchaseOrderLines = pgTable(
+  "purchase_order_lines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    revisionId: uuid("revision_id")
+      .notNull()
+      .references(() => purchaseOrderRevisions.id),
+    lineKey: uuid("line_key").notNull(),
+    lineNo: integer("line_no").notNull(),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => inventoryItems.id),
+    quantity: integer("quantity").notNull(),
+    unitPriceMinor: bigint("unit_price_minor", { mode: "bigint" }).notNull(),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+  },
+  (t) => [
+    uniqueIndex("purchase_order_lines_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("purchase_order_lines_revision_key_uq").on(t.workspaceId, t.revisionId, t.lineKey),
+    index("purchase_order_lines_ws_item_idx").on(t.workspaceId, t.itemId),
   ],
 );

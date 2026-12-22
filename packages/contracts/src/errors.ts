@@ -161,6 +161,21 @@ export const COMMAND_ERROR_CODES = [
    * `systemQuantity`, `onHandQuantity` and `versionRecorded`.
    */
   "STOCK_COUNT_STALE",
+  /**
+   * A Technician cancelling a purchase order somebody else asked for: the
+   * person who asked, an Administrator or the Director cancels it.
+   */
+  "PURCHASE_ORDER_NOT_REQUESTER",
+  /**
+   * `self-approve-purchase-order` on a revision another person submitted: it
+   * has a second person, so it goes through `approve-purchase-order`.
+   */
+  "PURCHASE_ORDER_NOT_SUBMITTER",
+  /**
+   * A corrected purchase order naming another branch than the order's: the
+   * store it is delivered to does not change. `metadata.branchCode` says which.
+   */
+  "PURCHASE_ORDER_BRANCH_FIXED",
   /** A username already exists in this workspace (`credentials_ws_username_uq`). */
   "USERNAME_TAKEN",
   /** Demoting or deactivating the workspace's only remaining active DIRECTOR. */
