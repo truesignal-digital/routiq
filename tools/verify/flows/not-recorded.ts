@@ -63,15 +63,15 @@ const flow: DriveScript = async ({ page, t, shot, quiet, nav, log }) => {
     .click();
   await page.waitForURL((url) => url.pathname.endsWith("/details"));
   await quiet();
-  const year = page.locator("dd", { has: page.locator("[data-slot=not-recorded]") }).first();
-  await year.waitFor();
+  const missing = page.locator("p", { hasText: t("Non renseigné", "Not recorded") }).first();
+  await missing.waitFor();
   await noDash("vehicle details");
   await shot("details-add", {
-    caption: "Vehicle details: a missing year says \"Not recorded\" with an inline Add for the fleet manager",
-    highlight: year,
+    caption: "Vehicle details: one line names what is not recorded, with one Add for the fleet manager",
+    highlight: missing,
   });
 
-  await year.getByRole("button", { name: t("Ajouter", "Add"), exact: true }).click();
+  await page.locator("main").getByRole("button", { name: t("Ajouter", "Add"), exact: true }).first().click();
   await page.getByRole("button", { name: t("Enregistrer les informations", "Save details"), exact: true }).waitFor();
   await shot("details-add-opens-edit", { caption: "Add opens the same edit, so the value can be filled in place" });
   await page.getByRole("button", { name: t("Annuler", "Cancel"), exact: true }).click();

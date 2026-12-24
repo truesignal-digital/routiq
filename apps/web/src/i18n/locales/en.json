@@ -76,14 +76,15 @@
     }
   },
   "login": {
-    "subtitle": "Sign in to continue",
-    "workspace": "Workspace",
+    "workspace": "Company code",
     "username": "Username",
     "pin": "PIN code",
     "signIn": "Sign in",
     "signingIn": "Signing in…",
     "sessionEnded": "Your session has ended. Sign in again.",
-    "lockedFor": "Account locked after several attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}, or ask an administrator to reset your PIN."
+    "lockedFor": "Account locked after several attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}, or ask an administrator to reset your PIN.",
+    "showPin": "Show the PIN",
+    "hidePin": "Hide the PIN"
   },
   "notify": {
     "success": {
@@ -105,8 +106,8 @@
     "NETWORK_ERROR": "Could not connect. Check your network and try again.",
     "generic": "Something went wrong. Retry or contact your administrator.",
     "DUPLICATE_ASSET_CODE": "This asset code already exists in your workspace.",
-    "DUPLICATE_BRANCH_CODE": "This branch code already exists in your workspace.",
-    "DUPLICATE_BRANCH_NAME": "This branch name already exists in your workspace.",
+    "DUPLICATE_BRANCH_CODE": "This branch code already exists in your company.",
+    "DUPLICATE_BRANCH_NAME": "This branch name already exists in your company.",
     "DUPLICATE_REGISTRATION_NUMBER": "Another vehicle already has this plate.",
     "TEMPLATE_FIELD_INVALID": "A template-specific field is invalid or missing.",
     "APPROVAL_REQUIRED": "This action requires an approval. It will be available soon.",
@@ -149,15 +150,15 @@
     "CATEGORY_ALREADY_ACTIVE": "This category is already active. Refresh the list.",
     "PRESET_ALREADY_SET": "This activity type is already in that state. Refresh the page.",
     "LAST_PRESET": "At least one activity type must stay enabled.",
-    "USERNAME_TAKEN": "This username is already taken in your workspace.",
-    "LAST_DIRECTOR": "Your workspace must keep at least one active Director.",
+    "USERNAME_TAKEN": "Someone in your company already has this username.",
+    "LAST_DIRECTOR": "Your company must keep at least one active Director.",
     "SELF_DEACTIVATION": "You cannot deactivate your own account. Ask another administrator.",
     "SELF_ROLE_CHANGE": "You cannot change your own role or branches. Ask a Director.",
     "MEMBER_ROLE_NOT_GRANTABLE": "You cannot give or remove this role. Ask a Director.",
     "MEMBER_BRANCH_OUT_OF_SCOPE": "This member or these branches are outside your branches. Ask a Director.",
     "LOGIN_ALREADY_LINKED": "This login already belongs to another person. Unlink it from them first.",
     "DIRECTOR_REQUIRES_ALL_BRANCHES": "A Director always covers every branch.",
-    "LAST_BRANCH": "Your workspace must keep at least one active branch.",
+    "LAST_BRANCH": "Your company must keep at least one active branch.",
     "BRANCH_INACTIVE": "This branch is deactivated: no new operations are possible.",
     "BRANCH_STATUS_ALREADY_SET": "This branch is already in that state. Refresh the page.",
     "ISSUE_ASSET_MISMATCH": "That problem was reported against a different asset. Pick a problem for the same asset.",
@@ -174,7 +175,7 @@
     "SELF_RELEASE_FORBIDDEN": "The release must be signed off by someone other than the person who declared the work complete or closed the problem.",
     "SAFETY_ISSUE_OPEN": "Another safety-critical problem is still open on this vehicle. Resolve or dismiss it before releasing the vehicle.",
     "CUSTODIAN_INELIGIBLE": "This member cannot be the assigned driver of this vehicle: their access is deactivated or their branches do not cover the vehicle's branch.",
-    "AUTH_FAILED": "Incorrect workspace, username, or PIN.",
+    "AUTH_FAILED": "Incorrect company code, username or PIN.",
     "NOT_ENTRY_AUTHOR": "Only the person who recorded this entry can edit it. You can reject it.",
     "OWN_RECORDS_ONLY": "You can only do this on records you entered yourself. Ask an administrator.",
     "ISSUE_SEVERITY_ALREADY_SET": "This problem is already marked that way. Refresh the page.",
@@ -246,7 +247,8 @@
       "UNDER_MAINTENANCE": "In maintenance",
       "SOLD": "Sold",
       "RETIRED": "Retired",
-      "WRITTEN_OFF": "Written off"
+      "WRITTEN_OFF": "Written off",
+      "GROUNDED": "Off the road"
     },
     "emptyEyebrow": "Your fleet starts here",
     "emptyTitle": "Your vehicles will be listed here.",
@@ -320,11 +322,6 @@
       "sections": {
         "vehicle": "The vehicle"
       },
-      "soFar": {
-        "makeAndModel": "Make and model",
-        "files": "{count, plural, one {# file} other {# files}}",
-        "papers": "Papers"
-      },
       "assetCodeHelp": "The name your team uses for it, for example VH001."
     },
     "actions": {
@@ -365,7 +362,6 @@
         "grounded": "Grounded",
         "groundedNone": "None off the road",
         "groundedFirst": "{code} · {days, plural, =0 {since today} one {# day} other {# days}}",
-        "documentsDue": "Documents due ≤ {days} days",
         "documentsDueNone": "Nothing due",
         "documentsDueFirst": "First: {code} · {date}",
         "idle": "Idle {days}+ days",
@@ -373,15 +369,15 @@
         "idleNever": "{code} · never",
         "idleFirst": "{code} · {days, plural, one {# day} other {# days}}",
         "onTheRoad": "On the road, last {days} days",
-        "onTheRoadChange": "{arrow} {points, plural, one {# pt} other {# pts}} vs the {days} days before",
         "onTheRoadSame": "Same as the {days} days before",
-        "onTheRoadNotRecorded": "{count, plural, one {# day not recorded} other {# days not recorded}}",
-        "onTheRoadChangeNotRecorded": "{change} · {count, plural, one {# day not recorded} other {# days not recorded}}",
-        "onTheRoadInfo": "Vehicle-days on an activity ÷ vehicle-days recorded, last {days} days. Days nobody could record are left out."
+        "onTheRoadInfo": "Of all the days recorded for your vehicles over the last {days} days, the share spent on an activity.{missing, plural, =0 {} one { # day is not recorded, so it is left out.} other { # days are not recorded, so they are left out.}}",
+        "papersToRenew": "Papers to renew",
+        "onTheRoadMore": "More than the {days} days before",
+        "onTheRoadLess": "Less than the {days} days before"
       },
       "due": {
-        "title": "Documents and services due",
-        "window": "Expired, and due in the next {days} days",
+        "title": "Papers to renew",
+        "window": "Expired, or expiring in the next {days} days.",
         "loadFailed": "Could not load what is due.",
         "empty": "Nothing expired and nothing due in the next {days} days.",
         "rowTitle": "{code} · {type}",
@@ -546,8 +542,6 @@
       "empty": "Nothing matches"
     },
     "page": {
-      "done": "Done",
-      "notStarted": "Not started",
       "missing": "{count, plural, one {# missing} other {# missing}}",
       "nothingMissing": "Nothing missing",
       "soFar": "So far",
@@ -1023,7 +1017,7 @@
     "loadFailed": "We couldn't load activities. Please retry.",
     "loading": "Loading activities…",
     "retry": "Try again",
-    "emptyHint": "No activities yet. Recorded sheets will appear here.",
+    "emptyHint": "No activities yet. The ones you record will appear here.",
     "branchEmptyHint": "No activity for this branch.",
     "loadMore": "Load more",
     "status": {
@@ -1231,7 +1225,7 @@
       }
     },
     "registerPerson": {
-      "description": "Register a driver, conductor or mechanic without leaving the sheet.",
+      "description": "Register a driver, conductor or mechanic without leaving this page.",
       "nameLabel": "Full name",
       "namePlaceholder": "e.g. Amadou Bello",
       "roleLabel": "Usual role",
@@ -1241,8 +1235,8 @@
     },
     "notify": {
       "success": {
-        "sheetRecorded": "Sheet recorded",
-        "sheetRecordedAndClosed": "Sheet recorded and activity closed",
+        "sheetRecorded": "Activity recorded",
+        "sheetRecordedAndClosed": "Activity recorded and closed",
         "closed": "Activity closed",
         "reopened": "Activity reopened",
         "substituted": "Asset substituted",
@@ -1267,7 +1261,7 @@
       "pendingEntries": "{count, plural, one {# line to approve} other {# lines to approve}}"
     },
     "record": {
-      "templateLegend": "Sheet type",
+      "templateLegend": "Form type",
       "sections": {
         "references": "References",
         "vehicle": "Vehicle and meters",
@@ -1289,7 +1283,7 @@
       "clientReferenceLabel": "Client ref. (optional)",
       "clientReferencePlaceholder": "Order or docket number",
       "descriptionLabel": "Notes (optional)",
-      "descriptionPlaceholder": "Anything else the sheet says",
+      "descriptionPlaceholder": "Anything else to say",
       "primaryAssetLabel": "Primary asset",
       "chooseAsset": "Choose an asset",
       "startedAtLabel": "Departure",
@@ -1379,8 +1373,8 @@
         "addRevenue": "Add revenue",
         "addExpense": "Add expense",
         "remove": "Remove line {position}",
-        "empty": "No revenue or expense on this sheet.",
-        "emptyExpensesOnly": "No expense on this sheet yet.",
+        "empty": "No revenue or expense entered yet.",
+        "emptyExpensesOnly": "No expense entered yet.",
         "revenue": "Revenue",
         "expense": "Expense",
         "categoryLabel": "Category",
@@ -1400,7 +1394,7 @@
         "personLabel": "Person (optional)",
         "choosePerson": "No person",
         "attributeLabel": "Charge to this activity",
-        "attributeHint": "Clear this when the money belongs to the asset rather than the activity: a repair stays off the sheet.",
+        "attributeHint": "Clear this when the money belongs to the asset rather than the activity: a repair does not count in the activity.",
         "rowAttribute": "Charge line {position} to this activity",
         "rowDirection": "Direction of line {position}",
         "rowCategory": "Category of line {position}",
@@ -1468,7 +1462,10 @@
         "emptyKmSame": "Same as {period}",
         "emptyKmUnknown": "{km, number} km without a load not counted",
         "emptyKmChangeUnknown": "{change} · {km, number} km without a load not counted",
-        "emptyKmInfo": "Km of legs recorded empty ÷ km of legs with a load recorded, {period}. Km whose load nobody recorded are left out."
+        "emptyKmInfo": "Km of legs recorded empty ÷ km of legs with a load recorded, {period}. Km whose load nobody recorded are left out.",
+        "missingFuel": "{fuel, number} without fuel",
+        "fuelNotCounted": "Fuel not counted: Money is off",
+        "missingKmFuelNotCounted": "{km, number} without km · fuel not counted: Money is off"
       },
       "weeks": {
         "title": "Activities per week",
@@ -1502,9 +1499,6 @@
         "withoutRoute": "{count, plural, one {# closed activity has} other {# closed activities have}} no leg, so no route.",
         "empty": "No route has km and revenue in this period.",
         "more": "{count, plural, one {# more route} other {# more routes}}"
-      },
-      "summary": {
-        "counted": "{fuelCounted, select, yes {Closed activities missing data: {fuel, number} without fuel and {km, number} without km.} other {Closed activities missing data: {km, number} without km. Fuel is not counted: Money is off.}}"
       }
     }
   },
@@ -1639,10 +1633,8 @@
       "otherBranchesCost": "Recorded in other branches",
       "loading": "Loading the chronology…",
       "loadFailed": "Could not load the chronology. Please try again.",
-      "preventive": "Preventive — no problem",
       "linkedIssue": "Linked problem",
-      "unavailableTitle": "Asset grounded",
-      "unavailableHint": "Only a return to service reopens availability."
+      "unavailableTitle": "Asset grounded"
     },
     "notify": {
       "success": {
@@ -1713,9 +1705,6 @@
         "monthHeader": "Month",
         "valueHeader": "Days off the road",
         "loadFailed": "Could not load the days off the road."
-      },
-      "summary": {
-        "counted": "Repair time and cost over the last {days, number} days, from {count, plural, =0 {no completed work order} one {# completed work order} other {# completed work orders}}."
       }
     },
     "refusal": {
@@ -1786,7 +1775,6 @@
       "empty": "No item matches.",
       "create": "Create item “{name}”",
       "loadFailed": "The search failed. Try again.",
-      "clear": "Clear the item",
       "open": "Show items"
     },
     "units": {
@@ -1798,8 +1786,6 @@
       "PAIR": "Pair"
     },
     "form": {
-      "createDescription": "The item will be available across the company.",
-      "editDescription": "Deactivated items keep their history and disappear from pickers.",
       "name": "Name",
       "namePlaceholder": "e.g. Oil filter",
       "unit": "Unit",
@@ -1807,7 +1793,8 @@
       "noCategory": "No category",
       "minimum": "Minimum in stock",
       "minimumHelp": "For all stores together. Below it, the item shows as low in Stock.",
-      "status": "Status"
+      "status": "Status",
+      "statusHelp": "An inactive item is no longer offered. Its history stays."
     },
     "notify": {
       "success": {
@@ -1841,7 +1828,7 @@
       }
     },
     "receive": {
-      "description": "The items go into the branch's store, and the supplier invoice is recorded in Money.",
+      "description": "The invoice is also recorded in Money.",
       "groups": {
         "what": "What arrived",
         "invoice": "Supplier and invoice"
@@ -1860,7 +1847,7 @@
       "warrantyEnd": "Warranty ends",
       "warrantyKm": "Warranty km limit",
       "kmUnit": "km",
-      "paymentReference": "Payment reference"
+      "paymentReference": "Receipt or transfer number"
     },
     "receipts": {
       "status": {
@@ -1882,7 +1869,8 @@
       "order": "Purchase order",
       "quantityWithUnit": "{quantity} {unit}",
       "openReversal": "See the cancellation",
-      "openReceipt": "See the cancelled receipt"
+      "openReceipt": "See the cancelled receipt",
+      "number": "Movement number"
     },
     "reverse": {
       "description": "Takes {quantity} × {part} back out of the store at {total}, and cancels the invoice in Money. The receipt stays in the history.",
@@ -1893,7 +1881,7 @@
     "opening": {
       "kind": "Opening stock",
       "title": "Opening stock",
-      "description": "Enter the quantity and unit cost of items already in the store. Nothing is recorded in Money because these items were paid for before ROUTIQ.",
+      "description": "Items already on the shelf when you start, at what one unit cost. Nothing is recorded in Money: they were paid for before ROUTIQ.",
       "groups": {
         "what": "What is on the shelf"
       },
@@ -1905,7 +1893,7 @@
       "noMoney": "Nothing in Money: these items were paid for before ROUTIQ."
     },
     "issue": {
-      "description": "The items leave the store of the vehicle's branch. Their cost goes on the vehicle in Money at the store's average price.",
+      "description": "The cost goes on the vehicle, at the store's average price.",
       "vehicle": "Vehicle",
       "workOrder": "Work order",
       "workOrderTarget": "{number} · {vehicle}",
@@ -1919,7 +1907,7 @@
       "repairsUnread": "The repairs in progress on this vehicle could not be read. The cost will go on the vehicle only."
     },
     "return": {
-      "description": "{part} back to the store from {target}. At most {remaining} {unit} are still out.",
+      "description": "{part} back to the store from {target}.",
       "remaining": "Still out: {remaining} {unit}",
       "date": "Date returned"
     },
@@ -2116,15 +2104,15 @@
         "who": "From whom, to where",
         "supplier": "Supplier",
         "branch": "Deliver to",
-        "lines": "Lines",
-        "line": "Line {position}",
+        "lines": "Items",
+        "line": "Item {position}",
         "item": "Item",
         "itemRequired": "Pick the item to order.",
         "quantity": "Quantity",
         "unitPrice": "Unit price",
         "lastPrice": "Last price: {amount}, {date}",
-        "addLine": "Add a line",
-        "removeLine": "Remove line {position}",
+        "addLine": "Add an item",
+        "removeLine": "Remove item {position}",
         "total": "Total"
       },
       "facts": {
@@ -2146,7 +2134,7 @@
       },
       "tabs": {
         "receipts": "Deliveries",
-        "lines": "Lines"
+        "lines": "Items"
       },
       "block": {
         "waiting": "To approve.",
@@ -2197,7 +2185,7 @@
       },
       "receive": {
         "description": "Count what arrived. You can receive the rest later.",
-        "from": "{number} · {supplier}, to {store}, {branch}",
+        "from": "{supplier}, to {store}, {branch} · {number}",
         "what": "What arrived",
         "progress": "{expected} {unit} still expected, {ordered} ordered",
         "accepted": "Put in the store",
@@ -2263,17 +2251,17 @@
         "sameBranch": "Choose two different branches.",
         "toOwnOnly": "You are asking another branch for stock, so it can only go to a branch where you work.",
         "lines": "Items",
-        "line": "Line {position}",
+        "line": "Item {position}",
         "item": "Item",
         "itemRequired": "Choose the item to transfer.",
-        "itemTwice": "This item is already on another line. Put the whole quantity on one line.",
+        "itemTwice": "This item is already in the list. Put the whole quantity there.",
         "quantity": "Quantity",
         "available": "{available, plural, =0 {None available in {branch}} other {Available in {branch}: #}}",
         "checking": "Checking the stock in {branch}…",
         "notChecked": "Could not check the stock in {branch}. It is checked when you send.",
         "overAvailable": "{available, plural, =0 {The sending store has none to give.} other {The sending store can give # at most.}} Units held for other transfers do not count.",
-        "addLine": "Add a line",
-        "removeLine": "Remove line {position}"
+        "addLine": "Add an item",
+        "removeLine": "Remove item {position}"
       },
       "facts": {
         "requestedBy": "Requested by {name}, {date}",
@@ -2455,13 +2443,11 @@
     "title": "People",
     "searchPlaceholder": "Search a name",
     "branchLabel": "Branch",
-    "branchPlaceholder": "Choose a branch",
     "loading": "Loading people…",
     "loadFailed": "We couldn't load your people. Please retry.",
     "retry": "Try again",
-    "emptyHint": "No one registered yet. Add your drivers and conductors so you can assign them to sheets.",
+    "emptyHint": "No one yet. Add your drivers and crew so you can choose them later.",
     "branchEmptyHint": "No one is attached to this branch.",
-    "active": "Active",
     "inactive": "Inactive",
     "noLogin": "No login",
     "columns": {
@@ -2489,12 +2475,13 @@
       "relinkHint": "Choose the login this person signs in with from now on. The old link stays in the history.",
       "unlinkHint": "{name} keeps their records, and the login stays. Work planned for {name} stops showing for that login. The link stays in the history.",
       "noneFree": "No login is free to link. Add the user first, under Users."
-    }
+    },
+    "noMatch": "No one matches."
   },
   "users": {
     "title": "Users",
     "loading": "Loading users…",
-    "emptyHint": "No users yet. Add the first member of your team.",
+    "emptyHint": "No user yet. Add the first person who will sign in.",
     "loadFailed": "Could not load the users.",
     "retry": "Retry",
     "columns": {
@@ -2507,7 +2494,7 @@
     "status": {
       "ACTIVE": "Active",
       "LOCKED": "Locked",
-      "DEACTIVATED": "Deactivated"
+      "DEACTIVATED": "Inactive"
     },
     "roles": {
       "DIRECTOR": "Director",
@@ -2517,20 +2504,15 @@
       "TECHNICIAN": "Technician",
       "DRIVER": "Driver"
     },
-    "filters": {
-      "status": "Status",
-      "activeOnly": "Active only",
-      "includeDeactivated": "Include deactivated"
-    },
     "add": {
-      "description": "Create access for a member of your team. Hand them their username and PIN yourself: neither is sent anywhere."
+      "description": "Give them their username and PIN yourself: neither is sent."
     },
     "form": {
       "displayName": "Full name",
       "username": "Login username",
       "role": "Role",
       "rolePlaceholder": "Choose a role",
-      "branchScope": "Branch scope",
+      "branchScope": "Branches",
       "allBranches": "All branches",
       "branchScopeEmpty": "Choose at least one branch.",
       "pin": "PIN",
@@ -2540,7 +2522,7 @@
       "cancel": "Cancel"
     },
     "actions": {
-      "roleHint": "Role and branch scope for {name}.",
+      "roleHint": "What {name} can do, and in which branches.",
       "pinHint": "Set a new PIN for {name}. This also unlocks the account and ends their open sessions. They will choose their own PIN when they next sign in.",
       "deactivateHint": "{name} will no longer be able to sign in. Their history is kept and the account can be reactivated.",
       "reactivateHint": "{name} will be able to sign in again with their current PIN.",
@@ -2561,7 +2543,8 @@
         "pinChanged": "PIN changed"
       },
       "pinResetBody": "Give the new PIN to {name}. They will choose their own when they sign in."
-    }
+    },
+    "showFormer": "Show people who can no longer sign in"
   },
   "branches": {
     "title": "Branches",
@@ -2576,11 +2559,7 @@
       "status": "Status"
     },
     "status": {
-      "active": "Active",
-      "inactive": "Deactivated"
-    },
-    "add": {
-      "description": "Create a branch in your workspace. It becomes available in the forms and in user scope straight away."
+      "inactive": "Inactive"
     },
     "form": {
       "code": "Code",
@@ -2656,7 +2635,7 @@
       "activity-created": "Activity created",
       "activity-closed": "Activity closed",
       "activity-reopened": "Activity reopened",
-      "activity-sheet_recorded": "Sheet recorded",
+      "activity-sheet_recorded": "Activity recorded",
       "activity-asset_substituted": "Asset substituted",
       "movement_leg-recorded": "Leg recorded",
       "meter_reading-recorded": "Meter reading recorded",
@@ -3069,10 +3048,10 @@
       "submitting": "Substituting…"
     },
     "record-journey-sheet": {
-      "label": "Record a sheet",
-      "submit": "Record sheet",
+      "label": "Record an activity",
+      "submit": "Record activity",
       "submitting": "Recording…",
-      "short": "Sheet",
+      "short": "Activity",
       "close": {
         "label": "Record and close",
         "submit": "Record and close",
@@ -3080,8 +3059,8 @@
       }
     },
     "record-haulage-job-sheet": {
-      "label": "Record a sheet",
-      "submit": "Record sheet",
+      "label": "Record an activity",
+      "submit": "Record activity",
       "submitting": "Recording…"
     },
     "record-expense": {
@@ -3968,7 +3947,7 @@
         "activity-created": "Activity {number} started",
         "activity-closed": "Activity {number} closed",
         "activity-reopened": "Activity {number} reopened",
-        "activity-sheet_recorded": "Sheet {number} recorded",
+        "activity-sheet_recorded": "Activity {number} recorded",
         "activity-asset_substituted": "Vehicle substituted on activity {number}",
         "movement_leg-recorded": "Leg recorded on activity {number}",
         "meter_reading-recorded": "{readingType, select, HOURS {Hour meter {value, number} h} other {Odometer {value, number} km}}",
@@ -4158,7 +4137,7 @@
         "description": "Ends the grounding once the repair is completed. After a safety-critical problem, whoever vouched for the repair cannot release."
       },
       "start-trip": {
-        "description": "Opens the sheet with this vehicle as the main vehicle."
+        "description": "Opens the form with this vehicle already chosen."
       },
       "change-custodian": {
         "description": "The person who regularly drives the vehicle. Each activity can still name another driver."
@@ -4569,7 +4548,6 @@
       },
       "cell": "{vehicle} · {date} · {status}",
       "today": "Today",
-      "hint": "Point at a day to read it.",
       "todayTitle": "Today's status",
       "tripDays": "{count, plural, one {# day} other {# days}} on the road in the last {days}",
       "columns": {
@@ -4639,7 +4617,7 @@
     "loading": "Loading suppliers…",
     "loadFailed": "We couldn't load your suppliers. Please retry.",
     "retry": "Try again",
-    "empty": "No supplier yet. Add the garages and fuel stations you pay, or create one from the expense form.",
+    "empty": "No supplier yet. Add the garages, fuel stations and parts sellers you pay.",
     "active": "Active",
     "inactive": "Inactive",
     "kinds": {
@@ -4659,9 +4637,7 @@
       "reactivate": "Reactivate"
     },
     "form": {
-      "registerDescription": "A company the fleet pays: a garage, a fuel station, a parts seller.",
       "editDescription": "Entries already recorded keep the name they were recorded with.",
-      "hint": "Everyone recording an expense can pick it right away.",
       "activeHelp": "An inactive supplier leaves the pickers and keeps its history."
     },
     "picker": {
@@ -4682,7 +4658,8 @@
         "deactivated": "Supplier deactivated: {name}",
         "reactivated": "Supplier reactivated: {name}"
       }
-    }
+    },
+    "noMatch": "No supplier matches."
   },
   "nextStep": {
     "title": "What happens next",
@@ -4698,7 +4675,8 @@
       "other": "{who} {count, plural, one {repairs} other {repair}} it next.",
       "then": "Then {who} {count, plural, one {repairs} other {repair}} it.",
       "you": "You can repair it.",
-      "nobody": "Nobody in the company can repair it yet."
+      "nobody": "Nobody in the company can repair it yet.",
+      "thenYou": "Then you can repair it."
     },
     "release": {
       "other": "The asset cannot be used until {who} {count, plural, one {puts} other {put}} it back in service.",

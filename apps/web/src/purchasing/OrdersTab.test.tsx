@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -8,6 +8,7 @@ import type { Role } from "@routiq/contracts";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
+import { PageStartProvider } from "../stock/page-start.js";
 import { TransfersTab } from "../stock/TransfersTab.js";
 import { OrdersTab } from "./OrdersTab.js";
 
@@ -35,6 +36,17 @@ const BRANCHES = [
 ];
 const identity = { username: "orders-test", workspaceSlug: "orders-test" };
 
+/** The page header the Stock screen gives its tabs. */
+function Page({ children }: { children: ReactNode }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      <header ref={setSlot} />
+      <PageStartProvider value={slot}>{children}</PageStartProvider>
+    </>
+  );
+}
+
 function show(tab: ReactNode, role: Role = "ADMIN") {
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: [], nextCursor: null, companyBranches: BRANCHES }), { status: 200 })));
   const me = {
@@ -52,7 +64,7 @@ function show(tab: ReactNode, role: Role = "ADMIN") {
   } as MeContext;
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MeCtx.Provider value={me}>{tab}</MeCtx.Provider>
+      <MeCtx.Provider value={me}><Page>{tab}</Page></MeCtx.Provider>
     </QueryClientProvider>,
   );
 }
@@ -93,18 +105,19 @@ describe.each([
     expect(chips()).toEqual([...inView, "Cancelled"]);
   });
 
-  it("offers the way to start in an empty list, and not in a filtered one", async () => {
+  it("offers only the start in an empty list, and moves it to the header when a filter is on", async () => {
     show(tab);
     await screen.findByText(empty);
-    const starts = screen.getAllByRole("button", { name: start });
-    expect(starts).toHaveLength(2);
-    await userEvent.setup().click(starts[1]!);
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(within(screen.getByRole("banner")).queryByRole("button")).toBeNull();
+    await userEvent.setup().click(screen.getByRole("button", { name: start }));
     expect(await screen.findByRole("dialog")).toBeTruthy();
     cleanup();
     search.status = "REJECTED";
     show(tab);
     await screen.findByText(/in this state\.$/);
     expect(screen.getAllByRole("button", { name: start })).toHaveLength(1);
+    expect(within(screen.getByRole("banner")).getByRole("button", { name: start })).toBeTruthy();
   });
 
   it("is closed to Finance", () => {

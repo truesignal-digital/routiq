@@ -78,7 +78,7 @@ async function manager(ctx: Ctx) {
   const profit = page.locator("[data-slot='profit-by-truck']");
   if ((await profit.count()) > 0) {
     await shot("trucks-profit", {
-      caption: "Profit by truck, losses first, for the roles that read profit; documents and services due beside it",
+      caption: "Profit by truck, losses first, for the roles that read profit; papers to renew beside it",
       highlight: profit,
     });
   }

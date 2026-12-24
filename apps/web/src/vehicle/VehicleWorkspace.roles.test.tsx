@@ -333,8 +333,8 @@ describe("header, phone actions and all-actions sheet, per role", () => {
   });
 
   const bar: Record<Role, string[]> = {
-    DIRECTOR: ["Record expense", "Report a problem", "Record a sheet", "More"],
-    ADMIN: ["Record expense", "Report a problem", "Record a sheet", "More"],
+    DIRECTOR: ["Record expense", "Report a problem", "Record a trip", "More"],
+    ADMIN: ["Record expense", "Report a problem", "Record a trip", "More"],
     FINANCE: ["Record expense", "Record revenue", "Add note", "More"],
     CASHIER: ["Record expense", "Record revenue", "Add note", "More"],
     TECHNICIAN: ["Create work order", "Report a problem", "Add note", "More"],

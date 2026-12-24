@@ -1,37 +1,21 @@
 import { useMemo, useState } from "react";
-import type { VisibilityState } from "@tanstack/react-table";
 import { KeyRound, Unlink, UserPlus, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import type { PersonListItem } from "@routiq/contracts";
 import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   DataTable,
-  DataTableViewOptions,
   type DataTableFilter,
   type DataTableFilterValues,
   type DataTableColumn,
   type DataTableRowAction,
 } from "@/components/data-table";
-import { ErrorState, LoadingState, PageHeader } from "@/components/page";
+import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/page";
 import { PageContainer } from "@/components/page-container";
 import { StatusBadge } from "@/components/status-badge.js";
 import { useMeContext } from "@/auth/me.js";
-import { useAssetRegistrationReference } from "@/reference/asset-registration.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
-import {
-  useCreatedElsewhereNotice,
-  useFollowShellBranch,
-} from "@/shell/branch-scope.js";
-import { notifyCommandSuccess } from "@/lib/notify.js";
-import { RegisterPersonDialog } from "@/activities/RegisterPersonDialog.js";
 import { canRegisterPersons } from "@/activities/permissions.js";
 import { usePersons } from "@/activities/usePersons.js";
 import { NotRecorded } from "@/components/not-recorded.js";
@@ -42,6 +26,7 @@ import {
   personLoginActions,
   type PersonLoginAction,
 } from "@/members/PersonLogin.js";
+import { RegisterPersonForm } from "@/members/RegisterPersonForm.js";
 
 const PRIMARY_COLUMN = { columnId: "displayName" } as const;
 const SEARCH_FILTER_ID = "search";
@@ -60,7 +45,6 @@ export function PersonsScreen() {
     me === undefined ? undefined : { principalId: me.principalId, role: me.role, branchScope: me.branchScope };
 
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>({});
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [registering, setRegistering] = useState(false);
   const [acting, setActing] = useState<{ person: PersonListItem; action: PersonLoginAction }>();
 
@@ -70,17 +54,7 @@ export function PersonsScreen() {
   const personsQuery = usePersons(search === "" ? {} : { search });
   const persons = personsQuery.data?.items ?? [];
 
-  // A new person joins a branch, and the command names it by code — so the
-  // screen has to know which one before it can offer to register anyone. The
-  // dialog never asks, so this picker is the only place the branch is said.
-  const reference = useAssetRegistrationReference();
-  const branches = useMemo(() => reference.data?.branches ?? [], [reference.data]);
-  const [branchCode, setBranchCode] = useState("");
-  useFollowShellBranch(branches, branchCode, setBranchCode);
-  // Registering into the agency on screen is confirmed by the new row itself;
-  // registering into another one lands where this list cannot show it, so the
-  // toast says which.
-  const createdElsewhereNotice = useCreatedElsewhereNotice();
+  const noneYet = personsQuery.data !== undefined && persons.length === 0 && search === "";
 
   const filters = useMemo<DataTableFilter[]>(
     () => [
@@ -103,17 +77,6 @@ export function PersonsScreen() {
         cell: ({ row }) => row.original.displayName,
       },
       {
-        accessorKey: "personCode",
-        header: t("persons.columns.personCode"),
-        enableSorting: true,
-        meta: { phone: "meta", label: t("persons.columns.personCode") },
-        cell: ({ row }) => (
-          <span className="tabular-nums whitespace-nowrap">
-            {row.original.personCode ?? <NotRecorded />}
-          </span>
-        ),
-      },
-      {
         accessorKey: "defaultRole",
         header: t("persons.columns.defaultRole"),
         meta: { phone: "meta", label: t("persons.columns.defaultRole") },
@@ -121,16 +84,6 @@ export function PersonsScreen() {
           const role = row.original.defaultRole;
           return role === null ? <NotRecorded /> : t(`persons.roles.${role}`);
         },
-      },
-      {
-        accessorKey: "active",
-        header: t("persons.columns.active"),
-        meta: { phone: "status", label: t("persons.columns.active") },
-        cell: ({ row }) => (
-          <StatusBadge tone={row.original.active ? "success" : "neutral"}>
-            {t(row.original.active ? "persons.active" : "persons.inactive")}
-          </StatusBadge>
-        ),
       },
       ...(canLink
         ? [
@@ -142,6 +95,24 @@ export function PersonsScreen() {
             } satisfies DataTableColumn<PersonListItem>,
           ]
         : []),
+      {
+        accessorKey: "personCode",
+        header: t("persons.columns.personCode"),
+        enableSorting: true,
+        meta: { phone: "meta", label: t("persons.columns.personCode") },
+        cell: ({ row }) => (
+          <span className="tabular-nums whitespace-nowrap">
+            {row.original.personCode ?? <NotRecorded />}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "active",
+        header: t("persons.columns.active"),
+        meta: { phone: "status", label: t("persons.columns.active") },
+        cell: ({ row }) =>
+          row.original.active ? null : <StatusBadge tone="neutral">{t("persons.inactive")}</StatusBadge>,
+      },
     ],
     [t, canLink],
   );
@@ -152,57 +123,16 @@ export function PersonsScreen() {
       <PageHeader
         title={t("persons.title")}
         actions={
-          canRegister ? (
-            <>
-              {branches.length > 1 && (
-                <Select
-                  items={branches.map((branch) => ({
-                    value: branch.code,
-                    label: branch.name,
-                  }))}
-                  value={branchCode === "" ? null : branchCode}
-                  onValueChange={(value: string | null) => setBranchCode(value ?? "")}
-                >
-                  <SelectTrigger
-                    aria-label={t("persons.branchLabel")}
-                    className="w-40"
-                  >
-                    <SelectValue placeholder={t("persons.branchPlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {branches.map((branch) => (
-                      <SelectItem key={branch.code} value={branch.code}>
-                        {branch.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-              <Button
-                type="button"
-                disabled={branchCode === ""}
-                onClick={() => setRegistering(true)}
-              >
-                <UserPlus className="size-4" aria-hidden />
-                {label("register-person")}
-              </Button>
-            </>
+          canRegister && !noneYet ? (
+            <Button type="button" onClick={() => setRegistering(true)}>
+              <UserPlus className="size-4" aria-hidden />
+              {label("register-person")}
+            </Button>
           ) : undefined
         }
       />
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <BranchScopeLine
-          count={personsQuery.isPending ? undefined : persons.length}
-        />
-        <DataTableViewOptions
-          className="ms-auto"
-          columns={columns}
-          value={columnVisibility}
-          onChange={setColumnVisibility}
-          primaryColumn={PRIMARY_COLUMN}
-        />
-      </div>
+      <BranchScopeLine className="mt-4" count={personsQuery.isPending ? undefined : persons.length} />
 
       {personsQuery.isError ? (
         <ErrorState
@@ -218,11 +148,9 @@ export function PersonsScreen() {
           <DataTable
             columns={columns}
             data={persons}
-            filters={filters}
+            {...(noneYet ? {} : { filters })}
             filterValues={filterValues}
             onFilterChange={setFilterValues}
-            columnVisibility={columnVisibility}
-            onColumnVisibilityChange={setColumnVisibility}
             defaultSorting={[{ id: "displayName", desc: false }]}
             primaryColumn={PRIMARY_COLUMN}
             pagination={{ defaultPageSize: 20 }}
@@ -249,11 +177,18 @@ export function PersonsScreen() {
             emptyState={
               personsQuery.isPending ? (
                 <LoadingState label={t("persons.loading")} />
+              ) : search !== "" ? (
+                <EmptyState icon={<Users className="size-7" aria-hidden />} message={t("persons.noMatch")} />
               ) : (
                 <BranchScopedEmptyState
                   icon={<Users className="size-7" aria-hidden />}
                   message={t("persons.branchEmptyHint")}
-                  firstRun={{ message: t("persons.emptyHint") }}
+                  firstRun={{
+                    message: t("persons.emptyHint"),
+                    ...(canRegister
+                      ? { action: { label: label("register-person"), onClick: () => setRegistering(true) } }
+                      : {}),
+                  }}
                 />
               )
             }
@@ -272,21 +207,8 @@ export function PersonsScreen() {
         />
       )}
 
-      {canRegister && branchCode !== "" && (
-        <RegisterPersonDialog
-          open={registering}
-          onOpenChange={setRegistering}
-          branchCode={branchCode}
-          onRegistered={() => {
-            notifyCommandSuccess(
-              "activities",
-              "personRegistered",
-              [],
-              createdElsewhereNotice({ branchCode }) ?? {},
-            );
-            void personsQuery.refetch();
-          }}
-        />
+      {registering && (
+        <RegisterPersonForm onDone={() => void personsQuery.refetch()} onDismiss={() => setRegistering(false)} />
       )}
     </PageContainer>
   );

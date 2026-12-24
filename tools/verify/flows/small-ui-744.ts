@@ -52,8 +52,8 @@ async function overview({ page, t, nav, shot, quiet, log, apiGet, lang }: DriveC
   const tile = page.locator("[data-slot='metric-tile'][data-metric='documents-due'] [data-slot='metric-value']");
   if ((await tile.count()) !== 1) throw new Error(`expected one documents-due tile on Trucks Overview, found ${await tile.count()}`);
   const tileValue = Number((await tile.innerText()).replace(/\D/g, ""));
-  const dueCard = page.locator("[data-slot='card']").filter({ has: page.getByText(t("Documents et entretiens à venir", "Documents and services due"), { exact: true }) });
-  if ((await dueCard.count()) !== 1) throw new Error(`expected one "Documents and services due" card under the tiles, found ${await dueCard.count()}`);
+  const dueCard = page.locator("[data-slot='card']").filter({ has: page.getByText(t("Papiers à renouveler", "Papers to renew"), { exact: true }) });
+  if ((await dueCard.count()) !== 1) throw new Error(`expected one "Papers to renew" card under the tiles, found ${await dueCard.count()}`);
   const rows = await dueCard.locator("[data-slot='to-do-row']").count();
   log(`documents tile ${tileValue}, rows in the list under it ${rows}, papers per the reads ${due} (${expired} expired in GET /v1/todo, ${due - expired} due in GET /v1/coming-up?days=30)`);
   if (tileValue !== due) throw new Error(`the documents tile says ${tileValue}, the reads give ${expired} expired + ${due - expired} due = ${due}`);

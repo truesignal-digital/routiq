@@ -133,7 +133,7 @@ describe("Trucks › Overview (#665)", () => {
     expect(linkOf("Grounded")).toBe("/assets/list?availability=GROUNDED");
     // Five tiles at most: with every module on, Attention gives its place to "on the road".
     expect(screen.queryByRole("link", { name: "Attention" })).toBeNull();
-    expect(linkOf("Expired, and due in the next 30 days")).toBe("/assets/documents");
+    expect(linkOf("Papers to renew")).toBe("/assets/documents");
     expect(linkOf("Idle 5+ days")).toBe("/assets/list?availability=IDLE");
     expect(await screen.findByText("First: VH005 · 15 October 2026")).toBeTruthy();
     expect(screen.getByText("VH012 · never")).toBeTruthy();
@@ -155,7 +155,7 @@ describe("Trucks › Overview (#665)", () => {
     try {
       renderAs("ADMIN");
       expect(await screen.findByText("VH002 · Insurance")).toBeTruthy();
-      expect(linkOf("Expired, and due in the next 30 days")).toBe("/assets/documents");
+      expect(linkOf("Papers to renew")).toBe("/assets/documents");
       const value = () => document.querySelector('[data-metric="documents-due"] [data-slot="metric-value"]')?.textContent;
       await waitFor(() => expect(value()).toBe("3"));
       expect(screen.getByText("First: VH002 · 20 September 2026")).toBeTruthy();
@@ -164,10 +164,14 @@ describe("Trucks › Overview (#665)", () => {
     }
   });
 
-  it("lists the papers due with one button each, and says services by km are not counted", async () => {
+  it("lists the papers due with one button each, and says behind the (i) what is counted", async () => {
     renderAs("ADMIN");
     expect(await screen.findByText("VH005 · Roadworthiness test")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Renew" }).getAttribute("href")).toBe("/assets/a5/documents?panel=document%3Ad5");
+    expect(screen.queryByText(/Services by km are not counted/)).toBeNull();
+    const card = screen.getByText("VH005 · Roadworthiness test").closest<HTMLElement>("[data-slot=card]")!;
+    await userEvent.click(within(card).getByRole("button", { name: "How this is calculated" }));
+    expect(await screen.findByText("Expired, or expiring in the next 30 days.")).toBeTruthy();
     expect(screen.getByText(/Services by km are not counted/)).toBeTruthy();
   });
 
@@ -192,17 +196,20 @@ describe("Trucks › Overview (#665)", () => {
     await screen.findByText("of 12");
     expect(screen.queryByRole("link", { name: "Grounded" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Idle 5+ days" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Documents due ≤ 30 days" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Papers to renew" })).toBeNull();
     expect(requested.some((href) => href.startsWith("/v1/coming-up"))).toBe(false);
     expect(linkOf("Attention")).toBe("/assets/list?status=ATTENTION");
   });
 
-  it("tiles the share of recorded days on the road, in points against the 30 days before (#668)", async () => {
+  it("tiles the share of recorded days on the road, against the 30 days before, and says the missing days behind the (i) (#668)", async () => {
     const { container } = renderAs("ADMIN");
     await waitFor(() => expect(container.querySelector("[data-metric=on-the-road] [data-slot=metric-value]")?.textContent).toBe("57%"));
-    const tile = container.querySelector("[data-metric=on-the-road]")?.textContent ?? "";
-    expect(tile).toContain("On the road, last 30 days");
-    expect(tile).toContain("▼ 10 pts vs the 30 days before · 10 days not recorded");
+    const tile = container.querySelector<HTMLElement>("[data-metric=on-the-road]")!;
+    expect(tile.textContent).toContain("On the road, last 30 days");
+    expect(tile.textContent).toContain("Less than the 30 days before");
+    expect(tile.textContent).not.toMatch(/pts|not recorded/);
+    await userEvent.click(within(tile).getByRole("button", { name: "How this is calculated" }));
+    expect(await screen.findByText(/10 days are not recorded, so they are left out\./)).toBeTruthy();
     expect(container.querySelector("[data-slot=km-coverage]")?.textContent).toBe(
       "This month, km are known for 3 of 4 vehicles: 1 activity has no km.",
     );
@@ -228,8 +235,13 @@ describe("Trucks › Overview (#665)", () => {
       { ...usage, onTheRoad: { last: { tripDays: 0, recordedDays: 0, notRecordedDays: 120 }, previous: usage.onTheRoad.previous } },
     ]);
     const { container } = renderAs("ADMIN");
-    await waitFor(() => expect(container.querySelector("[data-metric=on-the-road]")?.textContent).toContain("120 days not recorded"));
-    expect(container.querySelector("[data-metric=on-the-road] [data-slot=metric-value]")?.textContent).toBe("Not recorded");
+    await waitFor(() =>
+      expect(container.querySelector("[data-metric=on-the-road] [data-slot=metric-value]")?.textContent).toBe("Not recorded"),
+    );
+    await userEvent.click(
+      within(container.querySelector<HTMLElement>("[data-metric=on-the-road]")!).getByRole("button", { name: "How this is calculated" }),
+    );
+    expect(await screen.findByText(/120 days are not recorded/)).toBeTruthy();
     BODIES.splice(BODIES.findIndex(([prefix]) => prefix === "/v1/assets/usage"), 1, ["/v1/assets/usage", usage]);
   });
 

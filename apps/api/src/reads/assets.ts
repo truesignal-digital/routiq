@@ -432,6 +432,7 @@ export function registerAssetReadRoutes(
               manufacturer: assets.manufacturer,
               model: assets.model,
               lifecycleStatus: assets.lifecycleStatus,
+              grounded: sql<boolean>`${availabilitySql("GROUNDED", modules)}`,
               rowVersion: assets.rowVersion,
               categoryCode: assets.assetClassCode,
               categoryLabelFr: categories.labelFr,
@@ -469,6 +470,7 @@ export function registerAssetReadRoutes(
           manufacturer: row.manufacturer,
           model: row.model,
           lifecycleStatus: row.lifecycleStatus,
+          grounded: row.grounded,
           rowVersion: row.rowVersion,
           category: {
             code: row.categoryCode,

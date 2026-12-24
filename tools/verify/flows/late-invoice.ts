@@ -105,7 +105,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await todo.getByRole("button", { name: t("Saisir une dépense", "Record expense"), exact: true }).click();
 
   const form = page.getByRole("dialog").last();
-  await form.getByRole("combobox", { name: t("Catégorie", "Category") }).click();
+  await form.getByRole("combobox", { name: t("Pour quoi", "What for") }).click();
   await page.getByRole("option", { name: t("Réparations", "Repairs") }).click();
   await form.getByLabel(t("Montant (FCFA)", "Amount (FCFA)")).fill("62000");
   const reason = form.getByLabel(t("Raison", "Reason"), { exact: true });
@@ -122,6 +122,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
     ),
   });
   await form.getByRole("button", { name: t("Enregistrer la dépense", "Record the expense"), exact: true }).click();
+  await leaveConfirmation({ page, t }, new RegExp(`^${t("Écriture envoyée", "Entry sent for approval")}`));
   await quiet();
   await page.waitForTimeout(800);
 
@@ -191,8 +192,8 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
 async function signInAs(page: Page, role: string) {
   const account = resolveAccount(role);
   await signOutThroughNameMenu(page);
-  await page.getByLabel(/^(Espace de travail|Workspace)$/).fill(account.workspace);
-  await page.getByLabel(/^(Nom d'utilisateur|Username)$/).fill(account.username);
+  await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(account.workspace);
+  await page.getByLabel(/^(Identifiant|Username)$/).fill(account.username);
   await page.getByLabel(/^(Code PIN|PIN code)$/).fill(account.pin);
   await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
   await page.waitForURL((url) => url.pathname === "/");

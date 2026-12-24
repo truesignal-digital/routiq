@@ -108,8 +108,12 @@ export function TrucksOverview() {
             // On a phone people act first: what is due comes before the chart.
             <Card className="order-first lg:order-last">
               <CardHeader>
-                <CardTitle>{t("assets.overview.due.title")}</CardTitle>
-                <CardDescription>{t("assets.overview.due.window", { days: FLEET_DOCUMENT_WINDOW_DAYS })}</CardDescription>
+                <CardTitle className="flex items-center gap-1">
+                  {t("assets.overview.due.title")}
+                  <InfoButton className="ms-0">
+                    <DueInfo comingUp={comingUpQuery.data} />
+                  </InfoButton>
+                </CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 {comingUpQuery.isPending || todoQuery.isPending ? (
@@ -123,7 +127,6 @@ export function TrucksOverview() {
                   />
                 )}
                 <DueFootnote
-                  comingUp={comingUpQuery.data}
                   truncated={fleetDocumentsTruncated(todoQuery.data, comingUpQuery.data)}
                   rows={documentRows.length}
                 />
@@ -204,7 +207,8 @@ export function overviewTiles({
     const first = documents?.[0];
     tiles.push({
       id: "documents-due",
-      label: t("assets.overview.due.window", { days: FLEET_DOCUMENT_WINDOW_DAYS }),
+      label: t("assets.overview.tiles.papersToRenew"),
+      info: t("assets.overview.due.window", { days: FLEET_DOCUMENT_WINDOW_DAYS }),
       value: documents === undefined ? null : String(documents.length),
       ...(documents === undefined
         ? {}
@@ -258,8 +262,8 @@ export function overviewTiles({
 
 /**
  * Days on a trip ÷ days recorded over the board's 30 days, against the 30
- * before, in points. Days nobody could record are left out of both and said
- * in the hint; with none recorded the share is not recorded, never 0 %.
+ * before. Days nobody could record are left out of both, and the (i) says how
+ * many; with none recorded the share is not recorded, never 0 %.
  */
 function onTheRoadTile(usage: FleetUsageResponse | undefined, t: Translate, language: string | undefined): MetricTile {
   const days = FLEET_BOARD_DAYS;
@@ -267,25 +271,20 @@ function onTheRoadTile(usage: FleetUsageResponse | undefined, t: Translate, lang
     id: "on-the-road",
     label: t("assets.overview.tiles.onTheRoad", { days }),
     value: null,
-    info: t("assets.overview.tiles.onTheRoadInfo", { days }),
+    info: t("assets.overview.tiles.onTheRoadInfo", { days, missing: usage?.onTheRoad.last.notRecordedDays ?? 0 }),
   };
   if (usage === undefined) return tile;
   const { last, previous } = usage.onTheRoad;
   const share = onTheRoadShare(last);
   const change = pointsChange(share, onTheRoadShare(previous));
-  const changeText =
+  const hint =
     change === null
       ? undefined
       : change.kind === "same"
         ? t("assets.overview.tiles.onTheRoadSame", { days })
-        : t("assets.overview.tiles.onTheRoadChange", { arrow: change.arrow, points: change.points, days });
-  const missing = last.notRecordedDays;
-  const hint =
-    missing === 0
-      ? changeText
-      : changeText === undefined
-        ? t("assets.overview.tiles.onTheRoadNotRecorded", { count: missing })
-        : t("assets.overview.tiles.onTheRoadChangeNotRecorded", { change: changeText, count: missing });
+        : change.arrow === "▲"
+          ? t("assets.overview.tiles.onTheRoadMore", { days })
+          : t("assets.overview.tiles.onTheRoadLess", { days });
   return {
     ...tile,
     value: share === null ? null : formatPercent(share, language),
@@ -397,21 +396,23 @@ function documentItem(row: FleetDocumentRow, t: Translate, language: string | un
   };
 }
 
-/** What the list could not count, said in words, and the way to every row. */
-function DueFootnote({
-  comingUp,
-  truncated,
-  rows,
-}: {
-  comingUp: ComingUpResponse | undefined;
-  truncated: boolean;
-  rows: number;
-}) {
+/** Which papers the card counts, and what it cannot count yet. */
+function DueInfo({ comingUp }: { comingUp: ComingUpResponse | undefined }) {
   const { t } = useTranslation();
   const serviceNotCounted = comingUp?.notCounted.includes("SERVICE_DUE_BY_KM") ?? false;
   return (
-    <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+    <div className="flex flex-col gap-2">
+      <p>{t("assets.overview.due.window", { days: FLEET_DOCUMENT_WINDOW_DAYS })}</p>
       {serviceNotCounted && <p data-slot="service-not-counted">{t("assets.overview.due.serviceNotCounted")}</p>}
+    </div>
+  );
+}
+
+/** Says when the list is cut short, and opens every row. */
+function DueFootnote({ truncated, rows }: { truncated: boolean; rows: number }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-col gap-1 text-xs text-muted-foreground">
       {truncated && <p>{t("assets.overview.due.truncated")}</p>}
       {rows > 0 && (
         <Link to="/assets/documents" className="self-end text-sm font-medium text-foreground underline-offset-4 hover:underline">

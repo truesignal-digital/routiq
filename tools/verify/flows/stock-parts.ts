@@ -1,12 +1,12 @@
 import { openSidebar, type DriveScript } from "../browser.js";
 
 /**
- * Stock › Parts and the part picker (#753). Precondition: Stock on for
+ * Stock › Items and the item picker (#753). Precondition: Stock on for
  * transports-ngwa (`entitlement --enable-module INVENTORY`, features/settings.md)
  * and a part named "Filtre à huile", created with `create-inventory-item`
  * through `pnpm verify api`. As the technician: "fil" finds "Filtre à huile";
- * a name no part has offers "Create item", which creates it inline and comes
- * back selected; the new part is in the list and in the next search; a second
+ * a name no item has offers "Create item", which creates it inline and opens
+ * it beside the list; the new item is in the list and in the next search; a second
  * "filtre a huile" (other case, no accent) is refused with the translated
  * message. Desktop or `--viewport 390x844`, fr or en.
  * Mutates the slot (one part a run); reset with `pnpm verify up --reseed`.
@@ -20,7 +20,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, expectRefu
   const list = page.locator("[data-slot='data-table'], table").first();
   await shot("parts-list", { caption: "Stock opens on Items: the item picker above the list of items" });
 
-  const picker = page.getByLabel(t("Trouver un article", "Find an item"));
+  const picker = page.getByLabel(t("Trouver ou ajouter un article", "Find or add an item"));
   await picker.click();
   await picker.pressSequentially("fil", { delay: 120 });
   const oilFilter = page.getByRole("option", { name: /Filtre à huile/ });
@@ -44,11 +44,12 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, expectRefu
 
   await form.getByRole("button", { name: t("Créer l'article", "Create the item"), exact: true }).click();
   await form.waitFor({ state: "detached" });
-  const picked = page.locator("[data-slot='picked-part']");
-  await picked.getByText(name, { exact: true }).waitFor();
-  if ((await picker.inputValue()) !== name) throw new Error(`the picker holds "${await picker.inputValue()}" after creating, not "${name}"`);
+  const opened = page.getByRole("dialog", { name, exact: true });
+  await opened.locator("[data-slot='item-panel']").waitFor();
   await quiet();
-  await shot("created-selected", { caption: "The new item comes back selected in the picker, without leaving the page", highlight: picked });
+  await shot("created-opened", { caption: "The new item opens beside the list, ready to receive or count", highlight: opened });
+  await page.keyboard.press("Escape");
+  await opened.waitFor({ state: "detached" });
 
   await list.getByText(name, { exact: true }).first().waitFor();
   await shot("in-list", { caption: "The new item is in the list of items", highlight: list.getByText(name, { exact: true }).first() });
@@ -68,7 +69,9 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, expectRefu
   log(`api cross-check: the search read finds "${name}"`);
 
   expectRefusal({ status: 409, url: /\/v1\/commands\/create-inventory-item$/ });
-  await page.getByRole("button", { name: t("Créer un article", "Create item"), exact: true }).click();
+  await picker.fill("");
+  await picker.pressSequentially("autre filtre", { delay: 40 });
+  await page.getByRole("option", { name: t("Créer l'article « autre filtre »", "Create item “autre filtre”") }).click();
   const again = page.getByRole("dialog", { name: t("Créer un article", "Create item") });
   await again.getByLabel(t("Nom", "Name"), { exact: true }).fill("filtre a huile");
   await again.getByRole("button", { name: t("Créer l'article", "Create the item"), exact: true }).click();

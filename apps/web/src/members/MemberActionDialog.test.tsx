@@ -291,7 +291,7 @@ describe("MemberActionDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Désactiver l'utilisateur" }));
 
     expect(
-      await screen.findByText("Votre espace doit garder au moins un membre actif de la Direction."),
+      await screen.findByText("Votre entreprise doit garder au moins un membre actif de la Direction."),
     ).toBeTruthy();
     expect(onDismiss).not.toHaveBeenCalled();
     expect(toast.add).not.toHaveBeenCalled();

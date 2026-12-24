@@ -408,7 +408,6 @@ describe("Register a truck in the form page frame (#663)", () => {
     if (element === null) throw new Error("no footer");
     return element;
   };
-  const soFar = () => screen.getByRole("complementary", { name: "So far" });
 
   it("ends on one footer: Cancel, then the main button, neither stretched", () => {
     render(<AssetRegisterScreen />);
@@ -431,22 +430,19 @@ describe("Register a truck in the form page frame (#663)", () => {
     expect(screen.getByRole("textbox", { name: "Chassis number" })).toBeTruthy();
   });
 
-  it("sums up what was entered, and lists what must be filled once", async () => {
+  it("counts what must still be filled once, in the footer, with no summary beside the form", async () => {
     const user = userEvent.setup();
     render(<AssetRegisterScreen />);
 
-    expect(within(soFar()).queryByText("Papers")).toBeNull();
-    expect(within(soFar()).getAllByText("Not recorded")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Go to Asset code" })).toBeTruthy();
+    const count = () => Number(/^(\d+) missing$/.exec(within(footer()).getByText(/missing$/).textContent ?? "")?.[1]);
+    const before = count();
+    expect(screen.getAllByText(/\d+ missing/)).toHaveLength(1);
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.queryByText("Still missing")).toBeNull();
 
     await user.type(screen.getByLabelText("Asset code"), "TR-021");
-    await openOptional(user);
-    await user.type(screen.getByLabelText("Make"), "Iveco");
-    await user.type(screen.getByLabelText("Model"), "Stralis");
 
-    expect(within(soFar()).getByText("TR-021")).toBeTruthy();
-    expect(within(soFar()).getByText("Iveco Stralis")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Go to Asset code" })).toBeNull();
+    expect(count()).toBe(before - 1);
   });
 
   it("opens the list after saving, where the new truck is", async () => {

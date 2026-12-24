@@ -1,6 +1,7 @@
 import type { Page } from "playwright-core";
 import { resolveAccount } from "../accounts.js";
 import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browser.js";
+import { leaveSentForm } from "../report-problem.js";
 
 /**
  * Stock moves from Douala to Yaoundé (docs/specs/stock-management.md,
@@ -20,7 +21,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await form.getByRole("group", { name: t("Vers", "To"), exact: true }).getByText("Yaoundé", { exact: true }).click();
   const lines = form.locator("[data-slot='transfer-line']");
   await fillLine(page, lines.nth(0), t, "pneu", /Pneu 315\/80/, "2");
-  await form.getByRole("button", { name: t("Ajouter une ligne", "Add a line") }).click();
+  await form.getByRole("button", { name: t("Ajouter un article", "Add an item") }).click();
   await fillLine(page, lines.nth(1), t, "filtre", /Filtre à huile/, "9999");
   await form.getByText(t("Disponible à Douala", "Available in Douala"), { exact: false }).nth(1).waitFor();
   await form.getByRole("button", { name: t("Envoyer pour approbation", "Send for approval"), exact: true }).click();
@@ -31,7 +32,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await quiet();
   await shot("ask", { caption: "Amadou, in Yaoundé, asks Douala for 2 tires and 4 filters", highlight: form });
   await form.getByRole("button", { name: t("Envoyer pour approbation", "Send for approval"), exact: true }).click();
-  await form.waitFor({ state: "detached" });
+  await leaveSentForm({ t }, form);
   await quiet();
   const transferId = new URL(page.url()).pathname.split("/").pop() ?? "";
   const block = page.locator("[data-slot='status-block']");
@@ -66,6 +67,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   const approveHeight = (await approve.boundingBox())?.height ?? 0;
   if (approveHeight < 40) throw new Error(`the approve button is ${approveHeight} px tall, too small to tap`);
   await approve.click();
+  await leaveSentForm({ t }, page.getByRole("dialog"));
   await action(t("Expédier", "Dispatch")).waitFor();
   await quiet();
   await shot("approved", { caption: "Boris approves; Douala can load", highlight: block });
@@ -75,7 +77,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   const dispatch = page.getByRole("dialog");
   await shot("dispatch", { caption: "Hervé records what was loaded in Douala", highlight: dispatch });
   await dispatch.getByRole("button", { name: t("Expédier", "Dispatch"), exact: true }).click();
-  await dispatch.waitFor({ state: "detached" });
+  await leaveSentForm({ t }, dispatch);
   await quiet();
   await shot("in-transit", { caption: "6 units are on the road, out of Douala's store", highlight: block });
   await expectState("IN_TRANSIT", 6);
@@ -125,8 +127,8 @@ async function fillLine(page: Page, line: ReturnType<Page["locator"]>, t: Transl
 async function signInAs(page: Page, role: string) {
   const account = resolveAccount(role);
   await signOutThroughNameMenu(page);
-  await page.getByLabel(/^(Espace de travail|Workspace)$/).fill(account.workspace);
-  await page.getByLabel(/^(Nom d'utilisateur|Username)$/).fill(account.username);
+  await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(account.workspace);
+  await page.getByLabel(/^(Identifiant|Username)$/).fill(account.username);
   await page.getByLabel(/^(Code PIN|PIN code)$/).fill(account.pin);
   await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
   await page.waitForURL((url) => url.pathname === "/");

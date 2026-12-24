@@ -57,6 +57,7 @@ const ASSET = {
   manufacturer: "Renault",
   model: "Kerax",
   lifecycleStatus: "IN_SERVICE",
+  grounded: false,
   rowVersion: 1,
   category: { code: "TRUCK", labelFr: "Camion", labelEn: "Truck" },
   branch: { code: "DLA", name: "Douala" },

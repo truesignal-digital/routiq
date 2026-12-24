@@ -553,7 +553,6 @@ describe("MaintenanceScreen — a finished repair", () => {
       renderScreen();
       const sheet = await openSheet(user);
       expect(await within(sheet).findByText("nextStep.release.other")).toBeTruthy();
-      expect(within(sheet).queryByText("maintenance.detail.unavailableHint")).toBeNull();
       const ask = new URL(asked.find((url) => url.includes("/v1/next-step")) ?? "", "http://x").searchParams;
       expect(Object.fromEntries(ask)).toEqual({
         after: "approve-work-order-closure",

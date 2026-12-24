@@ -28,7 +28,6 @@ import {
   FormPage,
   type FormPageMissing,
   type FormPageSection,
-  type FormPageSummaryRow,
 } from "@/components/form-page.js";
 import { FormOptional, kitField } from "@/components/form/form-layout.js";
 import { Button } from "@/components/ui/button";
@@ -201,8 +200,6 @@ export function AssetRegisterScreen() {
     localizedLabel(item);
 
   const values = form.watch();
-  const assetClass = reference.data?.assetClasses.find((c) => c.code === values.assetClassCode);
-  const branch = branches.find((b) => b.code === values.branchCode);
 
   const missing: FormPageMissing[] = [
     { field: "assetCode", label: t("assets.form.assetCode"), empty: !filled(values.assetCode) },
@@ -252,10 +249,6 @@ export function AssetRegisterScreen() {
         "acquisitionAmountMinor",
         "papers",
       ],
-      state: {
-        missing: missing.length,
-        started: [values.assetCode, values.registrationNumber, values.assetClassCode].some(filled),
-      },
       children: (
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
@@ -332,27 +325,6 @@ export function AssetRegisterScreen() {
     },
   ];
 
-  const makeAndModel = [values.manufacturer, values.model].filter(filled).join(" ");
-  // What must be filled is listed once, under "Still missing"; this list holds what was entered.
-  const entered: { label: string; value: string | undefined }[] = [
-    { label: t("assets.form.assetCode"), value: values.assetCode || undefined },
-    { label: t("assets.form.assetClass"), value: assetClass === undefined ? undefined : labelFor(assetClass) },
-    { label: t("assets.form.branch"), value: branch?.name },
-    { label: t("assets.form.soFar.makeAndModel"), value: makeAndModel || undefined },
-    {
-      label: t("assets.form.soFar.papers"),
-      value: artifactIds.length > 0 ? t("assets.form.soFar.files", { count: artifactIds.length }) : undefined,
-    },
-  ];
-  const summary: FormPageSummaryRow[] = [
-    {
-      label: t("assets.form.registrationNumber"),
-      value: values.registrationNumber || undefined,
-      field: "registrationNumber",
-    },
-    ...entered.filter((row) => row.value !== undefined),
-  ];
-
   return (
     <Form {...form}>
       <FormPage
@@ -360,7 +332,6 @@ export function AssetRegisterScreen() {
         onSubmit={(e) => void form.handleSubmit(onSubmit)(e)}
         banner={errorCode !== undefined ? <ErrorBanner code={errorCode} /> : undefined}
         sections={sections}
-        summary={summary}
         missing={missing}
         actions={
           <>

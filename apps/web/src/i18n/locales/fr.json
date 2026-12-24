@@ -76,14 +76,15 @@
     }
   },
   "login": {
-    "subtitle": "Connectez-vous pour continuer",
-    "workspace": "Espace de travail",
-    "username": "Nom d'utilisateur",
+    "workspace": "Code de l'entreprise",
+    "username": "Identifiant",
     "pin": "Code PIN",
     "signIn": "Se connecter",
     "signingIn": "Connexion…",
     "sessionEnded": "Votre session est terminée. Reconnectez-vous.",
-    "lockedFor": "Compte verrouillé après plusieurs tentatives. Réessayez dans {minutes, plural, one {# minute} other {# minutes}}, ou demandez à un administrateur de réinitialiser votre code PIN."
+    "lockedFor": "Compte verrouillé après plusieurs tentatives. Réessayez dans {minutes, plural, one {# minute} other {# minutes}}, ou demandez à un administrateur de réinitialiser votre code PIN.",
+    "showPin": "Afficher le code",
+    "hidePin": "Masquer le code"
   },
   "notify": {
     "success": {
@@ -105,8 +106,8 @@
     "NETWORK_ERROR": "Connexion impossible. Vérifiez votre réseau et réessayez.",
     "generic": "Une erreur est survenue. Réessayez ou contactez votre administrateur.",
     "DUPLICATE_ASSET_CODE": "Ce code d'actif existe déjà dans votre espace.",
-    "DUPLICATE_BRANCH_CODE": "Ce code d'agence existe déjà dans votre espace.",
-    "DUPLICATE_BRANCH_NAME": "Ce nom d'agence existe déjà dans votre espace.",
+    "DUPLICATE_BRANCH_CODE": "Ce code d'agence existe déjà dans votre entreprise.",
+    "DUPLICATE_BRANCH_NAME": "Ce nom d'agence existe déjà dans votre entreprise.",
     "DUPLICATE_REGISTRATION_NUMBER": "Un autre véhicule a déjà cette immatriculation.",
     "TEMPLATE_FIELD_INVALID": "Un champ spécifique au modèle est invalide ou manquant.",
     "APPROVAL_REQUIRED": "Cette action nécessite une approbation. Elle sera disponible prochainement.",
@@ -149,15 +150,15 @@
     "CATEGORY_ALREADY_ACTIVE": "Cette catégorie est déjà active. Actualisez la liste.",
     "PRESET_ALREADY_SET": "Ce type d'activité est déjà dans cet état. Actualisez la page.",
     "LAST_PRESET": "Au moins un type d'activité doit rester activé.",
-    "USERNAME_TAKEN": "Ce nom d'utilisateur est déjà pris dans votre espace.",
-    "LAST_DIRECTOR": "Votre espace doit garder au moins un membre actif de la Direction.",
+    "USERNAME_TAKEN": "Quelqu'un dans votre entreprise a déjà cet identifiant.",
+    "LAST_DIRECTOR": "Votre entreprise doit garder au moins un membre actif de la Direction.",
     "SELF_DEACTIVATION": "Vous ne pouvez pas désactiver votre propre compte. Demandez à un autre administrateur.",
     "SELF_ROLE_CHANGE": "Vous ne pouvez pas changer votre propre rôle ni vos agences. Demandez à la Direction.",
     "MEMBER_ROLE_NOT_GRANTABLE": "Vous ne pouvez pas donner ni retirer ce rôle. Demandez à la Direction.",
     "MEMBER_BRANCH_OUT_OF_SCOPE": "Ce membre ou ces agences sont hors de vos agences. Demandez à la Direction.",
     "LOGIN_ALREADY_LINKED": "Cet identifiant appartient déjà à une autre personne. Déliez-le d'abord de cette personne.",
     "DIRECTOR_REQUIRES_ALL_BRANCHES": "La Direction couvre toujours toutes les agences.",
-    "LAST_BRANCH": "Votre espace doit garder au moins une agence active.",
+    "LAST_BRANCH": "Votre entreprise doit garder au moins une agence active.",
     "BRANCH_INACTIVE": "Cette agence est désactivée : aucune nouvelle opération n'est possible.",
     "BRANCH_STATUS_ALREADY_SET": "Cette agence est déjà dans cet état. Actualisez la page.",
     "ISSUE_ASSET_MISMATCH": "Ce problème concerne un autre actif. Choisissez un problème du même actif.",
@@ -174,7 +175,7 @@
     "SELF_RELEASE_FORBIDDEN": "La remise en service doit être validée par une autre personne que celle qui a déclaré les travaux terminés ou clos le problème.",
     "SAFETY_ISSUE_OPEN": "Un autre problème critique pour la sécurité est encore ouvert sur ce véhicule. Résolvez-le ou classez-le sans suite avant la remise en service.",
     "CUSTODIAN_INELIGIBLE": "Ce membre ne peut pas être le chauffeur attitré de ce véhicule : son accès est désactivé ou ses agences ne couvrent pas celle du véhicule.",
-    "AUTH_FAILED": "Espace de travail, nom d'utilisateur ou code PIN incorrect.",
+    "AUTH_FAILED": "Code de l'entreprise, identifiant ou code PIN incorrect.",
     "NOT_ENTRY_AUTHOR": "Seul l'auteur de cette écriture peut la modifier. Vous pouvez la rejeter.",
     "OWN_RECORDS_ONLY": "Vous ne pouvez faire cela que sur ce que vous avez saisi vous-même. Demandez à un administrateur.",
     "ISSUE_SEVERITY_ALREADY_SET": "Ce problème est déjà marqué ainsi. Actualisez la page.",
@@ -246,7 +247,8 @@
       "UNDER_MAINTENANCE": "En maintenance",
       "SOLD": "Vendu",
       "RETIRED": "Retiré",
-      "WRITTEN_OFF": "Réformé"
+      "WRITTEN_OFF": "Réformé",
+      "GROUNDED": "À l'arrêt"
     },
     "emptyEyebrow": "Votre parc commence ici",
     "emptyTitle": "Vos véhicules seront listés ici.",
@@ -320,11 +322,6 @@
       "sections": {
         "vehicle": "Le véhicule"
       },
-      "soFar": {
-        "makeAndModel": "Marque et modèle",
-        "files": "{count, plural, one {# fichier} other {# fichiers}}",
-        "papers": "Papiers"
-      },
       "assetCodeHelp": "Le nom que votre équipe lui donne, par exemple VH001."
     },
     "actions": {
@@ -365,7 +362,6 @@
         "grounded": "Immobilisés",
         "groundedNone": "Aucun à l'arrêt",
         "groundedFirst": "{code} · {days, plural, =0 {depuis aujourd'hui} one {# jour} other {# jours}}",
-        "documentsDue": "Documents à échéance ≤ {days} jours",
         "documentsDueNone": "Rien à échéance",
         "documentsDueFirst": "Premier : {code} · {date}",
         "idle": "Sans sortie depuis {days} jours ou plus",
@@ -373,15 +369,15 @@
         "idleNever": "{code} · jamais",
         "idleFirst": "{code} · {days, plural, one {# jour} other {# jours}}",
         "onTheRoad": "Sur la route, {days} derniers jours",
-        "onTheRoadChange": "{arrow} {points, plural, one {# pt} other {# pts}} vs les {days} jours d'avant",
         "onTheRoadSame": "Comme les {days} jours d'avant",
-        "onTheRoadNotRecorded": "{count, plural, one {# jour non renseigné} other {# jours non renseignés}}",
-        "onTheRoadChangeNotRecorded": "{change} · {count, plural, one {# jour non renseigné} other {# jours non renseignés}}",
-        "onTheRoadInfo": "Jours-véhicule en activité ÷ jours-véhicule renseignés, {days} derniers jours. Les jours que personne ne pouvait renseigner sont exclus."
+        "onTheRoadInfo": "Sur tous les jours renseignés pour vos véhicules ces {days} derniers jours, la part passée en activité.{missing, plural, =0 {} one { # jour n'est pas renseigné et n'est pas compté.} other { # jours ne sont pas renseignés et ne sont pas comptés.}}",
+        "papersToRenew": "Papiers à renouveler",
+        "onTheRoadMore": "Plus que les {days} jours d'avant",
+        "onTheRoadLess": "Moins que les {days} jours d'avant"
       },
       "due": {
-        "title": "Documents et entretiens à venir",
-        "window": "Expirés, et à échéance dans les {days} prochains jours",
+        "title": "Papiers à renouveler",
+        "window": "Expirés, ou qui expirent dans les {days} prochains jours.",
         "loadFailed": "Impossible de charger les échéances.",
         "empty": "Rien d'expiré et rien à échéance dans les {days} prochains jours.",
         "rowTitle": "{code} · {type}",
@@ -546,8 +542,6 @@
       "empty": "Aucun résultat"
     },
     "page": {
-      "done": "Terminé",
-      "notStarted": "Pas commencé",
       "missing": "{count, plural, one {# manquant} other {# manquants}}",
       "nothingMissing": "Rien ne manque",
       "soFar": "Jusqu'ici",
@@ -1023,7 +1017,7 @@
     "loadFailed": "Impossible de charger les activités. Veuillez réessayer.",
     "loading": "Chargement des activités…",
     "retry": "Réessayer",
-    "emptyHint": "Aucune activité pour l'instant. Les feuilles de route saisies apparaîtront ici.",
+    "emptyHint": "Aucune activité pour l'instant. Celles que vous saisissez apparaîtront ici.",
     "branchEmptyHint": "Aucune activité pour cette agence.",
     "loadMore": "Charger plus",
     "status": {
@@ -1176,7 +1170,7 @@
     },
     "actions": {
       "choose": "Choisir",
-      "closeHint": "Ce qui manque sera signalé sur la fiche, jamais inventé.",
+      "closeHint": "Ce qui manque sera signalé, jamais inventé.",
       "endedAt": "Date et heure d'arrivée",
       "endedAtOptional": "Date et heure d'arrivée (facultatif)",
       "note": "Note (facultatif)",
@@ -1231,7 +1225,7 @@
       }
     },
     "registerPerson": {
-      "description": "Enregistrez un chauffeur, un receveur ou un mécanicien sans quitter la feuille.",
+      "description": "Enregistrez un chauffeur, un receveur ou un mécanicien sans quitter cette page.",
       "nameLabel": "Nom complet",
       "namePlaceholder": "Ex. Amadou Bello",
       "roleLabel": "Rôle habituel",
@@ -1241,8 +1235,8 @@
     },
     "notify": {
       "success": {
-        "sheetRecorded": "Fiche enregistrée",
-        "sheetRecordedAndClosed": "Fiche enregistrée et activité clôturée",
+        "sheetRecorded": "Activité enregistrée",
+        "sheetRecordedAndClosed": "Activité enregistrée et clôturée",
         "closed": "Activité clôturée",
         "reopened": "Activité rouverte",
         "substituted": "Engin remplacé",
@@ -1267,7 +1261,7 @@
       "pendingEntries": "{count, plural, one {# ligne à approuver} other {# lignes à approuver}}"
     },
     "record": {
-      "templateLegend": "Type de fiche",
+      "templateLegend": "Type de formulaire",
       "sections": {
         "references": "Références",
         "vehicle": "Véhicule et compteurs",
@@ -1289,7 +1283,7 @@
       "clientReferenceLabel": "Réf. client (facultatif)",
       "clientReferencePlaceholder": "N° de bon ou de commande",
       "descriptionLabel": "Observations (facultatif)",
-      "descriptionPlaceholder": "Ce que la fiche indique d'autre",
+      "descriptionPlaceholder": "Autre chose à signaler",
       "primaryAssetLabel": "Engin principal",
       "chooseAsset": "Choisir un engin",
       "startedAtLabel": "Départ",
@@ -1379,8 +1373,8 @@
         "addRevenue": "Ajouter une recette",
         "addExpense": "Ajouter une dépense",
         "remove": "Retirer la ligne {position}",
-        "empty": "Aucune recette ni dépense sur cette fiche.",
-        "emptyExpensesOnly": "Aucune dépense sur cette fiche pour l'instant.",
+        "empty": "Aucune recette ni dépense saisie pour l'instant.",
+        "emptyExpensesOnly": "Aucune dépense saisie pour l'instant.",
         "revenue": "Recette",
         "expense": "Dépense",
         "categoryLabel": "Catégorie",
@@ -1400,7 +1394,7 @@
         "personLabel": "Personne concernée (facultatif)",
         "choosePerson": "Aucune personne",
         "attributeLabel": "Imputer à cette activité",
-        "attributeHint": "Décochez si la somme revient à l'engin et non à l'activité : une réparation reste hors de la fiche.",
+        "attributeHint": "Décochez si la somme revient à l'engin et non à l'activité : une réparation ne compte pas dans l'activité.",
         "rowAttribute": "Imputer la ligne {position} à cette activité",
         "rowDirection": "Sens de la ligne {position}",
         "rowCategory": "Catégorie de la ligne {position}",
@@ -1468,7 +1462,10 @@
         "emptyKmSame": "Comme {period}",
         "emptyKmUnknown": "{km, number} km sans charge non comptés",
         "emptyKmChangeUnknown": "{change} · {km, number} km sans charge non comptés",
-        "emptyKmInfo": "Km des étapes à vide ÷ km des étapes dont la charge est saisie, {period}. Les km sans charge saisie sont exclus."
+        "emptyKmInfo": "Km des étapes à vide ÷ km des étapes dont la charge est saisie, {period}. Les km sans charge saisie sont exclus.",
+        "missingFuel": "{fuel, number} sans carburant",
+        "fuelNotCounted": "Carburant non compté : Argent est désactivé",
+        "missingKmFuelNotCounted": "{km, number} sans km · carburant non compté : Argent est désactivé"
       },
       "weeks": {
         "title": "Activités par semaine",
@@ -1502,9 +1499,6 @@
         "withoutRoute": "{count, plural, one {# activité clôturée n'a} other {# activités clôturées n'ont}} aucune étape, donc aucun itinéraire.",
         "empty": "Aucun itinéraire n'a de km et de recettes sur la période.",
         "more": "{count, plural, one {# itinéraire de plus} other {# itinéraires de plus}}"
-      },
-      "summary": {
-        "counted": "{fuelCounted, select, yes {Activités clôturées incomplètes : {fuel, number} sans carburant et {km, number} sans km.} other {Activités clôturées incomplètes : {km, number} sans km. Le carburant n’est pas compté : Finances est désactivé.}}"
       }
     }
   },
@@ -1639,10 +1633,8 @@
       "otherBranchesCost": "Enregistré dans d'autres agences",
       "loading": "Chargement de la chronologie…",
       "loadFailed": "Impossible de charger la chronologie. Veuillez réessayer.",
-      "preventive": "Préventif — aucun problème",
       "linkedIssue": "Problème lié",
-      "unavailableTitle": "Actif immobilisé",
-      "unavailableHint": "Seule la remise en service rouvre la disponibilité."
+      "unavailableTitle": "Actif immobilisé"
     },
     "notify": {
       "success": {
@@ -1713,9 +1705,6 @@
         "monthHeader": "Mois",
         "valueHeader": "Jours à l'arrêt",
         "loadFailed": "Impossible de charger les jours à l'arrêt."
-      },
-      "summary": {
-        "counted": "Durée et coût des réparations sur les {days, number} derniers jours, d’après {count, plural, =0 {aucun ordre de travail terminé} one {# ordre de travail terminé} other {# ordres de travail terminés}}."
       }
     },
     "refusal": {
@@ -1786,7 +1775,6 @@
       "empty": "Aucun article ne correspond.",
       "create": "Créer l'article « {name} »",
       "loadFailed": "La recherche a échoué. Réessayez.",
-      "clear": "Effacer l'article",
       "open": "Afficher les articles"
     },
     "units": {
@@ -1798,8 +1786,6 @@
       "PAIR": "Paire"
     },
     "form": {
-      "createDescription": "L'article rejoint la liste de l'entreprise et sera proposé partout où l'on choisit un article.",
-      "editDescription": "Un article désactivé n'est plus proposé et garde son historique.",
       "name": "Nom",
       "namePlaceholder": "ex. Filtre à huile",
       "unit": "Unité",
@@ -1807,7 +1793,8 @@
       "noCategory": "Sans catégorie",
       "minimum": "Stock minimum",
       "minimumHelp": "Pour tous les magasins réunis. En dessous, l’article est signalé comme bas dans Stock.",
-      "status": "État"
+      "status": "État",
+      "statusHelp": "Un article désactivé n'est plus proposé. Son historique reste."
     },
     "notify": {
       "success": {
@@ -1841,7 +1828,7 @@
       }
     },
     "receive": {
-      "description": "Les articles entrent au magasin de l'agence, et la facture du fournisseur est enregistrée dans Argent.",
+      "description": "La facture est aussi enregistrée dans Argent.",
       "groups": {
         "what": "Ce qui est arrivé",
         "invoice": "Fournisseur et facture"
@@ -1860,7 +1847,7 @@
       "warrantyEnd": "Fin de garantie",
       "warrantyKm": "Limite de garantie en km",
       "kmUnit": "km",
-      "paymentReference": "Référence du paiement"
+      "paymentReference": "N° de reçu ou de virement"
     },
     "receipts": {
       "status": {
@@ -1882,7 +1869,8 @@
       "order": "Bon de commande",
       "quantityWithUnit": "{quantity} {unit}",
       "openReversal": "Voir l'annulation",
-      "openReceipt": "Voir la réception annulée"
+      "openReceipt": "Voir la réception annulée",
+      "number": "N° du mouvement"
     },
     "reverse": {
       "description": "Retire {quantity} × {part} du magasin pour {total}, et annule la facture dans Argent. La réception reste dans l'historique.",
@@ -1893,7 +1881,7 @@
     "opening": {
       "kind": "Stock d'ouverture",
       "title": "Stock d'ouverture",
-      "description": "Les articles déjà en rayon quand vous commencez avec Stock, au prix d'une unité. Ils entrent au magasin de l'agence à ce prix. Rien n'est enregistré dans Argent : ces articles ont été payés avant ROUTIQ.",
+      "description": "Les articles déjà en rayon quand vous commencez, au prix d'une unité. Rien n'est enregistré dans Argent : ils ont été payés avant ROUTIQ.",
       "groups": {
         "what": "Ce qui est en rayon"
       },
@@ -1905,7 +1893,7 @@
       "noMoney": "Rien dans Argent : ces articles ont été payés avant ROUTIQ."
     },
     "issue": {
-      "description": "Les articles sortent du magasin de l'agence du véhicule. Leur coût va sur le véhicule dans Argent, au prix moyen du magasin.",
+      "description": "Le coût va sur le véhicule, au prix moyen du magasin.",
       "vehicle": "Véhicule",
       "workOrder": "Ordre de travail",
       "workOrderTarget": "{number} · {vehicle}",
@@ -1919,7 +1907,7 @@
       "repairsUnread": "Les réparations en cours sur ce véhicule n'ont pas pu être lues. Le coût ira sur le véhicule seulement."
     },
     "return": {
-      "description": "{part} revient au magasin depuis {target}. Il en reste au plus {remaining} {unit} sortis.",
+      "description": "{part} revient au magasin depuis {target}.",
       "remaining": "Encore sortis : {remaining} {unit}",
       "date": "Date du retour"
     },
@@ -1976,7 +1964,7 @@
         "countedBy": "Compté par",
         "decidedBy": "Décidé par"
       },
-      "quantities": "{counted} compté(s) · système {system} · {difference}",
+      "quantities": "Compté : {counted} · système : {system} · {difference}",
       "countedByLine": "{name}, {date}",
       "people": "Compté par {counter} · approuvé par {approver}",
       "noDifference": "Aucun écart",
@@ -2116,15 +2104,15 @@
         "who": "De qui, vers où",
         "supplier": "Fournisseur",
         "branch": "Livrer à",
-        "lines": "Lignes",
-        "line": "Ligne {position}",
+        "lines": "Articles",
+        "line": "Article {position}",
         "item": "Article",
         "itemRequired": "Choisissez l'article à commander.",
         "quantity": "Quantité",
         "unitPrice": "Prix unitaire",
         "lastPrice": "Dernier prix : {amount}, {date}",
-        "addLine": "Ajouter une ligne",
-        "removeLine": "Retirer la ligne {position}",
+        "addLine": "Ajouter un article",
+        "removeLine": "Retirer l'article {position}",
         "total": "Total"
       },
       "facts": {
@@ -2146,7 +2134,7 @@
       },
       "tabs": {
         "receipts": "Livraisons",
-        "lines": "Lignes"
+        "lines": "Articles"
       },
       "block": {
         "waiting": "À approuver.",
@@ -2154,17 +2142,17 @@
         "waitingFollow": "Un autre Administrateur ou la Direction décide.",
         "waitingYouFollow": "{name} demande un achat de {total}.",
         "selfFollow": "Un autre Administrateur ou membre de la Direction peut décider. Vous pouvez aussi l'approuver vous-même : l'historique le dira.",
-        "rejected": "Rejetée par {name}.",
+        "rejected": "Rejeté par {name}.",
         "reason": "Motif : « {reason} ».",
         "correct": "Corriger et renvoyer",
-        "cancelled": "Annulée par {name}.",
-        "partial": "Reçue en partie.",
+        "cancelled": "Annulé par {name}.",
+        "partial": "Reçu en partie.",
         "complete": "Tout est au magasin.",
         "expectedFollow": "{count, plural, one {# article est encore attendu} other {# articles sont encore attendus}} de {supplier}.",
         "completeFollow": "La dernière livraison est arrivée le {date}.",
-        "ordered": "Commandée.",
-        "orderedFollow": "Approuvée par {name}.",
-        "selfApprovedFollow": "Approuvée par {name} (Direction) pour sa propre demande.",
+        "ordered": "Commandé.",
+        "orderedFollow": "Approuvé par {name}.",
+        "selfApprovedFollow": "Approuvé par {name} (Direction) pour sa propre demande.",
         "selfMay": "Vous pouvez aussi l'approuver vous-même : l'historique le dira."
       },
       "decision": {
@@ -2187,8 +2175,8 @@
         "cancelled": "Commande annulée par {name}"
       },
       "delivery": {
-        "PARTIAL": "Reçue en partie",
-        "COMPLETE": "Reçue"
+        "PARTIAL": "Reçu en partie",
+        "COMPLETE": "Reçu"
       },
       "refusal": {
         "DAMAGED": "Abîmé",
@@ -2197,7 +2185,7 @@
       },
       "receive": {
         "description": "Comptez ce qui est arrivé. Le reste pourra être reçu plus tard.",
-        "from": "{number} · {supplier}, vers {store}, {branch}",
+        "from": "{supplier}, vers {store}, {branch} · {number}",
         "what": "Ce qui est arrivé",
         "progress": "{expected} {unit} encore attendus, {ordered} commandés",
         "accepted": "Entré au magasin",
@@ -2263,17 +2251,17 @@
         "sameBranch": "Choisissez deux agences différentes.",
         "toOwnOnly": "Vous demandez du stock à une autre agence : il ne peut aller que vers une agence où vous travaillez.",
         "lines": "Articles",
-        "line": "Ligne {position}",
+        "line": "Article {position}",
         "item": "Article",
         "itemRequired": "Choisissez l'article à transférer.",
-        "itemTwice": "Cet article est déjà sur une autre ligne. Mettez toute la quantité sur une seule ligne.",
+        "itemTwice": "Cet article est déjà dans la liste. Mettez-y toute la quantité.",
         "quantity": "Quantité",
         "available": "{available, plural, =0 {Aucune unité disponible à {branch}} other {Disponible à {branch} : #}}",
         "checking": "Vérification du stock à {branch}…",
         "notChecked": "Impossible de vérifier le stock à {branch}. Il sera vérifié à l'envoi.",
         "overAvailable": "{available, plural, =0 {Le magasin d'origine n'a aucune unité à donner.} other {Le magasin d'origine peut en donner # au maximum.}} Les unités réservées pour d'autres transferts ne comptent pas.",
-        "addLine": "Ajouter une ligne",
-        "removeLine": "Retirer la ligne {position}"
+        "addLine": "Ajouter un article",
+        "removeLine": "Retirer l'article {position}"
       },
       "facts": {
         "requestedBy": "Demandé par {name}, {date}",
@@ -2455,13 +2443,11 @@
     "title": "Personnel",
     "searchPlaceholder": "Rechercher un nom",
     "branchLabel": "Agence",
-    "branchPlaceholder": "Choisir une agence",
     "loading": "Chargement du personnel…",
     "loadFailed": "Impossible de charger le personnel.",
     "retry": "Réessayer",
-    "emptyHint": "Aucune personne enregistrée. Ajoutez vos chauffeurs et receveurs pour les affecter aux fiches.",
+    "emptyHint": "Personne pour l'instant. Ajoutez vos chauffeurs et équipages pour pouvoir les choisir ensuite.",
     "branchEmptyHint": "Aucune personne rattachée à cette agence.",
-    "active": "Actif",
     "inactive": "Inactif",
     "noLogin": "Aucun identifiant",
     "columns": {
@@ -2489,12 +2475,13 @@
       "relinkHint": "Choisissez l'identifiant avec lequel cette personne se connecte désormais. L'ancien lien reste dans l'historique.",
       "unlinkHint": "{name} garde ses enregistrements, et l'identifiant reste. Le travail prévu pour {name} ne s'affiche plus pour cet identifiant. Le lien reste dans l'historique.",
       "noneFree": "Aucun identifiant n'est libre. Ajoutez d'abord l'utilisateur, dans Utilisateurs."
-    }
+    },
+    "noMatch": "Aucune personne ne correspond."
   },
   "users": {
     "title": "Utilisateurs",
     "loading": "Chargement des utilisateurs…",
-    "emptyHint": "Aucun utilisateur pour l'instant. Ajoutez le premier membre de votre équipe.",
+    "emptyHint": "Aucun utilisateur pour l'instant. Ajoutez la première personne qui se connectera.",
     "loadFailed": "Impossible de charger les utilisateurs.",
     "retry": "Réessayer",
     "columns": {
@@ -2507,7 +2494,7 @@
     "status": {
       "ACTIVE": "Actif",
       "LOCKED": "Verrouillé",
-      "DEACTIVATED": "Désactivé"
+      "DEACTIVATED": "Inactif"
     },
     "roles": {
       "DIRECTOR": "Direction",
@@ -2517,20 +2504,15 @@
       "TECHNICIAN": "Technicien",
       "DRIVER": "Chauffeur"
     },
-    "filters": {
-      "status": "Statut",
-      "activeOnly": "Actifs uniquement",
-      "includeDeactivated": "Inclure les désactivés"
-    },
     "add": {
-      "description": "Créez l'accès d'un membre de votre équipe. Remettez-lui vous-même son identifiant et son code : ils ne sont envoyés nulle part."
+      "description": "Remettez-lui vous-même son identifiant et son code : ils ne sont pas envoyés."
     },
     "form": {
       "displayName": "Nom complet",
       "username": "Identifiant de connexion",
       "role": "Rôle",
       "rolePlaceholder": "Choisir un rôle",
-      "branchScope": "Portée des agences",
+      "branchScope": "Agences",
       "allBranches": "Toutes les agences",
       "branchScopeEmpty": "Choisissez au moins une agence.",
       "pin": "Code PIN",
@@ -2540,7 +2522,7 @@
       "cancel": "Annuler"
     },
     "actions": {
-      "roleHint": "Rôle et portée des agences de {name}.",
+      "roleHint": "Ce que {name} peut faire, et dans quelles agences.",
       "pinHint": "Définissez un nouveau code pour {name}. Cela déverrouille aussi le compte et ferme ses sessions ouvertes. Cette personne choisira son propre code à sa prochaine connexion.",
       "deactivateHint": "{name} ne pourra plus se connecter. Son historique est conservé et le compte peut être réactivé.",
       "reactivateHint": "{name} pourra de nouveau se connecter avec son code actuel.",
@@ -2561,7 +2543,8 @@
         "pinChanged": "Code PIN changé"
       },
       "pinResetBody": "Remettez le nouveau code à {name}. Cette personne choisira le sien à la connexion."
-    }
+    },
+    "showFormer": "Afficher les personnes qui ne se connectent plus"
   },
   "branches": {
     "title": "Agences",
@@ -2576,11 +2559,7 @@
       "status": "Statut"
     },
     "status": {
-      "active": "Active",
-      "inactive": "Désactivée"
-    },
-    "add": {
-      "description": "Créez une agence de votre espace. Elle devient aussitôt disponible dans les formulaires et la portée des utilisateurs."
+      "inactive": "Inactive"
     },
     "form": {
       "code": "Code",
@@ -2656,7 +2635,7 @@
       "activity-created": "Activité créée",
       "activity-closed": "Activité clôturée",
       "activity-reopened": "Activité rouverte",
-      "activity-sheet_recorded": "Feuille de route saisie",
+      "activity-sheet_recorded": "Activité saisie",
       "activity-asset_substituted": "Véhicule remplacé",
       "movement_leg-recorded": "Étape enregistrée",
       "meter_reading-recorded": "Relevé enregistré",
@@ -3069,10 +3048,10 @@
       "submitting": "Remplacement…"
     },
     "record-journey-sheet": {
-      "label": "Saisir une fiche",
-      "submit": "Enregistrer la fiche",
+      "label": "Saisir une activité",
+      "submit": "Enregistrer l'activité",
       "submitting": "Enregistrement…",
-      "short": "Fiche",
+      "short": "Activité",
       "close": {
         "label": "Enregistrer et clôturer",
         "submit": "Enregistrer et clôturer",
@@ -3080,8 +3059,8 @@
       }
     },
     "record-haulage-job-sheet": {
-      "label": "Saisir une fiche",
-      "submit": "Enregistrer la fiche",
+      "label": "Saisir une activité",
+      "submit": "Enregistrer l'activité",
       "submitting": "Enregistrement…"
     },
     "record-expense": {
@@ -3968,7 +3947,7 @@
         "activity-created": "Activité {number} démarrée",
         "activity-closed": "Activité {number} clôturée",
         "activity-reopened": "Activité {number} rouverte",
-        "activity-sheet_recorded": "Feuille de route {number} enregistrée",
+        "activity-sheet_recorded": "Activité {number} saisie",
         "activity-asset_substituted": "Véhicule substitué sur l'activité {number}",
         "movement_leg-recorded": "Étape enregistrée sur l'activité {number}",
         "meter_reading-recorded": "{readingType, select, HOURS {Horamètre {value, number} h} other {Compteur {value, number} km}}",
@@ -4158,7 +4137,7 @@
         "description": "Lève l'immobilisation une fois la réparation terminée. Après un problème critique, celui qui a garanti la réparation ne peut pas remettre en service."
       },
       "start-trip": {
-        "description": "Ouvre la feuille de route avec ce véhicule comme véhicule principal."
+        "description": "Ouvre le formulaire avec ce véhicule déjà choisi."
       },
       "change-custodian": {
         "description": "La personne qui conduit habituellement le véhicule. Chaque activité peut avoir un autre chauffeur."
@@ -4569,7 +4548,6 @@
       },
       "cell": "{vehicle} · {date} · {status}",
       "today": "Aujourd'hui",
-      "hint": "Pointez un jour pour le lire.",
       "todayTitle": "Statut du jour",
       "tripDays": "{count, plural, one {# jour} other {# jours}} sur la route ces {days} derniers jours",
       "columns": {
@@ -4639,7 +4617,7 @@
     "loading": "Chargement des fournisseurs…",
     "loadFailed": "Impossible de charger vos fournisseurs. Veuillez réessayer.",
     "retry": "Réessayer",
-    "empty": "Aucun fournisseur pour l'instant. Ajoutez les garages et stations-service que vous payez, ou créez-en un depuis le formulaire de dépense.",
+    "empty": "Aucun fournisseur pour l'instant. Ajoutez les garages, stations-service et vendeurs de pièces que vous payez.",
     "active": "Actif",
     "inactive": "Inactif",
     "kinds": {
@@ -4659,9 +4637,7 @@
       "reactivate": "Réactiver"
     },
     "form": {
-      "registerDescription": "Une entreprise que la flotte paie : un garage, une station-service, un vendeur de pièces.",
       "editDescription": "Les écritures déjà enregistrées gardent le nom avec lequel elles l'ont été.",
-      "hint": "Toute personne qui enregistre une dépense peut le choisir aussitôt.",
       "activeHelp": "Un fournisseur inactif quitte les listes de choix et garde son historique."
     },
     "picker": {
@@ -4682,7 +4658,8 @@
         "deactivated": "Fournisseur désactivé : {name}",
         "reactivated": "Fournisseur réactivé : {name}"
       }
-    }
+    },
+    "noMatch": "Aucun fournisseur ne correspond."
   },
   "nextStep": {
     "title": "La suite",
@@ -4698,7 +4675,8 @@
       "other": "{who} {count, plural, one {s'occupe} other {s'occupent}} ensuite de la réparation.",
       "then": "Ensuite, {who} {count, plural, one {s'occupe} other {s'occupent}} de la réparation.",
       "you": "Vous pouvez faire la réparation.",
-      "nobody": "Personne dans l'entreprise ne peut encore s'occuper de la réparation."
+      "nobody": "Personne dans l'entreprise ne peut encore s'occuper de la réparation.",
+      "thenYou": "Ensuite, vous pouvez faire la réparation."
     },
     "release": {
       "other": "L'actif ne peut pas servir tant que {who} ne {count, plural, one {l'a} other {l'ont}} pas remis en service.",

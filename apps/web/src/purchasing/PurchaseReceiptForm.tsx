@@ -174,7 +174,7 @@ function DeliveredLine({ line, index, refusing }: { line: PurchaseOrderLineView;
       <QuantityField
         name={`lines.${index}.refused`}
         label={t("stock.orders.receive.refused")}
-        help={t("stock.orders.receive.refusedHelp")}
+        help={index === 0 ? t("stock.orders.receive.refusedHelp") : undefined}
         unit={unit}
       />
       {refusing && (

@@ -35,11 +35,12 @@ export function whoText(
 export function nextStepSentences(t: TFunction, language: string | undefined, steps: readonly NextStep[]): string[] {
   return steps.map((step, index) => {
     const act = actOf(step.kind);
-    if (step.people.some((person) => person.isYou)) return t(`nextStep.${act}.you`);
+    const later = act === "repair" && index > 0;
+    if (step.people.some((person) => person.isYou)) return t(later ? "nextStep.repair.thenYou" : `nextStep.${act}.you`);
     if (step.people.length === 0) return t(`nextStep.${act}.nobody`);
     // "Nadège or Paul has to", "Nadège or 2 other people have to": the last name rules the verb.
     const words = { who: whoText(t, language, step), count: Math.max(step.others, 1) };
-    return t(act === "repair" && index > 0 ? "nextStep.repair.then" : `nextStep.${act}.other`, words);
+    return t(later ? "nextStep.repair.then" : `nextStep.${act}.other`, words);
   });
 }
 

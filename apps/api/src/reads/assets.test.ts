@@ -257,6 +257,7 @@ describe("GET /v1/assets", () => {
       manufacturer: "Mercedes",
       model: "Actros",
       lifecycleStatus: "REGISTERED",
+      grounded: false,
       rowVersion: expect.any(Number),
       category: { code: "TRUCK", labelFr: "Camion", labelEn: "Truck" },
       branch: { code: "DLA", name: "Douala" },
@@ -764,6 +765,25 @@ describe("GET /v1/assets/summary counts grounded vehicles", () => {
     expect(await summary(admin.token)).toEqual({ total: 4, inService: 3, attention: 3 });
     expect(await canDrive(admin.token)).toEqual({ count: 1, total: 4 });
     await expectTileMatchesFilter(admin.token, ["VH002", "VH003", "VH004"]);
+  });
+
+  it("says on each vehicle of the list whether it is off the road", async () => {
+    const groundedCodes = async () => {
+      const response = await api.get(admin.token, "/v1/assets");
+      expect(response.status).toBe(200);
+      return assetListResponse
+        .parse(response.body)
+        .items.filter((item) => item.grounded)
+        .map((item) => item.assetCode);
+    };
+    expect(await groundedCodes()).toEqual(["VH002", "VH003", "VH004"]);
+
+    await setModule(ctx.db, workspaceId, "MAINTENANCE", false);
+    try {
+      expect(await groundedCodes()).toEqual([]);
+    } finally {
+      await setModule(ctx.db, workspaceId, "MAINTENANCE", true);
+    }
   });
 
   it("rejects an attention filter other than true", async () => {

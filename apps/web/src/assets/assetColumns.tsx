@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { DataTableColumn } from "@/components/data-table.js";
 import type { AssetListItem } from "@routiq/contracts";
+import { StatusBadge } from "@/components/status-badge.js";
 import { AssetStatusBadge } from "./AssetStatusBadge.js";
 import { localizedLabel } from "@/lib/format.js";
 import { assetDisplayName } from "./display.js";
@@ -60,10 +61,11 @@ function buildColumns(
       header: t("assets.columns.status"),
       meta: { phone: "status", label: t("assets.columns.status") },
       // In service is the normal state: only the others say so.
-      cell: ({ row }) =>
-        row.original.lifecycleStatus === "IN_SERVICE" ? null : (
-          <AssetStatusBadge status={row.original.lifecycleStatus} />
-        ),
+      cell: ({ row }) => {
+        const { grounded, lifecycleStatus } = row.original;
+        if (grounded) return <StatusBadge tone="danger">{t("assets.status.GROUNDED")}</StatusBadge>;
+        return lifecycleStatus === "IN_SERVICE" ? null : <AssetStatusBadge status={lifecycleStatus} />;
+      },
     },
     category: {
       id: "category",

@@ -21,6 +21,7 @@ function asset(assetCode: string, branch: typeof DLA) {
     manufacturer: "Mercedes",
     model: "Actros",
     lifecycleStatus: "IN_SERVICE",
+    grounded: false,
     rowVersion: 1,
     category: { code: "TRUCK", labelFr: "Camion", labelEn: "Truck" },
     branch: { code: branch.code, name: branch.name },

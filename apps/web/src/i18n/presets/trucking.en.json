@@ -55,7 +55,7 @@
       },
       "tiles": {
         "idle": "No trip for {days}+ days",
-        "onTheRoadInfo": "Truck-days on a trip ÷ truck-days recorded, last {days} days. Days nobody could record are left out."
+        "onTheRoadInfo": "Of all the days recorded for your trucks over the last {days} days, the share spent on a trip.{missing, plural, =0 {} one { # day is not recorded, so it is left out.} other { # days are not recorded, so they are left out.}}"
       },
       "km": {
         "some": "This month, km are known for {known, number} of {total, number} trucks: {missing, plural, =0 {the others have no finished trip} one {# trip has no km} other {# trips have no km}}."
@@ -72,6 +72,13 @@
       "availabilityOptions": {
         "IDLE": "No trip for 5+ days"
       }
+    },
+    "import": {
+      "title": "Import trucks",
+      "template": {
+        "hint": "Fill in one row per truck. Write dates like 29/07/2026."
+      },
+      "confirm": "{count, plural, =0 {No rows to import} one {Import # truck} other {Import # trucks}}"
     }
   },
   "documents": {
@@ -103,7 +110,7 @@
   "activities": {
     "title": "Trips",
     "loading": "Loading trips…",
-    "emptyHint": "No trips yet. Recorded trip sheets will appear here.",
+    "emptyHint": "No trips yet. The ones you record will appear here.",
     "branchEmptyHint": "No trip for this branch.",
     "completeness": {
       "exceptionsHint": "The trip is closed, but the following are missing:"
@@ -144,9 +151,10 @@
     },
     "notify": {
       "success": {
-        "sheetRecordedAndClosed": "Sheet recorded and trip closed",
+        "sheetRecordedAndClosed": "Trip recorded and closed",
         "closed": "Trip closed",
-        "reopened": "Trip reopened"
+        "reopened": "Trip reopened",
+        "sheetRecorded": "Trip recorded"
       }
     },
     "record": {
@@ -156,7 +164,7 @@
       "entries": {
         "attributeLabel": "Charge to this trip",
         "rowAttribute": "Charge line {position} to this trip",
-        "attributeHint": "Clear this when the money belongs to the asset rather than the trip: a repair stays off the sheet."
+        "attributeHint": "Clear this when the money belongs to the truck rather than the trip: a repair does not count in the trip."
       },
       "activityTypesFailed": "Could not load trip types.",
       "soFar": {
@@ -170,9 +178,6 @@
       },
       "routes": {
         "withoutRoute": "{count, plural, one {# closed trip has} other {# closed trips have}} no leg, so no route."
-      },
-      "summary": {
-        "counted": "{fuelCounted, select, yes {Closed trips missing data: {fuel, number} without fuel and {km, number} without km.} other {Closed trips missing data: {km, number} without km. Fuel is not counted: Money is off.}}"
       }
     }
   },
@@ -217,7 +222,8 @@
       "asset_availability-opened": "Truck grounded",
       "activity-created": "Trip created",
       "activity-closed": "Trip closed",
-      "activity-reopened": "Trip reopened"
+      "activity-reopened": "Trip reopened",
+      "activity-sheet_recorded": "Trip recorded"
     },
     "field": {
       "activityTypeId": "trip type",
@@ -264,7 +270,8 @@
         "activity-closed": "Trip {number} closed",
         "activity-reopened": "Trip {number} reopened",
         "activity-asset_substituted": "Vehicle substituted on trip {number}",
-        "movement_leg-recorded": "Leg recorded on trip {number}"
+        "movement_leg-recorded": "Leg recorded on trip {number}",
+        "activity-sheet_recorded": "Trip {number} recorded"
       }
     },
     "money": {
@@ -313,7 +320,9 @@
       "submit": "Reopen the trip"
     },
     "record-journey-sheet": {
-      "short": "Trip"
+      "short": "Trip",
+      "label": "Record a trip",
+      "submit": "Record trip"
     },
     "create-activity": {
       "label": "Create a trip",
@@ -331,6 +340,10 @@
     "start-planned-trip": {
       "label": "Start the trip",
       "submit": "Start trip"
+    },
+    "record-haulage-job-sheet": {
+      "label": "Record a trip",
+      "submit": "Record trip"
     }
   },
   "errors": {

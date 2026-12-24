@@ -37,6 +37,10 @@ describe("nextStepSentences", () => {
 
   it("tells the reader when it is up to them, and when nobody can", async () => {
     expect(await say("en", [{ ...approve, people: [{ ...nadege, isYou: true }] }])).toEqual(["You can approve it."]);
+    // A repair that waits for an approval is not theirs to start yet.
+    const mine: NextStep = { ...repair, people: [{ ...herve, isYou: true }] };
+    expect((await say("en", [approve, mine])).at(-1)).toBe("Then you can repair it.");
+    expect(await say("en", [mine])).toEqual(["You can repair it."]);
     expect(await say("en", [{ ...approve, people: [] }])).toEqual(["Nobody in the company can approve it yet."]);
   });
 

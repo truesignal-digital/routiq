@@ -97,7 +97,7 @@ export function ReturnPartsForm({ issue, surface, back, client = commandClient, 
       surface={surface}
       back={back}
       title={label("return-stock")}
-      description={t("stock.return.description", { part: issue.item.name, target: issue.target, remaining, unit })}
+      description={t("stock.return.description", { part: issue.item.name, target: issue.target })}
     >
       <QuantityField
         name="quantity"

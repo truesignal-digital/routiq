@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { useRecordNumber } from "@/lib/record-number.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
+import { useBranchScope } from "@/shell/branch-scope.js";
+import { PageStart } from "@/stock/page-start.js";
 import { canReadPurchaseOrders } from "@/stock/permissions.js";
 import { canOrder } from "./permissions.js";
 import { PurchaseOrderForm } from "./PurchaseOrderForm.js";
@@ -94,15 +96,26 @@ function OrdersList() {
   const columns = useOrderColumns();
   // role-config: who starts one.
   const mayStart = canOrder(me?.role);
+  // The empty list offers the start itself; one branch's empty list offers the other branches instead.
+  const { scoped } = useBranchScope();
+  const nothingYet = orders.isSuccess && rows.length === 0 && status === undefined;
+  const startsBelow = nothingYet && !scoped;
   // Another status, from a link, keeps its own chip.
   const filters = shown === "ALL" || IN_VIEW.includes(shown) ? (["ALL", ...IN_VIEW] as const) : (["ALL", ...IN_VIEW, shown] as const);
   const open = (orderId: string) => void navigate({ to: "/stock/orders/$orderId", params: { orderId } });
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {mayStart && !startsBelow && (
+        <PageStart>
+          <Button type="button" onClick={() => setOrdering(true)}>
+            <Plus className="size-4" aria-hidden />
+            {label("submit-purchase-order")}
+          </Button>
+        </PageStart>
+      )}
+      {!nothingYet && (
         <FilterChips
-          layout="wrap"
           label={t("stock.orders.filters.show")}
           value={shown}
           onChange={(next: OrdersShown) =>
@@ -113,13 +126,7 @@ function OrdersList() {
             label: t(`stock.orders.filters.${key}`),
           }))}
         />
-        {mayStart && (
-          <Button type="button" onClick={() => setOrdering(true)}>
-            <Plus className="size-4" aria-hidden />
-            {label("submit-purchase-order")}
-          </Button>
-        )}
-      </div>
+      )}
       <BranchScopeLine className="mt-4" count={orders.isPending ? undefined : rows.length} hasMore={orders.hasNextPage} />
       <div className="mt-4">
         {orders.isError ? (

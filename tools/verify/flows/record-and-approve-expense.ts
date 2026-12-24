@@ -57,13 +57,13 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   const finance = resolveAccount("finance");
   await signOutThroughNameMenu(page);
   await page.waitForURL((url) => url.pathname === "/login");
-  await page.getByLabel(/^(Espace de travail|Workspace)$/).fill(finance.workspace);
-  await page.getByLabel(/^(Nom d'utilisateur|Username)$/).fill(finance.username);
+  await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(finance.workspace);
+  await page.getByLabel(/^(Identifiant|Username)$/).fill(finance.username);
   await page.getByLabel(/^(Code PIN|PIN code)$/).fill(finance.pin);
   await page.waitForTimeout(400);
   await shot("finance-sign-in", {
     caption: `The cashier signs out; Finance (${finance.username}) signs in`,
-    highlight: page.getByLabel(/^(Nom d'utilisateur|Username)$/),
+    highlight: page.getByLabel(/^(Identifiant|Username)$/),
   });
   await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
   await page.waitForURL((url) => url.pathname === "/");
