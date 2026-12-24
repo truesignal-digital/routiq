@@ -127,7 +127,7 @@ async function fillMinimalSheet(
   user: ReturnType<typeof userEvent.setup>,
 ): Promise<void> {
   await pickFirstOption(user, "Activity type");
-  await pickFirstOption(user, "Primary asset");
+  await pickFirstOption(user, "Vehicle");
   setDateTime("Departure", "2026-07-28T06:00");
   setDateTime("Arrival", "2026-07-28T14:30");
 }
@@ -314,7 +314,7 @@ describe("activity sheet capture", () => {
     expect(parsed.data?.cargoDescription).toBe("Bagged cement");
     expect(parsed.data?.cargoWeightKg).toBe(28_000);
     expect(parsed.data?.close).toBe(false);
-    // The untouched trailer row and the untouched leg never reach the payload.
+    // The untouched leg never reaches the payload.
     expect(parsed.data?.extraSegments).toEqual([]);
     expect(parsed.data?.legs).toEqual([]);
   }, FULL_SHEET_TIMEOUT_MS);
@@ -616,6 +616,22 @@ describe("Record a trip in the form page frame (#663)", () => {
     ]);
   }, FULL_SHEET_TIMEOUT_MS);
 
+  it.each(["Passenger transport", "Trucking"])("shows one button for another vehicle, and a row only once it is added (%s)", async (preset) => {
+    const user = userEvent.setup();
+    renderScreen();
+    await user.click(screen.getByRole("tab", { name: preset }));
+
+    const add = screen.getByRole("button", { name: "Add another vehicle" });
+    expect(screen.queryByLabelText("Added vehicle 1")).toBeNull();
+
+    await user.click(add);
+    expect(screen.getByLabelText("Added vehicle 1")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Add another vehicle" })).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "Remove vehicle 1" }));
+    expect(screen.queryByLabelText("Added vehicle 1")).toBeNull();
+  });
+
   it("sums up the truck, route, distance and money as they are typed", async () => {
     const user = userEvent.setup({ delay: 1 });
     renderScreen(manager);
@@ -623,7 +639,7 @@ describe("Record a trip in the form page frame (#663)", () => {
     expect(within(soFar()).getByText("Nothing entered yet.")).toBeTruthy();
     expect(within(soFar()).queryByText("Not recorded")).toBeNull();
 
-    await pickFirstOption(user, "Primary asset");
+    await pickFirstOption(user, "Vehicle");
     await user.type(screen.getByLabelText("Origin of leg 1"), "Douala");
     await user.type(screen.getByLabelText("Destination of leg 1"), "Edea");
     await user.type(screen.getByLabelText("Distance of leg 1"), "240");
@@ -633,7 +649,7 @@ describe("Record a trip in the form page frame (#663)", () => {
     await pickFirstOption(user, "Category of line 2");
     await user.type(screen.getByLabelText("Amount of line 2"), "500000");
 
-    expect(within(line("Asset")).getByText(/BUS-001/)).toBeTruthy();
+    expect(within(line("Vehicle")).getByText(/BUS-001/)).toBeTruthy();
     expect(within(line("Route")).getByText("Douala → Edea")).toBeTruthy();
     expect(within(line("Distance")).getByText("240 km")).toBeTruthy();
     expect(within(line("Revenue")).getByText(money(450_000))).toBeTruthy();

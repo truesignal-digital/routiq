@@ -130,7 +130,7 @@
     },
     "columns": {
       "activityNumber": "N° de trajet",
-      "primaryAsset": "Camion principal"
+      "primaryAsset": "Camion"
     },
     "filters": {
       "asset": "Camion"
@@ -173,16 +173,31 @@
     },
     "record": {
       "activityTypeLabel": "Type de trajet",
-      "primaryAssetLabel": "Camion principal",
+      "primaryAssetLabel": "Camion",
       "chooseAsset": "Choisir un camion",
       "entries": {
         "attributeLabel": "Imputer à ce trajet",
         "rowAttribute": "Imputer la ligne {position} à ce trajet",
-        "attributeHint": "Décochez si la somme revient au camion et non au trajet : une réparation ne compte pas dans le trajet."
+        "attributeHint": "Décochez si la somme revient au camion et non au trajet : une réparation ne compte pas dans le trajet.",
+        "assetLabel": "Camion ou remorque (facultatif)",
+        "chooseAsset": "Aucun"
       },
       "activityTypesFailed": "Impossible de charger les types de trajet.",
       "soFar": {
         "asset": "Camion"
+      },
+      "sections": {
+        "vehicle": "Camion et horaires"
+      },
+      "segments": {
+        "add": "Ajouter une remorque ou un deuxième camion",
+        "assetLabel": "Camion ou remorque",
+        "chooseAsset": "Choisir un camion ou une remorque",
+        "remove": "Retirer le camion ou la remorque {position}",
+        "rowAsset": "Camion ou remorque ajouté {position}",
+        "rowRole": "Rôle du camion ou de la remorque {position}",
+        "rowStartedAt": "Attelage du camion ou de la remorque {position}",
+        "rowEndedAt": "Dételage du camion ou de la remorque {position}"
       }
     },
     "status": {

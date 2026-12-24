@@ -100,11 +100,7 @@
       "COMPLETE_WITH_EXCEPTIONS": "Clôturé avec réserves"
     },
     "columns": {
-      "activityNumber": "N° de voyage",
-      "primaryAsset": "Véhicule principal"
-    },
-    "filters": {
-      "asset": "Véhicule"
+      "activityNumber": "N° de voyage"
     },
     "viewer": {
       "open": "Ouvrir le voyage"
@@ -140,17 +136,12 @@
     },
     "record": {
       "activityTypeLabel": "Type de voyage",
-      "primaryAssetLabel": "Véhicule principal",
-      "chooseAsset": "Choisir un véhicule",
       "entries": {
         "attributeLabel": "Imputer à ce voyage",
         "rowAttribute": "Imputer la ligne {position} à ce voyage",
         "attributeHint": "Décochez si la somme revient au véhicule et non au voyage : une réparation ne compte pas dans le voyage."
       },
-      "activityTypesFailed": "Impossible de charger les types de voyage.",
-      "soFar": {
-        "asset": "Véhicule"
-      }
+      "activityTypesFailed": "Impossible de charger les types de voyage."
     },
     "status": {
       "PLANNED": "Planifié",
