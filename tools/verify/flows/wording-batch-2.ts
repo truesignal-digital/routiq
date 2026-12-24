@@ -209,7 +209,7 @@ async function tripHistory(ctx: DriveContext, label: string, word: string) {
 async function openSheet(ctx: DriveContext) {
   const { page, t, quiet, nav } = ctx;
   await nav("/activities/record");
-  await page.getByRole("heading", { level: 1, name: t("Saisir un trajet", "Record a trip") }).waitFor();
+  await page.getByRole("heading", { level: 1, name: new RegExp(t("^Saisir un (trajet|voyage)$", "^Record a trip$")) }).waitFor();
   await quiet();
   return page.getByRole("button", { name: t("Retirer la ligne 1", "Remove line 1"), exact: true });
 }
