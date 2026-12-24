@@ -457,6 +457,8 @@ async function loadOverview(
     stockMoves,
     expensesByCategory,
     vehicles,
+    topExpenses: topExpenses(expensesByCategory),
+    topVehicles: vehicles === null ? null : topVehicles(vehicles),
     branches: branchRows,
     companyProfit: withProfit
       ? {
@@ -763,6 +765,56 @@ async function loadVehicles(
       };
     })
     .sort((a, b) => a.profitMinor - b.profitMinor || a.assetCode.localeCompare(b.assetCode));
+}
+
+const TOP_ROWS = 5;
+const TOP_LOSSES = 3;
+
+export function topExpenses(rows: FinanceOverviewResponse["expensesByCategory"]): FinanceOverviewResponse["topExpenses"] {
+  const spent = rows.filter((row) => row.period.expenseMinor !== 0);
+  const rest = spent.slice(TOP_ROWS);
+  return {
+    categories: spent.slice(0, TOP_ROWS).map(({ code, labelFr, labelEn, period }) => ({
+      code,
+      labelFr,
+      labelEn,
+      expenseMinor: period.expenseMinor,
+    })),
+    rest:
+      rest.length === 0
+        ? null
+        : { categoryCount: rest.length, expenseMinor: rest.reduce((sum, row) => sum + row.period.expenseMinor, 0) },
+  };
+}
+
+/** `rows` come losses first. When few vehicles made money, more losses fill the list. */
+export function topVehicles(
+  rows: NonNullable<FinanceOverviewResponse["vehicles"]>,
+): NonNullable<FinanceOverviewResponse["topVehicles"]> {
+  const active = rows.filter((row) => row.revenueMinor !== 0 || row.expenseMinor !== 0);
+  const losses = active.filter((row) => row.profitMinor < 0);
+  const best = active.filter((row) => row.profitMinor >= 0).reverse();
+  const lossRows = losses.slice(0, Math.max(TOP_LOSSES, TOP_ROWS - best.length));
+  const named = [...lossRows, ...best.slice(0, TOP_ROWS - lossRows.length)];
+  const names = new Set(named.map((row) => row.assetId));
+  const others = active.filter((row) => !names.has(row.assetId));
+  return {
+    vehicles: named.map(({ assetId, assetCode, registrationNumber, expenseMinor, profitMinor }) => ({
+      assetId,
+      assetCode,
+      registrationNumber,
+      expenseMinor,
+      profitMinor,
+    })),
+    others:
+      others.length === 0
+        ? null
+        : {
+            vehicleCount: others.length,
+            expenseMinor: others.reduce((sum, row) => sum + row.expenseMinor, 0),
+            profitMinor: others.reduce((sum, row) => sum + row.profitMinor, 0),
+          },
+  };
 }
 
 /** Vehicle profit by the vehicle's branch, from the vehicle rows, so the two always agree. */

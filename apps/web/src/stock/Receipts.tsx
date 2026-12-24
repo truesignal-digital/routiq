@@ -51,10 +51,7 @@ export function ReceiptPanel({
 
   return (
     <RecordSheet onClose={onClose}>
-      <FormDialogHeader
-        title={title}
-        description={detail === undefined ? undefined : <RecordNumber>{`#${detail.movementNumber}`}</RecordNumber>}
-      />
+      <FormDialogHeader title={title} />
       <div className="flex flex-col gap-4 p-4">
         {movement.isError ? (
           <ErrorState
@@ -113,10 +110,12 @@ function ReceiptFacts({
   const recordNumber = useRecordNumber();
   const entry = detail.entry;
   const linked = detail.reversedByMovementId ?? detail.reversesMovementId;
+  const hasWarranty =
+    detail.warrantyStartDate !== null || detail.warrantyEndDate !== null || detail.warrantyKmLimit !== null;
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 empty:hidden">
         <MovementState row={detail} />
         {linked !== null && (
           <Button type="button" variant="link" className="px-0" onClick={() => onOpen(linked)}>
@@ -134,7 +133,12 @@ function ReceiptFacts({
           label={t("stock.receive.quantity")}
           value={
             <span className="tabular-nums">
-              {t("stock.receipt.quantityWithUnit", { quantity: detail.quantity, unit: t(`stock.units.${detail.item.unit}`) })}
+              {detail.item.unit === "PIECE"
+                ? detail.quantity
+                : t("stock.receipt.quantityWithUnit", {
+                    quantity: detail.quantity,
+                    unit: t(`stock.units.${detail.item.unit}`),
+                  })}
             </span>
           }
         />
@@ -156,6 +160,7 @@ function ReceiptFacts({
             wide
           />
         )}
+        <Fact label={t("stock.receipt.number")} value={<RecordNumber>{`#${detail.movementNumber}`}</RecordNumber>} />
       </FactsSection>
       {detail.opening ? (
         // Opening stock has no supplier and no invoice: it was paid for before ROUTIQ.
@@ -213,14 +218,25 @@ function ReceiptFacts({
       )}
       {detail.kind === "RECEIPT" && !detail.opening && (
         <FactsSection title={t("stock.receipt.warranty")}>
-          <Fact label={t("stock.receive.warrantyStart")} value={detail.warrantyStartDate === null ? null : formatDate(detail.warrantyStartDate)} />
-          <Fact label={t("stock.receive.warrantyEnd")} value={detail.warrantyEndDate === null ? null : formatDate(detail.warrantyEndDate)} />
-          <Fact
-            label={t("stock.receive.warrantyKm")}
-            value={
-              detail.warrantyKmLimit === null ? null : t("stock.receipt.kmLimit", { km: detail.warrantyKmLimit })
-            }
-          />
+          {!hasWarranty && <Fact label={t("stock.receive.warrantyEnd")} value={null} />}
+          {hasWarranty && (
+            <>
+              <Fact
+                label={t("stock.receive.warrantyStart")}
+                value={detail.warrantyStartDate === null ? null : formatDate(detail.warrantyStartDate)}
+              />
+              <Fact
+                label={t("stock.receive.warrantyEnd")}
+                value={detail.warrantyEndDate === null ? null : formatDate(detail.warrantyEndDate)}
+              />
+              <Fact
+                label={t("stock.receive.warrantyKm")}
+                value={
+                  detail.warrantyKmLimit === null ? null : t("stock.receipt.kmLimit", { km: detail.warrantyKmLimit })
+                }
+              />
+            </>
+          )}
         </FactsSection>
       )}
       {detail.kind === "RECEIPT" && !detail.opening && detail.purchaseOrder === null && (

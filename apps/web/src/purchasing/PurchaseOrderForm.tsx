@@ -258,9 +258,9 @@ function OrderLineRow({
 
   return (
     <div data-slot="order-line" className="flex flex-col gap-3 rounded-lg bg-muted/40 p-3">
-      <div className="flex min-h-8 items-center justify-between gap-2">
-        <span className="text-xs font-medium text-muted-foreground">{t("stock.orders.form.line", { position })}</span>
-        {onRemove !== undefined && (
+      {onRemove !== undefined && (
+        <div className="flex min-h-8 items-center justify-between gap-2">
+          <span className="text-xs font-medium text-muted-foreground">{t("stock.orders.form.line", { position })}</span>
           <Button
             type="button"
             variant="ghost"
@@ -271,8 +271,8 @@ function OrderLineRow({
           >
             <Trash2 className="size-4" aria-hidden />
           </Button>
-        )}
-      </div>
+        </div>
+      )}
       <PartPicker
         label={t("stock.orders.form.item")}
         value={chosen}

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, ClipboardList, X } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type {
   ApproveStockCountPayload,
@@ -10,7 +10,7 @@ import type {
 } from "@routiq/contracts";
 import { useCommandLabel } from "@/commands/labels.js";
 import { CommandForm, ReasonField, useCommandSubmission, type CommandSurface } from "@/components/command-form.js";
-import { DataTable, type DataTableColumn, type DataTableRowAction } from "@/components/data-table.js";
+import { DataTable, type DataTableColumn } from "@/components/data-table.js";
 import { NotRecorded } from "@/components/not-recorded.js";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -103,36 +103,16 @@ export interface CountsListProps {
 
 /**
  * Stock › Counts (#759): "Counts waiting" first, then the decided ones. An
- * Administrateur approves or rejects from a row's menu; Direction only an
- * Administrateur's count; the counter never their own (role-config below).
+ * Administrateur opens a waiting count to approve or reject it; Direction only
+ * an Administrateur's count; the counter never their own (role-config below).
  */
 export function CountsList({ shown, onOpenItem }: CountsListProps) {
   const { t } = useTranslation();
-  const label = useCommandLabel();
   const me = useMeContext();
   const counts = useStockCounts({ status: shown });
   const rows = counts.data?.pages.flatMap((page) => page.items) ?? [];
   const columns = useCountColumns(shown);
   const [deciding, setDeciding] = useState<{ count: StockCountListItem; decision: CountDecision } | undefined>(undefined);
-
-  // role-config: who decides which count (docs/specs/stock.md, Proposed 3).
-  const rowActions = (row: StockCountListItem): DataTableRowAction<StockCountListItem>[] =>
-    row.status === "SUBMITTED" && canDecideCount(me, row)
-      ? [
-          {
-            key: "approve",
-            label: label("approve-stock-count"),
-            icon: Check,
-            onSelect: () => setDeciding({ count: row, decision: "approve" }),
-          },
-          {
-            key: "reject",
-            label: label("reject-stock-count"),
-            icon: X,
-            onSelect: () => setDeciding({ count: row, decision: "reject" }),
-          },
-        ]
-      : [];
 
   return (
     <>
@@ -153,12 +133,12 @@ export function CountsList({ shown, onOpenItem }: CountsListProps) {
           data={rows}
           getRowId={(row) => row.id}
           primaryColumn={{ columnId: "part" }}
+          // role-config: who decides which count (docs/specs/stock.md, Proposed 3).
           onRowClick={(row) =>
             row.status === "SUBMITTED" && canDecideCount(me, row)
               ? setDeciding({ count: row, decision: "approve" })
               : onOpenItem?.(row.item)
           }
-          rowActions={rowActions}
           loadMore={{
             hasNextPage: counts.hasNextPage,
             isFetching: counts.isFetchingNextPage,

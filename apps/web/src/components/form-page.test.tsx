@@ -19,7 +19,6 @@ function sections(register: ReturnType<typeof useForm<Values>>["register"]): For
     {
       id: "identity",
       title: "Identity",
-      state: { missing: 0, started: true },
       fields: ["code"],
       children: (
         <div data-field="code">
@@ -31,7 +30,6 @@ function sections(register: ReturnType<typeof useForm<Values>>["register"]): For
     {
       id: "route",
       title: "Route",
-      state: { missing: 2, started: false },
       fields: ["route"],
       children: (
         <div data-field="route">
@@ -43,7 +41,6 @@ function sections(register: ReturnType<typeof useForm<Values>>["register"]): For
     {
       id: "notes",
       title: "Notes",
-      state: { missing: 0, started: false },
       fields: ["note"],
       children: (
         <div>
@@ -108,15 +105,17 @@ afterEach(() => {
 });
 
 describe("FormPage on a wide screen", () => {
-  it("puts the title over titled section cards, each showing its state", () => {
-    renderPage(<Harness />);
+  it("puts the title over titled section cards and says what is missing beside them, not on them", () => {
+    const { container } = renderPage(<Harness />);
 
     expect(screen.getByRole("heading", { level: 1, name: "Record a sheet" })).toBeTruthy();
-    const card = (title: string) =>
-      screen.getByRole("heading", { level: 2, name: title }).closest<HTMLElement>("[data-section]");
-    expect(within(card("Identity") as HTMLElement).getByText("Done")).toBeTruthy();
-    expect(within(card("Route") as HTMLElement).getByText("2 missing")).toBeTruthy();
-    expect(within(card("Notes") as HTMLElement).getByText("Not started")).toBeTruthy();
+    const cards = [...container.querySelectorAll<HTMLElement>("[data-section]")];
+    expect(cards.map((card) => within(card).getByRole("heading", { level: 2 }).textContent)).toEqual([
+      "Identity",
+      "Route",
+      "Notes",
+    ]);
+    expect(screen.getAllByText("2 missing")).toHaveLength(1);
   });
 
   it("holds the form to a 760 px column beside a context column", () => {
@@ -179,7 +178,41 @@ describe("FormPage on a wide screen", () => {
   it("says nothing is missing once every required field is filled", () => {
     renderPage(<Harness missing={[]} />);
 
-    expect(screen.getAllByText("Nothing missing").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Nothing missing")).toHaveLength(1);
+    expect(screen.queryByText("Still missing")).toBeNull();
+  });
+});
+
+describe("FormPage with one section", () => {
+  function OneSection() {
+    const form = useForm<Values>({ defaultValues: { code: "", route: "", note: "" } });
+    return (
+      <FormProvider {...form}>
+        <FormPage
+          title="Register a truck"
+          onSubmit={(event) => void form.handleSubmit(() => {})(event)}
+          sections={sections(form.register).slice(0, 1)}
+          missing={[{ field: "code", label: "Code" }]}
+          actions={<button type="submit">Register truck</button>}
+        />
+      </FormProvider>
+    );
+  }
+
+  it("shows the form alone, and what is missing in the footer", () => {
+    renderPage(<OneSection />);
+
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.getByText("1 missing")).toBeTruthy();
+  });
+
+  it("has no steps on a phone: the main button is there from the start", async () => {
+    vi.stubGlobal("innerWidth", 390);
+    renderPage(<OneSection />);
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Register truck" })).toBeTruthy());
+    expect(screen.queryByText(/^Step /)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
   });
 });
 

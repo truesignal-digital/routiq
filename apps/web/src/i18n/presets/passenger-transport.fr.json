@@ -53,7 +53,7 @@
     "overview": {
       "tiles": {
         "idle": "Sans voyage depuis {days} jours ou plus",
-        "onTheRoadInfo": "Jours-véhicule en voyage ÷ jours-véhicule renseignés, {days} derniers jours. Les jours que personne ne pouvait renseigner sont exclus."
+        "onTheRoadInfo": "Sur tous les jours renseignés pour vos véhicules ces {days} derniers jours, la part passée en voyage.{missing, plural, =0 {} one { # jour n'est pas renseigné et n'est pas compté.} other { # jours ne sont pas renseignés et ne sont pas comptés.}}"
       },
       "km": {
         "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# véhicule} other {# véhicules}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucun voyage terminé} one {# voyage n’a pas de km} other {# voyages n’ont pas de km}}."

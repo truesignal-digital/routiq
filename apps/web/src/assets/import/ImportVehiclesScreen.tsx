@@ -212,6 +212,10 @@ export function ImportVehiclesScreen() {
   );
 }
 
+/** A phone list cuts its second line; here it says how to correct the file, so it wraps. */
+const LIST_CONTENT =
+  "flex flex-col gap-4 [&_[data-slot=data-table-row-meta]]:whitespace-normal [&_[data-slot=data-table-row-meta]_*]:whitespace-normal";
+
 function Preview({
   fileName,
   verdicts,
@@ -263,7 +267,7 @@ function Preview({
           {t("assets.import.preview.summary", { ready: readyCount, errors: verdicts.length - readyCount })}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className={LIST_CONTENT}>
         <DataTable
           columns={columns}
           data={verdicts}
@@ -344,7 +348,7 @@ function Results({
           })}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className={LIST_CONTENT}>
         <DataTable
           columns={columns}
           data={results}

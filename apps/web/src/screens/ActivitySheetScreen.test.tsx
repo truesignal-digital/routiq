@@ -182,6 +182,7 @@ beforeEach(() => {
               manufacturer: "Toyota",
               model: "Coaster",
               lifecycleStatus: "IN_SERVICE",
+              grounded: false,
               rowVersion: 1,
               category: { code: "BUS", labelFr: "Bus", labelEn: "Bus" },
               branch: { code: "DLA", name: "Douala" },
@@ -597,23 +598,18 @@ describe("Record a trip in the form page frame (#663)", () => {
   const line = (label: string) =>
     within(soFar()).getByText(label).closest("div") as HTMLElement;
 
-  it("keeps the footer's count and the section states up with the clerk", async () => {
+  it("keeps the footer's count up with the clerk, and says it nowhere else", async () => {
     const user = userEvent.setup({ delay: 1 });
     renderScreen(manager);
 
     // The branch comes from the shell; the type, the vehicle and both times are the clerk's.
     expect(within(footer()).getByText("4 missing")).toBeTruthy();
-    const vehicle = screen
-      .getByRole("heading", { level: 2, name: "Vehicle and meters" })
-      .closest("[data-section]") as HTMLElement;
-    expect(within(vehicle).getByText("3 missing")).toBeTruthy();
+    expect(screen.getAllByText(/\d+ missing/)).toHaveLength(1);
 
     await fillMinimalSheet(user);
 
     await waitFor(() => expect(within(footer()).getByText("Nothing missing")).toBeTruthy());
-    expect(within(vehicle).getByText("Done")).toBeTruthy();
-    const crew = screen.getByRole("heading", { level: 2, name: "Crew" }).closest("[data-section]") as HTMLElement;
-    expect(within(crew).getByText("Not started")).toBeTruthy();
+    expect(screen.queryByText("Still missing")).toBeNull();
     expect(within(footer()).getAllByRole("button").map((button) => button.textContent)).toEqual([
       "Record and close",
       "Record activity",

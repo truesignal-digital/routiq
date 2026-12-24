@@ -44,6 +44,7 @@ function item(assetCode: string, manufacturer: string) {
     manufacturer,
     model: "Actros",
     lifecycleStatus: "IN_SERVICE",
+    grounded: false,
     rowVersion: 1,
     category: { code: "TRUCK", labelFr: "Camion", labelEn: "Truck" },
     branch: { code: "DLA", name: "Douala" },
@@ -291,6 +292,17 @@ describe("assets explorer server-side filtering", () => {
       expect(within(menu).getByText("Ouvrir la fiche")).toBeDefined();
       // DOCUMENTS is off for this workspace, so the row offers no way in.
       expect(within(menu).queryByText("Documents")).toBeNull();
+    });
+
+    it("says a truck is off the road even though it is still in service", async () => {
+      stubFetch([
+        { items: [{ ...item("AST-001", "Mercedes"), grounded: true }, item("AST-002", "Iveco")], nextCursor: null },
+      ]);
+      renderScreen();
+
+      const row = (await screen.findByText("AST-001")).closest("tr") as HTMLElement;
+      expect(within(row).getByText("À l'arrêt")).toBeDefined();
+      expect(screen.getAllByText("À l'arrêt")).toHaveLength(1);
     });
 
     it("offers the asset's commands and opens one as a dialog", async () => {

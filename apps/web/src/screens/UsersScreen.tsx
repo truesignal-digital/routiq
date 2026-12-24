@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
-import type { SortingState, VisibilityState } from "@tanstack/react-table";
+import type { SortingState } from "@tanstack/react-table";
 import { KeyRound, ShieldCheck, UserMinus, UserPlus, UserRoundCheck, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import type { MemberListItem } from "@routiq/contracts";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DataTable,
-  DataTableViewOptions,
   type DataTableFilter,
   type DataTableFilterValues,
   type DataTableRowAction,
@@ -62,7 +62,6 @@ export function UsersScreen() {
       : { principalId: me.principalId, role: me.role, branchScope: me.branchScope };
 
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>({});
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING);
   const [adding, setAdding] = useState(false);
   const [acting, setActing] = useState<{
@@ -94,15 +93,19 @@ export function UsersScreen() {
     () => [
       {
         columnId: DEACTIVATED_FILTER_ID,
-        type: "select",
-        placeholder: t("users.filters.status"),
-        options: [
-          { value: "false", label: t("users.filters.activeOnly") },
-          { value: "true", label: t("users.filters.includeDeactivated") },
-        ],
+        type: "custom",
+        render: (
+          <label className="flex min-h-11 w-fit items-center gap-2 text-sm desktop:min-h-8">
+            <Checkbox
+              checked={includeDeactivated}
+              onCheckedChange={(checked) => setFilterValues({ [DEACTIVATED_FILTER_ID]: checked ? "true" : "" })}
+            />
+            {t("users.showFormer")}
+          </label>
+        ),
       },
     ],
-    [t],
+    [t, includeDeactivated],
   );
 
   const columns = useMemo<DataTableColumn<MemberListItem>[]>(
@@ -121,16 +124,6 @@ export function UsersScreen() {
         ),
       },
       {
-        accessorKey: "username",
-        header: t("users.columns.username"),
-        meta: { phone: "meta", label: t("users.columns.username") },
-        cell: ({ row }) => (
-          <span className="tabular-nums whitespace-nowrap">
-            {row.original.username ?? <NotRecorded />}
-          </span>
-        ),
-      },
-      {
         accessorKey: "role",
         header: t("users.columns.role"),
         meta: { phone: "meta", label: t("users.columns.role") },
@@ -144,12 +137,21 @@ export function UsersScreen() {
           branchScopeLabel(row.original.branchScope, branches, t("users.form.allBranches")),
       },
       {
+        accessorKey: "username",
+        header: t("users.columns.username"),
+        meta: { phone: "meta", label: t("users.columns.username") },
+        cell: ({ row }) => (
+          <span className="tabular-nums whitespace-nowrap">
+            {row.original.username ?? <NotRecorded />}
+          </span>
+        ),
+      },
+      {
         accessorKey: "status",
         header: t("users.columns.status"),
         meta: { phone: "status", label: t("users.columns.status") },
-        cell: ({ row }) => (
-          <MemberStatusBadge status={row.original.status} />
-        ),
+        cell: ({ row }) =>
+          row.original.status === "ACTIVE" ? null : <MemberStatusBadge status={row.original.status} />,
       },
     ],
     [t, branches],
@@ -179,15 +181,6 @@ export function UsersScreen() {
         }
       />
 
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-        <DataTableViewOptions
-          columns={columns}
-          value={columnVisibility}
-          onChange={setColumnVisibility}
-          primaryColumn={PRIMARY_COLUMN}
-        />
-      </div>
-
       {membersQuery.isError ? (
         <ErrorState
           className="mt-6"
@@ -204,8 +197,6 @@ export function UsersScreen() {
             filters={filters}
             filterValues={filterValues}
             onFilterChange={setFilterValues}
-            columnVisibility={columnVisibility}
-            onColumnVisibilityChange={setColumnVisibility}
             sorting={sorting}
             defaultSorting={DEFAULT_SORTING}
             onSortingChange={setSorting}

@@ -210,9 +210,9 @@ describe("BranchActionDialog", () => {
     await userEvent.type(screen.getByLabelText("Nom"), "Yaoundé");
     await userEvent.click(screen.getByRole("button", { name: "Renommer l'agence" }));
 
-    await screen.findByText("Ce nom d'agence existe déjà dans votre espace.");
+    await screen.findByText("Ce nom d'agence existe déjà dans votre entreprise.");
     expect(messageDescribing("Nom")).toContain(
-      "Ce nom d'agence existe déjà dans votre espace.",
+      "Ce nom d'agence existe déjà dans votre entreprise.",
     );
     expect(onDismiss).not.toHaveBeenCalled();
   });
@@ -242,7 +242,7 @@ describe("BranchActionDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Désactiver l'agence" }));
 
     expect(
-      await screen.findByText("Votre espace doit garder au moins une agence active."),
+      await screen.findByText("Votre entreprise doit garder au moins une agence active."),
     ).toBeTruthy();
     expect(onDismiss).not.toHaveBeenCalled();
     expect(toast.add).not.toHaveBeenCalled();

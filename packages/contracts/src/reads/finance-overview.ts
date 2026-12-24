@@ -200,6 +200,37 @@ export const financeOverviewResponse = /* @__PURE__ */ (() => {
         )
         .nullable(),
       /**
+       * The short lists a first page shows, each with the rest in one line, so
+       * the lines add up to `period` without the reader adding anything.
+       */
+      topExpenses: z.object({
+        categories: z.array(
+          z.object({ code: z.string(), labelFr: z.string(), labelEn: z.string(), expenseMinor: moneyMinor }),
+        ),
+        /** Null when every category is named. */
+        rest: z.object({ categoryCount: count, expenseMinor: moneyMinor }).nullable(),
+      }),
+      /**
+       * Vehicles with money in the period: the worst losses, then the best.
+       * With `others` they add up to `companyProfit.period.vehicleProfitMinor`.
+       * Null whenever `vehicles` is.
+       */
+      topVehicles: z
+        .object({
+          vehicles: z.array(
+            z.object({
+              assetId: z.uuid(),
+              assetCode: z.string(),
+              registrationNumber: z.string().nullable(),
+              expenseMinor: moneyMinor,
+              profitMinor: moneyMinor,
+            }),
+          ),
+          /** Null when every vehicle with money is named. */
+          others: z.object({ vehicleCount: count, expenseMinor: moneyMinor, profitMinor: moneyMinor }).nullable(),
+        })
+        .nullable(),
+      /**
        * Vehicle profit by the vehicle's branch; company costs are not split by
        * branch. Null whenever `vehicles` is.
        */
@@ -253,6 +284,7 @@ export const financeOverviewResponse = /* @__PURE__ */ (() => {
         if (
           profitFields.some((field) => field !== null) ||
           body.vehicles !== null ||
+          body.topVehicles !== null ||
           body.branches !== null ||
           body.stockMoves !== null ||
           body.summary.measure === "PROFIT"
@@ -274,3 +306,4 @@ export type OverviewStockMoves = NonNullable<FinanceOverviewResponse["stockMoves
 export type OverviewVehicleRow = NonNullable<FinanceOverviewResponse["vehicles"]>[number];
 export type OverviewBranchRow = NonNullable<FinanceOverviewResponse["branches"]>[number];
 export type OverviewCompanyProfit = NonNullable<FinanceOverviewResponse["companyProfit"]>["period"];
+export type OverviewTopVehicles = NonNullable<FinanceOverviewResponse["topVehicles"]>;

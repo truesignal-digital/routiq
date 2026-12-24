@@ -19,7 +19,7 @@ describe("MemberStatusBadge", () => {
   const cases = [
     ["ACTIVE", "bg-success/10", "lucide-circle-check", "Active"],
     ["LOCKED", "bg-warning/10", "lucide-lock", "Locked"],
-    ["DEACTIVATED", "bg-foreground/[0.05]", null, "Deactivated"],
+    ["DEACTIVATED", "bg-foreground/[0.05]", null, "Inactive"],
   ] as const satisfies readonly (readonly [MemberStatus, string, string | null, string])[];
 
   it.each(cases)("shows %s with its one tone, glyph and label", (status, tone, icon, label) => {

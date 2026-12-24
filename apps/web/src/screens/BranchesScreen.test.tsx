@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BranchListItem } from "@routiq/contracts";
@@ -100,7 +100,7 @@ vi.mock("../branches/BranchActionDialog.js", async () => {
   };
 });
 
-const director = { role: "DIRECTOR" as const, enabledModules: ["CORE"] as const };
+const director = { role: "DIRECTOR" as const, enabledModules: ["CORE"] as const, timezone: "Africa/Douala" };
 let meValue: unknown = director;
 
 vi.mock("../auth/me.js", async () => {
@@ -137,17 +137,29 @@ describe("BranchesScreen", () => {
   });
   afterEach(cleanup);
 
-  it("lists every branch, inactive ones included, with its code and time zone", async () => {
+  it("lists every branch, inactive ones included, and marks only those", async () => {
     render(<BranchesScreen />);
 
     expect(await screen.findByText("DLA")).toBeTruthy();
     expect(screen.getByText("Douala")).toBeTruthy();
-    expect(screen.getAllByText("Africa/Douala")).toHaveLength(2);
-    expect(screen.getByText("branches.status.active")).toBeTruthy();
     // Reactivating one is why this screen exists, so it cannot be hidden.
     expect(screen.getByText("Yaoundé")).toBeTruthy();
-    expect(screen.getByText("branches.status.inactive")).toBeTruthy();
+    const inactive = screen.getByText("Yaoundé").closest("tr")!;
+    expect(within(inactive).getByText("branches.status.inactive")).toBeTruthy();
+    expect(screen.getAllByText("branches.status.inactive")).toHaveLength(1);
     expect(issuedQueries[0]).toEqual({ sort: "code:asc" });
+  });
+
+  it("shows time zones only when a branch keeps another one than the company", async () => {
+    const { unmount } = render(<BranchesScreen />);
+    await screen.findByText("Douala");
+    expect(screen.queryByText("branches.columns.timezone")).toBeNull();
+    unmount();
+
+    meValue = { ...director, timezone: "Europe/Paris" };
+    render(<BranchesScreen />);
+    expect(await screen.findByText("branches.columns.timezone")).toBeTruthy();
+    expect(screen.getAllByText("Africa/Douala")).toHaveLength(2);
   });
 
   it("shows anyone but the Director the reason rather than the workspace's branches", async () => {

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Eye, EyeOff } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -36,6 +37,7 @@ export function LoginScreen() {
 
   const [errorCode, setErrorCode] = useState<string>();
   const [lockedMinutes, setLockedMinutes] = useState<number>();
+  const [pinShown, setPinShown] = useState(false);
   const companyLogo = useCompanyLogo();
 
   const formSchema = useMemo(
@@ -88,7 +90,6 @@ export function LoginScreen() {
       <h1>
         <RoutiqLogo markClassName="size-10" wordmarkClassName="text-2xl" />
       </h1>
-      <p className="mt-1 text-sm text-muted-foreground">{t("login.subtitle")}</p>
       {sessionEndedNotice() && (
         <p role="status" className="mt-6 rounded-lg bg-info/10 px-3 py-2 text-sm">
           {t("login.sessionEnded")}
@@ -143,14 +144,25 @@ export function LoginScreen() {
             render={({ field }) => (
               <FormItem>
                 <FormLabel>{t("login.pin")}</FormLabel>
-                <FormControl>
-                  <Input
-                    type="password"
-                    inputMode="numeric"
-                    autoComplete="current-password"
-                    {...field}
-                  />
-                </FormControl>
+                <div className="relative">
+                  <FormControl>
+                    <Input
+                      type={pinShown ? "text" : "password"}
+                      inputMode="numeric"
+                      autoComplete="current-password"
+                      className="pr-12"
+                      {...field}
+                    />
+                  </FormControl>
+                  <button
+                    type="button"
+                    aria-label={t(pinShown ? "login.hidePin" : "login.showPin")}
+                    onClick={() => setPinShown((shown) => !shown)}
+                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    {pinShown ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
+                  </button>
+                </div>
                 <FormMessage />
               </FormItem>
             )}

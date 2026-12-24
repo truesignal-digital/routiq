@@ -83,7 +83,13 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
     await nav(`/assets/${asset.id}/money`);
     await page.getByRole("heading", { name: new RegExp(`^${t("Argent", "Money")} · `) }).waitFor();
     await quiet();
-    await page.getByText(t("Dépenses par catégorie", "Expenses by category"), { exact: true }).first().waitFor();
+    // The chart shows only in a month with expenses; the seed's are in July 2026.
+    const chart = page.getByText(t("Dépenses par catégorie", "Expenses by category"), { exact: true }).first();
+    for (let month = 0; month < 12 && (await chart.count()) === 0; month++) {
+      await page.getByRole("button", { name: t("Mois précédent", "Previous month") }).first().click();
+      await quiet();
+    }
+    await chart.waitFor();
     const lifetime = page.getByText(new RegExp(t("Depuis l'enregistrement, toutes écritures", "Lifetime, all posted entries")));
     await lifetime.scrollIntoViewIfNeeded();
     const text = (await lifetime.textContent()) ?? "";

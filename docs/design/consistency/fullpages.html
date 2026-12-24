@@ -277,7 +277,7 @@
     <section class="section" id="form">
       <div class="kicker">Form page</div>
       <h3>A long form: Record a trip</h3>
-      <p class="rule">Same frame. The form keeps the 760 px column decided in <a href="form-layouts.html">Form layouts</a> (Long capture); the context column becomes "So far": a live summary that doubles as the check before saving. Buttons sit in one sticky bar, main button last. Register a truck uses the same frame.</p>
+      <p class="rule">Same frame. The form keeps the 760 px column decided in <a href="form-layouts.html">Form layouts</a> (Long capture); the context column becomes "So far": a live summary that doubles as the check before saving. Buttons sit in one sticky bar, main button last. What is missing is said in two places only: the count beside the buttons, and a link to each field in the context column. The section cards carry no status. Register a truck uses the same frame, but it is one section, so it has no context column and no steps on a phone.</p>
       <div class="frame desktop" style="min-height:1040px;position:relative">
         <div data-sidebar="trips" data-role="admin"></div>
         <div class="main">
@@ -286,17 +286,17 @@
             <div class="rh"><div><h1>Record a trip</h1><div class="sub">Work down the paper sheet from top to bottom. Anything it doesn't say can stay empty.</div></div></div>
             <div class="rp">
               <div style="display:flex;flex-direction:column;gap:14px">
-                <div class="sec"><div class="sec-h"><h2>References</h2><span class="chipst done">Done</span></div><div class="sec-b fs">
+                <div class="sec"><div class="sec-h"><h2>References</h2></div><div class="sec-b fs">
                   <div class="two"><div class="field"><label>Branch</label><div class="input filled">Douala</div></div><div class="field"><label>Trip type</label><div class="input filled">Haulage job</div></div></div>
                   <div class="two"><div class="field"><label>Customer <span class="optl">optional</span></label><div class="input filled">Marché de Bafoussam</div></div><div class="field"><label>Customer reference <span class="optl">optional</span></label><div class="input">Order or docket number</div></div></div>
                 </div></div>
-                <div class="sec"><div class="sec-h"><h2>Truck and meters</h2><span class="chipst miss">1 missing</span></div><div class="sec-b fs">
+                <div class="sec"><div class="sec-h"><h2>Truck and meters</h2></div><div class="sec-b fs">
                   <div class="three"><div class="field"><label>Truck</label><div class="input filled">VH001</div></div><div class="field"><label>Departure</label><div class="input filled">21/07/2026 07:00</div></div><div class="field"><label>Arrival</label><div class="input focus">dd/mm/yyyy hh:mm</div></div></div>
                   <div class="two"><div class="field"><label>Start km <span class="optl">optional</span></label><div class="input filled">412 300<span class="suffix">km</span></div></div><div class="field"><label>End km <span class="optl">optional</span></label><div class="input">km at arrival<span class="suffix">km</span></div></div></div>
                 </div></div>
-                <div class="sec"><div class="sec-h"><h2>Crew</h2><span class="chipst todo">Not started</span></div><div class="sec-b"><span class="btn sm"><i data-i="plus"></i>Add a person</span></div></div>
-                <div class="sec"><div class="sec-h"><h2>Legs</h2><span class="chipst done">1 leg</span></div><div class="sec-b"><div class="line"><span>Douala → Bafoussam · laden</span><span class="num">295 km</span></div></div></div>
-                <div class="sec"><div class="sec-h"><h2>Revenue and expenses</h2><span class="chipst done">2 lines</span></div><div class="sec-b"><div class="line"><span>Freight</span><span class="num">+450 000</span></div><div class="line"><span>Fuel</span><span class="num">−86 000</span></div></div></div>
+                <div class="sec"><div class="sec-h"><h2>Crew</h2></div><div class="sec-b"><span class="btn sm"><i data-i="plus"></i>Add a person</span></div></div>
+                <div class="sec"><div class="sec-h"><h2>Legs</h2></div><div class="sec-b"><div class="line"><span>Douala → Bafoussam · laden</span><span class="num">295 km</span></div></div></div>
+                <div class="sec"><div class="sec-h"><h2>Revenue and expenses</h2></div><div class="sec-b"><div class="line"><span>Freight</span><span class="num">+450 000</span></div><div class="line"><span>Fuel</span><span class="num">−86 000</span></div></div></div>
               </div>
               <div class="rail">
                 <div class="box"><h3>So far</h3>
@@ -361,7 +361,7 @@
           <tr><td>Trip <code>/activities/$id</code></td><td>Record</td><td>Overview · Legs · Money · History</td><td>Open, closed with things missing</td><td>Reopen · ⋯; Complete in the status block</td><td>Money (profit or loss), truck, latest</td></tr>
           <tr><td>Truck <code>/assets/$id</code></td><td>Record (the model)</td><td>Overview · Trips · Money · Maintenance · Documents · Details · History (History moves last)</td><td>Grounded, papers expired</td><td>Record expense · More actions</td><td>This month's money, latest (already there)</td></tr>
           <tr><td>Record a trip <code>/activities/record</code></td><td>Form</td><td>—</td><td>—</td><td>Save draft · Record and close · Record trip</td><td>So far, still missing, draft saved</td></tr>
-          <tr><td>Register a truck <code>/assets/new</code></td><td>Form</td><td>—</td><td>—</td><td>Cancel · Register</td><td>So far, still missing</td></tr>
+          <tr><td>Register a truck <code>/assets/new</code></td><td>Form</td><td>—</td><td>—</td><td>Cancel · Register</td><td>None: one section</td></tr>
           <tr><td>Company settings <code>/more/company</code></td><td>Settings</td><td>—</td><td>—</td><td>Per section</td><td>The list of sections</td></tr>
           <tr><td>My settings <code>/my-settings</code></td><td>Settings</td><td>—</td><td>—</td><td>Per section</td><td>The list of sections</td></tr>
         </tbody>

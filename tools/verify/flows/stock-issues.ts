@@ -31,7 +31,7 @@ type Part = { id: string; name: string; onHand: Array<{ branchCode: string; quan
  * the issue is flagged NEGATIVE_BALANCE; VH003's Money lists "Parts from the
  * store · Filtre à huile × n" for each, at the store's average price, once
  * (`GET /v1/finance/entries?assetId=`), and the company's Money list does not
- * (`GET /v1/finance/entries`); the part's Taken out history shows both
+ * (`GET /v1/finance/entries`); the item's history shows both
  * issues with their vehicle and work order; Return parts 1 from the work
  * order's line → a return row, the balance up by 1.
  * Desktop or `--viewport 390x844`, fr or en. Mutates the slot.
@@ -163,16 +163,17 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   // 4. The part's history, and a return from the work order.
   await (await openSidebar(page)).getByRole("link", { name: "Stock", exact: true }).click();
   await page.getByRole("heading", { level: 1, name: "Stock" }).waitFor();
-  const find = page.getByLabel(t("Trouver un article", "Find an item"));
+  await page.getByRole("tab", { name: t("Articles", "Items"), exact: true }).click();
+  const find = page.getByLabel(t("Trouver ou ajouter un article", "Find or add an item"));
   await find.click();
   await find.pressSequentially("fil", { delay: 120 });
   await page.getByRole("option", { name: /Filtre à huile/ }).first().click();
-  const history = page.locator("[data-slot='part-issues']");
+  const history = page.locator("[data-slot='item-history']");
   await history.waitFor();
   await history.getByText("VH003").first().waitFor();
   await quiet();
-  await shot("part-history", {
-    caption: "The item's Taken out history: each issue with its date, VH003, the work order or Straight to the vehicle, and the flag",
+  await shot("item-history", {
+    caption: "The item's history: each issue with its date, VH003, the work order, and the flag",
     highlight: history,
   });
 
