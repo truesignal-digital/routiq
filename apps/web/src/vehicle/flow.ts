@@ -789,6 +789,24 @@ export function buildTodos(
     }));
 }
 
+export interface TodoGroup {
+  /** The first of its kind: the one the button acts on. */
+  todo: Todo;
+  count: number;
+}
+
+/**
+ * The to-dos with the missing receipts told as one ("3 receipts missing"), at
+ * the place of the first: it is the same small job each time, and one by one
+ * they push everything else off the first view.
+ */
+export function groupTodos(todos: readonly Todo[]): TodoGroup[] {
+  const receipts = todos.filter((todo) => todo.item.code === "ENTRY_EVIDENCE_MISSING");
+  return todos
+    .filter((todo) => todo.item.code !== "ENTRY_EVIDENCE_MISSING" || todo === receipts[0])
+    .map((todo) => ({ todo, count: todo === receipts[0] ? receipts.length : 1 }));
+}
+
 /** The numbers the tab strip carries: the to-dos that are the viewer's, and a maintenance flag. */
 export function tabMarkers(
   items: readonly AssetAttentionItem[],

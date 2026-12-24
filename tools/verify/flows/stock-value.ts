@@ -82,8 +82,8 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   });
 
   // 2. Receive 10 filters at 5 000: 50 000.
-  await page.getByRole("button", { name: t("Réceptionner des articles", "Receive items"), exact: true }).first().click();
-  const form = page.getByRole("dialog", { name: t("Réceptionner des articles", "Receive items") });
+  await page.getByRole("button", { name: t("Recevoir des articles", "Receive items"), exact: true }).first().click();
+  const form = page.getByRole("dialog", { name: t("Recevoir des articles", "Receive items") });
   await form.waitFor();
   const part = form.getByLabel(t("Article", "Item"), { exact: false }).first();
   await part.click();
@@ -96,7 +96,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await form.getByLabel(t("Fournisseur", "Supplier"), { exact: true }).blur();
   await form.locator("[data-slot='receipt-total']").getByText(/50\s?000/).waitFor();
   await shot("receive", { caption: "Receive items: 10 Filtre à huile at 5 000 into Douala's store", highlight: form });
-  await form.getByRole("button", { name: t("Réceptionner les articles", "Receive the items"), exact: true }).click();
+  await form.getByRole("button", { name: t("Recevoir les articles", "Receive the items"), exact: true }).click();
   await form.waitFor({ state: "detached" });
   await valueTile.getByText(/^50\s000$/).waitFor();
   await quiet();

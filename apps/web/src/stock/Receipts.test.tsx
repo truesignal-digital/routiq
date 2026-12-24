@@ -1,12 +1,22 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role, StockMovementListItem } from "@routiq/contracts";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
-import { PartReceipts } from "./Receipts.js";
+import { ItemHistory } from "./ItemHistory.js";
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ to, search: _search, children, ...props }: { to: string; search?: unknown; children?: ReactNode }) => (
+    <a href={to} {...props}>
+      {children}
+    </a>
+  ),
+  useNavigate: () => vi.fn(),
+}));
 
 const identity = { username: "receipts-test", workspaceSlug: "receipts-test" };
 const ITEM_ID = "11111111-1111-4111-8111-111111111111";
@@ -57,23 +67,6 @@ const reversal: StockMovementListItem = {
 
 let served: StockMovementListItem[] = [];
 
-function phone() {
-  Object.defineProperty(window, "matchMedia", {
-    configurable: true,
-    writable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  });
-}
-
 function me(role: Role): MeContext {
   return {
     workspaceId: "ws",
@@ -94,24 +87,23 @@ function show(role: Role = "DIRECTOR") {
   return render(
     <MeCtx.Provider value={me(role)}>
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <PartReceipts itemId={ITEM_ID} partName="Filtre à huile" />
+        <ItemHistory item={{ id: ITEM_ID, name: "Filtre à huile", unit: "PIECE" }} />
       </QueryClientProvider>
     </MeCtx.Provider>,
   );
 }
 
-/** The second line of each phone row, in order. */
-async function metaLines(container: HTMLElement): Promise<string[]> {
-  await waitFor(() => expect(container.querySelector('[data-slot="data-table-row-meta"]')).not.toBeNull());
+/** Each line of the history, as it reads. */
+async function lines(): Promise<string[]> {
+  await waitFor(() => expect(document.querySelector('[data-slot="item-history"] li')).not.toBeNull());
   // Money and dates group with non-breaking spaces; read them as spaces.
-  return [...container.querySelectorAll('[data-slot="data-table-row-meta"]')].map((el) =>
+  return [...document.querySelectorAll('[data-slot="item-history"] li')].map((el) =>
     (el.textContent ?? "").replace(/[\u00a0\u202f]/g, " "),
   );
 }
 
-describe("PartReceipts on a phone (#757, #828 review)", () => {
+describe("receipts in an item's history (#757, #828 review)", () => {
   beforeEach(() => {
-    phone();
     sessionStore.save({ ...identity, token: "token", expiresAt: "2099-01-01T00:00:00Z" });
     vi.stubGlobal(
       "fetch",
@@ -128,70 +120,57 @@ describe("PartReceipts on a phone (#757, #828 review)", () => {
   describe("in English", () => {
     beforeAll(() => i18n.changeLanguage("en"));
 
-    it("puts quantity × unit price and the warranty ahead of the supplier", async () => {
+    it("says who supplied it, quantity × unit price and the warranty", async () => {
       served = [receipt];
-      const { container } = show();
-      expect(await metaLines(container)).toEqual([`10 × 5 000 FCFA · Wty 30/06/2027 · ${SUPPLIER}`]);
-      const row = container.querySelector('[data-slot="data-table-row"]');
-      expect(row?.textContent?.replace(/[\u00a0\u202f]/g, " ")).toContain("50 000 FCFA");
-      expect(row?.textContent).toContain("Received");
+      show();
+      const [line] = await lines();
+      expect(line).toContain("Received");
+      expect(line).toContain(SUPPLIER);
+      expect(line).toContain("10 × 5 000 FCFA · Warranty until 30 Jun 2027");
+      expect(line).toContain("+10");
+      expect(line).not.toContain("Cancelled");
     });
 
-    it("keeps a cancelled receipt beside the row that cancelled it", async () => {
+    it("keeps a cancelled receipt beside the line that cancelled it", async () => {
       served = [reversal, reversed];
-      const { container } = show();
-      const lines = await metaLines(container);
-      expect(lines).toEqual(["-10 × 5 000 FCFA", `10 × 5 000 FCFA · Wty 30/06/2027 · ${SUPPLIER}`]);
-      const rows = [...container.querySelectorAll('[data-slot="data-table-row"]')].map((el) => el.textContent ?? "");
-      expect(rows[0]).toContain("Cancellation");
-      expect(rows[1]).toContain("Cancelled");
+      show();
+      const [first, second] = await lines();
+      expect(first).toContain("−10");
+      expect(second).toContain("Cancelled");
     });
 
-    it("gives the Technicien the receipt by count, with no price or total (#834)", async () => {
-      // The read sends the Technicien no value: the row is drawn without it.
+    it("gives the technician the receipt by count, with no price (#834)", async () => {
+      // The read sends the technician no value: the line is drawn without it.
       served = [{ ...receipt, unitPriceMinor: null, valueMinor: null }];
-      const { container } = show("TECHNICIAN");
-      expect(await metaLines(container)).toEqual([`Qty 10 · Wty 30/06/2027 · ${SUPPLIER}`]);
-      const row = container.querySelector('[data-slot="data-table-row"]');
-      expect(row?.textContent).not.toContain("FCFA");
-      expect(screen.queryByText("Total")).toBeNull();
+      show("TECHNICIAN");
+      const [line] = await lines();
+      expect(line).toContain("+10");
+      expect(line).not.toContain("FCFA");
     });
 
-    it("shows opening stock with its price and no supplier (owner, 2026-12-15)", async () => {
+    it("calls opening stock by its name and never says the supplier is missing (owner, 2026-12-15)", async () => {
       served = [{ ...receipt, opening: true, supplierName: null, warrantyEndDate: null }];
-      const { container } = show();
-      expect(await metaLines(container)).toEqual(["10 × 5 000 FCFA · Opening stock"]);
-      expect(container.querySelector('[data-slot="data-table-row"]')?.textContent).not.toContain("Not recorded");
+      show();
+      const [line] = await lines();
+      expect(line).toContain("Opening stock");
+      expect(line).not.toContain("Not recorded");
     });
 
-    it("shows the Technicien opening stock by count, with no price", async () => {
-      served = [{ ...receipt, opening: true, supplierName: null, warrantyEndDate: null, unitPriceMinor: null, valueMinor: null }];
-      const { container } = show("TECHNICIAN");
-      expect(await metaLines(container)).toEqual(["Qty 10 · Opening stock"]);
-      expect(container.querySelector('[data-slot="data-table-row"]')?.textContent).not.toContain("FCFA");
-    });
-
-    it("says no receipts yet instead of a zero row", async () => {
+    it("says nothing came in or went out yet", async () => {
       served = [];
       show();
-      expect(await screen.findByText("No receipts of Filtre à huile yet.")).toBeTruthy();
+      expect(await screen.findByText("Nothing came in or went out yet.")).toBeTruthy();
     });
   });
 
   describe("in French", () => {
     beforeAll(() => i18n.changeLanguage("fr-CM"));
 
-    it("reads the same short facts first", async () => {
-      served = [receipt];
-      const { container } = show();
-      const [line] = await metaLines(container);
-      expect(line).toMatch(new RegExp(`^10 × 5 000 FCFA · Gar\\. 30/06/2027 · ${SUPPLIER}$`));
-    });
-
     it("calls opening stock « Stock d'ouverture »", async () => {
       served = [{ ...receipt, opening: true, supplierName: null, warrantyEndDate: null }];
-      const { container } = show();
-      expect(await metaLines(container)).toEqual(["10 × 5 000 FCFA · Stock d'ouverture"]);
+      show();
+      const [line] = await lines();
+      expect(line).toMatch(/Stock d['’]ouverture/);
     });
   });
 });

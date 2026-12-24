@@ -6,15 +6,25 @@ import { allImportFields, fieldLabelKey, normalizeLabel, type ImportContext, typ
 
 const LANGUAGES = ["fr", "en"] as const;
 
+/** Headers of templates downloaded before a label was reworded; people still fill those files in. */
+const FORMER_HEADERS: Partial<Record<ImportField, readonly string[]>> = {
+  assetClass: ["Classe d'actif", "Asset class"],
+  acquisitionDate: ["Date d'acquisition", "Acquisition date"],
+  acquisitionAmount: ["Montant d'acquisition (FCFA)", "Acquisition amount (FCFA)"],
+};
+
 /**
  * Every wording a header may come in: both languages, with and without the
  * preset vocabulary ("Code du camion" and "Code de l'actif"), so a template
- * downloaded by a colleague in the other language or preset still reads.
+ * downloaded by a colleague in the other language or preset still reads, and
+ * so does one downloaded under a former label.
  */
 export function headerLabels(i18n: I18n): Map<string, ImportField> {
   const labels = new Map<string, ImportField>();
   for (const field of allImportFields()) {
-    for (const text of wordings(i18n, fieldLabelKey(field))) labels.set(normalizeLabel(text), field);
+    for (const text of [...wordings(i18n, fieldLabelKey(field)), ...(FORMER_HEADERS[field] ?? [])]) {
+      labels.set(normalizeLabel(text), field);
+    }
   }
   return labels;
 }

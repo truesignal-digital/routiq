@@ -8,6 +8,7 @@ import {
   entrySteps,
   groundingFacts,
   groundingStep,
+  groupTodos,
   issueSteps,
   releaseBlocker,
   situationOf,
@@ -585,6 +586,21 @@ describe("to-dos from the attention read", () => {
     expect(buildTodos([theirs], vehicle, viewer("DRIVER")).map((todo) => token(todo.step))).toEqual([
       "none",
     ]);
+  });
+
+  it("tells the missing receipts as one, at the place of the first", () => {
+    const receipt = attention("ENTRY_EVIDENCE_MISSING");
+    const todos = buildTodos(
+      [attention("DOCUMENT_EXPIRED"), receipt, attention("ISSUE_UNPLANNED"), receipt, receipt],
+      vehicle,
+      viewer("ADMIN"),
+    );
+    expect(groupTodos(todos).map(({ todo, count }) => [todo.item.code, count])).toEqual([
+      ["DOCUMENT_EXPIRED", 1],
+      ["ENTRY_EVIDENCE_MISSING", 3],
+      ["ISSUE_UNPLANNED", 1],
+    ]);
+    expect(groupTodos([])).toEqual([]);
   });
 
   it("counts only the viewer's own steps on the tab, and flags maintenance work", () => {

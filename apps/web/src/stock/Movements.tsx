@@ -2,57 +2,46 @@ import { useMemo, useState, type ReactNode } from "react";
 import { ArrowLeftRight } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import type { StockLedgerItem, StockMovementKind } from "@routiq/contracts";
+import type { StockLedgerItem, StockMovementKind, StockMovementListItem } from "@routiq/contracts";
 import { useMeContext, type MeContext } from "@/auth/me.js";
 import { DataTable, type DataTableColumn, type DataTableProps } from "@/components/data-table.js";
 import { FilterChips } from "@/components/filter-chips";
 import { ErrorState, LoadingState } from "@/components/page";
-import { StatusBadge } from "@/components/status-badge.js";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
 import { useCurrentBranch } from "@/shell/branch-context.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
+import { MovementState } from "./MovementState.js";
 import type { PartChoice } from "./PartForms.js";
 import { PartPicker } from "./PartPicker.js";
 import { canReadCounts, canReadPurchaseOrders, canReadTransfers } from "./permissions.js";
 import { ReceiptPanel } from "./Receipts.js";
 import { useStockLedger } from "./useStockOverview.js";
 
-/** The kinds the tab filters on. */
-export const MOVEMENT_FILTER_KINDS = ["RECEIPT", "RECEIPT_REVERSAL", "ISSUE", "RETURN", "ADJUSTMENT", "TRANSFER_OUT", "TRANSFER_IN"] as const satisfies readonly StockMovementKind[];
+/** The kinds the tab offers. The others still filter from an address, and each transfer and return has its own page. */
+export const MOVEMENT_FILTER_KINDS = ["RECEIPT", "ISSUE", "ADJUSTMENT"] as const satisfies readonly StockMovementKind[];
 export type MovementFilter = StockMovementKind | "ALL";
+
+type Translate = ReturnType<typeof useTranslation>["t"];
 
 const MINUS = "\u2212";
 
-function formatSignedCount(quantity: number): string {
+export function formatSignedCount(quantity: number): string {
   return quantity > 0 ? `+${quantity}` : quantity < 0 ? `${MINUS}${-quantity}` : "0";
 }
 
-const OPENS_RECEIPT: ReadonlySet<StockMovementKind> = new Set(["RECEIPT", "RECEIPT_REVERSAL"]);
+export const OPENS_RECEIPT: ReadonlySet<StockMovementKind> = new Set(["RECEIPT", "RECEIPT_REVERSAL"]);
 
-const INCOMING: ReadonlySet<StockMovementKind> = new Set(["RECEIPT", "RETURN", "TRANSFER_IN"]);
-
-function KindBadge({ row }: { row: Pick<StockLedgerItem, "kind" | "flags" | "opening"> }) {
-  const { t } = useTranslation();
-  // An opening receipt reads "Opening stock"; its reversal stays "Receipt cancelled".
-  const kindLabel = row.opening && row.kind === "RECEIPT" ? t("stock.opening.kind") : t(`stock.movements.kinds.${row.kind}`);
-  return (
-    <span className="flex flex-wrap gap-1">
-      <StatusBadge tone={INCOMING.has(row.kind) ? "success" : "neutral"} icon={null}>
-        {kindLabel}
-      </StatusBadge>
-      {row.flags.includes("NEGATIVE_BALANCE") && (
-        <StatusBadge tone="warning">{t("stock.receipts.status.negative")}</StatusBadge>
-      )}
-    </span>
-  );
+/** What happened, in words. An opening receipt reads "Opening stock"; its reversal stays "Receipt cancelled". */
+export function movementTitle(row: Pick<StockMovementListItem, "kind" | "opening">, t: Translate): string {
+  return row.opening && row.kind === "RECEIPT" ? t("stock.opening.kind") : t(`stock.movements.kinds.${row.kind}`);
 }
 
 /**
  * Why the stock changed: the transfer, the vehicle and work order of an issue,
  * the supplier and order of a receipt, or what was counted.
  */
-function whyText(row: StockLedgerItem, t: ReturnType<typeof useTranslation>["t"]): string | null {
+export function whyText(row: StockMovementListItem, t: Translate): string | null {
   if (row.transferOrder !== null) return recordNumberText(t, "transfer_order", row.transferOrder.transferNumber);
   if (row.asset !== null) {
     return row.workOrder === null
@@ -62,7 +51,7 @@ function whyText(row: StockLedgerItem, t: ReturnType<typeof useTranslation>["t"]
           workOrder: recordNumberText(t, "work_order", row.workOrder.number),
         });
   }
-  // Opening stock came from no supplier: the receipt's badge says "Opening
+  // Opening stock came from no supplier: the receipt's title says "Opening
   // stock", and its reversal says where the parts it took back came from.
   if (row.opening) return row.kind === "RECEIPT_REVERSAL" ? t("stock.opening.kind") : null;
   if (row.count != null) {
@@ -81,7 +70,7 @@ interface MovementSource {
 }
 
 /** The record a movement comes from, when this viewer opens its page. */
-export function movementSource(row: StockLedgerItem, me: MeContext | undefined): MovementSource | undefined {
+export function movementSource(row: StockMovementListItem, me: MeContext | undefined): MovementSource | undefined {
   if (row.transferOrder !== null) {
     return canReadTransfers(me?.role) ? { to: `/stock/transfers/${row.transferOrder.id}` } : undefined;
   }
@@ -186,7 +175,12 @@ function useMovementColumns(valueShown: boolean): DataTableColumn<StockLedgerIte
         id: "kind",
         header: t("stock.movements.columns.kind"),
         meta: { phone: "status", label: t("stock.movements.columns.kind") },
-        cell: ({ row }) => <KindBadge row={row.original} />,
+        cell: ({ row }) => (
+          <span className="flex flex-wrap items-center gap-2">
+            {movementTitle(row.original, t)}
+            <MovementState row={row.original} />
+          </span>
+        ),
       },
     );
     return columns;
@@ -261,7 +255,10 @@ export function MovementsTab({ kind, onKindChange }: { kind: MovementFilter; onK
           onChange={onKindChange}
           options={[
             { key: "ALL", label: t("stock.movements.filters.all") },
-            ...MOVEMENT_FILTER_KINDS.map((key) => ({ key, label: t(`stock.movements.filters.${key}`) })),
+            ...(kind === "ALL" || MOVEMENT_FILTER_KINDS.some((offered) => offered === kind)
+              ? MOVEMENT_FILTER_KINDS
+              : [...MOVEMENT_FILTER_KINDS, kind]
+            ).map((key) => ({ key, label: t(`stock.movements.filters.${key}`) })),
           ]}
         />
       </div>

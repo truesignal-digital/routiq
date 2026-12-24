@@ -238,9 +238,8 @@ export const financeOverviewResponse = /* @__PURE__ */ (() => {
         otherCurrencyEntries: count,
       }),
       /**
-       * The summary sentence's template and values (#667). It reads its own
-       * month windows whatever the range: the month so far, or last month
-       * from the 1st to the 2nd.
+       * The result and its fair comparison (#667), over `period` and
+       * `comparison`: the server says when the two may be compared.
        */
       summary: moneySummarySchema(),
       /** When the summary notice shows; big changes include expenses up. */

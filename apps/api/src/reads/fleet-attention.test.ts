@@ -257,11 +257,77 @@ describe("GET /v1/todo and /v1/coming-up", () => {
       "DOCUMENT_EXPIRED",
       "DOCUMENT_EXPIRING",
       "ENTRIES_EVIDENCE_MISSING",
+      "ENTRIES_WITH_OTHERS",
       "ISSUE_UNPLANNED",
       "VEHICLE_GROUNDED",
     ]);
     expect(await set(technician)).toEqual(["DOCUMENT_EXPIRED", "DOCUMENT_EXPIRING", "ISSUE_UNPLANNED", "VEHICLE_GROUNDED"]);
     expect(await set(cashier)).toEqual(["ENTRIES_EVIDENCE_MISSING"]);
+  });
+
+  it("names who a waiting expense waits for when the caller cannot decide it", async () => {
+    const row = find(await todo(admin), "ENTRIES_WITH_OTHERS");
+    expect(row).toMatchObject({
+      link: { kind: "approvals", id: null },
+      params: { count: 1, amountMinor: WAITING_AMOUNT, currency: "XAF", categoryLabelFr: expect.any(String) },
+    });
+    expect(row?.waitsFor?.people.map((person) => person.role)).toContain("FINANCE");
+    expect(row?.waitsFor?.people.every((person) => !person.isYou)).toBe(true);
+    // The one who can say yes is asked to, and is not told to wait for anybody.
+    const own = find(await todo(finance), "ENTRIES_AWAITING_APPROVAL");
+    expect(own?.params).toMatchObject({ count: 1, amountMinor: WAITING_AMOUNT });
+    expect(own?.waitsFor).toBeUndefined();
+    expect(find(await todo(finance), "ENTRIES_WITH_OTHERS")).toBeUndefined();
+  });
+
+  it("keeps an expense the caller sent themselves with the colleague who decides it", async () => {
+    const entryId = randomUUID();
+    const sent = await api.ok(finance.token, "record-expense", {
+      entryId,
+      branchCode: "DLA",
+      categoryCode: "FUEL",
+      economicDate: `${lastMonth}-18`,
+      amountMinor: WAITING_AMOUNT,
+      paymentMethod: "CASH",
+      description: "Pneus avant",
+      counterpartyName: "Garage Akwa",
+      postings: [{ assetId: dla1, amountMinor: WAITING_AMOUNT }],
+    });
+    expect(sent.recordStatus).toBe("SUBMITTED");
+    const row = find(await todo(finance), "ENTRIES_WITH_OTHERS");
+    expect(row?.params).toMatchObject({ count: 1, description: "Pneus avant", paidTo: "Garage Akwa" });
+    expect(row?.waitsFor?.people.length).toBeGreaterThan(0);
+    expect(row?.waitsFor?.people.some((person) => person.isYou)).toBe(false);
+    await api.ok(
+      director.token,
+      "reject-entry",
+      { entryId, reason: "Déjà payé" },
+      { expectedVersion: sent.rowVersion },
+    );
+    expect(find(await todo(finance), "ENTRIES_WITH_OTHERS")).toBeUndefined();
+  });
+
+  it("folds a vehicle to its first row on request, and says how many more wait on it", async () => {
+    const all = await todo(director);
+    const folded = await todo(director, "?oneRowPerVehicle=true");
+    const vehicles = folded.rows.flatMap((row) => row.asset?.assetCode ?? []);
+    expect(new Set(vehicles).size).toBe(vehicles.length);
+    expect(folded.totalCount).toBe(folded.rows.length);
+    expect(folded.rows.reduce((sum, row) => sum + 1 + (row.params.moreCount ?? 0), 0)).toBe(all.totalCount);
+    // The most severe row is the one that stays.
+    expect(folded.rows.find((row) => row.asset?.assetCode === "FT-DLA2")).toMatchObject({
+      code: "DOCUMENT_EXPIRED",
+      params: { moreCount: 2 },
+    });
+    expect(folded.rows.filter((row) => row.asset === null)).toEqual(all.rows.filter((row) => row.asset === null));
+    expect((await api.get(director.token, "/v1/todo?oneRowPerVehicle=maybe")).status).toBe(400);
+  });
+
+  it("says who a truck off the road waits for, to everybody but them", async () => {
+    const forFinance = find(await todo(finance), "VEHICLE_GROUNDED")?.waitsFor;
+    expect(forFinance?.people.length).toBeGreaterThan(0);
+    expect(forFinance?.people.some((person) => person.isYou)).toBe(false);
+    expect(find(await todo(technician), "VEHICLE_GROUNDED")?.waitsFor).toBeUndefined();
   });
 
   it("counts the whole branch scope, ignores the ambient branch and says so", async () => {

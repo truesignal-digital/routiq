@@ -257,7 +257,7 @@
       "IN_SERVICE": "En service",
       "ATTENTION": "À surveiller",
       "status": "Statut",
-      "category": "Classe",
+      "category": "Type",
       "availability": "Disponibilité",
       "availabilityOptions": {
         "CAN_DRIVE": "Peut rouler",
@@ -281,8 +281,7 @@
       "WRITTEN_OFF": "Réformé"
     },
     "emptyEyebrow": "Votre parc commence ici",
-    "emptyTitle": "Enregistrez votre premier véhicule",
-    "emptyHint": "Ajoutez un camion, une remorque, un bus ou un minibus. Son historique fiable se construira dès le premier jour.",
+    "emptyTitle": "Vos véhicules seront listés ici.",
     "loading": "Chargement des actifs…",
     "noResultsTitle": "Aucun actif trouvé",
     "noResultsHint": "Essayez un autre terme ou retirez les filtres.",
@@ -313,7 +312,7 @@
     },
     "form": {
       "assetCode": "Code de l'actif",
-      "assetClass": "Classe d'actif",
+      "assetClass": "Type",
       "branch": "Agence",
       "template": "Modèle d'exploitation",
       "templates": {
@@ -348,19 +347,17 @@
         "unknown": "Champ inconnu pour ce modèle."
       },
       "chassisNumber": "Numéro de châssis",
-      "acquisitionDate": "Date d'acquisition",
-      "acquisitionAmount": "Montant d'acquisition (FCFA)",
+      "acquisitionDate": "Date d'achat",
+      "acquisitionAmount": "Prix d'achat (FCFA)",
       "sections": {
-        "identity": "Identité",
-        "vehicle": "Plaque et marque",
-        "capacity": "Capacité",
-        "purchase": "Achat",
-        "papers": "Papiers"
+        "vehicle": "Le véhicule"
       },
       "soFar": {
         "makeAndModel": "Marque et modèle",
-        "files": "{count, plural, one {# fichier} other {# fichiers}}"
-      }
+        "files": "{count, plural, one {# fichier} other {# fichiers}}",
+        "papers": "Papiers"
+      },
+      "assetCodeHelp": "Le nom que votre équipe lui donne, par exemple VH001."
     },
     "actions": {
       "assignTo": "Affecter à l'agence",
@@ -378,7 +375,7 @@
     "columns": {
       "asset": "Actif",
       "status": "Statut",
-      "category": "Classe",
+      "category": "Type",
       "branch": "Agence",
       "registration": "Immatriculation"
     },
@@ -428,8 +425,6 @@
       },
       "profit": {
         "title": "Bénéfice par véhicule",
-        "question": "Lesquels gagnent, lesquels perdent ?",
-        "questionPeriod": "Lesquels gagnent, lesquels perdent ? {period}.",
         "empty": "Aucun véhicule n'a d'argent enregistré ce mois-ci.",
         "trips": "{count, plural, one {# clôture} other {# clôtures}}",
         "tripsKm": "{count, plural, one {# clôture} other {# clôtures}} · {km, number} km",
@@ -438,27 +433,20 @@
         "openMoney": "Ouvrir Argent"
       },
       "km": {
-        "all": "Ce mois-ci, les km sont connus pour chaque véhicule ({count, number}).",
         "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# véhicule} other {# véhicules}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucune activité terminée} one {# activité n’a pas de km} other {# activités n’ont pas de km}}."
       },
       "board": {
         "title": "Tableau de la flotte",
-        "question": "Qu'a fait chaque véhicule, jour par jour ? {days} derniers jours.",
         "basis": {
           "all": "Statut tiré des activités, des ordres de travail et des immobilisations.",
           "noMaintenance": "Statut tiré des activités. Les ordres de travail et les immobilisations ne sont pas comptés : la Maintenance est désactivée.",
           "noTrips": "Statut tiré des ordres de travail et des immobilisations seulement ; les autres jours ne sont pas renseignés.",
           "none": "Aucun jour ne peut être renseigné tant que ces modules sont désactivés."
         },
-        "open": "Ouvrir la liste",
         "loadFailed": "Impossible de charger le tableau de la flotte.",
         "empty": "Aucun véhicule à afficher."
       },
-      "summary": {
-        "sentence": "{total, plural, =0 {Aucun véhicule dans la flotte pour l’instant.} other {En état de rouler aujourd’hui : {canDrive, plural, one {# véhicule} other {# véhicules}} sur #.}}",
-        "longest": "{code} est à l’arrêt depuis le {date}, le plus longtemps de la flotte.",
-        "badge": "{count, plural, =0 {Aucun immobilisé} one {# immobilisé} other {# immobilisés}}"
-      }
+      "lastDays": "{days} derniers jours"
     },
     "documents": {
       "columns": {
@@ -486,14 +474,13 @@
       "back": "Retour à la liste",
       "template": {
         "title": "Modèle de fichier",
-        "hint": "Une colonne par champ du formulaire, nommée dans votre langue. Les en-têtes en français et en anglais sont acceptés.",
-        "dateHint": "Écrivez les dates en jour/mois/année (29/07/2026) ou 2026-07-29.",
+        "hint": "Remplissez une ligne par véhicule. Écrivez les dates comme 29/07/2026.",
         "download": "Télécharger le modèle",
         "fileName": "modele-vehicules.csv"
       },
       "file": {
         "title": "Fichier à importer",
-        "hint": "CSV séparé par des virgules ou des points-virgules, 500 lignes au plus.",
+        "hint": "Un fichier CSV, 500 lignes au plus.",
         "choose": "Choisir un fichier CSV",
         "another": "Choisir un autre fichier"
       },
@@ -1119,7 +1106,7 @@
     "VEHICLE_GROUNDED": "Ce véhicule est immobilisé en ce moment. Il doit être remis en service avant de partir.",
     "TRIP_STARTED_OFF_PLAN": "Démarré avec un autre véhicule ou un autre chauffeur que ceux prévus.",
     "TRIP_STARTED_AFTER_CANCELLATION": "Cette activité avait été annulée, mais elle a été démarrée hors connexion. Elle est de nouveau en cours.",
-    "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Comptez l'étagère et réceptionnez ce qui manque.",
+    "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Comptez l'étagère et enregistrez ce qui manque.",
     "PURCHASE_RECEIPT_OVER_ORDER": "Il est arrivé plus que ce que la commande attendait encore. Le surplus n'est pas entré au magasin.",
     "TRANSFER_DISPATCH_OVER_STOCK": "Vous avez chargé plus que la quantité approuvée ou que le stock enregistré. Le surplus est noté, mais il n'est pas sorti du stock. Faites l'inventaire du magasin.",
     "TRANSFER_ARRIVAL_OVER_DISPATCH": "Il est arrivé plus que ce qui était en route. Le surplus est noté, mais il n'est pas entré en stock. Faites l'inventaire du magasin."
@@ -1857,7 +1844,6 @@
     },
     "parts": {
       "find": "Trouver un article",
-      "selected": "Article choisi",
       "columns": {
         "name": "Article",
         "unit": "Unité",
@@ -1866,23 +1852,24 @@
         "status": "État"
       },
       "status": {
-        "active": "Actif",
-        "inactive": "Inactif"
+        "inactive": "Inactif",
+        "active": "Actif"
       },
       "filters": {
         "show": "Afficher",
-        "active": "Articles actifs",
-        "all": "Tous les articles",
+        "active": "Utilisés",
+        "all": "Tous",
         "negative": "Sous zéro",
         "low": "Sous le minimum"
       },
       "loading": "Chargement des articles…",
       "loadFailed": "Impossible de charger les articles.",
       "retry": "Réessayer",
-      "empty": "Aucun article pour l'instant. Tapez un nom dans Trouver un article pour créer le premier.",
+      "empty": "Les articles gardés dans vos magasins seront ici.",
       "emptyLow": "Aucun article n’est sous son minimum. Les articles sans minimum ne sont pas vérifiés.",
       "emptyNegative": "Aucun article n’est sous zéro.",
-      "minimumsNotChecked": "Le minimum d’un article vaut pour tous les magasins réunis. Vous n’en voyez qu’une partie : le stock bas n’est donc pas vérifié ici."
+      "minimumsNotChecked": "Le minimum d’un article vaut pour tous les magasins réunis. Vous n’en voyez qu’une partie : le stock bas n’est donc pas vérifié ici.",
+      "findOrAdd": "Trouver ou ajouter un article"
     },
     "picker": {
       "placeholder": "Tapez le nom d'un article",
@@ -1917,8 +1904,8 @@
       "success": {
         "partCreated": "Article créé",
         "partUpdated": "Article mis à jour",
-        "received": "Articles réceptionnés",
-        "receivedInvoiceWaits": "Articles réceptionnés. La facture attend une approbation dans Argent.",
+        "received": "Articles reçus",
+        "receivedInvoiceWaits": "Articles reçus. La facture attend une approbation dans Argent.",
         "receiptReversed": "Réception annulée",
         "issued": "Articles sortis",
         "returned": "Articles retournés au magasin",
@@ -1931,7 +1918,7 @@
         "orderApproved": "Bon de commande approuvé",
         "orderRejected": "Bon de commande rejeté",
         "orderCancelled": "Bon de commande annulé",
-        "orderReceived": "Livraison réceptionnée",
+        "orderReceived": "Livraison reçue",
         "transferSubmitted": "Ordre de transfert envoyé pour approbation",
         "transferApproved": "Ordre de transfert approuvé",
         "transferRejected": "Ordre de transfert rejeté",
@@ -1967,28 +1954,12 @@
       "paymentReference": "Référence du paiement"
     },
     "receipts": {
-      "title": "Réceptions",
-      "loading": "Chargement des réceptions…",
-      "loadFailed": "Impossible de charger les réceptions.",
-      "empty": "Aucune réception de {part} pour l'instant.",
-      "columns": {
-        "date": "Date",
-        "supplier": "Fournisseur",
-        "quantity": "Quantité",
-        "unitPrice": "Prix unitaire",
-        "total": "Total",
-        "warrantyEnd": "Fin de garantie",
-        "status": "Statut"
-      },
       "status": {
-        "received": "Réceptionné",
         "reversed": "Annulée",
-        "reversal": "Annulation",
         "negative": "Sous zéro"
       },
-      "quantityLine": "Qté {quantity}",
       "quantityPriceLine": "{quantity} × {price}",
-      "warrantyLine": "Gar. {date}"
+      "warrantyLine": "Garantie jusqu’au {date}"
     },
     "receipt": {
       "title": "Réception",
@@ -2044,30 +2015,15 @@
       "date": "Date du retour"
     },
     "issues": {
-      "title": "Articles sortis",
       "workOrderTitle": "Articles du magasin",
       "loading": "Chargement des articles sortis…",
       "loadFailed": "Impossible de charger les articles sortis.",
-      "empty": "Aucun {part} sorti pour l'instant.",
       "noneOnWorkOrder": "Aucun article du magasin sur cet ordre de travail pour l'instant.",
-      "direct": "Directement au véhicule",
-      "outLine": "{quantity, plural, one {# sorti} other {# sortis}}",
-      "backLine": "{quantity, plural, one {# retourné} other {# retournés}}",
       "lineSummary": "{quantity} {unit} · {date}",
       "lineSummaryReturned": "{quantity} {unit} · {date} · {returned, plural, one {# retourné} other {# retournés}}",
-      "columns": {
-        "date": "Date",
-        "vehicle": "Véhicule",
-        "workOrder": "Ordre de travail",
-        "quantity": "Quantité",
-        "value": "Coût",
-        "status": "État"
-      },
       "status": {
-        "issued": "Sorti",
         "partlyReturned": "{returned, plural, one {# retourné} other {# retournés}}",
-        "allReturned": "Tout retourné",
-        "return": "Retour"
+        "allReturned": "Tout retourné"
       }
     },
     "count": {
@@ -2100,7 +2056,7 @@
       },
       "filters": {
         "show": "Afficher",
-        "waiting": "Inventaires en attente",
+        "waiting": "À approuver",
         "approved": "Approuvés",
         "rejected": "Rejetés"
       },
@@ -2109,23 +2065,13 @@
         "quantities": "Compté / système",
         "reason": "Motif",
         "countedBy": "Compté par",
-        "decidedBy": "Décidé par",
-        "status": "Statut",
-        "date": "Date",
-        "people": "Compté et approuvé par"
+        "decidedBy": "Décidé par"
       },
       "quantities": "{counted} compté(s) · système {system} · {difference}",
-      "historyQuantities": "{counted} compté(s) · {change}",
       "countedByLine": "{name}, {date}",
       "people": "Compté par {counter} · approuvé par {approver}",
       "noDifference": "Aucun écart",
-      "waiting": "En attente",
       "matched": "Conforme au système",
-      "status": {
-        "SUBMITTED": "En attente",
-        "APPROVED": "Approuvé",
-        "REJECTED": "Rejeté"
-      },
       "approveHint": "Ajuster le stock de {part} à la quantité comptée.",
       "rejectHint": "Le stock de {part} reste inchangé. Votre motif sera visible par la personne qui a compté.",
       "facts": {
@@ -2138,9 +2084,7 @@
       "change": "Le magasin change de {change} pour arriver à {counted} {unit}.",
       "rejectReason": "Motif du rejet",
       "note": "Note",
-      "optional": "(facultatif)",
-      "historyTitle": "Inventaires",
-      "historyEmpty": "Aucun inventaire de {part} avec un écart approuvé pour l'instant."
+      "optional": "(facultatif)"
     },
     "levels": {
       "columns": {
@@ -2160,9 +2104,6 @@
       "incoming": "{count} en route vers ici",
       "branchLine": "{branch} {quantity}",
       "companyQuantity": "Tous les magasins : {quantity}",
-      "enough": "Suffisant",
-      "noMinimum": "Pas de minimum",
-      "minimumNotChecked": "Minimum pour tous les magasins",
       "minimumLine": "minimum {quantity}"
     },
     "overview": {
@@ -2170,12 +2111,8 @@
         "value": "Valeur du magasin",
         "valueIncludesFlagged": "{count, plural, one {Inclut # article sous zéro} other {Inclut # articles sous zéro}}",
         "valueInfo": "Ce qui est en rayon dans ces magasins, au prix moyen pondéré. Les articles en route entre deux agences n’y sont pas.",
-        "parts": "Articles en stock",
-        "partsHint": "{count, plural, one {sur # article au catalogue} other {sur # articles au catalogue}}",
-        "negative": "Solde négatif",
+        "negative": "Sous zéro",
         "negativeHint": "Articles à compter",
-        "countsWaiting": "Inventaires en attente",
-        "countsWaitingHint": "À approuver ou rejeter",
         "belowMinimum": "Sous le minimum",
         "belowMinimumHint": "{count, plural, one {sur # article avec un minimum} other {sur # articles avec un minimum}}",
         "belowMinimumHintCompany": "{count, plural, one {sur # article avec un minimum, toutes agences réunies} other {sur # articles avec un minimum, toutes agences réunies}}",
@@ -2184,27 +2121,18 @@
       },
       "counted": "Prix moyen pondéré par article et par magasin. Les articles déjà en rayon avant la mise en place du Stock comptent une fois saisis en stock d'ouverture.",
       "loadFailed": "Impossible de charger les chiffres du magasin.",
-      "scope": "{branch} · situation au {time}",
+      "minimumsNotChecked": "Le minimum d’un article vaut pour tous les magasins réunis. Vous n’en voyez qu’une partie : le stock bas n’est donc pas vérifié ici.",
+      "runningOut": {
+        "title": "Bientôt épuisés",
+        "none": "Chaque article qui a un minimum est en quantité suffisante.",
+        "noMinimum": "Aucun article n’a encore de minimum. Ouvrez un article et fixez son minimum pour voir ici ce qui s’épuise.",
+        "all": "Afficher les {count}"
+      },
       "inTransit": {
-        "company": "{count, plural, one {# unité d’une valeur de {value} est en route entre deux agences. Elle n’est dans aucun rayon ni dans la valeur du magasin tant que personne n’a confirmé son arrivée.} other {# unités d’une valeur de {value} sont en route entre deux agences. Elles ne sont dans aucun rayon ni dans la valeur du magasin tant que personne n’a confirmé leur arrivée.}}",
-        "outgoing": "{count, plural, one {# unité d’une valeur de {value} a quitté {branch} et son arrivée n’est pas encore confirmée. Elle n’est plus dans la valeur du magasin.} other {# unités d’une valeur de {value} ont quitté {branch} et leur arrivée n’est pas encore confirmée. Elles ne sont plus dans la valeur du magasin.}}",
-        "outgoingAny": "{count, plural, one {# unité d’une valeur de {value} a quitté vos agences et son arrivée n’est pas encore confirmée. Elle n’est plus dans la valeur du magasin.} other {# unités d’une valeur de {value} ont quitté vos agences et leur arrivée n’est pas encore confirmée. Elles ne sont plus dans la valeur du magasin.}}",
-        "incoming": "{count, plural, one {# unité est en route vers {branch}. Elle comptera quand son arrivée sera confirmée.} other {# unités sont en route vers {branch}. Elles compteront quand leur arrivée sera confirmée.}}",
-        "incomingAny": "{count, plural, one {# unité est en route vers vos agences. Elle comptera quand son arrivée sera confirmée.} other {# unités sont en route vers vos agences. Elles compteront quand leur arrivée sera confirmée.}}",
-        "link": "Voir les transferts"
-      },
-      "balances": {
-        "title": "En stock maintenant",
-        "lowFirst": "Les articles sous leur minimum d’abord, puis par nom.",
-        "byName": "Ce que les magasins ont de chaque article, par nom.",
-        "all": "Tous les articles"
-      },
-      "changes": {
-        "title": "Derniers changements",
-        "description": "Ce qui est entré ou sorti, du plus récent au plus ancien, et pourquoi.",
-        "all": "Tous les mouvements"
-      },
-      "minimumsNotChecked": "Le minimum d’un article vaut pour tous les magasins réunis. Vous n’en voyez qu’une partie : le stock bas n’est donc pas vérifié ici."
+        "company": "{count} en route, {value}",
+        "outgoing": "{count, plural, one {# parti, pas encore arrivé, {value}} other {# partis, pas encore arrivés, {value}}}",
+        "incoming": "{count} en route vers ici"
+      }
     },
     "movements": {
       "columns": {
@@ -2217,11 +2145,11 @@
         "branch": "Agence"
       },
       "kinds": {
-        "RECEIPT": "Réception",
+        "RECEIPT": "Reçu",
         "RECEIPT_REVERSAL": "Réception annulée",
         "ISSUE": "Sorti",
-        "RETURN": "Retour",
-        "ADJUSTMENT": "Ajustement",
+        "RETURN": "Remis au magasin",
+        "ADJUSTMENT": "Corrigé par un inventaire",
         "TRANSFER_OUT": "Transfert expédié",
         "TRANSFER_IN": "Transfert reçu"
       },
@@ -2229,13 +2157,13 @@
         "part": "Article",
         "kind": "Mouvement",
         "all": "Tous",
-        "RECEIPT": "Réceptions",
+        "RECEIPT": "Reçus",
         "RECEIPT_REVERSAL": "Réceptions annulées",
-        "ISSUE": "Articles sortis",
+        "ISSUE": "Sortis",
         "RETURN": "Retours",
         "TRANSFER_OUT": "Transferts expédiés",
         "TRANSFER_IN": "Transferts reçus",
-        "ADJUSTMENT": "Ajustements"
+        "ADJUSTMENT": "Inventaires"
       },
       "vehicleWorkOrder": "{vehicle} · {workOrder}",
       "loading": "Chargement des mouvements…",
@@ -2247,18 +2175,18 @@
     "orders": {
       "loading": "Chargement des bons de commande…",
       "loadFailed": "Impossible de charger les bons de commande.",
-      "empty": "Aucun bon de commande ici pour l'instant.",
+      "empty": "Aucun bon de commande. Un bon demande d'acheter des articles à un fournisseur.",
       "notFound": "Ce bon de commande n'existe pas, ou il appartient à une agence où vous ne travaillez pas.",
       "filters": {
         "show": "Afficher",
         "ALL": "Tous",
-        "WAITING_APPROVAL": "En attente d'approbation",
+        "WAITING_APPROVAL": "À approuver",
         "APPROVED": "Commandés",
         "REJECTED": "Rejetés",
         "CANCELLED": "Annulés"
       },
       "status": {
-        "WAITING_APPROVAL": "En attente d'approbation",
+        "WAITING_APPROVAL": "À approuver",
         "APPROVED": "Commandé",
         "REJECTED": "Rejeté",
         "CANCELLED": "Annulé"
@@ -2294,12 +2222,10 @@
         "to": "Vers {store}, {branch}",
         "requestedBy": "Demandé par {name}, {date}",
         "order": "La commande",
-        "supplier": "Fournisseur",
         "total": "Commandé",
-        "lines": "Lignes",
         "received": "Au magasin",
-        "version": "Version",
-        "note": "Note"
+        "note": "Note",
+        "items": "{quantity} {item}{more, plural, =0 {} one { et # autre article} other { et # autres articles}}"
       },
       "lines": {
         "item": "Article",
@@ -2314,8 +2240,8 @@
         "lines": "Lignes"
       },
       "block": {
-        "waiting": "En attente d'approbation.",
-        "waitingYou": "En attente de votre approbation.",
+        "waiting": "À approuver.",
+        "waitingYou": "Vous pouvez l'approuver.",
         "waitingFollow": "Un autre Administrateur ou la Direction décide.",
         "waitingYouFollow": "{name} demande un achat de {total}.",
         "selfFollow": "Un autre Administrateur ou membre de la Direction peut décider. Vous pouvez aussi l'approuver vous-même : l'historique le dira.",
@@ -2323,13 +2249,14 @@
         "reason": "Motif : « {reason} ».",
         "correct": "Corriger et renvoyer",
         "cancelled": "Annulée par {name}.",
-        "partial": "Réceptionnée en partie.",
+        "partial": "Reçue en partie.",
         "complete": "Tout est au magasin.",
         "expectedFollow": "{count, plural, one {# article est encore attendu} other {# articles sont encore attendus}} de {supplier}.",
         "completeFollow": "La dernière livraison est arrivée le {date}.",
         "ordered": "Commandée.",
         "orderedFollow": "Approuvée par {name}.",
-        "selfApprovedFollow": "Approuvée par {name} (Direction) pour sa propre demande."
+        "selfApprovedFollow": "Approuvée par {name} (Direction) pour sa propre demande.",
+        "selfMay": "Vous pouvez aussi l'approuver vous-même : l'historique le dira."
       },
       "decision": {
         "approve": "Le fournisseur peut livrer à {store} dès l'approbation.",
@@ -2343,7 +2270,7 @@
       "history": {
         "receivedLine": "{item} × {quantity}",
         "refusedLine": "{line} non accepté",
-        "received": "Livraison réceptionnée par {name}",
+        "received": "Livraison reçue par {name}",
         "submitted": "Version {version} envoyée par {name}",
         "approved": "Version {version} approuvée par {name}",
         "selfApproved": "Version {version} approuvée par {name} (Direction) pour sa propre demande",
@@ -2351,8 +2278,8 @@
         "cancelled": "Commande annulée par {name}"
       },
       "delivery": {
-        "PARTIAL": "Réceptionnée en partie",
-        "COMPLETE": "Réceptionnée"
+        "PARTIAL": "Reçue en partie",
+        "COMPLETE": "Reçue"
       },
       "refusal": {
         "DAMAGED": "Abîmé",
@@ -2360,7 +2287,7 @@
         "OVER_ORDER": "Non commandé"
       },
       "receive": {
-        "description": "Comptez ce qui est arrivé. Le reste pourra être réceptionné plus tard.",
+        "description": "Comptez ce qui est arrivé. Le reste pourra être reçu plus tard.",
         "from": "{number} · {supplier}, vers {store}, {branch}",
         "what": "Ce qui est arrivé",
         "progress": "{expected} {unit} encore attendus, {ordered} commandés",
@@ -2376,21 +2303,21 @@
       },
       "deliveries": {
         "empty": "Rien n'est encore arrivé.",
-        "title": "Réceptionnée le {date}",
+        "title": "Reçue le {date}",
         "by": "Par {name}",
         "note": "Bon de livraison {number}",
         "accepted": "Entré au magasin",
         "refused": "Non accepté"
-      }
+      },
+      "emptyFiltered": "Aucun bon dans cet état."
     },
     "transfers": {
       "loading": "Chargement des ordres de transfert…",
       "loadFailed": "Impossible de charger les ordres de transfert.",
-      "empty": "Aucun ordre de transfert ici pour l'instant.",
+      "empty": "Aucun transfert. Un transfert déplace des articles d'une agence à une autre.",
       "oneBranch": "Un transfert se fait entre deux agences, et votre entreprise n'en a qu'une.",
       "notFound": "Cet ordre de transfert n'existe pas, ou il concerne des agences où vous ne travaillez pas.",
       "route": "{from} → {to}",
-      "storeLine": "{store}, {branch}",
       "requestedLine": "{name}, {date}",
       "itemsLine": "{count, plural, one {# article} other {# articles}}, {units, plural, one {# unité} other {# unités}}",
       "itemsLineShort": "{count, plural, one {# article} other {# articles}}, {sent, plural, one {# unité expédiée} other {# unités expédiées}} sur {units}",
@@ -2398,7 +2325,7 @@
       "filters": {
         "show": "Afficher",
         "ALL": "Tous",
-        "WAITING_APPROVAL": "En attente d'approbation",
+        "WAITING_APPROVAL": "À approuver",
         "APPROVED": "À expédier",
         "IN_TRANSIT": "En route",
         "COMPLETE": "Terminés",
@@ -2406,7 +2333,7 @@
         "CANCELLED": "Annulés"
       },
       "status": {
-        "WAITING_APPROVAL": "En attente d'approbation",
+        "WAITING_APPROVAL": "À approuver",
         "APPROVED": "À expédier",
         "IN_TRANSIT": "En route",
         "COMPLETE": "Terminé",
@@ -2441,8 +2368,8 @@
       },
       "facts": {
         "requestedBy": "Demandé par {name}, {date}",
-        "transfer": "Le transfert",
-        "note": "Note"
+        "note": "Note",
+        "items": "{quantity} {item}{more, plural, =0 {} one { et # autre article} other { et # autres articles}}"
       },
       "tabs": {
         "lines": "Articles"
@@ -2457,8 +2384,8 @@
         "phone": "{label} : {quantity}"
       },
       "block": {
-        "waiting": "En attente d'approbation.",
-        "waitingYou": "En attente de votre approbation.",
+        "waiting": "À approuver.",
+        "waitingYou": "Vous pouvez l'approuver.",
         "waitingFollow": "Un Administrateur ou la Direction de l'agence {from} décide.",
         "waitingOwnFollow": "Vous avez demandé ce transfert : un autre Administrateur ou membre de la Direction de l'agence {from} décide.",
         "waitingYouFollow": "{name} demande de transférer ces articles de {from} vers {to}.",
@@ -2527,10 +2454,11 @@
         "moved": "{item} : {quantity} {unit}",
         "movedExcess": "{item} : {quantity} {unit}, plus {excess} comptés en trop et non sortis ou entrés en stock",
         "settledLine": "{item} : {quantity} {unit}, {outcome}"
-      }
+      },
+      "emptyFiltered": "Aucun transfert dans cet état."
     },
     "openWork": {
-      "title": "Prochaines étapes",
+      "title": "Ce qui attend quelqu’un",
       "summary": "{mine, plural, =0 {Rien ne vous attend} one {# vous attend} other {# vous attendent}}{others, plural, =0 {} one {, # attend quelqu’un d’autre} other {, # attendent quelqu’un d’autre}}.",
       "loading": "Chargement de ce qui attend…",
       "loadFailed": "Impossible de charger ce qui attend.",
@@ -2538,13 +2466,7 @@
       "showAll": "Afficher les {count}",
       "showFewer": "Afficher moins",
       "open": "Ouvrir",
-      "covers": "Cette liste couvre {kinds}.",
-      "incomplete": "Elle montre les {limit} plus anciens de chaque type ; il y en a d’autres.",
-      "kinds": {
-        "COUNT": "les inventaires",
-        "PURCHASE_ORDER": "les bons de commande",
-        "TRANSFER": "les transferts"
-      },
+      "incomplete": "Cette liste montre les {limit} plus anciens de chaque type. Il y en a d’autres.",
       "countOf": "Inventaire : {item}",
       "about": {
         "count": "Compté : {counted}. Dans le système au comptage : {system}",
@@ -2552,29 +2474,22 @@
         "transfer": "{from} vers {to} · {count, plural, one {# unité} other {# unités}}"
       },
       "status": {
-        "DECIDE_COUNT": "En attente d’approbation",
+        "DECIDE_COUNT": "À approuver",
         "RECOUNT": "À recompter",
-        "DECIDE_ORDER": "En attente d’approbation",
+        "DECIDE_ORDER": "À approuver",
         "CORRECT_ORDER": "Rejeté",
         "RECEIVE_ORDER": "Commandé",
-        "DECIDE_TRANSFER": "En attente d’approbation",
+        "DECIDE_TRANSFER": "À approuver",
         "DISPATCH_TRANSFER": "À expédier",
         "CONFIRM_ARRIVAL": "En route",
         "SETTLE_MISSING": "Unités manquantes"
       },
       "next": {
-        "DECIDE_COUNT": "Ensuite : approuver ou rejeter l’inventaire. Le stock ne change qu’après l’approbation.",
         "RECOUNT": "Ensuite : le rejeter et recompter. Le stock a bougé depuis, il ne peut donc plus être approuvé.",
-        "DECIDE_ORDER": "Ensuite : approuver ou rejeter le bon de commande.",
-        "CORRECT_ORDER": "Ensuite : corriger le bon et le renvoyer, ou l’annuler.",
         "RECEIVE_ORDER": "Ensuite : enregistrer ce que le fournisseur livre. {received} unités sur {ordered} sont au magasin.",
-        "DECIDE_TRANSFER": "Ensuite : approuver ou rejeter le transfert.",
-        "DISPATCH_TRANSFER": "Ensuite : envoyer les articles et enregistrer ce qui est parti.",
-        "CONFIRM_ARRIVAL": "Ensuite : compter ce qui arrive à {to} et le confirmer.",
         "SETTLE_MISSING": "{count, plural, one {Ensuite : régler # unité manquante, ou la confirmer si elle arrive.} other {Ensuite : régler # unités manquantes, ou les confirmer si elles arrivent.}}"
       },
       "who": {
-        "you": "Vous pouvez le faire ({roles}, {branch})",
         "another": "En attente de quelqu’un d’autre ({roles}, {branch}) : vous avez fait une étape précédente",
         "role": "En attente de : {roles}, {branch}"
       },
@@ -2594,7 +2509,7 @@
         "RECOUNT": "Rejeter et recompter",
         "DECIDE_ORDER": "Approuver ou rejeter",
         "CORRECT_ORDER": "Corriger ou annuler",
-        "RECEIVE_ORDER": "Réceptionner",
+        "RECEIVE_ORDER": "Recevoir",
         "DECIDE_TRANSFER": "Approuver ou rejeter",
         "DISPATCH_TRANSFER": "Expédier",
         "CONFIRM_ARRIVAL": "Confirmer l’arrivée",
@@ -2615,6 +2530,16 @@
           "steps": "Quelqu’un demande. Un administrateur de l’agence de départ ou la direction approuve. Le magasin de départ expédie, et son stock baisse. Une autre personne confirme l’arrivée, et le stock de l’autre magasin monte. Les manquants sont réglés par un administrateur de l’agence de départ ou la direction."
         }
       }
+    },
+    "item": {
+      "history": "Historique",
+      "historyLoading": "Chargement de l’historique…",
+      "historyFailed": "Impossible de charger l’historique.",
+      "historyEmpty": "Rien n’est encore entré ni sorti.",
+      "historyMore": "Afficher les plus anciens",
+      "loading": "Chargement de l’article…",
+      "loadFailed": "Impossible de charger l’article.",
+      "allStores": "Tous les magasins"
     }
   },
   "persons": {
@@ -3533,10 +3458,10 @@
       "submitting": "Enregistrement…"
     },
     "receive-stock": {
-      "label": "Réceptionner des articles",
-      "short": "Réceptionner",
-      "submit": "Réceptionner les articles",
-      "submitting": "Réception…"
+      "label": "Recevoir des articles",
+      "short": "Recevoir",
+      "submit": "Recevoir les articles",
+      "submitting": "Enregistrement…"
     },
     "reverse-stock-receipt": {
       "label": "Annuler la réception",
@@ -3635,10 +3560,10 @@
       "dismiss": "Garder la commande"
     },
     "receive-purchase-order": {
-      "label": "Réceptionner une livraison",
-      "short": "Réceptionner",
+      "label": "Recevoir une livraison",
+      "short": "Recevoir",
       "submit": "Entrer au magasin",
-      "submitting": "Réception…"
+      "submitting": "Enregistrement…"
     },
     "submit-transfer-order": {
       "label": "Nouvel ordre de transfert",
@@ -3746,69 +3671,57 @@
     },
     "header": {
       "home": "Agence : {branch}",
-      "noPlate": "Sans immatriculation",
       "moreActions": "Plus d'actions"
     },
     "facts": {
       "custodian": "Chauffeur attitré {name}",
-      "nobody": "aucun",
       "reading": "{readingType, select, HOURS {Horamètre} other {Compteur}} {value}, {ago}",
       "readingValue": "{value, number} {readingType, select, HOURS {h} other {km}}",
-      "noReading": "Aucun relevé de compteur",
-      "locationNoReport": "Position : non signalée",
-      "lifecycleSince": "{status} depuis {since}"
+      "noReading": "Aucun relevé de compteur"
     },
     "details": {
       "rightNow": "En ce moment",
       "vehicle": "Véhicule",
       "specifications": "Caractéristiques",
-      "availability": "Disponibilité",
-      "available": "Disponible",
-      "availableSince": "Disponible depuis le {date}",
-      "groundedSince": "Immobilisé depuis le {date}",
-      "notAssessed": "Non évaluée : le module maintenance est désactivé",
       "lifecycle": "Cycle de vie",
       "lifecycleSince": "{status} depuis le {date}",
       "homeBranch": "Agence de rattachement",
-      "homeBranchValue": "{branch}, rattachement administratif",
       "custodian": "Chauffeur attitré",
       "custodianSince": "{name} depuis le {date}",
       "custodianInactive": "Accès désactivé",
       "nobodyAssigned": "Personne",
-      "reportedLocation": "Position signalée",
-      "reportedLocationNone": "Aucune position signalée. Les positions sont signalées par des personnes, pas par GPS.",
       "odometer": "Compteur",
       "readingMeta": "{date} · {source} · {by}",
       "fleetCode": "Code flotte",
       "plate": "Immatriculation",
       "makeModel": "Marque et modèle",
       "year": "Année",
-      "class": "Catégorie",
+      "class": "Type",
       "chassis": "N° de châssis",
       "acquired": "Acquisition",
       "acquiredWithAmount": "{date} · {amount}",
       "noSpecifications": "Aucune caractéristique pour ce modèle.",
       "edit": {
-        "tooltip": "Modifier les informations du véhicule",
         "cancel": "Annuler",
         "make": "Marque",
         "model": "Modèle",
-        "acquisitionDate": "Date d'acquisition",
-        "acquisitionAmount": "Montant d'acquisition",
+        "acquisitionDate": "Date d'achat",
+        "acquisitionAmount": "Prix d'achat",
         "ownActions": "Se modifie par ses propres actions",
         "conflict": "Quelqu'un d'autre a modifié ce véhicule. Actualisez pour voir ses changements.",
         "reload": "Actualiser",
         "disposed": "{status, select, SOLD {Ce véhicule est vendu ; ses informations ne peuvent plus être modifiées.} RETIRED {Ce véhicule est retiré du service ; ses informations ne peuvent plus être modifiées.} other {Ce véhicule est mis au rebut ; ses informations ne peuvent plus être modifiées.}}",
         "errors": {
           "yearRange": "Saisissez une année entre {min} et {max}.",
-          "dateInFuture": "La date d'acquisition ne peut pas être dans le futur.",
+          "dateInFuture": "La date d'achat ne peut pas être dans le futur.",
           "amountWhole": "Saisissez le montant en francs, sans décimales.",
-          "amountNeedsDate": "Ajoutez la date d'acquisition pour saisir un montant.",
+          "amountNeedsDate": "Ajoutez la date d'achat pour saisir un prix.",
           "chassisTooLong": "Le numéro de châssis est trop long ({max} caractères au plus).",
           "notANumber": "Saisissez un nombre.",
           "fixFields": "Corrigez les champs en rouge, puis enregistrez de nouveau."
         }
-      }
+      },
+      "missing": "Non renseigné : {names}."
     },
     "status": {
       "grounded": {
@@ -3830,11 +3743,7 @@
       "repairedLead": "Réparation terminée — en attente de remise en service.",
       "available": {
         "lead": "Disponible.",
-        "sinceAndTrip": "En service depuis {since} ; dernière activité {lastTrip}.",
-        "sinceNoTrips": "En service depuis {since} ; aucune activité pour l'instant.",
-        "sinceOnly": "En service depuis {since}.",
-        "lastTripOnly": "Dernière activité {lastTrip}.",
-        "noTrips": "Aucune activité pour l'instant."
+        "lastTrip": "Dernière activité {lastTrip}."
       },
       "notAssessed": {
         "lead": "Disponibilité non évaluée.",
@@ -3896,22 +3805,20 @@
     "now": {
       "todo": {
         "title": "À faire",
-        "description": "Ce qui vous attend sur ce véhicule, le plus urgent d'abord.",
-        "descriptionBesides": "En plus de la réparation ci-dessus, ce qui vous attend sur ce véhicule.",
         "emptyTitle": "Rien ne vous attend pour l'instant.",
         "emptyTitleBesides": "Rien d'autre ne vous attend sur ce véhicule.",
-        "emptyHint": "Quand ce sera le cas, cela apparaîtra ici avec un bouton pour le traiter.",
-        "loadFailed": "Impossible de charger ce qui vous attend sur ce véhicule."
+        "loadFailed": "Impossible de charger ce qui vous attend sur ce véhicule.",
+        "receiptsMissing": "{count} reçus manquants",
+        "firstOne": "Commencez par : {detail}",
+        "seeAll": "Voir les {count}",
+        "seeFewer": "Voir moins"
       },
       "month": {
-        "description": "Part de ce véhicule",
         "posted": "Dépenses comptabilisées",
-        "postedHint": "Comptabilisé ne veut pas dire payé",
-        "review": "En attente d'examen",
-        "reviewHint": "{count, plural, one {# écriture, non comptée} other {# écritures, non comptées}}",
+        "review": "À approuver",
         "missing": "Reçus manquants",
-        "missingHint": "Saisies sans justificatif",
-        "seeMoney": "Voir l'argent"
+        "seeMoney": "Voir l'argent",
+        "info": "La part de ce véhicule dans ce qui a été saisi ce mois-ci. Comptabilisé veut dire dans les comptes, pas payé. Ce qui attend une approbation n'est pas compté."
       },
       "recent": {
         "title": "Récent",
@@ -3929,7 +3836,7 @@
         "detail": "{description}. Le véhicule a été remis en service ; résolvez ou classez le problème."
       },
       "WORK_ORDER_AWAITING_AUTHORIZATION": {
-        "title": "{ref} en attente d'autorisation",
+        "title": "{ref} : travaux à approuver",
         "detail": "{description}",
         "detailWithCost": "{description} · {expected} prévus"
       },
@@ -3939,7 +3846,7 @@
         "detailSentBack": "Fin des travaux renvoyée : {reason}"
       },
       "WORK_ORDER_AWAITING_SIGN_OFF": {
-        "title": "{ref} en attente de validation",
+        "title": "{ref} : travaux terminés à approuver",
         "detail": "{description}",
         "detailCosts": "{actual} réels contre {expected} prévus",
         "detailActual": "{actual} réels"
@@ -3962,7 +3869,7 @@
         "detail": "Valable jusqu'au {date}."
       },
       "ENTRY_AWAITING_REVIEW": {
-        "title": "{category} en attente d'examen",
+        "title": "{category} à approuver",
         "detail": "{ref} · {amount}, saisie par {name}."
       },
       "ENTRY_EVIDENCE_MISSING": {
@@ -3982,15 +3889,10 @@
     },
     "maintenance": {
       "title": "Maintenance",
-      "description": "Les problèmes signalés sur ce véhicule et les ordres de travail qui les règlent.",
       "loading": "Chargement de la maintenance…",
       "loadFailed": "Impossible de charger la maintenance.",
       "workOrders": "Ordres de travail",
-      "workOrdersHint": "Travaux en cours. Pièces et main-d'œuvre sont saisies comme écritures liées à l'ordre.",
-      "workOrdersEmpty": "Aucun travail en cours. Planifiez-en un à partir d'un problème signalé.",
       "newProblems": "Nouveaux problèmes",
-      "newProblemsHint": "Signalés, mais pas encore planifiés dans un ordre de travail.",
-      "newProblemsEmpty": "Aucun nouveau problème. Signalez-en un si quelque chose ne va pas.",
       "done": "Terminé",
       "doneSummary": "{workOrders, plural, one {# ordre de travail} other {# ordres de travail}}, {problems, plural, one {# problème clos} other {# problèmes clos}}",
       "nextStepYours": "La suite vous revient",
@@ -4006,34 +3908,28 @@
       "refusedOn": "Rejeté le {date}",
       "openedOn": "Ouvert le {date}",
       "reported": "signalé",
-      "safetyCritical": "Critique pour la sécurité"
+      "safetyCritical": "Critique pour la sécurité",
+      "empty": "Aucun problème et aucun travail en cours. Signalez un problème dès que quelque chose ne va pas."
     },
     "money": {
       "title": "Argent",
       "titleFor": "Argent · {period}",
-      "description": "La part de ce véhicule dans chaque écriture. L'attente d'examen n'est jamais ajoutée au comptabilisé ; comptabilisé ne veut pas dire payé.",
       "periodLabel": "Mois",
       "periodPrev": "Mois précédent",
       "periodNext": "Mois suivant",
       "loading": "Chargement de l'argent…",
       "loadFailed": "Impossible de charger l'argent de ce véhicule.",
       "posted": "Dépenses comptabilisées",
-      "postedHint": "Toutes couches · comptabilisé n'est pas payé",
-      "postedBasis": "Par période comptable : ce que disent les comptes pour ce mois.",
-      "economicBasis": "Par mois économique : quand l'argent a été dépensé.",
-      "review": "En attente d'examen",
-      "reviewHint": "{count, plural, one {# écriture · hors comptabilisé} other {# écritures · hors comptabilisé}}",
+      "postedBasis": "Ce que disent les comptes pour ce mois. Comptabilisé veut dire dans les comptes, pas payé ni encaissé.",
+      "economicBasis": "Dépensé ce mois-ci et pas encore approuvé : non compté dans les dépenses comptabilisées.",
+      "review": "À approuver",
+      "reviewHint": "{count, plural, one {# écriture} other {# écritures}}",
       "missing": "Reçus manquants",
-      "missingHint": "Saisies sans justificatif",
       "revenue": "Recettes comptabilisées",
-      "revenueHint": "Comptabilisé n'est pas encaissé",
       "entryCount": "{count, plural, one {# écriture} other {# écritures}}",
       "byCategory": "Dépenses par catégorie",
-      "byCategoryHint": "Comptabilisé, {period}",
       "lastSixMonths": "6 derniers mois",
-      "lastSixMonthsHint": "Écritures comptabilisées par période",
       "totalPosted": "Total comptabilisé",
-      "noPostedExpenses": "Aucune dépense comptabilisée ce mois-ci.",
       "expenses": "Dépenses",
       "revenueLegend": "Recettes",
       "monthBar": "{month} : dépenses {expenses}, recettes {revenue}",
@@ -4044,7 +3940,7 @@
         "posted": "Comptabilisées",
         "expenses": "Dépenses",
         "revenue": "Recettes",
-        "review": "En attente d'examen",
+        "review": "À approuver",
         "rejected": "Rejetées",
         "missing": "Sans reçu"
       },
@@ -4052,9 +3948,12 @@
       "forTrip": "pour l'activité {number}",
       "forWorkOrder": "pour l'ordre de travail {ref}",
       "ofEntry": "sur une écriture de {amount}",
-      "lifetime": "Depuis l'enregistrement, toutes écritures comptabilisées : Recettes {revenue} · Dépenses {expenses} · {result}. Montants saisis dans ROUTIQ : ni trésorerie, ni impôts, ni remboursements de prêt.",
+      "lifetime": "Depuis l'enregistrement, toutes écritures comptabilisées : Recettes {revenue} · Dépenses {expenses} · {result}",
       "storeParts": "Articles du magasin · {part} × {quantity}",
-      "storePartsReturned": "Articles rendus au magasin · {part} × {quantity}"
+      "storePartsReturned": "Articles rendus au magasin · {part} × {quantity}",
+      "info": "La part de ce véhicule dans chaque écriture. Comptabilisé veut dire dans les comptes, pas payé. Ce qui attend une approbation n'y est jamais ajouté.",
+      "emptyMonth": "Aucun montant saisi ce mois-ci. Les dépenses et les recettes de ce véhicule s'afficheront ici.",
+      "lifetimeInfo": "Tout ce qui a été saisi dans ROUTIQ depuis l'enregistrement de ce véhicule. Ce n'est ni la trésorerie, ni les impôts, ni les remboursements de prêt."
     },
     "layers": {
       "DIRECT": "Direct",
@@ -4070,8 +3969,6 @@
     },
     "trips": {
       "title": "Activités",
-      "description": "Activités avec ce véhicule",
-      "descriptionWithKm": "Activités avec ce véhicule · {km, number} km enregistrés",
       "empty": "Aucune activité pour l'instant. Démarrez-en une quand le véhicule quitte le dépôt.",
       "loading": "Chargement…",
       "loadFailed": "Impossible de charger les activités.",
@@ -4100,16 +3997,13 @@
     },
     "documents": {
       "title": "Documents",
-      "description": "Les dates d'expiration déclenchent les rappels. Un renouvellement conserve toutes les versions précédentes.",
-      "empty": "Aucun document. Ajoutez l'assurance et la visite technique pour recevoir les rappels.",
+      "empty": "Aucun document. Ajoutez l'assurance et la visite technique pour être prévenu avant leur expiration.",
       "expired": "Expiré",
       "expiresIn": "{count, plural, =0 {Expire aujourd'hui} one {Expire dans # jour} other {Expire dans # jours}}",
       "valid": "Valide",
       "noExpiry": "Sans date d'expiration",
-      "noNumber": "Sans numéro",
       "earlierKept": "{count, plural, one {# version précédente conservée} other {# versions précédentes conservées}}",
       "firstVersion": "Première version",
-      "scanOnFile": "Scan joint",
       "noScan": "Aucun scan",
       "validUntilShort": "valable jusqu'au",
       "validUntil": "Valable jusqu'au {date}",
@@ -4141,7 +4035,6 @@
     },
     "history": {
       "title": "Historique",
-      "description": "Tout ce qui a été enregistré sur ce véhicule. Rien n'est effacé : les corrections apparaissent à côté de l'original.",
       "filterLabel": "Afficher les événements",
       "filters": {
         "ALL": "Tout",
@@ -4174,7 +4067,7 @@
         "document-added": "Document ajouté : {type}",
         "document-renewed": "Document renouvelé : {type}",
         "financial_entry-posted": "Écriture comptabilisée",
-        "financial_entry-submitted": "Écriture saisie, en attente d'examen",
+        "financial_entry-submitted": "Écriture saisie et envoyée pour approbation",
         "financial_entry-approved": "Écriture approuvée",
         "financial_entry-rejected": "Écriture rejetée",
         "financial_entry-reversed": "Écriture annulée",
@@ -4187,7 +4080,7 @@
         "work_order-submitted": "Ordre de travail soumis à autorisation",
         "work_order-approved": "Ordre de travail autorisé",
         "work_order-rejected": "Ordre de travail rejeté",
-        "work_order-completion_submitted": "Travaux déclarés terminés, en attente de validation",
+        "work_order-completion_submitted": "Travaux déclarés terminés et envoyés pour approbation",
         "work_order-completed": "Travaux terminés",
         "work_order-completion_approved": "Travaux validés",
         "work_order-completion_rejected": "Fin des travaux renvoyée",
@@ -4267,7 +4160,7 @@
       "reversedBy": "Annulée par",
       "openOriginal": "L'écriture d'origine",
       "openReversal": "L'annulation",
-      "awaitingReviewNote": "En attente d'examen : non comptée dans le comptabilisé avant approbation. Son auteur peut la modifier d'ici là, mais pas l'approuver.",
+      "awaitingReviewNote": "À approuver : non comptée dans le comptabilisé d'ici là. Son auteur peut encore la modifier, mais pas l'approuver.",
       "postedNotPaid": "Comptabilisé veut dire inscrit dans les comptes, pas payé. Une erreur se corrige en annulant l'écriture ; l'original reste.",
       "receipt": "Justificatif",
       "noFiles": "Aucun fichier sur cette écriture.",
@@ -4375,7 +4268,6 @@
       },
       "review-entry": {
         "label": "Examiner une écriture",
-        "short": "Examiner",
         "description": "Approuvez ou rejetez une écriture en attente. Son auteur ne peut pas l'approuver."
       },
       "reverse-entry": {
@@ -4394,7 +4286,6 @@
       },
       "all": {
         "title": "Toutes les actions",
-        "description": "Tout ce que vous pouvez faire sur {vehicle}, par domaine.",
         "search": "Rechercher une action",
         "searchPlaceholder": "Rechercher, ex. plein, renouveler, valider",
         "noMatch": "Aucune action ne correspond à « {query} »."
@@ -4403,12 +4294,7 @@
         "description": "Des articles du magasin vont sur ce véhicule, au prix moyen du magasin."
       }
     },
-    "badge": {
-      "grounded": "Immobilisé",
-      "repaired": "En attente de remise en service",
-      "available": "Disponible",
-      "notAssessed": "Non évalué"
-    }
+    "moreFilters": "Plus"
   },
   "approvalRules": {
     "notice": {

@@ -88,6 +88,16 @@ afterEach(() => {
 });
 
 describe("header wordings", () => {
+  it("still reads a template downloaded under the former labels", () => {
+    const labels = headerLabels(i18n);
+    const fieldOf = (header: string) => labels.get(normalizeLabel(header));
+    expect(["Classe d'actif", "Asset class", "Type"].map(fieldOf)).toEqual(["assetClass", "assetClass", "assetClass"]);
+    expect(["Date d'acquisition", "Acquisition date", "Date bought"].map(fieldOf)).toEqual(Array(3).fill("acquisitionDate"));
+    expect(["Montant d'acquisition (FCFA)", "Acquisition amount (FCFA)", "Price paid (FCFA)"].map(fieldOf)).toEqual(
+      Array(3).fill("acquisitionAmount"),
+    );
+  });
+
   it("each French and English label names exactly one field", () => {
     const labels = headerLabels(i18n);
     for (const field of allImportFields()) {
