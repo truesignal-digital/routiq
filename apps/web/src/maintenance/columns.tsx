@@ -5,7 +5,7 @@ import type { IssueListItem, WorkOrderListItem } from "@routiq/contracts";
 import { ShieldAlert, TriangleAlert } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge.js";
 import { IssueStatusBadge } from "./IssueStatusBadge.js";
-import { WorkOrderStatusBadge, workOrderStatusTone } from "./WorkOrderStatusBadge.js";
+import { WorkOrderStatusBadge } from "./WorkOrderStatusBadge.js";
 import { RefusalReasonLine } from "./WorkOrderRefusal.js";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
@@ -45,7 +45,7 @@ export function useWorkOrderColumns(money: WorkOrderMoneyShown): DataTableColumn
         id: "reference",
         header: t("maintenance.workOrders.columns.reference"),
         meta: {
-          phone: "title",
+          phone: "meta",
           label: t("maintenance.workOrders.columns.reference"),
         },
         cell: ({ row }) => (
@@ -74,7 +74,7 @@ export function useWorkOrderColumns(money: WorkOrderMoneyShown): DataTableColumn
         id: "description",
         header: t("maintenance.workOrders.columns.description"),
         meta: {
-          phone: "meta",
+          phone: "title",
           label: t("maintenance.workOrders.columns.description"),
         },
         cell: ({ row }) => (
@@ -161,7 +161,7 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
       {
         id: "reference",
         header: t("maintenance.issues.columns.reference"),
-        meta: { phone: "meta", label: t("maintenance.issues.columns.reference") },
+        meta: { phone: "hidden", label: t("maintenance.issues.columns.reference") },
         cell: ({ row }) => (
           <span className="tabular-nums whitespace-nowrap">
             {recordNumberText(t, "issue", row.original.number)}
@@ -172,7 +172,7 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
         id: "asset",
         header: t("maintenance.issues.columns.asset"),
         meta: {
-          phone: "title",
+          phone: "meta",
           label: t("maintenance.issues.columns.asset"),
           phoneText: (issue) => issue.asset.assetCode,
         },
@@ -181,7 +181,7 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
       {
         id: "description",
         header: t("maintenance.issues.columns.description"),
-        meta: { phone: "meta", label: t("maintenance.issues.columns.description") },
+        meta: { phone: "title", label: t("maintenance.issues.columns.description") },
         cell: ({ row }) => row.original.description,
       },
       {
@@ -231,9 +231,8 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
         id: "category",
         header: t("maintenance.issues.columns.category"),
         meta: {
-          phone: "meta",
+          phone: "hidden",
           label: t("maintenance.issues.columns.category"),
-          phoneText: (issue) => categoryLabel(issue.category) ?? null,
         },
         cell: ({ row }) => categoryLabel(row.original.category) ?? <NotRecorded />,
       },
@@ -257,12 +256,8 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
               {t("maintenance.issues.noWorkOrder")}
             </span>
           ) : (
-            <span className="flex flex-wrap gap-1">
-              {row.original.workOrders.map((workOrder) => (
-                <StatusBadge key={workOrder.id} tone={workOrderStatusTone(workOrder.status)}>
-                  {recordNumberText(t, "work_order", workOrder.number)}
-                </StatusBadge>
-              ))}
+            <span className="tabular-nums">
+              {row.original.workOrders.map((workOrder) => recordNumberText(t, "work_order", workOrder.number)).join(", ")}
             </span>
           ),
       },

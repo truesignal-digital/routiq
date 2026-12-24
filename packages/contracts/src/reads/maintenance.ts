@@ -106,6 +106,8 @@ export const workOrderListQuery = listQuery({
   status: workOrderStatus.optional(),
   /** Only the orders still open (OPEN_WORK_ORDER_STATUSES); with `status`, both apply. */
   open: z.enum(["true", "false"]).transform((value) => value === "true").optional(),
+  /** Only the orders waiting for somebody's yes (WORK_ORDER_TO_APPROVE_STATUSES), before or after the work. */
+  toApprove: z.enum(["true", "false"]).transform((value) => value === "true").optional(),
   branchId: z.uuid().optional(),
   assetId: z.uuid().optional(),
 });
@@ -359,6 +361,9 @@ export const maintenanceSummaryQuery = z.object({
 
 /** The work-order statuses still in the workshop's hands: the list's `open=true`. */
 export const OPEN_WORK_ORDER_STATUSES = ["SUBMITTED", "APPROVED", "COMPLETION_SUBMITTED"] as const satisfies readonly (typeof workOrderStatuses)[number][];
+
+/** The work-order statuses that wait for a decision: the list's `toApprove=true`. */
+export const WORK_ORDER_TO_APPROVE_STATUSES = ["SUBMITTED", "COMPLETION_SUBMITTED"] as const satisfies readonly (typeof workOrderStatuses)[number][];
 
 /**
  * The Maintenance overview, counted in SQL over the caller's workspace and

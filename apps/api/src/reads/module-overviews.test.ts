@@ -485,6 +485,7 @@ describe("module overviews", () => {
         expect(await scoped("open=true")).toHaveLength(body.openWorkOrders);
         expect(await scoped("status=SUBMITTED")).toHaveLength(body.waitingApproval);
         expect(await scoped("status=COMPLETION_SUBMITTED")).toHaveLength(body.waitingCompletion);
+        expect(await scoped("toApprove=true")).toHaveLength(body.waitingApproval + body.waitingCompletion);
         expect(await scoped("status=APPROVED")).toHaveLength(body.approvedWorkOrders);
       }
     });
@@ -498,6 +499,14 @@ describe("module overviews", () => {
       expect(await listed(director, "open=true&status=COMPLETED")).toEqual([]);
       expect(await listed(director, "open=false&status=APPROVED")).toEqual([]);
       expect((await api.get(director.token, "/v1/work-orders?open=yes")).status).toBe(400);
+    });
+
+    it("filters the orders waiting for a yes, before or after the work", async () => {
+      const waiting = await listed(director, "toApprove=true");
+      expect(waiting.map((order) => order.status).sort()).toEqual(["COMPLETION_SUBMITTED", "SUBMITTED"]);
+      const rest = await listed(director, "toApprove=false");
+      expect(rest.map((order) => order.status).sort()).toEqual(["APPROVED", "COMPLETED", "COMPLETED", "COMPLETED"]);
+      expect((await api.get(director.token, "/v1/work-orders?toApprove=yes")).status).toBe(400);
     });
 
     it("stays inside the caller's branch scope, and narrows within it", async () => {

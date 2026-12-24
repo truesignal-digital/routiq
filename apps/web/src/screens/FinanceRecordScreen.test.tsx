@@ -17,7 +17,6 @@ import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { toRecordExpensePayload } from "../finance/model.js";
 import { i18n } from "../i18n/index.js";
-import { openSelect } from "../test-select.js";
 import { FinanceRecordScreen } from "./FinanceRecordScreen.js";
 
 const ENTRY_ID = "00000000-0000-4000-8000-000000000010";
@@ -105,9 +104,7 @@ function renderScreen(me: MeContext = recorder, client = new QueryClient()) {
 }
 
 async function chooseFuelCategory(user: ReturnType<typeof userEvent.setup>) {
-  const category = screen.getByLabelText("Category");
-  await openSelect(user, category);
-  await user.keyboard("{ArrowDown}{Enter}");
+  await user.click(screen.getByRole("radio", { name: "Fuel" }));
 }
 
 beforeAll(async () => {
@@ -224,10 +221,11 @@ describe("finance record form", () => {
     await user.tab();
     // Grouped the way English reads money, as the rest of the screen shows it.
     expect((amount as HTMLInputElement).value).toBe("125 000");
-    await user.type(screen.getByLabelText("Description (optional)"), "Diesel");
-    await user.type(screen.getByLabelText("Payment reference (optional)"), "R-42");
-    await openSelect(user, screen.getByLabelText("Asset (optional)"));
-    await user.keyboard("{ArrowDown}{Enter}");
+    await user.click(screen.getByRole("combobox", { name: "Asset" }));
+    await user.click((await screen.findAllByRole("option"))[0]!);
+    await user.click(screen.getByRole("button", { name: /More details/ }));
+    await user.type(screen.getByLabelText("Description"), "Diesel");
+    await user.type(screen.getByLabelText("Payment reference"), "R-42");
     await user.click(screen.getByRole("button", { name: "Record the expense" }));
 
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledOnce());
@@ -249,15 +247,11 @@ describe("finance record form", () => {
   });
 
   it("offers the fleet as options instead of a raw UUID field", async () => {
+    const user = userEvent.setup();
     renderScreen();
 
-    // The trigger shows what the entries filter shows: code — display name.
-    expect(screen.getByLabelText("Asset (optional)").tagName).not.toBe("INPUT");
-    await waitFor(() =>
-      expect(screen.getByLabelText("Asset (optional)").textContent).toContain(
-        "Assign to a vehicle",
-      ),
-    );
+    await user.click(screen.getByRole("combobox", { name: "Asset" }));
+    expect((await screen.findAllByRole("option")).length).toBeGreaterThan(0);
   });
 
   it("replaces the outcome panel with a toast and a jump to the entries list", async () => {
@@ -311,7 +305,7 @@ describe("finance record form", () => {
       currentPeriodCode: month,
       periods: [{ periodCode: month, status, lockedAt: null, entryCount: 0, rowVersion: 1 }],
     });
-    const warning = "The month of this date is locked: the entry will wait until it is reopened in Accounting months (Director).";
+    const warning = /^Locked month: .*Accounting months/;
 
     const locked = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
     locked.setQueryData(["ws", "sotrafret", "finance", "periods"], periods("LOCKED"));
@@ -376,31 +370,18 @@ describe("finance record form", () => {
     ]);
   });
 
-  it("preselects the branch when the workspace has only one", async () => {
+  it("does not ask the branch when the workspace has only one", async () => {
     renderScreen();
 
-    await waitFor(() =>
-      expect(screen.getByLabelText("Branch").textContent).toContain("DLA"),
-    );
+    expect(screen.getByLabelText("Amount (FCFA)")).toBeTruthy();
+    expect(screen.queryByText("Branch")).toBeNull();
   });
 
-  it("shows localized labels in the closed select triggers, never raw codes", async () => {
-    const user = userEvent.setup();
+  it("says the payment method and date it uses when they stay empty, in words", () => {
     renderScreen();
 
-    // Defaults to CASH without the popup ever opening.
-    const payment = screen.getByLabelText("Payment method");
-    expect(payment.textContent).toContain("Cash");
-    expect(payment.textContent).not.toContain("CASH");
-
-    await waitFor(() =>
-      expect(screen.getByLabelText("Branch").textContent).toContain("Douala"),
-    );
-
-    await chooseFuelCategory(user);
-    const category = screen.getByLabelText("Category");
-    expect(category.textContent).toContain("Fuel");
-    expect(category.textContent).not.toContain("FUEL");
+    expect(screen.getByText("Cash if you leave this empty.")).toBeTruthy();
+    expect(screen.getByText("Today if you leave this empty.")).toBeTruthy();
   });
 
   it("opens in a dialog over the Entries list", () => {
@@ -482,17 +463,13 @@ describe("finance record form", () => {
     const user = userEvent.setup();
     renderScreen();
     await chooseFuelCategory(user);
-    expect(screen.getByLabelText("Category").textContent).not.toContain(
-      "Choose a category",
-    );
+    expect((screen.getByRole("radio", { name: "Fuel" }) as HTMLInputElement).checked).toBe(true);
 
     // Stock Tabs exposes the direction toggle as a tablist, not two buttons.
     await user.click(screen.getByRole("tab", { name: "Revenue" }));
 
     await waitFor(() =>
-      expect(screen.getByLabelText("Category").textContent).toContain(
-        "Choose a category",
-      ),
+      expect((screen.getByRole("radio", { name: "Fuel" }) as HTMLInputElement).checked).toBe(false),
     );
   });
 

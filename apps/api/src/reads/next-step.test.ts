@@ -90,10 +90,50 @@ describe("GET /v1/next-step", () => {
     expect(repair?.people).toEqual([{ name: "Samuel T.", role: "TECHNICIAN", isYou: true }]);
   });
 
+  it("names who approves a work order above the limit, then who repairs, and only the repairer under it", async () => {
+    const order = { after: "create-work-order", assetId: dlaTruck };
+    expect(names(await ask(technician, { ...order, amountMinor: 100_000 }))).toEqual([["REPAIR", "Samuel T."]]);
+    expect(names(await ask(technician, { ...order, amountMinor: 0 }))).toEqual([["REPAIR", "Samuel T."]]);
+    expect(names(await ask(technician, { ...order, amountMinor: 100_001 }))).toEqual([
+      ["DECIDE_WORK_ORDER", "Awa N."],
+      ["REPAIR", "Samuel T."],
+    ]);
+    // Nobody approves the order they wrote; Direction's own needs nobody.
+    expect(names(await ask(adminDla, { ...order, amountMinor: 100_001 }))).toEqual([
+      ["DECIDE_WORK_ORDER", "Emilienne N."],
+      ["REPAIR", "Samuel T."],
+    ]);
+    expect(names(await ask(director, { ...order, amountMinor: 5_000_000 }))).toEqual([["REPAIR", "Samuel T."]]);
+  });
+
   it("sends a finished repair to someone other than whoever finished it", async () => {
     const finish = { after: "complete-work-order", assetId: dlaTruck, vehicleStops: "true" };
     expect(names(await ask(technician, finish))).toEqual([["RELEASE", "Awa N."]]);
     expect(names(await ask(adminDla, finish))).toEqual([["RELEASE", "Emilienne N."]]);
+  });
+
+  it("names who puts the vehicle back after a finished repair, whoever reads it, never who did the repair", async () => {
+    const finished = { after: "approve-work-order-closure", assetId: dlaTruck, vehicleStops: "true" };
+    const release = (actor: Actor, makerId: string) => ask(actor, { ...finished, makerId });
+    expect(names(await release(driver, technician.principalId))).toEqual([["RELEASE", "Awa N."]]);
+    expect((await release(adminDla, technician.principalId))[0]?.people).toEqual([
+      { name: "Awa N.", role: "ADMIN", isYou: true },
+    ]);
+    expect(names(await release(driver, adminDla.principalId))).toEqual([["RELEASE", "Emilienne N."]]);
+    expect(await ask(driver, { after: "approve-work-order-closure", assetId: dlaTruck })).toEqual([]);
+  });
+
+  it("names who approves the cost of a finished repair when that cost is above the expense limit", async () => {
+    const finish = { after: "complete-work-order", assetId: dlaTruck };
+    expect(await ask(technician, { ...finish, amountMinor: 100_000, costLineMinor: 100_000 })).toEqual([]);
+    expect(
+      names(await ask(technician, { ...finish, amountMinor: 450_000, costLineMinor: 450_000, vehicleStops: "true" })),
+    ).toEqual([
+      ["DECIDE_ENTRY", "Nadège B."],
+      ["RELEASE", "Awa N."],
+    ]);
+    // Several small lines each post on their own, whatever they add up to.
+    expect(await ask(technician, { ...finish, amountMinor: 160_000, costLineMinor: 80_000 })).toEqual([]);
   });
 
   it("falls back to someone who covers the branch when the branch has no one of its own", async () => {
@@ -120,6 +160,50 @@ describe("GET /v1/next-step", () => {
     // No Administrateur in Yaoundé: Direction may not decide a Technicien's count, so nobody can.
     expect(await ask(technician, { ...count, branchCode: "YDE" })).toEqual([
       { kind: "DECIDE_STOCK_COUNT", people: [], others: 0 },
+    ]);
+  });
+
+  it("asks nobody to decide a count that matches the system", async () => {
+    await setModule(ctx.db, workspaceId, "INVENTORY", true);
+    const count = { after: "count-stock", branchCode: "DLA" };
+    expect(await ask(technician, { ...count, countMatches: "true" })).toEqual([]);
+    expect(names(await ask(technician, { ...count, countMatches: "false" }))).toEqual([["DECIDE_STOCK_COUNT", "Awa N."]]);
+  });
+
+  it("never names the maker of a purchase order or a transfer as its approver", async () => {
+    await setModule(ctx.db, workspaceId, "INVENTORY", true);
+    await setModule(ctx.db, workspaceId, "PURCHASING", true);
+    for (const [after, kind] of [
+      ["submit-purchase-order", "DECIDE_PURCHASE_ORDER"],
+      ["submit-transfer-order", "DECIDE_TRANSFER_ORDER"],
+    ] as const) {
+      const order = { after, branchCode: "DLA", amountMinor: 0 };
+      expect(names(await ask(technician, order))).toEqual([[kind, "Awa N."]]);
+      expect(names(await ask(adminDla, order))).toEqual([[kind, "Emilienne N."]]);
+      expect(names(await ask(director, { ...order, waiting: "true", makerId: adminDla.principalId }))).toEqual([
+        [kind, "Emilienne N."],
+      ]);
+    }
+    // Unlike a purchase, a Director's own transfer needs someone else, and Yaoundé has nobody.
+    expect(await ask(director, { after: "submit-transfer-order", branchCode: "YDE" })).toEqual([
+      { kind: "DECIDE_TRANSFER_ORDER", people: [], others: 0 },
+    ]);
+  });
+
+  it("names who takes the delivery, who sends a transfer, and someone other than the sender for its arrival", async () => {
+    await setModule(ctx.db, workspaceId, "INVENTORY", true);
+    await setModule(ctx.db, workspaceId, "PURCHASING", true);
+    expect(names(await ask(adminDla, { after: "approve-purchase-order", branchCode: "DLA" }))).toEqual([
+      ["RECEIVE_PURCHASE_ORDER", "Samuel T."],
+    ]);
+    expect(names(await ask(adminDla, { after: "approve-transfer-order", branchCode: "DLA" }))).toEqual([
+      ["SEND_TRANSFER", "Samuel T."],
+    ]);
+    const arrival = { after: "dispatch-transfer", branchCode: "DLA" };
+    expect(names(await ask(adminDla, arrival))).toEqual([["RECEIVE_TRANSFER", "Samuel T."]]);
+    expect(names(await ask(technician, arrival))).toEqual([["RECEIVE_TRANSFER", "Awa N."]]);
+    expect(names(await ask(adminDla, { ...arrival, waiting: "true", makerId: technician.principalId }))).toEqual([
+      ["RECEIVE_TRANSFER", "Awa N."],
     ]);
   });
 

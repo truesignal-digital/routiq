@@ -15,6 +15,12 @@ export function windowLabel(
   return formatDateRange(window.from, window.to, language, { unit: range === "THIS_MONTH" ? "days" : "months", month: style });
 }
 
+/** Two days in words, whole months said as months: "December 2026", "1–24 December". */
+export function windowWords(window: DayWindow, language: string | undefined): string {
+  const wholeMonths = window.from.endsWith("-01") && !stopsMidMonth(window);
+  return formatDateRange(window.from, window.to, language, { unit: wholeMonths ? "months" : "days" });
+}
+
 interface DayWindow {
   from: string;
   to: string;

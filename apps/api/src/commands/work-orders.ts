@@ -47,9 +47,9 @@ type CancelWorkOrderPayload = z.infer<typeof cancelWorkOrderPayload>;
  *
  * No DRAFT (#28): the approval rule is read against the EXPECTED cost and the
  * order lands APPROVED — open work, costs may attach — or SUBMITTED for
- * approve-work-order / reject-work-order. With the catalog defaults, which carry
- * no amount bounds, every authorized role's creation lands APPROVED, so a
- * workspace that never configures a threshold never meets a pending order.
+ * approve-work-order / reject-work-order. The catalog default holds an order
+ * above 100 000 XAF, except Direction's own; an expected cost of 0, "none
+ * foreseen", is under it.
  * The asset's branch goes into the rule context, so a branch-scoped threshold
  * matches (#47 finding 5).
  */

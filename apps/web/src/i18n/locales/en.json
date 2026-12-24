@@ -696,11 +696,10 @@
       "title": "Record an entry",
       "expenseLabel": "Expense",
       "revenueLabel": "Revenue",
-      "categoryLabel": "Category",
+      "categoryLabel": "What for",
       "chooseCategory": "Choose a category…",
       "categoriesFailed": "We couldn't load categories. Retry this page.",
       "amountLabel": "Amount (FCFA)",
-      "amountPlaceholder": "0",
       "paymentMethodLabel": "Payment method",
       "paymentMethods": {
         "cash": "Cash",
@@ -710,25 +709,26 @@
         "other": "Other"
       },
       "economicDateLabel": "Date",
-      "counterpartyLabel": "Counterparty (optional)",
-      "counterpartyPlaceholder": "Vendor, customer…",
-      "descriptionLabel": "Description (optional)",
+      "descriptionLabel": "Description",
       "descriptionPlaceholder": "Entry details…",
       "lateCostReasonLabel": "Reason",
       "lateCostReasonPlaceholder": "Invoice received after the close",
       "lateCostHint": "This work is completed: the invoice goes to approval, whatever its amount.",
-      "lockedMonthHint": "The month of this date is locked: the entry will wait until it is reopened in Accounting months (Director).",
-      "lateMonthHint": "The month of this date is locked: the entry will be posted in {month}, as a late posting.",
-      "paymentRefLabel": "Payment reference (optional)",
+      "lockedMonthHint": "Locked month: {month}. The entry will wait until the Director reopens it in Accounting months.",
+      "lateMonthHint": "Locked month: {month}. The entry will count in {postedIn}. To count it in {month}, the Director must first reopen that month in Accounting months.",
+      "paymentRefLabel": "Payment reference",
       "paymentRefPlaceholder": "Receipt #, Transfer #…",
-      "assetLabel": "Asset (optional)",
-      "assetPlaceholder": "Assign to a vehicle…",
+      "assetLabel": "Asset",
       "evidenceLabel": "Supporting document (optional)",
       "branchLabel": "Branch",
       "chooseBranch": "Choose a branch…",
       "branchesFailed": "We couldn't load branches. Retry this page.",
       "supplierLabel": "Supplier",
-      "typedBefore": "Typed on the cancelled entry: {name}"
+      "typedBefore": "Typed on the cancelled entry: {name}",
+      "paidToLabel": "Paid to",
+      "receivedFromLabel": "Received from",
+      "receiptLabel": "Photo of the receipt",
+      "whenEmpty": "{value} if you leave this empty."
     },
     "entries": {
       "title": "Money",
@@ -842,10 +842,10 @@
       "filters": {
         "status": "Status",
         "ledger": "Posted and cancelled",
-        "periodPlaceholder": "Period (YYYY-MM)",
+        "date": "Date",
         "asset": "Asset",
         "assetOption": "{code} — {name}",
-        "economicMonth": "Dated {month}",
+        "accountingMonth": "Accounting month: {month}",
         "supplier": "Supplier: {name}",
         "oneSupplier": "One supplier",
         "category": "Category: {name}",
@@ -1614,14 +1614,15 @@
     },
     "workOrders": {
       "tab": "Work orders",
-      "newHint": "Open a work order on an asset, with or without a problem behind it.",
       "loading": "Loading work orders…",
       "loadFailed": "Could not load the work orders. Please try again.",
-      "emptyHint": "No work orders yet. Repairs opened here will show up in this list.",
+      "emptyHint": "The repairs you start will be listed here.",
       "branchEmptyHint": "No work orders for this branch.",
-      "filteredEmpty": "No work orders with this status.",
+      "filteredEmpty": "No work order in this list.",
       "filters": {
-        "status": "Status"
+        "status": "Status",
+        "open": "Open",
+        "toApprove": "To approve"
       },
       "columns": {
         "reference": "No.",
@@ -1633,21 +1634,19 @@
         "status": "Status"
       },
       "status": {
-        "SUBMITTED": "Submitted",
+        "SUBMITTED": "To approve",
         "APPROVED": "Approved",
-        "COMPLETION_SUBMITTED": "Completion submitted",
+        "COMPLETION_SUBMITTED": "To approve",
         "COMPLETED": "Completed",
         "REJECTED": "Rejected",
         "CANCELLED": "Cancelled"
-      },
-      "openOnly": "Showing the work orders still open.",
-      "showAll": "Show all"
+      }
     },
     "issues": {
       "tab": "Problems",
       "loading": "Loading problems…",
       "loadFailed": "Could not load the problems. Please try again.",
-      "emptyHint": "No problems yet. Faults reported here will show up in this list.",
+      "emptyHint": "The problems people report will be listed here.",
       "branchEmptyHint": "No problems for this branch.",
       "filteredEmpty": "No problems with this status.",
       "safetyCritical": "Safety",
@@ -1678,12 +1677,8 @@
       "description": "Description",
       "categoryPlaceholder": "Brakes, tyres, engine…",
       "issue": "Problem",
-      "issueHint": "With no problem linked, the work order is preventive.",
-      "preventive": "Preventive",
       "expectedCost": "Expected cost",
-      "summary": "Work summary",
-      "resolveLinkedIssue": "Resolve the linked problem",
-      "resolveLinkedIssueHint": "Untick it if the work is done but the problem remains.",
+      "summary": "What was done",
       "reason": "Reason",
       "cancelReason": "Cancellation reason",
       "rejectReason": "Rejection reason",
@@ -1706,7 +1701,6 @@
       "lowerSeverityHint": "The vehicle stays grounded: releasing it to service is a separate step. The reason stays on the audit trail."
     },
     "close": {
-      "hint": "Say what was done and what the repair cost.",
       "costSection": "Repair cost",
       "loading": "Loading costs already recorded…",
       "costsFailed": "Couldn't read the costs already recorded. Try again.",
@@ -1731,7 +1725,8 @@
       "lineNotePlaceholder": "Parts, labour…",
       "receipt": "Receipt photo (optional)",
       "removeLine": "Remove line",
-      "addLine": "Add a line"
+      "addLine": "Add a line",
+      "problemFixed": "Is the problem fixed?"
     },
     "detail": {
       "chronologie": "Chronology",
@@ -1756,13 +1751,14 @@
         "workOrderApproved": "Work order approved",
         "workOrderRejected": "Work order rejected",
         "workOrderClosed": "Work completed",
-        "workOrderClosedSentOn": "Work completed. Sent for review.",
         "completionApproved": "Completion approved",
         "completionRejected": "Completion rejected",
         "workOrderCancelled": "Work order cancelled",
         "assetReleased": "Asset returned to service",
         "severityRaised": "Marked as safety-critical. The vehicle is grounded.",
-        "severityLowered": "Safety-critical mark removed"
+        "severityLowered": "Safety-critical mark removed",
+        "workOrderClosedToApprove": "Work completed. It still has to be approved.",
+        "workOrderClosedCostToApprove": "Work completed. The cost still has to be approved."
       }
     },
     "metrics": {
@@ -1791,25 +1787,22 @@
         "offTheRoad": "Off the road",
         "offTheRoadSince": "{code} · since {date}",
         "workOrdersOpen": "Work orders open",
-        "workOrdersOpenHint": "{approval, number} waiting approval · {completion, number} waiting sign-off",
+        "workOrdersOpenHint": "{count, plural, =0 {None to approve} other {# to approve}}",
         "repairCost": "Repair cost",
         "repairCostHint": "{count, plural, =0 {No work order completed in the last {window} days} one {# work order completed in the last {window} days} other {# work orders completed in the last {window} days}}"
       },
       "todo": {
         "title": "To do",
-        "description": "Safety first",
         "empty": "Nothing waits in the workshop.",
         "problem": "{code} · {description}",
         "reported": "Reported {when}",
         "reportedSafety": "Reported {when} · safety",
         "triage": "Triage",
         "open": "Open",
-        "waitingApproval": "{count, plural, one {# work order waits for approval} other {# work orders wait for approval}}",
-        "waitingCompletion": "{count, plural, one {# work order waits for sign-off} other {# work orders wait for sign-off}}"
+        "waitingApproval": "{count, plural, one {# work order to approve} other {# work orders to approve}}"
       },
       "offRoad": {
         "title": "Days off the road per month",
-        "question": "Are repairs keeping vehicles off the road longer? Vehicle-days in the workshop or grounded.",
         "column": "{month}: {days, plural, one {# vehicle-day} other {# vehicle-days}} off the road",
         "columnPartial": "{month} (so far): {days, plural, one {# vehicle-day} other {# vehicle-days}} off the road",
         "monthPartial": "{month} (so far)",
@@ -1820,11 +1813,7 @@
         "loadFailed": "Could not load the days off the road."
       },
       "summary": {
-        "sentence": "{open, plural, =0 {No problem is open.} one {# problem is open.} other {# problems are open.}}",
-        "grounded": "{grounded, plural, =0 {No vehicle is off the road.} one {# vehicle is off the road.} other {# vehicles are off the road.}}",
-        "counted": "Repair time and cost over the last {days, number} days, from {count, plural, =0 {no completed work order} one {# completed work order} other {# completed work orders}}.",
-        "badge": "{count, plural, one {# off the road} other {# off the road}}",
-        "sentenceSafety": "{open, plural, one {# problem is open, and it is safety-critical.} other {# problems are open, {safety, number} of them safety-critical.}}"
+        "counted": "Repair time and cost over the last {days, number} days, from {count, plural, =0 {no completed work order} one {# completed work order} other {# completed work orders}}."
       }
     },
     "refusal": {
@@ -1839,6 +1828,12 @@
       "no": "No",
       "photo": "Photo",
       "category": "Kind of problem"
+    },
+    "create": {
+      "what": "What has to be repaired?",
+      "costHelp": "An estimate is enough. Put 0 if there is nothing to pay.",
+      "problem": "Which reported problem does it answer?",
+      "noProblem": "None: routine work"
     }
   },
   "stock": {
@@ -1921,17 +1916,17 @@
         "receiptReversed": "Receipt cancelled",
         "issued": "Items taken out",
         "returned": "Items returned to the store",
-        "counted": "Count saved. It waits for an Administrator's approval.",
-        "countMatched": "Count saved: it matches the system.",
+        "counted": "Count sent for approval",
+        "countMatched": "Count saved: it matches the system",
         "countApproved": "Count approved: the store is adjusted",
         "countRejected": "Count rejected",
         "openingRecorded": "Opening stock recorded",
-        "orderSubmitted": "Purchase order sent. It waits for approval.",
+        "orderSubmitted": "Purchase order sent for approval",
         "orderApproved": "Purchase order approved",
         "orderRejected": "Purchase order rejected",
         "orderCancelled": "Purchase order cancelled",
         "orderReceived": "Delivery received",
-        "transferSubmitted": "Transfer order sent. It is waiting for approval.",
+        "transferSubmitted": "Transfer order sent for approval",
         "transferApproved": "Transfer order approved",
         "transferRejected": "Transfer order rejected",
         "transferCancelled": "Transfer order cancelled",
@@ -2031,7 +2026,11 @@
       "partRequired": "Pick the item that leaves the store.",
       "inStore": "In store: {quantity} {unit}",
       "belowBalance": "The store holds {balance}. Taking this out brings its balance to {after}: it is saved and flagged so someone counts the shelf.",
-      "date": "Date issued"
+      "date": "Date issued",
+      "purpose": "What is it for?",
+      "forRepair": "Repair {number}: {description}",
+      "vehicleOnly": "The vehicle, no repair",
+      "repairsUnread": "The repairs in progress on this vehicle could not be read. The cost will go on the vehicle only."
     },
     "return": {
       "description": "{part} back to the store from {target}. At most {remaining} {unit} are still out.",
@@ -2066,13 +2065,11 @@
       }
     },
     "count": {
-      "description": "Enter the quantity on the shelf. Differences need approval.",
       "partRequired": "Pick the item you counted.",
       "system": "System says:",
       "quantityUnit": "{quantity} {unit}",
       "counted": "Counted on the shelf",
       "difference": "Difference:",
-      "waitsForApproval": "waits for approval",
       "reason": "Reason for the difference",
       "reasonPlaceholder": "Choose a reason",
       "reasonText": "Say what happened",
@@ -2271,9 +2268,8 @@
       "requestedLine": "{name}, {date}",
       "storeLine": "{store}, {branch}",
       "form": {
-        "description": "A second person approves the order before anything is bought. Nothing enters the store until the items arrive.",
         "correctTitle": "Correct {number}",
-        "correctDescription": "This sends a new version for approval. The rejected one stays in the history.",
+        "correctDescription": "The rejected version stays in the history.",
         "who": "From whom, to where",
         "supplier": "Supplier",
         "branch": "Deliver to",
@@ -2419,7 +2415,6 @@
         "status": "Status"
       },
       "form": {
-        "description": "A second person at the sending branch approves the transfer. No stock moves before the dispatch.",
         "where": "From where, to where",
         "from": "From",
         "to": "To",
@@ -3115,6 +3110,38 @@
     "discardBody": "What you typed will be lost.",
     "keepEditing": "Keep editing",
     "discard": "Discard"
+  },
+  "action": {
+    "button": "Action",
+    "title": "What do you want to do?",
+    "opening": "Opening…",
+    "choices": {
+      "problem": "A vehicle has a problem",
+      "fuel": "We bought fuel",
+      "expense": "We paid for something",
+      "revenue": "An activity earned money",
+      "trip": "A vehicle is leaving",
+      "reading": "I read the kilometres",
+      "repair": "I am starting a repair",
+      "finish-repair": "I finished a repair",
+      "document": "A vehicle has new insurance or a new document",
+      "receive-items": "Items arrived at the store",
+      "take-items": "I am taking items from the store",
+      "order-items": "We need to order items"
+    },
+    "driver": {
+      "problem": "My vehicle has a problem",
+      "fuel": "I bought fuel",
+      "expense": "I paid for something",
+      "trip": "I am going on the road"
+    },
+    "repairs": {
+      "title": "Which repair is finished?",
+      "back": "Repairs in progress",
+      "none": "No repair is in progress.",
+      "failed": "The repairs could not be loaded.",
+      "more": "Show more repairs"
+    }
   },
   "commands": {
     "register-asset": {
@@ -4349,13 +4376,7 @@
       "record-expense": "Your expenses",
       "record-revenue": "Your revenue"
     },
-    "step": "{bound, select, upTo {Up to {amount}} above {Above {amount}} other {Any amount}}: {outcome, select, POSTS_DIRECTLY {posts directly} FINANCE_APPROVES {Finance approves} FINANCE_PEER_APPROVES {another Finance member or the Director approves} DIRECTION_APPROVES {the Director approves} other {waits for approval}}",
-    "hint": {
-      "posts": "Your entries post directly at any amount.",
-      "postsAt": "At this amount, the entry posts directly.",
-      "above": "Above {amount}, this entry waits for {approver, select, FINANCE_APPROVES {Finance} FINANCE_PEER_APPROVES {another Finance member or the Director} DIRECTION_APPROVES {the Director} other {approval}}.",
-      "always": "This entry waits for {approver, select, FINANCE_APPROVES {Finance} FINANCE_PEER_APPROVES {another Finance member or the Director} DIRECTION_APPROVES {the Director} other {approval}}."
-    }
+    "step": "{bound, select, upTo {Up to {amount}} above {Above {amount}} other {Any amount}}: {outcome, select, POSTS_DIRECTLY {posts directly} FINANCE_APPROVES {Finance approves} FINANCE_PEER_APPROVES {another Finance member or the Director approves} DIRECTION_APPROVES {the Director approves} other {waits for approval}}"
   },
   "reasonCodes": {
     "ENTERED_TWICE": "Entered twice",
@@ -4386,21 +4407,18 @@
     },
     "approvals": {
       "title": "Approvals",
-      "description": "Up to which amount a money entry posts without review, and who decides it above that.",
       "loading": "Loading the approval rules",
       "loadFailed": "The approval rules could not be loaded.",
-      "chainLabel": "The approval chain",
       "noBands": "This company's approval rules were set by hand, so they can't be changed here. Contact ROUTIQ support.",
       "byRole": "What each role's own entries meet",
-      "byRoleHint": "Nobody approves their own entry, and the Director's own entries always post.",
       "kind": {
         "record-expense": "Expenses",
-        "record-revenue": "Revenue"
+        "record-revenue": "Revenue",
+        "create-work-order": "Work orders",
+        "decision": "Decisions"
       },
       "roleKind": "{role}: {kind}",
-      "overrides": "Exceptions for a branch or a category",
-      "overridesHint": "These keep their own amounts when you change the thresholds.",
-      "override": "{kind, select, record-expense {Expenses} record-revenue {Revenue} other {Decisions}}, {scope}: {role} {bounded, select, yes {up to {amount}} other {at any amount}}",
+      "override": "{kind}, {scope}: {role} {bounded, select, yes {up to {amount}} other {at any amount}}",
       "form": {
         "description": "Applies to every branch, from the next entry on.",
         "recording": "Posts directly up to",
@@ -4413,7 +4431,24 @@
         "afterSaving": "After saving",
         "whoIsTold": "{roles} members will see the new rules on their next screen.",
         "conflictTitle": "The thresholds changed while you were editing",
-        "conflictBody": "Someone else saved new thresholds. Refresh to see them, then make your change again."
+        "conflictBody": "Someone else saved new thresholds. Refresh to see them, then make your change again.",
+        "workOrder": "Work orders need nobody up to",
+        "workOrderHint": "Above it, an Administrator or the Director approves."
+      },
+      "ruleMoney": "Expenses and revenue",
+      "ruleWorkOrders": "Work orders",
+      "workOrder": {
+        "upTo": "Up to {amount}: nobody has to approve it",
+        "above": "Above {amount}: an Administrator or the Director approves"
+      },
+      "exceptions": "Exceptions",
+      "exception": {
+        "own": "Nobody approves their own entry or work order.",
+        "free": "{role}: posts directly at any amount",
+        "freeWithWorkOrders": "{role}: never waits, for an entry or a work order",
+        "peer": "{role}: another Finance member or the Director approves",
+        "steps": "{role}: {steps}",
+        "stepsOf": "{role}, {kind}: {steps}"
       }
     },
     "notify": {
@@ -4909,6 +4944,61 @@
       "other": "The asset cannot be used until {who} {count, plural, one {puts} other {put}} it back in service.",
       "you": "The asset cannot be used until you put it back in service.",
       "nobody": "The asset cannot be used, and nobody can put it back in service yet."
+    },
+    "receive": {
+      "other": "{who} {count, plural, one {records} other {record}} what the supplier delivers.",
+      "you": "You can record what the supplier delivers.",
+      "nobody": "Nobody in the company can record the delivery yet."
+    },
+    "send": {
+      "other": "{who} {count, plural, one {sends} other {send}} the items next.",
+      "you": "You can send the items.",
+      "nobody": "Nobody in the company can send the items yet."
+    },
+    "arrive": {
+      "other": "{who} {count, plural, one {counts} other {count}} what arrives and {count, plural, one {confirms} other {confirm}} it.",
+      "you": "You can count what arrives and confirm it.",
+      "nobody": "Nobody in the company can confirm the arrival yet."
+    }
+  },
+  "trace": {
+    "link": "See how we got this",
+    "back": "Back",
+    "loading": "Loading the sum…",
+    "failed": "Could not load the sum. Try again.",
+    "retry": "Try again",
+    "total": "Total",
+    "revenue": "Revenue",
+    "expenses": "Expenses",
+    "companyCosts": "Company costs",
+    "revenueNoVehicle": "Revenue with no vehicle",
+    "rest": "Everything else",
+    "entries": "{count, plural, one {# entry} other {# entries}}",
+    "empty": "No approved entries: {period}.",
+    "fromStore": "From the store",
+    "cancelled": "Cancelled",
+    "partOf": "Part of {amount}",
+    "notCounted": "Not counted yet: {count} to approve",
+    "waitingTitle": "To approve",
+    "otherCurrency": "{count, plural, one {# entry in another currency is not counted.} other {# entries in another currency are not counted.}}",
+    "taxesAndLoans": "Taxes and loans not included.",
+    "entry": {
+      "title": "Entry",
+      "revenue": "Revenue · {category}",
+      "expense": "Expense · {category}",
+      "what": "What for",
+      "paidTo": "Paid to",
+      "from": "Received from",
+      "vehicle": "Vehicle",
+      "date": "Date",
+      "recordedBy": "Recorded by",
+      "approvedBy": "Approved by",
+      "approvedOn": "{name}, on {date}",
+      "toApprove": "To approve",
+      "noApproval": "No approval needed",
+      "receipt": "Receipt",
+      "receiptAlt": "Photo of the receipt",
+      "open": "Open the entry"
     }
   }
 }

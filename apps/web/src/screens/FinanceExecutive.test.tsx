@@ -9,6 +9,7 @@ import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
 import { router as applicationRouter } from "../router.js";
 import { entryVehicleFields } from "../test-entry-fields.js";
+import { openSelect } from "../test-select.js";
 import { testOverview } from "../finance/dashboard/test-overview.js";
 import { QUERY_DEFAULTS } from "../lib/query-defaults.js";
 
@@ -35,6 +36,7 @@ afterEach(async () => {
   client?.clear();
   sessionStore.logout(identity);
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   localStorage.clear();
   await i18n.changeLanguage("fr-CM");
 });
@@ -182,6 +184,7 @@ it("does not expose a reversal form to an Administrateur following a direct reve
 });
 
 it("opens a dashboard total in its period and retains branch/period after inspecting an entry", async () => {
+  vi.setSystemTime("2026-10-15T12:00:00Z");
   const { requests, history } = await openFinance("/");
   const user = userEvent.setup();
   // The Dashboard's Expenses tile opens the posted expenses of the month on screen.
@@ -190,10 +193,9 @@ it("opens a dashboard total in its period and retains branch/period after inspec
   expect(history.location.search).toContain("economicMonth=2026-10");
   expect(history.location.search).toContain("direction=EXPENSE");
   expect(history.location.search).toContain("status=LEDGER");
-  const period = screen.getByPlaceholderText("Period (YYYY-MM)");
-  await user.clear(period);
-  await user.type(period, "2026-08");
-  await waitFor(() => expect(history.location.search).toContain("periodCode=2026-08"));
+  await openSelect(user, screen.getByRole("combobox", { name: "Date" }));
+  await user.click(await screen.findByRole("option", { name: "Last month" }));
+  await waitFor(() => expect(history.location.search).toContain("economicFrom=2026-09-01"));
   await user.click(await screen.findByRole("button", { name: "FIN-EXEC" }));
   const drawer = await screen.findByRole("dialog", { name: "FIN-EXEC" });
   await user.click(within(drawer).getByRole("button", { name: "Open full screen" }));
@@ -204,8 +206,8 @@ it("opens a dashboard total in its period and retains branch/period after inspec
   await user.keyboard("{Escape}");
   await act(async () => { history.back(); });
   await screen.findByRole("button", { name: "FIN-EXEC" });
-  expect(screen.getByPlaceholderText("Period (YYYY-MM)").getAttribute("value")).toBe("2026-08");
-  await waitFor(() => expect(requests.some(({ url }) => url.pathname === "/v1/finance/entries" && url.searchParams.get("periodCode") === "2026-08")).toBe(true));
+  expect(screen.getByRole("combobox", { name: "Date" }).textContent).toContain("Last month");
+  await waitFor(() => expect(requests.some(({ url }) => url.pathname === "/v1/finance/entries" && url.searchParams.get("economicFrom") === "2026-09-01" && url.searchParams.get("economicTo") === "2026-09-30")).toBe(true));
   expect(requests.filter(({ url }) => url.pathname === "/v1/finance/entries").every(({ url }) => url.searchParams.get("branchId") === branchId)).toBe(true);
 });
 

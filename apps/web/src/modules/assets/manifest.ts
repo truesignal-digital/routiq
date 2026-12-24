@@ -1,4 +1,5 @@
 import { Truck } from "lucide-react";
+import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
 
 /**
@@ -21,4 +22,5 @@ export const assetsManifest: WebModuleManifest = {
   historyKinds: ["READINGS"],
   fields: [],
   pageTabs: [],
+  actions: { reading: { form: lazyScreen(() => import("../../assets/ReadingForm.js"), "ReadingForm") } },
 };

@@ -23,8 +23,6 @@ describe("IssueStatusBadge", () => {
   // #177: a resolved problem was green in Maintenance and grey on the vehicle.
   const cases = [
     ["open with no active work order", notPlanned, "bg-warning/10", "lucide-clock", "Not planned yet"],
-    ["open in a work order", inWorkOrder, "bg-info/10", "lucide-wrench", "In a work order"],
-    ["resolved", resolved, "bg-success/10", "lucide-circle-check", "Resolved"],
     ["dismissed", dismissed, "bg-foreground/[0.05]", null, "Dismissed"],
   ] as const;
 
@@ -36,5 +34,14 @@ describe("IssueStatusBadge", () => {
     if (icon === null) expect(badge?.querySelector("svg")).toBeNull();
     else expect(badge?.querySelector(`.${icon}`)).toBeTruthy();
     expect(badge?.textContent).toBe(label);
+  });
+
+  it.each([
+    ["open in a work order", inWorkOrder, "In a work order"],
+    ["resolved", resolved, "Resolved"],
+  ] as const)("says an issue %s in plain words with no chip", (_, issue, label) => {
+    const { container } = render(<IssueStatusBadge issue={issue} />);
+    expect(container.textContent).toBe(label);
+    expect(container.querySelector("[data-slot=badge], svg")).toBeNull();
   });
 });

@@ -205,7 +205,7 @@ describe("GET /v1/history/:entityType/:entityId", () => {
       assetId: maintenanceAssetId,
       issueId,
       description: "Réfection du circuit de freinage",
-      expectedCostMinor: 300_000,
+      expectedCostMinor: 90_000,
     });
     await command(
       "complete-work-order",

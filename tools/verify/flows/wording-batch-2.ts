@@ -1,7 +1,7 @@
 import type { Locator, Page } from "playwright-core";
 import { openSidebar, signOutThroughNameMenu, type DriveContext, type DriveScript } from "../browser.js";
 import { resolveAccount } from "../accounts.js";
-import { reportProblem } from "../report-problem.js";
+import { leaveConfirmation, reportProblem } from "../report-problem.js";
 
 /**
  * Wording batch 2 (#562, #563, #564, #573, #585).
@@ -62,10 +62,11 @@ async function groundedNamesTheOtherProblem(ctx: DriveContext) {
   await status.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
   const form = page.getByRole("dialog").last();
   await form.waitFor();
-  await form.getByLabel(t("Compte rendu", "Work summary")).fill("Brake lines bled, pressure sensor replaced");
+  await form.getByLabel(t("Ce qui a été fait", "What was done")).fill("Brake lines bled, pressure sensor replaced");
   const noCost = form.getByRole("button", { name: t("Aucun coût", "No cost"), exact: true });
   if ((await noCost.count()) > 0) await noCost.first().click();
   await form.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
+  await leaveConfirmation({ page, t }, new RegExp(`^${t("Travaux terminés", "Work completed")}`));
   await quiet();
   await closeDialogs(page);
   await status.getByText(t("en attente d'un responsable", "waiting on a manager to release it")).waitFor();

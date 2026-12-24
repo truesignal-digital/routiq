@@ -11,7 +11,7 @@ import {
   type ListSort,
 } from "@routiq/contracts";
 import { entryEvidenceState } from "@routiq/domain";
-import { and, asc, desc, eq, gte, inArray, isNull, lt, not, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, not, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
@@ -30,7 +30,7 @@ import {
   stockMovements,
   workOrders,
 } from "../db/schema.js";
-import { commandActors, toActor } from "./actors.js";
+import { commandActors, lastEvents, toActor } from "./actors.js";
 import {
   entryArtifactCountSql,
   entryEvidenceFiles,
@@ -201,8 +201,19 @@ export function entryFilterConditions(
   filters: EntryFilters,
   options: { withAllocations?: boolean } = {},
 ): SQL[] {
-  const { status, direction, periodCode, economicMonth, evidence, assetId, branchId, supplier, category } =
-    filters;
+  const {
+    status,
+    direction,
+    periodCode,
+    economicMonth,
+    economicFrom,
+    economicTo,
+    evidence,
+    assetId,
+    branchId,
+    supplier,
+    category,
+  } = filters;
   const conditions: SQL[] = [readableEntrySql(auth)];
   // Money lists money that moved. An allocation entry (a part's cost moved
   // from the store to a vehicle, #758) is listed only on that vehicle's
@@ -229,6 +240,12 @@ export function entryFilterConditions(
     const { from, to } = monthBounds(economicMonth);
     conditions.push(gte(financialEntries.economicDate, from));
     conditions.push(lt(financialEntries.economicDate, to));
+  }
+  if (economicFrom) {
+    conditions.push(gte(financialEntries.economicDate, economicFrom));
+  }
+  if (economicTo) {
+    conditions.push(lte(financialEntries.economicDate, economicTo));
   }
   if (evidence === "MISSING") {
     conditions.push(entryEvidenceMissingSql());
@@ -571,21 +588,9 @@ export function registerFinanceReadRoutes(
         if (!parsedQuery.success) {
           return reply.status(400).send({ error: { code: "VALIDATION_FAILED" } });
         }
-        const {
-          status,
-          direction,
-          periodCode,
-          economicMonth,
-          evidence,
-          assetId,
-          branchId,
-          supplier,
-          category,
-          view = "events",
-          cursor,
-          limit,
-        } = parsedQuery.data;
-        const sort = parsedQuery.data.sort ?? defaultEntrySort;
+        const { view = "events", cursor, limit, sort: requestedSort, ...filters } = parsedQuery.data;
+        const { assetId, periodCode } = filters;
+        const sort = requestedSort ?? defaultEntrySort;
         const sortColumn = entrySortColumns[sort.field];
 
         const result = await read(async (tx) => {
@@ -598,17 +603,7 @@ export function registerFinanceReadRoutes(
 
           const conditions = entryFilterConditions(
             auth,
-            {
-              status,
-              direction,
-              periodCode,
-              economicMonth,
-              evidence,
-              assetId,
-              branchId,
-              supplier,
-              category,
-            },
+            filters,
             // The vehicle's Money shows its parts from the store (#758).
             { withAllocations: true },
           );
@@ -877,11 +872,15 @@ export function registerFinanceReadRoutes(
           const recorders = await commandActors(tx, auth.workspaceId, [entry.createdByCommandId]);
           const [directionDecides = false] = await directionDecidesEntries(tx, auth, [entry]);
           const [approver = null] = await entryApprovers(tx, auth.workspaceId, [entry]);
+          const approvals = await lastEvents(tx, auth.workspaceId, "financial_entry", [entry.id], [
+            "financial_entry.approved",
+          ]);
 
           return {
             entry,
             directionDecides,
             approver,
+            approval: approvals.get(entry.id),
             lateWorkOrderCost: completedWorkOrder !== undefined,
             category,
             periodCode,
@@ -908,6 +907,7 @@ export function registerFinanceReadRoutes(
           recordedBy,
           directionDecides,
           approver,
+          approval,
           lateWorkOrderCost,
         } = result;
 
@@ -973,6 +973,7 @@ export function registerFinanceReadRoutes(
           evidenceFiles,
           directionDecides,
           approver,
+          approval: approval === undefined ? null : { by: approval.actor, at: approval.occurredAt.toISOString() },
           lateWorkOrderCost,
         };
 

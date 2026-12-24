@@ -4,6 +4,7 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PurchaseLastPrice, PurchaseOrderDetail } from "@routiq/contracts";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
@@ -303,5 +304,21 @@ describe("PurchaseOrderForm", () => {
       await waitFor(() => expect(client.seen).toHaveLength(1));
       expect(client.seen[0]!.payload).toMatchObject({ lines: [{ itemId: FILTER_ID, unitPriceMinor: 5000 }] });
     });
+  });
+
+  it("opens no dialog of its own inside one the host already holds", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MeCtx.Provider value={technician}>
+          <Dialog open>
+            <DialogContent>
+              <PurchaseOrderForm surface="panel" client={fakeClient()} onDismiss={vi.fn()} />
+            </DialogContent>
+          </Dialog>
+        </MeCtx.Provider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getAllByRole("dialog", { hidden: true })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Send for approval" })).toBeTruthy();
   });
 });

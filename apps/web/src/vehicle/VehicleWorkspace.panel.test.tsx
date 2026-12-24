@@ -139,7 +139,7 @@ it("opens a step's form in a dialog over the record, submits it pinned to the re
 
   await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Complete work" }));
   const again = await screen.findByRole("dialog", { name: "Complete work" });
-  await user.type(within(again).getByLabelText("Work summary"), "Pads and air valve replaced");
+  await user.type(within(again).getByLabelText("What was done"), "Pads and air valve replaced");
   // Closing says what the repair cost; with nothing typed and nothing picked it stays shut.
   expect(within(again).getByRole("button", { name: "Complete work" }).hasAttribute("disabled")).toBe(true);
   await user.type(within(again).getByLabelText("How much did the repair cost?"), "50000");
@@ -205,12 +205,13 @@ describe("the invoice that arrives after the close (#82)", () => {
     expect(
       within(form).getByText("This work is completed: the invoice goes to approval, whatever its amount."),
     ).toBeTruthy();
-    await openSelect(user, within(form).getByLabelText("Category"));
-    await user.click(await screen.findByRole("option", { name: "Repairs" }));
+    await user.click(within(form).getByRole("radio", { name: "Repairs" }));
     await user.type(within(form).getByLabelText("Amount (FCFA)"), "62000");
     const submit = within(form).getByRole("button", { name: "Record the expense" });
     // No reason, no invoice: the server would refuse it (LATE_COST_REASON_REQUIRED).
-    expect(submit.hasAttribute("disabled")).toBe(true);
+    await user.click(submit);
+    expect((await within(form).findAllByText("This field is required.")).length).toBeGreaterThan(0);
+    expect(recorded.commands).toHaveLength(0);
     await user.type(within(form).getByLabelText("Reason"), "Invoice received after the close");
     await user.click(submit);
 

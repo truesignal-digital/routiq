@@ -72,7 +72,7 @@
   },
   "finance": {
     "record": {
-      "assetLabel": "Véhicule (optionnel)"
+      "assetLabel": "Véhicule"
     },
     "entries": {
       "detail": {
@@ -178,7 +178,6 @@
   },
   "maintenance": {
     "workOrders": {
-      "newHint": "Ouvrez un ordre de travail sur un véhicule, avec ou sans problème à l'origine.",
       "columns": {
         "asset": "Véhicule"
       }
@@ -369,6 +368,11 @@
       "other": "Le véhicule ne peut pas rouler tant que {who} ne {count, plural, one {l'a} other {l'ont}} pas remis en service.",
       "you": "Le véhicule ne peut pas rouler tant que vous ne l'avez pas remis en service.",
       "nobody": "Le véhicule ne peut pas rouler, et personne ne peut encore le remettre en service."
+    }
+  },
+  "action": {
+    "choices": {
+      "revenue": "Un voyage a rapporté de l'argent"
     }
   }
 }

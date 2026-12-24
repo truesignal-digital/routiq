@@ -1,7 +1,7 @@
 import type { Page } from "playwright-core";
 import { resolveAccount } from "../accounts.js";
 import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browser.js";
-import { reportProblem } from "../report-problem.js";
+import { leaveConfirmation, reportProblem } from "../report-problem.js";
 
 interface WorkOrderRead {
   id: string;
@@ -56,10 +56,10 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
     .getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true })
     .click();
   const close = page.getByRole("dialog").last();
-  await close.getByLabel(t("Compte rendu", "Work summary")).fill("Brake lines bled, pressure sensor replaced");
+  await close.getByLabel(t("Ce qui a été fait", "What was done")).fill("Brake lines bled, pressure sensor replaced");
   await close.getByRole("button", { name: t("Facture pas encore reçue", "Invoice not received yet"), exact: true }).click();
   await close.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
-  await page.getByText(new RegExp(`^${t("Travaux terminés", "Work completed")}`)).first().waitFor();
+  await leaveConfirmation({ page, t }, new RegExp(`^${t("Travaux terminés", "Work completed")}`));
   await quiet();
 
   // The invoice arrives; it waits for Finance.
