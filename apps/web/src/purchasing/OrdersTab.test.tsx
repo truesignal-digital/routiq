@@ -105,9 +105,10 @@ describe.each([
     expect(chips()).toEqual([...inView, "Cancelled"]);
   });
 
-  it("starts from the empty list, and from the header when a filter is on", async () => {
+  it("offers only the start in an empty list, and moves it to the header when a filter is on", async () => {
     show(tab);
     await screen.findByText(empty);
+    expect(screen.queryByRole("radiogroup")).toBeNull();
     expect(within(screen.getByRole("banner")).queryByRole("button")).toBeNull();
     await userEvent.setup().click(screen.getByRole("button", { name: start }));
     expect(await screen.findByRole("dialog")).toBeTruthy();

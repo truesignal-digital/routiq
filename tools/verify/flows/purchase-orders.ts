@@ -1,6 +1,7 @@
 import type { Page } from "playwright-core";
 import { resolveAccount } from "../accounts.js";
 import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browser.js";
+import { leaveSentForm } from "../report-problem.js";
 
 /**
  * Ask to buy and approve (docs/specs/stock-management.md). Preconditions:
@@ -42,7 +43,7 @@ const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => 
   });
 
   await form.getByRole("button", { name: t("Envoyer pour approbation", "Send for approval") }).click();
-  await form.waitFor({ state: "detached" });
+  await leaveSentForm({ t }, form);
   const block = page.locator("[data-slot='status-block']");
   // A phone moves the block's buttons to the bottom bar.
   const action = (name: string) => page.getByRole("button", { name, exact: true });
@@ -63,7 +64,7 @@ const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => 
   await action(t("Approuver", "Approve")).click();
   const decision = page.getByRole("dialog");
   await decision.getByRole("button", { name: t("Approuver la commande", "Approve the order") }).click();
-  await decision.waitFor({ state: "detached" });
+  await leaveSentForm({ t }, decision);
   await block.getByText(/Boris/).waitFor();
   await quiet();
   await shot("approved", { caption: "Approved by Boris: the supplier can deliver", highlight: block });
@@ -92,7 +93,7 @@ const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => 
   await shot("receive", { caption: "Hervé receives the delivery: 7 good tires, 1 damaged, all the filters", highlight: tires });
   await receive.getByRole("button", { name: t("Entrer au magasin", "Put in the store") }).click();
   await receive.waitFor({ state: "detached" });
-  await block.getByText(t("Reçue en partie.", "Partly received.")).waitFor();
+  await block.getByText(t("Reçu en partie.", "Partly received.")).waitFor();
   await quiet();
   await shot("partly-received", { caption: "7 of 8 tires are in the store; 1 is still expected", highlight: block });
   await page.getByRole("tab", { name: t("Livraisons", "Deliveries") }).click();

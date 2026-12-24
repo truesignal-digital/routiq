@@ -27,6 +27,13 @@ export async function leaveConfirmation({ page, t }: Pick<DriveContext, "page" |
   await staying.first().waitFor({ state: "detached" });
 }
 
+/** Waits until a form was sent, and closes it when it stayed open to say who acts next. */
+export async function leaveSentForm({ t }: Pick<DriveContext, "t">, form: Locator): Promise<void> {
+  await form.locator("form").waitFor({ state: "detached" });
+  if (await form.isVisible()) await form.getByRole("button", { name: t("Fermer", "Close"), exact: true }).last().click();
+  await form.waitFor({ state: "detached" });
+}
+
 export async function fillProblem(
   { t }: Pick<DriveContext, "t">,
   form: Locator,

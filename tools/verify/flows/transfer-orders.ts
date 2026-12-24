@@ -1,6 +1,7 @@
 import type { Page } from "playwright-core";
 import { resolveAccount } from "../accounts.js";
 import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browser.js";
+import { leaveSentForm } from "../report-problem.js";
 
 /**
  * Stock moves from Douala to Yaoundé (docs/specs/stock-management.md,
@@ -31,7 +32,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await quiet();
   await shot("ask", { caption: "Amadou, in Yaoundé, asks Douala for 2 tires and 4 filters", highlight: form });
   await form.getByRole("button", { name: t("Envoyer pour approbation", "Send for approval"), exact: true }).click();
-  await form.waitFor({ state: "detached" });
+  await leaveSentForm({ t }, form);
   await quiet();
   const transferId = new URL(page.url()).pathname.split("/").pop() ?? "";
   const block = page.locator("[data-slot='status-block']");
@@ -66,6 +67,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   const approveHeight = (await approve.boundingBox())?.height ?? 0;
   if (approveHeight < 40) throw new Error(`the approve button is ${approveHeight} px tall, too small to tap`);
   await approve.click();
+  await leaveSentForm({ t }, page.getByRole("dialog"));
   await action(t("Expédier", "Dispatch")).waitFor();
   await quiet();
   await shot("approved", { caption: "Boris approves; Douala can load", highlight: block });
@@ -75,7 +77,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   const dispatch = page.getByRole("dialog");
   await shot("dispatch", { caption: "Hervé records what was loaded in Douala", highlight: dispatch });
   await dispatch.getByRole("button", { name: t("Expédier", "Dispatch"), exact: true }).click();
-  await dispatch.waitFor({ state: "detached" });
+  await leaveSentForm({ t }, dispatch);
   await quiet();
   await shot("in-transit", { caption: "6 units are on the road, out of Douala's store", highlight: block });
   await expectState("IN_TRANSIT", 6);
