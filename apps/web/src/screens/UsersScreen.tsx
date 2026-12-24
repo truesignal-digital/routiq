@@ -171,7 +171,6 @@ export function UsersScreen() {
     <PageContainer>
       <PageHeader
         title={t("users.title")}
-        description={t("users.lead")}
         actions={
           <Button type="button" onClick={() => setAdding(true)}>
             <UserPlus className="size-4" aria-hidden />

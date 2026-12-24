@@ -129,7 +129,7 @@ export function ActivitySheetScreen() {
   if (me === undefined) {
     return (
       <PageContainer>
-        <PageHeader title={label("record-journey-sheet")} description={t("activities.record.subtitle")} />
+        <PageHeader title={label("record-journey-sheet")} />
       </PageContainer>
     );
   }
@@ -1038,7 +1038,6 @@ function SheetPage({
   return (
     <FormPage
       title={label("record-journey-sheet")}
-      description={t("activities.record.subtitle")}
       onSubmit={onSubmit}
       lead={lead}
       banner={banner}

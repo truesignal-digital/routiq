@@ -150,7 +150,6 @@
         "asset": "Vehicle"
       }
     },
-    "subtitle": "Every trip your vehicles run, from start to close.",
     "loadFailed": "We couldn't load trips. Please retry.",
     "overview": {
       "weeks": {

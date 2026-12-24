@@ -150,7 +150,6 @@ export function BranchProfitTable({
       columns={columns}
       data={sorted}
       getRowId={(row) => row.branchId}
-      showRowCount={false}
       emptyState={<EmptyState icon={<Building className="size-7" aria-hidden />} message={t("dashboard.branches.empty")} />}
     />
   );

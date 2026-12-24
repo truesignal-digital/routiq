@@ -64,7 +64,6 @@ function Harness({
     <FormProvider {...form}>
       <FormPage
         title="Record a sheet"
-        description="Work down the paper sheet."
         onSubmit={(event) => void form.handleSubmit(onValid)(event)}
         sections={sections(form.register)}
         summary={[
@@ -109,11 +108,10 @@ afterEach(() => {
 });
 
 describe("FormPage on a wide screen", () => {
-  it("puts the title and one sentence over titled section cards, each showing its state", () => {
+  it("puts the title over titled section cards, each showing its state", () => {
     renderPage(<Harness />);
 
     expect(screen.getByRole("heading", { level: 1, name: "Record a sheet" })).toBeTruthy();
-    expect(screen.getByText("Work down the paper sheet.")).toBeTruthy();
     const card = (title: string) =>
       screen.getByRole("heading", { level: 2, name: title }).closest<HTMLElement>("[data-section]");
     expect(within(card("Identity") as HTMLElement).getByText("Done")).toBeTruthy();

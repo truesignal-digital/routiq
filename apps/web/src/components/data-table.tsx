@@ -38,13 +38,13 @@ import {
   SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
+import { RecordSheet } from "@/components/command-form.js";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Drawer,
   DrawerClose,
   DrawerContent,
-  DrawerDescription,
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
@@ -67,6 +67,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   Table,
   TableBody,
@@ -151,7 +152,7 @@ export type DataTableFilterValues = Record<string, string>;
 
 /** Side panel opened by activating a row, per the dashboard-01 row viewer. */
 export interface DataTableRowViewer<TData> {
-  /** Drawer body for the activated row. */
+  /** What the panel shows for the activated row. */
   render: (row: TData) => ReactNode;
   title: (row: TData) => string;
   description?: (row: TData) => string;
@@ -164,7 +165,7 @@ export interface DataTableRowViewer<TData> {
    * Decisions on the row, rendered last in the footer. When present they own
    * the page's one filled button, so `fullScreen` steps down to an outline.
    */
-  actions?: (row: TData, drawer: { close: () => void }) => ReactNode;
+  actions?: (row: TData, panel: { close: () => void }) => ReactNode;
 }
 
 /**
@@ -263,8 +264,6 @@ interface DataTableBaseProps<TData> {
   filterValues?: DataTableFilterValues;
   onFilterChange?: (values: DataTableFilterValues) => void;
   searchDebounceMs?: number;
-
-  showRowCount?: boolean;
 }
 
 export function DataTable<TData>(props: DataTableProps<TData>) {
@@ -292,7 +291,6 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
     filterValues = NO_FILTER_VALUES,
     onFilterChange,
     searchDebounceMs = DEFAULT_SEARCH_DEBOUNCE_MS,
-    showRowCount = true,
   } = props;
   const { t } = useTranslation();
   const isDesktop = useDesktopMediaQuery();
@@ -310,7 +308,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
   const [keysetPage, setKeysetPage] = useState(0);
   // True between asking for the next cursor and its rows landing.
   const [awaitingFetch, setAwaitingFetch] = useState(false);
-  // The row survives the close so the drawer can animate out with its content
+  // The row survives the close so the panel can animate out with its content
   // still on screen.
   const [viewerState, setViewerState] = useState<DataTableViewerState<TData>>();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -607,6 +605,13 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
     ? modelRows.slice(keysetStart, keysetStart + keysetPageSize)
     : modelRows;
   const selectedCount = table.getSelectedRowModel().rows.length;
+  // A list that fits on one page has no page to turn. Measured against the
+  // page size the screen started with, so choosing a larger one keeps the
+  // control that undoes it.
+  const showPager = pagination
+    ? data.length > (pagination.defaultPageSize ?? DEFAULT_PAGE_SIZE)
+    : loadMore !== undefined &&
+      (keysetPage > 0 || hasCachedNextPage || loadMore.hasNextPage || awaitingFetch);
 
   const renderCell = (
     cell: Cell<TData, unknown>,
@@ -726,15 +731,13 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
         </ul>
       )}
 
-      {/* Either pager subsumes the row count — it already says where the
-          operator is — so it carries the selection count itself. */}
-      {pagination ? (
+      {showPager && pagination ? (
         <DataTableFooter
           mode={{ kind: "counted", table }}
           selectedCount={selectedCount}
           enableRowSelection={enableRowSelection}
         />
-      ) : loadMore ? (
+      ) : showPager && loadMore ? (
         <DataTableFooter
           mode={{
             kind: "keyset",
@@ -758,21 +761,17 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
           enableRowSelection={enableRowSelection}
         />
       ) : (
-        showRowCount && (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span>{t("dataTable.rowCount", { count: rows.length })}</span>
-            {enableRowSelection && (
-              <span>{t("dataTable.selectedCount", { count: selectedCount })}</span>
-            )}
-          </div>
+        enableRowSelection && (
+          <p className="text-xs text-muted-foreground">
+            {t("dataTable.selectedCount", { count: selectedCount })}
+          </p>
         )
       )}
 
       {rowViewer && (
-        <DataTableRowDrawer
+        <DataTableRowPanel
           viewer={rowViewer}
           state={viewerState}
-          isDesktop={isDesktop}
           onClose={() =>
             setViewerState((current) =>
               current === undefined ? current : { ...current, open: false },
@@ -789,64 +788,46 @@ interface DataTableViewerState<TData> {
   open: boolean;
 }
 
-function DataTableRowDrawer<TData>({
+/** The record behind a row, in the same side panel (a bottom sheet on a phone) every record is read in. */
+function DataTableRowPanel<TData>({
   viewer,
   state,
-  isDesktop,
   onClose,
 }: {
   viewer: DataTableRowViewer<TData>;
   state: DataTableViewerState<TData> | undefined;
-  isDesktop: boolean;
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
   const { description, fullScreen, actions } = viewer;
+  const decisions = state === undefined ? null : actions?.(state.row, { close: onClose });
 
   return (
-    <Drawer
-      open={state?.open === true}
-      onOpenChange={(open) => {
-        if (!open) {
-          onClose();
-        }
-      }}
-      swipeDirection={isDesktop ? "right" : "down"}
-    >
-      <DrawerContent>
-        {state !== undefined && (
-          <>
-            <DrawerHeader className="gap-1">
-              <DrawerTitle>{viewer.title(state.row)}</DrawerTitle>
-              {description && (
-                <DrawerDescription>{description(state.row)}</DrawerDescription>
-              )}
-            </DrawerHeader>
-            <div className="flex flex-col gap-4 overflow-y-auto px-4 py-2 text-sm">
-              {viewer.render(state.row)}
-            </div>
-            <DrawerFooter>
+    <RecordSheet open={state?.open === true} onClose={onClose}>
+      {state !== undefined && (
+        <>
+          <SheetHeader className="pr-12">
+            <SheetTitle>{viewer.title(state.row)}</SheetTitle>
+            {description && <SheetDescription>{description(state.row)}</SheetDescription>}
+          </SheetHeader>
+          <div className="flex flex-col gap-4 px-4 pb-4 text-sm">{viewer.render(state.row)}</div>
+          {(fullScreen || decisions) && (
+            <SheetFooter className="sticky bottom-0 z-20 border-t bg-popover">
               {fullScreen && (
                 <Button
                   type="button"
-                  variant={actions ? "outline" : "default"}
+                  variant={decisions ? "outline" : "default"}
                   className="min-h-11"
                   onClick={() => fullScreen.onOpen(state.row)}
                 >
                   {fullScreen.label}
                 </Button>
               )}
-              <DrawerClose
-                render={<Button type="button" variant="outline" className="min-h-11" />}
-              >
-                {t("dataTable.viewer.close")}
-              </DrawerClose>
-              {actions?.(state.row, { close: onClose })}
-            </DrawerFooter>
-          </>
-        )}
-      </DrawerContent>
-    </Drawer>
+              {decisions}
+            </SheetFooter>
+          )}
+        </>
+      )}
+    </RecordSheet>
   );
 }
 

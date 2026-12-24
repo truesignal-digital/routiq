@@ -59,8 +59,6 @@ export interface FormPageSummaryRow {
 export interface FormPageProps {
   /** The action as a verb phrase, the same words as the button that opened the page. */
   title: ReactNode;
-  /** One sentence under the title. */
-  description: ReactNode;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   /** Above the first section (a sheet's type switch); on a phone, part of the first step. */
   lead?: ReactNode;
@@ -105,7 +103,7 @@ function SectionStateBadge({ state }: { state: FormSectionState }) {
 
 /**
  * A Long capture on its own page (docs/design/consistency/fullpages.html#form):
- * the page frame, title and one sentence, a 760 px column of titled section
+ * the page frame, the title, a 760 px column of titled section
  * cards each showing its state, a context column "So far" with what was
  * entered and what is still missing, and one sticky footer with the hint on
  * the left and the buttons on the right, main button last. The breadcrumb is
@@ -117,7 +115,6 @@ function SectionStateBadge({ state }: { state: FormSectionState }) {
  */
 export function FormPage({
   title,
-  description,
   onSubmit,
   lead,
   banner,
@@ -275,7 +272,7 @@ export function FormPage({
 
   return (
     <PageContainer>
-      <PageHeader title={title} description={description} />
+      <PageHeader title={title} />
 
       <form ref={formRef} data-slot="form-page" className="@container mt-6" onSubmit={submit}>
         <div className="grid items-start gap-5 @min-[1080px]:grid-cols-[minmax(0,760px)_300px]">

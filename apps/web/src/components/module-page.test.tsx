@@ -23,12 +23,11 @@ const tabs = [
 describe("ModulePage (#664)", () => {
   it("draws the header once, then the tabs as links, the active one selected", () => {
     render(
-      <ModulePage title="Money" description="Every revenue and expense." tabs={tabs} active="list" tabsLabel="Sections">
+      <ModulePage title="Money" tabs={tabs} active="list" tabsLabel="Sections">
         <p>Body</p>
       </ModulePage>,
     );
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Money");
-    expect(screen.getByText("Every revenue and expense.")).toBeTruthy();
     const triggers = screen.getAllByRole("tab");
     expect(triggers.map((tab) => tab.getAttribute("href"))).toEqual(["/x", "/x/list", "/x/queue"]);
     expect(triggers.map((tab) => tab.getAttribute("aria-selected"))).toEqual(["false", "true", "false"]);

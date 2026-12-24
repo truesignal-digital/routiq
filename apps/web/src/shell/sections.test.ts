@@ -57,7 +57,7 @@ describe("each role's sidebar (#312)", () => {
     },
     // Suppliers are core (ADR-0016); a driver meets them only in the forms.
     CASHIER: { daily: ["home", "assets", "finances"], company: ["suppliers"] },
-    TECHNICIAN: { daily: ["home", "assets", "maintenance"], company: ["suppliers"] },
+    TECHNICIAN: { daily: ["assets", "maintenance"], company: ["suppliers"] },
     DRIVER: { daily: ["home", "assets", "activities"] },
   };
 
@@ -119,10 +119,12 @@ describe("each role's sidebar (#312)", () => {
     expect(visibleSections(undefined, undefined).map((s) => s.key)).toEqual(["home"]);
   });
 
-  it("home leads the nav for every role and module combination", () => {
+  it("home leads the nav, except for the technician, whose first page is Maintenance", () => {
     for (const role of ROLES) {
       for (const modules of [["CORE"], ["CORE", "ASSETS"], EVERY] as ModuleCode[][]) {
-        expect(visibleSections(role, modules)[0]?.key).toBe("home");
+        const keys = visibleSections(role, modules).map((section) => section.key);
+        if (role === "TECHNICIAN" && modules.includes("MAINTENANCE")) expect(keys).not.toContain("home");
+        else expect(keys[0], role).toBe("home");
       }
     }
   });

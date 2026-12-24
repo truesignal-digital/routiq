@@ -107,7 +107,6 @@ export function StockScreen() {
   return (
     <ModulePage
       title={t("stock.title")}
-      description={t("stock.subtitle")}
       tabsLabel={t("stock.page.tabs.label")}
       tabs={tabs}
       active={tab}

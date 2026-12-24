@@ -20,7 +20,6 @@
       }
     },
     "title": "Trucks",
-    "subtitle": "Track every truck from registration through retirement.",
     "searchLabel": "Search trucks",
     "filterLabel": "Filter trucks",
     "emptyTitle": "Register your first truck",
@@ -179,7 +178,6 @@
         "asset": "Truck"
       }
     },
-    "subtitle": "Every trip your trucks run, from start to close.",
     "loadFailed": "We couldn't load trips. Please retry.",
     "overview": {
       "weeks": {
