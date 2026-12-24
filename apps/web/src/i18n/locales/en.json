@@ -218,7 +218,6 @@
     },
     "eyebrow": "Operational fleet",
     "title": "Assets",
-    "searchLabel": "Search assets",
     "searchPlaceholder": "Code, plate or model…",
     "filterLabel": "Filter assets",
     "filters": {
@@ -250,13 +249,11 @@
       "WRITTEN_OFF": "Written off",
       "GROUNDED": "Off the road"
     },
-    "emptyEyebrow": "Your fleet starts here",
     "emptyTitle": "Your vehicles will be listed here.",
     "loading": "Loading assets…",
     "noResultsTitle": "No assets found",
     "noResultsHint": "Try another search or clear the filters.",
     "branchEmptyHint": "No asset is attached to this branch.",
-    "resetFilters": "Clear filters",
     "loadMore": "Load more",
     "errorTitle": "We couldn't load the fleet",
     "errorHint": "The connection may have dropped. Your data is still safe.",
@@ -267,12 +264,10 @@
       "loadFailed": "We couldn't load this vehicle.",
       "money": {
         "title": "Profitability",
-        "allTime": "Since registration",
         "revenue": "Revenue",
         "expenses": "Expenses",
         "net": "Net result",
         "byCategory": "Expenses by category",
-        "noExpenses": "No expenses yet.",
         "nothingPosted": "Nothing counted for this asset yet."
       },
       "activities": {
@@ -591,8 +586,6 @@
     "retry": "Try again",
     "empty": "No documents for this asset.",
     "superseded": "Superseded",
-    "renewal": "renewal",
-    "replacedBy": "Replaced by",
     "expiry": {
       "expired": "Expired",
       "expiringSoon": "Expires {date}",
@@ -722,8 +715,6 @@
         "sourceReference": "Source reference",
         "postings": "Split",
         "asset": "Asset",
-        "postingAmount": "Amount",
-        "reversalChain": "Cancellation",
         "directionDecides": "Above your approval band: the Director decides.",
         "reversesEntry": "Cancellation of entry {number}",
         "reversedByEntry": "Cancelled by entry {number}",
@@ -821,7 +812,6 @@
         "cancelledOn": "Cancelled on {date}",
         "reason": "Reason: {reason}",
         "countsZero": "Counts as 0 in the totals",
-        "countsHere": "Still counts in {month}: the cancellation subtracts in {cancelMonth}",
         "booksView": "Show cancellations on their own line"
       }
     },
@@ -849,8 +839,6 @@
       "rejectDescription": "{number} · {what} · {amount}. {named, select, yes {Your reason is shown to {recorder}.} other {Your reason is shown to whoever recorded it.}} The entry stays in the history as rejected and never counts in the totals.",
       "approved": "Entry approved",
       "rejected": "Entry rejected",
-      "warningsLabel": "Notices",
-      "done": "Close",
       "noReceipt": "No receipt",
       "decideRow": "{action} {number}"
     },
@@ -876,10 +864,7 @@
       "reasonPlaceholder": "Example: a fuel receipt from this month arrived late",
       "cancel": "Cancel",
       "locked": "Month closed",
-      "reopened": "Month open again",
-      "warningsLabel": "Warnings",
-      "warningSubmittedEntries": "This month has entries to approve.",
-      "done": "Close"
+      "reopened": "Month open again"
     },
     "edit": {
       "title": "Edit entry {number}",
@@ -1107,7 +1092,6 @@
         "title": "Meter readings",
         "delta": "({value} {unit})",
         "corrected": "{count, plural, one {# corrected reading} other {# corrected readings}}",
-        "allSuperseded": "Every reading on this activity has been corrected.",
         "units": {
           "ODOMETER": "km",
           "HOURS": "h"
@@ -1198,15 +1182,7 @@
       "readingAsset": "Vehicle",
       "readingType": "Unit",
       "readingValue": "Value",
-      "readingObservedAt": "Reading date and time",
-      "addExpenseHint": "The expense is attributed to this activity and to the chosen asset.",
-      "expenseCategory": "Category",
-      "expenseAmount": "Amount",
-      "expenseEconomicDate": "Date",
-      "expensePaymentMethod": "Payment method",
-      "expenseAsset": "Vehicle",
-      "expenseCounterparty": "Paid to (optional)",
-      "expenseDescription": "Description (optional)"
+      "readingObservedAt": "Reading date and time"
     },
     "pickers": {
       "person": {
@@ -1424,9 +1400,7 @@
     },
     "metrics": {
       "thisWeek": "This week",
-      "thisWeekHint": "Started since Monday",
       "incomplete": "Incomplete data",
-      "incompleteHint": "Closed with exceptions",
       "weekKm": "Km this week",
       "weekKmValue": "{km, number} km",
       "weekKmHint": "From the legs recorded"
@@ -1566,7 +1540,6 @@
       "asset": "Asset",
       "choose": "Choose",
       "description": "Description",
-      "categoryPlaceholder": "Brakes, tyres, engine…",
       "issue": "Problem",
       "expectedCost": "Expected cost",
       "summary": "What was done",
@@ -1656,7 +1629,6 @@
       "grounded": "Off the road",
       "groundedHint": "Must not be driven",
       "inProgress": "Work orders in progress",
-      "inProgressHint": "Approved, not yet finished",
       "repairDays": "Average days to repair",
       "repairDaysValue": "{days, number} d",
       "repairDaysHint": "{count, plural, =0 {No repair in the last {window} days} one {# repair in the last {window} days} other {# repairs in the last {window} days}}"

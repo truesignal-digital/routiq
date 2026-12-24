@@ -218,7 +218,6 @@
     },
     "eyebrow": "Parc opérationnel",
     "title": "Actifs",
-    "searchLabel": "Rechercher dans les actifs",
     "searchPlaceholder": "Code, plaque ou modèle…",
     "filterLabel": "Filtrer les actifs",
     "filters": {
@@ -250,13 +249,11 @@
       "WRITTEN_OFF": "Réformé",
       "GROUNDED": "À l'arrêt"
     },
-    "emptyEyebrow": "Votre parc commence ici",
     "emptyTitle": "Vos véhicules seront listés ici.",
     "loading": "Chargement des actifs…",
     "noResultsTitle": "Aucun actif trouvé",
     "noResultsHint": "Essayez un autre terme ou retirez les filtres.",
     "branchEmptyHint": "Aucun actif n'est rattaché à cette agence.",
-    "resetFilters": "Effacer les filtres",
     "loadMore": "Charger plus",
     "errorTitle": "Impossible de charger le parc",
     "errorHint": "La connexion a peut-être été interrompue. Vos données restent en sécurité.",
@@ -267,12 +264,10 @@
       "loadFailed": "Impossible de charger cette fiche.",
       "money": {
         "title": "Rentabilité",
-        "allTime": "Depuis l'enregistrement",
         "revenue": "Recettes",
         "expenses": "Dépenses",
         "net": "Résultat net",
         "byCategory": "Dépenses par catégorie",
-        "noExpenses": "Aucune dépense pour l'instant.",
         "nothingPosted": "Rien de compté pour cet actif."
       },
       "activities": {
@@ -591,8 +586,6 @@
     "retry": "Réessayer",
     "empty": "Aucun document pour cet actif.",
     "superseded": "Remplacé",
-    "renewal": "renouvellement",
-    "replacedBy": "Remplacé par",
     "expiry": {
       "expired": "Expiré",
       "expiringSoon": "Expire le {date}",
@@ -722,8 +715,6 @@
         "sourceReference": "Référence source",
         "postings": "Répartition",
         "asset": "Actif",
-        "postingAmount": "Montant",
-        "reversalChain": "Annulation",
         "directionDecides": "Au-dessus de votre seuil d'approbation : la Direction décide.",
         "reversesEntry": "Annulation de l'écriture {number}",
         "reversedByEntry": "Annulée par l'écriture {number}",
@@ -821,7 +812,6 @@
         "cancelledOn": "Annulée le {date}",
         "reason": "Motif : {reason}",
         "countsZero": "Compte pour 0 dans les totaux",
-        "countsHere": "Compte toujours en {month} : l'annulation se déduit en {cancelMonth}",
         "booksView": "Afficher les annulations sur leur propre ligne"
       }
     },
@@ -849,8 +839,6 @@
       "rejectDescription": "{number} · {what} · {amount}. {named, select, yes {Votre motif sera visible par {recorder}.} other {Votre motif sera visible par la personne qui l'a saisie.}} L'écriture reste dans l'historique comme rejetée et n'entre jamais dans les totaux.",
       "approved": "Écriture approuvée",
       "rejected": "Écriture rejetée",
-      "warningsLabel": "Avis",
-      "done": "Fermer",
       "noReceipt": "Pas de reçu",
       "decideRow": "{action} {number}"
     },
@@ -876,10 +864,7 @@
       "reasonPlaceholder": "Exemple : un reçu de carburant de ce mois est arrivé en retard",
       "cancel": "Annuler",
       "locked": "Mois clôturé",
-      "reopened": "Mois rouvert",
-      "warningsLabel": "Avis",
-      "warningSubmittedEntries": "Ce mois contient des écritures à approuver.",
-      "done": "Fermer"
+      "reopened": "Mois rouvert"
     },
     "edit": {
       "title": "Modifier l'écriture {number}",
@@ -1107,7 +1092,6 @@
         "title": "Relevés compteur",
         "delta": "({value} {unit})",
         "corrected": "{count, plural, one {# relevé corrigé} other {# relevés corrigés}}",
-        "allSuperseded": "Tous les relevés de cette activité ont été corrigés.",
         "units": {
           "ODOMETER": "km",
           "HOURS": "h"
@@ -1198,15 +1182,7 @@
       "readingAsset": "Véhicule",
       "readingType": "Unité",
       "readingValue": "Valeur",
-      "readingObservedAt": "Date et heure du relevé",
-      "addExpenseHint": "La dépense est rattachée à cette activité et à l'engin choisi.",
-      "expenseCategory": "Catégorie",
-      "expenseAmount": "Montant",
-      "expenseEconomicDate": "Date",
-      "expensePaymentMethod": "Moyen de paiement",
-      "expenseAsset": "Véhicule",
-      "expenseCounterparty": "Payé à (facultatif)",
-      "expenseDescription": "Description (facultatif)"
+      "readingObservedAt": "Date et heure du relevé"
     },
     "pickers": {
       "person": {
@@ -1424,9 +1400,7 @@
     },
     "metrics": {
       "thisWeek": "Cette semaine",
-      "thisWeekHint": "Démarrage depuis lundi",
       "incomplete": "Données incomplètes",
-      "incompleteHint": "Clôture avec exceptions",
       "weekKm": "Km cette semaine",
       "weekKmValue": "{km, number} km",
       "weekKmHint": "Selon les étapes saisies"
@@ -1566,7 +1540,6 @@
       "asset": "Actif",
       "choose": "Choisir",
       "description": "Description",
-      "categoryPlaceholder": "Freinage, pneumatique, moteur…",
       "issue": "Problème",
       "expectedCost": "Coût prévu",
       "summary": "Ce qui a été fait",
@@ -1656,7 +1629,6 @@
       "grounded": "À l'arrêt",
       "groundedHint": "Ne doivent pas rouler",
       "inProgress": "Ordres de travail en cours",
-      "inProgressHint": "Approuvés, pas encore terminés",
       "repairDays": "Durée moyenne de réparation",
       "repairDaysValue": "{days, number} j",
       "repairDaysHint": "{count, plural, =0 {Aucune réparation sur {window} jours} one {# réparation sur {window} jours} other {# réparations sur {window} jours}}"

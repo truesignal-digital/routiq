@@ -20,7 +20,6 @@
       }
     },
     "title": "Camions",
-    "searchLabel": "Rechercher dans les camions",
     "filterLabel": "Filtrer les camions",
     "emptyTitle": "Vos camions seront listés ici.",
     "loading": "Chargement des camions…",
@@ -130,9 +129,6 @@
     "detail": {
       "breadcrumb": "Trajet",
       "loading": "Chargement du trajet…",
-      "readings": {
-        "allSuperseded": "Tous les relevés de ce trajet ont été corrigés."
-      },
       "moneySummary": {
         "ownOnly": "Seules les écritures que vous avez saisies sur ce trajet.",
         "branchOnly": "Seules les écritures de vos agences sur ce trajet."
@@ -149,8 +145,7 @@
     },
     "actions": {
       "reasonPlaceholder": "Pourquoi rouvrir ce trajet ?",
-      "addLegHint": "Étape n° {legNo} de ce trajet.",
-      "addExpenseHint": "La dépense est rattachée à ce trajet et au camion choisi."
+      "addLegHint": "Étape n° {legNo} de ce trajet."
     },
     "notify": {
       "success": {

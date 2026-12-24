@@ -20,7 +20,6 @@
       }
     },
     "title": "Trucks",
-    "searchLabel": "Search trucks",
     "filterLabel": "Filter trucks",
     "emptyTitle": "Your trucks will be listed here.",
     "loading": "Loading trucks…",
@@ -128,9 +127,6 @@
     "detail": {
       "breadcrumb": "Trip",
       "loading": "Loading trip…",
-      "readings": {
-        "allSuperseded": "Every reading on this trip has been corrected."
-      },
       "moneySummary": {
         "ownOnly": "Only the entries you recorded on this trip.",
         "branchOnly": "Only the entries of your branches on this trip."
@@ -146,8 +142,7 @@
     },
     "actions": {
       "reasonPlaceholder": "Why reopen this trip?",
-      "addLegHint": "Leg no. {legNo} of this trip.",
-      "addExpenseHint": "The expense is attributed to this trip and to the chosen truck."
+      "addLegHint": "Leg no. {legNo} of this trip."
     },
     "notify": {
       "success": {
