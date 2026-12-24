@@ -9,8 +9,9 @@ import {
 } from "@routiq/contracts";
 import { FormDialog } from "@/components/command-form.js";
 import { ErrorState, LoadingState } from "@/components/page.js";
-import { formatDateRange, formatDayMonth, formatMoney, localizedLabel, profitOrLoss } from "@/lib/format.js";
+import { formatDayMonth, formatMoney, localizedLabel, profitOrLoss } from "@/lib/format.js";
 import { cn } from "@/lib/utils";
+import { windowWords } from "@/overview/window-label.js";
 import { nextStepSentences } from "@/next-step/next-step-text.js";
 import { TraceEntry } from "./TraceEntry.js";
 import { TraceHeader } from "./TraceHeader.js";
@@ -68,15 +69,6 @@ export function MoneyTrace({
     </FormDialog>
   );
 }
-
-const isWholeMonths = ({ from, to }: { from: string; to: string }): boolean => {
-  const dayAfter = new Date(`${to}T00:00:00Z`);
-  dayAfter.setUTCDate(dayAfter.getUTCDate() + 1);
-  return from.endsWith("-01") && dayAfter.getUTCDate() === 1;
-};
-
-const windowWords = (window: { from: string; to: string }, language: string | undefined): string =>
-  formatDateRange(window.from, window.to, language, { unit: isWholeMonths(window) ? "months" : "days" });
 
 function SumLevel({
   figure,

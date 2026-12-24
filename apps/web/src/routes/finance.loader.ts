@@ -1,5 +1,6 @@
 import { assetsQueryOptions } from "../assets/useAssets.js";
 import { canApproveEntries, canReadFinance, canReadFinanceEntries } from "../finance/permissions.js";
+import { searchWindow } from "../finance/entriesWindow.js";
 import { approvalsQueryOptions } from "../finance/useApprovals.js";
 import { entriesQueryOptions, type UseEntriesParams } from "../finance/useEntries.js";
 import { financeSummaryQueryOptions } from "../finance/useFinanceSummary.js";
@@ -14,6 +15,8 @@ interface MoneySearch {
   direction?: string | undefined;
   periodCode?: string | undefined;
   economicMonth?: string | undefined;
+  economicFrom?: string | undefined;
+  economicTo?: string | undefined;
   evidence?: string | undefined;
   assetId?: string | undefined;
   supplier?: string | undefined;
@@ -31,7 +34,8 @@ export async function financeEntries(args: LoaderArgs & { deps: MoneySearch }): 
   const s = await scope(args);
   // The screen reads nothing before this check; a direct link must not either.
   if (!canReadFinanceEntries(s.me?.role, s.me?.enabledModules)) return;
-  const { status, direction, economicMonth, assetId, supplier, category, view } = args.deps;
+  const { status, direction, assetId, supplier, category, view } = args.deps;
+  const window = searchWindow(args.deps);
   const periodCode = args.deps.periodCode?.trim() ?? "";
   const evidence = args.deps.evidence === "MISSING" ? "MISSING" : undefined;
   const books = view === "books" && canReadFinance(s.me?.role, s.me?.enabledModules);
@@ -48,7 +52,7 @@ export async function financeEntries(args: LoaderArgs & { deps: MoneySearch }): 
             ...(status ? { status } : {}),
             ...(direction ? { direction } : {}),
             ...(periodCode ? { periodCode } : {}),
-            ...(economicMonth ? { economicMonth } : {}),
+            ...(window ? { economicFrom: window.from, economicTo: window.to } : {}),
             ...(evidence ? { evidence } : {}),
             ...(assetId ? { assetId } : {}),
             ...(supplier ? { supplier } : {}),

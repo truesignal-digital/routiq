@@ -855,10 +855,10 @@
       "filters": {
         "status": "Statut",
         "ledger": "Comptabilisées et annulées",
-        "periodPlaceholder": "Période (AAAA-MM)",
+        "date": "Date",
         "asset": "Actif",
         "assetOption": "{code} — {name}",
-        "economicMonth": "Datées de {month}",
+        "accountingMonth": "Mois comptable : {month}",
         "supplier": "Fournisseur : {name}",
         "oneSupplier": "Un fournisseur",
         "category": "Catégorie : {name}",

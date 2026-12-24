@@ -427,6 +427,21 @@ describe("GET /v1/finance/entries/export (#429)", () => {
     expect(figures.check.get("B6")?.value).toBe(`Catégorie : ${books[0]?.category.labelFr}`);
   });
 
+  it("holds the days a figure was read over, and says which (#829)", async () => {
+    const from = `${current}-01`;
+    const to = `${current}-28`;
+    const filters = `economicFrom=${from}&economicTo=${to}`;
+    const list = await api.get(director.token, `/v1/finance/entries?limit=100&view=books&${filters}`);
+    const books = financialEntryListResponse.parse(list.body).entries;
+    const figures = checkFigures((await exported(director.token, filters)).file, FR);
+    expect(figures.books_.map((row) => row["N°"]?.value).sort()).toEqual(books.map((entry) => entry.entryNumber).sort());
+    expect(figures.entries).toEqual(figures.routiq);
+    expect(figures.check.get("B4")?.value).toMatch(new RegExp(`${current.slice(0, 4)}.*${current.slice(0, 4)}`));
+
+    const before = await exported(director.token, "economicFrom=2001-01-01&economicTo=2001-12-31");
+    expect(checkFigures(before.file, FR).books_).toEqual([]);
+  });
+
   it("refuses above the row limit with a stable code", async () => {
     const small = buildServer({ db: ctx.runtimeDb, authDb: ctx.db, logger: false, entryExportRowLimit: 2 });
     await small.ready();

@@ -855,10 +855,10 @@
       "filters": {
         "status": "Status",
         "ledger": "Posted and cancelled",
-        "periodPlaceholder": "Period (YYYY-MM)",
+        "date": "Date",
         "asset": "Asset",
         "assetOption": "{code} — {name}",
-        "economicMonth": "Dated {month}",
+        "accountingMonth": "Accounting month: {month}",
         "supplier": "Supplier: {name}",
         "oneSupplier": "One supplier",
         "category": "Category: {name}",
