@@ -299,9 +299,9 @@ export function WorkOrderSheet({
       : issues.find((issue) => issue.id === header.issue?.id);
   const safetyCritical = header.issue?.safetyCritical ?? false;
   const offTheRoad = linkedIssue?.assetUnavailable === true;
-  // The repair is over and the vehicle still stands: say who puts it back.
+  // While the vehicle stands, say who puts it back: never whoever did the repair.
   const release = useNextStep(
-    offTheRoad && header.status === "COMPLETED"
+    offTheRoad
       ? {
           after: "approve-work-order-closure",
           assetId: header.asset.id,
@@ -328,9 +328,7 @@ export function WorkOrderSheet({
             <span className="block font-semibold text-destructive">
               {t("maintenance.detail.unavailableTitle")}
             </span>
-            <span className="block text-muted-foreground">
-              {whoReleases === "" ? t("maintenance.detail.unavailableHint") : whoReleases}
-            </span>
+            {whoReleases !== "" && <span className="block text-muted-foreground">{whoReleases}</span>}
           </span>
         </div>
       )}
@@ -376,7 +374,7 @@ export function WorkOrderSheet({
           [
             t("maintenance.fields.issue"),
             header.issue === null ? (
-              t("maintenance.detail.preventive")
+              t("maintenance.create.noProblem")
             ) : (
               <span key="issue" className="flex flex-wrap items-center gap-1.5">
                 <span>{linkedIssue?.description ?? t("maintenance.detail.linkedIssue")}</span>
@@ -393,13 +391,6 @@ export function WorkOrderSheet({
           ],
         ]}
       />
-
-      <div>
-        <h3 className="text-xs text-muted-foreground">
-          {t("maintenance.fields.description")}
-        </h3>
-        <p className="mt-1 text-sm">{header.description}</p>
-      </div>
 
       <LabelledText label={t("maintenance.fields.summary")} text={detail?.summary} />
       <LabelledText label={t("maintenance.fields.cancelReason")} text={detail?.cancelReason} />

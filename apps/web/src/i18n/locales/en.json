@@ -1745,10 +1745,8 @@
       "otherBranchesCost": "Recorded in other branches",
       "loading": "Loading the chronology…",
       "loadFailed": "Could not load the chronology. Please try again.",
-      "preventive": "Preventive — no problem",
       "linkedIssue": "Linked problem",
-      "unavailableTitle": "Asset grounded",
-      "unavailableHint": "Only a return to service reopens availability."
+      "unavailableTitle": "Asset grounded"
     },
     "notify": {
       "success": {
@@ -4985,7 +4983,8 @@
       "other": "{who} {count, plural, one {repairs} other {repair}} it next.",
       "then": "Then {who} {count, plural, one {repairs} other {repair}} it.",
       "you": "You can repair it.",
-      "nobody": "Nobody in the company can repair it yet."
+      "nobody": "Nobody in the company can repair it yet.",
+      "thenYou": "Then you can repair it."
     },
     "release": {
       "other": "The asset cannot be used until {who} {count, plural, one {puts} other {put}} it back in service.",

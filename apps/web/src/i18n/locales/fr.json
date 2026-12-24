@@ -1745,10 +1745,8 @@
       "otherBranchesCost": "Enregistré dans d'autres agences",
       "loading": "Chargement de la chronologie…",
       "loadFailed": "Impossible de charger la chronologie. Veuillez réessayer.",
-      "preventive": "Préventif — aucun problème",
       "linkedIssue": "Problème lié",
-      "unavailableTitle": "Actif immobilisé",
-      "unavailableHint": "Seule la remise en service rouvre la disponibilité."
+      "unavailableTitle": "Actif immobilisé"
     },
     "notify": {
       "success": {
@@ -4985,7 +4983,8 @@
       "other": "{who} {count, plural, one {s'occupe} other {s'occupent}} ensuite de la réparation.",
       "then": "Ensuite, {who} {count, plural, one {s'occupe} other {s'occupent}} de la réparation.",
       "you": "Vous pouvez faire la réparation.",
-      "nobody": "Personne dans l'entreprise ne peut encore s'occuper de la réparation."
+      "nobody": "Personne dans l'entreprise ne peut encore s'occuper de la réparation.",
+      "thenYou": "Ensuite, vous pouvez faire la réparation."
     },
     "release": {
       "other": "L'actif ne peut pas servir tant que {who} ne {count, plural, one {l'a} other {l'ont}} pas remis en service.",

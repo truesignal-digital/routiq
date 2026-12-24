@@ -78,14 +78,14 @@ export function useWorkOrderColumns(money: WorkOrderMoneyShown): DataTableColumn
           label: t("maintenance.workOrders.columns.description"),
         },
         cell: ({ row }) => (
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-1.5 whitespace-normal">
             {row.original.issue?.safetyCritical === true && (
               <ShieldAlert
                 className="size-3.5 shrink-0 text-destructive"
                 aria-label={t("maintenance.issues.safetyCritical")}
               />
             )}
-            <span>{row.original.description}</span>
+            <span className="line-clamp-2">{row.original.description}</span>
           </span>
         ),
       },
@@ -182,7 +182,7 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
         id: "description",
         header: t("maintenance.issues.columns.description"),
         meta: { phone: "title", label: t("maintenance.issues.columns.description") },
-        cell: ({ row }) => row.original.description,
+        cell: ({ row }) => <span className="line-clamp-2 whitespace-normal">{row.original.description}</span>,
       },
       {
         id: "safetyCritical",
