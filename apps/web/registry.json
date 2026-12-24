@@ -99,6 +99,7 @@
         }
       ],
       "registryDependencies": [
+        "back-button",
         "button"
       ],
       "dependencies": []
@@ -114,6 +115,7 @@
         }
       ],
       "registryDependencies": [
+        "back-button",
         "button"
       ],
       "dependencies": [
@@ -409,6 +411,21 @@
       ]
     },
     {
+      "name": "back-button",
+      "type": "registry:lib",
+      "files": [
+        {
+          "path": "src/lib/back-button.ts",
+          "type": "registry:file",
+          "target": "lib/back-button.ts"
+        }
+      ],
+      "registryDependencies": [],
+      "dependencies": [
+        "@tanstack/react-router"
+      ]
+    },
+    {
       "name": "error-message",
       "type": "registry:lib",
       "files": [
@@ -555,6 +572,7 @@
         }
       ],
       "registryDependencies": [
+        "back-button",
         "button"
       ],
       "dependencies": [
@@ -629,7 +647,9 @@
           "target": "components/ui/drawer.tsx"
         }
       ],
-      "registryDependencies": [],
+      "registryDependencies": [
+        "back-button"
+      ],
       "dependencies": [
         "@base-ui/react"
       ]
@@ -1141,6 +1161,7 @@
         }
       ],
       "registryDependencies": [
+        "back-button",
         "button",
         "dialog",
         "sheet",

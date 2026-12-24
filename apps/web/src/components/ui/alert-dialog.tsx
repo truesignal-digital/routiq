@@ -1,11 +1,26 @@
 import * as React from "react"
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog"
 
+import { useBackButton } from "@/lib/back-button"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 
-function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
-  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
+function AlertDialog({
+  open,
+  onOpenChange,
+  ...props
+}: Omit<AlertDialogPrimitive.Root.Props, "onOpenChange"> & {
+  onOpenChange?: ((open: boolean) => void) | undefined
+}) {
+  useBackButton(open === true, () => onOpenChange?.(false))
+  return (
+    <AlertDialogPrimitive.Root
+      data-slot="alert-dialog"
+      open={open}
+      onOpenChange={(next) => onOpenChange?.(next)}
+      {...props}
+    />
+  )
 }
 
 function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {

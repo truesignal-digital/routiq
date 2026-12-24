@@ -59,11 +59,14 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
   const [editing, setEditing] = useState<SupplierListItem>();
   const suppliersQuery = useSuppliers(supplierListParams(filterValues));
   const suppliers = suppliersQuery.data?.pages.flatMap((page) => page.items) ?? [];
-  const nothingShown =
-    suppliersQuery.isSuccess && suppliers.length === 0 && Object.values(filterValues).every((value) => value === "");
+  const unfiltered = Object.values(filterValues).every((value) => value === "");
+  const nothingShown = suppliersQuery.isSuccess && suppliers.length === 0 && unfiltered;
   // An empty list may still hide inactive suppliers; only a company with none at all loses the toolbar.
   const inactiveQuery = useSuppliers({ includeInactive: "true" }, nothingShown);
   const noneYet = nothingShown && inactiveQuery.data?.pages.every((page) => page.items.length === 0) === true;
+  const loading = suppliersQuery.isPending || (nothingShown && inactiveQuery.isPending);
+  // The toolbar waits for the first answer: shown and then taken away, it would pull the page up.
+  const showToolbar = !noneYet && !(loading && unfiltered);
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ["ws", session?.workspaceSlug, "suppliers"] });
 
@@ -162,7 +165,7 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
       <PageHeader
         title={t("suppliers.title")}
         actions={
-          canRegister && !noneYet ? (
+          canRegister ? (
             <Button type="button" onClick={() => setRegistering(true)}>
               <Plus className="size-4" aria-hidden />
               {label("register-supplier")}
@@ -183,7 +186,7 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
           <DataTable
             columns={columns}
             data={suppliers}
-            {...(noneYet ? {} : { filters })}
+            {...(showToolbar ? { filters } : {})}
             filterValues={filterValues}
             onFilterChange={setFilterValues}
             primaryColumn={PRIMARY_COLUMN}
@@ -196,15 +199,12 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
               pageSize: LIST_LIMIT_DEFAULT,
             }}
             emptyState={
-              suppliersQuery.isPending || (nothingShown && inactiveQuery.isPending) ? (
+              loading ? (
                 <LoadingState label={t("suppliers.loading")} />
               ) : (
                 <EmptyState
                   icon={<Store className="size-7" aria-hidden />}
                   message={t(noneYet ? "suppliers.empty" : "suppliers.noMatch")}
-                  {...(noneYet && canRegister
-                    ? { action: { label: label("register-supplier"), onClick: () => setRegistering(true) } }
-                    : {})}
                 />
               )
             }

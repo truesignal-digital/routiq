@@ -33,6 +33,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { useBackButton } from "@/lib/back-button"
 import { errorMessage } from "@/lib/error-message.js"
 import { useCommandLabel, type CommandLabelRef } from "@/commands/labels.js"
 import { cn } from "@/lib/utils"
@@ -208,15 +209,18 @@ export function formDialogClassName(width: FormDialogWidth = "record"): string {
 export function RecordSheet({
   open = true,
   onClose,
+  closesOnBack = true,
   children,
 }: {
   open?: boolean | undefined
   onClose: () => void
+  /** Off when the address names the record, so Back closes it on its own. */
+  closesOnBack?: boolean | undefined
   children: ReactNode
 }) {
   const isMobile = useIsMobile()
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+    <Sheet open={open} closesOnBack={closesOnBack} onOpenChange={(next) => !next && onClose()}>
       <SheetContent
         side={isMobile ? "bottom" : "right"}
         className={cn(
@@ -376,10 +380,11 @@ export function FormDialog({
   )
 }
 
-/** The way back from a form, asking first when something was typed. */
+/** The way back from a form, asking first when something was typed. The phone's Back button takes it too. */
 function BackButton({ back, className }: { back: CommandFormBack; className?: string | undefined }) {
   const { t } = useTranslation()
   const goBack = useGuardedDismiss(back.onBack)
+  useBackButton(true, goBack)
   return (
     <button
       type="button"

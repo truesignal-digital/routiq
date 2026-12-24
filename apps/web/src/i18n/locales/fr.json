@@ -392,7 +392,9 @@
         "openMoney": "Ouvrir Argent"
       },
       "km": {
-        "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# véhicule} other {# véhicules}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucune activité terminée} one {# activité n’a pas de km} other {# activités n’ont pas de km}}."
+        "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# véhicule} other {# véhicules}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucune activité terminée} one {# activité n’a pas de km} other {# activités n’ont pas de km}}.",
+        "cost": "Ce mois-ci, chaque km a coûté {amount}.",
+        "costInfo": "L’argent dépensé pour les véhicules divisé par leurs km. Le calcul compte {count, plural, one {le # véhicule} other {les # véhicules}} dont les km et les dépenses sont connus."
       },
       "board": {
         "title": "Tableau de la flotte",

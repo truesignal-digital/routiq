@@ -32,7 +32,7 @@ export function RecordPanel() {
 
   return (
     <>
-      <RecordSheet open={current !== undefined} onClose={panel.close}>
+      <RecordSheet open={current !== undefined} onClose={panel.close} closesOnBack={false}>
         {current !== undefined && (
           <>
             {previous !== undefined && (

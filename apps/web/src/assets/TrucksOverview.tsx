@@ -12,7 +12,7 @@ import { ToDoList, type ToDoItem } from "@/components/overview/to-do-list.js";
 import { ErrorState } from "@/components/page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDate, formatDateRange, formatPercent, localizedLabel, profitOrLoss } from "@/lib/format.js";
+import { formatDate, formatDateRange, formatMoney, formatPercent, localizedLabel, profitOrLoss } from "@/lib/format.js";
 import { contributes } from "@/modules/manifest.js";
 import {
   FLEET_DOCUMENT_WINDOW_DAYS,
@@ -98,7 +98,12 @@ export function TrucksOverview() {
           isError={overviewQuery.isError || summaryQuery.isError}
         />
       )}
-      {usageQuery.data !== undefined && <KmCoverage usage={usageQuery.data} />}
+      {usageQuery.data !== undefined && (
+        <div className="-mt-2 flex flex-col gap-1 empty:hidden">
+          <CostPerKm usage={usageQuery.data} />
+          <KmCoverage usage={usageQuery.data} />
+        </div>
+      )}
 
       <FleetBoardCard usage={usageQuery.data} isPending={usageQuery.isPending} isError={usageQuery.isError} onRetry={() => void usageQuery.refetch()} />
 
@@ -292,6 +297,21 @@ function onTheRoadTile(usage: FleetUsageResponse | undefined, t: Translate, lang
   };
 }
 
+/** The server sends money only to the roles that read it, and no figure until a truck has both km and expenses. */
+function CostPerKm({ usage }: { usage: FleetUsageResponse }) {
+  const { t } = useTranslation();
+  const cost = usage.money?.period.costPerKmMinor ?? null;
+  if (usage.money === null || cost === null) return null;
+  return (
+    <p data-slot="cost-per-km" className="flex items-center text-sm tabular-nums">
+      {t("assets.overview.km.cost", { amount: formatMoney(cost, { currency: usage.money.currency }) })}
+      <InfoButton className="ms-0">
+        {t("assets.overview.km.costInfo", { count: usage.money.period.vehicles })}
+      </InfoButton>
+    </p>
+  );
+}
+
 /** Said only when some km are unknown: every per-km figure leaves those out. */
 function KmCoverage({ usage }: { usage: FleetUsageResponse }) {
   const { t } = useTranslation();
@@ -303,7 +323,7 @@ function KmCoverage({ usage }: { usage: FleetUsageResponse }) {
   const decreased = usage.vehicles.filter((vehicle) => vehicle.period?.readingDecreased === true).length;
   if (knownVehicles === vehicles && decreased === 0) return null;
   return (
-    <p data-slot="km-coverage" className="-mt-2 text-xs text-muted-foreground">
+    <p data-slot="km-coverage" className="text-xs text-muted-foreground">
       {knownVehicles < vehicles &&
         (usage.trips === null
           ? // Trips off: only readings can give km (#755), so no trip is "missing".

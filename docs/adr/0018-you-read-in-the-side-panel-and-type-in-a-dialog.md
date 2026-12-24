@@ -30,6 +30,8 @@ Rules:
 - One form at a time. A form that needs a missing person or supplier creates it
   inline or in one dialog over it, never a third layer.
 - Closing any form with something typed asks first, decisions included.
+- The phone's Back button closes the window on top, one at a time, and asks the
+  same question. It never leaves the page while a window is open.
 - More than 4 groups or 14 fields is still a full page.
 
 Alternatives:
