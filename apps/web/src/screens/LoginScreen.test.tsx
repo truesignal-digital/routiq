@@ -63,7 +63,7 @@ describe("login form", () => {
     const user = userEvent.setup();
     renderLogin();
 
-    await user.type(screen.getByLabelText("Workspace"), "sotrafret");
+    await user.type(screen.getByLabelText("Company code"), "sotrafret");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     await waitFor(() =>
@@ -81,7 +81,7 @@ describe("login form", () => {
     const user = userEvent.setup();
     renderLogin();
 
-    await user.type(screen.getByLabelText("Workspace"), "sotrafret");
+    await user.type(screen.getByLabelText("Company code"), "sotrafret");
     await user.type(screen.getByLabelText("Username"), "amina");
     const pin = screen.getByLabelText("PIN code");
     await user.type(pin, "1234");
@@ -89,7 +89,7 @@ describe("login form", () => {
 
     const banner = await screen.findByRole("alert");
     expect(banner.textContent).toContain(
-      "Incorrect workspace, username, or PIN.",
+      "Incorrect company code, username or PIN.",
     );
     expect((pin as HTMLInputElement).value).toBe("");
     expect(mocks.navigate).not.toHaveBeenCalled();
@@ -111,7 +111,7 @@ describe("login form", () => {
     client.setQueryData(["ws", "sotrafret", "me"], { role: "ADMIN" });
     renderLogin(client);
 
-    await user.type(screen.getByLabelText("Workspace"), "sotrafret");
+    await user.type(screen.getByLabelText("Company code"), "sotrafret");
     await user.type(screen.getByLabelText("Username"), "amina");
     await user.type(screen.getByLabelText("PIN code"), "1234");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
@@ -164,7 +164,7 @@ describe("login form", () => {
     const user = userEvent.setup();
     renderLogin();
 
-    await user.type(screen.getByLabelText("Workspace"), "sotrafret");
+    await user.type(screen.getByLabelText("Company code"), "sotrafret");
     await user.type(screen.getByLabelText("Username"), "amina");
     await user.type(screen.getByLabelText("PIN code"), "1234");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
@@ -187,6 +187,21 @@ describe("login form", () => {
     clearSessionEndedNotice();
   });
 
+  it("shows the PIN on request and hides it again", async () => {
+    const user = userEvent.setup();
+    renderLogin();
+    const pin = screen.getByLabelText<HTMLInputElement>("PIN code");
+    await user.type(pin, "1234");
+    expect(pin.type).toBe("password");
+
+    await user.click(screen.getByRole("button", { name: "Show the PIN" }));
+    expect(pin.type).toBe("text");
+    expect(pin.value).toBe("1234");
+
+    await user.click(screen.getByRole("button", { name: "Hide the PIN" }));
+    expect(pin.type).toBe("password");
+  });
+
   it("shows no session notice on an ordinary visit", () => {
     renderLogin();
     expect(screen.queryByText("Your session has ended. Sign in again.")).toBeNull();
@@ -204,7 +219,7 @@ describe("first sign-in", () => {
     const user = userEvent.setup();
     renderLogin();
 
-    await user.type(screen.getByLabelText("Workspace"), "sotrafret");
+    await user.type(screen.getByLabelText("Company code"), "sotrafret");
     await user.type(screen.getByLabelText("Username"), "amina");
     await user.type(screen.getByLabelText("PIN code"), "4821");
     await user.click(screen.getByRole("button", { name: "Sign in" }));

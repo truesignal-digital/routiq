@@ -30,7 +30,7 @@ function useKindOptions() {
   return SUPPLIER_KINDS.map((kind) => ({ value: kind, label: t(`suppliers.kinds.${kind}`) }));
 }
 
-/** A new supplier from the Suppliers list: a name, a kind, a phone if known. */
+/** A new supplier from the Suppliers list: a name, a phone if known, and what it sells. */
 export function RegisterSupplierForm({
   client = commandClient,
   defaultKind,
@@ -53,12 +53,10 @@ export function RegisterSupplierForm({
       kind="record"
       form={form}
       title={label("register-supplier")}
-      description={t("suppliers.form.registerDescription")}
-      hint={t("suppliers.form.hint")}
     >
       <TextField name="displayName" label={t("suppliers.fields.displayName")} maxLength={160} />
-      <ChoiceField name="kind" label={t("suppliers.fields.kind")} options={kinds} />
       <TextField name="phone" label={t("suppliers.fields.phone")} maxLength={40} autoComplete="tel" />
+      <ChoiceField name="kind" label={t("suppliers.fields.kind")} options={kinds} />
     </FormLayout>
   );
 }
@@ -121,8 +119,8 @@ export function EditSupplierForm({
       description={t("suppliers.form.editDescription")}
     >
       <TextField name="displayName" label={t("suppliers.fields.displayName")} maxLength={160} />
-      <ChoiceField name="kind" label={t("suppliers.fields.kind")} options={kinds} />
       <TextField name="phone" label={t("suppliers.fields.phone")} maxLength={40} autoComplete="tel" />
+      <ChoiceField name="kind" label={t("suppliers.fields.kind")} options={kinds} />
       <ChoiceField
         name="active"
         label={t("suppliers.fields.active")}

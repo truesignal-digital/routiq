@@ -38,7 +38,7 @@ describeCommandForm("PurchaseReceiptForm", {
   command: "receive-purchase-order",
   render: ({ client, onDismiss }) => <PurchaseReceiptForm order={order} client={client} onDismiss={onDismiss} />,
   opened: () => {
-    expect(document.querySelector("[data-slot=receipt-order]")?.textContent).toMatch(/PO-0004.*Garage Akwa/);
+    expect(document.querySelector("[data-slot=receipt-order]")?.textContent).toMatch(/Garage Akwa.*PO-0004/);
     expect(line("Filtre à huile").getByLabelText<HTMLInputElement>("Put in the store").value).toBe("8");
     expect(line("Plaquettes de frein").getByLabelText<HTMLInputElement>("Put in the store").value).toBe("2");
     expect(screen.queryByRole("group", { name: "Pneu 315/80" })).toBeNull();

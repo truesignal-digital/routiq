@@ -203,25 +203,6 @@ export function AddMemberDialog({
 
             <FormField
               control={form.control}
-              name="username"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("users.form.username")}</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="text"
-                      autoComplete="off"
-                      autoCapitalize="none"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
               name="role"
               render={({ field }) => (
                 <FormItem>
@@ -253,6 +234,25 @@ export function AddMemberDialog({
               value={branchScope}
               onChange={setBranchScope}
               allowAll={actorScope === "ALL"}
+            />
+
+            <FormField
+              control={form.control}
+              name="username"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t("users.form.username")}</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="text"
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
 
             <FormField

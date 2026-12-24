@@ -181,7 +181,7 @@ describe("AddMemberDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Ajouter l'utilisateur" }));
 
     expect(
-      await screen.findByText("Ce nom d'utilisateur est déjà pris dans votre espace."),
+      await screen.findByText("Quelqu'un dans votre entreprise a déjà cet identifiant."),
     ).toBeTruthy();
     // The form stays open on the field that has to change.
     expect(onOpenChange).not.toHaveBeenCalledWith(false);

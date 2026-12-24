@@ -179,7 +179,7 @@ describe("CreateBranchDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Créer l'agence" }));
 
     expect(
-      await screen.findByText("Ce code d'agence existe déjà dans votre espace."),
+      await screen.findByText("Ce code d'agence existe déjà dans votre entreprise."),
     ).toBeTruthy();
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
@@ -222,9 +222,9 @@ describe("CreateBranchDialog", () => {
     await fillForm("CTR", "Centre");
     await userEvent.click(screen.getByRole("button", { name: "Créer l'agence" }));
 
-    await screen.findByText("Ce nom d'agence existe déjà dans votre espace.");
+    await screen.findByText("Ce nom d'agence existe déjà dans votre entreprise.");
     expect(messageDescribing("Nom")).toContain(
-      "Ce nom d'agence existe déjà dans votre espace.",
+      "Ce nom d'agence existe déjà dans votre entreprise.",
     );
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });

@@ -155,10 +155,7 @@ export function CreateBranchDialog({
 
   return (
     <FormDialog open={open} onClose={() => onOpenChange(false)}>
-        <FormDialogHeader
-          title={label("create-branch")}
-          description={t("branches.add.description")}
-        />
+        <FormDialogHeader title={label("create-branch")} />
 
         <Form {...form}>
           <form
@@ -167,6 +164,20 @@ export function CreateBranchDialog({
           >
             <FormDialogFields>
             {errorCode && <ErrorBanner code={errorCode} />}
+
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t("branches.form.name")}</FormLabel>
+                  <FormControl>
+                    <Input type="text" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <FormField
               control={form.control}
@@ -188,20 +199,6 @@ export function CreateBranchDialog({
                     />
                   </FormControl>
                   <FormDescription>{t("branches.form.codeHint")}</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("branches.form.name")}</FormLabel>
-                  <FormControl>
-                    <Input type="text" {...field} />
-                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}

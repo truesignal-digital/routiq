@@ -32,6 +32,7 @@ import { stockLevelsParams, useStockLevels, type PartsShown } from "@/stock/useS
 import { formatMoney } from "@/lib/format.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 import { OpenWork } from "@/stock/OpenWork.js";
+import { PageStartProvider } from "@/stock/page-start.js";
 
 type StockTab = "overview" | "parts" | "movements" | "counts" | "orders" | "transfers";
 
@@ -73,6 +74,7 @@ export function StockScreen() {
   const showCounts = canReadCounts(me?.role);
   const showOrders = canReadPurchaseOrders(me?.role, me?.enabledModules);
   const [starting, setStarting] = useState<"receive" | "count" | undefined>(undefined);
+  const [startSlot, setStartSlot] = useState<HTMLElement | null>(null);
   const tab = stockTabOf(useMatches({ select: (matches) => matches.at(-1)?.routeId }));
 
   if (tab === "overview" && me !== undefined && !seesValue) return <Navigate to="/stock/parts" replace />;
@@ -99,17 +101,17 @@ export function StockScreen() {
       tabs={tabs}
       active={tab}
       action={
-        // One start per tab; the two order tabs carry their own.
-        tab === "counts"
+        // One start per tab; the two order tabs put their own here.
+        tab === "orders" || tab === "transfers"
+          ? <div ref={setStartSlot} className="contents" />
+          : tab === "counts"
           ? canCount && (
               <Button type="button" onClick={() => setStarting("count")}>
                 <ClipboardCheck className="size-4" aria-hidden />
                 {label("count-stock")}
               </Button>
             )
-          : tab !== "orders" &&
-            tab !== "transfers" &&
-            canReceive && (
+          : canReceive && (
               <Button type="button" onClick={() => setStarting("receive")}>
                 <PackagePlus className="size-4" aria-hidden />
                 {label("receive-stock")}
@@ -121,7 +123,11 @@ export function StockScreen() {
       {tab === "parts" && <PartsTab />}
       {tab === "movements" && <StockMovements />}
       {tab === "counts" && <CountsTab />}
-      {(tab === "orders" || tab === "transfers") && <Outlet />}
+      {(tab === "orders" || tab === "transfers") && (
+        <PageStartProvider value={startSlot}>
+          <Outlet />
+        </PageStartProvider>
+      )}
       {starting === "receive" && <ReceivePartsForm onDismiss={() => setStarting(undefined)} />}
       {starting === "count" && <CountStockForm onDismiss={() => setStarting(undefined)} />}
     </ModulePage>
@@ -156,6 +162,8 @@ function PartsTab() {
   const [creating, setCreating] = useState(false);
 
   const itemsQuery = useStockLevels(stockLevelsParams(shown));
+  // Asked once per store: an empty answer means there is nothing under the chip.
+  const belowZero = useStockLevels(stockLevelsParams("negative")).data?.pages[0];
   const items = itemsQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const firstPage = itemsQuery.data?.pages[0];
   const total = firstPage?.total ?? null;
@@ -198,7 +206,9 @@ function PartsTab() {
             ...(firstPage?.minimumsChecked === true || shown === "low"
               ? [{ key: "low" as const, label: t("stock.parts.filters.low") }]
               : []),
-            { key: "negative", label: t("stock.parts.filters.negative") },
+            ...((belowZero?.items.length ?? 0) > 0 || shown === "negative"
+              ? [{ key: "negative" as const, label: t("stock.parts.filters.negative") }]
+              : []),
             { key: "all", label: t("stock.parts.filters.all") },
           ]}
         />
@@ -210,7 +220,7 @@ function PartsTab() {
         hasMore={itemsQuery.hasNextPage}
       />
 
-      {total !== null && (
+      {total !== null && items.length > 0 && (
         // The total of every part the filter matches: the sum of the rows'
         // exact values, to the franc, once every page is loaded (#760).
         <p data-slot="stock-levels-total" className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-lg bg-muted/50 px-4 py-3 text-sm">
