@@ -58,7 +58,7 @@ describe("renewalDefaults", () => {
       artifactCount: 0,
       artifacts: [],
     })).toEqual({
-      typeCode: "INSURANCE",
+      documentTypeCode: "INSURANCE",
       title: "Fleet cover",
       documentNumber: "POL-42",
       issuedAt: "2026-01-01",

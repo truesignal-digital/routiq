@@ -2,13 +2,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { recordMeterReadingPayload } from "@routiq/contracts";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { sessionStore } from "../auth/store.js";
 import type { CommandClient, SubmitResult } from "../commands/client.js";
 import { i18n } from "../i18n/index.js";
+import { describeCommandForm } from "../test/form-harness.js";
 import { ReadingForm } from "./ReadingForm.js";
 
 const mocks = vi.hoisted(() => ({ toastAdd: vi.fn(), useAssets: vi.fn() }));
@@ -98,7 +99,39 @@ afterEach(() => {
   cleanup();
 });
 
+async function pickVehicle(user: UserEvent) {
+  await user.click(screen.getByRole("combobox", { name: "Vehicle" }));
+  await user.click(await screen.findByRole("option", { name: /^DLA-T-001/ }));
+}
+
+describeCommandForm("ReadingForm with no vehicle given", {
+  command: "record-meter-reading",
+  render: ({ client, onDismiss }) => <ReadingForm surface="dialog" client={client} onDismiss={onDismiss} />,
+  opened: () => {
+    expect(screen.getByRole("combobox", { name: "Vehicle" })).toBeTruthy();
+    expect((screen.getByLabelText("Reading date and time") as HTMLInputElement).value).not.toBe("");
+  },
+  fill: async (user) => {
+    await pickVehicle(user);
+    await user.type(screen.getByLabelText("Value"), "412850");
+    fireEvent.change(screen.getByLabelText("Reading date and time"), { target: { value: "2026-09-25T07:40" } });
+  },
+  payload: {
+    readingId: expect.any(String) as string,
+    assetId: ASSET_ID,
+    readingType: "ODOMETER",
+    value: 412_850,
+    observedAt: expect.stringMatching(/^2026-09-25T07:40:00[+-]\d{2}:\d{2}$/) as string,
+    source: "MANUAL",
+  },
+});
+
 describe("ReadingForm on a vehicle's record panel", () => {
+  // The harness above puts the language back to French when it is done.
+  beforeAll(async () => {
+    await i18n.changeLanguage("en");
+  });
+
   it("fixes the vehicle, needs no trip, and says what the meter last read", async () => {
     const client = recordingClient(committed);
     const onDone = vi.fn();
@@ -191,5 +224,22 @@ describe("ReadingForm on a vehicle's record panel", () => {
     expect(screen.getByLabelText("Value")).toBeTruthy();
     expect(onDismiss).not.toHaveBeenCalled();
     expect(mocks.toastAdd).not.toHaveBeenCalled();
+  });
+
+  it("reads in the unit of the picked vehicle's own meter, and shows its last reading", async () => {
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ branch: { code: "DLA" }, lastReading: { readingType: "HOURS", value: 900 } }),
+    );
+    const client = recordingClient(committed);
+    const user = userEvent.setup();
+    renderInPanel(<ReadingForm surface="panel" client={client} onDismiss={vi.fn()} />);
+
+    await pickVehicle(user);
+    expect(await screen.findByText("Last reading: 900 h")).toBeTruthy();
+    await user.type(screen.getByLabelText("Value"), "950");
+    await user.click(screen.getByRole("button", { name: "Record the reading" }));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]!.payload).toMatchObject({ assetId: ASSET_ID, readingType: "HOURS", value: 950 });
+    vi.unstubAllGlobals();
   });
 });

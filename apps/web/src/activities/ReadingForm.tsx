@@ -1,35 +1,35 @@
-import { useRef, useState } from "react";
-import { DateTimeField } from "@/components/date-field";
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { z } from "zod";
+import { recordMeterReadingPayload } from "@routiq/contracts";
 import { useCommandLabel } from "@/commands/labels.js";
-import type { z } from "zod";
-import type { recordMeterReadingPayload } from "@routiq/contracts";
-import {
-  CommandForm,
-  useCommandSubmission,
-  type CommandFormBack,
-  type CommandSurface,
-} from "@/components/command-form.js";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import type { CommandFormBack } from "@/components/command-form.js";
+import { DateTimeField } from "@/components/form/date-fields.js";
+import { ChoiceField, ReadingField } from "@/components/form/fields.js";
+import { FormLayout, FormOptional } from "@/components/form/form-layout.js";
+import { VehicleField } from "@/components/form/search-field.js";
+import { useCommandForm, type CommandFormSent } from "@/components/use-command-form.js";
 import { PinnedAssetField } from "../assets/PinnedAssetField.js";
+import { useChosenAsset } from "../assets/useChosenAsset.js";
 import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
-import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
-import { notifyCommandSuccess } from "../lib/notify.js";
-import { localToIso, nowLocal, wholeNumber } from "./local-time.js";
+import { createCommandIntent } from "../commands/intent.js";
+import { localToIso, nowLocal } from "./local-time.js";
 import { READING_TYPES } from "./sheet/form.js";
 
 type ReadingPayload = z.infer<typeof recordMeterReadingPayload>;
 type ReadingType = (typeof READING_TYPES)[number];
+
+/** One reading as it is typed; the clock and the meter's own unit are added on sending. */
+const readingValues = z.object({
+  assetId: recordMeterReadingPayload.shape.assetId,
+  value: recordMeterReadingPayload.shape.value,
+  observedAt: z.iso.datetime({ local: true }),
+  /** Unset, it is the unit the vehicle's meter was last read in. */
+  readingType: z.enum(READING_TYPES).optional(),
+});
+type ReadingValues = z.infer<typeof readingValues>;
 
 /** One asset a trip's reading may be taken on. */
 export interface ReadingAssetChoice {
@@ -44,15 +44,15 @@ export interface LastReading {
 }
 
 /**
- * Which asset the reading is on: one of a trip's trucks, chosen in the form,
- * or the one vehicle the form was opened from.
+ * Which asset the reading is on: the one vehicle the form was opened from, one
+ * of a trip's trucks, or, with neither, any vehicle picked in the form.
  */
 export type ReadingTarget =
-  | { assets: readonly ReadingAssetChoice[] }
+  | { assets?: readonly ReadingAssetChoice[] | undefined }
   | { pinnedAssetId: string; pinnedAssetLabel?: string | undefined };
 
 export type ReadingFormProps = ReadingTarget & {
-  surface: CommandSurface;
+  surface: "dialog" | "panel";
   /** The trip the reading belongs to; a standalone reading has none. */
   activityId?: string | undefined;
   lastReading?: LastReading | undefined;
@@ -67,173 +67,95 @@ export type ReadingFormProps = ReadingTarget & {
  * was captured: one below the last is kept and flagged, never refused.
  */
 export function ReadingForm(props: ReadingFormProps) {
-  const { surface, activityId, lastReading, back, onDone, onDismiss } = props;
+  const { surface, activityId, back, onDone, onDismiss } = props;
   const client = props.client ?? commandClient;
   const pinnedAssetId = "pinnedAssetId" in props ? props.pinnedAssetId : undefined;
-  const choices = "assets" in props ? props.assets : [];
+  const choices = "assets" in props ? props.assets : undefined;
+  const asksVehicle = pinnedAssetId === undefined && choices === undefined;
 
   const { t } = useTranslation();
   const label = useCommandLabel();
   const queryClient = useQueryClient();
   const session = useActiveSession();
-  const submission = useCommandSubmission();
 
-  const readingId = useRef(crypto.randomUUID());
-  const [chosenAssetId, setAssetId] = useState(choices[0]?.assetId ?? "");
-  const [readingType, setReadingType] = useState<ReadingType>(
-    lastReading?.readingType ?? "ODOMETER",
-  );
-  const [valueRaw, setValueRaw] = useState("");
-  const [observedAt, setObservedAt] = useState(() => nowLocal());
-  const intent = useRef<CommandIntent<ReadingPayload> | undefined>(undefined);
+  const [readingId] = useState(() => crypto.randomUUID());
+  const [intent] = useState(() => createCommandIntent<ReadingPayload>(client, "record-meter-reading", 1));
 
-  const assetId = pinnedAssetId ?? chosenAssetId;
-  const value = wholeNumber(valueRaw);
-  const ready = assetId !== "" && value !== undefined && observedAt !== "";
-
-  // Every activity read, and — for a vehicle's own reading — that vehicle's
-  // detail, whose last reading just moved.
-  const invalidate = async () => {
-    await queryClient.invalidateQueries({
-      queryKey: ["ws", session?.workspaceSlug, "activities"],
+  async function send(values: ReadingValues): Promise<CommandFormSent> {
+    const result = await intent.submit({
+      readingId,
+      assetId: values.assetId,
+      readingType: values.readingType ?? meterUnit,
+      value: values.value,
+      observedAt: localToIso(values.observedAt),
+      source: "MANUAL",
+      ...(activityId === undefined ? {} : { activityId }),
     });
-    if (pinnedAssetId !== undefined) {
-      await queryClient.invalidateQueries({
-        queryKey: ["ws", session?.workspaceSlug, "asset", pinnedAssetId],
-      });
-    }
-  };
-
-  async function submit() {
-    if (!ready || value === undefined) return;
-    const result = await submission.run(() => {
-      intent.current ??= createCommandIntent<ReadingPayload>(
-        client,
-        "record-meter-reading",
-        1,
-      );
-      return intent.current.submit({
-        readingId: readingId.current,
-        assetId,
-        readingType,
-        value,
-        observedAt: localToIso(observedAt),
-        source: "MANUAL",
-        ...(activityId === undefined ? {} : { activityId }),
-      });
-    });
-    if (!result.ok) return;
-    // A reading below the last one is a fact worth keeping and a fact worth
-    // querying — the server warns rather than blocks, so the toast has to say so.
-    notifyCommandSuccess("activities", "readingRecorded", result.outcome.warnings);
-    await invalidate();
-    onDone?.();
-    onDismiss();
+    if (!result.ok) return result;
+    // Every activity read, and the vehicle's own, whose last reading just moved.
+    await queryClient.invalidateQueries({ queryKey: ["ws", session?.workspaceSlug, "activities"] });
+    await queryClient.invalidateQueries({ queryKey: ["ws", session?.workspaceSlug, "asset", values.assetId] });
+    return result;
   }
 
+  const reading = useCommandForm(readingValues, "record-meter-reading", 1, {
+    defaults: (): Partial<ReadingValues> => {
+      const assetId = pinnedAssetId ?? choices?.[0]?.assetId;
+      return { observedAt: nowLocal(), ...(assetId === undefined ? {} : { assetId }) };
+    },
+    success: { namespace: "activities", message: "readingRecorded" },
+    send,
+    onDone: () => onDone?.(),
+    onDismiss,
+    client,
+  });
+  const { assetId, value, readingType }: Partial<ReadingValues> = reading.form.watch();
+  const picked = useChosenAsset(asksVehicle ? assetId : undefined);
+  const lastReading = asksVehicle ? picked.lastReading : props.lastReading;
+  const meterUnit = lastReading?.readingType ?? "ODOMETER";
+  const unit = readingType ?? meterUnit;
+
   return (
-    <CommandForm
+    <FormLayout
+      kind="quick-entry"
+      form={reading}
       surface={surface}
       title={label("record-meter-reading")}
       description={t("activities.actions.addReadingHint")}
-      back={back}
-      error={submission.error}
-      command="record-meter-reading"
-      ready={ready}
-      submitting={submission.submitting}
-      onSubmit={() => void submit()}
-      onDismiss={onDismiss}
-    >
-      {pinnedAssetId !== undefined ? (
-        <PinnedAssetField
-          assetId={pinnedAssetId}
-          label={"pinnedAssetLabel" in props ? props.pinnedAssetLabel : undefined}
-        />
-      ) : (
-        <div className="flex flex-col gap-2">
-          <Label>{t("activities.actions.readingAsset")}</Label>
-          <Select
-            value={chosenAssetId || null}
-            onValueChange={(next) => setAssetId(next ?? "")}
-          >
-            <SelectTrigger
-              className="w-full"
-              aria-label={t("activities.actions.readingAsset")}
-            >
-              <SelectValue placeholder={t("activities.actions.choose")} />
-            </SelectTrigger>
-            <SelectContent>
-              {choices.map((asset) => (
-                <SelectItem key={asset.assetId} value={asset.assetId}>
-                  {asset.assetCode}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <Label>{t("activities.actions.readingType")}</Label>
-          <Select
-            value={readingType}
-            onValueChange={(next) => {
-              if (next) setReadingType(next as ReadingType);
-            }}
-          >
-            <SelectTrigger
-              className="w-full"
-              aria-label={t("activities.actions.readingType")}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {READING_TYPES.map((type) => (
-                <SelectItem key={type} value={type}>
-                  {t(`activities.record.readings.types.${type}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="activity-reading-value">
-            {t("activities.actions.readingValue")}
-          </Label>
-          <Input
-            id="activity-reading-value"
-            type="number"
-            min={0}
-            step={1}
-            inputMode="numeric"
-            aria-describedby={
-              lastReading === undefined ? undefined : "activity-reading-last"
-            }
-            value={valueRaw}
-            onChange={(event) => setValueRaw(event.target.value)}
+      pinned={
+        pinnedAssetId === undefined ? undefined : (
+          <PinnedAssetField
+            assetId={pinnedAssetId}
+            label={"pinnedAssetLabel" in props ? props.pinnedAssetLabel : undefined}
           />
-          {lastReading !== undefined && (
-            <p id="activity-reading-last" className="text-xs text-muted-foreground">
-              {t("vehicle.forms.lastReading", {
-                readingType: lastReading.readingType,
-                value: lastReading.value,
-              })}
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="activity-reading-observed">
-          {t("activities.actions.readingObservedAt")}
-        </Label>
-        <DateTimeField
-          id="activity-reading-observed"
-          value={observedAt}
-          onChange={setObservedAt}
+        )
+      }
+      back={back}
+      // A trip's reading waits for its value, as the trip page's other forms do.
+      ready={choices === undefined || value !== undefined}
+    >
+      {asksVehicle && <VehicleField name="assetId" label={t("vehicle.forms.pinnedVehicle")} />}
+      {choices !== undefined && (
+        <ChoiceField
+          name="assetId"
+          label={t("activities.actions.readingAsset")}
+          options={choices.map((asset) => ({ value: asset.assetId, label: asset.assetCode }))}
         />
-      </div>
-    </CommandForm>
+      )}
+      <ReadingField
+        name="value"
+        label={t("activities.actions.readingValue")}
+        readingType={unit}
+        last={lastReading?.readingType === unit ? lastReading.value : undefined}
+      />
+      <DateTimeField name="observedAt" label={t("activities.actions.readingObservedAt")} />
+      <FormOptional>
+        <ChoiceField
+          name="readingType"
+          label={t("activities.actions.readingType")}
+          options={READING_TYPES.map((type) => ({ value: type, label: t(`activities.record.readings.types.${type}`) }))}
+        />
+      </FormOptional>
+    </FormLayout>
   );
 }
