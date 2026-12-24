@@ -363,11 +363,10 @@ describe("the trip's record header (#662)", () => {
     expect(screen.getByRole("tab", { name: "History" })).toBeTruthy();
   });
 
-  it("stamps where the record came from", () => {
+  it("shows no technical stamp", () => {
     renderScreen();
 
-    const stamp = screen.getByText(/TRUCKING v2/);
-    expect(stamp.textContent).toContain("command 3f1a9c40");
+    expect(screen.queryByText(/TRUCKING|3f1a9c40/)).toBeNull();
   });
 });
 
@@ -471,12 +470,11 @@ describe("the trip's Overview (#662)", () => {
     for (const label of ["Crew", "Meter at departure", "Customer", "Notes"]) {
       expect(screen.getByText(label).nextElementSibling?.textContent, label).toBe("Not recorded");
     }
-    expect(screen.getByText(/PASSENGER_TRANSPORT v1/)).toBeTruthy();
   });
 });
 
 describe("the trip's context column (#662)", () => {
-  it("holds the money box, the linked vehicle and the latest history", () => {
+  it("holds the money box and the latest history; the vehicle opens from the facts", () => {
     renderScreen();
 
     const aside = screen.getByRole("complementary", { name: "About this record" });
@@ -486,7 +484,8 @@ describe("the trip's context column (#662)", () => {
     expect(digits("Profit")).toBe("500000");
     expect(digits("Revenue")).toBe("900000");
     expect(digits("Expenses")).toBe("400000");
-    expect(within(aside).getByRole("link", { name: /CAMION-03/ }).getAttribute("href")).toBe(
+    expect(within(aside).queryByRole("heading", { name: "Linked" })).toBeNull();
+    expect(screen.getByRole("link", { name: /CAMION-03/ }).getAttribute("href")).toBe(
       "/assets/00000000-0000-4000-8000-000000000051",
     );
     expect(within(aside).getByTestId("latest-history")).toBeTruthy();

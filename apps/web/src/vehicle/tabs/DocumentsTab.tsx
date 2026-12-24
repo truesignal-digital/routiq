@@ -1,6 +1,7 @@
+import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { FileText } from "lucide-react";
-import { EmptyState, ErrorState, LoadingState } from "@/components/page";
+import { ErrorState, LoadingState } from "@/components/page";
 import { deniedCode, PermissionDenied } from "@/components/permission-denied.js";
 import { Card } from "@/components/ui/card";
 import { DocumentStatusBadge, documentIconTone } from "@/documents/DocumentStatusBadge.js";
@@ -10,7 +11,7 @@ import { formatDate, formatRelativeTime, localizedLabel } from "@/lib/format.js"
 import { cn } from "@/lib/utils";
 import { useVehicle } from "../context.js";
 import { may } from "../flow.js";
-import { RecordRow, RowIcon, RowMenu, Sep, TabAction, TabHeader } from "../parts.js";
+import { RecordRow, RowIcon, RowMenu, Sep, TabAction, TabEmpty, TabHeader } from "../parts.js";
 import { earlierVersions } from "../panel/DocumentRecord.js";
 
 export function DocumentsTab() {
@@ -43,8 +44,7 @@ function DocumentsSection() {
     <section>
       <TabHeader
         title={t("vehicle.documents.title")}
-        description={t("vehicle.documents.description")}
-        action={<TabAction actionKey="add-document" />}
+        action={current.length > 0 ? <TabAction actionKey="add-document" /> : undefined}
       />
       {query.isPending ? (
         <LoadingState label={t("documents.loading")} />
@@ -55,7 +55,11 @@ function DocumentsSection() {
           onRetry={() => void query.refetch()}
         />
       ) : current.length === 0 ? (
-        <EmptyState icon={<FileText className="size-6" aria-hidden />} message={t("vehicle.documents.empty")} />
+        <TabEmpty
+          icon={<FileText className="size-6" aria-hidden />}
+          message={t("vehicle.documents.empty")}
+          actionKey="add-document"
+        />
       ) : (
         <Card className="gap-0 py-0">
           <ul className="divide-y">
@@ -63,6 +67,13 @@ function DocumentsSection() {
               const state = expiryState(doc.expiresAt, now);
               const earlier = earlierVersions(doc, all).length;
               const typeLabel = localizedLabel(doc.type, locale);
+              const parts = [
+                doc.documentNumber !== null && <span className="tabular-nums">{doc.documentNumber}</span>,
+                earlier > 0 && <span>{t("vehicle.documents.earlierKept", { count: earlier })}</span>,
+                doc.artifactCount === 0 && (
+                  <span className="font-medium text-warning-foreground">{t("vehicle.documents.noScan")}</span>
+                ),
+              ].filter((part) => part !== false);
               return (
                 <RecordRow
                   key={doc.id}
@@ -70,24 +81,18 @@ function DocumentsSection() {
                   title={doc.title === null ? typeLabel : `${typeLabel} · ${doc.title}`}
                   detail={
                     <span className="flex flex-wrap items-center gap-x-1.5">
-                      <span className="tabular-nums">{doc.documentNumber ?? t("vehicle.documents.noNumber")}</span>
-                      <Sep />
-                      <span>
-                        {earlier > 0
-                          ? t("vehicle.documents.earlierKept", { count: earlier })
-                          : t("vehicle.documents.firstVersion")}
-                      </span>
-                      <Sep />
-                      {doc.artifactCount > 0 ? (
-                        <span>{t("vehicle.documents.scanOnFile")}</span>
-                      ) : (
-                        <span className="font-medium text-warning-foreground">
-                          {t("vehicle.documents.noScan")}
-                        </span>
-                      )}
+                      {parts.map((part, index) => (
+                        <Fragment key={index}>
+                          {index > 0 && <Sep />}
+                          {part}
+                        </Fragment>
+                      ))}
                     </span>
                   }
-                  status={<DocumentStatusBadge doc={doc} />}
+                  status={
+                    // A valid document is the normal case, and "no expiry date" is said beside it.
+                    state === "expired" || state === "expiringSoon" ? <DocumentStatusBadge doc={doc} /> : undefined
+                  }
                   aside={
                     doc.expiresAt === null ? (
                       <div className="text-muted-foreground">{t("vehicle.documents.noExpiry")}</div>

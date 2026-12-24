@@ -156,14 +156,7 @@ export function ImportVehiclesScreen() {
 
   return (
     <PageContainer>
-      <PageHeader
-        title={t("assets.import.title")}
-        actions={
-          <Link to="/assets" className={buttonVariants({ variant: "outline" })}>
-            {t("assets.import.back")}
-          </Link>
-        }
-      />
+      <PageHeader title={t("assets.import.title")} className="mb-6" />
 
       {step.kind === "choose" && (
         <div className="grid gap-4 md:grid-cols-2">
@@ -171,7 +164,6 @@ export function ImportVehiclesScreen() {
             <CardHeader>
               <CardTitle>{t("assets.import.template.title")}</CardTitle>
               <CardDescription>{t("assets.import.template.hint")}</CardDescription>
-              <CardDescription>{t("assets.import.template.dateHint")}</CardDescription>
             </CardHeader>
             <CardContent>
               <Button type="button" variant="outline" onClick={downloadTemplate}>
@@ -361,7 +353,7 @@ function Results({
         />
         <div className="flex flex-wrap justify-end gap-2">
           {chooseFile}
-          <Link to="/assets" className={buttonVariants()}>
+          <Link to="/assets/list" className={buttonVariants()}>
             {t("assets.import.back")}
           </Link>
         </div>

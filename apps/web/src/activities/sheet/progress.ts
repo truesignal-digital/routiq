@@ -10,7 +10,7 @@ import {
 } from "./form.js";
 
 /** The sheet's sections, top to bottom, as Record a sheet lays them out. */
-export const SHEET_SECTIONS = ["references", "vehicle", "crew", "legs", "flavour", "money"] as const;
+export const SHEET_SECTIONS = ["vehicle", "references", "crew", "legs", "flavour", "money"] as const;
 export type SheetSectionId = (typeof SHEET_SECTIONS)[number];
 
 /** The form fields each section holds, for "Still missing" links and a phone's error step. */
@@ -24,7 +24,7 @@ export const SHEET_SECTION_FIELDS: Readonly<Record<SheetSectionId, readonly stri
 };
 
 /** The fields a sheet cannot be recorded without, in the order the sheet asks for them. */
-export const SHEET_REQUIRED = ["branchCode", "activityTypeCode", "primaryAssetId", "startedAt", "endedAt"] as const;
+export const SHEET_REQUIRED = ["primaryAssetId", "startedAt", "endedAt", "branchCode", "activityTypeCode"] as const;
 export type SheetRequiredField = (typeof SHEET_REQUIRED)[number];
 
 const REQUIRED_IN: Readonly<Record<SheetSectionId, readonly SheetRequiredField[]>> = {

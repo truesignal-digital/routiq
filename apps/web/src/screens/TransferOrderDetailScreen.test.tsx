@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TransferOrderDetail } from "@routiq/contracts";
+import type { NextStepResponse, TransferOrderDetail } from "@routiq/contracts";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
@@ -36,13 +36,15 @@ const viewer: MeContext = {
   workspaceName: "Sotrafret",
 };
 
-function show(transfer: TransferOrderDetail, me: Partial<MeContext> = {}) {
+function show(transfer: TransferOrderDetail, me: Partial<MeContext> = {}, nextStep?: NextStepResponse) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string) =>
       String(input).startsWith("/v1/transfer-orders/")
         ? new Response(JSON.stringify(transfer), { status: 200 })
-        : new Response("{}", { status: 503 }),
+        : nextStep !== undefined && String(input).startsWith("/v1/next-step")
+          ? new Response(JSON.stringify(nextStep), { status: 200 })
+          : new Response("{}", { status: 503 }),
     ),
   );
   render(
@@ -68,10 +70,27 @@ describe("TransferOrderDetailScreen", () => {
 
   it("asks a source manager to approve or reject", async () => {
     show(transferOrder());
-    expect(await screen.findByText("Waiting for your approval.")).toBeTruthy();
+    expect(await screen.findByText("You can approve it.")).toBeTruthy();
     expect(button("Approve")).toBeTruthy();
     expect(button("Reject")).toBeTruthy();
     expect(button("Dispatch")).toBeNull();
+  });
+
+  it("is titled by its route, with the number after what moves and who asked", async () => {
+    show(transferOrder());
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Douala → Yaoundé");
+    const page = document.body.textContent ?? "";
+    expect(page.indexOf("Hervé Nkoulou")).toBeGreaterThan(page.indexOf("Filtre à huile"));
+    expect(page.lastIndexOf("TO-0004")).toBeGreaterThan(page.indexOf("Hervé Nkoulou"));
+  });
+
+  it("names who has to approve, for a reader who cannot", async () => {
+    show(transferOrder(), { principalId: transferOrder().requester.principalId! }, {
+      steps: [
+{ kind: "DECIDE_TRANSFER_ORDER", people: [{ name: "Boris T.", role: "ADMIN", isYou: false }], others: 0 },
+      ],
+    });
+    expect(await screen.findByText(/Boris T\. \(Administrator\) has to approve it/)).toBeTruthy();
   });
 
   it("tells the approver which items the store cannot send", async () => {

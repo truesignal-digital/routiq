@@ -45,8 +45,32 @@ came from. If a screen makes them read before they can act, cut the screen.
 
 ## Words
 
-- Say what the person did or sees, not what the system did. "Off the road", not
-  "Grounded". "Can drive again", not "Released to service".
+- Say what the person did or sees, not what the system did.
+- Use the plain word everywhere the old one stood. Testers stumbled on every word
+  in the first column:
+
+| Not | English | French |
+| --- | --- | --- |
+| Grounded | Off the road | À l'arrêt |
+| Release to service | Put back on the road | Remettre en route |
+| In service and not grounded | Can drive | Peut rouler |
+| Safety-critical | Not safe to drive | Empêche de rouler |
+| Triage | Plan the repair | Planifier la réparation |
+| Completion submitted | Repair finished, to approve | Réparation terminée, à approuver |
+| Chronology | What happened | Ce qui s'est passé |
+| Commission | Put into service | Mettre en service |
+| Odometer | Km reading | Compteur |
+| Posted | Counted | Comptée |
+| Economic date | Date | Date |
+| Posting date | Counted on | Comptée le |
+| Posting month, posting period | Accounting month | Mois comptable |
+| Posting lines | Split | Répartition |
+| Payment reference | Receipt or transfer number | N° de reçu ou de virement |
+| Late posting | Counted in a later month | Comptée un autre mois |
+| Counterparty | Paid to / from | Payé à / reçu de |
+| Supporting document (on money) | Receipt | Reçu |
+| Workspace | Company | Entreprise |
+
 - One name for one state, everywhere: **To approve / À approuver** for anything
   that waits for a yes. Not "Awaiting review", "Submitted" or "Pending".
 - Revenue, Expenses, Profit, Loss, Company costs. An expense is recorded, never

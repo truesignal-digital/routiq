@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Plus, ShoppingCart } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { PURCHASE_ORDER_STATUSES, type PurchaseOrderListItem, type PurchaseOrderStatus } from "@routiq/contracts";
+import { type PurchaseOrderListItem, type PurchaseOrderStatus } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
@@ -78,6 +78,9 @@ export function OrdersTab() {
   return <OrdersList />;
 }
 
+/** What somebody looks for among the orders; cancelled ones are under All. */
+const IN_VIEW: readonly PurchaseOrderStatus[] = ["WAITING_APPROVAL", "APPROVED", "REJECTED"];
+
 function OrdersList() {
   const { t } = useTranslation();
   const label = useCommandLabel();
@@ -89,6 +92,10 @@ function OrdersList() {
   const orders = usePurchaseOrders({ status });
   const rows = orders.data?.pages.flatMap((page) => page.items) ?? [];
   const columns = useOrderColumns();
+  // role-config: who starts one.
+  const mayStart = canOrder(me?.role);
+  // Another status, from a link, keeps its own chip.
+  const filters = shown === "ALL" || IN_VIEW.includes(shown) ? (["ALL", ...IN_VIEW] as const) : (["ALL", ...IN_VIEW, shown] as const);
   const open = (orderId: string) => void navigate({ to: "/stock/orders/$orderId", params: { orderId } });
 
   return (
@@ -101,12 +108,12 @@ function OrdersList() {
           onChange={(next: OrdersShown) =>
             void navigate({ to: "/stock/orders", replace: true, search: next === "ALL" ? {} : { status: next } })
           }
-          options={(["ALL", ...PURCHASE_ORDER_STATUSES] as const).map((key) => ({
+          options={filters.map((key) => ({
             key,
             label: t(`stock.orders.filters.${key}`),
           }))}
         />
-        {canOrder(me?.role) && (
+        {mayStart && (
           <Button type="button" onClick={() => setOrdering(true)}>
             <Plus className="size-4" aria-hidden />
             {label("submit-purchase-order")}
@@ -139,7 +146,12 @@ function OrdersList() {
               ) : (
                 <BranchScopedEmptyState
                   icon={<ShoppingCart className="size-7" aria-hidden />}
-                  firstRun={{ message: t("stock.orders.empty") }}
+                  firstRun={{
+                    message: t(status === undefined ? "stock.orders.empty" : "stock.orders.emptyFiltered"),
+                    ...(status === undefined && mayStart
+                      ? { action: { label: label("submit-purchase-order"), onClick: () => setOrdering(true) } }
+                      : {}),
+                  }}
                 />
               )
             }

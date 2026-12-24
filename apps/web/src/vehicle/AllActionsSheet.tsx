@@ -5,7 +5,6 @@ import { Input } from "@/components/ui/input";
 import {
   Sheet,
   SheetContent,
-  SheetDescription,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
@@ -30,7 +29,7 @@ export function AllActionsSheet({
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const { asset, viewer, availability, runAction } = useVehicle();
+  const { viewer, availability, runAction } = useVehicle();
   const lockText = useLockText();
   const stepLabel = useStepLabel();
   const [query, setQuery] = useState("");
@@ -75,9 +74,6 @@ export function AllActionsSheet({
           <SheetTitle ref={titleRef} tabIndex={-1} className="text-base font-semibold outline-none">
             {t("vehicle.actions.all.title")}
           </SheetTitle>
-          <SheetDescription>
-            {t("vehicle.actions.all.description", { vehicle: asset.assetCode })}
-          </SheetDescription>
           <div className="relative mt-2.5">
             <Search
               className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"

@@ -2,14 +2,25 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role, StockCountListItem, StockMovementListItem } from "@routiq/contracts";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
 import { fakeClient } from "../test/form-harness.js";
-import { CountsList, PartCounts, StockCountDecisionForm } from "./Counts.js";
+import { CountsList, StockCountDecisionForm } from "./Counts.js";
+import { ItemHistory } from "./ItemHistory.js";
 import { canDecideCount } from "./permissions.js";
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ to, search: _search, children, ...props }: { to: string; search?: unknown; children?: ReactNode }) => (
+    <a href={to} {...props}>
+      {children}
+    </a>
+  ),
+  useNavigate: () => vi.fn(),
+}));
 
 const identity = { username: "counts-test", workspaceSlug: "counts-test" };
 const TECH = "00000000-0000-4000-8000-0000000000a1";
@@ -95,6 +106,26 @@ describe("Stock counts (#759)", () => {
     await user.click(screen.getAllByRole("button", { name: /Actions/ })[0]!);
     expect(await screen.findByRole("menuitem", { name: "Approve count" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "Reject count" })).toBeTruthy();
+  });
+
+  it("opens the decision, with Reject beside it, when a count that waits for the reader is clicked", async () => {
+    respond({ items: [count()], nextCursor: null });
+    const onOpenItem = vi.fn();
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" onOpenItem={onOpenItem} />);
+    await user.click(await screen.findByRole("button", { name: "Filtre à huile" }));
+    const dialog = await screen.findByRole("dialog", { name: "Approve count" });
+    await user.click(within(dialog).getByRole("button", { name: "Reject count" }));
+    expect(await screen.findByRole("dialog", { name: "Reject count" })).toBeTruthy();
+    expect(onOpenItem).not.toHaveBeenCalled();
+  });
+
+  it("opens the item for a reader with nothing to decide", async () => {
+    respond({ items: [count()], nextCursor: null });
+    const onOpenItem = vi.fn();
+    const user = renderWith(me(TECH, "TECHNICIAN"), <CountsList shown="SUBMITTED" onOpenItem={onOpenItem} />);
+    await user.click(await screen.findByRole("button", { name: "Filtre à huile" }));
+    expect(onOpenItem).toHaveBeenCalledWith(count().item);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("explains why an empty bin needs a decision despite no quantity difference", async () => {
@@ -275,9 +306,9 @@ describe("Stock counts (#759)", () => {
   });
 
   it.each([
-    { quantity: -2, counted: 7, system: 9, reasonCode: "DAMAGED", label: "Damaged", change: "7 counted · −2" },
-    { quantity: 0, counted: 0, system: 0, reasonCode: "VALUE_CORRECTION", label: "Clear the remaining value of an empty bin", change: "0 counted · 0" },
-  ] as const)("shows an approved $reasonCode count and both people in item history", async ({ quantity, counted, system, reasonCode, label, change }) => {
+    { quantity: -2, counted: 7, system: 9, reasonCode: "DAMAGED", label: "Damaged", why: "7 counted, 9 in the system", change: "−2" },
+    { quantity: 0, counted: 0, system: 0, reasonCode: "VALUE_CORRECTION", label: "Clear the remaining value of an empty bin", why: "0 counted, 0 in the system", change: "0" },
+  ] as const)("shows an approved $reasonCode count and both people in item history", async ({ quantity, counted, system, reasonCode, label, why, change }) => {
     const adjustment = {
       id: "99999999-9999-4999-8999-999999999999",
       movementNumber: 9,
@@ -311,11 +342,15 @@ describe("Stock counts (#759)", () => {
       },
     } satisfies StockMovementListItem;
     respond({ items: [adjustment], nextCursor: null });
-    renderWith(me(TECH, "TECHNICIAN"), <PartCounts item={{ id: "11111111-1111-4111-8111-111111111111", name: "Filtre à huile" }} />);
-    expect((await screen.findAllByText(change)).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(label).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Counted by Tech Bonaberi · approved by Admin Akwa").length).toBeGreaterThan(0);
-    const fetchMock = vi.mocked(fetch);
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("group=COUNTS");
+    renderWith(me(TECH, "TECHNICIAN"), <ItemHistory item={{ id: "11111111-1111-4111-8111-111111111111", name: "Filtre à huile", unit: "PIECE" }} />);
+    const line = await waitFor(() => {
+      const found = document.querySelector('[data-slot="item-history"] li');
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    expect(line.textContent).toContain(why);
+    expect(line.textContent).toContain(label);
+    expect(line.textContent).toContain("Counted by Tech Bonaberi · approved by Admin Akwa");
+    expect(line.lastElementChild?.textContent).toContain(change);
   });
 });

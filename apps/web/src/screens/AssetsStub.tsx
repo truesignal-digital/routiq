@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import type { SortingState, VisibilityState } from "@tanstack/react-table";
 import {
   ArrowLeftRight,
-  ArrowRight,
   FileText,
+  FileUp,
   Maximize2,
   PlayCircle,
   Search,
@@ -21,6 +21,7 @@ import {
   type DataTableRowAction,
 } from "@/components/data-table";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
+import { buttonVariants } from "@/components/ui/button";
 import { useMeContext } from "@/auth/me.js";
 import {
   AssetActionDialog,
@@ -198,13 +199,20 @@ export function AssetsStub() {
           count={assetsQuery.isPending ? undefined : assets.length}
           hasMore={assetsQuery.hasNextPage ?? false}
         />
-        <DataTableViewOptions
-          className="ms-auto"
-          columns={columns}
-          value={columnVisibility}
-          onChange={setColumnVisibility}
-          primaryColumn={PRIMARY_COLUMN}
-        />
+        <div className="ms-auto flex items-center gap-2">
+          {canManage && (
+            <Link to="/assets/import" className={buttonVariants({ variant: "outline" })}>
+              <FileUp aria-hidden />
+              {t("assets.import.action")}
+            </Link>
+          )}
+          <DataTableViewOptions
+            columns={columns}
+            value={columnVisibility}
+            onChange={setColumnVisibility}
+            primaryColumn={PRIMARY_COLUMN}
+          />
+        </div>
       </div>
 
       {assetsQuery.isError ? (
@@ -320,22 +328,10 @@ export function AssetsStub() {
                         <Truck className="size-8" strokeWidth={1.55} aria-hidden />
                       </span>
                     ),
-                    message: (
-                      <span className="flex flex-col items-center">
-                        <strong className="text-lg font-semibold text-foreground">
-                          {t("assets.emptyTitle")}
-                        </strong>
-                        <span className="mt-2">{t("assets.emptyHint")}</span>
-                      </span>
-                    ),
+                    message: t("assets.emptyTitle"),
                     action: canManage
                       ? {
-                          label: (
-                            <span className="flex items-center gap-2">
-                              {label("register-asset")}
-                              <ArrowRight className="size-4" aria-hidden />
-                            </span>
-                          ),
+                          label: label("register-asset"),
                           onClick: () => void navigate({ to: "/assets/new" }),
                         }
                       : undefined,

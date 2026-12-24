@@ -314,7 +314,7 @@ describe("the status sentence and the step beside it, per role", () => {
   });
 });
 
-describe("header, phone bar and all-actions sheet, per role", () => {
+describe("header, phone actions and all-actions sheet, per role", () => {
   const header: Record<Role, string[]> = {
     DIRECTOR: ["Record expense", "More actions"],
     ADMIN: ["Record expense", "More actions"],
@@ -333,23 +333,20 @@ describe("header, phone bar and all-actions sheet, per role", () => {
   });
 
   const bar: Record<Role, string[]> = {
-    DIRECTOR: ["Expense", "Problem", "Trip", "More"],
-    ADMIN: ["Expense", "Problem", "Trip", "More"],
-    FINANCE: ["Expense", "Cancel entry", "More"],
-    CASHIER: ["Expense", "Revenue", "Note", "More"],
-    TECHNICIAN: ["Work order", "Problem", "Note", "More"],
-    DRIVER: ["Fuel", "Problem", "Odometer", "More"],
+    DIRECTOR: ["Record expense", "Report a problem", "Record a sheet", "More"],
+    ADMIN: ["Record expense", "Report a problem", "Record a sheet", "More"],
+    FINANCE: ["Record expense", "Record revenue", "Add note", "More"],
+    CASHIER: ["Record expense", "Record revenue", "Add note", "More"],
+    TECHNICIAN: ["Create work order", "Report a problem", "Add note", "More"],
+    DRIVER: ["Log fuel", "Report a problem", "Record odometer", "More"],
   };
 
-  it.each(Object.entries(bar) as Array<[Role, string[]]>)("%s phone bar at 390 px", async (role, labels) => {
+  it.each(Object.entries(bar) as Array<[Role, string[]]>)("%s actions at 390 px, on the page and not pinned", async (role, labels) => {
     await openVehicle(`/assets/${ASSET_ID}`, { role, width: 390 });
     await screen.findByText("Available.");
-    const toolbar = screen.queryByRole("toolbar", { name: "Quick actions" });
-    if (labels.length === 0) {
-      expect(toolbar).toBeNull();
-      return;
-    }
-    expect(within(toolbar as HTMLElement).getAllByRole("button").map((b) => b.textContent)).toEqual(labels);
+    const toolbar = await screen.findByRole("toolbar", { name: "Quick actions" });
+    expect(within(toolbar).getAllByRole("button").map((b) => b.textContent)).toEqual(labels);
+    expect(toolbar.className).not.toMatch(/fixed|sticky/);
   });
 
   it("lists Finance's own area first, locks what waits, and searches", async () => {

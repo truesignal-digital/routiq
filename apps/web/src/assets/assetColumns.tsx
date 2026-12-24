@@ -47,9 +47,9 @@ function buildColumns(
         return (
           <span className="flex min-w-0 flex-col">
             <span className="truncate">{name}</span>
-            <span className="truncate tabular-nums text-xs text-muted-foreground">
-              {row.original.assetCode}
-            </span>
+            {name !== row.original.assetCode && (
+              <span className="truncate tabular-nums text-xs text-muted-foreground">{row.original.assetCode}</span>
+            )}
           </span>
         );
       },
@@ -59,9 +59,11 @@ function buildColumns(
       id: "status",
       header: t("assets.columns.status"),
       meta: { phone: "status", label: t("assets.columns.status") },
-      cell: ({ row }) => (
-        <AssetStatusBadge status={row.original.lifecycleStatus} />
-      ),
+      // In service is the normal state: only the others say so.
+      cell: ({ row }) =>
+        row.original.lifecycleStatus === "IN_SERVICE" ? null : (
+          <AssetStatusBadge status={row.original.lifecycleStatus} />
+        ),
     },
     category: {
       id: "category",
