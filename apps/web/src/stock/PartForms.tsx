@@ -25,7 +25,7 @@ import { stockQueryKey } from "./useInventoryItems.js";
 export type PartChoice = Pick<InventoryItem, "id" | "name" | "unit">;
 
 /** A part category's label in the reader's language. */
-function categoryLabel(category: { labelFr: string; labelEn: string }, language: string): string {
+export function categoryLabel(category: { labelFr: string; labelEn: string }, language: string): string {
   return language.startsWith("en") ? category.labelEn : category.labelFr;
 }
 

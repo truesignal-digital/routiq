@@ -27,9 +27,9 @@ const line = (direction: "REVENUE" | "EXPENSE", amount: string, attributeToActiv
 describe("sheet progress", () => {
   it("lists the required fields still empty, in the order the sheet asks for them", () => {
     expect(missingRequired(sheet({ branchCode: "DLA", startedAt: "2026-07-21T07:00" }))).toEqual([
-      "activityTypeCode",
       "primaryAssetId",
       "endedAt",
+      "activityTypeCode",
     ]);
   });
 

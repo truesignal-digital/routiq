@@ -1096,7 +1096,7 @@
     "ACTIVITY_NO_LEGS": "No legs recorded",
     "ACTIVITY_MISSING_CREW": "No crew recorded",
     "ACTIVITY_NO_REVENUE": "No revenue attributed",
-    "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "An open segment was closed automatically",
+    "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "End time not entered: closing time used",
     "METER_READING_DECREASED": "The reading is lower than the previous one",
     "POSTING_DEFERRED_PERIOD_LOCKED": "Period locked: the entry waits for approval before it posts.",
     "BRANCH_INACTIVE_AT_COMMIT": "Branch closed: this record was captured before the branch was deactivated.",
@@ -1150,15 +1150,15 @@
     },
     "filters": {
       "status": "Status",
-      "completeness": "Completeness",
-      "activityType": "Activity type",
       "asset": "Asset",
       "from": "From",
       "to": "To",
-      "missing": "Missing",
-      "missingOptions": {
+      "gaps": "Missing data",
+      "gapOptions": {
+        "COMPLETE_WITH_EXCEPTIONS": "Something missing",
         "fuel": "No fuel",
-        "km": "No km"
+        "km": "No km",
+        "COMPLETE": "Nothing missing"
       }
     },
     "viewer": {
@@ -1230,8 +1230,8 @@
       },
       "moneySummary": {
         "postedOnly": "posted only",
-        "pending": "Awaiting approval",
-        "pendingHint": "Lines awaiting approval are listed but stay out of the profit.",
+        "pending": "To approve",
+        "pendingHint": "Lines to approve are listed but stay out of the profit.",
         "ownOnly": "Only the entries you recorded on this activity.",
         "branchOnly": "Only the entries of your branches on this activity."
       },
@@ -1261,7 +1261,6 @@
         "revenue": "Revenue",
         "expenses": "Expenses"
       },
-      "notLinked": "No vehicle recorded.",
       "tabs": {
         "money": "Money"
       },
@@ -1352,13 +1351,13 @@
         "ACTIVITY_NO_LEGS": "No legs recorded",
         "ACTIVITY_MISSING_CREW": "No crew recorded",
         "ACTIVITY_NO_REVENUE": "No revenue attributed",
-        "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "An open segment was closed automatically",
+        "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "End time not entered: closing time used",
         "METER_READING_DECREASED": "The reading is lower than the previous one",
         "EVIDENCE_MISSING": "No receipt attached to this expense.",
         "LATE_POSTING": "The month of this date is locked, so the entry was posted in the current month. It keeps its own date.",
         "POSTING_DEFERRED_PERIOD_LOCKED": "Period locked: the entry waits for approval before it posts."
       },
-      "pendingEntries": "{count, plural, one {# line awaiting approval} other {# lines awaiting approval}}"
+      "pendingEntries": "{count, plural, one {# line to approve} other {# lines to approve}}"
     },
     "record": {
       "templateLegend": "Sheet type",
@@ -1522,7 +1521,8 @@
         "revenue": "Revenue",
         "expenses": "Expenses",
         "profit": "Profit",
-        "loss": "Loss"
+        "loss": "Loss",
+        "nothing": "Nothing entered yet."
       }
     },
     "metrics": {
@@ -1565,7 +1565,6 @@
       },
       "weeks": {
         "title": "Activities per week",
-        "question": "Is the work growing? Started and closed, last {count, number} weeks.",
         "closed": "Closed",
         "open": "Still open",
         "column": "Week of {week}: {started, number} started, {closed, number} closed",
@@ -1573,7 +1572,6 @@
       },
       "todo": {
         "title": "To do",
-        "description": "What is left to close",
         "empty": "Nothing is left to close.",
         "open": "{count, number} still open",
         "oldest": "Oldest: {number}, started {date}",
@@ -1586,12 +1584,11 @@
       },
       "routes": {
         "title": "Revenue per km by route",
-        "question": "Which routes pay best? {period}, {currency} per km.",
         "route": "{from} – {to}",
         "detailWithoutKm": "{tally} · {without}",
         "labelHeader": "Route",
         "valueHeader": "Revenue per km",
-        "basis": "Km include empty returns.",
+        "basis": "{period}, {currency} per km. Km include empty returns.",
         "noKm": "Not counted, no km recorded: {routes}.",
         "noRevenue": "Not counted, no revenue recorded: {routes}.",
         "otherRoutes": "{count, plural, one {# other route is} other {# other routes are}} not shown.",
@@ -1600,8 +1597,6 @@
         "more": "{count, plural, one {# more route} other {# more routes}}"
       },
       "summary": {
-        "sentence": "{started, plural, =0 {No activity has started this week yet.} one {# activity started this week; {closed, number} of them closed.} other {# activities started this week; {closed, number} of them closed.}}",
-        "open": "{open, plural, =0 {Nothing is still open.} one {# activity is still open.} other {# activities are still open.}}",
         "counted": "{fuelCounted, select, yes {Closed activities missing data: {fuel, number} without fuel and {km, number} without km.} other {Closed activities missing data: {km, number} without km. Fuel is not counted: Money is off.}}"
       }
     }
@@ -1851,7 +1846,6 @@
     },
     "parts": {
       "find": "Find an item",
-      "selected": "Selected item",
       "columns": {
         "name": "Item",
         "unit": "Unit",
@@ -1860,23 +1854,24 @@
         "status": "Status"
       },
       "status": {
-        "active": "Active",
-        "inactive": "Inactive"
+        "inactive": "Inactive",
+        "active": "Active"
       },
       "filters": {
         "show": "Show",
-        "active": "Active items",
-        "all": "All items",
+        "active": "In use",
+        "all": "All",
         "negative": "Below zero",
         "low": "Below minimum"
       },
       "loading": "Loading items…",
       "loadFailed": "Could not load the items.",
       "retry": "Retry",
-      "empty": "No items yet. Type a name in Find an item to create the first one.",
+      "empty": "The items kept in your stores will be here.",
       "emptyLow": "No item is below its minimum. Items without a minimum are not checked.",
       "emptyNegative": "No item is below zero.",
-      "minimumsNotChecked": "An item’s minimum is for all stores together. You see only part of them, so low stock is not checked here."
+      "minimumsNotChecked": "An item’s minimum is for all stores together. You see only part of them, so low stock is not checked here.",
+      "findOrAdd": "Find or add an item"
     },
     "picker": {
       "placeholder": "Type an item name",
@@ -1961,28 +1956,12 @@
       "paymentReference": "Payment reference"
     },
     "receipts": {
-      "title": "Receipts",
-      "loading": "Loading receipts…",
-      "loadFailed": "Could not load the receipts.",
-      "empty": "No receipts of {part} yet.",
-      "columns": {
-        "date": "Date",
-        "supplier": "Supplier",
-        "quantity": "Quantity",
-        "unitPrice": "Unit price",
-        "total": "Total",
-        "warrantyEnd": "Warranty ends",
-        "status": "Status"
-      },
       "status": {
-        "received": "Received",
         "reversed": "Cancelled",
-        "reversal": "Cancellation",
         "negative": "Below zero"
       },
-      "quantityLine": "Qty {quantity}",
       "quantityPriceLine": "{quantity} × {price}",
-      "warrantyLine": "Wty {date}"
+      "warrantyLine": "Warranty until {date}"
     },
     "receipt": {
       "title": "Receipt",
@@ -2038,30 +2017,15 @@
       "date": "Date returned"
     },
     "issues": {
-      "title": "Taken out",
       "workOrderTitle": "Items from the store",
       "loading": "Loading items taken out…",
       "loadFailed": "Could not load the items taken out.",
-      "empty": "No {part} taken out yet.",
       "noneOnWorkOrder": "No items from the store on this work order yet.",
-      "direct": "Straight to the vehicle",
-      "outLine": "{quantity} out",
-      "backLine": "{quantity} back",
       "lineSummary": "{quantity} {unit} · {date}",
       "lineSummaryReturned": "{quantity} {unit} · {date} · {returned} back",
-      "columns": {
-        "date": "Date",
-        "vehicle": "Vehicle",
-        "workOrder": "Work order",
-        "quantity": "Quantity",
-        "value": "Cost",
-        "status": "Status"
-      },
       "status": {
-        "issued": "Taken out",
         "partlyReturned": "{returned} returned",
-        "allReturned": "All returned",
-        "return": "Return"
+        "allReturned": "All returned"
       }
     },
     "count": {
@@ -2094,7 +2058,7 @@
       },
       "filters": {
         "show": "Show",
-        "waiting": "Counts waiting",
+        "waiting": "To approve",
         "approved": "Approved",
         "rejected": "Rejected"
       },
@@ -2103,23 +2067,13 @@
         "quantities": "Counted / system",
         "reason": "Reason",
         "countedBy": "Counted by",
-        "decidedBy": "Decided by",
-        "status": "Status",
-        "date": "Date",
-        "people": "Counted and approved by"
+        "decidedBy": "Decided by"
       },
       "quantities": "{counted} counted · system {system} · {difference}",
-      "historyQuantities": "{counted} counted · {change}",
       "countedByLine": "{name}, {date}",
       "people": "Counted by {counter} · approved by {approver}",
       "noDifference": "No difference",
-      "waiting": "Waiting",
       "matched": "Matched the system",
-      "status": {
-        "SUBMITTED": "Waiting",
-        "APPROVED": "Approved",
-        "REJECTED": "Rejected"
-      },
       "approveHint": "Set the balance for {part} to the counted quantity.",
       "rejectHint": "Stock of {part} stays unchanged. The counter sees your reason.",
       "facts": {
@@ -2132,9 +2086,7 @@
       "change": "The store changes by {change} to {counted} {unit}.",
       "rejectReason": "Reason for rejecting",
       "note": "Note",
-      "optional": "(optional)",
-      "historyTitle": "Counts",
-      "historyEmpty": "No approved count of {part} with a difference yet."
+      "optional": "(optional)"
     },
     "levels": {
       "columns": {
@@ -2154,9 +2106,6 @@
       "incoming": "{count} on the way here",
       "branchLine": "{branch} {quantity}",
       "companyQuantity": "All stores hold {quantity}",
-      "enough": "Enough",
-      "noMinimum": "No minimum set",
-      "minimumNotChecked": "Minimum is for all stores",
       "minimumLine": "minimum {quantity}"
     },
     "overview": {
@@ -2164,12 +2113,8 @@
         "value": "Store value",
         "valueIncludesFlagged": "{count, plural, one {Includes # item below zero} other {Includes # items below zero}}",
         "valueInfo": "What is on the shelves of these stores, at the weighted average price. Items in transit between two branches are not in it.",
-        "parts": "Items in stock",
-        "partsHint": "{count, plural, one {of # item in the catalogue} other {of # items in the catalogue}}",
-        "negative": "Negative balance",
+        "negative": "Below zero",
         "negativeHint": "Count these items",
-        "countsWaiting": "Counts waiting",
-        "countsWaitingHint": "Approve or reject them",
         "belowMinimum": "Below minimum",
         "belowMinimumHint": "{count, plural, one {of # item with a minimum} other {of # items with a minimum}}",
         "belowMinimumHintCompany": "{count, plural, one {of # item with a minimum, all branches together} other {of # items with a minimum, all branches together}}",
@@ -2178,27 +2123,18 @@
       },
       "counted": "Weighted average price per item and store. Items already on the shelf before Stock was set up count once they are recorded as opening stock.",
       "loadFailed": "Could not load the store’s figures.",
-      "scope": "{branch} · as of {time}",
+      "minimumsNotChecked": "An item’s minimum is for all stores together. You see only part of them, so low stock is not checked here.",
+      "runningOut": {
+        "title": "About to run out",
+        "none": "Every item with a minimum has enough.",
+        "noMinimum": "No item has a minimum yet. Open an item and set its minimum to see here what runs out.",
+        "all": "Show all {count}"
+      },
       "inTransit": {
-        "company": "{count, plural, one {# unit worth {value} is in transit between two branches. It is on no shelf and not in the store value until someone confirms it arrived.} other {# units worth {value} are in transit between two branches. They are on no shelf and not in the store value until someone confirms they arrived.}}",
-        "outgoing": "{count, plural, one {# unit worth {value} left {branch} and its arrival is not confirmed yet. It is no longer in the store value.} other {# units worth {value} left {branch} and their arrival is not confirmed yet. They are no longer in the store value.}}",
-        "outgoingAny": "{count, plural, one {# unit worth {value} left your branches and its arrival is not confirmed yet. It is no longer in the store value.} other {# units worth {value} left your branches and their arrival is not confirmed yet. They are no longer in the store value.}}",
-        "incoming": "{count, plural, one {# unit is on its way to {branch}. It counts once someone confirms it arrived.} other {# units are on their way to {branch}. They count once someone confirms they arrived.}}",
-        "incomingAny": "{count, plural, one {# unit is on its way to your branches. It counts once someone confirms it arrived.} other {# units are on their way to your branches. They count once someone confirms they arrived.}}",
-        "link": "See the transfers"
-      },
-      "balances": {
-        "title": "On hand now",
-        "lowFirst": "Items below their minimum first, then by name.",
-        "byName": "What the stores hold of each item, by name.",
-        "all": "All items"
-      },
-      "changes": {
-        "title": "Latest changes",
-        "description": "What came in or went out, newest first, and why.",
-        "all": "All movements"
-      },
-      "minimumsNotChecked": "An item’s minimum is for all stores together. You see only part of them, so low stock is not checked here."
+        "company": "{count} in transit, {value}",
+        "outgoing": "{count} sent, not arrived yet, {value}",
+        "incoming": "{count} on the way here"
+      }
     },
     "movements": {
       "columns": {
@@ -2211,11 +2147,11 @@
         "branch": "Branch"
       },
       "kinds": {
-        "RECEIPT": "Receipt",
+        "RECEIPT": "Received",
         "RECEIPT_REVERSAL": "Receipt cancelled",
         "ISSUE": "Taken out",
-        "RETURN": "Return",
-        "ADJUSTMENT": "Adjustment",
+        "RETURN": "Put back",
+        "ADJUSTMENT": "Corrected by a count",
         "TRANSFER_OUT": "Transfer sent",
         "TRANSFER_IN": "Transfer received"
       },
@@ -2223,13 +2159,13 @@
         "part": "Item",
         "kind": "Movement",
         "all": "All",
-        "RECEIPT": "Receipts",
+        "RECEIPT": "Received",
         "RECEIPT_REVERSAL": "Cancelled receipts",
         "ISSUE": "Taken out",
         "RETURN": "Returns",
         "TRANSFER_OUT": "Transfers sent",
         "TRANSFER_IN": "Transfers received",
-        "ADJUSTMENT": "Adjustments"
+        "ADJUSTMENT": "Counts"
       },
       "vehicleWorkOrder": "{vehicle} · {workOrder}",
       "loading": "Loading movements…",
@@ -2241,18 +2177,18 @@
     "orders": {
       "loading": "Loading purchase orders…",
       "loadFailed": "Could not load the purchase orders.",
-      "empty": "No purchase order here yet.",
+      "empty": "No purchase order yet. An order asks to buy items from a supplier.",
       "notFound": "This purchase order does not exist, or it belongs to a branch you do not work in.",
       "filters": {
         "show": "Show",
         "ALL": "All",
-        "WAITING_APPROVAL": "Waiting for approval",
+        "WAITING_APPROVAL": "To approve",
         "APPROVED": "Ordered",
         "REJECTED": "Rejected",
         "CANCELLED": "Cancelled"
       },
       "status": {
-        "WAITING_APPROVAL": "Waiting for approval",
+        "WAITING_APPROVAL": "To approve",
         "APPROVED": "Ordered",
         "REJECTED": "Rejected",
         "CANCELLED": "Cancelled"
@@ -2288,12 +2224,10 @@
         "to": "To {store}, {branch}",
         "requestedBy": "Requested by {name}, {date}",
         "order": "The order",
-        "supplier": "Supplier",
         "total": "Ordered",
-        "lines": "Lines",
         "received": "In the store",
-        "version": "Version",
-        "note": "Note"
+        "note": "Note",
+        "items": "{quantity} {item}{more, plural, =0 {} one { and # other item} other { and # other items}}"
       },
       "lines": {
         "item": "Item",
@@ -2308,8 +2242,8 @@
         "lines": "Lines"
       },
       "block": {
-        "waiting": "Waiting for approval.",
-        "waitingYou": "Waiting for your approval.",
+        "waiting": "To approve.",
+        "waitingYou": "You can approve it.",
         "waitingFollow": "Another Administrator or the Director decides.",
         "waitingYouFollow": "{name} asks to buy for {total}.",
         "selfFollow": "Another Administrator or Director can decide it. You may also approve it yourself: the history will say so.",
@@ -2323,7 +2257,8 @@
         "completeFollow": "The last delivery came in on {date}.",
         "ordered": "Ordered.",
         "orderedFollow": "Approved by {name}.",
-        "selfApprovedFollow": "Self-approved by {name}, Director."
+        "selfApprovedFollow": "Self-approved by {name}, Director.",
+        "selfMay": "You may also approve it yourself: the history will say so."
       },
       "decision": {
         "approve": "The supplier can deliver to {store} once it is approved.",
@@ -2375,16 +2310,16 @@
         "note": "Delivery note {number}",
         "accepted": "Put in the store",
         "refused": "Not accepted"
-      }
+      },
+      "emptyFiltered": "No order in this state."
     },
     "transfers": {
       "loading": "Loading transfer orders…",
       "loadFailed": "Could not load the transfer orders.",
-      "empty": "No transfer orders here yet.",
+      "empty": "No transfer yet. A transfer moves items from one branch to another.",
       "oneBranch": "A transfer needs two branches, and your company has one.",
       "notFound": "This transfer order does not exist, or it is between branches you do not work in.",
       "route": "{from} → {to}",
-      "storeLine": "{store}, {branch}",
       "requestedLine": "{name}, {date}",
       "itemsLine": "{count, plural, one {# item} other {# items}}, {units, plural, one {# unit} other {# units}}",
       "itemsLineShort": "{count, plural, one {# item} other {# items}}, {sent} of {units, plural, one {# unit} other {# units}} sent",
@@ -2392,7 +2327,7 @@
       "filters": {
         "show": "Show",
         "ALL": "All",
-        "WAITING_APPROVAL": "Waiting for approval",
+        "WAITING_APPROVAL": "To approve",
         "APPROVED": "To dispatch",
         "IN_TRANSIT": "In transit",
         "COMPLETE": "Complete",
@@ -2400,7 +2335,7 @@
         "CANCELLED": "Cancelled"
       },
       "status": {
-        "WAITING_APPROVAL": "Waiting for approval",
+        "WAITING_APPROVAL": "To approve",
         "APPROVED": "To dispatch",
         "IN_TRANSIT": "In transit",
         "COMPLETE": "Complete",
@@ -2435,8 +2370,8 @@
       },
       "facts": {
         "requestedBy": "Requested by {name}, {date}",
-        "transfer": "The transfer",
-        "note": "Note"
+        "note": "Note",
+        "items": "{quantity} {item}{more, plural, =0 {} one { and # other item} other { and # other items}}"
       },
       "tabs": {
         "lines": "Items"
@@ -2451,8 +2386,8 @@
         "phone": "{label}: {quantity}"
       },
       "block": {
-        "waiting": "Waiting for approval.",
-        "waitingYou": "Waiting for your approval.",
+        "waiting": "To approve.",
+        "waitingYou": "You can approve it.",
         "waitingFollow": "An Administrator or the Director of {from} decides.",
         "waitingOwnFollow": "You asked for this transfer, so another Administrator or Director of {from} decides.",
         "waitingYouFollow": "{name} asks to move these items from {from} to {to}.",
@@ -2521,10 +2456,11 @@
         "moved": "{item}: {quantity} {unit}",
         "movedExcess": "{item}: {quantity} {unit}, plus {excess} counted above that and not moved in stock",
         "settledLine": "{item}: {quantity} {unit}, {outcome}"
-      }
+      },
+      "emptyFiltered": "No transfer in this state."
     },
     "openWork": {
-      "title": "Next steps",
+      "title": "What waits for someone",
       "summary": "{mine, plural, =0 {Nothing waits for you} one {# waits for you} other {# wait for you}}{others, plural, =0 {} other {, # for someone else}}.",
       "loading": "Loading what is waiting…",
       "loadFailed": "Could not load what is waiting.",
@@ -2532,13 +2468,7 @@
       "showAll": "Show all {count}",
       "showFewer": "Show fewer",
       "open": "Open",
-      "covers": "This list covers {kinds}.",
-      "incomplete": "It shows the {limit} oldest of each kind; there are more.",
-      "kinds": {
-        "COUNT": "counts",
-        "PURCHASE_ORDER": "purchase orders",
-        "TRANSFER": "transfers"
-      },
+      "incomplete": "This list shows the {limit} oldest of each kind. There are more.",
       "countOf": "Count of {item}",
       "about": {
         "count": "{counted} counted, {system} in the system at the count",
@@ -2546,29 +2476,22 @@
         "transfer": "{from} to {to} · {count, plural, one {# unit} other {# units}}"
       },
       "status": {
-        "DECIDE_COUNT": "Waiting for approval",
+        "DECIDE_COUNT": "To approve",
         "RECOUNT": "To count again",
-        "DECIDE_ORDER": "Waiting for approval",
+        "DECIDE_ORDER": "To approve",
         "CORRECT_ORDER": "Rejected",
         "RECEIVE_ORDER": "Ordered",
-        "DECIDE_TRANSFER": "Waiting for approval",
+        "DECIDE_TRANSFER": "To approve",
         "DISPATCH_TRANSFER": "To dispatch",
         "CONFIRM_ARRIVAL": "In transit",
         "SETTLE_MISSING": "Units missing"
       },
       "next": {
-        "DECIDE_COUNT": "Next: approve or reject the count. Stock changes only once it is approved.",
         "RECOUNT": "Next: reject it and count again. The stock moved since this count, so it can no longer be approved.",
-        "DECIDE_ORDER": "Next: approve or reject the order.",
-        "CORRECT_ORDER": "Next: correct the order and send it again, or cancel it.",
         "RECEIVE_ORDER": "Next: record what the supplier delivers. {received} of {ordered} units are in the store.",
-        "DECIDE_TRANSFER": "Next: approve or reject the transfer.",
-        "DISPATCH_TRANSFER": "Next: send the goods and record what left.",
-        "CONFIRM_ARRIVAL": "Next: count what arrives in {to} and confirm it.",
         "SETTLE_MISSING": "{count, plural, one {Next: settle the # missing unit, or confirm it if it turns up.} other {Next: settle the # missing units, or confirm them if they turn up.}}"
       },
       "who": {
-        "you": "You can do it ({roles}, {branch})",
         "another": "Waiting for someone else ({roles}, {branch}): you did an earlier step",
         "role": "Waiting for: {roles}, {branch}"
       },
@@ -2609,6 +2532,16 @@
           "steps": "Someone asks. An administrator of the sending branch or the director approves. The sending store dispatches, and its stock goes down. Someone else confirms the arrival, and the other store’s stock goes up. Missing units are settled by an administrator of the sending branch or the director."
         }
       }
+    },
+    "item": {
+      "history": "History",
+      "historyLoading": "Loading the history…",
+      "historyFailed": "Could not load the history.",
+      "historyEmpty": "Nothing came in or went out yet.",
+      "historyMore": "Show older",
+      "loading": "Loading the item…",
+      "loadFailed": "Could not load the item.",
+      "allStores": "All stores"
     }
   },
   "persons": {

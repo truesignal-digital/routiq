@@ -97,6 +97,8 @@ describe("finance reads", () => {
       evidence: { state: "NOT_SUPPLIED" as const, artifactCount: 0 },
       assetShareMinor: null,
       assetLinks: null,
+      description: null,
+      assetCodes: [],
       links: {
         activityId: null,
         activityNumber: null,
@@ -185,7 +187,6 @@ describe("finance reads", () => {
         postedAt: new Date().toISOString(),
         rowVersion: 1,
         ...vehicleFields,
-        description: null,
         paymentReference: null,
         sourceReference: null,
         rejectedReason: null,
@@ -1687,6 +1688,23 @@ describe("finance entry fields for the vehicle workspace", () => {
       assetShareMinor: null,
       assetLinks: null,
     });
+  });
+
+  it("names the trucks an entry is split across, once each", async () => {
+    const all = await entries("");
+    expect(all.find((entry) => entry.id === splitEntryId)).toMatchObject({
+      description: null,
+      assetCodes: ["SPLIT-A", "SPLIT-B"],
+    });
+  });
+
+  it("keeps to the caller's own entries on request", async () => {
+    const mine = await entries("?recordedBy=ME");
+    expect(mine.map((entry) => entry.id)).toEqual([splitEntryId]);
+    const drivers = await entries("?recordedBy=ME", driver.token);
+    expect(drivers.map((entry) => entry.amountMinor)).toEqual([2_000]);
+    expect(drivers[0]?.recordedBy.principalId).toBe(driver.principalId);
+    expect((await api.get(admin.token, "/v1/finance/entries?recordedBy=SOMEONE")).status).toBe(400);
   });
 
   it("names the trip and work order of every entry without a filter (#87)", async () => {

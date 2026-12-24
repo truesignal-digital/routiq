@@ -13,7 +13,7 @@ import { setModule } from "../test/vendor.js";
 import { seedWorkspace } from "../test/seed.js";
 import { shiftMonth } from "./asset-finance.js";
 import { currentBusinessDate } from "./business-date.js";
-import { overviewSeriesMonths, overviewWindows, summaryWindows } from "./finance-overview.js";
+import { overviewSeriesMonths, overviewWindows, noticeWindows } from "./finance-overview.js";
 import { summarySchedule } from "./overview-notice.js";
 
 describe("overview windows", () => {
@@ -60,20 +60,18 @@ describe("overview windows", () => {
   });
 });
 
-describe("summary windows and schedule (#667)", () => {
-  it("talks about the month so far, and about last month before the 3rd", () => {
-    expect(summaryWindows("2026-10-09")).toEqual({
-      window: "MONTH_SO_FAR",
+describe("notice windows and schedule (#667)", () => {
+  it("watches the month so far, and last month before the 3rd", () => {
+    expect(noticeWindows("2026-10-09")).toEqual({
       period: { from: "2026-10-01", to: "2026-10-09" },
       comparison: { from: "2026-09-01", to: "2026-09-09" },
     });
-    expect(summaryWindows("2026-10-02")).toEqual({
-      window: "LAST_MONTH",
+    expect(noticeWindows("2026-10-02")).toEqual({
       period: { from: "2026-09-01", to: "2026-09-30" },
       comparison: { from: "2026-08-01", to: "2026-08-31" },
     });
-    expect(summaryWindows("2027-01-01").period).toEqual({ from: "2026-12-01", to: "2026-12-31" });
-    expect(summaryWindows("2027-01-03").window).toBe("MONTH_SO_FAR");
+    expect(noticeWindows("2027-01-01").period).toEqual({ from: "2026-12-01", to: "2026-12-31" });
+    expect(noticeWindows("2027-01-03").period).toEqual({ from: "2027-01-01", to: "2027-01-03" });
   });
 
   it("is due on Mondays and on the 1st, and remembers the last scheduled day", () => {
@@ -458,17 +456,9 @@ describe("GET /v1/finance/overview", () => {
 
   it("picks the summary's template from the numbers and names what moved it most (#667)", async () => {
     const body = await overview(actors.DIRECTOR);
-    if (Number(today.slice(8, 10)) < 3) {
-      // Before the 3rd it talks about last month, whose one trip-free month has nothing before it.
-      expect(body.summary).toMatchObject({ window: "LAST_MONTH", measure: "PROFIT" });
-      return;
-    }
     expect(body.summary).toEqual({
       template: "AHEAD",
       measure: "PROFIT",
-      window: "MONTH_SO_FAR",
-      period: { from: periodDay, to: today },
-      comparison: { from: body.comparison.from, to: body.comparison.to },
       currentMinor: 345_000,
       comparisonMinor: 100_000,
       revenueMinor: 840_000,
@@ -477,9 +467,8 @@ describe("GET /v1/finance/overview", () => {
       shortOf: null,
       trips: { closed: 2, open: 1 },
     });
-    // The same summary whatever range the tiles read.
-    expect((await overview(actors.DIRECTOR, "?range=TWELVE_MONTHS")).summary).toEqual(body.summary);
     expect(body.notice.today).toBe(today);
+    if (Number(today.slice(8, 10)) < 3) return;
     expect(body.notice.changes).toEqual([
       {
         kind: "EXPENSES_UP",
@@ -491,9 +480,19 @@ describe("GET /v1/finance/overview", () => {
     ]);
   });
 
+  it("sums up the period the page shows, and compares only with months the books reach", async () => {
+    for (const range of ["THIS_MONTH", "LAST_MONTH", "THREE_MONTHS", "TWELVE_MONTHS"]) {
+      const body = await overview(actors.DIRECTOR, `?range=${range}`);
+      expect(body.summary.currentMinor, range).toBe(body.period.profitMinor);
+      expect(body.summary.comparisonMinor, range).toBe(body.comparison.profitMinor);
+    }
+    // The first entry is last month's: a whole earlier year was never recorded.
+    const year = await overview(actors.DIRECTOR, "?range=TWELVE_MONTHS");
+    expect(year.summary).toMatchObject({ template: "FIRST_MONTH", changePercent: null, reason: null });
+  });
+
   it("tells the cashier about expenses, never profit, named by the category that grew most", async () => {
     const body = await overview(actors.CASHIER);
-    if (Number(today.slice(8, 10)) < 3) return;
     expect(body.summary).toMatchObject({
       template: "BEHIND",
       measure: "EXPENSES",
@@ -512,12 +511,11 @@ describe("GET /v1/finance/overview", () => {
     expect(empty.summary).toMatchObject({ template: "NOT_ENOUGH_DATA", shortOf: "ENTRIES", measure: "EXPENSES", reason: null });
     expect(empty.notice.changes).toEqual([]);
 
-    const day = Number(today.slice(8, 10)) < 3 ? `${shiftMonth(month, -1)}-01` : periodDay;
     await api.ok(director.token, "record-expense", {
       entryId: randomUUID(),
       branchCode: "DLA",
       categoryCode: "FUEL",
-      economicDate: day,
+      economicDate: periodDay,
       postings: [{ amountMinor: 50_000 }],
       amountMinor: 50_000,
       paymentMethod: "CASH",

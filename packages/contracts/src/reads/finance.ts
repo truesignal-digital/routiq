@@ -73,6 +73,8 @@ export const financialEntryFilters = z.object({
   supplier: z.union([z.uuid(), z.literal("NONE")]).optional(),
   /** A category's code: how a reason on the Dashboard opens the entries behind it. */
   category: z.string().min(1).max(64).optional(),
+  /** `ME`: only what the caller recorded, for the first page of someone who captures. */
+  recordedBy: z.enum(["ME"]).optional(),
   /**
    * `events` (default): one line per real event (#427). A cancellation whose
    * original falls in the same filtered window is left out and named on the
@@ -130,6 +132,10 @@ export const financialEntryListItem = z.object({
   postingPeriodCode: z.string().nullable(),
   isLatePosting: z.boolean(),
   branchId: z.uuid(),
+  /** What the money was for, as the person wrote it. */
+  description: z.string().nullable(),
+  /** Every vehicle the entry names, by code. */
+  assetCodes: z.array(z.string()),
   counterpartyName: z.string().nullable(),
   /** The supplier the entry was paid to, when picked from the list (ADR-0016). */
   supplierId: z.uuid().nullable(),
@@ -234,7 +240,6 @@ export const entryEvidenceFile = z.object({
 const entryRecord = financialEntryListItem.omit({ cancelledBy: true, cancels: true });
 
 export const financialEntryDetail = entryRecord.extend({
-  description: z.string().nullable(),
   paymentReference: z.string().nullable(),
   sourceReference: z.string().nullable(),
   rejectedReason: z.string().nullable(),

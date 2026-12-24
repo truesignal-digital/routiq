@@ -559,7 +559,6 @@ describe("French counts and document words", () => {
 
       expect(t("assets.overview.km.some", { known: 0, total: 6, missing: 2 })).toContain(`pour 0 ${vehicle} sur 6 :`);
       expect(t("assets.overview.km.some", { known: 4, total: 6, missing: 2 })).toContain(`pour 4 ${vehicle}s sur 6 :`);
-      expect(t("activities.overview.summary.sentence", { started: 3, closed: 0 })).toMatch(/ ; 0 clôturée?\.$/);
       expect(
         t("overview.summary.money.notEnoughTrips", { window: "lastMonth", month: "octobre", total: 5, closed: 0 }),
       ).toContain(`${noTrip} sur 5 n’a été clôturé`);
