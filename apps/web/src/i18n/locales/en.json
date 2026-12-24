@@ -4318,7 +4318,7 @@
         },
         "FUEL_PER_KM_HIGH": {
           "title": "{asset} spends {percent} more on fuel per km than the fleet",
-          "detail": "{amount} per km · fleet median {median}",
+          "detail": "{amount} per km · the others around {median}",
           "action": "Check the fuel"
         }
       },
