@@ -1635,8 +1635,8 @@
       "emptyHint": "The problems people report will be listed here.",
       "branchEmptyHint": "No problems for this branch.",
       "filteredEmpty": "No problems with this status.",
-      "safetyCritical": "Safety",
-      "unavailable": "Grounded",
+      "safetyCritical": "Not safe to drive",
+      "unavailable": "Off the road",
       "noWorkOrder": "None",
       "filters": {
         "status": "Status"
@@ -1650,7 +1650,6 @@
         "reference": "No.",
         "asset": "Asset",
         "description": "Description",
-        "safety": "State",
         "status": "Status",
         "category": "Category",
         "reportedAt": "Reported",
@@ -1780,7 +1779,7 @@
         "empty": "Nothing waits in the workshop.",
         "problem": "{code} · {description}",
         "reported": "Reported {when}",
-        "reportedSafety": "Reported {when} · safety",
+        "reportedSafety": "Reported {when} · not safe to drive",
         "triage": "Triage",
         "open": "Open",
         "waitingApproval": "{count, plural, one {# work order to approve} other {# work orders to approve}}"

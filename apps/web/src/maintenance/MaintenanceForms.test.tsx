@@ -168,6 +168,25 @@ describe("maintenance forms pinned to one vehicle", () => {
       expectedCostMinor: 85000,
     });
   });
+
+  it("writes the chosen problem's own words, and takes them back when none is chosen", async () => {
+    inPanel(
+      <CreateWorkOrderForm
+        surface="panel"
+        pinnedAssetId={ASSET_ID}
+        pinnedAssetLabel="DLA-T-001"
+        client={recordingClient(committed)}
+        onDismiss={vi.fn()}
+      />,
+    );
+    const what = screen.getByLabelText("What has to be repaired?") as HTMLTextAreaElement;
+    expect(what.value).toBe("");
+    await userEvent.click(screen.getByRole("button", { name: /More details/ }));
+    await userEvent.click(screen.getByRole("radio", { name: "Brakes squeal on the descent" }));
+    await waitFor(() => expect(what.value).toBe("Brakes squeal on the descent"));
+    await userEvent.click(screen.getByRole("radio", { name: "None: routine work" }));
+    await waitFor(() => expect(what.value).toBe(""));
+  });
 });
 
 describe("ReleaseForm on the override path", () => {

@@ -1635,8 +1635,8 @@
       "emptyHint": "Les problèmes signalés apparaîtront ici.",
       "branchEmptyHint": "Aucun problème pour cette agence.",
       "filteredEmpty": "Aucun problème avec ce statut.",
-      "safetyCritical": "Sécurité",
-      "unavailable": "Immobilisé",
+      "safetyCritical": "Ne doit pas rouler",
+      "unavailable": "À l'arrêt",
       "noWorkOrder": "Aucun",
       "filters": {
         "status": "Statut"
@@ -1650,7 +1650,6 @@
         "reference": "N°",
         "asset": "Actif",
         "description": "Description",
-        "safety": "État",
         "status": "Statut",
         "category": "Catégorie",
         "reportedAt": "Signalé le",
@@ -1780,7 +1779,7 @@
         "empty": "Rien n'attend à l'atelier.",
         "problem": "{code} · {description}",
         "reported": "Signalé {when}",
-        "reportedSafety": "Signalé {when} · sécurité",
+        "reportedSafety": "Signalé {when} · ne doit pas rouler",
         "triage": "Trier",
         "open": "Ouvrir",
         "waitingApproval": "{count, plural, one {# ordre de travail à approuver} other {# ordres de travail à approuver}}"

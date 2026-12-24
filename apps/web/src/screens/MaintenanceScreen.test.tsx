@@ -1200,7 +1200,7 @@ describe("MaintenanceScreen — signalements tab", () => {
     const user = userEvent.setup();
     path.set("/maintenance/problems");
     renderScreen();
-    await user.click(await screen.findByRole("button", { name: "Freins qui sifflent en descente" }));
+    await user.click(await screen.findByRole("button", { name: /^Freins qui sifflent en descente/ }));
     expect(mocks.navigate).toHaveBeenCalledWith({
       to: "/assets/$assetId/maintenance",
       params: { assetId: ASSET_ID },
@@ -1208,18 +1208,25 @@ describe("MaintenanceScreen — signalements tab", () => {
     });
   });
 
-  it("lists issues with their safety and availability state", async () => {
-    const user = userEvent.setup();
+  it("marks an open problem that stops the vehicle beside its description, in no column of its own", async () => {
+    path.set("/maintenance/problems");
     renderScreen();
 
-    await user.click(screen.getByRole("tab", { name: /^maintenance\.page\.tabs\.problems/ }));
-
-    expect(
-      await screen.findByText("Freins qui sifflent en descente"),
-    ).toBeTruthy();
+    const cell = (await screen.findByText("Freins qui sifflent en descente")).closest("td")!;
     expect(screen.getByText("Brakes")).toBeTruthy();
-    expect(screen.getAllByText("maintenance.issues.safetyCritical").length).toBeGreaterThan(0);
-    expect(screen.getByText("maintenance.issues.unavailable")).toBeTruthy();
+    expect(within(cell).getByText("maintenance.issues.safetyCritical")).toBeTruthy();
+    expect(within(cell).getByText("maintenance.issues.unavailable")).toBeTruthy();
+    expect(screen.queryByRole("columnheader", { name: "maintenance.issues.columns.safety" })).toBeNull();
+  });
+
+  it("drops both marks once the problem is resolved, even while the vehicle is off the road", async () => {
+    path.set("/maintenance/problems");
+    issueRows = [{ ...issue, status: "RESOLVED", assetUnavailable: true }];
+    renderScreen();
+
+    await screen.findByText("Freins qui sifflent en descente");
+    expect(screen.queryByText("maintenance.issues.safetyCritical")).toBeNull();
+    expect(screen.queryByText("maintenance.issues.unavailable")).toBeNull();
   });
 
   it.each([
@@ -1253,12 +1260,11 @@ describe("MaintenanceScreen — signalements tab", () => {
 
     // Both references are fixed by the row, so neither can be changed.
     const form = await screen.findByRole("dialog", { name: "commands.create-work-order.label" });
-    expect(within(form).getByText("Freins qui sifflent en descente")).toBeTruthy();
     expect(within(form).queryByRole("combobox", { name: "maintenance.fields.asset" })).toBeNull();
-    await user.type(
-      screen.getByLabelText("maintenance.create.what"),
-      "Changer les plaquettes",
-    );
+    const what = screen.getByLabelText<HTMLTextAreaElement>("maintenance.create.what");
+    expect(what.value).toBe("Freins qui sifflent en descente");
+    await user.clear(what);
+    await user.type(what, "Changer les plaquettes");
     const submitButton = screen.getByRole("button", {
       name: "commands.create-work-order.submit",
     });
