@@ -139,7 +139,7 @@ it("opens a step's form in a dialog over the record, submits it pinned to the re
 
   await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Complete work" }));
   const again = await screen.findByRole("dialog", { name: "Complete work" });
-  await user.type(within(again).getByLabelText("Work summary"), "Pads and air valve replaced");
+  await user.type(within(again).getByLabelText("What was done"), "Pads and air valve replaced");
   // Closing says what the repair cost; with nothing typed and nothing picked it stays shut.
   expect(within(again).getByRole("button", { name: "Complete work" }).hasAttribute("disabled")).toBe(true);
   await user.type(within(again).getByLabelText("How much did the repair cost?"), "50000");
