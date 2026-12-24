@@ -76,6 +76,39 @@ export async function readAs(state: SlotState, role: string, route: string): Pro
   return { status: res.status, body: await res.json().catch(() => null) };
 }
 
+/** Starts a trip on a vehicle of the Douala branch, one hour ago, and returns its id. */
+export async function startTrip(
+  state: SlotState,
+  role: string,
+  { assetId, startKm }: { assetId: string; startKm?: number },
+): Promise<string> {
+  const activityId = randomUUID();
+  const startedAt = new Date(Date.now() - 3_600_000).toISOString();
+  await mustCommand(state, role, "create-activity", {
+    activityId,
+    branchCode: "DLA",
+    activityTypeCode: "HAULAGE_JOB",
+    templateCode: "TRUCKING",
+    primarySegmentId: randomUUID(),
+    primaryAssetId: assetId,
+    startedAt,
+    ...(startKm === undefined
+      ? {}
+      : { startReading: { readingId: randomUUID(), readingType: "ODOMETER", value: startKm, observedAt: startedAt } }),
+  });
+  return activityId;
+}
+
+/** Closes an accounting month as Finance, unless it is closed already. */
+export async function closeMonth(state: SlotState, periodCode: string): Promise<void> {
+  const read = await readAs(state, "finance", "/v1/finance/periods");
+  const period = ((read.body as { periods?: Array<{ periodCode: string; status: string; rowVersion: number }> }).periods ?? []).find(
+    (row) => row.periodCode === periodCode,
+  );
+  if (period === undefined) throw new Error(`GET /v1/finance/periods → ${read.status}, no month ${periodCode}`);
+  if (period.status !== "LOCKED") await mustCommand(state, "finance", "lock-period", { periodCode }, period.rowVersion);
+}
+
 /** Whole francs from a money label such as "−85 000 FCFA" or "1 650 000". */
 export function francs(text: string): number {
   const digits = text.replace(/[^\d]/g, "");

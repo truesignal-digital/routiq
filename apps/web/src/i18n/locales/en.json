@@ -165,7 +165,7 @@
     "WORK_ORDER_ASSET_MISMATCH": "That work order belongs to a different vehicle.",
     "WORK_ORDER_NOT_COMPLETED": "No finished repair answers the problem that took this vehicle off the road. Finish the repair before putting it back on the road.",
     "WORK_ORDER_ISSUE_MISMATCH": "This work order does not answer the problem that took the vehicle off the road.",
-    "WORK_ORDER_NOT_OPEN": "This work order takes no cost now: costs are booked once it is approved, and not while its completion awaits sign-off or after it was rejected or cancelled.",
+    "WORK_ORDER_NOT_OPEN": "This work order takes no cost now: costs are booked once it is approved, and not while the finished repair waits for approval or after it was rejected or cancelled.",
     "LATE_COST_REASON_REQUIRED": "This work order is already completed. Say why the cost comes after the close.",
     "WORK_ORDER_COST_ONLY": "A work order collects costs only. Record this revenue on the vehicle without a work order.",
     "WORK_ORDER_COST_MISSING": "Enter the repair cost, or choose “No cost” or “Invoice not received yet”.",
@@ -585,7 +585,7 @@
     "typesFailed": "We couldn't load document types. Retry this page.",
     "retry": "Try again",
     "empty": "No documents for this asset.",
-    "superseded": "Superseded",
+    "superseded": "Replaced",
     "expiry": {
       "expired": "Expired",
       "expiringSoon": "Expires {date}",
@@ -716,7 +716,7 @@
         "sourceReference": "Source reference",
         "postings": "Split",
         "asset": "Asset",
-        "directionDecides": "Above your approval band: the Director decides.",
+        "directionDecides": "This is above the amount you can approve: the Director decides.",
         "reversesEntry": "Cancellation of entry {number}",
         "reversedByEntry": "Cancelled by entry {number}",
         "rejectedReason": "Rejection reason",
@@ -1159,7 +1159,7 @@
       "endedAt": "End date and time",
       "endedAtOptional": "End date and time (optional)",
       "note": "Note (optional)",
-      "reopenHint": "Reopening clears the completeness verdict. The reason stays in the audit trail.",
+      "reopenHint": "You can change it again. The reason stays in the history.",
       "reason": "Reason",
       "reasonPlaceholder": "Why reopen this activity?",
       "substituteHint": "The first vehicle stops at the handover; the replacement carries on from there.",
@@ -1547,21 +1547,21 @@
       "reason": "Reason",
       "cancelReason": "Cancellation reason",
       "rejectReason": "Rejection reason",
-      "completionRejectReason": "Why the completion was rejected",
+      "completionRejectReason": "Why the repair goes back to the workshop",
       "note": "Note",
       "overrideReason": "Why no work order was needed",
-      "overrideReasonHint": "The problem was closed without a completed work order. This reason stays on the audit trail."
+      "overrideReasonHint": "The problem was closed without a completed work order. This reason stays in the history."
     },
     "actions": {
-      "approveHint": "You authorize the expected spend. The work order moves into repair.",
-      "rejectHint": "You reject the expected spend. The rejection is final and the reason stays on the audit trail.",
-      "approveCompletionHint": "You accept the declared actual costs. The work order is completed.",
-      "rejectCompletionHint": "The work stays open. The workshop sees the reason and can declare completion again.",
-      "cancelWorkOrderHint": "The work order is abandoned. The reason stays on the audit trail.",
+      "approveHint": "You accept what it should cost. The repair can start.",
+      "rejectHint": "Once rejected, the repair will not go ahead. The reason stays in the history.",
+      "approveCompletionHint": "You accept what the repair really cost. The work order is finished.",
+      "rejectCompletionHint": "The repair stays open. The workshop sees your reason, corrects it and sends it again.",
+      "cancelWorkOrderHint": "The repair will not be done. The reason stays in the history.",
       "releaseHint": "The asset becomes available again. This decision needs someone other than whoever declared the work complete or closed the problem.",
       "releaseSubject": "Work order {reference}",
       "resolveIssueHint": "The problem has been dealt with, for example fixed on the spot. If the vehicle is off the road, a manager still has to put it back on the road.",
-      "dismissIssueHint": "The problem should not have been raised: a mistake, a duplicate, nothing found. The reason stays on the audit trail.",
+      "dismissIssueHint": "The problem should not have been reported: a mistake, a duplicate, nothing found. The reason stays in the history.",
       "raiseSeverityHint": "The vehicle is off the road as soon as you save, until a manager puts it back on the road.",
       "lowerSeverityHint": "The vehicle stays off the road: a manager still has to put it back on the road. The reason stays in the history."
     },
@@ -1614,8 +1614,8 @@
         "workOrderApproved": "Work order approved",
         "workOrderRejected": "Work order rejected",
         "workOrderClosed": "Work completed",
-        "completionApproved": "Completion approved",
-        "completionRejected": "Completion rejected",
+        "completionApproved": "Finished repair approved",
+        "completionRejected": "Repair sent back to the workshop",
         "workOrderCancelled": "Work order cancelled",
         "assetReleased": "Asset back on the road",
         "severityRaised": "Marked as not safe to drive. The vehicle is off the road.",
@@ -2644,8 +2644,8 @@
       "work_order-rejected": "Work order rejected",
       "work_order-completion_submitted": "Repair finished, sent for approval",
       "work_order-completed": "Work order completed",
-      "work_order-completion_approved": "Completion approved",
-      "work_order-completion_rejected": "Completion rejected",
+      "work_order-completion_approved": "Finished repair approved",
+      "work_order-completion_rejected": "Repair sent back to the workshop",
       "work_order-cancelled": "Work order cancelled",
       "work_order-asset_released": "Asset back on the road",
       "work_order-opened": "Work order opened",
@@ -2796,7 +2796,7 @@
       "resolveLinkedIssue": "resolve linked problem",
       "rejectReason": "rejection reason",
       "rejectedAt": "rejected",
-      "completionRejectReason": "completion rejection reason",
+      "completionRejectReason": "reason for sending the repair back",
       "overrideReason": "override reason",
       "availabilityIntervalId": "off the road",
       "releasedAt": "back on the road",
@@ -3241,16 +3241,16 @@
       "submitting": "Saving…"
     },
     "approve-work-order": {
-      "label": "Authorize work order",
-      "submit": "Authorize work order",
-      "submitting": "Authorizing…",
-      "short": "Authorize"
+      "label": "Approve work order",
+      "submit": "Approve work order",
+      "submitting": "Approving…",
+      "short": "Approve"
     },
     "approve-work-order-closure": {
-      "label": "Sign off the work",
-      "submit": "Sign off the work",
-      "submitting": "Signing off…",
-      "short": "Sign off"
+      "label": "Approve the finished repair",
+      "submit": "Approve the finished repair",
+      "submitting": "Approving…",
+      "short": "Approve"
     },
     "reject-work-order": {
       "label": "Reject work order",
@@ -3259,8 +3259,8 @@
       "dismiss": "Keep work order"
     },
     "reject-work-order-completion": {
-      "label": "Reject the completion",
-      "submit": "Reject the completion",
+      "label": "Send the repair back",
+      "submit": "Send the repair back",
       "submitting": "Rejecting…",
       "dismiss": "Back"
     },
@@ -3586,10 +3586,10 @@
         "lead": "{days, plural, =0 {Off the road since today} one {Off the road since yesterday} other {Off the road for # days}} — reported: “{report}”.",
         "noWorkOrder": "Nobody has planned the repair yet: problem {issue} has no work order.",
         "repairRefused": "The repair was rejected ({workOrder}); nobody has planned another yet.",
-        "awaitingAuthorization": "The repair ({workOrder}) is waiting for a manager to authorize it.",
+        "awaitingAuthorization": "The repair ({workOrder}) is waiting for a manager to approve it.",
         "inProgress": "Waiting on the workshop to finish the repair ({workOrder}).",
-        "completionSentBack": "The completion of {workOrder} was sent back; waiting on the workshop to finish it.",
-        "awaitingSignOff": "The repair is done; waiting on a manager to sign off {workOrder}.",
+        "completionSentBack": "{workOrder} was sent back; waiting on the workshop to finish the repair.",
+        "awaitingSignOff": "The repair is done; waiting on a manager to approve it ({workOrder}).",
         "awaitingRelease": "The repair ({workOrder}) is completed; waiting on a manager to put it back on the road.",
         "awaitingReleaseSignedOff": "The repair ({workOrder}) is approved; waiting on a manager to put it back on the road.",
         "issueClosedAwaitingRelease": "Problem {issue} was closed without a repair; waiting on a manager to put it back on the road.",
@@ -3620,28 +3620,25 @@
       "openRecord": "{kind, select, work_order {Open work order {ref}} issue {Open problem {ref}} other {Open}}",
       "lockedCaption": "{step} · {reason}"
     },
-    "steps": {
-      "review-entry": "Review"
-    },
     "locked": {
-      "needsAuthorization": "Needs a manager to authorize {ref} first.",
-      "needsCompletion": "Needs {ref} completed first.",
-      "needsSignOff": "Needs {ref} signed off.",
-      "needsAll": "Needs {ref} authorized and completed.",
-      "needsWorkOrder": "Needs a completed work order, or the problem closed.",
+      "needsAuthorization": "A manager must approve {ref} first.",
+      "needsCompletion": "{ref} must be finished first.",
+      "needsSignOff": "A manager must approve the finished repair ({ref}).",
+      "needsAll": "{ref} must be approved and finished.",
+      "needsWorkOrder": "The repair must be finished, or the problem closed.",
       "otherSafetyIssueOpen": "{count, plural, one {Another problem still makes it not safe to drive: “{description}”. Close it first.} other {# other problems still make it not safe to drive, including “{description}”. Close them first.}}",
-      "makerCannotApprove": "You created {ref}; someone else authorizes it.",
-      "completerCannotSignOff": "You completed {ref}; someone else signs it off.",
-      "youRecordedIt": "You recorded it; someone else reviews it.",
-      "directionDecides": "Above your approval band: the Director decides.",
+      "makerCannotApprove": "You created {ref}, so someone else approves it.",
+      "completerCannotSignOff": "You finished {ref}, so someone else approves it.",
+      "youRecordedIt": "You recorded it, so someone else approves it.",
+      "directionDecides": "This is above the amount you can approve: the Director decides.",
       "selfReleaseForbidden": "You declared this repair finished, so someone else puts the vehicle back on the road.",
       "humanOnly": "Only a person can put a vehicle back on the road.",
       "notGrounded": "The vehicle is not off the road.",
       "noWorkOrderInProgress": "No work order in progress.",
       "noOpenWorkOrder": "No open work order.",
-      "nothingAwaitingAuthorization": "Nothing waiting for authorization.",
-      "nothingAwaitingSignOff": "No completed work waiting for sign-off.",
-      "nothingAwaitingReview": "Nothing waiting for review.",
+      "nothingAwaitingAuthorization": "No work order to approve.",
+      "nothingAwaitingSignOff": "No finished repair to approve.",
+      "nothingAwaitingReview": "Nothing to approve.",
       "noEntryMissingReceipt": "No entry is missing a receipt.",
       "nothingToRenew": "No document is expired or expiring. Renew one from Documents.",
       "noRevenueCategory": "No revenue category is set up for this company.",
@@ -3702,7 +3699,7 @@
       "WORK_ORDER_IN_PROGRESS": {
         "title": "{ref} in progress",
         "detail": "{description}",
-        "detailSentBack": "Completion sent back: {reason}"
+        "detailSentBack": "Sent back to the workshop: {reason}"
       },
       "WORK_ORDER_AWAITING_SIGN_OFF": {
         "title": "{ref}: finished work to approve",
@@ -3936,19 +3933,19 @@
         "operational_issue-resolved": "Problem resolved",
         "operational_issue-dismissed": "Problem dismissed",
         "work_order-created": "Work order opened",
-        "work_order-submitted": "Work order submitted for authorization",
-        "work_order-approved": "Work order authorized",
+        "work_order-submitted": "Work order sent for approval",
+        "work_order-approved": "Work order approved",
         "work_order-rejected": "Work order rejected",
-        "work_order-completion_submitted": "Work declared finished and sent for approval",
+        "work_order-completion_submitted": "Repair finished, sent for approval",
         "work_order-completed": "Work completed",
-        "work_order-completion_approved": "Work signed off",
-        "work_order-completion_rejected": "Completion sent back",
+        "work_order-completion_approved": "Finished repair approved",
+        "work_order-completion_rejected": "Repair sent back to the workshop",
         "work_order-cancelled": "Work order cancelled",
         "work_order-asset_released": "Back on the road",
         "asset_availability-opened": "Off the road",
         "asset_availability-closed": "No longer off the road",
         "note-added": "Note added",
-        "financial_entry-updated": "Entry edited before review",
+        "financial_entry-updated": "Entry changed before approval",
         "asset-details_updated": "Details edited",
         "operational_issue-severity_raised": "Problem marked as not safe to drive",
         "operational_issue-severity_lowered": "Problem no longer marked as not safe to drive",
@@ -3979,7 +3976,7 @@
       "keepsGrounded": "This work order keeps the vehicle off the road. Once it is completed, a manager puts it back on the road.",
       "keepsGroundedUntilRelease": "The work is done, but the vehicle stays off the road until a manager puts it back.",
       "keepsGroundedOtherIssueOpen": "The work is done, but the vehicle stays off the road: {count, plural, one {another problem still makes it not safe to drive: “{description}”.} other {# other problems still make it not safe to drive, including “{description}”.}}",
-      "completionSentBack": "Completion sent back: {reason}",
+      "completionSentBack": "Sent back to the workshop: {reason}",
       "opened": "Opened",
       "atBy": "{date} by {name}",
       "expectedCost": "Expected cost",
@@ -4034,9 +4031,9 @@
       "download": "Download",
       "openFullEntry": "Open the full entry",
       "waitingOn": {
-        "authorization": "Waiting on a manager to authorize the spending.",
-        "completion": "Waiting on the workshop to complete the work.",
-        "signOff": "Waiting on a manager to sign off the work and its cost.",
+        "authorization": "Waiting on a manager to approve it.",
+        "completion": "Waiting on the workshop to finish the repair.",
+        "signOff": "Waiting on a manager to approve the finished repair and its cost.",
         "release": "Waiting on a manager to put the vehicle back on the road.",
         "otherSafetyIssue": "Waiting on {count, plural, one {another problem to be closed: “{description}”.} other {# other problems to be closed, including “{description}”.}}",
         "planning": "Waiting on the workshop to plan a work order.",
@@ -4075,7 +4072,7 @@
         "descriptionWithoutReading": "Fuel paid for this vehicle."
       },
       "record-expense": {
-        "description": "Any cost for this vehicle. Above the threshold it waits for finance review."
+        "description": "Any cost for this vehicle. A large amount waits for approval."
       },
       "attach-evidence": {
         "description": "Adds a receipt to an entry recorded without one. The entry itself does not change."
@@ -4093,13 +4090,13 @@
         "description": "Plan the repair and its expected cost, from a reported problem or as preventive work."
       },
       "approve-work-order": {
-        "description": "Finance authorizes the spending before work starts. Whoever created it cannot authorize it."
+        "description": "A manager accepts the cost before the repair starts. Whoever created it cannot approve it."
       },
       "complete-work-order": {
         "description": "Say what was done and what it cost."
       },
       "approve-completion": {
-        "description": "Checks the completed work and its actual cost. Whoever completed it cannot sign it off."
+        "description": "Checks the completed work and its actual cost. Whoever finished it cannot approve it."
       },
       "cancel-work-order": {
         "description": "Stop a work order that is no longer needed. A reason is required."
@@ -4126,8 +4123,8 @@
         "description": "Freight or fares earned with this vehicle."
       },
       "review-entry": {
-        "label": "Review entry",
-        "description": "Approve or reject an entry waiting for review. Whoever recorded it cannot approve it."
+        "label": "See the entry",
+        "description": "Approve or reject an entry waiting for approval. Whoever recorded it cannot approve it."
       },
       "reverse-entry": {
         "description": "An entry that counts is never edited: cancelling takes it out of the totals, and both stay. Pick the entry in Money."
@@ -4146,7 +4143,7 @@
       "all": {
         "title": "All actions",
         "search": "Search actions",
-        "searchPlaceholder": "Search, e.g. fuel, renew, sign off",
+        "searchPlaceholder": "Search, e.g. fuel, renew, approve",
         "noMatch": "No action matches “{query}”."
       },
       "issue-stock": {
@@ -4212,7 +4209,7 @@
       "form": {
         "description": "Applies to every branch, from the next entry on.",
         "recording": "Counts at once up to",
-        "recordingHint": "Entries up to this amount post without review.",
+        "recordingHint": "Entries up to this amount count at once, without approval.",
         "ceiling": "Finance approves up to",
         "ceilingHint": "Above the first amount and up to this one, Finance decides. Above it, only the Director decides.",
         "whole": "Enter the amount in whole francs, without decimals.",

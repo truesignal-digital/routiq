@@ -7,7 +7,7 @@ import { openSidebar, type DriveContext, type DriveScript } from "../browser.js"
  * (= `GET /v1/assets/usage`), with its own words when none is missing; the
  * documents tile equals the expired papers of `GET /v1/todo` plus the papers
  * due in `GET /v1/coming-up?days=30`, and the rows of the list under it; in French the
- * Dashboard's To do (See all) open-month row reads "Mois encore ouvert : novembre 2026".
+ * Dashboard's To do names the open month in lower case ("Mois à clôturer : novembre 2026").
  * Finance: VH001 → All actions → Log fuel offers no odometer and shows the
  * receipt photo without opening the optional details; saving it raises a
  * toast that sits at the top on a phone, clear of the bottom bar (checked only
@@ -65,14 +65,10 @@ async function overview({ page, t, nav, shot, quiet, log, apiGet, lang }: DriveC
 
   if (lang !== "fr") return;
   await nav("/");
-  await page.getByRole("link", { name: /^Tout voir/ }).or(page.getByRole("button", { name: /^Tout voir/ })).first().click();
-  const openMonth = page.getByText(/^Mois encore ouvert : /).first();
+  const openMonth = page.getByText(/^(Mois à clôturer : \p{Ll}+ \d{4}|\p{Ll}+ \d{4} : plus rien à approuver.*)$/u).first();
   await openMonth.waitFor();
-  const title = await openMonth.innerText();
-  log(`Dashboard open-month row: "${title}"`);
-  // French writes the month in lower case, as attention-words.test.tsx expects ("octobre 2026").
-  if (!/^Mois encore ouvert : \p{Ll}+ \d{4}$/u.test(title)) throw new Error(`the open-month row should read "Mois encore ouvert : novembre 2026": "${title}"`);
-  await shot("open-month", { caption: "To do in French: the open month reads Mois encore ouvert : novembre 2026", highlight: openMonth });
+  log(`Dashboard open-month row: "${await openMonth.innerText()}"`);
+  await shot("open-month", { caption: "To do in French names the month to close in lower case", highlight: openMonth });
 }
 
 async function openFuelForm(page: Page, t: DriveContext["t"]) {

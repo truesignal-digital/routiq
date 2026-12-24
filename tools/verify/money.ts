@@ -5,6 +5,10 @@ type T = (fr: string, en: string) => string;
 
 /** The money cards and the expense form as a flow reads and fills them. */
 
+/** "2026-11" as the app names it: "November 2026", "novembre 2026". */
+export const monthInWords = (periodCode: string, locale: string): string =>
+  new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${periodCode}-01T00:00:00Z`));
+
 export type MoneyRange = "month" | "last-month" | "12-months";
 
 const RANGE_WORDS: Record<MoneyRange, readonly [string, string]> = {

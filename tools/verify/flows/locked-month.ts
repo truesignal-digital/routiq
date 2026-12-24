@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { commandAs, mustCommand, readAs } from "../arrange.js";
 import { openSidebar, type DriveContext, type DriveScript } from "../browser.js";
 import { apiEntries, listedEntryNumbers } from "../entries.js";
+import { monthInWords } from "../money.js";
 
 type Period = { periodCode: string; status: "OPEN" | "LOCKED"; rowVersion: number; entryCount: number };
 
@@ -204,7 +205,9 @@ const lockedMonth: DriveScript = async ({ page, account, t, nav, shot, quiet, lo
   await (await openSidebar(page)).getByRole("link", { name: t("Mois comptables", "Accounting months"), exact: true }).click();
   await page.getByRole("heading", { level: 1, name: t("Mois comptables", "Accounting months") }).waitFor();
   await quiet();
-  const row = page.getByRole("row").filter({ hasText: current });
+  const monthRowOf = (code: string) =>
+    page.getByRole("row").filter({ hasText: new RegExp(monthInWords(code, t("fr-FR", "en-GB")), "i") });
+  const row = monthRowOf(current);
   const countCell = row.getByText(/^\d+ (entries|entry|écritures|écriture)$/).first();
   const onScreen = Number(((await countCell.textContent()) ?? "").match(/^\d+/)?.[0] ?? Number.NaN);
   // The list folds a cancellation made in the same month into its original's row;
@@ -226,7 +229,7 @@ const lockedMonth: DriveScript = async ({ page, account, t, nav, shot, quiet, lo
     const reopenLabel = t("Rouvrir le mois", "Open the month again");
     const opening = t("Le mois reçoit de nouveau des écritures :", "The month takes entries again:");
     for (const code of [current, last]) {
-      const monthRow = page.getByRole("row").filter({ hasText: code });
+      const monthRow = monthRowOf(code);
       await monthRow.getByRole("button", { name: "Actions", exact: true }).click();
       await page.getByRole("menuitem", { name: reopenLabel, exact: true }).click();
       const dialog = page.getByRole("dialog", { name: reopenLabel });

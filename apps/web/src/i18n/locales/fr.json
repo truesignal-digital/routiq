@@ -165,7 +165,7 @@
     "WORK_ORDER_ASSET_MISMATCH": "Cet ordre de travail concerne un autre véhicule.",
     "WORK_ORDER_NOT_COMPLETED": "Aucune réparation terminée ne répond au problème qui a mis ce véhicule à l'arrêt. Terminez la réparation avant de le remettre en route.",
     "WORK_ORDER_ISSUE_MISMATCH": "Cet ordre de travail ne répond pas au problème qui a mis le véhicule à l'arrêt.",
-    "WORK_ORDER_NOT_OPEN": "Cet ordre de travail ne prend pas de coût pour l'instant : un coût s'y impute une fois l'ordre approuvé, mais pas pendant la validation de sa fin de travaux, ni s'il a été rejeté ou annulé.",
+    "WORK_ORDER_NOT_OPEN": "Cet ordre de travail ne prend pas de coût pour l'instant : un coût s'y ajoute une fois l'ordre approuvé, mais pas pendant que la réparation terminée attend l'approbation, ni s'il a été rejeté ou annulé.",
     "LATE_COST_REASON_REQUIRED": "Cet ordre de travail est déjà terminé. Indiquez pourquoi le coût arrive après la clôture.",
     "WORK_ORDER_COST_ONLY": "Un ordre de travail ne reçoit que des coûts. Enregistrez cette recette sur le véhicule, sans ordre de travail.",
     "WORK_ORDER_COST_MISSING": "Indiquez le coût de la réparation, ou choisissez « Aucun coût » ou « Facture pas encore reçue ».",
@@ -662,7 +662,7 @@
       "descriptionLabel": "Description",
       "lateCostReasonLabel": "Raison",
       "lateCostReasonPlaceholder": "Facture reçue après clôture",
-      "lateCostHint": "Ces travaux sont terminés : la facture passe en validation, quel que soit son montant.",
+      "lateCostHint": "Ces travaux sont terminés : la facture devra être approuvée, quel que soit son montant.",
       "lockedMonthHint": "Mois clôturé : {month}. L'écriture attendra que la Direction rouvre ce mois dans « Mois comptables ».",
       "lateMonthHint": "Mois clôturé : {month}. L'écriture comptera en {postedIn}. Pour la compter en {month}, la Direction doit d'abord rouvrir ce mois dans « Mois comptables ».",
       "paymentRefLabel": "N° de reçu ou de virement",
@@ -716,7 +716,7 @@
         "sourceReference": "Référence source",
         "postings": "Répartition",
         "asset": "Actif",
-        "directionDecides": "Au-dessus de votre seuil d'approbation : la Direction décide.",
+        "directionDecides": "Ce montant dépasse ce que vous pouvez approuver : la Direction décide.",
         "reversesEntry": "Annulation de l'écriture {number}",
         "reversedByEntry": "Annulée par l'écriture {number}",
         "rejectedReason": "Motif du rejet",
@@ -1159,7 +1159,7 @@
       "endedAt": "Date et heure d'arrivée",
       "endedAtOptional": "Date et heure d'arrivée (facultatif)",
       "note": "Note (facultatif)",
-      "reopenHint": "La réouverture efface le verdict de complétude. Le motif reste au journal.",
+      "reopenHint": "Vous pourrez de nouveau la modifier. Le motif reste dans l'historique.",
       "reason": "Motif",
       "reasonPlaceholder": "Pourquoi rouvrir cette activité ?",
       "substituteHint": "Le premier véhicule s'arrête à l'heure du relais ; le remplaçant prend la suite.",
@@ -1547,21 +1547,21 @@
       "reason": "Motif",
       "cancelReason": "Motif d'annulation",
       "rejectReason": "Motif du rejet",
-      "completionRejectReason": "Motif du refus de la fin des travaux",
+      "completionRejectReason": "Pourquoi la réparation retourne à l'atelier",
       "note": "Note",
       "overrideReason": "Pourquoi aucun ordre de travail n'a été nécessaire",
-      "overrideReasonHint": "Le problème a été clos sans ordre de travail terminé. Ce motif reste dans la piste d'audit."
+      "overrideReasonHint": "Le problème a été clos sans ordre de travail terminé. Ce motif reste dans l'historique."
     },
     "actions": {
-      "approveHint": "Vous autorisez la dépense prévue. L'ordre de travail passe en travaux.",
-      "rejectHint": "Vous rejetez la dépense prévue. Le rejet est définitif et le motif reste au journal.",
-      "approveCompletionHint": "Vous acceptez les coûts réels déclarés. L'ordre de travail est terminé.",
-      "rejectCompletionHint": "Les travaux restent ouverts. L'atelier voit le motif et peut déclarer à nouveau la fin des travaux.",
-      "cancelWorkOrderHint": "L'ordre de travail est abandonné. Le motif reste au journal.",
+      "approveHint": "Vous acceptez le coût prévu. La réparation peut commencer.",
+      "rejectHint": "Une fois l'ordre rejeté, la réparation ne se fera pas. Le motif reste dans l'historique.",
+      "approveCompletionHint": "Vous acceptez le coût réel de la réparation. L'ordre de travail est terminé.",
+      "rejectCompletionHint": "La réparation reste ouverte. L'atelier voit votre motif, corrige et renvoie.",
+      "cancelWorkOrderHint": "La réparation ne se fera pas. Le motif reste dans l'historique.",
       "releaseHint": "L'actif redevient disponible. Cette décision demande une autre personne que celle qui a déclaré les travaux terminés ou clos le problème.",
       "releaseSubject": "Ordre de travail {reference}",
       "resolveIssueHint": "Le problème a été traité, par exemple réparé sur place. Si le véhicule est à l'arrêt, un responsable doit encore le remettre en route.",
-      "dismissIssueHint": "Le problème n'aurait pas dû être signalé : erreur, doublon, rien constaté. Le motif reste au journal.",
+      "dismissIssueHint": "Le problème n'aurait pas dû être signalé : erreur, doublon, rien constaté. Le motif reste dans l'historique.",
       "raiseSeverityHint": "Le véhicule est à l'arrêt dès l'enregistrement, jusqu'à ce qu'un responsable le remette en route.",
       "lowerSeverityHint": "Le véhicule reste à l'arrêt : un responsable doit encore le remettre en route. Le motif reste dans l'historique."
     },
@@ -1614,8 +1614,8 @@
         "workOrderApproved": "Ordre de travail approuvé",
         "workOrderRejected": "Ordre de travail rejeté",
         "workOrderClosed": "Travaux terminés",
-        "completionApproved": "Fin des travaux validée",
-        "completionRejected": "Fin des travaux refusée",
+        "completionApproved": "Réparation terminée approuvée",
+        "completionRejected": "Réparation renvoyée à l'atelier",
         "workOrderCancelled": "Ordre de travail annulé",
         "assetReleased": "Actif remis en route",
         "severityRaised": "Marqué « empêche de rouler ». Le véhicule est à l'arrêt.",
@@ -2644,14 +2644,14 @@
       "work_order-rejected": "Ordre de travail rejeté",
       "work_order-completion_submitted": "Réparation terminée, envoyée pour approbation",
       "work_order-completed": "Ordre de travail terminé",
-      "work_order-completion_approved": "Fin des travaux validée",
-      "work_order-completion_rejected": "Fin des travaux refusée",
+      "work_order-completion_approved": "Réparation terminée approuvée",
+      "work_order-completion_rejected": "Réparation renvoyée à l'atelier",
       "work_order-cancelled": "Ordre de travail annulé",
       "work_order-asset_released": "Actif remis en route",
       "work_order-opened": "Ordre de travail ouvert",
       "work_order-closure_submitted": "Clôture déclarée",
       "work_order-closed": "Ordre de travail clôturé",
-      "work_order-closure_approved": "Clôture validée",
+      "work_order-closure_approved": "Clôture approuvée",
       "asset_availability-opened": "Actif à l'arrêt",
       "asset_availability-closed": "N'est plus à l'arrêt",
       "financial_entry-updated": "Écriture modifiée",
@@ -2796,7 +2796,7 @@
       "resolveLinkedIssue": "clore le problème lié",
       "rejectReason": "motif du rejet",
       "rejectedAt": "rejet",
-      "completionRejectReason": "motif du refus de fin des travaux",
+      "completionRejectReason": "motif du renvoi à l'atelier",
       "overrideReason": "motif de dérogation",
       "availabilityIntervalId": "à l'arrêt",
       "releasedAt": "remis en route",
@@ -3241,16 +3241,16 @@
       "submitting": "Enregistrement…"
     },
     "approve-work-order": {
-      "label": "Autoriser l'ordre de travail",
-      "submit": "Autoriser l'ordre de travail",
-      "submitting": "Autorisation…",
-      "short": "Autoriser"
+      "label": "Approuver l'ordre de travail",
+      "submit": "Approuver l'ordre de travail",
+      "submitting": "Approbation…",
+      "short": "Approuver"
     },
     "approve-work-order-closure": {
-      "label": "Valider la fin des travaux",
-      "submit": "Valider la fin des travaux",
-      "submitting": "Validation…",
-      "short": "Valider"
+      "label": "Approuver la réparation terminée",
+      "submit": "Approuver la réparation terminée",
+      "submitting": "Approbation…",
+      "short": "Approuver"
     },
     "reject-work-order": {
       "label": "Rejeter l'ordre de travail",
@@ -3259,8 +3259,8 @@
       "dismiss": "Garder l'ordre de travail"
     },
     "reject-work-order-completion": {
-      "label": "Refuser la fin des travaux",
-      "submit": "Refuser la fin des travaux",
+      "label": "Renvoyer à l'atelier",
+      "submit": "Renvoyer à l'atelier",
       "submitting": "Envoi…",
       "dismiss": "Retour"
     },
@@ -3586,10 +3586,10 @@
         "lead": "{days, plural, =0 {À l'arrêt depuis aujourd'hui} one {À l'arrêt depuis hier} other {À l'arrêt depuis # jours}} — problème signalé : « {report} ».",
         "noWorkOrder": "Personne n'a encore planifié la réparation : le problème {issue} n'a pas d'ordre de travail.",
         "repairRefused": "La réparation a été rejetée ({workOrder}) ; aucune autre n'est encore planifiée.",
-        "awaitingAuthorization": "La réparation ({workOrder}) attend l'autorisation d'un responsable.",
+        "awaitingAuthorization": "La réparation ({workOrder}) attend l'approbation d'un responsable.",
         "inProgress": "En attente de l'atelier pour terminer la réparation ({workOrder}).",
-        "completionSentBack": "La fin des travaux de {workOrder} a été renvoyée ; en attente de l'atelier.",
-        "awaitingSignOff": "La réparation est terminée ; en attente de la validation de {workOrder} par un responsable.",
+        "completionSentBack": "{workOrder} a été renvoyé ; l'atelier doit terminer la réparation.",
+        "awaitingSignOff": "La réparation est terminée ; un responsable doit l'approuver ({workOrder}).",
         "awaitingRelease": "La réparation ({workOrder}) est terminée ; un responsable doit le remettre en route.",
         "awaitingReleaseSignedOff": "La réparation ({workOrder}) est approuvée ; un responsable doit le remettre en route.",
         "issueClosedAwaitingRelease": "Le problème {issue} a été clos sans réparation ; un responsable doit le remettre en route.",
@@ -3620,28 +3620,25 @@
       "openRecord": "{kind, select, work_order {Ouvrir l'ordre de travail {ref}} issue {Ouvrir le problème {ref}} other {Ouvrir}}",
       "lockedCaption": "{step} · {reason}"
     },
-    "steps": {
-      "review-entry": "Examiner"
-    },
     "locked": {
-      "needsAuthorization": "Il faut d'abord qu'un responsable autorise {ref}.",
-      "needsCompletion": "Il faut d'abord que {ref} soit terminé.",
-      "needsSignOff": "Il faut que {ref} soit validé.",
-      "needsAll": "Il faut que {ref} soit autorisé et terminé.",
-      "needsWorkOrder": "Il faut un ordre de travail terminé, ou le problème clos.",
+      "needsAuthorization": "Un responsable doit d'abord approuver {ref}.",
+      "needsCompletion": "{ref} doit d'abord être terminé.",
+      "needsSignOff": "Un responsable doit approuver la réparation terminée ({ref}).",
+      "needsAll": "{ref} doit être approuvé et terminé.",
+      "needsWorkOrder": "La réparation doit être terminée, ou le problème clos.",
       "otherSafetyIssueOpen": "{count, plural, one {Un autre problème l'empêche encore de rouler : « {description} ». Clôturez-le d'abord.} other {# autres problèmes l'empêchent encore de rouler, dont « {description} ». Clôturez-les d'abord.}}",
-      "makerCannotApprove": "Vous avez créé {ref} ; une autre personne l'autorise.",
-      "completerCannotSignOff": "Vous avez terminé {ref} ; une autre personne le valide.",
-      "youRecordedIt": "Vous l'avez saisie ; une autre personne l'examine.",
-      "directionDecides": "Au-dessus de votre seuil d'approbation : la Direction décide.",
+      "makerCannotApprove": "Vous avez créé {ref} : une autre personne l'approuve.",
+      "completerCannotSignOff": "Vous avez terminé {ref} : une autre personne l'approuve.",
+      "youRecordedIt": "Vous l'avez saisie : une autre personne l'approuve.",
+      "directionDecides": "Ce montant dépasse ce que vous pouvez approuver : la Direction décide.",
       "selfReleaseForbidden": "Vous avez déclaré cette réparation terminée : une autre personne remet le véhicule en route.",
       "humanOnly": "Seule une personne peut remettre un véhicule en route.",
       "notGrounded": "Le véhicule n'est pas à l'arrêt.",
       "noWorkOrderInProgress": "Aucun ordre de travail en cours.",
       "noOpenWorkOrder": "Aucun ordre de travail ouvert.",
-      "nothingAwaitingAuthorization": "Rien n'attend d'autorisation.",
-      "nothingAwaitingSignOff": "Aucun travail terminé n'attend de validation.",
-      "nothingAwaitingReview": "Rien n'attend d'examen.",
+      "nothingAwaitingAuthorization": "Aucun ordre de travail à approuver.",
+      "nothingAwaitingSignOff": "Aucune réparation terminée à approuver.",
+      "nothingAwaitingReview": "Rien à approuver.",
       "noEntryMissingReceipt": "Aucune écriture sans reçu.",
       "nothingToRenew": "Aucun document expiré ou proche de l'expiration. Renouvelez depuis Documents.",
       "noRevenueCategory": "Aucune catégorie de recette n'est configurée.",
@@ -3702,7 +3699,7 @@
       "WORK_ORDER_IN_PROGRESS": {
         "title": "{ref} en cours",
         "detail": "{description}",
-        "detailSentBack": "Fin des travaux renvoyée : {reason}"
+        "detailSentBack": "Renvoyé à l'atelier : {reason}"
       },
       "WORK_ORDER_AWAITING_SIGN_OFF": {
         "title": "{ref} : travaux terminés à approuver",
@@ -3936,13 +3933,13 @@
         "operational_issue-resolved": "Problème résolu",
         "operational_issue-dismissed": "Problème classé sans suite",
         "work_order-created": "Ordre de travail ouvert",
-        "work_order-submitted": "Ordre de travail soumis à autorisation",
-        "work_order-approved": "Ordre de travail autorisé",
+        "work_order-submitted": "Ordre de travail envoyé pour approbation",
+        "work_order-approved": "Ordre de travail approuvé",
         "work_order-rejected": "Ordre de travail rejeté",
-        "work_order-completion_submitted": "Travaux déclarés terminés et envoyés pour approbation",
+        "work_order-completion_submitted": "Réparation terminée, envoyée pour approbation",
         "work_order-completed": "Travaux terminés",
-        "work_order-completion_approved": "Travaux validés",
-        "work_order-completion_rejected": "Fin des travaux renvoyée",
+        "work_order-completion_approved": "Réparation terminée approuvée",
+        "work_order-completion_rejected": "Réparation renvoyée à l'atelier",
         "work_order-cancelled": "Ordre de travail annulé",
         "work_order-asset_released": "Remis en route",
         "asset_availability-opened": "À l'arrêt",
@@ -3979,7 +3976,7 @@
       "keepsGrounded": "Cet ordre de travail garde le véhicule à l'arrêt. Une fois terminé, un responsable le remet en route.",
       "keepsGroundedUntilRelease": "Les travaux sont terminés, mais le véhicule reste à l'arrêt jusqu'à ce qu'un responsable le remette en route.",
       "keepsGroundedOtherIssueOpen": "Les travaux sont terminés, mais le véhicule reste à l'arrêt : {count, plural, one {un autre problème l'empêche encore de rouler : « {description} ».} other {# autres problèmes l'empêchent encore de rouler, dont « {description} ».}}",
-      "completionSentBack": "Fin des travaux renvoyée : {reason}",
+      "completionSentBack": "Renvoyé à l'atelier : {reason}",
       "opened": "Ouvert",
       "atBy": "{date} par {name}",
       "expectedCost": "Coût prévu",
@@ -3989,9 +3986,9 @@
       "noCost": "Aucun coût",
       "costToCome": {
         "invoicePending": "Coût à venir : les travaux ont été clôturés avant l'arrivée de la facture.",
-        "invoiceAwaitingApproval": "Coût à venir : la facture est saisie et attend sa validation.",
+        "invoiceAwaitingApproval": "Coût à venir : la facture est saisie et attend d'être approuvée.",
         "declared": "Coût à venir : déclaré {declared}, enregistré {recorded}.",
-        "declaredAwaitingApproval": "Coût à venir : déclaré {declared}, enregistré {recorded}. Un coût attend sa validation."
+        "declaredAwaitingApproval": "Coût à venir : déclaré {declared}, enregistré {recorded}. Un coût attend d'être approuvé."
       },
       "completed": "Terminé",
       "whatWasDone": "Travaux réalisés",
@@ -4034,9 +4031,9 @@
       "download": "Télécharger",
       "openFullEntry": "Ouvrir l'écriture complète",
       "waitingOn": {
-        "authorization": "En attente de l'autorisation de la dépense par un responsable.",
-        "completion": "En attente de la fin des travaux par l'atelier.",
-        "signOff": "En attente de la validation des travaux et de leur coût par un responsable.",
+        "authorization": "Un responsable doit l'approuver.",
+        "completion": "L'atelier doit terminer la réparation.",
+        "signOff": "Un responsable doit approuver la réparation terminée et son coût.",
         "release": "Un responsable doit remettre le véhicule en route.",
         "otherSafetyIssue": "En attente de la clôture {count, plural, one {d'un autre problème : « {description} ».} other {de # autres problèmes, dont « {description} ».}}",
         "planning": "En attente d'un ordre de travail de l'atelier.",
@@ -4075,7 +4072,7 @@
         "descriptionWithoutReading": "Le carburant payé pour ce véhicule."
       },
       "record-expense": {
-        "description": "Tout coût de ce véhicule. Au-delà du seuil, elle attend l'examen de la finance."
+        "description": "Tout coût de ce véhicule. Un gros montant attend une approbation."
       },
       "attach-evidence": {
         "description": "Ajoute un reçu à une écriture saisie sans. L'écriture elle-même ne change pas."
@@ -4093,13 +4090,13 @@
         "description": "Planifiez la réparation et son coût prévu, à partir d'un problème signalé ou en préventif."
       },
       "approve-work-order": {
-        "description": "La finance autorise la dépense avant les travaux. Son auteur ne peut pas l'autoriser."
+        "description": "Un responsable accepte le coût avant la réparation. Celui qui l'a créé ne peut pas l'approuver."
       },
       "complete-work-order": {
         "description": "Indiquez ce qui a été fait et ce que cela a coûté."
       },
       "approve-completion": {
-        "description": "Contrôle les travaux terminés et leur coût réel. Celui qui les a terminés ne peut pas les valider."
+        "description": "Contrôle les travaux terminés et leur coût réel. Celui qui les a terminés ne peut pas les approuver."
       },
       "cancel-work-order": {
         "description": "Arrête un ordre de travail devenu inutile. Un motif est obligatoire."
@@ -4126,7 +4123,7 @@
         "description": "Fret ou recettes voyageurs gagnés avec ce véhicule."
       },
       "review-entry": {
-        "label": "Examiner une écriture",
+        "label": "Voir l'écriture",
         "description": "Approuvez ou rejetez une écriture en attente. Son auteur ne peut pas l'approuver."
       },
       "reverse-entry": {
@@ -4146,7 +4143,7 @@
       "all": {
         "title": "Toutes les actions",
         "search": "Rechercher une action",
-        "searchPlaceholder": "Rechercher, ex. plein, renouveler, valider",
+        "searchPlaceholder": "Rechercher, ex. plein, renouveler, approuver",
         "noMatch": "Aucune action ne correspond à « {query} »."
       },
       "issue-stock": {
@@ -4212,7 +4209,7 @@
       "form": {
         "description": "S'applique à toutes les agences, dès la prochaine saisie.",
         "recording": "Comptée tout de suite jusqu'à",
-        "recordingHint": "Les saisies jusqu'à ce montant sont enregistrées sans contrôle.",
+        "recordingHint": "Les saisies jusqu'à ce montant comptent tout de suite, sans approbation.",
         "ceiling": "La Finance approuve jusqu'à",
         "ceilingHint": "Au-delà du premier montant et jusqu'à celui-ci, la Finance décide. Au-delà, seule la Direction décide.",
         "whole": "Saisissez le montant en francs entiers, sans décimales.",

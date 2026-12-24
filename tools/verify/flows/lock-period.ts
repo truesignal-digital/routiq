@@ -1,3 +1,4 @@
+import { monthInWords } from "../money.js";
 import { openSidebar, type DriveScript } from "../browser.js";
 
 type Period = { periodCode: string; status: "OPEN" | "LOCKED"; rowVersion: number };
@@ -32,7 +33,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await (await openSidebar(page)).getByRole("link", { name: t("Mois comptables", "Accounting months"), exact: true }).click();
   await page.getByRole("heading", { level: 1, name: t("Mois comptables", "Accounting months") }).waitFor();
   await quiet();
-  const row = page.getByRole("row").filter({ hasText: target.periodCode });
+  const row = page.getByRole("row").filter({ hasText: new RegExp(monthInWords(target.periodCode, t("fr-FR", "en-GB")), "i") });
   await shot("months", { caption: `Accounting months: ${target.periodCode} is open`, highlight: row });
 
   const lockLabel = t("Clôturer le mois", "Close the month");

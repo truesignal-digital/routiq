@@ -1,13 +1,12 @@
+import { startTrip } from "../arrange.js";
 import { openSidebar, type DriveContext, type DriveScript } from "../browser.js";
 
 /**
  * A truck on two unfinished trips (#577), on VH003 (Douala), which the demo
- * seed leaves on an open trip. Start a second trip on it first, through the
- * API (the web starts trips from the sheet, which records a finished one):
- *   pnpm verify api POST /v1/commands/create-activity --role admin --json @start.json
- * The command answers VEHICLE_DOUBLE_BOOKED. This flow then opens VH003: both
- * trips are in the To do, waiting on Operations, each naming the other, and a
- * row opens its trip. Ends with an API cross-check.
+ * seed leaves on an open trip. A second trip starts on it first. This flow then
+ * opens VH003: both trips are in the To do, waiting on Operations, each naming
+ * the other, and a row opens its trip. Ends with an API cross-check.
+ * Mutates the slot: run on a fresh seed.
  * Run: pnpm verify drive flow:vehicle-double-booked --role admin --lang en --reel
  */
 const settle = (ctx: DriveContext) => ctx.page.waitForTimeout(700);
@@ -24,12 +23,16 @@ const flow: DriveScript = async (ctx) => {
   const assetId = /\/assets\/([0-9a-f-]{36})/.exec(page.url())?.[1];
   if (assetId === undefined) throw new Error(`no asset id in ${page.url()}`);
 
+  await startTrip(ctx.state, "admin", { assetId });
+  await page.reload();
+  await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor();
+  await quiet();
   const response = await ctx.apiGet(`/v1/assets/${assetId}/attention`);
   const flags = ((response.body as { items?: Item[] }).items ?? []).filter(
     (item) => item.code === "VEHICLE_DOUBLE_BOOKED",
   );
   if (flags.length !== 2) {
-    throw new Error(`expected 2 VEHICLE_DOUBLE_BOOKED items on VH003, got ${flags.length}; start a second trip first`);
+    throw new Error(`expected 2 VEHICLE_DOUBLE_BOOKED items on VH003, got ${flags.length}`);
   }
 
   const card = page

@@ -20,9 +20,9 @@ const flow: DriveScript = async ({ page, t, shot, quiet, nav, log }) => {
 
   await nav("/");
   await quiet();
-  await page.locator("[data-slot=metric-strip][data-state=ready]").first().waitFor();
+  await page.locator("[data-slot='money-result']").waitFor();
   await noDash("home");
-  await shot("home-tiles", { caption: "Home: the tiles hold figures or words, never a bare dash" });
+  await shot("home-result", { caption: "Home: the cards hold figures or words, never a bare dash" });
 
   await nav("/assets/list");
   await quiet();
