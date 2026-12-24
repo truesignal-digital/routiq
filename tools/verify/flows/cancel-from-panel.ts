@@ -36,7 +36,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await cancelButton.waitFor();
   await shot("entry-panel", {
     caption: `The record panel for ${entry.entryNumber} links its trip and offers Cancel entry`,
-    highlight: panel.locator("[data-slot='drawer-footer']"),
+    highlight: cancelButton,
   });
 
   await cancelButton.click();

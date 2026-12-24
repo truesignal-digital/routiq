@@ -1,12 +1,13 @@
 import { resolveAccount } from "../accounts.js";
 import { signOutThroughNameMenu, type DriveScript } from "../browser.js";
+import { fillExpense, sendExpense } from "../money.js";
 
 interface HistoryItem {
   eventType: string;
 }
 
 /**
- * The cashier records a 150 000 XAF loading expense (above the 100 000 XAF
+ * The cashier records a 150 000 XAF insurance expense without its receipt (above the 100 000 XAF
  * threshold, so it waits for Finance), signs out, and Finance approves it from
  * the queue. After each command the entry's history must hold that command's
  * audit event: the dispatcher refuses to commit a command without one (#153).
@@ -14,38 +15,35 @@ interface HistoryItem {
  * Run: pnpm verify drive flow:record-and-approve-expense --role cashier --lang en
  */
 const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => {
-  const counterparty = `Port handling ${Date.now().toString(36).slice(-4).toUpperCase()}`;
+  const cover = `Cargo cover ${Date.now().toString(36).slice(-4).toUpperCase()}`;
   // A table row on desktop, a card on a phone; the innermost match is the item itself.
   const itemWith = (text: string) =>
     page.getByRole("row").or(page.locator("div.rounded-xl.border")).filter({ hasText: text }).last();
 
   await nav("/finance/record");
   // The record panel opens over Entries (#296).
-  await page.getByRole("dialog", { name: t("Saisir une écriture", "Record an entry") }).waitFor();
-  await page.getByRole("combobox", { name: t("Catégorie", "Category") }).click();
-  await page.getByRole("option", { name: t("Chargement", "Loading") }).click();
-  await page.getByLabel(t("Montant (FCFA)", "Amount (FCFA)")).fill("150000");
-  await page.getByLabel(t("Payé à / reçu de", "Paid to / from")).fill(counterparty);
+  await fillExpense(page, t, { category: ["Assurance", "Insurance"], amount: 150_000, description: cover });
   // The fills scroll the page; the still and the screencast must agree on where the amount sits.
   const amount = page.getByLabel(t("Montant (FCFA)", "Amount (FCFA)"));
   await amount.scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   await shot("expense-form", {
-    caption: "The cashier records a 150 000 FCFA loading expense, above the 100 000 FCFA approval threshold",
+    caption: "The cashier records a 150 000 FCFA insurance expense, above the 100 000 FCFA approval threshold",
     highlight: amount,
   });
-  await page.getByRole("button", { name: t("Enregistrer la dépense", "Record the expense") }).click();
-  await page.waitForURL((url) => url.pathname === "/finance/entries");
-  const recorded = itemWith(counterparty);
+  const said = await sendExpense(page, t);
+  if (said === undefined || !said.includes(t("reçu", "receipt"))) throw new Error(`after sending, the form says "${said}": not who acts next and that the receipt is missing`);
+  log(`after sending: ${said}`);
+  const recorded = itemWith(cover);
   await recorded.waitFor();
   await recorded.scrollIntoViewIfNeeded();
   await quiet();
   await page.waitForTimeout(600);
 
   const submitted = await apiGet("/v1/finance/entries?status=SUBMITTED");
-  const entries = (submitted.body as { entries?: Array<{ id: string; entryNumber: string; counterpartyName?: string | null }> }).entries ?? [];
-  const entry = entries.find((item) => item.counterpartyName === counterparty);
-  if (entry === undefined) throw new Error(`GET /v1/finance/entries?status=SUBMITTED → ${submitted.status}, no entry for ${counterparty}`);
+  const entries = (submitted.body as { entries?: Array<{ id: string; entryNumber: string; description?: string | null }> }).entries ?? [];
+  const entry = entries.find((item) => item.description === cover);
+  if (entry === undefined) throw new Error(`GET /v1/finance/entries?status=SUBMITTED → ${submitted.status}, no entry for ${cover}`);
   const afterRecord = await historyOf(entry.id);
   if (!afterRecord.includes("financial_entry.submitted")) throw new Error(`history of ${entry.entryNumber} after recording: ${afterRecord.join(", ")}`);
   log(`api cross-check: ${entry.entryNumber} SUBMITTED, history ${afterRecord.join(", ")}`);

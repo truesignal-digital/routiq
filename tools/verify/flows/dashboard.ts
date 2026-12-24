@@ -22,7 +22,7 @@ const sum = (values: number[]) => values.reduce((total, value) => total + value,
  * expenses, its trucks and company costs to the profit, and "See how we got
  * this" goes down to one entry with every level adding up to the one above.
  * The amount left out opens exactly the entries it sums. To do lists what
- * `GET /v1/todo` returns, and Profit has a page. A cashier and a driver get
+ * `GET /v1/todo?oneRowPerVehicle=true` returns, and Profit has a page. A cashier and a driver get
  * their own work instead. Read-only.
  * Run: pnpm verify drive flow:dashboard --role director --lang en --reel
  *      (and --viewport 390x844; --role cashier or driver for their own work)
@@ -81,9 +81,10 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, account, n
   await quiet();
   const mode = await page.locator("[data-slot='dashboard-home']").getAttribute("data-mode");
   if (mode !== "profit") {
-    const shown = francs(await page.locator("[data-slot='money-result-amount']").innerText());
+    const amount = page.locator("[data-slot='money-result-amount']");
+    const shown = (await amount.count()) === 0 ? 0 : francs(await amount.innerText());
     if (shown !== period.expenseMinor) throw new Error(`the costs view shows ${shown}, the read says ${period.expenseMinor}`);
-    await shot("costs", { caption: "No revenue recorded here: the page shows expenses, and no profit" });
+    await shot("costs", { caption: "No revenue counted here: the page shows expenses, or that nothing is counted, and no profit" });
     return;
   }
   const result = await readResult(page, t);
@@ -99,7 +100,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, account, n
     const card = page.locator("[data-slot='money-vehicles']");
     const trucks = await lines(card.locator("li"));
     const total = lastAmount(trucks.at(-1) ?? "");
-    if (sum(trucks.slice(0, -1).map(lastAmount)) !== total || total !== Math.abs(result.resultMinor) * Math.sign(lastAmount(trucks.at(-1) ?? "") || 1)) {
+    if (sum(trucks.slice(0, -1).map(lastAmount)) !== total || total !== result.resultMinor) {
       throw new Error(`trucks ${trucks.join(" | ")} do not make ${result.resultMinor}`);
     }
     log(`trucks and company costs add up to the result: ${trucks.join(" | ")}`);
@@ -134,7 +135,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, account, n
   await page.keyboard.press("Escape");
   await trace.waitFor({ state: "hidden" });
 
-  const todo = (await apiGet("/v1/todo")).body as { totalCount: number; rows: unknown[] };
+  const todo = (await apiGet("/v1/todo?oneRowPerVehicle=true")).body as { totalCount: number; rows: unknown[] };
   const limit = phone ? 3 : 5;
   const onHome = await page.locator("[data-slot='money-todo'] [data-slot='to-do-row']").count();
   if (onHome !== Math.min(limit, todo.rows.length)) throw new Error(`Home lists ${onHome} things to do, expected ${Math.min(limit, todo.rows.length)}`);
@@ -142,7 +143,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, account, n
   await page.locator("[data-slot='to-do-row']").first().waitFor();
   await quiet();
   const listed = await page.locator("[data-slot='money-todo'] [data-slot='to-do-row']").count();
-  if (listed !== todo.rows.length) throw new Error(`To do lists ${listed} rows, GET /v1/todo has ${todo.rows.length}`);
+  if (listed !== todo.rows.length) throw new Error(`To do lists ${listed} rows, the read has ${todo.rows.length}`);
   await shot("to-do", { caption: `To do: all ${listed} rows, safety first` });
 
   await nav("/profit-by-vehicle?range=12-months");

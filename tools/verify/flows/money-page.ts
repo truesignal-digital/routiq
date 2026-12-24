@@ -1,20 +1,21 @@
+import { francs } from "../arrange.js";
 import { openSidebar, type DriveScript } from "../browser.js";
+import { chooseRange, readResult } from "../money.js";
 
 /**
- * Money is a module page (#664): one header (Money, one sentence, Record an
- * expense) over Overview · Entries · To approve. The Overview's tiles match
- * `GET /v1/finance/overview` and `GET /v1/finance/summary`, the range picker
- * lives in the address, a tile opens its tab already filtered, Entries starts
- * with its filters (Missing receipt with its count, no tiles), To approve
- * decides an entry, Back lands on the tab you came from, and the old links
- * land on To approve. A role with no queue (the cashier) sees no To approve
- * tab and no profit. Mutates the slot for an approver (one approval); reset
- * with `pnpm verify up --reseed`.
+ * Money is a module page (#664): one title over Overview · Entries · To
+ * approve. The Overview's result matches `GET /v1/finance/overview`, the period
+ * lives in the address, Entries starts with its filters, To approve decides an
+ * entry, Back lands on the tab you came from, and the old links land on To
+ * approve. Finance finds To do there; the Director and an Administrator have it
+ * on the Dashboard, so not twice. A role with no queue (the cashier) sees no To
+ * approve tab and no profit. Mutates the slot for an approver (one approval);
+ * reset with `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:money-page --role finance --lang en --reel
  */
-const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
-  type Window = { revenueMinor: number; expenseMinor: number };
-  const overview = await apiGet("/v1/finance/overview");
+const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet, account }) => {
+  type Window = { revenueMinor: number; expenseMinor: number; profitMinor: number | null };
+  const overview = await apiGet("/v1/finance/overview?range=TWELVE_MONTHS");
   const ov = overview.body as { view?: string; period?: Window; counted?: { postedEntries: number }; currency?: string };
   if (overview.status !== 200 || ov.period === undefined) throw new Error(`GET /v1/finance/overview → ${overview.status}`);
   const summary = await apiGet("/v1/finance/summary");
@@ -34,7 +35,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await (await openSidebar(page)).getByRole("link", { name: t("Argent", "Money") }).click();
   await page.waitForURL((url) => url.pathname === "/finance");
   await heading.waitFor();
-  await page.locator("[data-slot='metric-tile'][data-metric='expenses'] [data-slot='metric-value']").waitFor();
+  await page.locator("[data-slot='money-result']").waitFor();
   await quiet();
   await assertSelected("Vue d'ensemble", "Overview");
   const tabNames = await tabs.getByRole("tab").allTextContents();
@@ -42,38 +43,35 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   if (approver !== tabNames.some((name) => name.startsWith(t("À approuver", "To approve")))) {
     throw new Error(`To approve tab ${approver ? "missing for" : "shown to"} this role: ${tabNames.join(", ")}`);
   }
-  for (const [metric, minor] of [["expenses", ov.period.expenseMinor], ["revenue", ov.period.revenueMinor]] as const) {
-    const text = (await page.locator(`[data-metric='${metric}'] [data-slot='metric-value']`).textContent())?.trim() ?? "";
-    if (ov.counted?.postedEntries === 0) {
-      if (text !== t("Non renseigné", "Not recorded")) throw new Error(`nothing is posted, yet the ${metric} tile shows ${text}`);
-      continue;
+  await chooseRange(page, t, "12-months");
+  await quiet();
+  const cashier = ov.view === "REVENUE_AND_EXPENSES";
+  if (cashier) {
+    const shown = francs(await page.locator("[data-slot='money-result-amount']").innerText());
+    if (shown !== ov.period.expenseMinor) throw new Error(`the result shows ${shown}, the read says ${ov.period.expenseMinor}`);
+  } else {
+    const shown = await readResult(page, t);
+    if (shown.resultMinor !== ov.period.profitMinor || shown.expenseMinor !== ov.period.expenseMinor) {
+      throw new Error(`the result shows ${JSON.stringify(shown)}, the read says ${JSON.stringify(ov.period)}`);
     }
-    const shown = digits(text);
-    if (shown !== String(Math.abs(minor))) throw new Error(`${metric} tile shows ${shown}, overview read says ${minor}`);
   }
+  const todoHere = (await page.locator("[data-slot='money-todo']").count()) > 0;
+  const dashboardHasIt = account.role === "DIRECTOR" || account.role === "ADMIN";
+  if (todoHere === dashboardHasIt) throw new Error(`To do is ${todoHere ? "on" : "missing from"} the Money page for ${account.role}`);
   const main = (await page.locator("main").textContent()) ?? "";
   if (ov.view === "REVENUE_AND_EXPENSES" && /\b(profit|loss|bénéfice|perte)\b/i.test(main)) {
     throw new Error("the cashier's Overview names a profit or loss");
   }
   await shot("overview", {
-    caption: approver
-      ? "Money opens on Overview: tiles from the overview read, expenses by category, and To do"
-      : "A cashier's Money Overview: revenue and expenses, missing receipts; no profit, no To approve tab",
+    caption: cashier
+      ? "A cashier's Money page: expenses and revenue, no profit, no To approve tab"
+      : "Money opens on its result; the period sits in the address",
   });
 
-  await page.getByRole("radio", { name: t("3 derniers mois", "Last 3 months") }).click();
-  await page.waitForURL((url) => url.searchParams.get("range") === "3-months");
-  await quiet();
-  await shot("range", {
-    caption: "The range picker sits on Overview only and lives in the address: 3 closed months vs the 3 before",
-    highlight: page.locator("[data-slot='money-overview-period']"),
-  });
-  await page.getByRole("radio", { name: t("Ce mois", "This month") }).click();
-  await page.waitForURL((url) => url.pathname === "/finance" && !url.searchParams.has("range"));
+  await chooseRange(page, t, "month");
   await quiet();
 
-  await page.locator("[data-metric='missing'] a").click();
-  await page.waitForURL((url) => url.pathname === "/finance/entries" && url.searchParams.get("evidence") === "MISSING");
+  await nav("/finance/entries");
   await heading.waitFor();
   await quiet();
   await assertSelected("Écritures", "Entries");
@@ -82,14 +80,11 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   const phone = (page.viewportSize()?.width ?? 1440) < 768;
   if (phone) await page.getByRole("button", { name: new RegExp(`^${t("Filtres", "Filters")}`) }).first().click();
   const missingFilter = page.locator("[data-slot='money-missing-filter']").filter({ visible: true }).first();
+  await missingFilter.click();
+  await page.waitForURL((url) => url.searchParams.get("evidence") === "MISSING");
   if ((await missingFilter.getAttribute("aria-pressed")) !== "true") throw new Error("Missing receipt filter is not on");
-  if (!digits(await missingFilter.textContent()).endsWith(String(body.missingReceipt.count))) {
-    throw new Error(`Missing receipt filter count ${await missingFilter.textContent()} ≠ ${body.missingReceipt.count}`);
-  }
-  await shot("entries-missing", {
-    caption: "The Missing receipt tile opens Entries filtered; the list starts with its filters, the count on the filter",
-    highlight: missingFilter,
-  });
+  await quiet();
+  await shot("entries-missing", { caption: "Entries starts with its filters; Missing receipt is on", highlight: missingFilter });
   if (phone) {
     await page.keyboard.press("Escape");
     await page.getByRole("dialog").waitFor({ state: "hidden" });

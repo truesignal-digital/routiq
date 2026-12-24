@@ -22,7 +22,7 @@ export async function listedEntryNumbers(page: Page, t: (fr: string, en: string)
   await table.waitFor();
   const seen = new Set<string>();
   for (let guard = 0; guard < 50; guard += 1) {
-    for (const text of await table.locator("tbody tr").allTextContents()) {
+    for (const text of await table.locator("tbody tr, [data-slot='data-table-row']").allTextContents()) {
       const own = text.match(ENTRY_NUMBER)?.[0];
       if (own !== undefined) seen.add(own);
     }

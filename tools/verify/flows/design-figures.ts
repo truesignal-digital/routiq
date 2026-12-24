@@ -55,8 +55,8 @@ const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => 
   await quiet();
   const home = await check("home");
   await shot("home-figures", {
-    caption: `Home: tile labels in sentence case, figures in the sans face (${home.mono.length} monospace, ${home.uppercase.length} uppercase)`,
-    ...(await visible(page.locator('[data-slot="metric-value"], [data-slot="kpi-value"]').first())),
+    caption: `Home: labels in sentence case, figures in the sans face (${home.mono.length} monospace, ${home.uppercase.length} uppercase)`,
+    ...(await visible(page.locator('[data-slot="money-result-amount"]').first())),
   });
 
   await nav("/finance/entries");

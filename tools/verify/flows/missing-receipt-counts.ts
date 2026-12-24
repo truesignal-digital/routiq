@@ -9,9 +9,9 @@ const count = (text: string | null) => Number((text ?? "").match(/\d+/)?.[0] ?? 
  * #741: each missing-receipt number equals the rows its link opens. Arranges
  * three posted fuel expenses with no receipt, a 120 000 one left waiting for
  * approval, a 150 000 one that Direction rejects, and cancels one of the three
- * from its panel; then, for the Money tile, the Entries chip, the Dashboard
- * sentence and the To-do row, reads the number, follows its link and counts the
- * listed rows on every page. The posted and the waiting ones must be listed;
+ * from its panel; then reads the number on the To-do row and on the Dashboard's,
+ * follows the link and counts the listed rows on every page. The Entries filter
+ * shows no number: pressing it must list the same entries. The posted and the waiting ones must be listed;
  * the rejected one, the cancelled one and its reversal must not.
  * Mutates the slot; reset with `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:missing-receipt-counts --role finance --lang en
@@ -86,53 +86,44 @@ const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet
     return rows.length;
   };
 
-  // 1. Money › Overview tile, this month.
-  await nav("/finance");
-  const tile = page.locator("[data-metric='missing']").first();
-  await tile.waitFor();
-  await quiet();
-  const tileCount = count(await tile.locator("[data-slot='metric-value']").textContent());
-  await shot("money-tile", { caption: `Money tile: ${tileCount} = this month's expenses with no receipt, posted or waiting for approval`, highlight: tile });
-  await tile.locator("a").first().click();
-  await page.waitForURL((url) => url.pathname === "/finance/entries");
-  await quiet();
-  const monthRows = await check("Money Overview tile", tileCount);
-  await shot("money-tile-list", { caption: `The tile's link opens Entries for this month with no receipt: ${monthRows} rows` });
-
-  // 2. Entries chip, this month.
+  // 1. The Entries filter, every month.
   await nav("/finance/entries");
-  const chip = page.locator("[data-slot='money-missing-filter']").first();
-  await chip.waitFor();
-  await quiet();
-  const chipCount = count(await chip.textContent());
+  // On a phone the filters fold into one button (#300).
+  if ((page.viewportSize()?.width ?? 1440) < 768) await page.getByRole("button", { name: new RegExp(`^${t("Filtres", "Filters")}`) }).first().click();
+  const chip = page.locator("[data-slot='money-missing-filter']").filter({ visible: true }).first();
   await chip.click();
   await page.waitForURL((url) => url.search.includes("evidence=MISSING"));
+  if (/\d/.test(await chip.innerText())) throw new Error("the Missing receipt filter repeats the number To do gives");
   await quiet();
-  const chipRows = await check("Entries chip", chipCount);
-  await shot("entries-chip", { caption: `Entries chip: ${chipCount} entries this month with no receipt; pressed, the list shows ${chipRows} rows`, highlight: chip });
+  await shot("entries-filter", { caption: "Entries: the Missing receipt filter is on; the number itself is said once, in To do", highlight: chip });
+  await page.keyboard.press("Escape");
+  await quiet();
+  const missing = (await apiEntries(apiGet, "evidence=MISSING")).length;
+  const chipRows = await check("Entries filter", missing);
+  await shot("entries-list", { caption: `The list holds the ${chipRows} entries with no receipt, posted or waiting for approval` });
 
-  // 3. Dashboard sentence, this month. It carries no link of its own: its rows are the month's list above.
-  await nav("/");
-  const sentence = page.locator("[data-slot='dashboard-missing-receipt']").first();
-  await sentence.waitFor();
-  await quiet();
-  const sentenceCount = count(await sentence.textContent());
-  await shot("dashboard-sentence", { caption: `Dashboard: ${sentenceCount} entries this month have no receipt, the same count as the Money tile`, highlight: sentence });
-  results.push(`Dashboard sentence: shows ${sentenceCount}, no link; this month's list has ${monthRows} rows`);
-  if (sentenceCount !== monthRows) wrong.push(`the Dashboard sentence says ${sentenceCount}, this month's missing-receipt list has ${monthRows}`);
-
-  // 4. To-do row, everything still due.
-  await nav("/to-do");
-  const todo = page.locator("[data-slot='to-do-row']").filter({ hasText: t("justificatif", "no receipt") }).first();
-  await todo.waitFor();
-  await quiet();
-  const todoCount = count(await todo.locator("p").first().textContent());
-  await shot("todo-row", { caption: `To do: ${todoCount} entries have no receipt in every month, not only this one`, highlight: todo });
-  await todo.getByRole("link").click();
-  await page.waitForURL((url) => url.pathname === "/finance/entries");
-  await quiet();
-  const todoRows = await check("To-do row", todoCount);
-  await shot("todo-list", { caption: `The To do link opens every entry with no receipt, any month: ${todoRows} rows` });
+  // 2 and 3. The To-do row, on its page and on the page a role opens first.
+  for (const [where, path] of [
+    ["To do", "/to-do"],
+    ["Home", "/"],
+  ] as const) {
+    await nav(path);
+    await page.locator("[data-slot='to-do-row']").first().waitFor();
+    await quiet();
+    const todo = page.locator("[data-slot='to-do-row']").filter({ hasText: t("reçu", "no receipt") }).first();
+    if (path === "/" && (await todo.count()) === 0) {
+      results.push("Home: safer or older things fill its To do; the row is on the To do page");
+      continue;
+    }
+    await todo.waitFor();
+    const said = count(await todo.locator("p").first().textContent());
+    await shot(`${where.toLowerCase().replace(" ", "-")}-row`, { caption: `${where}: ${said} entries have no receipt, in every month`, highlight: todo });
+    await todo.getByRole("link").click();
+    await page.waitForURL((url) => url.pathname === "/finance/entries");
+    await quiet();
+    const rows = await check(`${where} row`, said);
+    await shot(`${where.toLowerCase().replace(" ", "-")}-list`, { caption: `Its link opens the ${rows} entries it counts` });
+  }
 
   for (const line of results) log(line);
   if (wrong.length > 0) throw new Error(`missing-receipt counts disagree: ${wrong.join(" | ")}`);

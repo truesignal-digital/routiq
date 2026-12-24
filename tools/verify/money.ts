@@ -50,21 +50,18 @@ export async function readResult(page: Page, t: T): Promise<ResultFigures> {
 export async function fillExpense(
   page: Page,
   t: T,
-  { category, amount, paidTo }: { category: readonly [string, string]; amount: number; paidTo: string },
+  { category, amount, description }: { category: readonly [string, string]; amount: number; description: string },
 ): Promise<Locator> {
   const form = page.getByRole("dialog", { name: t("Saisir une écriture", "Record an entry") });
   await form.waitFor();
   // Only someone who works in several branches is asked which one pays.
-  const branch = form.getByRole("combobox", { name: t("Agence", "Branch"), exact: true });
-  if ((await branch.count()) > 0) {
-    await branch.click();
-    await page.getByRole("option", { name: /Douala|DLA/ }).first().click();
-  }
+  const branch = form.getByRole("radio", { name: "Douala", exact: true });
+  if ((await branch.count()) > 0) await branch.click();
   await form.getByRole("combobox", { name: t("Pour quoi", "What for") }).click();
   await page.getByRole("option", { name: t(...category), exact: true }).click();
   await form.getByLabel(t("Montant (FCFA)", "Amount (FCFA)")).fill(String(amount));
   await form.getByText(t("Plus de détails (facultatif)", "More details (optional)")).click();
-  await form.getByLabel(t("Payé à", "Paid to")).fill(paidTo);
+  await form.getByRole("textbox", { name: "Description" }).fill(description);
   return form;
 }
 
