@@ -77,14 +77,17 @@ const BODIES: [string, unknown][] = [
 
 let requested: string[] = [];
 
-function renderAs(role: Role, enabledModules: ModuleCode[] = ["CORE", "ASSETS", "DOCUMENTS", "FINANCE", "ACTIVITIES", "MAINTENANCE"], overview: unknown = OVERVIEW) {
+function renderAs(role: Role, enabledModules: ModuleCode[] = ["CORE", "ASSETS", "DOCUMENTS", "FINANCE", "ACTIVITIES", "MAINTENANCE"], overview: unknown = OVERVIEW, usage?: unknown) {
   requested = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: RequestInfo | URL) => {
       const href = String(url);
       requested.push(href);
-      const body = href.startsWith("/v1/assets/overview") ? overview : BODIES.find(([prefix]) => href.startsWith(prefix))?.[1];
+      const body =
+        href.startsWith("/v1/assets/overview") ? overview
+        : usage !== undefined && href.startsWith("/v1/assets/usage") ? usage
+        : BODIES.find(([prefix]) => href.startsWith(prefix))?.[1];
       return new Response(JSON.stringify(body ?? {}), { status: 200 });
     }),
   );
@@ -228,6 +231,22 @@ describe("Trucks › Overview (#665)", () => {
     await userEvent.click(within(board).getByRole("button", { name: "How this is calculated" }));
     expect(await screen.findByText("Status from activities, work orders and problems.")).toBeTruthy();
     expect(screen.queryByText(/profit|revenue/i)).toBeNull();
+  });
+
+  it("says what each km cost to the roles that read money, and nothing about it to the others", async () => {
+    const { container } = renderAs("DIRECTOR");
+    await waitFor(() => expect(container.querySelector("[data-slot=cost-per-km]")).not.toBeNull());
+    expect(container.querySelector("[data-slot=cost-per-km]")?.textContent).toBe("This month, each km cost 498\u00a0FCFA.");
+    cleanup();
+
+    const usage = testUsage();
+    renderAs("TECHNICIAN", undefined, OVERVIEW, {
+      ...usage,
+      money: null,
+      vehicles: usage.vehicles.map((vehicle) => ({ ...vehicle, money: null })),
+    });
+    await screen.findByText(/km are known for 3 of 4/);
+    expect(screen.queryByText(/each km cost/)).toBeNull();
   });
 
   it("says the share is not recorded when no day was, never 0 %", async () => {

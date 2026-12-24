@@ -264,7 +264,8 @@ function usePanelControls(): PanelControls {
     openStep,
     closeForm: () => setForm(undefined),
     back: () => {
-      if (trail.length > 0) router.history.back();
+      // The panel's own way back, not the phone's: a form beside it stays open.
+      if (trail.length > 0) router.history.back({ ignoreBlocker: true });
     },
     close: () => {
       setForm(undefined);

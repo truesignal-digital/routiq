@@ -31,7 +31,8 @@ came from. If a screen makes them read before they can act, cut the screen.
    `InfoButton`. Where it came from opens "See how we got this". Nothing depends
    on hovering, because a phone has no hover.
 7. **You read in the side panel and type in a dialog** (ADR-0018). One panel
-   component for reading, one dialog for typing.
+   component for reading, one dialog for typing. The phone's Back button closes
+   the one on top.
 8. **A form asks in the order a person tells it.** What happened, which truck,
    how much, the photo. Everything optional folds under "More details
    (optional)". A missing receipt or kilometres warns once and never blocks.

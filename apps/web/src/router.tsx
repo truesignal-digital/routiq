@@ -22,6 +22,7 @@ import {
 import { sessionStore } from "./auth/store.js";
 import { LoginScreen } from "./screens/LoginScreen.js";
 import { PANEL_PATTERN } from "./vehicle/model.js";
+import { connectBackButton } from "./lib/back-button.js";
 import { queryClient } from "./lib/query-client.js";
 import { FLEET_DOCUMENT_FILTERS } from "./overview/fleet-documents.js";
 import { OVERVIEW_RANGE_PARAMS } from "./overview/range-params.js";
@@ -907,6 +908,8 @@ export const router = createRouter({
   defaultPendingMs: 1_000,
   defaultPendingMinMs: 0,
 });
+
+connectBackButton(router.history);
 
 // Every navigation is a fresh chance to fetch a screen whose code failed before.
 router.subscribe("onBeforeLoad", () => {

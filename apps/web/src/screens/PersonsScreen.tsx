@@ -79,7 +79,7 @@ export function PersonsScreen() {
       {
         accessorKey: "defaultRole",
         header: t("persons.columns.defaultRole"),
-        meta: { phone: "meta", label: t("persons.columns.defaultRole") },
+        meta: { phone: "meta", phoneOrder: 1, label: t("persons.columns.defaultRole") },
         cell: ({ row }) => {
           const role = row.original.defaultRole;
           return role === null ? <NotRecorded /> : t(`persons.roles.${role}`);
@@ -90,7 +90,8 @@ export function PersonsScreen() {
             {
               id: "login",
               header: t("persons.columns.login"),
-              meta: { phone: "meta", label: t("persons.columns.login") },
+              // Last on a phone line: the username arrives later and would push what follows it.
+              meta: { phone: "meta", phoneOrder: 3, label: t("persons.columns.login") },
               cell: ({ row }) => <PersonLoginCell principalId={row.original.loginPrincipalId} />,
             } satisfies DataTableColumn<PersonListItem>,
           ]
@@ -99,7 +100,7 @@ export function PersonsScreen() {
         accessorKey: "personCode",
         header: t("persons.columns.personCode"),
         enableSorting: true,
-        meta: { phone: "meta", label: t("persons.columns.personCode") },
+        meta: { phone: "meta", phoneOrder: 2, label: t("persons.columns.personCode") },
         cell: ({ row }) => (
           <span className="tabular-nums whitespace-nowrap">
             {row.original.personCode ?? <NotRecorded />}

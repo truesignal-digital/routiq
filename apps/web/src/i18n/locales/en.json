@@ -392,7 +392,9 @@
         "openMoney": "Open Money"
       },
       "km": {
-        "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have no finished activity} one {# activity has no km} other {# activities have no km}}."
+        "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have no finished activity} one {# activity has no km} other {# activities have no km}}.",
+        "cost": "This month, each km cost {amount}.",
+        "costInfo": "The money spent on vehicles divided by their km. It counts the {count, plural, one {# vehicle} other {# vehicles}} whose km and expenses are both known."
       },
       "board": {
         "title": "Fleet board",

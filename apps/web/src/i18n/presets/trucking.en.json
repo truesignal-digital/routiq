@@ -57,7 +57,8 @@
         "onTheRoadInfo": "Of all the days recorded for your trucks over the last {days} days, the share spent on a trip.{missing, plural, =0 {} one { # day is not recorded, so it is left out.} other { # days are not recorded, so they are left out.}}"
       },
       "km": {
-        "some": "This month, km are known for {known, number} of {total, number} trucks: {missing, plural, =0 {the others have no finished trip} one {# trip has no km} other {# trips have no km}}."
+        "some": "This month, km are known for {known, number} of {total, number} trucks: {missing, plural, =0 {the others have no finished trip} one {# trip has no km} other {# trips have no km}}.",
+        "costInfo": "The money spent on trucks divided by their km. It counts the {count, plural, one {# truck} other {# trucks}} whose km and expenses are both known."
       },
       "board": {
         "basis": {

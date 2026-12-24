@@ -2,12 +2,30 @@ import * as React from "react"
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 import { useTranslation } from "react-i18next"
 
+import { useBackButton } from "@/lib/back-button"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
 
-function Sheet({ ...props }: SheetPrimitive.Root.Props) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />
+function Sheet({
+  open,
+  onOpenChange,
+  closesOnBack = true,
+  ...props
+}: Omit<SheetPrimitive.Root.Props, "onOpenChange"> & {
+  onOpenChange?: ((open: boolean) => void) | undefined
+  /** Off when the address already says this is open, so Back closes it on its own. */
+  closesOnBack?: boolean
+}) {
+  useBackButton(open === true && closesOnBack, () => onOpenChange?.(false))
+  return (
+    <SheetPrimitive.Root
+      data-slot="sheet"
+      open={open}
+      onOpenChange={(next) => onOpenChange?.(next)}
+      {...props}
+    />
+  )
 }
 
 function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {

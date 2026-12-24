@@ -124,7 +124,7 @@ describe("Suppliers list (#754)", () => {
     expect(await screen.findByText("No supplier matches.")).toBeTruthy();
   });
 
-  it("offers one start on an empty list, and nothing to filter", async () => {
+  it("keeps the one button of the header on an empty list, with nothing to filter", async () => {
     company = { active: [], retired: [] };
     const { user } = renderAs("FINANCE");
     expect(await screen.findByText(/No supplier yet/)).toBeTruthy();
@@ -134,7 +134,7 @@ describe("Suppliers list (#754)", () => {
     expect(await screen.findByRole("dialog", { name: "New supplier" })).toBeTruthy();
   });
 
-  it("opens New supplier in the side panel", async () => {
+  it("opens New supplier in a dialog", async () => {
     const { user } = renderAs("CASHIER");
     await user.click(screen.getByRole("button", { name: "New supplier" }));
     expect(await screen.findByRole("dialog", { name: "New supplier" })).toBeTruthy();
