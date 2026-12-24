@@ -10,8 +10,6 @@ export function TransferFacts({ transfer }: { transfer: TransferOrderListItem })
   const items = { count: transfer.lineCount, units: transfer.requestedUnits };
   return (
     <dl data-slot="transfer-facts" className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-      <dt className="text-muted-foreground">{t("stock.transfers.columns.number")}</dt>
-      <dd className="tabular-nums">{recordNumber("transfer_order", transfer.transferNumber)}</dd>
       <dt className="text-muted-foreground">{t("stock.transfers.columns.route")}</dt>
       <dd>{t("stock.transfers.route", { from: transfer.source.branch.name, to: transfer.destination.branch.name })}</dd>
       <dt className="text-muted-foreground">{t("stock.transfers.columns.items")}</dt>
@@ -20,6 +18,8 @@ export function TransferFacts({ transfer }: { transfer: TransferOrderListItem })
           ? t("stock.transfers.itemsLine", items)
           : t("stock.transfers.itemsLineShort", { ...items, sent: transfer.dispatchedUnits })}
       </dd>
+      <dt className="text-muted-foreground">{t("stock.transfers.columns.number")}</dt>
+      <dd className="tabular-nums">{recordNumber("transfer_order", transfer.transferNumber)}</dd>
     </dl>
   );
 }

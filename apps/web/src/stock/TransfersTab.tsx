@@ -13,9 +13,11 @@ import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format.js";
 import { useRecordNumber } from "@/lib/record-number.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
+import { useBranchScope } from "@/shell/branch-scope.js";
 import { canAskTransfer, canReadTransfers } from "./permissions.js";
 import { TransferOrderForm } from "./TransferOrderForm.js";
 import { TransferStatusBadge } from "./TransferStatusBadge.js";
+import { PageStart } from "./page-start.js";
 import { useTransferOrders } from "./useTransferOrders.js";
 
 function useTransferColumns(): DataTableColumn<TransferOrderListItem>[] {
@@ -88,6 +90,9 @@ function TransfersList() {
   const columns = useTransferColumns();
   // role-config: who starts one.
   const mayStart = canAskTransfer(me?.role) && branches.length > 1;
+  // The empty list offers the start itself; one branch's empty list offers the other branches instead.
+  const { scoped } = useBranchScope();
+  const startsBelow = transfers.isSuccess && rows.length === 0 && status === undefined && !scoped;
   // Another status, from a link, keeps its own chip.
   const filters = shown === "ALL" || IN_VIEW.includes(shown) ? (["ALL", ...IN_VIEW] as const) : (["ALL", ...IN_VIEW, shown] as const);
   const open = (transferId: string) =>
@@ -95,7 +100,15 @@ function TransfersList() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {mayStart && !startsBelow && (
+        <PageStart>
+          <Button type="button" onClick={() => setAsking(true)}>
+            <Plus className="size-4" aria-hidden />
+            {label("submit-transfer-order")}
+          </Button>
+        </PageStart>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
         <FilterChips
           layout="wrap"
           label={t("stock.transfers.filters.show")}
@@ -108,12 +121,6 @@ function TransfersList() {
             label: t(`stock.transfers.filters.${key}`),
           }))}
         />
-        {mayStart && (
-          <Button type="button" onClick={() => setAsking(true)}>
-            <Plus className="size-4" aria-hidden />
-            {label("submit-transfer-order")}
-          </Button>
-        )}
       </div>
       {canAskTransfer(me?.role) && branches.length === 1 && (
         <p className="mt-2 text-sm text-muted-foreground">{t("stock.transfers.oneBranch")}</p>

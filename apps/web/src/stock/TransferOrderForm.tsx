@@ -244,9 +244,9 @@ function TransferLineRow({
 
   return (
     <div data-slot="transfer-line" className="flex flex-col gap-3 rounded-lg bg-muted/40 p-3">
-      <div className="flex min-h-8 items-center justify-between gap-2">
-        <span className="text-xs font-medium text-muted-foreground">{t("stock.transfers.form.line", { position })}</span>
-        {onRemove !== undefined && (
+      {onRemove !== undefined && (
+        <div className="flex min-h-8 items-center justify-between gap-2">
+          <span className="text-xs font-medium text-muted-foreground">{t("stock.transfers.form.line", { position })}</span>
           <Button
             type="button"
             variant="ghost"
@@ -257,8 +257,8 @@ function TransferLineRow({
           >
             <Trash2 className="size-4" aria-hidden />
           </Button>
-        )}
-      </div>
+        </div>
+      )}
       <PartPicker
         label={t("stock.transfers.form.item")}
         value={chosen}
