@@ -121,14 +121,11 @@ function TodoCard({
                 ))}
               </ul>
               {more && (
-                <Button
-                  variant="ghost"
-                  className="w-full rounded-none border-x-0 border-b-0 border-t-border"
-                  aria-expanded={all}
-                  onClick={() => setAll(!all)}
-                >
-                  {all ? t("vehicle.now.todo.seeFewer") : t("vehicle.now.todo.seeAll", { count: mine.length })}
-                </Button>
+                <div className="border-t p-1">
+                  <Button variant="ghost" aria-expanded={all} onClick={() => setAll(!all)}>
+                    {all ? t("vehicle.now.todo.seeFewer") : t("vehicle.now.todo.seeAll", { count: mine.length })}
+                  </Button>
+                </div>
               )}
             </>
           )}
