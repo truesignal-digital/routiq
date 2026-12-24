@@ -13,7 +13,7 @@ import { setModule } from "../test/vendor.js";
 import { seedWorkspace } from "../test/seed.js";
 import { shiftMonth } from "./asset-finance.js";
 import { currentBusinessDate } from "./business-date.js";
-import { overviewSeriesMonths, overviewWindows, noticeWindows } from "./finance-overview.js";
+import { overviewSeriesMonths, overviewWindows, noticeWindows, topVehicles } from "./finance-overview.js";
 import { summarySchedule } from "./overview-notice.js";
 
 describe("overview windows", () => {
@@ -108,6 +108,44 @@ describe("notice windows and schedule (#667)", () => {
  * cancelled expense, an expense still waiting, and trips closed with and
  * without km. Every expectation below is worked out by hand from those lines.
  */
+describe("the short lists of a first page", () => {
+  const vehicle = (assetCode: string, revenueMinor: number, expenseMinor: number) => ({
+    assetId: assetCode,
+    assetCode,
+    registrationNumber: null,
+    branchId: "b",
+    tripsClosed: null,
+    distanceKm: null,
+    tripsWithoutKm: null,
+    revenueMinor,
+    expenseMinor,
+    profitMinor: revenueMinor - expenseMinor,
+  });
+
+  it("names three losses then the two best, and keeps the rest in one line", () => {
+    const rows = [
+      vehicle("A", 0, 900),
+      vehicle("B", 0, 700),
+      vehicle("C", 0, 500),
+      vehicle("D", 0, 300),
+      vehicle("IDLE", 0, 0),
+      vehicle("E", 100, 0),
+      vehicle("F", 200, 0),
+      vehicle("G", 400, 0),
+    ];
+    const top = topVehicles(rows);
+    expect(top.vehicles.map((row) => row.assetCode)).toEqual(["A", "B", "C", "G", "F"]);
+    expect(top.others).toEqual({ vehicleCount: 2, expenseMinor: 300, profitMinor: -200 });
+  });
+
+  it("fills the list with losses when few vehicles made money", () => {
+    const rows = [900, 700, 500, 300, 200, 100].map((expense, index) => vehicle(String(index), 0, expense));
+    const top = topVehicles(rows);
+    expect(top.vehicles.map((row) => row.expenseMinor)).toEqual([900, 700, 500, 300, 200]);
+    expect(top.others).toEqual({ vehicleCount: 1, expenseMinor: 100, profitMinor: -100 });
+  });
+});
+
 describe("GET /v1/finance/overview", () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
   let api: ReturnType<typeof apiClient>;
@@ -191,6 +229,16 @@ describe("GET /v1/finance/overview", () => {
       vehicleSum + company.revenueWithoutVehicleMinor - company.companyCostsMinor,
     );
     expect(company.companyProfitMinor).toBe(body.period.profitMinor);
+
+    // The two short lists add up to the same figures.
+    const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+    expect(sum(body.topExpenses.categories.map((row) => row.expenseMinor)) + (body.topExpenses.rest?.expenseMinor ?? 0)).toBe(
+      body.period.expenseMinor,
+    );
+    if (body.topVehicles !== null) {
+      const { vehicles, others } = body.topVehicles;
+      expect(sum(vehicles.map((row) => row.profitMinor)) + (others?.profitMinor ?? 0)).toBe(company.vehicleProfitMinor);
+    }
     expect(body.period.profitMinor).toBe(body.period.revenueMinor - body.period.expenseMinor);
     const comparison = body.companyProfit!.comparison;
     expect(comparison.companyProfitMinor).toBe(
