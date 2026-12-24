@@ -249,7 +249,6 @@
     },
     "eyebrow": "Operational fleet",
     "title": "Assets",
-    "subtitle": "Track every vehicle from registration through retirement.",
     "searchLabel": "Search assets",
     "searchPlaceholder": "Code, plate or model…",
     "filterLabel": "Filter assets",
@@ -351,7 +350,6 @@
       "chassisNumber": "Chassis number",
       "acquisitionDate": "Acquisition date",
       "acquisitionAmount": "Acquisition amount (FCFA)",
-      "description": "Copy what the papers say. Only the code, class and branch are needed now.",
       "sections": {
         "identity": "Identity",
         "vehicle": "Plate and make",
@@ -485,7 +483,6 @@
     "import": {
       "action": "Import",
       "title": "Import vehicles",
-      "description": "Register several vehicles from a CSV file. Each row goes through the same registration as the form.",
       "back": "Back to the list",
       "template": {
         "title": "File template",
@@ -948,8 +945,6 @@
       "branchUnknown": "The branch it was recorded in"
     },
     "page": {
-      "description": "Every revenue and expense.",
-      "descriptionOwn": "The expenses you recorded.",
       "tabs": {
         "label": "Money sections",
         "overview": "Overview",
@@ -1046,7 +1041,6 @@
     },
     "suppliers": {
       "title": "Spend by supplier, {month}",
-      "description": "Posted expenses of the month, cancellations subtracted. Open a row to see its entries.",
       "monthLabel": "Month",
       "monthPrev": "Previous month",
       "monthNext": "Next month",
@@ -1083,7 +1077,6 @@
     }
   },
   "dataTable": {
-    "rowCount": "{count, plural, one {# row loaded} other {# rows loaded}}",
     "selectedCount": "{count, plural, one {# row selected} other {# rows selected}}",
     "selectAll": "Select all",
     "selectRow": "Select row",
@@ -1100,9 +1093,6 @@
     "previousPage": "Go to previous page",
     "nextPage": "Go to next page",
     "lastPage": "Go to last page",
-    "viewer": {
-      "close": "Close"
-    },
     "page": "Page {page}",
     "actions": "Actions"
   },
@@ -1384,7 +1374,6 @@
       "pendingEntries": "{count, plural, one {# line awaiting approval} other {# lines awaiting approval}}"
     },
     "record": {
-      "subtitle": "Work down the paper sheet from top to bottom. Anything it does not say can stay empty.",
       "templateLegend": "Sheet type",
       "sections": {
         "references": "References",
@@ -1549,7 +1538,6 @@
         "loss": "Loss"
       }
     },
-    "subtitle": "Every activity your fleet runs, from start to close.",
     "metrics": {
       "thisWeek": "This week",
       "thisWeekHint": "Started since Monday",
@@ -1790,7 +1778,6 @@
         "severityLowered": "Safety-critical mark removed"
       }
     },
-    "subtitle": "Problems reported and work orders, from report to repair.",
     "metrics": {
       "newProblems": "New problems",
       "newProblemsHint": "{count, plural, =0 {None safety critical} one {# safety critical} other {# safety critical}}",
@@ -1869,7 +1856,6 @@
   },
   "stock": {
     "title": "Stock",
-    "subtitle": "Items kept in the store.",
     "page": {
       "tabs": {
         "label": "Page sections",
@@ -2681,8 +2667,7 @@
       "relinkHint": "Choose the login this person signs in with from now on. The old link stays in the history.",
       "unlinkHint": "{name} keeps their records, and the login stays. Work planned for {name} stops showing for that login. The link stays in the history.",
       "noneFree": "No login is free to link. Add the user first, under Users."
-    },
-    "lead": "The people your fleet works with: drivers, mechanics and crew. A person can drive without signing in."
+    }
   },
   "users": {
     "title": "Users",
@@ -2754,8 +2739,7 @@
         "pinChanged": "PIN changed"
       },
       "pinResetBody": "Give the new PIN to {name}. They will choose their own when they sign in."
-    },
-    "lead": "Who can sign in, with which role and in which branches."
+    }
   },
   "branches": {
     "title": "Branches",
@@ -2803,8 +2787,7 @@
       "info": {
         "switched": "You are viewing: {branch}"
       }
-    },
-    "lead": "Branches group vehicles, people and money by site. Each user sees the branches they are given."
+    }
   },
   "provenance": {
     "template": "{code} v{version}",
@@ -4437,7 +4420,6 @@
   },
   "settings": {
     "title": "Company settings",
-    "description": "Rules that apply to everyone in the company. Only the Director and Administrators can change them.",
     "retry": "Try again",
     "summary": {
       "title": "Dashboard summary",
@@ -4508,7 +4490,6 @@
     }
   },
   "dashboard": {
-    "description": "Are we making money, what changed, and what needs you?",
     "loadFailed": "We couldn't load the dashboard figures. Try again.",
     "openTab": "Open the tab",
     "tabs": {
@@ -4913,7 +4894,6 @@
   },
   "suppliers": {
     "title": "Suppliers",
-    "lead": "The garages, fuel stations and parts sellers the company pays. Expenses and fuel pick their supplier from this list.",
     "searchPlaceholder": "Search a name",
     "showInactive": "Show inactive suppliers",
     "loading": "Loading suppliers…",

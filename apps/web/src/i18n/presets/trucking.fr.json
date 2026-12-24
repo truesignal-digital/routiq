@@ -20,7 +20,6 @@
       }
     },
     "title": "Camions",
-    "subtitle": "Suivez chaque camion, de son enregistrement à sa mise hors service.",
     "searchLabel": "Rechercher dans les camions",
     "filterLabel": "Filtrer les camions",
     "emptyTitle": "Enregistrez votre premier camion",
@@ -182,7 +181,6 @@
         "asset": "Camion"
       }
     },
-    "subtitle": "Chaque trajet de vos camions, du départ à la clôture.",
     "status": {
       "PLANNED": "Planifié",
       "CLOSED": "Clôturé",

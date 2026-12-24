@@ -83,7 +83,6 @@ describe("Money page (#664)", () => {
     renderAs("FINANCE");
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("finance.entries.title");
-    expect(screen.getByText("finance.page.description")).toBeTruthy();
     expect(screen.getByRole("link", { name: /commands\.record-expense\.label/ }).getAttribute("href")).toBe(
       "/finance/record",
     );
@@ -135,7 +134,6 @@ describe("Money page (#664)", () => {
   it("gives a driver their own entries with no tab bar: one tab is no choice", () => {
     renderAs("DRIVER", "/finance/entries");
     expect(screen.queryByRole("navigation", { name: "finance.page.tabs.label" })).toBeNull();
-    expect(screen.getByText("finance.page.descriptionOwn")).toBeTruthy();
     expect(screen.getByRole("link", { name: /commands\.record-expense\.label/ })).toBeTruthy();
   });
 

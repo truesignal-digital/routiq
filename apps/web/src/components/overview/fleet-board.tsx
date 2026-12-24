@@ -226,5 +226,5 @@ function BoardTable({ rows }: { rows: readonly FleetBoardRow[] }) {
         row.original.onTheRoad === null ? <NotRecorded /> : <span className="tabular-nums">{onTheRoad(row.original)}</span>,
     },
   ];
-  return <DataTable columns={columns} data={rows.map(tally)} getRowId={(row) => row.row.key} showRowCount={false} />;
+  return <DataTable columns={columns} data={rows.map(tally)} getRowId={(row) => row.row.key} />;
 }

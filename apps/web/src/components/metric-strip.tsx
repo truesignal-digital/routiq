@@ -1,9 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { Info } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { InfoButton } from "@/components/info-button.js";
 import { Card, CardContent } from "@/components/ui/card.js";
 import { Skeleton } from "@/components/ui/skeleton.js";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip.js";
 import { moneyFigure, notRecorded } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
 
@@ -197,15 +196,7 @@ function Tile({
             tile.label
           )}
           {tile.info !== undefined && (
-            <Tooltip>
-              <TooltipTrigger
-                className="relative z-10 ml-auto inline-flex rounded-sm text-muted-foreground hover:text-foreground"
-                aria-label={t("common.howCalculated")}
-              >
-                <Info className="size-3.5" aria-hidden />
-              </TooltipTrigger>
-              <TooltipContent className="max-w-64">{tile.info}</TooltipContent>
-            </Tooltip>
+            <InfoButton>{tile.info}</InfoButton>
           )}
         </dt>
         <dd className="m-0">

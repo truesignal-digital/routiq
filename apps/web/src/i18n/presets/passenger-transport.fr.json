@@ -153,7 +153,6 @@
         "asset": "Véhicule"
       }
     },
-    "subtitle": "Chaque voyage de vos véhicules, du départ à la clôture.",
     "status": {
       "PLANNED": "Planifié",
       "CLOSED": "Clôturé",

@@ -273,7 +273,6 @@ describe("applyPresetVocabulary", () => {
     // may borrow one preset's trip noun.
     for (const lng of LOCALES) {
       for (const key of [
-        "activities.record.subtitle",
         "assets.form.templates.PASSENGER_TRANSPORT",
         "assets.form.templates.TRUCKING",
         "activities.record.entries.attributeHint",

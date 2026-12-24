@@ -38,21 +38,13 @@ describe("DataTable localization", () => {
   it("pluralizes the footer counts in fr-CM", () => {
     renderTable(data);
 
-    expect(screen.getByText("2 lignes chargées")).toBeTruthy();
     expect(screen.getByText("0 ligne sélectionnée")).toBeTruthy();
-  });
-
-  it("uses the singular form for a single row", () => {
-    renderTable([data[0]!]);
-
-    expect(screen.getByText("1 ligne chargée")).toBeTruthy();
   });
 
   it("switches to en", async () => {
     await i18n.changeLanguage("en");
     renderTable(data);
 
-    expect(screen.getByText("2 rows loaded")).toBeTruthy();
     expect(screen.getByText("0 rows selected")).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: "Select all" })).toBeTruthy();
   });

@@ -2,15 +2,8 @@ import { Monitor, Moon, Sun } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { useTheme } from "@/hooks/use-theme";
-import { isThemeMode, type ThemeMode } from "@/lib/theme";
+import type { ThemeMode } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const themeOptions: ReadonlyArray<{
@@ -51,52 +44,5 @@ export function ThemeToggle({ className }: { className?: string }) {
         );
       })}
     </div>
-  );
-}
-
-/** The compact header form: current theme as an icon, the three modes behind it. */
-export function ThemeToggleMenu({ className }: { className?: string }) {
-  const { t } = useTranslation();
-  const { mode, resolvedTheme, setMode } = useTheme();
-  const TriggerIcon = resolvedTheme === "dark" ? Moon : Sun;
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t("mySettings.appearance.label")}
-            className={cn("md:size-8", className)}
-          />
-        }
-      >
-        <TriggerIcon aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuRadioGroup
-          value={mode}
-          onValueChange={(value) => {
-            if (isThemeMode(value)) setMode(value);
-          }}
-        >
-          {themeOptions.map((option) => {
-            const Icon = option.icon;
-            return (
-              <DropdownMenuRadioItem
-                key={option.mode}
-                value={option.mode}
-                closeOnClick
-              >
-                <Icon aria-hidden />
-                {t(option.labelKey)}
-              </DropdownMenuRadioItem>
-            );
-          })}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }

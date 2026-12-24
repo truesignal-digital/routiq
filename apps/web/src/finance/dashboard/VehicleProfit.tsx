@@ -40,7 +40,6 @@ export function VehicleProfitTable({
       getRowId={(row) => row.assetId}
       primaryColumn={PRIMARY}
       onRowClick={(row) => void navigate({ to: `/assets/${row.assetId}/money` })}
-      showRowCount={false}
       {...(limit === undefined ? { pagination: { defaultPageSize: 25 } } : {})}
       emptyState={<EmptyState icon={<Truck className="size-7" aria-hidden />} message={t("dashboard.vehicles.empty")} />}
     />

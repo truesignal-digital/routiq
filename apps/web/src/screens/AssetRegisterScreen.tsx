@@ -593,7 +593,6 @@ export function AssetRegisterScreen() {
     <Form {...form}>
       <FormPage
         title={label("register-asset")}
-        description={t("assets.form.description")}
         onSubmit={(e) => void form.handleSubmit(onSubmit)(e)}
         banner={errorCode !== undefined ? <ErrorBanner code={errorCode} /> : undefined}
         sections={sections}

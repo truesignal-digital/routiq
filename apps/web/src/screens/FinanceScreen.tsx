@@ -58,7 +58,6 @@ function MoneyPage() {
   return (
     <ModulePage
       title={t("finance.entries.title")}
-      description={t(ownOnly ? "finance.page.descriptionOwn" : "finance.page.description")}
       tabsLabel={t("finance.page.tabs.label")}
       tabs={tabList}
       active={activeMoneyTab(pathname)}

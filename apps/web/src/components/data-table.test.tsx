@@ -22,7 +22,6 @@ vi.mock("react-i18next", () => ({
       const translations: Record<string, string> = {
         "dataTable.page": "Page {page}",
         "dataTable.actions": "Actions",
-        "dataTable.rowCount": "{count} rows loaded",
         "dataTable.selectedCount": "{count} rows selected",
         "dataTable.selectAll": "Select all",
         "dataTable.selectRow": "Select row",
@@ -36,7 +35,6 @@ vi.mock("react-i18next", () => ({
         "dataTable.previousPage": "Go to previous page",
         "dataTable.nextPage": "Go to next page",
         "dataTable.lastPage": "Go to last page",
-        "dataTable.viewer.close": "Close",
         "dataTable.filters": "Filters ({count})",
         "dataTable.filtersTitle": "Filters",
         "dataTable.showResults": "Show results",
@@ -400,27 +398,22 @@ describe("DataTable", () => {
     });
   });
 
-  describe("row count footer", () => {
-    it("reports the loaded row count", () => {
-      render(<DataTable columns={columns} data={data} />);
+  describe("a list that fits on one page", () => {
+    it("shows neither a pager nor a count under it", () => {
+      render(<DataTable columns={columns} data={data} pagination={{ defaultPageSize: 10 }} />);
 
-      expect(screen.getByText("2 rows loaded")).toBeTruthy();
-      expect(screen.queryByText("0 rows selected")).toBeNull();
+      expect(screen.queryByText(/^Page /)).toBeNull();
+      expect(screen.queryByRole("combobox", { name: "Rows per page" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Go to next page" })).toBeNull();
     });
 
-    it("reports the selected count only when selection is enabled", async () => {
+    it("keeps the count of what is selected", async () => {
       render(<DataTable columns={columns} data={data} enableRowSelection />);
 
       expect(screen.getByText("0 rows selected")).toBeTruthy();
 
       await userEvent.click(screen.getAllByRole("checkbox", { name: "Select row" })[0]!);
       expect(screen.getByText("1 rows selected")).toBeTruthy();
-    });
-
-    it("can be suppressed", () => {
-      render(<DataTable columns={columns} data={data} showRowCount={false} />);
-
-      expect(screen.queryByText("2 rows loaded")).toBeNull();
     });
   });
 
@@ -976,20 +969,19 @@ describe("DataTable", () => {
       expect(screen.getByText("Person 05")).toBeTruthy();
     });
 
-    it("stops advancing when the server says there is nothing more", () => {
-      render(
-        <DataTable
-          columns={columns}
-          data={manyPeople.slice(0, 5)}
-          loadMore={keyset()}
-        />,
-      );
+    it("stops advancing when the server says there is nothing more", async () => {
+      render(<DataTable columns={columns} data={manyPeople.slice(0, 10)} loadMore={keyset()} />);
 
-      const next = screen.getByRole("button", { name: "Go to next page" });
-      expect(next.hasAttribute("disabled")).toBe(true);
-      expect(
-        screen.getByRole("button", { name: "Go to previous page" }).hasAttribute("disabled"),
-      ).toBe(true);
+      await userEvent.click(screen.getByRole("button", { name: "Go to next page" }));
+      expect(screen.getByText("Page 2")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Go to next page" }).hasAttribute("disabled")).toBe(true);
+    });
+
+    it("shows no pager when the first page is all there is", () => {
+      render(<DataTable columns={columns} data={manyPeople.slice(0, 5)} loadMore={keyset()} />);
+
+      expect(screen.queryByText("Page 1")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Go to next page" })).toBeNull();
     });
 
     it("holds the pager still while a fetch is in flight", () => {
@@ -1070,7 +1062,7 @@ describe("DataTable", () => {
     });
   });
 
-  describe("row viewer drawer", () => {
+  describe("row viewer panel", () => {
     const viewer = {
       title: (person: Person) => person.name,
       description: (person: Person) => person.email,
@@ -1152,7 +1144,7 @@ describe("DataTable", () => {
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
 
-    it("closes through the drawer's own close action", async () => {
+    it("closes from the panel's own close button", async () => {
       render(
         <DataTable
           columns={columns}
@@ -1165,7 +1157,7 @@ describe("DataTable", () => {
       await userEvent.click(screen.getByRole("button", { name: "Ada Lovelace" }));
       await screen.findByRole("dialog");
 
-      await userEvent.click(screen.getByRole("button", { name: "Close" }));
+      await userEvent.click(screen.getByRole("button", { name: "common.close" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
 
@@ -1206,7 +1198,7 @@ describe("DataTable", () => {
       expect(await screen.findByRole("dialog")).toBeTruthy();
     });
 
-    it("puts the row's decisions last in the footer and lets them close the drawer", async () => {
+    it("puts the row's decisions last in the footer and lets them close the panel", async () => {
       render(
         <DataTable
           columns={columns}
@@ -1226,7 +1218,8 @@ describe("DataTable", () => {
 
       await userEvent.click(screen.getByRole("button", { name: "Ada Lovelace" }));
       const drawer = await screen.findByRole("dialog");
-      const footerButtons = within(drawer).getAllByRole("button");
+      const footer = drawer.querySelector<HTMLElement>("[data-slot=sheet-footer]");
+      const footerButtons = within(footer as HTMLElement).getAllByRole("button");
       expect(footerButtons.at(-1)?.textContent).toBe("Decide on Ada Lovelace");
       // The decision owns the one filled button; full screen steps down.
       expect(

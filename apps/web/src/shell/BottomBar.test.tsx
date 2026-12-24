@@ -81,7 +81,7 @@ describe("bottom bar places (#318)", () => {
     ADMIN: ["home", "assets", "finances"],
     FINANCE: ["home", "finances", "assets"],
     CASHIER: ["home", "finances", "assets"],
-    TECHNICIAN: ["home", "maintenance", "assets"],
+    TECHNICIAN: ["maintenance", "assets"],
     DRIVER: ["home", "assets", "activities"],
   };
 
@@ -105,7 +105,6 @@ describe("BottomBar", () => {
   it("shows the role's places, then Menu, on phones only", async () => {
     const bar = await renderBar(membership("TECHNICIAN"));
     expect(within(bar).getAllByRole("link").map((link) => link.textContent)).toEqual([
-      "Dashboard",
       "Maintenance",
       "Assets",
     ]);

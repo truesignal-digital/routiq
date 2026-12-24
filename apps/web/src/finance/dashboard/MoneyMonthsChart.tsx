@@ -209,7 +209,6 @@ function MonthsTable({
       columns={columns}
       data={[...series].reverse()}
       getRowId={(row) => row.periodCode}
-      showRowCount={false}
     />
   );
 }

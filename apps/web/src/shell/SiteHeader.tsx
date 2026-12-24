@@ -2,7 +2,6 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import { ThemeToggleMenu } from "@/components/theme-toggle";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -36,10 +35,10 @@ export function SiteHeader() {
   const { scoped } = useBranchScope();
   // Beside the branch pill a phone has room for one crumb: the full trail
   // shrank to initials there. Below a section it is the way back up; at a
-  // section's root, where you are (Home is in the sidebar).
+  // section's root, where you are.
   const current = crumbs[crumbs.length - 1];
-  const parent = crumbs.length >= 3 ? crumbs[crumbs.length - 2] : undefined;
-  const phoneBack = parent?.to === undefined ? undefined : { labelKey: parent.labelKey, to: parent.to };
+  const parent = crumbs[crumbs.length - 2];
+  const phoneBack = parent?.to === undefined || parent.to === "/" ? undefined : { labelKey: parent.labelKey, to: parent.to };
 
   return (
     // One accent for "a branch is in force", the same whichever branch it is:
@@ -60,7 +59,7 @@ export function SiteHeader() {
     >
       <SidebarTrigger
         aria-label={t("shell.toggleSidebar")}
-        className="-ms-1 size-11 md:size-7"
+        className="-ms-1 size-7 max-md:hidden"
       />
       {/* `data-vertical:self-stretch` in the vendored separator would run this
           tick the full height of the header; dashboard-01 opts out and centers
@@ -115,7 +114,6 @@ export function SiteHeader() {
       </Breadcrumb>
       <div className="ms-auto flex shrink-0 items-center gap-2">
         <BranchSwitcher />
-        <ThemeToggleMenu className="-me-1" />
       </div>
     </header>
   );

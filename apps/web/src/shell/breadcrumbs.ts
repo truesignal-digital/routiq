@@ -125,6 +125,7 @@ function reachable(sections: readonly ShellSection[], to: string | undefined): b
 /**
  * `Accueil / <section> / <page>` for the current location. The last crumb is
  * always the page you are on and carries no `to`; everything before it links.
+ * A viewer whose first page is a section has no Home to start from.
  * `recordLabel` names the record on a detail route; until the screen has
  * loaded it the crumb says what kind of record it is. With `enabledModules`,
  * a page whose module is off is named by that module's row (#617).
@@ -135,7 +136,7 @@ export function breadcrumbTrail(
   recordLabel?: string,
   enabledModules?: readonly ModuleCode[],
 ): Crumb[] {
-  const crumbs: Crumb[] = [{ labelKey: "home.title", to: "/" }];
+  const crumbs: Crumb[] = sections.some(({ key }) => key === "home") ? [{ labelKey: "home.title", to: "/" }] : [];
   const owner = pageOwner(pathname);
   if (owner !== undefined && enabledModules !== undefined && !enabledModules.includes(owner.code)) {
     // ModulePageGate shows the module's not-included page in place of this
