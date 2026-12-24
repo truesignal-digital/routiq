@@ -6,7 +6,7 @@
     "apps/api/src/commands/routes.test.ts": 1
   },
   "B1": {
-    "apps/web/src/components/form/search-field.tsx": 3,
+    "apps/web/src/components/form/search-field.tsx": 2,
     "apps/web/src/dashboard/cards.ts": 1,
     "apps/web/src/screens/DashboardScreen.tsx": 2,
     "apps/web/src/vehicle/flow.ts": 4,
@@ -22,7 +22,6 @@
     "apps/web/src/components/ui/file-upload.tsx": 1
   },
   "H17": {
-    "apps/web/src/activities/RegisterPersonDialog.tsx": 1,
     "apps/web/src/branches/BranchActionDialog.tsx": 1,
     "apps/web/src/branches/CreateBranchDialog.tsx": 1,
     "apps/web/src/finance/AttachEvidenceForm.tsx": 1,

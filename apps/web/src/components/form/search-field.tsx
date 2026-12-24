@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
-import { RegisterPersonDialog } from "../../activities/RegisterPersonDialog.js"
+import { RegisterPersonForm } from "../../members/RegisterPersonForm.js"
 import { usePersons } from "../../activities/usePersons.js"
 import { useAssetOptions } from "../../assets/useAssetOptions.js"
 import { ALL_BRANCHES } from "../../shell/branch-context.js"
@@ -199,12 +199,13 @@ export const PersonField = kitField(function PersonField({
         describedBy={describedBy}
         registerNew={{ label: commandLabel("register-person"), onSelect: () => setRegistering(true) }}
       />
-      <RegisterPersonDialog
-        open={registering}
-        onOpenChange={setRegistering}
-        branchCode={branchCode}
-        onRegistered={(personId) => field.onChange(personId)}
-      />
+      {registering && (
+        <RegisterPersonForm
+          branchCode={branchCode}
+          onDone={(personId) => field.onChange(personId)}
+          onDismiss={() => setRegistering(false)}
+        />
+      )}
     </FieldFrame>
   )
 }, "person")

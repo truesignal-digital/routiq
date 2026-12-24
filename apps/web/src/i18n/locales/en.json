@@ -539,7 +539,7 @@
       "label": "Appearance",
       "light": "Light",
       "dark": "Dark",
-      "system": "Same as phone"
+      "system": "Same as this device"
     },
     "security": "Security"
   },
@@ -1318,7 +1318,6 @@
       }
     },
     "registerPerson": {
-      "description": "Register a driver, conductor or mechanic without leaving this page.",
       "nameLabel": "Full name",
       "namePlaceholder": "e.g. Amadou Bello",
       "roleLabel": "Usual role",

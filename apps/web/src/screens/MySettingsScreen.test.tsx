@@ -62,14 +62,14 @@ describe("My settings", () => {
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("fr-CM");
   });
 
-  it("offers Light, Dark and Same as phone under Appearance", async () => {
+  it("offers Light, Dark and Same as this device under Appearance", async () => {
     await i18n.changeLanguage("en");
     renderSettings();
     const group = await screen.findByRole("group", { name: "Appearance" });
     expect([...group.querySelectorAll("button")].map((button) => button.textContent)).toEqual([
       "Light",
       "Dark",
-      "Same as phone",
+      "Same as this device",
     ]);
   });
 

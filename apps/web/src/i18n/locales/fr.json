@@ -539,7 +539,7 @@
       "label": "Apparence",
       "light": "Clair",
       "dark": "Sombre",
-      "system": "Comme le téléphone"
+      "system": "Comme cet appareil"
     },
     "security": "Sécurité"
   },
@@ -1318,7 +1318,6 @@
       }
     },
     "registerPerson": {
-      "description": "Enregistrez un chauffeur, un receveur ou un mécanicien sans quitter cette page.",
       "nameLabel": "Nom complet",
       "namePlaceholder": "Ex. Amadou Bello",
       "roleLabel": "Rôle habituel",
