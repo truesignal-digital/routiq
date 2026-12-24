@@ -46,16 +46,20 @@ The internal identity that signs commands — a human's, an AI agent's or an int
 _Avoid_: user, person
 
 **Availability**:
-Whether a vehicle may take on work, read from its availability intervals: **Grounded** while one is open, available otherwise. Not assessed when the maintenance module is off. Distinct from lifecycle and physical location.
+Whether a vehicle may take on work, read from its availability intervals: **Off the road** while one is open, available otherwise. Not assessed when the maintenance module is off. Distinct from lifecycle and physical location.
 _Avoid_: lifecycle status, absence of recorded problems, absence of work orders
 
 **Can drive**:
-A vehicle in service and not **Grounded** (in service alone while the maintenance module is off). Counted out of the fleet not disposed (not sold, retired or written off), in the caller's branch scope. The Dashboard and the Trucks Overview show this one count.
+A vehicle in service and not **Off the road** (in service alone while the maintenance module is off). Counted out of the fleet not disposed (not sold, retired or written off), in the caller's branch scope. The Dashboard and the Trucks Overview show this one count.
 _Avoid_: available (alone), active
 
-**Grounded**:
-A vehicle with an open availability interval. A safety-critical issue opens one the moment it is reported; only a release to service closes it. Resolving the issue or completing the work does not.
-_Avoid_: out of service (a lifecycle word), broken down, unavailable flag
+**Off the road** (fr: **À l'arrêt**; in code `GROUNDED`):
+A vehicle with an open availability interval. A problem that makes it not safe to drive opens one the moment it is reported; only putting it back on the road closes it. Resolving the problem or completing the work does not.
+_Avoid_: grounded, immobilisé, out of service (a lifecycle word), broken down, unavailable flag
+
+**Put back on the road** (fr: **Remettre en route**; command `release-asset-to-service`):
+A manager's decision that a vehicle **Off the road** can drive again. The Director or an Administrator makes it, never whoever declared the repair finished.
+_Avoid_: release, release to service, return to service
 
 **Known Km** (fr: **Km connus**):
 The km a vehicle covered in a period, counted from any odometer reading taken on it, whatever recorded it (a trip, a fuel entry, a repair, a problem report or a reading on its own): the latest reading at or before the period's end less the latest one before its start (or the first one inside it when there is none before). Superseded readings never count. With fewer than two readings, the km of the trips closed in the period that it carried, each from its legs, else from the odometer readings taken on it; never the two added, so the same distance is never counted twice. A reading lower than the one before it, or a closed trip with no km, makes the vehicle's km **not known**: it is left out of every cost or fuel per km and of **Utilization**. A vehicle with no readings to compare and no trip drove 0 known km, and is left out the same way.
