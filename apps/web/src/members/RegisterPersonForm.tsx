@@ -19,15 +19,18 @@ const PERSON_ROLES = registerPersonPayload.shape.defaultRole.unwrap().options;
 
 /**
  * Add a person: the name, then the phone. The branch is asked only of someone
- * who holds more than one, and starts on the one in the shell.
+ * who holds more than one, and starts on the one in the shell. A form that
+ * opens this one to name a driver passes its own branch, which is then not asked.
  */
 export function RegisterPersonForm({
+  branchCode,
   client = commandClient,
   onDone,
   onDismiss,
 }: {
+  branchCode?: string | undefined;
   client?: CommandClient | undefined;
-  onDone?: (() => void) | undefined;
+  onDone?: ((personId: string) => void) | undefined;
   onDismiss: () => void;
 }) {
   const { t } = useTranslation();
@@ -35,34 +38,38 @@ export function RegisterPersonForm({
   const queryClient = useQueryClient();
   const session = useActiveSession();
   const reference = useAssetRegistrationReference();
-  const branches = useMemo(() => reference.data?.branches ?? [], [reference.data]);
+  const branches = useMemo(
+    () => (branchCode === undefined ? (reference.data?.branches ?? []) : []),
+    [branchCode, reference.data],
+  );
   const elsewhere = useCreatedElsewhereNotice();
   const [intent] = useState(() => createCommandIntent<RegisterPersonPayload>(client, "register-person", 1));
 
   const state = useCommandForm(registerPersonPayload, "register-person", 1, {
-    defaults: () => ({ personId: crypto.randomUUID(), branchCode: "" }),
+    defaults: () => ({ personId: crypto.randomUUID(), branchCode: branchCode ?? "" }),
     send: async (values: RegisterPersonPayload) => {
       const result = await intent.submit(values);
-      return result.ok ? { ...result, extraLines: elsewhere({ branchCode: values.branchCode })?.extraLines } : result;
+      return result.ok && branchCode === undefined ? { ...result, extraLines: elsewhere({ branchCode: values.branchCode })?.extraLines } : result;
     },
     success: { namespace: "activities", message: "personRegistered" },
-    onDone: () => {
+    onDone: ({ recordId }) => {
       void queryClient.invalidateQueries({ queryKey: ["ws", session?.workspaceSlug, "persons"] });
-      onDone?.();
+      onDone?.(recordId);
     },
     onDismiss,
     client,
   });
-  useFollowShellBranch(branches, state.form.watch("branchCode"), (code) =>
-    state.form.setValue("branchCode", code, { shouldValidate: state.form.formState.isSubmitted }),
-  );
+  useFollowShellBranch(branches, state.form.watch("branchCode"), (code) => {
+    if (branchCode !== undefined) return;
+    state.form.setValue("branchCode", code, { shouldValidate: state.form.formState.isSubmitted });
+  });
 
   return (
     <FormLayout
       kind="quick-entry"
       form={state}
       title={label("register-person")}
-      ready={branches.length > 0}
+      ready={branchCode !== undefined || branches.length > 0}
     >
       <TextField
         name="displayName"

@@ -17,6 +17,7 @@ export async function fetchFinanceEntries(
     branchId?: string;
     supplier?: string;
     category?: string;
+    recordedBy?: string;
     view?: string;
     sort?: string;
     cursor?: string;
@@ -35,6 +36,7 @@ export async function fetchFinanceEntries(
   if (params?.branchId) url.searchParams.append("branchId", params.branchId);
   if (params?.supplier) url.searchParams.append("supplier", params.supplier);
   if (params?.category) url.searchParams.append("category", params.category);
+  if (params?.recordedBy) url.searchParams.append("recordedBy", params.recordedBy);
   if (params?.view) url.searchParams.append("view", params.view);
   if (params?.sort) url.searchParams.append("sort", params.sort);
   if (params?.cursor) url.searchParams.append("cursor", params.cursor);
@@ -62,6 +64,8 @@ export interface UseEntriesParams {
   supplier?: string;
   /** A category's code: the entries behind one reason on the Dashboard. */
   category?: string;
+  /** `ME`: only what the reader recorded. */
+  recordedBy?: string;
   /** `books` lists every signed row; the default is one line per event (#427). */
   view?: "events" | "books";
   /** `field:asc|desc`; the cursor is keyed on it, so a change starts a new query. */
@@ -69,9 +73,10 @@ export interface UseEntriesParams {
 }
 
 /** Branch-scoped: the shell's current agency narrows it (`branch-scope.ts`). */
-export function useEntries(params: UseEntriesParams = {}) {
+export function useEntries(params: UseEntriesParams = {}, enabled = true) {
   const session = useActiveSession();
-  return useInfiniteQuery(entriesQueryOptions(session?.workspaceSlug, useBranchScopedParams(params)));
+  const options = entriesQueryOptions(session?.workspaceSlug, useBranchScopedParams(params));
+  return useInfiniteQuery({ ...options, enabled: enabled && session !== undefined });
 }
 
 /** `params` already carries the branch: `useBranchScopedParams` in a hook, `scopedParams` in a loader. */

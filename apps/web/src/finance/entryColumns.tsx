@@ -6,7 +6,8 @@ import type { FinancialEntryListItem } from "@routiq/contracts";
 import { StatusBadge } from "@/components/status-badge.js";
 import { EntryLinks } from "@/finance/EntryLinks.js";
 import { EntryEventStatus, foldedAmountClass, isFolded } from "@/finance/EntryCancellation.js";
-import { formatDate, formatMoney, localizedLabel } from "@/lib/format.js";
+import { EntryName } from "@/finance/EntryName.js";
+import { formatDate, formatMoney } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
 import { NotRecorded } from "@/components/not-recorded.js";
 
@@ -21,9 +22,7 @@ export type FinanceEntryColumnId =
   | "linkedTo";
 
 /**
- * One definition per column, shared by every screen that lists entries, so the
- * home screen and the entries list cannot drift on what a status chip or an
- * amount looks like.
+ * One definition per column of the entries list.
  *
  * `enableSorting` marks the columns `/v1/finance/entries` declares as
  * `sortFields`; their ids are the field names the read expects, and a screen
@@ -77,10 +76,10 @@ function buildColumns(
     },
     category: {
       id: "category",
-      header: t("finance.entries.detail.category"),
-      meta: { phone: "meta", label: t("finance.entries.detail.category") },
+      header: t("finance.entries.detail.whatFor"),
+      meta: { phone: "meta", label: t("finance.entries.detail.whatFor") },
       cell: ({ row }) => (
-        <span className="whitespace-normal">{localizedLabel(row.original.category)}</span>
+        <EntryName entry={row.original} />
       ),
     },
     amount: {

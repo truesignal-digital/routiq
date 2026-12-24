@@ -269,7 +269,7 @@ describe("finance entry detail enums", () => {
   it("renders status, payment method and category translated, never as raw codes", () => {
     renderScreen();
 
-    expect(screen.getByText("Posted")).toBeDefined();
+    expect(screen.getByText("Counted")).toBeDefined();
     expect(screen.getByText("Cash")).toBeDefined();
     // The facts line and the Overview both name the category.
     expect(screen.getAllByText("Fuel").length).toBeGreaterThan(0);
@@ -284,7 +284,7 @@ describe("finance entry detail enums", () => {
     await i18n.changeLanguage("fr-CM");
     renderScreen();
 
-    expect(screen.getByText("Comptabilisée")).toBeDefined();
+    expect(screen.getByText("Comptée")).toBeDefined();
     expect(screen.getByText("Espèces")).toBeDefined();
     expect(screen.getAllByText("Carburant").length).toBeGreaterThan(0);
 

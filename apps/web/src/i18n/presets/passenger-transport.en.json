@@ -82,11 +82,6 @@
       "filters": {
         "asset": "Vehicle"
       }
-    },
-    "overview": {
-      "counted": {
-        "openTrips": "{count, plural, one {# trip is still open} other {# trips are still open}}: their money may still come."
-      }
     }
   },
   "activities": {
@@ -312,16 +307,12 @@
     "TRIP_STARTED_AFTER_CANCELLATION": "This trip had been cancelled, but it was started offline. It is running again."
   },
   "dashboard": {
-    "counted": {
-      "postedAndTrips": "Counted ({period}): {count, plural, one {# posted entry} other {# posted entries}} and {closed, plural, one {# closed trip} other {# closed trips}}."
-    },
     "vehicles": {
       "columns": {
         "trips": "Trips"
       },
       "tripsCount": "{count, plural, one {# trip} other {# trips}}",
-      "tripsWithoutKm": "{count, plural, one {# trip without km} other {# trips without km}}",
-      "lossDetail": "{count, plural, =0 {No trip} one {# trip} other {# trips}} · {amount} spent"
+      "tripsWithoutKm": "{count, plural, one {# trip without km} other {# trips without km}}"
     },
     "comingUp": {
       "rows": {
@@ -329,6 +320,14 @@
           "title": "{count, plural, one {# trip planned} other {# trips planned}}"
         }
       }
+    },
+    "result": {
+      "openTrips": "{count, plural, one {# trip still open.} other {# trips still open.}}"
+    },
+    "mine": {
+      "trips": "My trips",
+      "tripsFailed": "We couldn't load your trips. Try again.",
+      "noTrips": "No trip yet."
     }
   },
   "overview": {

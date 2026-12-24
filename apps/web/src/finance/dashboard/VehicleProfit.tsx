@@ -21,26 +21,22 @@ export function VehicleProfitTable({
   overview,
   rows,
   mode,
-  limit,
 }: {
   overview: FinanceOverviewResponse;
   rows: readonly OverviewVehicleRow[];
   mode: DashboardMode;
-  /** The Overview's card shows the first rows; the tab shows every one. */
-  limit?: number;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const columns = useVehicleColumns(overview, mode);
-  const shown = limit === undefined ? [...rows] : rows.slice(0, limit);
   return (
     <DataTable
       columns={columns}
-      data={shown}
+      data={[...rows]}
       getRowId={(row) => row.assetId}
       primaryColumn={PRIMARY}
       onRowClick={(row) => void navigate({ to: `/assets/${row.assetId}/money` })}
-      {...(limit === undefined ? { pagination: { defaultPageSize: 25 } } : {})}
+      pagination={{ defaultPageSize: 25 }}
       emptyState={<EmptyState icon={<Truck className="size-7" aria-hidden />} message={t("dashboard.vehicles.empty")} />}
     />
   );
@@ -264,47 +260,3 @@ export function CompanyLinesList({
     </dl>
   );
 }
-
-/** The phone's "Vehicles at a loss": the worst three, with what they did. */
-export function VehiclesAtALoss({
-  rows,
-  currency,
-}: {
-  rows: readonly OverviewVehicleRow[];
-  currency: string;
-}) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  if (rows.length === 0) {
-    return <p className="py-2 text-sm text-muted-foreground">{t("dashboard.vehicles.noneAtALoss")}</p>;
-  }
-  return (
-    <ul data-slot="vehicles-at-a-loss" className="flex flex-col">
-      {rows.map((row) => (
-        <li key={row.assetId} className="border-b last:border-b-0">
-          <button
-            type="button"
-            onClick={() => void navigate({ to: `/assets/${row.assetId}/money` })}
-            className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left"
-          >
-            <span className="flex min-w-0 flex-col">
-              <span className="font-semibold tabular-nums">{row.assetCode}</span>
-              <span className="text-xs text-muted-foreground">
-                {row.tripsClosed === null
-                  ? t("dashboard.vehicles.expensesOnly", { amount: formatMoney(row.expenseMinor, { currency }) })
-                  : t("dashboard.vehicles.lossDetail", {
-                      count: row.tripsClosed,
-                      amount: formatMoney(row.expenseMinor, { currency }),
-                    })}
-              </span>
-            </span>
-            <span className="shrink-0 font-semibold tabular-nums">
-              {profitOrLoss(row.profitMinor, { currency }).text}
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-

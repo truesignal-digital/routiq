@@ -24,9 +24,9 @@ const entry: FinancialEntryDetail = {
   counterpartyName: "Station Douala",
   supplierId: null, paymentMethod: "CASH", estimateStatus: "ACTUAL",
   postedAt: "2026-09-04T12:00:00Z", rowVersion: 1,
-  description: "Vehicle fuel", paymentReference: null, sourceReference: null,
+  paymentReference: null, sourceReference: null,
   rejectedReason: null, reversesEntryId: null, reversedByEntryId: null, cancellation: null,
-  ...entryVehicleFields,
+  ...entryVehicleFields, description: "Vehicle fuel",
   evidenceFiles: [], postings: [], directionDecides: false, approver: null,
 };
 let client: QueryClient;
@@ -187,12 +187,12 @@ it("opens a dashboard total in its period and retains branch/period after inspec
   vi.setSystemTime("2026-10-15T12:00:00Z");
   const { requests, history } = await openFinance("/");
   const user = userEvent.setup();
-  // The Dashboard's Expenses tile opens the posted expenses of the month on screen.
-  await user.click(await screen.findByRole("link", { name: /^Expenses/ }));
+  // The Dashboard's "to approve" line opens the entries of the period on screen.
+  await user.click(await screen.findByRole("link", { name: /^Not counted yet/ }));
   await screen.findByRole("button", { name: "FIN-EXEC" });
-  expect(history.location.search).toContain("economicMonth=2026-10");
-  expect(history.location.search).toContain("direction=EXPENSE");
-  expect(history.location.search).toContain("status=LEDGER");
+  expect(history.location.search).toContain(`economicFrom=${testOverview().period.from}`);
+  expect(history.location.search).toContain(`economicTo=${testOverview().period.to}`);
+  expect(history.location.search).toContain("status=SUBMITTED");
   await openSelect(user, screen.getByRole("combobox", { name: "Date" }));
   await user.click(await screen.findByRole("option", { name: "Last month" }));
   await waitFor(() => expect(history.location.search).toContain("economicFrom=2026-09-01"));

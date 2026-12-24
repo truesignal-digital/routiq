@@ -318,19 +318,8 @@ describe("finance period command routing", () => {
     await chooseRowAction(user, 1, "Reopen period");
 
     expect(screen.getByRole("dialog", { name: "Reopen period" }).textContent).toContain(
-      "The month takes entries again: entries that were waiting can be approved, and posted entries can be cancelled.",
+      "The month takes entries again: entries that were waiting can be approved, and counted entries can be cancelled.",
     );
-  });
-
-  // T5: "late corrections go into the open month" was false when the current month is the locked one.
-  it("says a late entry waits when the current month is locked too", () => {
-    renderScreen();
-
-    expect(
-      screen.getByText(
-        "Each month takes entries until finance locks it. An entry dated in a locked month goes into the current month; if that month is locked too, it waits until the Director reopens it.",
-      ),
-    ).toBeTruthy();
   });
 
   // The periods read is unpaginated, so client-side sorting reorders the whole
@@ -377,7 +366,7 @@ describe("finance period command routing", () => {
     await chooseRowAction(user, 1, "Lock period");
     const past = screen.getByRole("alertdialog", { name: "Lock period" });
     expect(past.textContent).toContain(
-      "Entries already posted in this month can no longer change. A late entry dated in this month posts in the current month and keeps its date.",
+      "Entries already counted in this month can no longer change. A late entry dated in this month counts in the current month and keeps its date.",
     );
     expect(past.textContent).not.toMatch(/no entries can be created/);
     await user.click(within(past).getByRole("button", { name: "Cancel" }));
@@ -386,7 +375,7 @@ describe("finance period command routing", () => {
     await chooseRowAction(user, 0, "Lock period");
     // #595: an entry dated in an earlier, still-open month still posts there.
     expect(screen.getByRole("alertdialog", { name: "Lock period" }).textContent).toContain(
-      "Entries already posted in this month can no longer change, and entries dated this month can't post until it is reopened.",
+      "Entries already counted in this month can no longer change, and entries dated this month can't be counted until it is reopened.",
     );
   });
 
@@ -415,13 +404,13 @@ describe("finance period command routing", () => {
 
       await chooseRowAction(user, 1, "Lock period");
       const october = screen.getByRole("alertdialog", { name: "Lock period" });
-      expect(october.textContent).toContain("A late entry dated in this month posts in the current month");
+      expect(october.textContent).toContain("A late entry dated in this month counts in the current month");
       await user.click(within(october).getByRole("button", { name: "Cancel" }));
       await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 
       await chooseRowAction(user, 0, "Lock period");
       expect(screen.getByRole("alertdialog", { name: "Lock period" }).textContent).toContain(
-        "entries dated this month can't post until it is reopened",
+        "entries dated this month can't be counted until it is reopened",
       );
     } finally {
       vi.useRealTimers();

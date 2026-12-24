@@ -8,7 +8,7 @@ import {
   type NavCountKey,
 } from "@routiq/contracts";
 import { ACTION_CHOICE_KEYS } from "../action/keys.js";
-import { HOME_CARD_KEYS, visibleDashboardCards } from "../dashboard/cards.js";
+import { HOME_CARD_KEYS, showsFleetCard } from "../dashboard/cards.js";
 import { CORE_SECTION_KEYS, visibleSections } from "../shell/sections.js";
 import { applicableCounts } from "../shell/useNavCounts.js";
 import { PANEL_RECORD_KINDS, VEHICLE_ACTION_KEYS } from "../vehicle/model.js";
@@ -176,8 +176,8 @@ describe("a module's contributions", () => {
 
     expect(visibleSections("DIRECTOR", on).map((row) => row.key)).toContain("papers");
     expect(visibleSections("DIRECTOR", off).map((row) => row.key)).not.toContain("papers");
-    expect(visibleDashboardCards("DIRECTOR", on)).toContain("assets");
-    expect(visibleDashboardCards("DIRECTOR", off)).not.toContain("assets");
+    expect(showsFleetCard(on)).toBe(true);
+    expect(showsFleetCard(off)).toBe(false);
     expect(applicableCounts("DIRECTOR", [...on, "FINANCE"]).map((count) => count.module)).toContain("DOCUMENTS");
     expect(applicableCounts("DIRECTOR", [...off, "FINANCE"]).map((count) => count.module)).not.toContain("DOCUMENTS");
   });

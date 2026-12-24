@@ -1,0 +1,76 @@
+import type { ReactNode } from "react";
+import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
+import type { FinanceOverviewResponse } from "@routiq/contracts";
+import { useTranslation } from "react-i18next";
+import { ErrorState } from "@/components/page";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { rangeFromParam, type OverviewRangeParam } from "@/overview/range-params.js";
+import { useMoneyOverview } from "@/overview/useMoneyOverview.js";
+import { dashboardMode, type DashboardMode } from "./money-view.js";
+
+export interface MoneyPage {
+  overview: FinanceOverviewResponse | undefined;
+  mode: DashboardMode;
+  range: OverviewRangeParam | undefined;
+  /** Changes the period and keeps the page. */
+  choose: (range: OverviewRangeParam | undefined) => void;
+  /** The read failed: said once for the page, in place of every figure. */
+  failed: ReactNode;
+}
+
+/** The money read for the period in the address and the shell's branch: every money page starts here. */
+export function useMoneyPage(): MoneyPage {
+  const { t } = useTranslation();
+  const search: { range?: OverviewRangeParam | undefined } = useSearch({ strict: false });
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const navigate = useNavigate();
+  const query = useMoneyOverview(rangeFromParam(search.range));
+  return {
+    overview: query.data,
+    mode: dashboardMode(query.data),
+    range: search.range,
+    choose: (range) =>
+      void navigate({
+        to: pathname,
+        search: (previous: Record<string, unknown>) => ({ ...previous, range }),
+      }),
+    failed: query.isError ? (
+      <ErrorState
+        message={t("dashboard.loadFailed")}
+        retryLabel={t("home.retry")}
+        onRetry={() => void query.refetch()}
+      />
+    ) : null,
+  };
+}
+
+/** One block of a money page: its name, at most one link, and what it says once read. */
+export function MoneyCard({
+  slot,
+  title,
+  action,
+  ready,
+  children,
+}: {
+  slot: string;
+  title: ReactNode;
+  action?: ReactNode;
+  ready: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Card data-slot={slot}>
+      <CardHeader>
+        <CardTitle>
+          <h2>{title}</h2>
+        </CardTitle>
+        {action !== undefined && action !== null && <CardAction>{action}</CardAction>}
+      </CardHeader>
+      <CardContent>{ready ? children : <Skeleton className="h-40 w-full" />}</CardContent>
+    </Card>
+  );
+}
+
+export const CARD_LINK =
+  "-my-3 inline-flex min-h-11 items-center text-sm font-medium whitespace-nowrap underline-offset-4 hover:underline";

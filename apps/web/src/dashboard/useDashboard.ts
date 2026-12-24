@@ -38,14 +38,12 @@ export async function fetchDashboard(
  * `days` and the ambient branch are part of the key: each is its own window.
  * Branch-scoped: the shell's current agency narrows it (`branch-scope.ts`).
  */
-export function useDashboard(days: number = DASHBOARD_SERIES_DAYS_DEFAULT) {
+export function useDashboard(days: number = DASHBOARD_SERIES_DAYS_DEFAULT, enabled = true) {
   const session = useActiveSession();
   const { branchId } = useBranchScopedParams<BranchScopedParams>({});
-  return useQuery(dashboardQueryOptions(session?.workspaceSlug, days, branchId));
+  const options = dashboardQueryOptions(session?.workspaceSlug, days, branchId);
+  return useQuery({ ...options, enabled: enabled && options.enabled !== false });
 }
-
-/** The range Home opens on. */
-export const HOME_RANGE_DAYS = 90;
 
 export function dashboardQueryOptions(workspaceSlug: string | undefined, days: number, branchId: string | undefined) {
   return queryOptions({

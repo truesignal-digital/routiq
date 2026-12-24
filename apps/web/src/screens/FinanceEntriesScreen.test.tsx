@@ -474,7 +474,7 @@ describe("FinanceEntriesScreen", () => {
       (item) => item.textContent,
     );
     expect(items).not.toContain("finance.entries.detail.entryNumber");
-    expect(items).toContain("finance.entries.detail.category");
+    expect(items).toContain("finance.entries.detail.whatFor");
   });
 
   it("shows every column, counterparty included, on a 1440 px screen (#436)", () => {
@@ -545,7 +545,7 @@ describe("FinanceEntriesScreen", () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
-    await user.click(screen.getByText("Carburant"));
+    await user.click(screen.getByText(/Fuel/));
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(navigate).not.toHaveBeenCalled();

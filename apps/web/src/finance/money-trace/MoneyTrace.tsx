@@ -1,3 +1,4 @@
+import { entryName } from "../entry-name.js";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -348,14 +349,6 @@ function partKey(part: FinanceTracePart): string {
     case "REST":
       return part.kind;
   }
-}
-
-type NamedEntry = Pick<FinanceTraceWaitingEntry, "description" | "category" | "stockMovement">;
-
-/** What the money was for: the part that left the store, the words written on it, or its category. */
-function entryName(entry: NamedEntry, language: string | undefined): string {
-  if (entry.stockMovement !== null) return `${entry.stockMovement.quantity} × ${entry.stockMovement.itemName}`;
-  return entry.description ?? localizedLabel(entry.category, language);
 }
 
 type Translate = ReturnType<typeof useTranslation>["t"];

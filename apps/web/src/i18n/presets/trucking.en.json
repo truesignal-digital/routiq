@@ -100,21 +100,10 @@
       }
     },
     "overview": {
-      "counted": {
-        "openTrips": "{count, plural, one {# trip is still open} other {# trips are still open}}: their money may still come."
-      },
       "fuel": {
-        "title": "Fuel per km by truck",
-        "question": "Is any truck spending more on fuel than it should? {period}, {currency} per km. Line = fleet median.",
-        "questionShort": "Is any truck spending more on fuel than it should?",
-        "more": "{count, plural, one {# more truck} other {# more trucks}}",
         "notCounted": {
-          "kmUnknown": "Not counted: {count, plural, one {# truck whose km are not known} other {# trucks whose km are not known}}.",
-          "noKm": "Not counted: {count, plural, one {# truck with no km in this period} other {# trucks with no km in this period}}.",
-          "noFuel": "Not counted: {count, plural, one {# truck with no fuel recorded} other {# trucks with no fuel recorded}}."
-        },
-        "empty": "No truck has both km and fuel recorded in this period.",
-        "open": "See all trucks"
+          "kmUnknown": "Not counted: {count, plural, one {# truck whose km are not known} other {# trucks whose km are not known}}."
+        }
       }
     }
   },
@@ -382,9 +371,6 @@
     "TRIP_STARTED_AFTER_CANCELLATION": "This trip had been cancelled, but it was started offline. It is running again."
   },
   "dashboard": {
-    "counted": {
-      "postedAndTrips": "Counted ({period}): {count, plural, one {# posted entry} other {# posted entries}} and {closed, plural, one {# closed trip} other {# closed trips}}."
-    },
     "vehicles": {
       "columns": {
         "trips": "Trips",
@@ -392,17 +378,6 @@
       },
       "tripsCount": "{count, plural, one {# trip} other {# trips}}",
       "tripsWithoutKm": "{count, plural, one {# trip without km} other {# trips without km}}",
-      "lossDetail": "{count, plural, =0 {No trip} one {# trip} other {# trips}} · {amount} spent",
-      "title": {
-        "profit": "Profit by truck",
-        "costs": "Cost by truck"
-      },
-      "description": {
-        "profit": "{period} · revenue and expenses recorded on each truck · losses first",
-        "costs": "{period} · expenses recorded on each truck · costliest first"
-      },
-      "atALossTitle": "Trucks at a loss",
-      "noneAtALoss": "No truck made a loss in this period.",
       "empty": "No truck in this period.",
       "lines": {
         "allVehicles": "Profit of all trucks ({count})",
@@ -425,37 +400,34 @@
     "tabs": {
       "vehicles": "Profit by truck"
     },
-    "tiles": {
-      "vehicleCosts": "Truck costs",
-      "canDrive": "Trucks that can drive",
-      "allCanDrive": "Every truck in the fleet can drive",
-      "noneInFleet": "No truck is in the fleet yet",
-      "costPerKmInfo": "Expenses recorded on trucks ÷ their km, over the {count, plural, one {# truck} other {# trucks}} whose km and expenses are known."
-    },
     "branches": {
       "title": {
         "profit": "Truck profit by branch",
         "costs": "Truck costs by branch"
       },
-      "description": {
-        "profit": "Which branch's trucks earn the most? {period}, {currency}.",
-        "costs": "Which branch's trucks cost the most? {period}, {currency}."
-      },
       "empty": "No branch has trucks in this period.",
-      "hover": "{count, plural, one {# truck} other {# trucks}} · revenue {revenue} · expenses {expenses}",
-      "hoverCosts": "{count, plural, one {# truck} other {# trucks}} · expenses {expenses}",
       "vehicleCount": "{count, plural, one {# truck} other {# trucks}}",
       "columns": {
         "vehicles": "Trucks",
         "profit": "Truck profit"
       }
     },
-    "todo": {
-      "rows": {
-        "FUEL_PER_KM_HIGH": {
-          "action": "Open the truck"
-        }
-      }
+    "result": {
+      "costParts": "Trucks {vehicles} + Company costs {company}",
+      "openTrips": "{count, plural, one {# trip still open.} other {# trips still open.}}"
+    },
+    "trucks": {
+      "title": "Trucks",
+      "empty": "Nothing counted on a truck in this period.",
+      "others": "{count, plural, one {# other truck} other {# other trucks}}"
+    },
+    "mine": {
+      "trips": "My trips",
+      "tripsFailed": "We couldn't load your trips. Try again.",
+      "noTrips": "No trip yet."
+    },
+    "profitPage": {
+      "byVehicle": "By truck"
     }
   },
   "overview": {

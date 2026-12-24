@@ -253,7 +253,7 @@ export function FormLayout<Values extends FieldValues, Payload>({
           kind === "edit-in-place" && groups === 0 && "grid gap-4 sm:grid-cols-2",
         )}
       >
-        {pinned !== undefined && pinned !== null && <div data-slot="form-pinned">{pinned}</div>}
+        {pinned !== undefined && pinned !== null && <div data-slot="form-pinned" className="flex flex-col gap-3">{pinned}</div>}
         {children}
       </div>
     </LayoutContext.Provider>

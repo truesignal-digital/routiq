@@ -100,21 +100,10 @@
       }
     },
     "overview": {
-      "counted": {
-        "openTrips": "{count, plural, one {# trajet est encore ouvert} other {# trajets sont encore ouverts}} : leur argent peut encore arriver."
-      },
       "fuel": {
-        "title": "Carburant par km et par camion",
-        "question": "Un camion dépense-t-il plus de carburant qu'il ne devrait ? {period}, {currency} par km. Ligne = médiane de la flotte.",
-        "questionShort": "Un camion dépense-t-il plus de carburant qu'il ne devrait ?",
-        "more": "{count, plural, one {# camion de plus} other {# camions de plus}}",
         "notCounted": {
-          "kmUnknown": "Non comptés : {count, plural, one {# camion dont les km ne sont pas connus} other {# camions dont les km ne sont pas connus}}.",
-          "noKm": "Non comptés : {count, plural, one {# camion sans km sur la période} other {# camions sans km sur la période}}.",
-          "noFuel": "Non comptés : {count, plural, one {# camion sans carburant enregistré} other {# camions sans carburant enregistré}}."
-        },
-        "empty": "Aucun camion n'a à la fois des km et du carburant enregistrés sur la période.",
-        "open": "Voir tous les camions"
+          "kmUnknown": "Non comptés : {count, plural, one {# camion dont les km ne sont pas connus} other {# camions dont les km ne sont pas connus}}."
+        }
       }
     }
   },
@@ -395,9 +384,6 @@
     "TRIP_STARTED_AFTER_CANCELLATION": "Ce trajet avait été annulé, mais il a été démarré hors connexion. Il est de nouveau en cours."
   },
   "dashboard": {
-    "counted": {
-      "postedAndTrips": "Compté ({period}) : {count, plural, one {# écriture comptabilisée} other {# écritures comptabilisées}} et {closed, plural, one {# trajet clôturé} other {# trajets clôturés}}."
-    },
     "vehicles": {
       "columns": {
         "trips": "Trajets",
@@ -405,17 +391,6 @@
       },
       "tripsCount": "{count, plural, one {# trajet} other {# trajets}}",
       "tripsWithoutKm": "{count, plural, one {# trajet sans km} other {# trajets sans km}}",
-      "lossDetail": "{count, plural, =0 {Aucun trajet} one {# trajet} other {# trajets}} · {amount} dépensés",
-      "title": {
-        "profit": "Bénéfice par camion",
-        "costs": "Coût par camion"
-      },
-      "description": {
-        "profit": "{period} · recettes et dépenses enregistrées sur chaque camion · pertes d’abord",
-        "costs": "{period} · dépenses enregistrées sur chaque camion · les plus coûteux d’abord"
-      },
-      "atALossTitle": "Camions en perte",
-      "noneAtALoss": "Aucun camion n’a fait de perte sur cette période.",
       "empty": "Aucun camion sur cette période.",
       "lines": {
         "allVehicles": "Bénéfice de tous les camions ({count})",
@@ -438,37 +413,34 @@
     "tabs": {
       "vehicles": "Bénéfice par camion"
     },
-    "tiles": {
-      "vehicleCosts": "Coûts des camions",
-      "canDrive": "Camions disponibles",
-      "allCanDrive": "Tous les camions de la flotte peuvent rouler",
-      "noneInFleet": "Aucun camion dans la flotte pour l’instant",
-      "costPerKmInfo": "Dépenses enregistrées sur les camions ÷ leurs km, sur {count, plural, one {le # camion} other {les # camions}} dont les km et les dépenses sont connus."
-    },
     "branches": {
       "title": {
         "profit": "Bénéfice des camions par agence",
         "costs": "Coûts des camions par agence"
       },
-      "description": {
-        "profit": "Les camions de quelle agence rapportent le plus ? {period}, {currency}.",
-        "costs": "Les camions de quelle agence coûtent le plus ? {period}, {currency}."
-      },
       "empty": "Aucune agence n’a de camion sur cette période.",
-      "hover": "{count, plural, one {# camion} other {# camions}} · recettes {revenue} · dépenses {expenses}",
-      "hoverCosts": "{count, plural, one {# camion} other {# camions}} · dépenses {expenses}",
       "vehicleCount": "{count, plural, one {# camion} other {# camions}}",
       "columns": {
         "vehicles": "Camions",
         "profit": "Bénéfice des camions"
       }
     },
-    "todo": {
-      "rows": {
-        "FUEL_PER_KM_HIGH": {
-          "action": "Ouvrir le camion"
-        }
-      }
+    "result": {
+      "costParts": "Camions {vehicles} + Frais généraux {company}",
+      "openTrips": "{count, plural, one {# trajet encore ouvert.} other {# trajets encore ouverts.}}"
+    },
+    "trucks": {
+      "title": "Camions",
+      "empty": "Rien de compté sur un camion pour cette période.",
+      "others": "{count, plural, one {# autre camion} other {# autres camions}}"
+    },
+    "mine": {
+      "trips": "Mes trajets",
+      "tripsFailed": "Impossible de charger vos trajets. Réessayez.",
+      "noTrips": "Aucun trajet pour l’instant."
+    },
+    "profitPage": {
+      "byVehicle": "Par camion"
     }
   },
   "overview": {

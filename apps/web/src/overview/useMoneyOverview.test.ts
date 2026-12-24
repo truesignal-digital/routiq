@@ -15,6 +15,8 @@ const body = {
   changes: [],
   stockMoves: null,
   expensesByCategory: [],
+  topExpenses: { categories: [], rest: null },
+  topVehicles: null,
   vehicles: null,
   branches: null,
   companyProfit: null,

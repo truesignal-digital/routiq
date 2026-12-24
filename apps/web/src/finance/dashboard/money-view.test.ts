@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { companyLines, dashboardMode, vehicleRows, vehiclesAtALoss } from "./money-view.js";
+import { companyLines, dashboardMode, vehicleRows } from "./money-view.js";
 import { DLA, internalFleetOverview, testOverview } from "./test-overview.js";
 
 describe("dashboardMode", () => {
@@ -56,21 +56,5 @@ describe("companyLines", () => {
     expect(lines?.shownVehicleProfitMinor).toBe(1_080_000);
     expect(lines?.otherVehicleProfitMinor).toBe(1_430_000);
     expect(lines?.otherVehicleExpenseMinor).toBe(4_130_000);
-  });
-});
-
-describe("vehiclesAtALoss", () => {
-  it("keeps the worst three losses, worst first, and no vehicle in profit", () => {
-    const base = testOverview();
-    const rows = [
-      ...(base.vehicles ?? []),
-      ...[-10, -500_000, -90_000].map((profitMinor, index) => ({
-        ...(base.vehicles ?? [])[0]!,
-        assetId: `loss-${index}`,
-        assetCode: `VL${index}`,
-        profitMinor,
-      })),
-    ];
-    expect(vehiclesAtALoss(rows).map((row) => row.assetCode)).toEqual(["VL1", "VH003", "VL2"]);
   });
 });

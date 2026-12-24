@@ -13,6 +13,7 @@ import {
 import type { ToDoItem } from "@/components/overview/to-do-list.js";
 import { formatDate, formatMoney, formatMonth, formatPercent, localizedLabel } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
+import { whoText } from "@/next-step/next-step-text.js";
 
 /** The icon's colour by how urgent the row is: safety red, warning amber, the rest muted. */
 const SEVERITY_COLOUR: Record<TodoRow["severity"], string> = {
@@ -29,9 +30,15 @@ export interface AttentionTarget {
 /** Where a row's one button leads. Summed rows open the list behind them across every branch, as they count. */
 export function todoTarget(row: TodoRow): AttentionTarget {
   const assetId = row.asset?.id;
+  // The decider's queue refuses everyone else: they see the same expenses in the list.
+  if (row.code === "ENTRIES_WITH_OTHERS") {
+    return { to: "/finance/entries", search: { status: "SUBMITTED", branch: "all" } };
+  }
   switch (row.link.kind) {
     case "asset":
-      return { to: `/assets/${row.link.id}` };
+      return row.code === "VEHICLE_GROUNDED"
+        ? { to: `/assets/${row.link.id}/maintenance` }
+        : { to: `/assets/${row.link.id}` };
     case "operational_issue":
       return assetId === undefined
         ? { to: "/maintenance", search: { tab: "issues" } }
@@ -51,20 +58,27 @@ export function todoTarget(row: TodoRow): AttentionTarget {
   }
 }
 
+/** Which sentence a grounded vehicle's row reads: the repair's stage. */
+const repairStage = (p: TodoRow["params"]) =>
+  p.readyForRelease === true ? "Ready" : p.workOrderPlanned === true ? "Planned" : "";
+
 /**
  * One To do row in the reader's language: the server sends a code and
- * allowlisted facts, and each sentence is one message (no stitched phrases).
+ * allowlisted facts, and each part is one message. What the reader cannot do
+ * says who can, and its button only opens it.
  */
 export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined): ToDoItem {
   const p = row.params;
   const key = `dashboard.todo.rows.${row.code}`;
   const money = (minor: number | undefined) =>
     minor === undefined ? "" : formatMoney(minor, { currency: p.currency ?? "XAF", ...(locale === undefined ? {} : { locale }) });
+  const what =
+    p.description ?? localizedLabel({ labelFr: p.categoryLabelFr ?? null, labelEn: p.categoryLabelEn ?? null }, locale);
   const values = {
     asset: row.asset?.assetCode ?? "",
-    days: p.days ?? 0,
     daysLeft: p.daysLeft ?? 0,
     description: p.description ?? "",
+    what,
     type: localizedLabel(
       { labelFr: p.documentTypeLabelFr ?? null, labelEn: p.documentTypeLabelEn ?? null },
       locale,
@@ -79,23 +93,46 @@ export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined)
     submitted: p.submittedCount ?? 0,
     missing: p.evidenceMissingCount ?? 0,
   };
-  // Which facts exist picks the whole sentence.
-  const title =
-    row.code === "ISSUE_UNPLANNED" && p.safetyCritical === true ? `${key}.titleSafety` : `${key}.title`;
-  const detail =
-    row.code === "VEHICLE_GROUNDED"
-      ? p.readyForRelease === true
-        ? `${key}.detailReady`
-        : p.workOrderPlanned === true
-          ? `${key}.detailPlanned`
-          : `${key}.detail`
-      : `${key}.detail`;
+  const grounded = row.code === "VEHICLE_GROUNDED";
+  const expenses = row.code === "ENTRIES_AWAITING_APPROVAL" || row.code === "ENTRIES_WITH_OTHERS";
+  // One waiting expense is named; several are counted, and the oldest is named.
+  const one = expenses && p.count === 1 && what !== "";
+  const title = one
+    ? "dashboard.todo.oneToApprove"
+    : row.code === "ISSUE_UNPLANNED" && p.safetyCritical === true
+      ? `${key}.titleSafety`
+      : expenses
+        ? "dashboard.todo.toApprove"
+        : `${key}.title`;
+  const detail = one
+    ? p.paidTo === undefined
+      ? t("dashboard.todo.oneDetail", values)
+      : t("dashboard.todo.oneDetailPaidTo", { ...values, paidTo: p.paidTo })
+    : expenses
+      ? t("dashboard.todo.toApproveDetail", values)
+      : t(grounded ? `${key}.detail${repairStage(p)}` : `${key}.detail`, values);
+  const waitsFor = row.waitsFor;
+  const forOthers = waitsFor !== undefined && !waitsFor.people.some((person) => person.isYou);
+  const parts = [
+    detail,
+    ...(p.moreCount === undefined ? [] : [t("dashboard.todo.moreOnVehicle", { count: p.moreCount })]),
+    ...(!forOthers
+      ? []
+      : [
+          waitsFor.people.length === 0
+            ? t("dashboard.todo.waitsForNobody")
+            : t("dashboard.todo.waitsFor", { who: whoText(t, locale, waitsFor) }),
+        ]),
+  ];
   return {
     key: `${row.code}:${row.link.id ?? row.link.kind}:${p.currency ?? ""}`,
     icon: <TodoIcon row={row} />,
     title: t(title, values),
-    detail: t(detail, values),
-    action: { label: t(`${key}.action`), ...todoTarget(row) },
+    detail: parts.join(" · "),
+    action: {
+      label: t(forOthers ? "dashboard.todo.see" : grounded ? `${key}.action${repairStage(p)}` : `${key}.action`),
+      ...todoTarget(row),
+    },
   };
 }
 
@@ -110,6 +147,7 @@ function TodoIcon({ row }: { row: TodoRow }) {
     case "DOCUMENT_EXPIRING":
       return <CalendarClock className={className} aria-hidden />;
     case "ENTRIES_AWAITING_APPROVAL":
+    case "ENTRIES_WITH_OTHERS":
       return <ClipboardCheck className={className} aria-hidden />;
     case "ENTRIES_EVIDENCE_MISSING":
       return <ReceiptText className={className} aria-hidden />;

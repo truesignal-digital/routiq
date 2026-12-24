@@ -6,7 +6,12 @@ import type { CommandSubmission } from "@routiq/contracts";
 import type { CommandClient, SubmitResult } from "../commands/client.js";
 import { i18n } from "../i18n/index.js";
 import { DashboardEditor } from "./DashboardEditor.js";
-import { DASHBOARD_WIDGETS, READY_DASHBOARD_LAYOUTS } from "./widgets.js";
+import { DASHBOARD_WIDGETS, type DashboardRow } from "./widgets.js";
+
+const FLEET: readonly DashboardRow[] = [
+  { layout: "lead", widgets: [{ widget: "todo" }, { widget: "comingUp" }] },
+  { layout: "full", widgets: [{ widget: "vehicles" }] },
+];
 
 const ok: SubmitResult = {
   ok: true,
@@ -36,7 +41,7 @@ describe("DashboardEditor (#770 slice 2)", () => {
     const user = userEvent.setup();
     render(
       <DashboardEditor
-        rows={READY_DASHBOARD_LAYOUTS.fleet}
+        rows={FLEET}
         name="My Fleet"
         available={DASHBOARD_WIDGETS}
         client={client}
@@ -101,7 +106,7 @@ describe("DashboardEditor (#770 slice 2)", () => {
     const user = userEvent.setup();
     render(
       <DashboardEditor
-        rows={READY_DASHBOARD_LAYOUTS.fleet}
+        rows={FLEET}
         name="Keys"
         available={DASHBOARD_WIDGETS}
         client={client}
@@ -126,7 +131,7 @@ describe("DashboardEditor (#770 slice 2)", () => {
     const user = userEvent.setup();
     render(
       <DashboardEditor
-        rows={READY_DASHBOARD_LAYOUTS.fleet}
+        rows={FLEET}
         name="Keys"
         available={DASHBOARD_WIDGETS}
         client={client}

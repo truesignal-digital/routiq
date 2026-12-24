@@ -37,6 +37,7 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
   { pattern: "/to-do", trail: [{ labelKey: "dashboard.tabs.todo" }] },
   { pattern: "/profit-by-vehicle", trail: [{ labelKey: "dashboard.tabs.vehicles" }] },
   { pattern: "/profit-by-branch", trail: [{ labelKey: "dashboard.tabs.branches" }] },
+  { pattern: "/dashboards", trail: [{ labelKey: "dashboard.saved.title" }] },
   { pattern: "/assets/new", trail: [{ labelKey: "commands.register-asset.label" }] },
   { pattern: "/assets/import", trail: [{ labelKey: "assets.import.title" }] },
   // The module pages' tabs (#665): Overview is the section itself, the others
