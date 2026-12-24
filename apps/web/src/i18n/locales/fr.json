@@ -1106,7 +1106,7 @@
     "VEHICLE_GROUNDED": "Ce véhicule est immobilisé en ce moment. Il doit être remis en service avant de partir.",
     "TRIP_STARTED_OFF_PLAN": "Démarré avec un autre véhicule ou un autre chauffeur que ceux prévus.",
     "TRIP_STARTED_AFTER_CANCELLATION": "Cette activité avait été annulée, mais elle a été démarrée hors connexion. Elle est de nouveau en cours.",
-    "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Comptez l'étagère et réceptionnez ce qui manque.",
+    "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Comptez l'étagère et enregistrez ce qui manque.",
     "PURCHASE_RECEIPT_OVER_ORDER": "Il est arrivé plus que ce que la commande attendait encore. Le surplus n'est pas entré au magasin.",
     "TRANSFER_DISPATCH_OVER_STOCK": "Vous avez chargé plus que la quantité approuvée ou que le stock enregistré. Le surplus est noté, mais il n'est pas sorti du stock. Faites l'inventaire du magasin.",
     "TRANSFER_ARRIVAL_OVER_DISPATCH": "Il est arrivé plus que ce qui était en route. Le surplus est noté, mais il n'est pas entré en stock. Faites l'inventaire du magasin."
@@ -1846,7 +1846,6 @@
     },
     "parts": {
       "find": "Trouver un article",
-      "selected": "Article choisi",
       "columns": {
         "name": "Article",
         "unit": "Unité",
@@ -1855,23 +1854,24 @@
         "status": "État"
       },
       "status": {
-        "active": "Actif",
-        "inactive": "Inactif"
+        "inactive": "Inactif",
+        "active": "Actif"
       },
       "filters": {
         "show": "Afficher",
-        "active": "Articles actifs",
-        "all": "Tous les articles",
+        "active": "Utilisés",
+        "all": "Tous",
         "negative": "Sous zéro",
         "low": "Sous le minimum"
       },
       "loading": "Chargement des articles…",
       "loadFailed": "Impossible de charger les articles.",
       "retry": "Réessayer",
-      "empty": "Aucun article pour l'instant. Tapez un nom dans Trouver un article pour créer le premier.",
+      "empty": "Les articles gardés dans vos magasins seront ici.",
       "emptyLow": "Aucun article n’est sous son minimum. Les articles sans minimum ne sont pas vérifiés.",
       "emptyNegative": "Aucun article n’est sous zéro.",
-      "minimumsNotChecked": "Le minimum d’un article vaut pour tous les magasins réunis. Vous n’en voyez qu’une partie : le stock bas n’est donc pas vérifié ici."
+      "minimumsNotChecked": "Le minimum d’un article vaut pour tous les magasins réunis. Vous n’en voyez qu’une partie : le stock bas n’est donc pas vérifié ici.",
+      "findOrAdd": "Trouver ou ajouter un article"
     },
     "picker": {
       "placeholder": "Tapez le nom d'un article",
@@ -1906,8 +1906,8 @@
       "success": {
         "partCreated": "Article créé",
         "partUpdated": "Article mis à jour",
-        "received": "Articles réceptionnés",
-        "receivedInvoiceWaits": "Articles réceptionnés. La facture attend une approbation dans Argent.",
+        "received": "Articles reçus",
+        "receivedInvoiceWaits": "Articles reçus. La facture attend une approbation dans Argent.",
         "receiptReversed": "Réception annulée",
         "issued": "Articles sortis",
         "returned": "Articles retournés au magasin",
@@ -1920,7 +1920,7 @@
         "orderApproved": "Bon de commande approuvé",
         "orderRejected": "Bon de commande rejeté",
         "orderCancelled": "Bon de commande annulé",
-        "orderReceived": "Livraison réceptionnée",
+        "orderReceived": "Livraison reçue",
         "transferSubmitted": "Ordre de transfert envoyé pour approbation",
         "transferApproved": "Ordre de transfert approuvé",
         "transferRejected": "Ordre de transfert rejeté",
@@ -1956,28 +1956,12 @@
       "paymentReference": "Référence du paiement"
     },
     "receipts": {
-      "title": "Réceptions",
-      "loading": "Chargement des réceptions…",
-      "loadFailed": "Impossible de charger les réceptions.",
-      "empty": "Aucune réception de {part} pour l'instant.",
-      "columns": {
-        "date": "Date",
-        "supplier": "Fournisseur",
-        "quantity": "Quantité",
-        "unitPrice": "Prix unitaire",
-        "total": "Total",
-        "warrantyEnd": "Fin de garantie",
-        "status": "Statut"
-      },
       "status": {
-        "received": "Réceptionné",
         "reversed": "Annulée",
-        "reversal": "Annulation",
         "negative": "Sous zéro"
       },
-      "quantityLine": "Qté {quantity}",
       "quantityPriceLine": "{quantity} × {price}",
-      "warrantyLine": "Gar. {date}"
+      "warrantyLine": "Garantie jusqu’au {date}"
     },
     "receipt": {
       "title": "Réception",
@@ -2033,30 +2017,15 @@
       "date": "Date du retour"
     },
     "issues": {
-      "title": "Articles sortis",
       "workOrderTitle": "Articles du magasin",
       "loading": "Chargement des articles sortis…",
       "loadFailed": "Impossible de charger les articles sortis.",
-      "empty": "Aucun {part} sorti pour l'instant.",
       "noneOnWorkOrder": "Aucun article du magasin sur cet ordre de travail pour l'instant.",
-      "direct": "Directement au véhicule",
-      "outLine": "{quantity, plural, one {# sorti} other {# sortis}}",
-      "backLine": "{quantity, plural, one {# retourné} other {# retournés}}",
       "lineSummary": "{quantity} {unit} · {date}",
       "lineSummaryReturned": "{quantity} {unit} · {date} · {returned, plural, one {# retourné} other {# retournés}}",
-      "columns": {
-        "date": "Date",
-        "vehicle": "Véhicule",
-        "workOrder": "Ordre de travail",
-        "quantity": "Quantité",
-        "value": "Coût",
-        "status": "État"
-      },
       "status": {
-        "issued": "Sorti",
         "partlyReturned": "{returned, plural, one {# retourné} other {# retournés}}",
-        "allReturned": "Tout retourné",
-        "return": "Retour"
+        "allReturned": "Tout retourné"
       }
     },
     "count": {
@@ -2089,7 +2058,7 @@
       },
       "filters": {
         "show": "Afficher",
-        "waiting": "Inventaires en attente",
+        "waiting": "À approuver",
         "approved": "Approuvés",
         "rejected": "Rejetés"
       },
@@ -2098,23 +2067,13 @@
         "quantities": "Compté / système",
         "reason": "Motif",
         "countedBy": "Compté par",
-        "decidedBy": "Décidé par",
-        "status": "Statut",
-        "date": "Date",
-        "people": "Compté et approuvé par"
+        "decidedBy": "Décidé par"
       },
       "quantities": "{counted} compté(s) · système {system} · {difference}",
-      "historyQuantities": "{counted} compté(s) · {change}",
       "countedByLine": "{name}, {date}",
       "people": "Compté par {counter} · approuvé par {approver}",
       "noDifference": "Aucun écart",
-      "waiting": "En attente",
       "matched": "Conforme au système",
-      "status": {
-        "SUBMITTED": "En attente",
-        "APPROVED": "Approuvé",
-        "REJECTED": "Rejeté"
-      },
       "approveHint": "Ajuster le stock de {part} à la quantité comptée.",
       "rejectHint": "Le stock de {part} reste inchangé. Votre motif sera visible par la personne qui a compté.",
       "facts": {
@@ -2127,9 +2086,7 @@
       "change": "Le magasin change de {change} pour arriver à {counted} {unit}.",
       "rejectReason": "Motif du rejet",
       "note": "Note",
-      "optional": "(facultatif)",
-      "historyTitle": "Inventaires",
-      "historyEmpty": "Aucun inventaire de {part} avec un écart approuvé pour l'instant."
+      "optional": "(facultatif)"
     },
     "levels": {
       "columns": {
@@ -2149,9 +2106,6 @@
       "incoming": "{count} en route vers ici",
       "branchLine": "{branch} {quantity}",
       "companyQuantity": "Tous les magasins : {quantity}",
-      "enough": "Suffisant",
-      "noMinimum": "Pas de minimum",
-      "minimumNotChecked": "Minimum pour tous les magasins",
       "minimumLine": "minimum {quantity}"
     },
     "overview": {
@@ -2159,12 +2113,8 @@
         "value": "Valeur du magasin",
         "valueIncludesFlagged": "{count, plural, one {Inclut # article sous zéro} other {Inclut # articles sous zéro}}",
         "valueInfo": "Ce qui est en rayon dans ces magasins, au prix moyen pondéré. Les articles en route entre deux agences n’y sont pas.",
-        "parts": "Articles en stock",
-        "partsHint": "{count, plural, one {sur # article au catalogue} other {sur # articles au catalogue}}",
-        "negative": "Solde négatif",
+        "negative": "Sous zéro",
         "negativeHint": "Articles à compter",
-        "countsWaiting": "Inventaires en attente",
-        "countsWaitingHint": "À approuver ou rejeter",
         "belowMinimum": "Sous le minimum",
         "belowMinimumHint": "{count, plural, one {sur # article avec un minimum} other {sur # articles avec un minimum}}",
         "belowMinimumHintCompany": "{count, plural, one {sur # article avec un minimum, toutes agences réunies} other {sur # articles avec un minimum, toutes agences réunies}}",
@@ -2173,27 +2123,18 @@
       },
       "counted": "Prix moyen pondéré par article et par magasin. Les articles déjà en rayon avant la mise en place du Stock comptent une fois saisis en stock d'ouverture.",
       "loadFailed": "Impossible de charger les chiffres du magasin.",
-      "scope": "{branch} · situation au {time}",
+      "minimumsNotChecked": "Le minimum d’un article vaut pour tous les magasins réunis. Vous n’en voyez qu’une partie : le stock bas n’est donc pas vérifié ici.",
+      "runningOut": {
+        "title": "Bientôt épuisés",
+        "none": "Chaque article qui a un minimum est en quantité suffisante.",
+        "noMinimum": "Aucun article n’a encore de minimum. Ouvrez un article et fixez son minimum pour voir ici ce qui s’épuise.",
+        "all": "Afficher les {count}"
+      },
       "inTransit": {
-        "company": "{count, plural, one {# unité d’une valeur de {value} est en route entre deux agences. Elle n’est dans aucun rayon ni dans la valeur du magasin tant que personne n’a confirmé son arrivée.} other {# unités d’une valeur de {value} sont en route entre deux agences. Elles ne sont dans aucun rayon ni dans la valeur du magasin tant que personne n’a confirmé leur arrivée.}}",
-        "outgoing": "{count, plural, one {# unité d’une valeur de {value} a quitté {branch} et son arrivée n’est pas encore confirmée. Elle n’est plus dans la valeur du magasin.} other {# unités d’une valeur de {value} ont quitté {branch} et leur arrivée n’est pas encore confirmée. Elles ne sont plus dans la valeur du magasin.}}",
-        "outgoingAny": "{count, plural, one {# unité d’une valeur de {value} a quitté vos agences et son arrivée n’est pas encore confirmée. Elle n’est plus dans la valeur du magasin.} other {# unités d’une valeur de {value} ont quitté vos agences et leur arrivée n’est pas encore confirmée. Elles ne sont plus dans la valeur du magasin.}}",
-        "incoming": "{count, plural, one {# unité est en route vers {branch}. Elle comptera quand son arrivée sera confirmée.} other {# unités sont en route vers {branch}. Elles compteront quand leur arrivée sera confirmée.}}",
-        "incomingAny": "{count, plural, one {# unité est en route vers vos agences. Elle comptera quand son arrivée sera confirmée.} other {# unités sont en route vers vos agences. Elles compteront quand leur arrivée sera confirmée.}}",
-        "link": "Voir les transferts"
-      },
-      "balances": {
-        "title": "En stock maintenant",
-        "lowFirst": "Les articles sous leur minimum d’abord, puis par nom.",
-        "byName": "Ce que les magasins ont de chaque article, par nom.",
-        "all": "Tous les articles"
-      },
-      "changes": {
-        "title": "Derniers changements",
-        "description": "Ce qui est entré ou sorti, du plus récent au plus ancien, et pourquoi.",
-        "all": "Tous les mouvements"
-      },
-      "minimumsNotChecked": "Le minimum d’un article vaut pour tous les magasins réunis. Vous n’en voyez qu’une partie : le stock bas n’est donc pas vérifié ici."
+        "company": "{count} en route, {value}",
+        "outgoing": "{count, plural, one {# parti, pas encore arrivé, {value}} other {# partis, pas encore arrivés, {value}}}",
+        "incoming": "{count} en route vers ici"
+      }
     },
     "movements": {
       "columns": {
@@ -2206,11 +2147,11 @@
         "branch": "Agence"
       },
       "kinds": {
-        "RECEIPT": "Réception",
+        "RECEIPT": "Reçu",
         "RECEIPT_REVERSAL": "Réception annulée",
         "ISSUE": "Sorti",
-        "RETURN": "Retour",
-        "ADJUSTMENT": "Ajustement",
+        "RETURN": "Remis au magasin",
+        "ADJUSTMENT": "Corrigé par un inventaire",
         "TRANSFER_OUT": "Transfert expédié",
         "TRANSFER_IN": "Transfert reçu"
       },
@@ -2218,13 +2159,13 @@
         "part": "Article",
         "kind": "Mouvement",
         "all": "Tous",
-        "RECEIPT": "Réceptions",
+        "RECEIPT": "Reçus",
         "RECEIPT_REVERSAL": "Réceptions annulées",
-        "ISSUE": "Articles sortis",
+        "ISSUE": "Sortis",
         "RETURN": "Retours",
         "TRANSFER_OUT": "Transferts expédiés",
         "TRANSFER_IN": "Transferts reçus",
-        "ADJUSTMENT": "Ajustements"
+        "ADJUSTMENT": "Inventaires"
       },
       "vehicleWorkOrder": "{vehicle} · {workOrder}",
       "loading": "Chargement des mouvements…",
@@ -2236,18 +2177,18 @@
     "orders": {
       "loading": "Chargement des bons de commande…",
       "loadFailed": "Impossible de charger les bons de commande.",
-      "empty": "Aucun bon de commande ici pour l'instant.",
+      "empty": "Aucun bon de commande. Un bon demande d'acheter des articles à un fournisseur.",
       "notFound": "Ce bon de commande n'existe pas, ou il appartient à une agence où vous ne travaillez pas.",
       "filters": {
         "show": "Afficher",
         "ALL": "Tous",
-        "WAITING_APPROVAL": "En attente d'approbation",
+        "WAITING_APPROVAL": "À approuver",
         "APPROVED": "Commandés",
         "REJECTED": "Rejetés",
         "CANCELLED": "Annulés"
       },
       "status": {
-        "WAITING_APPROVAL": "En attente d'approbation",
+        "WAITING_APPROVAL": "À approuver",
         "APPROVED": "Commandé",
         "REJECTED": "Rejeté",
         "CANCELLED": "Annulé"
@@ -2283,12 +2224,10 @@
         "to": "Vers {store}, {branch}",
         "requestedBy": "Demandé par {name}, {date}",
         "order": "La commande",
-        "supplier": "Fournisseur",
         "total": "Commandé",
-        "lines": "Lignes",
         "received": "Au magasin",
-        "version": "Version",
-        "note": "Note"
+        "note": "Note",
+        "items": "{quantity} {item}{more, plural, =0 {} one { et # autre article} other { et # autres articles}}"
       },
       "lines": {
         "item": "Article",
@@ -2303,8 +2242,8 @@
         "lines": "Lignes"
       },
       "block": {
-        "waiting": "En attente d'approbation.",
-        "waitingYou": "En attente de votre approbation.",
+        "waiting": "À approuver.",
+        "waitingYou": "Vous pouvez l'approuver.",
         "waitingFollow": "Un autre Administrateur ou la Direction décide.",
         "waitingYouFollow": "{name} demande un achat de {total}.",
         "selfFollow": "Un autre Administrateur ou membre de la Direction peut décider. Vous pouvez aussi l'approuver vous-même : l'historique le dira.",
@@ -2312,13 +2251,14 @@
         "reason": "Motif : « {reason} ».",
         "correct": "Corriger et renvoyer",
         "cancelled": "Annulée par {name}.",
-        "partial": "Réceptionnée en partie.",
+        "partial": "Reçue en partie.",
         "complete": "Tout est au magasin.",
         "expectedFollow": "{count, plural, one {# article est encore attendu} other {# articles sont encore attendus}} de {supplier}.",
         "completeFollow": "La dernière livraison est arrivée le {date}.",
         "ordered": "Commandée.",
         "orderedFollow": "Approuvée par {name}.",
-        "selfApprovedFollow": "Approuvée par {name} (Direction) pour sa propre demande."
+        "selfApprovedFollow": "Approuvée par {name} (Direction) pour sa propre demande.",
+        "selfMay": "Vous pouvez aussi l'approuver vous-même : l'historique le dira."
       },
       "decision": {
         "approve": "Le fournisseur peut livrer à {store} dès l'approbation.",
@@ -2332,7 +2272,7 @@
       "history": {
         "receivedLine": "{item} × {quantity}",
         "refusedLine": "{line} non accepté",
-        "received": "Livraison réceptionnée par {name}",
+        "received": "Livraison reçue par {name}",
         "submitted": "Version {version} envoyée par {name}",
         "approved": "Version {version} approuvée par {name}",
         "selfApproved": "Version {version} approuvée par {name} (Direction) pour sa propre demande",
@@ -2340,8 +2280,8 @@
         "cancelled": "Commande annulée par {name}"
       },
       "delivery": {
-        "PARTIAL": "Réceptionnée en partie",
-        "COMPLETE": "Réceptionnée"
+        "PARTIAL": "Reçue en partie",
+        "COMPLETE": "Reçue"
       },
       "refusal": {
         "DAMAGED": "Abîmé",
@@ -2349,7 +2289,7 @@
         "OVER_ORDER": "Non commandé"
       },
       "receive": {
-        "description": "Comptez ce qui est arrivé. Le reste pourra être réceptionné plus tard.",
+        "description": "Comptez ce qui est arrivé. Le reste pourra être reçu plus tard.",
         "from": "{number} · {supplier}, vers {store}, {branch}",
         "what": "Ce qui est arrivé",
         "progress": "{expected} {unit} encore attendus, {ordered} commandés",
@@ -2365,21 +2305,21 @@
       },
       "deliveries": {
         "empty": "Rien n'est encore arrivé.",
-        "title": "Réceptionnée le {date}",
+        "title": "Reçue le {date}",
         "by": "Par {name}",
         "note": "Bon de livraison {number}",
         "accepted": "Entré au magasin",
         "refused": "Non accepté"
-      }
+      },
+      "emptyFiltered": "Aucun bon dans cet état."
     },
     "transfers": {
       "loading": "Chargement des ordres de transfert…",
       "loadFailed": "Impossible de charger les ordres de transfert.",
-      "empty": "Aucun ordre de transfert ici pour l'instant.",
+      "empty": "Aucun transfert. Un transfert déplace des articles d'une agence à une autre.",
       "oneBranch": "Un transfert se fait entre deux agences, et votre entreprise n'en a qu'une.",
       "notFound": "Cet ordre de transfert n'existe pas, ou il concerne des agences où vous ne travaillez pas.",
       "route": "{from} → {to}",
-      "storeLine": "{store}, {branch}",
       "requestedLine": "{name}, {date}",
       "itemsLine": "{count, plural, one {# article} other {# articles}}, {units, plural, one {# unité} other {# unités}}",
       "itemsLineShort": "{count, plural, one {# article} other {# articles}}, {sent, plural, one {# unité expédiée} other {# unités expédiées}} sur {units}",
@@ -2387,7 +2327,7 @@
       "filters": {
         "show": "Afficher",
         "ALL": "Tous",
-        "WAITING_APPROVAL": "En attente d'approbation",
+        "WAITING_APPROVAL": "À approuver",
         "APPROVED": "À expédier",
         "IN_TRANSIT": "En route",
         "COMPLETE": "Terminés",
@@ -2395,7 +2335,7 @@
         "CANCELLED": "Annulés"
       },
       "status": {
-        "WAITING_APPROVAL": "En attente d'approbation",
+        "WAITING_APPROVAL": "À approuver",
         "APPROVED": "À expédier",
         "IN_TRANSIT": "En route",
         "COMPLETE": "Terminé",
@@ -2430,8 +2370,8 @@
       },
       "facts": {
         "requestedBy": "Demandé par {name}, {date}",
-        "transfer": "Le transfert",
-        "note": "Note"
+        "note": "Note",
+        "items": "{quantity} {item}{more, plural, =0 {} one { et # autre article} other { et # autres articles}}"
       },
       "tabs": {
         "lines": "Articles"
@@ -2446,8 +2386,8 @@
         "phone": "{label} : {quantity}"
       },
       "block": {
-        "waiting": "En attente d'approbation.",
-        "waitingYou": "En attente de votre approbation.",
+        "waiting": "À approuver.",
+        "waitingYou": "Vous pouvez l'approuver.",
         "waitingFollow": "Un Administrateur ou la Direction de l'agence {from} décide.",
         "waitingOwnFollow": "Vous avez demandé ce transfert : un autre Administrateur ou membre de la Direction de l'agence {from} décide.",
         "waitingYouFollow": "{name} demande de transférer ces articles de {from} vers {to}.",
@@ -2516,10 +2456,11 @@
         "moved": "{item} : {quantity} {unit}",
         "movedExcess": "{item} : {quantity} {unit}, plus {excess} comptés en trop et non sortis ou entrés en stock",
         "settledLine": "{item} : {quantity} {unit}, {outcome}"
-      }
+      },
+      "emptyFiltered": "Aucun transfert dans cet état."
     },
     "openWork": {
-      "title": "Prochaines étapes",
+      "title": "Ce qui attend quelqu’un",
       "summary": "{mine, plural, =0 {Rien ne vous attend} one {# vous attend} other {# vous attendent}}{others, plural, =0 {} one {, # attend quelqu’un d’autre} other {, # attendent quelqu’un d’autre}}.",
       "loading": "Chargement de ce qui attend…",
       "loadFailed": "Impossible de charger ce qui attend.",
@@ -2527,13 +2468,7 @@
       "showAll": "Afficher les {count}",
       "showFewer": "Afficher moins",
       "open": "Ouvrir",
-      "covers": "Cette liste couvre {kinds}.",
-      "incomplete": "Elle montre les {limit} plus anciens de chaque type ; il y en a d’autres.",
-      "kinds": {
-        "COUNT": "les inventaires",
-        "PURCHASE_ORDER": "les bons de commande",
-        "TRANSFER": "les transferts"
-      },
+      "incomplete": "Cette liste montre les {limit} plus anciens de chaque type. Il y en a d’autres.",
       "countOf": "Inventaire : {item}",
       "about": {
         "count": "Compté : {counted}. Dans le système au comptage : {system}",
@@ -2541,29 +2476,22 @@
         "transfer": "{from} vers {to} · {count, plural, one {# unité} other {# unités}}"
       },
       "status": {
-        "DECIDE_COUNT": "En attente d’approbation",
+        "DECIDE_COUNT": "À approuver",
         "RECOUNT": "À recompter",
-        "DECIDE_ORDER": "En attente d’approbation",
+        "DECIDE_ORDER": "À approuver",
         "CORRECT_ORDER": "Rejeté",
         "RECEIVE_ORDER": "Commandé",
-        "DECIDE_TRANSFER": "En attente d’approbation",
+        "DECIDE_TRANSFER": "À approuver",
         "DISPATCH_TRANSFER": "À expédier",
         "CONFIRM_ARRIVAL": "En route",
         "SETTLE_MISSING": "Unités manquantes"
       },
       "next": {
-        "DECIDE_COUNT": "Ensuite : approuver ou rejeter l’inventaire. Le stock ne change qu’après l’approbation.",
         "RECOUNT": "Ensuite : le rejeter et recompter. Le stock a bougé depuis, il ne peut donc plus être approuvé.",
-        "DECIDE_ORDER": "Ensuite : approuver ou rejeter le bon de commande.",
-        "CORRECT_ORDER": "Ensuite : corriger le bon et le renvoyer, ou l’annuler.",
         "RECEIVE_ORDER": "Ensuite : enregistrer ce que le fournisseur livre. {received} unités sur {ordered} sont au magasin.",
-        "DECIDE_TRANSFER": "Ensuite : approuver ou rejeter le transfert.",
-        "DISPATCH_TRANSFER": "Ensuite : envoyer les articles et enregistrer ce qui est parti.",
-        "CONFIRM_ARRIVAL": "Ensuite : compter ce qui arrive à {to} et le confirmer.",
         "SETTLE_MISSING": "{count, plural, one {Ensuite : régler # unité manquante, ou la confirmer si elle arrive.} other {Ensuite : régler # unités manquantes, ou les confirmer si elles arrivent.}}"
       },
       "who": {
-        "you": "Vous pouvez le faire ({roles}, {branch})",
         "another": "En attente de quelqu’un d’autre ({roles}, {branch}) : vous avez fait une étape précédente",
         "role": "En attente de : {roles}, {branch}"
       },
@@ -2583,7 +2511,7 @@
         "RECOUNT": "Rejeter et recompter",
         "DECIDE_ORDER": "Approuver ou rejeter",
         "CORRECT_ORDER": "Corriger ou annuler",
-        "RECEIVE_ORDER": "Réceptionner",
+        "RECEIVE_ORDER": "Recevoir",
         "DECIDE_TRANSFER": "Approuver ou rejeter",
         "DISPATCH_TRANSFER": "Expédier",
         "CONFIRM_ARRIVAL": "Confirmer l’arrivée",
@@ -2604,6 +2532,16 @@
           "steps": "Quelqu’un demande. Un administrateur de l’agence de départ ou la direction approuve. Le magasin de départ expédie, et son stock baisse. Une autre personne confirme l’arrivée, et le stock de l’autre magasin monte. Les manquants sont réglés par un administrateur de l’agence de départ ou la direction."
         }
       }
+    },
+    "item": {
+      "history": "Historique",
+      "historyLoading": "Chargement de l’historique…",
+      "historyFailed": "Impossible de charger l’historique.",
+      "historyEmpty": "Rien n’est encore entré ni sorti.",
+      "historyMore": "Afficher les plus anciens",
+      "loading": "Chargement de l’article…",
+      "loadFailed": "Impossible de charger l’article.",
+      "allStores": "Tous les magasins"
     }
   },
   "persons": {
@@ -3522,10 +3460,10 @@
       "submitting": "Enregistrement…"
     },
     "receive-stock": {
-      "label": "Réceptionner des articles",
-      "short": "Réceptionner",
-      "submit": "Réceptionner les articles",
-      "submitting": "Réception…"
+      "label": "Recevoir des articles",
+      "short": "Recevoir",
+      "submit": "Recevoir les articles",
+      "submitting": "Enregistrement…"
     },
     "reverse-stock-receipt": {
       "label": "Annuler la réception",
@@ -3624,10 +3562,10 @@
       "dismiss": "Garder la commande"
     },
     "receive-purchase-order": {
-      "label": "Réceptionner une livraison",
-      "short": "Réceptionner",
+      "label": "Recevoir une livraison",
+      "short": "Recevoir",
       "submit": "Entrer au magasin",
-      "submitting": "Réception…"
+      "submitting": "Enregistrement…"
     },
     "submit-transfer-order": {
       "label": "Nouvel ordre de transfert",
