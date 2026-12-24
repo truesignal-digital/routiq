@@ -114,7 +114,7 @@
   "activities": {
     "title": "Trips",
     "loading": "Loading trips…",
-    "emptyHint": "No trips yet. Recorded trip sheets will appear here.",
+    "emptyHint": "No trips yet. The ones you record will appear here.",
     "branchEmptyHint": "No trip for this branch.",
     "completeness": {
       "exceptionsHint": "The trip is closed, but the following are missing:"
@@ -155,9 +155,10 @@
     },
     "notify": {
       "success": {
-        "sheetRecordedAndClosed": "Sheet recorded and trip closed",
+        "sheetRecordedAndClosed": "Trip recorded and closed",
         "closed": "Trip closed",
-        "reopened": "Trip reopened"
+        "reopened": "Trip reopened",
+        "sheetRecorded": "Trip recorded"
       }
     },
     "record": {
@@ -167,7 +168,7 @@
       "entries": {
         "attributeLabel": "Charge to this trip",
         "rowAttribute": "Charge line {position} to this trip",
-        "attributeHint": "Clear this when the money belongs to the asset rather than the trip: a repair stays off the sheet."
+        "attributeHint": "Clear this when the money belongs to the truck rather than the trip: a repair does not count in the trip."
       },
       "activityTypesFailed": "Could not load trip types.",
       "soFar": {
@@ -181,9 +182,6 @@
       },
       "routes": {
         "withoutRoute": "{count, plural, one {# closed trip has} other {# closed trips have}} no leg, so no route."
-      },
-      "summary": {
-        "counted": "{fuelCounted, select, yes {Closed trips missing data: {fuel, number} without fuel and {km, number} without km.} other {Closed trips missing data: {km, number} without km. Fuel is not counted: Money is off.}}"
       }
     }
   },
@@ -228,7 +226,8 @@
       "asset_availability-opened": "Truck grounded",
       "activity-created": "Trip created",
       "activity-closed": "Trip closed",
-      "activity-reopened": "Trip reopened"
+      "activity-reopened": "Trip reopened",
+      "activity-sheet_recorded": "Trip recorded"
     },
     "field": {
       "activityTypeId": "trip type",
@@ -275,7 +274,8 @@
         "activity-closed": "Trip {number} closed",
         "activity-reopened": "Trip {number} reopened",
         "activity-asset_substituted": "Vehicle substituted on trip {number}",
-        "movement_leg-recorded": "Leg recorded on trip {number}"
+        "movement_leg-recorded": "Leg recorded on trip {number}",
+        "activity-sheet_recorded": "Trip {number} recorded"
       }
     },
     "money": {
@@ -324,7 +324,9 @@
       "submit": "Reopen the trip"
     },
     "record-journey-sheet": {
-      "short": "Trip"
+      "short": "Trip",
+      "label": "Record a trip",
+      "submit": "Record trip"
     },
     "create-activity": {
       "label": "Create a trip",
@@ -342,6 +344,10 @@
     "start-planned-trip": {
       "label": "Start the trip",
       "submit": "Start trip"
+    },
+    "record-haulage-job-sheet": {
+      "label": "Record a trip",
+      "submit": "Record trip"
     }
   },
   "errors": {

@@ -49,7 +49,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   // On a phone the sheet is a seven-step form; on a desktop its sections, Expenses among them, share one page.
   const phone = page.viewportSize();
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.getByRole("button", { name: t("Saisir une fiche", "Record a sheet") }).first().click();
+  await page.getByRole("button", { name: t("Saisir un trajet", "Record a trip") }).first().click();
   await quiet();
   const sheetCosts = page.getByText(t("Dépenses", "Expenses"), { exact: true }).first();
   await sheetCosts.scrollIntoViewIfNeeded();

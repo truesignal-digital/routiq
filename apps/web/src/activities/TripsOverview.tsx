@@ -48,11 +48,6 @@ export function TripsOverview() {
       {tiles !== undefined && (
         <MetricStrip tiles={tiles} isPending={summaryQuery.isPending} isError={summaryQuery.isError} />
       )}
-      {summary !== undefined && (
-        <p data-slot="trips-counted" className="text-xs text-muted-foreground">
-          {tripCounted(summary, t)}
-        </p>
-      )}
 
       <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
         <Card data-slot="trips-per-week">
@@ -108,10 +103,14 @@ export function TripsOverview() {
   );
 }
 
-/** What the Trips figures leave out: closed trips missing fuel or km; fuel is a money fact, not counted while Money is off. */
-export function tripCounted(summary: ActivitySummary, t: Translate): string {
-  const { fuel, km } = summary.closedMissing;
-  return t("activities.overview.summary.counted", { fuelCounted: fuel === null ? "no" : "yes", fuel: fuel ?? 0, km });
+/** Which facts closed trips miss, leaving out a zero. Fuel is a money fact: while Money is off it is said not counted, never none. */
+function missingHint({ fuel, km }: ActivitySummary["closedMissing"], t: Translate): string | undefined {
+  if (fuel === null) {
+    return km > 0 ? t("activities.overview.tiles.missingKmFuelNotCounted", { km }) : t("activities.overview.tiles.fuelNotCounted");
+  }
+  if (fuel > 0 && km > 0) return t("activities.overview.tiles.missingFuelKm", { fuel, km });
+  if (fuel > 0) return t("activities.overview.tiles.missingFuel", { fuel });
+  return km > 0 ? t("activities.overview.tiles.missingKm", { km }) : undefined;
 }
 
 /**
@@ -126,7 +125,7 @@ export function tripTiles(
 ): MetricTile[] {
   const week = summary?.week;
   const weekSearch = week === undefined ? {} : { from: week.from, to: week.to };
-  const missing = summary?.closedMissing;
+  const missing = summary === undefined ? undefined : missingHint(summary.closedMissing, t);
   const weekKm: MetricTile = {
     id: "week-km",
     label: t("activities.metrics.weekKm"),
@@ -165,14 +164,7 @@ export function tripTiles(
       label: t("activities.overview.tiles.missingData"),
       value: summary === undefined ? null : String(summary.incomplete),
       tone: (summary?.incomplete ?? 0) > 0 ? "warning" : "neutral",
-      ...(missing === undefined
-        ? {}
-        : {
-            hint:
-              missing.fuel === null
-                ? t("activities.overview.tiles.missingKm", { km: missing.km })
-                : t("activities.overview.tiles.missingFuelKm", { fuel: missing.fuel, km: missing.km }),
-          }),
+      ...(missing === undefined ? {} : { hint: missing }),
       info: t("activities.overview.tiles.missingDataInfo"),
       link: { to: LIST, search: { completeness: "COMPLETE_WITH_EXCEPTIONS" } },
     },

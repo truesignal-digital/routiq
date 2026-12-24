@@ -106,7 +106,7 @@
     <a href="#frame">One frame, one width</a>
     <a href="#entry">A money entry</a>
     <a href="#trip">A trip</a>
-    <a href="#form">A long form: Record a sheet</a>
+    <a href="#form">A long form: Record a trip</a>
     <a href="#phone">On phone</a>
     <a href="#map">Every full page</a>
     <a href="#parts">Parts and code</a>
@@ -276,14 +276,14 @@
 
     <section class="section" id="form">
       <div class="kicker">Form page</div>
-      <h3>A long form: Record a sheet</h3>
+      <h3>A long form: Record a trip</h3>
       <p class="rule">Same frame. The form keeps the 760 px column decided in <a href="form-layouts.html">Form layouts</a> (Long capture); the context column becomes "So far": a live summary that doubles as the check before saving. Buttons sit in one sticky bar, main button last. Register a truck uses the same frame.</p>
       <div class="frame desktop" style="min-height:1040px;position:relative">
         <div data-sidebar="trips" data-role="admin"></div>
         <div class="main">
-          <div class="topbar"><span class="crumbs">Trips <span class="sep">›</span> <b>Record a sheet</b></span></div>
+          <div class="topbar"><span class="crumbs">Trips <span class="sep">›</span> <b>Record a trip</b></span></div>
           <div class="page" style="padding-bottom:80px">
-            <div class="rh"><div><h1>Record a sheet</h1><div class="sub">Work down the paper sheet from top to bottom. Anything it doesn't say can stay empty.</div></div></div>
+            <div class="rh"><div><h1>Record a trip</h1><div class="sub">Work down the paper sheet from top to bottom. Anything it doesn't say can stay empty.</div></div></div>
             <div class="rp">
               <div style="display:flex;flex-direction:column;gap:14px">
                 <div class="sec"><div class="sec-h"><h2>References</h2><span class="chipst done">Done</span></div><div class="sec-b fs">
@@ -315,7 +315,7 @@
               </div>
             </div>
           </div>
-          <div class="sticky-foot"><span class="hint">1 missing · draft saved 12:31</span><span class="btn">Save draft</span><span class="btn">Record and close the trip</span><span class="btn primary">Record sheet</span></div>
+          <div class="sticky-foot"><span class="hint">1 missing · draft saved 12:31</span><span class="btn">Save draft</span><span class="btn">Record and close the trip</span><span class="btn primary">Record trip</span></div>
         </div>
       </div>
     </section>
@@ -360,7 +360,7 @@
           <tr><td>Money entry <code>/finance/entries/$id</code></td><td>Record</td><td>Overview · Receipt · History</td><td>Waiting approval, rejected, missing receipt, cancelled</td><td>Attach receipt · ⋯ (Edit, Cancel); Approve in the status block</td><td>Amount, linked truck / trip / work order, latest</td></tr>
           <tr><td>Trip <code>/activities/$id</code></td><td>Record</td><td>Overview · Legs · Money · History</td><td>Open, closed with things missing</td><td>Reopen · ⋯; Complete in the status block</td><td>Money (profit or loss), truck, latest</td></tr>
           <tr><td>Truck <code>/assets/$id</code></td><td>Record (the model)</td><td>Overview · Trips · Money · Maintenance · Documents · Details · History (History moves last)</td><td>Grounded, papers expired</td><td>Record expense · More actions</td><td>This month's money, latest (already there)</td></tr>
-          <tr><td>Record a sheet <code>/activities/record</code></td><td>Form</td><td>—</td><td>—</td><td>Save draft · Record and close · Record sheet</td><td>So far, still missing, draft saved</td></tr>
+          <tr><td>Record a trip <code>/activities/record</code></td><td>Form</td><td>—</td><td>—</td><td>Save draft · Record and close · Record trip</td><td>So far, still missing, draft saved</td></tr>
           <tr><td>Register a truck <code>/assets/new</code></td><td>Form</td><td>—</td><td>—</td><td>Cancel · Register</td><td>So far, still missing</td></tr>
           <tr><td>Company settings <code>/more/company</code></td><td>Settings</td><td>—</td><td>—</td><td>Per section</td><td>The list of sections</td></tr>
           <tr><td>My settings <code>/my-settings</code></td><td>Settings</td><td>—</td><td>—</td><td>Per section</td><td>The list of sections</td></tr>

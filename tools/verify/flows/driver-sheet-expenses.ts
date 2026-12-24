@@ -14,7 +14,7 @@ const flow: DriveScript = async ({ page, t, lang, nav, shot, quiet, log, apiGet 
   const wrong: string[] = [];
 
   await nav("/activities/record");
-  await page.getByRole("heading", { level: 1, name: t("Saisir une fiche", "Record a sheet") }).waitFor();
+  await page.getByRole("heading", { level: 1, name: lang === "fr" ? /^Saisir un (trajet|voyage)$/ : "Record a trip" }).waitFor();
   await quiet();
 
   // On a phone the sheet is one step per section (#663): walk to the one a
@@ -45,6 +45,8 @@ const flow: DriveScript = async ({ page, t, lang, nav, shot, quiet, log, apiGet 
     await page.getByRole("combobox").filter({ hasText: placeholder }).first().click();
     const options = page.getByRole("option");
     await (option === undefined ? options.first() : options.filter({ hasText: option }).first()).click();
+    // The list fades out; the next pick must not land on it.
+    await options.first().waitFor({ state: "hidden" });
   };
   await showStep(page.getByRole("combobox").filter({ hasText: t("Choisir une agence", "Choose a branch") }));
   // Douala: the demo's vehicles live there, and the asset list follows the branch.
@@ -75,7 +77,7 @@ const flow: DriveScript = async ({ page, t, lang, nav, shot, quiet, log, apiGet 
   }
 
   // The review step holds the buttons on a phone.
-  const record = footer.getByRole("button", { name: t("Enregistrer la fiche", "Record sheet"), exact: true });
+  const record = footer.getByRole("button", { name: lang === "fr" ? /^Enregistrer le (trajet|voyage)$/ : "Record trip" });
   await showStep(record);
   await record.click();
   await page.waitForURL((url) => /^\/activities\/[0-9a-f-]{36}$/.test(url.pathname), { timeout: 20_000 });

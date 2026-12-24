@@ -2,7 +2,7 @@ import type { Locator } from "playwright-core";
 import type { DriveContext, DriveScript } from "../browser.js";
 
 /**
- * Long forms share one frame (#663): Record a sheet and Register a truck are a
+ * Long forms share one frame (#663): Record a trip and Register a truck are a
  * FormPage. On a wide screen: a 760 px column of section cards, each with its
  * state, a "So far" column that sums up what was typed and links what is still
  * missing, and one sticky footer with the hint on the left and the main button
@@ -77,14 +77,14 @@ async function desktop(ctx: DriveContext) {
   const context = page.locator("[data-slot=form-page-context]");
 
   await nav("/activities/record");
-  await page.getByRole("heading", { level: 1, name: t("Saisir une fiche", "Record a sheet") }).waitFor();
+  await page.getByRole("heading", { level: 1, name: t("Saisir un trajet", "Record a trip") }).waitFor();
   await quiet();
   const column = await page.locator("[data-slot=form-page-column]").evaluate((el) => Math.round(el.getBoundingClientRect().width));
   const rail = await context.evaluate((el) => Math.round(el.getBoundingClientRect().width));
   log(`form column ${column} px, context column ${rail} px, footer hint "${await footer.locator("p").textContent()}"`);
   if (column > 760) wrong.push(`the form column is ${column} px, wider than 760`);
   await shot("sheet-frame", {
-    caption: `Record a sheet: a ${column} px column of titled sections, each with its state, beside "So far" (${rail} px) and one footer`,
+    caption: `Record a trip: a ${column} px column of titled sections, each with its state, beside "So far" (${rail} px) and one footer`,
     highlight: page.locator("[data-slot=form-page]"),
   });
 
@@ -109,18 +109,18 @@ async function desktop(ctx: DriveContext) {
   if (hint !== t("Rien ne manque", "Nothing missing")) wrong.push(`footer hint reads "${hint}"`);
   const buttons = await footer.getByRole("button").allTextContents();
   log(`footer buttons: ${buttons.join(" | ")}`);
-  if (buttons.at(-1) !== t("Enregistrer la fiche", "Record sheet")) wrong.push(`last footer button is ${buttons.at(-1)}`);
+  if (buttons.at(-1) !== t("Enregistrer le trajet", "Record trip")) wrong.push(`last footer button is ${buttons.at(-1)}`);
   await context.scrollIntoViewIfNeeded();
   await shot("sheet-so-far", {
     caption: "So far reads VH001, Douala → Bafoussam, 295 km, revenue 450 000, expenses 86 000 and profit 364 000; nothing is missing",
     highlight: context,
   });
   await shot("sheet-footer", {
-    caption: "One sticky footer: Nothing missing on the left, Record and close then Record sheet on the right",
+    caption: "One sticky footer: Nothing missing on the left, Record and close then Record trip on the right",
     highlight: footer,
   });
 
-  await footer.getByRole("button", { name: t("Enregistrer la fiche", "Record sheet"), exact: true }).click();
+  await footer.getByRole("button", { name: t("Enregistrer le trajet", "Record trip"), exact: true }).click();
   await page.waitForURL((url) => /^\/activities\/[0-9a-f-]{36}$/.test(url.pathname), { timeout: 20_000 });
   await quiet();
   const activityId = new URL(page.url()).pathname.split("/").pop() ?? "";
@@ -192,14 +192,14 @@ async function phone(ctx: DriveContext) {
   };
 
   await nav("/activities/record");
-  await page.getByRole("heading", { level: 1, name: t("Saisir une fiche", "Record a sheet") }).waitFor();
+  await page.getByRole("heading", { level: 1, name: t("Saisir un trajet", "Record a trip") }).waitFor();
   await quiet();
   await step.waitFor();
   log(`first step: ${await step.innerText()}`);
   const visible = await page.locator("[data-section]:not([hidden])").count();
   if (visible !== 1) wrong.push(`${visible} sections show on the first step`);
   await shot("phone-step-1", {
-    caption: "On a phone Record a sheet is one step per section: step 1 of 7, the truck and its times, with Next in the footer",
+    caption: "On a phone Record a trip is one step per section: step 1 of 7, the truck and its times, with Next in the footer",
     highlight: step,
   });
 
@@ -219,12 +219,12 @@ async function phone(ctx: DriveContext) {
     if (!soFar.includes(expected)) wrong.push(`the review does not show ${expected}`);
   }
   const buttons = await footer.getByRole("button").allTextContents();
-  if (buttons.at(-1) !== t("Enregistrer la fiche", "Record sheet")) wrong.push(`the review's last button is ${buttons.at(-1)}`);
+  if (buttons.at(-1) !== t("Enregistrer le trajet", "Record trip")) wrong.push(`the review's last button is ${buttons.at(-1)}`);
   await shot("phone-review", {
-    caption: "The last step is a review: So far with profit 364 000, each section's state with Change, and Record sheet last",
+    caption: "The last step is a review: So far with profit 364 000, each section's state with Change, and Record trip last",
     highlight: review,
   });
-  await footer.getByRole("button", { name: t("Enregistrer la fiche", "Record sheet"), exact: true }).click();
+  await footer.getByRole("button", { name: t("Enregistrer le trajet", "Record trip"), exact: true }).click();
   await page.waitForURL((url) => /^\/activities\/[0-9a-f-]{36}$/.test(url.pathname), { timeout: 20_000 });
   await quiet();
   await shot("phone-recorded", { caption: "Recorded from the review step: the trip opens" });

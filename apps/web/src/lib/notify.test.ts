@@ -104,12 +104,12 @@ describe("command notifications", () => {
 
     expect(mocks.add).toHaveBeenNthCalledWith(1, {
       type: "success",
-      title: "Sheet recorded",
+      title: "Activity recorded",
       description: "This vehicle is already booked on another activity at the same time.",
     });
     expect(mocks.add).toHaveBeenNthCalledWith(2, {
       type: "success",
-      title: "Sheet recorded",
+      title: "Trip recorded",
       description: "This truck is already booked on another trip at the same time.",
     });
   });

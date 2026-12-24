@@ -114,7 +114,7 @@
   "activities": {
     "title": "Trajets",
     "loading": "Chargement des trajets…",
-    "emptyHint": "Aucun trajet pour l'instant. Les feuilles de route saisies apparaîtront ici.",
+    "emptyHint": "Aucun trajet pour l'instant. Ceux que vous saisissez apparaîtront ici.",
     "branchEmptyHint": "Aucun trajet pour cette agence.",
     "completeness": {
       "exceptionsHint": "Le trajet est clôturé, mais il manque les éléments suivants :",
@@ -158,9 +158,10 @@
     },
     "notify": {
       "success": {
-        "sheetRecordedAndClosed": "Fiche enregistrée et trajet clôturé",
+        "sheetRecordedAndClosed": "Trajet enregistré et clôturé",
         "closed": "Trajet clôturé",
-        "reopened": "Trajet rouvert"
+        "reopened": "Trajet rouvert",
+        "sheetRecorded": "Trajet enregistré"
       }
     },
     "record": {
@@ -170,7 +171,7 @@
       "entries": {
         "attributeLabel": "Imputer à ce trajet",
         "rowAttribute": "Imputer la ligne {position} à ce trajet",
-        "attributeHint": "Décochez si la somme revient à l'engin et non au trajet : une réparation reste hors de la fiche."
+        "attributeHint": "Décochez si la somme revient au camion et non au trajet : une réparation ne compte pas dans le trajet."
       },
       "activityTypesFailed": "Impossible de charger les types de trajet.",
       "soFar": {
@@ -193,9 +194,6 @@
       },
       "routes": {
         "withoutRoute": "{count, plural, one {# trajet clôturé n'a} other {# trajets clôturés n'ont}} aucune étape, donc aucun itinéraire."
-      },
-      "summary": {
-        "counted": "{fuelCounted, select, yes {Trajets clôturés incomplets : {fuel, number} sans carburant et {km, number} sans km.} other {Trajets clôturés incomplets : {km, number} sans km. Le carburant n’est pas compté : Finances est désactivé.}}"
       }
     }
   },
@@ -240,7 +238,8 @@
       "asset_availability-opened": "Camion immobilisé",
       "activity-created": "Trajet créé",
       "activity-closed": "Trajet clôturé",
-      "activity-reopened": "Trajet rouvert"
+      "activity-reopened": "Trajet rouvert",
+      "activity-sheet_recorded": "Trajet saisi"
     },
     "field": {
       "activityTypeId": "type de trajet",
@@ -288,7 +287,8 @@
         "activity-closed": "Trajet {number} clôturé",
         "activity-reopened": "Trajet {number} rouvert",
         "activity-asset_substituted": "Véhicule substitué sur le trajet {number}",
-        "movement_leg-recorded": "Étape enregistrée sur le trajet {number}"
+        "movement_leg-recorded": "Étape enregistrée sur le trajet {number}",
+        "activity-sheet_recorded": "Trajet {number} saisi"
       }
     },
     "money": {
@@ -337,7 +337,9 @@
       "submit": "Rouvrir le trajet"
     },
     "record-journey-sheet": {
-      "short": "Trajet"
+      "short": "Trajet",
+      "label": "Saisir un trajet",
+      "submit": "Enregistrer le trajet"
     },
     "create-activity": {
       "label": "Créer un trajet",
@@ -355,6 +357,10 @@
     "start-planned-trip": {
       "label": "Démarrer le trajet",
       "submit": "Démarrer le trajet"
+    },
+    "record-haulage-job-sheet": {
+      "label": "Saisir un trajet",
+      "submit": "Enregistrer le trajet"
     }
   },
   "errors": {

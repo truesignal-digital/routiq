@@ -437,17 +437,24 @@ describe("applyPresetVocabulary", () => {
     }
   });
 
-  // The sheet's title is its breadcrumb and the Trips button, and its submit
-  // says "la fiche": renaming only the title would leave the page disagreeing.
-  it("keeps the trip sheet's title in step with its submit in every preset", () => {
+  // The form's title is its breadcrumb and the Trips button: renaming only the
+  // title, or only one preset, would leave the page disagreeing with its submit.
+  it("keeps the trip form's title in step with its submit in every preset", () => {
     const instance = freshInstance();
+    const words = {
+      TRUCKING: [
+        ["fr", "Saisir un trajet", "Enregistrer le trajet"],
+        ["en", "Record a trip", "Record trip"],
+      ],
+      PASSENGER_TRANSPORT: [
+        ["fr", "Saisir un voyage", "Enregistrer le voyage"],
+        ["en", "Record a trip", "Record trip"],
+      ],
+    } as const;
 
     for (const preset of TEMPLATE_CODES) {
       applyPresetVocabulary(instance, preset);
-      for (const [lng, title, submit] of [
-        ["fr", "Saisir une fiche", "Enregistrer la fiche"],
-        ["en", "Record a sheet", "Record sheet"],
-      ] as const) {
+      for (const [lng, title, submit] of words[preset]) {
         expect(instance.t("commands.record-journey-sheet.label", { lng }), `${preset} ${lng}`).toBe(title);
         expect(instance.t("commands.record-journey-sheet.submit", { lng }), `${preset} ${lng}`).toBe(submit);
       }
