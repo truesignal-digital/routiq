@@ -25,6 +25,9 @@ const BACKFILL = fileURLToPath(
 /** 0026 writes the roles of its day; 0036 maps them to the six team roles after it. */
 const ROLE_MAP = fileURLToPath(new URL("../../drizzle/0036_six_roles.sql", import.meta.url));
 
+/** 0066 bounds creation at 100 000 XAF after both. */
+const WORK_ORDER_LIMIT = fileURLToPath(new URL("../../drizzle/0066_work_order_limit.sql", import.meta.url));
+
 /**
  * The core pack only runs when a workspace is created, so every tenant that
  * predates the maintenance commands would meet them with no matching approval
@@ -37,17 +40,20 @@ describe("maintenance command approval defaults", () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
   let backfillSql: string;
   let roleMapSql: string;
+  let workOrderLimitSql: string;
 
   beforeAll(async () => {
     ctx = await createTestApp({ isolated: true });
     backfillSql = await readFile(BACKFILL, "utf8");
     roleMapSql = await readFile(ROLE_MAP, "utf8");
+    workOrderLimitSql = await readFile(WORK_ORDER_LIMIT, "utf8");
   });
 
-  /** The path a deployed box took: 0026, then every later migration up to 0036's role map. */
-  async function backfillThroughRoleMap() {
+  /** The path a deployed box took, as far as these rules go: 0026, 0036's role map, 0066's limit. */
+  async function backfillThroughLimit() {
     await ctx.db.execute(sql.raw(backfillSql));
     await ctx.db.execute(sql.raw(roleMapSql));
+    await ctx.db.execute(sql.raw(workOrderLimitSql));
   }
 
   afterAll(async () => {
@@ -59,6 +65,7 @@ describe("maintenance command approval defaults", () => {
       .select({
         commandType: approvalRules.commandType,
         requiredRole: approvalRules.requiredRole,
+        amountMaxMinor: approvalRules.amountMaxMinor,
       })
       .from(approvalRules)
       .where(
@@ -68,6 +75,9 @@ describe("maintenance command approval defaults", () => {
         ),
       );
   }
+
+  const ruleText = (rule: { commandType: string; requiredRole: string; amountMaxMinor?: bigint | null | undefined }) =>
+    `${rule.commandType}:${rule.requiredRole}${rule.amountMaxMinor == null ? "" : `:${rule.amountMaxMinor}`}`;
 
   /** A workspace as it looked before this branch: the maintenance rules stripped out. */
   async function seedPreUpgradeWorkspace() {
@@ -94,16 +104,16 @@ describe("maintenance command approval defaults", () => {
     const seeded = await seedPreUpgradeWorkspace();
     expect(await maintenanceRulesOf(seeded.workspace.id)).toHaveLength(0);
 
-    await backfillThroughRoleMap();
+    await backfillThroughLimit();
 
     const backfilled = (await maintenanceRulesOf(seeded.workspace.id))
-      .map((rule) => `${rule.commandType}:${rule.requiredRole}`)
+      .map(ruleText)
       .sort();
     const provisioned = corePack.approvalRules
       .filter((rule) =>
         (MAINTENANCE_COMMANDS as readonly string[]).includes(rule.commandType),
       )
-      .map((rule) => `${rule.commandType}:${rule.requiredRole}`)
+      .map(ruleText)
       .sort();
 
     expect(backfilled).toEqual(provisioned);
@@ -133,7 +143,7 @@ describe("maintenance command approval defaults", () => {
   it("lets a backfilled workspace resolve a pending work order instead of 403", async () => {
     const seeded = await seedPreUpgradeWorkspace();
     const workspaceId = seeded.workspace.id;
-    await backfillThroughRoleMap();
+    await backfillThroughLimit();
 
     const admin = await seedMember(ctx.db, {
       workspaceId,
@@ -158,18 +168,6 @@ describe("maintenance command approval defaults", () => {
       })
     ).token;
 
-    // A threshold rule the admin cannot clear alone, so creation lands pending.
-    await ctx.db.insert(approvalRules).values({
-      workspaceId,
-      commandType: "create-work-order",
-      categoryCode: null,
-      branchId: null,
-      amountMinMinor: 100_000n,
-      amountMaxMinor: null,
-      requiredRole: "DIRECTOR",
-      createdByCommandId: null,
-    });
-
     const assetId = await seedAsset(ctx.app, adminToken);
     const workOrderId = randomUUID();
     const created = await ctx.app.inject({
@@ -187,6 +185,7 @@ describe("maintenance command approval defaults", () => {
           workOrderId,
           assetId,
           description: "Après migration",
+          // Above the limit 0066 gave the workspace, so it lands pending.
           expectedCostMinor: 400_000,
         },
       },

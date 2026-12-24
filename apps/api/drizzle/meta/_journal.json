@@ -463,6 +463,13 @@
       "when": 1797927138139,
       "tag": "0065_transfer_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1798129547094,
+      "tag": "0066_work_order_limit",
+      "breakpoints": true
     }
   ]
 }

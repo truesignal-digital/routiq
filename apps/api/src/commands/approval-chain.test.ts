@@ -420,7 +420,7 @@ describe("default approval chain", () => {
 
   describe("work orders", () => {
     beforeAll(async () => {
-      // Direction sets the first work-order bands: above them the workshop waits.
+      // Direction sets both work-order bands: above them the workshop waits.
       for (const commandType of ["create-work-order", "complete-work-order"]) {
         expect(
           (

@@ -3,7 +3,7 @@ import type { approvalRules, categories } from "../../db/schema.js";
 
 type ApprovalRuleDefault = Omit<typeof approvalRules.$inferInsert, "workspaceId">;
 
-/** The amount up to which a maker role's money record posts without review. */
+/** The amount up to which a maker role's money record, or a work order, needs nobody's approval. */
 const RECORDING_BAND = 100_000n;
 
 /** The amount up to which Finance decides a pending entry; above it, Direction (owner, 2026-10-05). */
@@ -172,12 +172,17 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // keeps taking the mark off to DIRECTOR and ADMIN (#96).
     ...wildcard(["change-issue-severity"], ["DIRECTOR", "ADMIN", "TECHNICIAN", "DRIVER"]),
     ...wildcard(
-      ["resolve-issue", "dismiss-issue", "create-work-order", "complete-work-order", "cancel-work-order"],
+      ["resolve-issue", "dismiss-issue", "complete-work-order", "cancel-work-order"],
       ["DIRECTOR", "ADMIN", "TECHNICIAN"],
     ),
-    // Work orders are approved by the branch's Administrateur (ADR-0009). No
-    // amount bounds, so a workspace that never sets a threshold never meets a
-    // pending work order.
+    // An order waits above the same limit as an expense (migration 0066).
+    // DIRECTOR holds the band too: wherever it matches it is the more specific
+    // rule, and only the roles on it pass. Finishing the job has no limit: each
+    // of its costs meets record-expense's own.
+    ...banded(["create-work-order"], ["DIRECTOR", "ADMIN", "TECHNICIAN"], RECORDING_BAND),
+    ...wildcard(["create-work-order"], ["DIRECTOR"]),
+    // Work orders are approved by the branch's Administrateur (ADR-0009), at
+    // any amount, never by whoever wrote them.
     ...wildcard(
       ["approve-work-order", "reject-work-order", "approve-work-order-closure", "reject-work-order-completion"],
       DIRECTOR_ADMIN,

@@ -90,6 +90,22 @@ describe("GET /v1/next-step", () => {
     expect(repair?.people).toEqual([{ name: "Samuel T.", role: "TECHNICIAN", isYou: true }]);
   });
 
+  it("names who approves a work order above the limit, then who repairs, and only the repairer under it", async () => {
+    const order = { after: "create-work-order", assetId: dlaTruck };
+    expect(names(await ask(technician, { ...order, amountMinor: 100_000 }))).toEqual([["REPAIR", "Samuel T."]]);
+    expect(names(await ask(technician, { ...order, amountMinor: 0 }))).toEqual([["REPAIR", "Samuel T."]]);
+    expect(names(await ask(technician, { ...order, amountMinor: 100_001 }))).toEqual([
+      ["DECIDE_WORK_ORDER", "Awa N."],
+      ["REPAIR", "Samuel T."],
+    ]);
+    // Nobody approves the order they wrote; Direction's own needs nobody.
+    expect(names(await ask(adminDla, { ...order, amountMinor: 100_001 }))).toEqual([
+      ["DECIDE_WORK_ORDER", "Emilienne N."],
+      ["REPAIR", "Samuel T."],
+    ]);
+    expect(names(await ask(director, { ...order, amountMinor: 5_000_000 }))).toEqual([["REPAIR", "Samuel T."]]);
+  });
+
   it("sends a finished repair to someone other than whoever finished it", async () => {
     const finish = { after: "complete-work-order", assetId: dlaTruck, vehicleStops: "true" };
     expect(names(await ask(technician, finish))).toEqual([["RELEASE", "Awa N."]]);
