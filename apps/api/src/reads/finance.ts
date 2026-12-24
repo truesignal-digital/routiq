@@ -977,6 +977,7 @@ export function registerFinanceReadRoutes(
           postedAt: entry.postedAt?.toISOString() ?? null,
           rowVersion: entry.rowVersion,
           description: entry.description,
+          assetCodes: [...new Set(mappedPostings.flatMap((row) => (row.assetCode === null ? [] : [row.assetCode])))].sort(),
           paymentReference: entry.paymentReference,
           sourceReference: entry.sourceReference,
           rejectedReason: entry.rejectedReason,

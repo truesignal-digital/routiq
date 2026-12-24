@@ -421,6 +421,7 @@ async function loadOverview(
     posted,
     entryJoin: entryJoin!,
     windows: { period, comparison },
+    today,
     withProfit,
     earned,
     trips: trips === null ? null : { closed: trips.closedTrips, open: trips.openTrips },
@@ -493,6 +494,7 @@ async function loadSummary(
     posted: SQL[];
     entryJoin: SQL;
     windows: { period: DateWindow; comparison: DateWindow };
+    today: string;
     withProfit: boolean;
     earned: boolean;
     trips: { closed: number; open: number } | null;
@@ -549,7 +551,14 @@ async function loadSummary(
   if (periodLines === 0) {
     template = "NOT_ENOUGH_DATA";
     shortOf = "ENTRIES";
-  } else if (measure === "PROFIT" && trips !== null && tripsTotal > 0 && trips.closed * 2 < tripsTotal) {
+  } else if (
+    // Trips still on the road hold back the days that include today, never a past month.
+    windows.period.to >= input.today &&
+    measure === "PROFIT" &&
+    trips !== null &&
+    tripsTotal > 0 &&
+    trips.closed * 2 < tripsTotal
+  ) {
     template = "NOT_ENOUGH_DATA";
     shortOf = "CLOSED_TRIPS";
   } else if (earlier === undefined) {
