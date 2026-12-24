@@ -89,7 +89,7 @@ export interface TransferOrderFormProps {
   /** Every branch of the company: the other end is often one the viewer does not hold. */
   branches: readonly TransferBranch[];
   client?: CommandClient | undefined;
-  /** The transfer sent, so the host can open it. */
+  /** The transfer sent, so the host can open it. Called as the form closes, after its confirmation was read. */
   onDone?: ((transferId: string) => void) | undefined;
   onDismiss: () => void;
 }
@@ -106,6 +106,7 @@ export function TransferOrderForm({ branches, client = commandClient, onDone, on
   const session = useActiveSession();
   const [transferId] = useState(() => crypto.randomUUID());
   const intent = useRef<CommandIntent<SubmitTransferOrderPayload> | undefined>(undefined);
+  const sent = useRef(false);
 
   async function send(values: TransferValues): Promise<CommandFormSent> {
     intent.current ??= createCommandIntent<SubmitTransferOrderPayload>(client, "submit-transfer-order", 1);
@@ -122,8 +123,15 @@ export function TransferOrderForm({ branches, client = commandClient, onDone, on
     defaults: () => ({ sourceBranchCode: "", destinationBranchCode: "", lines: [emptyLine()] }),
     success: { namespace: "stock", message: "transferSubmitted" },
     send,
-    onDone: () => onDone?.(transferId),
-    onDismiss,
+    next: ({ sourceBranchCode }) =>
+      sourceBranchCode === "" ? undefined : { after: "submit-transfer-order", branchCode: sourceBranchCode },
+    onDone: () => {
+      sent.current = true;
+    },
+    onDismiss: () => {
+      onDismiss();
+      if (sent.current) onDone?.(transferId);
+    },
     client,
   });
 
@@ -150,7 +158,6 @@ export function TransferOrderForm({ branches, client = commandClient, onDone, on
       kind="line-items"
       form={state}
       title={label("submit-transfer-order")}
-      description={t("stock.transfers.form.description")}
     >
       <FormGroup title={t("stock.transfers.form.where")}>
         <ChoiceField

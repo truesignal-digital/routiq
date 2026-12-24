@@ -66,6 +66,10 @@ export function TransferDecisionForm({ transfer, decision, client = commandClien
     defaults: () => ({}),
     success: { namespace: "stock", message: SUCCESS[decision] },
     send,
+    next: () =>
+      decision === "approve"
+        ? { after: "approve-transfer-order", branchCode: transfer.source.branch.code }
+        : undefined,
     onDismiss,
     client,
   });

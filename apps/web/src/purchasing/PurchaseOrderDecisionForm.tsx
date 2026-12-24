@@ -88,6 +88,10 @@ export function PurchaseOrderDecisionForm({
     defaults: () => ({}),
     success: { namespace: "stock", message: SUCCESS[decision] },
     send,
+    next: () =>
+      decision === "approve" || decision === "self-approve"
+        ? { after: "approve-purchase-order", branchCode: order.branch.code }
+        : undefined,
     onDismiss,
     client,
   });
