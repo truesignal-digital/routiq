@@ -432,7 +432,7 @@ describe("RecordEntryForm says who acts next", () => {
     await waitFor(() => expect(onRecorded).toHaveBeenCalledWith(waiting.ok && waiting.outcome, "DLA"));
   });
 
-  it("tells a cashier the receipt is still missing, and where Home keeps the entry", async () => {
+  it("tells a cashier the receipt is still missing, and where the Dashboard keeps the entry", async () => {
     const withoutReceipt: SubmitResult = waiting.ok
       ? { ok: true, outcome: { ...waiting.outcome, warnings: ["EVIDENCE_MISSING"] } }
       : waiting;
@@ -454,9 +454,11 @@ describe("RecordEntryForm says who acts next", () => {
     await userEvent.click(within(panel).getByRole("button", { name: "Record the expense" }));
     expect(
       await within(panel).findByText(
-        "The receipt is still missing. You can add it from Home, under “My missing receipts”.",
+        "The receipt is still missing. You can add it from the Dashboard, under “My missing receipts”.",
       ),
     ).toBeTruthy();
+    // Said once: the general warning would repeat it.
+    expect(within(panel).getAllByText(/receipt/i, { selector: "p" })).toHaveLength(1);
   });
 
   it("asks who decides a late invoice, which waits whatever its amount", async () => {

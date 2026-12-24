@@ -250,6 +250,8 @@ export function RecordEntryForm({
     const homeIsTheirWork = me !== undefined && !showsDashboardOverview(me.role, me.enabledModules);
     if (homeIsTheirWork && result.outcome.warnings.includes("EVIDENCE_MISSING")) {
       extraLines.push(t("finance.record.receiptOnHome", { list: t("dashboard.mine.missingReceipts") }));
+      const warnings = result.outcome.warnings.filter((code) => code !== "EVIDENCE_MISSING");
+      return { ...result, outcome: { ...result.outcome, warnings }, extraLines };
     }
     return { ...result, extraLines };
   }
