@@ -566,6 +566,7 @@ describe("the pages behind the dashboard", () => {
     renderAs("DIRECTOR", <DashboardTodoPage />);
     expect(blocks()).toEqual(["money-todo", "dashboard-coming-up"]);
     expect(within(card("money-todo")).getAllByRole("listitem")).toHaveLength(7);
+    expect(screen.getAllByRole("heading", { name: "To do" })).toHaveLength(1);
     expect(text(card("dashboard-coming-up"))).toContain("VH005 Roadworthiness test");
   });
 

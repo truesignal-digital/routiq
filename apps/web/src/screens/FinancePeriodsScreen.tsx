@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CalendarRange, Lock, Unlock } from "lucide-react";
-import { formatDate } from "@/lib/format.js";
+import { formatDate, formatMonth, startOfSentence } from "@/lib/format.js";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import { z } from "zod";
@@ -111,7 +111,12 @@ export function FinancePeriodsScreen() {
         enableSorting: true,
         meta: { phone: "title", label: t("finance.periods.columns.period") },
         cell: ({ row }) => (
-          <span className="font-medium">{row.original.periodCode}</span>
+          <span className="font-medium">
+            {startOfSentence(
+              formatMonth(row.original.periodCode, i18n.resolvedLanguage),
+              i18n.resolvedLanguage,
+            )}
+          </span>
         ),
       },
       {

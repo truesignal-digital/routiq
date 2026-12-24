@@ -57,19 +57,21 @@ export function MoneyCard({
   children,
 }: {
   slot: string;
-  title: ReactNode;
+  title?: ReactNode;
   action?: ReactNode;
   ready: boolean;
   children: ReactNode;
 }) {
   return (
     <Card data-slot={slot}>
-      <CardHeader>
-        <CardTitle>
-          <h2>{title}</h2>
-        </CardTitle>
-        {action !== undefined && action !== null && <CardAction>{action}</CardAction>}
-      </CardHeader>
+      {title !== undefined && (
+        <CardHeader>
+          <CardTitle>
+            <h2>{title}</h2>
+          </CardTitle>
+          {action !== undefined && action !== null && <CardAction>{action}</CardAction>}
+        </CardHeader>
+      )}
       <CardContent>{ready ? children : <Skeleton className="h-40 w-full" />}</CardContent>
     </Card>
   );

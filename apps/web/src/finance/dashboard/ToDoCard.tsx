@@ -23,7 +23,8 @@ export function ToDoCard({ only, whole = false }: { only?: readonly TodoRow["cod
   return (
     <MoneyCard
       slot="money-todo"
-      title={t("dashboard.todo.title")}
+      // Its own page already has it as its title.
+      title={whole ? undefined : t("dashboard.todo.title")}
       ready={todo.data !== undefined || todo.isError}
       action={
         more ? (

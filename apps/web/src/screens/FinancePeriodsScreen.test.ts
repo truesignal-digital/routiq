@@ -87,8 +87,8 @@ function mockDesktop() {
   });
 }
 
-/** Period codes top to bottom, read through each row's first cell. */
-function periodCodesInOrder(): string[] {
+/** Months top to bottom, read through each row's first cell. */
+function monthsInOrder(): string[] {
   return screen
     .getAllByRole("row")
     .slice(1)
@@ -329,14 +329,14 @@ describe("finance period command routing", () => {
     const user = userEvent.setup();
     renderScreen();
 
-    expect(periodCodesInOrder()).toEqual([CURRENT, "2026-06"]);
+    expect(monthsInOrder()).toEqual(["October 2026", "June 2026"]);
 
     // Busiest period first: 2026-06 holds four entries, the current one two.
     await user.click(screen.getByRole("button", { name: "Entries" }));
-    expect(periodCodesInOrder()).toEqual(["2026-06", CURRENT]);
+    expect(monthsInOrder()).toEqual(["June 2026", "October 2026"]);
 
     await user.click(screen.getByRole("button", { name: "Entries" }));
-    expect(periodCodesInOrder()).toEqual([CURRENT, "2026-06"]);
+    expect(monthsInOrder()).toEqual(["October 2026", "June 2026"]);
   });
 
   it("sits in the page frame every other page uses (#658)", () => {
@@ -400,7 +400,7 @@ describe("finance period command routing", () => {
       const user = userEvent.setup();
       renderScreen();
 
-      expect(periodCodesInOrder()).toEqual(["2026-11", "2026-10"]);
+      expect(monthsInOrder()).toEqual(["November 2026", "October 2026"]);
 
       await chooseRowAction(user, 1, "Lock period");
       const october = screen.getByRole("alertdialog", { name: "Lock period" });
