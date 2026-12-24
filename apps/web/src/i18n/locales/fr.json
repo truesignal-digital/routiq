@@ -1023,10 +1023,7 @@
     },
     "completeness": {
       "COMPLETE": "Complète",
-      "COMPLETE_WITH_EXCEPTIONS": "Clôturée avec réserves",
-      "short": "{count, plural, one {# réserve} other {# réserves}}",
-      "completeHint": "Toutes les informations attendues ont été saisies.",
-      "exceptionsHint": "L'activité est clôturée, mais il manque les éléments suivants :"
+      "COMPLETE_WITH_EXCEPTIONS": "Clôturée avec réserves"
     },
     "columns": {
       "activityNumber": "N° d'activité",

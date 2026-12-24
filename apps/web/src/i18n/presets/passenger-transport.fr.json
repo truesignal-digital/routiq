@@ -89,7 +89,6 @@
     "emptyHint": "Aucun voyage pour l'instant. Ceux que vous saisissez apparaîtront ici.",
     "branchEmptyHint": "Aucun voyage pour cette agence.",
     "completeness": {
-      "exceptionsHint": "Le voyage est clôturé, mais il manque les éléments suivants :",
       "COMPLETE": "Complet",
       "COMPLETE_WITH_EXCEPTIONS": "Clôturé avec réserves"
     },

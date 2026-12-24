@@ -113,7 +113,6 @@
     "emptyHint": "Aucun trajet pour l'instant. Ceux que vous saisissez apparaîtront ici.",
     "branchEmptyHint": "Aucun trajet pour cette agence.",
     "completeness": {
-      "exceptionsHint": "Le trajet est clôturé, mais il manque les éléments suivants :",
       "COMPLETE": "Complet",
       "COMPLETE_WITH_EXCEPTIONS": "Clôturé avec réserves"
     },

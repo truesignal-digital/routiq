@@ -1023,10 +1023,7 @@
     },
     "completeness": {
       "COMPLETE": "Complete",
-      "COMPLETE_WITH_EXCEPTIONS": "Closed with exceptions",
-      "short": "{count, plural, one {# exception} other {# exceptions}}",
-      "completeHint": "Every expected detail was recorded.",
-      "exceptionsHint": "The activity is closed, but the following are missing:"
+      "COMPLETE_WITH_EXCEPTIONS": "Closed with exceptions"
     },
     "columns": {
       "activityNumber": "Activity no.",
