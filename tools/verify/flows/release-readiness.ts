@@ -7,12 +7,12 @@ import { leaveConfirmation, reportProblem } from "../report-problem.js";
  * Release readiness and decision wording (#501, #500, #534, #515), on VH003.
  *
  * As the technician (start here): complete VH003's brake work order; its panel
- * says "stays grounded until released" in amber, as the header does (#500).
+ * says a manager must put it back on the road, in amber, as the header does (#500).
  * Then report a second, safety-critical problem. As the Administrateur:
- * Release to service is shown locked, naming that problem, because the server
- * refuses with SAFETY_ISSUE_OPEN (#501); the expense form's approver hint
- * lists both bands, then follows the typed amount to Direction (#534). As
- * Finance: Reject on a waiting entry names the entry and says what follows
+ * Put back on the road is shown locked, naming that problem, because the server
+ * refuses with SAFETY_ISSUE_OPEN (#501); the expense form says who has to
+ * approve the typed amount: nobody at 50 000, the Director at 1 500 000
+ * (#534). As Finance: Reject on a waiting entry names the entry and says what follows
  * (#515). Mutates the slot; reset with `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:release-readiness --role technician --lang en --reel
  */
@@ -124,8 +124,8 @@ async function releaseLocked(ctx: DriveContext, assetId: string) {
   log(`api cross-check: availability.otherOpenSafetyIssues = [${others.map((o) => o.description).join(", ")}]`);
 }
 
-/** #534: the hint lists every waiting band, then follows the typed amount. */
-async function approverHint(ctx: DriveContext) {
+/** #874: once the amount is typed, one line names the person who approves it. */
+async function whoApproves(ctx: DriveContext) {
   const { page, t, shot } = ctx;
   await page
     .getByRole("button", { name: new RegExp(`^(${t("Saisir une dépense", "Record expense")}|${t("Dépense", "Expense")})$`) })
@@ -134,22 +134,20 @@ async function approverHint(ctx: DriveContext) {
   const form = page.getByRole("dialog").last();
   const amount = form.getByLabel(t("Montant (FCFA)", "Amount (FCFA)"));
   await amount.waitFor();
-  const hint = form.getByText(new RegExp(t("attend la Finance", "waits for Finance"))).first();
-  await hint.waitFor();
-  const both = await hint.textContent();
-  if (!both?.includes(t("la Direction", "the Director"))) throw new Error(`the hint names one band only: ${both}`);
-  await settle(ctx);
-  await shot("hint-bands", { caption: "Before an amount is typed, the hint names both approval bands", highlight: hint });
+  const line = form.locator("[data-slot='next-step']");
+  if ((await line.count()) > 0) throw new Error(`the form names an approver before an amount: ${await line.textContent()}`);
 
-  await amount.fill("1500000");
-  const direction = form.getByText(
-    new RegExp(t("^Au-delà de 1.000.000.FCFA, cette saisie attend la Direction\\.$", "^Above 1.000.000.FCFA, this entry waits for the Director\\.$")),
-  );
-  await direction.waitFor({ timeout: 5_000 }).catch(() => {
-    throw new Error("at 1 500 000 FCFA the hint does not name Direction");
-  });
+  for (const [typed, expected] of [
+    ["50000", t("Personne n'a besoin de l'approuver.", "Nobody has to approve it.")],
+    ["1500000", t("(Direction) doit l'approuver.", "(Director) has to approve it.")],
+  ] as const) {
+    await amount.fill(typed);
+    await line.filter({ hasText: expected }).waitFor({ timeout: 10_000 }).catch(async () => {
+      throw new Error(`at ${typed} FCFA the line says: ${(await line.textContent().catch(() => null)) ?? "nothing"}`);
+    });
+  }
   await settle(ctx);
-  await shot("hint-amount", { caption: "At 1 500 000 FCFA the hint names Direction, the band that decides it", highlight: direction });
+  await shot("who-approves", { caption: "At 1 500 000 FCFA the form names the Director, who decides it", highlight: line });
   // Typed data: closing asks to discard first.
   await form.getByRole("button", { name: t("Annuler", "Cancel"), exact: true }).click();
   await page.getByRole("button", { name: t("Abandonner", "Discard"), exact: true }).click();
@@ -182,11 +180,11 @@ async function rejectDialog(ctx: DriveContext) {
   const description = page.locator(`[id="${describedBy ?? ""}"]`);
   const text = (await description.textContent()) ?? "";
   if (!text.startsWith(entry.entryNumber)) throw new Error(`the reject dialog does not name ${entry.entryNumber}: ${text}`);
-  if (!text.includes(t("dans les comptes", "never counts in the books"))) throw new Error(`no consequence: ${text}`);
+  if (!text.includes(t("n'entre jamais dans les totaux", "never counts in the totals"))) throw new Error(`no consequence: ${text}`);
   log(`reject dialog: ${text}`);
   await settle(ctx);
   await shot("reject-dialog", {
-    caption: `Reject names ${entry.entryNumber}, who reads the reason, and that it never counts in the books`,
+    caption: `Reject names ${entry.entryNumber}, who reads the reason, and that it never counts in the totals`,
     highlight: description,
   });
   await dialog.getByRole("button", { name: t("Garder l'écriture", "Keep entry"), exact: true }).click();
@@ -202,7 +200,7 @@ const flow: DriveScript = async (ctx) => {
   await signInAs(page, "admin");
   await openVh003(ctx);
   await releaseLocked(ctx, assetId);
-  await approverHint(ctx);
+  await whoApproves(ctx);
 
   await signInAs(page, "finance");
   await rejectDialog(ctx);

@@ -3498,6 +3498,8 @@
       "custodian": {
         "label": "New assigned driver",
         "choose": "Choose a member",
+        "loading": "Loading the people…",
+        "loadFailed": "We couldn't load the people. Close this form and open it again.",
         "none": "Nobody (clear the assigned driver)",
         "current": "Current: {name}.",
         "currentNone": "Currently nobody.",
@@ -3597,6 +3599,7 @@
         "doNotDrive": "Do not drive it until a manager puts it back on the road."
       },
       "repairedLead": "Repair done — a manager must put it back on the road.",
+      "repairedFollow": "{workOrder} is {signedOff, select, yes {approved} other {completed}}.",
       "available": {
         "lead": "Available.",
         "lastTrip": "Last activity {lastTrip}."

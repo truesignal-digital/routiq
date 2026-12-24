@@ -400,7 +400,9 @@ describe("grounded → repaired, waiting for release → available", () => {
     await openVehicle(`/assets/${ASSET_ID}`, { role: "ADMIN", asset: done, attention: [ready] });
     const status = await block(REPAIRED);
     expect(status.dataset.tone).toBe("waiting");
-    expect(status.textContent).toContain(`The repair (${WO_REF}) is completed; waiting on a manager to put it back on the road.`);
+    // The bold line already says who acts; the rest only names the work order.
+    expect(status.textContent).toContain(`${WO_REF} is completed.`);
+    expect(status.textContent?.match(/put it back on the road/g)).toHaveLength(1);
     const release = within(status).getByRole("button", { name: "Put back on the road" }) as HTMLButtonElement;
     expect(release.disabled).toBe(false);
   });
@@ -410,7 +412,7 @@ describe("grounded → repaired, waiting for release → available", () => {
       await openVehicle(`/assets/${ASSET_ID}`, { role, asset: done, attention: [ready] });
       const status = await block(REPAIRED);
       expect(status.dataset.tone, role).toBe("waiting");
-      expect(status.textContent, role).toContain("waiting on a manager to put it back on the road");
+      expect(status.textContent, role).toContain("a manager must put it back on the road");
       expect(within(status).queryByRole("button", { name: "Put back on the road" }), role).toBeNull();
       cleanup();
       await closeVehicle();

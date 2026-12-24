@@ -61,6 +61,10 @@ export interface VehicleScenario {
   attentionStatus?: number;
   /** The attention read answers only once this settles, to see the page while it loads. */
   attentionHeld?: Promise<unknown>;
+  /** HTTP status for the list of possible assigned drivers, when it should fail. */
+  candidatesStatus?: number;
+  /** The list of possible assigned drivers answers only once this settles. */
+  candidatesHeld?: Promise<unknown>;
   finance?: (periodCode: string | null) => AssetFinanceResponse;
   history?: VehicleHistoryItem[];
   historyNextCursor?: string | null;
@@ -195,6 +199,8 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
     }
     if (p === `/v1/assets/${ASSET_ID}/readings`) return json({ items: [], nextCursor: null });
     if (p === `/v1/assets/${ASSET_ID}/custodian-candidates`) {
+      await scenario.candidatesHeld;
+      if (scenario.candidatesStatus !== undefined) return json({}, scenario.candidatesStatus);
       return json({ items: [{ membershipId: "00000000-0000-4000-8000-000000000091", displayName: "Boris", role: "ADMIN" }] });
     }
     if (p === `/v1/assets/${ASSET_ID}/documents`) {

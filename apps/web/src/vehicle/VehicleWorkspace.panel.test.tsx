@@ -482,6 +482,26 @@ it("changes the assigned driver through the member picker, and can clear it", as
   expect(recorded.commands[0]?.body.payload).toEqual({ assetId: ASSET_ID, custodianMembershipId: null });
 });
 
+it("never offers only \"Nobody\" while the people are loading or when they failed to load", async () => {
+  let release = () => {};
+  const candidatesHeld = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await openVehicle(`/assets/${ASSET_ID}`, { role: "ADMIN", candidatesHeld, candidatesStatus: 503 });
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "More actions" }));
+  await user.click(within(await screen.findByRole("dialog", { name: "All actions" })).getByRole("button", { name: /Change assigned driver/ }));
+  const form = await screen.findByRole("dialog", { name: "Change assigned driver" });
+  const list = within(form).getByLabelText<HTMLButtonElement>("New assigned driver");
+  expect(list.textContent).toContain("Loading the people…");
+  expect(list.disabled).toBe(true);
+  release();
+  expect((await within(form).findByRole("alert")).textContent).toBe(
+    "We couldn't load the people. Close this form and open it again.",
+  );
+  expect(list.disabled).toBe(true);
+});
+
 it("opens a receipt through the entry's own route, never the generic artifact route", async () => {
   const open = vi.fn();
   vi.stubGlobal("open", open);

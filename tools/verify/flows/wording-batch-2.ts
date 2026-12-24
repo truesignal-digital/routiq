@@ -8,9 +8,8 @@ import { leaveConfirmation, reportProblem } from "../report-problem.js";
  *
  * As the technician (start here): complete VH003's brake work order, then
  * report a second, safety-critical problem; the header names that problem
- * instead of "waiting on a manager to release it" (#562). As Direction: the
- * Money tiles read "Expenses in {month}" and "Revenue in
- * {month}" (#563); locking a past month says late entries post in the current
+ * instead of "a manager must put it back on the road" (#562). As Direction:
+ * closing a past month says late entries post in the current
  * month and keep their date, and locking the current month says posting stops
  * (#585), both cancelled; a closed trip's History says "Trip closed" (#564).
  * As the passenger company's Administrateur: the same in its own word, and
@@ -69,7 +68,7 @@ async function groundedNamesTheOtherProblem(ctx: DriveContext) {
   await leaveConfirmation({ page, t }, new RegExp(`^${t("Travaux terminés", "Work completed")}`));
   await quiet();
   await closeDialogs(page);
-  await status.getByText(t("en attente d'un responsable", "waiting on a manager to release it")).waitFor();
+  await status.getByText(t("un responsable doit le remettre en route", "a manager must put it back on the road")).waitFor();
   await settle(ctx);
   await shot("grounded-before", {
     caption: "Repair completed and nothing else open: the vehicle waits on a manager's release",
@@ -106,28 +105,6 @@ async function groundedNamesTheOtherProblem(ctx: DriveContext) {
     .availability?.otherOpenSafetyIssues;
   if (others?.[0]?.description !== STEERING) throw new Error(`otherOpenSafetyIssues ${JSON.stringify(others)}`);
   log(`api cross-check: availability.otherOpenSafetyIssues = [${others.map((o) => o.description).join(", ")}]`);
-}
-
-/** #563: the Money tiles read naturally. */
-async function moneyTiles(ctx: DriveContext) {
-  const { page, t, shot, quiet, apiGet, log } = ctx;
-  await (await openSidebar(page)).getByRole("link", { name: t("Argent", "Money") }).click();
-  await page.getByRole("heading", { level: 1, name: t("Argent", "Money") }).waitFor();
-  await quiet();
-  // The Overview tiles (#664) say Expenses and Revenue; the month is in the range chips.
-  const out = page.locator("main").getByText(t("Dépenses", "Expenses"), { exact: true }).first();
-  const incoming = page.locator("main").getByText(t("Recettes", "Revenue"), { exact: true }).first();
-  await out.waitFor();
-  await incoming.waitFor();
-  const body = (await page.locator("main").textContent()) ?? "";
-  if (/\bIn in\b/.test(body)) throw new Error('the page still reads "In in"');
-  await settle(ctx);
-  await shot("money-tiles", {
-    caption: "The Money tiles read Expenses and Revenue",
-    highlight: out.locator("xpath=.."),
-  });
-  const summary = await apiGet("/v1/finance/summary");
-  log(`api cross-check: GET /v1/finance/summary → ${summary.status}, month ${(summary.body as { month?: string }).month}`);
 }
 
 /** #585: what the lock dialog says, for a past month and for the current one. */
@@ -263,7 +240,6 @@ const flow: DriveScript = async (ctx) => {
 
   // Direction: only Direction and Finance manage accounting months.
   await signInAs(page, "director");
-  await moneyTiles(ctx);
   await lockDialogs(ctx);
   await tripHistory(ctx, "trucking-history", t("Trajet clôturé", "Trip closed"));
 

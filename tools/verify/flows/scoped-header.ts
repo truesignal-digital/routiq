@@ -166,9 +166,11 @@ const flow: DriveScript = async ({ page, nav, shot, quiet, t, log, evidenceDir }
   const check = async (theme: "light" | "dark", scoped: boolean) => {
     const where = `${size} ${theme} ${scoped ? BRANCH : "all branches"}`;
     await nav(ROUTE);
-    await page.locator('[data-slot="metric-tile"]').first().waitFor({ timeout: 15_000 });
+    await page.locator("[data-slot='dashboard-home']").waitFor({ timeout: 15_000 });
     await quiet();
     await page.evaluate(() => window.scrollTo(0, 0));
+    // On a phone the "You are viewing" message sits over the header for a few seconds.
+    await page.locator("[data-slot='toast']").waitFor({ state: "hidden", timeout: 15_000 });
     // The pointer still rests where the theme menu was, which can be over the
     // branch pill; move it off the header so a hover colour isn't compared.
     const viewport = page.viewportSize();
@@ -218,7 +220,8 @@ const flow: DriveScript = async ({ page, nav, shot, quiet, t, log, evidenceDir }
       if (state.before.content !== "none") fail(`::before is laid out on the plain header (content ${state.before.content})`);
       if (!state.borderBottom.startsWith("1px")) fail(`bottom rule is ${state.borderBottom}`);
     }
-    if (state.controls.length < 3) fail(`only ${state.controls.length} controls found in the header`);
+    // A phone keeps only the branch in the header; the menu and Action are in the bottom bar.
+    if (state.controls.length < (phone ? 1 : 3)) fail(`only ${state.controls.length} controls found in the header`);
     for (const control of [...state.controls, ...scrolled.controls]) {
       if (!control.hit) fail(`a click at the centre of "${control.name}" lands on ${control.landed}`);
     }

@@ -69,9 +69,6 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet }) => {
   await panel().waitFor({ state: "detached" });
 
   await nav("/more/persons");
-  // A person belongs to a branch: on "All my branches" the list asks for one first.
-  await page.getByRole("combobox").filter({ hasText: t("Choisir une agence", "Choose a branch") }).first().click();
-  await page.getByRole("option").first().click();
   await page.getByRole("button", { name: t("Ajouter une personne", "Add a person") }).first().click();
   await panel().waitFor();
   await settle();
