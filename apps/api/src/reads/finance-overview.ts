@@ -853,13 +853,16 @@ async function loadGaps(tx: TenantTx, readable: SQL[], currency: string, period:
   const inPeriod = within(period);
   const absolute = sql`abs(${financialEntries.amountMinor})`;
   const isPosted = inArray(financialEntries.status, [...ledgerEntryStatuses]);
-  const waiting = eq(financialEntries.status, "SUBMITTED");
+  const waiting = and(eq(financialEntries.status, "SUBMITTED"), eq(financialEntries.currency, currency));
+  const waitingIn = (direction: "REVENUE" | "EXPENSE") =>
+    sql<string>`coalesce(sum(${absolute}) filter (where ${and(waiting, eq(financialEntries.direction, direction))}), 0)::text`;
   const missing = and(eq(financialEntries.currency, currency), entryEvidenceMissingSql());
   const [row] = await tx
     .select({
       postedEntries: sql<number>`count(*) filter (where ${and(isPosted, eq(financialEntries.currency, currency))})::int`,
-      waitingCount: sql<number>`count(*) filter (where ${and(waiting, eq(financialEntries.currency, currency))})::int`,
-      waitingMinor: sql<string>`coalesce(sum(${absolute}) filter (where ${and(waiting, eq(financialEntries.currency, currency))}), 0)::text`,
+      waitingCount: sql<number>`count(*) filter (where ${waiting})::int`,
+      waitingRevenue: waitingIn("REVENUE"),
+      waitingExpense: waitingIn("EXPENSE"),
       missingCount: sql<number>`count(*) filter (where ${missing})::int`,
       missingMinor: sql<string>`coalesce(sum(${absolute}) filter (where ${missing}), 0)::text`,
       otherCurrency: sql<number>`count(*) filter (where ${and(isPosted, ne(financialEntries.currency, currency))})::int`,
@@ -871,10 +874,17 @@ async function loadGaps(tx: TenantTx, readable: SQL[], currency: string, period:
     .select({ postedEntries: sql<number>`count(*)::int` })
     .from(financialEntries)
     .where(and(...readable, within(comparison), isPosted, eq(financialEntries.currency, currency), ordinaryEntrySql()));
+  const waitingRevenue = BigInt(row?.waitingRevenue ?? "0");
+  const waitingExpense = BigInt(row?.waitingExpense ?? "0");
   return {
     postedEntries: row?.postedEntries ?? 0,
     comparisonPostedEntries: before?.postedEntries ?? 0,
-    waitingApproval: { count: row?.waitingCount ?? 0, amountMinor: serializeMinor(BigInt(row?.waitingMinor ?? "0")) },
+    waitingApproval: {
+      count: row?.waitingCount ?? 0,
+      amountMinor: serializeMinor(waitingRevenue + waitingExpense),
+      revenueMinor: serializeMinor(waitingRevenue),
+      expenseMinor: serializeMinor(waitingExpense),
+    },
     missingReceipt: { count: row?.missingCount ?? 0, amountMinor: serializeMinor(BigInt(row?.missingMinor ?? "0")) },
     otherCurrencyEntries: row?.otherCurrency ?? 0,
   };

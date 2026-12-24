@@ -267,7 +267,10 @@ export const financeOverviewResponse = /* @__PURE__ */ (() => {
       /** What the period's figures leave out or can't vouch for. */
       notCounted: z.object({
         /** Entries in the period still waiting for approval: not in any total. */
-        waitingApproval: entryCount,
+        waitingApproval: entryCount.extend({
+          revenueMinor: moneyMinor.nonnegative(),
+          expenseMinor: moneyMinor.nonnegative(),
+        }),
         /** Entries in the period, posted or waiting, with no receipt. */
         missingReceipt: entryCount,
         /** Trips open now: their costs and revenue may still come. Null when the Trips module is off. */

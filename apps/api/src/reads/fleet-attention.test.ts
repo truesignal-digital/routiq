@@ -307,6 +307,31 @@ describe("GET /v1/todo and /v1/coming-up", () => {
     expect(find(await todo(finance), "ENTRIES_WITH_OTHERS")).toBeUndefined();
   });
 
+  it("never adds revenue that waits to the expenses that wait", async () => {
+    const entryId = randomUUID();
+    const sent = await api.ok(admin.token, "record-revenue", {
+      entryId,
+      branchCode: "DLA",
+      categoryCode: "FREIGHT_REVENUE",
+      economicDate: `${lastMonth}-19`,
+      amountMinor: WAITING_AMOUNT,
+      paymentMethod: "CASH",
+      postings: [{ assetId: dla1, amountMinor: WAITING_AMOUNT }],
+    });
+    expect(sent.recordStatus).toBe("SUBMITTED");
+    for (const [actor, code] of [
+      [finance, "ENTRIES_AWAITING_APPROVAL"],
+      [admin, "ENTRIES_WITH_OTHERS"],
+    ] as const) {
+      const rows = (await todo(actor)).rows.filter((row) => row.code === code);
+      expect(rows.map((row) => [row.params.direction, row.params.count, row.params.amountMinor]).sort()).toEqual([
+        ["EXPENSE", 1, WAITING_AMOUNT],
+        ["REVENUE", 1, WAITING_AMOUNT],
+      ]);
+    }
+    await api.ok(director.token, "reject-entry", { entryId, reason: "Déjà saisi" }, { expectedVersion: sent.rowVersion });
+  });
+
   it("folds a vehicle to its first row on request", async () => {
     const all = await todo(director);
     const folded = await todo(director, "?oneRowPerVehicle=true");
@@ -429,6 +454,50 @@ describe("GET /v1/todo and /v1/coming-up", () => {
     expect((truckPage.body as { items: Array<{ code: string }> }).items.map((item) => item.code)).not.toContain(
       "ISSUE_UNPLANNED",
     );
+  });
+
+  it("follows the repair that keeps a truck off the road: each step names whose turn it is", async () => {
+    const assetId = await seedAsset(ctx.app, director.token, { assetCode: "FT-CHAIN" });
+    const issueId = randomUUID();
+    const workOrderId = randomUUID();
+    await reportIssue(issueId, assetId, true);
+    const waitsFor = async (actor: Actor) => {
+      const row = (await todo(actor)).rows.find((one) => one.code === "VEHICLE_GROUNDED" && one.asset?.id === assetId);
+      expect(row).toBeDefined();
+      return row!.waitsFor?.people.map((person) => person.role) ?? "YOU";
+    };
+
+    expect(await waitsFor(finance)).toEqual(["TECHNICIAN"]);
+    expect(await waitsFor(technician)).toBe("YOU");
+
+    const order = await api.ok(technician.token, "create-work-order", {
+      workOrderId,
+      assetId,
+      issueId,
+      description: "Remplacer les garnitures",
+      expectedCostMinor: 400_000,
+    });
+    expect(order.recordStatus).toBe("SUBMITTED");
+    expect(await waitsFor(technician)).toContain("ADMIN");
+    expect(await waitsFor(technician)).not.toContain("TECHNICIAN");
+
+    const approved = await api.ok(
+      admin.token,
+      "approve-work-order",
+      { workOrderId },
+      { expectedVersion: order.rowVersion },
+    );
+    expect(await waitsFor(admin)).toEqual(["TECHNICIAN"]);
+    expect(await waitsFor(technician)).toBe("YOU");
+
+    await api.ok(
+      technician.token,
+      "complete-work-order",
+      { workOrderId, summary: "Garnitures remplacées", actualCostMinor: 0 },
+      { expectedVersion: approved.rowVersion },
+    );
+    expect(await waitsFor(technician)).toContain("ADMIN");
+    expect(await waitsFor(admin)).toBe("YOU");
   });
 
   it("counts no receipt for either half of a cancelled entry in the open month (#473)", async () => {

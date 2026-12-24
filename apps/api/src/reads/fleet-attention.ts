@@ -11,6 +11,7 @@ import {
   todoQuery,
   todoResponse,
   todoWaitsOn,
+  type AssetAttentionItem,
   type ComingUpRow,
   type ModuleCode,
   type TodoCode,
@@ -39,7 +40,7 @@ import { defineRead } from "./define-read.js";
 import { entryEvidenceMissingSql } from "./entry-evidence.js";
 import { fuelOutliers } from "./fleet-usage.js";
 import { readableEntrySql } from "./money-scope.js";
-import { entryDecisionSteps, stepsFor } from "./next-step.js";
+import { entryDecisionSteps, stepsFor, type RepairStep } from "./next-step.js";
 import { invalidRequest } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { decisionRows } from "./todo-decisions.js";
@@ -70,6 +71,28 @@ function scopeOf(auth: AuthContext) {
     ambientBranch: "IGNORED" as const,
     branchIds: auth.branchScope === "ALL" ? ("ALL" as const) : [...auth.branchScope],
   };
+}
+
+/** What a vehicle off the road waits for, read off the repair that keeps it there. */
+function repairStepOf(items: readonly AssetAttentionItem[]): {
+  kind: RepairStep;
+  amountMinor?: bigint;
+  makerIds?: readonly string[];
+} {
+  const release = items.find((item) => item.code === "ASSET_AWAITING_RELEASE");
+  if (release !== undefined) return { kind: "RELEASE", makerIds: release.makerPrincipalIds };
+  const order = items.find((item) => item.partOfGrounding && item.subject.entityType === "work_order");
+  const makerIds = order?.makerPrincipalIds ?? [];
+  switch (order?.code) {
+    case undefined:
+      return { kind: "PLAN_REPAIR" };
+    case "WORK_ORDER_AWAITING_AUTHORIZATION":
+      return { kind: "DECIDE_WORK_ORDER", amountMinor: BigInt(order.params.expectedCostMinor ?? 0), makerIds };
+    case "WORK_ORDER_AWAITING_SIGN_OFF":
+      return { kind: "DECIDE_WORK_ORDER_CLOSURE", makerIds };
+    default:
+      return { kind: "REPAIR" };
+  }
 }
 
 /**
@@ -118,8 +141,9 @@ async function maintenanceRows(tx: TenantTx, auth: AuthContext, today: Today): P
   }
   const groundings = new Map(grounded.map((row) => [row.assetId, row]));
 
-  const waitsFor = async (kind: "REPAIR" | "RELEASE", branchId: string) => {
-    const [step] = await stepsFor(tx, auth, kind, [{ branchId }]);
+  const waitsFor = async (items: readonly AssetAttentionItem[], branchId: string) => {
+    const { kind, ...record } = repairStepOf(items);
+    const [step] = await stepsFor(tx, auth, kind, [{ branchId, ...record }]);
     return step === undefined || step.people.some((person) => person.isYou)
       ? {}
       : { waitsFor: { people: step.people, others: step.others } };
@@ -140,7 +164,7 @@ async function maintenanceRows(tx: TenantTx, auth: AuthContext, today: Today): P
         asset,
         branchId: vehicle.branchId,
         since: grounding.openedAt.toISOString(),
-        ...(await waitsFor(readyForRelease ? "RELEASE" : "REPAIR", vehicle.branchId)),
+        ...(await waitsFor(items, vehicle.branchId)),
         params: {
           days: daysSince(grounding.openedAt, today),
           description: clip(grounding.description),
@@ -235,39 +259,40 @@ function summedRow(
 type PendingEntry = Awaited<ReturnType<typeof pendingEntriesByDecider>>["mine"][number];
 
 /**
- * Waiting expenses, summed per currency: the ones this caller may decide, by
+ * Waiting entries, summed per currency with revenue and expenses apart: the ones this caller may decide, by
  * the Money badge's own list (#542), then the ones somebody else decides.
- * Each row names its oldest expense, and the second kind who it waits for.
+ * Each row names its oldest entry, and the second kind who it waits for.
  */
 async function approvalRows(tx: TenantTx, auth: AuthContext, today: Today): Promise<TodoRow[]> {
   const { mine, others } = await pendingEntriesByDecider(tx, auth);
   const rows: TodoRow[] = [];
   if (todoWaitsOn("ENTRIES_AWAITING_APPROVAL", auth.role)) {
-    for (const { sum, oldest } of byCurrency(mine)) {
+    for (const { sum, oldest } of byKindOfMoney(mine)) {
       const row = summedRow("ENTRIES_AWAITING_APPROVAL", sum, today);
-      rows.push({ ...row, params: { ...row.params, ...(await itemFacts(tx, auth, oldest)) } });
+      rows.push({ ...row, params: { ...row.params, direction: oldest.direction, ...(await itemFacts(tx, auth, oldest)) } });
     }
   }
   // An Administrateur decides no expense: every waiting one is with somebody else.
   const elsewhere = todoWaitsOn("ENTRIES_AWAITING_APPROVAL", auth.role) ? others : [...mine, ...others];
-  for (const { sum, oldest } of byCurrency(elsewhere)) {
+  for (const { sum, oldest } of byKindOfMoney(elsewhere)) {
     const row = summedRow("ENTRIES_WITH_OTHERS", sum, today);
     const [step] = await entryDecisionSteps(tx, auth, [{ ...oldest, makerId: oldest.submittedBy }]);
     rows.push({
       ...row,
       waitsFor: { people: step?.people ?? [], others: step?.others ?? 0 },
-      params: { ...row.params, ...(await itemFacts(tx, auth, oldest)) },
+      params: { ...row.params, direction: oldest.direction, ...(await itemFacts(tx, auth, oldest)) },
     });
   }
   return rows;
 }
 
-function byCurrency(entries: readonly PendingEntry[]): Array<{ sum: Summed; oldest: PendingEntry }> {
+function byKindOfMoney(entries: readonly PendingEntry[]): Array<{ sum: Summed; oldest: PendingEntry }> {
   const groups = new Map<string, { sum: Summed; oldest: PendingEntry }>();
   for (const entry of entries) {
-    const group = groups.get(entry.currency);
+    const key = `${entry.direction}:${entry.currency}`;
+    const group = groups.get(key);
     if (group === undefined) {
-      groups.set(entry.currency, {
+      groups.set(key, {
         sum: { currency: entry.currency, count: 1, amountMinor: entry.amountMinor, oldest: entry.submittedAt },
         oldest: entry,
       });

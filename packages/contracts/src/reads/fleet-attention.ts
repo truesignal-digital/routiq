@@ -48,9 +48,9 @@ export const TODO_DECISION_CODES = [
 ] as const;
 
 export const TODO_MONEY_CODES = [
-  /** Expenses the caller may decide, per currency: count, amount, oldest. */
+  /** Entries the caller may decide, revenue and expenses apart, per currency: count, amount, oldest. */
   "ENTRIES_AWAITING_APPROVAL",
-  /** Expenses waiting for somebody else's yes, per currency; `waitsFor` names who. */
+  /** Entries waiting for somebody else's yes, summed the same way; `waitsFor` names who. */
   "ENTRIES_WITH_OTHERS",
   /** Entries still waiting for a receipt while their month is open, per currency. */
   "ENTRIES_EVIDENCE_MISSING",
@@ -227,7 +227,9 @@ export const todoRow = /* @__PURE__ */ (() =>
       .object({
         /** Sum of the rows behind a summed row; one row per currency. */
         count: z.number().int().positive(),
-        /** Waiting expenses: who the oldest one was paid to; `description` and the category say what for. */
+        /** Waiting entries: money in or money out. */
+        direction: z.enum(["REVENUE", "EXPENSE"]),
+        /** Waiting entries: who the oldest one was paid to or came from; `description` and the category say what for. */
         paidTo: z.string(),
         amountMinor: moneyMinor,
         currency: z.string().length(3),

@@ -114,6 +114,7 @@ export async function pendingEntriesByDecider(tx: TenantTx, auth: AuthContext, b
       categoryId: financialEntries.categoryId,
       status: financialEntries.status,
       branchId: financialEntries.branchId,
+      direction: financialEntries.direction,
       amountMinor: financialEntries.amountMinor,
       currency: financialEntries.currency,
       submittedAt: financialEntries.createdAt,

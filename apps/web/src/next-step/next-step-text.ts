@@ -9,6 +9,7 @@ const ACTS = {
   DECIDE_STOCK_COUNT: "decide",
   DECIDE_PURCHASE_ORDER: "decide",
   DECIDE_TRANSFER_ORDER: "decide",
+  PLAN_REPAIR: "plan",
   REPAIR: "repair",
   RELEASE: "release",
   RECEIVE_PURCHASE_ORDER: "receive",

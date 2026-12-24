@@ -81,6 +81,22 @@ describe("To do words", () => {
     expect(plain(String(item.detail))).toBe("2 410 000 FCFA · oldest since 24 December 2026");
   });
 
+  it("never calls waiting revenue an expense", async () => {
+    const row: TodoRow = {
+      code: "ENTRIES_AWAITING_APPROVAL",
+      severity: "WARNING",
+      link: { kind: "approvals", id: null, number: null },
+      asset: null,
+      branchId: null,
+      since: "2026-12-24T08:00:00.000Z",
+      params: { count: 3, amountMinor: 900_000, currency: "XAF", direction: "REVENUE" },
+    };
+    expect(todoItem(row, i18n.t.bind(i18n), "en").title).toBe("3 revenue entries to approve");
+    await i18n.changeLanguage("fr");
+    expect(todoItem(row, i18n.t.bind(i18n), "fr").title).toBe("3 recettes à approuver");
+    await i18n.changeLanguage("en");
+  });
+
   it("names the one record that waits for a yes, and opens it", async () => {
     const row: TodoRow = {
       code: "WORK_ORDERS_TO_APPROVE",

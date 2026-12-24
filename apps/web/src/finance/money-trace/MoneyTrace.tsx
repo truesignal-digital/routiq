@@ -138,6 +138,11 @@ function SumLevel({
   );
 }
 
+/** Under a profit, waiting revenue adds and a waiting expense takes away, like the parts above it. */
+function waitingSum(figure: MoneyFigure, waiting: FinanceTraceResponse["notCounted"]["waiting"]): number {
+  return figure.of === "PROFIT" ? waiting.revenueMinor - waiting.expenseMinor : waiting.amountMinor;
+}
+
 /** What the sum above leaves out, on its own lines so nobody adds it in. */
 function NotCounted({ figure, trace, open }: { figure: MoneyFigure; trace: FinanceTraceResponse; open: OpenStep }) {
   const { t } = useTranslation();
@@ -155,7 +160,7 @@ function NotCounted({ figure, trace, open }: { figure: MoneyFigure; trace: Finan
         >
           <span>{t("trace.notCounted", { count: waiting.count })}</span>
           <span className="flex shrink-0 items-center gap-1 whitespace-nowrap tabular-nums">
-            {formatMoney(waiting.amountMinor, { currency: trace.currency })}
+            {formatMoney(waitingSum(figure, waiting), { currency: trace.currency })}
             <ChevronRight className="size-4" aria-hidden />
           </span>
         </button>
@@ -195,7 +200,9 @@ function WaitingLevel({
                 name={entryName(entry, language)}
                 detail={[formatDayMonth(entry.economicDate, language, { month: "short" }), ...entry.assetCodes].join(" · ")}
                 note={waits}
-                amount={formatMoney(entry.amountMinor, { currency: trace?.currency ?? "XAF" })}
+                amount={formatMoney(figure.of === "PROFIT" && entry.direction === "EXPENSE" ? -entry.amountMinor : entry.amountMinor, {
+                  currency: trace?.currency ?? "XAF",
+                })}
                 onOpen={() => open({ kind: "entry", entryId: entry.entryId, waits })}
               />
             </li>
@@ -206,7 +213,7 @@ function WaitingLevel({
         <p className="flex shrink-0 items-baseline justify-between gap-4 border-t px-4 py-3 text-base font-semibold">
           <span>{t("trace.total")}</span>
           <span className="whitespace-nowrap tabular-nums">
-            {formatMoney(waiting.amountMinor, { currency: trace?.currency ?? "XAF" })}
+            {formatMoney(waitingSum(figure, waiting), { currency: trace?.currency ?? "XAF" })}
           </span>
         </p>
       )}

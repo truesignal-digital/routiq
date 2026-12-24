@@ -408,12 +408,16 @@ async function loadNotCounted(
       ? sql`abs(${financialEntries.amountMinor})`
       : sql`abs((select sum(${financialPostings.amountMinor}) from ${financialPostings} where ${ofEntry}))`;
 
+  const waitingIn = (direction: "REVENUE" | "EXPENSE") =>
+    sql<string>`(coalesce(sum(${share}) filter (where ${eq(financialEntries.direction, direction)}) over (), 0))::text`;
+
   const waiting = await tx
     .select({
       id: financialEntries.id,
       amountMinor: sql<string>`${share}::text`,
       allRows: sql<number>`(count(*) over ())::int`,
-      allMinor: sql<string>`(sum(${share}) over ())::text`,
+      revenueMinor: waitingIn("REVENUE"),
+      expenseMinor: waitingIn("EXPENSE"),
     })
     .from(financialEntries)
     .where(
@@ -450,10 +454,15 @@ async function loadNotCounted(
       ),
     );
 
+  const revenue = BigInt(waiting[0]?.revenueMinor ?? "0");
+  const expense = BigInt(waiting[0]?.expenseMinor ?? "0");
+
   return {
     waiting: {
       count: waiting[0]?.allRows ?? 0,
-      amountMinor: serializeMinor(BigInt(waiting[0]?.allMinor ?? "0")),
+      amountMinor: serializeMinor(revenue + expense),
+      revenueMinor: serializeMinor(revenue),
+      expenseMinor: serializeMinor(expense),
       entries: rows.map(({ fact, share: amount }, index) => {
         const { status: _status, amountMinor: _whole, branchId: _branch, makerId: _maker, ...entry } = fact;
         const step = steps[index]!;

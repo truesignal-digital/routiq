@@ -134,7 +134,8 @@ export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined)
   }
   const grounded = row.code === "VEHICLE_GROUNDED";
   const expenses = row.code === "ENTRIES_AWAITING_APPROVAL" || row.code === "ENTRIES_WITH_OTHERS";
-  // One waiting expense is named; several are counted.
+  const revenue = p.direction === "REVENUE";
+  // One waiting entry is named; several are counted.
   const one = expenses && p.count === 1 && what !== "";
   const nothingLeft = row.code === "PERIOD_OPEN" && p.submittedCount === 0 && p.evidenceMissingCount === 0;
   const title = one
@@ -142,7 +143,9 @@ export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined)
     : row.code === "ISSUE_UNPLANNED" && p.safetyCritical === true
       ? `${key}.titleSafety`
       : expenses
-        ? "dashboard.todo.toApprove"
+        ? revenue
+          ? "dashboard.todo.toApproveRevenue"
+          : "dashboard.todo.toApprove"
         : nothingLeft
           ? `${key}.titleReady`
           : `${key}.title`;
@@ -168,7 +171,7 @@ export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined)
         ]),
   ];
   return {
-    key: `${row.code}:${row.link.id ?? row.link.kind}:${p.currency ?? ""}`,
+    key: `${row.code}:${row.link.id ?? row.link.kind}:${p.direction ?? ""}:${p.currency ?? ""}`,
     icon: <TodoIcon row={row} />,
     title: startOfSentence(t(title, values), locale),
     ...(parts.length === 0 ? {} : { detail: parts.join(" · ") }),

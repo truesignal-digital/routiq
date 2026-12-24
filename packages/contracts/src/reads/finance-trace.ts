@@ -121,6 +121,8 @@ export const financeTraceResponse = /* @__PURE__ */ (() => {
       waiting: z.object({
         count,
         amountMinor: moneyMinor.nonnegative(),
+        revenueMinor: moneyMinor.nonnegative(),
+        expenseMinor: moneyMinor.nonnegative(),
         entries: z.array(
           entry.extend({
             amountMinor: moneyMinor.nonnegative(),

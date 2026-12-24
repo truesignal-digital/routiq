@@ -315,7 +315,7 @@ describe("first page of a director and an administrator", () => {
     renderAs("DIRECTOR", <DashboardHome />);
     const leftOut = within(card("money-left-out"));
     const href = (name: RegExp) => leftOut.getByRole("link", { name }).getAttribute("href");
-    expect(href(/Not counted in this result yet: 1.140.000.FCFA to approve\./)).toBe(
+    expect(href(/To approve in this period, not counted yet: 1.140.000.FCFA of expenses\./)).toBe(
       "/finance/entries?status=SUBMITTED&economicFrom=2026-10-01&economicTo=2026-10-09",
     );
     // One count of missing receipts on the page: To do's, over every month.
@@ -331,7 +331,26 @@ describe("first page of a director and an administrator", () => {
     expect(slot("money-result-amount")).toBeNull();
     // Nothing to qualify, so the card keeps only what waits.
     expect(text(card("money-result"))).not.toMatch(/Taxes and loans|still open/);
-    expect(text(card("money-left-out"))).toContain("to approve");
+    expect(text(card("money-left-out"))).toContain("To approve in this period");
+  });
+
+  it("says what is coming in and what is going out, never one sum of both", () => {
+    const base = testOverview();
+    const waiting = (revenueMinor: number, expenseMinor: number) => ({
+      ...base.notCounted,
+      waitingApproval: { count: 3, amountMinor: revenueMinor + expenseMinor, revenueMinor, expenseMinor },
+    });
+    state.overview = testOverview({ notCounted: waiting(1_800_000, 450_000) });
+    const { unmount } = renderAs("DIRECTOR", <DashboardHome />);
+    expect(text(card("money-left-out"))).toContain("1 800 000 FCFA");
+    expect(text(card("money-left-out"))).toContain("450 000 FCFA");
+    expect(text(card("money-left-out"))).not.toContain("2 250 000");
+    unmount();
+
+    state.overview = testOverview({ notCounted: waiting(1_800_000, 0) });
+    renderAs("DIRECTOR", <DashboardHome />);
+    expect(text(card("money-left-out"))).toMatch(/revenue/i);
+    expect(text(card("money-left-out"))).not.toMatch(/expense/i);
   });
 
   it("offers last month's result from an empty month, on its own link, and never changes the period itself", () => {

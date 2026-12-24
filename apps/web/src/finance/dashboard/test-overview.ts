@@ -137,7 +137,7 @@ export function testOverview(overrides: Partial<FinanceOverviewResponse> = {}): 
     },
     counted: { postedEntries: 84, comparisonPostedEntries: 80, closedTrips: 27 },
     notCounted: {
-      waitingApproval: { count: 6, amountMinor: 1_140_000 },
+      waitingApproval: { count: 6, amountMinor: 1_140_000, revenueMinor: 0, expenseMinor: 1_140_000 },
       missingReceipt: { count: 4, amountMinor: 210_000 },
       openTrips: 5,
       otherCurrencyEntries: 0,

@@ -92,20 +92,20 @@ describe("who acts on a reported problem", () => {
   const others: NextStepResponse = {
     steps: [
       { kind: "RELEASE", people: [{ name: "Boris T.", role: "ADMIN", isYou: false }], others: 0 },
-      { kind: "REPAIR", people: [{ name: "Hervé K.", role: "TECHNICIAN", isYou: false }], others: 0 },
+      { kind: "PLAN_REPAIR", people: [{ name: "Hervé K.", role: "TECHNICIAN", isYou: false }], others: 0 },
     ],
   };
 
   it("says it before sending, and keeps saying it once saved, until it is closed", async () => {
     answer = others;
     const { form, onDone, user } = await report();
-    expect(await within(form).findByText(/Then Hervé K\. \(Technician\) repairs it\./)).toBeTruthy();
+    expect(await within(form).findByText(/Hervé K\. \(Technician\) plans the repair and says what it will cost\./)).toBeTruthy();
     await waitFor(() => expect(asked.at(-1)).toContain("vehicleStops=true"));
 
     await user.click(within(form).getByRole("button", { name: "Report the problem" }));
     expect(await within(form).findByText("Problem reported")).toBeTruthy();
     expect(within(form).getByText("What happens next")).toBeTruthy();
-    expect(within(form).getByText("Then Hervé K. (Technician) repairs it.")).toBeTruthy();
+    expect(within(form).getByText("Hervé K. (Technician) plans the repair and says what it will cost.")).toBeTruthy();
     expect(within(form).queryByRole("button", { name: "Report the problem" })).toBeNull();
     expect(onDone).toHaveBeenCalledOnce();
 
@@ -114,12 +114,16 @@ describe("who acts on a reported problem", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("closes with the toast when the reader acts next", async () => {
-    answer = { steps: [{ kind: "REPAIR", people: [{ name: "Sali M.", role: "TECHNICIAN", isYou: true }], others: 0 }] };
+  it("takes whoever plans the repair straight on to the work order", async () => {
+    answer = { steps: [{ kind: "PLAN_REPAIR", people: [{ name: "Sali M.", role: "TECHNICIAN", isYou: true }], others: 0 }] };
     const { form, user } = await report();
-    expect(await within(form).findByText("You can repair it.")).toBeTruthy();
+    expect(await within(form).findByText(/^Now plan the repair/)).toBeTruthy();
+    expect(within(form).queryByRole("button", { name: "Create work order" })).toBeNull();
     await user.click(within(form).getByRole("button", { name: "Report the problem" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await user.click(await within(form).findByRole("button", { name: "Create work order" }));
+
+    const order = await screen.findByRole("dialog", { name: "Create work order" });
+    expect((within(order).getByLabelText(/What has to be repaired/) as HTMLTextAreaElement).value).toBe("Brakes");
   });
 
   it("stays silent and still saves when the answer cannot be loaded", async () => {

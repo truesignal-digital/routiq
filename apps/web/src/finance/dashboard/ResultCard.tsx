@@ -134,6 +134,8 @@ function LeftOut({ overview }: { overview: FinanceOverviewResponse }) {
   const { t } = useTranslation();
   const { period, currency, notCounted } = overview;
   const window = windowSearch(period);
+  const { revenueMinor, expenseMinor } = notCounted.waitingApproval;
+  const waiting = revenueMinor === 0 ? "waitingExpenses" : expenseMinor === 0 ? "waitingRevenue" : "waitingBoth";
   const counted = overview.counted.postedEntries > 0;
   if (!counted && notCounted.waitingApproval.count === 0 && notCounted.otherCurrencyEntries === 0) return null;
   return (
@@ -141,7 +143,10 @@ function LeftOut({ overview }: { overview: FinanceOverviewResponse }) {
       {notCounted.waitingApproval.count > 0 && (
         <li>
           <Link to="/finance/entries" search={{ status: "SUBMITTED", ...window }} className={LINE_LINK}>
-            {t("dashboard.result.waiting", { amount: formatMoney(notCounted.waitingApproval.amountMinor, { currency }) })}
+            {t(`dashboard.result.${waiting}`, {
+              revenue: formatMoney(revenueMinor, { currency }),
+              expenses: formatMoney(expenseMinor, { currency }),
+            })}
           </Link>
         </li>
       )}

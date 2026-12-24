@@ -582,6 +582,7 @@
     "add": "Add a document",
     "renew": "Renew",
     "renewTitle": "Renew {name}",
+    "replaces": "This replaces the current one: {name}, valid until {date}.",
     "loading": "Loading…",
     "loadFailed": "We couldn't load this vehicle's documents.",
     "typesFailed": "We couldn't load document types. Retry this page.",
@@ -4340,7 +4341,8 @@
       "toApproveDetail": "{amount} · oldest since {since}",
       "waitsFor": "Waits for {who}",
       "waitsForNobody": "Nobody can approve it yet",
-      "see": "See"
+      "see": "See",
+      "toApproveRevenue": "{count, plural, one {# revenue entry to approve} other {# revenue entries to approve}}"
     },
     "vehicles": {
       "empty": "No vehicle in this period.",
@@ -4476,10 +4478,12 @@
       "costParts": "Vehicles {vehicles} + Company costs {company}",
       "revenue": "Revenue {revenue}",
       "before": "{period}: {result}",
-      "waiting": "Not counted in this result yet: {amount} to approve.",
       "openTrips": "{count, plural, one {# activity still open.} other {# activities still open.}}",
       "otherCurrency": "{count, plural, one {# entry in another currency, not counted.} other {# entries in another currency, not counted.}}",
-      "lastMonth": "Last month: {result}"
+      "lastMonth": "Last month: {result}",
+      "waitingExpenses": "To approve in this period, not counted yet: {expenses} of expenses.",
+      "waitingRevenue": "To approve in this period, not counted yet: {revenue} of revenue.",
+      "waitingBoth": "To approve in this period, not counted yet: {revenue} of revenue and {expenses} of expenses."
     },
     "spending": {
       "title": "Where the money went",
@@ -4609,6 +4613,7 @@
   },
   "nextStep": {
     "title": "What happens next",
+    "checking": "Looking up who acts next…",
     "none": "Nobody has to approve it.",
     "who": "{names} ({role})",
     "others": "{count, plural, one {# other person} other {# other people}}",
@@ -4616,6 +4621,11 @@
       "other": "{who} {count, plural, one {has} other {have}} to approve it.",
       "you": "You can approve it.",
       "nobody": "Nobody in the company can approve it yet."
+    },
+    "plan": {
+      "other": "{who} {count, plural, one {plans} other {plan}} the repair and {count, plural, one {says} other {say}} what it will cost.",
+      "you": "Now plan the repair: create the work order and say what it will cost.",
+      "nobody": "Nobody in the company can plan the repair yet."
     },
     "repair": {
       "other": "{who} {count, plural, one {repairs} other {repair}} it next.",

@@ -11,7 +11,7 @@ import {
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { z } from "zod";
-import type { CommandResult } from "@routiq/contracts";
+import type { CommandResult, NextStep } from "@routiq/contracts";
 import { commandClient, type CommandClient } from "@/commands/instance.js";
 import { createCommandIntent } from "@/commands/intent.js";
 import type { CommandName } from "@/commands/labels.js";
@@ -49,6 +49,8 @@ export interface UseCommandFormOptions<Values extends FieldValues, Payload> {
    * and in the confirmation. Undefined while too little is filled to ask.
    */
   next?: ((values: Values) => NextStepAsk | undefined) | undefined;
+  /** The reader's own next act, as a button on the confirmation. */
+  followUp?: ((steps: readonly NextStep[], values: Values) => CommandFormDone["action"]) | undefined;
   /** After the command committed, before the surface closes. */
   onDone?: ((outcome: CommandResult) => void) | undefined;
   onDismiss: () => void;
@@ -111,7 +113,14 @@ export function useCommandForm<Values extends FieldValues, Payload>(
     const { outcome } = result;
     const success = typeof options.success === "function" ? options.success(outcome) : options.success;
     const extraLines = "extraLines" in result ? result.extraLines : undefined;
-    const stays = await announce({ ...success, outcome, extraLines, next: options.next?.(form.getValues()) });
+    const values = form.getValues();
+    const stays = await announce({
+      ...success,
+      outcome,
+      extraLines,
+      next: options.next?.(values),
+      followUp: (steps) => options.followUp?.(steps, values),
+    });
     options.onDone?.(outcome);
     if (!stays) onDismiss();
   });

@@ -49,7 +49,7 @@ const MONEY = {
   branches: [],
   companyProfit: null,
   counted: { postedEntries: 4, comparisonPostedEntries: 0, closedTrips: 4 },
-  notCounted: { waitingApproval: { count: 0, amountMinor: 0 }, missingReceipt: { count: 0, amountMinor: 0 }, openTrips: 0, otherCurrencyEntries: 0 },
+  notCounted: { waitingApproval: { count: 0, amountMinor: 0, revenueMinor: 0, expenseMinor: 0 }, missingReceipt: { count: 0, amountMinor: 0 }, openTrips: 0, otherCurrencyEntries: 0 },
 };
 
 const BODIES: [string, unknown][] = [

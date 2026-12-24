@@ -88,14 +88,17 @@ export function nextStepQueryOptions(workspaceSlug: string | undefined, search: 
 /** Typing an amount asks once it stops moving, not at every digit. */
 const TYPING_PAUSE_MS = 400;
 
-export function useNextStep(ask: NextStepAsk | undefined): NextStepResponse | undefined {
+/** The last answer, and whether it is still the answer to what the form says now. */
+export function useNextStep(ask: NextStepAsk | undefined): (NextStepResponse & { checking: boolean }) | undefined {
   const session = useActiveSession();
-  const search = useDebounce(ask === undefined ? "" : nextStepSearch(ask), TYPING_PAUSE_MS);
-  const { data } = useQuery({
+  const wanted = ask === undefined ? "" : nextStepSearch(ask);
+  const search = useDebounce(wanted, TYPING_PAUSE_MS);
+  const { data, isPlaceholderData, isError } = useQuery({
     ...nextStepQueryOptions(session?.workspaceSlug, search),
     placeholderData: keepPreviousData,
   });
-  return ask === undefined || search === "" ? undefined : data;
+  if (wanted === "" || search === "" || data === undefined || isError) return undefined;
+  return { steps: data.steps, checking: isPlaceholderData || search !== wanted };
 }
 
 /** The record is already saved: a slow line falls back to the toast rather than holding the form. */

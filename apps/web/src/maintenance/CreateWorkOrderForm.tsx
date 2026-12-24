@@ -34,8 +34,13 @@ type WorkOrderValues = z.infer<typeof workOrderValues>;
 
 export interface CreateWorkOrderFormProps {
   surface: "dialog" | "panel";
-  /** Opened from a problem: that problem and its vehicle are fixed. */
-  issue?: Pick<IssueListItem, "id" | "number" | "description" | "asset"> | undefined;
+  /** Opened from a problem: that problem and its vehicle are fixed. One just reported has no number here yet. */
+  issue?:
+    | (Pick<IssueListItem, "id" | "description"> &
+        Partial<Pick<IssueListItem, "number">> & {
+          asset: Pick<IssueListItem["asset"], "id"> & Partial<IssueListItem["asset"]>;
+        })
+    | undefined;
   /** Opened from a vehicle: the order is for it alone. */
   pinnedAssetId?: string | undefined;
   pinnedAssetLabel?: string | undefined;
@@ -90,7 +95,7 @@ export function CreateWorkOrderForm({
     success: { namespace: "maintenance", message: "workOrderCreated" },
     send,
     next: (values) =>
-      values.assetId === undefined
+      values.assetId === undefined || values.expectedCostMinor === undefined
         ? undefined
         : {
             after: "create-work-order",
@@ -138,7 +143,7 @@ export function CreateWorkOrderForm({
         fixedAssetId === undefined ? undefined : (
           <>
             <PinnedAssetField assetId={fixedAssetId} label={pinnedAssetLabel ?? issue?.asset.assetCode} />
-            {issue !== undefined && (
+            {issue?.number !== undefined && (
               <PinnedField label={t("maintenance.fields.issue")}>{recordNumberText(t, "issue", issue.number)}</PinnedField>
             )}
           </>

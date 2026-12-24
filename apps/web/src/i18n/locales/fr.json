@@ -582,6 +582,7 @@
     "add": "Ajouter un document",
     "renew": "Renouveler",
     "renewTitle": "Renouveler « {name} »",
+    "replaces": "Ce document remplace l'actuel : {name}, valable jusqu'au {date}.",
     "loading": "Chargement…",
     "loadFailed": "Impossible de charger les documents de ce véhicule.",
     "typesFailed": "Impossible de charger les types de document. Actualisez cette page.",
@@ -4340,7 +4341,8 @@
       "toApproveDetail": "{amount} · la plus ancienne depuis le {since}",
       "waitsFor": "Attend {who}",
       "waitsForNobody": "Personne ne peut encore l’approuver",
-      "see": "Voir"
+      "see": "Voir",
+      "toApproveRevenue": "{count, plural, one {# recette à approuver} other {# recettes à approuver}}"
     },
     "vehicles": {
       "empty": "Aucun véhicule sur cette période.",
@@ -4476,10 +4478,12 @@
       "costParts": "Véhicules {vehicles} + Frais généraux {company}",
       "revenue": "Recettes {revenue}",
       "before": "{period} : {result}",
-      "waiting": "Pas encore compté dans ce résultat : {amount} à approuver.",
       "openTrips": "{count, plural, one {# activité encore ouverte.} other {# activités encore ouvertes.}}",
       "otherCurrency": "{count, plural, one {# écriture dans une autre monnaie, non comptée.} other {# écritures dans une autre monnaie, non comptées.}}",
-      "lastMonth": "Le mois dernier : {result}"
+      "lastMonth": "Le mois dernier : {result}",
+      "waitingExpenses": "À approuver sur cette période, pas encore compté : {expenses} de dépenses.",
+      "waitingRevenue": "À approuver sur cette période, pas encore compté : {revenue} de recettes.",
+      "waitingBoth": "À approuver sur cette période, pas encore compté : {revenue} de recettes et {expenses} de dépenses."
     },
     "spending": {
       "title": "Où est allé l’argent",
@@ -4609,6 +4613,7 @@
   },
   "nextStep": {
     "title": "La suite",
+    "checking": "Recherche de la prochaine personne…",
     "none": "Personne n'a besoin de l'approuver.",
     "who": "{names} ({role})",
     "others": "{count, plural, one {# autre personne} other {# autres personnes}}",
@@ -4616,6 +4621,11 @@
       "other": "{who} {count, plural, one {doit} other {doivent}} l'approuver.",
       "you": "Vous pouvez l'approuver.",
       "nobody": "Personne dans l'entreprise ne peut encore l'approuver."
+    },
+    "plan": {
+      "other": "{who} {count, plural, one {prépare} other {préparent}} la réparation et {count, plural, one {dit} other {disent}} combien elle va coûter.",
+      "you": "Préparez maintenant la réparation : créez l'ordre de travail et dites combien elle va coûter.",
+      "nobody": "Personne dans l'entreprise ne peut encore préparer la réparation."
     },
     "repair": {
       "other": "{who} {count, plural, one {s'occupe} other {s'occupent}} ensuite de la réparation.",

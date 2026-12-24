@@ -22,7 +22,7 @@ const body = {
   companyProfit: null,
   counted: { postedEntries: 0, comparisonPostedEntries: 0, closedTrips: null },
   notCounted: {
-    waitingApproval: { count: 0, amountMinor: 0 },
+    waitingApproval: { count: 0, amountMinor: 0, revenueMinor: 0, expenseMinor: 0 },
     missingReceipt: { count: 0, amountMinor: 0 },
     openTrips: null,
     otherCurrencyEntries: 0,

@@ -79,15 +79,15 @@ describe("GET /v1/next-step", () => {
     expect(await ask(director, { ...expense, amountMinor: 5_000_000 })).toEqual([]);
   });
 
-  it("names who repairs a reported truck, and who puts it back when it stops", async () => {
+  it("names who plans the repair of a reported truck, and who puts it back when it stops", async () => {
     const report = { after: "report-issue", assetId: dlaTruck };
-    expect(names(await ask(driver, report))).toEqual([["REPAIR", "Samuel T."]]);
+    expect(names(await ask(driver, report))).toEqual([["PLAN_REPAIR", "Samuel T."]]);
     expect(names(await ask(driver, { ...report, vehicleStops: "true" }))).toEqual([
-      ["REPAIR", "Samuel T."],
+      ["PLAN_REPAIR", "Samuel T."],
       ["RELEASE", "Awa N."],
     ]);
-    const [repair] = await ask(technician, report);
-    expect(repair?.people).toEqual([{ name: "Samuel T.", role: "TECHNICIAN", isYou: true }]);
+    const [plan] = await ask(technician, report);
+    expect(plan?.people).toEqual([{ name: "Samuel T.", role: "TECHNICIAN", isYou: true }]);
   });
 
   it("names who approves a work order above the limit, then who repairs, and only the repairer under it", async () => {
@@ -138,9 +138,13 @@ describe("GET /v1/next-step", () => {
 
   it("falls back to someone who covers the branch when the branch has no one of its own", async () => {
     expect(names(await ask(ydeDriver, { after: "report-issue", assetId: ydeTruck, vehicleStops: "true" }))).toEqual([
-      ["REPAIR", "Emilienne N."],
+      ["PLAN_REPAIR", "Emilienne N."],
       ["RELEASE", "Emilienne N."],
     ]);
+  });
+
+  it("names who repairs once a work order is approved", async () => {
+    expect(names(await ask(adminDla, { after: "approve-work-order", assetId: dlaTruck }))).toEqual([["REPAIR", "Samuel T."]]);
   });
 
   it("names who decides a record that already waits, whoever is reading it", async () => {

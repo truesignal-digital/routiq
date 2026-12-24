@@ -19,6 +19,7 @@ import { createCommandIntent } from "../commands/intent.js";
 import { useCommandLabel } from "../commands/labels.js";
 import { localizedLabel } from "../lib/format.js";
 import { notifyCommandError } from "../lib/notify.js";
+import { CreateWorkOrderForm, type CreateWorkOrderFormProps } from "./CreateWorkOrderForm.js";
 import { maintenanceQueryKey } from "./query-key.js";
 
 type ReportIssuePayload = z.infer<typeof reportIssuePayload>;
@@ -119,6 +120,9 @@ export function ReportIssueForm({
     };
   }
 
+  // Whoever plans the repair goes straight on to it: a report alone starts nothing.
+  const [planning, setPlanning] = useState<CreateWorkOrderFormProps["issue"]>();
+
   const problem = useCommandForm(problemValues, "report-issue", 1, {
     defaults: () => ({ photos: [], ...(pinnedAssetId === undefined ? {} : { assetId: pinnedAssetId }) }),
     success: { namespace: "maintenance", message: "issueReported" },
@@ -127,6 +131,13 @@ export function ReportIssueForm({
       values.assetId === undefined
         ? undefined
         : { after: "report-issue", assetId: values.assetId, vehicleStops: values.canDrive === "NO" },
+    followUp: (steps, { assetId, description }) =>
+      steps.some((step) => step.kind === "PLAN_REPAIR" && step.people.some((person) => person.isYou))
+        ? {
+            label: label("create-work-order"),
+            onClick: () => setPlanning({ id: ids.issueId, description, asset: { id: assetId } }),
+          }
+        : undefined,
     onDone: () => onDone?.(),
     onDismiss,
     client,
@@ -138,6 +149,20 @@ export function ReportIssueForm({
     enabled: withReading && assetId !== undefined && session?.workspaceSlug !== undefined,
   });
   const lastReading = detail.data?.lastReading;
+
+  if (planning !== undefined) {
+    return (
+      <CreateWorkOrderForm
+        surface={surface}
+        issue={planning}
+        pinnedAssetLabel={pinnedAssetLabel}
+        client={client}
+        back={back}
+        onDone={onDone}
+        onDismiss={onDismiss}
+      />
+    );
+  }
 
   return (
     <FormLayout

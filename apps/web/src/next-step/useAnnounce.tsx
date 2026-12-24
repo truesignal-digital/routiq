@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { CommandResult } from "@routiq/contracts";
+import type { CommandResult, NextStep } from "@routiq/contracts";
 import type { CommandFormDone } from "@/components/command-form.js";
 import { commandSuccessText, notifyCommandSuccess, type NotifyNamespace } from "@/lib/notify.js";
 import { useActiveSession } from "../auth/store.js";
@@ -15,12 +15,15 @@ export interface Announcement {
   extraLines?: readonly string[] | undefined;
   /** The same ask the form's line showed. Without one, the toast. */
   next?: NextStepAsk | undefined;
+  /** What the reader does next themselves, offered as a button once it is saved. */
+  followUp?: ((steps: readonly NextStep[]) => CommandFormDone["action"]) | undefined;
 }
 
 /**
  * Says that a command committed. When somebody else acts next the form stays
  * open and names them, because a toast leaves before a new user has read it;
- * otherwise it is the toast. `announce` answers whether the form stays.
+ * it stays too when the next act is the reader's own and has a button here.
+ * Otherwise it is the toast. `announce` answers whether the form stays.
  */
 export function useAnnounce() {
   const { t, i18n } = useTranslation();
@@ -28,17 +31,19 @@ export function useAnnounce() {
   const session = useActiveSession();
   const [done, setDone] = useState<CommandFormDone>();
 
-  async function announce({ namespace, message, outcome, extraLines = [], next }: Announcement): Promise<boolean> {
+  async function announce({ namespace, message, outcome, extraLines = [], next, followUp }: Announcement): Promise<boolean> {
     const answer = next === undefined ? undefined : await loadNextStep(queryClient, session?.workspaceSlug, next);
     const steps = stepsLeft(answer?.steps ?? [], outcome);
     const sentences = nextStepSentences(t, i18n.resolvedLanguage, steps);
-    if (!needsSomebodyElse(steps)) {
+    const action = followUp?.(steps);
+    if (!needsSomebodyElse(steps) && action === undefined) {
       notifyCommandSuccess(namespace, message, outcome.warnings, { extraLines: [...extraLines, ...sentences] });
       return false;
     }
     const { title, lines } = commandSuccessText(namespace, message, outcome.warnings, extraLines);
     setDone({
       title,
+      action,
       body: (
         <>
           {lines.map((line) => (

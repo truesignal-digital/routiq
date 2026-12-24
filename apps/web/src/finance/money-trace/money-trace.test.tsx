@@ -50,6 +50,8 @@ function trace(over: Partial<FinanceTraceResponse>, waiting = false): FinanceTra
         ? {
             count: 1,
             amountMinor: 310_000,
+            revenueMinor: 0,
+            expenseMinor: 310_000,
             entries: [
               {
                 ...line,
@@ -62,7 +64,7 @@ function trace(over: Partial<FinanceTraceResponse>, waiting = false): FinanceTra
               },
             ],
           }
-        : { count: 0, amountMinor: 0, entries: [] },
+        : { count: 0, amountMinor: 0, revenueMinor: 0, expenseMinor: 0, entries: [] },
       otherCurrencyEntries: 0,
     },
     ...over,
@@ -195,7 +197,7 @@ describe("the sum behind a figure", () => {
     const user = userEvent.setup();
     await openTrace();
     await user.click(await screen.findByRole("button", { name: /Not counted yet: 1 to approve/ }));
-    expect(rows()).toEqual(["Brake pads22 Dec · T-014Nadège E. (Finance) has to approve it.310 000 FCFA"]);
+    expect(rows()).toEqual(["Brake pads22 Dec · T-014Nadège E. (Finance) has to approve it.−310 000 FCFA"]);
   });
 
   it("asks for every entry when the last level holds more", async () => {

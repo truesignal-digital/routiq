@@ -7,6 +7,7 @@ export const NEXT_STEP_COMMANDS = [
   "record-revenue",
   "report-issue",
   "create-work-order",
+  "approve-work-order",
   "complete-work-order",
   "approve-work-order-closure",
   "count-stock",
@@ -19,12 +20,14 @@ export const NEXT_STEP_COMMANDS = [
 export const nextStepCommand = z.enum(NEXT_STEP_COMMANDS);
 
 /**
- * What the next person does. RELEASE is putting a stopped vehicle back on the
- * road; the last three are the store's own work once somebody said yes.
+ * What the next person does. PLAN_REPAIR is the work order a reported problem
+ * still needs before anyone repairs. RELEASE is putting a stopped vehicle back
+ * on the road; the last three are the store's own work once somebody said yes.
  */
 export const NEXT_STEP_KINDS = [
   "DECIDE_ENTRY",
   "DECIDE_WORK_ORDER",
+  "PLAN_REPAIR",
   "REPAIR",
   "DECIDE_WORK_ORDER_CLOSURE",
   "RELEASE",

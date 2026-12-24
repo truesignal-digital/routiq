@@ -271,6 +271,8 @@ describe("GET /v1/finance/trace", () => {
     expect(body.notCounted.waiting).toMatchObject({
       count: page.notCounted!.waitingApproval.count,
       amountMinor: page.notCounted!.waitingApproval.amountMinor,
+      revenueMinor: 0,
+      expenseMinor: 300_000,
     });
     const [entry] = body.notCounted.waiting.entries;
     expect(entry).toMatchObject({ entryId: entries.waiting, amountMinor: 300_000, assetCodes: ["T1"], others: 0 });

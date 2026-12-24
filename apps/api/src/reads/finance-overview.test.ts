@@ -441,7 +441,12 @@ describe("GET /v1/finance/overview", () => {
   it("counts what was not counted: waiting, missing receipts, open trips", async () => {
     const body = await overview(actors.DIRECTOR);
     expect(body.counted).toEqual({ postedEntries: 11, comparisonPostedEntries: 3, closedTrips: 2 });
-    expect(body.notCounted.waitingApproval).toEqual({ count: 1, amountMinor: 300_000 });
+    expect(body.notCounted.waitingApproval).toEqual({
+      count: 1,
+      amountMinor: 300_000,
+      revenueMinor: 0,
+      expenseMinor: 300_000,
+    });
     expect(body.notCounted.openTrips).toBe(1);
     expect(body.notCounted.otherCurrencyEntries).toBe(0);
 

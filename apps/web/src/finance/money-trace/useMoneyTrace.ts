@@ -75,6 +75,8 @@ export function isMoneyTrace(value: unknown): value is FinanceTraceResponse {
     isRecord(waiting) &&
     typeof waiting["count"] === "number" &&
     typeof waiting["amountMinor"] === "number" &&
+    typeof waiting["revenueMinor"] === "number" &&
+    typeof waiting["expenseMinor"] === "number" &&
     Array.isArray(waiting["entries"])
   );
 }

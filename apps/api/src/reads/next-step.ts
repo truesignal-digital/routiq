@@ -33,6 +33,7 @@ interface StepRule {
 const STEP_RULES: Readonly<Record<NextStepKind, StepRule>> = {
   DECIDE_ENTRY: { command: "approve-entry", roles: ["FINANCE", "DIRECTOR"], excludesMaker: true },
   DECIDE_WORK_ORDER: { command: "approve-work-order", roles: ["ADMIN", "DIRECTOR"], excludesMaker: true },
+  PLAN_REPAIR: { command: "create-work-order", roles: ["TECHNICIAN", "ADMIN", "DIRECTOR"], excludesMaker: false },
   REPAIR: { command: "complete-work-order", roles: ["TECHNICIAN", "ADMIN", "DIRECTOR"], excludesMaker: false },
   DECIDE_WORK_ORDER_CLOSURE: {
     command: "approve-work-order-closure",
@@ -60,8 +61,9 @@ const STEP_RULES: Readonly<Record<NextStepKind, StepRule>> = {
 const FOLLOWS: Readonly<Record<NextStepCommand, { decision?: NextStepKind; then?: NextStepKind }>> = {
   "record-expense": { decision: "DECIDE_ENTRY" },
   "record-revenue": { decision: "DECIDE_ENTRY" },
-  "report-issue": { then: "REPAIR" },
+  "report-issue": { then: "PLAN_REPAIR" },
   "create-work-order": { decision: "DECIDE_WORK_ORDER", then: "REPAIR" },
+  "approve-work-order": { then: "REPAIR" },
   "complete-work-order": { decision: "DECIDE_WORK_ORDER_CLOSURE" },
   "approve-work-order-closure": {},
   "count-stock": { decision: "DECIDE_STOCK_COUNT" },
@@ -173,7 +175,7 @@ export function registerNextStepReadRoutes(app: FastifyInstance, db: Db, require
             // Direction decides an Administrateur's own count, never a Technicien's (docs/specs/stock.md).
             if (kind === "DECIDE_STOCK_COUNT" && role === "DIRECTOR" && makerRole !== "ADMIN") continue;
             if (!(await mayRun(rule.command, role))) continue;
-            const able = ableMembers(members, role, branchId, excludesMaker ? makerId : undefined);
+            const able = ableMembers(members, role, branchId, excludesMaker && makerId !== undefined ? [makerId] : []);
             if (able.length > 0) return named(kind, able, auth);
           }
           // A Director with no colleague to ask approves their own order (self-approve-purchase-order).
@@ -222,13 +224,13 @@ function ableMembers(
   members: readonly Member[],
   role: Role,
   branchId: string | undefined,
-  excludedId: string | undefined,
+  excludedIds: readonly string[],
 ): Member[] {
   return members
     .filter(
       (member) =>
         member.role === role &&
-        member.principalId !== excludedId &&
+        !excludedIds.includes(member.principalId) &&
         (branchId === undefined || member.allBranches || member.branchIds.includes(branchId)),
     )
     .sort((left, right) => Number(left.allBranches) - Number(right.allBranches));
@@ -240,8 +242,16 @@ export function entryDecisionSteps(
   auth: AuthContext,
   entries: ReadonlyArray<{ branchId: string; amountMinor: bigint; makerId: string }>,
 ): Promise<NextStep[]> {
-  return stepsFor(tx, auth, "DECIDE_ENTRY", entries);
+  return stepsFor(
+    tx,
+    auth,
+    "DECIDE_ENTRY",
+    entries.map(({ branchId, amountMinor, makerId }) => ({ branchId, amountMinor, makerIds: [makerId] })),
+  );
 }
+
+/** The stages of a repair, from the problem to the vehicle back on the road. */
+export type RepairStep = "PLAN_REPAIR" | "DECIDE_WORK_ORDER" | "REPAIR" | "DECIDE_WORK_ORDER_CLOSURE" | "RELEASE";
 
 /**
  * One step of `GET /v1/next-step` for many records at once, in the order
@@ -250,20 +260,20 @@ export function entryDecisionSteps(
 export async function stepsFor(
   tx: TenantTx,
   auth: AuthContext,
-  kind: "DECIDE_ENTRY" | "REPAIR" | "RELEASE",
-  records: ReadonlyArray<{ branchId: string; amountMinor?: bigint; makerId?: string }>,
+  kind: "DECIDE_ENTRY" | RepairStep,
+  records: ReadonlyArray<{ branchId: string; amountMinor?: bigint; makerIds?: readonly string[] }>,
 ): Promise<NextStep[]> {
   if (records.length === 0) return [];
   const { command, roles } = STEP_RULES[kind];
   const { allowedRoles } = tenantDefinition(command);
   const members = await activeMembers(tx, auth.workspaceId);
   const rules = await loadApprovalRules(tx, auth.workspaceId, command);
-  return records.map(({ branchId, amountMinor = 0n, makerId }) => {
+  return records.map(({ branchId, amountMinor = 0n, makerIds = [] }) => {
     const context = { branchId, amountMinor: amountMinor < 0n ? -amountMinor : amountMinor };
     for (const role of roles) {
       if (!allowedRoles.includes(role)) continue;
       if (matchApproval(rules, role, context).outcome !== "AUTO_APPROVED") continue;
-      const able = ableMembers(members, role, branchId, makerId);
+      const able = ableMembers(members, role, branchId, makerIds);
       if (able.length > 0) return named(kind, able, auth);
     }
     return { kind, people: [], others: 0 };
