@@ -860,23 +860,6 @@
       ]
     },
     {
-      "name": "provenance-stamp",
-      "type": "registry:component",
-      "files": [
-        {
-          "path": "src/components/provenance-stamp.tsx",
-          "type": "registry:file",
-          "target": "components/provenance-stamp.tsx"
-        }
-      ],
-      "registryDependencies": [
-        "utils"
-      ],
-      "dependencies": [
-        "react-i18next"
-      ]
-    },
-    {
       "name": "activity-detail",
       "type": "registry:block",
       "files": [
@@ -915,7 +898,6 @@
         "page",
         "page-container",
         "permission-denied",
-        "provenance-stamp",
         "record-page",
         "status-block",
         "utils"
