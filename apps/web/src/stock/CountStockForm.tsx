@@ -75,7 +75,7 @@ export interface CountStockFormProps {
   part?: PartChoice | undefined;
   /** The counted store's branch, when the host knows it; otherwise the shell's. */
   branchCode?: string | undefined;
-  surface?: "sheet" | "panel" | undefined;
+  surface?: "dialog" | "panel" | undefined;
   client?: CommandClient | undefined;
   onDone?: (() => void) | undefined;
   onDismiss: () => void;

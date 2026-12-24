@@ -242,7 +242,7 @@ export function AssetActionForm({
   );
 }
 
-/** The asset list opens the form above in the side panel: it records a fact. */
+/** The asset list opens the form above in a dialog: it records a fact. */
 export function AssetActionDialog({
   asset,
   action,
@@ -256,7 +256,7 @@ export function AssetActionDialog({
 }) {
   return (
     <AssetActionForm
-      surface="sheet"
+      surface="dialog"
       asset={asset}
       action={action}
       client={client}

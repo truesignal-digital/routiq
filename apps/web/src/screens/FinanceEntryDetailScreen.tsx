@@ -157,7 +157,7 @@ function FinanceEntryDetailContent() {
     >
       {canEdit && editOpen && (
         <RecordEntryForm
-          surface="sheet"
+          surface="dialog"
           editing={entry}
           onRecorded={() => {
             setEditOpen(false);
@@ -172,7 +172,7 @@ function FinanceEntryDetailContent() {
 
       {canAttach && attachOpen && (
         <AttachEvidenceForm
-          surface="sheet"
+          surface="dialog"
           entry={{ id: entry.id, entryNumber: entry.entryNumber }}
           onDone={() => void refreshFinance()}
           onDismiss={() => setAttachOpen(false)}
@@ -217,7 +217,7 @@ function FinanceEntryDetailContent() {
 
       {recordAgainOpen && (
         <RecordEntryForm
-          surface="sheet"
+          surface="dialog"
           recordAgainFrom={entry}
           onRecorded={(outcome) => {
             setRecordAgainOpen(false);

@@ -72,11 +72,9 @@ function useActivityCommit() {
 
 /**
  * The trip's own forms: the activities wording on the shared form shell,
- * with a conflict refreshing the trip before the form closes. Facts (a leg, a
- * substitute) open in the side panel; decisions (close, reopen) in a dialog.
+ * with a conflict refreshing the trip before the form closes.
  */
 function ActivityForm({
-  surface,
   onDismiss,
   onReload,
   ...props
@@ -84,7 +82,6 @@ function ActivityForm({
   CommandFormProps,
   "surface" | "title" | "onReload"
 > & {
-  surface: "sheet" | "dialog";
   title: string;
   onReload: () => Promise<unknown>;
   children: ReactNode;
@@ -92,7 +89,7 @@ function ActivityForm({
   return (
     <CommandForm
       {...props}
-      surface={surface}
+      surface="dialog"
       onReload={async () => {
         await onReload();
         onDismiss();
@@ -209,7 +206,7 @@ export function useActivityActions(activity: ActivityDetail, client: CommandClie
       )}
       {panel === "reading" && (
         <ReadingForm
-          surface="sheet"
+          surface="dialog"
           assets={assets}
           activityId={activity.id}
           client={client}
@@ -305,7 +302,6 @@ function CloseTripDialog({
 
   return (
     <ActivityForm
-      surface="dialog"
       title={label("close-activity")}
       description={t("activities.actions.closeHint")}
       error={submission.error}
@@ -389,7 +385,6 @@ function ReopenTripDialog({
 
   return (
     <ActivityForm
-      surface="dialog"
       title={label("reopen-activity")}
       description={t("activities.actions.reopenHint")}
       error={submission.error}
@@ -558,7 +553,6 @@ function SubstituteForm({
 
   return (
     <ActivityForm
-      surface="sheet"
       title={label("substitute-asset")}
       description={t("activities.actions.substituteHint")}
       error={submission.error}
@@ -751,7 +745,6 @@ function LegForm({
 
   return (
     <ActivityForm
-      surface="sheet"
       title={label("record-movement-leg")}
       description={t("activities.actions.addLegHint", { legNo: nextLegNo })}
       error={submission.error}
@@ -883,7 +876,7 @@ function LegForm({
 
 /**
  * A mid-trip expense is the same form as every other expense: RecordEntryForm
- * in the side panel, its line charged to the truck and to this trip.
+ * in a dialog, its line charged to the truck and to this trip.
  */
 function TripExpenseForm({
   activity,
@@ -909,7 +902,7 @@ function TripExpenseForm({
 
   return (
     <RecordEntryForm
-      surface="sheet"
+      surface="dialog"
       initialDirection="EXPENSE"
       lockDirection
       {...(only === undefined ? {} : { pinnedAssetId: only.assetId, pinnedAssetLabel: only.assetCode })}

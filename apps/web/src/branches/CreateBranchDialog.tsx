@@ -7,10 +7,11 @@ import { z } from "zod";
 import type { CreateBranchPayload } from "@routiq/contracts";
 import { Button } from "@/components/ui/button";
 import {
-  FormPanel,
-  FormPanelCancel,
-  FormPanelFooter,
-  FormPanelHeader,
+  FormDialog,
+  FormDialogCancel,
+  FormDialogFields,
+  FormDialogFooter,
+  FormDialogHeader,
 } from "@/components/command-form.js";
 import {
   Form,
@@ -153,18 +154,18 @@ export function CreateBranchDialog({
   }
 
   return (
-    <FormPanel open={open} onClose={() => onOpenChange(false)}>
-        <FormPanelHeader
+    <FormDialog open={open} onClose={() => onOpenChange(false)}>
+        <FormDialogHeader
           title={label("create-branch")}
           description={t("branches.add.description")}
         />
 
         <Form {...form}>
           <form
-            className="flex flex-1 flex-col"
+            className="flex min-h-0 flex-1 flex-col"
             onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
           >
-            <div className="flex flex-col gap-4 p-4">
+            <FormDialogFields>
             {errorCode && <ErrorBanner code={errorCode} />}
 
             <FormField
@@ -237,12 +238,12 @@ export function CreateBranchDialog({
               )}
             />
 
-            </div>
+            </FormDialogFields>
 
-            <FormPanelFooter>
-              <FormPanelCancel onDismiss={() => onOpenChange(false)}>
+            <FormDialogFooter>
+              <FormDialogCancel onDismiss={() => onOpenChange(false)}>
                 {t("branches.form.cancel")}
-              </FormPanelCancel>
+              </FormDialogCancel>
               <Button
                 type="submit"
                 className="flex-1 sm:flex-none"
@@ -252,9 +253,9 @@ export function CreateBranchDialog({
                   ? label("create-branch", "submitting")
                   : label("create-branch", "submit")}
               </Button>
-            </FormPanelFooter>
+            </FormDialogFooter>
           </form>
         </Form>
-    </FormPanel>
+    </FormDialog>
   );
 }

@@ -32,7 +32,7 @@ type ReverseReceiptValues = z.infer<typeof reverseReceiptValues>;
 export interface ReverseReceiptFormProps {
   /** `opening`: an opening receipt, which has no invoice in Money to cancel. */
   receipt: { id: string; partName: string; quantity: number; valueMinor: number; opening?: boolean | undefined };
-  surface?: "sheet" | "panel" | undefined;
+  surface?: "dialog" | "panel" | undefined;
   back?: CommandFormBack | undefined;
   client?: CommandClient | undefined;
   onDone?: (() => void) | undefined;

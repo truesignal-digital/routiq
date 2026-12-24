@@ -65,7 +65,7 @@ function today(): string {
 export interface IssuePartsFormProps {
   target: IssueTarget;
   part?: PartChoice | undefined;
-  surface?: "sheet" | "panel" | undefined;
+  surface?: "dialog" | "panel" | undefined;
   back?: CommandFormBack | undefined;
   client?: CommandClient | undefined;
   onDone?: (() => void) | undefined;

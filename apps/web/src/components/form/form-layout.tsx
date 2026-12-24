@@ -134,7 +134,7 @@ const isEmpty = (value: unknown) =>
   value === "" ||
   (Array.isArray(value) && value.length === 0)
 
-type PanelSurface = "sheet" | "panel"
+type HostSurface = "dialog" | "panel"
 
 export interface FormLayoutProps<Values extends FieldValues, Payload> {
   kind: FormLayoutKind
@@ -146,8 +146,8 @@ export interface FormLayoutProps<Values extends FieldValues, Payload> {
   hint?: ReactNode | undefined
   /** What the page already knows (the vehicle, the record decided on): shown, never asked. */
   pinned?: ReactNode | undefined
-  /** Panel layouts: `panel` inside a record panel that already holds the sheet. */
-  surface?: PanelSurface | undefined
+  /** Dialog layouts: `panel` inside a `FormDialog` the host already holds. */
+  surface?: HostSurface | undefined
   back?: CommandFormBack | undefined
   /** Overrides the hook's command, e.g. a named job (`{ command, intent }`). */
   command?: CommandLabelRef | undefined
@@ -163,9 +163,9 @@ export interface FormLayoutProps<Values extends FieldValues, Payload> {
 }
 
 const SURFACE_OF_KIND = {
-  "quick-entry": "sheet",
-  record: "sheet",
-  "line-items": "sheet",
+  "quick-entry": "dialog",
+  record: "dialog",
+  "line-items": "dialog",
   decision: "dialog",
   "long-capture": "page",
   "edit-in-place": "page",
@@ -208,7 +208,7 @@ export function FormLayout<Values extends FieldValues, Payload>({
     [kind, schema, fields.length, setBusy],
   )
 
-  // Focus waits a tick: the sheet or dialog moves focus into itself first. A
+  // Focus waits a tick: the dialog moves focus into itself first. A
   // click or key press before then means the person chose a field: leave it.
   const firstEmptyRequired = fields.find(
     (field) => isRequired(schema as z.ZodType, field.name) && isEmpty(form.form.getValues(field.name as Path<Values>)),
@@ -238,7 +238,7 @@ export function FormLayout<Values extends FieldValues, Payload>({
     return giveWay
   }, [form.form])
 
-  const chosenSurface = SURFACE_OF_KIND[kind] === "sheet" ? (surface ?? "sheet") : SURFACE_OF_KIND[kind]
+  const chosenSurface = SURFACE_OF_KIND[kind] === "dialog" ? (surface ?? "dialog") : SURFACE_OF_KIND[kind]
   const { formProps } = form
   const body = (
     <LayoutContext.Provider value={context}>

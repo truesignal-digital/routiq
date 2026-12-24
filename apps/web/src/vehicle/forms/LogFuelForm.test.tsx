@@ -146,7 +146,7 @@ describeCommandForm("LogFuelForm", {
   render: ({ client, onDismiss }) => (
     <MeCtx.Provider value={membership("DRIVER")}>
       <LogFuelForm
-        surface="sheet"
+        surface="dialog"
         assetId={ASSET_ID}
         assetLabel="DLA-T-001 · Mercedes Actros"
         branchCode="DLA"

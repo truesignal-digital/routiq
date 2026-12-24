@@ -1364,7 +1364,7 @@ interface DialogHost {
 }
 
 export function ReportIssueDialog(props: DialogHost) {
-  return <ReportIssueForm surface="sheet" {...props} />;
+  return <ReportIssueForm surface="dialog" {...props} />;
 }
 
 export function CreateWorkOrderDialog({
@@ -1374,11 +1374,11 @@ export function CreateWorkOrderDialog({
   issue?: IssueListItem | undefined;
   issues: readonly IssueListItem[];
 }) {
-  return <CreateWorkOrderForm surface="sheet" issues={issues} {...props} />;
+  return <CreateWorkOrderForm surface="dialog" issues={issues} {...props} />;
 }
 
 export function CompleteWorkOrderDialog(props: DialogHost & { workOrder: WorkOrderRef }) {
-  return <CompleteWorkOrderForm surface="sheet" {...props} />;
+  return <CompleteWorkOrderForm surface="dialog" {...props} />;
 }
 
 export function CancelWorkOrderDialog(props: DialogHost & { workOrder: WorkOrderRef }) {

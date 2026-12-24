@@ -1,9 +1,9 @@
 import type { DriveScript } from "../browser.js";
 
 /**
- * #296: forms that record or create a fact open in the side panel, with the
- * list behind as context; closing with typed data asks a Decision dialog;
- * decisions keep the centred dialog. Read-only: every form is dismissed.
+ * #296: every form opens in a dialog on a computer and a bottom sheet on a
+ * phone (ADR-0017), with the list behind it; closing with typed data asks
+ * first. Read-only: every form is dismissed.
  * Run: pnpm verify drive flow:panel-forms --role director --lang en
  */
 const flow: DriveScript = async ({ page, t, nav, shot, quiet }) => {
@@ -18,7 +18,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet }) => {
   await panel().waitFor();
   await settle();
   await shot("report-problem-panel", {
-    caption: "From Maintenance, Report a problem opens in the side panel, the queue stays behind it",
+    caption: "From Maintenance, Report a problem opens in a dialog over the queue",
     highlight: panel(),
   });
 
@@ -41,20 +41,20 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet }) => {
   await panel().waitFor();
   await settle();
   await shot("record-over-entries", {
-    caption: "/finance/record is Entries with the record panel open over it",
+    caption: "/finance/record is Entries with the form open over it",
     highlight: panel(),
   });
   await page.getByRole("button", { name: t("Annuler", "Cancel") }).last().click();
   await page.waitForURL((url) => url.pathname === "/finance/entries");
   await settle();
-  await shot("closed-lands-on-entries", { caption: "Closing the panel lands on Entries" });
+  await shot("closed-lands-on-entries", { caption: "Closing the form lands on Entries" });
 
   await nav("/more/branches");
   await page.getByRole("button", { name: t("Créer une agence", "Create a branch") }).first().click();
   await panel().waitFor();
   await settle();
   await shot("add-branch-panel", {
-    caption: "Create a branch opens in the panel over the branch list, submit last",
+    caption: "Create a branch opens in a dialog over the branch list, submit last",
     highlight: panel(),
   });
   await page.keyboard.press("Escape");
@@ -64,7 +64,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet }) => {
   await page.getByRole("button", { name: t("Ajouter un utilisateur", "Add a user") }).first().click();
   await panel().waitFor();
   await settle();
-  await shot("add-user-panel", { caption: "Add a user opens in the panel too", highlight: panel() });
+  await shot("add-user-panel", { caption: "Add a user opens in a dialog too", highlight: panel() });
   await page.keyboard.press("Escape");
   await panel().waitFor({ state: "detached" });
 
@@ -75,7 +75,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet }) => {
   await page.getByRole("button", { name: t("Ajouter une personne", "Add a person") }).first().click();
   await panel().waitFor();
   await settle();
-  await shot("register-person-panel", { caption: "Add a person opens in the panel over Personnel", highlight: panel() });
+  await shot("register-person-panel", { caption: "Add a person opens in a dialog over Personnel", highlight: panel() });
 };
 
 export default flow;

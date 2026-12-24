@@ -45,7 +45,7 @@ function today(): string {
 
 export interface ReturnPartsFormProps {
   issue: ReturnableIssue;
-  surface?: "sheet" | "panel" | undefined;
+  surface?: "dialog" | "panel" | undefined;
   back?: CommandFormBack | undefined;
   client?: CommandClient | undefined;
   onDone?: (() => void) | undefined;

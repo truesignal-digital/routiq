@@ -46,7 +46,7 @@ function useCategoryOptions() {
 export interface CreatePartFormProps {
   /** What was typed in the picker: the form opens with it as the name. */
   initialName?: string | undefined;
-  surface?: "sheet" | "panel" | undefined;
+  surface?: "dialog" | "panel" | undefined;
   client?: CommandClient | undefined;
   /** The new part, once the server has it, so the picker can select it. */
   onCreated?: ((part: PartChoice) => void) | undefined;
@@ -134,7 +134,7 @@ export function toUpdatePayload(values: EditPartValues): UpdateInventoryItemPayl
 
 export interface EditPartFormProps {
   item: InventoryItem;
-  surface?: "sheet" | "panel" | undefined;
+  surface?: "dialog" | "panel" | undefined;
   client?: CommandClient | undefined;
   onDone?: (() => void) | undefined;
   onDismiss: () => void;

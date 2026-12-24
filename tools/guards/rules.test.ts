@@ -325,17 +325,15 @@ const CASES: { id: string; bad: SourceFile[]; good: SourceFile[] }[] = [
   },
   {
     id: "H18",
-    // From Maintenance, Report a problem was a centred dialog; from the truck, a panel.
+    // Recording opened at the edge of the screen and looked like a record being read.
     bad: [
-      file("apps/web/src/maintenance/MaintenanceDialogs.tsx", 'export function ReportIssueDialog(props: DialogHost) {\n  return <ReportIssueForm surface="dialog" {...props} />;\n}'),
-      file("apps/web/src/screens/FinanceEntryDetailScreen.tsx", '<RecordEntryForm\n  surface="dialog"\n  editing={entry}\n/>'),
-      file("apps/web/src/activities/ActivityActions.tsx", 'function LegForm() {\n  const common = { surface: "dialog" as const };\n}'),
+      file("apps/web/src/stock/Receipts.tsx", 'import { SheetContent } from "@/components/ui/sheet";\n<SheetContent><form onSubmit={submit} /></SheetContent>'),
+      file("apps/web/src/finance/NewEntry.tsx", 'import { SheetContent } from "@/components/ui/sheet.js";\n<SheetContent><FormLayout kind="record" /></SheetContent>'),
     ],
     good: [
-      file("apps/web/src/maintenance/MaintenanceDialogs.tsx", 'export function ReportIssueDialog(props: DialogHost) {\n  return <ReportIssueForm surface="sheet" {...props} />;\n}'),
-      file("apps/web/src/screens/FinanceApprovalsScreen.tsx", '<RejectEntryForm\n  surface="dialog"\n  entry={entry}\n/>'),
-      file("apps/web/src/activities/ActivityActions.tsx", 'function CloseTripDialog() {\n  return <ActivityForm\n    surface="dialog"\n  />;\n}'),
-      file("apps/web/src/components/command-form.tsx", '| { surface: "dialog" | "sheet" | "panel"; title: ReactNode }'),
+      file("apps/web/src/components/record-history-sheet.tsx", 'import { SheetContent } from "@/components/ui/sheet";\n<SheetContent><RecordHistory /></SheetContent>'),
+      file("apps/web/src/maintenance/MaintenanceDialogs.tsx", 'export function ReportIssueDialog(props: DialogHost) {\n  return <ReportIssueForm surface="dialog" {...props} />;\n}'),
+      file("apps/web/src/components/command-form.tsx", 'import { SheetContent } from "@/components/ui/sheet";\n<SheetContent><form /></SheetContent>'),
     ],
   },
   {

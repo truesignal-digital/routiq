@@ -145,7 +145,7 @@ export function ChangeThresholdsForm({
   return (
     <Form {...form}>
       <CommandForm
-        surface="sheet"
+        surface="dialog"
         title={label("update-approval-threshold")}
         description={t("settings.approvals.form.description")}
         command="update-approval-threshold"

@@ -97,11 +97,11 @@ DataTable keeps one implementation. On phone it renders **list rows**, not borde
 
 | Surface | When | Never |
 |---|---|---|
-| **Panel** (default): right sheet 440 px desktop, full-height bottom sheet phone | Recording or editing a fact, up to ~12 fields, page behind stays the context | Centered dialog for create; popover forms |
-| **Dialog** | A decision on an existing record (reject, reverse, cancel, release, deactivate, close period, discard) with at most a reason | Creating records; "OK / Annuler" labels |
+| **Dialog** (default for every form, [ADR-0017](../../adr/0017-you-read-in-the-side-panel-and-type-in-a-dialog.md)): centred on a computer, bottom sheet on a phone | Recording or editing a fact, and every decision on a record (reject, reverse, cancel, release, deactivate, close period, discard) | A form in the side panel; popover forms; "OK / Annuler" labels |
+| **Side panel**: right sheet 440 px on a computer, bottom sheet on a phone | Reading one record without leaving the list. A form it starts opens as a dialog over it | Typing |
 | **Page** | Long multi-section capture with drafts/offline (Record a trip, Register a truck); steps + review on phone | Short forms |
 
-All three render through `components/command-form.tsx` (`panel`/`sheet` share one look, `dialog`, `page`).
+They render through `components/command-form.tsx` (`FormDialog`, `RecordSheet`) and `FormPage`.
 
 ### Frame
 
@@ -118,14 +118,14 @@ All three render through `components/command-form.tsx` (`panel`/`sheet` share on
 
 | Layout | When | Surface / width | Phone |
 |---|---|---|---|
-| Quick entry | ≤ 6 fields, done many times a day (fuel, note, reading, receipt, expense) | Panel 440 | Full sheet; main value 52 px |
-| Record | Default: 7–14 fields in 2–4 groups (problem, work order, document, person, user, branch) | Panel 440 | Full sheet |
-| Line items | Repeating rows (WO cost lines, trip legs/crew/entries) | Panel 560 | Rows become cards |
-| Decision | Yes/no on an existing record, ≤ 1 field | Dialog 440 | Stacked buttons |
+| Quick entry | ≤ 6 fields, done many times a day (fuel, note, reading, receipt, expense) | Dialog 480 | Bottom sheet; main value 52 px |
+| Record | Default: 7–14 fields in 2–4 groups (problem, work order, document, person, user, branch) | Dialog 480 | Bottom sheet |
+| Line items | Repeating rows (WO cost lines, trip legs/crew/entries) | Dialog 640 | Rows become cards |
+| Decision | Yes/no on an existing record, ≤ 1 field | Dialog 440 | Bottom sheet |
 | Long capture | > 4 groups or > 14 fields, offline, drafts (record a trip, register a truck) | Page, 760 column, 2 columns per section | Steps + review |
 | Edit in place | A record's Details tab only | The card | 1 column |
 
-Measures (owned by `FormLayout`, never set by a form): header padding 16/18, title 18 px; 16 px between fields, 24 px between groups; inputs 44 px; label 13 px semibold above; help/error 12 px below; sticky 64 px footer with hint left, Cancel then submit right. Two fields share a row only for allowed pairs: amount + date, date + time, from + to, quantity + unit price, amount + litres, assignee + cost, code + name, issued + expires, PIN + confirm. A form file is `<FormLayout kind>` + `FormGroup` / `FormPair` / `FormOptional` + field-kit fields; no spacing or footer markup.
+Measures (owned by `FormLayout`, never set by a form): header padding 16/18, title 18 px; 16 px between fields, 24 px between groups; inputs 44 px; label 13 px semibold above; help/error 12 px below; 64 px footer that never scrolls away, with hint left, Cancel then submit right. Two fields share a row only for allowed pairs: amount + date, date + time, from + to, quantity + unit price, amount + litres, assignee + cost, code + name, issued + expires, PIN + confirm. A form file is `<FormLayout kind>` + `FormGroup` / `FormPair` / `FormOptional` + field-kit fields; no spacing or footer markup.
 
 ### Field kit
 

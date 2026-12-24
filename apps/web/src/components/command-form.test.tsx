@@ -6,13 +6,13 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { i18n } from "../i18n/index.js";
 import {
   CommandForm,
-  formPanelClassName,
+  FormDialog,
+  formDialogClassName,
   PinnedField,
   ReasonField,
   type CommandFormProps,
   type CommandSurface,
 } from "./command-form.js";
-import { Sheet, SheetContent } from "./ui/sheet.js";
 
 beforeAll(async () => {
   await i18n.changeLanguage("en");
@@ -45,17 +45,13 @@ const field = (
   </label>
 );
 
-/** A record panel: the host owns the sheet, the form is one page inside it. */
+/** A form its host holds: the host owns the dialog, the form fills it. */
 function inPanel(children: ReactNode) {
-  return render(
-    <Sheet open>
-      <SheetContent>{children}</SheetContent>
-    </Sheet>,
-  );
+  return render(<FormDialog onClose={vi.fn()}>{children}</FormDialog>);
 }
 
-describe("CommandForm on a record panel page", () => {
-  it("names the overlay after the form and leads back to the record", async () => {
+describe("CommandForm in its host's dialog", () => {
+  it("names the dialog after the form and leads back to the record", async () => {
     const user = userEvent.setup();
     const onBack = vi.fn();
     inPanel(
@@ -92,13 +88,11 @@ describe("CommandForm on a record panel page", () => {
     expect(props.onSubmit).not.toHaveBeenCalled();
 
     rerender(
-      <Sheet open>
-        <SheetContent>
-          <CommandForm surface="panel" title="Complete work" {...props} ready>
-            {field}
-          </CommandForm>
-        </SheetContent>
-      </Sheet>,
+      <FormDialog onClose={vi.fn()}>
+        <CommandForm surface="panel" title="Complete work" {...props} ready>
+          {field}
+        </CommandForm>
+      </FormDialog>,
     );
     await user.click(screen.getByRole("button", { name: "Complete work" }));
     expect(props.onSubmit).toHaveBeenCalledOnce();
@@ -144,14 +138,14 @@ describe("CommandForm outcomes that replace the form", () => {
     const user = userEvent.setup();
     const props = base({ error: "APPROVAL_REQUIRED" });
     render(
-      <CommandForm surface="sheet" title="Transfer" {...props}>
+      <CommandForm surface="dialog" title="Transfer" {...props}>
         {field}
       </CommandForm>,
     );
 
     expect(screen.getByRole("status").textContent).toContain("Approval required");
     expect(screen.queryByRole("alert")).toBeNull();
-    // The sheet's own corner ✕ is also "Close"; this is the footer's.
+    // The dialog's own corner ✕ is also "Close"; this is the footer's.
     const close = screen
       .getAllByRole("button", { name: "Close" })
       .find((button) => button.getAttribute("data-slot") !== "sheet-close");
@@ -210,7 +204,7 @@ describe("CommandForm in the flow of a page", () => {
   });
 });
 
-const SURFACES: readonly CommandSurface[] = ["dialog", "sheet", "panel", "page"];
+const SURFACES: readonly CommandSurface[] = ["dialog", "panel", "page"];
 
 function onSurface(surface: CommandSurface, props: Overrides) {
   const form =
@@ -273,11 +267,30 @@ describe("CommandForm in a dialog taller than the window (#470)", () => {
   });
 });
 
-describe("the form panel under its sticky footer (#780)", () => {
-  it.each([true, false])("keeps a field scrolled into view clear of the footer (phone %s)", (isMobile) => {
-    // jsdom has no layout; the scroll padding is what stops the browser short of the footer.
-    expect(formPanelClassName(isMobile).split(" ")).toContain("scroll-pb-28");
-    expect(formPanelClassName(isMobile, "line-items").split(" ")).toContain("scroll-pb-28");
+describe("the form dialog's frame", () => {
+  it.each(["decision", "record", "line-items"] as const)(
+    "never scrolls as a whole on %s, so the title, the close and the footer stay in view (#470, #780)",
+    (width) => {
+      expect(formDialogClassName(width).split(" ")).toContain("overflow-hidden");
+      expect(formDialogClassName(width).split(" ")).not.toContain("overflow-y-auto");
+    },
+  );
+
+  it("asks before it drops what was typed, and closes at once when nothing was", async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    onSurface("dialog", { onDismiss });
+    await user.type(screen.getByRole("textbox", { name: "Summary" }), "Pads");
+    await user.keyboard("{Escape}");
+    expect(onDismiss).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(onDismiss).toHaveBeenCalledOnce();
+    cleanup();
+
+    const untouched = vi.fn();
+    onSurface("dialog", { onDismiss: untouched });
+    await user.keyboard("{Escape}");
+    expect(untouched).toHaveBeenCalledOnce();
   });
 });
 

@@ -1,8 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { DiscardGuardScope, formPanelClassName, useDiscardGuard } from "@/components/command-form.js";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { FormDialog, RecordSheet } from "@/components/command-form.js";
 import { contributes } from "@/modules/manifest.js";
 import { useVehicle, type PanelForm } from "../context.js";
 import { recordNumberText } from "@/lib/record-number.js";
@@ -19,32 +17,25 @@ import { TripRecord } from "./TripRecord.js";
 import { WorkOrderRecord } from "./WorkOrderRecord.js";
 
 /**
- * One overlay for any record. A record's actions open their forms inside it,
- * with the way back to the record — never a second overlay on top.
+ * Any record is read in the side panel. A form (a step on that record, or one
+ * the vehicle starts) opens in a dialog over it, so the record stays readable
+ * while it is filled (ADR-0017).
  */
 export function RecordPanel() {
   const { t } = useTranslation();
-  const isMobile = useIsMobile();
   const { panel } = useVehicle();
   const { current, form, previous } = panel;
   const previousNumber = usePanelRecordNumber(previous);
   const standalone = form !== undefined && form.record === undefined ? form : undefined;
   const recordForm =
     form !== undefined && form.record !== undefined && samePanel(form.record, current) ? form : undefined;
-  const open = current !== undefined || standalone !== undefined;
-  const { guard, dialog } = useDiscardGuard();
-  // Repeating cost lines take the Line items width, as they do from Maintenance.
-  const width = recordForm?.key === "complete-work-order" ? "line-items" : "record";
 
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && guard.confirm(panel.close)}>
-      <SheetContent side={isMobile ? "bottom" : "right"} className={formPanelClassName(isMobile, width)}>
-        <DiscardGuardScope guard={guard}>
-        {standalone !== undefined ? (
-          <StandaloneForm stepKey={standalone.key} />
-        ) : current !== undefined ? (
+    <>
+      <RecordSheet open={current !== undefined} onClose={panel.close}>
+        {current !== undefined && (
           <>
-            {previous !== undefined && recordForm === undefined && (
+            {previous !== undefined && (
               <button
                 type="button"
                 onClick={panel.back}
@@ -60,13 +51,25 @@ export function RecordPanel() {
                 })}
               </button>
             )}
-            <RecordView key={panelKey(current)} record={current} form={recordForm} />
+            <RecordView key={panelKey(current)} record={current} form={undefined} />
+            {recordForm !== undefined && (
+              <FormDialog
+                onClose={panel.closeForm}
+                // Repeating cost lines take the Line items width, as they do from Maintenance.
+                width={recordForm.key === "complete-work-order" ? "line-items" : "record"}
+              >
+                <RecordView key={panelKey(current)} record={current} form={recordForm} />
+              </FormDialog>
+            )}
           </>
-        ) : null}
-        </DiscardGuardScope>
-        {dialog}
-      </SheetContent>
-    </Sheet>
+        )}
+      </RecordSheet>
+      {standalone !== undefined && (
+        <FormDialog onClose={panel.close}>
+          <StandaloneForm stepKey={standalone.key} />
+        </FormDialog>
+      )}
+    </>
   );
 }
 

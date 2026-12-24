@@ -91,11 +91,12 @@ describe("FormLayout measures", () => {
   const schema = textSchema(["a", "b", "c", "d"]);
 
   it.each(["quick-entry", "record", "line-items"] as const)(
-    "%s: a side panel with the 16/18 header, 18 px title, 16/24 px gaps and the sticky 64 px footer",
+    "%s: a dialog with the 16/18 header, 18 px title, 16/24 px gaps and the 64 px footer below the scrolling fields",
     (kind) => {
       renderKit({ kind, schema, children: groups });
       const panel = screen.getByRole("dialog", { name: "Log fuel" });
-      expect(classOf(panel)).toContain(kind === "line-items" ? "sm:max-w-[560px]" : "sm:max-w-[440px]");
+      expect(panel.dataset.side).toBe("center");
+      expect(classOf(panel)).toContain(kind === "line-items" ? "max-w-[640px]" : "max-w-[480px]");
       const title = within(panel).getByText("Log fuel");
       expect(classOf(title)).toContain("text-lg");
       expect(classOf(title.parentElement)).toContain("py-4");
@@ -104,7 +105,9 @@ describe("FormLayout measures", () => {
       expect(classOf(panel.querySelector("[data-slot=form-group] > div"))).toContain("gap-4");
       const footer = panel.querySelector("[data-slot=form-footer]");
       expect(classOf(footer)).toContain("min-h-16");
-      expect(classOf(footer)).toContain("sticky");
+      const fields = panel.querySelector("[data-slot=command-form-body]");
+      expect(classOf(fields)).toContain("overflow-y-auto");
+      expect(fields?.contains(footer)).toBe(false);
       expect(footer?.firstElementChild?.textContent).toBe("Goes to approval.");
       const buttons = within(footer as HTMLElement).getAllByRole("button");
       expect(buttons.map((button) => button.textContent)).toEqual(["Cancel", "Add the note"]);
@@ -114,8 +117,8 @@ describe("FormLayout measures", () => {
   it("decision: a 440 px dialog whose buttons stack on a phone, the verb last", () => {
     renderKit({ kind: "decision", schema: textSchema(["reason"]), children: <NoteField name="reason" label="Reason" /> });
     const dialog = screen.getByRole("dialog", { name: "Log fuel" });
-    expect(classOf(dialog)).toContain("sm:max-w-[440px]");
-    const footer = dialog.querySelector("[data-slot=dialog-footer]");
+    expect(classOf(dialog)).toContain("max-w-[440px]");
+    const footer = dialog.querySelector("[data-slot=form-footer]");
     expect(classOf(footer)).toContain("min-h-16");
     const row = within(footer as HTMLElement).getByRole("button", { name: "Add the note" }).parentElement;
     expect(classOf(row)).toContain("grid");

@@ -791,7 +791,7 @@ describe("MaintenanceScreen — row sheet costs", () => {
 });
 
 describe("MaintenanceScreen — commands", () => {
-  it("opens Complete work order in the side panel at the Line items width (#296)", async () => {
+  it("opens Complete work order in a dialog at the Line items width", async () => {
     const user = userEvent.setup();
     renderScreen();
 
@@ -801,8 +801,8 @@ describe("MaintenanceScreen — commands", () => {
     );
 
     const panel = await screen.findByRole("dialog", { name: "commands.complete-work-order.label" });
-    expect(panel.getAttribute("data-slot")).toBe("sheet-content");
-    expect(panel.className).toContain("sm:max-w-[560px]");
+    expect(panel.dataset.side).toBe("center");
+    expect(panel.className).toContain("max-w-[640px]");
   });
 
   it("declares completion with the row's version quoted", async () => {
@@ -1091,7 +1091,7 @@ describe("MaintenanceScreen — commands", () => {
     expect(typeof submittedPayload()["issueId"]).toBe("string");
   });
 
-  it("opens Report a problem in the side panel, as the vehicle does (#296)", async () => {
+  it("opens Report a problem in a dialog, as the vehicle does", async () => {
     const user = userEvent.setup();
     renderScreen();
 
@@ -1100,8 +1100,8 @@ describe("MaintenanceScreen — commands", () => {
     );
 
     const panel = await screen.findByRole("dialog", { name: "commands.report-issue.label" });
-    expect(panel.getAttribute("data-slot")).toBe("sheet-content");
-    expect(panel.className).toContain("sm:max-w-[440px]");
+    expect(panel.dataset.side).toBe("center");
+    expect(panel.className).toContain("max-w-[480px]");
   });
 });
 

@@ -38,12 +38,12 @@ import { useCommandLabel, type CommandLabelRef } from "@/commands/labels.js"
 import { cn } from "@/lib/utils"
 
 /**
- * Where a command form is hosted. `dialog` and `sheet` own their overlay;
- * `panel` renders inside an overlay the host already holds (a record panel's
- * page stack), so the host decides what closing means; `page` sits in the flow
- * of a screen.
+ * Where a command form is hosted (ADR-0017: you read in the side panel, you
+ * type in a dialog). `dialog` owns its `FormDialog`; `panel` renders inside a
+ * `FormDialog` the host already holds, so the host decides what closing means;
+ * `page` sits in the flow of a screen.
  */
-export type CommandSurface = "dialog" | "sheet" | "panel" | "page"
+export type CommandSurface = "dialog" | "panel" | "page"
 
 /**
  * The six form layouts (docs/design/consistency/form-layouts.html). Set by
@@ -58,7 +58,7 @@ export type FormLayoutKind =
   | "long-capture"
   | "edit-in-place"
 
-/** The record a panel form was opened from: the back arrow returns to it. */
+/** The record a form was opened from: on a phone, where the form covers it, the back arrow returns to it. */
 export interface CommandFormBack {
   label: string
   onBack: () => void
@@ -78,12 +78,12 @@ export interface CommandFormCopy {
 
 type CommandFormChrome =
   | { surface: "page"; title?: ReactNode }
-  | { surface: "dialog" | "sheet" | "panel"; title: ReactNode }
+  | { surface: "dialog" | "panel"; title: ReactNode }
 
 export type CommandFormProps = CommandFormChrome & {
   description?: ReactNode | undefined
-  /** Sheet only: repeating rows (cost lines) take the 560 px Line items width. */
-  width?: FormPanelWidth | undefined
+  /** Dialog only: repeating rows (cost lines) take the 640 px Line items width. */
+  width?: FormDialogWidth | undefined
   /** Panel only: the record this form belongs to. */
   back?: CommandFormBack | undefined
   /**
@@ -148,67 +148,67 @@ export function CommandForm(props: CommandFormProps) {
 
   if (surface === "dialog") {
     return (
-      <Dialog open onOpenChange={(open) => !open && onDismiss()}>
-        {/* The fields scroll between the title and the footer, so neither
-            leaves a window shorter than the form (#470). */}
-        <DialogContent
-          className={cn(
-            "grid-rows-[auto_minmax(0,1fr)] overflow-hidden",
-            props.kind === "decision" && "sm:max-w-[440px]",
-            props.className,
-          )}
-        >
-          <DialogHeader>
-            <DialogTitle>{props.title}</DialogTitle>
-            {props.description !== undefined && (
-              <DialogDescription>{props.description}</DialogDescription>
-            )}
-          </DialogHeader>
-          <CommandFormBody {...props} />
-        </DialogContent>
-      </Dialog>
+      <FormDialog
+        onClose={onDismiss}
+        width={props.width ?? (props.kind === "decision" ? "decision" : "record")}
+        className={props.className}
+      >
+        <CommandFormFrame {...props} />
+      </FormDialog>
     )
   }
 
-  if (surface === "sheet") {
-    return <CommandFormSheet {...props} />
-  }
-
-  if (surface === "panel") {
-    return <CommandFormPanel {...props} />
-  }
+  if (surface === "panel") return <CommandFormFrame {...props} />
 
   return <CommandFormBody {...props} />
 }
 
-function CommandFormSheet(props: CommandFormProps) {
-  return (
-    <FormPanel onClose={props.onDismiss} width={props.width} className={props.className}>
-      <CommandFormPanel {...props} />
-    </FormPanel>
-  )
+export type FormDialogWidth = "decision" | "record" | "line-items"
+
+const DIALOG_WIDTH: Readonly<Record<FormDialogWidth, string>> = {
+  decision: "data-[side=center]:max-w-[440px]",
+  record: "data-[side=center]:max-w-[480px]",
+  "line-items": "data-[side=center]:max-w-[640px]",
 }
 
-export type FormPanelWidth = "record" | "line-items"
+/**
+ * The form's frame: a centred dialog on a computer, a bottom sheet on a phone.
+ * The title and the footer stay put and only the fields scroll, so neither
+ * leaves a window shorter than the form (#470, #780).
+ */
+export function formDialogClassName(width: FormDialogWidth = "record"): string {
+  return cn("gap-0 overflow-hidden data-[side=bottom]:max-h-[92dvh] data-[side=bottom]:rounded-t-xl", DIALOG_WIDTH[width])
+}
 
 /**
- * The side panel's frame: a right sheet on desktop (440 px, 560 for Line
- * items), a bottom sheet on phone. Shared by every surface that hosts a form
- * in a sheet, so they all have one width and one close rule.
+ * The side panel a record is read in: a right sheet on a computer, a bottom
+ * sheet on a phone. Nothing is typed in it; its actions open a `FormDialog`.
  */
-export function formPanelClassName(
-  isMobile: boolean,
-  width: FormPanelWidth = "record",
-): string {
-  return cn(
-    // The sticky footer (up to two lines of hint and the buttons) sits over the
-    // scrolled content: a field scrolled or focused into view stops above it (#780).
-    "gap-0 overflow-y-auto scroll-pb-28",
-    isMobile
-      ? "h-[92dvh] max-h-[92dvh] rounded-t-xl"
-      : width === "line-items"
-        ? "data-[side=right]:w-full data-[side=right]:sm:max-w-[560px]"
-        : "data-[side=right]:w-full data-[side=right]:sm:max-w-[440px]",
+export function RecordSheet({
+  open = true,
+  onClose,
+  children,
+}: {
+  open?: boolean | undefined
+  onClose: () => void
+  children: ReactNode
+}) {
+  const isMobile = useIsMobile()
+  return (
+    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+      <SheetContent
+        side={isMobile ? "bottom" : "right"}
+        className={cn(
+          // The sticky footer sits over the scrolled content: what is focused stops above it.
+          "gap-0 overflow-y-auto scroll-pb-28",
+          isMobile
+            ? "h-[92dvh] max-h-[92dvh] rounded-t-xl"
+            : "data-[side=right]:w-full data-[side=right]:sm:max-w-[440px]",
+        )}
+      >
+        {children}
+      </SheetContent>
+    </Sheet>
   )
 }
 
@@ -222,10 +222,10 @@ interface DiscardGuard {
 const DiscardGuardContext = createContext<DiscardGuard | undefined>(undefined)
 
 /**
- * Closing a form with typed data asks first. The host owning the sheet holds
- * the guard; the form marks it on any input and asks it before Cancel.
+ * Closing a form with typed data asks first. The `FormDialog` holds the guard;
+ * the form marks it on any input and asks it before Cancel.
  */
-export function useDiscardGuard() {
+function useDiscardGuard() {
   const typed = useRef(false)
   const [leaving, setLeaving] = useState<(() => void) | undefined>()
   const guard = useMemo<DiscardGuard>(
@@ -257,8 +257,8 @@ export function useDiscardGuard() {
   return { guard, dialog }
 }
 
-/** Wraps a sheet's content so the forms inside it report typing to the guard. */
-export function DiscardGuardScope({
+/** Wraps a dialog's content so the form inside it reports typing to the guard. */
+function DiscardGuardScope({
   guard,
   children,
 }: {
@@ -274,7 +274,7 @@ export function DiscardGuardScope({
   )
 }
 
-/** Cancel inside a guarded sheet asks before it drops typed data. */
+/** Cancel inside a guarded dialog asks before it drops typed data. */
 export function useGuardedDismiss(onDismiss: () => void): () => void {
   const guard = useContext(DiscardGuardContext)
   return () => (guard === undefined ? onDismiss() : guard.confirm(onDismiss))
@@ -313,11 +313,12 @@ function DiscardDialog({
 }
 
 /**
- * A form in the side panel, for forms that render their own fields and
- * footer. `onClose` runs when the operator closes the sheet (×, Escape, the
- * backdrop), after the discard question when something was typed.
+ * The dialog every form opens in, for a form that renders its own fields and
+ * footer or a host that holds the form. `onClose` runs when the operator
+ * closes it (×, Escape, the backdrop), after the discard question when
+ * something was typed.
  */
-export function FormPanel({
+export function FormDialog({
   open = true,
   onClose,
   width,
@@ -326,7 +327,7 @@ export function FormPanel({
 }: {
   open?: boolean | undefined
   onClose: () => void
-  width?: FormPanelWidth | undefined
+  width?: FormDialogWidth | undefined
   className?: string | undefined
   children: ReactNode
 }) {
@@ -341,8 +342,8 @@ export function FormPanel({
   return (
     <Sheet open={open} onOpenChange={(next) => !next && guard.confirm(onClose)}>
       <SheetContent
-        side={isMobile ? "bottom" : "right"}
-        className={cn(formPanelClassName(isMobile, width), className)}
+        side={isMobile ? "bottom" : "center"}
+        className={cn(formDialogClassName(width), className)}
       >
         <DiscardGuardScope guard={guard}>{children}</DiscardGuardScope>
         {dialog}
@@ -351,8 +352,8 @@ export function FormPanel({
   )
 }
 
-/** The header every panel form opens with: verb title, one-line description. */
-export function FormPanelHeader({
+/** The header every form dialog opens with: verb title, one-line description. */
+export function FormDialogHeader({
   title,
   description,
 }: {
@@ -360,7 +361,7 @@ export function FormPanelHeader({
   description?: ReactNode | undefined
 }) {
   return (
-    <div className="border-b px-4 pt-3 pb-4 pr-12">
+    <div className="shrink-0 border-b px-4 pt-3 pb-4 pr-12">
       <SheetTitle className="text-lg leading-snug font-semibold">{title}</SheetTitle>
       {description !== undefined && (
         <SheetDescription className="mt-1">{description}</SheetDescription>
@@ -369,8 +370,8 @@ export function FormPanelHeader({
   )
 }
 
-/** Cancel in a panel form's footer: asks before it drops typed data. */
-export function FormPanelCancel({
+/** Cancel in a form dialog's footer: asks before it drops typed data. */
+export function FormDialogCancel({
   onDismiss,
   children,
 }: {
@@ -385,24 +386,29 @@ export function FormPanelCancel({
   )
 }
 
-/** The panel's sticky footer: cancel, then submit last. */
-export function FormPanelFooter({ children }: { children: ReactNode }) {
+/** The fields of a form dialog: the only part that scrolls. */
+export function FormDialogFields({ children }: { children: ReactNode }) {
+  return <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">{children}</div>
+}
+
+/** The dialog's fixed footer: cancel, then submit last. */
+export function FormDialogFooter({ children }: { children: ReactNode }) {
   return (
-    <SheetFooter className="sticky bottom-0 z-20 flex-row justify-end gap-2 border-t bg-popover">
+    <SheetFooter className="shrink-0 flex-row justify-end gap-2 border-t bg-popover">
       {children}
     </SheetFooter>
   )
 }
 
-/** The panel page: a header with the way back, then the body and a sticky footer. */
-function CommandFormPanel(props: CommandFormProps) {
+/** A header with the phone's way back, then the fields and a fixed footer. */
+function CommandFormFrame(props: CommandFormProps) {
   const { t } = useTranslation()
 
   return (
     <>
       <div
         className={cn(
-          "border-b pr-12",
+          "shrink-0 border-b pr-12",
           props.kind === undefined ? "px-4 pt-3 pb-4" : "py-4 pl-[18px]",
         )}
       >
@@ -411,7 +417,7 @@ function CommandFormPanel(props: CommandFormProps) {
             type="button"
             onClick={props.back.onBack}
             aria-label={t("commandForm.backTo", { record: props.back.label })}
-            className="mb-3 flex max-w-full items-center gap-1.5 rounded-md py-0.5 text-left text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            className="mb-3 flex max-w-full items-center gap-1.5 rounded-md md:hidden py-0.5 text-left text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
           >
             <ArrowLeft className="size-4 shrink-0" aria-hidden />
             <span className="truncate font-medium">{props.back.label}</span>
@@ -441,10 +447,10 @@ function CommandFormBody(props: CommandFormProps) {
   const outcome = outcomeOf(error)
   const guard = useContext(DiscardGuardContext)
   const dismiss = useGuardedDismiss(onDismiss)
-  // A record panel keeps its guard after this form goes back to the record.
+  // A host's dialog can show another form after this one: it starts clean.
   useEffect(() => () => guard?.clear(), [guard])
-  // A dialog or a sheet takes the class on its overlay; a page or a panel
-  // page has only the form to put it on.
+  // A dialog takes the class on its overlay; a page or a panel has only the
+  // form to put it on.
   const bodyClassName =
     surface === "page" || surface === "panel" ? props.className : undefined
 
@@ -452,7 +458,7 @@ function CommandFormBody(props: CommandFormProps) {
     const { done } = props
     return (
       <div className={cn(surfaceBodyClass(surface), bodyClassName)}>
-        <div className={cn(surface === "panel" || surface === "sheet" ? "p-4" : undefined)}>
+        <div className={surface === "page" ? undefined : "min-h-0 flex-1 overflow-y-auto p-4"}>
           <div role="status" className="rounded-lg bg-success/10 px-3 py-2 text-sm text-success-foreground">
             <p className="font-semibold">{done.title}</p>
             <p className="mt-1">{done.body}</p>
@@ -490,7 +496,7 @@ function CommandFormBody(props: CommandFormProps) {
 
     return (
       <div className={cn(surfaceBodyClass(surface), bodyClassName)}>
-        <div className={cn(surface === "panel" || surface === "sheet" ? "p-4" : undefined)}>
+        <div className={surface === "page" ? undefined : "min-h-0 flex-1 overflow-y-auto p-4"}>
           <div
             role={outcome === "conflict" ? "alert" : "status"}
             className={cn(
@@ -576,9 +582,8 @@ function CommandFormBody(props: CommandFormProps) {
         data-slot="command-form-body"
         className={cn(
           "flex flex-col gap-4",
-          (surface === "panel" || surface === "sheet") &&
-            (props.kind === undefined ? "p-4" : "px-[18px] py-4"),
-          surface === "dialog" && "-mx-4 -my-1 min-h-0 overflow-y-auto px-4 py-1",
+          surface !== "page" && "min-h-0 flex-1 overflow-y-auto",
+          surface !== "page" && (props.kind === undefined ? "p-4" : "px-[18px] py-4"),
         )}
       >
         {surface === "page" && props.title !== undefined && (
@@ -666,15 +671,9 @@ function fieldLabel(form: HTMLFormElement | null, name: string): string | undefi
 }
 
 function surfaceBodyClass(surface: CommandSurface): string {
-  switch (surface) {
-    case "dialog":
-      return "flex min-h-0 flex-col gap-4"
-    case "page":
-      return "flex flex-col gap-4 rounded-xl border border-border bg-card p-4"
-    case "panel":
-    case "sheet":
-      return "flex flex-1 flex-col"
-  }
+  return surface === "page"
+    ? "flex flex-col gap-4 rounded-xl border border-border bg-card p-4"
+    : "flex min-h-0 flex-1 flex-col"
 }
 
 function Footer({
@@ -689,16 +688,13 @@ function Footer({
   children: ReactNode
 }) {
   if (kind !== undefined) return <LayoutFooter surface={surface} kind={kind} hint={hint}>{children}</LayoutFooter>
-  if (surface === "dialog") {
-    return <DialogFooter className="flex-row justify-end">{children}</DialogFooter>
-  }
   if (surface === "page") return <div className="flex gap-2">{children}</div>
-  return <FormPanelFooter>{children}</FormPanelFooter>
+  return <FormDialogFooter>{children}</FormDialogFooter>
 }
 
 /**
  * A layout's footer: the hint on the left (above on a phone), Cancel then the
- * submit on the right. 64 px tall and sticky wherever the body scrolls.
+ * submit on the right. 64 px tall, and always in view.
  */
 function LayoutFooter({
   surface,
@@ -731,9 +727,6 @@ function LayoutFooter({
     </>
   )
   const measures = "flex min-h-16 flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:gap-4"
-  if (surface === "dialog") {
-    return <DialogFooter className={cn(measures, "sm:justify-start")}>{row}</DialogFooter>
-  }
   if (surface === "page") {
     return (
       <div
@@ -750,7 +743,7 @@ function LayoutFooter({
   return (
     <SheetFooter
       data-slot="form-footer"
-      className={cn(measures, "sticky bottom-0 z-20 border-t bg-popover px-[18px]")}
+      className={cn(measures, "shrink-0 border-t bg-popover px-[18px]")}
     >
       {row}
     </SheetFooter>

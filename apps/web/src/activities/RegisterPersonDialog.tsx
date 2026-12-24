@@ -8,10 +8,11 @@ import { useCommandLabel } from "@/commands/labels.js";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
-  FormPanel,
-  FormPanelCancel,
-  FormPanelFooter,
-  FormPanelHeader,
+  FormDialog,
+  FormDialogCancel,
+  FormDialogFields,
+  FormDialogFooter,
+  FormDialogHeader,
 } from "@/components/command-form.js";
 import {
   Form,
@@ -140,18 +141,18 @@ export function RegisterPersonDialog({
   }
 
   return (
-    <FormPanel open={open} onClose={() => onOpenChange(false)}>
-        <FormPanelHeader
+    <FormDialog open={open} onClose={() => onOpenChange(false)}>
+        <FormDialogHeader
           title={label("register-person")}
           description={t("activities.registerPerson.description")}
         />
 
         <Form {...form}>
           <form
-            className="flex flex-1 flex-col"
+            className="flex min-h-0 flex-1 flex-col"
             onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
           >
-            <div className="flex flex-col gap-4 p-4">
+            <FormDialogFields>
             {errorCode && <ErrorBanner code={errorCode} />}
 
             <FormField
@@ -220,12 +221,12 @@ export function RegisterPersonDialog({
               )}
             />
 
-            </div>
+            </FormDialogFields>
 
-            <FormPanelFooter>
-              <FormPanelCancel onDismiss={() => onOpenChange(false)}>
+            <FormDialogFooter>
+              <FormDialogCancel onDismiss={() => onOpenChange(false)}>
                 {t("commandForm.cancel")}
-              </FormPanelCancel>
+              </FormDialogCancel>
               <Button
                 type="submit"
                 className="flex-1 sm:flex-none"
@@ -235,9 +236,9 @@ export function RegisterPersonDialog({
                   ? label("register-person", "submitting")
                   : label("register-person", "submit")}
               </Button>
-            </FormPanelFooter>
+            </FormDialogFooter>
           </form>
         </Form>
-    </FormPanel>
+    </FormDialog>
   );
 }

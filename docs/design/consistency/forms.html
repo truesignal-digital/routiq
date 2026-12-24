@@ -48,17 +48,18 @@
 
     <section class="section" id="surfaces">
       <div class="kicker">Decision</div>
-      <h3>Three surfaces, chosen by the job</h3>
-      <p class="rule">The question is not "how big is the form" but "what is the user doing". Recording or changing a fact opens a panel. Making a decision opens a dialog. Capturing a long multi-part record opens a page.</p>
+      <h3>You read in the side panel and type in a dialog</h3>
+      <p class="rule">The question is not "how big is the form" but "what is the user doing". Reading a record opens the side panel. Recording, changing or deciding opens a dialog. Capturing a long multi-part record opens a page. Decided 2026-12-24 in <a href="../../adr/0017-you-read-in-the-side-panel-and-type-in-a-dialog.md">ADR-0017</a>; the drawings further down still show the form in a right panel, and only their surface is out of date.</p>
       <table class="spec-table">
         <thead><tr><th style="width:150px">Surface</th><th>Use it when</th><th>Looks like</th><th>Examples</th><th>Never</th></tr></thead>
         <tbody>
-          <tr><td><b>Panel</b><br><span class="caption">default</span></td><td>Recording or editing a fact, up to about 12 fields, while the page behind stays the context.</td><td>Right sheet 440 px on desktop. Full-height bottom sheet on phone. Pinned context at the top, sticky footer.</td><td>Log fuel, record expense, add note, report a problem, open a work order, complete a work order, add a document, add a branch, register a person, invite a user, edit details.</td><td>Centered dialog for a create form. Popover with fields.</td></tr>
-          <tr><td><b>Dialog</b></td><td>A decision on an existing record: approve with note, reject, reverse, cancel, deactivate, release, close a period. At most one or two fields, usually a reason.</td><td>Centered alert dialog. Names the record, says what happens next, verb-labelled buttons.</td><td>Reject expense, reverse entry, cancel trip, deactivate branch, close period.</td><td>Creating records. Long forms. "OK / Cancel" labels.</td></tr>
-          <tr><td><b>Page</b></td><td>A long capture with several sections that someone fills over minutes, often offline, and that needs a draft.</td><td>Own route, sections as cards, a sticky footer. On phone, one section per step with a review step at the end.</td><td>Record a trip, register a truck.</td><td>Short forms that could be a panel. A page for a single amount.</td></tr>
+          <tr><td><b>Dialog</b><br><span class="caption">every form</span></td><td>Recording or editing a fact, up to about 14 fields.</td><td>Centred, 480 px (640 px with repeating rows). Bottom sheet on a phone. Pinned context at the top; only the fields scroll.</td><td>Log fuel, record expense, add note, report a problem, open a work order, complete a work order, add a document, add a branch, register a person, invite a user, edit details.</td><td>A form in the side panel. Popover with fields.</td></tr>
+          <tr><td><b>Dialog</b><br><span class="caption">a decision</span></td><td>A decision on an existing record: approve with note, reject, reverse, cancel, deactivate, release, close a period. At most one or two fields, usually a reason.</td><td>Centred, 440 px. Names the record, says what happens next, verb-labelled buttons.</td><td>Reject expense, reverse entry, cancel trip, deactivate branch, close period.</td><td>"OK / Cancel" labels.</td></tr>
+          <tr><td><b>Side panel</b></td><td>Reading one record without leaving the list.</td><td>Right sheet 440 px. Bottom sheet on a phone. A form it starts opens as a dialog over it, so the record stays readable.</td><td>An entry, a work order, a problem, a stock receipt.</td><td>Typing.</td></tr>
+          <tr><td><b>Page</b></td><td>A long capture with several sections that someone fills over minutes, often offline, and that needs a draft.</td><td>Own route, sections as cards, a sticky footer. On phone, one section per step with a review step at the end.</td><td>Record a trip, register a truck.</td><td>Short forms. A page for a single amount.</td></tr>
         </tbody>
       </table>
-      <p class="caption">How each form is arranged inside its surface (six layouts, measures, which fields share a row) is on <a href="form-layouts.html">Form layouts</a>. This maps onto <code>CommandForm</code>'s existing surfaces: <code>panel</code> and <code>sheet</code> become the one panel look, <code>dialog</code> is kept only for decisions, <code>page</code> stays. The current-form-to-surface table is on the <a href="audit.html#forms">audit page</a>.</p>
+      <p class="caption">How each form is arranged inside its surface (six layouts, measures, which fields share a row) is on <a href="form-layouts.html">Form layouts</a>. The current-form-to-surface table is on the <a href="audit.html#forms">audit page</a>.</p>
     </section>
 
     <section class="section" id="panel">

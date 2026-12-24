@@ -43,7 +43,7 @@ type LogFuelValues = z.infer<typeof logFuelValues>;
 const PAYMENT_METHODS = recordExpensePayload.shape.paymentMethod.options;
 
 export interface LogFuelFormProps {
-  surface: "sheet" | "panel";
+  surface: "dialog" | "panel";
   assetId: string;
   assetLabel?: string | undefined;
   /** The vehicle's home branch: the fuel is booked where the vehicle belongs. */

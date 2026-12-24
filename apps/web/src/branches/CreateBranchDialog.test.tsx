@@ -99,12 +99,11 @@ function messageDescribing(label: string): string {
 }
 
 describe("CreateBranchDialog", () => {
-  it("opens in the side panel over the branch list (#296)", () => {
+  it("opens in a dialog over the branch list", () => {
     renderDialog(fakeClient(committed));
 
     const panel = screen.getByRole("dialog");
-    expect(panel.getAttribute("data-slot")).toBe("sheet-content");
-    expect(panel.className).toContain("sm:max-w-[440px]");
+    expect(panel.dataset.side).toBe("center");
     // Submit is the last button in the footer.
     const footer = Array.from(panel.querySelectorAll("[data-slot=sheet-footer] button"));
     expect(footer.at(-1)?.textContent).toBe("Créer l'agence");

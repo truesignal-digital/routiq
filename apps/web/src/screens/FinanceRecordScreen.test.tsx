@@ -403,13 +403,13 @@ describe("finance record form", () => {
     expect(category.textContent).not.toContain("FUEL");
   });
 
-  it("opens in the side panel over the Entries list (#296)", () => {
+  it("opens in a dialog over the Entries list", () => {
     renderScreen();
 
     expect(screen.getByTestId("entries-list")).toBeTruthy();
     const panel = screen.getByRole("dialog", { name: "Record an entry" });
-    expect(panel.getAttribute("data-slot")).toBe("sheet-content");
-    expect(panel.className).toContain("sm:max-w-[440px]");
+    expect(panel.dataset.side).toBe("center");
+    expect(panel.className).toContain("max-w-[480px]");
   });
 
   it("lands on Entries when the panel is closed", async () => {

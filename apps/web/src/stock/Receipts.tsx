@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { PackageOpen, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { StockMovementDetail, StockMovementListItem } from "@routiq/contracts";
-import { FormPanel, FormPanelHeader } from "@/components/command-form.js";
+import { FormDialogHeader, RecordSheet } from "@/components/command-form.js";
 import { DataTable, type DataTableColumn } from "@/components/data-table.js";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { NotRecorded } from "@/components/not-recorded.js";
@@ -243,11 +243,41 @@ export function ReceiptPanel({
         : t("stock.receipt.title");
 
   return (
-    <FormPanel onClose={onClose}>
-      {reversing && detail !== undefined && detail.valueMinor !== null ? (
+    <RecordSheet onClose={onClose}>
+      <FormDialogHeader
+        title={title}
+        description={detail === undefined ? undefined : <RecordNumber>{`#${detail.movementNumber}`}</RecordNumber>}
+      />
+      <div className="flex flex-col gap-4 p-4">
+        {movement.isError ? (
+          <ErrorState
+            message={t("stock.receipt.loadFailed")}
+            retryLabel={t("stock.parts.retry")}
+            onRetry={() => void movement.refetch()}
+          />
+        ) : detail === undefined ? (
+          <LoadingState label={t("stock.receipt.loading")} />
+        ) : (
+          <ReceiptFacts
+            detail={detail}
+            canReadEntry={canReadFinanceEntries(me?.role, me?.enabledModules)}
+            onOpen={onOpen}
+          />
+        )}
+        {detail?.kind === "RECEIPT" &&
+          detail.purchaseOrder === null &&
+          detail.reversedByMovementId === null &&
+          canReverseReceipts(me?.role) && (
+          <div>
+            <Button type="button" variant="outline" onClick={() => setReversing(true)}>
+              <Undo2 className="size-4" aria-hidden />
+              {label("reverse-stock-receipt")}
+            </Button>
+          </div>
+        )}
+      </div>
+      {reversing && detail !== undefined && detail.valueMinor !== null && (
         <ReverseReceiptForm
-          surface="panel"
-          back={{ label: title, onBack: () => setReversing(false) }}
           receipt={{
             id: detail.id,
             partName: detail.item.name,
@@ -258,43 +288,8 @@ export function ReceiptPanel({
           onDone={() => setReversing(false)}
           onDismiss={() => setReversing(false)}
         />
-      ) : (
-        <>
-          <FormPanelHeader
-            title={title}
-            description={detail === undefined ? undefined : <RecordNumber>{`#${detail.movementNumber}`}</RecordNumber>}
-          />
-          <div className="flex flex-col gap-4 p-4">
-            {movement.isError ? (
-              <ErrorState
-                message={t("stock.receipt.loadFailed")}
-                retryLabel={t("stock.parts.retry")}
-                onRetry={() => void movement.refetch()}
-              />
-            ) : detail === undefined ? (
-              <LoadingState label={t("stock.receipt.loading")} />
-            ) : (
-              <ReceiptFacts
-                detail={detail}
-                canReadEntry={canReadFinanceEntries(me?.role, me?.enabledModules)}
-                onOpen={onOpen}
-              />
-            )}
-            {detail?.kind === "RECEIPT" &&
-              detail.purchaseOrder === null &&
-              detail.reversedByMovementId === null &&
-              canReverseReceipts(me?.role) && (
-              <div>
-                <Button type="button" variant="outline" onClick={() => setReversing(true)}>
-                  <Undo2 className="size-4" aria-hidden />
-                  {label("reverse-stock-receipt")}
-                </Button>
-              </div>
-            )}
-          </div>
-        </>
       )}
-    </FormPanel>
+    </RecordSheet>
   );
 }
 

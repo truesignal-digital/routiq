@@ -120,7 +120,7 @@ it("follows a reference by pushing history, so Back returns to the record", asyn
   await screen.findByRole("dialog", { name: /Brake repair/ });
 });
 
-it("opens a step's form inside the panel, submits it pinned to the record, and closes on success", async () => {
+it("opens a step's form in a dialog over the record, submits it pinned to the record, and closes on success", async () => {
   const recorded = await openVehicle(`/assets/${ASSET_ID}?panel=work_order:${WORK_ORDER_ID}`, scenario);
   const user = userEvent.setup();
   const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
@@ -129,8 +129,9 @@ it("opens a step's form inside the panel, submits it pinned to the record, and c
 
   await user.click(within(panel).getByRole("button", { name: "Complete work" }));
   const form = await screen.findByRole("dialog", { name: "Complete work" });
-  // One overlay: the form replaced the record's page, it did not stack a second dialog.
+  // The record stays readable behind the form; only the form is there to act on.
   expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  expect(document.body.textContent).toContain("Brake repair: replace pads and air valve");
   // The way back returns to the record, with nothing sent.
   await user.click(within(form).getByRole("button", { name: `Back to Work order ${WO_REF}` }));
   await screen.findByRole("dialog", { name: /Brake repair/ });
