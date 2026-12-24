@@ -25,6 +25,7 @@ import { manualCategories } from "../categories/manual.js";
 import { useCategories } from "../categories/useCategories.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
+import { showsDashboardOverview } from "../dashboard/cards.js";
 import { formatMonth, localizedLabel } from "../lib/format.js";
 import { useMoneyRefresh } from "../lib/useMoneyRefresh.js";
 import { useAssetRegistrationReference } from "../reference/asset-registration.js";
@@ -244,7 +245,13 @@ export function RecordEntryForm({
     }
     if (!result.ok) return result;
     committed.current = { outcome: result.outcome, branchCode };
-    return { ...result, extraLines: createdElsewhereNotice({ branchCode })?.extraLines };
+    const extraLines = [...(createdElsewhereNotice({ branchCode })?.extraLines ?? [])];
+    // Their Home is their own work, with the entries that still need a receipt.
+    const homeIsTheirWork = me !== undefined && !showsDashboardOverview(me.role, me.enabledModules);
+    if (homeIsTheirWork && result.outcome.warnings.includes("EVIDENCE_MISSING")) {
+      extraLines.push(t("finance.record.receiptOnHome", { list: t("dashboard.mine.missingReceipts") }));
+    }
+    return { ...result, extraLines };
   }
 
   const schema = useMemo(() => entryValues({ askBranch, askReason: lateCost }), [askBranch, lateCost]);
@@ -321,6 +328,13 @@ export function RecordEntryForm({
   }, [askBranch, pickedBranchCode, form]);
 
   const categories = useCategories(direction === "EXPENSE" ? "EXPENSE_CATEGORY" : "REVENUE_CATEGORY");
+  const choices = manualCategories(categories.data ?? [], editing?.category.code);
+  const onlyCategory = choices.length === 1 ? choices[0]?.code : undefined;
+  useEffect(() => {
+    if (onlyCategory !== undefined && form.getValues("categoryCode") === undefined) {
+      form.setValue("categoryCode", onlyCategory);
+    }
+  }, [onlyCategory, form]);
   // role-config: only the ledger readers may read the months; for the others the form stays silent.
   const periods = usePeriods(editing === undefined && canReadFinance(me?.role, me?.enabledModules));
   const waitsForReopen = editing === undefined && postingWaitsForReopen(periods.data, day);
@@ -402,7 +416,7 @@ export function RecordEntryForm({
         label={t("finance.record.categoryLabel")}
         placeholder={t("finance.record.chooseCategory")}
         disabled={categories.isPending || categories.isError}
-        options={manualCategories(categories.data ?? [], editing?.category.code).map((category) => ({
+        options={choices.map((category) => ({
           value: category.code,
           label: localizedLabel(category),
         }))}

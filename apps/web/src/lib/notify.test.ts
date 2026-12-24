@@ -63,9 +63,9 @@ describe("command notifications", () => {
     expect(mocks.add).toHaveBeenCalledOnce();
     expect(mocks.add).toHaveBeenCalledWith({
       type: "success",
-      title: "Entry recorded and posted",
+      title: "Entry recorded and counted",
       description:
-        "The month of this date is locked, so the entry was posted in the current month. It keeps its own date.\n" +
+        "The month of this date is locked, so the entry counts in the current month. It keeps its own date.\n" +
         "Attach the receipt when you have it.",
     });
   });
@@ -134,9 +134,9 @@ describe("command notifications", () => {
       type: "success",
       // The domain still names the outcome: where a record landed does not
       // cancel what happened to it, so the caller's line joins the warnings.
-      title: "Entry recorded and posted",
+      title: "Entry recorded and counted",
       description:
-        "The month of this date is locked, so the entry was posted in the current month. It keeps its own date.\n" +
+        "The month of this date is locked, so the entry counts in the current month. It keeps its own date.\n" +
         "Saved in Yaoundé",
       actionProps: { children: "View", onClick },
     });

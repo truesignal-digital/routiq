@@ -684,7 +684,8 @@
       "paidToLabel": "Paid to",
       "receivedFromLabel": "Received from",
       "receiptLabel": "Photo of the receipt",
-      "whenEmpty": "{value} if you leave this empty."
+      "whenEmpty": "{value} if you leave this empty.",
+      "receiptOnHome": "The receipt is still missing. You can add it from Home, under “{list}”."
     },
     "entries": {
       "title": "Money",

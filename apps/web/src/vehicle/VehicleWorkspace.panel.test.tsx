@@ -356,7 +356,7 @@ it("lists the lines awaiting review among the costs the actual cost counts (#612
   const costs = within(panel).getByRole("heading", { name: "Costs" }).closest("section");
   expect(costs).not.toBeNull();
   const line = within(costs as HTMLElement).getByText("DLA-2026-00031").closest("li");
-  expect(within(line as HTMLElement).getByText("Awaiting review")).toBeTruthy();
+  expect(within(line as HTMLElement).getByText("To approve")).toBeTruthy();
   expect(within(panel).queryByText("No costs posted against this work order.")).toBeNull();
   expect(within(panel).queryByText(/not counted in the posted costs/)).toBeNull();
 });
@@ -516,11 +516,11 @@ it("opens a receipt through the entry's own route, never the generic artifact ro
 });
 
 it.each([
-  ["FINANCE_APPROVES", "Waiting on Finance to review it."],
-  ["FINANCE_PEER_APPROVES", "Waiting on another Finance member or the Director to review it."],
-  ["DIRECTION_APPROVES", "Waiting on the Director to review it."],
+  ["FINANCE_APPROVES", "To approve by Finance."],
+  ["FINANCE_PEER_APPROVES", "To approve by another Finance member or the Director."],
+  ["DIRECTION_APPROVES", "To approve by the Director."],
   // #645: no role on the chain decides it, so no role is named.
-  ["WAITS", "Waiting on an approver to review it."],
+  ["WAITS", "To approve by an approver."],
 ] as const)("says who reviews a waiting entry on its record (#542, %s)", async (approver, sentence) => {
   await openVehicle(`/assets/${ASSET_ID}/money?panel=entry:${ENTRY_ID}`, {
     role: "ADMIN",
