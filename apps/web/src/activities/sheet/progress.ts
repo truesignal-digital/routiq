@@ -9,7 +9,7 @@ import {
   type SheetFormValues,
 } from "./form.js";
 
-/** The sheet's sections, top to bottom, as Record a sheet lays them out. */
+/** The sheet's sections, top to bottom, as Record a trip lays them out. */
 export const SHEET_SECTIONS = ["vehicle", "references", "crew", "legs", "flavour", "money"] as const;
 export type SheetSectionId = (typeof SHEET_SECTIONS)[number];
 

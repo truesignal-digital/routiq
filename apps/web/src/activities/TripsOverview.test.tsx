@@ -103,8 +103,23 @@ describe("Trips › Overview (#665)", () => {
 
   it("leaves fuel out while Money is off: not counted is never none", async () => {
     renderWith({ ...SUMMARY, closedMissing: { fuel: null, km: 2 } });
-    expect(await screen.findByText("2 without km")).toBeTruthy();
+    expect(await screen.findByText("2 without km · fuel not counted: Money is off")).toBeTruthy();
     expect(screen.queryByText(/without fuel/)).toBeNull();
+  });
+
+  it.each([
+    [{ fuel: 1, km: 2 }, "1 without fuel · 2 without km"],
+    [{ fuel: 1, km: 0 }, "1 without fuel"],
+    [{ fuel: 0, km: 2 }, "2 without km"],
+    [{ fuel: null, km: 0 }, "Fuel not counted: Money is off"],
+    [{ fuel: 0, km: 0 }, null],
+  ])("names only what is missing in the tile: %o", async (closedMissing, words) => {
+    const { container } = renderWith({ ...SUMMARY, closedMissing });
+    await screen.findByText("5 still open");
+    const text = container.querySelector("[data-metric=incomplete]")?.textContent ?? "";
+    if (words === null) expect(text).not.toMatch(/without|counted/);
+    else expect(text).toContain(words);
+    expect(text).not.toMatch(/\b0 without/);
   });
 
   it("says Not recorded for the week's km when no leg carries a distance", async () => {
@@ -156,7 +171,8 @@ describe("Trips › Overview (#665)", () => {
 
   it("says once what the figures leave out, with no summary repeating the tiles", async () => {
     const { container } = renderWith({ ...SUMMARY, notice: { today: "2026-10-09", schedule: "MONDAY_AND_MONTH_START", scheduledOn: "2026-10-05", scheduledToday: null, changes: [] } });
-    expect(await screen.findByText("Closed activities missing data: 3 without fuel and 2 without km.")).toBeTruthy();
+    expect(await screen.findAllByText(/without fuel · /)).toHaveLength(1);
+    expect(screen.queryByText(/missing data:/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Show summary" })).toBeNull();
     expect(container.querySelectorAll("[data-slot=card-description]")).toHaveLength(0);
   });

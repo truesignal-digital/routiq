@@ -267,7 +267,7 @@ describe("activity sheet capture", () => {
     await pickFirstOption(user, "Category of line 1");
     await user.type(screen.getByLabelText("Amount of line 1"), "480000");
 
-    await user.click(screen.getByRole("button", { name: "Record sheet" }));
+    await user.click(screen.getByRole("button", { name: "Record activity" }));
 
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledOnce());
     expect(mocks.submit.mock.calls[0]?.[0]?.name).toBe("record-journey-sheet");
@@ -302,7 +302,7 @@ describe("activity sheet capture", () => {
     await user.type(screen.getByLabelText("Cargo"), "Bagged cement");
     await user.type(screen.getByLabelText("Weight (kg)"), "28000");
 
-    await user.click(screen.getByRole("button", { name: "Record sheet" }));
+    await user.click(screen.getByRole("button", { name: "Record activity" }));
 
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledOnce());
     expect(mocks.submit.mock.calls[0]?.[0]?.name).toBe("record-haulage-job-sheet");
@@ -324,15 +324,15 @@ describe("activity sheet capture", () => {
     const user = userEvent.setup({ delay: 1 });
     // A driver's sheet opens with no money line at all (#570).
     renderScreen();
-    expect(await screen.findByText("No expense on this sheet yet.")).toBeTruthy();
+    expect(await screen.findByText("No expense entered yet.")).toBeTruthy();
     expect(screen.queryByText(/revenue or expense/)).toBeNull();
     cleanup();
 
     // A manager's passenger sheet opens with one revenue line; removing it empties the section.
     renderScreen(manager);
     await user.click(await screen.findByRole("button", { name: "Remove line 1" }));
-    expect(await screen.findByText("No revenue or expense on this sheet.")).toBeTruthy();
-    expect(screen.queryByText("No expense on this sheet yet.")).toBeNull();
+    expect(await screen.findByText("No revenue or expense entered yet.")).toBeTruthy();
+    expect(screen.queryByText("No expense entered yet.")).toBeNull();
   });
 
   it("names the money lines still waiting for an approver", async () => {
@@ -357,12 +357,12 @@ describe("activity sheet capture", () => {
     await pickFirstOption(user, "Category of line 1");
     await user.type(screen.getByLabelText("Amount of line 1"), "480000");
 
-    await user.click(screen.getByRole("button", { name: "Record sheet" }));
+    await user.click(screen.getByRole("button", { name: "Record activity" }));
 
     await waitFor(() =>
       expect(mocks.toastAdd).toHaveBeenCalledWith({
         type: "success",
-        title: "Sheet recorded",
+        title: "Activity recorded",
         description: "1 line to approve",
       }),
     );
@@ -389,7 +389,7 @@ describe("activity sheet capture", () => {
     await waitFor(() =>
       expect(mocks.toastAdd).toHaveBeenCalledWith({
         type: "success",
-        title: "Sheet recorded and activity closed",
+        title: "Activity recorded and closed",
       }),
     );
     expect(mocks.navigate).toHaveBeenCalledWith({
@@ -428,7 +428,7 @@ describe("activity sheet capture", () => {
       await fillMinimalSheet(user);
       await pickFirstOption(user, "Category of line 1");
       await user.type(screen.getByLabelText("Amount of line 1"), "25000");
-      await user.click(screen.getByRole("button", { name: "Record sheet" }));
+      await user.click(screen.getByRole("button", { name: "Record activity" }));
 
       await waitFor(() => expect(mocks.submit).toHaveBeenCalledOnce());
       const parsed = recordJourneySheetPayload.safeParse(submittedPayload());
@@ -452,7 +452,7 @@ describe("activity sheet capture", () => {
   it("offers no capture surface to a viewer", () => {
     renderScreen({ ...clerk, role: "CASHIER" });
 
-    expect(screen.queryByRole("button", { name: "Record sheet" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Record activity" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Record and close" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Passenger transport" })).toBeNull();
   });
@@ -476,7 +476,7 @@ describe("activity sheet capture", () => {
       expect(screen.queryByLabelText("Seats sold")).toBeNull();
 
       await fillMinimalSheet(user);
-      await user.click(screen.getByRole("button", { name: "Record sheet" }));
+      await user.click(screen.getByRole("button", { name: "Record activity" }));
 
       await waitFor(() => expect(mocks.submit).toHaveBeenCalled());
       expect(mocks.submit.mock.calls[0]?.[0]?.name).toBe("record-haulage-job-sheet");
@@ -586,7 +586,7 @@ describe("activity sheet capture", () => {
   });
 });
 
-describe("Record a sheet in the form page frame (#663)", () => {
+describe("Record a trip in the form page frame (#663)", () => {
   const soFar = () => screen.getByRole("complementary", { name: "So far" });
   const footer = () => {
     const element = document.querySelector<HTMLElement>("[data-slot=form-page-footer]");
@@ -616,7 +616,7 @@ describe("Record a sheet in the form page frame (#663)", () => {
     expect(within(crew).getByText("Not started")).toBeTruthy();
     expect(within(footer()).getAllByRole("button").map((button) => button.textContent)).toEqual([
       "Record and close",
-      "Record sheet",
+      "Record activity",
     ]);
   }, FULL_SHEET_TIMEOUT_MS);
 

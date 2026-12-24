@@ -1116,7 +1116,7 @@
     "loadFailed": "We couldn't load activities. Please retry.",
     "loading": "Loading activities…",
     "retry": "Try again",
-    "emptyHint": "No activities yet. Recorded sheets will appear here.",
+    "emptyHint": "No activities yet. The ones you record will appear here.",
     "branchEmptyHint": "No activity for this branch.",
     "loadMore": "Load more",
     "status": {
@@ -1324,7 +1324,7 @@
       }
     },
     "registerPerson": {
-      "description": "Register a driver, conductor or mechanic without leaving the sheet.",
+      "description": "Register a driver, conductor or mechanic without leaving this page.",
       "nameLabel": "Full name",
       "namePlaceholder": "e.g. Amadou Bello",
       "roleLabel": "Usual role",
@@ -1334,8 +1334,8 @@
     },
     "notify": {
       "success": {
-        "sheetRecorded": "Sheet recorded",
-        "sheetRecordedAndClosed": "Sheet recorded and activity closed",
+        "sheetRecorded": "Activity recorded",
+        "sheetRecordedAndClosed": "Activity recorded and closed",
         "closed": "Activity closed",
         "reopened": "Activity reopened",
         "substituted": "Asset substituted",
@@ -1360,7 +1360,7 @@
       "pendingEntries": "{count, plural, one {# line to approve} other {# lines to approve}}"
     },
     "record": {
-      "templateLegend": "Sheet type",
+      "templateLegend": "Form type",
       "sections": {
         "references": "References",
         "vehicle": "Vehicle and meters",
@@ -1382,7 +1382,7 @@
       "clientReferenceLabel": "Client ref. (optional)",
       "clientReferencePlaceholder": "Order or docket number",
       "descriptionLabel": "Notes (optional)",
-      "descriptionPlaceholder": "Anything else the sheet says",
+      "descriptionPlaceholder": "Anything else to say",
       "primaryAssetLabel": "Primary asset",
       "chooseAsset": "Choose an asset",
       "startedAtLabel": "Departure",
@@ -1472,8 +1472,8 @@
         "addRevenue": "Add revenue",
         "addExpense": "Add expense",
         "remove": "Remove line {position}",
-        "empty": "No revenue or expense on this sheet.",
-        "emptyExpensesOnly": "No expense on this sheet yet.",
+        "empty": "No revenue or expense entered yet.",
+        "emptyExpensesOnly": "No expense entered yet.",
         "revenue": "Revenue",
         "expense": "Expense",
         "categoryLabel": "Category",
@@ -1493,7 +1493,7 @@
         "personLabel": "Person (optional)",
         "choosePerson": "No person",
         "attributeLabel": "Charge to this activity",
-        "attributeHint": "Clear this when the money belongs to the asset rather than the activity: a repair stays off the sheet.",
+        "attributeHint": "Clear this when the money belongs to the asset rather than the activity: a repair does not count in the activity.",
         "rowAttribute": "Charge line {position} to this activity",
         "rowDirection": "Direction of line {position}",
         "rowCategory": "Category of line {position}",
@@ -1561,7 +1561,10 @@
         "emptyKmSame": "Same as {period}",
         "emptyKmUnknown": "{km, number} km without a load not counted",
         "emptyKmChangeUnknown": "{change} · {km, number} km without a load not counted",
-        "emptyKmInfo": "Km of legs recorded empty ÷ km of legs with a load recorded, {period}. Km whose load nobody recorded are left out."
+        "emptyKmInfo": "Km of legs recorded empty ÷ km of legs with a load recorded, {period}. Km whose load nobody recorded are left out.",
+        "missingFuel": "{fuel, number} without fuel",
+        "fuelNotCounted": "Fuel not counted: Money is off",
+        "missingKmFuelNotCounted": "{km, number} without km · fuel not counted: Money is off"
       },
       "weeks": {
         "title": "Activities per week",
@@ -1595,9 +1598,6 @@
         "withoutRoute": "{count, plural, one {# closed activity has} other {# closed activities have}} no leg, so no route.",
         "empty": "No route has km and revenue in this period.",
         "more": "{count, plural, one {# more route} other {# more routes}}"
-      },
-      "summary": {
-        "counted": "{fuelCounted, select, yes {Closed activities missing data: {fuel, number} without fuel and {km, number} without km.} other {Closed activities missing data: {km, number} without km. Fuel is not counted: Money is off.}}"
       }
     }
   },
@@ -1732,10 +1732,8 @@
       "otherBranchesCost": "Recorded in other branches",
       "loading": "Loading the chronology…",
       "loadFailed": "Could not load the chronology. Please try again.",
-      "preventive": "Preventive — no problem",
       "linkedIssue": "Linked problem",
-      "unavailableTitle": "Asset grounded",
-      "unavailableHint": "Only a return to service reopens availability."
+      "unavailableTitle": "Asset grounded"
     },
     "notify": {
       "success": {
@@ -1806,9 +1804,6 @@
         "monthHeader": "Month",
         "valueHeader": "Days off the road",
         "loadFailed": "Could not load the days off the road."
-      },
-      "summary": {
-        "counted": "Repair time and cost over the last {days, number} days, from {count, plural, =0 {no completed work order} one {# completed work order} other {# completed work orders}}."
       }
     },
     "refusal": {
@@ -2739,7 +2734,7 @@
       "activity-created": "Activity created",
       "activity-closed": "Activity closed",
       "activity-reopened": "Activity reopened",
-      "activity-sheet_recorded": "Sheet recorded",
+      "activity-sheet_recorded": "Activity recorded",
       "activity-asset_substituted": "Asset substituted",
       "movement_leg-recorded": "Leg recorded",
       "meter_reading-recorded": "Meter reading recorded",
@@ -3152,10 +3147,10 @@
       "submitting": "Substituting…"
     },
     "record-journey-sheet": {
-      "label": "Record a sheet",
-      "submit": "Record sheet",
+      "label": "Record an activity",
+      "submit": "Record activity",
       "submitting": "Recording…",
-      "short": "Sheet",
+      "short": "Activity",
       "close": {
         "label": "Record and close",
         "submit": "Record and close",
@@ -3163,8 +3158,8 @@
       }
     },
     "record-haulage-job-sheet": {
-      "label": "Record a sheet",
-      "submit": "Record sheet",
+      "label": "Record an activity",
+      "submit": "Record activity",
       "submitting": "Recording…"
     },
     "record-expense": {
@@ -4051,7 +4046,7 @@
         "activity-created": "Activity {number} started",
         "activity-closed": "Activity {number} closed",
         "activity-reopened": "Activity {number} reopened",
-        "activity-sheet_recorded": "Sheet {number} recorded",
+        "activity-sheet_recorded": "Activity {number} recorded",
         "activity-asset_substituted": "Vehicle substituted on activity {number}",
         "movement_leg-recorded": "Leg recorded on activity {number}",
         "meter_reading-recorded": "{readingType, select, HOURS {Hour meter {value, number} h} other {Odometer {value, number} km}}",
@@ -4241,7 +4236,7 @@
         "description": "Ends the grounding once the repair is completed. After a safety-critical problem, whoever vouched for the repair cannot release."
       },
       "start-trip": {
-        "description": "Opens the sheet with this vehicle as the main vehicle."
+        "description": "Opens the form with this vehicle already chosen."
       },
       "change-custodian": {
         "description": "The person who regularly drives the vehicle. Each activity can still name another driver."
@@ -4860,7 +4855,8 @@
       "other": "{who} {count, plural, one {repairs} other {repair}} it next.",
       "then": "Then {who} {count, plural, one {repairs} other {repair}} it.",
       "you": "You can repair it.",
-      "nobody": "Nobody in the company can repair it yet."
+      "nobody": "Nobody in the company can repair it yet.",
+      "thenYou": "Then you can repair it."
     },
     "release": {
       "other": "The asset cannot be used until {who} {count, plural, one {puts} other {put}} it back in service.",

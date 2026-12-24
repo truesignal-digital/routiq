@@ -105,7 +105,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await todo.getByRole("button", { name: t("Saisir une dépense", "Record expense"), exact: true }).click();
 
   const form = page.getByRole("dialog").last();
-  await form.getByRole("combobox", { name: t("Catégorie", "Category") }).click();
+  await form.getByRole("combobox", { name: t("Pour quoi", "What for") }).click();
   await page.getByRole("option", { name: t("Réparations", "Repairs") }).click();
   await form.getByLabel(t("Montant (FCFA)", "Amount (FCFA)")).fill("62000");
   const reason = form.getByLabel(t("Raison", "Reason"), { exact: true });

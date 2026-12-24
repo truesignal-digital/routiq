@@ -1,7 +1,7 @@
 import type { DriveScript } from "../browser.js";
 
 /**
- * One page width (#658): money entry, trip, truck, Record a sheet, Register a
+ * One page width (#658): money entry, trip, truck, Record a trip, Register a
  * truck, Company settings and My settings all sit in the page frame, and its
  * content box is the same width on each: at most 1 200 px, centred, inside
  * 24 px gutters (16 on a phone). Measures the content width and left edge of
@@ -25,7 +25,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
     { route: `/finance/entries/${entry.id}`, name: t("Écriture", "Money entry") },
     { route: `/activities/${trip.id}`, name: t("Trajet", "Trip detail") },
     { route: `/assets/${truck.id}`, name: t("Camion", "Truck page") },
-    { route: "/activities/record", name: t("Saisir une feuille", "Record a sheet") },
+    { route: "/activities/record", name: t("Saisir un trajet", "Record a trip") },
     { route: "/assets/new", name: t("Enregistrer un camion", "Register a truck") },
     { route: "/more/company", name: t("Paramètres de l'entreprise", "Company settings") },
     { route: "/my-settings", name: t("Mes paramètres", "My settings") },

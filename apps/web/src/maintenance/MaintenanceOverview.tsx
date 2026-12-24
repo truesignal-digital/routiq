@@ -45,11 +45,6 @@ export function MaintenanceOverview() {
       {tiles !== undefined && (
         <MetricStrip tiles={tiles} isPending={summaryQuery.isPending} isError={summaryQuery.isError} />
       )}
-      {summary !== undefined && (
-        <p data-slot="maintenance-counted" className="text-sm text-muted-foreground">
-          {t("maintenance.overview.summary.counted", { days: summary.repairWindowDays, count: summary.repairsCounted })}
-        </p>
-      )}
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Maintenance off: no day is counted off the road, so the chart goes. */}
         {(usageQuery.isPending || usageQuery.isError || usageQuery.data?.offRoadByMonth != null) && (

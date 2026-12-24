@@ -16,7 +16,7 @@ import { leaveConfirmation, reportProblem } from "../report-problem.js";
  * As the passenger company's Administrateur: the same in its own word, and
  * emptying the trip sheet's revenue line leaves "No revenue or expense on this
  * sheet." As the driver: the trip sheet opens with no money line (#570) and
- * says "No expense on this sheet yet." (#573).
+ * says "No expense entered yet." (#573).
  * Mutates the slot (VH003); reset with `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:wording-batch-2 --role technician --lang en --reel
  */
@@ -209,7 +209,7 @@ async function tripHistory(ctx: DriveContext, label: string, word: string) {
 async function openSheet(ctx: DriveContext) {
   const { page, t, quiet, nav } = ctx;
   await nav("/activities/record");
-  await page.getByRole("heading", { level: 1, name: t("Saisir une fiche", "Record a sheet") }).waitFor();
+  await page.getByRole("heading", { level: 1, name: t("Saisir un trajet", "Record a trip") }).waitFor();
   await quiet();
   return page.getByRole("button", { name: t("Retirer la ligne 1", "Remove line 1"), exact: true });
 }
@@ -220,12 +220,12 @@ async function managerEmptySheet(ctx: DriveContext) {
   const remove = await openSheet(ctx);
   // The manager's passenger sheet opens with one revenue line; removing it empties the section.
   await remove.click();
-  const empty = page.getByText(t("Aucune recette ni dépense sur cette fiche.", "No revenue or expense on this sheet."), {
+  const empty = page.getByText(t("Aucune recette ni dépense saisie pour l'instant.", "No revenue or expense entered yet."), {
     exact: true,
   });
   await empty.waitFor({ timeout: 10_000 });
   await empty.scrollIntoViewIfNeeded();
-  const driverWords = t("Aucune dépense sur cette fiche pour l'instant.", "No expense on this sheet yet.");
+  const driverWords = t("Aucune dépense saisie pour l'instant.", "No expense entered yet.");
   if ((await page.getByText(driverWords).count()) > 0) {
     throw new Error("the manager's empty sheet uses the driver's wording");
   }
@@ -242,7 +242,7 @@ async function driverEmptySheet(ctx: DriveContext) {
   const remove = await openSheet(ctx);
   // #570: the driver's sheet opens with no money line at all.
   if ((await remove.count()) > 0) throw new Error("the driver's sheet opened with a money line");
-  const empty = page.getByText(t("Aucune dépense sur cette fiche pour l'instant.", "No expense on this sheet yet."), {
+  const empty = page.getByText(t("Aucune dépense saisie pour l'instant.", "No expense entered yet."), {
     exact: true,
   });
   await empty.waitFor({ timeout: 10_000 });

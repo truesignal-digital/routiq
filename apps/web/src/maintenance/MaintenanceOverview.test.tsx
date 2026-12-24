@@ -148,7 +148,7 @@ describe("Maintenance › Overview (#665)", () => {
     await vi.waitFor(() => expect(container.querySelector("[data-slot=days-off-road]")).toBeNull());
   });
 
-  it("says each figure once: the tiles, then what they were counted from, and no summary over them", async () => {
+  it("says each figure once: the tiles with what they were counted from, and no sentence or summary beside them", async () => {
     const { container } = renderWith({
       ...SUMMARY,
       notice: {
@@ -161,7 +161,8 @@ describe("Maintenance › Overview (#665)", () => {
         ],
       },
     });
-    await screen.findByText("Repair time and cost over the last 90 days, from 4 completed work orders.");
+    await screen.findByText("4 repairs in the last 90 days");
+    expect(screen.queryByText(/^Repair time and cost/)).toBeNull();
     expect(container.querySelector("[data-slot=overview-summary]")).toBeNull();
     expect(screen.queryByRole("button", { name: "Show summary" })).toBeNull();
     // The vehicle off the road is named by its tile.
