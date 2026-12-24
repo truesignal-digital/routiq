@@ -57,7 +57,11 @@ async function manager(ctx: Ctx) {
     idle: { count: number } | null;
   };
   const comingUp = (await apiGet("/v1/coming-up?days=30")).body as { rows: Array<{ code: string }> };
-  const due = comingUp.rows.filter((row) => row.code === "DOCUMENT_DUE").length;
+  const todo = (await apiGet("/v1/todo")).body as { rows: Array<{ code: string }> };
+  // The tile and the tab it opens both count the expired papers with the due ones.
+  const due =
+    comingUp.rows.filter((row) => row.code === "DOCUMENT_DUE").length +
+    todo.rows.filter((row) => row.code === "DOCUMENT_EXPIRED").length;
   log(`api: can drive ${fleet.canDrive}/${fleet.total}, grounded ${fleet.grounded?.count}, idle ${fleet.idle?.count}, documents due ${due}`);
 
   await openPage(ctx, "Camions", "Trucks", "/assets");
@@ -96,11 +100,11 @@ async function manager(ctx: Ctx) {
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: /^(Vue d'ensemble|Overview)/ }).click();
   await page.waitForURL((url) => url.pathname === "/assets");
   await page.locator("[data-metric='documents-due'] a").click();
-  await page.waitForURL((url) => url.pathname === "/assets/documents" && url.searchParams.get("expiry") === "DUE_30");
+  await page.waitForURL((url) => url.pathname === "/assets/documents");
   await quiet();
-  if ((await rowsShown(page)) !== due) throw new Error(`Documents tab lists ${await rowsShown(page)} papers due, Coming up says ${due}`);
+  if ((await rowsShown(page)) !== due) throw new Error(`Documents tab lists ${await rowsShown(page)} papers, the two reads hold ${due} expired or due`);
   await shot("trucks-documents", {
-    caption: "Documents due opens the Documents tab on the papers due in 30 days, from the same Coming up read",
+    caption: "Documents due opens the Documents tab on the expired papers and those due in 30 days, the same rows the tile counts",
     highlight: page.locator("[data-slot='fleet-documents']"),
   });
 
@@ -175,9 +179,8 @@ async function technician(ctx: Ctx) {
     const path = new URL(request.url()).pathname;
     if (path.startsWith("/v1/finance")) moneyReads.push(path);
   });
-  // Signing in lands on Home's address (the drive then visits My settings for
-  // the language); the technician's Home is the workshop's Overview.
-  await (await openSidebar(page)).getByRole("link", { name: ctx.t("Tableau de bord", "Dashboard"), exact: true }).click();
+  // The technician has no Dashboard; signing in opens the workshop's Overview.
+  await (await openSidebar(page)).getByRole("link", { name: "Maintenance" }).click();
   await page.waitForURL((url) => url.pathname === "/maintenance");
   await page.getByRole("heading", { level: 1, name: "Maintenance" }).waitFor();
   await page.locator("[data-slot='maintenance-overview'] [data-slot='metric-strip'][data-state='ready']").waitFor();
