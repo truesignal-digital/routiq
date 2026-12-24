@@ -12,6 +12,7 @@ import { recordNumberText } from "@/lib/record-number.js";
 import { useIssueCategoryLabel } from "./issue-category.js";
 import { NotRecorded } from "@/components/not-recorded.js";
 import type { WorkOrderMoneyShown } from "./permissions.js";
+import { isActiveWorkOrder } from "./status.js";
 
 function AssetCell({
   asset,
@@ -79,7 +80,7 @@ export function useWorkOrderColumns(money: WorkOrderMoneyShown): DataTableColumn
         },
         cell: ({ row }) => (
           <span className="flex items-center gap-1.5 whitespace-normal">
-            {row.original.issue?.safetyCritical === true && (
+            {row.original.issue?.safetyCritical === true && isActiveWorkOrder(row.original.status) && (
               <ShieldAlert
                 className="size-3.5 shrink-0 text-destructive"
                 aria-label={t("maintenance.issues.safetyCritical")}
@@ -151,6 +152,26 @@ export function useWorkOrderColumns(money: WorkOrderMoneyShown): DataTableColumn
   );
 }
 
+/** What an open problem means for the vehicle now; a settled one says nothing. */
+function IssueMarks({ issue }: { issue: IssueListItem }) {
+  const { t } = useTranslation();
+  if (issue.status !== "OPEN") return null;
+  return (
+    <>
+      {issue.safetyCritical && (
+        <StatusBadge tone="danger" icon={ShieldAlert}>
+          {t("maintenance.issues.safetyCritical")}
+        </StatusBadge>
+      )}
+      {issue.assetUnavailable && (
+        <StatusBadge tone="warning" icon={TriangleAlert}>
+          {t("maintenance.issues.unavailable")}
+        </StatusBadge>
+      )}
+    </>
+  );
+}
+
 export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
@@ -181,30 +202,15 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
       {
         id: "description",
         header: t("maintenance.issues.columns.description"),
-        meta: { phone: "title", label: t("maintenance.issues.columns.description") },
-        cell: ({ row }) => <span className="line-clamp-2 whitespace-normal">{row.original.description}</span>,
-      },
-      {
-        id: "safetyCritical",
-        // Blank when neither badge applies, so the phone row drops the "—".
-        accessorFn: (issue) =>
-          issue.safetyCritical || issue.assetUnavailable ? true : null,
-        header: t("maintenance.issues.columns.safety"),
-        meta: { phone: "status", label: t("maintenance.issues.columns.safety") },
+        meta: {
+          phone: "title",
+          label: t("maintenance.issues.columns.description"),
+          phoneText: (issue) => issue.description,
+        },
         cell: ({ row }) => (
-          <span className="flex flex-wrap items-center gap-1.5">
-            {row.original.safetyCritical && (
-              <StatusBadge tone="danger" icon={ShieldAlert}>
-                {t("maintenance.issues.safetyCritical")}
-              </StatusBadge>
-            )}
-            {/* Availability, not lifecycle: a grounded truck can still be
-                IN_SERVICE, and only a release re-opens it (§3.4). */}
-            {row.original.assetUnavailable && (
-              <StatusBadge tone="warning" icon={TriangleAlert}>
-                {t("maintenance.issues.unavailable")}
-              </StatusBadge>
-            )}
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-normal">
+            <span className="line-clamp-2">{row.original.description}</span>
+            <IssueMarks issue={row.original} />
           </span>
         ),
       },
@@ -220,6 +226,10 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
           return (
             <span className="flex flex-col items-start gap-1">
               <IssueStatusBadge issue={row.original} />
+              {/* A phone row's title is one cut line, so the marks go here. */}
+              <span className="flex flex-col items-start gap-1 empty:hidden sm:hidden">
+                <IssueMarks issue={row.original} />
+              </span>
               {row.original.status !== "OPEN" && closingWords !== null && (
                 <span className="text-xs text-muted-foreground">{closingWords}</span>
               )}

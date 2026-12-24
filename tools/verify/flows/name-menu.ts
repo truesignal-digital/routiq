@@ -34,7 +34,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await page.getByRole("button", { name: t("Sombre", "Dark"), exact: true }).click();
   await quiet();
   await shot("dark", { caption: "Appearance → Dark applies at once" });
-  await page.getByRole("button", { name: t("Comme le téléphone", "Same as phone"), exact: true }).click();
+  await page.getByRole("button", { name: t("Comme cet appareil", "Same as this device"), exact: true }).click();
 
   // Not ctx.nav: it waits for the URL it was given, and /more never stays.
   await page.evaluate(() => {

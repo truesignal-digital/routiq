@@ -65,4 +65,24 @@ describe("RegisterPersonForm", () => {
       branchCode: "YDE",
     });
   });
+
+  it("takes the branch of the form that opened it, without asking, and hands back the new person", async () => {
+    branches = [DOUALA, YAOUNDE];
+    const client = fakeClient();
+    const onDone = vi.fn();
+    const onDismiss = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RegisterPersonForm branchCode="YDE" client={client} onDone={onDone} onDismiss={onDismiss} />
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    expect(screen.queryByRole("radio", { name: "Yaoundé" })).toBeNull();
+    await user.type(screen.getByLabelText("Full name"), "Sali Ahmadou");
+    await user.click(screen.getByRole("button", { name: "Register person" }));
+
+    await waitFor(() => expect(onDismiss).toHaveBeenCalled());
+    expect(client.seen[0]?.payload).toMatchObject({ displayName: "Sali Ahmadou", branchCode: "YDE" });
+    expect(onDone).toHaveBeenCalledWith(expect.any(String));
+  });
 });

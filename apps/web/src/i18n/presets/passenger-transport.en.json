@@ -93,11 +93,7 @@
       "exceptionsHint": "The trip is closed, but the following are missing:"
     },
     "columns": {
-      "activityNumber": "Trip no.",
-      "primaryAsset": "Primary vehicle"
-    },
-    "filters": {
-      "asset": "Vehicle"
+      "activityNumber": "Trip no."
     },
     "viewer": {
       "open": "Open trip"
@@ -132,17 +128,12 @@
     },
     "record": {
       "activityTypeLabel": "Trip type",
-      "primaryAssetLabel": "Primary vehicle",
-      "chooseAsset": "Choose a vehicle",
       "entries": {
         "attributeLabel": "Charge to this trip",
         "rowAttribute": "Charge line {position} to this trip",
         "attributeHint": "Clear this when the money belongs to the vehicle rather than the trip: a repair does not count in the trip."
       },
-      "activityTypesFailed": "Could not load trip types.",
-      "soFar": {
-        "asset": "Vehicle"
-      }
+      "activityTypesFailed": "Could not load trip types."
     },
     "loadFailed": "We couldn't load trips. Please retry.",
     "overview": {

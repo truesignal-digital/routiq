@@ -12,6 +12,7 @@ import { committed, describeCommandForm, fakeClient } from "../test/form-harness
 import { CreateWorkOrderForm } from "./CreateWorkOrderForm.js";
 
 const ASSET_ID = "00000000-0000-4000-8000-000000000004";
+const ISSUE_ID = "00000000-0000-4000-8000-000000000005";
 const session = { username: "herve", workspaceSlug: "sotrafret" };
 
 describeCommandForm("Create a work order", {
@@ -33,6 +34,42 @@ describeCommandForm("Create a work order", {
     workOrderId: expect.any(String) as string,
     assetId: ASSET_ID,
     description: "Replace the front pads",
+    expectedCostMinor: 85_000,
+    currency: "XAF",
+  },
+});
+
+describeCommandForm("Create a work order from a problem", {
+  command: "create-work-order",
+  render: (props) => (
+    <CreateWorkOrderForm
+      surface="dialog"
+      issue={{
+        id: ISSUE_ID,
+        number: 3,
+        description: "Brakes squeal on the descent",
+        asset: { id: ASSET_ID, assetCode: "VH001", registrationNumber: null },
+      }}
+      pinnedAssetId={ASSET_ID}
+      pinnedAssetLabel="VH001"
+      {...props}
+    />
+  ),
+  opened: () => {
+    expect(screen.getByText("PRB-0003")).toBeTruthy();
+    const what = screen.getByLabelText("What has to be repaired?") as HTMLTextAreaElement;
+    expect(what.value).toBe("Brakes squeal on the descent");
+  },
+  fill: async (user) => {
+    await user.type(screen.getByLabelText("What has to be repaired?"), ", front left");
+    await user.type(screen.getByLabelText("Expected cost"), "85000");
+    await user.tab();
+  },
+  payload: {
+    workOrderId: expect.any(String) as string,
+    assetId: ASSET_ID,
+    issueId: ISSUE_ID,
+    description: "Brakes squeal on the descent, front left",
     expectedCostMinor: 85_000,
     currency: "XAF",
   },

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -13,6 +13,7 @@ import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent } from "../commands/intent.js";
 import { useCommandLabel } from "../commands/labels.js";
+import { recordNumberText } from "../lib/record-number.js";
 import { ALL_BRANCHES } from "../shell/branch-context.js";
 import { maintenanceQueryKey, useIssues } from "./useMaintenance.js";
 import { useWorkshopVehicle } from "./useWorkshopVehicle.js";
@@ -34,7 +35,7 @@ type WorkOrderValues = z.infer<typeof workOrderValues>;
 export interface CreateWorkOrderFormProps {
   surface: "dialog" | "panel";
   /** Opened from a problem: that problem and its vehicle are fixed. */
-  issue?: Pick<IssueListItem, "id" | "description" | "asset"> | undefined;
+  issue?: Pick<IssueListItem, "id" | "number" | "description" | "asset"> | undefined;
   /** Opened from a vehicle: the order is for it alone. */
   pinnedAssetId?: string | undefined;
   pinnedAssetLabel?: string | undefined;
@@ -84,7 +85,7 @@ export function CreateWorkOrderForm({
   const order = useCommandForm(workOrderValues, "create-work-order", 1, {
     defaults: () => ({
       ...(fixedAssetId === undefined ? {} : { assetId: fixedAssetId }),
-      ...(issue === undefined ? {} : { issueId: issue.id }),
+      ...(issue === undefined ? {} : { issueId: issue.id, description: issue.description }),
     }),
     success: { namespace: "maintenance", message: "workOrderCreated" },
     send,
@@ -110,11 +111,22 @@ export function CreateWorkOrderForm({
     { enabled: issue === undefined && assetId !== undefined },
   );
   // A problem chosen for another vehicle would be refused.
-  const { setValue } = order.form;
+  const { setValue, getValues } = order.form;
   useEffect(() => setValue("issueId", issue?.id), [assetId, issue?.id, setValue]);
   const openProblems = (problems.data?.pages.flatMap((page) => page.items) ?? []).filter(
     (problem) => problem.asset.id === assetId,
   );
+
+  // The problem's own words answer "what has to be repaired" until the person writes their own.
+  const issueId = order.form.watch("issueId") as string | undefined;
+  const chosenWords = openProblems.find((problem) => problem.id === issueId)?.description ?? "";
+  const filledWords = useRef("");
+  useEffect(() => {
+    const written = getValues("description") ?? "";
+    if (issue !== undefined || written !== filledWords.current) return;
+    filledWords.current = chosenWords;
+    if (written !== chosenWords) setValue("description", chosenWords);
+  }, [chosenWords, getValues, issue, setValue]);
 
   return (
     <FormLayout
@@ -125,9 +137,9 @@ export function CreateWorkOrderForm({
       pinned={
         fixedAssetId === undefined ? undefined : (
           <>
-            <PinnedAssetField assetId={fixedAssetId} label={pinnedAssetLabel} />
+            <PinnedAssetField assetId={fixedAssetId} label={pinnedAssetLabel ?? issue?.asset.assetCode} />
             {issue !== undefined && (
-              <PinnedField label={t("maintenance.fields.issue")}>{issue.description}</PinnedField>
+              <PinnedField label={t("maintenance.fields.issue")}>{recordNumberText(t, "issue", issue.number)}</PinnedField>
             )}
           </>
         )

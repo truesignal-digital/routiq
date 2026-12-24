@@ -507,7 +507,7 @@
       "label": "Apparence",
       "light": "Clair",
       "dark": "Sombre",
-      "system": "Comme le téléphone"
+      "system": "Comme cet appareil"
     },
     "security": "Sécurité"
   },
@@ -1045,14 +1045,14 @@
       "activityType": "Type",
       "startedAt": "Départ",
       "endedAt": "Arrivée",
-      "primaryAsset": "Engin principal",
+      "primaryAsset": "Véhicule",
       "customer": "Client",
       "legs": "Étapes",
       "crewCount": "Équipage"
     },
     "filters": {
       "status": "Statut",
-      "asset": "Engin",
+      "asset": "Véhicule",
       "from": "Du",
       "to": "Au",
       "gaps": "Données manquantes",
@@ -1085,7 +1085,7 @@
       "loading": "Chargement de l'activité…",
       "loadFailed": "Impossible de charger cette activité.",
       "summary": "Résumé",
-      "clientReference": "Réf. client",
+      "clientReference": "Référence client",
       "endedAt": "Arrivée",
       "legs": "Étapes",
       "money": "Recettes et dépenses",
@@ -1226,7 +1226,6 @@
       }
     },
     "registerPerson": {
-      "description": "Enregistrez un chauffeur, un receveur ou un mécanicien sans quitter cette page.",
       "nameLabel": "Nom complet",
       "namePlaceholder": "Ex. Amadou Bello",
       "roleLabel": "Rôle habituel",
@@ -1265,7 +1264,7 @@
       "templateLegend": "Type de formulaire",
       "sections": {
         "references": "Références",
-        "vehicle": "Véhicule et compteurs",
+        "vehicle": "Véhicule et horaires",
         "crew": "Équipage",
         "legs": "Étapes",
         "flavourJourney": "Places",
@@ -1281,12 +1280,12 @@
       "activityTypesFailed": "Impossible de charger les types d'activité.",
       "customerLabel": "Client (facultatif)",
       "customerPlaceholder": "Nom du client",
-      "clientReferenceLabel": "Réf. client (facultatif)",
+      "clientReferenceLabel": "Référence client (facultatif)",
       "clientReferencePlaceholder": "N° de bon ou de commande",
       "descriptionLabel": "Observations (facultatif)",
       "descriptionPlaceholder": "Autre chose à signaler",
-      "primaryAssetLabel": "Engin principal",
-      "chooseAsset": "Choisir un engin",
+      "primaryAssetLabel": "Véhicule",
+      "chooseAsset": "Choisir un véhicule",
       "startedAtLabel": "Départ",
       "endedAtLabel": "Arrivée",
       "endBeforeStart": "L'arrivée doit suivre le départ.",
@@ -1306,20 +1305,17 @@
         }
       },
       "segments": {
-        "legend": "Engins supplémentaires",
-        "trailerLegend": "Remorque",
-        "add": "Ajouter un engin",
-        "hide": "Masquer les engins supplémentaires",
-        "remove": "Retirer l'engin {position}",
-        "empty": "Aucun engin supplémentaire.",
-        "assetLabel": "Engin",
+        "add": "Ajouter un autre véhicule",
+        "remove": "Retirer le véhicule {position}",
+        "assetLabel": "Véhicule",
         "roleLabel": "Rôle",
         "startedAtLabel": "Attelé le (facultatif)",
         "endedAtLabel": "Dételé le (facultatif)",
-        "rowAsset": "Engin supplémentaire {position}",
-        "rowRole": "Rôle de l'engin {position}",
-        "rowStartedAt": "Attelage de l'engin {position}",
-        "rowEndedAt": "Dételage de l'engin {position}"
+        "rowAsset": "Véhicule ajouté {position}",
+        "rowRole": "Rôle du véhicule {position}",
+        "rowStartedAt": "Attelage du véhicule {position}",
+        "rowEndedAt": "Dételage du véhicule {position}",
+        "chooseAsset": "Choisir un véhicule"
       },
       "crew": {
         "add": "Ajouter un équipier",
@@ -1390,12 +1386,12 @@
         "descriptionPlaceholder": "Ce que la ligne couvre",
         "referenceLabel": "Référence (facultatif)",
         "referencePlaceholder": "N° de reçu",
-        "assetLabel": "Engin concerné (facultatif)",
-        "chooseAsset": "Aucun engin",
+        "assetLabel": "Véhicule concerné (facultatif)",
+        "chooseAsset": "Aucun véhicule",
         "personLabel": "Personne concernée (facultatif)",
         "choosePerson": "Aucune personne",
         "attributeLabel": "Imputer à cette activité",
-        "attributeHint": "Décochez si la somme revient à l'engin et non à l'activité : une réparation ne compte pas dans l'activité.",
+        "attributeHint": "Décochez si la somme revient au véhicule et non à l'activité : une réparation ne compte pas dans l'activité.",
         "rowAttribute": "Imputer la ligne {position} à cette activité",
         "rowDirection": "Sens de la ligne {position}",
         "rowCategory": "Catégorie de la ligne {position}",
@@ -1404,7 +1400,7 @@
         "rowCounterparty": "Tiers de la ligne {position}",
         "rowDescription": "Détail de la ligne {position}",
         "rowReference": "Référence de la ligne {position}",
-        "rowAsset": "Engin de la ligne {position}",
+        "rowAsset": "Véhicule de la ligne {position}",
         "rowPerson": "Personne de la ligne {position}",
         "paymentMethods": {
           "CASH": "Espèces",
@@ -1415,7 +1411,7 @@
         }
       },
       "soFar": {
-        "asset": "Engin",
+        "asset": "Véhicule",
         "route": "Itinéraire",
         "routeValue": "{from} → {to}",
         "distance": "Distance",
@@ -1546,8 +1542,8 @@
       "emptyHint": "Les problèmes signalés apparaîtront ici.",
       "branchEmptyHint": "Aucun problème pour cette agence.",
       "filteredEmpty": "Aucun problème avec ce statut.",
-      "safetyCritical": "Sécurité",
-      "unavailable": "Immobilisé",
+      "safetyCritical": "Ne doit pas rouler",
+      "unavailable": "À l'arrêt",
       "noWorkOrder": "Aucun",
       "filters": {
         "status": "Statut"
@@ -1561,7 +1557,6 @@
         "reference": "N°",
         "asset": "Actif",
         "description": "Description",
-        "safety": "État",
         "status": "Statut",
         "category": "Catégorie",
         "reportedAt": "Signalé le",
@@ -1691,7 +1686,7 @@
         "empty": "Rien n'attend à l'atelier.",
         "problem": "{code} · {description}",
         "reported": "Signalé {when}",
-        "reportedSafety": "Signalé {when} · sécurité",
+        "reportedSafety": "Signalé {when} · ne doit pas rouler",
         "triage": "Trier",
         "open": "Ouvrir",
         "waitingApproval": "{count, plural, one {# ordre de travail à approuver} other {# ordres de travail à approuver}}"

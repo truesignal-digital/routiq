@@ -48,9 +48,9 @@ describe("ThemeToggle", () => {
     expect(options.map((option) => option.textContent)).toEqual([
       "Light",
       "Dark",
-      "Same as phone",
+      "Same as this device",
     ]);
-    expect(screen.getByRole("button", { name: "Same as phone" }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("button", { name: "Same as this device" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
   });
@@ -85,7 +85,7 @@ describe("ThemeToggle", () => {
     await userEvent.click(screen.getByRole("button", { name: "Light" }));
     expect(document.documentElement.classList.contains("dark")).toBe(false);
 
-    await userEvent.click(screen.getByRole("button", { name: "Same as phone" }));
+    await userEvent.click(screen.getByRole("button", { name: "Same as this device" }));
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
@@ -96,7 +96,7 @@ describe("ThemeToggle", () => {
     expect(screen.getAllByRole("button").map((option) => option.textContent)).toEqual([
       "Clair",
       "Sombre",
-      "Comme le téléphone",
+      "Comme cet appareil",
     ]);
     expect(screen.getByRole("group").getAttribute("aria-label")).toBe("Apparence");
   });

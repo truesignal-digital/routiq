@@ -50,4 +50,17 @@ describe("ModulePage (#664)", () => {
     );
     expect(document.querySelector('[data-slot="module-page-tab-count"]')).toBeNull();
   });
+
+  it("brings the open tab into view when it sits past the edge of the bar", () => {
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return (this.getAttribute("aria-selected") === "true" ? { left: 500, width: 100 } : { left: 0, width: 360 }) as DOMRect;
+    });
+    render(
+      <ModulePage title="Stock" tabs={tabs} active="queue" tabsLabel="Sections">
+        <p>Body</p>
+      </ModulePage>,
+    );
+    expect(screen.getByRole("navigation", { name: "Sections" }).scrollLeft).toBe(370);
+    rect.mockRestore();
+  });
 });

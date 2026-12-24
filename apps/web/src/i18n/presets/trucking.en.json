@@ -117,7 +117,7 @@
     },
     "columns": {
       "activityNumber": "Trip no.",
-      "primaryAsset": "Primary truck"
+      "primaryAsset": "Truck"
     },
     "filters": {
       "asset": "Truck"
@@ -159,16 +159,31 @@
     },
     "record": {
       "activityTypeLabel": "Trip type",
-      "primaryAssetLabel": "Primary truck",
+      "primaryAssetLabel": "Truck",
       "chooseAsset": "Choose a truck",
       "entries": {
         "attributeLabel": "Charge to this trip",
         "rowAttribute": "Charge line {position} to this trip",
-        "attributeHint": "Clear this when the money belongs to the truck rather than the trip: a repair does not count in the trip."
+        "attributeHint": "Clear this when the money belongs to the truck rather than the trip: a repair does not count in the trip.",
+        "assetLabel": "Truck or trailer (optional)",
+        "chooseAsset": "None"
       },
       "activityTypesFailed": "Could not load trip types.",
       "soFar": {
         "asset": "Truck"
+      },
+      "sections": {
+        "vehicle": "Truck and times"
+      },
+      "segments": {
+        "add": "Add a trailer or second truck",
+        "assetLabel": "Truck or trailer",
+        "chooseAsset": "Choose a truck or trailer",
+        "remove": "Remove truck or trailer {position}",
+        "rowAsset": "Added truck or trailer {position}",
+        "rowRole": "Role of truck or trailer {position}",
+        "rowStartedAt": "Coupling time of truck or trailer {position}",
+        "rowEndedAt": "Uncoupling time of truck or trailer {position}"
       }
     },
     "loadFailed": "We couldn't load trips. Please retry.",

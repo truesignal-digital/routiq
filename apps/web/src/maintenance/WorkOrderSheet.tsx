@@ -27,6 +27,7 @@ import { useNextStep } from "../next-step/useNextStep.js";
 import { useWorkOrder } from "./useMaintenance.js";
 import { WorkOrderRefusal } from "./WorkOrderRefusal.js";
 import { WorkOrderStatusBadge } from "./WorkOrderStatusBadge.js";
+import { isActiveWorkOrder } from "./status.js";
 import { useCommandLabel } from "../commands/labels.js";
 import { NotRecorded } from "@/components/not-recorded.js";
 
@@ -297,7 +298,9 @@ export function WorkOrderSheet({
     header.issue === null
       ? undefined
       : issues.find((issue) => issue.id === header.issue?.id);
-  const safetyCritical = header.issue?.safetyCritical ?? false;
+  const problemOpen =
+    linkedIssue === undefined ? isActiveWorkOrder(header.status) : linkedIssue.status === "OPEN";
+  const safetyCritical = header.issue?.safetyCritical === true && problemOpen;
   const offTheRoad = linkedIssue?.assetUnavailable === true;
   // While the vehicle stands, say who puts it back: never whoever did the repair.
   const release = useNextStep(
