@@ -1,21 +1,23 @@
 import { Link } from "@tanstack/react-router";
-import type { FleetUsageResponse, IssueListItem, MaintenanceSummary } from "@routiq/contracts";
-import { OPEN_WORK_ORDER_STATUSES } from "@routiq/contracts";
-import { CircleAlert, Clock, ShieldAlert } from "lucide-react";
+import type { FleetUsageResponse, MaintenanceSummary } from "@routiq/contracts";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MetricStrip, metricTiles, moneyMetric, type MetricTile } from "@/components/metric-strip.js";
 import { MonthColumns } from "@/components/overview/month-columns.js";
-import { ToDoList, type ToDoItem } from "@/components/overview/to-do-list.js";
+import { TO_DO_LIMIT, ToDoList } from "@/components/overview/to-do-list.js";
 import { ErrorState } from "@/components/page";
+import { useMeContext } from "@/auth/me.js";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatCount, formatDate, formatMonth, formatRelativeTime } from "@/lib/format.js";
+import { todoItem } from "@/dashboard/attention-words.js";
+import { useTodo } from "@/dashboard/useFleetAttention.js";
+import { formatCount, formatDate, formatMonth } from "@/lib/format.js";
 import { PAGE_USAGE_RANGE, useFleetUsage } from "@/overview/useFleetUsage.js";
-import { useIssues, useMaintenanceSummary } from "./useMaintenance.js";
+import { roleLanding } from "@/shell/landing.js";
+import { useMaintenanceSummary } from "./useMaintenance.js";
 
 type Translate = ReturnType<typeof useTranslation>["t"];
-
-const LIVE_WORK_ORDER: readonly string[] = OPEN_WORK_ORDER_STATUSES;
 
 /**
  * Maintenance › Overview (#665, dashboards.html#maintenance): what is off the
@@ -26,12 +28,10 @@ const LIVE_WORK_ORDER: readonly string[] = OPEN_WORK_ORDER_STATUSES;
 export function MaintenanceOverview() {
   const { t, i18n } = useTranslation();
   const summaryQuery = useMaintenanceSummary();
-  const issuesQuery = useIssues({ status: "OPEN" });
   const usageQuery = useFleetUsage(PAGE_USAGE_RANGE);
   const summary = summaryQuery.data;
   const language = i18n.resolvedLanguage;
   const tiles = metricTiles(maintenanceTiles(summary, t, language));
-  const openIssues = issuesQuery.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
     <div data-slot="maintenance-overview" className="flex flex-col gap-5">
@@ -50,24 +50,56 @@ export function MaintenanceOverview() {
         {(usageQuery.isPending || usageQuery.isError || usageQuery.data?.offRoadByMonth != null) && (
           <OffRoadCard usage={usageQuery.data} isError={usageQuery.isError} onRetry={() => void usageQuery.refetch()} />
         )}
-      {/* On a phone people act first: To do comes before the chart. */}
-      <Card className="order-first lg:order-none">
-        <CardHeader>
-          <CardTitle>{t("maintenance.overview.todo.title")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {summary === undefined || issuesQuery.isPending ? (
-            <Skeleton className="h-24 w-full" />
-          ) : (
-            <ToDoList
-              items={maintenanceToDo(summary, openIssues, t, language)}
-              empty={t("maintenance.overview.todo.empty")}
-            />
-          )}
-        </CardContent>
-      </Card>
+        {/* On a phone people act first: To do comes before the chart. */}
+        <ToDoCard />
       </div>
     </div>
+  );
+}
+
+/**
+ * The same rows as the first page's To do, so the two never disagree. A
+ * technician opens on this page and has no other list, so theirs is everything
+ * that waits for them: repairs, deliveries, transfers, documents.
+ */
+function ToDoCard() {
+  const { t, i18n } = useTranslation();
+  const me = useMeContext();
+  const [all, setAll] = useState(false);
+  const firstPage = roleLanding(me?.role, me?.enabledModules) === "/maintenance";
+  const todo = useTodo(me !== undefined, firstPage ? undefined : "repairs");
+  const rows = todo.data?.rows ?? [];
+  return (
+    <Card className="order-first lg:order-none">
+      <CardHeader>
+        <CardTitle>{t("maintenance.overview.todo.title")}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {todo.isError ? (
+          <ErrorState
+            message={t("dashboard.todo.loadFailed")}
+            retryLabel={t("maintenance.retry")}
+            onRetry={() => void todo.refetch()}
+          />
+        ) : todo.data === undefined ? (
+          <Skeleton className="h-24 w-full" />
+        ) : (
+          <>
+            <ToDoList
+              items={rows.map((row) => todoItem(row, t, i18n.resolvedLanguage))}
+              empty={t(firstPage ? "dashboard.todo.empty" : "maintenance.overview.todo.empty")}
+              limit={all ? rows.length : TO_DO_LIMIT}
+              actionBelowOnPhone
+            />
+            {!all && rows.length > TO_DO_LIMIT && (
+              <Button variant="link" size="desktop-sm" className="px-0" onClick={() => setAll(true)}>
+                {t("dashboard.todo.seeAll", { count: rows.length })}
+              </Button>
+            )}
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -206,56 +238,4 @@ export function maintenanceTiles(
     });
   }
   return tiles;
-}
-
-/**
- * Safety first (dashboards.html#maintenance): safety problems nobody planned,
- * then the work orders waiting on a decision, then the other problems.
- * Problems are ranked from the open list the Problems tab shows.
- */
-export function maintenanceToDo(
-  summary: MaintenanceSummary,
-  openIssues: readonly IssueListItem[],
-  t: Translate,
-  language: string | undefined,
-): ToDoItem[] {
-  const toTriage = openIssues
-    .filter((issue) => !issue.workOrders.some((order) => LIVE_WORK_ORDER.includes(order.status)))
-    .sort((a, b) => Number(b.safetyCritical) - Number(a.safetyCritical) || a.reportedAt.localeCompare(b.reportedAt));
-  const problem = (issue: IssueListItem): ToDoItem => ({
-    key: `issue:${issue.id}`,
-    icon: issue.safetyCritical ? (
-      <ShieldAlert className="size-4 text-destructive" aria-hidden />
-    ) : (
-      <CircleAlert className="size-4" aria-hidden />
-    ),
-    title: t("maintenance.overview.todo.problem", { code: issue.asset.assetCode, description: issue.description }),
-    detail: t(issue.safetyCritical ? "maintenance.overview.todo.reportedSafety" : "maintenance.overview.todo.reported", {
-      when: formatRelativeTime(issue.reportedAt, language),
-    }),
-    action: {
-      label: t("maintenance.overview.todo.triage"),
-      to: `/assets/${issue.asset.id}/maintenance`,
-      search: { panel: `issue:${issue.id}` },
-    },
-  });
-  const waiting: ToDoItem[] = [];
-  const toApprove = summary.waitingApproval + summary.waitingCompletion;
-  if (toApprove > 0) {
-    waiting.push({
-      key: "waiting-approval",
-      icon: <Clock className="size-4 text-warning-foreground" aria-hidden />,
-      title: t("maintenance.overview.todo.waitingApproval", { count: toApprove }),
-      action: {
-        label: t("maintenance.overview.todo.open"),
-        to: "/maintenance/work-orders",
-        search: { only: "to-approve" },
-      },
-    });
-  }
-  return [
-    ...toTriage.filter((issue) => issue.safetyCritical).map(problem),
-    ...waiting,
-    ...toTriage.filter((issue) => !issue.safetyCritical).map(problem),
-  ];
 }

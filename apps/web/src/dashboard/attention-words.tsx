@@ -1,12 +1,21 @@
 import type { TFunction } from "i18next";
-import type { ComingUpRow, TODO_DECISION_CODES, TodoRow } from "@routiq/contracts";
+import type {
+  ComingUpRow,
+  PurchaseOrderStatus,
+  TODO_DECISION_CODES,
+  TODO_WORK_CODES,
+  TodoRow,
+  TransferOrderStatus,
+} from "@routiq/contracts";
 import {
+  ArrowLeftRight,
   CalendarCheck,
   CalendarClock,
   ClipboardCheck,
   Fuel,
   ReceiptText,
   Route,
+  ShoppingCart,
   TriangleAlert,
   Wrench,
 } from "lucide-react";
@@ -26,6 +35,17 @@ export interface AttentionTarget {
   to: string;
   search?: Record<string, string>;
 }
+
+/** The list's own filter behind a row that counts several; what waits for a yes otherwise. */
+const ORDER_STATUS: Partial<Record<TodoRow["code"], PurchaseOrderStatus>> = {
+  DELIVERIES_TO_RECEIVE: "APPROVED",
+  ORDERS_TO_CORRECT: "REJECTED",
+};
+const TRANSFER_STATUS: Partial<Record<TodoRow["code"], TransferOrderStatus>> = {
+  TRANSFERS_TO_SEND: "APPROVED",
+  TRANSFERS_TO_RECEIVE: "IN_TRANSIT",
+  TRANSFERS_TO_SETTLE: "IN_TRANSIT",
+};
 
 /** Where a row's one button leads. Summed rows open the list behind them across every branch, as they count. */
 export function todoTarget(row: TodoRow): AttentionTarget {
@@ -61,27 +81,41 @@ export function todoTarget(row: TodoRow): AttentionTarget {
         : { to: `/assets/${assetId}/maintenance`, search: { panel: `work_order:${row.link.id}` } };
     case "work_orders_to_approve":
       return { to: "/maintenance/work-orders", search: { only: "to-approve", branch: "all" } };
+    case "work_orders_to_finish":
+      return { to: "/maintenance/work-orders", search: { status: "APPROVED", branch: "all" } };
     case "purchase_order":
       return { to: `/stock/orders/${row.link.id}` };
     case "purchase_orders":
-      return { to: "/stock/orders", search: { status: "WAITING_APPROVAL", branch: "all" } };
+      return { to: "/stock/orders", search: { status: ORDER_STATUS[row.code] ?? "WAITING_APPROVAL", branch: "all" } };
     case "transfer_order":
       return { to: `/stock/transfers/${row.link.id}` };
     case "transfer_orders":
-      return { to: "/stock/transfers", search: { status: "WAITING_APPROVAL", branch: "all" } };
+      return { to: "/stock/transfers", search: { status: TRANSFER_STATUS[row.code] ?? "WAITING_APPROVAL", branch: "all" } };
     case "stock_counts":
       return { to: "/stock/counts", search: { branch: "all" } };
   }
 }
 
-/** Typed by the contract's codes, so a new decision row cannot miss its words. */
-const DECISIONS: Record<(typeof TODO_DECISION_CODES)[number], true> = {
-  WORK_ORDERS_TO_APPROVE: true,
-  REPAIRS_TO_APPROVE: true,
-  PURCHASE_ORDERS_TO_APPROVE: true,
-  TRANSFERS_TO_APPROVE: true,
-  COUNTS_TO_APPROVE: true,
+/**
+ * Rows of records outside Money: one is named, several are counted. The value
+ * says whether the one has its own verb; a decision's button only opens it.
+ * Typed by the contract's codes, so a new row cannot miss its words.
+ */
+const RECORDS: Record<(typeof TODO_DECISION_CODES)[number] | (typeof TODO_WORK_CODES)[number], "decision" | "work"> = {
+  WORK_ORDERS_TO_APPROVE: "decision",
+  REPAIRS_TO_APPROVE: "decision",
+  PURCHASE_ORDERS_TO_APPROVE: "decision",
+  TRANSFERS_TO_APPROVE: "decision",
+  COUNTS_TO_APPROVE: "decision",
+  REPAIRS_TO_FINISH: "work",
+  DELIVERIES_TO_RECEIVE: "work",
+  TRANSFERS_TO_RECEIVE: "work",
+  TRANSFERS_TO_SEND: "work",
+  TRANSFERS_TO_SETTLE: "work",
+  ORDERS_TO_CORRECT: "work",
 };
+
+const isRecordRow = (code: TodoRow["code"]): code is keyof typeof RECORDS => code in RECORDS;
 
 /** Which sentence a grounded vehicle's row reads: the repair's stage. */
 const repairStage = (p: TodoRow["params"]) =>
@@ -122,14 +156,15 @@ export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined)
     to: p.toBranch ?? "",
     item: p.itemName ?? "",
   };
-  if (row.code in DECISIONS) {
+  if (isRecordRow(row.code)) {
     const named = p.count === 1 ? "One" : "";
+    const verb = named !== "" && RECORDS[row.code] === "work";
     return {
       key: `${row.code}:${row.link.id ?? row.link.kind}:${p.currency ?? ""}`,
       icon: <TodoIcon row={row} />,
       title: t(`${key}.title${named}`, values),
       detail: t(`${key}.detail${named}`, values),
-      action: { label: t("dashboard.todo.see"), ...todoTarget(row) },
+      action: { label: t(verb ? `${key}.action` : "dashboard.todo.see"), ...todoTarget(row) },
     };
   }
   const grounded = row.code === "VEHICLE_GROUNDED";
@@ -166,7 +201,7 @@ export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined)
       ? []
       : [
           waitsFor.people.length === 0
-            ? t("dashboard.todo.waitsForNobody")
+            ? t(expenses ? "dashboard.todo.waitsForNobody" : "dashboard.todo.nobodyCanAct")
             : t("dashboard.todo.waitsFor", { who: whoText(t, locale, waitsFor) }),
         ]),
   ];
@@ -188,7 +223,15 @@ function TodoIcon({ row }: { row: TodoRow }) {
     case "VEHICLE_GROUNDED":
       return <TriangleAlert className={className} aria-hidden />;
     case "ISSUE_UNPLANNED":
+    case "REPAIRS_TO_FINISH":
       return <Wrench className={className} aria-hidden />;
+    case "DELIVERIES_TO_RECEIVE":
+    case "ORDERS_TO_CORRECT":
+      return <ShoppingCart className={className} aria-hidden />;
+    case "TRANSFERS_TO_RECEIVE":
+    case "TRANSFERS_TO_SEND":
+    case "TRANSFERS_TO_SETTLE":
+      return <ArrowLeftRight className={className} aria-hidden />;
     case "DOCUMENT_EXPIRED":
     case "DOCUMENT_EXPIRING":
       return <CalendarClock className={className} aria-hidden />;

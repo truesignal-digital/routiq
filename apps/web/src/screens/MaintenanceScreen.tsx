@@ -171,7 +171,7 @@ export function MaintenanceScreen() {
     if (permissions.manage) {
       actions.push({
         key: "create-work-order",
-        label: label("create-work-order"),
+        label: label({ command: "create-work-order", intent: "plan" }),
         icon: ClipboardList,
         onSelect: () => setDialog({ kind: "create-work-order", issue }),
       });

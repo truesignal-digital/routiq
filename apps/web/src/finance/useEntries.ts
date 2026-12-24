@@ -18,6 +18,7 @@ export async function fetchFinanceEntries(
     supplier?: string;
     category?: string;
     recordedBy?: string;
+    refused?: string;
     view?: string;
     sort?: string;
     cursor?: string;
@@ -37,6 +38,7 @@ export async function fetchFinanceEntries(
   if (params?.supplier) url.searchParams.append("supplier", params.supplier);
   if (params?.category) url.searchParams.append("category", params.category);
   if (params?.recordedBy) url.searchParams.append("recordedBy", params.recordedBy);
+  if (params?.refused) url.searchParams.append("refused", params.refused);
   if (params?.view) url.searchParams.append("view", params.view);
   if (params?.sort) url.searchParams.append("sort", params.sort);
   if (params?.cursor) url.searchParams.append("cursor", params.cursor);
@@ -66,6 +68,8 @@ export interface UseEntriesParams {
   category?: string;
   /** `ME`: only what the reader recorded. */
   recordedBy?: string;
+  /** `OPEN`: refused lately, and not recorded again since. */
+  refused?: string;
   /** `books` lists every signed row; the default is one line per event (#427). */
   view?: "events" | "books";
   /** `field:asc|desc`; the cursor is keyed on it, so a change starts a new query. */

@@ -98,9 +98,10 @@ export function commandSuccessText(
   messageKey: string,
   warnings: readonly string[] = [],
   extraLines: readonly string[] = [],
+  values?: NotifyValues,
 ): { title: string; lines: string[] } {
   return {
-    title: localizedNotifyMessage(namespace, "success", messageKey),
+    title: localizedNotifyMessage(namespace, "success", messageKey, values),
     lines: [...(warningLines(namespace, warnings)?.split("\n") ?? []), ...extraLines],
   };
 }

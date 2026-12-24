@@ -13,7 +13,9 @@ import {
   type WorkOrderRef,
 } from "@/maintenance/MaintenanceDialogs.js";
 import { Chronologie, WorkOrderCosts } from "@/maintenance/WorkOrderSheet.js";
+import { isActiveWorkOrder } from "@/maintenance/status.js";
 import { useWorkOrder } from "@/maintenance/useMaintenance.js";
+import { useRepairStepText } from "@/next-step/useRepairStep.js";
 import { WorkOrderStatusBadge } from "@/maintenance/WorkOrderStatusBadge.js";
 import { WorkOrderRefusal } from "@/maintenance/WorkOrderRefusal.js";
 import { useVehicle, type PanelForm } from "../context.js";
@@ -40,14 +42,23 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
   const [returning, setReturning] = useState<ReturnableIssue | undefined>(undefined);
   const host = useFormHost(t("vehicle.panel.workOrderTitle", { ref: recordNumberText(t, "work_order", query.data?.number) }));
   const locale = i18n.language;
+  const grounding = groundingFacts(asset);
+  const isGrounding = grounding?.workOrder?.id === id;
+  // Another safety-critical problem blocks the release, whoever signs it (#588).
+  const others = isGrounding ? (grounding?.grounded.otherOpenSafetyIssues ?? []) : [];
+  const [otherIssue] = others;
+  const waiting =
+    query.data === undefined ? null : workOrderWaiting(query.data.status, isGrounding, otherIssue !== undefined);
+  const whoActs = useRepairStepText(waiting === "otherSafetyIssue" ? null : waiting, {
+    assetId: asset.id,
+    makerId: (waiting === "authorization" ? query.data?.createdBy : query.data?.completedBy)?.principalId,
+  });
 
   if (query.isPending) return <PanelLoading />;
   if (query.isError || query.data === undefined) return <PanelMissing onRetry={() => void query.refetch()} />;
   const wo = query.data;
   if (wo.asset.id !== asset.id) return <PanelMissing />;
 
-  const grounding = groundingFacts(asset);
-  const isGrounding = grounding?.workOrder?.id === wo.id;
   const steps = workOrderSteps(wo, viewer, grounding);
 
   if (form !== undefined) {
@@ -69,12 +80,8 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
     contributes("fields", "workOrder.stockParts", viewer.enabledModules) && canReadStock(viewer.role);
   const mayIssue = canIssueStock(viewer.role);
 
-  // Another safety-critical problem blocks the release, whoever signs it (#588).
-  const others = isGrounding ? (grounding?.grounded.otherOpenSafetyIssues ?? []) : [];
-  const [otherIssue] = others;
   const otherIssueParams =
     otherIssue === undefined ? undefined : { count: others.length, description: otherIssue.description };
-  const waiting = workOrderWaiting(wo.status, isGrounding, otherIssue !== undefined);
   const actor = (name: string | null) => name ?? t("history.actor.unknown");
   // The vehicle header's own test, so the panel and the header never disagree on one screen.
   const situation = situationOf(asset, attention, new Date());
@@ -88,7 +95,7 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
         meta={
           <>
             <WorkOrderStatusBadge status={wo.status} />
-            {wo.issue?.safetyCritical === true && <SafetyMark />}
+            {wo.issue?.safetyCritical === true && isActiveWorkOrder(wo.status) && <SafetyMark />}
           </>
         }
       />
@@ -231,6 +238,7 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
       <PanelFooter
         steps={steps}
         waiting={waiting === null ? null : t(`vehicle.panel.waitingOn.${waiting}`, otherIssueParams ?? {})}
+        who={whoActs}
         onStep={panel.openStep}
       />
     </>

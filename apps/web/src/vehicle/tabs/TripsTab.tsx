@@ -72,7 +72,7 @@ function TripsSection() {
               {trips.map((trip) => (
                 <RecordRow
                   key={trip.id}
-                  icon={<RowIcon icon={Route} tone={tripIconTone(trip.status)} />}
+                  icon={<RowIcon icon={Route} tone={tripIconTone(trip)} />}
                   title={tripRoute(trip, t) ?? localizedLabel(trip.activityType, locale)}
                   detail={
                     <span className="flex flex-wrap items-center gap-x-1.5">

@@ -207,7 +207,7 @@ describe("finance approval command routing", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(mocks.toastAdd).toHaveBeenCalledWith({
       type: "success",
-      title: "Entry approved",
+      title: "Entry approved. It is now counted.",
     });
 
     // Both rows are still in the queue: ADR-0001 leaves removal to the server's
@@ -286,6 +286,7 @@ describe("finance approval command routing", () => {
     renderScreen(createElement(WaitingApprovals));
 
     expect(within(screen.getByRole("row", { name: /FIN-001/ })).getByText(/No receipt/)).toBeTruthy();
+    expect(within(screen.getByRole("row", { name: /FIN-001/ })).getByText(/Recorded by Sali/)).toBeTruthy();
     expect(within(screen.getByRole("row", { name: /FIN-002/ })).queryByText(/No receipt/)).toBeNull();
   });
 
@@ -336,12 +337,12 @@ describe("finance approval command routing", () => {
     const dialog = screen.getByRole("dialog", { name: "Reject entry" });
     const submit = within(dialog).getByRole("button", { name: "Reject entry" });
     expect(within(submit.parentElement!).getAllByRole("button").map((button) => button.textContent))
-      .toEqual(["Keep entry", "Reject entry"]);
+      .toEqual(["Cancel", "Reject entry"]);
     // The queue row has no description: its category names the entry (#515).
     const described = document.getElementById(dialog.getAttribute("aria-describedby") ?? "");
-    expect(described?.textContent).toMatch(/^FIN-001 · Fuel · .*Your reason is shown to Sali\./);
+    expect(described?.textContent).toMatch(/^FIN-001 · Fuel · .*Your reason is shown to Sali, who can record it again\./);
 
-    await user.click(screen.getByRole("button", { name: "Keep entry" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).toBeNull(),

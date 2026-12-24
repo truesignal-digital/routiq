@@ -582,3 +582,26 @@ describe("ChoiceField", () => {
     expect((screen.getByRole("radio", { name: "Petrol" }) as HTMLInputElement).checked).toBe(true);
   });
 });
+
+describe("a file that did not upload", () => {
+  it("says so beside the submit, which stays usable, until the file is removed", async () => {
+    const user = userEvent.setup();
+    renderKit({
+      schema: z.object({ v: z.array(z.string()).optional() }),
+      children: <FileField name="v" label="Receipt" />,
+    });
+    expect(screen.queryByText("A file was not added. You can save without it.")).toBeNull();
+
+    // Nobody is signed in here, so the server is never asked and the upload fails.
+    await user.upload(
+      screen.getByLabelText("Add a photo or a file"),
+      new File(["receipt"], "receipt.pdf", { type: "application/pdf" }),
+    );
+    const footer = document.querySelector<HTMLElement>('[data-slot="form-footer"]');
+    expect(await within(footer as HTMLElement).findByText("A file was not added. You can save without it.")).toBeTruthy();
+    expect((submit() as HTMLButtonElement).disabled).toBe(false);
+
+    await user.click(screen.getByRole("button", { name: "Remove receipt.pdf" }));
+    expect(screen.queryByText("A file was not added. You can save without it.")).toBeNull();
+  });
+});

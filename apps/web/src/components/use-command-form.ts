@@ -15,7 +15,7 @@ import type { CommandResult, NextStep } from "@routiq/contracts";
 import { commandClient, type CommandClient } from "@/commands/instance.js";
 import { createCommandIntent } from "@/commands/intent.js";
 import type { CommandName } from "@/commands/labels.js";
-import type { NotifyNamespace } from "@/lib/notify.js";
+import type { NotifyNamespace, NotifyValues } from "@/lib/notify.js";
 import type { CommandFormDone, FormIssue } from "@/components/command-form.js";
 import { useAnnounce } from "../next-step/useAnnounce.js";
 import type { NextStepAsk } from "../next-step/useNextStep.js";
@@ -24,6 +24,7 @@ import type { NextStepAsk } from "../next-step/useNextStep.js";
 export interface CommandFormSuccess {
   namespace: NotifyNamespace;
   message: string;
+  values?: NotifyValues | undefined;
 }
 
 /**
@@ -37,7 +38,7 @@ export type CommandFormSent =
 export interface UseCommandFormOptions<Values extends FieldValues, Payload> {
   /** Called once per opening: mint record ids here, so a retry replays them. */
   defaults: () => DefaultValues<Values>;
-  success: CommandFormSuccess | ((outcome: CommandResult) => CommandFormSuccess);
+  success: CommandFormSuccess | ((outcome: CommandResult, values: Values) => CommandFormSuccess);
   /**
    * Replaces the one command intent, for a form whose values become more than
    * one command (Log fuel: an expense, then a reading). It keeps its own
@@ -111,9 +112,9 @@ export function useCommandForm<Values extends FieldValues, Payload>(
       return;
     }
     const { outcome } = result;
-    const success = typeof options.success === "function" ? options.success(outcome) : options.success;
-    const extraLines = "extraLines" in result ? result.extraLines : undefined;
     const values = form.getValues();
+    const success = typeof options.success === "function" ? options.success(outcome, values) : options.success;
+    const extraLines = "extraLines" in result ? result.extraLines : undefined;
     const stays = await announce({
       ...success,
       outcome,

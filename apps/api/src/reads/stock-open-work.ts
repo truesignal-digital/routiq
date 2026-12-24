@@ -29,7 +29,7 @@ import {
 import type { TenantTx } from "../db/tenant.js";
 import { defineRead } from "./define-read.js";
 import { STOCK_READER_ROLES } from "./inventory-items.js";
-import { listItem as orderListItem, openOrderSql, orderQuery, orderStatusSql, PURCHASE_ORDER_READER_ROLES } from "./purchase-orders.js";
+import { listItem as orderListItem, openOrderSql, orderQuery, PURCHASE_ORDER_READER_ROLES } from "./purchase-orders.js";
 import { invalidRequest } from "./read-gate.js";
 import { isStockCountStale, STOCK_COUNT_READER_ROLES } from "./stock-counts.js";
 import { branchInScope, storeInScope } from "./stock-scope.js";
@@ -37,7 +37,6 @@ import {
   openTransferSql,
   transferInScope,
   transferQuery,
-  transferStatusSql,
   TRANSFER_ORDER_READER_ROLES,
 } from "./transfer-orders.js";
 
@@ -63,14 +62,14 @@ const NOTHING = { count: null, order: null, transfer: null } as const;
 
 interface OpenWorkFilter {
   branchId?: string | undefined;
-  /** Only what waits for a decision, and all of it: a count over a cut list would be wrong. */
-  decisionsOnly?: boolean;
+  /** Every open record, however many: a count over a cut list would be wrong. */
+  all?: boolean;
 }
 
 async function openCounts(
   tx: TenantTx,
   auth: AuthContext,
-  { branchId, decisionsOnly = false }: OpenWorkFilter,
+  { branchId, all = false }: OpenWorkFilter,
 ): Promise<StockOpenWorkItem[]> {
   const query = tx
     .select({
@@ -107,7 +106,7 @@ async function openCounts(
       ),
     )
     .orderBy(asc(stockCounts.createdAt), asc(stockCounts.id));
-  const rows = await (decisionsOnly ? query : query.limit(STOCK_OPEN_WORK_LIMIT + 1));
+  const rows = await (all ? query : query.limit(STOCK_OPEN_WORK_LIMIT + 1));
   return rows.map(({ count, item, branch, balanceVersion, counterName }) => {
     // Proposed 3: Direction decides only an Administrateur's count.
     const deciders = mayRun("approve-stock-count");
@@ -131,7 +130,7 @@ async function openCounts(
 async function openOrders(
   tx: TenantTx,
   auth: AuthContext,
-  { branchId, decisionsOnly = false }: OpenWorkFilter,
+  { branchId, all = false }: OpenWorkFilter,
 ): Promise<StockOpenWorkItem[]> {
   const query = orderQuery(tx)
     .where(
@@ -139,11 +138,10 @@ async function openOrders(
         eq(purchaseOrders.workspaceId, auth.workspaceId),
         branchInScope(purchaseOrders.branchId, auth, branchId),
         openOrderSql,
-        decisionsOnly ? orderStatusSql("WAITING_APPROVAL") : undefined,
       ),
     )
     .orderBy(asc(sql`coalesce(${purchaseOrderRevisions.decidedAt}, ${purchaseOrderRevisions.createdAt})`), asc(purchaseOrders.id));
-  const rows = await (decisionsOnly ? query : query.limit(STOCK_OPEN_WORK_LIMIT + 1));
+  const rows = await (all ? query : query.limit(STOCK_OPEN_WORK_LIMIT + 1));
   return rows.map((row): StockOpenWorkItem => {
     const { revision } = row;
     const view = orderListItem(row);
@@ -192,21 +190,21 @@ async function openOrders(
 async function openTransfers(
   tx: TenantTx,
   auth: AuthContext,
-  { branchId, decisionsOnly = false }: OpenWorkFilter,
+  { branchId, all = false }: OpenWorkFilter,
 ): Promise<StockOpenWorkItem[]> {
   const query = transferQuery(tx)
     .where(
       and(
         eq(transferOrders.workspaceId, auth.workspaceId),
         transferInScope(auth, branchId),
-        decisionsOnly ? transferStatusSql("WAITING_APPROVAL") : openTransferSql,
+        openTransferSql,
       ),
     )
     .orderBy(
       asc(sql`coalesce(${transferOrders.dispatchedAt}, ${transferOrders.decidedAt}, ${transferOrders.createdAt})`),
       asc(transferOrders.id),
     );
-  const rows = await (decisionsOnly ? query : query.limit(STOCK_OPEN_WORK_LIMIT + 1));
+  const rows = await (all ? query : query.limit(STOCK_OPEN_WORK_LIMIT + 1));
   const arrivals =
     rows.length === 0
       ? []
@@ -294,13 +292,13 @@ async function openTransfers(
   });
 }
 
-/** The counts, purchase orders and transfers this caller may decide now, for the To do. */
-export async function stockDecisions(
+/** The counts, purchase orders and transfers this caller may act on now, for the To do. */
+export async function stockToDo(
   tx: TenantTx,
   auth: AuthContext,
   modules: ReadonlySet<ModuleCode>,
 ): Promise<StockOpenWorkItem[]> {
-  const filter = { decisionsOnly: true };
+  const filter = { all: true };
   const items = [
     ...(await openCounts(tx, auth, filter)),
     ...(modules.has("PURCHASING") ? await openOrders(tx, auth, filter) : []),

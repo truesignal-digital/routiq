@@ -16,7 +16,7 @@ import { formatMoney, type MoneySign } from "@/lib/format.js";
 import { cn } from "@/lib/utils";
 import { contributes } from "@/modules/manifest.js";
 import { useVehicle, type VehicleGates } from "../context.js";
-import { describeEvent, type EventTone } from "../historyEvents.js";
+import { describeEvent, oneLinePerFact, type EventTone } from "../historyEvents.js";
 import { LinkButton, Sep, TabFilters, TabHeader } from "../parts.js";
 import { useAssetHistory } from "../useVehicle.js";
 
@@ -58,7 +58,7 @@ export function HistoryTab() {
   const query = useAssetHistory(asset.id, kind, HISTORY_PAGE);
   const timelineEvent = useTimelineEvent();
 
-  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const items = oneLinePerFact(query.data?.pages.flatMap((page) => page.items) ?? []);
 
   return (
     <section className="space-y-4">

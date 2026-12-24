@@ -27,6 +27,12 @@ export async function leaveConfirmation({ page, t }: Pick<DriveContext, "page" |
   await staying.first().waitFor({ state: "detached" });
 }
 
+/** The truck page's line once the repair is done: it names who puts the truck back on the road. */
+export const REPAIRED = {
+  fr: /^Réparation terminée — .+ (doit|doivent|pouvez) le remettre en route\./,
+  en: /^Repair done — .+ (must|can) put it back on the road\./,
+} as const;
+
 /** Waits until a form was sent, and closes it when it stayed open to say who acts next. */
 export async function leaveSentForm({ t }: Pick<DriveContext, "t">, form: Locator): Promise<void> {
   await form.locator("form").waitFor({ state: "detached" });

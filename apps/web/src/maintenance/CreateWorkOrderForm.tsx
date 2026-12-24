@@ -138,7 +138,7 @@ export function CreateWorkOrderForm({
       kind="quick-entry"
       form={order}
       surface={surface}
-      title={label("create-work-order")}
+      title={label(issue === undefined ? "create-work-order" : { command: "create-work-order", intent: "plan" })}
       pinned={
         fixedAssetId === undefined ? undefined : (
           <>

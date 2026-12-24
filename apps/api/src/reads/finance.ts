@@ -68,6 +68,7 @@ import type { AuthContext } from "../auth/types.js";
 import { canReadEntry, readableEntrySql } from "./money-scope.js";
 import { ordinaryEntrySql } from "./entry-kind.js";
 import { sendReadFailure } from "./read-gate.js";
+import { recordedAgainAfter, refusalToAnswerSql } from "./refused-entry.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { workspaceTimezone } from "./workspace-day.js";
 
@@ -214,6 +215,7 @@ export function entryFilterConditions(
     supplier,
     category,
     recordedBy,
+    refused,
   } = filters;
   const conditions: SQL[] = [readableEntrySql(auth)];
   // Money lists money that moved. An allocation entry (a part's cost moved
@@ -274,6 +276,7 @@ export function entryFilterConditions(
         and ${commands.initiatedByPrincipalId} = ${auth.principalId}
     )`);
   }
+  if (refused === "OPEN") conditions.push(refusalToAnswerSql());
   // EXISTS, not a join: an entry may carry several postings on the same
   // asset, and duplicated rows would corrupt the keyset page size. Correlated
   // on workspace_id as well as the entry id, so it only sees the caller's tenant.
@@ -899,15 +902,22 @@ export function registerFinanceReadRoutes(
           const recorders = await commandActors(tx, auth.workspaceId, [entry.createdByCommandId]);
           const [directionDecides = false] = await directionDecidesEntries(tx, auth, [entry]);
           const [approver = null] = await entryApprovers(tx, auth.workspaceId, [entry]);
-          const approvals = await lastEvents(tx, auth.workspaceId, "financial_entry", [entry.id], [
+          const decisions = await lastEvents(tx, auth.workspaceId, "financial_entry", [entry.id], [
             "financial_entry.approved",
+            "financial_entry.rejected",
           ]);
+          const decision = decisions.get(entry.id);
+          const refused = entry.status === "REJECTED";
 
           return {
             entry,
             directionDecides,
             approver,
-            approval: approvals.get(entry.id),
+            approval: refused ? undefined : decision,
+            rejection:
+              refused && decision !== undefined
+                ? { ...decision, recordedAgain: await recordedAgainAfter(tx, auth, entry, decision.occurredAt) }
+                : undefined,
             lateWorkOrderCost: completedWorkOrder !== undefined,
             category,
             periodCode,
@@ -935,6 +945,7 @@ export function registerFinanceReadRoutes(
           directionDecides,
           approver,
           approval,
+          rejection,
           lateWorkOrderCost,
         } = result;
 
@@ -1002,6 +1013,14 @@ export function registerFinanceReadRoutes(
           directionDecides,
           approver,
           approval: approval === undefined ? null : { by: approval.actor, at: approval.occurredAt.toISOString() },
+          rejection:
+            rejection === undefined
+              ? null
+              : {
+                  by: rejection.actor,
+                  at: rejection.occurredAt.toISOString(),
+                  recordedAgain: rejection.recordedAgain,
+                },
           lateWorkOrderCost,
         };
 

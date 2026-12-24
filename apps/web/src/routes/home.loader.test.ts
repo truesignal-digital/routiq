@@ -45,7 +45,7 @@ describe("Home's loaders (#496, #666)", () => {
   it("start the Dashboard's reads for the range in the address, and not Home's own", async () => {
     expect(await keysOf((args) => dashboardOverview({ ...args, deps: { range: "3-months" } }))).toEqual([
       "finance/overview/THREE_MONTHS/ALL",
-      "finance/todo/by-vehicle",
+      "finance/todo/by-vehicle/all",
       "dashboards/mine",
       "assets/overview/{}",
     ]);
@@ -58,13 +58,14 @@ describe("Home's loaders (#496, #666)", () => {
 
   it("start the money read on the profit pages, and To do with what falls due next", async () => {
     expect(await keysOf((args) => dashboardMoney({ ...args, deps: {} }))).toEqual(["finance/overview/THIS_MONTH/ALL"]);
-    expect(await keysOf(dashboardTodo)).toEqual(["finance/todo/by-vehicle", "coming-up/14"]);
+    expect(await keysOf(dashboardTodo)).toEqual(["finance/todo/by-vehicle/all", "coming-up/14"]);
   });
 
   it("start a cashier's own entries, and none of the company's reads", async () => {
     member.role = "CASHIER";
     const keys = await keysOf((args) => dashboardOverview({ ...args, deps: {} }));
-    expect(keys).toHaveLength(2);
+    // Refused, without a receipt, and all of them: one read a card.
+    expect(keys).toHaveLength(3);
     expect(keys.every((key) => key.startsWith("finance/entries"))).toBe(true);
     expect(await keysOf(home)).toEqual([]);
     expect(await keysOf(dashboardTodo)).toEqual([]);

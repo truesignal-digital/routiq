@@ -76,6 +76,11 @@ export const financialEntryFilters = z.object({
   /** `ME`: only what the caller recorded, for the first page of someone who captures. */
   recordedBy: z.enum(["ME"]).optional(),
   /**
+   * `OPEN`: entries refused in the last 14 days whose maker has not recorded
+   * the same amount again since. What someone who records still has to answer.
+   */
+  refused: z.enum(["OPEN"]).optional(),
+  /**
    * `events` (default): one line per real event (#427). A cancellation whose
    * original falls in the same filtered window is left out and named on the
    * original instead. `books`: every signed row, originals and cancellations.
@@ -265,6 +270,19 @@ export const financialEntryDetail = entryRecord.extend({
   approver: entryApprover.nullable().default(null),
   /** Who approved it, and when. Null while it waits, and for an entry that posted on recording. */
   approval: z.object({ by: historyActor, at: z.iso.datetime() }).nullable().default(null),
+  /**
+   * Who refused it, and when. `recordedAgain` is the first entry its maker
+   * recorded after that for the same amount and direction, when the reader may
+   * read it: so nobody records the same money twice.
+   */
+  rejection: z
+    .object({
+      by: historyActor,
+      at: z.iso.datetime(),
+      recordedAgain: z.object({ entryId: z.uuid(), entryNumber: z.string() }).nullable(),
+    })
+    .nullable()
+    .default(null),
   /**
    * A line names a COMPLETED work order, so a cost recorded on it now, again
    * or by an edit, is a late invoice (#82): it waits for review whatever its

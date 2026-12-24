@@ -551,21 +551,22 @@
       "next": "Next",
       "back": "Back",
       "change": "Change",
-      "changeSection": "Change {section}"
-    }
+      "changeSection": "Change {section}",
+      "canSave": "You can save now. Not filled in: {fields}."
+    },
+    "fileNotAdded": "A file was not added. You can save without it."
   },
   "fileUpload": {
-    "dropzone": "Drop files here or click to choose",
+    "dropzone": "Add a photo or a file",
     "removeFile": "Remove {name}",
     "uploading": "Uploading…",
-    "error": "Upload failed: {message}",
+    "error": "This file was not added. {message}",
     "fileSize": "{value} {unit}",
     "units": {
       "bytes": "B",
       "kilobytes": "KB",
       "megabytes": "MB"
     },
-    "add": "Add a photo or document",
     "retry": "Retry",
     "takePhoto": "Take a photo",
     "chooseFile": "Or choose a file"
@@ -607,14 +608,14 @@
     "notify": {
       "success": {
         "generic": "Action completed",
-        "approved": "Entry approved",
-        "rejected": "Entry rejected",
+        "approved": "Entry approved. It is now counted.",
+        "rejected": "Entry rejected. {named, select, yes {Your reason is shown to {name}.} other {Whoever recorded it can see your reason.}}",
         "reversed": "Entry cancelled",
         "locked": "Month closed",
         "reopened": "Month open again",
-        "posted": "Entry recorded and counted",
-        "submitted": "Entry sent for approval",
-        "recorded": "Entry recorded",
+        "posted": "{direction, select, REVENUE {Revenue recorded and counted} other {Expense recorded and counted}}",
+        "submitted": "{direction, select, REVENUE {Revenue sent for approval} other {Expense sent for approval}}",
+        "recorded": "{direction, select, REVENUE {Revenue recorded} other {Expense recorded}}",
         "updated": "Entry updated, still to approve",
         "updatedPosted": "Entry updated and counted",
         "dashboardSaved": "Dashboard “{name}” saved",
@@ -663,6 +664,7 @@
       },
       "economicDateLabel": "Date",
       "descriptionLabel": "Description",
+      "descriptionPlaceholder": "{direction, select, REVENUE {For example: the client's advance} other {For example: two front tyres}}",
       "lateCostReasonLabel": "Reason",
       "lateCostReasonPlaceholder": "Invoice received after the close",
       "lateCostHint": "This work is completed: the invoice goes to approval, whatever its amount.",
@@ -681,6 +683,7 @@
       "receivedFromLabel": "Received from",
       "receiptLabel": "Photo of the receipt",
       "whenEmpty": "{value} if you leave this empty.",
+      "foldSummary": "Date: {date} · Payment: {method}",
       "receiptOnHome": "The receipt is still missing. You can add it from the Dashboard, under “{list}”."
     },
     "entries": {
@@ -743,14 +746,16 @@
           "waiting": "To approve",
           "waitingYou": "For you to approve",
           "waitingFollow": "{approver, select, DIRECTION_APPROVES {The Director decides.} FINANCE_PEER_APPROVES {Another Finance member or the Director decides.} other {Finance decides.}} Until then it is not counted.",
-          "rejected": "Rejected",
-          "rejectedFollow": "It stays in the history and is never counted.",
-          "rejectedReason": "Reason: “{reason}”. It stays in the history and is never counted.",
+          "rejected": "{named, select, yes {Rejected by {name}} other {Rejected}}",
+          "rejectedFollow": "It is not counted.",
+          "rejectedReason": "Reason: “{reason}”. It is not counted.",
           "cancelled": "Cancelled",
           "cancellation": "This entry cancels another one",
           "cancelledReason": "Reason: {reason}.",
           "noReceipt": "No receipt yet",
-          "noReceiptFollow": "Waiting on {name} to attach the receipt."
+          "noReceiptFollow": "Waiting on {name} to attach the receipt.",
+          "recordAgainHint": "If the money was really {direction, select, REVENUE {received} other {spent}}, record it again with what was missing.",
+          "recordedAgain": "The same amount was recorded again: {number}"
         },
         "sections": {
           "what": "What",
@@ -840,7 +845,7 @@
       "notePlaceholder": "Add a note…",
       "reasonLabel": "Rejection reason",
       "reasonPlaceholder": "Explain why this entry is being rejected…",
-      "rejectDescription": "{number} · {what} · {amount}. {named, select, yes {Your reason is shown to {recorder}.} other {Your reason is shown to whoever recorded it.}} The entry stays in the history as rejected and never counts in the totals.",
+      "rejectDescription": "{number} · {what} · {amount}. {named, select, yes {Your reason is shown to {recorder}, who can record it again.} other {Your reason is shown to whoever recorded it, and they can record it again.}} It is not counted.",
       "approved": "Entry approved",
       "rejected": "Entry rejected",
       "noReceipt": "No receipt",
@@ -1013,14 +1018,16 @@
     "loadMore": "Load more",
     "status": {
       "PLANNED": "Planned",
-      "OPEN": "On the road",
+      "OPEN": "In progress",
       "CLOSED": "Closed",
       "CANCELLED": "Cancelled"
     },
     "state": {
-      "onTheRoad": "On the road",
       "closed": "Closed",
-      "closedWithGaps": "{count, plural, one {Closed, # gap} other {Closed, # gaps}}"
+      "closedWithGaps": "{count, plural, one {Closed, # thing missing} other {Closed, # things missing}}",
+      "running": "In progress",
+      "toClose": "To close",
+      "startsLater": "Starts later"
     },
     "completeness": {
       "COMPLETE": "Complete",
@@ -1118,17 +1125,20 @@
       },
       "moneySummary": {
         "postedOnly": "Without what waits for approval",
-        "pending": "To approve",
-        "pendingHint": "Lines to approve are listed but stay out of the profit.",
+        "waitingRevenue": "Revenue to approve",
+        "waitingExpenses": "Expenses to approve",
+        "nothingCounted": "Nothing counted yet",
         "ownOnly": "Only the entries you recorded on this activity.",
         "branchOnly": "Only the entries of your branches on this activity."
       },
       "status": {
-        "openFollow": "Close it when the truck is back.",
+        "openFollow": "Close it after the return.",
         "gaps": "{count, plural, one {# thing is missing} other {# things are missing}}",
         "gapsFollow": "The profit is not complete without them. Open it again, add them, then close it.",
         "gapsManager": "The profit is not complete without them. A manager can open it again to add them.",
-        "complete": "Complete the activity"
+        "complete": "Complete the activity",
+        "startsLaterFollow": "The departure is on {date}. Close it after the return.",
+        "toCloseFollow": "The arrival date has passed. Check the money and the km, then close it."
       },
       "sections": {
         "truckAndCrew": "Vehicle and crew",
@@ -1202,7 +1212,7 @@
         "placeholder": "Town or place",
         "textPlaceholder": "Describe the stop",
         "suggestions": "Known places",
-        "adHoc": "One-off stop"
+        "adHoc": "Do not add this place to the list"
       }
     },
     "registerPerson": {
@@ -1243,14 +1253,13 @@
     "record": {
       "templateLegend": "Form type",
       "sections": {
-        "references": "References",
-        "vehicle": "Vehicle and times",
-        "crew": "Crew",
-        "legs": "Legs",
-        "flavourJourney": "Seats",
-        "flavourHaulage": "Cargo",
+        "vehicle": "Vehicle, driver and times",
+        "crew": "Driver and crew",
+        "legs": "Route",
         "money": "Revenue and expenses",
-        "moneyCosts": "Expenses"
+        "moneyCosts": "Expenses",
+        "customerAndSeats": "Customer and seats",
+        "customerAndCargo": "Customer and cargo"
       },
       "branchLabel": "Branch",
       "chooseBranch": "Choose a branch",
@@ -1370,9 +1379,9 @@
         "chooseAsset": "No vehicle",
         "personLabel": "Person (optional)",
         "choosePerson": "No person",
-        "attributeLabel": "Charge to this activity",
+        "attributeLabel": "Count in this activity",
         "attributeHint": "Clear this when the money belongs to the vehicle rather than the activity: a repair does not count in the activity.",
-        "rowAttribute": "Charge line {position} to this activity",
+        "rowAttribute": "Count line {position} in this activity",
         "rowDirection": "Direction of line {position}",
         "rowCategory": "Category of line {position}",
         "rowAmount": "Amount of line {position}",
@@ -1400,8 +1409,14 @@
         "expenses": "Expenses",
         "profit": "Profit",
         "loss": "Loss",
-        "nothing": "Nothing entered yet."
-      }
+        "nothing": "Nothing entered yet.",
+        "driver": "Driver",
+        "km": "Km",
+        "customer": "Customer"
+      },
+      "startsLaterHint": "This date is still to come. Until then it shows as “Starts later”.",
+      "closeHint": "“Record and close” is for when nothing is left to add.",
+      "assetOffRoad": "{asset} (off the road)"
     },
     "metrics": {
       "thisWeek": "This week",
@@ -1419,7 +1434,7 @@
       }
     },
     "planning": {
-      "empty": "Nothing is planned yet."
+      "empty": "Nothing is planned yet. Planning ahead comes later: for now, record each departure on the day."
     },
     "overview": {
       "openList": "See the list",
@@ -1432,7 +1447,7 @@
         "missingFuelKm": "{fuel, number} without fuel · {km, number} without km",
         "missingKm": "{km, number} without km",
         "missingDataInfo": "Closed with an exception recorded at closing. Fuel and km are checked on every closed one.",
-        "emptyKm": "Km driven empty",
+        "emptyKm": "Km without a load",
         "emptyKmChange": "{arrow} {points, plural, one {# pt} other {# pts}} vs {period}",
         "emptyKmSame": "Same as {period}",
         "emptyKmUnknown": "{km, number} km without a load not counted",
@@ -1562,7 +1577,7 @@
       "approveCompletionHint": "You accept what the repair really cost. The work order is finished.",
       "rejectCompletionHint": "The repair stays open. The workshop sees your reason, corrects it and sends it again.",
       "cancelWorkOrderHint": "The repair will not be done. The reason stays in the history.",
-      "releaseHint": "The asset becomes available again. This decision needs someone other than whoever declared the work complete or closed the problem.",
+      "releaseHint": "The asset becomes available again. Whoever did the repair or closed the problem cannot put it back on the road.",
       "releaseSubject": "Work order {reference}",
       "resolveIssueHint": "The problem has been dealt with, for example fixed on the spot. If the vehicle is off the road, a manager still has to put it back on the road.",
       "dismissIssueHint": "The problem should not have been reported: a mistake, a duplicate, nothing found. The reason stays in the history.",
@@ -1594,7 +1609,7 @@
       "lineNotePlaceholder": "Parts, labour…",
       "receipt": "Receipt photo (optional)",
       "removeLine": "Remove line",
-      "addLine": "Add a line",
+      "addLine": "Add another cost",
       "problemFixed": "Is the problem fixed?"
     },
     "detail": {
@@ -1659,13 +1674,7 @@
       },
       "todo": {
         "title": "To do",
-        "empty": "Nothing waits in the workshop.",
-        "problem": "{code} · {description}",
-        "reported": "Reported {when}",
-        "reportedSafety": "Reported {when} · not safe to drive",
-        "triage": "Plan the repair",
-        "open": "Open",
-        "waitingApproval": "{count, plural, one {# work order to approve} other {# work orders to approve}}"
+        "empty": "Nothing waits in the workshop."
       },
       "offRoad": {
         "title": "Days off the road per month",
@@ -2657,7 +2666,7 @@
       "work_order-closed": "Work order closed",
       "work_order-closure_approved": "Closure validated",
       "asset_availability-opened": "Asset off the road",
-      "asset_availability-closed": "No longer off the road",
+      "asset_availability-closed": "Asset back on the road",
       "financial_entry-updated": "Entry edited",
       "operational_issue-severity_raised": "Marked as not safe to drive",
       "operational_issue-severity_lowered": "No longer marked as not safe to drive",
@@ -2898,7 +2907,7 @@
     "issues": "{count, plural, one {# thing to fix} other {# things to fix}}",
     "issue": "{field}: {message}",
     "discardTitle": "Discard this form?",
-    "discardBody": "What you typed will be lost.",
+    "discardBody": "What you filled in will be lost.",
     "keepEditing": "Keep editing",
     "discard": "Discard"
   },
@@ -2931,7 +2940,9 @@
       "back": "Repairs in progress",
       "none": "No repair is in progress.",
       "failed": "The repairs could not be loaded.",
-      "more": "Show more repairs"
+      "more": "Show more repairs",
+      "notListed": "It is not in the list",
+      "notListedHint": "Create its work order first, then finish it here"
     }
   },
   "commands": {
@@ -3067,7 +3078,10 @@
       "label": "Create work order",
       "submit": "Create the work order",
       "submitting": "Creating…",
-      "short": "Work order"
+      "short": "Work order",
+      "plan": {
+        "label": "Plan the repair"
+      }
     },
     "complete-work-order": {
       "label": "Complete work",
@@ -3111,8 +3125,7 @@
     "reject-entry": {
       "label": "Reject entry",
       "submit": "Reject entry",
-      "submitting": "Rejecting…",
-      "dismiss": "Keep entry"
+      "submitting": "Rejecting…"
     },
     "reverse-entry": {
       "label": "Cancel entry",
@@ -3590,19 +3603,19 @@
         "lead": "{days, plural, =0 {Off the road since today} one {Off the road since yesterday} other {Off the road for # days}} — reported: “{report}”.",
         "noWorkOrder": "Nobody has planned the repair yet: problem {issue} has no work order.",
         "repairRefused": "The repair was rejected ({workOrder}); nobody has planned another yet.",
-        "awaitingAuthorization": "The repair ({workOrder}) is waiting for a manager to approve it.",
-        "inProgress": "Waiting on the workshop to finish the repair ({workOrder}).",
-        "completionSentBack": "{workOrder} was sent back; waiting on the workshop to finish the repair.",
-        "awaitingSignOff": "The repair is done; waiting on a manager to approve it ({workOrder}).",
-        "awaitingRelease": "The repair ({workOrder}) is completed; waiting on a manager to put it back on the road.",
-        "awaitingReleaseSignedOff": "The repair ({workOrder}) is approved; waiting on a manager to put it back on the road.",
-        "issueClosedAwaitingRelease": "Problem {issue} was closed without a repair; waiting on a manager to put it back on the road.",
+        "awaitingAuthorization": "The repair ({workOrder}) is waiting for {who} to approve it.",
+        "inProgress": "Waiting on {who} to finish the repair ({workOrder}).",
+        "completionSentBack": "{workOrder} was sent back; waiting on {who} to finish the repair.",
+        "awaitingSignOff": "The repair is done; waiting on {who} to approve it ({workOrder}).",
+        "awaitingRelease": "The repair ({workOrder}) is completed; waiting on {who} to put it back on the road.",
+        "awaitingReleaseSignedOff": "The repair ({workOrder}) is approved; waiting on {who} to put it back on the road.",
+        "issueClosedAwaitingRelease": "Problem {issue} was closed without a repair; waiting on {who} to put it back on the road.",
         "otherIssueOpen": "The repair ({workOrder}) is completed, but {count, plural, one {another problem still makes it not safe to drive: “{description}” ({otherIssue}). It must be closed before it goes back on the road.} other {# other problems still make it not safe to drive, including “{description}” ({otherIssue}). They must be closed before it goes back on the road.}}",
         "otherIssueOpenSignedOff": "The repair ({workOrder}) is approved, but {count, plural, one {another problem still makes it not safe to drive: “{description}” ({otherIssue}). It must be closed before it goes back on the road.} other {# other problems still make it not safe to drive, including “{description}” ({otherIssue}). They must be closed before it goes back on the road.}}",
         "issueClosedOtherIssueOpen": "Problem {issue} was closed without a repair, but {count, plural, one {another problem still makes it not safe to drive: “{description}” ({otherIssue}). It must be closed before it goes back on the road.} other {# other problems still make it not safe to drive, including “{description}” ({otherIssue}). They must be closed before it goes back on the road.}}",
         "doNotDrive": "Do not drive it until a manager puts it back on the road."
       },
-      "repairedLead": "Repair done — a manager must put it back on the road.",
+      "repairedLead": "Repair done — {who} {people, plural, =0 {can} other {must}} put it back on the road.",
       "repairedFollow": "{workOrder} is {signedOff, select, yes {approved} other {completed}}.",
       "available": {
         "lead": "Available.",
@@ -3614,7 +3627,7 @@
       },
       "registered": {
         "lead": "Registered, not in service yet.",
-        "follow": "Put it into service to start its history."
+        "follow": "{you, select, yes {Put it into service to start its history.} other {An Administrator or the Director puts it into service.}}"
       },
       "disposed": {
         "lead": "{status, select, SOLD {Sold.} RETIRED {Retired.} other {Written off.}}",
@@ -3622,7 +3635,12 @@
       },
       "alsoDocumentExpired": "Also: {document} expired on {date}.",
       "openRecord": "{kind, select, work_order {Open work order {ref}} issue {Open problem {ref}} other {Open}}",
-      "lockedCaption": "{step} · {reason}"
+      "lockedCaption": "{step} · {reason}",
+      "who": {
+        "manager": "a manager",
+        "workshop": "the workshop",
+        "you": "you"
+      }
     },
     "locked": {
       "needsAuthorization": "A manager must approve {ref} first.",
@@ -3947,7 +3965,7 @@
         "work_order-cancelled": "Work order cancelled",
         "work_order-asset_released": "Back on the road",
         "asset_availability-opened": "Off the road",
-        "asset_availability-closed": "No longer off the road",
+        "asset_availability-closed": "Back on the road",
         "note-added": "Note added",
         "financial_entry-updated": "Entry changed before approval",
         "asset-details_updated": "Details edited",
@@ -4314,6 +4332,48 @@
           "detailOne": "Since {since}",
           "detail": "Oldest since {since}"
         },
+        "REPAIRS_TO_FINISH": {
+          "titleOne": "Repair to do: {asset}",
+          "title": "{count, plural, one {# repair} other {# repairs}} to do",
+          "detailOne": "{description} · {since}",
+          "detail": "Oldest since {since}",
+          "action": "See the repair"
+        },
+        "DELIVERIES_TO_RECEIVE": {
+          "titleOne": "Delivery to receive: {supplier}",
+          "title": "{count, plural, one {# delivery} other {# deliveries}} to receive",
+          "detailOne": "Ordered {since}",
+          "detail": "Oldest ordered {since}",
+          "action": "Receive"
+        },
+        "TRANSFERS_TO_RECEIVE": {
+          "titleOne": "Transfer to receive: {from} → {to}",
+          "title": "{count, plural, one {# transfer} other {# transfers}} to receive",
+          "detailOne": "Sent {since}",
+          "detail": "Oldest sent {since}",
+          "action": "Confirm arrival"
+        },
+        "TRANSFERS_TO_SEND": {
+          "titleOne": "Transfer to send: {from} → {to}",
+          "title": "{count, plural, one {# transfer} other {# transfers}} to send",
+          "detailOne": "Approved {since}",
+          "detail": "Oldest approved {since}",
+          "action": "Dispatch"
+        },
+        "TRANSFERS_TO_SETTLE": {
+          "titleOne": "Transfer with something missing: {from} → {to}",
+          "title": "{count, plural, one {# transfer} other {# transfers}} with something missing",
+          "detailOne": "Counted {since}",
+          "detail": "Oldest counted {since}",
+          "action": "Settle missing units"
+        },
+        "ORDERS_TO_CORRECT": {
+          "titleOne": "Rejected purchase order: {supplier}",
+          "title": "{count, plural, one {# rejected purchase order} other {# rejected purchase orders}} to correct",
+          "detailOne": "Rejected {since}",
+          "detail": "Oldest rejected {since}",
+          "action": "Correct or cancel"
+        },
         "ENTRIES_AWAITING_APPROVAL": {
           "action": "See"
         },
@@ -4341,6 +4401,7 @@
       "toApproveDetail": "{amount} · oldest since {since}",
       "waitsFor": "Waits for {who}",
       "waitsForNobody": "Nobody can approve it yet",
+      "nobodyCanAct": "Nobody can do it yet",
       "see": "See",
       "toApproveRevenue": "{count, plural, one {# revenue entry to approve} other {# revenue entries to approve}}"
     },
@@ -4487,14 +4548,15 @@
     },
     "spending": {
       "title": "Where the money went",
-      "empty": "No expense counted in this period."
+      "empty": "No expense counted in this period.",
+      "notInvoiced": "Delivered without an invoice so far: not an expense yet"
     },
     "trucks": {
       "title": "Vehicles",
-      "canDrive": "{count} of {total} can drive",
+      "canDrive": "{count, plural, =0 {None of {total} can drive} other {# of {total} can drive}}",
       "empty": "Nothing counted on a vehicle in this period.",
       "others": "{count, plural, one {# other vehicle} other {# other vehicles}}",
-      "partsFromStore": "Less {amount} of parts from the store, already bought"
+      "partsFromStore": "Less {amount} of parts from the store, counted above"
     },
     "months": {
       "title": "Last 12 months",
@@ -4511,7 +4573,8 @@
       "missingReceipts": "My missing receipts",
       "noMissingReceipts": "All your receipts are in.",
       "entries": "My entries",
-      "noEntries": "You haven't recorded anything yet."
+      "noEntries": "You haven't recorded anything yet.",
+      "refused": "My rejected entries"
     },
     "saved": {
       "title": "My dashboards",

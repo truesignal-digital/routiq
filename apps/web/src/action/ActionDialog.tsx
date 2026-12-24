@@ -2,7 +2,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CatchBoundary, type ErrorComponentProps } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { FormDialog, FormDialogHeader, FormHostBack } from "@/components/command-form.js";
+import { FormDialog, FormDialogHeader, FormHostStep } from "@/components/command-form.js";
 import { LoadingState } from "@/components/page.js";
 import { useActiveSession } from "../auth/store.js";
 import { SectionError } from "../shell/RoutePending.js";
@@ -75,7 +75,8 @@ export function ActionDialog({
           </ActionRows>
         </>
       ) : (
-        <FormHostBack
+        <FormHostStep
+          title={form.title}
           back={first === undefined ? { label: t("action.button"), onBack: () => setKey(undefined) } : undefined}
         >
           <div ref={formRef} tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none">
@@ -104,7 +105,7 @@ export function ActionDialog({
               </Suspense>
             </CatchBoundary>
           </div>
-        </FormHostBack>
+        </FormHostStep>
       )}
     </FormDialog>
   );

@@ -96,6 +96,7 @@ const entry: FinancialEntryDetail = {
   paymentReference: null,
   sourceReference: null,
   rejectedReason: null,
+  rejection: null,
   reversesEntryId: null,
   reversedByEntryId: null,
   cancellation: null,
@@ -255,7 +256,11 @@ describe("EntrySummary", () => {
 
     render(<EntrySummary entryId={entry.id} />);
 
-    expect(screen.getByText("finance.entries.detail.postings")).toBeTruthy();
+    // One line needs no table: the vehicle is a fact like the others.
+    expect(screen.queryByText("finance.entries.detail.postings")).toBeNull();
+    expect(screen.getByText("finance.entries.detail.truck")).toBeTruthy();
+    expect(screen.getByText("finance.entries.detail.recordedByLabel")).toBeTruthy();
+    expect(screen.getByText("history.actor.unknown")).toBeTruthy();
     expect(screen.getByText("VH003")).toBeTruthy();
     expect(screen.getByText("finance.entries.detail.receipt")).toBeTruthy();
     expect(screen.getByText("finance.entries.detail.evidence.SUPPLIED")).toBeTruthy();
@@ -271,6 +276,6 @@ describe("EntrySummary", () => {
     render(<EntrySummary entryId={entry.id} />);
 
     expect(screen.getByText("finance.entries.detail.evidence.NOT_SUPPLIED")).toBeTruthy();
-    expect(screen.getByText("finance.entries.detail.noReceiptFile")).toBeTruthy();
+    expect(screen.queryByText("finance.entries.detail.noReceiptFile")).toBeNull();
   });
 });

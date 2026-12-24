@@ -202,7 +202,7 @@ describe("RecordEntryForm opened from a vehicle", () => {
     ]);
     expect(onRecorded).toHaveBeenCalledWith(posted.ok && posted.outcome, "DLA");
     expect(mocks.toastAdd).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "success", title: "Entry recorded and counted" }),
+      expect.objectContaining({ type: "success", title: "Expense recorded and counted" }),
     );
   });
 
@@ -344,10 +344,11 @@ describe("RecordEntryForm asks in the order a person tells it", () => {
     expect(labels(panel).filter((label) => !inFold.includes(label))).toEqual([
       "What for",
       "Amount (FCFA)",
+      "Description",
       "Asset",
       "Photo of the receipt",
     ]);
-    expect(inFold).toEqual(["Supplier", "Description", "Date", "Payment method", "Receipt or transfer number", "Branch"]);
+    expect(inFold).toEqual(["Supplier", "Date", "Payment method", "Receipt or transfer number", "Branch"]);
     expect(within(panel).getByRole("button", { name: /More details/ }).getAttribute("aria-expanded")).toBe("false");
   });
 
@@ -534,7 +535,7 @@ describe("entry decisions on a record panel", () => {
     };
     inPanel(<RejectEntryForm surface="panel" entry={entry} client={recordingClient(posted)} onDismiss={vi.fn()} />);
     expect(description()).toEqual({
-      text: "DLA-2026-00014 · Brake pads · 180 000 FCFA. Your reason is shown to Hervé. The entry stays in the history as rejected and never counts in the totals.",
+      text: "DLA-2026-00014 · Brake pads · 180 000 FCFA. Your reason is shown to Hervé, who can record it again. It is not counted.",
       unbroken: "DLA-2026-00014",
     });
     cleanup();
@@ -543,7 +544,7 @@ describe("entry decisions on a record panel", () => {
     const bare = { ...entry, description: null, recordedBy: { ...entry.recordedBy, displayName: null } };
     inPanel(<RejectEntryForm surface="panel" entry={bare} client={recordingClient(posted)} onDismiss={vi.fn()} />);
     expect(description().text).toBe(
-      "DLA-2026-00014 · Maintenance · 180 000 FCFA. Your reason is shown to whoever recorded it. The entry stays in the history as rejected and never counts in the totals.",
+      "DLA-2026-00014 · Maintenance · 180 000 FCFA. Your reason is shown to whoever recorded it, and they can record it again. It is not counted.",
     );
   });
 
@@ -571,7 +572,7 @@ describe("entry decisions on a record panel", () => {
     const submit = screen.getByRole("button", { name: "Reject entry" }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
     expect(within(submit.parentElement!).getAllByRole("button").map((button) => button.textContent))
-      .toEqual(["Keep entry", "Reject entry"]);
+      .toEqual(["Cancel", "Reject entry"]);
     const reason = screen.getByRole("textbox", { name: "Rejection reason" });
     expect(reason.hasAttribute("required")).toBe(true);
     expect(reason.getAttribute("aria-required")).toBe("true");
@@ -724,6 +725,7 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     paymentReference: "MP-778",
     sourceReference: null,
     rejectedReason: null,
+    rejection: null,
     reversedByEntryId: null,
     cancellation: null,
     postings: [

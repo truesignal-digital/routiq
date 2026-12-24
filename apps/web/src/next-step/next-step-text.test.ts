@@ -1,7 +1,7 @@
 import type { NextStep } from "@routiq/contracts";
 import { afterAll, describe, expect, it } from "vitest";
 import { i18n } from "../i18n/index.js";
-import { needsSomebodyElse, nextStepSentences, stepsLeft } from "./next-step-text.js";
+import { needsSomebodyElse, nextStepSentences, stepsLeft, whatComesNext } from "./next-step-text.js";
 
 const nadege = { name: "Nadège E.", role: "FINANCE", isYou: false } as const;
 const paul = { name: "Paul N.", role: "FINANCE", isYou: false } as const;
@@ -48,6 +48,28 @@ describe("nextStepSentences", () => {
     expect(await say("en", [release, repair])).toEqual([
       "The asset cannot be used until Boris T. (Administrator) puts it back on the road.",
       "Then Hervé K. (Technician) repairs it.",
+    ]);
+  });
+});
+
+describe("whatComesNext", () => {
+  it("says first that nobody has to approve, then who works next", async () => {
+    await i18n.changeLanguage("en");
+    expect(whatComesNext(i18n.t, "en", "create-work-order", [repair])).toEqual([
+      "Nobody has to approve it.",
+      "Hervé K. (Technician) repairs it next.",
+    ]);
+    expect(whatComesNext(i18n.t, "en", "record-expense", [])).toEqual(["Nobody has to approve it."]);
+    expect(whatComesNext(i18n.t, "en", "record-expense", [approve])).toEqual([
+      "Nadège E. (Finance) has to approve it.",
+    ]);
+  });
+
+  it("says nothing about approval for what never needs one", async () => {
+    await i18n.changeLanguage("en");
+    expect(whatComesNext(i18n.t, "en", "report-issue", [])).toEqual([]);
+    expect(whatComesNext(i18n.t, "en", "approve-work-order", [repair])).toEqual([
+      "Hervé K. (Technician) repairs it next.",
     ]);
   });
 });

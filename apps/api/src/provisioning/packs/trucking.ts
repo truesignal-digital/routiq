@@ -35,7 +35,7 @@ export const truckingPack: {
       kind: "ACTIVITY_TYPE",
       code: "HAULAGE_JOB",
       active: true,
-      labelFr: "Job de halage",
+      labelFr: "Transport de marchandises",
       labelEn: "Haulage job",
     },
     {

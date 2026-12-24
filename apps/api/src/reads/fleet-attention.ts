@@ -7,7 +7,9 @@ import {
   TODO_CODES,
   TODO_DECISION_CODES,
   TODO_READER_ROLES,
+  TODO_REPAIR_CODES,
   TODO_SAFETY_CODES,
+  TODO_WORK_CODES,
   todoQuery,
   todoResponse,
   todoWaitsOn,
@@ -15,6 +17,7 @@ import {
   type ComingUpRow,
   type ModuleCode,
   type TodoCode,
+  type TodoQuery,
   type TodoRow,
 } from "@routiq/contracts";
 import { and, desc, eq, gte, inArray, isNull, lt, notInArray, sql, type SQL } from "drizzle-orm";
@@ -43,7 +46,7 @@ import { readableEntrySql } from "./money-scope.js";
 import { entryDecisionSteps, stepsFor, type RepairStep } from "./next-step.js";
 import { invalidRequest } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
-import { decisionRows } from "./todo-decisions.js";
+import { waitingRows } from "./todo-decisions.js";
 import { clip, daysSince, type Today } from "./todo-facts.js";
 import { dayStartSql, workspaceTimezone } from "./workspace-day.js";
 import { ordinaryEntrySql } from "./entry-kind.js";
@@ -431,7 +434,7 @@ async function fuelRows(tx: TenantTx, auth: AuthContext, today: Today, tripsOn: 
 }
 
 /**
- * Safety, then decisions, then money, as TODO_CODES lists them. Safety rows
+ * Safety, then decisions, then work, then money, as TODO_CODES lists them. Safety rows
  * most severe first, then grounded, problems, documents, then oldest first.
  * The others in code order, largest first.
  */
@@ -450,11 +453,18 @@ function rankTodo(rows: TodoRow[]): TodoRow[] {
   );
 }
 
-/** Each vehicle's first row. Rows about no vehicle stay, and so does a decision: somebody waits on it. */
+/**
+ * Each vehicle's first row. Rows about no vehicle stay, and so does a decision
+ * or a repair to finish: somebody waits on it. The repair goes when the row of
+ * a vehicle off the road already asks for it.
+ */
 function onePerVehicle(ranked: readonly TodoRow[]): TodoRow[] {
   const seen = new Set<string>();
+  const offTheRoad = new Set(ranked.flatMap((row) => (row.code === "VEHICLE_GROUNDED" && row.asset ? [row.asset.id] : [])));
   return ranked.filter((row) => {
-    if (row.asset === null || (TODO_DECISION_CODES as readonly TodoCode[]).includes(row.code)) return true;
+    if (row.asset === null) return true;
+    if (row.code === "REPAIRS_TO_FINISH") return !offTheRoad.has(row.asset.id);
+    if ((TODO_DECISION_CODES as readonly TodoCode[]).includes(row.code)) return true;
     if (seen.has(row.asset.id)) return false;
     seen.add(row.asset.id);
     return true;
@@ -470,23 +480,25 @@ async function loadTodo(
   tx: TenantTx,
   auth: AuthContext,
   modules: ReadonlySet<ModuleCode>,
-  oneRowPerVehicle: boolean,
+  { oneRowPerVehicle, about }: TodoQuery,
 ) {
+  const asks = (code: TodoCode) =>
+    todoWaitsOn(code, auth.role) && (about === undefined || (TODO_REPAIR_CODES as readonly TodoCode[]).includes(code));
   const today = await loadToday(tx, auth);
   const rows: TodoRow[] = [];
   if (modules.has("MAINTENANCE")) rows.push(...(await maintenanceRows(tx, auth, today)));
-  if (modules.has("DOCUMENTS") && todoWaitsOn("DOCUMENT_EXPIRED", auth.role)) {
+  if (modules.has("DOCUMENTS") && asks("DOCUMENT_EXPIRED")) {
     rows.push(...(await documentRows(tx, auth, today)));
   }
-  if (todoWaitsOn("WORK_ORDERS_TO_APPROVE", auth.role)) {
-    rows.push(...(await decisionRows(tx, auth, modules, fleetVehiclesSql(auth), today)));
+  if ([...TODO_DECISION_CODES, ...TODO_WORK_CODES].some(asks)) {
+    rows.push(...(await waitingRows(tx, auth, modules, fleetVehiclesSql(auth), today, asks)));
   }
   if (modules.has("FINANCE")) {
-    if (todoWaitsOn("ENTRIES_WITH_OTHERS", auth.role)) rows.push(...(await approvalRows(tx, auth, today)));
-    if (todoWaitsOn("ENTRIES_EVIDENCE_MISSING", auth.role)) rows.push(...(await evidenceRows(tx, auth, today)));
-    if (todoWaitsOn("PERIOD_OPEN", auth.role)) rows.push(...(await periodRows(tx, auth, today)));
+    if (asks("ENTRIES_WITH_OTHERS")) rows.push(...(await approvalRows(tx, auth, today)));
+    if (asks("ENTRIES_EVIDENCE_MISSING")) rows.push(...(await evidenceRows(tx, auth, today)));
+    if (asks("PERIOD_OPEN")) rows.push(...(await periodRows(tx, auth, today)));
     // Km come from the vehicle's readings, else its trips (#755): fuel per km needs Vehicles only.
-    if (modules.has("ASSETS") && todoWaitsOn("FUEL_PER_KM_HIGH", auth.role)) {
+    if (modules.has("ASSETS") && asks("FUEL_PER_KM_HIGH")) {
       rows.push(...(await fuelRows(tx, auth, today, modules.has("ACTIVITIES"))));
     }
   }
@@ -592,7 +604,7 @@ export function registerFleetAttentionReadRoutes(app: FastifyInstance, db: Db, r
     async ({ req, auth, modules, read }) => {
       const query = todoQuery.safeParse(req.query);
       if (!query.success) throw invalidRequest();
-      return todoResponse.parse(await read((tx) => loadTodo(tx, auth, modules, query.data.oneRowPerVehicle)));
+      return todoResponse.parse(await read((tx) => loadTodo(tx, auth, modules, query.data)));
     },
   );
 

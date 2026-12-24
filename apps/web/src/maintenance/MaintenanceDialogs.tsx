@@ -680,6 +680,7 @@ function DecisionForm({
   subject,
   expectedVersion,
   context,
+  next,
   ...host
 }: MaintenanceFormHost & {
   spec: DecisionSpec;
@@ -687,10 +688,13 @@ function DecisionForm({
   expectedVersion: number;
   /** What the decision is about, when the form was not opened from its record. */
   context?: string | undefined;
+  /** Who works on it once it is decided; without one the decision ends the matter. */
+  next?: NextStepAsk | undefined;
 }) {
   const { t } = useTranslation();
   const label = useCommandLabel();
-  const { commit, finish, chrome } = useMaintenanceChrome(host);
+  const { invalidate, chrome } = useMaintenanceChrome(host);
+  const { done, announce } = useAnnounce();
   const submission = useCommandSubmission();
   const client = host.client ?? commandClient;
   const [value, setValue] = useState("");
@@ -709,8 +713,15 @@ function DecisionForm({
       );
     });
     if (!result.ok) return;
-    await commit(spec.successKey, result.outcome.warnings);
-    finish();
+    const stays = await announce({
+      namespace: "maintenance",
+      message: spec.successKey,
+      outcome: result.outcome,
+      next,
+    });
+    await invalidate();
+    host.onDone?.();
+    if (!stays) host.onDismiss();
   }
 
   return (
@@ -718,6 +729,8 @@ function DecisionForm({
       {...chrome}
       title={label(spec.command)}
       description={t(spec.hint)}
+      done={done}
+      next={<NextStepLine ask={next} />}
       error={submission.error}
       command={spec.command}
       // A reason is asked only of the refusals: they are the destructive ones.
@@ -804,12 +817,27 @@ export function WorkOrderDecisionForm({
   decision,
   ...host
 }: MaintenanceFormHost & { workOrder: WorkOrderRef; decision: WorkOrderDecision }) {
+  const vehicle = useWorkshopVehicle(workOrder.assetId, host.client ?? commandClient);
+  const repairedBy = useWorkOrder(workOrder.id).data?.completedBy?.principalId ?? undefined;
+  const next: Record<WorkOrderDecision, NextStepAsk | undefined> = {
+    approve: { after: "approve-work-order", assetId: workOrder.assetId },
+    reject: undefined,
+    "approve-completion": {
+      after: "approve-work-order-closure",
+      assetId: workOrder.assetId,
+      vehicleStops: vehicle.offRoad,
+      makerId: repairedBy,
+    },
+    // Sent back: it is repaired again, as after an approval.
+    "reject-completion": { after: "approve-work-order", assetId: workOrder.assetId },
+  };
   return (
     <DecisionForm
       {...host}
       spec={WORK_ORDER_DECISIONS[decision]}
       subject={{ workOrderId: workOrder.id }}
       expectedVersion={workOrder.rowVersion}
+      next={next[decision]}
     />
   );
 }

@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { formatDate, formatRelativeTime, localizedLabel } from "@/lib/format.js";
 import { contributes } from "@/modules/manifest.js";
 import { useWorkOrder } from "@/maintenance/useMaintenance.js";
+import { useRepairWho, type RepairStage } from "@/next-step/useRepairStep.js";
 import { useVehicle } from "../context.js";
 import { RecordNumber } from "@/components/record-number";
 import { recordNumberText } from "@/lib/record-number.js";
@@ -25,12 +26,23 @@ import {
   groundingStep,
   situationOf,
   vehicleRecordNumber,
+  type GroundedPhase,
   type Situation,
 } from "../flow.js";
 import type { PanelRef, RoleStep } from "../model.js";
 import { LinkButton, useLockText, useStepLabel, withNodes } from "../parts.js";
 import { STEP_ICONS } from "../steps.js";
 
+/** Whom each stop waits for. A stop another problem causes waits for that problem, not for a person. */
+const PHASE_STAGE: Partial<Record<GroundedPhase, RepairStage>> = {
+  awaitingAuthorization: "authorization",
+  inProgress: "completion",
+  completionSentBack: "completion",
+  awaitingSignOff: "signOff",
+  awaitingRelease: "release",
+  awaitingReleaseSignedOff: "release",
+  issueClosedAwaitingRelease: "release",
+};
 
 const REPORT_MAX = 140;
 
@@ -46,12 +58,24 @@ function truncate(text: string): string {
  */
 export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
   const { t, i18n } = useTranslation();
-  const { asset, attention, viewer, panel } = useVehicle();
+  const { asset, attention, viewer, panel, can, runAction } = useVehicle();
+  const stepLabel = useStepLabel();
   const locale = i18n.language;
   // Only the work order's timeline says whether its completion was signed off.
-  const completed = groundingFacts(asset)?.workOrder;
+  const grounding = groundingFacts(asset);
+  const completed = grounding?.workOrder;
   const completedOrder = useWorkOrder(completed?.status === "COMPLETED" ? completed.id : undefined);
   const situation = situationOf(asset, attention, now, completionSignedOff(completedOrder.data?.chronologie));
+  const stage = situation.kind === "grounded" ? (PHASE_STAGE[situation.phase] ?? null) : null;
+  const who = useRepairWho(stage, {
+    assetId: asset.id,
+    makerId:
+      stage === "authorization"
+        ? completed?.createdBy.principalId
+        : stage === "completion"
+          ? undefined
+          : (completed?.completedBy ?? grounding?.grounded.issue.closedBy)?.principalId,
+  });
   const openRef = (ref: PanelRef) => panel.openRecord(ref);
 
   const refLink = (kind: "work_order" | "issue", id: string | undefined) =>
@@ -73,7 +97,7 @@ export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
       tone = situation.repaired ? "waiting" : "critical";
       Icon = situation.repaired ? Hourglass : ShieldAlert;
       lead = situation.repaired
-        ? t("vehicle.status.repairedLead")
+        ? t("vehicle.status.repairedLead", who)
         : t("vehicle.status.grounded.lead", {
             days: situation.days,
             report: truncate(situation.report),
@@ -87,6 +111,7 @@ export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
               })
             : t(`vehicle.status.grounded.${situation.phase}`, {
                 ...slots,
+                ...who,
                 count: situation.blockedBy?.count ?? 0,
                 description: truncate(situation.blockedBy?.description ?? ""),
               }),
@@ -122,7 +147,7 @@ export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
       break;
     case "registered":
       lead = t("vehicle.status.registered.lead");
-      follow = t("vehicle.status.registered.follow");
+      follow = t("vehicle.status.registered.follow", { you: can("commission") ? "yes" : "no" });
       break;
     case "disposed":
       lead = t("vehicle.status.disposed.lead", { status: situation.status });
@@ -159,6 +184,7 @@ export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
   }
 
   const { step, record } = groundingStep(asset, viewer);
+  const CommissionIcon = STEP_ICONS.commission;
 
   return (
     <RecordStatusBlock
@@ -167,7 +193,16 @@ export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
       lead={lead}
       follow={follow}
       notes={notes}
-      action={record === null || step.kind === "none" ? undefined : <StatusAction step={step} record={record} />}
+      action={
+        situation.kind === "registered" && can("commission") ? (
+          <Button className="desktop:h-9" onClick={() => runAction("commission")}>
+            <CommissionIcon aria-hidden />
+            {stepLabel({ key: "commission" })}
+          </Button>
+        ) : record === null || step.kind === "none" ? undefined : (
+          <StatusAction step={step} record={record} />
+        )
+      }
       // A phone has one fixed bar, the app's own: the decision stays under its sentence.
       phoneAction="inline"
     />

@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Route, TriangleAlert } from "lucide-react";
+import { CalendarClock, Route, TriangleAlert } from "lucide-react";
 import type { ActivityDetail } from "@routiq/contracts";
 import { MetricStrip, type MetricTiles } from "@/components/metric-strip.js";
 import { NotRecorded } from "@/components/not-recorded.js";
@@ -9,7 +9,8 @@ import { ContextBox, ContextRow, Fact, FactsSection } from "@/components/record-
 import { StatusBadge } from "@/components/status-badge.js";
 import type { StatusBlockProps } from "@/components/status-block.js";
 import { formatDateTime, formatMoney, localizedLabel, profitOrLoss } from "@/lib/format.js";
-import { postedNetMinor } from "./ActivityMoney.js";
+import { tripStage } from "../TripStatusBadge.js";
+import { anyCounted, postedNetMinor, WAITING_LABEL, waitingMinor } from "./ActivityMoney.js";
 
 export const TRIP_TABS = ["overview", "legs", "money", "history"] as const;
 export type TripTab = (typeof TRIP_TABS)[number];
@@ -64,27 +65,39 @@ export function tripReadings(activity: Pick<ActivityDetail, "segments" | "readin
 }
 
 /**
- * The status block's sentence for a trip: on the road, waiting to be closed;
- * or closed with things missing, which only a reopen can fill. Nothing for a
- * complete trip.
+ * The status block's sentence for a trip not closed yet (still to leave, out
+ * now, or back and waiting to be closed), or closed with things missing, which
+ * only a reopen can fill. Nothing for a complete trip.
  */
 export function useTripStatus(
   activity: ActivityDetail,
   actions: { close: ReactNode; complete: ReactNode },
 ): Omit<StatusBlockProps, "phoneAction"> | undefined {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const stage = tripStage(activity);
 
-  if (activity.status === "OPEN") {
+  if (stage === "startsLater") {
+    return {
+      tone: "neutral",
+      icon: CalendarClock,
+      lead: t("activities.state.startsLater"),
+      follow: t("activities.detail.status.startsLaterFollow", {
+        date: formatDateTime(activity.startedAt, i18n.resolvedLanguage),
+      }),
+    };
+  }
+
+  if (stage === "running" || stage === "toClose") {
     return {
       tone: "waiting",
       icon: Route,
-      lead: t("activities.state.onTheRoad"),
-      follow: t("activities.detail.status.openFollow"),
+      lead: t(`activities.state.${stage}`),
+      follow: t(stage === "running" ? "activities.detail.status.openFollow" : "activities.detail.status.toCloseFollow"),
       action: actions.close ?? undefined,
     };
   }
 
-  if (activity.status === "CLOSED" && activity.completeness === "COMPLETE_WITH_EXCEPTIONS") {
+  if (stage === "closedWithGaps") {
     return {
       tone: "waiting",
       icon: TriangleAlert,
@@ -245,6 +258,8 @@ export function TripMoneyBox({ entries, onOpen }: { entries: readonly Entry[]; o
   const locale = i18n.language;
   const result = profitOrLoss(postedNetMinor(entries), { locale });
   const { revenue, expenses, revenueLines } = postedTotals(entries);
+  const counted = anyCounted(entries);
+  const waiting = waitingMinor(entries);
   const money = (minor: number) => formatMoney(minor, { locale });
 
   return (
@@ -262,17 +277,28 @@ export function TripMoneyBox({ entries, onOpen }: { entries: readonly Entry[]; o
     >
       <dl>
         <ContextRow
-          strong
+          strong={counted}
           label={result.label}
-          value={result.amount}
+          value={counted ? result.amount : t("activities.detail.moneySummary.nothingCounted")}
         />
-        <ContextRow
-          label={t("activities.detail.moneyBox.revenue")}
-          value={revenueLines === 0 ? <NotRecorded /> : money(revenue)}
-        />
-        <ContextRow label={t("activities.detail.moneyBox.expenses")} value={money(expenses)} />
+        {counted && (
+          <>
+            <ContextRow
+              label={t("activities.detail.moneyBox.revenue")}
+              value={revenueLines === 0 ? <NotRecorded /> : money(revenue)}
+            />
+            <ContextRow label={t("activities.detail.moneyBox.expenses")} value={money(expenses)} />
+          </>
+        )}
+        {(["revenue", "expenses"] as const).map((side) =>
+          waiting[side] === 0 ? null : (
+            <ContextRow key={side} label={t(WAITING_LABEL[side])} value={money(waiting[side])} />
+          ),
+        )}
       </dl>
-      <p className="mt-2 text-xs text-muted-foreground">{t("activities.detail.moneySummary.postedOnly")}</p>
+      {counted && waiting.revenue + waiting.expenses > 0 && (
+        <p className="mt-2 text-xs text-muted-foreground">{t("activities.detail.moneySummary.postedOnly")}</p>
+      )}
     </ContextBox>
   );
 }

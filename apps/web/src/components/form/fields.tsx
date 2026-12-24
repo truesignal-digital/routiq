@@ -422,7 +422,14 @@ export const FileField = kitField(function FileField({
   const { field, frame } = useKitField(name, help)
   const layout = useFormLayout()
   const setBusy = layout?.setBusy
-  useEffect(() => () => setBusy?.(name, false), [setBusy, name])
+  const setFailed = layout?.setFailed
+  useEffect(
+    () => () => {
+      setBusy?.(name, false)
+      setFailed?.(name, false)
+    },
+    [setBusy, setFailed, name],
+  )
   return (
     <FieldFrame label={label} help={help} frame={frame} group>
       <FileUpload
@@ -430,6 +437,7 @@ export const FileField = kitField(function FileField({
         accept={accept ?? (camera ? "image/*" : undefined)}
         onChange={(ids) => field.onChange(ids)}
         onUploadingChange={(uploading) => setBusy?.(name, uploading)}
+        onFailedChange={(failed) => setFailed?.(name, failed)}
       />
     </FieldFrame>
   )

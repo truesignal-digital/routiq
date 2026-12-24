@@ -14,6 +14,7 @@ import type {
   IssueDetail,
   IssueListItem,
   ModuleCode,
+  NextStep,
   NoteDetail,
   PrincipalType,
   Role,
@@ -78,6 +79,8 @@ export interface VehicleScenario {
   tripDetails?: ActivityDetail[];
   documents?: AssetDocumentRead[];
   notes?: NoteDetail[];
+  /** Who acts next on whatever is asked about; unanswered, the page names the job instead. */
+  nextSteps?: NextStep[];
   /** What a command answers; defaults to a committed result. */
   command?: (name: string, body: CommandBody) => { status: number; body: unknown };
 }
@@ -250,6 +253,7 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
     }
     if (p.startsWith("/v1/history/")) return json({ items: [], nextCursor: null });
     if (p === "/v1/dashboard") return json({});
+    if (p === "/v1/next-step" && scenario.nextSteps !== undefined) return json({ steps: scenario.nextSteps });
     throw new Error(`Unexpected request: ${method} ${p}`);
   });
 

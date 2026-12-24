@@ -44,7 +44,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await quiet();
   await shot("driver-home", { caption: "The driver's first page asks one question: what do you want to do?", highlight: list });
   await list.getByRole("button", { name: t("Mon camion a un problème", "My truck has a problem") }).click();
-  const problem = page.getByRole("dialog", { name: t("Signaler un problème", "Report a problem") });
+  const problem = page.getByRole("dialog", { name: t("Mon camion a un problème", "My truck has a problem") });
   await problem.waitFor();
   const truck = problem.getByRole("combobox", { name: t("Camion", "Truck") });
   if ((await truck.count()) > 0 && !/VH\d/.test(await truck.innerText())) {

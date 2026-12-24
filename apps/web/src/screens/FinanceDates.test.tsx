@@ -33,6 +33,7 @@ const entry: FinancialEntryDetail = {
   paymentReference: null,
   sourceReference: null,
   rejectedReason: null,
+  rejection: null,
   reversesEntryId: null,
   reversedByEntryId: null,
   cancellation: null,

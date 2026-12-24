@@ -30,7 +30,7 @@ describe("command notifications", () => {
 
     expect(mocks.add).toHaveBeenNthCalledWith(1, {
       type: "success",
-      title: "Entry approved",
+      title: "Entry approved. It is now counted.",
     });
     expect(mocks.add).toHaveBeenNthCalledWith(2, {
       type: "error",
@@ -58,12 +58,12 @@ describe("command notifications", () => {
       "LATE_POSTING",
       "LATE_POSTING",
       "EVIDENCE_MISSING",
-    ]);
+    ], { values: { direction: "EXPENSE" } });
 
     expect(mocks.add).toHaveBeenCalledOnce();
     expect(mocks.add).toHaveBeenCalledWith({
       type: "success",
-      title: "Entry recorded and counted",
+      title: "Expense recorded and counted",
       description:
         "The month of this date is closed, so the entry counts in the current month. It keeps its own date.\n" +
         "Attach the receipt when you have it.",
@@ -126,6 +126,7 @@ describe("command notifications", () => {
   it("lets a caller add a line of its own and offer one follow-up", () => {
     const onClick = vi.fn();
     notifyCommandSuccess("finance", "posted", ["LATE_POSTING"], {
+      values: { direction: "EXPENSE" },
       extraLines: ["Saved in Yaoundé"],
       action: { label: "View", onClick },
     });
@@ -134,7 +135,7 @@ describe("command notifications", () => {
       type: "success",
       // The domain still names the outcome: where a record landed does not
       // cancel what happened to it, so the caller's line joins the warnings.
-      title: "Entry recorded and counted",
+      title: "Expense recorded and counted",
       description:
         "The month of this date is closed, so the entry counts in the current month. It keeps its own date.\n" +
         "Saved in Yaoundé",

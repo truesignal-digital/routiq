@@ -8,7 +8,7 @@ import { RecordFileRow } from "@/components/record-file-row.js";
 import { Fact } from "@/components/record-page.js";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { entryAssets } from "@/finance/EntryPage.js";
+import { entryAssets } from "@/finance/model.js";
 import { cancellationReasonWords } from "@/finance/model.js";
 import { useEntry } from "@/finance/useEntry.js";
 import { formatDate, formatMoney, localizedLabel } from "@/lib/format.js";

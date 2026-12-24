@@ -160,7 +160,7 @@ describe("a form Action opened", () => {
       return <ActionDialog choices={actionChoices("DIRECTOR", modules)} first="problem" onClose={onDismiss} />;
     },
     opened: () => {
-      expect(screen.getByRole("dialog", { name: "Report a problem" })).toBeTruthy();
+      expect(screen.getByRole("dialog", { name: "A vehicle has a problem" })).toBeTruthy();
       expect(screen.getByRole("combobox", { name: "Asset" })).toBeTruthy();
     },
     fill: async (user) => {
@@ -195,7 +195,7 @@ describe("the Action dialog", () => {
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(5);
     await choose(user, "My vehicle has a problem");
 
-    expect(await screen.findByRole("dialog", { name: "Report a problem" })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: "My vehicle has a problem" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Back to Action" }));
 
     const again = await screen.findByRole("dialog", { name: LIST });
@@ -224,7 +224,7 @@ describe("the Action dialog", () => {
     installModules(withForms(loaded));
     const user = await renderAction("DRIVER");
     await choose(user, "My vehicle has a problem");
-    expect(await screen.findByRole("dialog", { name: "Report a problem" })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: "My vehicle has a problem" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Back to Action" })).toBeNull();
   });
 

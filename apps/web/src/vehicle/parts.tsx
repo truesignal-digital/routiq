@@ -319,8 +319,13 @@ export function useLockText() {
 export function useStepLabel() {
   const { t } = useTranslation();
   const label = useCommandLabel();
-  return (step: Pick<Step, "key">) =>
-    step.key === "review-entry" ? t("vehicle.actions.review-entry.label") : label(STEP_COMMANDS[step.key]);
+  return (step: Pick<Step, "key"> & { record?: Step["record"] | undefined }) => {
+    if (step.key === "review-entry") return t("vehicle.actions.review-entry.label");
+    if (step.key === "create-work-order" && step.record?.kind === "issue") {
+      return label({ command: "create-work-order", intent: "plan" });
+    }
+    return label(STEP_COMMANDS[step.key]);
+  };
 }
 
 const CHIPS_IN_VIEW = 4;

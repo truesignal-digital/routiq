@@ -65,15 +65,28 @@ export interface CommandFormBack {
   onBack: () => void
 }
 
-const HostBackContext = createContext<CommandFormBack | undefined>(undefined)
+interface FormHost {
+  back?: CommandFormBack | undefined
+  title?: string | undefined
+}
+
+const FormHostContext = createContext<FormHost>({})
 
 /**
  * A step before the form, inside the same `FormDialog`: the list it was chosen
  * from. That step is gone from the screen on every size, so its way back shows
- * on every size, unlike a form's own `back`.
+ * on every size, unlike a form's own `back`. `title` names the form in the
+ * words the member just chose instead of its own.
  */
-export function FormHostBack({ back, children }: { back: CommandFormBack | undefined; children: ReactNode }) {
-  return <HostBackContext.Provider value={back}>{children}</HostBackContext.Provider>
+export function FormHostStep({ back, title, children }: FormHost & { children: ReactNode }) {
+  const host = useMemo(() => ({ back, title }), [back, title])
+  return <FormHostContext.Provider value={host}>{children}</FormHostContext.Provider>
+}
+
+/** The title for a form's second step, which is no longer what the member chose. */
+export function FormOwnTitle({ children }: { children: ReactNode }) {
+  const { back } = useContext(FormHostContext)
+  return <FormHostStep back={back}>{children}</FormHostStep>
 }
 
 /** A field the last submit left invalid, for the summary above the form. */
@@ -371,9 +384,9 @@ export function FormDialog({
         className={cn(formDialogClassName(width), className)}
       >
         {/* A form opened over another one goes back to nothing of the first one's host. */}
-        <FormHostBack back={undefined}>
+        <FormHostStep>
           <DiscardGuardScope guard={guard}>{children}</DiscardGuardScope>
-        </FormHostBack>
+        </FormHostStep>
         {dialog}
       </SheetContent>
     </Sheet>
@@ -409,10 +422,10 @@ export function FormDialogHeader({
   title: ReactNode
   description?: ReactNode | undefined
 }) {
-  const hostBack = useContext(HostBackContext)
+  const { back } = useContext(FormHostContext)
   return (
     <div className="shrink-0 border-b px-4 pt-3 pb-4 pr-12">
-      {hostBack !== undefined && <BackButton back={hostBack} />}
+      {back !== undefined && <BackButton back={back} />}
       <SheetTitle className="text-lg leading-snug font-semibold">{title}</SheetTitle>
       {description !== undefined && (
         <SheetDescription className="mt-1">{description}</SheetDescription>
@@ -453,7 +466,7 @@ export function FormDialogFooter({ children }: { children: ReactNode }) {
 
 /** A header with the way back, then the fields and a fixed footer. */
 function CommandFormFrame(props: CommandFormProps) {
-  const hostBack = useContext(HostBackContext)
+  const host = useContext(FormHostContext)
 
   return (
     <>
@@ -467,10 +480,10 @@ function CommandFormFrame(props: CommandFormProps) {
           <BackButton back={props.back} className="md:hidden" />
         ) : (
           // Once saved there is nothing to choose again: Close is the one way on.
-          hostBack !== undefined && props.done === undefined && <BackButton back={hostBack} />
+          host.back !== undefined && props.done === undefined && <BackButton back={host.back} />
         )}
         <SheetTitle className="text-lg leading-snug font-semibold">
-          {props.title}
+          {host.title ?? props.title}
         </SheetTitle>
         {props.description !== undefined && props.done === undefined && (
           <SheetDescription className={cn("mt-1", props.kind !== undefined && "text-[13px]")}>

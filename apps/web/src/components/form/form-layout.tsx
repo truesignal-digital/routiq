@@ -12,7 +12,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react"
-import { ChevronDown } from "lucide-react"
+import { ChevronDown, TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { get, useFormState, useWatch, type FieldValues, type Path } from "react-hook-form"
 import type { z } from "zod"
@@ -115,6 +115,8 @@ interface LayoutContextValue {
   schema: z.ZodType
   fieldCount: number
   setBusy: (name: string, busy: boolean) => void
+  /** A file the person chose that did not reach the record. */
+  setFailed: (name: string, failed: boolean) => void
 }
 
 const LayoutContext = createContext<LayoutContextValue | undefined>(undefined)
@@ -134,6 +136,21 @@ const isEmpty = (value: unknown) =>
   value === null ||
   value === "" ||
   (Array.isArray(value) && value.length === 0)
+
+/** Field names carrying a mark, unchanged when the mark already stands. */
+function useMarkedNames(): [ReadonlySet<string>, (name: string, marked: boolean) => void] {
+  const [names, setNames] = useState<ReadonlySet<string>>(new Set())
+  const mark = useCallback((name: string, marked: boolean) => {
+    setNames((current) => {
+      if (current.has(name) === marked) return current
+      const next = new Set(current)
+      if (marked) next.add(name)
+      else next.delete(name)
+      return next
+    })
+  }, [])
+  return [names, mark]
+}
 
 type HostSurface = "dialog" | "panel"
 
@@ -192,21 +209,14 @@ export function FormLayout<Values extends FieldValues, Payload>({
   const groups = groupsIn(children)
   if (import.meta.env.DEV) checkLimits(kind, fields.length, groups)
 
-  const [busy, setBusyNames] = useState<ReadonlySet<string>>(new Set())
-  const setBusy = useCallback((name: string, isBusy: boolean) => {
-    setBusyNames((current) => {
-      if (current.has(name) === isBusy) return current
-      const next = new Set(current)
-      if (isBusy) next.add(name)
-      else next.delete(name)
-      return next
-    })
-  }, [])
+  const { t } = useTranslation()
+  const [busy, setBusy] = useMarkedNames()
+  const [failed, setFailed] = useMarkedNames()
 
   const { schema } = form
   const context = useMemo<LayoutContextValue>(
-    () => ({ kind, schema: schema as z.ZodType, fieldCount: fields.length, setBusy }),
-    [kind, schema, fields.length, setBusy],
+    () => ({ kind, schema: schema as z.ZodType, fieldCount: fields.length, setBusy, setFailed }),
+    [kind, schema, fields.length, setBusy, setFailed],
   )
 
   // Focus waits a tick: the dialog moves focus into itself first. A
@@ -264,6 +274,16 @@ export function FormLayout<Values extends FieldValues, Payload>({
       <CommandForm
         {...chrome}
         {...formProps}
+        {...(failed.size === 0
+          ? {}
+          : {
+              hint: (
+                <span role="status" className="flex items-start gap-1.5 font-medium text-foreground">
+                  <TriangleAlert className="mt-px size-3.5 shrink-0 text-warning-foreground" aria-hidden />
+                  {t("form.fileNotAdded")}
+                </span>
+              ),
+            })}
         next={form.next === undefined ? undefined : <WatchedNextStepLine form={form.form} next={form.next} />}
         kind={kind}
         surface={chosenSurface}
@@ -371,7 +391,14 @@ export function FormPair({ pair, children }: { pair: FormPairName; children: Rea
  * Every optional field of the form, folded last, with how many are filled. It
  * opens by itself when one of them is filled or invalid.
  */
-export function FormOptional({ children }: { children: ReactNode }) {
+export function FormOptional({
+  summary,
+  children,
+}: {
+  /** What is sent for the folded fields as they stand: "Date: Today · Payment: Cash". */
+  summary?: string | undefined
+  children: ReactNode
+}) {
   const { t, i18n } = useTranslation()
   const id = useId()
   const fields = fieldsIn(children)
@@ -400,6 +427,7 @@ export function FormOptional({ children }: { children: ReactNode }) {
       >
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-[13px] font-semibold">{t("form.optional.title")}</span>
+          {summary !== undefined && <span className="text-xs">{summary}</span>}
           <span className="truncate text-xs text-muted-foreground">{labels}</span>
         </span>
         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">

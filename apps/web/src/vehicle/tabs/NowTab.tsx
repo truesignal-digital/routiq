@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { attentionText } from "../attentionText.js";
 import { useVehicle } from "../context.js";
 import { buildTodos, groundingStep, groupTodos, type Todo } from "../flow.js";
-import { describeEvent } from "../historyEvents.js";
+import { describeEvent, oneLinePerFact } from "../historyEvents.js";
 import { CardHead, Count, SeverityIcon, useStepLabel } from "../parts.js";
 import { QuickActions } from "../QuickActions.js";
 import { STEP_ICONS } from "../steps.js";
@@ -29,7 +29,7 @@ const FIRST_TODOS = 3;
  * start, this month's money, and the latest events.
  */
 export function NowTab() {
-  const { asset, viewer, attention, attentionStatus, gates } = useVehicle();
+  const { asset, viewer, attention, attentionStatus, gates, can } = useVehicle();
   const todos = buildTodos(attention, asset, viewer);
 
   return (
@@ -38,7 +38,10 @@ export function NowTab() {
         <TodoCard
           todos={todos}
           status={attentionStatus}
-          besidesHeader={groundingStep(asset, viewer).step.kind === "go"}
+          besidesHeader={
+            groundingStep(asset, viewer).step.kind === "go" ||
+            (asset.lifecycleStatus === "REGISTERED" && can("commission"))
+          }
         />
         <QuickActions />
       </div>
@@ -392,8 +395,8 @@ function RecentCard() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { asset } = useVehicle();
-  const query = useAssetHistory(asset.id, undefined, RECENT_EVENTS);
-  const items = query.data?.pages[0]?.items.slice(0, RECENT_EVENTS) ?? [];
+  const query = useAssetHistory(asset.id, undefined, RECENT_EVENTS + 1);
+  const items = oneLinePerFact(query.data?.pages[0]?.items ?? []).slice(0, RECENT_EVENTS);
 
   return (
     <Card className="gap-0 py-0">

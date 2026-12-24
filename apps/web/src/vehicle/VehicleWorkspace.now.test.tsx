@@ -10,6 +10,7 @@ import {
   TRIP_ID,
   WORK_ORDER_ID,
   actor,
+  asset,
   attention,
   noteDetail,
   workOrderDetail,
@@ -83,6 +84,27 @@ describe("the To do card while its read is in flight (#148)", () => {
     expect(await within(card).findByText("We couldn't load what needs you on this vehicle.")).toBeTruthy();
     expect(within(card).queryByText(EMPTY)).toBeNull();
     expect(card.querySelectorAll("[data-slot=skeleton]")).toHaveLength(0);
+  });
+});
+
+describe("a truck registered and not in service yet", () => {
+  const registered = asset({ lifecycleStatus: "REGISTERED", commissionedAt: null });
+
+  it("puts the step beside the sentence for whoever may take it", async () => {
+    await openVehicle(`/assets/${ASSET_ID}`, { role: "ADMIN", asset: registered, attention: [] });
+    const user = userEvent.setup();
+    expect(await screen.findByText("Nothing else needs you on this vehicle.")).toBeTruthy();
+    const status = screen.getByText("Registered, not in service yet.").closest("[data-slot=status-block]");
+    if (!(status instanceof HTMLElement)) throw new Error("no status block");
+    expect(within(status).getByText("Put it into service to start its history.")).toBeTruthy();
+    await act(async () => user.click(within(status).getByRole("button", { name: "Put into service" })));
+    expect(await screen.findByRole("dialog", { name: /Put into service/ })).toBeTruthy();
+  });
+
+  it("tells everyone else who takes it", async () => {
+    await openVehicle(`/assets/${ASSET_ID}`, { role: "TECHNICIAN", asset: registered, attention: [] });
+    expect(await screen.findByText("An Administrator or the Director puts it into service.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Put into service" })).toBeNull();
   });
 });
 

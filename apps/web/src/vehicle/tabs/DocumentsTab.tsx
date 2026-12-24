@@ -5,9 +5,9 @@ import { ErrorState, LoadingState } from "@/components/page";
 import { deniedCode, PermissionDenied } from "@/components/permission-denied.js";
 import { Card } from "@/components/ui/card";
 import { DocumentStatusBadge, documentIconTone } from "@/documents/DocumentStatusBadge.js";
-import { expiryState } from "@/documents/model.js";
+import { daysLeft, expiryState } from "@/documents/model.js";
 import { useAssetDocuments } from "@/documents/useDocuments.js";
-import { formatDate, formatRelativeTime, localizedLabel } from "@/lib/format.js";
+import { formatDate, localizedLabel } from "@/lib/format.js";
 import { cn } from "@/lib/utils";
 import { useVehicle } from "../context.js";
 import { may } from "../flow.js";
@@ -103,7 +103,7 @@ function DocumentsSection() {
                         </div>
                         <div className="text-xs text-muted-foreground">
                           {state === "expired"
-                            ? formatRelativeTime(`${doc.expiresAt}T00:00:00`, locale)
+                            ? t("assets.documents.expiredDays", { days: Math.abs(daysLeft(doc.expiresAt, new Date())) })
                             : t("vehicle.documents.validUntilShort")}
                         </div>
                       </>

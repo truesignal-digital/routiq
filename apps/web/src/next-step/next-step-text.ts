@@ -1,4 +1,4 @@
-import type { CommandResult, NextStep, NextStepKind } from "@routiq/contracts";
+import type { CommandResult, NextStep, NextStepCommand, NextStepKind } from "@routiq/contracts";
 import type { TFunction } from "i18next";
 
 /** The sentence each step reads, under `nextStep.<act>`. */
@@ -43,6 +43,29 @@ export function nextStepSentences(t: TFunction, language: string | undefined, st
     const words = { who: whoText(t, language, step), count: Math.max(step.others, 1) };
     return t(later ? "nextStep.repair.then" : `nextStep.${act}.other`, words);
   });
+}
+
+/** The commands somebody may have to approve: when nobody has to, that is said before who works next. */
+const MAY_NEED_APPROVAL: ReadonlySet<NextStepCommand> = new Set<NextStepCommand>([
+  "record-expense",
+  "record-revenue",
+  "create-work-order",
+  "complete-work-order",
+  "count-stock",
+  "submit-purchase-order",
+  "submit-transfer-order",
+]);
+
+/** Everything the reader is told about what comes after `after`, in order. */
+export function whatComesNext(
+  t: TFunction,
+  language: string | undefined,
+  after: NextStepCommand,
+  steps: readonly NextStep[],
+): string[] {
+  const sentences = nextStepSentences(t, language, steps);
+  const nobodyApproves = MAY_NEED_APPROVAL.has(after) && !steps.some((step) => actOf(step.kind) === "decide");
+  return nobodyApproves ? [t("nextStep.none"), ...sentences] : sentences;
 }
 
 /** The server decided the record on the spot: a decision foreseen for it is no longer to come. */

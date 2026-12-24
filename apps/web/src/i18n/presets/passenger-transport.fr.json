@@ -126,8 +126,8 @@
     "record": {
       "activityTypeLabel": "Type de voyage",
       "entries": {
-        "attributeLabel": "Imputer à ce voyage",
-        "rowAttribute": "Imputer la ligne {position} à ce voyage",
+        "attributeLabel": "Compter dans ce voyage",
+        "rowAttribute": "Compter la ligne {position} dans ce voyage",
         "attributeHint": "Décochez si la somme revient au véhicule et non au voyage : une réparation ne compte pas dans le voyage."
       },
       "activityTypesFailed": "Impossible de charger les types de voyage."
@@ -139,7 +139,7 @@
     },
     "state": {
       "closed": "Clôturé",
-      "closedWithGaps": "{count, plural, one {Clôturé, # manque} other {Clôturé, # manques}}"
+      "closedWithGaps": "{count, plural, one {Clôturé, il manque # élément} other {Clôturé, il manque # éléments}}"
     },
     "loadFailed": "Impossible de charger les voyages. Veuillez réessayer.",
     "overview": {
@@ -166,7 +166,7 @@
       "asset": "Véhicule"
     },
     "actions": {
-      "releaseHint": "Le véhicule redevient disponible. Cette décision demande une autre personne que celle qui a déclaré les travaux terminés ou clos le problème."
+      "releaseHint": "Le véhicule redevient disponible. Celui qui a fait la réparation ou clos le problème ne peut pas le remettre en route."
     },
     "detail": {
       "unavailableTitle": "Véhicule à l'arrêt"
@@ -184,6 +184,7 @@
     "event": {
       "work_order-asset_released": "Véhicule remis en route",
       "asset_availability-opened": "Véhicule à l'arrêt",
+      "asset_availability-closed": "Véhicule remis en route",
       "activity-created": "Voyage créé",
       "activity-closed": "Voyage clôturé",
       "activity-reopened": "Voyage rouvert",

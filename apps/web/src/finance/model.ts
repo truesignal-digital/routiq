@@ -3,6 +3,7 @@ import { CANCELLATION_REASON_CODES } from "@routiq/contracts";
 // Money parsing is shared with every form that takes an amount, so it lives in lib.
 export { parseMoneyXaf } from "../lib/format.js";
 import type {
+  FinancialEntryDetail,
   recordExpensePayload,
   recordRevenuePayload,
   updatePendingEntryPayload,
@@ -15,6 +16,21 @@ type RecordExpensePayload = z.infer<typeof recordExpensePayload>;
 type RecordRevenuePayload = z.infer<typeof recordRevenuePayload>;
 type UpdatePendingEntryPayload = z.infer<typeof updatePendingEntryPayload>;
 
+/** The trucks the entry's lines are booked on, each once, in line order. */
+export function entryAssets(entry: Pick<FinancialEntryDetail, "postings">): { id: string; code: string }[] {
+  const seen = new Set<string>();
+  return entry.postings.flatMap((posting) => {
+    if (posting.assetId === null || posting.assetCode === null || seen.has(posting.assetId)) return [];
+    seen.add(posting.assetId);
+    return [{ id: posting.assetId, code: posting.assetCode }];
+  });
+}
+
+/** The person who refused the entry, as the "Rejected by" sentence takes it. */
+export function rejectedBy(entry: Pick<FinancialEntryDetail, "rejection">): { named: "yes" | "no"; name: string } {
+  const name = entry.rejection?.by.displayName ?? null;
+  return { named: name === null ? "no" : "yes", name: name ?? "" };
+}
 
 /** A record's direction in words, where its own amount is shown unsigned. */
 export function amountKind(entry: {

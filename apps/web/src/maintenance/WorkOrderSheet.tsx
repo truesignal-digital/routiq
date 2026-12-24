@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ShieldAlert, TriangleAlert } from "lucide-react";
+import { ShieldAlert, TriangleAlert, UserRound } from "lucide-react";
 import type {
   IssueListItem,
   WorkOrderChronologieEvent,
@@ -22,14 +22,20 @@ import type {
 } from "./MaintenanceDialogs.js";
 import { IssueStatusBadge } from "./IssueStatusBadge.js";
 import type { WorkOrderMoneyShown } from "./permissions.js";
-import { nextStepSentences } from "../next-step/next-step-text.js";
-import { useNextStep } from "../next-step/useNextStep.js";
+import { useMeContext } from "../auth/me.js";
 import { useWorkOrder } from "./useMaintenance.js";
+import { useRepairStepText, type RepairStage } from "../next-step/useRepairStep.js";
 import { WorkOrderRefusal } from "./WorkOrderRefusal.js";
 import { WorkOrderStatusBadge } from "./WorkOrderStatusBadge.js";
 import { isActiveWorkOrder } from "./status.js";
 import { useCommandLabel } from "../commands/labels.js";
 import { NotRecorded } from "@/components/not-recorded.js";
+
+const STAGE_OF: Partial<Record<WorkOrderListItem["status"], RepairStage>> = {
+  SUBMITTED: "authorization",
+  APPROVED: "completion",
+  COMPLETION_SUBMITTED: "signOff",
+};
 
 export interface WorkOrderSheetPermissions {
   manage: boolean;
@@ -170,6 +176,7 @@ function SheetActions({
   onAction: (dialog: MaintenanceDialog) => void;
 }) {
   const label = useCommandLabel();
+  const me = useMeContext();
   const workOrder: WorkOrderRef = {
     id: detail.id,
     number: detail.number,
@@ -230,11 +237,16 @@ function SheetActions({
       break;
   }
 
+  // Whoever can refuse it has no use for a second way to stop it; its maker can still withdraw it.
+  const maker =
+    detail.status === "SUBMITTED" ? detail.createdBy : detail.status === "COMPLETION_SUBMITTED" ? detail.completedBy : null;
+  const refuses = permissions.approve && maker !== null && maker.principalId !== me?.principalId;
   if (
     (detail.status === "SUBMITTED" ||
       detail.status === "APPROVED" ||
       detail.status === "COMPLETION_SUBMITTED") &&
-    permissions.manage
+    permissions.manage &&
+    !refuses
   ) {
     action(
       "cancel",
@@ -303,17 +315,15 @@ export function WorkOrderSheet({
   const safetyCritical = header.issue?.safetyCritical === true && problemOpen;
   const offTheRoad = linkedIssue?.assetUnavailable === true;
   // While the vehicle stands, say who puts it back: never whoever did the repair.
-  const release = useNextStep(
-    offTheRoad
-      ? {
-          after: "approve-work-order-closure",
-          assetId: header.asset.id,
-          vehicleStops: true,
-          makerId: header.completedBy?.principalId ?? undefined,
-        }
-      : undefined,
-  );
-  const whoReleases = nextStepSentences(t, i18n.resolvedLanguage, release?.steps ?? []).join(" ");
+  const whoReleases = useRepairStepText(offTheRoad ? "release" : null, {
+    assetId: header.asset.id,
+    makerId: header.completedBy?.principalId,
+  });
+  const stage = STAGE_OF[header.status] ?? null;
+  const whoActs = useRepairStepText(stage, {
+    assetId: header.asset.id,
+    makerId: stage === "authorization" ? header.createdBy.principalId : header.completedBy?.principalId,
+  });
 
   return (
     <div className="flex flex-col gap-5">
@@ -331,7 +341,7 @@ export function WorkOrderSheet({
             <span className="block font-semibold text-destructive">
               {t("maintenance.detail.unavailableTitle")}
             </span>
-            {whoReleases !== "" && <span className="block text-muted-foreground">{whoReleases}</span>}
+            {whoReleases !== undefined && <span className="block text-muted-foreground">{whoReleases}</span>}
           </span>
         </div>
       )}
@@ -404,6 +414,13 @@ export function WorkOrderSheet({
           label={t("maintenance.fields.completionRejectReason")}
           text={detail.completionRejectReason}
         />
+      )}
+
+      {whoActs !== undefined && (
+        <p className="flex items-start gap-2 text-sm">
+          <UserRound className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+          {whoActs}
+        </p>
       )}
 
       {detail !== undefined && (

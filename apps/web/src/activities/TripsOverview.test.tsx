@@ -72,7 +72,7 @@ describe("Trips › Overview (#665)", () => {
     expect(linkOf("Closed this week")).toBe("/activities/list?status=CLOSED&from=2026-10-05&to=2026-10-11");
     // Started this week reads in the weekly chart; its tile made room for km driven empty (#668).
     expect(screen.queryByRole("link", { name: "This week" })).toBeNull();
-    expect(linkOf("On the road")).toBe("/activities/list?status=OPEN");
+    expect(linkOf("In progress")).toBe("/activities/list?status=OPEN");
     expect(linkOf("Closed with missing data")).toBe("/activities/list?completeness=COMPLETE_WITH_EXCEPTIONS");
     expect(screen.getByText("1,840 km")).toBeTruthy();
   });

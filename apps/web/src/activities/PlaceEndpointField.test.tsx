@@ -112,7 +112,7 @@ describe("PlaceEndpointField", () => {
     const { onChange } = renderField();
 
     await userEvent.type(screen.getByLabelText("Départ"), "Carrière PK14");
-    await userEvent.click(screen.getByRole("checkbox", { name: "Arrêt ponctuel" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Ne pas ajouter ce lieu à la liste" }));
 
     expect(onChange).toHaveBeenLastCalledWith({
       kind: "text",
@@ -129,7 +129,7 @@ describe("PlaceEndpointField", () => {
     const { onChange } = renderField({ kind: "text", text: "Douala" });
     await waitFor(() => expect(fetch).toHaveBeenCalled());
 
-    await userEvent.click(screen.getByRole("checkbox", { name: "Arrêt ponctuel" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Ne pas ajouter ce lieu à la liste" }));
 
     expect(onChange).toHaveBeenLastCalledWith({
       kind: "place",

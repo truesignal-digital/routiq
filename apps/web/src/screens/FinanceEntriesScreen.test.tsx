@@ -112,6 +112,7 @@ const pending = (id: string, entryNumber: string, submittedByPrincipalId: string
   reversesEntryId: null,
   evidence: { state: "NOT_SUPPLIED", artifactCount: 0 },
   submittedByPrincipalId,
+  recordedBy: { principalId: submittedByPrincipalId, displayName: "Sali", scope: "WORKSPACE" },
   submittedAt: "2026-10-03T10:00:00.000Z",
   directionDecides: false,
 });
@@ -231,7 +232,12 @@ vi.mock("../finance/useEntry.js", () => ({
   useEntry: () => ({
     isPending: false,
     isError: false,
-    data: { ...entry, postings: [], evidenceFiles: [] },
+    data: {
+      ...entry,
+      recordedBy: { principalId: "someone-else", displayName: "Sali", scope: "WORKSPACE" },
+      postings: [],
+      evidenceFiles: [],
+    },
     refetch: vi.fn(),
   }),
 }));

@@ -121,8 +121,8 @@
     "record": {
       "activityTypeLabel": "Trip type",
       "entries": {
-        "attributeLabel": "Charge to this trip",
-        "rowAttribute": "Charge line {position} to this trip",
+        "attributeLabel": "Count in this trip",
+        "rowAttribute": "Count line {position} in this trip",
         "attributeHint": "Clear this when the money belongs to the vehicle rather than the trip: a repair does not count in the trip."
       },
       "activityTypesFailed": "Could not load trip types."
@@ -152,7 +152,7 @@
       "asset": "Vehicle"
     },
     "actions": {
-      "releaseHint": "The vehicle becomes available again. This decision needs someone other than whoever declared the work complete or closed the problem."
+      "releaseHint": "The vehicle becomes available again. Whoever did the repair or closed the problem cannot put it back on the road."
     },
     "detail": {
       "unavailableTitle": "Vehicle off the road"
@@ -170,6 +170,7 @@
     "event": {
       "work_order-asset_released": "Vehicle back on the road",
       "asset_availability-opened": "Vehicle off the road",
+      "asset_availability-closed": "Vehicle back on the road",
       "activity-created": "Trip created",
       "activity-closed": "Trip closed",
       "activity-reopened": "Trip reopened",

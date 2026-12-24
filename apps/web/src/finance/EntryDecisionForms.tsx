@@ -243,7 +243,10 @@ export function RejectEntryForm({ entry, ...rest }: EntryDecisionHost & { entry:
       );
     });
     if (!result.ok) return;
-    notifyCommandSuccess("finance", "rejected", result.outcome.warnings);
+    const recorder = entry.recordedBy.displayName;
+    notifyCommandSuccess("finance", "rejected", result.outcome.warnings, {
+      values: { named: recorder === null ? "no" : "yes", name: recorder ?? "" },
+    });
     await refresh();
     host.onDone?.();
     host.onDismiss();

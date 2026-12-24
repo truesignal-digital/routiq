@@ -26,13 +26,10 @@ export async function maintenance(args: LoaderArgs): Promise<void> {
   );
 }
 
-/** The Overview's To do (the open problems, ranked by the screen) and its days off the road (#668). */
+/** The Overview's days off the road (#668). Its To do depends on the reader's role, so the card asks. */
 export async function maintenanceOverview(args: LoaderArgs): Promise<void> {
   const { client, slug, branch } = await scope(args);
-  await settle(
-    ensureList(client, issuesQueryOptions(slug, scopedParams(issueListParams({ status: "OPEN" }), branch))),
-    ensure(client, fleetUsageQueryOptions(slug, PAGE_USAGE_RANGE, ambientBranchId(branch))),
-  );
+  await settle(ensure(client, fleetUsageQueryOptions(slug, PAGE_USAGE_RANGE, ambientBranchId(branch))));
 }
 
 /** The Problems tab under the URL's status. */

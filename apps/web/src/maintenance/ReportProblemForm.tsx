@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { recordMeterReadingPayload, reportIssuePayload } from "@routiq/contracts";
-import type { CommandFormBack } from "@/components/command-form.js";
+import { FormOwnTitle, type CommandFormBack } from "@/components/command-form.js";
 import { ChoiceField, FileField, NoteField, ReadingField } from "@/components/form/fields.js";
 import { FormLayout, FormOptional } from "@/components/form/form-layout.js";
 import { VehicleField } from "@/components/form/search-field.js";
@@ -134,7 +134,7 @@ export function ReportIssueForm({
     followUp: (steps, { assetId, description }) =>
       steps.some((step) => step.kind === "PLAN_REPAIR" && step.people.some((person) => person.isYou))
         ? {
-            label: label("create-work-order"),
+            label: label({ command: "create-work-order", intent: "plan" }),
             onClick: () => setPlanning({ id: ids.issueId, description, asset: { id: assetId } }),
           }
         : undefined,
@@ -152,15 +152,17 @@ export function ReportIssueForm({
 
   if (planning !== undefined) {
     return (
-      <CreateWorkOrderForm
-        surface={surface}
-        issue={planning}
-        pinnedAssetLabel={pinnedAssetLabel}
-        client={client}
-        back={back}
-        onDone={onDone}
-        onDismiss={onDismiss}
-      />
+      <FormOwnTitle>
+        <CreateWorkOrderForm
+          surface={surface}
+          issue={planning}
+          pinnedAssetLabel={pinnedAssetLabel}
+          client={client}
+          back={back}
+          onDone={onDone}
+          onDismiss={onDismiss}
+        />
+      </FormOwnTitle>
     );
   }
 

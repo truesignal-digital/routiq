@@ -1,29 +1,22 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Ban, FileWarning, Hourglass, Undo2 } from "lucide-react";
+import { Ban, FileWarning, Hourglass, RotateCw, Undo2 } from "lucide-react";
 import type { FinancialEntryDetail } from "@routiq/contracts";
+import { RecordText } from "@/components/record-number";
 import { ContextBox, ContextRow, Fact, FactsSection } from "@/components/record-page.js";
 import type { StatusBlockProps } from "@/components/status-block.js";
+import { Button } from "@/components/ui/button";
+import { useCommandLabel } from "@/commands/labels.js";
 import { EntryLinks, visibleEntryLinks } from "@/finance/EntryLinks.js";
 import { EntryPostings, EntryReceipt } from "@/finance/EntrySummary.js";
 import { ReversalLink } from "@/finance/ReversalLink.js";
-import { amountKind, cancellationReasonWords } from "@/finance/model.js";
+import { amountKind, cancellationReasonWords, entryAssets, rejectedBy } from "@/finance/model.js";
 import { useMeContext } from "@/auth/me.js";
 import { formatDate, formatMoney, formatMonth, formatPaymentMethod, localizedLabel, startOfSentence } from "@/lib/format.js";
 
 export const ENTRY_TABS = ["overview", "receipt", "history"] as const;
 export type EntryTab = (typeof ENTRY_TABS)[number];
-
-/** The trucks the entry's lines are booked on, each once, in line order. */
-export function entryAssets(entry: Pick<FinancialEntryDetail, "postings">): { id: string; code: string }[] {
-  const seen = new Set<string>();
-  return entry.postings.flatMap((posting) => {
-    if (posting.assetId === null || posting.assetCode === null || seen.has(posting.assetId)) return [];
-    seen.add(posting.assetId);
-    return [{ id: posting.assetId, code: posting.assetCode }];
-  });
-}
 
 /** What the entry page lets this viewer do, worked out once by the screen. */
 export interface EntryAbilities {
@@ -35,6 +28,10 @@ export interface EntryAbilities {
   attach: boolean;
   /** Edit the pending entry (its author, one line). */
   edit: boolean;
+  /** Record the refused entry again: whoever recorded it, until they have. */
+  recordAgain: boolean;
+  /** A receipt may join the entry, whether or not one is expected. */
+  addReceipt: boolean;
 }
 
 /**
@@ -45,7 +42,7 @@ export interface EntryAbilities {
 export function useEntryStatus(
   entry: FinancialEntryDetail,
   can: EntryAbilities,
-  actions: { decision: ReactNode; attach: ReactNode },
+  actions: { decision: ReactNode; attach: ReactNode; recordAgain: ReactNode },
 ): Omit<StatusBlockProps, "phoneAction"> | undefined {
   const { t } = useTranslation();
   const recorder = entry.recordedBy.displayName ?? t("history.actor.unknown");
@@ -63,14 +60,42 @@ export function useEntryStatus(
   }
 
   if (entry.status === "REJECTED") {
+    const recordedAgain = entry.rejection?.recordedAgain;
     return {
       tone: "critical",
       icon: Ban,
-      lead: t("finance.entries.detail.statusBlock.rejected"),
-      follow:
+      lead: t("finance.entries.detail.statusBlock.rejected", rejectedBy(entry)),
+      follow: [
         entry.rejectedReason === null
           ? t("finance.entries.detail.statusBlock.rejectedFollow")
           : t("finance.entries.detail.statusBlock.rejectedReason", { reason: entry.rejectedReason }),
+        ...(can.recordAgain
+          ? [t("finance.entries.detail.statusBlock.recordAgainHint", { direction: entry.direction })]
+          : []),
+      ].join(" "),
+      ...(recordedAgain == null
+        ? {}
+        : {
+            notes: [
+              {
+                key: "recordedAgain",
+                icon: RotateCw,
+                body: (
+                  <Link
+                    to="/finance/entries/$entryId"
+                    params={{ entryId: recordedAgain.entryId }}
+                    className="underline decoration-foreground/25 underline-offset-[3px] hover:decoration-foreground"
+                  >
+                    <RecordText
+                      text={t("finance.entries.detail.statusBlock.recordedAgain", { number: recordedAgain.entryNumber })}
+                      numbers={[recordedAgain.entryNumber]}
+                    />
+                  </Link>
+                ),
+              },
+            ],
+          }),
+      action: can.recordAgain ? actions.recordAgain : undefined,
     };
   }
 
@@ -245,13 +270,32 @@ export function EntryOverview({
   );
 }
 
-/** The Receipt tab: the files behind the entry, each opened through the entry. */
-export function EntryReceiptTab({ entry }: { entry: FinancialEntryDetail }) {
+/**
+ * The Receipt tab: the files behind the entry, each opened through the entry.
+ * An entry with none can take one found later, even where none was expected.
+ */
+export function EntryReceiptTab({
+  entry,
+  onAttach,
+}: {
+  entry: FinancialEntryDetail;
+  onAttach: (() => void) | undefined;
+}) {
   const { t } = useTranslation();
+  const label = useCommandLabel();
   if (entry.reversesEntryId !== null) {
     return <p className="text-sm text-muted-foreground">{t("finance.entries.detail.cancellationNoReceipt")}</p>;
   }
-  return <EntryReceipt entry={entry} />;
+  return (
+    <div className="flex flex-col items-start gap-3 [&>section]:w-full">
+      <EntryReceipt entry={entry} />
+      {onAttach !== undefined && entry.evidenceFiles.length === 0 && (
+        <Button variant="outline" onClick={onAttach}>
+          {label("attach-evidence")}
+        </Button>
+      )}
+    </div>
+  );
 }
 
 /** The context column's money box: the amount and what it counts toward. */

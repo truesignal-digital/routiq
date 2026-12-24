@@ -43,6 +43,24 @@ const text = (value: unknown): string | null =>
   typeof value === "string" && value !== "" ? value : null;
 
 /**
+ * Putting a repaired vehicle back on the road closes its stop and marks the
+ * order that earned it, one command and one moment: the order's line is kept,
+ * because it opens a record, with whatever reason the stop's carried.
+ */
+export function oneLinePerFact(items: readonly VehicleHistoryItem[]): VehicleHistoryItem[] {
+  const at = (eventType: string) =>
+    new Map(items.filter((item) => item.eventType === eventType).map((item) => [item.occurredAt, item]));
+  const released = at("work_order.asset_released");
+  const closed = at("asset_availability.closed");
+  return items.flatMap((item) => {
+    if (item.eventType === "asset_availability.closed" && released.has(item.occurredAt)) return [];
+    if (item.eventType !== "work_order.asset_released") return [item];
+    const stop = closed.get(item.occurredAt);
+    return [{ ...item, note: item.note ?? stop?.note ?? null, noteCode: item.noteCode ?? stop?.noteCode ?? null }];
+  });
+}
+
+/**
  * An event's title is a sentence keyed by its type; its facts are the
  * allowlisted params the read carries. An event type added later still renders,
  * through the record history's label or, last, "Other change".

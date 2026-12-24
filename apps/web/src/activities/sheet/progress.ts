@@ -9,16 +9,25 @@ import {
 } from "./form.js";
 
 /** The sheet's sections, top to bottom, as Record a trip lays them out. */
-export const SHEET_SECTIONS = ["vehicle", "references", "crew", "legs", "flavour", "money"] as const;
+export const SHEET_SECTIONS = ["vehicle", "legs", "references", "money"] as const;
 export type SheetSectionId = (typeof SHEET_SECTIONS)[number];
 
 /** The form fields each section holds, for "Still missing" links and a phone's error step. */
 export const SHEET_SECTION_FIELDS: Readonly<Record<SheetSectionId, readonly string[]>> = {
-  references: ["template", "branchCode", "activityTypeCode", "customerName", "clientReference", "description"],
-  vehicle: ["primaryAssetId", "startedAt", "endedAt", "startReading", "endReading", "extraSegments"],
-  crew: ["crew"],
+  vehicle: ["primaryAssetId", "startedAt", "endedAt", "crew", "startReading", "endReading", "extraSegments"],
   legs: ["legs"],
-  flavour: ["seatsSold", "seatsAvailable", "cargoDescription", "cargoWeightKg"],
+  references: [
+    "template",
+    "branchCode",
+    "activityTypeCode",
+    "customerName",
+    "seatsSold",
+    "seatsAvailable",
+    "cargoDescription",
+    "cargoWeightKg",
+    "clientReference",
+    "description",
+  ],
   money: ["entries"],
 };
 
@@ -30,6 +39,27 @@ const filled = (text: string) => text.trim() !== "";
 
 export function missingRequired(values: SheetFormValues): SheetRequiredField[] {
   return SHEET_REQUIRED.filter((field) => !filled(values[field]));
+}
+
+/**
+ * What the sheet may be saved without but the trip will miss, in the sheet's
+ * order: the server closes a trip that lacks one of these with gaps.
+ */
+export type SheetBlank = "driver" | "km" | "route" | "customer" | "revenue";
+
+export function blankOptional(values: SheetFormValues, { revenue }: { revenue: boolean }): SheetBlank[] {
+  const blank: SheetBlank[] = [];
+  if (values.crew.every(isBlankCrew)) blank.push("driver");
+  if (!filled(values.startReading.value) || !filled(values.endReading.value)) blank.push("km");
+  if (values.legs.every(isBlankLeg)) blank.push("route");
+  if (!filled(values.customerName)) blank.push("customer");
+  if (revenue && !values.entries.some((row) => row.direction === "REVENUE" && !isBlankEntry(row))) blank.push("revenue");
+  return blank;
+}
+
+/** `datetime-local` text is local time without a zone, as `new Date` reads it. */
+export function isStillToCome(localDateTime: string, now: Date = new Date()): boolean {
+  return localDateTime !== "" && new Date(localDateTime).getTime() > now.getTime();
 }
 
 /**

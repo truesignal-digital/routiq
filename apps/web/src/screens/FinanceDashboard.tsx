@@ -14,7 +14,7 @@ import { ROW_CLASS, storedRows, type DashboardWidget } from "@/dashboard/widgets
 import { BranchProfitTable, branchRows } from "@/finance/dashboard/BranchProfit.js";
 import { Columns } from "@/finance/dashboard/Columns.js";
 import { ComingUpCard } from "@/finance/dashboard/ComingUpCard.js";
-import { EntriesCard, LatestExpenses, MY_ENTRIES, MY_MISSING_RECEIPTS } from "@/finance/dashboard/EntriesCard.js";
+import { EntriesCard, LatestExpenses, MyRefused, MY_ENTRIES, MY_MISSING_RECEIPTS } from "@/finance/dashboard/EntriesCard.js";
 import { MoneyCard, useMoneyPage, type MoneyPage } from "@/finance/dashboard/money-page.js";
 import { vehicleRows } from "@/finance/dashboard/money-view.js";
 import { MonthsCard } from "@/finance/dashboard/MonthsCard.js";
@@ -49,6 +49,8 @@ function CompanyHome({ role }: { role: Role | undefined }) {
       <div data-slot="dashboard-home" data-mode={page.mode} className="mt-4 flex flex-col gap-5">
         <PeriodChoice range={page.range} onChange={page.choose} />
         {page.failed}
+        {/* role-config: a director decides at any amount, so nobody refuses their entries. */}
+        {role !== "DIRECTOR" && <MyRefused />}
         {board !== undefined ? (
           storedRows(board.rows).map((row) => (
             <div
@@ -142,6 +144,7 @@ function MyWork() {
       <PageHeader title={t("home.title")} />
       <div data-slot="my-work" className="mt-4 flex flex-col gap-5">
         <ActionList />
+        <MyRefused />
         {showTrips && <MyTripsCard />}
         <EntriesCard
           slot="my-missing-receipts"

@@ -1,7 +1,9 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import type { ComingUpResponse, TodoResponse } from "@routiq/contracts";
+import type { ComingUpResponse, TodoQuery, TodoResponse } from "@routiq/contracts";
 import { useActiveSession } from "../auth/store.js";
 import { authed } from "../lib/list-query.js";
+
+type TodoAbout = NonNullable<TodoQuery["about"]>;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -52,8 +54,14 @@ async function fetchRead<T>(
   return body;
 }
 
-export function fetchTodo(token: string, signal?: AbortSignal, fetchImpl?: typeof fetch): Promise<TodoResponse> {
-  return fetchRead("/v1/todo?oneRowPerVehicle=true", token, isTodoResponse, "TODO", signal, fetchImpl);
+export function fetchTodo(
+  token: string,
+  signal?: AbortSignal,
+  fetchImpl?: typeof fetch,
+  about?: TodoAbout,
+): Promise<TodoResponse> {
+  const only = about === undefined ? "" : `&about=${about}`;
+  return fetchRead(`/v1/todo?oneRowPerVehicle=true${only}`, token, isTodoResponse, "TODO", signal, fetchImpl);
 }
 
 export function fetchComingUp(
@@ -70,18 +78,18 @@ export function fetchComingUp(
  * a vehicle's things to do folded into its most urgent one.
  * The shell's branch never narrows them (CONTEXT.md, Ambient Branch), so the
  * key carries no branch. Under the `finance` key too, so a decision on an
- * entry refreshes the approvals row.
+ * entry refreshes the approvals row. `about` asks for one module's rows.
  */
-export function useTodo(enabled = true) {
+export function useTodo(enabled = true, about?: TodoAbout) {
   const session = useActiveSession();
-  return useQuery({ ...todoQueryOptions(session?.workspaceSlug), enabled: enabled && session !== undefined });
+  return useQuery({ ...todoQueryOptions(session?.workspaceSlug, about), enabled: enabled && session !== undefined });
 }
 
-export function todoQueryOptions(workspaceSlug: string | undefined) {
+export function todoQueryOptions(workspaceSlug: string | undefined, about?: TodoAbout) {
   return queryOptions({
-    queryKey: ["ws", workspaceSlug, "finance", "todo", "by-vehicle"],
+    queryKey: ["ws", workspaceSlug, "finance", "todo", "by-vehicle", about ?? "all"],
     enabled: workspaceSlug !== undefined,
-    queryFn: authed((token, signal) => fetchTodo(token, signal)),
+    queryFn: authed((token, signal) => fetchTodo(token, signal, undefined, about)),
   });
 }
 

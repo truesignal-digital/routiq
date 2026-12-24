@@ -31,9 +31,11 @@ vi.mock("@tanstack/react-router", () => ({
   ),
 }));
 
-const { ActivityMoney, pendingNetMinor, postedNetMinor } = await import(
+const { ActivityMoney, postedNetMinor, waitingMinor } = await import(
   "./ActivityMoney.js"
 );
+
+const { TripMoneyBox } = await import("./TripPage.js");
 
 const ENTRY_ID = "00000000-0000-4000-8000-000000000031";
 
@@ -100,8 +102,11 @@ describe("net sums", () => {
     expect(postedNetMinor(pair)).toBe(0);
   });
 
-  it("keeps lines to approve in their own total", () => {
-    expect(pendingNetMinor(entries)).toBe(-250_000);
+  it("keeps the revenue and the expenses to approve apart, never as one sum", () => {
+    expect(waitingMinor(entries)).toEqual({ revenue: 0, expenses: 250_000 });
+    expect(
+      waitingMinor([...entries, entry({ direction: "REVENUE", amountMinor: 250_000, status: "SUBMITTED" })]),
+    ).toEqual({ revenue: 250_000, expenses: 250_000 });
   });
 });
 
@@ -208,8 +213,37 @@ describe("activity money card", () => {
     );
 
     expect(digits(summaryValue("Profit"))).toBe("900000");
-    expect(digits(summaryValue("To approve"))).toBe("-400000");
+    expect(digits(summaryValue("Expenses to approve"))).toBe("400000");
+    expect(screen.queryByText("Revenue to approve")).toBeNull();
     expect(screen.getByText(/Without what waits for approval/)).toBeTruthy();
+  });
+
+  it("says nothing is counted yet instead of a profit of 0 while every line waits", () => {
+    const waits = [
+      entry({ status: "SUBMITTED" }),
+      entry({
+        entryId: "00000000-0000-4000-8000-000000000032",
+        entryNumber: "FIN-2026-0002",
+        direction: "EXPENSE",
+        categoryCode: "FUEL",
+        amountMinor: 400_000,
+        status: "SUBMITTED",
+      }),
+    ];
+    render(<ActivityMoney totals scope="LEDGER" entries={waits} />);
+
+    expect(summaryValue("Profit").textContent).toBe("Nothing counted yet");
+    expect(digits(summaryValue("Revenue to approve"))).toBe("900000");
+    expect(digits(summaryValue("Expenses to approve"))).toBe("400000");
+    cleanup();
+
+    render(<TripMoneyBox entries={waits} onOpen={() => undefined} />);
+    expect(summaryValue("Profit").textContent).toBe("Nothing counted yet");
+    expect(digits(summaryValue("Revenue to approve"))).toBe("900000");
+    expect(digits(summaryValue("Expenses to approve"))).toBe("400000");
+    // No revenue or expense row reading 0 beside what waits.
+    expect(screen.queryByText("Revenue")).toBeNull();
+    expect(screen.queryByText("Expenses")).toBeNull();
   });
 
   it("reads a trip that lost money as Loss / Perte, never a negative profit (#659)", async () => {

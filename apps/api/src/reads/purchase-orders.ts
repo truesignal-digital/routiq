@@ -57,7 +57,7 @@ const REVISION_STATE_OF: Record<Exclude<PurchaseOrderStatus, "CANCELLED">, "SUBM
   REJECTED: "REJECTED",
 };
 
-export function orderStatusSql(status: PurchaseOrderStatus): SQL {
+function orderStatusSql(status: PurchaseOrderStatus): SQL {
   if (status === "CANCELLED") return isNotNull(purchaseOrders.cancelledAt);
   return and(isNull(purchaseOrders.cancelledAt), eq(purchaseOrderRevisions.state, REVISION_STATE_OF[status]))!;
 }

@@ -5,7 +5,7 @@ import { canOpenEntriesList, showsDashboardOverview, showsFleetCard } from "../d
 import { dashboardQueryOptions } from "../dashboard/useDashboard.js";
 import { comingUpQueryOptions, todoQueryOptions } from "../dashboard/useFleetAttention.js";
 import { myDashboardsQueryOptions } from "../dashboard/useMyDashboards.js";
-import { latestExpenses, MY_ENTRIES, MY_MISSING_RECEIPTS } from "../finance/dashboard/EntriesCard.js";
+import { latestExpenses, MY_ENTRIES, MY_MISSING_RECEIPTS, MY_REFUSED } from "../finance/dashboard/EntriesCard.js";
 import { canReadMoneyOverview } from "../finance/permissions.js";
 import { entriesQueryOptions } from "../finance/useEntries.js";
 import { rangeFromParam, type OverviewRangeParam } from "../overview/range-params.js";
@@ -51,6 +51,7 @@ export async function dashboardOverview(
     await settle(
       role === "FINANCE" ? moneyAndLatest(s, args.deps.range) : ensure(s.client, moneyRead(s, args.deps.range)),
       ensure(s.client, todoQueryOptions(s.slug)),
+      role !== "DIRECTOR" && entriesRead(s, MY_REFUSED),
       ensure(s.client, myDashboardsQueryOptions(s.slug)),
       args.deps.dashboard !== undefined && ensure(s.client, comingUpQueryOptions(s.slug, 14)),
       role !== "FINANCE" &&
@@ -61,6 +62,7 @@ export async function dashboardOverview(
   }
   if (!canOpenEntriesList(role, enabledModules)) return;
   await settle(
+    entriesRead(s, MY_REFUSED),
     entriesRead(s, MY_ENTRIES),
     entriesRead(s, MY_MISSING_RECEIPTS),
     role === "DRIVER" && ensureList(s.client, activitiesQueryOptions(s.slug, scopedParams({}, s.branch))),

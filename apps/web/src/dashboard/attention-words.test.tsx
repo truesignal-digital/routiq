@@ -114,6 +114,90 @@ describe("To do words", () => {
   });
 
   it.each([
+    [
+      "REPAIRS_TO_FINISH",
+      "work_order",
+      { description: "Replace the clutch" },
+      ["Repair to do: VH003", "Replace the clutch · 22 December 2026", "See the repair"],
+      ["Réparation à faire : VH003", "Replace the clutch · 22 décembre 2026", "Voir la réparation"],
+      "/assets/a3/maintenance",
+    ],
+    [
+      "DELIVERIES_TO_RECEIVE",
+      "purchase_order",
+      { supplierName: "Pneus du Wouri" },
+      ["Delivery to receive: Pneus du Wouri", "Ordered 22 December 2026", "Receive"],
+      ["Livraison à recevoir : Pneus du Wouri", "Commandée le 22 décembre 2026", "Recevoir"],
+      "/stock/orders/r1",
+    ],
+    [
+      "TRANSFERS_TO_RECEIVE",
+      "transfer_order",
+      { fromBranch: "Douala", toBranch: "Yaoundé" },
+      ["Transfer to receive: Douala → Yaoundé", "Sent 22 December 2026", "Confirm arrival"],
+      ["Transfert à recevoir : Douala → Yaoundé", "Expédié le 22 décembre 2026", "Confirmer l’arrivée"],
+      "/stock/transfers/r1",
+    ],
+  ] as const)("names the one %s and says what to do, and opens it", async (code, kind, params, english, french, to) => {
+    const row: TodoRow = {
+      code,
+      severity: "INFO",
+      link: { kind, id: "r1", number: null },
+      asset: code === "REPAIRS_TO_FINISH" ? { id: "a3", assetCode: "VH003" } : null,
+      branchId: "b1",
+      since: "2026-12-22T08:00:00.000Z",
+      params: { count: 1, days: 2, ...params },
+    };
+    const words = (locale: string) => {
+      const item = todoItem(row, i18n.t.bind(i18n), locale);
+      return [item.title, item.detail, item.action?.label].map((part) => plain(String(part)));
+    };
+    expect(words("en")).toEqual(english);
+    expect(todoItem(row, i18n.t.bind(i18n), "en").action?.to).toBe(to);
+    await i18n.changeLanguage("fr-CM");
+    expect(words("fr-CM")).toEqual(french);
+    await i18n.changeLanguage("en");
+  });
+
+  it.each([
+    ["REPAIRS_TO_FINISH", "work_orders_to_finish", "3 repairs to do", { status: "APPROVED" }],
+    ["DELIVERIES_TO_RECEIVE", "purchase_orders", "3 deliveries to receive", { status: "APPROVED" }],
+    ["ORDERS_TO_CORRECT", "purchase_orders", "3 rejected purchase orders to correct", { status: "REJECTED" }],
+    ["TRANSFERS_TO_SEND", "transfer_orders", "3 transfers to send", { status: "APPROVED" }],
+    ["TRANSFERS_TO_RECEIVE", "transfer_orders", "3 transfers to receive", { status: "IN_TRANSIT" }],
+    ["TRANSFERS_TO_SETTLE", "transfer_orders", "3 transfers with something missing", { status: "IN_TRANSIT" }],
+  ] as const)("counts several %s and opens the list on them", (code, kind, title, filter) => {
+    const row: TodoRow = {
+      code,
+      severity: "INFO",
+      link: { kind, id: null, number: null },
+      asset: null,
+      branchId: null,
+      since: "2026-12-22T08:00:00.000Z",
+      params: { count: 3, days: 2 },
+    };
+    const item = todoItem(row, i18n.t.bind(i18n), "en");
+    expect(item.title).toBe(title);
+    expect(item.action).toMatchObject({ label: "See", search: { ...filter, branch: "all" } });
+  });
+
+  it("does not speak of approving when nobody can put a truck back on the road", () => {
+    const row: TodoRow = {
+      code: "VEHICLE_GROUNDED",
+      severity: "CRITICAL",
+      link: { kind: "asset", id: "a3", number: null },
+      asset: { id: "a3", assetCode: "VH003" },
+      branchId: "b1",
+      since: "2026-12-22T08:00:00.000Z",
+      params: { readyForRelease: true },
+      waitsFor: { people: [], others: 0 },
+    };
+    const { detail } = todoItem(row, i18n.t.bind(i18n), "en");
+    expect(detail).toMatch(/Nobody can do it yet$/);
+    expect(detail).not.toMatch(/approve/);
+  });
+
+  it.each([
     ["WORK_ORDERS_TO_APPROVE", "work_orders_to_approve", "3 work orders to approve", "3 ordres de travail à approuver"],
     ["REPAIRS_TO_APPROVE", "work_orders_to_approve", "3 finished repairs to approve", "3 réparations terminées à approuver"],
     ["PURCHASE_ORDERS_TO_APPROVE", "purchase_orders", "3 purchase orders to approve", "3 bons de commande à approuver"],

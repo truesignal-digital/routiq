@@ -370,6 +370,7 @@ export function entryDetail(overrides: Partial<FinancialEntryDetail> = {}): Fina
     paymentReference: null,
     sourceReference: null,
     rejectedReason: null,
+    rejection: null,
     reversedByEntryId: null,
     cancellation: null,
     postings: [

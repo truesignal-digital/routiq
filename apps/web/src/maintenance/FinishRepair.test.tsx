@@ -74,6 +74,15 @@ describe("I finished a repair", () => {
     expect(await screen.findByRole("dialog", { name: "Which repair is finished?" })).toBeTruthy();
   });
 
+  it("starts the repair that is not in the list, and leads back", async () => {
+    listed = () => Response.json({ items: [repair], nextCursor: null });
+    const user = open();
+    await user.click(await screen.findByRole("button", { name: /^It is not in the list/ }));
+    expect(await screen.findByRole("dialog", { name: "Create work order" })).toBeTruthy();
+    await user.click(await screen.findByRole("button", { name: "Back to Repairs in progress" }));
+    expect(await screen.findByRole("dialog", { name: "Which repair is finished?" })).toBeTruthy();
+  });
+
   it("says no repair is in progress", async () => {
     listed = () => Response.json({ items: [], nextCursor: null });
     open();

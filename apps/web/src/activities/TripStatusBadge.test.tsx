@@ -9,10 +9,21 @@ import {
   type TripStatusFacts,
 } from "./TripStatusBadge.js";
 
-const open: TripStatusFacts = { status: "OPEN", completeness: null, completenessCodes: [] };
-const closed: TripStatusFacts = { status: "CLOSED", completeness: "COMPLETE", completenessCodes: [] };
+const LAST_YEAR = "2025-07-20T06:00:00.000Z";
+const FAR_AHEAD = "2099-01-01T06:00:00.000Z";
+const open: TripStatusFacts = {
+  status: "OPEN",
+  completeness: null,
+  completenessCodes: [],
+  startedAt: LAST_YEAR,
+  endedAt: null,
+};
+const startsLater: TripStatusFacts = { ...open, startedAt: FAR_AHEAD };
+const toClose: TripStatusFacts = { ...open, endedAt: LAST_YEAR };
+const planned: TripStatusFacts = { ...open, status: "PLANNED", startedAt: null };
+const closed: TripStatusFacts = { ...toClose, status: "CLOSED", completeness: "COMPLETE" };
 const closedWithGaps: TripStatusFacts = {
-  status: "CLOSED",
+  ...closed,
   completeness: "COMPLETE_WITH_EXCEPTIONS",
   completenessCodes: ["ACTIVITY_MISSING_CREW", "ACTIVITY_NO_REVENUE"],
 };
@@ -30,8 +41,11 @@ afterEach(cleanup);
 describe("trip status badge", () => {
   // #177: a closed trip was grey in the list and green in the detail.
   const cases = [
-    ["open", open, "bg-info/10", "lucide-route", "On the road"],
-    ["closed with gaps", closedWithGaps, "bg-warning/10", "lucide-triangle-alert", "Closed, 2 gaps"],
+    ["that left and is not back", open, "bg-info/10", "lucide-route", "In progress"],
+    ["that leaves on a later day", startsLater, "bg-foreground/[0.05]", "lucide-calendar-clock", "Starts later"],
+    ["that is back but not closed", toClose, "bg-warning/10", "lucide-route", "To close"],
+    ["that is planned", planned, "bg-foreground/[0.05]", "lucide-calendar-clock", "Planned"],
+    ["closed with gaps", closedWithGaps, "bg-warning/10", "lucide-triangle-alert", "Closed, 2 things missing"],
   ] as const;
 
   it.each(cases)("shows a trip %s with its one tone, glyph and label", (_, trip, tone, icon, label) => {
@@ -53,15 +67,22 @@ describe("trip status badge", () => {
     await i18n.changeLanguage("fr-CM");
     try {
       render(<TripStatusBadge trip={open} />);
-      expect(screen.getByText("En route")).toBeTruthy();
+      expect(screen.getByText("En cours")).toBeTruthy();
     } finally {
       await i18n.changeLanguage("en");
     }
   });
 
-  it("marks only a trip on the road in a row icon", () => {
-    expect(tripIconTone("OPEN")).toBe("info");
-    expect(tripIconTone("CLOSED")).toBe("neutral");
+  it("a cancelled trip never reads as closed", () => {
+    render(<TripStatusBadge trip={{ ...open, status: "CANCELLED" }} />);
+    expect(screen.getByText("Cancelled")).toBeTruthy();
+  });
+
+  it("marks a row icon only while the trip is out or waits to be closed", () => {
+    expect(tripIconTone(open)).toBe("info");
+    expect(tripIconTone(toClose)).toBe("warning");
+    expect(tripIconTone(startsLater)).toBe("neutral");
+    expect(tripIconTone(closed)).toBe("neutral");
   });
 });
 

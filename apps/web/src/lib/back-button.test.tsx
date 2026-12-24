@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createBrowserHistory } from "@tanstack/react-router";
 import { useState } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { FormDialog, FormDialogHeader, FormHostBack } from "../components/command-form.js";
+import { FormDialog, FormDialogHeader, FormHostStep } from "../components/command-form.js";
 import { i18n } from "../i18n/index.js";
 import { connectBackButton } from "./back-button.js";
 
@@ -26,10 +26,10 @@ function Page() {
               </button>
             </>
           ) : (
-            <FormHostBack back={{ label: "The list", onBack: () => setStep("list") }}>
+            <FormHostStep back={{ label: "The list", onBack: () => setStep("list") }}>
               <FormDialogHeader title="The form" />
               <input aria-label="Amount" />
-            </FormHostBack>
+            </FormHostStep>
           )}
         </FormDialog>
       )}

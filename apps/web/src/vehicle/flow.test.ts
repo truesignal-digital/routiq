@@ -163,6 +163,24 @@ describe("a work order's next step, per role", () => {
     expect(workOrderSteps(submitted, viewer("FINANCE")).offered).toEqual([]);
   });
 
+  it("offers cancel on a waiting order to its maker, and reject to whoever decides it: never both", () => {
+    for (const status of ["SUBMITTED", "COMPLETION_SUBMITTED"] as const) {
+      const reject = status === "SUBMITTED" ? "reject-work-order" : "reject-completion";
+      const keys = (role: Role, maker: boolean) => {
+        const by = actor(maker ? ME_ID : OTHER_ID);
+        const order = groundingWorkOrder(status, { createdBy: by, completedBy: status === "SUBMITTED" ? null : by });
+        return workOrderSteps(order, viewer(role)).offered
+          .filter((offered) => offered.lock === undefined)
+          .map((offered) => offered.step.key);
+      };
+      expect(keys("ADMIN", false), status).toContain(reject);
+      expect(keys("ADMIN", false), status).not.toContain("cancel-work-order");
+      expect(keys("ADMIN", true), status).toContain("cancel-work-order");
+      expect(keys("ADMIN", true), status).not.toContain(reject);
+      expect(keys("TECHNICIAN", true), status).toContain("cancel-work-order");
+    }
+  });
+
   it("keeps the cost on a completed order for the late invoice, to the same roles (#82)", () => {
     const completed = groundingWorkOrder("COMPLETED");
     const keys = (role: Role) =>
@@ -376,6 +394,27 @@ describe("the status sentence", () => {
 
   it("never reads a disabled maintenance module as available", () => {
     expect(situationOf(asset({ availability: { state: "NOT_ASSESSED" } }), [], now).kind).toBe("notAssessed");
+  });
+
+  it("does not call a trip planned for later the last one", () => {
+    const trip = (startedAt: string, endedAt: string | null) => ({
+      id: "00000000-0000-4000-8000-000000000070",
+      activityNumber: "DLA-2026-00003",
+      activityType: { code: "HAUL", labelFr: "Transport", labelEn: "Haulage" },
+      status: "OPEN" as const,
+      completeness: null,
+      customerName: null,
+      startedAt,
+      endedAt,
+    });
+    const lastTripAt = (...trips: ReturnType<typeof trip>[]) => {
+      const situation = situationOf(asset({ recentActivities: trips }), [], now);
+      return situation.kind === "available" ? situation.lastTripAt : "not available";
+    };
+    const later = trip("2027-01-10T06:00:00.000Z", null);
+    expect(lastTripAt(later)).toBeNull();
+    expect(lastTripAt(later, trip("2026-09-20T06:00:00.000Z", "2026-09-21T18:00:00.000Z"))).toBe("2026-09-21T18:00:00.000Z");
+    expect(lastTripAt(trip("2026-09-20T06:00:00.000Z", "2027-01-10T18:00:00.000Z"))).toBe("2026-09-20T06:00:00.000Z");
   });
 
   it("names the last trip when the vehicle is available", () => {

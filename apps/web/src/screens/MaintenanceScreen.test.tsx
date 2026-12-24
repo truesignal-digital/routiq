@@ -1254,12 +1254,12 @@ describe("MaintenanceScreen — signalements tab", () => {
     await user.click(screen.getByRole("button", { name: "dataTable.actions" }));
     await user.click(
       await screen.findByRole("menuitem", {
-        name: "commands.create-work-order.label",
+        name: "commands.create-work-order.plan.label",
       }),
     );
 
     // Both references are fixed by the row, so neither can be changed.
-    const form = await screen.findByRole("dialog", { name: "commands.create-work-order.label" });
+    const form = await screen.findByRole("dialog", { name: "commands.create-work-order.plan.label" });
     expect(within(form).queryByRole("combobox", { name: "maintenance.fields.asset" })).toBeNull();
     const what = screen.getByLabelText<HTMLTextAreaElement>("maintenance.create.what");
     expect(what.value).toBe("Freins qui sifflent en descente");

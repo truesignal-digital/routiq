@@ -30,15 +30,24 @@ async function pick({ page }: DriveContext, scope: Locator, placeholder: string 
 const section = ({ page }: DriveContext, title: string) =>
   page.locator("[data-section]").filter({ has: page.getByRole("heading", { level: 2, name: title, exact: true }) });
 
-async function fillSheet(ctx: DriveContext, next?: () => Promise<void>) {
+async function fillSheet(ctx: DriveContext) {
   const { page, t, lang } = ctx;
   const form = page.locator("[data-slot=form-page]");
   await pick(ctx, form, lang === "fr" ? /^Choisir un (engin|camion|véhicule)/ : /^Choose an? (asset|truck|vehicle)/, /VH001/);
   await page.getByLabel(t("Départ", "Departure"), { exact: true }).fill("21/07/2026 07:00");
   await page.getByLabel(t("Arrivée", "Arrival"), { exact: true }).fill("21/07/2026 13:15");
-  await next?.();
-  await pick(ctx, form, t("Choisir une agence", "Choose a branch"), /DLA/);
-  await pick(ctx, form, t("Choisir un type", "Choose a type"));
+}
+
+/** The branch the shell already chose stays chosen, and so does the only trip type. */
+async function fillBranchAndType(ctx: DriveContext) {
+  const { page, t } = ctx;
+  const form = page.locator("[data-slot=form-page]");
+  for (const [placeholder, option] of [
+    [t("Choisir une agence", "Choose a branch"), /DLA/],
+    [t("Choisir un type", "Choose a type"), undefined],
+  ] as const) {
+    if ((await form.getByRole("combobox").filter({ hasText: placeholder }).count()) > 0) await pick(ctx, form, placeholder, option);
+  }
 }
 
 async function chooseCategory({ page, t }: DriveContext, money: Locator, position: number, category: string) {
@@ -49,8 +58,7 @@ async function chooseCategory({ page, t }: DriveContext, money: Locator, positio
 
 async function fillLegAndMoney(ctx: DriveContext, next?: () => Promise<void>) {
   const { page, t } = ctx;
-  await next?.(); // crew
-  await next?.(); // legs
+  await next?.(); // route
   const origin = page.getByLabel(t("Départ de l'étape 1", "Origin of leg 1"), { exact: true });
   await origin.fill("Douala");
   await origin.press("Tab");
@@ -58,7 +66,8 @@ async function fillLegAndMoney(ctx: DriveContext, next?: () => Promise<void>) {
   await destination.fill("Bafoussam");
   await destination.press("Tab");
   await page.getByLabel(t("Distance de l'étape 1", "Distance of leg 1"), { exact: true }).fill("295");
-  await next?.(); // cargo
+  await next?.(); // customer and cargo
+  await fillBranchAndType(ctx);
   await next?.(); // money
   const money = section(ctx, t("Recettes et dépenses", "Revenue and expenses"));
   await money.getByRole("button", { name: t("Ajouter une recette", "Add revenue"), exact: true }).click();
@@ -81,7 +90,7 @@ async function desktop(ctx: DriveContext) {
   await quiet();
   const column = await page.locator("[data-slot=form-page-column]").evaluate((el) => Math.round(el.getBoundingClientRect().width));
   const rail = await context.evaluate((el) => Math.round(el.getBoundingClientRect().width));
-  log(`form column ${column} px, context column ${rail} px, footer hint "${await footer.locator("p").textContent()}"`);
+  log(`form column ${column} px, context column ${rail} px, footer hint "${await footer.locator("[data-slot=form-page-hint]").textContent()}"`);
   if (column > 760) wrong.push(`the form column is ${column} px, wider than 760`);
   await shot("sheet-frame", {
     caption: `Record a trip: a ${column} px column of titled sections beside "So far" (${rail} px) and one footer`,
@@ -105,18 +114,19 @@ async function desktop(ctx: DriveContext) {
   for (const expected of ["VH001", "Douala → Bafoussam", "295 km", "450", "86", "364"]) {
     if (!soFar.includes(expected)) wrong.push(`So far does not show ${expected}`);
   }
-  const hint = await footer.locator("p").textContent();
-  if (hint !== t("Rien ne manque", "Nothing missing")) wrong.push(`footer hint reads "${hint}"`);
+  const hint = await footer.locator("[data-slot=form-page-hint]").textContent();
+  const canSave = t("Vous pouvez enregistrer. Non renseigné : Chauffeur, Km, Client.", "You can save now. Not filled in: Driver, Km, Customer.");
+  if (hint !== canSave) wrong.push(`footer hint reads "${hint}"`);
   const buttons = await footer.getByRole("button").allTextContents();
   log(`footer buttons: ${buttons.join(" | ")}`);
   if (buttons.at(-1) !== t("Enregistrer le trajet", "Record trip")) wrong.push(`last footer button is ${buttons.at(-1)}`);
   await context.scrollIntoViewIfNeeded();
   await shot("sheet-so-far", {
-    caption: "So far reads VH001, Douala → Bafoussam, 295 km, revenue 450 000, expenses 86 000 and profit 364 000; nothing is missing",
+    caption: "So far reads VH001, Douala → Bafoussam, 295 km, revenue 450 000, expenses 86 000 and profit 364 000",
     highlight: context,
   });
   await shot("sheet-footer", {
-    caption: "One sticky footer: Nothing missing on the left, Record and close then Record trip on the right",
+    caption: "One sticky footer: what is still not filled in on the left, Record and close then Record trip on the right",
     highlight: footer,
   });
 
@@ -164,7 +174,7 @@ async function desktop(ctx: DriveContext) {
   await page.getByLabel(t("Modèle", "Model"), { exact: true }).fill("Stralis");
   await quiet();
   if ((await context.count()) > 0) wrong.push("Register a truck repeats its one section in a So far column");
-  const registerHint = (await footer.locator("p").innerText()).trim();
+  const registerHint = (await footer.locator("[data-slot=form-page-hint]").innerText()).trim();
   if (registerHint !== t("Rien ne manque", "Nothing missing")) wrong.push(`register footer hint reads "${registerHint}"`);
   await shot("register-filled", {
     caption: `${code}, an Iveco Stralis, is ready: the footer says nothing is missing, then Cancel and Register truck`,
@@ -199,14 +209,14 @@ async function phone(ctx: DriveContext) {
   const visible = await page.locator("[data-section]:not([hidden])").count();
   if (visible !== 1) wrong.push(`${visible} sections show on the first step`);
   await shot("phone-step-1", {
-    caption: "On a phone Record a trip is one step per section: step 1 of 7, the truck and its times, with Next in the footer",
+    caption: "On a phone Record a trip is one step per section: step 1 of 5, the truck, its driver and its times, with Next in the footer",
     highlight: step,
   });
 
-  await fillSheet(ctx, next);
-  await shot("phone-step-2", {
-    caption: "Step 2, the references: branch, type and customer",
-    highlight: page.locator("[data-section=references]"),
+  await fillSheet(ctx);
+  await shot("phone-step-1-filled", {
+    caption: "The first step filled in: the truck, its driver and its times",
+    highlight: page.locator("[data-section=vehicle]"),
   });
   await fillLegAndMoney(ctx, next);
   await next();

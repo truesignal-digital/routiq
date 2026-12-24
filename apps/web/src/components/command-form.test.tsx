@@ -8,7 +8,8 @@ import {
   CommandForm,
   FormDialog,
   FormDialogHeader,
-  FormHostBack,
+  FormHostStep,
+  FormOwnTitle,
   formDialogClassName,
   PinnedField,
   ReasonField,
@@ -79,11 +80,11 @@ describe("CommandForm in its host's dialog", () => {
     const user = userEvent.setup();
     const onBack = vi.fn();
     inPanel(
-      <FormHostBack back={{ label: "Action", onBack }}>
+      <FormHostStep back={{ label: "Action", onBack }}>
         <CommandForm surface="panel" title="Complete work" {...base({})}>
           {field}
         </CommandForm>
-      </FormHostBack>,
+      </FormHostStep>,
     );
 
     const back = screen.getByRole("button", { name: "Back to Action" });
@@ -95,9 +96,28 @@ describe("CommandForm in its host's dialog", () => {
     expect(onBack).toHaveBeenCalledOnce();
   });
 
+  it("is named in the words the member chose, and by its own title once it moves to a second step", () => {
+    inPanel(
+      <FormHostStep title="A vehicle has a problem">
+        <CommandForm surface="panel" title="Report a problem" {...base({})}>
+          {field}
+        </CommandForm>
+        <FormOwnTitle>
+          <CommandForm surface="panel" title="Plan the repair" {...base({})}>
+            {field}
+          </CommandForm>
+        </FormOwnTitle>
+      </FormHostStep>,
+    );
+
+    expect(screen.getByText("A vehicle has a problem")).toBeTruthy();
+    expect(screen.queryByText("Report a problem")).toBeNull();
+    expect(screen.getByText("Plan the repair")).toBeTruthy();
+  });
+
   it("drops that way back once saved, and in a form opened over it", () => {
     const host = (children: ReactNode) => (
-      <FormHostBack back={{ label: "Action", onBack: vi.fn() }}>{children}</FormHostBack>
+      <FormHostStep back={{ label: "Action", onBack: vi.fn() }}>{children}</FormHostStep>
     );
     inPanel(
       host(

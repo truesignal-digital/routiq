@@ -278,7 +278,7 @@ describe("closing a work order with nothing recorded", () => {
     const { panel } = renderForm(client);
 
     await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "30000");
-    await userEvent.click(within(panel).getByRole("button", { name: "Add a line" }));
+    await userEvent.click(within(panel).getByRole("button", { name: "Add another cost" }));
     const second = within(panel).getAllByTestId("cost-line")[1]!;
     await openSelect(userEvent.setup(), within(second).getByRole("combobox"));
     await userEvent.click(await screen.findByRole("option", { name: "Tyres" }));
@@ -299,7 +299,7 @@ describe("closing a work order with nothing recorded", () => {
 
     await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "50000");
     await userEvent.upload(
-      within(panel).getByLabelText("Drop files here or click to choose"),
+      within(panel).getByLabelText("Add a photo or a file"),
       new File(["receipt"], "recu.jpg", { type: "image/jpeg" }),
     );
     await waitFor(() => expect(mocks.upload).toHaveBeenCalled());
@@ -370,7 +370,7 @@ describe("who may put money on the close", () => {
     const { panel } = renderForm(client, me("ADMIN", ["CORE", "MAINTENANCE"]));
 
     expect(within(panel).queryByLabelText("How much did the repair cost?")).toBeNull();
-    expect(within(panel).queryByRole("button", { name: "Add a line" })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Add another cost" })).toBeNull();
     expect(submitButton(panel).hasAttribute("disabled")).toBe(true);
 
     await userEvent.click(within(panel).getByRole("button", { name: "Invoice not received yet" }));

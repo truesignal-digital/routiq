@@ -86,6 +86,7 @@ function entry(overrides: Partial<FinancialEntryDetail> = {}): FinancialEntryDet
     paymentReference: null,
     sourceReference: null,
     rejectedReason: null,
+    rejection: null,
     reversedByEntryId: null,
     postings: [
       {
@@ -251,6 +252,63 @@ function statusBlock(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[data-slot="status-block"]');
 }
 
+describe("a refused entry", () => {
+  const refused = (overrides: Partial<FinancialEntryDetail> = {}) =>
+    entry({
+      status: "REJECTED",
+      rejectedReason: "No truck on the receipt",
+      rejection: {
+        by: { principalId: OTHER_ID, displayName: "Nadège", scope: "WORKSPACE" },
+        at: "2026-09-13T09:00:00.000Z",
+        recordedAgain: null,
+      },
+      ...overrides,
+    });
+
+  it("tells its author who refused it and why, and opens the same expense filled in", async () => {
+    signedIn(AUTHOR_ID);
+    showing(refused());
+
+    const block = statusBlock() as HTMLElement;
+    expect(block.textContent).toContain("Rejected by Nadège");
+    expect(block.textContent).toContain("Reason: “No truck on the receipt”. It is not counted.");
+    expect(block.textContent).toContain("If the money was really spent, record it again with what was missing.");
+
+    await userEvent.click(within(block).getByRole("button", { name: "Record again" }));
+    const form = await screen.findByRole("dialog");
+    expect((within(form).getByLabelText("Amount (FCFA)") as HTMLInputElement).value).toMatch(/^145\s?000$/);
+  });
+
+  it.each(["FINANCE", "ADMIN"] as const)("leaves recording it again to its author (%s)", (role) => {
+    signedIn(OTHER_ID, role);
+    showing(refused());
+    expect(statusBlock()?.textContent).toContain("Rejected by Nadège");
+    expect(statusBlock()?.textContent).not.toContain("record it again");
+    expect(screen.queryByRole("button", { name: "Record again" })).toBeNull();
+  });
+
+  it("points to the new entry once it was recorded again, and asks for nothing more", () => {
+    signedIn(AUTHOR_ID);
+    const base = refused().rejection!;
+    showing(
+      refused({
+        rejection: {
+          ...base,
+          recordedAgain: { entryId: "00000000-0000-4000-8000-000000000061", entryNumber: "DLA-2026-00013" },
+        },
+      }),
+    );
+    expect(statusBlock()?.textContent).toContain("The same amount was recorded again: DLA-2026-00013");
+    expect(screen.queryByRole("button", { name: "Record again" })).toBeNull();
+  });
+
+  it("offers a driver no revenue entry to record again", () => {
+    signedIn(AUTHOR_ID);
+    showing(refused({ direction: "REVENUE" }));
+    expect(screen.queryByRole("button", { name: "Record again" })).toBeNull();
+  });
+});
+
 describe("the money entry as a record page (#662)", () => {
   it("titles the page with the entry number, its status beside it, and one facts line", () => {
     signedIn(OTHER_ID, "FINANCE");
@@ -309,6 +367,22 @@ describe("the money entry as a record page (#662)", () => {
     signedIn(OTHER_ID, "FINANCE");
     showing(entry({ status: "POSTED", evidence: { state: "SUPPLIED", artifactCount: 1 } }));
     expect(statusBlock()).toBeNull();
+  });
+
+  it("takes a receipt found later on an entry that expects none, without asking for it", async () => {
+    signedIn(OTHER_ID, "FINANCE");
+    mocks.search.current = { tab: "receipt" };
+    showing(entry({ status: "POSTED", evidence: { state: "NOT_EXPECTED", artifactCount: 0 } }));
+
+    expect(statusBlock()).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Attach receipt" }));
+    expect(await screen.findByRole("dialog", { name: /Attach receipt/ })).toBeTruthy();
+    cleanup();
+
+    // A driver adds one to their own entries only.
+    signedIn(OTHER_ID);
+    showing(entry({ status: "POSTED", evidence: { state: "NOT_EXPECTED", artifactCount: 0 } }));
+    expect(screen.queryByRole("button", { name: "Attach receipt" })).toBeNull();
   });
 
   it("has the tabs Overview, Receipt and History, and keeps the open one in the address", async () => {

@@ -1,7 +1,7 @@
 import { UserRound } from "lucide-react";
 import { useWatch, type FieldValues, type UseFormReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { nextStepSentences } from "./next-step-text.js";
+import { whatComesNext } from "./next-step-text.js";
 import { useNextStep, type NextStepAsk } from "./useNextStep.js";
 
 /**
@@ -13,9 +13,9 @@ import { useNextStep, type NextStepAsk } from "./useNextStep.js";
 export function NextStepLine({ ask }: { ask: NextStepAsk | undefined }) {
   const { t, i18n } = useTranslation();
   const answer = useNextStep(ask);
-  if (answer === undefined) return null;
-  const sentences =
-    answer.steps.length === 0 ? [t("nextStep.none")] : nextStepSentences(t, i18n.resolvedLanguage, answer.steps);
+  if (ask === undefined || answer === undefined) return null;
+  const sentences = whatComesNext(t, i18n.resolvedLanguage, ask.after, answer.steps);
+  if (sentences.length === 0) return null;
   return (
     <div
       role="status"

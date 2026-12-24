@@ -48,7 +48,8 @@ function VehicleRows({ overview, mode }: { overview: FinanceOverviewResponse; mo
   const { currency, period, topVehicles, companyProfit } = overview;
   const company = companyProfit?.period;
   if (topVehicles === null || company === undefined) return null;
-  if (topVehicles.vehicles.length === 0 && company.companyCostsMinor === 0) {
+  const nothingCounted = overview.counted.postedEntries === 0;
+  if (nothingCounted || (topVehicles.vehicles.length === 0 && company.companyCostsMinor === 0)) {
     return <p className="text-muted-foreground">{t("dashboard.trucks.empty")}</p>;
   }
   const figure = (narrowed: Partial<MoneyFigure>): MoneyFigure => ({

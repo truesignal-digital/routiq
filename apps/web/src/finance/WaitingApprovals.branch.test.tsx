@@ -42,6 +42,7 @@ function entry(id: string, number: string, branchId: string) {
     postedAt: null,
     rowVersion: 1,
     submittedByPrincipalId: "00000000-0000-4000-8000-000000000030",
+    recordedBy: { principalId: "00000000-0000-4000-8000-000000000030", displayName: "Boris", scope: "WORKSPACE" },
     submittedAt: "2026-07-01T10:00:00.000Z",
   };
 }

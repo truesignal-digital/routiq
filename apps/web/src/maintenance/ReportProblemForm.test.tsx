@@ -118,11 +118,11 @@ describe("who acts on a reported problem", () => {
     answer = { steps: [{ kind: "PLAN_REPAIR", people: [{ name: "Sali M.", role: "TECHNICIAN", isYou: true }], others: 0 }] };
     const { form, user } = await report();
     expect(await within(form).findByText(/^Now plan the repair/)).toBeTruthy();
-    expect(within(form).queryByRole("button", { name: "Create work order" })).toBeNull();
+    expect(within(form).queryByRole("button", { name: "Plan the repair" })).toBeNull();
     await user.click(within(form).getByRole("button", { name: "Report the problem" }));
-    await user.click(await within(form).findByRole("button", { name: "Create work order" }));
+    await user.click(await within(form).findByRole("button", { name: "Plan the repair" }));
 
-    const order = await screen.findByRole("dialog", { name: "Create work order" });
+    const order = await screen.findByRole("dialog", { name: "Plan the repair" });
     expect((within(order).getByLabelText(/What has to be repaired/) as HTMLTextAreaElement).value).toBe("Brakes");
   });
 

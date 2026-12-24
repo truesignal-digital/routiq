@@ -122,7 +122,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
     ),
   });
   await form.getByRole("button", { name: t("Enregistrer la dépense", "Record the expense"), exact: true }).click();
-  await leaveConfirmation({ page, t }, new RegExp(`^${t("Écriture envoyée", "Entry sent for approval")}`));
+  await leaveConfirmation({ page, t }, new RegExp(`^${t("Dépense envoyée", "Expense sent for approval")}`));
   await quiet();
   await page.waitForTimeout(800);
 

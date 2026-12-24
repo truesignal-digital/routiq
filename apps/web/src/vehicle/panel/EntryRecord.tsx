@@ -14,7 +14,7 @@ import { useVehicle, type PanelForm } from "../context.js";
 import { entrySteps, missingReceipt } from "../flow.js";
 import { DetailHeader, DetailSection, FactList, LinkButton, Note } from "../parts.js";
 import { EntryStatusBadge } from "@/finance/EntryStatusBadge.js";
-import { cancellationReasonWords } from "@/finance/model.js";
+import { cancellationReasonWords, rejectedBy } from "@/finance/model.js";
 import {
   EvidenceMark,
   PanelFooter,
@@ -235,14 +235,16 @@ export function EntryRecord({ id, form }: { id: string; form: PanelForm | undefi
           ]}
         />
         {entry.rejectedReason !== null && (
-          <DetailSection title={t("vehicle.panel.reason")}>
+          <DetailSection title={t("finance.entries.detail.statusBlock.rejected", rejectedBy(entry))}>
             <p className="text-sm">{entry.rejectedReason}</p>
           </DetailSection>
         )}
         <Note>
           {entry.status === "SUBMITTED"
             ? t("vehicle.panel.awaitingReviewNote")
-            : t("vehicle.panel.postedNotPaid")}
+            : entry.status === "REJECTED"
+              ? t("finance.entries.detail.statusBlock.rejectedFollow")
+              : t("vehicle.panel.postedNotPaid")}
         </Note>
         {entry.reversesEntryId === null && (
           <DetailSection

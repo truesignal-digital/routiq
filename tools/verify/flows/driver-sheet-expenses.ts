@@ -51,7 +51,6 @@ const flow: DriveScript = async ({ page, t, lang, nav, shot, quiet, log, apiGet 
   await showStep(page.getByRole("combobox").filter({ hasText: t("Choisir une agence", "Choose a branch") }));
   // Douala: the demo's vehicles live there, and the asset list follows the branch.
   await pick(t("Choisir une agence", "Choose a branch"), /DLA/);
-  await pick(t("Choisir un type", "Choose a type"));
   const vehiclePicker = page
     .getByRole("combobox")
     .filter({ hasText: lang === "fr" ? /^Choisir un (engin|camion|véhicule)/ : /^Choose an? (asset|truck|vehicle)/ });

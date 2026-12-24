@@ -258,7 +258,7 @@ function fullHaulage(): ActivityDetail {
  * but a number and a vehicle. §3.4 warn-don't-block means this is a legitimate
  * record, not a broken one.
  */
-function sparseJourney(): ActivityDetail {
+function sparseJourney(overrides: Partial<ActivityDetail> = {}): ActivityDetail {
   return {
     ...fullHaulage(),
     activityNumber: "YDE-2026-00007",
@@ -290,6 +290,7 @@ function sparseJourney(): ActivityDetail {
     legs: [],
     readings: [],
     financialEntries: [],
+    ...overrides,
   };
 }
 
@@ -378,12 +379,32 @@ describe("the trip's status block (#662)", () => {
     expect(within(recordHeader()).getByRole("button", { name: "Reopen the activity" })).toBeTruthy();
   });
 
-  it("holds the close while the trip is on the road", () => {
+  it("asks nobody to close a trip that has not left yet", () => {
+    showing(sparseJourney({ startedAt: "2099-01-04T12:00:00.000Z", endedAt: null }));
+    renderScreen();
+
+    const block = statusBlock();
+    expect(block?.textContent).toContain("Starts later");
+    expect(block?.textContent).toContain("The departure is on 4 January 2099");
+    expect(within(block as HTMLElement).queryByRole("button", { name: "Close the activity" })).toBeNull();
+  });
+
+  it("says a trip whose arrival has passed is waiting to be closed", () => {
+    showing(sparseJourney({ endedAt: "2026-07-15T17:20:00.000Z" }));
+    renderScreen();
+
+    const block = statusBlock();
+    expect(block?.textContent).toContain("To close");
+    expect(block?.textContent).toContain("The arrival date has passed.");
+    expect(within(block as HTMLElement).getByRole("button", { name: "Close the activity" })).toBeTruthy();
+  });
+
+  it("holds the close while the trip is in progress", () => {
     showing(sparseJourney());
     renderScreen();
 
     const block = statusBlock();
-    expect(block?.textContent).toContain("On the road");
+    expect(block?.textContent).toContain("In progress");
     expect(within(block as HTMLElement).getByRole("button", { name: "Close the activity" })).toBeTruthy();
     expect(within(recordHeader()).queryByRole("button", { name: "Close the activity" })).toBeNull();
   });

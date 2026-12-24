@@ -18,7 +18,7 @@ import { nextStepPerson } from "./next-step.js";
 
 /**
  * To do rows, in the order the server ranks them: safety, then the decisions
- * somebody waits on, then money. Safety rows most severe first (CRITICAL,
+ * somebody waits on, then the work already agreed, then money. Safety rows most severe first (CRITICAL,
  * WARNING), then in this code order, then oldest first; the others in code
  * order, the largest amount first.
  */
@@ -47,6 +47,35 @@ export const TODO_DECISION_CODES = [
   "COUNTS_TO_APPROVE",
 ] as const;
 
+/**
+ * Work already agreed that waits for the caller's hands: the repair to do, the
+ * delivery to count, the transfer to send or receive. Named and counted like
+ * the decisions.
+ */
+export const TODO_WORK_CODES = [
+  /** Approved work orders, until somebody says the repair is finished. */
+  "REPAIRS_TO_FINISH",
+  /** Approved purchase orders with something still to come. */
+  "DELIVERIES_TO_RECEIVE",
+  /** Transfers on the road to one of the caller's stores. */
+  "TRANSFERS_TO_RECEIVE",
+  /** Approved transfers still in one of the caller's stores. */
+  "TRANSFERS_TO_SEND",
+  /** Transfers that arrived with something missing. */
+  "TRANSFERS_TO_SETTLE",
+  /** Refused purchase orders, to correct or cancel. */
+  "ORDERS_TO_CORRECT",
+] as const;
+
+/** What the Maintenance page asks for: every row about a problem or a repair. */
+export const TODO_REPAIR_CODES = [
+  "VEHICLE_GROUNDED",
+  "ISSUE_UNPLANNED",
+  "WORK_ORDERS_TO_APPROVE",
+  "REPAIRS_TO_APPROVE",
+  "REPAIRS_TO_FINISH",
+] as const;
+
 export const TODO_MONEY_CODES = [
   /** Entries the caller may decide, revenue and expenses apart, per currency: count, amount, oldest. */
   "ENTRIES_AWAITING_APPROVAL",
@@ -68,7 +97,7 @@ export const TODO_MONEY_CODES = [
 // so written flat they would ship in the first load unused.
 
 export const TODO_CODES = /* @__PURE__ */ (() =>
-  [...TODO_SAFETY_CODES, ...TODO_DECISION_CODES, ...TODO_MONEY_CODES] as const)();
+  [...TODO_SAFETY_CODES, ...TODO_DECISION_CODES, ...TODO_WORK_CODES, ...TODO_MONEY_CODES] as const)();
 export const todoCode = /* @__PURE__ */ (() => z.enum(TODO_CODES))();
 export type TodoCode = z.infer<typeof todoCode>;
 
@@ -88,6 +117,13 @@ export const TODO_ROLES = {
   PURCHASE_ORDERS_TO_APPROVE: ["DIRECTOR", "ADMIN"],
   TRANSFERS_TO_APPROVE: ["DIRECTOR", "ADMIN"],
   COUNTS_TO_APPROVE: ["DIRECTOR", "ADMIN"],
+  /** A Director may do these too, but nobody waits for the Director to. */
+  REPAIRS_TO_FINISH: ["ADMIN", "TECHNICIAN"],
+  DELIVERIES_TO_RECEIVE: ["ADMIN", "TECHNICIAN"],
+  TRANSFERS_TO_RECEIVE: ["ADMIN", "TECHNICIAN"],
+  TRANSFERS_TO_SEND: ["ADMIN", "TECHNICIAN"],
+  TRANSFERS_TO_SETTLE: ["DIRECTOR", "ADMIN"],
+  ORDERS_TO_CORRECT: ["ADMIN", "TECHNICIAN"],
   ENTRIES_AWAITING_APPROVAL: ["DIRECTOR", "FINANCE"],
   ENTRIES_WITH_OTHERS: ["DIRECTOR", "ADMIN", "FINANCE"],
   ENTRIES_EVIDENCE_MISSING: ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER"],
@@ -142,7 +178,7 @@ export const FLEET_ATTENTION_ROW_LIMIT = 50;
 /**
  * Where a row leads. A record kind with its id, or a list kind (id null) for
  * rows that sum several records: the approvals queue, the entries missing a
- * receipt, the planning board, the orders and counts waiting for a yes.
+ * receipt, the planning board, the repairs, orders and counts that wait.
  */
 export const FLEET_ATTENTION_RECORD_KINDS = [
   "asset",
@@ -158,6 +194,7 @@ export const FLEET_ATTENTION_LIST_KINDS = [
   "entries_evidence_missing",
   "planning",
   "work_orders_to_approve",
+  "work_orders_to_finish",
   "purchase_orders",
   "transfer_orders",
   "stock_counts",
@@ -195,7 +232,8 @@ export const fleetAttentionScope = /* @__PURE__ */ (() =>
 /**
  * `GET /v1/todo?oneRowPerVehicle=true`: a vehicle keeps its first row only.
  * Without it, every record has its own row: how the fleet's document list
- * reads them.
+ * reads them. `about=repairs` leaves the other rows out before a vehicle's
+ * rows are folded, so an expired document never hides its problem.
  */
 export const todoQuery = /* @__PURE__ */ (() =>
   z.object({
@@ -203,7 +241,9 @@ export const todoQuery = /* @__PURE__ */ (() =>
       .enum(["true", "false"])
       .transform((value) => value === "true")
       .default(false),
+    about: z.enum(["repairs"]).optional(),
   }))();
+export type TodoQuery = z.output<typeof todoQuery>;
 
 export const todoRow = /* @__PURE__ */ (() =>
   z.object({
@@ -258,7 +298,7 @@ export const todoRow = /* @__PURE__ */ (() =>
         medianMinor: moneyMinor,
         /** FUEL_PER_KM_HIGH: whole percent above the median. */
         percentAbove: z.number().int().positive(),
-        /** One purchase order, transfer or count waiting: what names it. */
+        /** One purchase order, transfer or count that waits: what names it. */
         supplierName: z.string(),
         fromBranch: z.string(),
         toBranch: z.string(),

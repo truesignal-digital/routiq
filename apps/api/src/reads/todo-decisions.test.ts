@@ -12,10 +12,11 @@ import { currentBusinessDate } from "./business-date.js";
 const ABOVE_LIMIT = 400_000;
 
 /**
- * What waits for a yes outside Money (#877): work orders, finished repairs,
- * purchase orders, transfers and store counts, for whoever may decide them.
+ * What waits outside Money (#877): work orders, finished repairs, purchase
+ * orders, transfers and store counts for whoever may decide them, then the
+ * repair, the delivery or the transfer for whoever carries on with it.
  */
-describe("GET /v1/todo, the decisions outside Money", () => {
+describe("GET /v1/todo, the decisions and the work outside Money", () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
   let api: ReturnType<typeof apiClient>;
   let workspaceId: string;
@@ -44,15 +45,14 @@ describe("GET /v1/todo, the decisions outside Money", () => {
   }
 
   async function order(who: Actor, unitPriceMinor: number) {
-    const orderId = randomUUID();
+    const ids = { orderId: randomUUID(), revisionId: randomUUID() };
     await api.ok(who.token, "submit-purchase-order", {
-      orderId,
-      revisionId: randomUUID(),
+      ...ids,
       branchCode: "DLA",
       supplierId,
       lines: [{ lineKey: randomUUID(), itemId: tyre, quantity: 2, unitPriceMinor }],
     });
-    return orderId;
+    return ids;
   }
 
   beforeAll(async () => {
@@ -155,7 +155,7 @@ describe("GET /v1/todo, the decisions outside Money", () => {
   });
 
   it("names one purchase order by its supplier, and adds several up", async () => {
-    const orderId = await order(technician, 125_000);
+    const { orderId } = await order(technician, 125_000);
     expect(await rowsOf(director, "PURCHASE_ORDERS_TO_APPROVE")).toMatchObject([
       {
         link: { kind: "purchase_order", id: orderId },
@@ -194,6 +194,102 @@ describe("GET /v1/todo, the decisions outside Money", () => {
       { link: { kind: "stock_counts", id: null }, params: { count: 1, itemName: "Pneu 315/80 R22.5" } },
     ]);
     expect(await rowsOf(director, "COUNTS_TO_APPROVE")).toEqual([]);
+  });
+
+  it("asks the workshop for an approved repair, and again when the finished one is sent back", async () => {
+    const [asked] = await rowsOf(yaoundeAdmin, "WORK_ORDERS_TO_APPROVE");
+    const workOrderId = asked!.link.id!;
+    expect(await rowsOf(yaoundeAdmin, "REPAIRS_TO_FINISH")).toEqual([]);
+    await api.ok(yaoundeAdmin.token, "approve-work-order", { workOrderId }, { expectedVersion: 1 });
+    const [toDo] = await rowsOf(yaoundeAdmin, "REPAIRS_TO_FINISH");
+    expect(toDo).toMatchObject({
+      severity: "INFO",
+      link: { kind: "work_order", id: workOrderId },
+      asset: { assetCode: "VH009" },
+      params: { count: 1, description: "Suspension" },
+    });
+    expect(toDo!.since > asked!.since).toBe(true);
+
+    await api.ok(
+      yaoundeAdmin.token,
+      "complete-work-order",
+      { workOrderId, actualCostMinor: 380_000, summary: "Lames changées" },
+      { expectedVersion: 2 },
+    );
+    expect(await rowsOf(yaoundeAdmin, "REPAIRS_TO_FINISH")).toEqual([]);
+    await api.ok(
+      director.token,
+      "reject-work-order-completion",
+      { workOrderId, reason: "Une lame manque" },
+      { expectedVersion: 3 },
+    );
+    const [again] = await rowsOf(yaoundeAdmin, "REPAIRS_TO_FINISH");
+    expect(again).toMatchObject({ link: { id: workOrderId } });
+    expect(again!.since > toDo!.since).toBe(true);
+
+    expect(await rowsOf(technician, "REPAIRS_TO_FINISH")).toMatchObject([{ link: { kind: "work_orders_to_finish", id: null } }]);
+    for (const actor of [director, finance]) expect(await rowsOf(actor, "REPAIRS_TO_FINISH")).toEqual([]);
+    // Off the road already, and its row asks for the same repair: once is enough.
+    expect(await rowsOf(yaoundeAdmin, "VEHICLE_GROUNDED", "?oneRowPerVehicle=true")).toHaveLength(1);
+    expect(await rowsOf(yaoundeAdmin, "REPAIRS_TO_FINISH", "?oneRowPerVehicle=true")).toEqual([]);
+  });
+
+  it("asks the store for a delivery to receive, and for a refused order to correct", async () => {
+    const agreed = await order(technician, 90_000);
+    const refused = await order(technician, 300_000);
+    await api.ok(admin.token, "approve-purchase-order", agreed, { expectedVersion: 1 });
+    await api.ok(admin.token, "reject-purchase-order", { ...refused, reason: "Trop cher" }, { expectedVersion: 1 });
+    for (const [code, orderId] of [
+      ["DELIVERIES_TO_RECEIVE", agreed.orderId],
+      ["ORDERS_TO_CORRECT", refused.orderId],
+    ] as const) {
+      const [row] = await rowsOf(technician, code);
+      expect(row).toMatchObject({
+        link: { kind: "purchase_order", id: orderId },
+        params: { count: 1, supplierName: "Pneus du Wouri" },
+      });
+      // Pieces to count or a refusal to read: the amount is not the question.
+      expect(row!.params.amountMinor).toBeUndefined();
+      expect(await rowsOf(director, code)).toEqual([]);
+      expect(await rowsOf(yaoundeAdmin, code)).toEqual([]);
+    }
+  });
+
+  it("follows a transfer from the store that sends to the one that receives, then to who settles what is missing", async () => {
+    const lineKey = randomUUID();
+    const transferId = randomUUID();
+    await api.ok(technician.token, "submit-transfer-order", {
+      transferId,
+      sourceBranchCode: "DLA",
+      destinationBranchCode: "YDE",
+      lines: [{ lineKey, itemId: tyre, quantity: 2 }],
+    });
+    await api.ok(admin.token, "approve-transfer-order", { transferId }, { expectedVersion: 1 });
+    const here = { kind: "transfer_order", id: transferId };
+    const units = (quantity: number) => ({
+      transferId,
+      economicDate: today,
+      lines: [{ lineKey, movementId: randomUUID(), quantity }],
+    });
+    expect(await rowsOf(technician, "TRANSFERS_TO_SEND")).toMatchObject([
+      { link: here, params: { count: 1, toBranch: "Yaoundé" } },
+    ]);
+    // Yaoundé waits for it and cannot send it.
+    expect(await rowsOf(yaoundeAdmin, "TRANSFERS_TO_SEND")).toEqual([]);
+
+    await api.ok(technician.token, "dispatch-transfer", units(2));
+    expect(await rowsOf(technician, "TRANSFERS_TO_SEND")).toEqual([]);
+    expect(await rowsOf(technician, "TRANSFERS_TO_RECEIVE")).toEqual([]);
+    expect(await rowsOf(yaoundeAdmin, "TRANSFERS_TO_RECEIVE")).toMatchObject([{ link: here, params: { toBranch: "Yaoundé" } }]);
+
+    await api.ok(yaoundeAdmin.token, "confirm-transfer-arrival", {
+      ...units(1),
+      confirmationId: randomUUID(),
+      sourceEntryId: randomUUID(),
+      destinationEntryId: randomUUID(),
+    });
+    expect(await rowsOf(director, "TRANSFERS_TO_SETTLE")).toMatchObject([{ severity: "WARNING", link: here }]);
+    expect(await rowsOf(technician, "TRANSFERS_TO_SETTLE")).toEqual([]);
   });
 
   it("drops a module's rows while it is off", async () => {

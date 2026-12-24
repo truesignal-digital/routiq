@@ -546,26 +546,27 @@
       "go": "Aller",
       "goTo": "Aller à {field}",
       "hintWithDraft": "{missing} · brouillon enregistré à {time}",
-      "step": "Étape {current} sur {total}",
+      "step": "Partie {current} sur {total}",
       "review": "Vérification",
       "next": "Suivant",
       "back": "Retour",
       "change": "Modifier",
-      "changeSection": "Modifier {section}"
-    }
+      "changeSection": "Modifier {section}",
+      "canSave": "Vous pouvez enregistrer. Non renseigné : {fields}."
+    },
+    "fileNotAdded": "Un fichier n'a pas été ajouté. Vous pouvez enregistrer sans lui."
   },
   "fileUpload": {
-    "dropzone": "Déposez les fichiers ici ou cliquez pour choisir",
+    "dropzone": "Ajouter une photo ou un fichier",
     "removeFile": "Retirer {name}",
     "uploading": "Téléversement…",
-    "error": "Échec du téléversement : {message}",
+    "error": "Ce fichier n'a pas été ajouté. {message}",
     "fileSize": "{value} {unit}",
     "units": {
       "bytes": "o",
       "kilobytes": "ko",
       "megabytes": "Mo"
     },
-    "add": "Ajouter une photo ou un document",
     "retry": "Réessayer",
     "takePhoto": "Prendre une photo",
     "chooseFile": "Ou choisir un fichier"
@@ -607,14 +608,14 @@
     "notify": {
       "success": {
         "generic": "Action terminée",
-        "approved": "Écriture approuvée",
-        "rejected": "Écriture rejetée",
+        "approved": "Écriture approuvée. Elle est maintenant comptée.",
+        "rejected": "Écriture rejetée. {named, select, yes {Votre motif est visible par {name}.} other {La personne qui l'a saisie peut voir votre motif.}}",
         "reversed": "Écriture annulée",
         "locked": "Mois clôturé",
         "reopened": "Mois rouvert",
-        "posted": "Écriture enregistrée et comptée",
-        "submitted": "Écriture envoyée pour approbation",
-        "recorded": "Écriture enregistrée",
+        "posted": "{direction, select, REVENUE {Recette enregistrée et comptée} other {Dépense enregistrée et comptée}}",
+        "submitted": "{direction, select, REVENUE {Recette envoyée pour approbation} other {Dépense envoyée pour approbation}}",
+        "recorded": "{direction, select, REVENUE {Recette enregistrée} other {Dépense enregistrée}}",
         "updated": "Écriture modifiée, toujours à approuver",
         "updatedPosted": "Écriture modifiée et comptée",
         "dashboardSaved": "Tableau « {name} » enregistré",
@@ -663,6 +664,7 @@
       },
       "economicDateLabel": "Date",
       "descriptionLabel": "Description",
+      "descriptionPlaceholder": "{direction, select, REVENUE {Par exemple : avance du client} other {Par exemple : deux pneus avant}}",
       "lateCostReasonLabel": "Raison",
       "lateCostReasonPlaceholder": "Facture reçue après clôture",
       "lateCostHint": "Ces travaux sont terminés : la facture devra être approuvée, quel que soit son montant.",
@@ -681,6 +683,7 @@
       "receivedFromLabel": "Reçu de",
       "receiptLabel": "Photo du reçu",
       "whenEmpty": "{value} si vous laissez ce champ vide.",
+      "foldSummary": "Date : {date} · Paiement : {method}",
       "receiptOnHome": "Le reçu manque encore. Vous pouvez l'ajouter depuis le tableau de bord, dans « {list} »."
     },
     "entries": {
@@ -743,14 +746,16 @@
           "waiting": "À approuver",
           "waitingYou": "À approuver par vous",
           "waitingFollow": "{approver, select, DIRECTION_APPROVES {La Direction décide.} FINANCE_PEER_APPROVES {Un autre membre des Finances ou la Direction décide.} other {Les Finances décident.}} D'ici là, elle n'est pas comptée.",
-          "rejected": "Rejetée",
-          "rejectedFollow": "Elle reste dans l'historique et n'est jamais comptée.",
-          "rejectedReason": "Motif : « {reason} ». Elle reste dans l'historique et n'est jamais comptée.",
+          "rejected": "{named, select, yes {Rejetée par {name}} other {Rejetée}}",
+          "rejectedFollow": "Elle n'est pas comptée.",
+          "rejectedReason": "Motif : « {reason} ». Elle n'est pas comptée.",
           "cancelled": "Annulée",
           "cancellation": "Cette écriture en annule une autre",
           "cancelledReason": "Motif : {reason}.",
           "noReceipt": "Pas encore de reçu",
-          "noReceiptFollow": "En attente du reçu de {name}."
+          "noReceiptFollow": "En attente du reçu de {name}.",
+          "recordAgainHint": "Si l'argent est vraiment {direction, select, REVENUE {entré} other {sorti}}, enregistrez-la à nouveau avec ce qui manquait.",
+          "recordedAgain": "Le même montant a été enregistré à nouveau : {number}"
         },
         "sections": {
           "what": "Quoi",
@@ -840,7 +845,7 @@
       "notePlaceholder": "Ajoutez une remarque…",
       "reasonLabel": "Motif du rejet",
       "reasonPlaceholder": "Expliquez pourquoi cette écriture est rejetée…",
-      "rejectDescription": "{number} · {what} · {amount}. {named, select, yes {Votre motif sera visible par {recorder}.} other {Votre motif sera visible par la personne qui l'a saisie.}} L'écriture reste dans l'historique comme rejetée et n'entre jamais dans les totaux.",
+      "rejectDescription": "{number} · {what} · {amount}. {named, select, yes {Votre motif sera visible par {recorder}, qui pourra l'enregistrer à nouveau.} other {Votre motif sera visible par la personne qui l'a saisie, et elle pourra l'enregistrer à nouveau.}} L'écriture n'est pas comptée.",
       "approved": "Écriture approuvée",
       "rejected": "Écriture rejetée",
       "noReceipt": "Pas de reçu",
@@ -1013,14 +1018,16 @@
     "loadMore": "Charger plus",
     "status": {
       "PLANNED": "Planifiée",
-      "OPEN": "En route",
+      "OPEN": "En cours",
       "CLOSED": "Clôturée",
       "CANCELLED": "Annulée"
     },
     "state": {
-      "onTheRoad": "En route",
       "closed": "Clôturée",
-      "closedWithGaps": "{count, plural, one {Clôturée, # manque} other {Clôturée, # manques}}"
+      "closedWithGaps": "{count, plural, one {Clôturée, il manque # élément} other {Clôturée, il manque # éléments}}",
+      "running": "En cours",
+      "toClose": "À clôturer",
+      "startsLater": "Départ à venir"
     },
     "completeness": {
       "COMPLETE": "Complète",
@@ -1118,8 +1125,9 @@
       },
       "moneySummary": {
         "postedOnly": "Sans ce qui attend une approbation",
-        "pending": "À approuver",
-        "pendingHint": "Les lignes à approuver sont listées mais restent hors du bénéfice.",
+        "waitingRevenue": "Recettes à approuver",
+        "waitingExpenses": "Dépenses à approuver",
+        "nothingCounted": "Rien de compté pour l'instant",
         "ownOnly": "Seules les écritures que vous avez saisies sur cette activité.",
         "branchOnly": "Seules les écritures de vos agences sur cette activité."
       },
@@ -1128,7 +1136,9 @@
         "gaps": "{count, plural, one {Il manque # élément} other {Il manque # éléments}}",
         "gapsFollow": "Le bénéfice est incomplet sans eux. Il faut rouvrir, les ajouter, puis clôturer.",
         "gapsManager": "Le bénéfice est incomplet sans eux. Un responsable peut rouvrir pour les ajouter.",
-        "complete": "Compléter l'activité"
+        "complete": "Compléter l'activité",
+        "startsLaterFollow": "Départ prévu le {date}. À clôturer au retour.",
+        "toCloseFollow": "La date d'arrivée est passée. Vérifiez l'argent et les km, puis clôturez."
       },
       "sections": {
         "truckAndCrew": "Véhicule et équipage",
@@ -1202,7 +1212,7 @@
         "placeholder": "Ville ou lieu",
         "textPlaceholder": "Décrire l'arrêt",
         "suggestions": "Lieux connus",
-        "adHoc": "Arrêt ponctuel"
+        "adHoc": "Ne pas ajouter ce lieu à la liste"
       }
     },
     "registerPerson": {
@@ -1243,14 +1253,13 @@
     "record": {
       "templateLegend": "Type de formulaire",
       "sections": {
-        "references": "Références",
-        "vehicle": "Véhicule et horaires",
-        "crew": "Équipage",
-        "legs": "Étapes",
-        "flavourJourney": "Places",
-        "flavourHaulage": "Marchandise",
+        "vehicle": "Véhicule, chauffeur et horaires",
+        "crew": "Chauffeur et équipe",
+        "legs": "Itinéraire",
         "money": "Recettes et dépenses",
-        "moneyCosts": "Dépenses"
+        "moneyCosts": "Dépenses",
+        "customerAndSeats": "Client et places",
+        "customerAndCargo": "Client et marchandise"
       },
       "branchLabel": "Agence",
       "chooseBranch": "Choisir une agence",
@@ -1370,9 +1379,9 @@
         "chooseAsset": "Aucun véhicule",
         "personLabel": "Personne concernée (facultatif)",
         "choosePerson": "Aucune personne",
-        "attributeLabel": "Imputer à cette activité",
+        "attributeLabel": "Compter dans cette activité",
         "attributeHint": "Décochez si la somme revient au véhicule et non à l'activité : une réparation ne compte pas dans l'activité.",
-        "rowAttribute": "Imputer la ligne {position} à cette activité",
+        "rowAttribute": "Compter la ligne {position} dans cette activité",
         "rowDirection": "Sens de la ligne {position}",
         "rowCategory": "Catégorie de la ligne {position}",
         "rowAmount": "Montant de la ligne {position}",
@@ -1400,8 +1409,14 @@
         "expenses": "Dépenses",
         "profit": "Bénéfice",
         "loss": "Perte",
-        "nothing": "Rien de saisi pour l'instant."
-      }
+        "nothing": "Rien de saisi pour l'instant.",
+        "driver": "Chauffeur",
+        "km": "Km",
+        "customer": "Client"
+      },
+      "startsLaterHint": "Cette date est à venir. D'ici là, l'état affiché sera « Départ à venir ».",
+      "closeHint": "« Enregistrer et clôturer » : seulement s'il n'y a plus rien à ajouter.",
+      "assetOffRoad": "{asset} (à l'arrêt)"
     },
     "metrics": {
       "thisWeek": "Cette semaine",
@@ -1419,7 +1434,7 @@
       }
     },
     "planning": {
-      "empty": "Rien n'est encore planifié."
+      "empty": "Rien n'est encore planifié. La planification arrive plus tard : pour l'instant, enregistrez chaque départ le jour même."
     },
     "overview": {
       "openList": "Voir la liste",
@@ -1432,7 +1447,7 @@
         "missingFuelKm": "{fuel, number} sans carburant · {km, number} sans km",
         "missingKm": "{km, number} sans km",
         "missingDataInfo": "Clôture avec une exception enregistrée. Le carburant et les km sont vérifiés à chaque clôture.",
-        "emptyKm": "Km à vide",
+        "emptyKm": "Km sans chargement",
         "emptyKmChange": "{arrow} {points, plural, one {# pt} other {# pts}} vs {period}",
         "emptyKmSame": "Comme {period}",
         "emptyKmUnknown": "{km, number} km sans charge non comptés",
@@ -1562,7 +1577,7 @@
       "approveCompletionHint": "Vous acceptez le coût réel de la réparation. L'ordre de travail est terminé.",
       "rejectCompletionHint": "La réparation reste ouverte. L'atelier voit votre motif, corrige et renvoie.",
       "cancelWorkOrderHint": "La réparation ne se fera pas. Le motif reste dans l'historique.",
-      "releaseHint": "L'actif redevient disponible. Cette décision demande une autre personne que celle qui a déclaré les travaux terminés ou clos le problème.",
+      "releaseHint": "L'actif redevient disponible. Celui qui a fait la réparation ou clos le problème ne peut pas le remettre en route.",
       "releaseSubject": "Ordre de travail {reference}",
       "resolveIssueHint": "Le problème a été traité, par exemple réparé sur place. Si le véhicule est à l'arrêt, un responsable doit encore le remettre en route.",
       "dismissIssueHint": "Le problème n'aurait pas dû être signalé : erreur, doublon, rien constaté. Le motif reste dans l'historique.",
@@ -1594,7 +1609,7 @@
       "lineNotePlaceholder": "Pièces, main-d'œuvre…",
       "receipt": "Photo du reçu (facultatif)",
       "removeLine": "Retirer la ligne",
-      "addLine": "Ajouter une ligne",
+      "addLine": "Ajouter un autre coût",
       "problemFixed": "Le problème est-il réglé ?"
     },
     "detail": {
@@ -1659,13 +1674,7 @@
       },
       "todo": {
         "title": "À faire",
-        "empty": "Rien n'attend à l'atelier.",
-        "problem": "{code} · {description}",
-        "reported": "Signalé {when}",
-        "reportedSafety": "Signalé {when} · ne doit pas rouler",
-        "triage": "Planifier la réparation",
-        "open": "Ouvrir",
-        "waitingApproval": "{count, plural, one {# ordre de travail à approuver} other {# ordres de travail à approuver}}"
+        "empty": "Rien n'attend à l'atelier."
       },
       "offRoad": {
         "title": "Jours à l'arrêt par mois",
@@ -2657,7 +2666,7 @@
       "work_order-closed": "Ordre de travail clôturé",
       "work_order-closure_approved": "Clôture approuvée",
       "asset_availability-opened": "Actif à l'arrêt",
-      "asset_availability-closed": "N'est plus à l'arrêt",
+      "asset_availability-closed": "Actif remis en route",
       "financial_entry-updated": "Écriture modifiée",
       "operational_issue-severity_raised": "Marqué « empêche de rouler »",
       "operational_issue-severity_lowered": "Marque « empêche de rouler » retirée",
@@ -2898,7 +2907,7 @@
     "issues": "{count, plural, one {# point à corriger} other {# points à corriger}}",
     "issue": "{field} : {message}",
     "discardTitle": "Abandonner ce formulaire ?",
-    "discardBody": "Ce que vous avez saisi sera perdu.",
+    "discardBody": "Ce que vous avez rempli sera perdu.",
     "keepEditing": "Continuer la saisie",
     "discard": "Abandonner"
   },
@@ -2931,7 +2940,9 @@
       "back": "Réparations en cours",
       "none": "Aucune réparation en cours.",
       "failed": "Les réparations n'ont pas pu être chargées.",
-      "more": "Afficher plus de réparations"
+      "more": "Afficher plus de réparations",
+      "notListed": "Elle n'est pas dans la liste",
+      "notListedHint": "Créez d'abord son ordre de travail, puis terminez-la ici"
     }
   },
   "commands": {
@@ -3067,7 +3078,10 @@
       "label": "Créer un ordre de travail",
       "submit": "Créer l'ordre de travail",
       "submitting": "Création…",
-      "short": "Ordre"
+      "short": "Ordre",
+      "plan": {
+        "label": "Planifier la réparation"
+      }
     },
     "complete-work-order": {
       "label": "Terminer les travaux",
@@ -3111,8 +3125,7 @@
     "reject-entry": {
       "label": "Rejeter l'écriture",
       "submit": "Rejeter l'écriture",
-      "submitting": "Rejet…",
-      "dismiss": "Garder l'écriture"
+      "submitting": "Rejet…"
     },
     "reverse-entry": {
       "label": "Annuler l'écriture",
@@ -3590,19 +3603,19 @@
         "lead": "{days, plural, =0 {À l'arrêt depuis aujourd'hui} one {À l'arrêt depuis hier} other {À l'arrêt depuis # jours}} — problème signalé : « {report} ».",
         "noWorkOrder": "Personne n'a encore planifié la réparation : le problème {issue} n'a pas d'ordre de travail.",
         "repairRefused": "La réparation a été rejetée ({workOrder}) ; aucune autre n'est encore planifiée.",
-        "awaitingAuthorization": "La réparation ({workOrder}) attend l'approbation d'un responsable.",
-        "inProgress": "En attente de l'atelier pour terminer la réparation ({workOrder}).",
-        "completionSentBack": "{workOrder} a été renvoyé ; l'atelier doit terminer la réparation.",
-        "awaitingSignOff": "La réparation est terminée ; un responsable doit l'approuver ({workOrder}).",
-        "awaitingRelease": "La réparation ({workOrder}) est terminée ; un responsable doit le remettre en route.",
-        "awaitingReleaseSignedOff": "La réparation ({workOrder}) est approuvée ; un responsable doit le remettre en route.",
-        "issueClosedAwaitingRelease": "Le problème {issue} a été clos sans réparation ; un responsable doit le remettre en route.",
+        "awaitingAuthorization": "La réparation ({workOrder}) n'est pas encore approuvée : {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} l'approuver.",
+        "inProgress": "Réparation en cours : {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} la terminer ({workOrder}).",
+        "completionSentBack": "{workOrder} a été renvoyé ; {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} terminer la réparation.",
+        "awaitingSignOff": "La réparation est terminée ; {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} l'approuver ({workOrder}).",
+        "awaitingRelease": "La réparation ({workOrder}) est terminée ; {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} le remettre en route.",
+        "awaitingReleaseSignedOff": "La réparation ({workOrder}) est approuvée ; {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} le remettre en route.",
+        "issueClosedAwaitingRelease": "Le problème {issue} a été clos sans réparation ; {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} le remettre en route.",
         "otherIssueOpen": "La réparation ({workOrder}) est terminée, mais {count, plural, one {un autre problème l'empêche encore de rouler : « {description} » ({otherIssue}). Il doit être clos avant de le remettre en route.} other {# autres problèmes l'empêchent encore de rouler, dont « {description} » ({otherIssue}). Ils doivent être clos avant de le remettre en route.}}",
         "otherIssueOpenSignedOff": "La réparation ({workOrder}) est approuvée, mais {count, plural, one {un autre problème l'empêche encore de rouler : « {description} » ({otherIssue}). Il doit être clos avant de le remettre en route.} other {# autres problèmes l'empêchent encore de rouler, dont « {description} » ({otherIssue}). Ils doivent être clos avant de le remettre en route.}}",
         "issueClosedOtherIssueOpen": "Le problème {issue} a été clos sans réparation, mais {count, plural, one {un autre problème l'empêche encore de rouler : « {description} » ({otherIssue}). Il doit être clos avant de le remettre en route.} other {# autres problèmes l'empêchent encore de rouler, dont « {description} » ({otherIssue}). Ils doivent être clos avant de le remettre en route.}}",
         "doNotDrive": "Ne le conduisez pas avant qu'un responsable le remette en route."
       },
-      "repairedLead": "Réparation terminée — un responsable doit le remettre en route.",
+      "repairedLead": "Réparation terminée — {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} le remettre en route.",
       "repairedFollow": "{workOrder} est {signedOff, select, yes {approuvé} other {terminé}}.",
       "available": {
         "lead": "Disponible.",
@@ -3614,7 +3627,7 @@
       },
       "registered": {
         "lead": "Enregistré, pas encore en service.",
-        "follow": "Mettez-le en service pour démarrer son historique."
+        "follow": "{you, select, yes {Mettez-le en service pour démarrer son historique.} other {Un Administrateur ou la Direction doit le mettre en service.}}"
       },
       "disposed": {
         "lead": "{status, select, SOLD {Vendu.} RETIRED {Retiré du service.} other {Mis au rebut.}}",
@@ -3622,7 +3635,12 @@
       },
       "alsoDocumentExpired": "Aussi : {document} a expiré le {date}.",
       "openRecord": "{kind, select, work_order {Ouvrir l'ordre de travail {ref}} issue {Ouvrir le problème {ref}} other {Ouvrir}}",
-      "lockedCaption": "{step} · {reason}"
+      "lockedCaption": "{step} · {reason}",
+      "who": {
+        "manager": "un responsable",
+        "workshop": "l'atelier",
+        "you": "vous"
+      }
     },
     "locked": {
       "needsAuthorization": "Un responsable doit d'abord approuver {ref}.",
@@ -3947,7 +3965,7 @@
         "work_order-cancelled": "Ordre de travail annulé",
         "work_order-asset_released": "Remis en route",
         "asset_availability-opened": "À l'arrêt",
-        "asset_availability-closed": "N'est plus à l'arrêt",
+        "asset_availability-closed": "Remis en route",
         "note-added": "Note ajoutée",
         "financial_entry-updated": "Écriture modifiée avant examen",
         "asset-details_updated": "Informations modifiées",
@@ -4314,6 +4332,48 @@
           "detailOne": "Depuis le {since}",
           "detail": "Le plus ancien depuis le {since}"
         },
+        "REPAIRS_TO_FINISH": {
+          "titleOne": "Réparation à faire : {asset}",
+          "title": "{count, plural, one {# réparation} other {# réparations}} à faire",
+          "detailOne": "{description} · {since}",
+          "detail": "La plus ancienne depuis le {since}",
+          "action": "Voir la réparation"
+        },
+        "DELIVERIES_TO_RECEIVE": {
+          "titleOne": "Livraison à recevoir : {supplier}",
+          "title": "{count, plural, one {# livraison} other {# livraisons}} à recevoir",
+          "detailOne": "Commandée le {since}",
+          "detail": "La plus ancienne commandée le {since}",
+          "action": "Recevoir"
+        },
+        "TRANSFERS_TO_RECEIVE": {
+          "titleOne": "Transfert à recevoir : {from} → {to}",
+          "title": "{count, plural, one {# transfert} other {# transferts}} à recevoir",
+          "detailOne": "Expédié le {since}",
+          "detail": "Le plus ancien expédié le {since}",
+          "action": "Confirmer l’arrivée"
+        },
+        "TRANSFERS_TO_SEND": {
+          "titleOne": "Transfert à expédier : {from} → {to}",
+          "title": "{count, plural, one {# transfert} other {# transferts}} à expédier",
+          "detailOne": "Approuvé le {since}",
+          "detail": "Le plus ancien approuvé le {since}",
+          "action": "Expédier"
+        },
+        "TRANSFERS_TO_SETTLE": {
+          "titleOne": "Transfert avec des manquants : {from} → {to}",
+          "title": "{count, plural, one {# transfert} other {# transferts}} avec des manquants",
+          "detailOne": "Compté le {since}",
+          "detail": "Le plus ancien compté le {since}",
+          "action": "Régler les manquants"
+        },
+        "ORDERS_TO_CORRECT": {
+          "titleOne": "Bon de commande rejeté : {supplier}",
+          "title": "{count, plural, one {# bon de commande rejeté} other {# bons de commande rejetés}} à corriger",
+          "detailOne": "Rejeté le {since}",
+          "detail": "Le plus ancien rejeté le {since}",
+          "action": "Corriger ou annuler"
+        },
         "ENTRIES_AWAITING_APPROVAL": {
           "action": "Voir"
         },
@@ -4341,6 +4401,7 @@
       "toApproveDetail": "{amount} · la plus ancienne depuis le {since}",
       "waitsFor": "Attend {who}",
       "waitsForNobody": "Personne ne peut encore l’approuver",
+      "nobodyCanAct": "Personne ne peut encore s’en occuper",
       "see": "Voir",
       "toApproveRevenue": "{count, plural, one {# recette à approuver} other {# recettes à approuver}}"
     },
@@ -4487,14 +4548,15 @@
     },
     "spending": {
       "title": "Où est allé l’argent",
-      "empty": "Aucune dépense comptée sur cette période."
+      "empty": "Aucune dépense comptée sur cette période.",
+      "notInvoiced": "Livré sans facture pour l'instant : pas encore une dépense"
     },
     "trucks": {
       "title": "Véhicules",
-      "canDrive": "{count} sur {total} {count, plural, one {peut rouler} other {peuvent rouler}}",
+      "canDrive": "{count, plural, =0 {Aucun sur {total} ne peut rouler} one {# sur {total} peut rouler} other {# sur {total} peuvent rouler}}",
       "empty": "Rien de compté sur un véhicule pour cette période.",
       "others": "{count, plural, one {# autre véhicule} other {# autres véhicules}}",
-      "partsFromStore": "Moins {amount} de pièces du magasin, déjà payées"
+      "partsFromStore": "Moins {amount} de pièces du magasin, comptées plus haut"
     },
     "months": {
       "title": "12 derniers mois",
@@ -4511,7 +4573,8 @@
       "missingReceipts": "Mes reçus manquants",
       "noMissingReceipts": "Tous vos reçus sont là.",
       "entries": "Mes écritures",
-      "noEntries": "Vous n’avez encore rien enregistré."
+      "noEntries": "Vous n’avez encore rien enregistré.",
+      "refused": "Mes écritures rejetées"
     },
     "saved": {
       "title": "Mes tableaux de bord",
@@ -4623,9 +4686,9 @@
       "nobody": "Personne dans l'entreprise ne peut encore l'approuver."
     },
     "plan": {
-      "other": "{who} {count, plural, one {prépare} other {préparent}} la réparation et {count, plural, one {dit} other {disent}} combien elle va coûter.",
+      "other": "{who} {count, plural, one {planifie} other {planifient}} la réparation et {count, plural, one {dit} other {disent}} combien elle va coûter.",
       "you": "Préparez maintenant la réparation : créez l'ordre de travail et dites combien elle va coûter.",
-      "nobody": "Personne dans l'entreprise ne peut encore préparer la réparation."
+      "nobody": "Personne dans l'entreprise ne peut encore planifier la réparation."
     },
     "repair": {
       "other": "{who} {count, plural, one {s'occupe} other {s'occupent}} ensuite de la réparation.",

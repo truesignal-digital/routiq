@@ -230,7 +230,8 @@ export function workOrderSteps(
           lock: { key: "needsAll", ref: workOrderRef(wo) },
         };
       }
-      if (managing) offer("cancel-work-order");
+      // Whoever can reject it has no use for a second way to refuse; its maker can still withdraw it.
+      if (managing && !(approving && makerLock === undefined)) offer("cancel-work-order");
       break;
     }
     case "APPROVED": {
@@ -273,7 +274,7 @@ export function workOrderSteps(
           lock: { key: "needsSignOff", ref: workOrderRef(wo) },
         };
       }
-      if (managing) offer("cancel-work-order");
+      if (managing && !(approving && completerLock === undefined)) offer("cancel-work-order");
       break;
     }
     case "COMPLETED": {
@@ -391,6 +392,16 @@ export function missingReceipt(entry: EntryFacts): boolean {
     entry.reversesEntryId === null &&
     entry.status !== "REJECTED" &&
     entry.status !== "REVERSED"
+  );
+}
+
+/** A receipt found later may join any entry that stands, expected or not (server: `attach-evidence`). */
+export function mayAddReceipt(entry: EntryFacts, viewer: Viewer): boolean {
+  return (
+    entry.reversesEntryId === null &&
+    entry.status !== "REJECTED" &&
+    entry.status !== "REVERSED" &&
+    mayAttachTo(entry.recordedBy, viewer)
   );
 }
 
@@ -619,12 +630,11 @@ export function situationOf(
   }
   if (asset.lifecycleStatus === "REGISTERED") return { kind: "registered" };
   if (asset.availability.state === "NOT_ASSESSED") return { kind: "notAssessed" };
-  const last = asset.recentActivities[0];
-  return {
-    kind: "available",
-    commissionedAt: asset.commissionedAt,
-    lastTripAt: last === undefined ? null : (last.endedAt ?? last.startedAt),
-  };
+  // Newest first; a trip can carry a date still to come.
+  const lastTripAt = asset.recentActivities
+    .map((trip) => (trip.endedAt !== null && Date.parse(trip.endedAt) <= now.getTime() ? trip.endedAt : trip.startedAt))
+    .find((at) => at !== null && Date.parse(at) <= now.getTime());
+  return { kind: "available", commissionedAt: asset.commissionedAt, lastTripAt: lastTripAt ?? null };
 }
 
 // ---------------------------------------------------------------------------

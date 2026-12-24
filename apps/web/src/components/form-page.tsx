@@ -60,6 +60,13 @@ export interface FormPageProps {
   /** "So far". Leave it out on a form of one section: everything entered is already on screen. */
   summary?: readonly FormPageSummaryRow[];
   missing: readonly FormPageMissing[];
+  /**
+   * What the record can be saved without but nobody filled in, by label. The
+   * footer names them instead of saying nothing is missing.
+   */
+  blank?: readonly string[];
+  /** One line under the hint while the final buttons show: what tells them apart. */
+  note?: string | undefined;
   /** When the form keeps a draft: the time it was last saved, shown in the footer hint. */
   draftSavedAt?: Date | undefined;
   /** The footer's buttons, main button last. */
@@ -95,6 +102,8 @@ export function FormPage({
   sections,
   summary,
   missing,
+  blank = [],
+  note,
   draftSavedAt,
   actions,
 }: FormPageProps) {
@@ -174,7 +183,11 @@ export function FormPage({
 
   const time = draftSavedAt === undefined ? undefined : formatTime(draftSavedAt);
   const missingText =
-    missing.length > 0 ? t("form.page.missing", { count: missing.length }) : t("form.page.nothingMissing");
+    missing.length > 0
+      ? t("form.page.missing", { count: missing.length })
+      : blank.length > 0
+        ? t("form.page.canSave", { fields: blank.join(", ") })
+        : t("form.page.nothingMissing");
   const hint = time === undefined ? missingText : t("form.page.hintWithDraft", { missing: missingText, time });
 
   const context = (
@@ -330,8 +343,13 @@ export function FormPage({
             isPhone ? "flex-col items-stretch" : "items-center",
           )}
         >
-          <p className={cn("text-sm text-muted-foreground tabular-nums", !isPhone && "me-auto")}>{hint}</p>
-          <div className={cn("flex gap-2", isPhone && "*:flex-1")}>
+          <div className={cn("flex min-w-0 flex-col gap-0.5 text-sm text-muted-foreground", !isPhone && "me-auto")}>
+            <p data-slot="form-page-hint" className="tabular-nums">
+              {hint}
+            </p>
+            {note !== undefined && (!stepping || onReview) && <p data-slot="form-page-note">{note}</p>}
+          </div>
+          <div className={cn("flex shrink-0 gap-2", isPhone && "*:flex-1")}>
             {stepping && !onReview ? (
               <Button type="button" onClick={() => setStep(step + 1)}>
                 {t("form.page.next")}

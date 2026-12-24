@@ -23,7 +23,7 @@ describe("toast surface", () => {
       notifyCommandSuccess("finance", "approved", ["LATE_POSTING"]);
     });
 
-    await waitFor(() => expect(screen.getByText("Entry approved")).toBeDefined());
+    await waitFor(() => expect(screen.getByText("Entry approved. It is now counted.")).toBeDefined());
     expect(
       screen.getByText(
         "The month of this date is closed, so the entry counts in the current month. It keeps its own date.",

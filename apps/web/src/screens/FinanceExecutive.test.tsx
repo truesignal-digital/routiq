@@ -25,7 +25,7 @@ const entry: FinancialEntryDetail = {
   supplierId: null, paymentMethod: "CASH", estimateStatus: "ACTUAL",
   postedAt: "2026-09-04T12:00:00Z", rowVersion: 1,
   paymentReference: null, sourceReference: null,
-  rejectedReason: null, reversesEntryId: null, reversedByEntryId: null, cancellation: null,
+  rejectedReason: null, rejection: null, reversesEntryId: null, reversedByEntryId: null, cancellation: null,
   ...entryVehicleFields, description: "Vehicle fuel",
   evidenceFiles: [], postings: [], directionDecides: false, approver: null,
 };

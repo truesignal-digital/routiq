@@ -1,7 +1,7 @@
 import type { Locator, Page } from "playwright-core";
 import { openSidebar, signOutThroughNameMenu, type DriveContext, type DriveScript } from "../browser.js";
 import { resolveAccount } from "../accounts.js";
-import { leaveConfirmation, reportProblem } from "../report-problem.js";
+import { leaveConfirmation, REPAIRED, reportProblem } from "../report-problem.js";
 
 /**
  * Wording batch 2 (#562, #563, #564, #573, #585).
@@ -68,10 +68,10 @@ async function groundedNamesTheOtherProblem(ctx: DriveContext) {
   await leaveConfirmation({ page, t }, new RegExp(`^${t("Travaux terminés", "Work completed")}`));
   await quiet();
   await closeDialogs(page);
-  await status.getByText(t("un responsable doit le remettre en route", "a manager must put it back on the road")).waitFor();
+  await status.getByText(REPAIRED[ctx.lang]).waitFor();
   await settle(ctx);
   await shot("grounded-before", {
-    caption: "Repair completed and nothing else open: the vehicle waits on a manager's release",
+    caption: "Repair completed and nothing else open: the vehicle names who puts it back on the road",
     highlight: status,
   });
 
@@ -91,8 +91,8 @@ async function groundedNamesTheOtherProblem(ctx: DriveContext) {
   await sentence.waitFor({ timeout: 15_000 });
   const text = (await status.textContent()) ?? "";
   if (!text.includes(STEERING)) throw new Error(`the sentence does not name the open problem: ${text}`);
-  if (/a manager must put it back|un responsable doit le remettre/.test(text)) {
-    throw new Error(`the sentence still waits on a manager: ${text}`);
+  if (REPAIRED[ctx.lang].test(text)) {
+    throw new Error(`the sentence still waits on somebody to put it back: ${text}`);
   }
   await settle(ctx);
   await shot("grounded-other-open", {

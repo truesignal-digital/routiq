@@ -18,6 +18,7 @@ export const COMMAND_INTENTS = {
   "record-journey-sheet": ["close"],
   "change-issue-severity": ["lower"],
   "link-person-login": ["relink"],
+  "create-work-order": ["plan"],
 } as const satisfies Partial<Record<CommandName, readonly string[]>>;
 
 type Intents = typeof COMMAND_INTENTS;

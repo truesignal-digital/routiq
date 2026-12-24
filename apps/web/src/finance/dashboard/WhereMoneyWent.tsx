@@ -4,11 +4,15 @@ import { formatMoney, localizedLabel } from "@/lib/format.js";
 import { MONEY_ROWS, MoneyRow } from "./MoneyRow.js";
 import { MoneyCard, type MoneyPage } from "./money-page.js";
 
-/** The largest expense categories, then everything else, so the rows add up to the expenses. */
+/**
+ * The largest expense categories, then everything else, so the rows add up to
+ * the expenses. Store goods that only changed place are not money that went
+ * somewhere, so a period with nothing counted has no rows.
+ */
 export function WhereMoneyWent({ page: { overview } }: { page: Pick<MoneyPage, "overview"> }) {
   const { t, i18n } = useTranslation();
   const money = (minor: number) => formatMoney(minor, { currency: overview?.currency ?? "XAF" });
-  const rows = overview?.topExpenses.categories ?? [];
+  const rows = overview === undefined || overview.counted.postedEntries === 0 ? [] : overview.topExpenses.categories;
   const rest = overview?.topExpenses.rest ?? null;
   return (
     <MoneyCard slot="money-categories" title={t("dashboard.spending.title")} ready={overview !== undefined}>
@@ -25,7 +29,11 @@ export function WhereMoneyWent({ page: { overview } }: { page: Pick<MoneyPage, "
                     name={name}
                     figure={{ of: "EXPENSE", from: overview.period.from, to: overview.period.to, category: row.code }}
                   >
-                    <MoneyRow name={name} amount={money(row.expenseMinor)} />
+                    <MoneyRow
+                      name={name}
+                      detail={row.code === "STOCK_RECEIVED_NOT_INVOICED" ? t("dashboard.spending.notInvoiced") : undefined}
+                      amount={money(row.expenseMinor)}
+                    />
                   </TraceLink>
                 </li>
               );

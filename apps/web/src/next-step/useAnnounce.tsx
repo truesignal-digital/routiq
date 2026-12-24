@@ -3,14 +3,15 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CommandResult, NextStep } from "@routiq/contracts";
 import type { CommandFormDone } from "@/components/command-form.js";
-import { commandSuccessText, notifyCommandSuccess, type NotifyNamespace } from "@/lib/notify.js";
+import { commandSuccessText, notifyCommandSuccess, type NotifyNamespace, type NotifyValues } from "@/lib/notify.js";
 import { useActiveSession } from "../auth/store.js";
-import { needsSomebodyElse, nextStepSentences, stepsLeft } from "./next-step-text.js";
+import { needsSomebodyElse, stepsLeft, whatComesNext } from "./next-step-text.js";
 import { loadNextStep, type NextStepAsk } from "./useNextStep.js";
 
 export interface Announcement {
   namespace: NotifyNamespace;
   message: string;
+  values?: NotifyValues | undefined;
   outcome: CommandResult;
   extraLines?: readonly string[] | undefined;
   /** The same ask the form's line showed. Without one, the toast. */
@@ -31,16 +32,17 @@ export function useAnnounce() {
   const session = useActiveSession();
   const [done, setDone] = useState<CommandFormDone>();
 
-  async function announce({ namespace, message, outcome, extraLines = [], next, followUp }: Announcement): Promise<boolean> {
+  async function announce({ namespace, message, values = {}, outcome, extraLines = [], next, followUp }: Announcement): Promise<boolean> {
     const answer = next === undefined ? undefined : await loadNextStep(queryClient, session?.workspaceSlug, next);
     const steps = stepsLeft(answer?.steps ?? [], outcome);
-    const sentences = nextStepSentences(t, i18n.resolvedLanguage, steps);
+    const sentences =
+      next === undefined || steps.length === 0 ? [] : whatComesNext(t, i18n.resolvedLanguage, next.after, steps);
     const action = followUp?.(steps);
     if (!needsSomebodyElse(steps) && action === undefined) {
-      notifyCommandSuccess(namespace, message, outcome.warnings, { extraLines: [...extraLines, ...sentences] });
+      notifyCommandSuccess(namespace, message, outcome.warnings, { values, extraLines: [...extraLines, ...sentences] });
       return false;
     }
-    const { title, lines } = commandSuccessText(namespace, message, outcome.warnings, extraLines);
+    const { title, lines } = commandSuccessText(namespace, message, outcome.warnings, extraLines, values);
     setDone({
       title,
       action,

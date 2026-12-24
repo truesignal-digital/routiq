@@ -246,12 +246,12 @@ describe("applyPresetVocabulary", () => {
     applyPresetVocabulary(instance, presetVocabularyFor(["TRUCKING"]));
     expect(instance.t("nav.assets")).toBe("Camions");
     expect(instance.t("activities.title")).toBe("Trajets");
-    expect(instance.t("activities.record.sections.vehicle")).toBe("Camion et horaires");
+    expect(instance.t("activities.record.sections.vehicle")).toBe("Camion, chauffeur et horaires");
     expect(instance.t("activities.record.segments.add")).toBe("Ajouter une remorque ou un deuxième camion");
 
     applyPresetVocabulary(instance, presetVocabularyFor(["PASSENGER_TRANSPORT"]));
     expect(instance.t("nav.assets")).toBe("Véhicules");
-    expect(instance.t("activities.record.sections.vehicle")).toBe("Véhicule et horaires");
+    expect(instance.t("activities.record.sections.vehicle")).toBe("Véhicule, chauffeur et horaires");
     expect(instance.t("activities.columns.primaryAsset")).toBe("Véhicule");
   });
 
@@ -482,7 +482,7 @@ describe("applyPresetVocabulary", () => {
     expect(words("fr")).toEqual({
       status: "Clôturée",
       chip: "Clôturée",
-      chipWithGaps: "Clôturée, 2 manques",
+      chipWithGaps: "Clôturée, il manque 2 éléments",
       complete: "Complète",
       withExceptions: "Clôturée avec réserves",
       closedAt: "Clôturée le 04/10/2026",
@@ -493,7 +493,7 @@ describe("applyPresetVocabulary", () => {
       expect(words("fr"), preset).toEqual({
         status: "Clôturé",
         chip: "Clôturé",
-        chipWithGaps: "Clôturé, 2 manques",
+        chipWithGaps: "Clôturé, il manque 2 éléments",
         complete: "Complet",
         withExceptions: "Clôturé avec réserves",
         closedAt: "Clôturé le 04/10/2026",
@@ -538,7 +538,7 @@ describe("applyPresetVocabulary", () => {
       "sur 3 camions enregistrés",
     );
     expect(instance.t("activities.record.entries.rowAttribute", { position: 2 })).toBe(
-      "Imputer la ligne 2 à ce trajet",
+      "Compter la ligne 2 dans ce trajet",
     );
     expect(instance.t("activities.actions.addLegHint", { legNo: 3 })).toBe(
       "Étape n° 3 de ce trajet.",

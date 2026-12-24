@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  TODO_REPAIR_CODES,
   comingUpResponse,
   todoResponse,
   type ComingUpResponse,
@@ -345,6 +346,20 @@ describe("GET /v1/todo and /v1/coming-up", () => {
     });
     expect(folded.rows.filter((row) => row.asset === null)).toEqual(all.rows.filter((row) => row.asset === null));
     expect((await api.get(director.token, "/v1/todo?oneRowPerVehicle=maybe")).status).toBe(400);
+  });
+
+  it("answers about repairs only, before a vehicle's rows are folded", async () => {
+    const isRepair = (row: TodoRow) => (TODO_REPAIR_CODES as readonly string[]).includes(row.code);
+    const all = await todo(director);
+    const repairs = await todo(director, "?about=repairs");
+    expect(repairs.rows).toEqual(all.rows.filter(isRepair));
+    expect(repairs.rows.length).toBeLessThan(all.rows.length);
+    // An expired document comes first on the full list, and must not hide the problem here.
+    const folded = await todo(director, "?oneRowPerVehicle=true&about=repairs");
+    const vehicles = (rows: readonly TodoRow[]) => new Set(rows.flatMap((row) => row.asset?.assetCode ?? []));
+    expect(vehicles(folded.rows)).toEqual(vehicles(repairs.rows));
+    expect(folded.rows.every(isRepair)).toBe(true);
+    expect((await api.get(director.token, "/v1/todo?about=money")).status).toBe(400);
   });
 
   it("says who a truck off the road waits for, to everybody but them", async () => {

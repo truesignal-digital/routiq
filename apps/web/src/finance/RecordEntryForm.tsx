@@ -26,7 +26,7 @@ import { useCategories } from "../categories/useCategories.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import { showsDashboardOverview } from "../dashboard/cards.js";
-import { formatMonth, localizedLabel } from "../lib/format.js";
+import { formatDate, formatMonth, localizedLabel } from "../lib/format.js";
 import { useMoneyRefresh } from "../lib/useMoneyRefresh.js";
 import { useAssetRegistrationReference } from "../reference/asset-registration.js";
 import { useCurrentBranchCode } from "../shell/branch-context.js";
@@ -286,7 +286,11 @@ export function RecordEntryForm({
             }),
           }),
     }),
-    success: (outcome) => ({ namespace: "finance", message: successMessage(outcome, editing !== undefined) }),
+    success: (outcome, { direction }) => ({
+      namespace: "finance",
+      message: successMessage(outcome, editing !== undefined),
+      values: { direction },
+    }),
     send,
     // An edit keeps the approver it already waits for.
     next: ({ direction, amountMinor, categoryCode, branchCode: typedBranch }) => {
@@ -321,7 +325,8 @@ export function RecordEntryForm({
   const { form } = entryForm;
   const direction = form.watch("direction");
   const pickedAssetId = form.watch("assetId");
-  const day = form.watch("economicDate") ?? todayLocal();
+  const sentDate = form.watch("economicDate");
+  const day = sentDate ?? todayLocal();
   const picked = useChosenAsset(askBranch ? pickedAssetId : undefined);
   const pickedBranchCode = branches.find((branch) => branch.code === picked.branchCode)?.code;
   // The money belongs where the truck does; the person can still say otherwise.
@@ -430,11 +435,18 @@ export function RecordEntryForm({
         help={lateCost ? t("finance.record.lateCostHint") : undefined}
         main
       />
-      {lateCost && (
+      {lateCost ? (
         <NoteField
           name="description"
           label={t("finance.record.lateCostReasonLabel")}
           placeholder={t("finance.record.lateCostReasonPlaceholder")}
+        />
+      ) : (
+        <TextField
+          name="description"
+          label={t("finance.record.descriptionLabel")}
+          placeholder={t("finance.record.descriptionPlaceholder", { direction })}
+          maxLength={500}
         />
       )}
       {pinnedAssetId === undefined && <VehicleField name="assetId" label={t("finance.record.assetLabel")} />}
@@ -452,7 +464,12 @@ export function RecordEntryForm({
           </Note>
         )
       )}
-      <FormOptional>
+      <FormOptional
+        summary={t("finance.record.foldSummary", {
+          date: sentDate === undefined ? t("dateField.today") : formatDate(sentDate, i18n.language),
+          method: t(`finance.record.paymentMethods.${(form.watch("paymentMethod") ?? DEFAULT_PAYMENT_METHOD).toLowerCase()}`),
+        })}
+      >
         {direction === "EXPENSE" && editing === undefined ? (
           <SupplierField
             name="supplierId"
@@ -475,9 +492,6 @@ export function RecordEntryForm({
               maxLength={160}
             />
           )
-        )}
-        {!lateCost && (
-          <NoteField name="description" label={t("finance.record.descriptionLabel")} maxLength={500} />
         )}
         <DateField
           name="economicDate"

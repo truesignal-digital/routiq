@@ -6,6 +6,7 @@ import {
   ALL_MODULES,
   ASSET_ID,
   ENTRY_ID,
+  ISSUE_ID,
   WORK_ORDER_ID,
   WORK_ORDER_NUMBER,
   asset,
@@ -499,6 +500,35 @@ describe("History", () => {
     await waitFor(() => expect(recorded.history.location.search).toContain("kind=MONEY"));
   });
 
+  it("tells a return to the road once, on the repair that earned it, with the reason", async () => {
+    const occurredAt = "2026-09-23T09:00:00.000Z";
+    const released = historyItem({
+      eventId: "00000000-0000-4000-8000-0000000000f1",
+      eventType: "work_order.asset_released",
+      occurredAt,
+      subject: { entityType: "work_order", id: WORK_ORDER_ID, number: null },
+      params: { description: "Brake pads" },
+    });
+    const closed = (at: string, id: string) =>
+      historyItem({
+        eventId: `00000000-0000-4000-8000-0000000000${id}`,
+        eventType: "asset_availability.closed",
+        occurredAt: at,
+        subject: { entityType: "asset_availability_interval", id: ISSUE_ID, number: null },
+        params: {},
+        note: "Tested on the Bonabéri road",
+      });
+    await openVehicle(`/assets/${ASSET_ID}/history`, {
+      role: "ADMIN",
+      history: [closed(occurredAt, "f2"), released, closed("2026-08-01T09:00:00.000Z", "f3")],
+    });
+    const lines = (await screen.findAllByText("Back on the road")).map((line) => line.closest("li")?.textContent);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain("Brake pads");
+    expect(lines[0]).toContain("Tested on the Bonabéri road");
+    expect(screen.queryByText("No longer off the road")).toBeNull();
+  });
+
   // A phone wraps "Leg recorded on trip DLA-2026-" / "00003" at the hyphen
   // unless the number is its own unbreakable run (#430).
   const recordNumbers = (root: HTMLElement) =>
@@ -706,13 +736,13 @@ describe("Maintenance and Trips", () => {
     const closed = screen.getByText("Douala → Garoua").closest("li");
     if (!(open instanceof HTMLElement) || !(closed instanceof HTMLElement)) throw new Error("no trip rows");
 
-    expect(within(open).getByText("On the road")).toBeTruthy();
+    expect(within(open).getByText("In progress")).toBeTruthy();
     expect(within(open).getByText("Ended: Not recorded")).toBeTruthy();
     expect(within(open).queryByText(/still open/i)).toBeNull();
 
     expect(within(closed).getByText("Closed")).toBeTruthy();
     expect(within(closed).getByText(/^Ended: \d/)).toBeTruthy();
-    expect(within(closed).queryByText("On the road")).toBeNull();
+    expect(within(closed).queryByText("In progress")).toBeNull();
   });
 
   it("starts a trip on the sheet with this vehicle", async () => {

@@ -58,7 +58,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await attach.click();
   const dialog = page.getByRole("dialog", { name: t("Joindre un reçu", "Attach receipt") });
   await dialog.waitFor();
-  await dialog.getByLabel(t("Déposez les fichiers ici ou cliquez pour choisir", "Drop files here or click to choose")).setInputFiles({
+  await dialog.getByLabel(t("Ajouter une photo ou un fichier", "Add a photo or a file")).setInputFiles({
     name: "receipt.png",
     mimeType: "image/png",
     buffer: receipt,

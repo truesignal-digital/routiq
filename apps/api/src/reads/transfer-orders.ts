@@ -113,7 +113,7 @@ end)`;
 /** Not finished: waiting for a decision, to be dispatched, or with units still between the stores. */
 export const openTransferSql = sql`${statusSql} in ('WAITING_APPROVAL', 'APPROVED', 'IN_TRANSIT')`;
 
-export const transferStatusSql = (status: TransferOrderStatus) => sql`${statusSql} = ${status}`;
+const transferStatusSql = (status: TransferOrderStatus) => sql`${statusSql} = ${status}`;
 
 export function transferQuery(tx: TenantTx) {
   return tx

@@ -160,8 +160,8 @@
       "primaryAssetLabel": "Camion",
       "chooseAsset": "Choisir un camion",
       "entries": {
-        "attributeLabel": "Imputer à ce trajet",
-        "rowAttribute": "Imputer la ligne {position} à ce trajet",
+        "attributeLabel": "Compter dans ce trajet",
+        "rowAttribute": "Compter la ligne {position} dans ce trajet",
         "attributeHint": "Décochez si la somme revient au camion et non au trajet : une réparation ne compte pas dans le trajet.",
         "assetLabel": "Camion ou remorque (facultatif)",
         "chooseAsset": "Aucun"
@@ -171,7 +171,7 @@
         "asset": "Camion"
       },
       "sections": {
-        "vehicle": "Camion et horaires"
+        "vehicle": "Camion, chauffeur et horaires"
       },
       "segments": {
         "add": "Ajouter une remorque ou un deuxième camion",
@@ -191,7 +191,7 @@
     },
     "state": {
       "closed": "Clôturé",
-      "closedWithGaps": "{count, plural, one {Clôturé, # manque} other {Clôturé, # manques}}"
+      "closedWithGaps": "{count, plural, one {Clôturé, il manque # élément} other {Clôturé, il manque # éléments}}"
     },
     "loadFailed": "Impossible de charger les trajets. Veuillez réessayer.",
     "overview": {
@@ -218,7 +218,7 @@
       "asset": "Camion"
     },
     "actions": {
-      "releaseHint": "Le camion redevient disponible. Cette décision demande une autre personne que celle qui a déclaré les travaux terminés ou clos le problème."
+      "releaseHint": "Le camion redevient disponible. Celui qui a fait la réparation ou clos le problème ne peut pas le remettre en route."
     },
     "detail": {
       "unavailableTitle": "Camion à l'arrêt"
@@ -242,6 +242,7 @@
     "event": {
       "work_order-asset_released": "Camion remis en route",
       "asset_availability-opened": "Camion à l'arrêt",
+      "asset_availability-closed": "Camion remis en route",
       "activity-created": "Trajet créé",
       "activity-closed": "Trajet clôturé",
       "activity-reopened": "Trajet rouvert",

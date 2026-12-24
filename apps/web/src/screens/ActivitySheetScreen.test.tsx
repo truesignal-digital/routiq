@@ -126,7 +126,7 @@ function setDateTime(label: string, value: string): void {
 async function fillMinimalSheet(
   user: ReturnType<typeof userEvent.setup>,
 ): Promise<void> {
-  await pickFirstOption(user, "Activity type");
+  // The only activity type of this workspace is already chosen.
   await pickFirstOption(user, "Vehicle");
   setDateTime("Departure", "2026-07-28T06:00");
   setDateTime("Arrival", "2026-07-28T14:30");
@@ -602,19 +602,79 @@ describe("Record a trip in the form page frame (#663)", () => {
     const user = userEvent.setup({ delay: 1 });
     renderScreen(manager);
 
-    // The branch comes from the shell; the type, the vehicle and both times are the clerk's.
-    expect(within(footer()).getByText("4 missing")).toBeTruthy();
+    // The branch comes from the shell and there is one type; the vehicle and both times are the clerk's.
+    expect(within(footer()).getByText("3 missing")).toBeTruthy();
     expect(screen.getAllByText(/\d+ missing/)).toHaveLength(1);
 
     await fillMinimalSheet(user);
 
-    await waitFor(() => expect(within(footer()).getByText("Nothing missing")).toBeTruthy());
+    // "Nothing missing" would hide what makes a trip close with gaps.
+    await waitFor(() =>
+      expect(
+        within(footer()).getByText("You can save now. Not filled in: Driver, Km, Route, Customer, Revenue."),
+      ).toBeTruthy(),
+    );
     expect(screen.queryByText("Still missing")).toBeNull();
     expect(within(footer()).getAllByRole("button").map((button) => button.textContent)).toEqual([
       "Record and close",
       "Record activity",
     ]);
   }, FULL_SHEET_TIMEOUT_MS);
+
+  it("says when the departure is still to come, and offers no closing until the trip can be over", async () => {
+    const user = userEvent.setup({ delay: 1 });
+    renderScreen(manager);
+    await fillMinimalSheet(user);
+    expect(screen.queryByText(/This date is still to come/)).toBeNull();
+    expect(within(footer()).getByText(/is for when nothing is left to add/)).toBeTruthy();
+
+    setDateTime("Departure", "2099-01-04T06:00");
+    setDateTime("Arrival", "2099-01-04T14:00");
+
+    expect(await screen.findByText(/This date is still to come/)).toBeTruthy();
+    expect(within(footer()).queryByRole("button", { name: "Record and close" })).toBeNull();
+    expect(within(footer()).queryByText(/is for when nothing is left to add/)).toBeNull();
+    expect(within(footer()).getByRole("button", { name: "Record activity" })).toBeTruthy();
+  }, FULL_SHEET_TIMEOUT_MS);
+
+  it("opens with a driver at the wheel of their own trip, once", async () => {
+    mocks.usePersons.mockReturnValue({
+      data: {
+        items: [
+          {
+            id: PERSON_ID,
+            displayName: "Sali Ahmadou",
+            personCode: "D-014",
+            defaultRole: "DRIVER",
+            branchId: "b-1",
+            active: true,
+            loginPrincipalId: clerk.principalId,
+          },
+        ],
+      },
+      isPending: false,
+      isError: false,
+    });
+    renderScreen(clerk);
+    expect(within(line("Driver")).getByText(/Sali Ahmadou/)).toBeTruthy();
+    cleanup();
+
+    renderScreen({ ...manager, principalId: clerk.principalId });
+    expect(within(soFar()).queryByText(/Sali Ahmadou/)).toBeNull();
+  });
+
+  it("names a truck that is off the road in the list", async () => {
+    const assets = mocks.useAssets();
+    const [first] = assets.data.pages[0].items;
+    mocks.useAssets.mockReturnValue({
+      ...assets,
+      data: { pages: [{ items: [{ ...first, grounded: true }], nextCursor: null }] },
+    });
+    const user = userEvent.setup({ delay: 1 });
+    renderScreen(manager);
+    await openSelect(user, screen.getByLabelText("Vehicle"));
+    expect(screen.getByRole("option", { name: /BUS-001.*\(off the road\)/ })).toBeTruthy();
+  });
 
   it.each(["Passenger transport", "Trucking"])("shows one button for another vehicle, and a row only once it is added (%s)", async (preset) => {
     const user = userEvent.setup();

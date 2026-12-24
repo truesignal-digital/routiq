@@ -14,6 +14,7 @@ interface CardFilter {
   economicTo?: string;
   recordedBy?: "ME";
   evidence?: "MISSING";
+  refused?: "OPEN";
 }
 
 /** The first rows of the entries list under one filter, and a link to that same list. */
@@ -86,4 +87,21 @@ export function LatestExpenses({ page: { overview } }: { page: Pick<MoneyPage, "
 }
 
 export const MY_ENTRIES: CardFilter = { recordedBy: "ME" };
+/** What an approver refused and nobody has recorded again: rare, so the card shows only then. */
+export const MY_REFUSED: CardFilter = { recordedBy: "ME", refused: "OPEN" };
 export const MY_MISSING_RECEIPTS: CardFilter = { recordedBy: "ME", evidence: "MISSING" };
+
+/**
+ * The reader's refused entries, each one a tap from "Record again". It is no
+ * list of its own elsewhere, so every row shows and there is no "See all".
+ */
+export function MyRefused() {
+  const { t } = useTranslation();
+  const entries = useEntries(MY_REFUSED).data?.pages[0]?.entries ?? [];
+  if (entries.length === 0) return null;
+  return (
+    <MoneyCard slot="my-refused" title={t("dashboard.mine.refused")} ready action={null}>
+      <EntryRows entries={entries} everyState />
+    </MoneyCard>
+  );
+}

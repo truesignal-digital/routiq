@@ -62,6 +62,7 @@ const state = vi.hoisted(() => ({
   fleet: undefined as AssetOverview | undefined,
   mine: [] as MyDashboard[],
   entries: [] as FinancialEntryListItem[],
+  refused: [] as FinancialEntryListItem[],
   asked: [] as Record<string, unknown>[],
 }));
 
@@ -86,7 +87,7 @@ vi.mock("../dashboard/useMyDashboards.js", () => ({
 vi.mock("../finance/useEntries.js", () => ({
   useEntries: (params: Record<string, unknown>) => {
     state.asked.push(params);
-    return { data: { pages: [{ entries: state.entries, nextCursor: null }] }, isError: false, refetch: vi.fn() };
+    return { data: { pages: [{ entries: params.refused === "OPEN" ? state.refused : state.entries, nextCursor: null }] }, isError: false, refetch: vi.fn() };
   },
 }));
 vi.mock("../activities/useActivities.js", () => ({
@@ -242,6 +243,7 @@ beforeEach(async () => {
     fleet: FLEET,
     mine: [],
     entries: [entry(1)],
+    refused: [],
     asked: [],
   });
 });
@@ -422,6 +424,33 @@ describe("first page of a director and an administrator", () => {
     expect(figureOf(rows[3])).toMatchObject({ of: "EXPENSE", assetId: "NONE" });
   });
 
+  it("lists no store bookkeeping as spending while nothing is counted", () => {
+    const base = testOverview();
+    state.overview = testOverview({
+      counted: { ...base.counted, postedEntries: 0 },
+      topExpenses: {
+        categories: [{ code: "STOCK_RECEIVED_NOT_INVOICED", labelFr: "Reçu, non facturé", labelEn: "Received, not invoiced", expenseMinor: -100_000 }],
+        rest: { categoryCount: 0, expenseMinor: 0 },
+      },
+    });
+    renderAs("DIRECTOR", <DashboardHome />);
+    expect(text(card("money-categories"))).toContain("No expense counted in this period.");
+    expect(within(card("money-categories")).queryAllByRole("listitem")).toHaveLength(0);
+    expect(within(card("money-vehicles")).queryAllByRole("listitem")).toHaveLength(0);
+    expect(within(card("money-vehicles")).getByRole("link", { name: "8 of 12 can drive" })).toBeTruthy();
+  });
+
+  it("says why goods without an invoice are taken off the expenses", () => {
+    state.overview = testOverview({
+      topExpenses: {
+        categories: [{ code: "STOCK_RECEIVED_NOT_INVOICED", labelFr: "Reçu, non facturé", labelEn: "Received, not invoiced", expenseMinor: -100_000 }],
+        rest: { categoryCount: 0, expenseMinor: 0 },
+      },
+    });
+    renderAs("DIRECTOR", <DashboardHome />);
+    expect(text(card("money-categories"))).toContain("Delivered without an invoice so far: not an expense yet");
+  });
+
   it("leaves the vehicles out when that module is off", () => {
     renderAs("DIRECTOR", <DashboardHome />, ["CORE", "FINANCE"]);
     expect(slot("money-vehicles")).toBeNull();
@@ -490,7 +519,11 @@ describe("first page of the other roles", () => {
   it("gives a cashier what they can start, their missing receipts and their entries, and asks for no company figure", () => {
     renderAs("CASHIER", <DashboardHome />);
     expect(blocks()).toEqual(["action-list", "my-missing-receipts", "my-entries"]);
-    expect(state.asked).toEqual([{ recordedBy: "ME", evidence: "MISSING" }, { recordedBy: "ME" }]);
+    expect(state.asked).toEqual([
+      { recordedBy: "ME", refused: "OPEN" },
+      { recordedBy: "ME", evidence: "MISSING" },
+      { recordedBy: "ME" },
+    ]);
     // Their own entries always say where each one stands.
     expect(text(card("my-entries"))).toContain("Counted");
     expect(text(card("my-missing-receipts"))).not.toContain("Counted");
@@ -502,6 +535,19 @@ describe("first page of the other roles", () => {
     cleanup();
     renderAs("DRIVER", <DashboardHome />, ["CORE", "ASSETS", "FINANCE"]);
     expect(slot("my-trips")).toBeNull();
+  });
+
+  it.each(["DRIVER", "CASHIER", "FINANCE", "ADMIN"] as const)("shows %s their refused entries until they record them again", (role) => {
+    state.refused = [entry(7, { status: "REJECTED", description: "Two front tyres" })];
+    renderAs(role, <DashboardHome />);
+    const refused = card("my-refused");
+    expect(within(refused).getByRole("heading").textContent).toBe("My rejected entries");
+    expect(text(refused)).toContain("Two front tyres");
+    expect(within(refused).getByRole("link").getAttribute("href")).toBe(`/finance/entries/${entry(7).id}`);
+    cleanup();
+    state.refused = [];
+    renderAs(role, <DashboardHome />);
+    expect(slot("my-refused")).toBeNull();
   });
 
   it("says so when they have recorded nothing", () => {

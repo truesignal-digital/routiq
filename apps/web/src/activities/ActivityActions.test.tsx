@@ -863,7 +863,7 @@ describe("mid-trip capture", () => {
     await waitFor(() =>
       expect(mocks.toastAdd).toHaveBeenCalledWith({
         type: "success",
-        title: "Entry recorded",
+        title: "Expense recorded",
       }),
     );
   });
@@ -880,7 +880,7 @@ describe("mid-trip capture", () => {
     await waitFor(() =>
       expect(mocks.toastAdd).toHaveBeenCalledWith({
         type: "success",
-        title: "Entry sent for approval",
+        title: "Expense sent for approval",
       }),
     );
   });

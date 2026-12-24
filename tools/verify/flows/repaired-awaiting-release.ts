@@ -1,7 +1,7 @@
 import type { Page } from "playwright-core";
 import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browser.js";
 import { resolveAccount } from "../accounts.js";
-import { leaveConfirmation } from "../report-problem.js";
+import { leaveConfirmation, REPAIRED } from "../report-problem.js";
 
 /**
  * VH003's brake repair from grounded to released (#92): the technician
@@ -11,13 +11,12 @@ import { leaveConfirmation } from "../report-problem.js";
  * Mutates the slot; reset with `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:repaired-awaiting-release --role technician --lang en
  */
-const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
+const flow: DriveScript = async ({ page, t, lang, shot, quiet, log, apiGet }) => {
   // The header's status block, not a toast: it opens with one of these leads.
   const status = page
     .locator("[role=status]")
     .filter({ hasText: /^(Off the road|Repair done|Available|À l'arrêt|Réparation terminée|Disponible)/ })
     .first();
-  const repairedLead = t("Réparation terminée — un responsable doit le remettre en route.", "Repair done — a manager must put it back on the road.");
   const release = t("Remettre en route", "Put back on the road");
 
   const openVh003 = async () => {
@@ -50,7 +49,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(400);
   }
-  await page.getByText(repairedLead, { exact: true }).waitFor({ timeout: 15_000 }).catch(() => {
+  await page.getByText(REPAIRED[lang]).waitFor({ timeout: 15_000 }).catch(() => {
     throw new Error("the header stays red after the repair");
   });
   await settle();
@@ -59,7 +58,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
     throw new Error("the technician who completed the repair is offered the release");
   }
   await shot("repaired-technician", {
-    caption: "Repair done: amber, waiting on a manager. The technician gets no release button",
+    caption: "Repair done: amber, and it names who puts the truck back. The technician gets no release button",
     highlight: status,
   });
 

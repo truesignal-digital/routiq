@@ -1,4 +1,11 @@
-import type { FleetAttentionLink, ModuleCode, StockOpenWorkItem, TODO_DECISION_CODES, TodoRow } from "@routiq/contracts";
+import {
+  type FleetAttentionLink,
+  type ModuleCode,
+  type StockOpenWorkItem,
+  type TODO_DECISION_CODES,
+  type TODO_WORK_CODES,
+  type TodoRow,
+} from "@routiq/contracts";
 import { and, eq, inArray, type SQL } from "drizzle-orm";
 import type { AuthContext } from "../auth/types.js";
 import { WORK_ORDER_COMPLETION_EVENTS } from "../commands/work-order-lookup.js";
@@ -6,14 +13,14 @@ import { assets, commands, workOrders } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import { lastEvents } from "./actors.js";
 import { serializeMinor } from "./serialize-minor.js";
-import { stockDecisions } from "./stock-open-work.js";
+import { stockToDo } from "./stock-open-work.js";
 import { clip, daysSince, type Today } from "./todo-facts.js";
 
-type DecisionCode = (typeof TODO_DECISION_CODES)[number];
+type WaitingCode = (typeof TODO_DECISION_CODES)[number] | (typeof TODO_WORK_CODES)[number];
 type RecordKind = Exclude<FleetAttentionLink, { id: null }>["kind"];
 type ListKind = Extract<FleetAttentionLink, { id: null }>["kind"];
 
-/** One record this caller may decide. */
+/** One record this caller may decide or carry on with. */
 interface Waiting {
   id: string;
   since: Date;
@@ -24,16 +31,40 @@ interface Waiting {
   facts: TodoRow["params"];
 }
 
+/** A decision holds somebody up, so it is marked; work already agreed is not. */
+const LINKS: Readonly<Record<WaitingCode, { one: RecordKind | null; many: ListKind; severity: TodoRow["severity"] }>> = {
+  WORK_ORDERS_TO_APPROVE: { one: "work_order", many: "work_orders_to_approve", severity: "WARNING" },
+  REPAIRS_TO_APPROVE: { one: "work_order", many: "work_orders_to_approve", severity: "WARNING" },
+  PURCHASE_ORDERS_TO_APPROVE: { one: "purchase_order", many: "purchase_orders", severity: "WARNING" },
+  TRANSFERS_TO_APPROVE: { one: "transfer_order", many: "transfer_orders", severity: "WARNING" },
+  // A count has no page of its own: one or several, the list decides them.
+  COUNTS_TO_APPROVE: { one: null, many: "stock_counts", severity: "WARNING" },
+  REPAIRS_TO_FINISH: { one: "work_order", many: "work_orders_to_finish", severity: "INFO" },
+  DELIVERIES_TO_RECEIVE: { one: "purchase_order", many: "purchase_orders", severity: "INFO" },
+  TRANSFERS_TO_RECEIVE: { one: "transfer_order", many: "transfer_orders", severity: "INFO" },
+  TRANSFERS_TO_SEND: { one: "transfer_order", many: "transfer_orders", severity: "INFO" },
+  TRANSFERS_TO_SETTLE: { one: "transfer_order", many: "transfer_orders", severity: "WARNING" },
+  ORDERS_TO_CORRECT: { one: "purchase_order", many: "purchase_orders", severity: "WARNING" },
+};
+
+const STOCK_STEP_CODES: Readonly<Record<StockOpenWorkItem["step"], WaitingCode>> = {
+  DECIDE_COUNT: "COUNTS_TO_APPROVE",
+  RECOUNT: "COUNTS_TO_APPROVE",
+  DECIDE_ORDER: "PURCHASE_ORDERS_TO_APPROVE",
+  CORRECT_ORDER: "ORDERS_TO_CORRECT",
+  RECEIVE_ORDER: "DELIVERIES_TO_RECEIVE",
+  DECIDE_TRANSFER: "TRANSFERS_TO_APPROVE",
+  DISPATCH_TRANSFER: "TRANSFERS_TO_SEND",
+  CONFIRM_ARRIVAL: "TRANSFERS_TO_RECEIVE",
+  SETTLE_MISSING: "TRANSFERS_TO_SETTLE",
+};
+
 /**
  * One row per kind, or per currency where there is money to add up. A single
  * record is named and opened; several are counted and open their list.
  */
-function rowsFor(
-  code: DecisionCode,
-  waiting: readonly Waiting[],
-  links: { one: RecordKind | null; many: ListKind },
-  today: Today,
-): TodoRow[] {
+function rowsFor(code: WaitingCode, waiting: readonly Waiting[], today: Today): TodoRow[] {
+  const links = LINKS[code];
   const groups = new Map<string, Waiting[]>();
   for (const item of waiting) {
     const key = item.money?.currency ?? "";
@@ -45,7 +76,7 @@ function rowsFor(
     const money = oldest.money;
     return {
       code,
-      severity: "WARNING",
+      severity: links.severity,
       link:
         only !== undefined && links.one !== null
           ? { kind: links.one, id: only.id, number: null }
@@ -68,8 +99,11 @@ function rowsFor(
   });
 }
 
-/** Work orders held back by the approval limit, and finished repairs waiting for a yes: never the caller's own. */
-async function workOrderDecisions(tx: TenantTx, auth: AuthContext, vehicles: SQL) {
+/**
+ * Work orders held back by the approval limit and finished repairs waiting for
+ * a yes, never the caller's own; and the repairs somebody can get on with.
+ */
+async function openWorkOrders(tx: TenantTx, auth: AuthContext, vehicles: SQL) {
   const rows = await tx
     .select({
       id: workOrders.id,
@@ -85,7 +119,7 @@ async function workOrderDecisions(tx: TenantTx, auth: AuthContext, vehicles: SQL
     .from(workOrders)
     .innerJoin(assets, and(eq(assets.workspaceId, workOrders.workspaceId), eq(assets.id, workOrders.assetId)))
     .innerJoin(commands, and(eq(commands.workspaceId, workOrders.workspaceId), eq(commands.id, workOrders.createdByCommandId)))
-    .where(and(vehicles, inArray(workOrders.status, ["SUBMITTED", "COMPLETION_SUBMITTED"])));
+    .where(and(vehicles, inArray(workOrders.status, ["SUBMITTED", "APPROVED", "COMPLETION_SUBMITTED"])));
 
   const finished = rows.filter((row) => row.status === "COMPLETION_SUBMITTED");
   const completions = await lastEvents(
@@ -94,6 +128,15 @@ async function workOrderDecisions(tx: TenantTx, auth: AuthContext, vehicles: SQL
     "work_order",
     finished.map((row) => row.id),
     WORK_ORDER_COMPLETION_EVENTS,
+  );
+  const approved = rows.filter((row) => row.status === "APPROVED");
+  const approvals = await lastEvents(
+    tx,
+    auth.workspaceId,
+    "work_order",
+    approved.map((row) => row.id),
+    // A repair sent back is to do again, from that moment.
+    ["work_order.approved", "work_order.completion_rejected"],
   );
   const shared = (row: (typeof rows)[number]) => ({
     id: row.id,
@@ -115,15 +158,20 @@ async function workOrderDecisions(tx: TenantTx, auth: AuthContext, vehicles: SQL
       if (completion?.actor.principalId === auth.principalId) return [];
       return [{ ...shared(row), since: completion?.occurredAt ?? row.createdAt }];
     }),
+    toFinish: approved.map((row): Waiting => ({
+      ...shared(row),
+      since: approvals.get(row.id)?.occurredAt ?? row.createdAt,
+    })),
   };
 }
 
 function stockFacts(item: StockOpenWorkItem): Pick<Waiting, "money" | "facts"> {
   if (item.order !== null) {
-    return {
-      money: { currency: item.order.currency, amountMinor: BigInt(item.order.totalMinor) },
-      facts: { supplierName: item.order.supplierName },
-    };
+    const facts = { supplierName: item.order.supplierName };
+    // The amount is what a yes is about; whoever receives the delivery counts pieces.
+    return item.step === "DECIDE_ORDER"
+      ? { money: { currency: item.order.currency, amountMinor: BigInt(item.order.totalMinor) }, facts }
+      : { facts };
   }
   if (item.transfer !== null) {
     return { facts: { fromBranch: item.transfer.source.name, toBranch: item.transfer.destination.name } };
@@ -132,42 +180,35 @@ function stockFacts(item: StockOpenWorkItem): Pick<Waiting, "money" | "facts"> {
 }
 
 /**
- * What waits for this caller's yes outside Money: work orders, finished
- * repairs, purchase orders, transfers and store counts. Only what the command
- * would accept from them, so nobody is sent to decide their own record.
+ * What waits for this caller outside Money, their yes or their hands: work
+ * orders, repairs, purchase orders, transfers and store counts. Only what the
+ * command would accept from them, so nobody is sent to decide their own record.
  */
-export async function decisionRows(
+export async function waitingRows(
   tx: TenantTx,
   auth: AuthContext,
   modules: ReadonlySet<ModuleCode>,
   vehicles: SQL,
   today: Today,
+  asks: (code: WaitingCode) => boolean,
 ): Promise<TodoRow[]> {
-  const rows: TodoRow[] = [];
+  const waiting = new Map<WaitingCode, Waiting[]>();
   if (modules.has("MAINTENANCE")) {
-    const { toStart, finished } = await workOrderDecisions(tx, auth, vehicles);
-    rows.push(
-      ...rowsFor("WORK_ORDERS_TO_APPROVE", toStart, { one: "work_order", many: "work_orders_to_approve" }, today),
-      ...rowsFor("REPAIRS_TO_APPROVE", finished, { one: "work_order", many: "work_orders_to_approve" }, today),
-    );
+    const { toStart, finished, toFinish } = await openWorkOrders(tx, auth, vehicles);
+    waiting.set("WORK_ORDERS_TO_APPROVE", toStart);
+    waiting.set("REPAIRS_TO_APPROVE", finished);
+    waiting.set("REPAIRS_TO_FINISH", toFinish);
   }
-  if (modules.has("INVENTORY")) {
-    const items = await stockDecisions(tx, auth, modules);
-    const waiting = (kind: StockOpenWorkItem["kind"]) =>
-      items
-        .filter((item) => item.kind === kind)
-        .map((item): Waiting => ({
-          id: item.id,
-          branchId: item.branch.id,
-          since: new Date(item.waitingSince),
-          ...stockFacts(item),
-        }));
-    rows.push(
-      ...rowsFor("PURCHASE_ORDERS_TO_APPROVE", waiting("PURCHASE_ORDER"), { one: "purchase_order", many: "purchase_orders" }, today),
-      ...rowsFor("TRANSFERS_TO_APPROVE", waiting("TRANSFER"), { one: "transfer_order", many: "transfer_orders" }, today),
-      // A count has no page of its own: one or several, the list decides them.
-      ...rowsFor("COUNTS_TO_APPROVE", waiting("COUNT"), { one: null, many: "stock_counts" }, today),
-    );
+  if (modules.has("INVENTORY") && Object.values(STOCK_STEP_CODES).some(asks)) {
+    for (const item of await stockToDo(tx, auth, modules)) {
+      const code = STOCK_STEP_CODES[item.step];
+      waiting.set(code, [
+        ...(waiting.get(code) ?? []),
+        { id: item.id, branchId: item.branch.id, since: new Date(item.waitingSince), ...stockFacts(item) },
+      ]);
+    }
   }
-  return rows;
+  return [...waiting]
+    .filter(([code]) => asks(code))
+    .flatMap(([code, records]) => rowsFor(code, records, today));
 }

@@ -155,8 +155,8 @@
       "primaryAssetLabel": "Truck",
       "chooseAsset": "Choose a truck",
       "entries": {
-        "attributeLabel": "Charge to this trip",
-        "rowAttribute": "Charge line {position} to this trip",
+        "attributeLabel": "Count in this trip",
+        "rowAttribute": "Count line {position} in this trip",
         "attributeHint": "Clear this when the money belongs to the truck rather than the trip: a repair does not count in the trip.",
         "assetLabel": "Truck or trailer (optional)",
         "chooseAsset": "None"
@@ -166,7 +166,7 @@
         "asset": "Truck"
       },
       "sections": {
-        "vehicle": "Truck and times"
+        "vehicle": "Truck, driver and times"
       },
       "segments": {
         "add": "Add a trailer or second truck",
@@ -204,7 +204,7 @@
       "asset": "Truck"
     },
     "actions": {
-      "releaseHint": "The truck becomes available again. This decision needs someone other than whoever declared the work complete or closed the problem."
+      "releaseHint": "The truck becomes available again. Whoever did the repair or closed the problem cannot put it back on the road."
     },
     "detail": {
       "unavailableTitle": "Truck off the road"
@@ -228,6 +228,7 @@
     "event": {
       "work_order-asset_released": "Truck back on the road",
       "asset_availability-opened": "Truck off the road",
+      "asset_availability-closed": "Truck back on the road",
       "activity-created": "Trip created",
       "activity-closed": "Trip closed",
       "activity-reopened": "Trip reopened",

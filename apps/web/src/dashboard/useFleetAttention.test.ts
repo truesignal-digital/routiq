@@ -27,6 +27,8 @@ describe("fleet attention reads", () => {
     const todo = vi.fn(async () => response({ businessDate: "2026-10-09", scope, rows: [], totalCount: 0 }));
     await fetchTodo("token", undefined, todo);
     expect(todo).toHaveBeenCalledWith("/v1/todo?oneRowPerVehicle=true", { headers: { authorization: "Bearer token" } });
+    await fetchTodo("token", undefined, todo, "repairs");
+    expect(todo).toHaveBeenLastCalledWith("/v1/todo?oneRowPerVehicle=true&about=repairs", expect.anything());
     await expect(fetchTodo("token", undefined, async () => response({}, 403))).rejects.toThrow("TODO_403");
     await expect(fetchTodo("token", undefined, async () => response({ rows: [] }))).rejects.toThrow("TODO_SHAPE");
   });

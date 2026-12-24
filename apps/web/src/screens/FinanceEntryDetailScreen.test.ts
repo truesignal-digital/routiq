@@ -136,6 +136,7 @@ beforeEach(() => {
       paymentReference: null,
       sourceReference: null,
       rejectedReason: null,
+      rejection: null,
       reversesEntryId: null,
       reversedByEntryId: null,
       cancellation: null,
@@ -310,7 +311,7 @@ describe("decision on the entry page", () => {
     );
     // Approve is one tap: no dialog stands between the button and the command.
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(mocks.toastAdd).toHaveBeenCalledWith({ type: "success", title: "Entry approved" });
+    expect(mocks.toastAdd).toHaveBeenCalledWith({ type: "success", title: "Entry approved. It is now counted." });
   });
 
   it("asks for a reason before rejecting", async () => {

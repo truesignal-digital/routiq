@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Building2, ClipboardCheck } from "lucide-react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import type { SortingState, VisibilityState } from "@tanstack/react-table";
@@ -46,6 +47,10 @@ const DEFAULT_SORTING: SortingState = [{ id: "submittedAt", desc: false }];
 function receiptMissing(entry: PendingApprovalItem): boolean {
   return entry.evidence?.state === "NOT_SUPPLIED" && entry.reversesEntryId === null;
 }
+
+/** Who asks: the approver decides on a person's entry, not on a number. */
+const recordedBy = (entry: PendingApprovalItem, t: TFunction): string =>
+  t("finance.entries.detail.recordedBy", { name: entry.recordedBy.displayName ?? t("history.actor.unknown") });
 
 /** The queue's fixed page size (apps/api/src/reads/finance.ts). */
 const APPROVALS_PAGE_SIZE = 100;
@@ -138,6 +143,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
           phoneText: (item) =>
             [
               ...(receiptMissing(item) ? [t("finance.approvals.noReceipt")] : []),
+              recordedBy(item, t),
               ...item.assetCodes,
               item.entryNumber,
             ].join(" · "),
@@ -160,6 +166,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
         cell: ({ row }) => (
           <span className="whitespace-normal">
             <EntryName entry={row.original} withVehicle />
+            <span className="block text-xs text-muted-foreground">{recordedBy(row.original, t)}</span>
             {/* Said on the row, so the approver need not open it to know. */}
             {receiptMissing(row.original) && (
               <span data-slot="missing-receipt" className="block text-xs text-destructive">

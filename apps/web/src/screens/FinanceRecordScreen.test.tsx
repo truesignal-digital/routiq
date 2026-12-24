@@ -266,7 +266,7 @@ describe("finance record form", () => {
     await waitFor(() =>
       expect(mocks.toastAdd).toHaveBeenCalledWith({
         type: "success",
-        title: "Entry recorded and counted",
+        title: "Expense recorded and counted",
       }),
     );
     expect(mocks.navigate).toHaveBeenCalledWith({ to: "/finance/entries" });
@@ -343,7 +343,7 @@ describe("finance record form", () => {
     await waitFor(() =>
       expect(mocks.toastAdd).toHaveBeenCalledWith({
         type: "success",
-        title: "Entry sent for approval",
+        title: "Expense sent for approval",
         description:
           "Attach the receipt when you have it.\n" +
           "The month of this date is closed, so the entry counts in the current month. It keeps its own date.",
@@ -358,7 +358,7 @@ describe("finance record form", () => {
     await chooseFuelCategory(user);
 
     await user.upload(
-      screen.getByLabelText("Drop files here or click to choose"),
+      screen.getByLabelText("Add a photo or a file"),
       new File(["receipt"], "receipt.jpg", { type: "image/jpeg" }),
     );
     await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());

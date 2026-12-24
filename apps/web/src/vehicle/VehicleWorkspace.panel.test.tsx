@@ -2,6 +2,7 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { NextStep } from "@routiq/contracts";
 import {
   ASSET_ID,
   ENTRY_ID,
@@ -382,6 +383,46 @@ it("adds one line for the cost recorded in other branches, so the list adds up (
   const line = within(costs as HTMLElement).getByText("Recorded in other branches").closest("li");
   expect((line?.textContent ?? "").replace(/[\s\u00a0\u202f,]/g, "")).toContain("12000");
   expect(within(panel).queryByText("No costs on this work order.")).toBeNull();
+});
+
+describe("who a repair waits for, by name", () => {
+  const boris: NextStep = {
+    kind: "DECIDE_WORK_ORDER",
+    people: [{ name: "Boris T.", role: "ADMIN", isYou: false }],
+    others: 0,
+  };
+  const waiting = {
+    ...scenario,
+    role: "TECHNICIAN" as const,
+    asset: asset({ availability: grounded([groundingWorkOrder("SUBMITTED")]) }),
+    workOrders: [workOrderRow("SUBMITTED")],
+    workOrderDetails: [workOrderDetail("SUBMITTED")],
+  };
+
+  it("names the person on the truck page and on the work order", async () => {
+    await openVehicle(`/assets/${ASSET_ID}?panel=work_order:${WORK_ORDER_ID}`, { ...waiting, nextSteps: [boris] });
+    const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
+    expect(await within(panel).findByText("Boris T. (Administrator) has to approve it.")).toBeTruthy();
+    expect(document.body.textContent).toContain("is waiting for Boris T. (Administrator) to approve it.");
+  });
+
+  it("names the job while the person is not known", async () => {
+    await openVehicle(`/assets/${ASSET_ID}`, waiting);
+    await waitFor(() => expect(document.body.textContent).toContain("is waiting for a manager to approve it."));
+  });
+
+  it("tells whoever approves who repairs it next", async () => {
+    await openVehicle(`/assets/${ASSET_ID}?panel=work_order:${WORK_ORDER_ID}`, {
+      ...waiting,
+      role: "ADMIN",
+      nextSteps: [{ kind: "REPAIR", people: [{ name: "Hervé K.", role: "TECHNICIAN", isYou: false }], others: 0 }],
+    });
+    const user = userEvent.setup();
+    const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
+    await user.click(within(panel).getByRole("button", { name: "Approve work order" }));
+    const form = await screen.findByRole("dialog", { name: "Approve work order" });
+    expect(await within(form).findByText("Hervé K. (Technician) repairs it next.")).toBeTruthy();
+  });
 });
 
 describe("the grounding note's tone agrees with the vehicle header (#500)", () => {
