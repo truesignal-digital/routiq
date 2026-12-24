@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Plus } from "lucide-react";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -10,9 +10,11 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
+import { useAction } from "../action/ActionProvider.js";
 import { useMeContext } from "../auth/me.js";
 import { useBranchScope } from "./branch-scope.js";
 import { BranchSwitcher } from "./BranchSwitcher.js";
@@ -23,6 +25,7 @@ import { visibleSections } from "./sections.js";
 export function SiteHeader() {
   const { t } = useTranslation();
   const me = useMeContext();
+  const action = useAction();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const recordLabel = useRecordCrumbLabel(pathname);
   const crumbs = breadcrumbTrail(
@@ -114,6 +117,13 @@ export function SiteHeader() {
       </Breadcrumb>
       <div className="ms-auto flex shrink-0 items-center gap-2">
         <BranchSwitcher />
+        {/* On a phone the bottom bar holds it, within the thumb's reach. */}
+        {action.choices.length > 0 && (
+          <Button size="desktop-sm" className="max-md:hidden" onClick={() => action.open()}>
+            <Plus aria-hidden />
+            {t("action.button")}
+          </Button>
+        )}
       </div>
     </header>
   );

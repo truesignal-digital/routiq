@@ -1,8 +1,8 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import type { FinanceTraceResponse, TraceFigure } from "@routiq/contracts";
-import { useActiveSession } from "../auth/store.js";
-import { authed } from "../lib/list-query.js";
-import { useBranchScopedParams } from "../shell/branch-scope.js";
+import { useActiveSession } from "../../auth/store.js";
+import { authed } from "../../lib/list-query.js";
+import { useBranchScopedParams } from "../../shell/branch-scope.js";
 
 /** One figure a page shows, named the way the server computes it. */
 export interface MoneyFigure {

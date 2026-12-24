@@ -1,3 +1,4 @@
+import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
 
 /**
@@ -18,4 +19,7 @@ export const documentsManifest: WebModuleManifest = {
   historyKinds: ["DOCUMENTS"],
   fields: [],
   pageTabs: ["assets.documents"],
+  actions: {
+    document: { form: lazyScreen(() => import("../../documents/ActionForms.js"), "DocumentAction"), needs: ["ASSETS"] },
+  },
 };

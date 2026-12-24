@@ -7,6 +7,7 @@ import {
   type ModuleCode,
   type NavCountKey,
 } from "@routiq/contracts";
+import { ACTION_CHOICE_KEYS } from "../action/keys.js";
 import { HOME_CARD_KEYS, visibleDashboardCards } from "../dashboard/cards.js";
 import { CORE_SECTION_KEYS, visibleSections } from "../shell/sections.js";
 import { applicableCounts } from "../shell/useNavCounts.js";
@@ -20,6 +21,7 @@ import {
   installedModules,
   PAGE_TAB_KEYS,
   installModules,
+  moduleAction,
   pageOwner,
   webManifestProblems,
   type SlotCatalogue,
@@ -37,6 +39,7 @@ const CATALOGUE: SlotCatalogue = {
     historyKinds: VEHICLE_HISTORY_KINDS,
     fields: FIELD_SLOTS,
     pageTabs: PAGE_TAB_KEYS,
+    actions: ACTION_CHOICE_KEYS,
   },
   coreNavRows: CORE_SECTION_KEYS,
   modules: MODULE_MANIFESTS.map((manifest) => manifest.code),
@@ -54,6 +57,7 @@ const empty = (code: WebModuleManifest["code"], overrides: Partial<WebModuleMani
   historyKinds: [],
   fields: [],
   pageTabs: [],
+  actions: {},
   ...overrides,
 });
 
@@ -63,6 +67,10 @@ describe("the application's manifests", () => {
   it("are installed, and every reference they make holds", () => {
     expect(installedModules()).toBe(APP_MODULES);
     expect(webManifestProblems(APP_MODULES, CATALOGUE)).toEqual([]);
+  });
+
+  it("answer every choice of the Action list", () => {
+    expect(ACTION_CHOICE_KEYS.filter((key) => moduleAction(key) === undefined)).toEqual([]);
   });
 });
 

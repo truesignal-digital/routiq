@@ -1,5 +1,5 @@
-import { ReadingForm } from "@/activities/ReadingForm.js";
 import { AssetActionForm } from "@/assets/AssetActions.js";
+import { ReadingForm } from "@/assets/ReadingForm.js";
 import { DocumentForm } from "@/documents/DocumentForm.js";
 import { RecordEntryForm } from "@/finance/RecordEntryForm.js";
 import { CreateWorkOrderForm } from "@/maintenance/MaintenanceDialogs.js";

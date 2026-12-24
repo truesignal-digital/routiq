@@ -12,7 +12,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { todayLocal } from "../activities/local-time.js";
+import { todayLocal } from "../lib/local-time.js";
 import { MeCtx } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import type { CommandClient, SubmitResult } from "../commands/client.js";

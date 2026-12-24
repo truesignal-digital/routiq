@@ -10,7 +10,7 @@ import type {
   SheetTemplate,
 } from "../sheet-model.js";
 
-export const READING_TYPES = ["ODOMETER", "HOURS"] as const satisfies readonly SheetReadingType[];
+export { READING_TYPES } from "../../assets/readings.js";
 export const SEGMENT_ROLES = ["TRAILER", "RECOVERY"] as const satisfies readonly SheetSegmentRole[];
 export const CREW_ROLES = [
   "DRIVER",

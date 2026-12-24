@@ -1934,17 +1934,17 @@
         "receiptReversed": "Receipt cancelled",
         "issued": "Items taken out",
         "returned": "Items returned to the store",
-        "counted": "Count saved. It waits for an Administrator's approval.",
-        "countMatched": "Count saved: it matches the system.",
+        "counted": "Count sent for approval",
+        "countMatched": "Count saved: it matches the system",
         "countApproved": "Count approved: the store is adjusted",
         "countRejected": "Count rejected",
         "openingRecorded": "Opening stock recorded",
-        "orderSubmitted": "Purchase order sent. It waits for approval.",
+        "orderSubmitted": "Purchase order sent for approval",
         "orderApproved": "Purchase order approved",
         "orderRejected": "Purchase order rejected",
         "orderCancelled": "Purchase order cancelled",
         "orderReceived": "Delivery received",
-        "transferSubmitted": "Transfer order sent. It is waiting for approval.",
+        "transferSubmitted": "Transfer order sent for approval",
         "transferApproved": "Transfer order approved",
         "transferRejected": "Transfer order rejected",
         "transferCancelled": "Transfer order cancelled",
@@ -2044,7 +2044,11 @@
       "partRequired": "Pick the item that leaves the store.",
       "inStore": "In store: {quantity} {unit}",
       "belowBalance": "The store holds {balance}. Taking this out brings its balance to {after}: it is saved and flagged so someone counts the shelf.",
-      "date": "Date issued"
+      "date": "Date issued",
+      "purpose": "What is it for?",
+      "forRepair": "Repair {number}: {description}",
+      "vehicleOnly": "The vehicle, no repair",
+      "repairsUnread": "The repairs in progress on this vehicle could not be read. The cost will go on the vehicle only."
     },
     "return": {
       "description": "{part} back to the store from {target}. At most {remaining} {unit} are still out.",
@@ -2079,13 +2083,11 @@
       }
     },
     "count": {
-      "description": "Enter the quantity on the shelf. Differences need approval.",
       "partRequired": "Pick the item you counted.",
       "system": "System says:",
       "quantityUnit": "{quantity} {unit}",
       "counted": "Counted on the shelf",
       "difference": "Difference:",
-      "waitsForApproval": "waits for approval",
       "reason": "Reason for the difference",
       "reasonPlaceholder": "Choose a reason",
       "reasonText": "Say what happened",
@@ -2284,9 +2286,8 @@
       "requestedLine": "{name}, {date}",
       "storeLine": "{store}, {branch}",
       "form": {
-        "description": "A second person approves the order before anything is bought. Nothing enters the store until the items arrive.",
         "correctTitle": "Correct {number}",
-        "correctDescription": "This sends a new version for approval. The rejected one stays in the history.",
+        "correctDescription": "The rejected version stays in the history.",
         "who": "From whom, to where",
         "supplier": "Supplier",
         "branch": "Deliver to",
@@ -2432,7 +2433,6 @@
         "status": "Status"
       },
       "form": {
-        "description": "A second person at the sending branch approves the transfer. No stock moves before the dispatch.",
         "where": "From where, to where",
         "from": "From",
         "to": "To",
@@ -3128,6 +3128,38 @@
     "discardBody": "What you typed will be lost.",
     "keepEditing": "Keep editing",
     "discard": "Discard"
+  },
+  "action": {
+    "button": "Action",
+    "title": "What do you want to do?",
+    "opening": "Opening…",
+    "choices": {
+      "problem": "A vehicle has a problem",
+      "fuel": "We bought fuel",
+      "expense": "We paid for something",
+      "revenue": "An activity earned money",
+      "trip": "A vehicle is leaving",
+      "reading": "I read the kilometres",
+      "repair": "I am starting a repair",
+      "finish-repair": "I finished a repair",
+      "document": "A vehicle has new insurance or a new document",
+      "receive-items": "Items arrived at the store",
+      "take-items": "I am taking items from the store",
+      "order-items": "We need to order items"
+    },
+    "driver": {
+      "problem": "My vehicle has a problem",
+      "fuel": "I bought fuel",
+      "expense": "I paid for something",
+      "trip": "I am going on the road"
+    },
+    "repairs": {
+      "title": "Which repair is finished?",
+      "back": "Repairs in progress",
+      "none": "No repair is in progress.",
+      "failed": "The repairs could not be loaded.",
+      "more": "Show more repairs"
+    }
   },
   "commands": {
     "register-asset": {
@@ -4955,6 +4987,21 @@
       "other": "The asset cannot be used until {who} {count, plural, one {puts} other {put}} it back in service.",
       "you": "The asset cannot be used until you put it back in service.",
       "nobody": "The asset cannot be used, and nobody can put it back in service yet."
+    },
+    "receive": {
+      "other": "{who} {count, plural, one {records} other {record}} what the supplier delivers.",
+      "you": "You can record what the supplier delivers.",
+      "nobody": "Nobody in the company can record the delivery yet."
+    },
+    "send": {
+      "other": "{who} {count, plural, one {sends} other {send}} the items next.",
+      "you": "You can send the items.",
+      "nobody": "Nobody in the company can send the items yet."
+    },
+    "arrive": {
+      "other": "{who} {count, plural, one {counts} other {count}} what arrives and {count, plural, one {confirms} other {confirm}} it.",
+      "you": "You can count what arrives and confirm it.",
+      "nobody": "Nobody in the company can confirm the arrival yet."
     }
   },
   "trace": {

@@ -6,7 +6,7 @@ export interface DayWindow {
 
 const lastDayOfMonth = (month: string): string => {
   const [year, index] = month.split("-").map(Number) as [number, number];
-  return new Date(Date.UTC(year, index, 0)).toISOString().slice(0, 10);
+  return `${month}-${String(new Date(Date.UTC(year, index, 0)).getUTCDate()).padStart(2, "0")}`;
 };
 
 /** `YYYY-MM`, `by` months away. */

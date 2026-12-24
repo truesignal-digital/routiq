@@ -18,4 +18,5 @@ export const schedulingManifest: WebModuleManifest = {
   historyKinds: [],
   fields: [],
   pageTabs: ["activities.planning"],
+  actions: {},
 };

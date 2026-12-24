@@ -2,6 +2,7 @@ import { lazy } from "react";
 import { Wrench } from "lucide-react";
 import type { Role } from "@routiq/contracts";
 import { maintenanceQueryKey } from "../../maintenance/query-key.js";
+import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
 
 const WORKSHOP_PAGE_ROLES: readonly Role[] = ["DIRECTOR", "ADMIN", "TECHNICIAN"];
@@ -52,6 +53,14 @@ export const maintenanceManifest: WebModuleManifest = {
   historyKinds: ["MAINTENANCE"],
   fields: ["entry.workOrderLink", "assets.attentionGrounding"],
   pageTabs: [],
+  actions: {
+    problem: { form: lazyScreen(() => import("../../maintenance/ActionForms.js"), "ProblemAction"), needs: ["ASSETS"] },
+    repair: { form: lazyScreen(() => import("../../maintenance/ActionForms.js"), "RepairAction"), needs: ["ASSETS"] },
+    "finish-repair": {
+      form: lazyScreen(() => import("../../maintenance/ActionForms.js"), "FinishRepairAction"),
+      needs: ["ASSETS"],
+    },
+  },
   vehicleForms: {
     "report-issue": lazy(() => import("../../maintenance/VehicleReportProblem.js").then((module) => ({ default: module.VehicleReportProblem }))),
   },

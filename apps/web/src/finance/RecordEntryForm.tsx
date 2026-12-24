@@ -16,7 +16,7 @@ import { VehicleField } from "@/components/form/search-field.js";
 import { RecordText } from "@/components/record-number";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCommandForm, type CommandFormSent } from "@/components/use-command-form.js";
-import { todayLocal } from "../activities/local-time.js";
+import { todayLocal } from "../lib/local-time.js";
 import { PinnedAssetField } from "../assets/PinnedAssetField.js";
 import { useChosenAsset } from "../assets/useChosenAsset.js";
 import { useMeContext } from "../auth/me.js";

@@ -5,8 +5,8 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FinanceTracePart, FinanceTraceResponse } from "@routiq/contracts";
-import { sessionStore } from "../auth/store.js";
-import { i18n } from "../i18n/index.js";
+import { sessionStore } from "../../auth/store.js";
+import { i18n } from "../../i18n/index.js";
 import { TraceLink } from "./TraceLink.js";
 import { isMoneyTrace, traceSearch } from "./useMoneyTrace.js";
 

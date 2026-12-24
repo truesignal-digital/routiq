@@ -2,6 +2,7 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { MODULE_MANIFESTS, ROLES, type ModuleCode, type Role, type ToggleableModuleCode } from "@routiq/contracts";
+import { actionChoices } from "../action/choices.js";
 import { visibleDashboardCards, visibleHomePanels } from "../dashboard/cards.js";
 import { visibleEntryLinks } from "../finance/EntryLinks.js";
 import { bottomBarPlaces } from "../shell/bottom-bar.js";
@@ -62,6 +63,10 @@ function shown(role: Role, modules: ModuleCode[]): Array<[string, Owner]> {
     ...permittedActions(viewer(role, modules)).map((def): [string, Owner] => [
       `action ${def.key}`,
       own(contributionOwner("vehicleActions", def.key)),
+    ]),
+    ...actionChoices(role, modules).map((choice): [string, Owner] => [
+      `choice ${choice.key}`,
+      own(contributionOwner("actions", choice.key)),
     ]),
     ...historyKinds(OPEN_GATES, modules).map((kind): [string, Owner] => [`history ${kind}`, own(contributionOwner("historyKinds", kind))]),
     ...[...PANEL_RECORD_KINDS, "readings"]

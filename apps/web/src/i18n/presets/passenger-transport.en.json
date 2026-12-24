@@ -363,5 +363,10 @@
       "you": "The vehicle cannot drive until you put it back on the road.",
       "nobody": "The vehicle cannot drive, and nobody can put it back on the road yet."
     }
+  },
+  "action": {
+    "choices": {
+      "revenue": "A trip earned money"
+    }
   }
 }

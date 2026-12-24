@@ -5,16 +5,20 @@ import type {
   ToggleableModuleCode,
   VehicleHistoryKind,
 } from "@routiq/contracts";
+import type { ActionChoiceKey } from "../action/keys.js";
+import type { FormDialogWidth } from "../components/command-form.js";
 import type { HomeCardKey } from "../dashboard/cards.js";
 import { isRouteActive } from "../lib/route-match.js";
+import type { LazyScreen } from "../shell/lazy-screen.js";
 import type { ShellSection } from "../shell/sections.js";
 import type { VehicleTab } from "../vehicle/VehicleTabsNav.js";
 import type { PanelRef, VehicleActionKey } from "../vehicle/model.js";
 
 /**
  * The module contract on the web side (AGENTS.md, "Core vs modules"). Core
- * owns the slots: the sidebar, the phone bar, Home, the vehicle's tabs,
- * actions, record panel and timeline, and the fields listed in FIELD_SLOTS.
+ * owns the slots: the sidebar, the phone bar, Home, the Action list, the
+ * vehicle's tabs, actions, record panel and timeline, and the fields listed
+ * in FIELD_SLOTS.
  * A module fills them through its manifest under `src/modules/<module>/`;
  * the composition entry (`src/modules/index.ts`) installs the manifests, and
  * core reads them here without importing any module. A slot entry no
@@ -77,6 +81,22 @@ export interface ModuleNavCount {
 
 export type PanelKind = PanelRef["kind"];
 
+/**
+ * What a choice of the Action list opens: a form, drawn in the Action dialog
+ * and fetched when it is chosen, or a page for a form too long for a dialog.
+ */
+export type ActionOpens = (
+  | {
+      /** Reads its host from `useActionHost()`; it is not opened from any record. */
+      form: LazyScreen;
+      width?: FormDialogWidth | undefined;
+    }
+  | { to: string }
+) & {
+  /** Other modules the choice makes no sense without: a form that asks which vehicle needs ASSETS. */
+  needs?: readonly ToggleableModuleCode[] | undefined;
+};
+
 export interface WebModuleManifest {
   code: ToggleableModuleCode;
   /**
@@ -100,6 +120,8 @@ export interface WebModuleManifest {
   fields: readonly FieldSlot[];
   /** Tabs it adds to another module's page (PAGE_TABS). */
   pageTabs: readonly PageTabKey[];
+  /** The Action choices it answers (`action/keys.ts`), and what each opens. */
+  actions: Partial<Record<ActionChoiceKey, ActionOpens>>;
   /**
    * The vehicle panel's form for an action this module adds, when no core
    * file draws it: the panel renders it in place, and the form reads the
@@ -118,7 +140,8 @@ export type KeyedSlot =
   | "recordPanels"
   | "historyKinds"
   | "fields"
-  | "pageTabs";
+  | "pageTabs"
+  | "actions";
 
 const KEYED_SLOTS: readonly KeyedSlot[] = [
   "navCounts",
@@ -129,10 +152,13 @@ const KEYED_SLOTS: readonly KeyedSlot[] = [
   "historyKinds",
   "fields",
   "pageTabs",
+  "actions",
 ];
 
 function keysOf(manifest: WebModuleManifest, slot: KeyedSlot): readonly string[] {
-  return slot === "navCounts" ? manifest.navCounts.map((count) => count.key) : manifest[slot];
+  if (slot === "navCounts") return manifest.navCounts.map((count) => count.key);
+  if (slot === "actions") return Object.keys(manifest.actions);
+  return manifest[slot];
 }
 
 let installed: readonly WebModuleManifest[] = [];
@@ -172,6 +198,22 @@ export function moduleVehicleForm(key: string): ComponentType | undefined {
     if (form !== undefined) return form;
   }
   return undefined;
+}
+
+/** What an Action choice opens; undefined when no installed module answers it. */
+export function moduleAction(key: ActionChoiceKey): ActionOpens | undefined {
+  for (const manifest of installed) {
+    const opens = manifest.actions[key];
+    if (opens !== undefined) return opens;
+  }
+  return undefined;
+}
+
+/** The code of every form the Action list opens, for the background fetch. */
+export function moduleActionForms(): LazyScreen[] {
+  return installed.flatMap((manifest) =>
+    Object.values(manifest.actions).flatMap((opens) => ("form" in opens ? [opens.form] : [])),
+  );
 }
 
 /** Every module's sidebar rows, each with its owner as `module`. */

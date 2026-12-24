@@ -493,5 +493,16 @@
     "entry": {
       "vehicle": "Camion"
     }
+  },
+  "action": {
+    "choices": {
+      "problem": "Un camion a un problème",
+      "trip": "Un camion prend la route",
+      "document": "Un camion a une nouvelle assurance ou un nouveau document",
+      "revenue": "Un trajet a rapporté de l'argent"
+    },
+    "driver": {
+      "problem": "Mon camion a un problème"
+    }
   }
 }
