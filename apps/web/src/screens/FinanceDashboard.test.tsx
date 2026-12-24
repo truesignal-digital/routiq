@@ -419,6 +419,17 @@ describe("first page of a director and an administrator", () => {
     expect(figureOf(months[1])).toEqual({ of: "PROFIT", from: "2026-09-01", to: "2026-09-30" });
   });
 
+  it("says Loss under a losing month instead of a minus sign", () => {
+    const base = testOverview();
+    state.overview = testOverview({
+      series: base.series.map((month) => ({ ...month, revenueMinor: 0, expenseMinor: 85_000, profitMinor: -85_000 })),
+    });
+    renderAs("DIRECTOR", <DashboardHome />);
+    const [month] = within(card("money-months")).getAllByRole("listitem");
+    expect(text(month)).toMatch(/Loss85K$/);
+    expect(text(month)).not.toMatch(/[-−]/);
+  });
+
   it("gives a company with no revenue its expenses and never the word profit", () => {
     state.overview = internalFleetOverview();
     renderAs("DIRECTOR", <DashboardHome />);

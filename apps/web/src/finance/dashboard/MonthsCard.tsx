@@ -54,6 +54,7 @@ function Columns({
       <ol ref={showLatest} className="flex gap-1 overflow-x-auto">
         {months.map((month) => {
           const minor = mode === "profit" ? (month.profitMinor ?? 0) : month.expenseMinor;
+          const loss = mode === "profit" && minor < 0;
           const result = mode === "profit" ? profitOrLoss(minor, { currency }).text : formatMoney(minor, { currency });
           const name = formatMonth(month.periodCode, language);
           return (
@@ -76,8 +77,9 @@ function Columns({
                   <span className="text-muted-foreground">
                     {formatMonth(month.periodCode, language, { month: "short", year: false })}
                   </span>
-                  <span className={cn("font-medium tabular-nums", mode === "profit" && minor < 0 && "text-destructive")}>
-                    {formatCompact(minor, language)}
+                  <span className={cn("text-center font-medium tabular-nums", loss && "text-destructive")}>
+                    {loss && <span className="block">{t("common.loss")}</span>}
+                    {formatCompact(loss ? -minor : minor, language)}
                   </span>
                 </span>
               </TraceLink>
