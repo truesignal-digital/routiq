@@ -487,5 +487,15 @@
       "you": "Le camion ne peut pas rouler tant que vous ne l'avez pas remis en service.",
       "nobody": "Le camion ne peut pas rouler, et personne ne peut encore le remettre en service."
     }
+  },
+  "action": {
+    "choices": {
+      "problem": "Un camion a un problème",
+      "trip": "Un camion prend la route",
+      "document": "Un camion a une nouvelle assurance ou un nouveau document"
+    },
+    "driver": {
+      "problem": "Mon camion a un problème"
+    }
   }
 }

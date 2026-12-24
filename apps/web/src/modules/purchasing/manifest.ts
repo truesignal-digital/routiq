@@ -18,4 +18,5 @@ export const purchasingManifest: WebModuleManifest = {
   historyKinds: [],
   fields: [],
   pageTabs: ["stock.orders"],
+  actions: {},
 };

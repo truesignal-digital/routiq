@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { AssetReadingItem } from "@routiq/contracts";
 import { Button } from "@/components/ui/button";
-import { ReadingForm } from "@/activities/ReadingForm.js";
+import { ReadingForm } from "@/assets/ReadingForm.js";
 import { formatDateTime } from "@/lib/format.js";
 import { cn } from "@/lib/utils";
 import { useVehicle, type PanelForm } from "../context.js";

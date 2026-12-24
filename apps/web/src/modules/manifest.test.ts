@@ -7,6 +7,7 @@ import {
   type ModuleCode,
   type NavCountKey,
 } from "@routiq/contracts";
+import { ACTION_CHOICE_KEYS } from "../action/keys.js";
 import { HOME_CARD_KEYS, visibleDashboardCards } from "../dashboard/cards.js";
 import { CORE_SECTION_KEYS, visibleSections } from "../shell/sections.js";
 import { applicableCounts } from "../shell/useNavCounts.js";
@@ -37,6 +38,7 @@ const CATALOGUE: SlotCatalogue = {
     historyKinds: VEHICLE_HISTORY_KINDS,
     fields: FIELD_SLOTS,
     pageTabs: PAGE_TAB_KEYS,
+    actions: ACTION_CHOICE_KEYS,
   },
   coreNavRows: CORE_SECTION_KEYS,
   modules: MODULE_MANIFESTS.map((manifest) => manifest.code),
@@ -54,6 +56,7 @@ const empty = (code: WebModuleManifest["code"], overrides: Partial<WebModuleMani
   historyKinds: [],
   fields: [],
   pageTabs: [],
+  actions: {},
   ...overrides,
 });
 

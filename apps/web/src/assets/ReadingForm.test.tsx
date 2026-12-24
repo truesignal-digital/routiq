@@ -15,7 +15,7 @@ import { ReadingForm } from "./ReadingForm.js";
 const mocks = vi.hoisted(() => ({ toastAdd: vi.fn(), useAssets: vi.fn() }));
 
 vi.mock("@/components/ui/toast.js", () => ({ toast: { add: mocks.toastAdd } }));
-vi.mock("../assets/useAssets.js", () => ({ useAssets: mocks.useAssets }));
+vi.mock("./useAssets.js", () => ({ useAssets: mocks.useAssets }));
 
 const ASSET_ID = "00000000-0000-4000-8000-000000000004";
 const sessionIdentity = { username: "amina", workspaceSlug: "sotrafret" };

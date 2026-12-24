@@ -1,5 +1,8 @@
 import type { ModuleCode, Role } from "@routiq/contracts";
 
+/** The meters a vehicle can carry: kilometres driven, or hours run. */
+export const READING_TYPES = ["ODOMETER", "HOURS"] as const;
+
 const READING_RECORDERS: readonly Role[] = ["DIRECTOR", "ADMIN", "TECHNICIAN", "DRIVER"];
 
 /**

@@ -3129,6 +3129,38 @@
     "keepEditing": "Keep editing",
     "discard": "Discard"
   },
+  "action": {
+    "button": "Action",
+    "title": "What do you want to do?",
+    "opening": "Opening…",
+    "choices": {
+      "problem": "A vehicle has a problem",
+      "fuel": "We bought fuel",
+      "expense": "We paid for something",
+      "revenue": "A trip earned money",
+      "trip": "A vehicle is leaving",
+      "reading": "I read the kilometres",
+      "repair": "I am starting a repair",
+      "finish-repair": "I finished a repair",
+      "document": "A vehicle has new insurance or a new document",
+      "receive-items": "Items arrived at the store",
+      "take-items": "I am taking items from the store",
+      "order-items": "We need to order items"
+    },
+    "driver": {
+      "problem": "My vehicle has a problem",
+      "fuel": "I bought fuel",
+      "expense": "I paid for something",
+      "trip": "I am leaving on a trip"
+    },
+    "repairs": {
+      "title": "Which repair is finished?",
+      "back": "Repairs in progress",
+      "none": "No repair is in progress.",
+      "failed": "The repairs could not be loaded.",
+      "more": "Show more repairs"
+    }
+  },
   "commands": {
     "register-asset": {
       "label": "Register an asset",

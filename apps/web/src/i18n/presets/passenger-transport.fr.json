@@ -376,5 +376,10 @@
       "you": "Le véhicule ne peut pas rouler tant que vous ne l'avez pas remis en service.",
       "nobody": "Le véhicule ne peut pas rouler, et personne ne peut encore le remettre en service."
     }
+  },
+  "action": {
+    "choices": {
+      "revenue": "Un voyage a rapporté de l'argent"
+    }
   }
 }

@@ -977,6 +977,11 @@ export async function preloadScreens(busy: () => boolean = () => false): Promise
     while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));
     await screen.preload();
   }
+  const { actionForms } = await import("./modules/app-shell.js").catch(() => ({ actionForms: [] }));
+  for (const form of actionForms) {
+    while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));
+    await form.preload();
+  }
   for (const loader of Object.values(LOADERS)) {
     while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));
     await loader().catch(() => undefined);

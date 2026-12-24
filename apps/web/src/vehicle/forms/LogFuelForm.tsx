@@ -14,9 +14,9 @@ import { ChoiceField, FileField, MoneyField, ReadingField } from "@/components/f
 import { FormGroup, FormLayout, FormOptional } from "@/components/form/form-layout.js";
 import { VehicleField } from "@/components/form/search-field.js";
 import { useCommandForm, type CommandFormSent } from "@/components/use-command-form.js";
-import { localToIso, nowLocal } from "../../activities/local-time.js";
+import { localToIso, nowLocal } from "../../lib/local-time.js";
 import { canRecordReadings } from "../../activities/permissions.js";
-import type { LastReading } from "../../activities/ReadingForm.js";
+import type { LastReading } from "../../assets/ReadingForm.js";
 import { PinnedAssetField } from "../../assets/PinnedAssetField.js";
 import { useChosenAsset } from "../../assets/useChosenAsset.js";
 import { useMeContext } from "../../auth/me.js";

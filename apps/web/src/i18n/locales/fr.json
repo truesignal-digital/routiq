@@ -3129,6 +3129,38 @@
     "keepEditing": "Continuer la saisie",
     "discard": "Abandonner"
   },
+  "action": {
+    "button": "Action",
+    "title": "Que voulez-vous faire ?",
+    "opening": "Ouverture…",
+    "choices": {
+      "problem": "Un véhicule a un problème",
+      "fuel": "Nous avons acheté du carburant",
+      "expense": "Nous avons payé quelque chose",
+      "revenue": "Un trajet a rapporté de l'argent",
+      "trip": "Un véhicule prend la route",
+      "reading": "J'ai relevé le kilométrage",
+      "repair": "Je commence une réparation",
+      "finish-repair": "J'ai fini une réparation",
+      "document": "Un véhicule a une nouvelle assurance ou un nouveau document",
+      "receive-items": "Des articles sont arrivés au magasin",
+      "take-items": "Je prends des articles au magasin",
+      "order-items": "Nous devons commander des articles"
+    },
+    "driver": {
+      "problem": "Mon véhicule a un problème",
+      "fuel": "J'ai acheté du carburant",
+      "expense": "J'ai payé quelque chose",
+      "trip": "Je prends la route"
+    },
+    "repairs": {
+      "title": "Quelle réparation est finie ?",
+      "back": "Réparations en cours",
+      "none": "Aucune réparation en cours.",
+      "failed": "Les réparations n'ont pas pu être chargées.",
+      "more": "Afficher plus de réparations"
+    }
+  },
   "commands": {
     "register-asset": {
       "label": "Enregistrer un actif",
