@@ -12,7 +12,8 @@ import { sessionStore } from "../auth/store.js";
 import type { CommandClient, SubmitResult } from "../commands/client.js";
 import { i18n } from "../i18n/index.js";
 import { openSelect } from "../test-select.js";
-import { CompleteWorkOrderForm, CreateWorkOrderForm, ReleaseForm, ReportIssueForm } from "./MaintenanceDialogs.js";
+import { CompleteWorkOrderForm, CreateWorkOrderForm, ReleaseForm } from "./MaintenanceDialogs.js";
+import { ReportIssueForm } from "./ReportProblemForm.js";
 
 const mocks = vi.hoisted(() => ({ toastAdd: vi.fn(), useIssues: vi.fn() }));
 
@@ -120,7 +121,8 @@ describe("maintenance forms pinned to one vehicle", () => {
     expect(within(panel).getByText("DLA-T-001 · Mercedes Actros")).toBeTruthy();
     expect(within(panel).queryByRole("combobox", { name: "Asset" })).toBeNull();
 
-    await userEvent.type(within(panel).getByLabelText("Description"), "Left mirror cracked");
+    await userEvent.type(within(panel).getByLabelText("What is wrong?"), "Left mirror cracked");
+    await userEvent.click(within(panel).getByRole("radio", { name: "Yes" }));
     await userEvent.click(within(panel).getByRole("button", { name: "Report the problem" }));
 
     await waitFor(() => expect(onDismiss).toHaveBeenCalledOnce());
@@ -276,7 +278,8 @@ describe("the odometer on the workshop and problem forms", () => {
     );
     await userEvent.type(await screen.findByLabelText("Odometer"), "100000");
     expect(screen.getByText("The reading is lower than the previous one")).toBeTruthy();
-    await userEvent.type(screen.getByLabelText("Description"), "Tyre worn");
+    await userEvent.type(screen.getByLabelText("What is wrong?"), "Tyre worn");
+    await userEvent.click(screen.getByRole("radio", { name: "Yes" }));
     await userEvent.click(screen.getByRole("button", { name: "Report the problem" }));
 
     await waitFor(() => expect(client.seen).toHaveLength(2));
@@ -289,7 +292,8 @@ describe("the odometer on the workshop and problem forms", () => {
       "DRIVER",
       <ReportIssueForm surface="panel" pinnedAssetId={ASSET_ID} client={client} onDismiss={vi.fn()} />,
     );
-    await userEvent.type(await screen.findByLabelText("Description"), "Tyre worn");
+    await userEvent.type(await screen.findByLabelText("What is wrong?"), "Tyre worn");
+    await userEvent.click(screen.getByRole("radio", { name: "Yes" }));
     await userEvent.click(screen.getByRole("button", { name: "Report the problem" }));
     await waitFor(() => expect(client.seen).toHaveLength(1));
     expect(client.seen[0]!.name).toBe("report-issue");
@@ -315,7 +319,7 @@ describe("the odometer on the workshop and problem forms", () => {
         role,
         <ReportIssueForm surface="panel" pinnedAssetId={ASSET_ID} client={recordingClient(committed)} onDismiss={vi.fn()} />,
       );
-      await screen.findByLabelText("Description");
+      await screen.findByLabelText("What is wrong?");
       expect(screen.queryByLabelText("Odometer"), role).toBeNull();
       view.unmount();
     }

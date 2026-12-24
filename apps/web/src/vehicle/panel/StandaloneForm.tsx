@@ -2,7 +2,7 @@ import { ReadingForm } from "@/activities/ReadingForm.js";
 import { AssetActionForm } from "@/assets/AssetActions.js";
 import { DocumentForm } from "@/documents/DocumentForm.js";
 import { RecordEntryForm } from "@/finance/RecordEntryForm.js";
-import { CreateWorkOrderForm, ReportIssueForm } from "@/maintenance/MaintenanceDialogs.js";
+import { CreateWorkOrderForm } from "@/maintenance/MaintenanceDialogs.js";
 import { Suspense } from "react";
 import { moduleVehicleForm } from "../../modules/manifest.js";
 import { useVehicle } from "../context.js";
@@ -70,16 +70,6 @@ export function StandaloneForm({ stepKey }: { stepKey: StepKey }) {
     case "add-note":
       return (
         <AddNoteForm surface="panel" assetId={asset.id} assetLabel={pinnedLabel} onDone={done} onDismiss={dismiss} />
-      );
-    case "report-issue":
-      return (
-        <ReportIssueForm
-          surface="panel"
-          pinnedAssetId={asset.id}
-          pinnedAssetLabel={pinnedLabel}
-          onDone={done}
-          onDismiss={dismiss}
-        />
       );
     case "create-work-order":
       return (

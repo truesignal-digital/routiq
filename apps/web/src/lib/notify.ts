@@ -92,6 +92,19 @@ function addSuccessToast(
   });
 }
 
+/** The words of the success toast, for a form that says them itself before it closes. */
+export function commandSuccessText(
+  namespace: NotifyNamespace,
+  messageKey: string,
+  warnings: readonly string[] = [],
+  extraLines: readonly string[] = [],
+): { title: string; lines: string[] } {
+  return {
+    title: localizedNotifyMessage(namespace, "success", messageKey),
+    lines: [...(warningLines(namespace, warnings)?.split("\n") ?? []), ...extraLines],
+  };
+}
+
 /**
  * The single success surface for a committed command. Warnings ride in the same
  * toast rather than stacking their own, so one action produces one notification.

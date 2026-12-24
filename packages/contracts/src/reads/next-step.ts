@@ -1,0 +1,74 @@
+import { z } from "zod";
+import { ROLES } from "../roles.js";
+
+/** The commands after which somebody else may have something to do. */
+export const NEXT_STEP_COMMANDS = [
+  "record-expense",
+  "record-revenue",
+  "report-issue",
+  "create-work-order",
+  "complete-work-order",
+  "count-stock",
+  "submit-purchase-order",
+  "submit-transfer-order",
+] as const;
+export const nextStepCommand = z.enum(NEXT_STEP_COMMANDS);
+
+/** What the next person does. RELEASE is putting a stopped vehicle back on the road. */
+export const NEXT_STEP_KINDS = [
+  "DECIDE_ENTRY",
+  "DECIDE_WORK_ORDER",
+  "REPAIR",
+  "DECIDE_WORK_ORDER_CLOSURE",
+  "RELEASE",
+  "DECIDE_STOCK_COUNT",
+  "DECIDE_PURCHASE_ORDER",
+  "DECIDE_TRANSFER_ORDER",
+] as const;
+
+const queryBoolean = z.enum(["true", "false"]).transform((value) => value === "true");
+
+/**
+ * `GET /v1/next-step`: who acts after a command. Asked before sending, it
+ * says who will be asked; asked with `waiting`, it names who decides a record
+ * that already waits, and `makerId` is the member who recorded it, because
+ * nobody decides their own.
+ */
+export const nextStepQuery = z.strictObject({
+  after: nextStepCommand,
+  amountMinor: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+  categoryCode: z.string().min(1).max(40).optional(),
+  /** The branch the record is filed under; a transfer's is the one the parts leave. */
+  branchCode: z.string().min(1).max(40).optional(),
+  /** Names the branch through the vehicle, for commands that carry no branch. */
+  assetId: z.uuid().optional(),
+  /** The vehicle stops, or is stopped: someone has to put it back on the road. */
+  vehicleStops: queryBoolean.optional(),
+  waiting: queryBoolean.optional(),
+  makerId: z.uuid().optional(),
+});
+
+export const nextStepPerson = z.object({
+  /** First name and last initial: "Nadège B.". */
+  name: z.string().min(1),
+  role: z.enum(ROLES),
+  isYou: z.boolean(),
+});
+
+export const nextStep = z.object({
+  kind: z.enum(NEXT_STEP_KINDS),
+  /** Everyone named may do it, not all of them. Empty: nobody in the company can yet. */
+  people: z.array(nextStepPerson).max(3),
+  /** How many more may do it beyond `people`. */
+  others: z.number().int().min(0),
+});
+
+/** The steps still to come, in order. Empty when nobody has anything to do. */
+export const nextStepResponse = z.object({ steps: z.array(nextStep) });
+
+export type NextStepCommand = z.infer<typeof nextStepCommand>;
+export type NextStepKind = (typeof NEXT_STEP_KINDS)[number];
+export type NextStepQuery = z.infer<typeof nextStepQuery>;
+export type NextStepPerson = z.infer<typeof nextStepPerson>;
+export type NextStep = z.infer<typeof nextStep>;
+export type NextStepResponse = z.infer<typeof nextStepResponse>;

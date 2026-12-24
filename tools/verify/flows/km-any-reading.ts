@@ -1,4 +1,5 @@
 import { openSidebar, type DriveScript } from "../browser.js";
+import { fillProblem, reportProblem } from "../report-problem.js";
 
 /**
  * Km from any odometer reading (#755), with Trips off: the workshop opens a
@@ -77,18 +78,16 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   // A problem report with a lower reading: warned, saved.
   await openAction(t("Signaler un problème", "Report a problem"));
   const report = page.getByRole("dialog", { name: t("Signaler un problème", "Report a problem") });
+  await report.getByRole("button", { name: t("Plus de détails", "More details") }).click();
   await report.getByLabel(t("Compteur", "Odometer"), { exact: true }).fill(String(lower));
   const warning = report.getByText(t("Le relevé est inférieur au précédent", "The reading is lower than the previous one"));
   await warning.waitFor();
-  await report.getByLabel("Description", { exact: true }).fill("Pneu avant usé");
+  await fillProblem({ t }, report, { what: "Pneu avant usé", canDrive: true });
   await shot("report-lower", {
     caption: "A reading below the last one: the form warns, and will save it flagged",
     highlight: report,
   });
-  await report.getByRole("button", { name: t("Signaler le problème", "Report the problem"), exact: true }).click();
-  await report.waitFor({ state: "detached" });
-  await quiet();
-  await shot("report-saved", { caption: "Saved, with the warning in the toast" });
+  await reportProblem({ page, t, quiet }, report, { what: "Pneu avant usé", canDrive: true });
 
   const usage = (await apiGet("/v1/assets/usage")).body as {
     vehicles: { assetCode: string; period: { known: boolean; readingDecreased: boolean; source: string | null } | null }[];

@@ -83,6 +83,7 @@ export * from "./reads/fleet-attention.js";
 export * from "./reads/notes.js";
 export * from "./commands/acknowledge-approval-rules.js";
 export * from "./reads/approval-chain.js";
+export * from "./reads/next-step.js";
 export * from "./reads/approval-thresholds.js";
 export * from "./telemetry.js";
 export * from "./client-scope.js";

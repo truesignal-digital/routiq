@@ -1,6 +1,7 @@
 import type { Page } from "playwright-core";
 import { resolveAccount } from "../accounts.js";
 import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browser.js";
+import { reportProblem } from "../report-problem.js";
 
 interface WorkOrderRead {
   id: string;
@@ -86,11 +87,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
     .click();
   const report = page.getByRole("dialog", { name: t("Signaler un problème", "Report a problem") });
   await report.waitFor();
-  await report.getByLabel("Description").fill(STEERING);
-  await report.getByRole("checkbox", { name: t("Critique pour la sécurité", "Safety-critical") }).check();
-  await report.getByRole("button", { name: t("Signaler le problème", "Report the problem") }).click();
-  await page.getByText(t("Problème signalé", "Problem reported")).first().waitFor();
-  await quiet();
+  await reportProblem({ page, t, quiet }, report, { what: STEERING, canDrive: false });
   await closeDialogs();
 
   const read = await apiGet(`/v1/work-orders/${order.id}`);

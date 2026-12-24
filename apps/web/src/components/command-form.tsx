@@ -10,7 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, CircleCheck } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ErrorBanner } from "@/components/error-banner.js"
@@ -38,7 +38,7 @@ import { useCommandLabel, type CommandLabelRef } from "@/commands/labels.js"
 import { cn } from "@/lib/utils"
 
 /**
- * Where a command form is hosted (ADR-0017: you read in the side panel, you
+ * Where a command form is hosted (ADR-0018: you read in the side panel, you
  * type in a dialog). `dialog` owns its `FormDialog`; `panel` renders inside a
  * `FormDialog` the host already holds, so the host decides what closing means;
  * `page` sits in the flow of a screen.
@@ -76,6 +76,14 @@ export interface CommandFormCopy {
   body: string
 }
 
+/** What replaces the form once its command committed: what was saved, and what comes next. */
+export interface CommandFormDone {
+  title: string
+  body: ReactNode
+  /** The one follow-up a host offers; Close alone without it. */
+  action?: { label: string; onClick: () => void } | undefined
+}
+
 type CommandFormChrome =
   | { surface: "page"; title?: ReactNode }
   | { surface: "dialog" | "panel"; title: ReactNode }
@@ -100,11 +108,11 @@ export type CommandFormProps = CommandFormChrome & {
   conflict?: CommandFormCopy | undefined
   approval?: CommandFormCopy | undefined
   /**
-   * Replaces the form once the command committed, when the host offers one
-   * follow-up (Record again after a cancellation, #426). Close comes first,
-   * the follow-up last.
+   * Replaces the form once the command committed: somebody else acts next, or
+   * the host offers a follow-up (Record again after a cancellation, #426).
+   * Close comes first, the follow-up last.
    */
-  done?: (CommandFormCopy & { action: { label: string; onClick: () => void } }) | undefined
+  done?: CommandFormDone | undefined
   /** What "Refresh" does after a conflict. Defaults to dismissing the form. */
   onReload?: (() => void | Promise<void>) | undefined
   /**
@@ -127,6 +135,8 @@ export type CommandFormProps = CommandFormChrome & {
   kind?: FormLayoutKind | undefined
   /** What happens after submit, left of the buttons (FormLayout forms). */
   hint?: ReactNode | undefined
+  /** Who acts once this is sent, on its own line above the buttons. */
+  next?: ReactNode | undefined
   children: ReactNode
 }
 
@@ -426,7 +436,7 @@ function CommandFormFrame(props: CommandFormProps) {
         <SheetTitle className="text-lg leading-snug font-semibold">
           {props.title}
         </SheetTitle>
-        {props.description !== undefined && (
+        {props.description !== undefined && props.done === undefined && (
           <SheetDescription className={cn("mt-1", props.kind !== undefined && "text-[13px]")}>
             {props.description}
           </SheetDescription>
@@ -449,6 +459,14 @@ function CommandFormBody(props: CommandFormProps) {
   const dismiss = useGuardedDismiss(onDismiss)
   // A host's dialog can show another form after this one: it starts clean.
   useEffect(() => () => guard?.clear(), [guard])
+  // Once saved, closing loses nothing: no discard question.
+  const saved = props.done !== undefined
+  const doneRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!saved) return
+    guard?.clear()
+    doneRef.current?.focus()
+  }, [saved, guard])
   // A dialog takes the class on its overlay; a page or a panel has only the
   // form to put it on.
   const bodyClassName =
@@ -459,20 +477,28 @@ function CommandFormBody(props: CommandFormProps) {
     return (
       <div className={cn(surfaceBodyClass(surface), bodyClassName)}>
         <div className={surface === "page" ? undefined : "min-h-0 flex-1 overflow-y-auto p-4"}>
-          <div role="status" className="rounded-lg bg-success/10 px-3 py-2 text-sm text-success-foreground">
-            <p className="font-semibold">{done.title}</p>
-            <p className="mt-1">{done.body}</p>
+          <div ref={doneRef} role="status" tabIndex={-1} className="flex gap-3 text-sm outline-none">
+            <CircleCheck className="mt-0.5 size-5 shrink-0 text-success-foreground" aria-hidden />
+            <div>
+              <p className="text-base leading-snug font-semibold">{done.title}</p>
+              <div className="mt-1">{done.body}</div>
+            </div>
           </div>
         </div>
         <Footer surface={surface}>
-          {[
-            <Button key="close" type="button" variant="outline" className="flex-1 sm:flex-none" onClick={onDismiss}>
-              {t("commandForm.close")}
-            </Button>,
-            <Button key="action" type="button" className="flex-1 sm:flex-none" onClick={done.action.onClick}>
+          <Button
+            type="button"
+            variant={done.action === undefined ? "default" : "outline"}
+            className="flex-1 sm:flex-none"
+            onClick={onDismiss}
+          >
+            {t("commandForm.close")}
+          </Button>
+          {done.action !== undefined && (
+            <Button type="button" className="flex-1 sm:flex-none" onClick={done.action.onClick}>
               {done.action.label}
-            </Button>,
-          ]}
+            </Button>
+          )}
         </Footer>
       </div>
     )
@@ -608,6 +634,7 @@ function CommandFormBody(props: CommandFormProps) {
           ))}
         {props.children}
       </div>
+      {props.next}
       {/* Submit is last on every surface, desktop and phone. */}
       <Footer surface={surface} kind={props.kind} hint={props.hint}>
         {[cancel, submit]}

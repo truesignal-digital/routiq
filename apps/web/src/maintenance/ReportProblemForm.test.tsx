@@ -1,0 +1,134 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { NextStepResponse } from "@routiq/contracts";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FormDialog } from "@/components/command-form.js";
+import { sessionStore } from "../auth/store.js";
+import type { CommandClient, SubmitResult } from "../commands/client.js";
+import { i18n } from "../i18n/index.js";
+import { committed, describeCommandForm, fakeClient } from "../test/form-harness.js";
+import { ReportIssueForm } from "./ReportProblemForm.js";
+
+const ASSET_ID = "00000000-0000-4000-8000-000000000004";
+const session = { username: "sali", workspaceSlug: "sotrafret" };
+
+describeCommandForm("Report a problem", {
+  command: "report-issue",
+  render: (props) => (
+    <ReportIssueForm surface="dialog" pinnedAssetId={ASSET_ID} pinnedAssetLabel="VH001" {...props} />
+  ),
+  opened: () => {
+    expect(screen.getByText("VH001")).toBeTruthy();
+    // No answer is preselected: the person beside the vehicle gives it.
+    for (const answer of screen.getAllByRole("radio")) expect((answer as HTMLInputElement).checked).toBe(false);
+  },
+  fill: async (user) => {
+    await user.type(screen.getByLabelText("What is wrong?"), "  Brakes pull to the left ");
+    await user.click(screen.getByRole("radio", { name: "No" }));
+  },
+  payload: {
+    issueId: expect.any(String) as string,
+    assetId: ASSET_ID,
+    description: "Brakes pull to the left",
+    safetyCritical: true,
+  },
+});
+
+describe("who acts on a reported problem", () => {
+  const asked: string[] = [];
+  let answer: NextStepResponse | undefined;
+
+  beforeEach(async () => {
+    asked.length = 0;
+    await i18n.changeLanguage("en");
+    sessionStore.save({ ...session, token: "token", expiresAt: new Date(Date.now() + 60_000).toISOString() });
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (!url.startsWith("/v1/next-step?")) return new Response("{}", { status: 404 });
+      asked.push(url);
+      return answer === undefined ? new Response("{}", { status: 500 }) : Response.json(answer);
+    });
+  });
+
+  afterEach(async () => {
+    cleanup();
+    vi.unstubAllGlobals();
+    sessionStore.logout(session);
+    await i18n.changeLanguage("fr-CM");
+  });
+
+  function Host({ client, onDone }: { client: CommandClient; onDone: () => void }) {
+    const [open, setOpen] = useState(true);
+    return (
+      <FormDialog open={open} onClose={() => setOpen(false)}>
+        <ReportIssueForm
+          surface="panel"
+          pinnedAssetId={ASSET_ID}
+          pinnedAssetLabel="VH001"
+          client={client}
+          onDone={onDone}
+          onDismiss={() => setOpen(false)}
+        />
+      </FormDialog>
+    );
+  }
+
+  async function report(result: SubmitResult = committed()) {
+    const onDone = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <Host client={fakeClient(result)} onDone={onDone} />
+      </QueryClientProvider>,
+    );
+    const form = await screen.findByRole("dialog", { name: "Report a problem" });
+    await user.type(within(form).getByLabelText("What is wrong?"), "Brakes");
+    await user.click(within(form).getByRole("radio", { name: "No" }));
+    return { form, onDone, user };
+  }
+
+  const others: NextStepResponse = {
+    steps: [
+      { kind: "RELEASE", people: [{ name: "Boris T.", role: "ADMIN", isYou: false }], others: 0 },
+      { kind: "REPAIR", people: [{ name: "Hervé K.", role: "TECHNICIAN", isYou: false }], others: 0 },
+    ],
+  };
+
+  it("says it before sending, and keeps saying it once saved, until it is closed", async () => {
+    answer = others;
+    const { form, onDone, user } = await report();
+    expect(await within(form).findByText(/Then Hervé K\. \(Technician\) repairs it\./)).toBeTruthy();
+    await waitFor(() => expect(asked.at(-1)).toContain("vehicleStops=true"));
+
+    await user.click(within(form).getByRole("button", { name: "Report the problem" }));
+    expect(await within(form).findByText("Problem reported")).toBeTruthy();
+    expect(within(form).getByText("What happens next")).toBeTruthy();
+    expect(within(form).getByText("Then Hervé K. (Technician) repairs it.")).toBeTruthy();
+    expect(within(form).queryByRole("button", { name: "Report the problem" })).toBeNull();
+    expect(onDone).toHaveBeenCalledOnce();
+
+    // Saved, so Escape closes it without asking to discard anything.
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("closes with the toast when the reader acts next", async () => {
+    answer = { steps: [{ kind: "REPAIR", people: [{ name: "Sali M.", role: "TECHNICIAN", isYou: true }], others: 0 }] };
+    const { form, user } = await report();
+    expect(await within(form).findByText("You can repair it.")).toBeTruthy();
+    await user.click(within(form).getByRole("button", { name: "Report the problem" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("stays silent and still saves when the answer cannot be loaded", async () => {
+    answer = undefined;
+    const { form, onDone, user } = await report();
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(form.querySelector("[data-slot=next-step]")).toBeNull();
+    await user.click(within(form).getByRole("button", { name: "Report the problem" }));
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});

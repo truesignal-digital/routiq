@@ -1058,7 +1058,7 @@ describe("MaintenanceScreen — commands", () => {
     expect(workOrderRow.actualCostMinor).toBeNull();
   });
 
-  it("reports a signalement as safety-critical when the box is ticked", async () => {
+  it("takes the truck off the road when the answer is that it cannot drive", async () => {
     const user = userEvent.setup();
     renderScreen();
 
@@ -1066,16 +1066,13 @@ describe("MaintenanceScreen — commands", () => {
       await screen.findByRole("button", { name: "commands.report-issue.label" }),
     );
 
-    await openSelect(
-      user,
-      await screen.findByRole("combobox", { name: "maintenance.fields.asset" }),
-    );
-    await user.keyboard("{ArrowDown}{Enter}");
+    await user.click(await screen.findByRole("combobox", { name: "maintenance.fields.asset" }));
+    await user.click((await screen.findAllByRole("option"))[0]!);
     await user.type(
-      screen.getByLabelText("maintenance.fields.description"),
+      screen.getByLabelText("maintenance.report.what"),
       "Freins qui sifflent",
     );
-    await user.click(screen.getByLabelText("maintenance.fields.safetyCritical"));
+    await user.click(screen.getByRole("radio", { name: "maintenance.report.no" }));
     await user.click(
       screen.getByRole("button", { name: "commands.report-issue.submit" }),
     );

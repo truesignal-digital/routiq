@@ -1670,7 +1670,6 @@
     },
     "issues": {
       "tab": "Problèmes",
-      "newHint": "Décrivez le défaut constaté sur l'actif. Un problème critique pour la sécurité immobilise l'actif immédiatement.",
       "loading": "Chargement des problèmes…",
       "loadFailed": "Impossible de charger les problèmes. Veuillez réessayer.",
       "emptyHint": "Aucun problème pour l'instant. Les défauts constatés apparaîtront ici.",
@@ -1702,10 +1701,7 @@
       "asset": "Actif",
       "choose": "Choisir",
       "description": "Description",
-      "category": "Catégorie",
       "categoryPlaceholder": "Freinage, pneumatique, moteur…",
-      "safetyCritical": "Critique pour la sécurité",
-      "safetyCriticalHint": "L'actif est immobilisé dès l'enregistrement et jusqu'à sa remise en service.",
       "issue": "Problème",
       "issueHint": "Sans problème lié, l'ordre de travail est préventif.",
       "preventive": "Préventif",
@@ -1718,7 +1714,6 @@
       "rejectReason": "Motif du rejet",
       "completionRejectReason": "Motif du refus de la fin des travaux",
       "note": "Note",
-      "photos": "Photos (facultatif)",
       "overrideReason": "Pourquoi aucun ordre de travail n'a été nécessaire",
       "overrideReasonHint": "Le problème a été clos sans ordre de travail terminé. Ce motif reste dans la piste d'audit."
     },
@@ -1862,6 +1857,14 @@
       "title": "Demande rejetée",
       "by": "Rejeté par",
       "at": "Rejeté le"
+    },
+    "report": {
+      "what": "Quel est le problème ?",
+      "canDrive": "L'actif peut-il être utilisé sans danger ?",
+      "yes": "Oui",
+      "no": "Non",
+      "photo": "Photo",
+      "category": "Type de problème"
     }
   },
   "stock": {
@@ -4959,6 +4962,28 @@
         "deactivated": "Fournisseur désactivé : {name}",
         "reactivated": "Fournisseur réactivé : {name}"
       }
+    }
+  },
+  "nextStep": {
+    "title": "La suite",
+    "none": "Personne n'a besoin de l'approuver.",
+    "who": "{names} ({role})",
+    "others": "{count, plural, one {# autre personne} other {# autres personnes}}",
+    "decide": {
+      "other": "{who} {count, plural, one {doit} other {doivent}} l'approuver.",
+      "you": "Vous pouvez l'approuver.",
+      "nobody": "Personne dans l'entreprise ne peut encore l'approuver."
+    },
+    "repair": {
+      "other": "{who} {count, plural, one {s'occupe} other {s'occupent}} ensuite de la réparation.",
+      "then": "Ensuite, {who} {count, plural, one {s'occupe} other {s'occupent}} de la réparation.",
+      "you": "Vous pouvez faire la réparation.",
+      "nobody": "Personne dans l'entreprise ne peut encore s'occuper de la réparation."
+    },
+    "release": {
+      "other": "L'actif ne peut pas servir tant que {who} ne {count, plural, one {l'a} other {l'ont}} pas remis en service.",
+      "you": "L'actif ne peut pas servir tant que vous ne l'avez pas remis en service.",
+      "nobody": "L'actif ne peut pas servir, et personne ne peut encore le remettre en service."
     }
   }
 }

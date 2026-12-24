@@ -139,7 +139,7 @@ const RECORD_PAGES: readonly string[] = [
 ];
 
 /**
- * A side panel shows a record; every form opens in a dialog (ADR-0017). A file
+ * A side panel shows a record; every form opens in a dialog (ADR-0018). A file
  * that draws its own side panel and types into it has put a form at the edge.
  */
 function typingInASidePanel(file: SourceFile): Violation[] {
@@ -605,7 +605,7 @@ export const RULES: readonly Rule[] = [
   {
     id: "H18",
     name: "no-form-in-a-side-panel",
-    fix: "You read in the side panel and type in a dialog (ADR-0017): give the form to FormLayout, or put it in FormDialog from components/command-form.tsx. RecordSheet only shows a record.",
+    fix: "You read in the side panel and type in a dialog (ADR-0018): give the form to FormLayout, or put it in FormDialog from components/command-form.tsx. RecordSheet only shows a record.",
     check: (files) =>
       files
         .filter(

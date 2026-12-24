@@ -19,7 +19,7 @@ import { WorkOrderRecord } from "./WorkOrderRecord.js";
 /**
  * Any record is read in the side panel. A form (a step on that record, or one
  * the vehicle starts) opens in a dialog over it, so the record stays readable
- * while it is filled (ADR-0017).
+ * while it is filled (ADR-0018).
  */
 export function RecordPanel() {
   const { t } = useTranslation();

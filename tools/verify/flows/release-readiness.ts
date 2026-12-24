@@ -1,6 +1,7 @@
 import type { Locator, Page } from "playwright-core";
 import { openSidebar, signOutThroughNameMenu, type DriveContext, type DriveScript } from "../browser.js";
 import { resolveAccount } from "../accounts.js";
+import { reportProblem } from "../report-problem.js";
 
 /**
  * Release readiness and decision wording (#501, #500, #534, #515), on VH003.
@@ -93,11 +94,7 @@ async function reportSteering(ctx: DriveContext) {
     .click();
   const dialog = page.getByRole("dialog", { name: t("Signaler un problème", "Report a problem") });
   await dialog.waitFor();
-  await dialog.getByLabel("Description").fill(STEERING);
-  await dialog.getByRole("checkbox", { name: t("Critique pour la sécurité", "Safety-critical") }).check();
-  await dialog.getByRole("button", { name: t("Signaler le problème", "Report the problem") }).click();
-  await page.getByText(t("Problème signalé", "Problem reported")).first().waitFor();
-  await quiet();
+  await reportProblem(ctx, dialog, { what: STEERING, canDrive: false });
   await closeDialogs(page);
 }
 

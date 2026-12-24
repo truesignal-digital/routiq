@@ -1670,7 +1670,6 @@
     },
     "issues": {
       "tab": "Problems",
-      "newHint": "Describe the fault found on the asset. A safety-critical problem grounds the asset immediately.",
       "loading": "Loading problems…",
       "loadFailed": "Could not load the problems. Please try again.",
       "emptyHint": "No problems yet. Faults reported here will show up in this list.",
@@ -1702,10 +1701,7 @@
       "asset": "Asset",
       "choose": "Choose",
       "description": "Description",
-      "category": "Category",
       "categoryPlaceholder": "Brakes, tyres, engine…",
-      "safetyCritical": "Safety-critical",
-      "safetyCriticalHint": "The asset is grounded from the moment this is filed until it is returned to service.",
       "issue": "Problem",
       "issueHint": "With no problem linked, the work order is preventive.",
       "preventive": "Preventive",
@@ -1718,7 +1714,6 @@
       "rejectReason": "Rejection reason",
       "completionRejectReason": "Why the completion was rejected",
       "note": "Note",
-      "photos": "Photos (optional)",
       "overrideReason": "Why no work order was needed",
       "overrideReasonHint": "The problem was closed without a completed work order. This reason stays on the audit trail."
     },
@@ -1862,6 +1857,14 @@
       "title": "Request rejected",
       "by": "Rejected by",
       "at": "Rejected on"
+    },
+    "report": {
+      "what": "What is wrong?",
+      "canDrive": "Can the asset be used safely?",
+      "yes": "Yes",
+      "no": "No",
+      "photo": "Photo",
+      "category": "Kind of problem"
     }
   },
   "stock": {
@@ -4959,6 +4962,28 @@
         "deactivated": "Supplier deactivated: {name}",
         "reactivated": "Supplier reactivated: {name}"
       }
+    }
+  },
+  "nextStep": {
+    "title": "What happens next",
+    "none": "Nobody has to approve it.",
+    "who": "{names} ({role})",
+    "others": "{count, plural, one {# other person} other {# other people}}",
+    "decide": {
+      "other": "{who} {count, plural, one {has} other {have}} to approve it.",
+      "you": "You can approve it.",
+      "nobody": "Nobody in the company can approve it yet."
+    },
+    "repair": {
+      "other": "{who} {count, plural, one {repairs} other {repair}} it next.",
+      "then": "Then {who} {count, plural, one {repairs} other {repair}} it.",
+      "you": "You can repair it.",
+      "nobody": "Nobody in the company can repair it yet."
+    },
+    "release": {
+      "other": "The asset cannot be used until {who} {count, plural, one {puts} other {put}} it back in service.",
+      "you": "The asset cannot be used until you put it back in service.",
+      "nobody": "The asset cannot be used, and nobody can put it back in service yet."
     }
   }
 }

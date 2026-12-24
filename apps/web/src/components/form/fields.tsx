@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
 import { MoneyInput } from "@/components/money-input.js"
@@ -253,10 +254,20 @@ export interface ReadingFieldProps extends KitFieldProps {
   last?: number | undefined
 }
 
-/** A meter reading: the unit as a suffix and the last reading under it. */
+/**
+ * A meter reading: the unit as a suffix and the last reading under it. A lower
+ * one is warned about and still saved: meters are replaced and typed wrong.
+ */
 export const ReadingField = kitField(function ReadingField({ readingType, last, help, ...props }: ReadingFieldProps) {
   const { t } = useTranslation()
-  const lastHint = last === undefined ? undefined : t("form.reading.last", { readingType, value: last })
+  const typed: unknown = useWatch({ name: props.name })
+  const lower = last !== undefined && typeof typed === "number" && typed < last
+  const lastHint = last === undefined ? undefined : (
+    <>
+      <span>{t("form.reading.last", { readingType, value: last })}</span>
+      {lower && <span className="block text-warning-foreground">{t("warnings.METER_READING_DECREASED")}</span>}
+    </>
+  )
   return (
     <QuantityInput
       {...props}

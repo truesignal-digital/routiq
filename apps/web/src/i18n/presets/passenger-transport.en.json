@@ -174,14 +174,12 @@
       }
     },
     "issues": {
-      "newHint": "Describe the fault found on the vehicle. A safety-critical problem grounds the vehicle immediately.",
       "columns": {
         "asset": "Vehicle"
       }
     },
     "fields": {
-      "asset": "Vehicle",
-      "safetyCriticalHint": "The vehicle is grounded from the moment this is filed until it is returned to service."
+      "asset": "Vehicle"
     },
     "actions": {
       "releaseHint": "The vehicle becomes available again. This decision needs someone other than whoever declared the work complete or closed the problem."
@@ -193,6 +191,9 @@
       "success": {
         "assetReleased": "Vehicle returned to service"
       }
+    },
+    "report": {
+      "canDrive": "Can the vehicle drive safely?"
     }
   },
   "history": {
@@ -355,6 +356,13 @@
       "money": {
         "notEnoughTrips": "{window, select, lastMonth {In {month}, only {closed, number} of {total, plural, one {# trip was} other {# trips were}} closed, so it is too early to give a profit.} other {So far in {month}, only {closed, number} of {total, plural, one {# trip is} other {# trips are}} closed, so it is too early to give a profit.}}"
       }
+    }
+  },
+  "nextStep": {
+    "release": {
+      "other": "The vehicle cannot drive until {who} {count, plural, one {puts} other {put}} it back on the road.",
+      "you": "The vehicle cannot drive until you put it back on the road.",
+      "nobody": "The vehicle cannot drive, and nobody can put it back on the road yet."
     }
   }
 }

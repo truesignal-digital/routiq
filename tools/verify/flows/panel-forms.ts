@@ -2,7 +2,7 @@ import type { DriveScript } from "../browser.js";
 
 /**
  * #296: every form opens in a dialog on a computer and a bottom sheet on a
- * phone (ADR-0017), with the list behind it; closing with typed data asks
+ * phone (ADR-0018), with the list behind it; closing with typed data asks
  * first. Read-only: every form is dismissed.
  * Run: pnpm verify drive flow:panel-forms --role director --lang en
  */

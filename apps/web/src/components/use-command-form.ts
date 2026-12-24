@@ -15,8 +15,10 @@ import type { CommandResult } from "@routiq/contracts";
 import { commandClient, type CommandClient } from "@/commands/instance.js";
 import { createCommandIntent } from "@/commands/intent.js";
 import type { CommandName } from "@/commands/labels.js";
-import { notifyCommandSuccess, type NotifyNamespace } from "@/lib/notify.js";
-import type { FormIssue } from "@/components/command-form.js";
+import type { NotifyNamespace } from "@/lib/notify.js";
+import type { CommandFormDone, FormIssue } from "@/components/command-form.js";
+import { useAnnounce } from "../next-step/useAnnounce.js";
+import type { NextStepAsk } from "../next-step/useNextStep.js";
 
 /** The success toast: `<namespace>.notify.success.<message>`. */
 export interface CommandFormSuccess {
@@ -42,6 +44,11 @@ export interface UseCommandFormOptions<Values extends FieldValues, Payload> {
    * intents, so a retry replays them too.
    */
   send?: ((payload: Payload) => Promise<CommandFormSent>) | undefined;
+  /**
+   * What the form knows of the record, for "who acts next" above its buttons
+   * and in the confirmation. Undefined while too little is filled to ask.
+   */
+  next?: ((values: Values) => NextStepAsk | undefined) | undefined;
   /** After the command committed, before the surface closes. */
   onDone?: ((outcome: CommandResult) => void) | undefined;
   onDismiss: () => void;
@@ -52,6 +59,7 @@ export interface CommandFormState<Values extends FieldValues, Payload> {
   form: UseFormReturn<Values, unknown, Payload>;
   /** The schema the form validates with: the field kit reads "required" from it. */
   schema: z.ZodType<Payload, Values>;
+  next: ((values: Values) => NextStepAsk | undefined) | undefined;
   /** Spread onto `<CommandForm>`. */
   formProps: {
     command: CommandName;
@@ -59,6 +67,7 @@ export interface CommandFormState<Values extends FieldValues, Payload> {
     issues: readonly FormIssue[];
     ready: true;
     submitting: boolean;
+    done: CommandFormDone | undefined;
     onSubmit: () => void;
     onDismiss: () => void;
   };
@@ -82,6 +91,7 @@ export function useCommandForm<Values extends FieldValues, Payload>(
   const [intent] = useState(() => createCommandIntent<Payload>(client, command, version));
   const [defaultValues] = useState(options.defaults);
   const [error, setError] = useState<string>();
+  const { done, announce } = useAnnounce();
   const form = useForm<Values, unknown, Payload>({
     resolver: zodResolver(schema, { error: (issue) => issueMessage(t, issue) }),
     defaultValues,
@@ -101,14 +111,9 @@ export function useCommandForm<Values extends FieldValues, Payload>(
     const { outcome } = result;
     const success = typeof options.success === "function" ? options.success(outcome) : options.success;
     const extraLines = "extraLines" in result ? result.extraLines : undefined;
-    notifyCommandSuccess(
-      success.namespace,
-      success.message,
-      outcome.warnings,
-      extraLines === undefined || extraLines.length === 0 ? {} : { extraLines: [...extraLines] },
-    );
+    const stays = await announce({ ...success, outcome, extraLines, next: options.next?.(form.getValues()) });
     options.onDone?.(outcome);
-    onDismiss();
+    if (!stays) onDismiss();
   });
 
   const issues = isSubmitted
@@ -122,12 +127,14 @@ export function useCommandForm<Values extends FieldValues, Payload>(
   return {
     form,
     schema,
+    next: options.next,
     formProps: {
       command,
       error,
       issues,
       ready: true,
       submitting: isSubmitting,
+      done,
       onSubmit: () => void send(),
       onDismiss,
     },

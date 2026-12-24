@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import { Wrench } from "lucide-react";
 import type { Role } from "@routiq/contracts";
 import { maintenanceQueryKey } from "../../maintenance/query-key.js";
@@ -51,4 +52,7 @@ export const maintenanceManifest: WebModuleManifest = {
   historyKinds: ["MAINTENANCE"],
   fields: ["entry.workOrderLink", "assets.attentionGrounding"],
   pageTabs: [],
+  vehicleForms: {
+    "report-issue": lazy(() => import("../../maintenance/VehicleReportProblem.js").then((module) => ({ default: module.VehicleReportProblem }))),
+  },
 };

@@ -78,6 +78,7 @@ import { registerBranchReadRoutes } from "./reads/branches.js";
 import { registerHistoryReadRoutes } from "./reads/history.js";
 import { registerMaintenanceReadRoutes } from "./reads/maintenance.js";
 import { registerApprovalChainReadRoutes } from "./reads/approval-chain.js";
+import { registerNextStepReadRoutes } from "./reads/next-step.js";
 import { registerApprovalThresholdsReadRoutes } from "./reads/approval-thresholds.js";
 import { registerCompanySettingsReadRoutes } from "./reads/company-settings.js";
 import { registerMyDashboardsReadRoutes } from "./reads/my-dashboards.js";
@@ -184,6 +185,7 @@ export function buildServer({
   registerHistoryReadRoutes(app, db, requireAuth);
   registerMaintenanceReadRoutes(app, db, requireAuth);
   registerApprovalChainReadRoutes(app, db, requireAuth);
+  registerNextStepReadRoutes(app, db, requireAuth);
   registerApprovalThresholdsReadRoutes(app, db, requireAuth);
   registerCompanySettingsReadRoutes(app, db, requireAuth);
   registerMyDashboardsReadRoutes(app, db, requireAuth);

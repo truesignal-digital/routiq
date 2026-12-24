@@ -97,7 +97,7 @@ DataTable keeps one implementation. On phone it renders **list rows**, not borde
 
 | Surface | When | Never |
 |---|---|---|
-| **Dialog** (default for every form, [ADR-0017](../../adr/0017-you-read-in-the-side-panel-and-type-in-a-dialog.md)): centred on a computer, bottom sheet on a phone | Recording or editing a fact, and every decision on a record (reject, reverse, cancel, release, deactivate, close period, discard) | A form in the side panel; popover forms; "OK / Annuler" labels |
+| **Dialog** (default for every form, [ADR-0018](../../adr/0018-you-read-in-the-side-panel-and-type-in-a-dialog.md)): centred on a computer, bottom sheet on a phone | Recording or editing a fact, and every decision on a record (reject, reverse, cancel, release, deactivate, close period, discard) | A form in the side panel; popover forms; "OK / Annuler" labels |
 | **Side panel**: right sheet 440 px on a computer, bottom sheet on a phone | Reading one record without leaving the list. A form it starts opens as a dialog over it | Typing |
 | **Page** | Long multi-section capture with drafts/offline (Record a trip, Register a truck); steps + review on phone | Short forms |
 

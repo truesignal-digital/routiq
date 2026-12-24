@@ -186,14 +186,12 @@
       }
     },
     "issues": {
-      "newHint": "Décrivez le défaut constaté sur le véhicule. Un problème critique pour la sécurité immobilise le véhicule immédiatement.",
       "columns": {
         "asset": "Véhicule"
       }
     },
     "fields": {
-      "asset": "Véhicule",
-      "safetyCriticalHint": "Le véhicule est immobilisé dès l'enregistrement et jusqu'à sa remise en service."
+      "asset": "Véhicule"
     },
     "actions": {
       "releaseHint": "Le véhicule redevient disponible. Cette décision demande une autre personne que celle qui a déclaré les travaux terminés ou clos le problème."
@@ -205,6 +203,9 @@
       "success": {
         "assetReleased": "Véhicule remis en service"
       }
+    },
+    "report": {
+      "canDrive": "Le véhicule peut-il rouler sans danger ?"
     }
   },
   "history": {
@@ -368,6 +369,13 @@
       "money": {
         "notEnoughTrips": "{window, select, lastMonth {En {month}, {closed, plural, =0 {aucun voyage sur {total, number} n’a été clôturé} one {seul # voyage sur {total, number} a été clôturé} other {seuls # voyages sur {total, number} ont été clôturés}} : trop tôt pour donner un bénéfice.} other {À ce jour en {month}, {closed, plural, =0 {aucun voyage sur {total, number} n’est clôturé} one {seul # voyage sur {total, number} est clôturé} other {seuls # voyages sur {total, number} sont clôturés}} : trop tôt pour donner un bénéfice.}}"
       }
+    }
+  },
+  "nextStep": {
+    "release": {
+      "other": "Le véhicule ne peut pas rouler tant que {who} ne {count, plural, one {l'a} other {l'ont}} pas remis en service.",
+      "you": "Le véhicule ne peut pas rouler tant que vous ne l'avez pas remis en service.",
+      "nobody": "Le véhicule ne peut pas rouler, et personne ne peut encore le remettre en service."
     }
   }
 }

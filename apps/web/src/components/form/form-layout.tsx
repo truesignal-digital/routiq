@@ -27,6 +27,7 @@ import type { CommandLabelRef } from "@/commands/labels.js"
 import { Form } from "@/components/ui/form"
 import type { CommandFormState } from "@/components/use-command-form.js"
 import { cn } from "@/lib/utils"
+import { WatchedNextStepLine } from "../../next-step/NextStepLine.js"
 import { isRequired } from "./schema-fields.js"
 
 export type { FormLayoutKind } from "@/components/command-form.js"
@@ -263,6 +264,7 @@ export function FormLayout<Values extends FieldValues, Payload>({
       <CommandForm
         {...chrome}
         {...formProps}
+        next={form.next === undefined ? undefined : <WatchedNextStepLine form={form.form} next={form.next} />}
         kind={kind}
         surface={chosenSurface}
         command={command ?? formProps.command}

@@ -1,0 +1,37 @@
+import type { CommandResult, NextStep, NextStepKind } from "@routiq/contracts";
+import type { TFunction } from "i18next";
+
+const actOf = (kind: NextStepKind) =>
+  kind === "REPAIR" ? "repair" : kind === "RELEASE" ? "release" : "decide";
+
+function whoText(t: TFunction, language: string | undefined, step: NextStep): string {
+  const names = step.people.map((person) => person.name);
+  if (step.others > 0) names.push(t("nextStep.others", { count: step.others }));
+  return t("nextStep.who", {
+    names: new Intl.ListFormat(language, { type: "disjunction" }).format(names),
+    role: t(`users.roles.${step.people[0]?.role}`),
+  });
+}
+
+/** One sentence per step still to come: "Nadège E. (Finance) has to approve it." */
+export function nextStepSentences(t: TFunction, language: string | undefined, steps: readonly NextStep[]): string[] {
+  return steps.map((step, index) => {
+    const act = actOf(step.kind);
+    if (step.people.some((person) => person.isYou)) return t(`nextStep.${act}.you`);
+    if (step.people.length === 0) return t(`nextStep.${act}.nobody`);
+    // "Nadège or Paul has to", "Nadège or 2 other people have to": the last name rules the verb.
+    const words = { who: whoText(t, language, step), count: Math.max(step.others, 1) };
+    return t(act === "repair" && index > 0 ? "nextStep.repair.then" : `nextStep.${act}.other`, words);
+  });
+}
+
+/** The server decided the record on the spot: a decision foreseen for it is no longer to come. */
+const DECIDED: ReadonlySet<string> = new Set(["POSTED", "APPROVED", "COMPLETED"]);
+
+export function stepsLeft(steps: readonly NextStep[], outcome: Pick<CommandResult, "recordStatus">): NextStep[] {
+  const decided = outcome.recordStatus !== undefined && DECIDED.has(outcome.recordStatus);
+  return steps.filter((step) => !(decided && actOf(step.kind) === "decide"));
+}
+
+export const needsSomebodyElse = (steps: readonly NextStep[]) =>
+  steps.some((step) => !step.people.some((person) => person.isYou));

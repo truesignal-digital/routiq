@@ -12,7 +12,6 @@ import type {
   createWorkOrderPayload,
   IssueListItem,
   releaseAssetToServicePayload,
-  reportIssuePayload,
   WorkOrderStatus,
 } from "@routiq/contracts";
 import {
@@ -72,9 +71,9 @@ import {
   type CostChoice,
   type CostLineDraft,
 } from "./close-cost.js";
+import { ReportIssueForm } from "./ReportProblemForm.js";
 import { maintenanceQueryKey, useIssues, useWorkOrder } from "./useMaintenance.js";
 
-type ReportIssuePayload = z.infer<typeof reportIssuePayload>;
 type CreateWorkOrderPayload = z.infer<typeof createWorkOrderPayload>;
 type CancelWorkOrderPayload = z.infer<typeof cancelWorkOrderPayload>;
 type ReleaseAssetPayload = z.infer<typeof releaseAssetToServicePayload>;
@@ -239,148 +238,6 @@ function AssetField({
         </SelectContent>
       </Select>
     </div>
-  );
-}
-
-export function ReportIssueForm({
-  pinnedAssetId,
-  pinnedAssetLabel,
-  ...host
-}: MaintenanceFormHost & {
-  /** Opened from a vehicle, the signalement is filed against it alone. */
-  pinnedAssetId?: string | undefined;
-  pinnedAssetLabel?: string | undefined;
-}) {
-  const { t } = useTranslation();
-  const label = useCommandLabel();
-  const { commit, finish, chrome } = useMaintenanceChrome(host);
-  const submission = useCommandSubmission();
-  const client = host.client ?? commandClient;
-  // Minted once per opening: a retry replays the same signalement rather than
-  // filing a second one beside it (§6, offline capture).
-  const issueId = useRef(crypto.randomUUID());
-  const [chosenAssetId, setAssetId] = useState("");
-  const [description, setDescription] = useState("");
-  const [safetyCritical, setSafetyCritical] = useState(false);
-  const [category, setCategory] = useState("");
-  const issueTypes = useCategories("ISSUE_TYPE");
-  const [artifactIds, setArtifactIds] = useState<string[]>([]);
-  const [uploading, setUploading] = useState(false);
-  const intent = useRef<CommandIntent<ReportIssuePayload> | undefined>(undefined);
-
-  const assetId = pinnedAssetId ?? chosenAssetId;
-  const odometer = useOdometerReading(assetId, { id: "issue-odometer", client });
-  const trimmedDescription = description.trim();
-  const ready = !uploading && assetId !== "" && trimmedDescription !== "" && odometer.usable;
-
-  async function submit() {
-    if (!ready) return;
-    const result = await submission.run(() => {
-      intent.current ??= createCommandIntent<ReportIssuePayload>(client, "report-issue", 1);
-      return intent.current.submit(
-        {
-          issueId: issueId.current,
-          assetId,
-          description: trimmedDescription,
-          safetyCritical,
-          // The category's stable code, like every other category reference.
-          ...(category === "" ? {} : { category }),
-        },
-        artifactIds.length > 0 ? { sourceArtifactIds: artifactIds } : {},
-      );
-    });
-    if (!result.ok) return;
-    const reading = await sendOdometer(odometer, "MANUAL", t);
-    await commit("issueReported", [...result.outcome.warnings, ...reading.warnings], reading.extraLines);
-    if (reading.refused !== undefined) notifyCommandError("maintenance", reading.refused);
-    finish();
-  }
-
-  return (
-    <CommandForm
-      {...chrome}
-      title={label("report-issue")}
-      description={t("maintenance.issues.newHint")}
-      error={submission.error}
-      command="report-issue"
-      ready={ready}
-      submitting={submission.submitting}
-      onSubmit={() => void submit()}
-    >
-      {pinnedAssetId === undefined ? (
-        <AssetField id="issue-asset" value={chosenAssetId} onChange={setAssetId} />
-      ) : (
-        <PinnedAssetField assetId={pinnedAssetId} label={pinnedAssetLabel} />
-      )}
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="issue-description">{t("maintenance.fields.description")}</Label>
-        <Textarea
-          id="issue-description"
-          maxLength={500}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-      </div>
-
-      {odometer.field}
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="issue-category">{t("maintenance.fields.category")}</Label>
-        <Select
-          value={category || null}
-          onValueChange={(next) => {
-            const code = (next as string | null) ?? "";
-            setCategory(code);
-            // A kind of fault that is usually dangerous pre-checks the box; the
-            // reporter can still untick it.
-            const picked = issueTypes.data?.find((type) => type.code === code);
-            if (picked !== undefined) setSafetyCritical(picked.defaultSafetyCritical === true);
-          }}
-        >
-          <SelectTrigger
-            id="issue-category"
-            className="w-full"
-            aria-label={t("maintenance.fields.category")}
-          >
-            <SelectValue placeholder={t("maintenance.fields.choose")} />
-          </SelectTrigger>
-          <SelectContent>
-            {(issueTypes.data ?? []).map((type) => (
-              <SelectItem key={type.code} value={type.code}>
-                {localizedLabel(type)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Safety-critical grounds the truck the moment it is filed — the caption
-          says so, because the checkbox is not reversible from this screen. */}
-      <div className="flex items-start gap-2">
-        <Checkbox
-          id="issue-safety"
-          checked={safetyCritical}
-          aria-label={t("maintenance.fields.safetyCritical")}
-          onCheckedChange={(checked) => setSafetyCritical(checked === true)}
-        />
-        <Label htmlFor="issue-safety" className="flex flex-col items-start gap-0.5">
-          <span>{t("maintenance.fields.safetyCritical")}</span>
-          <span className="text-xs font-normal text-muted-foreground">
-            {t("maintenance.fields.safetyCriticalHint")}
-          </span>
-        </Label>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">{t("maintenance.fields.photos")}</span>
-        <FileUpload
-          accept="image/*"
-          onChange={setArtifactIds}
-          onUploadingChange={setUploading}
-        />
-      </div>
-    </CommandForm>
   );
 }
 
@@ -1354,9 +1211,6 @@ export function ReleaseForm({
     </CommandForm>
   );
 }
-
-// The /maintenance screen opens the forms that record a fact in the side
-// panel, as the vehicle does, and keeps the dialog for decisions.
 
 interface DialogHost {
   client?: CommandClient;

@@ -446,24 +446,22 @@ it("adds a note on the vehicle from the all-actions sheet", async () => {
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add note" })).toBeNull());
 });
 
-it("reports a problem with the category's code and its safety default", async () => {
+it("keeps the answer to 'can it drive safely' whatever kind of problem is picked after it", async () => {
   const recorded = await openVehicle(`/assets/${ASSET_ID}`, { role: "DRIVER" });
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "Report a problem" }));
   const form = await screen.findByRole("dialog", { name: "Report a problem" });
-  await user.type(within(form).getByLabelText("Description"), "Brakes pull to the left");
-  await openSelect(user, within(form).getByLabelText("Category"));
-  await user.keyboard("{ArrowDown}{Enter}");
-  // Picking "Brakes" pre-ticked the box: the category's default is safety-critical.
-  await waitFor(() =>
-    expect(form.querySelector('[role="checkbox"][aria-label="Safety-critical"]')?.getAttribute("aria-checked")).toBe("true"),
-  );
+  await user.type(within(form).getByLabelText("What is wrong?"), "Brakes pull to the left");
+  await user.click(within(form).getByRole("radio", { name: "Yes" }));
+  await user.click(within(form).getByRole("button", { name: /More details/ }));
+  // "Brakes" is safety-critical by default in the settings; the person beside the truck answered.
+  await user.click(within(form).getByRole("radio", { name: "Brakes" }));
   await user.click(within(form).getByRole("button", { name: "Report the problem" }));
   await waitFor(() => expect(recorded.commands).toHaveLength(1));
   expect(recorded.commands[0]?.body.payload).toMatchObject({
     assetId: ASSET_ID,
     category: "BRAKES",
-    safetyCritical: true,
+    safetyCritical: false,
   });
 });
 

@@ -1,9 +1,10 @@
 import { openSidebar, type DriveScript, type DriveContext } from "../browser.js";
+import { fillProblem, reportProblem } from "../report-problem.js";
 
 /**
  * The safety-critical mark after the fact (#96), on VH001 (available in the seed).
  *
- * As the driver (default): report a problem without ticking safety-critical,
+ * As the driver (default): report a problem and answer that the truck can drive,
  * open it, Mark as safety-critical → the vehicle is grounded and the History
  * tab says who marked it. As an Administrator (`--role admin`, after the driver
  * run on the same slot): take the mark off with a reason → the vehicle stays
@@ -66,15 +67,13 @@ async function asDriver(ctx: DriveContext): Promise<void> {
     .click();
   let dialog = page.getByRole("dialog", { name: t("Signaler un problème", "Report a problem") });
   await dialog.waitFor();
-  await dialog.getByLabel("Description").fill(DESCRIPTION);
+  await fillProblem(ctx, dialog, { what: DESCRIPTION, canDrive: true });
   await settle(ctx);
-  await shot("report-unticked", {
-    caption: "The driver reports a brake problem and forgets to tick safety-critical",
-    highlight: dialog.getByRole("checkbox", { name: t("Critique pour la sécurité", "Safety-critical") }),
+  await shot("report-can-drive", {
+    caption: "The driver reports a brake problem and answers that the truck can drive",
+    highlight: dialog.getByRole("group", { name: t("Le camion peut-il rouler sans danger ?", "Can the truck drive safely?") }),
   });
-  await dialog.getByRole("button", { name: t("Signaler le problème", "Report the problem") }).click();
-  await page.getByText(t("Problème signalé", "Problem reported")).first().waitFor();
-  await quiet();
+  await reportProblem(ctx, dialog, { what: DESCRIPTION, canDrive: true });
 
   await openTab(ctx, "Maintenance", "Maintenance", "/maintenance");
   await page.getByRole("button", { name: DESCRIPTION }).first().click();
