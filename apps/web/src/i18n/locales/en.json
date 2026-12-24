@@ -4965,5 +4965,45 @@
       "you": "The asset cannot be used until you put it back in service.",
       "nobody": "The asset cannot be used, and nobody can put it back in service yet."
     }
+  },
+  "trace": {
+    "link": "See how we got this",
+    "back": "Back",
+    "loading": "Loading the sum…",
+    "failed": "Could not load the sum. Try again.",
+    "retry": "Try again",
+    "total": "Total",
+    "revenue": "Revenue",
+    "expenses": "Expenses",
+    "companyCosts": "Company costs",
+    "revenueNoVehicle": "Revenue with no vehicle",
+    "rest": "Everything else",
+    "entries": "{count, plural, one {# entry} other {# entries}}",
+    "empty": "No approved entries: {period}.",
+    "fromStore": "From the store",
+    "cancelled": "Cancelled",
+    "partOf": "Part of {amount}",
+    "notCounted": "Not counted yet: {count} to approve",
+    "waitingTitle": "To approve",
+    "otherCurrency": "{count, plural, one {# entry in another currency is not counted.} other {# entries in another currency are not counted.}}",
+    "taxesAndLoans": "Taxes and loans not included.",
+    "entry": {
+      "title": "Entry",
+      "revenue": "Revenue · {category}",
+      "expense": "Expense · {category}",
+      "what": "What for",
+      "paidTo": "Paid to",
+      "from": "Received from",
+      "vehicle": "Vehicle",
+      "date": "Date",
+      "recordedBy": "Recorded by",
+      "approvedBy": "Approved by",
+      "approvedOn": "{name}, on {date}",
+      "toApprove": "To approve",
+      "noApproval": "No approval needed",
+      "receipt": "Receipt",
+      "receiptAlt": "Photo of the receipt",
+      "open": "Open the entry"
+    }
   }
 }

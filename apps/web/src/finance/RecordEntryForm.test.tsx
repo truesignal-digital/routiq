@@ -558,6 +558,7 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     rowVersion: 4,
     reversesEntryId: null,
     recordedBy: { principalId: AUTHOR_ID, displayName: "Amina", scope: "WORKSPACE" },
+    approval: null,
     evidence: { state: "PAYMENT_REFERENCE", artifactCount: 0 },
     assetShareMinor: null,
     assetLinks: null,

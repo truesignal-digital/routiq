@@ -4965,5 +4965,45 @@
       "you": "L'actif ne peut pas servir tant que vous ne l'avez pas remis en service.",
       "nobody": "L'actif ne peut pas servir, et personne ne peut encore le remettre en service."
     }
+  },
+  "trace": {
+    "link": "Voir le calcul",
+    "back": "Retour",
+    "loading": "Chargement du calcul…",
+    "failed": "Impossible de charger le calcul. Réessayez.",
+    "retry": "Réessayer",
+    "total": "Total",
+    "revenue": "Recettes",
+    "expenses": "Dépenses",
+    "companyCosts": "Frais généraux",
+    "revenueNoVehicle": "Recettes sans véhicule",
+    "rest": "Tout le reste",
+    "entries": "{count, plural, one {# écriture} other {# écritures}}",
+    "empty": "Aucune écriture validée : {period}.",
+    "fromStore": "Pris au magasin",
+    "cancelled": "Annulée",
+    "partOf": "Sur un total de {amount}",
+    "notCounted": "Pas encore compté : {count} à approuver",
+    "waitingTitle": "À approuver",
+    "otherCurrency": "{count, plural, one {# écriture dans une autre monnaie n’est pas comptée.} other {# écritures dans une autre monnaie ne sont pas comptées.}}",
+    "taxesAndLoans": "Impôts et emprunts non compris.",
+    "entry": {
+      "title": "Écriture",
+      "revenue": "Recette · {category}",
+      "expense": "Dépense · {category}",
+      "what": "Pour quoi",
+      "paidTo": "Payé à",
+      "from": "Reçu de",
+      "vehicle": "Véhicule",
+      "date": "Date",
+      "recordedBy": "Saisie par",
+      "approvedBy": "Approuvée par",
+      "approvedOn": "{name}, le {date}",
+      "toApprove": "À approuver",
+      "noApproval": "Pas d’approbation nécessaire",
+      "receipt": "Reçu",
+      "receiptAlt": "Photo du reçu",
+      "open": "Ouvrir l’écriture"
+    }
   }
 }

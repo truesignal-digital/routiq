@@ -362,6 +362,7 @@ export function entryDetail(overrides: Partial<FinancialEntryDetail> = {}): Fina
   return {
     ...entryRow(),
     assetShareMinor: null,
+    approval: null,
     assetLinks: null,
     description: null,
     paymentReference: null,
