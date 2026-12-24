@@ -19,7 +19,8 @@ export async function reportProblem(
 
 /** Waits until a form says it is saved, and closes it when it stayed open to say who acts next. */
 export async function leaveConfirmation({ page, t }: Pick<DriveContext, "page" | "t">, saved: RegExp): Promise<void> {
-  await page.getByText(saved).first().waitFor();
+  // Only the form's own answer or its toast: a history list on the page can hold the same words.
+  await page.locator("[role='dialog'] [role='status'], [data-slot='toast']").getByText(saved).first().waitFor();
   const staying = page.getByRole("dialog").filter({ has: page.getByRole("status").filter({ hasText: t("La suite", "What happens next") }) });
   if (!(await staying.first().isVisible())) return;
   await staying.last().getByRole("button", { name: t("Fermer", "Close"), exact: true }).last().click();
