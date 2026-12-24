@@ -65,7 +65,8 @@ export function MoneyCard({
   return (
     <Card data-slot={slot}>
       {title !== undefined && (
-        <CardHeader>
+        // The height the link needs, so the card doesn't move when its data brings one.
+        <CardHeader className="min-h-6">
           <CardTitle>
             <h2>{title}</h2>
           </CardTitle>

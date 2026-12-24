@@ -45,7 +45,8 @@ export function PersonLoginCell({ principalId }: { principalId: string | null })
   if (principalId === null) {
     return <span className="text-muted-foreground">{t("persons.noLogin")}</span>;
   }
-  return <span>{label ?? "…"}</span>;
+  // Wide enough for most names, so the columns after it stay put when the logins arrive.
+  return <span className="sm:inline-block sm:min-w-44">{label ?? "…"}</span>;
 }
 
 /** Opens the form for one login action on one person. */
