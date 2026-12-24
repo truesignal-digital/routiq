@@ -169,12 +169,12 @@ const flow: DriveScript = async ({ page, nav, shot, quiet, t, log, evidenceDir }
     await page.locator("[data-slot='dashboard-home']").waitFor({ timeout: 15_000 });
     await quiet();
     await page.evaluate(() => window.scrollTo(0, 0));
-    // On a phone the "You are viewing" message sits over the header for a few seconds.
-    await page.locator("[data-slot='toast']").waitFor({ state: "hidden", timeout: 15_000 });
     // The pointer still rests where the theme menu was, which can be over the
     // branch pill; move it off the header so a hover colour isn't compared.
     const viewport = page.viewportSize();
     await page.mouse.move((viewport?.width ?? 0) / 2, (viewport?.height ?? 0) / 2);
+    // On a phone the "You are viewing" message sits over the header until its time is up; hovering it stops the clock.
+    await page.locator("[data-slot='toast']").waitFor({ state: "hidden", timeout: 15_000 });
     await page.waitForTimeout(300);
     const state = await readHeader(page);
     const top = await headerPixels(page, state.box);

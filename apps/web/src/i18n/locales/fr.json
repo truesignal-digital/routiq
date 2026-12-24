@@ -4316,7 +4316,7 @@
         },
         "FUEL_PER_KM_HIGH": {
           "title": "{asset} dépense {percent} de plus en carburant par km que la flotte",
-          "detail": "{amount} par km · médiane de la flotte {median}",
+          "detail": "{amount} par km · les autres autour de {median}",
           "action": "Vérifier le carburant"
         }
       },
