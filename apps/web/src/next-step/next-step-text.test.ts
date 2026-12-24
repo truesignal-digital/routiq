@@ -55,6 +55,12 @@ describe("what is left once the server answered", () => {
     expect(stepsLeft([release], { recordStatus: "COMPLETED" })).toEqual([release]);
   });
 
+  it("keeps the approval of a cost that waits beside a finished repair", () => {
+    const cost = (status: "SUBMITTED" | "POSTED") => [{ entityType: "financial_entry" as const, id: "e1", status, warnings: [] }];
+    expect(stepsLeft([approve, release], { recordStatus: "COMPLETED", children: cost("SUBMITTED") })).toEqual([approve, release]);
+    expect(stepsLeft([approve, release], { recordStatus: "COMPLETED", children: cost("POSTED") })).toEqual([release]);
+  });
+
   it("is somebody else's when one step is", () => {
     expect(needsSomebodyElse([])).toBe(false);
     expect(needsSomebodyElse([{ ...approve, people: [{ ...nadege, isYou: true }] }])).toBe(false);

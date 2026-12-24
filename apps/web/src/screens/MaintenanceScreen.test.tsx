@@ -18,7 +18,7 @@ import type {
   UseIssuesParams,
   UseWorkOrdersParams,
 } from "../maintenance/useMaintenance.js";
-import { applyNavigate, useTestSearch } from "../test-router.js";
+import { applyNavigate, resetSearch, useTestSearch } from "../test-router.js";
 
 const WORK_ORDER_ID = "1a2b3c4d-0000-4000-8000-000000000001";
 const ISSUE_ID = "5e6f7a8b-0000-4000-8000-000000000002";
@@ -30,6 +30,7 @@ const WORK_ORDER_REFERENCE = "common.recordNumber.workOrder";
 const mocks = vi.hoisted(() => ({
   submit: vi.fn(),
   toastAdd: vi.fn(),
+  navigate: vi.fn(),
   language: "en",
 }));
 
@@ -53,7 +54,8 @@ const path = vi.hoisted(() => {
 vi.mock("@tanstack/react-router", async () => {
   const { useSyncExternalStore } = await import("react");
   return {
-    useNavigate: () => (options: { to?: string }) => {
+    useNavigate: () => (options: { to?: string; params?: Record<string, string>; search?: unknown }) => {
+      mocks.navigate(options);
       if (typeof options.to === "string") path.set(options.to);
       applyNavigate(options);
     },
@@ -339,7 +341,7 @@ function renderScreen(): void {
 
 /** Opens the row sheet the way an operator does: through the primary cell. */
 async function openSheet(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: WORK_ORDER_REFERENCE }));
+  await user.click(await screen.findByRole("button", { name: /Remplacement des plaquettes de frein/ }));
   return await screen.findByRole("dialog");
 }
 
@@ -354,6 +356,7 @@ function submittedEnvelope(): Record<string, unknown> {
 beforeEach(() => {
   vi.clearAllMocks();
   path.set("/maintenance/work-orders");
+  resetSearch();
   issuedQueries.length = 0;
   issuedIssueQueries.length = 0;
   me = admin;
@@ -409,14 +412,40 @@ describe("MaintenanceScreen — work order queue", () => {
     });
   });
 
-  it("filters the queue to refused work orders through the server (#746)", async () => {
+  const chips = () =>
+    screen.getAllByRole("radio").map((chip) => [chip.textContent, chip.getAttribute("aria-checked")]);
+
+  it("offers four views, and lists what waits for a yes before or after the work", async () => {
     const user = userEvent.setup();
     renderScreen();
     await screen.findByText(WORK_ORDER_REFERENCE);
-    await user.click(screen.getByRole("radio", { name: "maintenance.workOrders.status.REJECTED" }));
-    await waitFor(() => {
-      expect(issuedQueries.at(-1)).toEqual({ status: "REJECTED" });
-    });
+    expect(chips()).toEqual([
+      ["maintenance.filters.all", "true"],
+      ["maintenance.workOrders.filters.open", "false"],
+      ["maintenance.workOrders.filters.toApprove", "false"],
+      ["maintenance.workOrders.status.COMPLETED", "false"],
+    ]);
+    await user.click(screen.getByRole("radio", { name: "maintenance.workOrders.filters.toApprove" }));
+    await waitFor(() => expect(issuedQueries.at(-1)).toEqual({ toApprove: true }));
+    await user.click(screen.getByRole("radio", { name: "maintenance.workOrders.filters.open" }));
+    await waitFor(() => expect(issuedQueries.at(-1)).toEqual({ open: true }));
+  });
+
+  it("opens a link to refused work orders filtered by the server, with a chip that says so (#746)", async () => {
+    resetSearch({ status: "REJECTED" });
+    renderScreen();
+    await screen.findByText(WORK_ORDER_REFERENCE);
+    expect(issuedQueries.at(-1)).toEqual({ status: "REJECTED" });
+    expect(chips().at(-1)).toEqual(["maintenance.workOrders.status.REJECTED", "true"]);
+    expect(chips()).toHaveLength(5);
+  });
+
+  it("opens an older link to submitted orders on the orders to approve", async () => {
+    resetSearch({ status: "SUBMITTED" });
+    renderScreen();
+    await screen.findByText(WORK_ORDER_REFERENCE);
+    expect(issuedQueries.at(-1)).toEqual({ toApprove: true });
+    expect(chips()).toHaveLength(4);
   });
 
   it("owns no branch filter: the shell's switcher is the only branch state", async () => {
@@ -499,6 +528,67 @@ describe("MaintenanceScreen — row sheet", () => {
     expect(
       within(sheet).getByText("maintenance.detail.unavailableTitle"),
     ).toBeTruthy();
+  });
+});
+
+describe("MaintenanceScreen — a finished repair", () => {
+  it("says who puts the vehicle back on the road, asked for whoever did the repair", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: RequestInfo | URL) => {
+        asked.push(String(url));
+        const steps = [{ kind: "RELEASE", people: [{ name: "Awa N.", role: "ADMIN", isYou: false }], others: 0 }];
+        return new Response(JSON.stringify({ steps }), { status: 200 });
+      }),
+    );
+    try {
+      const user = userEvent.setup();
+      const makerId = "bbbb0001-0000-4000-8000-000000000001";
+      workOrderRow = {
+        ...makeWorkOrder("COMPLETED"),
+        completedBy: { principalId: makerId, displayName: "Samuel Tchoumi", scope: "WORKSPACE" },
+      };
+      detail = makeDetail(workOrderRow);
+      renderScreen();
+      const sheet = await openSheet(user);
+      expect(await within(sheet).findByText("nextStep.release.other")).toBeTruthy();
+      expect(within(sheet).queryByText("maintenance.detail.unavailableHint")).toBeNull();
+      const ask = new URL(asked.find((url) => url.includes("/v1/next-step")) ?? "", "http://x").searchParams;
+      expect(Object.fromEntries(ask)).toEqual({
+        after: "approve-work-order-closure",
+        assetId: ASSET_ID,
+        makerId,
+        vehicleStops: "true",
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("MaintenanceScreen — one start per tab", () => {
+  const starts = () =>
+    ["commands.report-issue.label", "commands.create-work-order.label"].filter(
+      (name) => screen.queryByRole("button", { name }) !== null,
+    );
+
+  it("starts a work order from the queue and a problem from the problems", async () => {
+    renderScreen();
+    await screen.findByText(WORK_ORDER_REFERENCE);
+    expect(starts()).toEqual(["commands.create-work-order.label"]);
+    cleanup();
+    path.set("/maintenance/problems");
+    renderScreen();
+    await screen.findByText("Freins qui sifflent en descente");
+    expect(starts()).toEqual(["commands.report-issue.label"]);
+  });
+
+  it("lets a driver, who opens no work order, report a problem from any tab", async () => {
+    me = as("DRIVER");
+    renderScreen();
+    await screen.findByText(WORK_ORDER_REFERENCE);
+    expect(starts()).toEqual(["commands.report-issue.label"]);
   });
 });
 
@@ -707,7 +797,7 @@ describe("MaintenanceScreen — state-driven actions", () => {
 });
 
 describe("MaintenanceScreen — row sheet costs", () => {
-  it("lists pending lines in Costs, marked awaiting review, so the list adds up to Actual cost (#642)", async () => {
+  it("lists pending lines in Costs, marked to approve, so the list adds up to Actual cost (#642)", async () => {
     const user = userEvent.setup();
     detail = {
       ...makeDetail(workOrderRow),
@@ -850,7 +940,7 @@ describe("MaintenanceScreen — commands", () => {
     await user.click(
       within(sheet).getByRole("button", { name: "commands.complete-work-order.label" }),
     );
-    await screen.findByLabelText("maintenance.fields.resolveLinkedIssue");
+    expect(await screen.findByText("maintenance.close.problemFixed")).toBeTruthy();
     await user.click(
       screen.getByRole("button", { name: "commands.complete-work-order.submit" }),
     );
@@ -859,7 +949,7 @@ describe("MaintenanceScreen — commands", () => {
     expect(submittedPayload()["resolveLinkedIssue"]).toBe(true);
   });
 
-  it("sends resolveLinkedIssue false when the box is unticked", async () => {
+  it("leaves the problem open when the answer is that it is not fixed", async () => {
     const user = userEvent.setup();
     renderScreen();
 
@@ -867,7 +957,8 @@ describe("MaintenanceScreen — commands", () => {
     await user.click(
       within(sheet).getByRole("button", { name: "commands.complete-work-order.label" }),
     );
-    await user.click(await screen.findByLabelText("maintenance.fields.resolveLinkedIssue"));
+    await screen.findByText("maintenance.close.problemFixed");
+    await user.click(screen.getByRole("radio", { name: "maintenance.report.no" }));
     await user.click(
       screen.getByRole("button", { name: "commands.complete-work-order.submit" }),
     );
@@ -876,7 +967,7 @@ describe("MaintenanceScreen — commands", () => {
     expect(submittedPayload()["resolveLinkedIssue"]).toBe(false);
   });
 
-  it("offers no linked-issue box on preventive work", async () => {
+  it("does not ask about a problem on preventive work", async () => {
     const user = userEvent.setup();
     workOrderRow = { ...makeWorkOrder("APPROVED"), issue: null };
     detail = makeDetail(workOrderRow);
@@ -887,7 +978,7 @@ describe("MaintenanceScreen — commands", () => {
       within(sheet).getByRole("button", { name: "commands.complete-work-order.label" }),
     );
     await screen.findByText("maintenance.close.recorded");
-    expect(screen.queryByLabelText("maintenance.fields.resolveLinkedIssue")).toBeNull();
+    expect(screen.queryByText("maintenance.close.problemFixed")).toBeNull();
     await user.click(
       screen.getByRole("button", { name: "commands.complete-work-order.submit" }),
     );
@@ -1038,12 +1129,13 @@ describe("MaintenanceScreen — commands", () => {
 
     await waitFor(() => expect(mocks.submit).toHaveBeenCalled());
 
-    const reopened = await screen.findByRole("dialog");
-    await waitFor(() => {
+    // The form closes once the server answered; the sheet is the dialog left.
+    await waitFor(() =>
       expect(
-        within(reopened).getByText("maintenance.workOrders.status.COMPLETED"),
-      ).toBeTruthy();
-    });
+        within(screen.getByRole("dialog")).getByText("maintenance.workOrders.status.COMPLETED"),
+      ).toBeTruthy(),
+    );
+    const reopened = screen.getByRole("dialog");
     expect(
       within(reopened).queryByText("maintenance.workOrders.status.APPROVED"),
     ).toBeNull();
@@ -1060,6 +1152,7 @@ describe("MaintenanceScreen — commands", () => {
 
   it("takes the truck off the road when the answer is that it cannot drive", async () => {
     const user = userEvent.setup();
+    path.set("/maintenance/problems");
     renderScreen();
 
     await user.click(
@@ -1090,6 +1183,7 @@ describe("MaintenanceScreen — commands", () => {
 
   it("opens Report a problem in a dialog, as the vehicle does", async () => {
     const user = userEvent.setup();
+    path.set("/maintenance/problems");
     renderScreen();
 
     await user.click(
@@ -1103,6 +1197,18 @@ describe("MaintenanceScreen — commands", () => {
 });
 
 describe("MaintenanceScreen — signalements tab", () => {
+  it("opens a problem on its vehicle", async () => {
+    const user = userEvent.setup();
+    path.set("/maintenance/problems");
+    renderScreen();
+    await user.click(await screen.findByRole("button", { name: "Freins qui sifflent en descente" }));
+    expect(mocks.navigate).toHaveBeenCalledWith({
+      to: "/assets/$assetId/maintenance",
+      params: { assetId: ASSET_ID },
+      search: { panel: `issue:${ISSUE_ID}` },
+    });
+  });
+
   it("lists issues with their safety and availability state", async () => {
     const user = userEvent.setup();
     renderScreen();
@@ -1146,20 +1252,17 @@ describe("MaintenanceScreen — signalements tab", () => {
       }),
     );
 
-    // Both references are fixed by the row, so neither field can contradict it.
-    const asset = await screen.findByRole("combobox", {
-      name: "maintenance.fields.asset",
-    });
-    expect(asset.getAttribute("data-disabled")).not.toBeNull();
+    // Both references are fixed by the row, so neither can be changed.
+    const form = await screen.findByRole("dialog", { name: "commands.create-work-order.label" });
+    expect(within(form).getByText("Freins qui sifflent en descente")).toBeTruthy();
+    expect(within(form).queryByRole("combobox", { name: "maintenance.fields.asset" })).toBeNull();
     await user.type(
-      screen.getByLabelText("maintenance.fields.description"),
+      screen.getByLabelText("maintenance.create.what"),
       "Changer les plaquettes",
     );
-    // The expected cost is required: the approval threshold is read against it.
     const submitButton = screen.getByRole("button", {
       name: "commands.create-work-order.submit",
     });
-    expect(submitButton.hasAttribute("disabled")).toBe(true);
     await user.type(screen.getByLabelText("maintenance.fields.expectedCost"), "45000");
     await user.click(submitButton);
 

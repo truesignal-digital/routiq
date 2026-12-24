@@ -32,6 +32,7 @@ const thresholds: ApprovalThresholdsResponse = {
   version: 12,
   recordingThresholdMinor: 100_000,
   financeCeilingMinor: 1_000_000,
+  workOrderThresholdMinor: 100_000,
   roles: [
     {
       role: "DIRECTOR",
@@ -99,26 +100,117 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("ApprovalSettings (#354)", () => {
-  it("states the company's chain in plain words, then what each role's own entries meet", () => {
+  const lines = (list: HTMLElement) =>
+    within(list).getAllByRole("listitem").map((item) => plain(item.textContent));
+
+  it("states each rule once in plain words, then only what departs from it", () => {
     renderSettings(recordingClient(saved).client);
 
-    const summary = screen.getByRole("list", { name: "The approval chain" });
-    expect(within(summary).getAllByRole("listitem").map((item) => plain(item.textContent))).toEqual([
+    expect(lines(screen.getByRole("list", { name: "Expenses and revenue" }))).toEqual([
       "Up to 100 000 FCFA: posts directly",
       "Up to 1 000 000 FCFA: Finance approves",
       "Above 1 000 000 FCFA: the Director approves",
     ]);
-
-    const finance = screen.getByRole("list", { name: "Finance" });
-    expect(within(finance).getAllByRole("listitem").map((item) => plain(item.textContent))).toEqual([
-      "Up to 100 000 FCFA: posts directly",
-      "Up to 1 000 000 FCFA: another Finance member or the Director approves",
-      "Above 1 000 000 FCFA: the Director approves",
+    expect(lines(screen.getByRole("list", { name: "Work orders" }))).toEqual([
+      "Up to 100 000 FCFA: nobody has to approve it",
+      "Above 100 000 FCFA: an Administrator or the Director approves",
+    ]);
+    // The Administrator meets the company's own rule, so the screen does not say it again.
+    expect(lines(screen.getByRole("list", { name: "Exceptions" }))).toEqual([
+      "Nobody approves their own entry or work order.",
+      "Director: never waits, for an entry or a work order",
+      "Finance: another Finance member or the Director approves",
     ]);
     expect(screen.getByText("Emilienne Mbarga changed them on 5 October 2026.")).toBeTruthy();
   });
 
-  it("sends both bands through update-approval-threshold v2, against the bands it read", async () => {
+  it("lists a branch's own amount and a role with its own chain among the exceptions", () => {
+    mocks.useApprovalThresholds.mockReturnValue({
+      data: {
+        ...thresholds,
+        roles: [
+          {
+            role: "TECHNICIAN",
+            chains: [
+              {
+                commandType: "record-expense",
+                steps: [
+                  { upToMinor: 20_000, outcome: "POSTS_DIRECTLY" },
+                  { upToMinor: null, outcome: "DIRECTION_APPROVES" },
+                ],
+              },
+            ],
+          },
+        ],
+        overrides: [
+          {
+            commandType: "create-work-order",
+            branchName: "Douala",
+            categoryCode: null,
+            amountMinMinor: null,
+            amountMaxMinor: 50_000,
+            requiredRole: "TECHNICIAN",
+          },
+        ],
+      },
+      isPending: false,
+      isError: false,
+    });
+    renderSettings(recordingClient(saved).client);
+
+    expect(lines(screen.getByRole("list", { name: "Exceptions" }))).toEqual([
+      "Nobody approves their own entry or work order.",
+      "Technician: Up to 20 000 FCFA: posts directly · Above 20 000 FCFA: the Director approves",
+      "Work orders, Douala: Technician up to 50 000 FCFA",
+    ]);
+  });
+
+  it("neither shows nor asks for a work-order limit the company does not have", async () => {
+    mocks.useApprovalThresholds.mockReturnValue({
+      data: { ...thresholds, workOrderThresholdMinor: null },
+      isPending: false,
+      isError: false,
+    });
+    const { client, seen } = recordingClient(saved);
+    renderSettings(client);
+    expect(screen.queryByRole("list", { name: "Work orders" })).toBeNull();
+
+    const form = await openForm();
+    expect(within(form).queryByLabelText("Work orders need nobody up to")).toBeNull();
+    await retype(within(form).getByLabelText("Posts directly up to"), "150000");
+    await userEvent.click(within(form).getByRole("button", { name: "Save thresholds" }));
+    expect(seen).toMatchObject([
+      { version: 3, payload: { recordingThresholdMinor: 150_000, financeCeilingMinor: 1_000_000 } },
+    ]);
+    expect(seen[0]).not.toHaveProperty("payload.workOrderThresholdMinor");
+  });
+
+  it("moves the work-order limit alone, and announces it to nobody", async () => {
+    const { client, seen } = recordingClient(saved);
+    renderSettings(client);
+    const form = await openForm();
+
+    await retype(within(form).getByLabelText("Work orders need nobody up to"), "250000");
+    expect(lines(within(form).getByRole("list", { name: "Work orders" }))).toEqual([
+      "Up to 250 000 FCFA: nobody has to approve it",
+      "Above 250 000 FCFA: an Administrator or the Director approves",
+    ]);
+    expect(within(form).queryByText(/will see the new rules/)).toBeNull();
+    await userEvent.click(within(form).getByRole("button", { name: "Save thresholds" }));
+
+    expect(seen).toMatchObject([
+      {
+        version: 3,
+        payload: {
+          recordingThresholdMinor: 100_000,
+          financeCeilingMinor: 1_000_000,
+          workOrderThresholdMinor: 250_000,
+        },
+      },
+    ]);
+  });
+
+  it("sends the money bands through update-approval-threshold v3, against the bands it read", async () => {
     const { client, seen } = recordingClient(saved);
     renderSettings(client);
     const form = await openForm();
@@ -130,7 +222,7 @@ describe("ApprovalSettings (#354)", () => {
     expect(seen).toMatchObject([
       {
         name: "update-approval-threshold",
-        version: 2,
+        version: 3,
         envelope: { expectedVersion: 12 },
         payload: { recordingThresholdMinor: 150_000, financeCeilingMinor: 2_000_000 },
       },
@@ -142,6 +234,7 @@ describe("ApprovalSettings (#354)", () => {
   it("tells Direction, before saving, who will see the new rules", async () => {
     renderSettings(recordingClient(saved).client);
     const form = await openForm();
+    await retype(within(form).getByLabelText("Posts directly up to"), "150000");
     expect(
       within(form).getByText(
         "Administrator, Finance, Cashier, Technician, and Driver members will see the new rules on their next screen.",

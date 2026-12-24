@@ -540,8 +540,8 @@ export async function seedLittoralVoyages() {
     { clientOccurredAt: at(-3, "16:20") },
   );
 
-  // No amount bounds on create-work-order in the defaults, so the order lands
-  // APPROVED; the approval stays in case a workspace's rules hold it.
+  // Above the work-order limit, so the order waits for Direction. A workspace
+  // with a higher limit of its own approves it on the spot.
   const steeringOrder = await runCommand(
     paul,
     "create-work-order:minibus:steering",

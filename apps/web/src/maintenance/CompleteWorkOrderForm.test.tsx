@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { CommandResult, WorkOrderDetail } from "@routiq/contracts";
+import type { CommandResult, NextStepResponse, WorkOrderDetail } from "@routiq/contracts";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { assetDetailQueryKey } from "../assets/useAssetDetail.js";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import type { CommandClient, SubmitResult } from "../commands/client.js";
@@ -380,7 +381,7 @@ describe("who may put money on the close", () => {
 });
 
 describe("after the close", () => {
-  it("says it went for review only when something waits for review", async () => {
+  it("says the cost waits for approval only when it does", async () => {
     const client = recordingClient({
       children: [{ entityType: "financial_entry", id: "e1", status: "SUBMITTED", warnings: [] }],
     });
@@ -390,7 +391,7 @@ describe("after the close", () => {
 
     await waitFor(() => expect(mocks.toastAdd).toHaveBeenCalled());
     expect(mocks.toastAdd.mock.calls[0]![0]).toMatchObject({
-      title: "Work completed. Sent for review.",
+      title: "Work completed. The cost still has to be approved.",
     });
   });
 
@@ -406,7 +407,7 @@ describe("after the close", () => {
     expect(mocks.toastAdd.mock.calls[0]![0]).toMatchObject({ title: "Work completed" });
   });
 
-  it("says it went for review when the close itself is held", async () => {
+  it("says the work waits for approval when the close itself is held", async () => {
     const client = recordingClient({ recordStatus: "COMPLETION_SUBMITTED" });
     const { panel } = renderForm(client);
     await userEvent.click(within(panel).getByRole("button", { name: "No cost" }));
@@ -414,7 +415,91 @@ describe("after the close", () => {
 
     await waitFor(() => expect(mocks.toastAdd).toHaveBeenCalled());
     expect(mocks.toastAdd.mock.calls[0]![0]).toMatchObject({
-      title: "Work completed. Sent for review.",
+      title: "Work completed. It still has to be approved.",
     });
+  });
+});
+
+describe("who acts on a finished repair", () => {
+  const asked: string[] = [];
+  let answer: NextStepResponse;
+
+  beforeEach(() => {
+    asked.length = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (!url.startsWith("/v1/next-step?")) return new Response("{}", { status: 404 });
+      asked.push(url);
+      return Response.json(answer);
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function renderOn(state: "GROUNDED" | "AVAILABLE", client: CommandClient, workOrder = ref) {
+    const onDone = vi.fn();
+    const onDismiss = vi.fn();
+    const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+    queryClient.setQueryData(assetDetailQueryKey(sessionIdentity.workspaceSlug, ASSET_ID), {
+      id: ASSET_ID,
+      availability: { state },
+      lastReading: null,
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MeCtx.Provider value={me("TECHNICIAN")}>
+          <Sheet open>
+            <SheetContent>
+              <CompleteWorkOrderForm
+                surface="panel"
+                workOrder={workOrder}
+                client={client}
+                onDone={onDone}
+                onDismiss={onDismiss}
+              />
+            </SheetContent>
+          </Sheet>
+        </MeCtx.Provider>
+      </QueryClientProvider>,
+    );
+    return { panel: screen.getByRole("dialog"), onDone, onDismiss };
+  }
+
+  const costSubmitted = {
+    children: [{ entityType: "financial_entry" as const, id: "e1", status: "SUBMITTED" as const, warnings: [] }],
+  };
+
+  it("names them before sending and stays open on them after", async () => {
+    answer = {
+      steps: [
+        { kind: "DECIDE_ENTRY", people: [{ name: "Nadège E.", role: "FINANCE", isYou: false }], others: 0 },
+        { kind: "RELEASE", people: [{ name: "Boris T.", role: "ADMIN", isYou: false }], others: 0 },
+      ],
+    };
+    const { panel, onDone, onDismiss } = renderOn("GROUNDED", recordingClient(costSubmitted));
+    // Nothing is asked until the closer said what the repair cost.
+    expect(asked).toHaveLength(0);
+    await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "450000");
+    expect(await within(panel).findByText(/Nadège E\. \(Finance\) has to approve it\./)).toBeTruthy();
+    await waitFor(() => expect(asked.at(-1)).toContain("costLineMinor=450000"));
+    expect(asked.at(-1)).toContain("vehicleStops=true");
+
+    await userEvent.click(submitButton(panel));
+    expect(await within(panel).findByText("Work completed. The cost still has to be approved.")).toBeTruthy();
+    expect(within(panel).getByText("Nadège E. (Finance) has to approve it.")).toBeTruthy();
+    expect(within(panel).queryByRole("button", { name: "Complete work" })).toBeNull();
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("does not send the truck back on the road when its problem is not fixed", async () => {
+    answer = { steps: [] };
+    mocks.detail = makeDetail();
+    const { panel } = renderOn("GROUNDED", recordingClient(), { ...ref, issueId: "00000000-0000-4000-8000-000000000080" });
+    await userEvent.click(within(panel).getByRole("button", { name: "No cost" }));
+    await waitFor(() => expect(asked.at(-1)).toContain("vehicleStops=true"));
+    await userEvent.click(within(panel).getByRole("radio", { name: "No" }));
+    await waitFor(() => expect(asked.at(-1)).not.toContain("vehicleStops"));
   });
 });

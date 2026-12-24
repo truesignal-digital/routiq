@@ -55,7 +55,7 @@ export const maintenanceManifest: WebModuleManifest = {
   pageTabs: [],
   actions: {
     problem: { form: lazyScreen(() => import("../../maintenance/ReportProblemForm.js"), "ReportIssueForm"), needs: ["ASSETS"] },
-    repair: { form: lazyScreen(() => import("../../maintenance/MaintenanceDialogs.js"), "CreateWorkOrderForm"), needs: ["ASSETS"] },
+    repair: { form: lazyScreen(() => import("../../maintenance/CreateWorkOrderForm.js"), "CreateWorkOrderForm"), needs: ["ASSETS"] },
     "finish-repair": {
       form: lazyScreen(() => import("../../maintenance/FinishRepair.js"), "FinishRepair"),
       needs: ["ASSETS"],

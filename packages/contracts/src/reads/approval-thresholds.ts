@@ -24,17 +24,19 @@ export const approvalRuleOverride = z.object({
 });
 
 /**
- * `GET /v1/approval-thresholds`, Direction only (#354): the two bands of the
- * money chain, what each role's own entries now do, the exceptions the bands
+ * `GET /v1/approval-thresholds` (#354): the two bands of the money chain, the
+ * work-order limit, what each role's own entries now do, the exceptions the bands
  * leave alone, who is told when they move, and the last change.
  */
 export const approvalThresholdsResponse = z.object({
   currency: z.string(),
-  /** The envelope's `expectedVersion` for `update-approval-threshold` v2. */
+  /** The envelope's `expectedVersion` for `update-approval-threshold` v2 and v3. */
   version: z.number().int(),
   /** Null when the workspace has no such band (rules edited by hand). */
   recordingThresholdMinor: moneyMinor.nullable(),
   financeCeilingMinor: moneyMinor.nullable(),
+  /** Up to it a work order needs nobody. Null with the Maintenance module off, too. */
+  workOrderThresholdMinor: moneyMinor.nullable(),
   roles: z.array(roleApprovalChain),
   overrides: z.array(approvalRuleOverride),
   /** The roles that see the rules notice after a change (#422). */

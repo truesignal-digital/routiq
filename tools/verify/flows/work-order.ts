@@ -34,14 +34,13 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await page.getByRole("menuitem", { name: new RegExp(`^${t("Créer un ordre de travail", "Create work order")}`) }).click();
   let dialog = page.getByRole("dialog");
   await dialog.waitFor();
-  const description = dialog.getByLabel("Description");
-  if ((await description.inputValue()) === "") await description.fill("Refit the rear mudguard bracket");
+  await dialog.getByLabel(t("Qu'est-ce qu'il faut réparer ?", "What has to be repaired?")).fill("Refit the rear mudguard bracket");
   await dialog.getByLabel(t("Coût prévu", "Expected cost")).fill("60000");
   await shot("new-work-order", { caption: "A work order is created from the reported problem" });
   await dialog.getByRole("button", { name: t("Créer l'ordre de travail", "Create the work order") }).click();
   await page.getByText(t("Ordre de travail ouvert", "Work order opened")).first().waitFor();
   await quiet();
-  await shot("work-order-opened", { caption: "The work order is open" });
+  await shot("work-order-opened", { caption: "The work order is open, and the form says who acts next" });
 
   const orders = await apiGet(`/v1/work-orders?assetId=${asset.id}`);
   const order = ((orders.body as { items?: Array<{ id: string; number: number; status: string; issue: { id: string } | null }> }).items ?? []).find((o) => o.issue?.id === issue.id);
@@ -57,7 +56,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await page.getByRole("button", { name: new RegExp(`^${t("Actions pour", "Actions for")} .*${orderRef}`) }).click();
   await page.getByRole("menuitem", { name: new RegExp(`^${t("Terminer les travaux", "Complete work")}`) }).click();
   dialog = page.getByRole("dialog");
-  await dialog.getByLabel(t("Compte rendu", "Work summary")).fill("Bracket replaced, mudguard refitted");
+  await dialog.getByLabel(t("Ce qui a été fait", "What was done")).fill("Bracket replaced, mudguard refitted");
   await dialog.getByLabel(t("Combien a coûté la réparation ?", "How much did the repair cost?")).fill("55000");
   await shot("complete-with-cost", { caption: "Completing asks for the cost: 55 000 FCFA" });
   await dialog.getByRole("button", { name: t("Terminer les travaux", "Complete work") }).click();

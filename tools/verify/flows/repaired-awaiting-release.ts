@@ -1,6 +1,7 @@
 import type { Page } from "playwright-core";
 import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browser.js";
 import { resolveAccount } from "../accounts.js";
+import { leaveConfirmation } from "../report-problem.js";
 
 /**
  * VH003's brake repair from grounded to released (#92): the technician
@@ -38,11 +39,11 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await status.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
   const dialog = page.getByRole("dialog").last();
   await dialog.waitFor();
-  await dialog.getByLabel(t("Compte rendu", "Work summary")).fill("Brake lines bled, pressure sensor replaced");
+  await dialog.getByLabel(t("Ce qui a été fait", "What was done")).fill("Brake lines bled, pressure sensor replaced");
   const noCost = dialog.getByRole("button", { name: t("Aucun coût", "No cost"), exact: true });
   if ((await noCost.count()) > 0) await noCost.first().click();
   await dialog.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
-  await page.getByText(new RegExp(`^${t("Travaux terminés", "Work completed")}`)).first().waitFor();
+  await leaveConfirmation({ page, t }, new RegExp(`^${t("Travaux terminés", "Work completed")}`));
   await quiet();
   // Completing leaves the work order's record panel open over the header.
   for (let i = 0; i < 3 && (await page.getByRole("dialog").count()) > 0; i += 1) {

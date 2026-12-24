@@ -195,7 +195,6 @@
   },
   "maintenance": {
     "workOrders": {
-      "newHint": "Open a work order on a truck, with or without a problem behind it.",
       "columns": {
         "asset": "Truck"
       }
@@ -221,12 +220,8 @@
     },
     "overview": {
       "offRoad": {
-        "question": "Are repairs keeping trucks off the road longer? Truck-days in the workshop or grounded.",
         "column": "{month}: {days, plural, one {# truck-day} other {# truck-days}} off the road",
         "columnPartial": "{month} (so far): {days, plural, one {# truck-day} other {# truck-days}} off the road"
-      },
-      "summary": {
-        "grounded": "{grounded, plural, =0 {No truck is off the road.} one {# truck is off the road.} other {# trucks are off the road.}}"
       }
     },
     "report": {

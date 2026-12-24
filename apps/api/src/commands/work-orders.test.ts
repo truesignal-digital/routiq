@@ -611,7 +611,8 @@ describe("work-order commands", () => {
             commandType: "create-work-order",
             categoryCode: null,
             branchId,
-            amountMinMinor: 100_000n,
+            // Below the company's own 100 000 limit, so only the branch rule can hold the order.
+            amountMinMinor: 50_000n,
             amountMaxMinor: null,
             requiredRole: "ADMIN",
             createdByCommandId: null,
@@ -626,7 +627,7 @@ describe("work-order commands", () => {
           workOrderId: randomUUID(),
           assetId,
           description: "Hors règle",
-          expectedCostMinor: 500_000,
+          expectedCostMinor: 80_000,
         });
         expect(ignored.json()).toMatchObject({ recordStatus: "APPROVED" });
       } finally {
@@ -639,7 +640,7 @@ describe("work-order commands", () => {
           workOrderId: randomUUID(),
           assetId,
           description: "Sous la règle de Douala",
-          expectedCostMinor: 500_000,
+          expectedCostMinor: 80_000,
         });
         expect(held.json()).toMatchObject({ recordStatus: "SUBMITTED" });
       } finally {

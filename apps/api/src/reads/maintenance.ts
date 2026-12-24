@@ -5,6 +5,7 @@ import {
   maintenanceSummary,
   maintenanceSummaryQuery,
   OPEN_WORK_ORDER_STATUSES,
+  WORK_ORDER_TO_APPROVE_STATUSES,
   workOrderDetail,
   workOrderListQuery,
   workOrderListResponse,
@@ -348,7 +349,7 @@ export function registerMaintenanceReadRoutes(
         if (!parsedQuery.success) {
           return reply.status(400).send({ error: { code: "VALIDATION_FAILED" } });
         }
-        const { status, open, branchId, assetId, cursor, limit } = parsedQuery.data;
+        const { status, open, toApprove, branchId, assetId, cursor, limit } = parsedQuery.data;
 
         const result = await read(async (tx) => {
           const decodedCursor = cursor
@@ -373,6 +374,12 @@ export function registerMaintenanceReadRoutes(
             const openStatuses = [...OPEN_WORK_ORDER_STATUSES];
             conditions.push(
               open ? inArray(workOrders.status, openStatuses) : notInArray(workOrders.status, openStatuses),
+            );
+          }
+          if (toApprove !== undefined) {
+            const waiting = [...WORK_ORDER_TO_APPROVE_STATUSES];
+            conditions.push(
+              toApprove ? inArray(workOrders.status, waiting) : notInArray(workOrders.status, waiting),
             );
           }
           if (assetId) conditions.push(eq(workOrders.assetId, assetId));

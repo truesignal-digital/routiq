@@ -101,7 +101,7 @@ describe("Maintenance › Overview (#665)", () => {
     expect(linkOf("Off the road")).toBe("/assets/list?availability=GROUNDED");
     expect(linkOf("Work orders open")).toBe("/maintenance/work-orders?only=open");
     expect(linkOf("Repair cost")).toBe("/maintenance/work-orders?status=COMPLETED");
-    expect(screen.getByText("1 waiting approval · 0 waiting sign-off")).toBeTruthy();
+    expect(screen.getByText("1 to approve")).toBeTruthy();
   });
 
   it("drops the repair cost tile for a role the server withholds it from", async () => {
@@ -114,11 +114,18 @@ describe("Maintenance › Overview (#665)", () => {
     const { container } = renderWith(SUMMARY);
     await screen.findByText("VH006 · Brakes squeal");
     const rows = [...container.querySelectorAll("[data-slot=to-do-row]")].map((row) => row.querySelector("p")?.textContent);
-    expect(rows).toEqual(["VH006 · Brakes squeal", "1 work order waits for approval", "VH001 · Left mirror broken"]);
+    expect(rows).toEqual(["VH006 · Brakes squeal", "1 work order to approve", "VH001 · Left mirror broken"]);
     const todo = within(container.querySelector("[data-slot=to-do-list]") as HTMLElement);
     expect(todo.getAllByRole("link", { name: "Triage" })[0]?.getAttribute("href")).toBe(
       "/assets/asset-i2/maintenance?panel=issue%3Ai2",
     );
+  });
+
+  it("counts the work orders to approve once, before and after the work, and opens that list", async () => {
+    renderWith({ ...SUMMARY, waitingCompletion: 2 });
+    await screen.findByText("3 work orders to approve");
+    expect(screen.getByText("3 to approve")).toBeTruthy();
+    expect(linkOf("Open")).toBe("/maintenance/work-orders?only=to-approve");
   });
 
   it("shows no revenue and no profit: repair cost comes from work orders only", async () => {
@@ -141,8 +148,8 @@ describe("Maintenance › Overview (#665)", () => {
     await vi.waitFor(() => expect(container.querySelector("[data-slot=days-off-road]")).toBeNull());
   });
 
-  it("puts the summary notice over the tiles, with a grounding as the big change (#667)", async () => {
-    renderWith({
+  it("says each figure once: the tiles, then what they were counted from, and no summary over them", async () => {
+    const { container } = renderWith({
       ...SUMMARY,
       notice: {
         today: "2026-10-09",
@@ -155,10 +162,9 @@ describe("Maintenance › Overview (#665)", () => {
       },
     });
     await screen.findByText("Repair time and cost over the last 90 days, from 4 completed work orders.");
-    screen.getByRole("button", { name: "Show summary" }).click();
-    const region = await screen.findByRole("region", { name: "Summary" });
-    expect(region.textContent).toContain("2 problems are open, 1 of them safety-critical.");
-    expect(region.textContent).toContain("1 vehicle is off the road.");
-    expect(region.textContent).toContain("VH003 was grounded on 7 October and is still off the road.");
+    expect(container.querySelector("[data-slot=overview-summary]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show summary" })).toBeNull();
+    // The vehicle off the road is named by its tile.
+    expect(screen.getByText("VH003 · since 1 October 2026")).toBeTruthy();
   });
 });

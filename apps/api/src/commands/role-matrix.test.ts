@@ -156,4 +156,16 @@ describe("role × command matrix (docs/reference/roles-and-access.md)", () => {
       expect(withRule, command).toEqual(rolesOf(row).sort());
     }
   });
+
+  it("holds a work order at the same amount as an expense, and leaves Direction's own free", () => {
+    const rules = defaultApprovalRules(randomUUID());
+    const of = (command: string) =>
+      rules
+        .filter((rule) => rule.commandType === command && ["DIRECTOR", "ADMIN", "TECHNICIAN"].includes(rule.requiredRole))
+        .map((rule) => `${rule.requiredRole}:${rule.amountMaxMinor ?? "*"}`)
+        .sort();
+    expect(of("create-work-order")).toEqual(["ADMIN:100000", "DIRECTOR:*", "DIRECTOR:100000", "TECHNICIAN:100000"]);
+    expect(of("create-work-order")).toEqual(of("record-expense"));
+    expect(of("complete-work-order")).toEqual(["ADMIN:*", "DIRECTOR:*", "TECHNICIAN:*"]);
+  });
 });

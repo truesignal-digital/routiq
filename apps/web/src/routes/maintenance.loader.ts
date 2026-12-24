@@ -1,12 +1,12 @@
-import type { IssueStatus, WorkOrderStatus } from "@routiq/contracts";
+import type { IssueStatus } from "@routiq/contracts";
 import { categoriesQueryOptions } from "../categories/useCategories.js";
 import {
   issueListParams,
   issuesQueryOptions,
   maintenanceSummaryQueryOptions,
   workOrdersQueryOptions,
-  type UseWorkOrdersParams,
 } from "../maintenance/useMaintenance.js";
+import { workOrderListParams, type WorkOrderSearch } from "../maintenance/status.js";
 import { fleetUsageQueryOptions, PAGE_USAGE_RANGE } from "../overview/useFleetUsage.js";
 import { ambientBranchId } from "../shell/branch-context.js";
 import { scopedParams } from "../shell/branch-scope.js";
@@ -42,17 +42,10 @@ export async function maintenanceProblems(args: LoaderArgs & { deps: { status?: 
   await ensureList(client, issuesQueryOptions(slug, scopedParams(issueListParams(status === undefined ? {} : { status }), branch)));
 }
 
-/** The Work orders tab under the URL's status, or the orders still open. */
+/** The Work orders tab under the view the URL names. */
 export async function maintenanceWorkOrders(
-  args: LoaderArgs & { deps: { status?: WorkOrderStatus | undefined; only?: "open" | undefined } },
+  args: LoaderArgs & { deps: WorkOrderSearch },
 ): Promise<void> {
   const { client, slug, branch } = await scope(args);
-  const { status, only } = args.deps;
-  await ensureList(
-    client,
-    workOrdersQueryOptions(
-      slug,
-      scopedParams<UseWorkOrdersParams>({ ...(status === undefined ? {} : { status }), ...(only === "open" ? { open: true } : {}) }, branch),
-    ),
-  );
+  await ensureList(client, workOrdersQueryOptions(slug, scopedParams(workOrderListParams(args.deps), branch)));
 }

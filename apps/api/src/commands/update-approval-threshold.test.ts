@@ -228,10 +228,11 @@ describe("update-approval-threshold.v1", () => {
 
 /**
  * #47 spec finding: work-order thresholds must be reachable through the tenant
- * configuration path, not only by inserting rules. Their catalog defaults are
- * unbounded, so the first threshold turns them into a band. Only DIRECTOR keeps
- * an unbounded rule beside its band, the way record-expense ships (#412): an
- * Administrateur's own order above the band waits like the workshop's.
+ * configuration path, not only by inserting rules. Creation ships with the
+ * expense limit; completion ships unbounded, so its first threshold turns the
+ * defaults into a band. Only DIRECTOR keeps an unbounded rule beside its band,
+ * the way record-expense ships (#412): an Administrateur's own order above the
+ * band waits like the workshop's.
  */
 describe("update-approval-threshold.v1 for the work-order pair", () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -305,11 +306,17 @@ describe("update-approval-threshold.v1 for the work-order pair", () => {
       );
   }
 
-  it("never holds a work order until a threshold is configured", async () => {
-    expect(await createStatus(mechanicToken, 5_000_000)).toBe("APPROVED");
+  it("holds an order above 100 000 XAF before anyone sets a threshold, except Direction's own", async () => {
+    for (const token of [mechanicToken, managerToken]) {
+      expect(await createStatus(token, 0)).toBe("APPROVED");
+      expect(await createStatus(token, 100_000)).toBe("APPROVED");
+      expect(await createStatus(token, 100_001)).toBe("SUBMITTED");
+    }
+    expect(await createStatus(adminToken, 100_000)).toBe("APPROVED");
+    expect(await createStatus(adminToken, 5_000_000)).toBe("APPROVED");
   });
 
-  it("turns the unbounded defaults into a band on first configuration", async () => {
+  it("moves the default band when the company sets its own", async () => {
     const response = await post(adminToken, "update-approval-threshold", {
       commandType: "create-work-order",
       amountMaxMinor: 200_000,
@@ -347,7 +354,10 @@ describe("update-approval-threshold.v1 for the work-order pair", () => {
     expect(await createStatus(mechanicToken, 700_000)).toBe("SUBMITTED");
   });
 
-  it("holds a completion above the configured band", async () => {
+  it("turns completion's unbounded defaults into a band on first configuration", async () => {
+    expect(
+      (await rulesFor("complete-work-order")).every((rule) => rule.amountMaxMinor === null),
+    ).toBe(true);
     expect(
       (
         await post(adminToken, "update-approval-threshold", {
@@ -356,6 +366,11 @@ describe("update-approval-threshold.v1 for the work-order pair", () => {
         })
       ).statusCode,
     ).toBe(200);
+    expect(
+      (await rulesFor("complete-work-order"))
+        .map((rule) => `${rule.requiredRole}:${rule.amountMaxMinor ?? "∞"}`)
+        .sort(),
+    ).toEqual(["ADMIN:50000", "DIRECTOR:50000", "DIRECTOR:∞", "TECHNICIAN:50000"]);
 
     const workOrderId = randomUUID();
     await post(mechanicToken, "create-work-order", {
