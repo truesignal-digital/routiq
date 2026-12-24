@@ -185,7 +185,6 @@ function SheetForm({
   /** Which of the two submit affordances is running, for its own label. */
   const [closing, setClosing] = useState(false);
   const [showReadings, setShowReadings] = useState(false);
-  const [showSegments, setShowSegments] = useState(initialTemplate === "haulage");
 
   const formSchema = useMemo(() => {
     const required = t("form.errors.required");
@@ -400,9 +399,7 @@ function SheetForm({
       setValue("seatsSold", "");
       setValue("seatsAvailable", "");
       legs.forEach((_, index) => setValue(`legs.${index}.passengerCount`, ""));
-      if (getValues("extraSegments").length === 0) segments.append(newSegmentRow());
     }
-    setShowSegments(next === "haulage");
   }
 
   /**
@@ -712,64 +709,24 @@ function SheetForm({
           </Button>
         )}
 
-        {showSegments ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-muted-foreground">
-                {template === "haulage"
-                  ? t("activities.record.segments.trailerLegend")
-                  : t("activities.record.segments.legend")}
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="desktop-sm"
-                onClick={() => setShowSegments(false)}
-              >
-                {t("activities.record.segments.hide")}
-              </Button>
-            </div>
-
-            {segments.fields.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                {t("activities.record.segments.empty")}
-              </p>
-            )}
-
-            {segments.fields.map((field, index) => (
-              <SegmentRow
-                key={field.id}
-                control={control}
-                index={index}
-                assetOptions={assetOptions}
-                onRemove={removeSegment}
-              />
-            ))}
-
-            <Button
-              type="button"
-              variant="outline"
-              className="self-start"
-              onClick={() => segments.append(newSegmentRow())}
-            >
-              <Plus className="size-4" aria-hidden />
-              {t("activities.record.segments.add")}
-            </Button>
-          </div>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            className="self-start"
-            onClick={() => {
-              setShowSegments(true);
-              if (segments.fields.length === 0) segments.append(newSegmentRow());
-            }}
-          >
-            <Truck className="size-4" aria-hidden />
-            {t("activities.record.segments.add")}
-          </Button>
-        )}
+        {segments.fields.map((field, index) => (
+          <SegmentRow
+            key={field.id}
+            control={control}
+            index={index}
+            assetOptions={assetOptions}
+            onRemove={removeSegment}
+          />
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          className="h-auto min-h-11 max-w-full self-start text-left whitespace-normal"
+          onClick={() => segments.append(newSegmentRow())}
+        >
+          <Truck className="size-4" aria-hidden />
+          {t("activities.record.segments.add")}
+        </Button>
       </div>
     ),
     crew: <CrewRows control={control} branchCode={branchCode} branchId={sheetBranchId} />,
@@ -1154,7 +1111,7 @@ function SegmentRow({
                     className="w-full"
                     aria-label={t("activities.record.segments.rowAsset", { position })}
                   >
-                    <SelectValue placeholder={t("activities.record.chooseAsset")} />
+                    <SelectValue placeholder={t("activities.record.segments.chooseAsset")} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>

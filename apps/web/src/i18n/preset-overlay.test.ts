@@ -246,10 +246,13 @@ describe("applyPresetVocabulary", () => {
     applyPresetVocabulary(instance, presetVocabularyFor(["TRUCKING"]));
     expect(instance.t("nav.assets")).toBe("Camions");
     expect(instance.t("activities.title")).toBe("Trajets");
+    expect(instance.t("activities.record.sections.vehicle")).toBe("Camion et horaires");
+    expect(instance.t("activities.record.segments.add")).toBe("Ajouter une remorque ou un deuxième camion");
 
     applyPresetVocabulary(instance, presetVocabularyFor(["PASSENGER_TRANSPORT"]));
     expect(instance.t("nav.assets")).toBe("Véhicules");
-    expect(instance.t("activities.columns.primaryAsset")).toBe("Véhicule principal");
+    expect(instance.t("activities.record.sections.vehicle")).toBe("Véhicule et horaires");
+    expect(instance.t("activities.columns.primaryAsset")).toBe("Véhicule");
   });
 
   it("names the trip in each fleet's own word in the money card's scope sentences", () => {
