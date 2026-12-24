@@ -98,7 +98,8 @@ function OrdersList() {
   const mayStart = canOrder(me?.role);
   // The empty list offers the start itself; one branch's empty list offers the other branches instead.
   const { scoped } = useBranchScope();
-  const startsBelow = orders.isSuccess && rows.length === 0 && status === undefined && !scoped;
+  const nothingYet = orders.isSuccess && rows.length === 0 && status === undefined;
+  const startsBelow = nothingYet && !scoped;
   // Another status, from a link, keeps its own chip.
   const filters = shown === "ALL" || IN_VIEW.includes(shown) ? (["ALL", ...IN_VIEW] as const) : (["ALL", ...IN_VIEW, shown] as const);
   const open = (orderId: string) => void navigate({ to: "/stock/orders/$orderId", params: { orderId } });
@@ -113,9 +114,8 @@ function OrdersList() {
           </Button>
         </PageStart>
       )}
-      <div className="flex flex-wrap items-center gap-2">
+      {!nothingYet && (
         <FilterChips
-          layout="wrap"
           label={t("stock.orders.filters.show")}
           value={shown}
           onChange={(next: OrdersShown) =>
@@ -126,7 +126,7 @@ function OrdersList() {
             label: t(`stock.orders.filters.${key}`),
           }))}
         />
-      </div>
+      )}
       <BranchScopeLine className="mt-4" count={orders.isPending ? undefined : rows.length} hasMore={orders.hasNextPage} />
       <div className="mt-4">
         {orders.isError ? (

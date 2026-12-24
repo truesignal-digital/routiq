@@ -92,7 +92,8 @@ function TransfersList() {
   const mayStart = canAskTransfer(me?.role) && branches.length > 1;
   // The empty list offers the start itself; one branch's empty list offers the other branches instead.
   const { scoped } = useBranchScope();
-  const startsBelow = transfers.isSuccess && rows.length === 0 && status === undefined && !scoped;
+  const nothingYet = transfers.isSuccess && rows.length === 0 && status === undefined;
+  const startsBelow = nothingYet && !scoped;
   // Another status, from a link, keeps its own chip.
   const filters = shown === "ALL" || IN_VIEW.includes(shown) ? (["ALL", ...IN_VIEW] as const) : (["ALL", ...IN_VIEW, shown] as const);
   const open = (transferId: string) =>
@@ -108,9 +109,8 @@ function TransfersList() {
           </Button>
         </PageStart>
       )}
-      <div className="flex flex-wrap items-center gap-2">
+      {!nothingYet && (
         <FilterChips
-          layout="wrap"
           label={t("stock.transfers.filters.show")}
           value={shown}
           onChange={(next: TransfersShown) =>
@@ -121,7 +121,7 @@ function TransfersList() {
             label: t(`stock.transfers.filters.${key}`),
           }))}
         />
-      </div>
+      )}
       {canAskTransfer(me?.role) && branches.length === 1 && (
         <p className="mt-2 text-sm text-muted-foreground">{t("stock.transfers.oneBranch")}</p>
       )}

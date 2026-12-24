@@ -195,7 +195,6 @@ function PartsTab() {
           />
         </div>
         <FilterChips
-          layout="wrap"
           label={t("stock.parts.filters.show")}
           value={shown}
           onChange={(next: PartsShown) =>
