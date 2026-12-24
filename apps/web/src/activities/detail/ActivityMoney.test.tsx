@@ -99,7 +99,7 @@ describe("net sums", () => {
     expect(postedNetMinor(pair)).toBe(0);
   });
 
-  it("keeps lines awaiting approval in their own total", () => {
+  it("keeps lines to approve in their own total", () => {
     expect(pendingNetMinor(entries)).toBe(-250_000);
   });
 });
@@ -207,7 +207,7 @@ describe("activity money card", () => {
     );
 
     expect(digits(summaryValue("Profit"))).toBe("900000");
-    expect(digits(summaryValue("Awaiting approval"))).toBe("-400000");
+    expect(digits(summaryValue("To approve"))).toBe("-400000");
     expect(screen.getByText(/posted only/)).toBeTruthy();
   });
 
@@ -231,7 +231,7 @@ describe("activity money card", () => {
   it("says nothing about pending money when every line is posted", () => {
     render(<ActivityMoney totals scope="LEDGER" entries={[entry()]} />);
 
-    expect(screen.queryByText("Awaiting approval")).toBeNull();
+    expect(screen.queryByText("To approve")).toBeNull();
   });
 
   it("signs an expense line so a reader can add the column up", () => {

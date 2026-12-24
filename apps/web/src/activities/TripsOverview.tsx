@@ -4,11 +4,10 @@ import { Fuel, Gauge, Route } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { MetricStrip, metricTiles, type MetricTile } from "@/components/metric-strip.js";
 import { RankedBars } from "@/components/overview/ranked-bars.js";
-import { OverviewSummary } from "@/components/overview/overview-summary.js";
 import { ToDoList, type ToDoItem } from "@/components/overview/to-do-list.js";
 import { WeekColumns } from "@/components/overview/week-columns.js";
 import { ErrorState } from "@/components/page";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { currencyUnit, formatDate, formatDayMonth, formatMoney, formatPercent } from "@/lib/format.js";
 import { PAGE_USAGE_RANGE, pointsChange, useFleetUsage, wholeShare } from "@/overview/useFleetUsage.js";
@@ -46,23 +45,19 @@ export function TripsOverview() {
           onRetry={() => void summaryQuery.refetch()}
         />
       )}
-      <OverviewSummary
-        page="trips"
-        notice={summary?.notice}
-        sentence={summary === undefined ? undefined : t("activities.overview.summary.sentence", { started: summary.thisWeek, closed: summary.weekClosed })}
-        details={summary === undefined ? undefined : [t("activities.overview.summary.open", { open: summary.open })]}
-        counted={summary === undefined ? null : <span data-slot="trips-counted">{tripCounted(summary, t)}</span>}
-      >
-        {tiles !== undefined && (
-          <MetricStrip tiles={tiles} isPending={summaryQuery.isPending} isError={summaryQuery.isError} />
-        )}
-      </OverviewSummary>
+      {tiles !== undefined && (
+        <MetricStrip tiles={tiles} isPending={summaryQuery.isPending} isError={summaryQuery.isError} />
+      )}
+      {summary !== undefined && (
+        <p data-slot="trips-counted" className="text-xs text-muted-foreground">
+          {tripCounted(summary, t)}
+        </p>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
         <Card data-slot="trips-per-week">
           <CardHeader>
             <CardTitle>{t("activities.overview.weeks.title")}</CardTitle>
-            <CardDescription>{t("activities.overview.weeks.question", { count: summary?.weeks.length ?? 12 })}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {summary === undefined ? (
@@ -97,7 +92,6 @@ export function TripsOverview() {
         <Card className="order-first lg:order-none">
           <CardHeader>
             <CardTitle>{t("activities.overview.todo.title")}</CardTitle>
-            <CardDescription>{t("activities.overview.todo.description")}</CardDescription>
           </CardHeader>
           <CardContent>
             {summary === undefined ? (
@@ -257,9 +251,6 @@ function RoutesCard({
     <Card data-slot="revenue-per-km-by-route">
       <CardHeader>
         <CardTitle>{t("activities.overview.routes.title")}</CardTitle>
-        <CardDescription>
-          {t("activities.overview.routes.question", { period: windowLabel(usage.period, usage.range, language), currency: currencyUnit(currency) })}
-        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {counted.length === 0 ? (
@@ -294,7 +285,12 @@ function RoutesCard({
           </p>
         )}
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted-foreground">
-          <span>{t("activities.overview.routes.basis")}</span>
+          <span>
+            {t("activities.overview.routes.basis", {
+              period: windowLabel(usage.period, usage.range, language),
+              currency: currencyUnit(currency),
+            })}
+          </span>
           <Link to={LIST} className="text-sm font-medium text-foreground underline-offset-4 hover:underline">
             {t("activities.overview.openList")}
           </Link>

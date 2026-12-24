@@ -1,5 +1,5 @@
 import type { ActivityDetail, ActivityListItem } from "@routiq/contracts";
-import { CircleCheck, Route, TriangleAlert } from "lucide-react";
+import { Route, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { StatusBadge, type StatusBadgeTone } from "@/components/status-badge.js";
 
@@ -8,6 +8,7 @@ export type TripStatusFacts = Pick<ActivityListItem, "status" | "completeness" |
 /**
  * A trip's one state, with one colour, wherever the trip appears (#94, #177).
  * It is derived from status and completeness only; start and end stay times.
+ * A trip closed with nothing missing is the normal case: plain text, no chip.
  */
 export function TripStatusBadge({ trip }: { trip: TripStatusFacts }) {
   const { t } = useTranslation();
@@ -25,11 +26,7 @@ export function TripStatusBadge({ trip }: { trip: TripStatusFacts }) {
       </StatusBadge>
     );
   }
-  return (
-    <StatusBadge tone="success" icon={CircleCheck}>
-      {t("activities.state.closed")}
-    </StatusBadge>
-  );
+  return <span className="text-muted-foreground">{t("activities.state.closed")}</span>;
 }
 
 /** Row icons stay quiet once the trip is over; only one on the road stands out. */

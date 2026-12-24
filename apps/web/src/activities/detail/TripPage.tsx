@@ -85,7 +85,7 @@ export function useTripStatus(
             <ul className="flex flex-wrap gap-2">
               {activity.completenessCodes.map((code) => (
                 <li key={code}>
-                  <StatusBadge tone="warning" icon={null}>
+                  <StatusBadge tone="warning" icon={null} className="h-auto max-w-full whitespace-normal text-start">
                     {t(`warnings.${code}`)}
                   </StatusBadge>
                 </li>
@@ -251,39 +251,6 @@ export function TripMoneyBox({ entries, onOpen }: { entries: readonly Entry[]; o
         <ContextRow label={t("activities.detail.moneyBox.expenses")} value={money(expenses)} />
       </dl>
       <p className="mt-2 text-xs text-muted-foreground">{t("activities.detail.moneySummary.postedOnly")}</p>
-    </ContextBox>
-  );
-}
-
-/** The trucks the trip ran on, each opening its workspace. */
-export function TripLinked({ activity }: { activity: ActivityDetail }) {
-  const { t } = useTranslation();
-  const seen = new Set<string>();
-  const assets = activity.segments.filter((segment) => {
-    if (seen.has(segment.assetId)) return false;
-    seen.add(segment.assetId);
-    return true;
-  });
-
-  return (
-    <ContextBox title={t("record.linked")}>
-      {assets.length === 0 ? (
-        <p className="text-muted-foreground">{t("activities.detail.notLinked")}</p>
-      ) : (
-        <div className="flex flex-col gap-1">
-          {assets.map((segment) => (
-            <Link
-              key={segment.assetId}
-              to="/assets/$assetId"
-              params={{ assetId: segment.assetId }}
-              className="inline-flex min-h-11 items-center gap-2 underline decoration-foreground/25 underline-offset-[3px] hover:decoration-foreground"
-            >
-              <span className="tabular-nums">{segment.assetCode}</span>
-              <span className="text-muted-foreground no-underline">{t(`activities.roles.${segment.role}`)}</span>
-            </Link>
-          ))}
-        </div>
-      )}
     </ContextBox>
   );
 }

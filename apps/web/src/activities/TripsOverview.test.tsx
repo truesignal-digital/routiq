@@ -142,6 +142,7 @@ describe("Trips › Overview (#665)", () => {
     expect(rows[1]).toContain("1 activity without km");
     expect(card.textContent).toContain("Not counted, no km recorded: Douala – Kribi.");
     expect(card.textContent).toContain("2 other routes are not shown.");
+    expect(card.textContent).toContain("FCFA per km. Km include empty returns.");
     expect(card.textContent).toContain("1 closed activity has no leg, so no route.");
   });
 
@@ -153,13 +154,10 @@ describe("Trips › Overview (#665)", () => {
     expect(container.querySelector("[data-slot=revenue-per-km-by-route]")).toBeNull();
   });
 
-  it("puts the summary notice over the tiles: hidden on a plain day, the week in whole sentences when shown (#667)", async () => {
-    renderWith({ ...SUMMARY, notice: { today: "2026-10-09", schedule: "MONDAY_AND_MONTH_START", scheduledOn: "2026-10-05", scheduledToday: null, changes: [] } });
-    const counted = await screen.findByText("Closed activities missing data: 3 without fuel and 2 without km.");
-    expect(counted.closest("[data-summary=closed]")).toBeTruthy();
-    screen.getByRole("button", { name: "Show summary" }).click();
-    const region = await screen.findByRole("region", { name: "Summary" });
-    expect(region.textContent).toContain("6 activities started this week; 4 of them closed.");
-    expect(region.textContent).toContain("5 activities are still open.");
+  it("says once what the figures leave out, with no summary repeating the tiles", async () => {
+    const { container } = renderWith({ ...SUMMARY, notice: { today: "2026-10-09", schedule: "MONDAY_AND_MONTH_START", scheduledOn: "2026-10-05", scheduledToday: null, changes: [] } });
+    expect(await screen.findByText("Closed activities missing data: 3 without fuel and 2 without km.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Show summary" })).toBeNull();
+    expect(container.querySelectorAll("[data-slot=card-description]")).toHaveLength(0);
   });
 });

@@ -31,12 +31,12 @@ const section = ({ page }: DriveContext, title: string) =>
 async function fillSheet(ctx: DriveContext, next?: () => Promise<void>) {
   const { page, t, lang } = ctx;
   const form = page.locator("[data-slot=form-page]");
-  await pick(ctx, form, t("Choisir une agence", "Choose a branch"), /DLA/);
-  await pick(ctx, form, t("Choisir un type", "Choose a type"));
-  await next?.();
   await pick(ctx, form, lang === "fr" ? /^Choisir un (engin|camion|véhicule)/ : /^Choose an? (asset|truck|vehicle)/, /VH001/);
   await page.getByLabel(t("Départ", "Departure"), { exact: true }).fill("21/07/2026 07:00");
   await page.getByLabel(t("Arrivée", "Arrival"), { exact: true }).fill("21/07/2026 13:15");
+  await next?.();
+  await pick(ctx, form, t("Choisir une agence", "Choose a branch"), /DLA/);
+  await pick(ctx, form, t("Choisir un type", "Choose a type"));
 }
 
 async function chooseCategory({ page, t }: DriveContext, money: Locator, position: number, category: string) {
@@ -196,14 +196,14 @@ async function phone(ctx: DriveContext) {
   const visible = await page.locator("[data-section]:not([hidden])").count();
   if (visible !== 1) wrong.push(`${visible} sections show on the first step`);
   await shot("phone-step-1", {
-    caption: "On a phone Record a sheet is one step per section: step 1 of 7, References, with Next in the footer",
+    caption: "On a phone Record a sheet is one step per section: step 1 of 7, the truck and its times, with Next in the footer",
     highlight: step,
   });
 
   await fillSheet(ctx, next);
   await shot("phone-step-2", {
-    caption: "Step 2, the truck and its times; the footer counts what is still missing",
-    highlight: section(ctx, t("Camion et compteurs", "Truck and meters")).or(page.locator("[data-section=vehicle]")),
+    caption: "Step 2, the references: branch, type and customer",
+    highlight: page.locator("[data-section=references]"),
   });
   await fillLegAndMoney(ctx, next);
   await next();
