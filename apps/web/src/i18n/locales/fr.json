@@ -709,11 +709,10 @@
       "title": "Saisir une écriture",
       "expenseLabel": "Dépense",
       "revenueLabel": "Recette",
-      "categoryLabel": "Catégorie",
+      "categoryLabel": "Pour quoi",
       "chooseCategory": "Choisir une catégorie…",
       "categoriesFailed": "Impossible de charger les catégories. Actualisez cette page.",
       "amountLabel": "Montant (FCFA)",
-      "amountPlaceholder": "0",
       "paymentMethodLabel": "Moyen de paiement",
       "paymentMethods": {
         "cash": "Espèces",
@@ -723,25 +722,26 @@
         "other": "Autre"
       },
       "economicDateLabel": "Date",
-      "counterpartyLabel": "Tiers (optionnel)",
-      "counterpartyPlaceholder": "Fournisseur, client…",
-      "descriptionLabel": "Description (optionnel)",
+      "descriptionLabel": "Description",
       "descriptionPlaceholder": "Détails de l'écriture…",
       "lateCostReasonLabel": "Raison",
       "lateCostReasonPlaceholder": "Facture reçue après clôture",
       "lateCostHint": "Ces travaux sont terminés : la facture passe en validation, quel que soit son montant.",
-      "lockedMonthHint": "Le mois de cette date est verrouillé : l'écriture attendra sa réouverture dans « Mois comptables » (Direction).",
-      "lateMonthHint": "Le mois de cette date est verrouillé : l'écriture sera passée en {month}, en comptabilisation tardive.",
-      "paymentRefLabel": "Référence de paiement (optionnel)",
+      "lockedMonthHint": "Mois verrouillé : {month}. L'écriture attendra que la Direction rouvre ce mois dans « Mois comptables ».",
+      "lateMonthHint": "Mois verrouillé : {month}. L'écriture comptera en {postedIn}. Pour la compter en {month}, la Direction doit d'abord rouvrir ce mois dans « Mois comptables ».",
+      "paymentRefLabel": "Référence de paiement",
       "paymentRefPlaceholder": "N° de reçu, N° de virement…",
-      "assetLabel": "Actif (optionnel)",
-      "assetPlaceholder": "Attribuer à un véhicule…",
+      "assetLabel": "Actif",
       "evidenceLabel": "Justificatif (optionnel)",
       "branchLabel": "Agence",
       "chooseBranch": "Choisir une agence…",
       "branchesFailed": "Impossible de charger les agences. Actualisez cette page.",
       "supplierLabel": "Fournisseur",
-      "typedBefore": "Saisi sur l'écriture annulée : {name}"
+      "typedBefore": "Saisi sur l'écriture annulée : {name}",
+      "paidToLabel": "Payé à",
+      "receivedFromLabel": "Reçu de",
+      "receiptLabel": "Photo du reçu",
+      "whenEmpty": "{value} si vous laissez ce champ vide."
     },
     "entries": {
       "title": "Argent",
@@ -855,10 +855,10 @@
       "filters": {
         "status": "Statut",
         "ledger": "Comptabilisées et annulées",
-        "periodPlaceholder": "Période (AAAA-MM)",
+        "date": "Date",
         "asset": "Actif",
         "assetOption": "{code} — {name}",
-        "economicMonth": "Datées de {month}",
+        "accountingMonth": "Mois comptable : {month}",
         "supplier": "Fournisseur : {name}",
         "oneSupplier": "Un fournisseur",
         "category": "Catégorie : {name}",
@@ -4428,13 +4428,7 @@
       "record-expense": "Vos dépenses",
       "record-revenue": "Vos recettes"
     },
-    "step": "{bound, select, upTo {Jusqu'à {amount}} above {Au-delà de {amount}} other {Tout montant}} : {outcome, select, POSTS_DIRECTLY {enregistrée directement} FINANCE_APPROVES {la Finance approuve} FINANCE_PEER_APPROVES {un autre membre de la Finance ou la Direction approuve} DIRECTION_APPROVES {la Direction approuve} other {attend une approbation}}",
-    "hint": {
-      "posts": "Vos saisies sont enregistrées directement, quel que soit le montant.",
-      "postsAt": "À ce montant, la saisie est enregistrée directement.",
-      "above": "Au-delà de {amount}, cette saisie attend {approver, select, FINANCE_APPROVES {la Finance} FINANCE_PEER_APPROVES {un autre membre de la Finance ou la Direction} DIRECTION_APPROVES {la Direction} other {une approbation}}.",
-      "always": "Cette saisie attend {approver, select, FINANCE_APPROVES {la Finance} FINANCE_PEER_APPROVES {un autre membre de la Finance ou la Direction} DIRECTION_APPROVES {la Direction} other {une approbation}}."
-    }
+    "step": "{bound, select, upTo {Jusqu'à {amount}} above {Au-delà de {amount}} other {Tout montant}} : {outcome, select, POSTS_DIRECTLY {enregistrée directement} FINANCE_APPROVES {la Finance approuve} FINANCE_PEER_APPROVES {un autre membre de la Finance ou la Direction approuve} DIRECTION_APPROVES {la Direction approuve} other {attend une approbation}}"
   },
   "reasonCodes": {
     "ENTERED_TWICE": "Saisie en double",
@@ -5017,6 +5011,46 @@
       "other": "{who} {count, plural, one {compte} other {comptent}} ce qui arrive et le {count, plural, one {confirme} other {confirment}}.",
       "you": "Vous pouvez compter ce qui arrive et le confirmer.",
       "nobody": "Personne dans l'entreprise ne peut encore confirmer l'arrivée."
+    }
+  },
+  "trace": {
+    "link": "Voir le calcul",
+    "back": "Retour",
+    "loading": "Chargement du calcul…",
+    "failed": "Impossible de charger le calcul. Réessayez.",
+    "retry": "Réessayer",
+    "total": "Total",
+    "revenue": "Recettes",
+    "expenses": "Dépenses",
+    "companyCosts": "Frais généraux",
+    "revenueNoVehicle": "Recettes sans véhicule",
+    "rest": "Tout le reste",
+    "entries": "{count, plural, one {# écriture} other {# écritures}}",
+    "empty": "Aucune écriture validée : {period}.",
+    "fromStore": "Pris au magasin",
+    "cancelled": "Annulée",
+    "partOf": "Sur un total de {amount}",
+    "notCounted": "Pas encore compté : {count} à approuver",
+    "waitingTitle": "À approuver",
+    "otherCurrency": "{count, plural, one {# écriture dans une autre monnaie n’est pas comptée.} other {# écritures dans une autre monnaie ne sont pas comptées.}}",
+    "taxesAndLoans": "Impôts et emprunts non compris.",
+    "entry": {
+      "title": "Écriture",
+      "revenue": "Recette · {category}",
+      "expense": "Dépense · {category}",
+      "what": "Pour quoi",
+      "paidTo": "Payé à",
+      "from": "Reçu de",
+      "vehicle": "Véhicule",
+      "date": "Date",
+      "recordedBy": "Saisie par",
+      "approvedBy": "Approuvée par",
+      "approvedOn": "{name}, le {date}",
+      "toApprove": "À approuver",
+      "noApproval": "Pas d’approbation nécessaire",
+      "receipt": "Reçu",
+      "receiptAlt": "Photo du reçu",
+      "open": "Ouvrir l’écriture"
     }
   }
 }

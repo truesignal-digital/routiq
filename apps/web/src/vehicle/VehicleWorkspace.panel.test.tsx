@@ -205,12 +205,13 @@ describe("the invoice that arrives after the close (#82)", () => {
     expect(
       within(form).getByText("This work is completed: the invoice goes to approval, whatever its amount."),
     ).toBeTruthy();
-    await openSelect(user, within(form).getByLabelText("Category"));
-    await user.click(await screen.findByRole("option", { name: "Repairs" }));
+    await user.click(within(form).getByRole("radio", { name: "Repairs" }));
     await user.type(within(form).getByLabelText("Amount (FCFA)"), "62000");
     const submit = within(form).getByRole("button", { name: "Record the expense" });
     // No reason, no invoice: the server would refuse it (LATE_COST_REASON_REQUIRED).
-    expect(submit.hasAttribute("disabled")).toBe(true);
+    await user.click(submit);
+    expect((await within(form).findAllByText("This field is required.")).length).toBeGreaterThan(0);
+    expect(recorded.commands).toHaveLength(0);
     await user.type(within(form).getByLabelText("Reason"), "Invoice received after the close");
     await user.click(submit);
 

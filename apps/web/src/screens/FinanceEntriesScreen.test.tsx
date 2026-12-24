@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import {
-  act,
   cleanup,
-  fireEvent,
   render,
   screen,
   waitFor,
@@ -287,7 +285,6 @@ import {
 } from "../finance/permissions.js";
 import { FinanceEntriesScreen } from "./FinanceEntriesScreen.js";
 
-const DEBOUNCE_MS = 300;
 
 /** The screen states the read's own default order rather than leaving it implicit. */
 const DEFAULT_SORT = "postedAt:desc";
@@ -329,54 +326,23 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("FinanceEntriesScreen", () => {
-  it("queries once for the settled period filter, not once per keystroke", () => {
-    vi.useFakeTimers();
-    try {
-      render(<FinanceEntriesScreen />);
-      const periodInput = screen.getByPlaceholderText(
-        "finance.entries.filters.periodPlaceholder",
-      );
-      expect(issuedQueries).toEqual([{ sort: DEFAULT_SORT }]);
+  it("keeps the accounting month a link opened it on, named and removable", async () => {
+    const user = userEvent.setup();
+    routeSearch.current = { periodCode: "2026-07" };
+    render(<FinanceEntriesScreen />);
+    expect(issuedQueries).toEqual([{ periodCode: "2026-07", sort: DEFAULT_SORT }]);
 
-      // A controlled input sees the whole value on each keystroke.
-      for (const value of ["2", "20", "202", "2026", "2026-", "2026-0", "2026-07"]) {
-        fireEvent.change(periodInput, { target: { value } });
-      }
-
-      // Still inside the debounce window: every intermediate value would be its
-      // own query key, and its own request, if the debounce were dropped.
-      act(() => {
-        vi.advanceTimersByTime(DEBOUNCE_MS - 1);
-      });
-      expect(issuedQueries).toEqual([{ sort: DEFAULT_SORT }]);
-
-      act(() => {
-        vi.advanceTimersByTime(1);
-      });
-      expect(issuedQueries).toEqual([
-        { sort: DEFAULT_SORT },
-        { periodCode: "2026-07", sort: DEFAULT_SORT },
-      ]);
-
-      // Nothing else may settle onto the same tick and issue a second query.
-      act(() => {
-        vi.advanceTimersByTime(DEBOUNCE_MS * 2);
-      });
-      expect(issuedQueries).toEqual([
-        { sort: DEFAULT_SORT },
-        { periodCode: "2026-07", sort: DEFAULT_SORT },
-      ]);
-    } finally {
-      vi.useRealTimers();
-    }
+    await user.click(document.querySelector<HTMLElement>("[data-slot='money-month-chip']")!);
+    expect(navigate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: expect.objectContaining({ periodCode: undefined }) }),
+    );
   });
 
   it("sends the chosen asset's id, never a typed UUID", async () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
-    // The asset filter is a select over real assets; the only free-text control
-    // left on the screen is the period search box.
+    // The asset filter is a select over real assets: nothing here is typed.
     expect(screen.queryAllByRole("textbox")).toEqual([]);
 
     await user.click(
@@ -422,7 +388,8 @@ describe("FinanceEntriesScreen", () => {
     // One line per event is the default: the read is asked for nothing else.
     expect(issuedQueries).toEqual([{ sort: DEFAULT_SORT }]);
 
-    await user.click(screen.getByRole("checkbox", { name: "finance.entries.events.booksView" }));
+    await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
+    await user.click(await screen.findByRole("checkbox", { name: "finance.entries.events.booksView" }));
     const call = navigate.mock.calls.at(-1)?.[0] as { search: (previous: object) => object };
     expect(call.search({ status: "LEDGER" })).toEqual({ status: "LEDGER", view: "books" });
     cleanup();
@@ -431,19 +398,22 @@ describe("FinanceEntriesScreen", () => {
     try {
       render(<FinanceEntriesScreen />);
       expect(issuedQueries.at(-1)).toEqual({ view: "books", sort: DEFAULT_SORT });
-      expect(
-        screen.getByRole("checkbox", { name: "finance.entries.events.booksView" }).getAttribute("aria-checked"),
-      ).toBe("true");
+      await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
+      const checkbox = await screen.findByRole("checkbox", { name: "finance.entries.events.booksView" });
+      expect(checkbox.getAttribute("aria-checked")).toBe("true");
     } finally {
       routeSearch.current = {};
     }
   });
 
-  it("keeps the books view from roles outside the ledger", () => {
+  it("keeps the books view from roles outside the ledger", async () => {
+    const user = userEvent.setup();
     vi.mocked(canReadFinance).mockReturnValue(false);
     routeSearch.current = { view: "books" };
     try {
       render(<FinanceEntriesScreen />);
+      await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
+      expect(await screen.findByLabelText("finance.entries.detail.direction")).toBeTruthy();
       expect(screen.queryByRole("checkbox", { name: "finance.entries.events.booksView" })).toBeNull();
       expect(issuedQueries.at(-1)).toEqual({ sort: DEFAULT_SORT });
     } finally {
@@ -762,7 +732,12 @@ describe("Entries tab (#664)", () => {
     render(<FinanceEntriesScreen />);
 
     expect(document.querySelector('[data-slot="metric-strip"]')).toBeNull();
-    expect(screen.getByPlaceholderText("finance.entries.filters.periodPlaceholder")).toBeTruthy();
+    // Four filters in view at most; the rest wait behind Filters.
+    expect(screen.getAllByRole("combobox").map((select) => select.getAttribute("aria-label"))).toEqual([
+      "finance.entries.filters.status",
+      "finance.entries.filters.date",
+      "finance.entries.filters.asset",
+    ]);
     // The count the Overview tile used to repeat rides on the filter itself.
     const missing = screen.getByRole("button", { name: /finance\.money\.lens\.missing/ });
     expect(missing.textContent).toContain("1");
@@ -795,66 +770,76 @@ describe("Entries tab (#664)", () => {
     render(<FinanceEntriesScreen />);
     await user.click(screen.getByRole("button", { name: /finance\.money\.lens\.missing/ }));
     expect(navigate).toHaveBeenLastCalledWith(
-      expect.objectContaining({ search: expect.objectContaining({ evidence: "MISSING", economicMonth: "2026-10" }) }),
+      expect.objectContaining({ search: expect.objectContaining({ evidence: "MISSING", economicFrom: "2026-10-01", economicTo: "2026-10-31" }) }),
     );
 
     // The To-do opens every month still due: the chip's month count would not be these rows.
     cleanup();
     routeSearch.current = { evidence: "MISSING" };
     render(<FinanceEntriesScreen />);
-    expect(issuedQueries.at(-1)).not.toHaveProperty("economicMonth");
+    expect(issuedQueries.at(-1)).not.toHaveProperty("economicFrom");
     const allDue = screen.getByRole("button", { name: /finance\.money\.lens\.missing/ });
     expect(allDue.textContent).not.toContain("1");
 
     cleanup();
-    routeSearch.current = { evidence: "MISSING", economicMonth: "2026-10" };
+    routeSearch.current = { evidence: "MISSING", economicFrom: "2026-10-01", economicTo: "2026-10-31" };
     render(<FinanceEntriesScreen />);
-    expect(issuedQueries.at(-1)).toMatchObject({ evidence: "MISSING", economicMonth: "2026-10" });
+    expect(issuedQueries.at(-1)).toMatchObject({ evidence: "MISSING", economicFrom: "2026-10-01", economicTo: "2026-10-31" });
     expect(screen.getByRole("button", { name: /finance\.money\.lens\.missing/ }).textContent).toContain("1");
   });
 
-  it("names the month an Overview tile opened it on, and drops it on request", async () => {
+  it("opens the exact days a figure was read over, names them, and drops them on request (#829)", async () => {
     const user = userEvent.setup();
-    routeSearch.current = { status: "LEDGER", direction: "EXPENSE", economicMonth: "2026-10" };
+    routeSearch.current = { status: "LEDGER", direction: "EXPENSE", economicFrom: "2026-07-01", economicTo: "2026-09-30" };
     render(<FinanceEntriesScreen />);
 
-    expect(issuedQueries.at(-1)).toMatchObject({ status: "LEDGER", direction: "EXPENSE", economicMonth: "2026-10" });
-    await user.click(screen.getByRole("button", { name: "finance.money.lens.clear" }));
+    expect(issuedQueries.at(-1)).toMatchObject({ status: "LEDGER", economicFrom: "2026-07-01", economicTo: "2026-09-30" });
+    const date = screen.getByRole("combobox", { name: "finance.entries.filters.date" });
+    expect(date.textContent).toContain("July");
+    expect(date.textContent).toContain("September 2026");
+    await user.click(date);
+    await user.click(await screen.findByRole("option", { name: "dataTable.filterAll" }));
     expect(navigate).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        search: expect.objectContaining({ economicMonth: undefined, status: "LEDGER", direction: "EXPENSE" }),
+        search: expect.objectContaining({ economicFrom: undefined, economicTo: undefined, status: "LEDGER", direction: "EXPENSE" }),
       }),
     );
   });
 
+  it("reads a whole month from an older link as that month's days", () => {
+    routeSearch.current = { economicMonth: "2026-10" };
+    render(<FinanceEntriesScreen />);
+    expect(issuedQueries.at(-1)).toEqual({ economicFrom: "2026-10-01", economicTo: "2026-10-31", sort: DEFAULT_SORT });
+  });
+
   it("lists a supplier's entries from a spend row, names the supplier, and drops it on request (#754)", async () => {
     const user = userEvent.setup();
-    routeSearch.current = { supplier: SUPPLIER_ID, economicMonth: "2026-10", status: "LEDGER", direction: "EXPENSE" };
+    routeSearch.current = { supplier: SUPPLIER_ID, economicFrom: "2026-10-01", economicTo: "2026-10-31", status: "LEDGER", direction: "EXPENSE" };
     render(<FinanceEntriesScreen />);
 
-    expect(issuedQueries.at(-1)).toMatchObject({ supplier: SUPPLIER_ID, economicMonth: "2026-10", status: "LEDGER" });
+    expect(issuedQueries.at(-1)).toMatchObject({ supplier: SUPPLIER_ID, economicFrom: "2026-10-01", economicTo: "2026-10-31", status: "LEDGER" });
     const chip = document.querySelector("[data-slot='money-supplier-chip']")!;
     expect(chip.textContent).toBe("finance.entries.filters.supplier");
     await user.click(chip as HTMLElement);
     expect(navigate).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        search: expect.objectContaining({ supplier: undefined, economicMonth: "2026-10", status: "LEDGER" }),
+        search: expect.objectContaining({ supplier: undefined, economicFrom: "2026-10-01", economicTo: "2026-10-31", status: "LEDGER" }),
       }),
     );
   });
 
   it("lists one category's entries from a Dashboard reason, names it, and drops it on request", async () => {
     const user = userEvent.setup();
-    routeSearch.current = { category: "FUEL", economicMonth: "2026-10", status: "LEDGER", direction: "EXPENSE" };
+    routeSearch.current = { category: "FUEL", economicFrom: "2026-10-01", economicTo: "2026-10-31", status: "LEDGER", direction: "EXPENSE" };
     render(<FinanceEntriesScreen />);
 
-    expect(issuedQueries.at(-1)).toMatchObject({ category: "FUEL", economicMonth: "2026-10", direction: "EXPENSE" });
+    expect(issuedQueries.at(-1)).toMatchObject({ category: "FUEL", economicFrom: "2026-10-01", economicTo: "2026-10-31", direction: "EXPENSE" });
     const chip = document.querySelector("[data-slot='money-category-chip']")!;
     expect(chip.textContent).toBe("finance.entries.filters.category");
     await user.click(chip as HTMLElement);
     expect(navigate).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        search: expect.objectContaining({ category: undefined, economicMonth: "2026-10", direction: "EXPENSE" }),
+        search: expect.objectContaining({ category: undefined, economicFrom: "2026-10-01", economicTo: "2026-10-31", direction: "EXPENSE" }),
       }),
     );
   });

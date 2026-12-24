@@ -833,15 +833,9 @@ describe("mid-trip capture", () => {
     renderActions(openActivity, client);
 
     await user.click(screen.getByRole("button", { name: "Record expense" }));
-    const submit = () =>
-      screen.getByRole("button", { name: "Record the expense" }) as HTMLButtonElement;
-    expect(submit().disabled).toBe(true);
-
-    await openSelect(user, screen.getByLabelText("Category"));
-    await user.keyboard("{ArrowDown}{Enter}");
+    await user.click(screen.getByRole("radio", { name: "Fuel" }));
     await user.type(screen.getByLabelText("Amount (FCFA)"), "40000");
-    await waitFor(() => expect(submit().disabled).toBe(false));
-    await user.click(submit());
+    await user.click(screen.getByRole("button", { name: "Record the expense" }));
 
     await waitFor(() => expect(client.seen.length).toBe(1));
     const submission = client.seen[0]!;
@@ -877,8 +871,7 @@ describe("mid-trip capture", () => {
     renderActions(openActivity, recordingClient(committed([], "SUBMITTED")));
 
     await user.click(screen.getByRole("button", { name: "Record expense" }));
-    await openSelect(user, screen.getByLabelText("Category"));
-    await user.keyboard("{ArrowDown}{Enter}");
+    await user.click(screen.getByRole("radio", { name: "Fuel" }));
     await user.type(screen.getByLabelText("Amount (FCFA)"), "900000");
     await user.click(screen.getByRole("button", { name: "Record the expense" }));
 
@@ -898,8 +891,7 @@ describe("mid-trip capture", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Record expense" }));
-    await openSelect(user, screen.getByLabelText("Category"));
-    await user.keyboard("{ArrowDown}{Enter}");
+    await user.click(screen.getByRole("radio", { name: "Fuel" }));
     await user.type(screen.getByLabelText("Amount (FCFA)"), "40000");
     await user.click(screen.getByRole("button", { name: "Record the expense" }));
 

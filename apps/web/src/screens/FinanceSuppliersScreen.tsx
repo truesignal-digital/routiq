@@ -7,23 +7,17 @@ import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { useWorkspaceMonth } from "@/auth/workspace-day.js";
+import { monthsWindow, shiftMonth, windowSearch } from "@/finance/entriesWindow.js";
 import { useSupplierSpend } from "@/finance/useSupplierSpend.js";
 import { formatMoney, formatMonth } from "@/lib/format.js";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-/** The month `by` months from `month`, `YYYY-MM`. */
-export function shiftReportMonth(month: string, by: number): string {
-  const [year, index] = month.split("-").map(Number) as [number, number];
-  const date = new Date(Date.UTC(year, index - 1 + by, 1));
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
-}
-
 /** Where a row's amount comes from: its posted expenses of the month, as the ledger lists them. */
 export function supplierSpendEntriesSearch(row: SupplierSpendRow, month: string) {
   return {
     supplier: row.supplier?.id ?? ("NONE" as const),
-    economicMonth: month,
+    ...windowSearch(monthsWindow(month)),
     status: "LEDGER" as const,
     direction: "EXPENSE" as const,
   };
@@ -114,7 +108,7 @@ export function FinanceSuppliersScreen() {
             variant="ghost"
             size="desktop-icon-sm"
             aria-label={t("finance.suppliers.monthPrev")}
-            onClick={() => go(shiftReportMonth(month, -1))}
+            onClick={() => go(shiftMonth(month, -1))}
           >
             <ChevronLeft aria-hidden />
           </Button>
@@ -124,7 +118,7 @@ export function FinanceSuppliersScreen() {
             size="desktop-icon-sm"
             aria-label={t("finance.suppliers.monthNext")}
             disabled={month >= thisMonth}
-            onClick={() => go(shiftReportMonth(month, 1))}
+            onClick={() => go(shiftMonth(month, 1))}
           >
             <ChevronRight aria-hidden />
           </Button>

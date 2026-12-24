@@ -83,7 +83,7 @@
   },
   "finance": {
     "record": {
-      "assetLabel": "Camion (optionnel)"
+      "assetLabel": "Camion"
     },
     "entries": {
       "detail": {
@@ -481,6 +481,12 @@
       "other": "Le camion ne peut pas rouler tant que {who} ne {count, plural, one {l'a} other {l'ont}} pas remis en service.",
       "you": "Le camion ne peut pas rouler tant que vous ne l'avez pas remis en service.",
       "nobody": "Le camion ne peut pas rouler, et personne ne peut encore le remettre en service."
+    }
+  },
+  "trace": {
+    "revenueNoVehicle": "Recettes sans camion",
+    "entry": {
+      "vehicle": "Camion"
     }
   },
   "action": {
