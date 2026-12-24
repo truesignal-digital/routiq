@@ -101,8 +101,17 @@ export async function directionDecidesEntries(
  * list, so the two cannot disagree (#542).
  */
 export async function decidablePendingEntries(tx: TenantTx, auth: AuthContext, branchId?: string) {
+  return (await pendingEntriesByDecider(tx, auth, branchId)).mine;
+}
+
+/** The whole queue, split into what this caller decides and what somebody else does. */
+export async function pendingEntriesByDecider(tx: TenantTx, auth: AuthContext, branchId?: string) {
   const pending = await tx
     .select({
+      id: financialEntries.id,
+      description: financialEntries.description,
+      paidTo: financialEntries.counterpartyName,
+      categoryId: financialEntries.categoryId,
       status: financialEntries.status,
       branchId: financialEntries.branchId,
       amountMinor: financialEntries.amountMinor,
@@ -120,9 +129,13 @@ export async function decidablePendingEntries(tx: TenantTx, auth: AuthContext, b
     )
     .where(and(...pendingApprovalConditions(auth, branchId)));
   const directionDecides = await directionDecidesEntries(tx, auth, pending);
-  return pending.filter(
+  const isMine = pending.map(
     (entry, index) => entry.submittedBy !== auth.principalId && directionDecides[index] !== true,
   );
+  return {
+    mine: pending.filter((_, index) => isMine[index]),
+    others: pending.filter((_, index) => !isMine[index]),
+  };
 }
 
 /**

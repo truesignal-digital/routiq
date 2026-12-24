@@ -234,30 +234,39 @@ function ableMembers(
     .sort((left, right) => Number(left.allBranches) - Number(right.allBranches));
 }
 
-/**
- * Who decides each waiting entry, in the order given: the DECIDE_ENTRY step of
- * `GET /v1/next-step` for many entries at once, so a list names the same
- * person the form did.
- */
-export async function entryDecisionSteps(
+/** Who decides each waiting entry, in the order given. */
+export function entryDecisionSteps(
   tx: TenantTx,
   auth: AuthContext,
   entries: ReadonlyArray<{ branchId: string; amountMinor: bigint; makerId: string }>,
 ): Promise<NextStep[]> {
-  if (entries.length === 0) return [];
-  const { command, roles } = STEP_RULES.DECIDE_ENTRY;
+  return stepsFor(tx, auth, "DECIDE_ENTRY", entries);
+}
+
+/**
+ * One step of `GET /v1/next-step` for many records at once, in the order
+ * given, so a list names the same person the form did.
+ */
+export async function stepsFor(
+  tx: TenantTx,
+  auth: AuthContext,
+  kind: "DECIDE_ENTRY" | "REPAIR" | "RELEASE",
+  records: ReadonlyArray<{ branchId: string; amountMinor?: bigint; makerId?: string }>,
+): Promise<NextStep[]> {
+  if (records.length === 0) return [];
+  const { command, roles } = STEP_RULES[kind];
   const { allowedRoles } = tenantDefinition(command);
   const members = await activeMembers(tx, auth.workspaceId);
   const rules = await loadApprovalRules(tx, auth.workspaceId, command);
-  return entries.map(({ branchId, amountMinor, makerId }) => {
+  return records.map(({ branchId, amountMinor = 0n, makerId }) => {
     const context = { branchId, amountMinor: amountMinor < 0n ? -amountMinor : amountMinor };
     for (const role of roles) {
       if (!allowedRoles.includes(role)) continue;
       if (matchApproval(rules, role, context).outcome !== "AUTO_APPROVED") continue;
       const able = ableMembers(members, role, branchId, makerId);
-      if (able.length > 0) return named("DECIDE_ENTRY", able, auth);
+      if (able.length > 0) return named(kind, able, auth);
     }
-    return { kind: "DECIDE_ENTRY", people: [], others: 0 };
+    return { kind, people: [], others: 0 };
   });
 }
 

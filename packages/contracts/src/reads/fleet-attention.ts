@@ -3,6 +3,7 @@ import { moneyMinor } from "../envelope.js";
 import type { Role } from "../roles.js";
 import { attentionSeverity } from "./asset-workspace.js";
 import { monthCode } from "./finance.js";
+import { nextStepPerson } from "./next-step.js";
 
 /**
  * The Overviews' To do and Coming up (#661, dashboards.html#home): the
@@ -34,6 +35,8 @@ export const TODO_SAFETY_CODES = [
 export const TODO_MONEY_CODES = [
   /** Expenses the caller may decide, per currency: count, amount, oldest. */
   "ENTRIES_AWAITING_APPROVAL",
+  /** Expenses waiting for somebody else's yes, per currency; `waitsFor` names who. */
+  "ENTRIES_WITH_OTHERS",
   /** Entries still waiting for a receipt while their month is open, per currency. */
   "ENTRIES_EVIDENCE_MISSING",
   /** The latest past month still OPEN, with what stands in the way of closing it. */
@@ -55,7 +58,7 @@ export type TodoCode = z.infer<typeof todoCode>;
 
 /**
  * Who each To do row waits on: a row is work, so it goes only to the roles
- * that do it. The approvals and new-problem rows follow the navigation counts
+ * that do it, or that have to chase it (`ENTRIES_WITH_OTHERS`). The approvals and new-problem rows follow the navigation counts
  * (NAV_COUNT_ROLES); closing a month follows lock-period; receipts reach the
  * counter too. The driver has My day instead of a To do.
  */
@@ -65,6 +68,7 @@ export const TODO_ROLES = {
   DOCUMENT_EXPIRED: ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN"],
   DOCUMENT_EXPIRING: ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN"],
   ENTRIES_AWAITING_APPROVAL: ["DIRECTOR", "FINANCE"],
+  ENTRIES_WITH_OTHERS: ["DIRECTOR", "ADMIN", "FINANCE"],
   ENTRIES_EVIDENCE_MISSING: ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER"],
   PERIOD_OPEN: ["DIRECTOR", "FINANCE"],
   /** The roles that read vehicle money (canReadLedger), who see fuel per km. */
@@ -156,6 +160,19 @@ export const fleetAttentionScope = /* @__PURE__ */ (() =>
     branchIds: z.union([z.literal("ALL"), z.array(z.uuid())]),
   }))();
 
+/**
+ * `GET /v1/todo?oneRowPerVehicle=true`: a vehicle keeps its first row only,
+ * and `moreCount` says how many it stands for. Without it, every record has
+ * its own row: how the fleet's document list reads them.
+ */
+export const todoQuery = /* @__PURE__ */ (() =>
+  z.object({
+    oneRowPerVehicle: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .default(false),
+  }))();
+
 export const todoRow = /* @__PURE__ */ (() =>
   z.object({
     code: todoCode,
@@ -166,11 +183,22 @@ export const todoRow = /* @__PURE__ */ (() =>
     branchId: z.uuid().nullable(),
     /** Since when this needs attention: the oldest record behind a summed row. */
     since: z.iso.datetime(),
+    /**
+     * Who acts next when it is not the caller, and how many more may. Absent
+     * when the caller can; no names when nobody in the company can yet.
+     */
+    waitsFor: z
+      .object({ people: z.array(nextStepPerson), others: z.number().int().nonnegative() })
+      .optional(),
     /** Allowlisted facts for the sentence; every key optional. */
     params: z
       .object({
         /** Sum of the rows behind a summed row; one row per currency. */
         count: z.number().int().positive(),
+        /** With `oneRowPerVehicle`: other things waiting on the same vehicle. */
+        moreCount: z.number().int().positive(),
+        /** Waiting expenses: who the oldest one was paid to; `description` and the category say what for. */
+        paidTo: z.string(),
         amountMinor: moneyMinor,
         currency: z.string().length(3),
         /** Whole business days since `since`. */
