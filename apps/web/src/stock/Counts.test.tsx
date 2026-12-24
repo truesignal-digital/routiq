@@ -98,14 +98,11 @@ describe("Stock counts (#759)", () => {
     sessionStore.logout(identity);
   });
 
-  it("lists counts waiting with counted, system and difference, and offers the Administrateur approve and reject", async () => {
+  it("lists counts waiting with counted, system and difference", async () => {
     respond({ items: [count()], nextCursor: null });
-    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" />);
+    renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" />);
     expect((await screen.findAllByText("7 counted · system 9 · −2")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Lost").length).toBeGreaterThan(0);
-    await user.click(screen.getAllByRole("button", { name: /Actions/ })[0]!);
-    expect(await screen.findByRole("menuitem", { name: "Approve count" })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: "Reject count" })).toBeTruthy();
   });
 
   it("opens the decision, with Reject beside it, when a count that waits for the reader is clicked", async () => {
@@ -137,16 +134,17 @@ describe("Stock counts (#759)", () => {
     const user = renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" />);
     const reason = "Clear the remaining value of an empty bin";
     expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
-    await user.click(screen.getAllByRole("button", { name: /Actions/ })[0]!);
-    await user.click(await screen.findByRole("menuitem", { name: "Approve count" }));
+    await user.click(screen.getByRole("button", { name: "Filtre à huile" }));
     expect(within(await screen.findByRole("dialog")).getByText(reason)).toBeTruthy();
   });
 
   it("offers the counter no decision on their own count", async () => {
     respond({ items: [count({ countedBy: { principalId: ADMIN, displayName: "Admin Akwa", scope: "WORKSPACE" }, countedByRole: "ADMIN" })], nextCursor: null });
-    renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" />);
-    expect((await screen.findAllByText("Filtre à huile")).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: /Actions/ })).toBeNull();
+    const onOpenItem = vi.fn();
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" onOpenItem={onOpenItem} />);
+    await user.click(await screen.findByRole("button", { name: "Filtre à huile" }));
+    expect(onOpenItem).toHaveBeenCalledWith(count().item);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("decides by Proposed 3: an Administrateur any count but their own, Direction only an Administrateur's", () => {
@@ -279,8 +277,7 @@ describe("Stock counts (#759)", () => {
       ),
     );
     const user = renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" />);
-    await user.click((await screen.findAllByRole("button", { name: /Actions/ }))[0]!);
-    await user.click(await screen.findByRole("menuitem", { name: "Approve count" }));
+    await user.click(await screen.findByRole("button", { name: "Filtre à huile" }));
     await user.click(await screen.findByRole("button", { name: "Approve the count" }));
     await user.click(await screen.findByRole("button", { name: "Reject count" }));
     const rejecting = await screen.findByRole("dialog", { name: "Reject count" });

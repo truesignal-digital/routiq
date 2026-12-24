@@ -112,7 +112,11 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     if (mine === undefined || mine.countedQuantity !== 7 || mine.systemQuantity !== 9 || mine.reasonCode !== "LOST") {
       throw new Error("no waiting count of 7 against 9 with reason LOST by this account");
     }
-    if ((await page.getByRole("button", { name: /Actions/ }).count()) !== 0) throw new Error("the counter is offered a decision on their own count");
+    await page.getByRole("button", { name: "Filtre à huile", exact: true }).first().click();
+    const opened = page.getByRole("dialog").first();
+    await opened.waitFor();
+    if ((await opened.locator("[data-slot='count-decision-facts']").count()) !== 0) throw new Error("the counter is offered a decision on their own count");
+    await opened.getByRole("button", { name: t("Fermer", "Close") }).first().click();
     const after = await balance();
     if (after !== 9) throw new Error(`the balance moved to ${after} before approval`);
     log(`api cross-check: count ${mine.id} SUBMITTED, 7 vs 9, LOST; Douala still ${after}; no decision offered to the counter`);
@@ -129,8 +133,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await shot("director-counts-waiting", {
     caption: `Direction opens the counts to approve: ${pending.countedBy.displayName ?? "the Administrator"}'s count of Filtre à huile, 7 against 9`,
   });
-  await page.getByRole("button", { name: /Actions/ }).first().click();
-  await page.getByRole("menuitem", { name: t("Approuver l'inventaire", "Approve count"), exact: true }).click();
+  await page.getByRole("button", { name: "Filtre à huile", exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: t("Approuver l'inventaire", "Approve count") });
   await dialog.waitFor();
   await dialog.locator("[data-slot='count-decision-change']").waitFor();

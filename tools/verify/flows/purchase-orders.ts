@@ -93,7 +93,7 @@ const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => 
   await shot("receive", { caption: "Hervé receives the delivery: 7 good tires, 1 damaged, all the filters", highlight: tires });
   await receive.getByRole("button", { name: t("Entrer au magasin", "Put in the store") }).click();
   await receive.waitFor({ state: "detached" });
-  await block.getByText(t("Reçue en partie.", "Partly received.")).waitFor();
+  await block.getByText(t("Reçu en partie.", "Partly received.")).waitFor();
   await quiet();
   await shot("partly-received", { caption: "7 of 8 tires are in the store; 1 is still expected", highlight: block });
   await page.getByRole("tab", { name: t("Livraisons", "Deliveries") }).click();

@@ -2069,7 +2069,7 @@
         "countedBy": "Compté par",
         "decidedBy": "Décidé par"
       },
-      "quantities": "{counted} compté(s) · système {system} · {difference}",
+      "quantities": "Compté : {counted} · système : {system} · {difference}",
       "countedByLine": "{name}, {date}",
       "people": "Compté par {counter} · approuvé par {approver}",
       "noDifference": "Aucun écart",
@@ -2247,17 +2247,17 @@
         "waitingFollow": "Un autre Administrateur ou la Direction décide.",
         "waitingYouFollow": "{name} demande un achat de {total}.",
         "selfFollow": "Un autre Administrateur ou membre de la Direction peut décider. Vous pouvez aussi l'approuver vous-même : l'historique le dira.",
-        "rejected": "Rejetée par {name}.",
+        "rejected": "Rejeté par {name}.",
         "reason": "Motif : « {reason} ».",
         "correct": "Corriger et renvoyer",
-        "cancelled": "Annulée par {name}.",
-        "partial": "Reçue en partie.",
+        "cancelled": "Annulé par {name}.",
+        "partial": "Reçu en partie.",
         "complete": "Tout est au magasin.",
         "expectedFollow": "{count, plural, one {# article est encore attendu} other {# articles sont encore attendus}} de {supplier}.",
         "completeFollow": "La dernière livraison est arrivée le {date}.",
-        "ordered": "Commandée.",
-        "orderedFollow": "Approuvée par {name}.",
-        "selfApprovedFollow": "Approuvée par {name} (Direction) pour sa propre demande.",
+        "ordered": "Commandé.",
+        "orderedFollow": "Approuvé par {name}.",
+        "selfApprovedFollow": "Approuvé par {name} (Direction) pour sa propre demande.",
         "selfMay": "Vous pouvez aussi l'approuver vous-même : l'historique le dira."
       },
       "decision": {
@@ -2280,8 +2280,8 @@
         "cancelled": "Commande annulée par {name}"
       },
       "delivery": {
-        "PARTIAL": "Reçue en partie",
-        "COMPLETE": "Reçue"
+        "PARTIAL": "Reçu en partie",
+        "COMPLETE": "Reçu"
       },
       "refusal": {
         "DAMAGED": "Abîmé",
