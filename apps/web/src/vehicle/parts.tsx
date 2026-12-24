@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  ChevronDown,
   ChevronRight,
   Ellipsis,
   Hourglass,
@@ -12,6 +13,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { AttentionSeverity } from "@routiq/contracts";
+import { FilterChips, type ChipOption } from "@/components/filter-chips";
+import { InfoButton } from "@/components/info-button.js";
+import { EmptyState } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -25,7 +29,7 @@ import { cn } from "@/lib/utils";
 import { useCommandLabel } from "../commands/labels.js";
 import { recordNumberText } from "../lib/record-number.js";
 import { DESTRUCTIVE_STEPS, STEP_COMMANDS, STEP_ICONS } from "./steps.js";
-import { actionDef } from "./actions.js";
+import { actionDef, headerActions } from "./actions.js";
 import { useVehicle } from "./context.js";
 import type { Lock as LockReason, OfferedStep, Step, VehicleActionKey } from "./model.js";
 
@@ -193,21 +197,21 @@ export function CardHead({
   );
 }
 
-/** A tab's title, one line of explanation, and its single primary button. */
+/** A tab's title and its single primary button; how its figures are worked out opens on a tap. */
 export function TabHeader({
   title,
-  description,
+  info,
   action,
 }: {
   title: ReactNode;
-  description: ReactNode;
+  info?: ReactNode;
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0">
+    <div className="mb-4 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 desktop:min-h-9">
+      <div className="flex items-center">
         <h2 className="text-base font-semibold">{title}</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+        {info !== undefined && <InfoButton className="ms-0">{info}</InfoButton>}
       </div>
       {action}
     </div>
@@ -217,19 +221,19 @@ export function TabHeader({
 export function SubHead({
   title,
   count,
-  description,
+  info,
 }: {
   title: string;
   count?: number | undefined;
-  description?: string | undefined;
+  info?: string | undefined;
 }) {
   return (
-    <div className="mb-2.5">
+    <div className="mb-2.5 flex items-center">
       <h3 className="flex items-center gap-2 text-sm font-semibold">
         {title}
         {count !== undefined && <Count>{count}</Count>}
       </h3>
-      {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
+      {info !== undefined && <InfoButton className="ms-0">{info}</InfoButton>}
     </div>
   );
 }
@@ -311,24 +315,99 @@ export function useLockText() {
     });
 }
 
-/** A step's name, from its command's words; `short` is the quick bar's. */
+/** A step's name, from its command's words. */
 export function useStepLabel() {
   const { t } = useTranslation();
   const label = useCommandLabel();
-  return (step: Pick<Step, "key">, part: "label" | "short" = "label") =>
-    step.key === "review-entry"
-      ? t(`vehicle.actions.review-entry.${part}`)
-      : label(STEP_COMMANDS[step.key], part);
+  return (step: Pick<Step, "key">) =>
+    step.key === "review-entry" ? t("vehicle.actions.review-entry.label") : label(STEP_COMMANDS[step.key]);
 }
 
-/** The one primary button a tab carries; it starts the action the way the catalogue says. */
-export function TabAction({ actionKey }: { actionKey: VehicleActionKey }) {
+const CHIPS_IN_VIEW = 4;
+
+/**
+ * At most four filters in view, the others behind "More". A filter with
+ * nothing behind it is left out, and the chosen one is always in view.
+ */
+export function TabFilters<K extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly ChipOption<K>[];
+  value: K;
+  onChange: (key: K) => void;
+}) {
+  const { t } = useTranslation();
+  const useful = options.filter((option) => option.count !== 0 || option.key === value);
+  const first = useful.slice(0, CHIPS_IN_VIEW);
+  const chosen = useful.find((option) => option.key === value);
+  const shown =
+    chosen === undefined || first.includes(chosen) ? first : [...first.slice(0, CHIPS_IN_VIEW - 1), chosen];
+  const rest = useful.filter((option) => !shown.includes(option));
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <FilterChips label={label} options={shown} value={value} onChange={onChange} layout="wrap" />
+      {rest.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="ghost" className="text-muted-foreground" />}>
+            {t("vehicle.moreFilters")}
+            <ChevronDown aria-hidden />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {rest.map((option) => (
+              <DropdownMenuItem key={option.key} onClick={() => onChange(option.key)}>
+                {option.label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
+  );
+}
+
+/** An empty tab: what will be here, and the one way to start. */
+export function TabEmpty({
+  icon,
+  message,
+  actionKey,
+}: {
+  icon: ReactNode;
+  message: string;
+  actionKey: VehicleActionKey;
+}) {
   const stepLabel = useStepLabel();
   const { can, availability, runAction } = useVehicle();
+  const offered = can(actionKey) && availability(actionKey).state === "enabled";
+  return (
+    <EmptyState
+      icon={icon}
+      message={message}
+      {...(offered
+        ? { action: { label: stepLabel({ key: actionKey }), onClick: () => runAction(actionKey) } }
+        : {})}
+    />
+  );
+}
+
+/**
+ * The one primary button a tab carries; it starts the action the way the
+ * catalogue says. On a computer the page's own header may hold the same button
+ * already; then the tab leaves it out.
+ */
+export function TabAction({ actionKey }: { actionKey: VehicleActionKey }) {
+  const stepLabel = useStepLabel();
+  const { can, availability, runAction, viewer } = useVehicle();
   if (!can(actionKey) || availability(actionKey).state !== "enabled") return null;
   const Icon = actionDef(actionKey).icon;
   return (
-    <Button className="self-start sm:self-auto desktop:h-9" onClick={() => runAction(actionKey)}>
+    <Button
+      className={cn("desktop:h-9", headerActions(viewer).includes(actionKey) && "md:hidden")}
+      onClick={() => runAction(actionKey)}
+    >
       <Icon aria-hidden />
       {stepLabel({ key: actionKey })}
     </Button>

@@ -48,10 +48,10 @@ describe("the Details card's edit mode", () => {
     expect(field("Chassis number").value).toBe("WDB9634031L123456");
     expect(field("Axle count").value).toBe("3");
     expect(field("Body type").value).toBe("Tautliner");
-    expect(screen.getByRole("button", { name: "Acquisition date" }).textContent).toContain("1 Mar 2024");
+    expect(screen.getByRole("button", { name: "Date bought" }).textContent).toContain("1 Mar 2024");
     // Fleet code, class and the whole "Right now" column stay text.
     expect(screen.queryByRole("textbox", { name: "Fleet code" })).toBeNull();
-    expect(screen.queryByRole("textbox", { name: "Class" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Type" })).toBeNull();
     expect(screen.getByText("VH003", { selector: "span.font-medium" })).toBeTruthy();
     expect(screen.getByText("Changed through its own actions")).toBeTruthy();
     expect(screen.getByText("Sali since 1 August 2026")).toBeTruthy();
@@ -143,8 +143,8 @@ describe("the Details card's edit mode", () => {
     await user.clear(field("Year"));
     await user.type(field("Year"), "219");
     await user.type(field("Chassis number"), "99");
-    await user.clear(field("Acquisition amount"));
-    await user.type(field("Acquisition amount"), "45,000.50");
+    await user.clear(field("Price paid"));
+    await user.type(field("Price paid"), "45,000.50");
     await user.clear(field("Axle count"));
     await user.type(field("Axle count"), "three");
     await user.click(screen.getByRole("button", { name: "Save details" }));
@@ -163,9 +163,9 @@ describe("the Details card's edit mode", () => {
       role: "ADMIN",
       asset: asset({ acquisitionDate: null, acquisitionAmountMinor: null }),
     });
-    await user.type(field("Acquisition amount"), "12000000");
+    await user.type(field("Price paid"), "12000000");
     await user.click(screen.getByRole("button", { name: "Save details" }));
-    expect(await screen.findByText("Add the acquisition date to record an amount.")).toBeTruthy();
+    expect(await screen.findByText("Add the date bought to record a price.")).toBeTruthy();
     expect(recorded.commands).toEqual([]);
   });
 
@@ -179,7 +179,7 @@ describe("the Details card's edit mode", () => {
     // a button), so the calendar opens once, its controls are found once, and
     // queries stay inside it: page-wide queries after every click timed out on
     // CI (#134).
-    const trigger = screen.getByRole("button", { name: "Acquisition date" });
+    const trigger = screen.getByRole("button", { name: "Date bought" });
     const save = screen.getByRole("button", { name: "Save details" });
     await user.click(trigger);
     const calendar = within(await screen.findByRole("dialog"));
@@ -214,7 +214,7 @@ describe("the Details card's edit mode", () => {
         timezone: "Pacific/Kiritimati",
         asset: asset({ acquisitionDate: "2026-09-15" }),
       });
-      await user.click(screen.getByRole("button", { name: "Acquisition date" }));
+      await user.click(screen.getByRole("button", { name: "Date bought" }));
       const calendar = within(await screen.findByRole("dialog"));
       await user.click(calendar.getByRole("button", { name: "Next month" }));
       const day = (name: string) => calendar.getByRole("button", { name, hidden: true }) as HTMLButtonElement;
@@ -296,7 +296,7 @@ describe("the Details card's edit mode", () => {
     const user = userEvent.setup();
     expect(await screen.findByText("1 March 2024 · 45 000 000 FCFA")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Edit details" }));
-    const amount = await screen.findByRole("textbox", { name: "Acquisition amount" });
+    const amount = await screen.findByRole("textbox", { name: "Price paid" });
     expect((amount as HTMLInputElement).value).toBe("45 000 000");
     expect(amount.parentElement?.textContent).toContain("FCFA");
     // FCFA follows the amount in English too, as in the card (#712).
@@ -314,34 +314,30 @@ describe("who may edit", () => {
     },
   );
 
-  it("says a missing plate is not recorded, with no Add for a reader (#306)", async () => {
+  it("names what is missing once, with no Add for a reader (#306)", async () => {
     await openVehicle(DETAILS, { role: "DRIVER", asset: asset({ registrationNumber: null }) });
-    expect((await screen.findByText("Plate")).nextElementSibling?.textContent).toBe("Not recorded");
+    expect((await screen.findByText(/^Not recorded: /)).textContent).toContain("Plate");
+    expect(screen.queryByText("Plate")).toBeNull();
     expect(screen.queryByRole("button", { name: "Add" })).toBeNull();
   });
 
-  it("offers an editor an inline Add on a missing plate that opens the edit (#306)", async () => {
+  it("offers an editor one Add for what is missing, which opens the edit (#306)", async () => {
     await openVehicle(DETAILS, { role: "ADMIN", asset: asset({ registrationNumber: null }) });
     const user = userEvent.setup();
-    const plate = (await screen.findByText("Plate")).nextElementSibling;
-    if (!(plate instanceof HTMLElement)) throw new Error("no plate value");
-    await user.click(within(plate).getByRole("button", { name: "Add" }));
+    await user.click(await screen.findByRole("button", { name: "Add" }));
     expect(field("Plate").value).toBe("");
     expect(await screen.findByRole("button", { name: "Save details" })).toBeTruthy();
   });
 
-  it.each(["DIRECTOR", "ADMIN"] as Role[])("offers %s the button, with its tooltip", async (role) => {
+  it.each(["DIRECTOR", "ADMIN"] as Role[])("offers %s the button", async (role) => {
     await openVehicle(DETAILS, { role });
-    const user = userEvent.setup();
-    const button = await screen.findByRole("button", { name: "Edit details" });
-    await user.hover(button);
-    expect(await screen.findByText("Edit vehicle details")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Edit details" })).toBeTruthy();
   });
 
   it("leaves the acquisition amount out where the books are not kept", async () => {
     await startEditing({ role: "ADMIN", modules: ALL_MODULES.filter((module) => module !== "FINANCE") });
-    expect(screen.getByRole("button", { name: "Acquisition date" })).toBeTruthy();
-    expect(screen.queryByRole("textbox", { name: "Acquisition amount" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Date bought" })).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Price paid" })).toBeNull();
   });
 
   it.each([
@@ -393,7 +389,7 @@ describe("History", () => {
     expect(await screen.findByText("Details edited")).toBeTruthy();
     const detail = screen.getByText(/Plate: LT 123 AB → LT 132 AB/);
     const text = detail.textContent?.replace(/[\u00a0\u202f]/g, " ");
-    expect(text).toContain("Acquisition amount: Not recorded → 45 000 000 FCFA");
+    expect(text).toContain("Price paid: Not recorded → 45 000 000 FCFA");
     expect(text).toContain("Axle count: 3 → 4");
     expect(screen.getByText("Boris")).toBeTruthy();
   });

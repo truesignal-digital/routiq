@@ -82,14 +82,14 @@ async function manager(ctx: Ctx) {
   await page.locator("[data-metric='grounded'] a").click();
   await page.waitForURL((url) => url.pathname === "/assets/list" && url.searchParams.get("availability") === "GROUNDED");
   await quiet();
-  await assertTab(ctx, new RegExp(`^${t("Camions", "Trucks")}`));
+  await assertTab(ctx, new RegExp(`^${t("Liste", "List")}`));
   const grounded = (await apiGet("/v1/assets?availability=GROUNDED")).body as { items: unknown[] };
-  if ((await page.locator("[data-slot='metric-strip']").count()) !== 0) throw new Error("the Trucks tab still shows tiles");
+  if ((await page.locator("[data-slot='metric-strip']").count()) !== 0) throw new Error("the List tab still shows tiles");
   if ((await rowsShown(page)) !== grounded.items.length) {
-    throw new Error(`Trucks tab lists ${await rowsShown(page)} rows, /v1/assets?availability=GROUNDED returns ${grounded.items.length}`);
+    throw new Error(`List tab lists ${await rowsShown(page)} rows, /v1/assets?availability=GROUNDED returns ${grounded.items.length}`);
   }
   await shot("trucks-grounded", {
-    caption: "The Grounded tile opens the Trucks tab filtered to the grounded trucks, the same rule the tile counts",
+    caption: "The Grounded tile opens the List tab filtered to the grounded trucks, the same rule the tile counts",
     highlight: page.locator("[data-slot='data-table']"),
   });
 

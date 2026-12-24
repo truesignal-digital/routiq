@@ -22,7 +22,6 @@
     "title": "Vehicles",
     "searchLabel": "Search vehicles",
     "filterLabel": "Filter vehicles",
-    "emptyHint": "Add a bus or a minibus. Its trustworthy history starts building from day one.",
     "loading": "Loading vehicles…",
     "noResultsTitle": "No vehicles found",
     "branchEmptyHint": "No vehicle is attached to this branch.",
@@ -223,8 +222,6 @@
     },
     "trips": {
       "title": "Trips",
-      "description": "Trips with this vehicle",
-      "descriptionWithKm": "Trips with this vehicle · {km, number} km recorded",
       "empty": "No trips yet. Start one when the vehicle leaves the depot.",
       "tripNumber": "Trip {number}",
       "wholeTrip": "Whole-trip amounts",
@@ -244,14 +241,6 @@
         "activity-reopened": "Trip {number} reopened",
         "activity-asset_substituted": "Vehicle substituted on trip {number}",
         "movement_leg-recorded": "Leg recorded on trip {number}"
-      }
-    },
-    "status": {
-      "available": {
-        "sinceAndTrip": "In service since {since}; last trip {lastTrip}.",
-        "sinceNoTrips": "In service since {since}; no trips yet.",
-        "lastTripOnly": "Last trip {lastTrip}.",
-        "noTrips": "No trips yet."
       }
     },
     "money": {
@@ -278,6 +267,11 @@
         "title": "Trip {ref} overlaps another open trip",
         "detail": "This vehicle is also on {numbers}. Close whichever trip has ended.",
         "detailUnnamed": "This vehicle is also on another open trip. Close the one that has ended."
+      }
+    },
+    "status": {
+      "available": {
+        "lastTrip": "Last trip {lastTrip}."
       }
     }
   },

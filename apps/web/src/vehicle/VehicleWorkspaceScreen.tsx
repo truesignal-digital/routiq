@@ -29,7 +29,6 @@ import {
   type VehicleActionKey,
 } from "./model.js";
 import { RecordPanel } from "./panel/RecordPanel.js";
-import { QuickActionBar } from "./QuickActionBar.js";
 import { useAssetAttention, useVehicleRefresh } from "./useVehicle.js";
 import { activeTab, tabPath, VehicleTabsNav } from "./VehicleTabsNav.js";
 
@@ -149,7 +148,7 @@ function Workspace({ asset, me }: { asset: AssetDetail; me: MeContext }) {
 
   return (
     <VehicleCtx.Provider value={value}>
-      <PageContainer className="pb-48 md:pb-28">
+      <PageContainer>
         <div className="space-y-2.5">
           <VehicleHeader />
           <VehicleStatusBlock />
@@ -158,7 +157,6 @@ function Workspace({ asset, me }: { asset: AssetDetail; me: MeContext }) {
         <div className="mt-5">
           <TabOutlet />
         </div>
-        <QuickActionBar />
         <RecordPanel />
         <AllActionsSheet open={allOpen} onOpenChange={setAllOpen} />
       </PageContainer>

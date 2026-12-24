@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, CircleCheck, ShieldAlert, TriangleAlert, Wrench } from "lucide-react";
+import { ChevronRight, ShieldAlert, TriangleAlert, Wrench } from "lucide-react";
 import type { IssueListItem, WorkOrderListItem } from "@routiq/contracts";
-import { EmptyState, ErrorState, LoadingState } from "@/components/page";
+import { ErrorState, LoadingState } from "@/components/page";
 import { Card } from "@/components/ui/card";
 import { formatDate, formatMoney, formatRelativeTime } from "@/lib/format.js";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,7 @@ import { useVehicle } from "../context.js";
 import { groundingFacts, isActiveWorkOrder, issueSteps, workOrderSteps } from "../flow.js";
 import { RecordNumber, RecordText } from "@/components/record-number";
 import { recordNumberText } from "@/lib/record-number.js";
-import { RecordRow, RowIcon, RowMenu, SafetyMark, Sep, SubHead, TabAction, TabHeader } from "../parts.js";
+import { RecordRow, RowIcon, RowMenu, SafetyMark, Sep, SubHead, TabAction, TabEmpty, TabHeader } from "../parts.js";
 import { IssueStatusBadge } from "@/maintenance/IssueStatusBadge.js";
 import { WorkOrderStatusBadge } from "@/maintenance/WorkOrderStatusBadge.js";
 import { RefusalReasonLine } from "@/maintenance/WorkOrderRefusal.js";
@@ -53,24 +53,26 @@ export function MaintenanceTab() {
   const unplanned = issues.filter((issue) => issue.status === "OPEN" && !planned(issue));
   const doneOrders = workOrders.filter((wo) => !isActiveWorkOrder(wo.status));
   const doneIssues = issues.filter((issue) => issue.status !== "OPEN");
+  const nothingOpen = active.length === 0 && unplanned.length === 0;
 
   return (
     <div className="space-y-7">
       <TabHeader
         title={t("vehicle.maintenance.title")}
-        description={t("vehicle.maintenance.description")}
-        action={<TabAction actionKey="report-issue" />}
+        action={nothingOpen ? undefined : <TabAction actionKey="report-issue" />}
       />
 
-      <section>
-        <SubHead
-          title={t("vehicle.maintenance.workOrders")}
-          count={active.length}
-          description={t("vehicle.maintenance.workOrdersHint")}
+      {nothingOpen && (
+        <TabEmpty
+          icon={<Wrench className="size-6" aria-hidden />}
+          message={t("vehicle.maintenance.empty")}
+          actionKey="report-issue"
         />
-        {active.length === 0 ? (
-          <EmptyState icon={<Wrench className="size-6" aria-hidden />} message={t("vehicle.maintenance.workOrdersEmpty")} />
-        ) : (
+      )}
+
+      {active.length > 0 && (
+        <section>
+          <SubHead title={t("vehicle.maintenance.workOrders")} count={active.length} />
           <Card className="gap-0 py-0">
             <ul className="divide-y">
               {active.map((wo) => (
@@ -78,22 +80,12 @@ export function MaintenanceTab() {
               ))}
             </ul>
           </Card>
-        )}
-      </section>
+        </section>
+      )}
 
-      <section>
-        <SubHead
-          title={t("vehicle.maintenance.newProblems")}
-          count={unplanned.length}
-          description={t("vehicle.maintenance.newProblemsHint")}
-        />
-        {unplanned.length === 0 ? (
-          <EmptyState
-            icon={<CircleCheck className="size-6" aria-hidden />}
-            message={t("vehicle.maintenance.newProblemsEmpty")}
-            className="py-8"
-          />
-        ) : (
+      {unplanned.length > 0 && (
+        <section>
+          <SubHead title={t("vehicle.maintenance.newProblems")} count={unplanned.length} />
           <Card className="gap-0 py-0">
             <ul className="divide-y">
               {unplanned.map((issue) => (
@@ -101,8 +93,8 @@ export function MaintenanceTab() {
               ))}
             </ul>
           </Card>
-        )}
-      </section>
+        </section>
+      )}
 
       {(doneOrders.length > 0 || doneIssues.length > 0) && (
         <section>

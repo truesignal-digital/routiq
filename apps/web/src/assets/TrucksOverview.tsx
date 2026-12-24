@@ -6,11 +6,10 @@ import { useTranslation } from "react-i18next";
 import { useMeContext } from "@/auth/me.js";
 import { MetricStrip, metricTiles, type MetricTile } from "@/components/metric-strip.js";
 import { FleetBoard } from "@/components/overview/fleet-board.js";
-import { OverviewSummary } from "@/components/overview/overview-summary.js";
+import { InfoButton } from "@/components/info-button.js";
 import { ProfitBars } from "@/components/overview/profit-bars.js";
 import { ToDoList, type ToDoItem } from "@/components/overview/to-do-list.js";
 import { ErrorState } from "@/components/page";
-import { StatusBadge } from "@/components/status-badge.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatDateRange, formatPercent, localizedLabel, profitOrLoss } from "@/lib/format.js";
@@ -68,7 +67,6 @@ export function TrucksOverview() {
   const usageQuery = useFleetUsage(PAGE_USAGE_RANGE);
   const groundingCounted = contributes("fields", "assets.attentionGrounding", me?.enabledModules);
   const vehicles = moneyQuery.data?.vehicles ?? null;
-  const overview = overviewQuery.data;
   const documentRows = fleetDocumentRows(todoQuery.data, comingUpQuery.data);
 
   const tiles = metricTiles(
@@ -93,39 +91,14 @@ export function TrucksOverview() {
           onRetry={() => void overviewQuery.refetch()}
         />
       )}
-      <OverviewSummary
-        page="trucks"
-        notice={overview?.notice}
-        sentence={
-          overview === undefined
-            ? undefined
-            : t("assets.overview.summary.sentence", { canDrive: overview.canDrive, total: overview.total })
-        }
-        details={overview === undefined ? undefined : truckSummaryDetails(overview, t, i18n.resolvedLanguage)}
-        badge={
-          overview?.grounded == null ? undefined : (
-            <StatusBadge tone={overview.grounded.count > 0 ? "warning" : "success"} icon={null}>
-              {t("assets.overview.summary.badge", { count: overview.grounded.count })}
-            </StatusBadge>
-          )
-        }
-        counted={
-          overview === undefined ? null : (
-            <span data-slot="trucks-counted">
-              {t(groundingCounted ? "assets.overview.tiles.canDriveInfo" : "assets.overview.tiles.canDriveInfoNoGrounding")}
-            </span>
-          )
-        }
-      >
-        {tiles !== undefined && (
-          <MetricStrip
-            tiles={tiles}
-            isPending={overviewQuery.isPending || summaryQuery.isPending}
-            isError={overviewQuery.isError || summaryQuery.isError}
-          />
-        )}
-        {usageQuery.data !== undefined && <KmCoverage usage={usageQuery.data} />}
-      </OverviewSummary>
+      {tiles !== undefined && (
+        <MetricStrip
+          tiles={tiles}
+          isPending={overviewQuery.isPending || summaryQuery.isPending}
+          isError={overviewQuery.isError || summaryQuery.isError}
+        />
+      )}
+      {usageQuery.data !== undefined && <KmCoverage usage={usageQuery.data} />}
 
       <FleetBoardCard usage={usageQuery.data} isPending={usageQuery.isPending} isError={usageQuery.isError} onRetry={() => void usageQuery.refetch()} />
 
@@ -164,19 +137,6 @@ export function TrucksOverview() {
       )}
     </div>
   );
-}
-
-/**
- * The vehicle grounded longest, when one is: the Trucks summary's second
- * sentence, left out when the notice already names that grounding as a change.
- */
-export function truckSummaryDetails(overview: AssetOverview, t: Translate, language: string | undefined): string[] {
-  const first = overview.grounded?.first;
-  if (first == null) return [];
-  // A read from before #667 carries no notice.
-  const changes: AssetOverview["notice"]["changes"] = (overview as Partial<AssetOverview>).notice?.changes ?? [];
-  if (changes.some((change) => change.kind === "VEHICLE_GROUNDED" && change.assetId === first.assetId)) return [];
-  return [t("assets.overview.summary.longest", { code: first.assetCode, date: formatDate(first.since, language) })];
 }
 
 export function overviewTiles({
@@ -333,7 +293,7 @@ function onTheRoadTile(usage: FleetUsageResponse | undefined, t: Translate, lang
   };
 }
 
-/** Whose km are known this month, and why some are not: every per-km figure leaves the unknown out. */
+/** Said only when some km are unknown: every per-km figure leaves those out. */
 function KmCoverage({ usage }: { usage: FleetUsageResponse }) {
   const { t } = useTranslation();
   if (usage.km === null) return null;
@@ -342,14 +302,14 @@ function KmCoverage({ usage }: { usage: FleetUsageResponse }) {
   const tripsWithoutKm = usage.vehicles.reduce((sum, vehicle) => sum + (vehicle.period?.tripsWithoutKm ?? 0), 0);
   // A reading below the one before it leaves the vehicle's km unknown (#755): say so, never count it.
   const decreased = usage.vehicles.filter((vehicle) => vehicle.period?.readingDecreased === true).length;
+  if (knownVehicles === vehicles && decreased === 0) return null;
   return (
     <p data-slot="km-coverage" className="-mt-2 text-xs text-muted-foreground">
-      {knownVehicles === vehicles
-        ? t("assets.overview.km.all", { count: vehicles })
-        : usage.trips === null
+      {knownVehicles < vehicles &&
+        (usage.trips === null
           ? // Trips off: only readings can give km (#755), so no trip is "missing".
             t("overview.usage.kmKnown", { known: knownVehicles, total: vehicles })
-          : t("assets.overview.km.some", { known: knownVehicles, total: vehicles, missing: tripsWithoutKm })}
+          : t("assets.overview.km.some", { known: knownVehicles, total: vehicles, missing: tripsWithoutKm }))}
       {/* Its own line: a reading went down, so those km are not counted (#755). */}
       {decreased > 0 && (
         <span className="block">{t("finance.overview.fuel.notCounted.kmUnknown", { count: decreased })}</span>
@@ -358,7 +318,7 @@ function KmCoverage({ usage }: { usage: FleetUsageResponse }) {
   );
 }
 
-/** The basis line names what the statuses come from, and what an off module leaves unrecorded. */
+/** The board's explanation names what the statuses come from, and what an off module leaves unrecorded. */
 function boardBasis(usage: FleetUsageResponse): string {
   const trips = usage.trips !== null;
   const maintenance = usage.offRoadByMonth !== null;
@@ -383,8 +343,11 @@ function FleetBoardCard({
   return (
     <Card data-slot="fleet-board-card">
       <CardHeader>
-        <CardTitle>{t("assets.overview.board.title")}</CardTitle>
-        <CardDescription>{t("assets.overview.board.question", { days: FLEET_BOARD_DAYS })}</CardDescription>
+        <CardTitle className="flex items-center gap-1">
+          {t("assets.overview.board.title")}
+          {usage !== undefined && <InfoButton className="ms-0">{t(boardBasis(usage))}</InfoButton>}
+        </CardTitle>
+        <CardDescription>{t("assets.overview.lastDays", { days: FLEET_BOARD_DAYS })}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {isError ? (
@@ -404,12 +367,6 @@ function FleetBoardCard({
             }))}
           />
         )}
-        <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted-foreground">
-          {usage !== undefined && <span>{t(boardBasis(usage))}</span>}
-          <Link to="/assets/list" className="ms-auto text-sm font-medium text-foreground underline-offset-4 hover:underline">
-            {t("assets.overview.board.open")}
-          </Link>
-        </div>
       </CardContent>
     </Card>
   );
@@ -476,10 +433,11 @@ function ProfitByTruckCard({ overview, isPending }: { overview: FinanceOverviewR
   return (
     <Card data-slot="profit-by-truck">
       <CardHeader>
-        <CardTitle>{t("assets.overview.profit.title")}</CardTitle>
-        <CardDescription>
-          {period === undefined ? t("assets.overview.profit.question") : t("assets.overview.profit.questionPeriod", { period })}
-        </CardDescription>
+        <CardTitle className="flex items-center gap-1">
+          {t("assets.overview.profit.title")}
+          <InfoButton className="ms-0">{t("assets.overview.profit.basis")}</InfoButton>
+        </CardTitle>
+        {period !== undefined && <CardDescription>{period}</CardDescription>}
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {isPending ? (
@@ -506,12 +464,9 @@ function ProfitByTruckCard({ overview, isPending }: { overview: FinanceOverviewR
             moreLabel={(count) => t("assets.overview.profit.more", { count })}
           />
         )}
-        <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted-foreground">
-          <span>{t("assets.overview.profit.basis")}</span>
-          <Link to="/finance" className="text-sm font-medium text-foreground underline-offset-4 hover:underline">
-            {t("assets.overview.profit.openMoney")}
-          </Link>
-        </div>
+        <Link to="/finance" className="self-end text-sm font-medium text-foreground underline-offset-4 hover:underline">
+          {t("assets.overview.profit.openMoney")}
+        </Link>
       </CardContent>
     </Card>
   );

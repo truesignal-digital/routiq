@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AssetOverview, ModuleCode, Role } from "@routiq/contracts";
+import type { ModuleCode, Role } from "@routiq/contracts";
 import { i18n } from "../i18n/index.js";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { testUsage } from "../overview/test-usage.js";
-import { TrucksOverview, truckSummaryDetails } from "./TrucksOverview.js";
+import { TrucksOverview } from "./TrucksOverview.js";
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, search, children, ...props }: { to: string; search?: Record<string, string>; children?: ReactNode }) => (
@@ -213,7 +214,10 @@ describe("Trucks › Overview (#665)", () => {
     expect(screen.getByText("Fleet board")).toBeTruthy();
     expect(screen.getByRole("link", { name: "VH007" }).getAttribute("href")).toBe("/assets/a7");
     expect(screen.getByRole("img", { name: "VH003 · 9 Oct · Grounded" })).toBeTruthy();
-    expect(screen.getByText("Status from activities, work orders and grounding.")).toBeTruthy();
+    expect(screen.queryByText("Status from activities, work orders and grounding.")).toBeNull();
+    const board = screen.getByText("Fleet board").closest<HTMLElement>("[data-slot=fleet-board-card]")!;
+    await userEvent.click(within(board).getByRole("button", { name: "How this is calculated" }));
+    expect(await screen.findByText("Status from activities, work orders and grounding.")).toBeTruthy();
     expect(screen.queryByText(/profit|revenue/i)).toBeNull();
   });
 
@@ -248,29 +252,14 @@ describe("Trucks › Overview (#665)", () => {
     BODIES.splice(BODIES.findIndex(([prefix]) => prefix === "/v1/assets/usage"), 1, ["/v1/assets/usage", usage]);
   });
 
-  it("opens with the summary notice on a Monday, the fleet in one sentence (#667)", async () => {
+  it("never repeats its tiles in a summary, even on a Monday", async () => {
     localStorage.clear();
     renderAs("ADMIN", undefined, {
       ...OVERVIEW,
       notice: { today: "2026-10-05", schedule: "MONDAY_AND_MONTH_START", scheduledOn: "2026-10-05", scheduledToday: "MONDAY", changes: [] },
     });
-    const region = await screen.findByRole("region", { name: "Summary" });
-    expect(region.textContent).toMatch(/Can drive today: 10 of 12 (vehicles|trucks)\./);
-    expect(region.querySelector("[data-summary=open]")?.textContent).toBe("In service and not grounded today.");
-    screen.getByRole("button", { name: "Close the summary" }).click();
-    await screen.findByRole("button", { name: "Show summary" });
+    await screen.findByText("of 12");
     expect(screen.queryByRole("region", { name: "Summary" })).toBeNull();
-  });
-
-  it("names a grounding once: as the big change, not again as the longest off the road (#667)", () => {
-    const notice = { today: "2026-10-09", schedule: "MONDAY_AND_MONTH_START" as const, scheduledOn: "2026-10-05", scheduledToday: null, changes: [] };
-    const t = i18n.getFixedT("en");
-    const grounded = { ...OVERVIEW, notice } as AssetOverview;
-    expect(truckSummaryDetails(grounded, t, "en")).toHaveLength(1);
-    const changed = {
-      ...grounded,
-      notice: { ...notice, changes: [{ kind: "VEHICLE_GROUNDED" as const, key: "G", assetId: "a3", assetCode: "VH003", since: "2026-10-07T08:00:00.000Z" }] },
-    };
-    expect(truckSummaryDetails(changed, t, "en")).toEqual([]);
+    expect(screen.queryByRole("button", { name: "Show summary" })).toBeNull();
   });
 });

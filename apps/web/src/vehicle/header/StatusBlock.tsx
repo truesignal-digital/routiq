@@ -1,5 +1,4 @@
 import { useId, type ReactNode } from "react";
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import {
   ArrowRight,
@@ -14,7 +13,7 @@ import {
 } from "lucide-react";
 import { StatusBlock as RecordStatusBlock, type StatusNote, type StatusTone } from "@/components/status-block.js";
 import { Button } from "@/components/ui/button";
-import { formatDate, formatMonth, formatRelativeTime, localizedLabel } from "@/lib/format.js";
+import { formatDate, formatRelativeTime, localizedLabel } from "@/lib/format.js";
 import { contributes } from "@/modules/manifest.js";
 import { useWorkOrder } from "@/maintenance/useMaintenance.js";
 import { useVehicle } from "../context.js";
@@ -37,10 +36,6 @@ const REPORT_MAX = 140;
 
 function truncate(text: string): string {
   return text.length > REPORT_MAX ? `${text.slice(0, REPORT_MAX - 1).trimEnd()}…` : text;
-}
-
-function monthYear(iso: string, locale: string): string {
-  return formatMonth(iso, locale);
 }
 
 /**
@@ -108,7 +103,13 @@ export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
       tone = "success";
       Icon = ShieldCheck;
       lead = t("vehicle.status.available.lead");
-      follow = availableFollow(situation, locale, t, contributes("fields", "vehicle.lastTrip", viewer.enabledModules));
+      // Trips' field on the vehicle (`vehicle.lastTrip`): with the module off the
+      // sentence says nothing about trips.
+      if (situation.lastTripAt !== null && contributes("fields", "vehicle.lastTrip", viewer.enabledModules)) {
+        follow = t("vehicle.status.available.lastTrip", {
+          lastTrip: formatRelativeTime(situation.lastTripAt, locale),
+        });
+      }
       break;
     case "notAssessed":
       lead = t("vehicle.status.notAssessed.lead");
@@ -162,29 +163,10 @@ export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
       follow={follow}
       notes={notes}
       action={record === null || step.kind === "none" ? undefined : <StatusAction step={step} record={record} />}
-      // The truck's phone bar holds its quick actions; its decision stays in the block.
+      // A phone has one fixed bar, the app's own: the decision stays under its sentence.
       phoneAction="inline"
     />
   );
-}
-
-function availableFollow(
-  situation: Extract<Situation, { kind: "available" }>,
-  locale: string,
-  t: TFunction,
-  tripsShown: boolean,
-): string {
-  const since = situation.commissionedAt === null ? null : monthYear(situation.commissionedAt, locale);
-  // Trips' field on the vehicle (`vehicle.lastTrip`): with the module off the
-  // sentence says nothing about trips rather than "none yet".
-  if (!tripsShown) return since === null ? "" : t("vehicle.status.available.sinceOnly", { since });
-  const lastTrip = situation.lastTripAt === null ? null : formatRelativeTime(situation.lastTripAt, locale);
-  if (since !== null && lastTrip !== null) {
-    return t("vehicle.status.available.sinceAndTrip", { since, lastTrip });
-  }
-  if (since !== null) return t("vehicle.status.available.sinceNoTrips", { since });
-  if (lastTrip !== null) return t("vehicle.status.available.lastTripOnly", { lastTrip });
-  return t("vehicle.status.available.noTrips");
 }
 
 function StatusAction({ step, record }: { step: RoleStep; record: PanelRef | null }) {
