@@ -3726,37 +3726,25 @@
     },
     "header": {
       "home": "Agence : {branch}",
-      "noPlate": "Sans immatriculation",
       "moreActions": "Plus d'actions"
     },
     "facts": {
       "custodian": "Chauffeur attitré {name}",
-      "nobody": "aucun",
       "reading": "{readingType, select, HOURS {Horamètre} other {Compteur}} {value}, {ago}",
       "readingValue": "{value, number} {readingType, select, HOURS {h} other {km}}",
-      "noReading": "Aucun relevé de compteur",
-      "locationNoReport": "Position : non signalée",
-      "lifecycleSince": "{status} depuis {since}"
+      "noReading": "Aucun relevé de compteur"
     },
     "details": {
       "rightNow": "En ce moment",
       "vehicle": "Véhicule",
       "specifications": "Caractéristiques",
-      "availability": "Disponibilité",
-      "available": "Disponible",
-      "availableSince": "Disponible depuis le {date}",
-      "groundedSince": "Immobilisé depuis le {date}",
-      "notAssessed": "Non évaluée : le module maintenance est désactivé",
       "lifecycle": "Cycle de vie",
       "lifecycleSince": "{status} depuis le {date}",
       "homeBranch": "Agence de rattachement",
-      "homeBranchValue": "{branch}, rattachement administratif",
       "custodian": "Chauffeur attitré",
       "custodianSince": "{name} depuis le {date}",
       "custodianInactive": "Accès désactivé",
       "nobodyAssigned": "Personne",
-      "reportedLocation": "Position signalée",
-      "reportedLocationNone": "Aucune position signalée. Les positions sont signalées par des personnes, pas par GPS.",
       "odometer": "Compteur",
       "readingMeta": "{date} · {source} · {by}",
       "fleetCode": "Code flotte",
@@ -3769,7 +3757,6 @@
       "acquiredWithAmount": "{date} · {amount}",
       "noSpecifications": "Aucune caractéristique pour ce modèle.",
       "edit": {
-        "tooltip": "Modifier les informations du véhicule",
         "cancel": "Annuler",
         "make": "Marque",
         "model": "Modèle",
@@ -3788,7 +3775,8 @@
           "notANumber": "Saisissez un nombre.",
           "fixFields": "Corrigez les champs en rouge, puis enregistrez de nouveau."
         }
-      }
+      },
+      "missing": "Non renseigné : {names}."
     },
     "status": {
       "grounded": {
@@ -3810,11 +3798,7 @@
       "repairedLead": "Réparation terminée — en attente de remise en service.",
       "available": {
         "lead": "Disponible.",
-        "sinceAndTrip": "En service depuis {since} ; dernière activité {lastTrip}.",
-        "sinceNoTrips": "En service depuis {since} ; aucune activité pour l'instant.",
-        "sinceOnly": "En service depuis {since}.",
-        "lastTripOnly": "Dernière activité {lastTrip}.",
-        "noTrips": "Aucune activité pour l'instant."
+        "lastTrip": "Dernière activité {lastTrip}."
       },
       "notAssessed": {
         "lead": "Disponibilité non évaluée.",
@@ -3876,22 +3860,20 @@
     "now": {
       "todo": {
         "title": "À faire",
-        "description": "Ce qui vous attend sur ce véhicule, le plus urgent d'abord.",
-        "descriptionBesides": "En plus de la réparation ci-dessus, ce qui vous attend sur ce véhicule.",
         "emptyTitle": "Rien ne vous attend pour l'instant.",
         "emptyTitleBesides": "Rien d'autre ne vous attend sur ce véhicule.",
-        "emptyHint": "Quand ce sera le cas, cela apparaîtra ici avec un bouton pour le traiter.",
-        "loadFailed": "Impossible de charger ce qui vous attend sur ce véhicule."
+        "loadFailed": "Impossible de charger ce qui vous attend sur ce véhicule.",
+        "receiptsMissing": "{count} reçus manquants",
+        "firstOne": "Commencez par : {detail}",
+        "seeAll": "Voir les {count}",
+        "seeFewer": "Voir moins"
       },
       "month": {
-        "description": "Part de ce véhicule",
         "posted": "Dépenses comptabilisées",
-        "postedHint": "Comptabilisé ne veut pas dire payé",
-        "review": "En attente d'examen",
-        "reviewHint": "{count, plural, one {# écriture, non comptée} other {# écritures, non comptées}}",
+        "review": "À approuver",
         "missing": "Reçus manquants",
-        "missingHint": "Saisies sans justificatif",
-        "seeMoney": "Voir l'argent"
+        "seeMoney": "Voir l'argent",
+        "info": "La part de ce véhicule dans ce qui a été saisi ce mois-ci. Comptabilisé veut dire dans les comptes, pas payé. Ce qui attend une approbation n'est pas compté."
       },
       "recent": {
         "title": "Récent",
@@ -3909,7 +3891,7 @@
         "detail": "{description}. Le véhicule a été remis en service ; résolvez ou classez le problème."
       },
       "WORK_ORDER_AWAITING_AUTHORIZATION": {
-        "title": "{ref} en attente d'autorisation",
+        "title": "{ref} : travaux à approuver",
         "detail": "{description}",
         "detailWithCost": "{description} · {expected} prévus"
       },
@@ -3919,7 +3901,7 @@
         "detailSentBack": "Fin des travaux renvoyée : {reason}"
       },
       "WORK_ORDER_AWAITING_SIGN_OFF": {
-        "title": "{ref} en attente de validation",
+        "title": "{ref} : travaux terminés à approuver",
         "detail": "{description}",
         "detailCosts": "{actual} réels contre {expected} prévus",
         "detailActual": "{actual} réels"
@@ -3942,7 +3924,7 @@
         "detail": "Valable jusqu'au {date}."
       },
       "ENTRY_AWAITING_REVIEW": {
-        "title": "{category} en attente d'examen",
+        "title": "{category} à approuver",
         "detail": "{ref} · {amount}, saisie par {name}."
       },
       "ENTRY_EVIDENCE_MISSING": {
@@ -3962,15 +3944,10 @@
     },
     "maintenance": {
       "title": "Maintenance",
-      "description": "Les problèmes signalés sur ce véhicule et les ordres de travail qui les règlent.",
       "loading": "Chargement de la maintenance…",
       "loadFailed": "Impossible de charger la maintenance.",
       "workOrders": "Ordres de travail",
-      "workOrdersHint": "Travaux en cours. Pièces et main-d'œuvre sont saisies comme écritures liées à l'ordre.",
-      "workOrdersEmpty": "Aucun travail en cours. Planifiez-en un à partir d'un problème signalé.",
       "newProblems": "Nouveaux problèmes",
-      "newProblemsHint": "Signalés, mais pas encore planifiés dans un ordre de travail.",
-      "newProblemsEmpty": "Aucun nouveau problème. Signalez-en un si quelque chose ne va pas.",
       "done": "Terminé",
       "doneSummary": "{workOrders, plural, one {# ordre de travail} other {# ordres de travail}}, {problems, plural, one {# problème clos} other {# problèmes clos}}",
       "nextStepYours": "La suite vous revient",
@@ -3986,34 +3963,28 @@
       "refusedOn": "Rejeté le {date}",
       "openedOn": "Ouvert le {date}",
       "reported": "signalé",
-      "safetyCritical": "Critique pour la sécurité"
+      "safetyCritical": "Critique pour la sécurité",
+      "empty": "Aucun problème et aucun travail en cours. Signalez un problème dès que quelque chose ne va pas."
     },
     "money": {
       "title": "Argent",
       "titleFor": "Argent · {period}",
-      "description": "La part de ce véhicule dans chaque écriture. L'attente d'examen n'est jamais ajoutée au comptabilisé ; comptabilisé ne veut pas dire payé.",
       "periodLabel": "Mois",
       "periodPrev": "Mois précédent",
       "periodNext": "Mois suivant",
       "loading": "Chargement de l'argent…",
       "loadFailed": "Impossible de charger l'argent de ce véhicule.",
       "posted": "Dépenses comptabilisées",
-      "postedHint": "Toutes couches · comptabilisé n'est pas payé",
-      "postedBasis": "Par période comptable : ce que disent les comptes pour ce mois.",
-      "economicBasis": "Par mois économique : quand l'argent a été dépensé.",
-      "review": "En attente d'examen",
-      "reviewHint": "{count, plural, one {# écriture · hors comptabilisé} other {# écritures · hors comptabilisé}}",
+      "postedBasis": "Ce que disent les comptes pour ce mois. Comptabilisé veut dire dans les comptes, pas payé ni encaissé.",
+      "economicBasis": "Dépensé ce mois-ci et pas encore approuvé : non compté dans les dépenses comptabilisées.",
+      "review": "À approuver",
+      "reviewHint": "{count, plural, one {# écriture} other {# écritures}}",
       "missing": "Reçus manquants",
-      "missingHint": "Saisies sans justificatif",
       "revenue": "Recettes comptabilisées",
-      "revenueHint": "Comptabilisé n'est pas encaissé",
       "entryCount": "{count, plural, one {# écriture} other {# écritures}}",
       "byCategory": "Dépenses par catégorie",
-      "byCategoryHint": "Comptabilisé, {period}",
       "lastSixMonths": "6 derniers mois",
-      "lastSixMonthsHint": "Écritures comptabilisées par période",
       "totalPosted": "Total comptabilisé",
-      "noPostedExpenses": "Aucune dépense comptabilisée ce mois-ci.",
       "expenses": "Dépenses",
       "revenueLegend": "Recettes",
       "monthBar": "{month} : dépenses {expenses}, recettes {revenue}",
@@ -4024,7 +3995,7 @@
         "posted": "Comptabilisées",
         "expenses": "Dépenses",
         "revenue": "Recettes",
-        "review": "En attente d'examen",
+        "review": "À approuver",
         "rejected": "Rejetées",
         "missing": "Sans reçu"
       },
@@ -4032,9 +4003,12 @@
       "forTrip": "pour l'activité {number}",
       "forWorkOrder": "pour l'ordre de travail {ref}",
       "ofEntry": "sur une écriture de {amount}",
-      "lifetime": "Depuis l'enregistrement, toutes écritures comptabilisées : Recettes {revenue} · Dépenses {expenses} · {result}. Montants saisis dans ROUTIQ : ni trésorerie, ni impôts, ni remboursements de prêt.",
+      "lifetime": "Depuis l'enregistrement, toutes écritures comptabilisées : Recettes {revenue} · Dépenses {expenses} · {result}",
       "storeParts": "Articles du magasin · {part} × {quantity}",
-      "storePartsReturned": "Articles rendus au magasin · {part} × {quantity}"
+      "storePartsReturned": "Articles rendus au magasin · {part} × {quantity}",
+      "info": "La part de ce véhicule dans chaque écriture. Comptabilisé veut dire dans les comptes, pas payé. Ce qui attend une approbation n'y est jamais ajouté.",
+      "emptyMonth": "Aucun montant saisi ce mois-ci. Les dépenses et les recettes de ce véhicule s'afficheront ici.",
+      "lifetimeInfo": "Tout ce qui a été saisi dans ROUTIQ depuis l'enregistrement de ce véhicule. Ce n'est ni la trésorerie, ni les impôts, ni les remboursements de prêt."
     },
     "layers": {
       "DIRECT": "Direct",
@@ -4050,8 +4024,6 @@
     },
     "trips": {
       "title": "Activités",
-      "description": "Activités avec ce véhicule",
-      "descriptionWithKm": "Activités avec ce véhicule · {km, number} km enregistrés",
       "empty": "Aucune activité pour l'instant. Démarrez-en une quand le véhicule quitte le dépôt.",
       "loading": "Chargement…",
       "loadFailed": "Impossible de charger les activités.",
@@ -4080,16 +4052,13 @@
     },
     "documents": {
       "title": "Documents",
-      "description": "Les dates d'expiration déclenchent les rappels. Un renouvellement conserve toutes les versions précédentes.",
-      "empty": "Aucun document. Ajoutez l'assurance et la visite technique pour recevoir les rappels.",
+      "empty": "Aucun document. Ajoutez l'assurance et la visite technique pour être prévenu avant leur expiration.",
       "expired": "Expiré",
       "expiresIn": "{count, plural, =0 {Expire aujourd'hui} one {Expire dans # jour} other {Expire dans # jours}}",
       "valid": "Valide",
       "noExpiry": "Sans date d'expiration",
-      "noNumber": "Sans numéro",
       "earlierKept": "{count, plural, one {# version précédente conservée} other {# versions précédentes conservées}}",
       "firstVersion": "Première version",
-      "scanOnFile": "Scan joint",
       "noScan": "Aucun scan",
       "validUntilShort": "valable jusqu'au",
       "validUntil": "Valable jusqu'au {date}",
@@ -4121,7 +4090,6 @@
     },
     "history": {
       "title": "Historique",
-      "description": "Tout ce qui a été enregistré sur ce véhicule. Rien n'est effacé : les corrections apparaissent à côté de l'original.",
       "filterLabel": "Afficher les événements",
       "filters": {
         "ALL": "Tout",
@@ -4154,7 +4122,7 @@
         "document-added": "Document ajouté : {type}",
         "document-renewed": "Document renouvelé : {type}",
         "financial_entry-posted": "Écriture comptabilisée",
-        "financial_entry-submitted": "Écriture saisie, en attente d'examen",
+        "financial_entry-submitted": "Écriture saisie et envoyée pour approbation",
         "financial_entry-approved": "Écriture approuvée",
         "financial_entry-rejected": "Écriture rejetée",
         "financial_entry-reversed": "Écriture annulée",
@@ -4167,7 +4135,7 @@
         "work_order-submitted": "Ordre de travail soumis à autorisation",
         "work_order-approved": "Ordre de travail autorisé",
         "work_order-rejected": "Ordre de travail rejeté",
-        "work_order-completion_submitted": "Travaux déclarés terminés, en attente de validation",
+        "work_order-completion_submitted": "Travaux déclarés terminés et envoyés pour approbation",
         "work_order-completed": "Travaux terminés",
         "work_order-completion_approved": "Travaux validés",
         "work_order-completion_rejected": "Fin des travaux renvoyée",
@@ -4247,7 +4215,7 @@
       "reversedBy": "Annulée par",
       "openOriginal": "L'écriture d'origine",
       "openReversal": "L'annulation",
-      "awaitingReviewNote": "En attente d'examen : non comptée dans le comptabilisé avant approbation. Son auteur peut la modifier d'ici là, mais pas l'approuver.",
+      "awaitingReviewNote": "À approuver : non comptée dans le comptabilisé d'ici là. Son auteur peut encore la modifier, mais pas l'approuver.",
       "postedNotPaid": "Comptabilisé veut dire inscrit dans les comptes, pas payé. Une erreur se corrige en annulant l'écriture ; l'original reste.",
       "receipt": "Justificatif",
       "noFiles": "Aucun fichier sur cette écriture.",
@@ -4355,7 +4323,6 @@
       },
       "review-entry": {
         "label": "Examiner une écriture",
-        "short": "Examiner",
         "description": "Approuvez ou rejetez une écriture en attente. Son auteur ne peut pas l'approuver."
       },
       "reverse-entry": {
@@ -4374,7 +4341,6 @@
       },
       "all": {
         "title": "Toutes les actions",
-        "description": "Tout ce que vous pouvez faire sur {vehicle}, par domaine.",
         "search": "Rechercher une action",
         "searchPlaceholder": "Rechercher, ex. plein, renouveler, valider",
         "noMatch": "Aucune action ne correspond à « {query} »."
@@ -4383,12 +4349,7 @@
         "description": "Des articles du magasin vont sur ce véhicule, au prix moyen du magasin."
       }
     },
-    "badge": {
-      "grounded": "Immobilisé",
-      "repaired": "En attente de remise en service",
-      "available": "Disponible",
-      "notAssessed": "Non évalué"
-    }
+    "moreFilters": "Plus"
   },
   "approvalRules": {
     "notice": {

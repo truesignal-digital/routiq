@@ -11,7 +11,7 @@ import { permittedActions } from "../vehicle/actions.js";
 import type { VehicleGates } from "../vehicle/context.js";
 import { PANEL_RECORD_KINDS } from "../vehicle/model.js";
 import { historyKinds } from "../vehicle/tabs/HistoryTab.js";
-import { ASSET_ID, viewer } from "../vehicle/test/fixtures.js";
+import { asset, ASSET_ID, viewer } from "../vehicle/test/fixtures.js";
 import { closeVehicle, openVehicle, type Recorded } from "../vehicle/test/harness.js";
 import { visibleTabs, type VehicleTab } from "../vehicle/VehicleTabsNav.js";
 import { APP_MODULES } from "./index.js";
@@ -155,6 +155,7 @@ describe("direct links to a module that is off", () => {
   });
 
   const NOT_INCLUDED = "This module is not enabled for your company.";
+  const LAST_TRIP = /Last (trip|activity) /;
 
   it.each(PAGES)("%s's page %s says it is not included and reads nothing of it", async (code, path) => {
     const recorded = await openVehicle(path, { role: "DIRECTOR", modules: ["CORE", ...MODULES.filter((m) => m !== code)] });
@@ -169,13 +170,31 @@ describe("direct links to a module that is off", () => {
   });
 
   it("the vehicle's status says nothing about trips while Trips is off", async () => {
-    await openVehicle(`/assets/${ASSET_ID}`, { role: "DIRECTOR", modules: ["CORE", ...MODULES.filter((m) => m !== "ACTIVITIES")] });
-    expect(await screen.findByText("In service since March 2024.")).toBeTruthy();
-    expect(screen.queryByText(/(trip|activit).* yet/i)).toBeNull();
+    const driven = asset({
+      recentActivities: [
+        {
+          id: "00000000-0000-4000-8000-000000000070",
+          activityNumber: "DLA-2026-00003",
+          activityType: { code: "HAUL", labelFr: "Transport", labelEn: "Haulage" },
+          status: "CLOSED",
+          completeness: "COMPLETE",
+          customerName: null,
+          startedAt: "2026-09-20T06:00:00.000Z",
+          endedAt: "2026-09-21T18:00:00.000Z",
+        },
+      ],
+    });
+    await openVehicle(`/assets/${ASSET_ID}`, {
+      role: "DIRECTOR",
+      asset: driven,
+      modules: ["CORE", ...MODULES.filter((m) => m !== "ACTIVITIES")],
+    });
+    expect(await screen.findByText("Available.")).toBeTruthy();
+    expect(screen.queryByText(LAST_TRIP)).toBeNull();
     cleanup();
     await closeVehicle();
-    await openVehicle(`/assets/${ASSET_ID}`, { role: "DIRECTOR", modules: ["CORE", ...MODULES] });
-    expect(await screen.findByText(/^In service since March 2024; no (trips|activities) yet\.$/)).toBeTruthy();
+    await openVehicle(`/assets/${ASSET_ID}`, { role: "DIRECTOR", asset: driven, modules: ["CORE", ...MODULES] });
+    expect(await screen.findByText(LAST_TRIP)).toBeTruthy();
   });
 
   it.each(TABS)("%s's vehicle section %s says the same", async (code, tab) => {

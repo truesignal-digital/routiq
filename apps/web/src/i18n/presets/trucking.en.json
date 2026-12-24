@@ -265,8 +265,6 @@
     },
     "trips": {
       "title": "Trips",
-      "description": "Trips with this truck",
-      "descriptionWithKm": "Trips with this truck · {km, number} km recorded",
       "empty": "No trips yet. Start one when the truck leaves the depot.",
       "tripNumber": "Trip {number}",
       "wholeTrip": "Whole-trip amounts",
@@ -289,14 +287,6 @@
         "activity-reopened": "Trip {number} reopened",
         "activity-asset_substituted": "Vehicle substituted on trip {number}",
         "movement_leg-recorded": "Leg recorded on trip {number}"
-      }
-    },
-    "status": {
-      "available": {
-        "sinceAndTrip": "In service since {since}; last trip {lastTrip}.",
-        "sinceNoTrips": "In service since {since}; no trips yet.",
-        "lastTripOnly": "Last trip {lastTrip}.",
-        "noTrips": "No trips yet."
       }
     },
     "money": {
@@ -323,6 +313,11 @@
         "title": "Trip {ref} overlaps another open trip",
         "detail": "This truck is also on {numbers}. Close whichever trip has ended.",
         "detailUnnamed": "This truck is also on another open trip. Close the one that has ended."
+      }
+    },
+    "status": {
+      "available": {
+        "lastTrip": "Last trip {lastTrip}."
       }
     }
   },

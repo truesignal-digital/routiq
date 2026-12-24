@@ -20,6 +20,7 @@ import {
   workOrderRow,
 } from "./test/fixtures.js";
 import { closeVehicle, openVehicle, requested } from "./test/harness.js";
+import { i18n } from "../i18n/index.js";
 
 vi.mock("../commands/instance.js", async () => {
   const { createCommandClient } = await import("../commands/client.js");
@@ -198,7 +199,7 @@ describe("Money", () => {
     expect(posted?.searchParams.get("periodCode")).toBe("2026-08");
     expect(posted?.searchParams.get("assetId")).toBe(ASSET_ID);
 
-    await user.click(screen.getByRole("radio", { name: /Awaiting review/ }));
+    await user.click(screen.getByRole("radio", { name: /To approve/ }));
     await waitFor(() => expect(requested(recorded, "/v1/finance/entries").at(-1)?.searchParams.get("status")).toBe("SUBMITTED"));
     const review = requested(recorded, "/v1/finance/entries").at(-1);
     expect(review?.searchParams.get("economicMonth")).toBe("2026-08");
@@ -247,10 +248,11 @@ describe("Money", () => {
     });
 
     it.each([
-      // The pending line is one of the order's costs, marked as awaiting review (#612).
-      ["en", "Awaiting review", "Costs"],
-      ["fr-CM", "En attente d'examen", "Coûts"],
-    ] as const)("%s: Money, its entry badges and the work order's pending costs agree", async (locale, name, heading) => {
+      // The pending line is one of the order's costs, marked with the entry's status (#612).
+      ["en", "To approve", "Costs"],
+      ["fr-CM", "À approuver", "Coûts"],
+    ] as const)("%s: the work order's pending cost wears the entry's own badge, and Money says it waits", async (locale, name, heading) => {
+      const badge = i18n.t("finance.entries.status.SUBMITTED", { lng: locale });
       await openVehicle(`/assets/${ASSET_ID}/money?period=2026-09&entries=review&panel=work_order:${WORK_ORDER_ID}`, {
         role: "FINANCE",
         locale,
@@ -259,8 +261,8 @@ describe("Money", () => {
       });
       const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
       expect(await within(panel).findByRole("heading", { name: heading })).toBeTruthy();
-      expect(within(panel).getByText(name)).toBeTruthy();
-      expect(within(panel).queryByText(/Pending|En attente$|approval|approbation/)).toBeNull();
+      expect(within(panel).getByText(badge)).toBeTruthy();
+      expect(within(panel).queryByText(/Pending|En attente$/)).toBeNull();
       cleanup();
       await openVehicle(`/assets/${ASSET_ID}/money?period=2026-09&entries=review`, {
         role: "FINANCE",
@@ -269,8 +271,8 @@ describe("Money", () => {
       });
       await screen.findByText("DLA-2026-00006");
       expect(screen.getByRole("radio", { name: new RegExp(name) })).toBeTruthy();
-      // The stat card, and the row's badge.
       expect(screen.getAllByText(name).length).toBeGreaterThanOrEqual(2);
+      expect(screen.getAllByText(badge).length).toBeGreaterThanOrEqual(1);
       expect(screen.queryByText(/^Pending$|^En attente$/)).toBeNull();
     });
   });
@@ -406,7 +408,7 @@ describe("Money", () => {
     await user.click(screen.getByRole("button", { name: "Previous month" }));
     await screen.findByRole("heading", { name: "Money · July 2026" });
     expect(recorded.history.location.search).toContain("period=2026-07");
-    const lifetime = screen.getByText(/Lifetime, all posted entries since registration/).textContent;
+    const lifetime = screen.getByText(/Lifetime, all posted entries/).textContent;
     expect(lifetime).toMatch(/2\s850\s000/);
     expect(lifetime).toMatch(/Profit 1\s505\s000\sFCFA/);
     expect(lifetime).not.toMatch(/\bnet\b/i);
@@ -727,7 +729,7 @@ describe("Maintenance and Trips", () => {
 
 // #662: the truck shares the record header of the money entry and the trip.
 describe("the truck's record header", () => {
-  it("titles the page with the code, puts the status badge beside it and the plate on the facts line", async () => {
+  it("titles the page with the code and the plate, and leaves the status to the sentence under it", async () => {
     await openVehicle(`/assets/${ASSET_ID}`, { role: "ADMIN" });
     const header = await waitFor(() => {
       const found = document.querySelector<HTMLElement>('[data-slot="record-header"]');
@@ -735,7 +737,8 @@ describe("the truck's record header", () => {
       return found as HTMLElement;
     });
     expect(within(header).getByRole("heading", { level: 1 }).textContent).toContain("VH003");
-    expect(within(header).getByText("Available")).toBeTruthy();
+    expect(within(header).queryByText("Available")).toBeNull();
+    expect(screen.getByText("Available.")).toBeTruthy();
     expect(header.querySelector('[data-slot="record-facts"]')?.textContent).toContain("LT 482 AB");
     const filled = within(header)
       .queryAllByRole("button")

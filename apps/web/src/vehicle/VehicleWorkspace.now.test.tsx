@@ -64,7 +64,7 @@ describe("the To do card while its read is in flight (#148)", () => {
     expect(within(card).queryByText(EMPTY)).toBeNull();
 
     await act(async () => answer());
-    expect(await within(card).findByText(/awaiting review$/)).toBeTruthy();
+    expect(await within(card).findByText(/to approve$/)).toBeTruthy();
     expect(within(card).queryByText(EMPTY)).toBeNull();
     expect(card.querySelectorAll("[data-slot=skeleton]")).toHaveLength(0);
     expect(card.getAttribute("aria-busy")).toBeNull();
@@ -226,12 +226,12 @@ describe("the Overview tab and its To do section (#90)", () => {
     const user = userEvent.setup();
     await openVehicle(`/assets/${ASSET_ID}`, scenario);
     const card = await todoCard();
-    expect(await within(card).findByText(/awaiting review$/)).toBeTruthy();
+    expect(await within(card).findByText(/to approve$/)).toBeTruthy();
     expect(toggle().getAttribute("aria-expanded")).toBe("true");
 
     await user.click(toggle());
     expect(toggle().getAttribute("aria-expanded")).toBe("false");
-    expect(within(card).queryByText(/awaiting review$/)).toBeNull();
+    expect(within(card).queryByText(/to approve$/)).toBeNull();
     expect(within(card).getByRole("heading", { level: 2 }).textContent).toMatch(/To do\s*1$/);
     expect(localStorage.getItem("routiq-vehicle-todo")).toBe("collapsed");
 
@@ -240,8 +240,42 @@ describe("the Overview tab and its To do section (#90)", () => {
     await todoCard();
     expect(toggle().getAttribute("aria-expanded")).toBe("false");
     await user.click(toggle());
-    expect(await screen.findByText(/awaiting review$/)).toBeTruthy();
+    expect(await screen.findByText(/to approve$/)).toBeTruthy();
     expect(localStorage.getItem("routiq-vehicle-todo")).toBe("expanded");
+  });
+
+  it("shows the first three, tells the missing receipts as one, and opens the rest on See all", async () => {
+    const user = userEvent.setup();
+    const receipt = (n: number) =>
+      attention("ENTRY_EVIDENCE_MISSING", {
+        subject: {
+          entityType: "financial_entry",
+          id: `00000000-0000-4000-8000-0000000000c${n}`,
+          number: `DLA-2026-0010${n}`,
+          rowVersion: 1,
+        },
+      });
+    await openVehicle(`/assets/${ASSET_ID}`, {
+      role: "FINANCE",
+      attention: [
+        attention("DOCUMENT_EXPIRED"),
+        attention("ENTRY_AWAITING_REVIEW"),
+        receipt(1),
+        receipt(2),
+        attention("DOCUMENT_EXPIRING"),
+      ],
+    });
+    const card = await todoCard();
+    expect(await within(card).findByText("2 receipts missing")).toBeTruthy();
+    expect(within(card).getAllByRole("listitem")).toHaveLength(3);
+    // The heading still counts everything that waits.
+    expect(within(card).getByRole("heading", { level: 2 }).textContent).toMatch(/To do\s*5$/);
+
+    await user.click(within(card).getByRole("button", { name: "See all 5" }));
+    expect(within(card).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(card).queryByText("2 receipts missing")).toBeNull();
+    await user.click(within(card).getByRole("button", { name: "Show less" }));
+    expect(within(card).getAllByRole("listitem")).toHaveLength(3);
   });
 
   it("still opens and collapses when the browser refuses storage", async () => {
@@ -262,10 +296,10 @@ describe("the Overview tab and its To do section (#90)", () => {
     try {
       await openVehicle(`/assets/${ASSET_ID}`, scenario);
       const card = await todoCard();
-      expect(await within(card).findByText(/awaiting review$/)).toBeTruthy();
+      expect(await within(card).findByText(/to approve$/)).toBeTruthy();
       await user.click(toggle());
       expect(toggle().getAttribute("aria-expanded")).toBe("false");
-      expect(within(card).queryByText(/awaiting review$/)).toBeNull();
+      expect(within(card).queryByText(/to approve$/)).toBeNull();
     } finally {
       get.mockRestore();
       set.mockRestore();

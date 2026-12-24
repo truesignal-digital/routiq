@@ -3726,37 +3726,25 @@
     },
     "header": {
       "home": "Home: {branch}",
-      "noPlate": "No plate",
       "moreActions": "More actions"
     },
     "facts": {
       "custodian": "Assigned driver {name}",
-      "nobody": "none",
       "reading": "{readingType, select, HOURS {Hour meter} other {Odometer}} {value}, {ago}",
       "readingValue": "{value, number} {readingType, select, HOURS {h} other {km}}",
-      "noReading": "No odometer reading yet",
-      "locationNoReport": "Location: no report",
-      "lifecycleSince": "{status} since {since}"
+      "noReading": "No odometer reading yet"
     },
     "details": {
       "rightNow": "Right now",
       "vehicle": "Vehicle",
       "specifications": "Specifications",
-      "availability": "Availability",
-      "available": "Available",
-      "availableSince": "Available since {date}",
-      "groundedSince": "Grounded since {date}",
-      "notAssessed": "Not assessed: the maintenance module is off",
       "lifecycle": "Lifecycle",
       "lifecycleSince": "{status} since {date}",
       "homeBranch": "Home branch",
-      "homeBranchValue": "{branch}, administrative home",
       "custodian": "Assigned driver",
       "custodianSince": "{name} since {date}",
       "custodianInactive": "Access deactivated",
       "nobodyAssigned": "Nobody assigned",
-      "reportedLocation": "Reported location",
-      "reportedLocationNone": "No report. Locations are reported by people, not GPS.",
       "odometer": "Odometer",
       "readingMeta": "{date} · {source} · {by}",
       "fleetCode": "Fleet code",
@@ -3769,7 +3757,6 @@
       "acquiredWithAmount": "{date} · {amount}",
       "noSpecifications": "No specifications for this template.",
       "edit": {
-        "tooltip": "Edit vehicle details",
         "cancel": "Cancel",
         "make": "Make",
         "model": "Model",
@@ -3788,7 +3775,8 @@
           "notANumber": "Enter a number.",
           "fixFields": "Fix the fields in red, then save again."
         }
-      }
+      },
+      "missing": "Not recorded: {names}."
     },
     "status": {
       "grounded": {
@@ -3810,11 +3798,7 @@
       "repairedLead": "Repair done — waiting for release to service.",
       "available": {
         "lead": "Available.",
-        "sinceAndTrip": "In service since {since}; last activity {lastTrip}.",
-        "sinceNoTrips": "In service since {since}; no activities yet.",
-        "sinceOnly": "In service since {since}.",
-        "lastTripOnly": "Last activity {lastTrip}.",
-        "noTrips": "No activities yet."
+        "lastTrip": "Last activity {lastTrip}."
       },
       "notAssessed": {
         "lead": "Availability not assessed.",
@@ -3876,22 +3860,20 @@
     "now": {
       "todo": {
         "title": "To do",
-        "description": "What needs you on this vehicle, most urgent first.",
-        "descriptionBesides": "Besides the repair above, what needs you on this vehicle.",
         "emptyTitle": "Nothing needs you right now.",
         "emptyTitleBesides": "Nothing else needs you on this vehicle.",
-        "emptyHint": "When something does, it shows up here with one button to handle it.",
-        "loadFailed": "We couldn't load what needs you on this vehicle."
+        "loadFailed": "We couldn't load what needs you on this vehicle.",
+        "receiptsMissing": "{count} receipts missing",
+        "firstOne": "Start with: {detail}",
+        "seeAll": "See all {count}",
+        "seeFewer": "Show less"
       },
       "month": {
-        "description": "This vehicle's share",
         "posted": "Posted expenses",
-        "postedHint": "Posted is not the same as paid",
-        "review": "Awaiting review",
-        "reviewHint": "{count, plural, one {# entry, not counted in posted} other {# entries, not counted in posted}}",
+        "review": "To approve",
         "missing": "Missing receipts",
-        "missingHint": "Recorded without proof",
-        "seeMoney": "See money"
+        "seeMoney": "See money",
+        "info": "This vehicle's share of what was recorded this month. Posted means in the books, not paid. What waits for approval is not counted."
       },
       "recent": {
         "title": "Recent",
@@ -3909,7 +3891,7 @@
         "detail": "{description}. The vehicle was released; resolve or dismiss the problem."
       },
       "WORK_ORDER_AWAITING_AUTHORIZATION": {
-        "title": "{ref} awaiting authorization",
+        "title": "{ref}: work to approve",
         "detail": "{description}",
         "detailWithCost": "{description} · {expected} expected"
       },
@@ -3919,7 +3901,7 @@
         "detailSentBack": "Completion sent back: {reason}"
       },
       "WORK_ORDER_AWAITING_SIGN_OFF": {
-        "title": "{ref} awaiting sign-off",
+        "title": "{ref}: finished work to approve",
         "detail": "{description}",
         "detailCosts": "{actual} actual vs {expected} expected",
         "detailActual": "{actual} actual"
@@ -3942,7 +3924,7 @@
         "detail": "Valid until {date}."
       },
       "ENTRY_AWAITING_REVIEW": {
-        "title": "{category} awaiting review",
+        "title": "{category} to approve",
         "detail": "{ref} · {amount}, recorded by {name}."
       },
       "ENTRY_EVIDENCE_MISSING": {
@@ -3962,15 +3944,10 @@
     },
     "maintenance": {
       "title": "Maintenance",
-      "description": "Problems reported on this vehicle, and the work orders that fix them.",
       "loading": "Loading maintenance…",
       "loadFailed": "We couldn't load the maintenance records.",
       "workOrders": "Work orders",
-      "workOrdersHint": "Work in progress. Parts and labour are recorded as entries linked to the order.",
-      "workOrdersEmpty": "No work in progress. Plan one from a reported problem when something needs fixing.",
       "newProblems": "New problems",
-      "newProblemsHint": "Reported, but not planned into a work order yet.",
-      "newProblemsEmpty": "No new problems. Report one if something is wrong.",
       "done": "Done",
       "doneSummary": "{workOrders, plural, one {# work order} other {# work orders}}, {problems, plural, one {# closed problem} other {# closed problems}}",
       "nextStepYours": "Next step is yours",
@@ -3986,34 +3963,28 @@
       "refusedOn": "Rejected {date}",
       "openedOn": "Opened {date}",
       "reported": "reported",
-      "safetyCritical": "Safety-critical"
+      "safetyCritical": "Safety-critical",
+      "empty": "No problem and no work in progress. Report a problem as soon as something is wrong."
     },
     "money": {
       "title": "Money",
       "titleFor": "Money · {period}",
-      "description": "This vehicle's share of each entry. Awaiting review is never added to posted; posted is not paid.",
       "periodLabel": "Month",
       "periodPrev": "Previous month",
       "periodNext": "Next month",
       "loading": "Loading money…",
       "loadFailed": "We couldn't load this vehicle's money.",
       "posted": "Posted expenses",
-      "postedHint": "All layers · posted is not paid",
-      "postedBasis": "By posting period: what the books say for this month.",
-      "economicBasis": "By economic month: when the money was spent.",
-      "review": "Awaiting review",
-      "reviewHint": "{count, plural, one {# entry · not in posted} other {# entries · not in posted}}",
+      "postedBasis": "What the books say for this month. Posted means in the books, not paid or received.",
+      "economicBasis": "Spent this month and not approved yet: not counted in the posted expenses.",
+      "review": "To approve",
+      "reviewHint": "{count, plural, one {# entry} other {# entries}}",
       "missing": "Missing receipts",
-      "missingHint": "Recorded without proof",
       "revenue": "Posted revenue",
-      "revenueHint": "Posted is not cash received",
       "entryCount": "{count, plural, one {# entry} other {# entries}}",
       "byCategory": "Expenses by category",
-      "byCategoryHint": "Posted, {period}",
       "lastSixMonths": "Last 6 months",
-      "lastSixMonthsHint": "Posted entries by posting period",
       "totalPosted": "Total posted",
-      "noPostedExpenses": "No posted expenses this month.",
       "expenses": "Expenses",
       "revenueLegend": "Revenue",
       "monthBar": "{month}: expenses {expenses}, revenue {revenue}",
@@ -4024,7 +3995,7 @@
         "posted": "Posted",
         "expenses": "Expenses",
         "revenue": "Revenue",
-        "review": "Awaiting review",
+        "review": "To approve",
         "rejected": "Rejected",
         "missing": "Missing receipt"
       },
@@ -4032,9 +4003,12 @@
       "forTrip": "for activity {number}",
       "forWorkOrder": "for work order {ref}",
       "ofEntry": "of a {amount} entry",
-      "lifetime": "Lifetime, all posted entries since registration: Revenue {revenue} · Expenses {expenses} · {result}. Recorded in ROUTIQ: not cash paid, and taxes and loan repayments are not in it.",
+      "lifetime": "Lifetime, all posted entries: Revenue {revenue} · Expenses {expenses} · {result}",
       "storeParts": "Items from the store · {part} × {quantity}",
-      "storePartsReturned": "Items back to the store · {part} × {quantity}"
+      "storePartsReturned": "Items back to the store · {part} × {quantity}",
+      "info": "This vehicle's share of each entry. Posted means in the books, not paid. What waits for approval is never added to it.",
+      "emptyMonth": "No money recorded this month. This vehicle's expenses and revenue will show here.",
+      "lifetimeInfo": "Everything recorded in ROUTIQ since this vehicle was registered. It is not cash paid, and taxes and loan repayments are not in it."
     },
     "layers": {
       "DIRECT": "Direct",
@@ -4050,8 +4024,6 @@
     },
     "trips": {
       "title": "Activities",
-      "description": "Activities with this vehicle",
-      "descriptionWithKm": "Activities with this vehicle · {km, number} km recorded",
       "empty": "No activities yet. Start one when the vehicle leaves the depot.",
       "loading": "Loading…",
       "loadFailed": "We couldn't load the activities.",
@@ -4080,17 +4052,14 @@
     },
     "documents": {
       "title": "Documents",
-      "description": "Expiry dates drive reminders. Renewing keeps every earlier version.",
-      "empty": "No documents yet. Add the insurance and the inspection so expiry reminders work.",
+      "empty": "No documents yet. Add the insurance and the inspection to be reminded before they expire.",
       "expired": "Expired",
       "expiresIn": "{count, plural, =0 {Expires today} one {Expires in # day} other {Expires in # days}}",
       "valid": "Valid",
       "noExpiry": "No expiry date",
-      "noNumber": "No number",
       "earlierKept": "{count, plural, one {# earlier version kept} other {# earlier versions kept}}",
       "firstVersion": "First version",
-      "scanOnFile": "Scan on file",
-      "noScan": "No scan on file",
+      "noScan": "No scan",
       "validUntilShort": "valid until",
       "validUntil": "Valid until {date}",
       "expiredOn": "{type} expired on {date}.",
@@ -4121,7 +4090,6 @@
     },
     "history": {
       "title": "History",
-      "description": "Everything recorded on this vehicle. Nothing is edited away: corrections appear next to the original.",
       "filterLabel": "Show events",
       "filters": {
         "ALL": "All",
@@ -4154,7 +4122,7 @@
         "document-added": "{type} added",
         "document-renewed": "{type} renewed",
         "financial_entry-posted": "Entry posted",
-        "financial_entry-submitted": "Entry recorded, awaiting review",
+        "financial_entry-submitted": "Entry recorded and sent for approval",
         "financial_entry-approved": "Entry approved",
         "financial_entry-rejected": "Entry rejected",
         "financial_entry-reversed": "Entry cancelled",
@@ -4167,7 +4135,7 @@
         "work_order-submitted": "Work order submitted for authorization",
         "work_order-approved": "Work order authorized",
         "work_order-rejected": "Work order rejected",
-        "work_order-completion_submitted": "Work declared complete, awaiting sign-off",
+        "work_order-completion_submitted": "Work declared finished and sent for approval",
         "work_order-completed": "Work completed",
         "work_order-completion_approved": "Work signed off",
         "work_order-completion_rejected": "Completion sent back",
@@ -4247,7 +4215,7 @@
       "reversedBy": "Cancelled by",
       "openOriginal": "The original entry",
       "openReversal": "The cancellation",
-      "awaitingReviewNote": "Awaiting review: not counted in posted totals until approved. Whoever recorded it can edit it until then, but cannot approve it.",
+      "awaitingReviewNote": "To approve: not counted in posted totals until then. Whoever recorded it can still edit it, but cannot approve it.",
       "postedNotPaid": "Posted means recorded in the books, not paid. A mistake is corrected by cancelling the entry; the original stays.",
       "receipt": "Receipt",
       "noFiles": "No file on this entry.",
@@ -4355,7 +4323,6 @@
       },
       "review-entry": {
         "label": "Review entry",
-        "short": "Review",
         "description": "Approve or reject an entry waiting for review. Whoever recorded it cannot approve it."
       },
       "reverse-entry": {
@@ -4374,7 +4341,6 @@
       },
       "all": {
         "title": "All actions",
-        "description": "Everything you can do on {vehicle}, by area.",
         "search": "Search actions",
         "searchPlaceholder": "Search, e.g. fuel, renew, sign off",
         "noMatch": "No action matches “{query}”."
@@ -4383,12 +4349,7 @@
         "description": "Items from the store go on this vehicle, at the store's average price."
       }
     },
-    "badge": {
-      "grounded": "Grounded",
-      "repaired": "Waiting for release",
-      "available": "Available",
-      "notAssessed": "Not assessed"
-    }
+    "moreFilters": "More"
   },
   "approvalRules": {
     "notice": {
