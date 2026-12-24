@@ -29,14 +29,16 @@ export interface DocumentGroup {
   superseded: AssetDocument[];
 }
 
-/** Form fields copied into a renewal before the clerk updates them. */
+/** Form fields copied into a renewal before the clerk updates them; what is not on file is left out. */
 export function renewalDefaults(document: AssetDocument | undefined) {
+  if (document === undefined) return {};
+  const { title, documentNumber, issuedAt, expiresAt } = document;
   return {
-    typeCode: document?.type.code ?? "",
-    title: document?.title ?? "",
-    documentNumber: document?.documentNumber ?? "",
-    issuedAt: document?.issuedAt ?? "",
-    expiresAt: document?.expiresAt ?? "",
+    documentTypeCode: document.type.code,
+    ...(title === null ? {} : { title }),
+    ...(documentNumber === null ? {} : { documentNumber }),
+    ...(issuedAt === null ? {} : { issuedAt }),
+    ...(expiresAt === null ? {} : { expiresAt }),
   };
 }
 
