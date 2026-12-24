@@ -54,8 +54,10 @@ function lineTotal(line: Partial<LineInput> | undefined): number | undefined {
 export interface PurchaseOrderFormProps {
   /** A rejected order to correct; otherwise the form opens a new one. */
   order?: PurchaseOrderDetail | undefined;
+  /** `panel` when the host already holds the dialog. */
+  surface?: "dialog" | "panel" | undefined;
   client?: CommandClient | undefined;
-  /** The order sent, so the host can open it. */
+  /** The order sent, so the host can open it. Called as the form closes, after its confirmation was read. */
   onDone?: ((orderId: string) => void) | undefined;
   onDismiss: () => void;
 }
@@ -66,7 +68,7 @@ export interface PurchaseOrderFormProps {
  * price. It waits for a second person; the same form corrects a rejected
  * order, which adds a version to it.
  */
-export function PurchaseOrderForm({ order, client = commandClient, onDone, onDismiss }: PurchaseOrderFormProps) {
+export function PurchaseOrderForm({ order, surface, client = commandClient, onDone, onDismiss }: PurchaseOrderFormProps) {
   const { t } = useTranslation();
   const label = useCommandLabel();
   const recordNumber = useRecordNumber();
@@ -77,6 +79,7 @@ export function PurchaseOrderForm({ order, client = commandClient, onDone, onDis
   // Minted once per opening: a retry replays the same order and version.
   const [ids] = useState(() => ({ orderId: order?.id ?? crypto.randomUUID(), revisionId: crypto.randomUUID() }));
   const intent = useRef<CommandIntent<SubmitPurchaseOrderPayload> | undefined>(undefined);
+  const sent = useRef(false);
 
   async function send(values: PurchaseOrderValues): Promise<CommandFormSent> {
     intent.current ??= createCommandIntent<SubmitPurchaseOrderPayload>(client, "submit-purchase-order", 1);
@@ -105,8 +108,21 @@ export function PurchaseOrderForm({ order, client = commandClient, onDone, onDis
     }),
     success: { namespace: "stock", message: "orderSubmitted" },
     send,
-    onDone: () => onDone?.(ids.orderId),
-    onDismiss,
+    next: (values) =>
+      values.branchCode === ""
+        ? undefined
+        : {
+            after: "submit-purchase-order",
+            branchCode: values.branchCode,
+            amountMinor: values.lines.reduce((sum, line) => sum + (lineTotal(line) ?? 0), 0),
+          },
+    onDone: () => {
+      sent.current = true;
+    },
+    onDismiss: () => {
+      onDismiss();
+      if (sent.current) onDone?.(ids.orderId);
+    },
     client,
   });
 
@@ -124,12 +140,13 @@ export function PurchaseOrderForm({ order, client = commandClient, onDone, onDis
     <FormLayout
       kind="line-items"
       form={state}
+      surface={surface}
       title={
         order === undefined
           ? label("submit-purchase-order")
           : t("stock.orders.form.correctTitle", { number: recordNumber("purchase_order", order.orderNumber) })
       }
-      description={t(order === undefined ? "stock.orders.form.description" : "stock.orders.form.correctDescription")}
+      description={order === undefined ? undefined : t("stock.orders.form.correctDescription")}
     >
       <FormGroup title={t("stock.orders.form.who")}>
         <SupplierField

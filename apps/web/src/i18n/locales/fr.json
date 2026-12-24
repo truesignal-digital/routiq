@@ -1934,17 +1934,17 @@
         "receiptReversed": "Réception annulée",
         "issued": "Articles sortis",
         "returned": "Articles retournés au magasin",
-        "counted": "Inventaire enregistré. Il attend l'approbation d'un Administrateur.",
-        "countMatched": "Inventaire enregistré : il correspond au système.",
+        "counted": "Inventaire envoyé pour approbation",
+        "countMatched": "Inventaire enregistré : il correspond au système",
         "countApproved": "Inventaire approuvé : le magasin est ajusté",
         "countRejected": "Inventaire rejeté",
         "openingRecorded": "Stock d'ouverture enregistré",
-        "orderSubmitted": "Bon de commande envoyé. Il attend une approbation.",
+        "orderSubmitted": "Bon de commande envoyé pour approbation",
         "orderApproved": "Bon de commande approuvé",
         "orderRejected": "Bon de commande rejeté",
         "orderCancelled": "Bon de commande annulé",
         "orderReceived": "Livraison réceptionnée",
-        "transferSubmitted": "Ordre de transfert envoyé. Il attend une approbation.",
+        "transferSubmitted": "Ordre de transfert envoyé pour approbation",
         "transferApproved": "Ordre de transfert approuvé",
         "transferRejected": "Ordre de transfert rejeté",
         "transferCancelled": "Ordre de transfert annulé",
@@ -2044,7 +2044,11 @@
       "partRequired": "Choisissez l'article qui sort du magasin.",
       "inStore": "En magasin : {quantity} {unit}",
       "belowBalance": "Le magasin en a {balance}. Cette sortie porte son solde à {after} : elle est enregistrée et signalée pour qu'on compte l'étagère.",
-      "date": "Date de sortie"
+      "date": "Date de sortie",
+      "purpose": "C'est pour quoi ?",
+      "forRepair": "Réparation {number} : {description}",
+      "vehicleOnly": "Le véhicule, sans réparation",
+      "repairsUnread": "Les réparations en cours sur ce véhicule n'ont pas pu être lues. Le coût ira sur le véhicule seulement."
     },
     "return": {
       "description": "{part} revient au magasin depuis {target}. Il en reste au plus {remaining} {unit} sortis.",
@@ -2079,13 +2083,11 @@
       }
     },
     "count": {
-      "description": "Saisissez la quantité en rayon. Tout écart doit être approuvé.",
       "partRequired": "Choisissez l'article compté.",
       "system": "Le système indique :",
       "quantityUnit": "{quantity} {unit}",
       "counted": "Compté sur l'étagère",
       "difference": "Écart :",
-      "waitsForApproval": "attend l'approbation",
       "reason": "Motif de l'écart",
       "reasonPlaceholder": "Choisissez un motif",
       "reasonText": "Dites ce qui s'est passé",
@@ -2284,9 +2286,8 @@
       "requestedLine": "{name}, {date}",
       "storeLine": "{store}, {branch}",
       "form": {
-        "description": "Une deuxième personne approuve la commande avant tout achat. Rien n'entre au magasin avant l'arrivée des articles.",
         "correctTitle": "Corriger {number}",
-        "correctDescription": "Une nouvelle version part en approbation. La version rejetée reste dans l'historique.",
+        "correctDescription": "La version rejetée reste dans l'historique.",
         "who": "De qui, vers où",
         "supplier": "Fournisseur",
         "branch": "Livrer à",
@@ -2432,7 +2433,6 @@
         "status": "Statut"
       },
       "form": {
-        "description": "Une deuxième personne de l'agence d'origine approuve le transfert. Rien ne sort du magasin avant l'expédition.",
         "where": "D'où, vers où",
         "from": "De",
         "to": "Vers",
@@ -4993,6 +4993,21 @@
       "other": "L'actif ne peut pas servir tant que {who} ne {count, plural, one {l'a} other {l'ont}} pas remis en service.",
       "you": "L'actif ne peut pas servir tant que vous ne l'avez pas remis en service.",
       "nobody": "L'actif ne peut pas servir, et personne ne peut encore le remettre en service."
+    },
+    "receive": {
+      "other": "{who} {count, plural, one {enregistre} other {enregistrent}} ce que le fournisseur livre.",
+      "you": "Vous pouvez enregistrer ce que le fournisseur livre.",
+      "nobody": "Personne dans l'entreprise ne peut encore enregistrer la livraison."
+    },
+    "send": {
+      "other": "{who} {count, plural, one {expédie} other {expédient}} ensuite les articles.",
+      "you": "Vous pouvez expédier les articles.",
+      "nobody": "Personne dans l'entreprise ne peut encore expédier les articles."
+    },
+    "arrive": {
+      "other": "{who} {count, plural, one {compte} other {comptent}} ce qui arrive et le {count, plural, one {confirme} other {confirment}}.",
+      "you": "Vous pouvez compter ce qui arrive et le confirmer.",
+      "nobody": "Personne dans l'entreprise ne peut encore confirmer l'arrivée."
     }
   }
 }

@@ -81,7 +81,7 @@ describe("CountStockForm (#759)", () => {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/^Counted on the shelf/), "7");
     await waitFor(() =>
-      expect(document.querySelector("[data-slot=count-difference]")?.textContent).toMatch(/Difference: −2.*waits for approval/),
+      expect(document.querySelector("[data-slot=count-difference]")?.textContent).toMatch(/Difference: −2/),
     );
 
     await user.click(screen.getByRole("button", { name: "Save the count" }));

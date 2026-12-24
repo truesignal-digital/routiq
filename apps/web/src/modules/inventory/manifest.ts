@@ -13,7 +13,8 @@ import type { WebModuleManifest } from "../manifest.js";
 export const inventoryManifest: WebModuleManifest = {
   code: "INVENTORY",
   // Parts are issued to vehicles, and a receipt's invoice is a money entry.
-  uses: ["ASSETS", "FINANCE"],
+  // Giving an item to a vehicle asks which of its work orders in progress it is for, while Maintenance is on.
+  uses: ["ASSETS", "FINANCE", "MAINTENANCE"],
   navRows: [
     {
       key: "stock",

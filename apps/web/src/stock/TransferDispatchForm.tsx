@@ -62,6 +62,7 @@ export function TransferDispatchForm({ transfer, client = commandClient, onDismi
     }),
     success: { namespace: "stock", message: "transferDispatched" },
     send,
+    next: () => ({ after: "dispatch-transfer", branchCode: transfer.destination.branch.code }),
     onDismiss,
     client,
   });
