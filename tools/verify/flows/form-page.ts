@@ -62,7 +62,7 @@ async function fillLegAndMoney(ctx: DriveContext, next?: () => Promise<void>) {
   await next?.(); // money
   const money = section(ctx, t("Recettes et dépenses", "Revenue and expenses"));
   await money.getByRole("button", { name: t("Ajouter une recette", "Add revenue"), exact: true }).click();
-  await chooseCategory(ctx, money, 1, t("Fret", "Freight revenue"));
+  await chooseCategory(ctx, money, 1, t("Recettes de fret", "Freight revenue"));
   await money.getByLabel(t("Montant de la ligne 1", "Amount of line 1")).fill("450000");
   await money.getByRole("button", { name: t("Ajouter une dépense", "Add expense"), exact: true }).click();
   await chooseCategory(ctx, money, 2, t("Carburant", "Fuel"));

@@ -36,6 +36,9 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
 
   const missing = await apiGet("/v1/finance/entries?evidence=MISSING");
   const before = (missing.body as { entries?: Array<{ id: string; entryNumber: string }> }).entries ?? [];
+  // The first view holds three to-dos; the missing receipts are one row, on the most urgent entry.
+  const all = page.getByRole("button", { name: new RegExp(`^${t("Voir les", "See all")} \\d+`) });
+  if ((await all.count()) > 0) await all.click();
   const attachLabel = t("Joindre un reçu", "Attach receipt");
   let entry: { id: string; entryNumber: string } | undefined;
   let attach = page.getByRole("button", { name: attachLabel }).first();
