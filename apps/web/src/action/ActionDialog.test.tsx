@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nextProvider } from "react-i18next";
 import {
   createMemoryHistory,
@@ -18,14 +18,35 @@ import { CommandForm } from "@/components/command-form.js";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { i18n } from "../i18n/index.js";
 import { APP_MODULES } from "../modules/index.js";
-import { installModules, type WebModuleManifest } from "../modules/manifest.js";
+import { installModules, type ActionFormProps, type WebModuleManifest } from "../modules/manifest.js";
+import { commandClient } from "../commands/instance.js";
 import { lazyScreen } from "../shell/lazy-screen.js";
+import { describeCommandForm } from "../test/form-harness.js";
+import { ActionDialog } from "./ActionDialog.js";
 import { ActionList } from "./ActionList.js";
 import { ActionProvider, useAction } from "./ActionProvider.js";
-import { useActionHost } from "./host.js";
+import { actionChoices } from "./choices.js";
 
-function ProblemForm() {
-  const { close } = useActionHost();
+const ASSET_ID = "00000000-0000-4000-8000-000000000004";
+const truck = {
+  id: ASSET_ID,
+  assetCode: "VH001",
+  registrationNumber: "LT 123 AB",
+  manufacturer: "Mercedes",
+  model: "Actros",
+  branch: { code: "DLA", name: "Douala" },
+};
+vi.mock("../assets/useAssets.js", async (original) => ({
+  ...(await original<object>()),
+  useAssets: () => ({
+    data: { pages: [{ items: [truck], nextCursor: null }] },
+    hasNextPage: false,
+    isFetchingNextPage: false,
+    fetchNextPage: vi.fn(),
+  }),
+}));
+
+function ProblemForm({ onDismiss }: ActionFormProps) {
   return (
     <CommandForm
       surface="panel"
@@ -33,8 +54,8 @@ function ProblemForm() {
       command="report-issue"
       ready
       submitting={false}
-      onSubmit={close}
-      onDismiss={close}
+      onSubmit={onDismiss}
+      onDismiss={onDismiss}
     >
       <label>
         What is wrong
@@ -120,10 +141,52 @@ afterAll(async () => {
 afterEach(() => {
   cleanup();
   installModules(APP_MODULES);
-  vi.restoreAllMocks();
+});
+
+describe("a form Action opened", () => {
+  const modules = ["CORE", ...APP_MODULES.map((manifest) => manifest.code)] as MeContext["enabledModules"];
+  beforeEach(async () => {
+    await import("../maintenance/ReportProblemForm.js");
+    installModules(APP_MODULES);
+    const problem = actionChoices("DIRECTOR", modules).find((choice) => choice.key === "problem");
+    if (problem !== undefined && "form" in problem.opens) await problem.opens.form.preload();
+  });
+
+  describeCommandForm("Report a problem, inside Action", {
+    command: "report-issue",
+    render: ({ client, onDismiss }) => {
+      // Action's forms write through the app's own client.
+      vi.spyOn(commandClient, "submit").mockImplementation(client.submit);
+      return <ActionDialog choices={actionChoices("DIRECTOR", modules)} first="problem" onClose={onDismiss} />;
+    },
+    opened: () => {
+      expect(screen.getByRole("dialog", { name: "Report a problem" })).toBeTruthy();
+      expect(screen.getByRole("combobox", { name: "Asset" })).toBeTruthy();
+    },
+    fill: async (user) => {
+      await user.click(screen.getByRole("combobox", { name: "Asset" }));
+      await user.click(await screen.findByRole("option", { name: /VH001/ }));
+      await user.type(screen.getByLabelText("What is wrong?"), "Brakes");
+      await user.click(screen.getByRole("radio", { name: "No" }));
+    },
+    payload: {
+      issueId: expect.any(String) as string,
+      assetId: ASSET_ID,
+      description: "Brakes",
+      safetyCritical: true,
+    },
+  });
 });
 
 describe("the Action dialog", () => {
+  // The harness above puts the language back to French when it is done.
+  beforeAll(async () => {
+    await i18n.changeLanguage("en");
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("opens the form for what the member chose, and leads back to the list", async () => {
     installModules(withForms(loaded));
     const user = await renderAction("DRIVER");

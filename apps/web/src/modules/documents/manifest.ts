@@ -20,6 +20,6 @@ export const documentsManifest: WebModuleManifest = {
   fields: [],
   pageTabs: ["assets.documents"],
   actions: {
-    document: { form: lazyScreen(() => import("../../documents/ActionForms.js"), "DocumentAction"), needs: ["ASSETS"] },
+    document: { form: lazyScreen(() => import("../../documents/DocumentForm.js"), "DocumentForm"), needs: ["ASSETS"] },
   },
 };

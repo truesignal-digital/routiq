@@ -21,7 +21,7 @@ export const purchasingManifest: WebModuleManifest = {
   pageTabs: ["stock.orders"],
   actions: {
     "order-items": {
-      form: lazyScreen(() => import("../../purchasing/ActionForms.js"), "OrderItemsAction"),
+      form: lazyScreen(() => import("../../purchasing/PurchaseOrderForm.js"), "PurchaseOrderForm"),
       // One line per item, each with its quantity and price.
       width: "line-items",
     },

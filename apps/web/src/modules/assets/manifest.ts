@@ -22,5 +22,5 @@ export const assetsManifest: WebModuleManifest = {
   historyKinds: ["READINGS"],
   fields: [],
   pageTabs: [],
-  actions: { reading: { form: lazyScreen(() => import("../../assets/ActionForms.js"), "ReadingAction") } },
+  actions: { reading: { form: lazyScreen(() => import("../../assets/ReadingForm.js"), "ReadingForm") } },
 };

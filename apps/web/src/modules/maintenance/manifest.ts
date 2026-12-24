@@ -54,10 +54,10 @@ export const maintenanceManifest: WebModuleManifest = {
   fields: ["entry.workOrderLink", "assets.attentionGrounding"],
   pageTabs: [],
   actions: {
-    problem: { form: lazyScreen(() => import("../../maintenance/ActionForms.js"), "ProblemAction"), needs: ["ASSETS"] },
-    repair: { form: lazyScreen(() => import("../../maintenance/ActionForms.js"), "RepairAction"), needs: ["ASSETS"] },
+    problem: { form: lazyScreen(() => import("../../maintenance/ReportProblemForm.js"), "ReportIssueForm"), needs: ["ASSETS"] },
+    repair: { form: lazyScreen(() => import("../../maintenance/MaintenanceDialogs.js"), "CreateWorkOrderForm"), needs: ["ASSETS"] },
     "finish-repair": {
-      form: lazyScreen(() => import("../../maintenance/ActionForms.js"), "FinishRepairAction"),
+      form: lazyScreen(() => import("../../maintenance/FinishRepair.js"), "FinishRepair"),
       needs: ["ASSETS"],
     },
   },

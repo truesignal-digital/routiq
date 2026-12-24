@@ -81,14 +81,22 @@ export interface ModuleNavCount {
 
 export type PanelKind = PanelRef["kind"];
 
+/** What Action gives the form it opens. A form that needs no more than this can be a choice as it is. */
+export interface ActionFormProps {
+  surface: "panel";
+  /** After its command committed. */
+  onDone: () => void;
+  /** Closes Action; the form calls it once it is finished or given up. */
+  onDismiss: () => void;
+}
+
 /**
  * What a choice of the Action list opens: a form, drawn in the Action dialog
  * and fetched when it is chosen, or a page for a form too long for a dialog.
  */
 export type ActionOpens = (
   | {
-      /** Reads its host from `useActionHost()`; it is not opened from any record. */
-      form: LazyScreen;
+      form: LazyScreen<ActionFormProps>;
       width?: FormDialogWidth | undefined;
     }
   | { to: string }
@@ -210,7 +218,7 @@ export function moduleAction(key: ActionChoiceKey): ActionOpens | undefined {
 }
 
 /** The code of every form the Action list opens, for the background fetch. */
-export function moduleActionForms(): LazyScreen[] {
+export function moduleActionForms(): LazyScreen<ActionFormProps>[] {
   return installed.flatMap((manifest) =>
     Object.values(manifest.actions).flatMap((opens) => ("form" in opens ? [opens.form] : [])),
   );

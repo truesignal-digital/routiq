@@ -7,25 +7,13 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/page.js";
 import { Button } from "@/components/ui/button";
 import { recordNumberText } from "@/lib/record-number.js";
 import { ActionRow, ActionRows } from "../action/ActionRow.js";
-import { useActionHost } from "../action/host.js";
-import { CompleteWorkOrderForm, CreateWorkOrderForm } from "./MaintenanceDialogs.js";
-import { ReportIssueForm } from "./ReportProblemForm.js";
+import type { ActionFormProps } from "../modules/manifest.js";
+import { CompleteWorkOrderForm } from "./MaintenanceDialogs.js";
 import { useWorkOrders } from "./useMaintenance.js";
 
-export function ProblemAction() {
-  const { close, saved } = useActionHost();
-  return <ReportIssueForm surface="panel" onDone={saved} onDismiss={close} />;
-}
-
-export function RepairAction() {
-  const { close, saved } = useActionHost();
-  return <CreateWorkOrderForm surface="panel" onDone={saved} onDismiss={close} />;
-}
-
 /** "I finished a repair": which one, then its completion form in the same dialog. */
-export function FinishRepairAction() {
+export function FinishRepair({ surface, onDone, onDismiss }: ActionFormProps) {
   const { t } = useTranslation();
-  const { close, saved } = useActionHost();
   const [picked, setPicked] = useState<WorkOrderListItem>();
   const orders = useWorkOrders({ status: "APPROVED" });
 
@@ -33,10 +21,10 @@ export function FinishRepairAction() {
     return (
       <FormHostBack back={{ label: t("action.repairs.back"), onBack: () => setPicked(undefined) }}>
         <CompleteWorkOrderForm
-          surface="panel"
+          surface={surface}
           workOrder={{ ...picked, assetId: picked.asset.id, issueId: picked.issue?.id ?? null }}
-          onDone={saved}
-          onDismiss={close}
+          onDone={onDone}
+          onDismiss={onDismiss}
         />
       </FormHostBack>
     );
