@@ -32,7 +32,7 @@ What stays Direction's:
 Consequences:
 
 - `COMPANY_SETTINGS_ROLES` in `packages/contracts/src/roles.ts` is the one list.
-  The commands (`update-approval-threshold` v1 and v2, `set-summary-schedule`),
+  The commands (`update-approval-threshold` v1 to v3, `set-summary-schedule`),
   the reads (`GET /v1/approval-thresholds`, `GET /v1/company-settings`) and the
   web (`canManageCompanySettings`) all use it.
 - The catalog approval defaults give ADMIN a rule for both commands, and

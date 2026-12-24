@@ -1,4 +1,4 @@
-import { createElement, use, type ComponentType, type ReactElement } from "react";
+import { createElement, use, type ComponentType, type ReactElement, type ReactNode } from "react";
 
 /**
  * A screen whose code is fetched on demand (#480, #488). Replaces TanStack's
@@ -37,7 +37,10 @@ export class ScreenLoadError extends Error {
   }
 }
 
-export type LazyScreen = ((props: object) => ReactElement) & { preload: () => Promise<void> };
+export type LazyScreen<Props extends object = object> = ((props: Props) => ReactElement) & { preload: () => Promise<void> };
+
+/** What a component takes; `object` for one that takes nothing. */
+type PropsOf<C> = C extends (props: infer Props extends object) => unknown ? Props : object;
 
 const failed = new Set<() => void>();
 
@@ -91,13 +94,14 @@ const failedFile = (error: unknown) => (error instanceof Error ? /\bhttps?:\/\/\
 
 const offline = () => typeof navigator !== "undefined" && !navigator.onLine;
 
-export function lazyScreen<M extends Record<K, ComponentType>, K extends keyof M & string>(
+export function lazyScreen<M extends Record<K, (props: never) => ReactNode>, K extends keyof M & string>(
   importer: () => Promise<M>,
   exportName: K,
   /** Imports the screen's file under a new URL; tests replace it. */
   importAnew: (url: string) => Promise<M> = (url) => import(/* @vite-ignore */ url) as Promise<M>,
-): LazyScreen {
-  let screen: ComponentType | undefined;
+): LazyScreen<PropsOf<M[K]>> {
+  type Props = PropsOf<M[K]>;
+  let screen: ComponentType<Props> | undefined;
   let fetching: Promise<void> | undefined;
   let renderFetch: Promise<void> | undefined;
   let error: ScreenLoadError | undefined;
@@ -114,7 +118,7 @@ export function lazyScreen<M extends Record<K, ComponentType>, K extends keyof M
     const attempt = spoiled !== undefined ? importAnew(`${spoiled}?retry=${Date.now()}`) : importer();
     fetching = attempt
       .then((module) => {
-        screen = module[exportName];
+        screen = module[exportName] as unknown as ComponentType<Props>;
       })
       .catch((cause: unknown) => {
         spoiled ??= failedFile(cause);
@@ -150,7 +154,7 @@ export function lazyScreen<M extends Record<K, ComponentType>, K extends keyof M
     return renderFetch;
   };
 
-  function Lazy(props: object): ReactElement {
+  function Lazy(props: Props): ReactElement {
     if (screen !== undefined) return createElement(screen, props);
     if (error !== undefined) throw error;
     use(fetchForRender());

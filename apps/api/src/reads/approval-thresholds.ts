@@ -4,28 +4,35 @@ import {
   ROLES,
   type ApprovalThresholdsResponse,
 } from "@routiq/contracts";
-import { and, asc, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { and, arrayContains, asc, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { RequireAuth } from "../auth/plugin.js";
-import { CEILING_BAND_TYPES, loadApprovalBands, RECORDING_BAND_TYPES } from "../commands/approval-bands.js";
+import {
+  CEILING_BAND_TYPES,
+  loadApprovalBands,
+  RECORDING_BAND_TYPES,
+  WORK_ORDER_BAND_TYPES,
+} from "../commands/approval-bands.js";
 import { chainSteps, entryRecorderRoles, rolesMovedBy } from "../commands/approval-rule-changes.js";
 import { loadApprovalRules } from "../commands/approvals.js";
 import type { Db } from "../db/client.js";
 import {
   approvalRuleChanges,
   approvalRules,
+  auditEvents,
   branches,
   commands,
   principals,
   workspaces,
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
+import { isModuleEnabled } from "../modules/registry.js";
 import { defineRead } from "./define-read.js";
 
-const BAND_TYPES = [...RECORDING_BAND_TYPES, ...CEILING_BAND_TYPES];
+const ENTRY_BAND_TYPES = [...RECORDING_BAND_TYPES, ...CEILING_BAND_TYPES];
 
 /** Rules kept to one branch or one category: the bands leave them alone. */
-async function overrides(tx: TenantTx, workspaceId: string) {
+async function overrides(tx: TenantTx, workspaceId: string, commandTypes: readonly string[]) {
   const rows = await tx
     .select({
       commandType: approvalRules.commandType,
@@ -40,7 +47,7 @@ async function overrides(tx: TenantTx, workspaceId: string) {
     .where(
       and(
         eq(approvalRules.workspaceId, workspaceId),
-        inArray(approvalRules.commandType, BAND_TYPES),
+        inArray(approvalRules.commandType, [...commandTypes]),
         or(isNotNull(approvalRules.branchId), isNotNull(approvalRules.categoryCode)),
       ),
     )
@@ -52,9 +59,13 @@ async function overrides(tx: TenantTx, workspaceId: string) {
   }));
 }
 
-/** The latest change to the chain, named like the notice names it (#422). */
+/**
+ * The latest change to what this screen shows. The entry chain's is named like
+ * the notice names it (#422); the work-order limit moves nobody's entries, so
+ * it has no notice and its change is read from its audit event.
+ */
 async function lastChange(tx: TenantTx, workspaceId: string) {
-  const [latest] = await tx
+  const [chain] = await tx
     .select({ changedAt: approvalRuleChanges.changedAt, changedBy: principals.displayName })
     .from(approvalRuleChanges)
     .leftJoin(
@@ -68,6 +79,30 @@ async function lastChange(tx: TenantTx, workspaceId: string) {
     .where(eq(approvalRuleChanges.workspaceId, workspaceId))
     .orderBy(desc(approvalRuleChanges.changedAt), desc(approvalRuleChanges.id))
     .limit(1);
+  const [workOrder] = await tx
+    .select({ changedAt: auditEvents.occurredAt, changedBy: principals.displayName })
+    .from(auditEvents)
+    .leftJoin(principals, eq(principals.id, auditEvents.tenantActorPrincipalId))
+    .where(
+      and(
+        eq(auditEvents.workspaceId, workspaceId),
+        eq(auditEvents.entityType, "approval_rule"),
+        eq(auditEvents.eventType, "approval-threshold.updated"),
+        sql`${auditEvents.beforeState} IS DISTINCT FROM ${auditEvents.afterState}`,
+        or(
+          arrayContains(auditEvents.changedFields, ["workOrderThresholdMinor"]),
+          sql`${auditEvents.afterState} ->> 'commandType' = 'create-work-order'`,
+        ),
+      ),
+    )
+    .orderBy(desc(auditEvents.occurredAt), desc(auditEvents.id))
+    .limit(1);
+  const latest =
+    chain !== undefined && workOrder !== undefined
+      ? chain.changedAt >= workOrder.changedAt
+        ? chain
+        : workOrder
+      : (chain ?? workOrder);
   return latest === undefined
     ? null
     : { changedAt: latest.changedAt.toISOString(), changedBy: latest.changedBy };
@@ -75,9 +110,9 @@ async function lastChange(tx: TenantTx, workspaceId: string) {
 
 /**
  * `GET /v1/approval-thresholds` (#354): the Company settings view of the
- * money chain, for the Director and the Administrators like the command that
- * moves it (#711). The chain is
- * about money entries, so with the Finance module off there is nothing to set.
+ * money chain and the work-order limit, for the Director and the
+ * Administrators like the command that moves them (#711). It opens with the
+ * Finance module: the chain is about money entries.
  */
 export function registerApprovalThresholdsReadRoutes(
   app: FastifyInstance,
@@ -100,6 +135,8 @@ export function registerApprovalThresholdsReadRoutes(
           .from(workspaces)
           .where(eq(workspaces.id, auth.workspaceId));
         const bands = await loadApprovalBands(tx, auth.workspaceId);
+        // With Maintenance off there is no order to limit; the rule keeps its amount.
+        const withWorkOrders = await isModuleEnabled(tx, auth.workspaceId, "MAINTENANCE");
 
         const decisionRules = await loadApprovalRules(tx, auth.workspaceId, "approve-entry");
         const recordRules = new Map(
@@ -127,9 +164,16 @@ export function registerApprovalThresholdsReadRoutes(
             bands.recordingThresholdMinor === null ? null : Number(bands.recordingThresholdMinor),
           financeCeilingMinor:
             bands.financeCeilingMinor === null ? null : Number(bands.financeCeilingMinor),
+          workOrderThresholdMinor:
+            !withWorkOrders || bands.workOrderThresholdMinor === null
+              ? null
+              : Number(bands.workOrderThresholdMinor),
           roles,
-          overrides: await overrides(tx, auth.workspaceId),
-          affectedRoles: rolesMovedBy(BAND_TYPES),
+          overrides: await overrides(tx, auth.workspaceId, [
+            ...ENTRY_BAND_TYPES,
+            ...(withWorkOrders ? WORK_ORDER_BAND_TYPES : []),
+          ]),
+          affectedRoles: rolesMovedBy(ENTRY_BAND_TYPES),
           lastChange: await lastChange(tx, auth.workspaceId),
         };
       }),

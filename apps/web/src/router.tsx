@@ -634,7 +634,7 @@ const maintenanceWorkOrdersRoute = createRoute({
   validateSearch: z.object({
     status: workOrderStatus.optional().catch(undefined),
     // A word, not `true`: the router reads a bare `true` as a boolean.
-    only: z.literal("open").optional().catch(undefined),
+    only: z.enum(["open", "to-approve"]).optional().catch(undefined),
   }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.maintenance().then((load) => load.maintenanceWorkOrders(args))),

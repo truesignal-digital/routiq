@@ -12,11 +12,18 @@ export async function reportProblem(
 ): Promise<void> {
   await fillProblem({ t }, form, { what, canDrive });
   await form.getByRole("button", { name: t("Signaler le problème", "Report the problem"), exact: true }).click();
-  await page.getByText(t("Problème signalé", "Problem reported")).first().waitFor();
-  const close = form.getByRole("button", { name: t("Fermer", "Close"), exact: true }).last();
-  if (await close.isVisible()) await close.click();
+  await leaveConfirmation({ page, t }, new RegExp(t("Problème signalé", "Problem reported")));
   await form.waitFor({ state: "detached" });
   await quiet();
+}
+
+/** Waits until a form says it is saved, and closes it when it stayed open to say who acts next. */
+export async function leaveConfirmation({ page, t }: Pick<DriveContext, "page" | "t">, saved: RegExp): Promise<void> {
+  await page.getByText(saved).first().waitFor();
+  const staying = page.getByRole("dialog").filter({ has: page.getByRole("status").filter({ hasText: t("La suite", "What happens next") }) });
+  if (!(await staying.first().isVisible())) return;
+  await staying.last().getByRole("button", { name: t("Fermer", "Close"), exact: true }).last().click();
+  await staying.first().waitFor({ state: "detached" });
 }
 
 export async function fillProblem(

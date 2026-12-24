@@ -727,8 +727,8 @@
       "lateCostReasonLabel": "Raison",
       "lateCostReasonPlaceholder": "Facture reçue après clôture",
       "lateCostHint": "Ces travaux sont terminés : la facture passe en validation, quel que soit son montant.",
-      "lockedMonthHint": "Mois verrouillé : {month}. L'écriture attendra que la Direction rouvre ce mois dans « Mois comptables ».",
-      "lateMonthHint": "Mois verrouillé : {month}. L'écriture comptera en {postedIn}. Pour la compter en {month}, la Direction doit d'abord rouvrir ce mois dans « Mois comptables ».",
+      "lockedMonthHint": "Mois verrouillé : {month}. L'écriture attendra que la Direction rouvre ce mois dans « Mois comptables ».",
+      "lateMonthHint": "Mois verrouillé : {month}. L'écriture comptera en {postedIn}. Pour la compter en {month}, la Direction doit d'abord rouvrir ce mois dans « Mois comptables ».",
       "paymentRefLabel": "Référence de paiement",
       "paymentRefPlaceholder": "N° de reçu, N° de virement…",
       "assetLabel": "Actif",
@@ -1627,14 +1627,15 @@
     },
     "workOrders": {
       "tab": "Ordres de travail",
-      "newHint": "Ouvrez un ordre de travail sur un actif, avec ou sans problème à l'origine.",
       "loading": "Chargement des ordres de travail…",
       "loadFailed": "Impossible de charger les ordres de travail. Veuillez réessayer.",
-      "emptyHint": "Aucun ordre de travail pour l'instant. Les réparations ouvertes apparaîtront ici.",
+      "emptyHint": "Les réparations que vous lancez apparaîtront ici.",
       "branchEmptyHint": "Aucun ordre de travail pour cette agence.",
-      "filteredEmpty": "Aucun ordre de travail avec ce statut.",
+      "filteredEmpty": "Aucun ordre de travail dans cette liste.",
       "filters": {
-        "status": "Statut"
+        "status": "Statut",
+        "open": "Ouverts",
+        "toApprove": "À approuver"
       },
       "columns": {
         "reference": "N°",
@@ -1646,21 +1647,19 @@
         "status": "Statut"
       },
       "status": {
-        "SUBMITTED": "Soumis",
+        "SUBMITTED": "À approuver",
         "APPROVED": "Approuvé",
-        "COMPLETION_SUBMITTED": "Fin des travaux soumise",
+        "COMPLETION_SUBMITTED": "À approuver",
         "COMPLETED": "Terminé",
         "REJECTED": "Rejeté",
         "CANCELLED": "Annulé"
-      },
-      "openOnly": "Seuls les ordres de travail encore ouverts sont affichés.",
-      "showAll": "Tout afficher"
+      }
     },
     "issues": {
       "tab": "Problèmes",
       "loading": "Chargement des problèmes…",
       "loadFailed": "Impossible de charger les problèmes. Veuillez réessayer.",
-      "emptyHint": "Aucun problème pour l'instant. Les défauts constatés apparaîtront ici.",
+      "emptyHint": "Les problèmes signalés apparaîtront ici.",
       "branchEmptyHint": "Aucun problème pour cette agence.",
       "filteredEmpty": "Aucun problème avec ce statut.",
       "safetyCritical": "Sécurité",
@@ -1691,12 +1690,8 @@
       "description": "Description",
       "categoryPlaceholder": "Freinage, pneumatique, moteur…",
       "issue": "Problème",
-      "issueHint": "Sans problème lié, l'ordre de travail est préventif.",
-      "preventive": "Préventif",
       "expectedCost": "Coût prévu",
-      "summary": "Compte rendu",
-      "resolveLinkedIssue": "Clore le problème lié",
-      "resolveLinkedIssueHint": "Décochez si les travaux sont faits mais que le problème persiste.",
+      "summary": "Ce qui a été fait",
       "reason": "Motif",
       "cancelReason": "Motif d'annulation",
       "rejectReason": "Motif du rejet",
@@ -1719,7 +1714,6 @@
       "lowerSeverityHint": "Le véhicule reste immobilisé : la remise en service est une étape à part. Le motif reste dans l'historique."
     },
     "close": {
-      "hint": "Indiquez ce qui a été fait et ce que la réparation a coûté.",
       "costSection": "Coût de la réparation",
       "loading": "Chargement des coûts déjà enregistrés…",
       "costsFailed": "Impossible de lire les coûts déjà enregistrés. Réessayez.",
@@ -1744,7 +1738,8 @@
       "lineNotePlaceholder": "Pièces, main-d'œuvre…",
       "receipt": "Photo du reçu (facultatif)",
       "removeLine": "Retirer la ligne",
-      "addLine": "Ajouter une ligne"
+      "addLine": "Ajouter une ligne",
+      "problemFixed": "Le problème est-il réglé ?"
     },
     "detail": {
       "chronologie": "Chronologie",
@@ -1769,13 +1764,14 @@
         "workOrderApproved": "Ordre de travail approuvé",
         "workOrderRejected": "Ordre de travail rejeté",
         "workOrderClosed": "Travaux terminés",
-        "workOrderClosedSentOn": "Travaux terminés. Envoyé pour validation.",
         "completionApproved": "Fin des travaux validée",
         "completionRejected": "Fin des travaux refusée",
         "workOrderCancelled": "Ordre de travail annulé",
         "assetReleased": "Actif remis en service",
         "severityRaised": "Marqué critique pour la sécurité. Le véhicule est immobilisé.",
-        "severityLowered": "Mention critique retirée"
+        "severityLowered": "Mention critique retirée",
+        "workOrderClosedToApprove": "Travaux terminés. Il reste à les approuver.",
+        "workOrderClosedCostToApprove": "Travaux terminés. Il reste à approuver le coût."
       }
     },
     "metrics": {
@@ -1804,25 +1800,22 @@
         "offTheRoad": "À l'arrêt",
         "offTheRoadSince": "{code} · depuis le {date}",
         "workOrdersOpen": "Ordres de travail ouverts",
-        "workOrdersOpenHint": "{approval, number} en attente d'approbation · {completion, number} en attente de validation",
+        "workOrdersOpenHint": "{count, plural, =0 {Aucun à approuver} other {# à approuver}}",
         "repairCost": "Coût des réparations",
         "repairCostHint": "{count, plural, =0 {Aucun ordre de travail terminé sur {window} jours} one {# ordre de travail terminé sur {window} jours} other {# ordres de travail terminés sur {window} jours}}"
       },
       "todo": {
         "title": "À faire",
-        "description": "La sécurité d'abord",
         "empty": "Rien n'attend à l'atelier.",
         "problem": "{code} · {description}",
         "reported": "Signalé {when}",
         "reportedSafety": "Signalé {when} · sécurité",
         "triage": "Trier",
         "open": "Ouvrir",
-        "waitingApproval": "{count, plural, one {# ordre de travail attend l'approbation} other {# ordres de travail attendent l'approbation}}",
-        "waitingCompletion": "{count, plural, one {# ordre de travail attend la validation} other {# ordres de travail attendent la validation}}"
+        "waitingApproval": "{count, plural, one {# ordre de travail à approuver} other {# ordres de travail à approuver}}"
       },
       "offRoad": {
         "title": "Jours à l'arrêt par mois",
-        "question": "Les réparations immobilisent-elles les véhicules plus longtemps ? Jours-véhicule à l'atelier ou immobilisés.",
         "column": "{month} : {days, plural, one {# jour-véhicule} other {# jours-véhicule}} à l'arrêt",
         "columnPartial": "{month} (en cours) : {days, plural, one {# jour-véhicule} other {# jours-véhicule}} à l'arrêt",
         "monthPartial": "{month} (en cours)",
@@ -1833,11 +1826,7 @@
         "loadFailed": "Impossible de charger les jours à l'arrêt."
       },
       "summary": {
-        "sentence": "{open, plural, =0 {Aucun problème ouvert.} one {# problème est ouvert.} other {# problèmes sont ouverts.}}",
-        "grounded": "{grounded, plural, =0 {Aucun véhicule n’est à l’arrêt.} one {# véhicule est à l’arrêt.} other {# véhicules sont à l’arrêt.}}",
-        "counted": "Durée et coût des réparations sur les {days, number} derniers jours, d’après {count, plural, =0 {aucun ordre de travail terminé} one {# ordre de travail terminé} other {# ordres de travail terminés}}.",
-        "badge": "{count, plural, one {# à l’arrêt} other {# à l’arrêt}}",
-        "sentenceSafety": "{open, plural, one {# problème est ouvert, et il touche la sécurité.} other {# problèmes sont ouverts, dont {safety, number} touchant la sécurité.}}"
+        "counted": "Durée et coût des réparations sur les {days, number} derniers jours, d’après {count, plural, =0 {aucun ordre de travail terminé} one {# ordre de travail terminé} other {# ordres de travail terminés}}."
       }
     },
     "refusal": {
@@ -1852,6 +1841,12 @@
       "no": "Non",
       "photo": "Photo",
       "category": "Type de problème"
+    },
+    "create": {
+      "what": "Qu'est-ce qu'il faut réparer ?",
+      "costHelp": "Une estimation suffit. Mettez 0 s'il n'y a rien à payer.",
+      "problem": "Quel problème signalé est concerné ?",
+      "noProblem": "Aucun : entretien courant"
     }
   },
   "stock": {
@@ -4464,21 +4459,18 @@
     },
     "approvals": {
       "title": "Approbations",
-      "description": "Jusqu'à quel montant une saisie d'argent est enregistrée sans contrôle, et qui décide au-delà.",
       "loading": "Chargement des règles d'approbation",
       "loadFailed": "Les règles d'approbation n'ont pas pu être chargées.",
-      "chainLabel": "La chaîne d'approbation",
       "noBands": "Les règles d'approbation de cette entreprise ont été réglées à la main ; elles ne se modifient pas ici. Contactez le support ROUTIQ.",
       "byRole": "Ce que rencontrent les saisies de chaque rôle",
-      "byRoleHint": "Personne n'approuve sa propre saisie, et les saisies de la Direction sont toujours enregistrées directement.",
       "kind": {
         "record-expense": "Dépenses",
-        "record-revenue": "Recettes"
+        "record-revenue": "Recettes",
+        "create-work-order": "Ordres de travail",
+        "decision": "Décisions"
       },
       "roleKind": "{role} : {kind}",
-      "overrides": "Exceptions pour une agence ou une catégorie",
-      "overridesHint": "Elles gardent leurs propres montants quand vous modifiez les seuils.",
-      "override": "{kind, select, record-expense {Dépenses} record-revenue {Recettes} other {Décisions}}, {scope} : {role} {bounded, select, yes {jusqu'à {amount}} other {quel que soit le montant}}",
+      "override": "{kind}, {scope} : {role} {bounded, select, yes {jusqu'à {amount}} other {quel que soit le montant}}",
       "form": {
         "description": "S'applique à toutes les agences, dès la prochaine saisie.",
         "recording": "Enregistré directement jusqu'à",
@@ -4491,7 +4483,24 @@
         "afterSaving": "Après l'enregistrement",
         "whoIsTold": "Les membres {roles} verront les nouvelles règles sur leur prochain écran.",
         "conflictTitle": "Les seuils ont changé pendant votre modification",
-        "conflictBody": "Quelqu'un d'autre a enregistré de nouveaux seuils. Actualisez pour les voir, puis refaites votre modification."
+        "conflictBody": "Quelqu'un d'autre a enregistré de nouveaux seuils. Actualisez pour les voir, puis refaites votre modification.",
+        "workOrder": "Ordres de travail sans approbation jusqu'à",
+        "workOrderHint": "Au-delà, un Administrateur ou la Direction approuve."
+      },
+      "ruleMoney": "Dépenses et recettes",
+      "ruleWorkOrders": "Ordres de travail",
+      "workOrder": {
+        "upTo": "Jusqu'à {amount} : personne n'a besoin de l'approuver",
+        "above": "Au-delà de {amount} : un Administrateur ou la Direction approuve"
+      },
+      "exceptions": "Exceptions",
+      "exception": {
+        "own": "Personne n'approuve sa propre saisie ni son propre ordre de travail.",
+        "free": "{role} : enregistrée directement, quel que soit le montant",
+        "freeWithWorkOrders": "{role} : n'attend jamais, ni pour une saisie ni pour un ordre de travail",
+        "peer": "{role} : un autre membre de la Finance ou la Direction approuve",
+        "steps": "{role} : {steps}",
+        "stepsOf": "{role}, {kind} : {steps}"
       }
     },
     "notify": {

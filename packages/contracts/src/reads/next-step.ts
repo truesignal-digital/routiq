@@ -8,6 +8,7 @@ export const NEXT_STEP_COMMANDS = [
   "report-issue",
   "create-work-order",
   "complete-work-order",
+  "approve-work-order-closure",
   "count-stock",
   "submit-purchase-order",
   "submit-transfer-order",
@@ -47,6 +48,8 @@ export const nextStepQuery = z.strictObject({
   after: nextStepCommand,
   amountMinor: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
   categoryCode: z.string().min(1).max(40).optional(),
+  /** The largest cost line `complete-work-order` books: each one is judged by the rules of an expense. */
+  costLineMinor: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
   /**
    * The branch the record is filed under; a transfer's is the one the parts
    * leave, and the one they reach once they are sent.
@@ -59,6 +62,7 @@ export const nextStepQuery = z.strictObject({
   /** The count says what the store already says: nobody has to decide it. */
   countMatches: queryBoolean.optional(),
   waiting: queryBoolean.optional(),
+  /** Who recorded what waits; after `approve-work-order-closure`, who declared the work done. */
   makerId: z.uuid().optional(),
 });
 

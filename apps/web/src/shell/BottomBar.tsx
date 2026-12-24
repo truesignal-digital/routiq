@@ -42,7 +42,7 @@ export function BottomBar() {
     const waiting = count === undefined ? undefined : counts[count.key];
     const countId = waiting === undefined ? undefined : `${countIds}-${key}`;
     return (
-      <li key={key} className="relative min-w-0">
+      <li key={key} className="relative min-w-0 flex-auto">
         <Link
           to={to}
           aria-current={current ? "page" : undefined}
@@ -76,10 +76,10 @@ export function BottomBar() {
       data-slot="bottom-bar"
       className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-backdrop-filter:bg-background/85 md:hidden"
     >
-      <ul className="grid auto-cols-fr grid-flow-col">
+      <ul className="flex">
         {places.slice(0, 2).map(item)}
         {action.choices.length > 0 && (
-          <li className="min-w-0">
+          <li className="min-w-0 flex-auto">
             <button type="button" onClick={() => action.open()} className={cn(TARGET, "w-full text-foreground")}>
               <span className="-my-1.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                 <Plus className="size-5" aria-hidden />
@@ -89,7 +89,7 @@ export function BottomBar() {
           </li>
         )}
         {places.slice(2).map(item)}
-        <li className="min-w-0">
+        <li className="min-w-0 flex-auto">
           <button
             type="button"
             onClick={() => setOpenMobile(true)}

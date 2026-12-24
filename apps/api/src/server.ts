@@ -9,7 +9,7 @@ import "./commands/register-asset.js";
 import "./commands/add-or-renew-document.js";
 import "./commands/module-toggle.js";
 import "./commands/update-approval-threshold.js";
-import "./commands/update-approval-threshold-v2.js";
+import "./commands/update-approval-bands.js";
 import "./commands/set-summary-schedule.js";
 import "./commands/asset-lifecycle.js";
 import "./commands/record-financial-entry.js";

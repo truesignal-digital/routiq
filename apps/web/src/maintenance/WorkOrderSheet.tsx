@@ -22,6 +22,8 @@ import type {
 } from "./MaintenanceDialogs.js";
 import { IssueStatusBadge } from "./IssueStatusBadge.js";
 import type { WorkOrderMoneyShown } from "./permissions.js";
+import { nextStepSentences } from "../next-step/next-step-text.js";
+import { useNextStep } from "../next-step/useNextStep.js";
 import { useWorkOrder } from "./useMaintenance.js";
 import { WorkOrderRefusal } from "./WorkOrderRefusal.js";
 import { WorkOrderStatusBadge } from "./WorkOrderStatusBadge.js";
@@ -296,6 +298,19 @@ export function WorkOrderSheet({
       ? undefined
       : issues.find((issue) => issue.id === header.issue?.id);
   const safetyCritical = header.issue?.safetyCritical ?? false;
+  const offTheRoad = linkedIssue?.assetUnavailable === true;
+  // The repair is over and the vehicle still stands: say who puts it back.
+  const release = useNextStep(
+    offTheRoad && header.status === "COMPLETED"
+      ? {
+          after: "approve-work-order-closure",
+          assetId: header.asset.id,
+          vehicleStops: true,
+          makerId: header.completedBy?.principalId ?? undefined,
+        }
+      : undefined,
+  );
+  const whoReleases = nextStepSentences(t, i18n.resolvedLanguage, release?.steps ?? []).join(" ");
 
   return (
     <div className="flex flex-col gap-5">
@@ -303,7 +318,7 @@ export function WorkOrderSheet({
 
       {/* Availability, not lifecycle status: a grounded truck stays IN_SERVICE
           and only a release re-opens the interval (§3.4). */}
-      {linkedIssue?.assetUnavailable === true && (
+      {offTheRoad && (
         <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">
           <TriangleAlert
             className="mt-0.5 size-4 shrink-0 text-destructive"
@@ -314,7 +329,7 @@ export function WorkOrderSheet({
               {t("maintenance.detail.unavailableTitle")}
             </span>
             <span className="block text-muted-foreground">
-              {t("maintenance.detail.unavailableHint")}
+              {whoReleases === "" ? t("maintenance.detail.unavailableHint") : whoReleases}
             </span>
           </span>
         </div>
@@ -401,7 +416,7 @@ export function WorkOrderSheet({
         <SheetActions
           detail={detail}
           permissions={permissions}
-          assetUnavailable={linkedIssue?.assetUnavailable === true}
+          assetUnavailable={offTheRoad}
           onAction={onAction}
         />
       )}

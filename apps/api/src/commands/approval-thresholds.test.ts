@@ -7,6 +7,7 @@ import type { Db } from "../db/client.js";
 import { approvalRuleChanges, approvalRules, auditEvents, branches } from "../db/schema.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedAsset, seedMember, seedWorkspace } from "../test/seed.js";
+import { setModule } from "../test/vendor.js";
 import { currentPeriodCode } from "./periods.js";
 
 /**
@@ -118,6 +119,7 @@ describe("approval thresholds (#354)", () => {
         currency: "XAF",
         recordingThresholdMinor: 100_000,
         financeCeilingMinor: 1_000_000,
+        workOrderThresholdMinor: 100_000,
         overrides: [],
         lastChange: null,
       });
@@ -318,6 +320,78 @@ describe("approval thresholds (#354)", () => {
           requiredRole: "DRIVER",
         },
       ]);
+    });
+  });
+
+  describe("update-approval-threshold v3: the work-order limit", () => {
+    async function send(payload: Record<string, unknown>) {
+      const { version } = await current();
+      return post(tokens.DIRECTOR, "update-approval-threshold", 3, payload, { expectedVersion: version });
+    }
+    const money = { recordingThresholdMinor: 300_000, financeCeilingMinor: 3_000_000 };
+
+    async function orderStatus(token: string, expectedCostMinor: number): Promise<string> {
+      const response = await post(token, "create-work-order", 1, {
+        workOrderId: randomUUID(),
+        assetId,
+        description: "Freins",
+        expectedCostMinor,
+      });
+      expect(response.statusCode).toBe(200);
+      return (response.json() as { recordStatus: string }).recordStatus;
+    }
+
+    it("stayed where it was while v2 moved the money bands", async () => {
+      expect(await current()).toMatchObject({ ...money, workOrderThresholdMinor: 100_000 });
+    });
+
+    it("moves it alone: orders follow, nobody's entries do, and the screen says who changed it", async () => {
+      const before = await changeRows();
+      const response = await send({ ...money, workOrderThresholdMinor: 250_000 });
+      expect(response.statusCode).toBe(200);
+      expect(await current()).toMatchObject({ ...money, workOrderThresholdMinor: 250_000 });
+      expect(await orderStatus(tokens.TECHNICIAN, 250_000)).toBe("APPROVED");
+      expect(await orderStatus(tokens.TECHNICIAN, 250_001)).toBe("SUBMITTED");
+      expect(await orderStatus(tokens.ADMIN, 250_001)).toBe("SUBMITTED");
+      expect(await orderStatus(tokens.DIRECTOR, 250_001)).toBe("APPROVED");
+
+      expect(await changeRows()).toHaveLength(before.length);
+      const { lastChange } = await current();
+      expect(lastChange?.changedBy).not.toBeNull();
+      expect(new Date(lastChange!.changedAt).getTime()).toBeGreaterThan(
+        Math.max(...before.map((row) => row.changedAt.getTime())),
+      );
+
+      const commandId = (response.json() as { commandId: string }).commandId;
+      const [event] = await db
+        .select()
+        .from(auditEvents)
+        .where(and(eq(auditEvents.workspaceId, workspaceId), eq(auditEvents.commandId, commandId)));
+      expect(event).toMatchObject({
+        eventType: "approval-threshold.updated",
+        beforeState: { workOrderThresholdMinor: "100000" },
+        afterState: { workOrderThresholdMinor: "250000" },
+        changedFields: ["workOrderThresholdMinor"],
+      });
+    });
+
+    it("leaves it alone when the form does not send it", async () => {
+      expect((await send({ recordingThresholdMinor: 310_000, financeCeilingMinor: 3_000_000 })).statusCode).toBe(200);
+      expect(await current()).toMatchObject({ recordingThresholdMinor: 310_000, workOrderThresholdMinor: 250_000 });
+    });
+
+    it("may sit above the Finance ceiling: orders are not decided by Finance", async () => {
+      expect((await send({ ...money, workOrderThresholdMinor: 5_000_000 })).statusCode).toBe(200);
+      expect((await send({ ...money, workOrderThresholdMinor: 0 })).statusCode).toBe(200);
+      expect(await orderStatus(tokens.TECHNICIAN, 0)).toBe("APPROVED");
+      expect(await orderStatus(tokens.TECHNICIAN, 1)).toBe("SUBMITTED");
+    });
+
+    it("is not shown while Maintenance is off, and keeps its amount", async () => {
+      await setModule(db, workspaceId, "MAINTENANCE", false);
+      expect(await current()).toMatchObject({ workOrderThresholdMinor: null });
+      await setModule(db, workspaceId, "MAINTENANCE", true);
+      expect(await current()).toMatchObject({ workOrderThresholdMinor: 0 });
     });
   });
 

@@ -64,8 +64,8 @@ export const financeManifest: WebModuleManifest = {
   fields: ["trip.money"],
   pageTabs: [],
   actions: {
-    fuel: { form: lazyScreen(() => import("../../finance/ActionForms.js"), "FuelAction"), needs: ["ASSETS"] },
-    expense: { form: lazyScreen(() => import("../../finance/ActionForms.js"), "ExpenseAction") },
-    revenue: { form: lazyScreen(() => import("../../finance/ActionForms.js"), "RevenueAction") },
+    fuel: { form: lazyScreen(() => import("../../vehicle/forms/LogFuelForm.js"), "LogFuelForm"), needs: ["ASSETS"] },
+    expense: { form: lazyScreen(() => import("../../finance/RecordFromAction.js"), "RecordExpenseFromAction") },
+    revenue: { form: lazyScreen(() => import("../../finance/RecordFromAction.js"), "RecordRevenueFromAction") },
   },
 };

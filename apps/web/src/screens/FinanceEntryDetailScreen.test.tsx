@@ -157,17 +157,16 @@ describe("an entry above the viewer's approval band", () => {
 });
 
 describe("Edit on the finance entry detail", () => {
-  it("is offered to the author while the entry waits, and opens the pre-filled form on the side panel", async () => {
+  it("is offered to the author while the entry waits, and opens the pre-filled form in a dialog", async () => {
     signedIn(AUTHOR_ID);
     showing(entry());
 
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Edit entry DLA-2026-00012" });
-    // Editing a fact opens the panel, never a centred dialog: the form is
-    // taller than a laptop window (#470).
-    expect(dialog.dataset.slot).toBe("sheet-content");
-    expect((dialog.querySelector("input[name='amountInput']") as HTMLInputElement).value).toMatch(
+    // A form opens in a dialog; the side panel is for reading (ADR-0018).
+    expect(dialog.dataset.side).toBe("center");
+    expect((within(dialog).getByLabelText("Amount (FCFA)") as HTMLInputElement).value).toMatch(
       /^145\s?000$/,
     );
   });
