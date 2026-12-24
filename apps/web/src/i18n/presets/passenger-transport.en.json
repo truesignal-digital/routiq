@@ -22,7 +22,6 @@
     "title": "Vehicles",
     "searchLabel": "Search vehicles",
     "filterLabel": "Filter vehicles",
-    "emptyHint": "Add a bus or a minibus. Its trustworthy history starts building from day one.",
     "loading": "Loading vehicles…",
     "noResultsTitle": "No vehicles found",
     "branchEmptyHint": "No vehicle is attached to this branch.",

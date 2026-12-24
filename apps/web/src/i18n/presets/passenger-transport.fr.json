@@ -22,7 +22,6 @@
     "title": "Véhicules",
     "searchLabel": "Rechercher dans les véhicules",
     "filterLabel": "Filtrer les véhicules",
-    "emptyHint": "Ajoutez un bus ou un minibus. Son historique fiable se construira dès le premier jour.",
     "loading": "Chargement des véhicules…",
     "noResultsTitle": "Aucun véhicule trouvé",
     "branchEmptyHint": "Aucun véhicule n'est rattaché à cette agence.",

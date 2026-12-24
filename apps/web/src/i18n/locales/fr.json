@@ -257,7 +257,7 @@
       "IN_SERVICE": "En service",
       "ATTENTION": "À surveiller",
       "status": "Statut",
-      "category": "Classe",
+      "category": "Type",
       "availability": "Disponibilité",
       "availabilityOptions": {
         "CAN_DRIVE": "Peut rouler",
@@ -281,8 +281,7 @@
       "WRITTEN_OFF": "Réformé"
     },
     "emptyEyebrow": "Votre parc commence ici",
-    "emptyTitle": "Enregistrez votre premier véhicule",
-    "emptyHint": "Ajoutez un camion, une remorque, un bus ou un minibus. Son historique fiable se construira dès le premier jour.",
+    "emptyTitle": "Vos véhicules seront listés ici.",
     "loading": "Chargement des actifs…",
     "noResultsTitle": "Aucun actif trouvé",
     "noResultsHint": "Essayez un autre terme ou retirez les filtres.",
@@ -313,7 +312,7 @@
     },
     "form": {
       "assetCode": "Code de l'actif",
-      "assetClass": "Classe d'actif",
+      "assetClass": "Type",
       "branch": "Agence",
       "template": "Modèle d'exploitation",
       "templates": {
@@ -348,19 +347,17 @@
         "unknown": "Champ inconnu pour ce modèle."
       },
       "chassisNumber": "Numéro de châssis",
-      "acquisitionDate": "Date d'acquisition",
-      "acquisitionAmount": "Montant d'acquisition (FCFA)",
+      "acquisitionDate": "Date d'achat",
+      "acquisitionAmount": "Prix d'achat (FCFA)",
       "sections": {
-        "identity": "Identité",
-        "vehicle": "Plaque et marque",
-        "capacity": "Capacité",
-        "purchase": "Achat",
-        "papers": "Papiers"
+        "vehicle": "Le véhicule"
       },
       "soFar": {
         "makeAndModel": "Marque et modèle",
-        "files": "{count, plural, one {# fichier} other {# fichiers}}"
-      }
+        "files": "{count, plural, one {# fichier} other {# fichiers}}",
+        "papers": "Papiers"
+      },
+      "assetCodeHelp": "Le nom que votre équipe lui donne, par exemple VH001."
     },
     "actions": {
       "assignTo": "Affecter à l'agence",
@@ -378,7 +375,7 @@
     "columns": {
       "asset": "Actif",
       "status": "Statut",
-      "category": "Classe",
+      "category": "Type",
       "branch": "Agence",
       "registration": "Immatriculation"
     },
@@ -428,8 +425,6 @@
       },
       "profit": {
         "title": "Bénéfice par véhicule",
-        "question": "Lesquels gagnent, lesquels perdent ?",
-        "questionPeriod": "Lesquels gagnent, lesquels perdent ? {period}.",
         "empty": "Aucun véhicule n'a d'argent enregistré ce mois-ci.",
         "trips": "{count, plural, one {# clôture} other {# clôtures}}",
         "tripsKm": "{count, plural, one {# clôture} other {# clôtures}} · {km, number} km",
@@ -438,27 +433,20 @@
         "openMoney": "Ouvrir Argent"
       },
       "km": {
-        "all": "Ce mois-ci, les km sont connus pour chaque véhicule ({count, number}).",
         "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# véhicule} other {# véhicules}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucune activité terminée} one {# activité n’a pas de km} other {# activités n’ont pas de km}}."
       },
       "board": {
         "title": "Tableau de la flotte",
-        "question": "Qu'a fait chaque véhicule, jour par jour ? {days} derniers jours.",
         "basis": {
           "all": "Statut tiré des activités, des ordres de travail et des immobilisations.",
           "noMaintenance": "Statut tiré des activités. Les ordres de travail et les immobilisations ne sont pas comptés : la Maintenance est désactivée.",
           "noTrips": "Statut tiré des ordres de travail et des immobilisations seulement ; les autres jours ne sont pas renseignés.",
           "none": "Aucun jour ne peut être renseigné tant que ces modules sont désactivés."
         },
-        "open": "Ouvrir la liste",
         "loadFailed": "Impossible de charger le tableau de la flotte.",
         "empty": "Aucun véhicule à afficher."
       },
-      "summary": {
-        "sentence": "{total, plural, =0 {Aucun véhicule dans la flotte pour l’instant.} other {En état de rouler aujourd’hui : {canDrive, plural, one {# véhicule} other {# véhicules}} sur #.}}",
-        "longest": "{code} est à l’arrêt depuis le {date}, le plus longtemps de la flotte.",
-        "badge": "{count, plural, =0 {Aucun immobilisé} one {# immobilisé} other {# immobilisés}}"
-      }
+      "lastDays": "{days} derniers jours"
     },
     "documents": {
       "columns": {
@@ -486,14 +474,13 @@
       "back": "Retour à la liste",
       "template": {
         "title": "Modèle de fichier",
-        "hint": "Une colonne par champ du formulaire, nommée dans votre langue. Les en-têtes en français et en anglais sont acceptés.",
-        "dateHint": "Écrivez les dates en jour/mois/année (29/07/2026) ou 2026-07-29.",
+        "hint": "Remplissez une ligne par véhicule. Écrivez les dates comme 29/07/2026.",
         "download": "Télécharger le modèle",
         "fileName": "modele-vehicules.csv"
       },
       "file": {
         "title": "Fichier à importer",
-        "hint": "CSV séparé par des virgules ou des points-virgules, 500 lignes au plus.",
+        "hint": "Un fichier CSV, 500 lignes au plus.",
         "choose": "Choisir un fichier CSV",
         "another": "Choisir un autre fichier"
       },
@@ -3751,7 +3738,7 @@
       "plate": "Immatriculation",
       "makeModel": "Marque et modèle",
       "year": "Année",
-      "class": "Catégorie",
+      "class": "Type",
       "chassis": "N° de châssis",
       "acquired": "Acquisition",
       "acquiredWithAmount": "{date} · {amount}",
@@ -3760,17 +3747,17 @@
         "cancel": "Annuler",
         "make": "Marque",
         "model": "Modèle",
-        "acquisitionDate": "Date d'acquisition",
-        "acquisitionAmount": "Montant d'acquisition",
+        "acquisitionDate": "Date d'achat",
+        "acquisitionAmount": "Prix d'achat",
         "ownActions": "Se modifie par ses propres actions",
         "conflict": "Quelqu'un d'autre a modifié ce véhicule. Actualisez pour voir ses changements.",
         "reload": "Actualiser",
         "disposed": "{status, select, SOLD {Ce véhicule est vendu ; ses informations ne peuvent plus être modifiées.} RETIRED {Ce véhicule est retiré du service ; ses informations ne peuvent plus être modifiées.} other {Ce véhicule est mis au rebut ; ses informations ne peuvent plus être modifiées.}}",
         "errors": {
           "yearRange": "Saisissez une année entre {min} et {max}.",
-          "dateInFuture": "La date d'acquisition ne peut pas être dans le futur.",
+          "dateInFuture": "La date d'achat ne peut pas être dans le futur.",
           "amountWhole": "Saisissez le montant en francs, sans décimales.",
-          "amountNeedsDate": "Ajoutez la date d'acquisition pour saisir un montant.",
+          "amountNeedsDate": "Ajoutez la date d'achat pour saisir un prix.",
           "chassisTooLong": "Le numéro de châssis est trop long ({max} caractères au plus).",
           "notANumber": "Saisissez un nombre.",
           "fixFields": "Corrigez les champs en rouge, puis enregistrez de nouveau."

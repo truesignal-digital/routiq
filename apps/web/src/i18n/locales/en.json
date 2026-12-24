@@ -257,7 +257,7 @@
       "IN_SERVICE": "In service",
       "ATTENTION": "Needs attention",
       "status": "Status",
-      "category": "Class",
+      "category": "Type",
       "availability": "Availability",
       "availabilityOptions": {
         "CAN_DRIVE": "Can drive",
@@ -281,8 +281,7 @@
       "WRITTEN_OFF": "Written off"
     },
     "emptyEyebrow": "Your fleet starts here",
-    "emptyTitle": "Register your first vehicle",
-    "emptyHint": "Add a truck, trailer, bus, or minibus. Its trustworthy history starts building from day one.",
+    "emptyTitle": "Your vehicles will be listed here.",
     "loading": "Loading assets…",
     "noResultsTitle": "No assets found",
     "noResultsHint": "Try another search or clear the filters.",
@@ -313,7 +312,7 @@
     },
     "form": {
       "assetCode": "Asset code",
-      "assetClass": "Asset class",
+      "assetClass": "Type",
       "branch": "Branch",
       "template": "Business template",
       "templates": {
@@ -348,19 +347,17 @@
         "unknown": "Unknown field for this template."
       },
       "chassisNumber": "Chassis number",
-      "acquisitionDate": "Acquisition date",
-      "acquisitionAmount": "Acquisition amount (FCFA)",
+      "acquisitionDate": "Date bought",
+      "acquisitionAmount": "Price paid (FCFA)",
       "sections": {
-        "identity": "Identity",
-        "vehicle": "Plate and make",
-        "capacity": "Capacity",
-        "purchase": "Purchase",
-        "papers": "Papers"
+        "vehicle": "The vehicle"
       },
       "soFar": {
         "makeAndModel": "Make and model",
-        "files": "{count, plural, one {# file} other {# files}}"
-      }
+        "files": "{count, plural, one {# file} other {# files}}",
+        "papers": "Papers"
+      },
+      "assetCodeHelp": "The name your team uses for it, for example VH001."
     },
     "actions": {
       "assignTo": "Assign to branch",
@@ -378,7 +375,7 @@
     "columns": {
       "asset": "Asset",
       "status": "Status",
-      "category": "Class",
+      "category": "Type",
       "branch": "Branch",
       "registration": "Plate"
     },
@@ -428,8 +425,6 @@
       },
       "profit": {
         "title": "Profit by vehicle",
-        "question": "Which earn, which lose?",
-        "questionPeriod": "Which earn, which lose? {period}.",
         "empty": "No vehicle has money recorded this month.",
         "trips": "{count, plural, one {# closed} other {# closed}}",
         "tripsKm": "{count, plural, one {# closed} other {# closed}} · {km, number} km",
@@ -438,27 +433,20 @@
         "openMoney": "Open Money"
       },
       "km": {
-        "all": "This month, km are known for every vehicle ({count, number}).",
         "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have no finished activity} one {# activity has no km} other {# activities have no km}}."
       },
       "board": {
         "title": "Fleet board",
-        "question": "What did each vehicle do, day by day? Last {days} days.",
         "basis": {
           "all": "Status from activities, work orders and grounding.",
           "noMaintenance": "Status from activities. Work orders and grounding are not counted: Maintenance is off.",
           "noTrips": "Status from work orders and grounding only; every other day is not recorded.",
           "none": "No day can be recorded while these modules are off."
         },
-        "open": "Open the list",
         "loadFailed": "Could not load the fleet board.",
         "empty": "No vehicle to show."
       },
-      "summary": {
-        "sentence": "{total, plural, =0 {No vehicle is in the fleet yet.} one {Can drive today: {canDrive, number} of # vehicle.} other {Can drive today: {canDrive, number} of # vehicles.}}",
-        "longest": "{code} has been off the road the longest, since {date}.",
-        "badge": "{count, plural, =0 {None grounded} one {# grounded} other {# grounded}}"
-      }
+      "lastDays": "Last {days} days"
     },
     "documents": {
       "columns": {
@@ -486,14 +474,13 @@
       "back": "Back to the list",
       "template": {
         "title": "File template",
-        "hint": "One column per form field, named in your language. French and English headers are both accepted.",
-        "dateHint": "Write dates as day/month/year (29/07/2026) or 2026-07-29.",
+        "hint": "Fill in one row per vehicle. Write dates like 29/07/2026.",
         "download": "Download the template",
         "fileName": "vehicles-template.csv"
       },
       "file": {
         "title": "File to import",
-        "hint": "CSV separated by commas or semicolons, 500 rows at most.",
+        "hint": "A CSV file, 500 rows at most.",
         "choose": "Choose a CSV file",
         "another": "Choose another file"
       },
@@ -3751,7 +3738,7 @@
       "plate": "Plate",
       "makeModel": "Make and model",
       "year": "Year",
-      "class": "Class",
+      "class": "Type",
       "chassis": "Chassis number",
       "acquired": "Acquired",
       "acquiredWithAmount": "{date} · {amount}",
@@ -3760,17 +3747,17 @@
         "cancel": "Cancel",
         "make": "Make",
         "model": "Model",
-        "acquisitionDate": "Acquisition date",
-        "acquisitionAmount": "Acquisition amount",
+        "acquisitionDate": "Date bought",
+        "acquisitionAmount": "Price paid",
         "ownActions": "Changed through its own actions",
         "conflict": "Someone else changed this vehicle. Reload to see their changes.",
         "reload": "Reload",
         "disposed": "{status, select, SOLD {This vehicle is sold; its details can't be changed.} RETIRED {This vehicle is retired; its details can't be changed.} other {This vehicle is written off; its details can't be changed.}}",
         "errors": {
           "yearRange": "Enter a year between {min} and {max}.",
-          "dateInFuture": "The acquisition date can't be in the future.",
+          "dateInFuture": "The date bought can't be in the future.",
           "amountWhole": "Enter the amount in whole francs, without decimals.",
-          "amountNeedsDate": "Add the acquisition date to record an amount.",
+          "amountNeedsDate": "Add the date bought to record a price.",
           "chassisTooLong": "The chassis number is too long ({max} characters at most).",
           "notANumber": "Enter a number.",
           "fixFields": "Fix the fields in red, then save again."

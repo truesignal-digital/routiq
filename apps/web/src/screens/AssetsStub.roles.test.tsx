@@ -80,6 +80,13 @@ describe("register affordances by role", () => {
     renderWith("CASHIER");
     expect(screen.queryByRole("link", { name: /enregistrer un actif/i })).toBeNull();
     expect(document.querySelector('a[href="/assets/new"]')).toBeNull();
+    expect(document.querySelector('a[href="/assets/import"]')).toBeNull();
+  });
+
+  it("offers one button in the page header, and Import beside the list's own controls", () => {
+    renderWith("ADMIN");
+    expect(document.querySelectorAll('a[href="/assets/new"]')).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: "Importer" })).toHaveLength(1);
   });
 });
 

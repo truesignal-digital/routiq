@@ -22,8 +22,7 @@
     "title": "Trucks",
     "searchLabel": "Search trucks",
     "filterLabel": "Filter trucks",
-    "emptyTitle": "Register your first truck",
-    "emptyHint": "Add a truck or a trailer. Its trustworthy history starts building from day one.",
+    "emptyTitle": "Your trucks will be listed here.",
     "loading": "Loading trucks…",
     "noResultsTitle": "No trucks found",
     "branchEmptyHint": "No truck is attached to this branch.",
@@ -38,7 +37,10 @@
       }
     },
     "form": {
-      "assetCode": "Truck code"
+      "assetCode": "Truck code",
+      "sections": {
+        "vehicle": "The truck"
+      }
     },
     "actions": {
       "commissionHint": "Puts the truck into service. Its operating history starts counting from here.",
@@ -56,19 +58,14 @@
         "onTheRoadInfo": "Truck-days on a trip ÷ truck-days recorded, last {days} days. Days nobody could record are left out."
       },
       "km": {
-        "all": "This month, km are known for every truck ({count, number}).",
         "some": "This month, km are known for {known, number} of {total, number} trucks: {missing, plural, =0 {the others have no finished trip} one {# trip has no km} other {# trips have no km}}."
       },
       "board": {
-        "question": "What did each truck do, day by day? Last {days} days.",
         "basis": {
           "all": "Status from trips, work orders and grounding.",
           "noMaintenance": "Status from trips. Work orders and grounding are not counted: Maintenance is off."
         },
         "empty": "No truck to show."
-      },
-      "summary": {
-        "sentence": "{total, plural, =0 {No truck is in the fleet yet.} one {Can drive today: {canDrive, number} of # truck.} other {Can drive today: {canDrive, number} of # trucks.}}"
       }
     },
     "filters": {
