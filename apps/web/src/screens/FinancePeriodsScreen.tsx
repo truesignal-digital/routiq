@@ -1,14 +1,12 @@
 import { useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CalendarRange, Lock, Unlock } from "lucide-react";
-import type { VisibilityState } from "@tanstack/react-table";
 import { formatDate } from "@/lib/format.js";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import { z } from "zod";
 import {
   DataTable,
-  DataTableViewOptions,
   type DataTableColumn,
 } from "@/components/data-table";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/page";
@@ -72,7 +70,6 @@ export function FinancePeriodsScreen() {
 
   const periodsQuery = usePeriods();
   const [actionDialog, setActionDialog] = useState<ActionDialogState>({ open: false });
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const lockIntentRef = useRef<CommandIntent<LockPeriodPayloadType> | undefined>(undefined);
   const reopenIntentRef = useRef<CommandIntent<ReopenPeriodPayloadType> | undefined>(undefined);
   const [actionError, setActionError] = useState<string>();
@@ -234,20 +231,7 @@ export function FinancePeriodsScreen() {
 
   return (
     <PageContainer>
-      <PageHeader
-        title={t("finance.periods.title")}
-      />
-      <p className="mt-1 text-sm text-muted-foreground">{t("finance.periods.lead")}</p>
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
-        {!periodsQuery.isPending && !periodsQuery.isError && (
-          <DataTableViewOptions
-            columns={columns}
-            value={columnVisibility}
-            onChange={setColumnVisibility}
-            primaryColumn={{ columnId: "periodCode" }}
-          />
-        )}
-      </div>
+      <PageHeader title={t("finance.periods.title")} />
 
       {periodsQuery.isPending ? (
         <LoadingState className="mt-6" label={t("finance.periods.loading")} />
@@ -265,8 +249,6 @@ export function FinancePeriodsScreen() {
             data={periods}
             getRowId={(period) => period.periodCode}
             defaultSorting={[{ id: "periodCode", desc: true }]}
-            columnVisibility={columnVisibility}
-            onColumnVisibilityChange={setColumnVisibility}
             // A period has no detail view, so its primary cell is emphasis
             // only — no activation is configured, so the table renders it as
             // plain text rather than a trigger.

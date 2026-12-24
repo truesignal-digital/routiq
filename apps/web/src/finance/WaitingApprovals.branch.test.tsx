@@ -35,6 +35,7 @@ function entry(id: string, number: string, branchId: string) {
     postingPeriodCode: null,
     isLatePosting: false,
     branchId,
+    assetCodes: [],
     counterpartyName: null,
     paymentMethod: "CASH",
     estimateStatus: "ACTUAL",
@@ -178,7 +179,7 @@ describe("approvals queue under the shell's current branch", () => {
 
     expect(
       await screen.findByRole("button", {
-        name: "+1 en attente dans une autre agence",
+        name: "+1 à approuver dans une autre agence",
       }),
     ).toBeTruthy();
   });
@@ -192,7 +193,7 @@ describe("approvals queue under the shell's current branch", () => {
 
     await userEvent.click(
       await screen.findByRole("button", {
-        name: "+1 en attente dans une autre agence",
+        name: "+1 à approuver dans une autre agence",
       }),
     );
 
@@ -207,7 +208,7 @@ describe("approvals queue under the shell's current branch", () => {
     await screen.findByText("FIN-001");
     await waitFor(() => expect(lastQuery(requested).get("branchId")).toBeNull());
 
-    expect(screen.queryByText(/en attente dans/)).toBeNull();
+    expect(screen.queryByText(/à approuver dans/)).toBeNull();
   });
 
   it("says nothing when the filtered branch is the only one with pending work", async () => {
@@ -221,7 +222,7 @@ describe("approvals queue under the shell's current branch", () => {
     await waitFor(() => expect(lastQuery(requested).get("branchId")).toBe(DLA.id));
     await screen.findByText("FIN-001");
 
-    expect(screen.queryByText(/en attente dans/)).toBeNull();
+    expect(screen.queryByText(/à approuver dans/)).toBeNull();
   });
 
   it("arrives widened when sent from an overflow line elsewhere", async () => {

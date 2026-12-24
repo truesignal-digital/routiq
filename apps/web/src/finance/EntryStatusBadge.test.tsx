@@ -18,8 +18,8 @@ describe("EntryStatusBadge", () => {
   // #177: the same entry was blue in Finance, amber on trips and grey once
   // posted on the vehicle. Waiting is warning, done is success, everywhere.
   const cases = [
-    ["SUBMITTED", "bg-warning/10", "lucide-clock", "Awaiting review"],
-    ["POSTED", "bg-success/10", "lucide-circle-check", "Posted"],
+    ["SUBMITTED", "bg-warning/10", "lucide-clock", "To approve"],
+    ["POSTED", "bg-success/10", "lucide-circle-check", "Counted"],
     ["REJECTED", "bg-destructive/10", "lucide-circle-x", "Rejected"],
     ["REVERSED", "bg-foreground/[0.05]", "lucide-undo-2", "Cancelled"],
   ] as const satisfies readonly (readonly [EntryStatus, string, string, string])[];

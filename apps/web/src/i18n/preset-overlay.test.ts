@@ -584,7 +584,7 @@ describe("French counts and document words", () => {
     const t = (key: string, values: Record<string, unknown>) => instance.t(key, { lng: "fr", ...values });
 
     expect(t("dashboard.todo.rows.DOCUMENT_EXPIRED.title", { asset: "DLA-T-001", type: "Assurance" })).toBe(
-      "DLA-T-001 : Assurance, date d’expiration dépassée",
+      "DLA-T-001 : Assurance, date dépassée",
     );
     expect(t("vehicle.documents.expiredOn", { type: "Visite technique", date: "3 mai 2026" })).toBe(
       "Visite technique : fin de validité le 3 mai 2026.",

@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { EmptyState } from "@/components/page";
 import { formatMoney, profitOrLoss } from "@/lib/format.js";
-import { cn } from "@/lib/utils.js";
 import type { DashboardMode } from "./money-view.js";
 
 /** With a branch chosen, that branch's row alone. */
@@ -15,62 +14,6 @@ export function branchRows(overview: FinanceOverviewResponse, branchId: string |
 
 const valueOf = (row: OverviewBranchRow, mode: DashboardMode) =>
   mode === "profit" ? row.vehicleProfitMinor : row.expenseMinor;
-
-/**
- * Vehicle profit by branch (dashboards.html, ProfitBars): a bar per branch
- * from a centre line, blue for a profit and orange for a loss, largest first.
- * Every figure is written on its row, so the bars are their own table view;
- * hovering a row repeats it with the revenue and expenses behind it. An
- * internal fleet sees each branch's vehicle costs instead.
- */
-export function BranchProfitBars({
-  rows,
-  currency,
-  mode,
-}: {
-  rows: readonly OverviewBranchRow[];
-  currency: string;
-  mode: DashboardMode;
-}) {
-  const { t } = useTranslation();
-  if (rows.length === 0) return <p className="py-2 text-sm text-muted-foreground">{t("dashboard.branches.empty")}</p>;
-  const sorted = [...rows].sort((a, b) => valueOf(b, mode) - valueOf(a, mode));
-  const values = sorted.map((row) => valueOf(row, mode));
-  const low = Math.min(0, ...values);
-  const high = Math.max(0, ...values);
-  const span = Math.max(1, high - low);
-  const zero = ((0 - low) / span) * 100;
-  return (
-    <ul data-slot="branch-bars" className="flex flex-col gap-3">
-      {sorted.map((row) => {
-        const value = valueOf(row, mode);
-        const width = (Math.abs(value) / span) * 100;
-        const text =
-          mode === "profit" ? profitOrLoss(value, { currency }).text : formatMoney(value, { currency });
-        const hover = t(mode === "profit" ? "dashboard.branches.hover" : "dashboard.branches.hoverCosts", {
-          count: row.vehicleCount,
-          revenue: formatMoney(row.revenueMinor, { currency }),
-          expenses: formatMoney(row.expenseMinor, { currency }),
-        });
-        return (
-          <li key={row.branchId} data-slot="branch-bar" title={hover} className="flex flex-col gap-1.5">
-            <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="min-w-0 truncate">{row.name}</span>
-              <span className="shrink-0 font-semibold tabular-nums">{text}</span>
-            </div>
-            <div className="relative h-2.5" aria-hidden>
-              {low < 0 && <div className="absolute -inset-y-1 w-px bg-border" style={{ left: `${zero}%` }} />}
-              <div
-                className={cn("absolute inset-y-0 rounded-[3px]", value < 0 ? "bg-series-2" : "bg-series-1")}
-                style={{ left: `${value < 0 ? zero - width : zero}%`, width: `${Math.max(width, value === 0 ? 0 : 1)}%` }}
-              />
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 /** The Profit by branch tab: every branch with its vehicles, revenue, expenses and vehicle profit. */
 export function BranchProfitTable({

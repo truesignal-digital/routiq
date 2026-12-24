@@ -71,11 +71,3 @@ export function companyLines(
     expenseMinor: overview.period.expenseMinor,
   };
 }
-
-/** The phone's "Vehicles at a loss": the three biggest losses, worst first. */
-export function vehiclesAtALoss(rows: readonly OverviewVehicleRow[], limit = 3): OverviewVehicleRow[] {
-  return rows
-    .filter((row) => row.profitMinor < 0)
-    .sort((a, b) => a.profitMinor - b.profitMinor)
-    .slice(0, limit);
-}

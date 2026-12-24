@@ -117,6 +117,7 @@ function FinanceEntriesContent() {
     window: openedOn === undefined ? "" : windowKey(openedOn),
     supplier: search.supplier ?? "",
     category: search.category ?? "",
+    recordedBy: search.recordedBy ?? "",
   }), [search, openedOn]);
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>(searchFilters);
   // Restore the list lens on history navigation as well as fresh deep links.
@@ -137,6 +138,7 @@ function FinanceEntriesContent() {
         supplier: supplierFilter(values["supplier"]),
         // A Dashboard reason's drill-down, shown as a chip; cleared with the rest.
         category: values["category"] || undefined,
+        recordedBy: values["recordedBy"] === "ME" ? ("ME" as const) : undefined,
         view: search.view === "waiting" ? undefined : search.view,
       },
     });
@@ -182,6 +184,7 @@ function FinanceEntriesContent() {
     ...(filterValues["assetId"] ? { assetId: filterValues["assetId"] } : {}),
     ...(filterValues["supplier"] ? { supplier: filterValues["supplier"] } : {}),
     ...(filterValues["category"] ? { category: filterValues["category"] } : {}),
+    ...(filterValues["recordedBy"] === "ME" ? { recordedBy: "ME" as const } : {}),
   };
   const entriesQuery = useEntries({
     ...listFilters,
@@ -315,6 +318,16 @@ function FinanceEntriesContent() {
                   onClear={() => setFilter("category", "")}
                 />
               ),
+            },
+          ]
+        : []),
+      // A driver's list holds nothing else, so the chip would say it twice.
+      ...(filterValues["recordedBy"] === "ME" && !ownOnly
+        ? [
+            {
+              columnId: "recordedBy",
+              type: "custom" as const,
+              render: <RecordedByMeChip onClear={() => setFilter("recordedBy", "")} />,
             },
           ]
         : []),
@@ -562,6 +575,24 @@ function CategoryChip({
       variant="secondary"
       size="desktop-sm"
       data-slot="money-category-chip"
+      aria-label={t("finance.money.lens.clear", { name })}
+      onClick={onClear}
+    >
+      {name}
+      <X aria-hidden />
+    </Button>
+  );
+}
+
+function RecordedByMeChip({ onClear }: { onClear: () => void }) {
+  const { t } = useTranslation();
+  const name = t("finance.entries.filters.mine");
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      size="desktop-sm"
+      data-slot="money-mine-chip"
       aria-label={t("finance.money.lens.clear", { name })}
       onClick={onClear}
     >

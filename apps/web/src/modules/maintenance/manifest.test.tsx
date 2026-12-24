@@ -2,7 +2,7 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ROLES, type ModuleCode, type Role } from "@routiq/contracts";
-import { visibleDashboardCards } from "../../dashboard/cards.js";
+import { HOME_CARD_KEYS } from "../../dashboard/cards.js";
 import { visibleEntryLinks } from "../../finance/EntryLinks.js";
 import { bottomBarPlaces } from "../../shell/bottom-bar.js";
 import { visibleSections } from "../../shell/sections.js";
@@ -46,7 +46,7 @@ function contributionsFor(role: Role, modules: ModuleCode[]) {
     sidebar: visibleSections(role, modules).filter((row) => row.module === "MAINTENANCE").map((row) => row.key),
     bottomBar: bottomBarPlaces(role, modules).filter((row) => row.module === "MAINTENANCE").map((row) => row.key),
     counts: applicableCounts(role, modules).filter((count) => count.module === "MAINTENANCE").map((count) => count.key),
-    homeCards: visibleDashboardCards(role, modules).filter((key) => contributionOwner("homeCards", key) === "MAINTENANCE"),
+    homeCards: HOME_CARD_KEYS.filter((key) => contributionOwner("homeCards", key) === "MAINTENANCE"),
     tabs: visibleTabs(OPEN_GATES, modules).filter((tab) => tab === "maintenance"),
     actions: permittedActions(viewer(role, modules))
       .map((def) => def.key)

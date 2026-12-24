@@ -327,6 +327,8 @@ export function entryRow(overrides: Partial<FinancialEntryListItem> = {}): Finan
     economicDate: "2026-09-23",
     postingPeriodCode: null,
     isLatePosting: false,
+    description: null,
+    assetCodes: [],
     branchId: BRANCH_ID,
     counterpartyName: "Garage Tchinda",
     supplierId: null,

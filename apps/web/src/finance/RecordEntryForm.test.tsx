@@ -201,7 +201,7 @@ describe("RecordEntryForm opened from a vehicle", () => {
     ]);
     expect(onRecorded).toHaveBeenCalledWith(posted.ok && posted.outcome, "DLA");
     expect(mocks.toastAdd).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "success", title: "Entry recorded and posted" }),
+      expect.objectContaining({ type: "success", title: "Entry recorded and counted" }),
     );
   });
 
@@ -632,6 +632,7 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     isLatePosting: false,
     branchId: BRANCH_ID,
     counterpartyName: "Garage Tchinda",
+    assetCodes: [],
     supplierId: null,
     paymentMethod: "MOMO",
     estimateStatus: "ACTUAL",
@@ -869,7 +870,7 @@ describe("RecordEntryForm editing the author's pending entry", () => {
       { assetId: ASSET_ID, workOrderId: WORK_ORDER_ID, amountMinor: 54_000, assetAttribution: "DIRECT" },
     ]);
     expect(mocks.toastAdd).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "success", title: "Entry updated, still awaiting approval" }),
+      expect.objectContaining({ type: "success", title: "Entry updated, still to approve" }),
     );
   });
 

@@ -258,7 +258,7 @@ describe("the money entry as a record page (#662)", () => {
 
     const header = recordHeader();
     expect(within(header).getByRole("heading", { level: 1 }).textContent).toBe("DLA-2026-00012");
-    expect(within(header).getByText("Awaiting review")).toBeTruthy();
+    expect(within(header).getByText("To approve")).toBeTruthy();
     const facts = header.querySelector('[data-slot="record-facts"]')?.textContent ?? "";
     expect(facts).toBe("Expense·Fuel·VH003·Recorded by Amina");
   });
@@ -268,7 +268,7 @@ describe("the money entry as a record page (#662)", () => {
     showing(entry({ approver: "FINANCE_APPROVES" }));
 
     const block = statusBlock() as HTMLElement;
-    expect(block.textContent).toContain("Waiting for your approval");
+    expect(block.textContent).toContain("For you to approve");
     expect(block.textContent).toContain("Finance decides.");
     expect(within(block).getByRole("button", { name: "Approve entry" })).toBeTruthy();
     expect(within(block).getByRole("button", { name: "Reject entry" })).toBeTruthy();
@@ -282,7 +282,7 @@ describe("the money entry as a record page (#662)", () => {
     showing(entry({ approver: "DIRECTION_APPROVES" }));
 
     const block = statusBlock() as HTMLElement;
-    expect(block.textContent).toContain("Waiting for approval");
+    expect(block.textContent).toContain("To approve");
     expect(block.textContent).toContain("The Director decides.");
     expect(within(block).queryByRole("button")).toBeNull();
   });
@@ -337,9 +337,9 @@ describe("the money entry as a record page (#662)", () => {
     showing(entry());
 
     const titles = [...document.querySelectorAll("[data-slot='card-title']")].map((node) => node.textContent);
-    expect(titles).toEqual(["What", "Who and how much", "Proof"]);
+    expect(titles).toEqual(["What", "Who and how much", "Receipt"]);
     expect(screen.getByText("Description").nextElementSibling?.textContent).toBe("Not recordedAdd");
-    expect(screen.getByText("Counterparty").nextElementSibling?.textContent).toBe("Not recordedAdd");
+    expect(screen.getByText("Paid to / from").nextElementSibling?.textContent).toBe("Not recordedAdd");
     await userEvent.click(within(screen.getByText("Description").nextElementSibling as HTMLElement).getByRole("button", { name: "Add" }));
     expect(await screen.findByRole("dialog", { name: "Edit entry DLA-2026-00012" })).toBeTruthy();
   });

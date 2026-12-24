@@ -11,7 +11,7 @@ const SECTION_ROOTS = new Set(SECTIONS.map((section) => section.to));
 /** Pages no sidebar section owns: the trail is Home › page. */
 const STANDALONE = new Set(["/my-settings", "/more/persons", "/more/users", "/more/branches"]);
 /** The Dashboard's tabs: Home is their section, so the trail is Home › tab. */
-const HOME_TABS = new Set(["/to-do", "/profit-by-vehicle", "/profit-by-branch"]);
+const HOME_TABS = new Set(["/to-do", "/profit-by-vehicle", "/profit-by-branch", "/dashboards"]);
 /** Routes that only redirect never draw a trail. */
 const REDIRECTS = new Set(["/more"]);
 

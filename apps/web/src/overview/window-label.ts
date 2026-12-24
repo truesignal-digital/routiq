@@ -41,9 +41,3 @@ function stopsMidMonth(window: DayWindow): boolean {
   if (year === undefined || month === undefined || day === undefined) return false;
   return day < new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
-
-/** "2026-12" when the window lies in one month, so a link can open that month's entries. */
-export function singleMonth(window: DayWindow): string | undefined {
-  const month = window.from.slice(0, 7);
-  return window.to.startsWith(month) ? month : undefined;
-}

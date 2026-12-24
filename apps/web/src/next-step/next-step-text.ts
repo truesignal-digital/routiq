@@ -17,7 +17,12 @@ const ACTS = {
 } as const satisfies Record<NextStepKind, string>;
 const actOf = (kind: NextStepKind) => ACTS[kind];
 
-function whoText(t: TFunction, language: string | undefined, step: NextStep): string {
+/** "Nadège E. or 2 other people (Finance)": who a step, or a to-do row, waits for. */
+export function whoText(
+  t: TFunction,
+  language: string | undefined,
+  step: Pick<NextStep, "people" | "others">,
+): string {
   const names = step.people.map((person) => person.name);
   if (step.others > 0) names.push(t("nextStep.others", { count: step.others }));
   return t("nextStep.who", {

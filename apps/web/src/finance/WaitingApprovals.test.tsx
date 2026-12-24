@@ -63,6 +63,7 @@ const approvalEntries = [
     postingPeriodCode: null,
     isLatePosting: false,
     branchId: "00000000-0000-4000-8000-000000000020",
+    assetCodes: [],
     counterpartyName: null,
     paymentMethod: "CASH",
     estimateStatus: "ACTUAL",
@@ -84,6 +85,7 @@ const approvalEntries = [
     postingPeriodCode: null,
     isLatePosting: false,
     branchId: "00000000-0000-4000-8000-000000000020",
+    assetCodes: [],
     counterpartyName: null,
     paymentMethod: "CASH",
     estimateStatus: "ACTUAL",
@@ -283,8 +285,8 @@ describe("finance approval command routing", () => {
 
     renderScreen(createElement(WaitingApprovals));
 
-    expect(within(screen.getByRole("row", { name: /FIN-001/ })).getByText(/no receipt/)).toBeTruthy();
-    expect(within(screen.getByRole("row", { name: /FIN-002/ })).queryByText(/no receipt/)).toBeNull();
+    expect(within(screen.getByRole("row", { name: /FIN-001/ })).getByText(/No receipt/)).toBeTruthy();
+    expect(within(screen.getByRole("row", { name: /FIN-002/ })).queryByText(/No receipt/)).toBeNull();
   });
 
   it("sends the chosen order to the queue read", async () => {

@@ -19,6 +19,7 @@ import {
   RejectEntryForm,
   useApproveEntry,
 } from "@/finance/EntryDecisionForms.js";
+import { EntryName } from "@/finance/EntryName.js";
 import { EntrySummary } from "@/finance/EntrySummary.js";
 import { amountKind, isOwnSubmission } from "@/finance/model.js";
 import { canApproveEntries } from "@/finance/permissions.js";
@@ -30,7 +31,7 @@ import {
 import { toSortParam } from "@/lib/sort-param.js";
 import { useAmbientBranchId, useCurrentBranch } from "@/shell/branch-context.js";
 import { BranchScopeLine } from "@/shell/BranchScopeNotices.js";
-import { formatDate, formatMoney, localizedLabel } from "@/lib/format.js";
+import { formatDate, formatMoney } from "@/lib/format.js";
 import type { PendingApprovalItem } from "@routiq/contracts";
 import { NotRecorded } from "@/components/not-recorded.js";
 
@@ -172,17 +173,16 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
       },
       {
         id: "category",
-        header: t("finance.entries.detail.category"),
-        meta: { phone: "meta", label: t("finance.entries.detail.category") },
+        header: t("finance.entries.detail.whatFor"),
+        meta: { phone: "meta", label: t("finance.entries.detail.whatFor") },
         cell: ({ row }) => (
           <span className="whitespace-normal">
-            {localizedLabel(row.original.category)}
+            <EntryName entry={row.original} withVehicle />
             {/* What is missing, said on the row, so the approver need not
                 open it to know. A reversal never needs paperwork. */}
             {row.original.evidence?.state === "NOT_SUPPLIED" &&
               row.original.reversesEntryId === null && (
-                <span data-slot="missing-receipt" className="text-destructive">
-                  {" · "}
+                <span data-slot="missing-receipt" className="block text-xs text-destructive">
                   {t("finance.approvals.noReceipt")}
                 </span>
               )}
