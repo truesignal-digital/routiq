@@ -277,7 +277,7 @@ describe("record history sheet", () => {
     expect(screen.queryByText("lockedUntil")).toBeNull();
   });
 
-  it("still chips lockedAt, which is when a period was locked", async () => {
+  it("still chips lockedAt, which is when a month was closed", async () => {
     stubHistory([
       event({
         eventType: "posting_period.locked",
@@ -287,7 +287,7 @@ describe("record history sheet", () => {
     ]);
     await openSheet();
 
-    expect(screen.getByText("locked")).toBeTruthy();
+    expect(screen.getByText("closed on")).toBeTruthy();
     expect(screen.getByText("status")).toBeTruthy();
   });
 

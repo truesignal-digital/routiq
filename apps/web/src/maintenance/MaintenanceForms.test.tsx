@@ -205,7 +205,7 @@ describe("ReleaseForm on the override path", () => {
       />,
     );
 
-    const submit = screen.getByRole("button", { name: "Release to service" }) as HTMLButtonElement;
+    const submit = screen.getByRole("button", { name: "Put back on the road" }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
     expect(screen.getByText("Brakes squeal on the descent")).toBeTruthy();
 
@@ -273,7 +273,7 @@ describe("the odometer on the workshop and problem forms", () => {
     expect(await screen.findByText("Last reading: 101,200 km")).toBeTruthy();
     await userEvent.type(screen.getByLabelText("What has to be repaired?"), "Oil change");
     await userEvent.type(screen.getByLabelText("Expected cost"), "0");
-    await userEvent.type(screen.getByLabelText("Odometer"), "101500");
+    await userEvent.type(screen.getByLabelText("Km reading"), "101500");
     await userEvent.click(screen.getByRole("button", { name: "Create the work order" }));
 
     await waitFor(() => expect(client.seen).toHaveLength(2));
@@ -292,7 +292,7 @@ describe("the odometer on the workshop and problem forms", () => {
       "DRIVER",
       <ReportIssueForm surface="panel" pinnedAssetId={ASSET_ID} client={client} onDismiss={vi.fn()} />,
     );
-    await userEvent.type(await screen.findByLabelText("Odometer"), "100000");
+    await userEvent.type(await screen.findByLabelText("Km reading"), "100000");
     expect(screen.getByText("The reading is lower than the previous one")).toBeTruthy();
     await userEvent.type(screen.getByLabelText("What is wrong?"), "Tyre worn");
     await userEvent.click(screen.getByRole("radio", { name: "Yes" }));
@@ -325,7 +325,7 @@ describe("the odometer on the workshop and problem forms", () => {
         onDismiss={vi.fn()}
       />,
     );
-    expect(await screen.findByLabelText("Odometer")).toBeTruthy();
+    expect(await screen.findByLabelText("Km reading")).toBeTruthy();
     expect(screen.getByText("Last reading: 101,200 km")).toBeTruthy();
   });
 
@@ -336,7 +336,7 @@ describe("the odometer on the workshop and problem forms", () => {
         <ReportIssueForm surface="panel" pinnedAssetId={ASSET_ID} client={recordingClient(committed)} onDismiss={vi.fn()} />,
       );
       await screen.findByLabelText("What is wrong?");
-      expect(screen.queryByLabelText("Odometer"), role).toBeNull();
+      expect(screen.queryByLabelText("Km reading"), role).toBeNull();
       view.unmount();
     }
   });

@@ -177,9 +177,9 @@ describe("StatusBlock", () => {
   it("keeps the decision in the block when the page's bar holds other actions", () => {
     phone();
     render(
-      <StatusBlock tone="critical" icon={Hourglass} lead="Grounded" action={<Button>Release</Button>} phoneAction="inline" />,
+      <StatusBlock tone="critical" icon={Hourglass} lead="Off the road" action={<Button>Back on the road</Button>} phoneAction="inline" />,
     );
     expect(screen.queryByRole("toolbar")).toBeNull();
-    expect(within(screen.getByRole("status")).getByRole("button", { name: "Release" })).toBeTruthy();
+    expect(within(screen.getByRole("status")).getByRole("button", { name: "Back on the road" })).toBeTruthy();
   });
 });

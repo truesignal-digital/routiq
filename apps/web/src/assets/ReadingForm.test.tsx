@@ -149,10 +149,10 @@ describe("ReadingForm on a vehicle's record panel", () => {
       />,
     );
 
-    const panel = screen.getByRole("dialog", { name: "Record odometer" });
+    const panel = screen.getByRole("dialog", { name: "Record the km" });
     // The vehicle is shown, not offered: there is no asset picker to change.
     expect(within(panel).getByText("Vehicle")).toBeTruthy();
-    expect(within(panel).queryByRole("combobox", { name: "Asset" })).toBeNull();
+    expect(within(panel).queryByRole("combobox", { name: "Vehicle" })).toBeNull();
     await waitFor(() =>
       expect(within(panel).getByText(/^DLA-T-001/)).toBeTruthy(),
     );

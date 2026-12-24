@@ -45,7 +45,7 @@ const WO_REF_FR = "OT-0007";
 
 /** The status block: the sentence, its notes and the role's step. */
 async function sentence(): Promise<HTMLElement> {
-  const lead = await screen.findByText(/Grounded for \d+ days|Immobilisé depuis \d+ jours/);
+  const lead = await screen.findByText(/Off the road for \d+ days|À l'arrêt depuis \d+ jours/);
   return lead.closest("[role=status]") as HTMLElement;
 }
 
@@ -57,8 +57,8 @@ describe("the status sentence and the step beside it, per role", () => {
     caption?: RegExp;
     doNotDrive?: boolean;
   }> = [
-    { role: "DIRECTOR", locked: { button: "Release to service", reason: `Needs ${WO_REF} completed first.` } },
-    { role: "ADMIN", locked: { button: "Release to service", reason: `Needs ${WO_REF} completed first.` } },
+    { role: "DIRECTOR", locked: { button: "Put back on the road", reason: `Needs ${WO_REF} completed first.` } },
+    { role: "ADMIN", locked: { button: "Put back on the road", reason: `Needs ${WO_REF} completed first.` } },
     { role: "TECHNICIAN", button: "Complete work" },
     // Work-order sign-off moved to the managers (ADR-0009): Finance and the counter only read.
     { role: "FINANCE" },
@@ -81,13 +81,13 @@ describe("the status sentence and the step beside it, per role", () => {
       expect(document.getElementById(release.getAttribute("aria-describedby") ?? "")?.textContent).toBe(locked.reason);
       expect(block.queryByRole("button", { name: /Complete work/ })).toBeNull();
     } else {
-      expect(block.queryByRole("button", { name: /Complete work|Release|Authorize|Sign off/ })).toBeNull();
+      expect(block.queryByRole("button", { name: /Complete work|Back on the road|Authorize|Sign off/ })).toBeNull();
     }
     if (caption !== undefined) {
       expect(block.getByText(caption)).toBeTruthy();
       expect(block.getByRole("button", { name: `Open work order ${WO_REF}` })).toBeTruthy();
     }
-    expect(block.queryByText("Do not drive it until a manager releases it to service.") !== null).toBe(
+    expect(block.queryByText("Do not drive it until a manager puts it back on the road.") !== null).toBe(
       doNotDrive === true,
     );
   });
@@ -132,7 +132,7 @@ describe("the status sentence and the step beside it, per role", () => {
     await user.click(await screen.findByRole("button", { name: "More actions" }));
     const sheet = await screen.findByRole("dialog", { name: "All actions" });
     expect((within(sheet).getByRole("button", { name: /Complete work/ }) as HTMLButtonElement).disabled).toBe(false);
-    const release = within(sheet).getByRole("button", { name: /Release to service/ }) as HTMLButtonElement;
+    const release = within(sheet).getByRole("button", { name: /Put back on the road/ }) as HTMLButtonElement;
     expect(release.disabled).toBe(true);
   });
 
@@ -141,7 +141,7 @@ describe("the status sentence and the step beside it, per role", () => {
       role: "ADMIN",
       asset: asset({ availability: grounded([groundingWorkOrder("COMPLETED")]) }),
     });
-    expect(within(await sentence()).getByRole("button", { name: "Release to service" })).toBeTruthy();
+    expect(within(await sentence()).getByRole("button", { name: "Put back on the road" })).toBeTruthy();
     cleanup();
     await openVehicle(`/assets/${ASSET_ID}`, {
       role: "ADMIN",
@@ -150,8 +150,8 @@ describe("the status sentence and the step beside it, per role", () => {
       }),
     });
     const block = within(await sentence());
-    expect(block.getByText(/You vouched for the repair of a safety-critical problem/)).toBeTruthy();
-    expect((block.getByRole("button", { name: "Release to service" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(block.getByText(/You declared this repair finished/)).toBeTruthy();
+    expect((block.getByRole("button", { name: "Put back on the road" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   describe("a completed repair waiting for release", () => {
@@ -180,7 +180,7 @@ describe("the status sentence and the step beside it, per role", () => {
       await openVehicle(`/assets/${ASSET_ID}`, { role: "FINANCE", asset: done, workOrderDetails: [direct] });
       const block = await sentence();
       await waitFor(() =>
-        expect(block.textContent).toContain(`The repair (${WO_REF}) is completed; waiting on a manager to release it.`),
+        expect(block.textContent).toContain(`The repair (${WO_REF}) is completed; waiting on a manager to put it back on the road.`),
       );
       expect(block.textContent).not.toMatch(/signed off/);
     });
@@ -189,7 +189,7 @@ describe("the status sentence and the step beside it, per role", () => {
       await openVehicle(`/assets/${ASSET_ID}`, { role: "FINANCE", asset: done, workOrderDetails: [signedOff] });
       const block = await sentence();
       await waitFor(() =>
-        expect(block.textContent).toContain(`The repair (${WO_REF}) is signed off; waiting on a manager to release it.`),
+        expect(block.textContent).toContain(`The repair (${WO_REF}) is approved; waiting on a manager to put it back on the road.`),
       );
     });
 
@@ -204,7 +204,7 @@ describe("the status sentence and the step beside it, per role", () => {
       const block = await sentence();
       await waitFor(() =>
         expect(block.textContent).toContain(
-          `La réparation (${WO_REF_FR}) est terminée ; en attente d'un responsable pour la remise en service.`,
+          `La réparation (${WO_REF_FR}) est terminée ; un responsable doit le remettre en route.`,
         ),
       );
       expect(block.textContent).not.toMatch(/validée/);
@@ -223,7 +223,7 @@ describe("the status sentence and the step beside it, per role", () => {
       const block = await sentence();
       await waitFor(() =>
         expect(block.textContent).toContain(
-          `The repair (${WO_REF}) is completed, but another safety-critical problem is still open: “Steering locks on the left” (${OTHER_REF}). It must be closed before release.`,
+          `The repair (${WO_REF}) is completed, but another problem still makes it not safe to drive: “Steering locks on the left” (${OTHER_REF}). It must be closed before it goes back on the road.`,
         ),
       );
       expect(block.textContent).not.toMatch(/waiting on a manager/);
@@ -237,7 +237,7 @@ describe("the status sentence and the step beside it, per role", () => {
       const block = await sentence();
       await waitFor(() =>
         expect(block.textContent).toContain(
-          `La réparation (${WO_REF_FR}) est terminée, mais un autre problème critique est encore ouvert : « Steering locks on the left » (PB-0005). Il doit être clos avant la remise en service.`,
+          `La réparation (${WO_REF_FR}) est terminée, mais un autre problème l'empêche encore de rouler : « Steering locks on the left » (PB-0005). Il doit être clos avant de le remettre en route.`,
         ),
       );
       expect(block.textContent).not.toMatch(/en attente d'un responsable/);
@@ -247,7 +247,7 @@ describe("the status sentence and the step beside it, per role", () => {
   it("gives the manager's locked release its reason in French", async () => {
     await openVehicle(`/assets/${ASSET_ID}`, { role: "ADMIN", asset: inRepair, locale: "fr-CM" });
     const block = within(await sentence());
-    const release = block.getByRole("button", { name: "Remettre en service" }) as HTMLButtonElement;
+    const release = block.getByRole("button", { name: "Remettre en route" }) as HTMLButtonElement;
     expect(release.disabled).toBe(true);
     expect(document.getElementById(release.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
       `Il faut d'abord que ${WO_REF_FR} soit terminé.`,
@@ -301,7 +301,7 @@ describe("the status sentence and the step beside it, per role", () => {
 
   it("retries any other failure twice before offering a retry", async () => {
     const recorded = await openVehicle(`/assets/${ASSET_ID}`, { role: "DRIVER", assetStatus: 500 });
-    expect((await screen.findByRole("alert")).textContent).toContain("We couldn't load this asset.");
+    expect((await screen.findByRole("alert")).textContent).toContain("We couldn't load this vehicle.");
     expect(requested(recorded, `/v1/assets/${ASSET_ID}`)).toHaveLength(3);
   });
 
@@ -310,7 +310,7 @@ describe("the status sentence and the step beside it, per role", () => {
     expect(await screen.findByText("This vehicle does not exist or is outside your branches.")).toBeTruthy();
     cleanup();
     await openVehicle(`/assets/${ASSET_ID}`, { role: "DRIVER", assetStatus: 500 });
-    expect((await screen.findByRole("alert")).textContent).toContain("We couldn't load this asset.");
+    expect((await screen.findByRole("alert")).textContent).toContain("We couldn't load this vehicle.");
   });
 });
 
@@ -338,7 +338,7 @@ describe("header, phone actions and all-actions sheet, per role", () => {
     FINANCE: ["Record expense", "Record revenue", "Add note", "More"],
     CASHIER: ["Record expense", "Record revenue", "Add note", "More"],
     TECHNICIAN: ["Create work order", "Report a problem", "Add note", "More"],
-    DRIVER: ["Log fuel", "Report a problem", "Record odometer", "More"],
+    DRIVER: ["Log fuel", "Report a problem", "Record the km", "More"],
   };
 
   it.each(Object.entries(bar) as Array<[Role, string[]]>)("%s actions at 390 px, on the page and not pinned", async (role, labels) => {
@@ -374,8 +374,8 @@ describe("header, phone actions and all-actions sheet, per role", () => {
     const sheet = await screen.findByRole("dialog", { name: "All actions" });
     expect(within(sheet).getAllByRole("heading", { level: 3 })[0]?.textContent).toBe("Maintenance");
     expect(within(sheet).queryByRole("button", { name: /Record expense/ })).toBeNull();
-    expect(within(sheet).queryByRole("button", { name: /Release to service/ })).toBeNull();
-    expect(within(sheet).getByRole("button", { name: /Record odometer/ })).toBeTruthy();
+    expect(within(sheet).queryByRole("button", { name: /Put back on the road/ })).toBeNull();
+    expect(within(sheet).getByRole("button", { name: /Record the km/ })).toBeTruthy();
   });
 });
 
@@ -384,7 +384,7 @@ describe("grounded → repaired, waiting for release → available", () => {
   const ready = attention("ASSET_AWAITING_RELEASE", { severity: "CRITICAL", partOfGrounding: true });
   const done = asset({ availability: grounded([groundingWorkOrder("COMPLETED")]) });
   const block = async (lead: RegExp) => (await screen.findByText(lead)).closest("[role=status]") as HTMLElement;
-  const REPAIRED = /^Repair done — waiting for release to service\.$/;
+  const REPAIRED = /^Repair done — a manager must put it back on the road\.$/;
 
   it("is red while the repair is open", async () => {
     await openVehicle(`/assets/${ASSET_ID}`, {
@@ -400,8 +400,8 @@ describe("grounded → repaired, waiting for release → available", () => {
     await openVehicle(`/assets/${ASSET_ID}`, { role: "ADMIN", asset: done, attention: [ready] });
     const status = await block(REPAIRED);
     expect(status.dataset.tone).toBe("waiting");
-    expect(status.textContent).toContain(`The repair (${WO_REF}) is completed; waiting on a manager to release it.`);
-    const release = within(status).getByRole("button", { name: "Release to service" }) as HTMLButtonElement;
+    expect(status.textContent).toContain(`The repair (${WO_REF}) is completed; waiting on a manager to put it back on the road.`);
+    const release = within(status).getByRole("button", { name: "Put back on the road" }) as HTMLButtonElement;
     expect(release.disabled).toBe(false);
   });
 
@@ -410,8 +410,8 @@ describe("grounded → repaired, waiting for release → available", () => {
       await openVehicle(`/assets/${ASSET_ID}`, { role, asset: done, attention: [ready] });
       const status = await block(REPAIRED);
       expect(status.dataset.tone, role).toBe("waiting");
-      expect(status.textContent, role).toContain("waiting on a manager to release it");
-      expect(within(status).queryByRole("button", { name: "Release to service" }), role).toBeNull();
+      expect(status.textContent, role).toContain("waiting on a manager to put it back on the road");
+      expect(within(status).queryByRole("button", { name: "Put back on the road" }), role).toBeNull();
       cleanup();
       await closeVehicle();
     }
@@ -427,8 +427,8 @@ describe("grounded → repaired, waiting for release → available", () => {
     });
     const status = await block(REPAIRED);
     expect(status.dataset.tone).toBe("waiting");
-    expect((within(status).getByRole("button", { name: "Release to service" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(within(status).getByText(/You vouched for the repair of a safety-critical problem/)).toBeTruthy();
+    expect((within(status).getByRole("button", { name: "Put back on the road" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(status).getByText(/You declared this repair finished/)).toBeTruthy();
   });
 
   it("stays red while another safety-critical problem is open", async () => {
@@ -448,8 +448,8 @@ describe("grounded → repaired, waiting for release → available", () => {
 
   it("says it in French", async () => {
     await openVehicle(`/assets/${ASSET_ID}`, { role: "ADMIN", asset: done, attention: [ready], locale: "fr-CM" });
-    const status = await block(/^Réparation terminée — en attente de remise en service\.$/);
+    const status = await block(/^Réparation terminée — un responsable doit le remettre en route\.$/);
     expect(status.dataset.tone).toBe("waiting");
-    expect(status.textContent).toContain("en attente d'un responsable pour la remise en service");
+    expect(status.textContent).toContain("un responsable doit le remettre en route");
   });
 });

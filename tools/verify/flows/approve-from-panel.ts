@@ -28,7 +28,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await panel.waitFor();
   await quiet();
   // The panel carries the receipt and the history, not just the fields.
-  await panel.getByText(t("Justificatif", "Receipt"), { exact: true }).waitFor();
+  await panel.getByText(t("Reçu", "Receipt"), { exact: true }).waitFor();
   await panel.getByRole("button", { name: t("Historique", "History") }).waitFor();
   await shot("entry-panel", { caption: `Its number opens the record panel: receipt, history and the decision in one place`, highlight: panel });
 

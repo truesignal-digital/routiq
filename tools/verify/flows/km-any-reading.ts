@@ -58,7 +58,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await lastLine.waitFor();
   await order.getByLabel(t("Qu'est-ce qu'il faut réparer ?", "What has to be repaired?"), { exact: true }).fill("Vidange et filtres");
   await order.getByLabel(t("Coût prévu", "Expected cost"), { exact: true }).fill("0");
-  await order.getByLabel(t("Compteur", "Odometer"), { exact: true }).fill(String(higher));
+  await order.getByLabel(t("Compteur", "Km reading"), { exact: true }).fill(String(higher));
   await shot("work-order-odometer", {
     caption: "Trips off: opening a work order asks for the odometer, with the last reading under it",
     highlight: order,
@@ -81,7 +81,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await openAction(t("Signaler un problème", "Report a problem"));
   const report = page.getByRole("dialog", { name: t("Signaler un problème", "Report a problem") });
   await report.getByRole("button", { name: t("Plus de détails", "More details") }).click();
-  await report.getByLabel(t("Compteur", "Odometer"), { exact: true }).fill(String(lower));
+  await report.getByLabel(t("Compteur", "Km reading"), { exact: true }).fill(String(lower));
   const warning = report.getByText(t("Le relevé est inférieur au précédent", "The reading is lower than the previous one"));
   await warning.waitFor();
   await fillProblem({ t }, report, { what: "Pneu avant usé", canDrive: true });

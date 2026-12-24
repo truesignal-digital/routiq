@@ -20,7 +20,6 @@
       }
     },
     "title": "Camions",
-    "searchLabel": "Rechercher dans les camions",
     "filterLabel": "Filtrer les camions",
     "emptyTitle": "Vos camions seront listés ici.",
     "loading": "Chargement des camions…",
@@ -29,7 +28,7 @@
     "detail": {
       "breadcrumb": "Fiche du camion",
       "money": {
-        "nothingPosted": "Aucun montant comptabilisé pour ce camion."
+        "nothingPosted": "Rien de compté pour ce camion."
       },
       "activities": {
         "title": "Trajets récents",
@@ -62,8 +61,8 @@
       },
       "board": {
         "basis": {
-          "all": "Statut tiré des trajets, des ordres de travail et des immobilisations.",
-          "noMaintenance": "Statut tiré des trajets. Les ordres de travail et les immobilisations ne sont pas comptés : la Maintenance est désactivée."
+          "all": "Statut tiré des trajets, des ordres de travail et des problèmes.",
+          "noMaintenance": "Statut tiré des trajets. Les ordres de travail et les jours à l'arrêt ne sont pas comptés : la Maintenance est désactivée."
         },
         "empty": "Aucun camion à afficher."
       }
@@ -130,9 +129,6 @@
     "detail": {
       "breadcrumb": "Trajet",
       "loading": "Chargement du trajet…",
-      "readings": {
-        "allSuperseded": "Tous les relevés de ce trajet ont été corrigés."
-      },
       "moneySummary": {
         "ownOnly": "Seules les écritures que vous avez saisies sur ce trajet.",
         "branchOnly": "Seules les écritures de vos agences sur ce trajet."
@@ -149,8 +145,7 @@
     },
     "actions": {
       "reasonPlaceholder": "Pourquoi rouvrir ce trajet ?",
-      "addLegHint": "Étape n° {legNo} de ce trajet.",
-      "addExpenseHint": "La dépense est rattachée à ce trajet et au camion choisi."
+      "addLegHint": "Étape n° {legNo} de ce trajet."
     },
     "notify": {
       "success": {
@@ -226,11 +221,11 @@
       "releaseHint": "Le camion redevient disponible. Cette décision demande une autre personne que celle qui a déclaré les travaux terminés ou clos le problème."
     },
     "detail": {
-      "unavailableTitle": "Camion immobilisé"
+      "unavailableTitle": "Camion à l'arrêt"
     },
     "notify": {
       "success": {
-        "assetReleased": "Camion remis en service"
+        "assetReleased": "Camion remis en route"
       }
     },
     "overview": {
@@ -245,8 +240,8 @@
   },
   "history": {
     "event": {
-      "work_order-asset_released": "Camion remis en service",
-      "asset_availability-opened": "Camion immobilisé",
+      "work_order-asset_released": "Camion remis en route",
+      "asset_availability-opened": "Camion à l'arrêt",
       "activity-created": "Trajet créé",
       "activity-closed": "Trajet clôturé",
       "activity-reopened": "Trajet rouvert",
@@ -287,7 +282,7 @@
       "loadFailed": "Impossible de charger les trajets."
     },
     "locked": {
-      "notGrounded": "Le camion n'est pas immobilisé."
+      "notGrounded": "Le camion n'est pas à l'arrêt."
     },
     "history": {
       "filters": {
@@ -379,7 +374,7 @@
   },
   "warnings": {
     "VEHICLE_DOUBLE_BOOKED": "Ce camion est déjà prévu sur un autre trajet au même moment.",
-    "VEHICLE_GROUNDED": "Ce camion est immobilisé en ce moment. Il doit être remis en service avant de partir.",
+    "VEHICLE_GROUNDED": "Ce camion est à l'arrêt en ce moment. Il doit être remis en route avant de partir.",
     "DRIVER_DOUBLE_BOOKED": "Ce chauffeur est déjà prévu sur un autre trajet au même moment.",
     "TRIP_STARTED_AFTER_CANCELLATION": "Ce trajet avait été annulé, mais il a été démarré hors connexion. Il est de nouveau en cours."
   },
@@ -458,7 +453,7 @@
     },
     "summary": {
       "change": {
-        "groundedMany": "{count, plural, one {# camion a été immobilisé ces 7 derniers jours et est toujours à l’arrêt : {codes}.} other {# camions ont été immobilisés ces 7 derniers jours et sont toujours à l’arrêt : {codes}.}}"
+        "groundedMany": "{count, plural, one {# camion est à l’arrêt depuis moins de 7 jours : {codes}.} other {# camions sont à l’arrêt depuis moins de 7 jours : {codes}.}}"
       },
       "money": {
         "notEnoughTrips": "{window, select, lastMonth {En {month}, {closed, plural, =0 {aucun trajet sur {total, number} n’a été clôturé} one {seul # trajet sur {total, number} a été clôturé} other {seuls # trajets sur {total, number} ont été clôturés}} : trop tôt pour donner un bénéfice.} other {À ce jour en {month}, {closed, plural, =0 {aucun trajet sur {total, number} n’est clôturé} one {seul # trajet sur {total, number} est clôturé} other {seuls # trajets sur {total, number} sont clôturés}} : trop tôt pour donner un bénéfice.}}"
@@ -467,9 +462,9 @@
   },
   "nextStep": {
     "release": {
-      "other": "Le camion ne peut pas rouler tant que {who} ne {count, plural, one {l'a} other {l'ont}} pas remis en service.",
-      "you": "Le camion ne peut pas rouler tant que vous ne l'avez pas remis en service.",
-      "nobody": "Le camion ne peut pas rouler, et personne ne peut encore le remettre en service."
+      "other": "Le camion ne peut pas rouler tant que {who} ne {count, plural, one {l'a} other {l'ont}} pas remis en route.",
+      "you": "Le camion ne peut pas rouler tant que vous ne l'avez pas remis en route.",
+      "nobody": "Le camion ne peut pas rouler, et personne ne peut encore le remettre en route."
     }
   },
   "trace": {

@@ -161,20 +161,20 @@ describe("finance period command routing", () => {
     const user = userEvent.setup();
     renderScreen();
 
-    await chooseRowAction(user, 0, "Lock period");
-    const dialog = screen.getByRole("alertdialog", { name: "Lock period" });
+    await chooseRowAction(user, 0, "Close the month");
+    const dialog = screen.getByRole("alertdialog", { name: "Close the month" });
     expect(within(dialog).getAllByRole("button").map((button) => button.textContent))
-      .toEqual(["Cancel", "Lock period"]);
-    await user.click(screen.getByRole("button", { name: "Lock period" }));
+      .toEqual(["Cancel", "Close the month"]);
+    await user.click(screen.getByRole("button", { name: "Close the month" }));
     await waitFor(() => expect(submissionOrder).toEqual(["lock-period"]));
     expect(mocks.toastAdd).toHaveBeenCalledWith({
       type: "success",
-      title: "Period locked",
+      title: "Month closed",
     });
 
-    await chooseRowAction(user, 1, "Reopen period");
-    await user.type(screen.getByLabelText("Reason for reopening"), "Correction needed");
-    await user.click(screen.getByRole("button", { name: "Reopen period" }));
+    await chooseRowAction(user, 1, "Open the month again");
+    await user.type(screen.getByLabelText("Why open it again?"), "Correction needed");
+    await user.click(screen.getByRole("button", { name: "Open the month again" }));
 
     await waitFor(() =>
       expect(submissionOrder).toEqual(["lock-period", "reopen-period"]),
@@ -205,8 +205,8 @@ describe("finance period command routing", () => {
     const user = userEvent.setup();
     renderScreen();
 
-    await chooseRowAction(user, 0, "Lock period");
-    await user.click(screen.getByRole("button", { name: "Lock period" }));
+    await chooseRowAction(user, 0, "Close the month");
+    await user.click(screen.getByRole("button", { name: "Close the month" }));
     await waitFor(() =>
       expect(submits.get("lock-period")).toHaveBeenCalledWith(
         { periodCode: CURRENT },
@@ -214,9 +214,9 @@ describe("finance period command routing", () => {
       ),
     );
 
-    await chooseRowAction(user, 1, "Reopen period");
-    await user.type(screen.getByLabelText("Reason for reopening"), "Correction needed");
-    await user.click(screen.getByRole("button", { name: "Reopen period" }));
+    await chooseRowAction(user, 1, "Open the month again");
+    await user.type(screen.getByLabelText("Why open it again?"), "Correction needed");
+    await user.click(screen.getByRole("button", { name: "Open the month again" }));
     await waitFor(() =>
       expect(submits.get("reopen-period")).toHaveBeenCalledWith(
         { periodCode: "2026-06", reason: "Correction needed" },
@@ -246,8 +246,8 @@ describe("finance period command routing", () => {
     const user = userEvent.setup();
     renderScreen();
 
-    await chooseRowAction(user, 0, "Lock period");
-    await user.click(screen.getByRole("button", { name: "Lock period" }));
+    await chooseRowAction(user, 0, "Close the month");
+    await user.click(screen.getByRole("button", { name: "Close the month" }));
     await waitFor(() =>
       expect(submit).toHaveBeenCalledWith(
         { periodCode: CURRENT },
@@ -264,8 +264,8 @@ describe("finance period command routing", () => {
     const user = userEvent.setup();
     renderScreen(director, queryClient);
 
-    await chooseRowAction(user, 0, "Lock period");
-    await user.click(screen.getByRole("button", { name: "Lock period" }));
+    await chooseRowAction(user, 0, "Close the month");
+    await user.click(screen.getByRole("button", { name: "Close the month" }));
 
     expect(
       await within(screen.getByRole("alertdialog")).findByText(
@@ -285,8 +285,8 @@ describe("finance period command routing", () => {
     // Only the open period's row has a menu: the locked one offers Finance nothing.
     expect(menus).toHaveLength(1);
     await user.click(menus[0]!);
-    expect(await screen.findByRole("menuitem", { name: "Lock period" })).toBeTruthy();
-    expect(screen.queryByRole("menuitem", { name: "Reopen period" })).toBeNull();
+    expect(await screen.findByRole("menuitem", { name: "Close the month" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Open the month again" })).toBeNull();
   });
 
   it.each(["ADMIN", "CASHIER", "TECHNICIAN", "DRIVER"] as const)(
@@ -301,7 +301,7 @@ describe("finance period command routing", () => {
     const user = userEvent.setup();
     renderScreen();
 
-    await chooseRowAction(user, 1, "Reopen period");
+    await chooseRowAction(user, 1, "Open the month again");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     await waitFor(() =>
@@ -315,9 +315,9 @@ describe("finance period command routing", () => {
     const user = userEvent.setup();
     renderScreen();
 
-    await chooseRowAction(user, 1, "Reopen period");
+    await chooseRowAction(user, 1, "Open the month again");
 
-    expect(screen.getByRole("dialog", { name: "Reopen period" }).textContent).toContain(
+    expect(screen.getByRole("dialog", { name: "Open the month again" }).textContent).toContain(
       "The month takes entries again: entries that were waiting can be approved, and counted entries can be cancelled.",
     );
   });
@@ -363,8 +363,8 @@ describe("finance period command routing", () => {
     const user = userEvent.setup();
     renderScreen();
 
-    await chooseRowAction(user, 1, "Lock period");
-    const past = screen.getByRole("alertdialog", { name: "Lock period" });
+    await chooseRowAction(user, 1, "Close the month");
+    const past = screen.getByRole("alertdialog", { name: "Close the month" });
     expect(past.textContent).toContain(
       "Entries already counted in this month can no longer change. A late entry dated in this month counts in the current month and keeps its date.",
     );
@@ -372,10 +372,10 @@ describe("finance period command routing", () => {
     await user.click(within(past).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 
-    await chooseRowAction(user, 0, "Lock period");
+    await chooseRowAction(user, 0, "Close the month");
     // #595: an entry dated in an earlier, still-open month still posts there.
-    expect(screen.getByRole("alertdialog", { name: "Lock period" }).textContent).toContain(
-      "Entries already counted in this month can no longer change, and entries dated this month can't be counted until it is reopened.",
+    expect(screen.getByRole("alertdialog", { name: "Close the month" }).textContent).toContain(
+      "Entries already counted in this month can no longer change, and entries dated this month can't count until it is opened again.",
     );
   });
 
@@ -402,15 +402,15 @@ describe("finance period command routing", () => {
 
       expect(monthsInOrder()).toEqual(["November 2026", "October 2026"]);
 
-      await chooseRowAction(user, 1, "Lock period");
-      const october = screen.getByRole("alertdialog", { name: "Lock period" });
+      await chooseRowAction(user, 1, "Close the month");
+      const october = screen.getByRole("alertdialog", { name: "Close the month" });
       expect(october.textContent).toContain("A late entry dated in this month counts in the current month");
       await user.click(within(october).getByRole("button", { name: "Cancel" }));
       await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 
-      await chooseRowAction(user, 0, "Lock period");
-      expect(screen.getByRole("alertdialog", { name: "Lock period" }).textContent).toContain(
-        "entries dated this month can't be counted until it is reopened",
+      await chooseRowAction(user, 0, "Close the month");
+      expect(screen.getByRole("alertdialog", { name: "Close the month" }).textContent).toContain(
+        "entries dated this month can't count until it is opened again",
       );
     } finally {
       vi.useRealTimers();
@@ -421,7 +421,7 @@ describe("finance period command routing", () => {
     const user = userEvent.setup();
     renderScreen();
 
-    await chooseRowAction(user, 0, "Lock period");
+    await chooseRowAction(user, 0, "Close the month");
     const overlay = document.querySelector<HTMLElement>(
       '[data-slot="alert-dialog-overlay"]',
     );

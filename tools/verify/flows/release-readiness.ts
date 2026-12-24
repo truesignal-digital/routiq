@@ -42,7 +42,7 @@ async function closeDialogs(page: Page) {
 function statusBlock(ctx: DriveContext): Locator {
   return ctx.page
     .locator("[role=status][data-tone]")
-    .filter({ hasText: /^(Grounded|Repair done|Available|Immobilisé|Réparation terminée|Disponible)/ })
+    .filter({ hasText: /^(Off the road|Repair done|Available|À l'arrêt|Réparation terminée|Disponible)/ })
     .first();
 }
 
@@ -74,7 +74,7 @@ async function completeTheRepair(ctx: DriveContext) {
     .getByRole("dialog")
     .last()
     .locator("[data-tone]")
-    .filter({ hasText: t("reste immobilisé jusqu'à sa remise en service", "stays grounded until a manager releases it") });
+    .filter({ hasText: t("reste à l'arrêt jusqu'à ce qu'un responsable le remette en route", "stays off the road until a manager puts it back") });
   await note.waitFor({ timeout: 15_000 });
   await page.locator("[role=status][data-tone=waiting]").first().waitFor({ timeout: 15_000 });
   const tone = await note.getAttribute("data-tone");
@@ -103,7 +103,7 @@ async function reportSteering(ctx: DriveContext) {
 async function releaseLocked(ctx: DriveContext, assetId: string) {
   const { page, t, shot, log, apiGet } = ctx;
   const status = statusBlock(ctx);
-  const release = status.getByRole("button", { name: t("Remettre en service", "Release to service"), exact: true });
+  const release = status.getByRole("button", { name: t("Remettre en route", "Put back on the road"), exact: true });
   await release.waitFor();
   if (!(await release.isDisabled())) throw new Error("Release to service is offered while the steering problem is open");
   // The header sentence and the release hint both name it now.

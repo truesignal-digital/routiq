@@ -347,7 +347,7 @@ describe("RecordEntryForm asks in the order a person tells it", () => {
       "Asset",
       "Photo of the receipt",
     ]);
-    expect(inFold).toEqual(["Supplier", "Description", "Date", "Payment method", "Payment reference", "Branch"]);
+    expect(inFold).toEqual(["Supplier", "Description", "Date", "Payment method", "Receipt or transfer number", "Branch"]);
     expect(within(panel).getByRole("button", { name: /More details/ }).getAttribute("aria-expanded")).toBe("false");
   });
 
@@ -491,7 +491,7 @@ describe("RecordEntryForm warns before sending into a locked month (#737)", () =
 
   it("says the entry waits, and where the month is reopened, with the date left on today", () => {
     mocks.usePeriods.mockReturnValue({ data: periods([month]) });
-    const note = within(open()).getByText(/^Locked month:/);
+    const note = within(open()).getByText(/ is closed\. The entry/);
     expect(note.textContent).toContain("Accounting months");
     // Never hidden in the fold.
     expect(note.closest("[data-slot=form-optional]")).toBeNull();
@@ -500,11 +500,11 @@ describe("RecordEntryForm warns before sending into a locked month (#737)", () =
   it("says which month a late entry counts in, and how to count it in its own", async () => {
     mocks.usePeriods.mockReturnValue({ data: periods(["2026-01"]) });
     const panel = open();
-    expect(within(panel).queryByText(/^Locked month:/)).toBeNull();
+    expect(within(panel).queryByText(/ is closed\. The entry/)).toBeNull();
     await userEvent.click(within(panel).getByRole("button", { name: /More details/ }));
     await userEvent.type(within(panel).getByLabelText("Date"), "12/01/2026{Tab}");
-    const note = await within(panel).findByText(/^Locked month: January 2026\./);
-    expect(note.textContent).toMatch(/will count in .+ must first reopen that month in Accounting months\.$/);
+    const note = await within(panel).findByText(/^January 2026 is closed\./);
+    expect(note.textContent).toMatch(/will count in .+ must first open that month again in Accounting months\.$/);
   });
 });
 
@@ -532,7 +532,7 @@ describe("entry decisions on a record panel", () => {
     };
     inPanel(<RejectEntryForm surface="panel" entry={entry} client={recordingClient(posted)} onDismiss={vi.fn()} />);
     expect(description()).toEqual({
-      text: "DLA-2026-00014 · Brake pads · 180 000 FCFA. Your reason is shown to Hervé. The entry stays in the history as rejected and never counts in the books.",
+      text: "DLA-2026-00014 · Brake pads · 180 000 FCFA. Your reason is shown to Hervé. The entry stays in the history as rejected and never counts in the totals.",
       unbroken: "DLA-2026-00014",
     });
     cleanup();
@@ -541,7 +541,7 @@ describe("entry decisions on a record panel", () => {
     const bare = { ...entry, description: null, recordedBy: { ...entry.recordedBy, displayName: null } };
     inPanel(<RejectEntryForm surface="panel" entry={bare} client={recordingClient(posted)} onDismiss={vi.fn()} />);
     expect(description().text).toBe(
-      "DLA-2026-00014 · Maintenance · 180 000 FCFA. Your reason is shown to whoever recorded it. The entry stays in the history as rejected and never counts in the books.",
+      "DLA-2026-00014 · Maintenance · 180 000 FCFA. Your reason is shown to whoever recorded it. The entry stays in the history as rejected and never counts in the totals.",
     );
   });
 
@@ -900,7 +900,7 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     expect((within(panel).getByLabelText("Description") as HTMLTextAreaElement).value).toBe(
       "Plaquettes de frein",
     );
-    expect((within(panel).getByLabelText("Payment reference") as HTMLInputElement).value).toBe(
+    expect((within(panel).getByLabelText("Receipt or transfer number") as HTMLInputElement).value).toBe(
       "MP-778",
     );
     // Direction and branch stay as recorded; files go through "attach a receipt".

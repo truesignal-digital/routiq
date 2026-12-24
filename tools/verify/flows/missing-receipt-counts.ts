@@ -79,7 +79,7 @@ const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet
       if (api.some((e) => e.entryNumber === number)) wrong.push(`${source}'s API list holds ${number}`);
     }
     for (const e of [...kept, waiting]) {
-      const what = `${e.entryNumber}, a ${e.status === "SUBMITTED" ? "waiting" : "posted"} expense with no receipt`;
+      const what = `${e.entryNumber}, a ${e.status === "SUBMITTED" ? "waiting" : "counted"} expense with no receipt`;
       if (!rows.includes(e.entryNumber)) wrong.push(`${source}'s list lacks ${what}`);
       if (!api.some((a) => a.entryNumber === e.entryNumber)) wrong.push(`${source}'s API list lacks ${what}`);
     }

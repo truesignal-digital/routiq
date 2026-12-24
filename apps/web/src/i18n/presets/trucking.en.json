@@ -15,12 +15,11 @@
     "notify": {
       "success": {
         "registered": "Truck registered",
-        "commissioned": "Truck commissioned",
+        "commissioned": "Truck put into service",
         "assigned": "Truck assigned"
       }
     },
     "title": "Trucks",
-    "searchLabel": "Search trucks",
     "filterLabel": "Filter trucks",
     "emptyTitle": "Your trucks will be listed here.",
     "loading": "Loading trucks…",
@@ -29,7 +28,7 @@
     "detail": {
       "breadcrumb": "Truck record",
       "money": {
-        "nothingPosted": "Nothing posted against this truck yet."
+        "nothingPosted": "Nothing counted for this truck yet."
       },
       "activities": {
         "title": "Recent trips",
@@ -62,8 +61,8 @@
       },
       "board": {
         "basis": {
-          "all": "Status from trips, work orders and grounding.",
-          "noMaintenance": "Status from trips. Work orders and grounding are not counted: Maintenance is off."
+          "all": "Status from trips, work orders and problems.",
+          "noMaintenance": "Status from trips. Work orders and days off the road are not counted: Maintenance is off."
         },
         "empty": "No truck to show."
       }
@@ -128,9 +127,6 @@
     "detail": {
       "breadcrumb": "Trip",
       "loading": "Loading trip…",
-      "readings": {
-        "allSuperseded": "Every reading on this trip has been corrected."
-      },
       "moneySummary": {
         "ownOnly": "Only the entries you recorded on this trip.",
         "branchOnly": "Only the entries of your branches on this trip."
@@ -146,8 +142,7 @@
     },
     "actions": {
       "reasonPlaceholder": "Why reopen this trip?",
-      "addLegHint": "Leg no. {legNo} of this trip.",
-      "addExpenseHint": "The expense is attributed to this trip and to the chosen truck."
+      "addLegHint": "Leg no. {legNo} of this trip."
     },
     "notify": {
       "success": {
@@ -214,11 +209,11 @@
       "releaseHint": "The truck becomes available again. This decision needs someone other than whoever declared the work complete or closed the problem."
     },
     "detail": {
-      "unavailableTitle": "Truck grounded"
+      "unavailableTitle": "Truck off the road"
     },
     "notify": {
       "success": {
-        "assetReleased": "Truck returned to service"
+        "assetReleased": "Truck back on the road"
       }
     },
     "overview": {
@@ -233,8 +228,8 @@
   },
   "history": {
     "event": {
-      "work_order-asset_released": "Truck returned to service",
-      "asset_availability-opened": "Truck grounded",
+      "work_order-asset_released": "Truck back on the road",
+      "asset_availability-opened": "Truck off the road",
       "activity-created": "Trip created",
       "activity-closed": "Trip closed",
       "activity-reopened": "Trip reopened",
@@ -274,7 +269,7 @@
       "loadFailed": "We couldn't load the trips."
     },
     "locked": {
-      "notGrounded": "The truck is not grounded."
+      "notGrounded": "The truck is not off the road."
     },
     "history": {
       "filters": {
@@ -366,7 +361,7 @@
   },
   "warnings": {
     "VEHICLE_DOUBLE_BOOKED": "This truck is already booked on another trip at the same time.",
-    "VEHICLE_GROUNDED": "This truck is grounded right now. It must be released to service before it leaves.",
+    "VEHICLE_GROUNDED": "This truck is off the road right now. It must be put back on the road before it leaves.",
     "DRIVER_DOUBLE_BOOKED": "This driver is already booked on another trip at the same time.",
     "TRIP_STARTED_AFTER_CANCELLATION": "This trip had been cancelled, but it was started offline. It is running again."
   },
@@ -445,7 +440,7 @@
     },
     "summary": {
       "change": {
-        "groundedMany": "{count, plural, one {# truck was grounded in the last 7 days and is still off the road: {codes}.} other {# trucks were grounded in the last 7 days and are still off the road: {codes}.}}"
+        "groundedMany": "{count, plural, one {# truck went off the road in the last 7 days and is still there: {codes}.} other {# trucks went off the road in the last 7 days and are still there: {codes}.}}"
       },
       "money": {
         "notEnoughTrips": "{window, select, lastMonth {In {month}, only {closed, number} of {total, plural, one {# trip was} other {# trips were}} closed, so it is too early to give a profit.} other {So far in {month}, only {closed, number} of {total, plural, one {# trip is} other {# trips are}} closed, so it is too early to give a profit.}}"

@@ -35,18 +35,18 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   const row = page.getByRole("row").filter({ hasText: target.periodCode });
   await shot("months", { caption: `Accounting months: ${target.periodCode} is open`, highlight: row });
 
-  const lockLabel = t("Verrouiller la période", "Lock period");
+  const lockLabel = t("Clôturer le mois", "Close the month");
   await row.getByRole("button", { name: "Actions", exact: true }).click();
   await page.getByRole("menuitem", { name: lockLabel, exact: true }).click();
   const lockDialog = page.getByRole("alertdialog", { name: lockLabel });
   await lockDialog.waitFor();
-  await shot("lock-dialog", { caption: `Lock ${target.periodCode}: the dialog asks to confirm`, highlight: lockDialog });
+  await shot("lock-dialog", { caption: `Close ${target.periodCode}: the dialog asks to confirm`, highlight: lockDialog });
   await lockDialog.getByRole("button", { name: lockLabel, exact: true }).click();
-  await page.getByText(t("Période verrouillée", "Period locked")).first().waitFor();
+  await page.getByText(t("Mois clôturé", "Month closed")).first().waitFor();
   await lockDialog.waitFor({ state: "hidden" });
   await quiet();
-  await row.getByText(t("Verrouillée", "Locked")).first().waitFor();
-  await shot("locked", { caption: `${target.periodCode} is locked: the row says so and no error showed`, highlight: row });
+  await row.getByText(t("Clôturé", "Closed")).first().waitFor();
+  await shot("locked", { caption: `${target.periodCode} is closed: the row says so and no error showed`, highlight: row });
 
   const locked = await readPeriod(target.periodCode);
   if (locked.status !== "LOCKED" || locked.rowVersion !== target.rowVersion + 1) {
@@ -54,18 +54,18 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   }
   log(`api cross-check: ${target.periodCode} LOCKED at row version ${locked.rowVersion}`);
 
-  const reopenLabel = t("Rouvrir la période", "Reopen period");
+  const reopenLabel = t("Rouvrir le mois", "Open the month again");
   await row.getByRole("button", { name: "Actions", exact: true }).click();
   await page.getByRole("menuitem", { name: reopenLabel, exact: true }).click();
   const reopenDialog = page.getByRole("dialog", { name: reopenLabel });
   await reopenDialog.waitFor();
-  await reopenDialog.getByLabel(t("Motif de la réouverture", "Reason for reopening")).fill("Late fuel receipt to record");
-  await shot("reopen-dialog", { caption: `Reopen ${target.periodCode}: Direction gives a reason`, highlight: reopenDialog });
+  await reopenDialog.getByLabel(t("Pourquoi le rouvrir ?", "Why open it again?")).fill("Late fuel receipt to record");
+  await shot("reopen-dialog", { caption: `Open ${target.periodCode} again: the Director gives a reason`, highlight: reopenDialog });
   await reopenDialog.getByRole("button", { name: reopenLabel, exact: true }).click();
-  await page.getByText(t("Période rouverte", "Period reopened")).first().waitFor();
+  await page.getByText(t("Mois rouvert", "Month open again")).first().waitFor();
   await reopenDialog.waitFor({ state: "hidden" });
   await quiet();
-  await row.getByText(t("Ouverte", "Open"), { exact: true }).waitFor();
+  await row.getByText(t("Ouvert", "Open"), { exact: true }).waitFor();
   await shot("reopened", { caption: `${target.periodCode} is open again`, highlight: row });
 
   const reopened = await readPeriod(target.periodCode);

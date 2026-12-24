@@ -80,7 +80,7 @@ async function asDriver(ctx: DriveContext): Promise<void> {
   const panel = page.getByRole("dialog", { name: DESCRIPTION });
   await panel.waitFor();
   await quiet();
-  const mark = panel.getByRole("button", { name: t("Marquer critique pour la sécurité", "Mark as safety-critical") });
+  const mark = panel.getByRole("button", { name: t("Marquer « empêche de rouler »", "Mark as not safe to drive") });
   await mark.waitFor({ timeout: 5_000 }).catch(() => {
     throw new Error("the problem offers no Mark as safety-critical action");
   });
@@ -91,19 +91,19 @@ async function asDriver(ctx: DriveContext): Promise<void> {
   });
 
   await mark.click();
-  dialog = page.getByRole("dialog", { name: t("Marquer critique pour la sécurité", "Mark as safety-critical") });
+  dialog = page.getByRole("dialog", { name: t("Marquer « empêche de rouler »", "Mark as not safe to drive") });
   await dialog.waitFor();
   await settle(ctx);
   await shot("mark-form", {
-    caption: "The form says the vehicle is grounded as soon as it is saved",
-    highlight: dialog.getByText(t("immobilisé dès l'enregistrement", "grounded as soon as you save"), { exact: false }),
+    caption: "The form says the vehicle is off the road as soon as it is saved",
+    highlight: dialog.getByText(t("à l'arrêt dès l'enregistrement", "off the road as soon as you save"), { exact: false }),
   });
-  await dialog.getByRole("button", { name: t("Marquer critique", "Mark as safety-critical") }).click();
-  await page.getByText(t("Marqué critique pour la sécurité.", "Marked as safety-critical.")).first().waitFor();
+  await dialog.getByRole("button", { name: t("Marquer « empêche de rouler »", "Mark as not safe to drive") }).click();
+  await page.getByText(t("Marqué « empêche de rouler ».", "Marked as not safe to drive.")).first().waitFor();
   await quiet();
   await settle(ctx);
   await shot("marked", {
-    caption: "The problem is now safety-critical and the vehicle is grounded",
+    caption: "The problem now says not safe to drive and the vehicle is off the road",
     highlight: page.getByRole("dialog", { name: DESCRIPTION }),
   });
 
@@ -112,7 +112,7 @@ async function asDriver(ctx: DriveContext): Promise<void> {
     await page.waitForTimeout(300);
   }
   await openTab(ctx, "Historique", "History", "/history");
-  const raised = page.getByText(t("Problème marqué critique pour la sécurité", "Problem marked safety-critical")).first();
+  const raised = page.getByText(t("Problème marqué « empêche de rouler »", "Problem marked as not safe to drive")).first();
   await raised.waitFor();
   await settle(ctx);
   await shot("history", {
@@ -139,7 +139,7 @@ async function asManager(ctx: DriveContext): Promise<void> {
   const panel = page.getByRole("dialog", { name: DESCRIPTION });
   await panel.waitFor();
   await quiet();
-  const lower = panel.getByRole("button", { name: t("Retirer la mention critique", "Remove the safety-critical mark") });
+  const lower = panel.getByRole("button", { name: t("Retirer « empêche de rouler »", "Remove “not safe to drive”") });
   await lower.waitFor();
   await settle(ctx);
   await shot("manager-problem", {
@@ -147,7 +147,7 @@ async function asManager(ctx: DriveContext): Promise<void> {
     highlight: lower,
   });
   await lower.click();
-  const dialog = page.getByRole("dialog", { name: t("Retirer la mention critique", "Remove the safety-critical mark") });
+  const dialog = page.getByRole("dialog", { name: t("Retirer « empêche de rouler »", "Remove “not safe to drive”") });
   await dialog.waitFor();
   await dialog.getByRole("textbox").fill(t("Vu au garage : bruit de plaquettes seulement", "Checked at the garage: pad noise only"));
   await settle(ctx);
@@ -156,7 +156,7 @@ async function asManager(ctx: DriveContext): Promise<void> {
     highlight: dialog,
   });
   await dialog.getByRole("button", { name: t("Retirer la mention", "Remove the mark") }).click();
-  await page.getByText(t("Mention critique retirée", "Safety-critical mark removed")).first().waitFor();
+  await page.getByText(t("Marque « empêche de rouler » retirée", "No longer marked as not safe to drive")).first().waitFor();
   await quiet();
   await settle(ctx);
   await shot("lowered", {
@@ -170,7 +170,7 @@ async function asManager(ctx: DriveContext): Promise<void> {
   await settle(ctx);
   await shot("still-grounded", {
     caption: "The vehicle is still grounded: only a release puts it back on the road",
-    highlight: page.getByText(t("Immobilisé", "Grounded"), { exact: false }).first(),
+    highlight: page.getByText(t("À l'arrêt", "Off the road"), { exact: false }).first(),
   });
 
   const after = await theProblem(ctx, assetId);

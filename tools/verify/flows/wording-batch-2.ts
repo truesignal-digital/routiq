@@ -44,7 +44,7 @@ async function signInAs(page: Page, role: string) {
 function statusBlock(ctx: DriveContext): Locator {
   return ctx.page
     .locator("[role=status][data-tone]")
-    .filter({ hasText: /^(Grounded|Repair done|Available|Immobilisé|Réparation terminée|Disponible)/ })
+    .filter({ hasText: /^(Off the road|Repair done|Available|À l'arrêt|Réparation terminée|Disponible)/ })
     .first();
 }
 
@@ -86,18 +86,18 @@ async function groundedNamesTheOtherProblem(ctx: DriveContext) {
   await closeDialogs(page);
 
   const sentence = status.getByText(
-    t("un autre problème critique est encore ouvert", "another safety-critical problem is still open"),
+    t("un autre problème l'empêche encore de rouler", "another problem still makes it not safe to drive"),
     { exact: false },
   );
   await sentence.waitFor({ timeout: 15_000 });
   const text = (await status.textContent()) ?? "";
   if (!text.includes(STEERING)) throw new Error(`the sentence does not name the open problem: ${text}`);
-  if (/waiting on a manager to release|en attente d'un responsable pour la remise/.test(text)) {
+  if (/a manager must put it back|un responsable doit le remettre/.test(text)) {
     throw new Error(`the sentence still waits on a manager: ${text}`);
   }
   await settle(ctx);
   await shot("grounded-other-open", {
-    caption: "Another safety-critical problem is open: the sentence names it, not a manager",
+    caption: "Another problem still makes it not safe to drive: the sentence names it, not a manager",
     highlight: status,
   });
 
@@ -145,11 +145,11 @@ async function lockDialogs(ctx: DriveContext) {
 
   // Newest first: the current month, then the open past month.
   for (const [index, label, expected] of [
-    [1, "lock-past", t("sera comptabilisée dans le mois en cours et gardera sa date", "posts in the current month and keeps its date")],
-    [0, "lock-current", t("les écritures datées de ce mois ne pourront pas être comptabilisées avant sa réouverture", "entries dated this month can't post until it is reopened")],
+    [1, "lock-past", t("comptera dans le mois en cours et gardera sa date", "counts in the current month and keeps its date")],
+    [0, "lock-current", t("les écritures datées de ce mois ne pourront pas compter avant sa réouverture", "entries dated this month can't count until it is opened again")],
   ] as const) {
     await actions.nth(index).click();
-    await page.getByRole("menuitem", { name: t("Verrouiller la période", "Lock period") }).click();
+    await page.getByRole("menuitem", { name: t("Clôturer le mois", "Close the month") }).click();
     const dialog = page.getByRole("alertdialog");
     await dialog.waitFor();
     const description = dialog.getByText(expected, { exact: false });
@@ -160,8 +160,8 @@ async function lockDialogs(ctx: DriveContext) {
     await shot(label, {
       caption:
         label === "lock-past"
-          ? "Locking a past month: late entries post in the current month and keep their date"
-          : "Locking the current month: posting stops until it is reopened",
+          ? "Closing a past month: late entries count in the current month and keep their date"
+          : "Closing the current month: nothing more counts until it is opened again",
       highlight: description,
     });
     await dialog.getByRole("button", { name: t("Annuler", "Cancel"), exact: true }).click();

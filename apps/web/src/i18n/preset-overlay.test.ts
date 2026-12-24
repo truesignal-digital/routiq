@@ -367,24 +367,24 @@ describe("applyPresetVocabulary", () => {
     expect(warnings("fr")).toEqual([
       "Ce chauffeur est déjà prévu sur un autre trajet au même moment.",
       "Ce trajet avait été annulé, mais il a été démarré hors connexion. Il est de nouveau en cours.",
-      "Ce camion est immobilisé en ce moment. Il doit être remis en service avant de partir.",
+      "Ce camion est à l'arrêt en ce moment. Il doit être remis en route avant de partir.",
     ]);
     expect(warnings("en")).toEqual([
       "This driver is already booked on another trip at the same time.",
       "This trip had been cancelled, but it was started offline. It is running again.",
-      "This truck is grounded right now. It must be released to service before it leaves.",
+      "This truck is off the road right now. It must be put back on the road before it leaves.",
     ]);
 
     applyPresetVocabulary(instance, "PASSENGER_TRANSPORT");
     expect(warnings("fr")).toEqual([
       "Ce chauffeur est déjà prévu sur un autre voyage au même moment.",
       "Ce voyage avait été annulé, mais il a été démarré hors connexion. Il est de nouveau en cours.",
-      "Ce véhicule est immobilisé en ce moment. Il doit être remis en service avant de partir.",
+      "Ce véhicule est à l'arrêt en ce moment. Il doit être remis en route avant de partir.",
     ]);
     expect(warnings("en")).toEqual([
       "This driver is already booked on another trip at the same time.",
       "This trip had been cancelled, but it was started offline. It is running again.",
-      "This vehicle is grounded right now. It must be released to service before it leaves.",
+      "This vehicle is off the road right now. It must be put back on the road before it leaves.",
     ]);
   });
 
@@ -395,12 +395,12 @@ describe("applyPresetVocabulary", () => {
 
     applyPresetVocabulary(instance, "TRUCKING");
     expect(instance.t("maintenance.fields.asset")).toBe("Camion");
-    expect(instance.t("maintenance.detail.unavailableTitle")).toBe("Camion immobilisé");
+    expect(instance.t("maintenance.detail.unavailableTitle")).toBe("Camion à l'arrêt");
 
     applyPresetVocabulary(instance, "PASSENGER_TRANSPORT");
     expect(instance.t("maintenance.workOrders.columns.asset")).toBe("Véhicule");
     expect(instance.t("maintenance.notify.success.assetReleased")).toBe(
-      "Véhicule remis en service",
+      "Véhicule remis en route",
     );
   });
 
@@ -411,12 +411,12 @@ describe("applyPresetVocabulary", () => {
 
     applyPresetVocabulary(instance, "TRUCKING");
     expect(instance.t("history.event.work_order-asset_released")).toBe(
-      "Camion remis en service",
+      "Camion remis en route",
     );
 
     applyPresetVocabulary(instance, "PASSENGER_TRANSPORT");
     expect(instance.t("history.event.asset_availability-opened")).toBe(
-      "Véhicule immobilisé",
+      "Véhicule à l'arrêt",
     );
   });
 

@@ -76,7 +76,7 @@ const flow: DriveScript = async ({ page, nav, shot, quiet, t, log, apiGet }) => 
   });
 
   await sheet.getByRole("combobox", { name: t("Statut", "Status") }).click();
-  await page.getByRole("option", { name: t("Comptabilisée", "Posted"), exact: true }).click();
+  await page.getByRole("option", { name: t("Comptabilisée", "Counted"), exact: true }).click();
   await quiet();
   await sheet.getByRole("button", { name: t("Voir les résultats", "Show results") }).click();
   await sheet.waitFor({ state: "hidden" });

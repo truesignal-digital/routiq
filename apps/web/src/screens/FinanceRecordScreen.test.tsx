@@ -226,7 +226,7 @@ describe("finance record form", () => {
     await user.click((await screen.findAllByRole("option"))[0]!);
     await user.click(screen.getByRole("button", { name: /More details/ }));
     await user.type(screen.getByLabelText("Description"), "Diesel");
-    await user.type(screen.getByLabelText("Payment reference"), "R-42");
+    await user.type(screen.getByLabelText("Receipt or transfer number"), "R-42");
     await user.click(screen.getByRole("button", { name: "Record the expense" }));
 
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledOnce());
@@ -306,7 +306,7 @@ describe("finance record form", () => {
       currentPeriodCode: month,
       periods: [{ periodCode: month, status, lockedAt: null, entryCount: 0, rowVersion: 1 }],
     });
-    const warning = /^Locked month: .*Accounting months/;
+    const warning = / is closed\. .*Accounting months/;
 
     const locked = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
     locked.setQueryData(["ws", "sotrafret", "finance", "periods"], periods("LOCKED"));
@@ -346,7 +346,7 @@ describe("finance record form", () => {
         title: "Entry sent for approval",
         description:
           "Attach the receipt when you have it.\n" +
-          "The month of this date is locked, so the entry counts in the current month. It keeps its own date.",
+          "The month of this date is closed, so the entry counts in the current month. It keeps its own date.",
       }),
     );
   });

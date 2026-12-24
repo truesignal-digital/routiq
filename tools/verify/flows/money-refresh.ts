@@ -51,7 +51,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await page.getByRole("combobox", { name: t("Catégorie", "Category") }).click();
   await page.getByRole("option", { name: t("Chargement", "Loading") }).click();
   await page.getByLabel(t("Montant (FCFA)", "Amount (FCFA)")).fill(String(amount));
-  await page.getByLabel(t("Tiers (optionnel)", "Counterparty (optional)")).fill(counterparty);
+  await page.getByLabel(t("Payé à / reçu de", "Paid to / from")).fill(counterparty);
   await shot("record-form", { caption: `Finance records a 50 000 FCFA loading expense for ${counterparty}`, highlight: form });
   await page.getByRole("button", { name: t("Enregistrer la dépense", "Record the expense") }).click();
   await page.waitForURL((url) => url.pathname === "/finance/entries");

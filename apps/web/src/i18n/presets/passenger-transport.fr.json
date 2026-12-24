@@ -20,7 +20,6 @@
       }
     },
     "title": "Véhicules",
-    "searchLabel": "Rechercher dans les véhicules",
     "filterLabel": "Filtrer les véhicules",
     "loading": "Chargement des véhicules…",
     "noResultsTitle": "Aucun véhicule trouvé",
@@ -28,7 +27,7 @@
     "detail": {
       "breadcrumb": "Fiche du véhicule",
       "money": {
-        "nothingPosted": "Aucun montant comptabilisé pour ce véhicule."
+        "nothingPosted": "Rien de compté pour ce véhicule."
       },
       "activities": {
         "title": "Voyages récents",
@@ -60,8 +59,8 @@
       },
       "board": {
         "basis": {
-          "all": "Statut tiré des voyages, des ordres de travail et des immobilisations.",
-          "noMaintenance": "Statut tiré des voyages. Les ordres de travail et les immobilisations ne sont pas comptés : la Maintenance est désactivée."
+          "all": "Statut tiré des voyages, des ordres de travail et des problèmes.",
+          "noMaintenance": "Statut tiré des voyages. Les ordres de travail et les jours à l'arrêt ne sont pas comptés : la Maintenance est désactivée."
         }
       }
     }
@@ -103,9 +102,6 @@
     "detail": {
       "breadcrumb": "Voyage",
       "loading": "Chargement du voyage…",
-      "readings": {
-        "allSuperseded": "Tous les relevés de ce voyage ont été corrigés."
-      },
       "moneySummary": {
         "ownOnly": "Seules les écritures que vous avez saisies sur ce voyage.",
         "branchOnly": "Seules les écritures de vos agences sur ce voyage."
@@ -118,8 +114,7 @@
     },
     "actions": {
       "reasonPlaceholder": "Pourquoi rouvrir ce voyage ?",
-      "addLegHint": "Étape n° {legNo} de ce voyage.",
-      "addExpenseHint": "La dépense est rattachée à ce voyage et au véhicule choisi."
+      "addLegHint": "Étape n° {legNo} de ce voyage."
     },
     "notify": {
       "success": {
@@ -175,11 +170,11 @@
       "releaseHint": "Le véhicule redevient disponible. Cette décision demande une autre personne que celle qui a déclaré les travaux terminés ou clos le problème."
     },
     "detail": {
-      "unavailableTitle": "Véhicule immobilisé"
+      "unavailableTitle": "Véhicule à l'arrêt"
     },
     "notify": {
       "success": {
-        "assetReleased": "Véhicule remis en service"
+        "assetReleased": "Véhicule remis en route"
       }
     },
     "report": {
@@ -188,8 +183,8 @@
   },
   "history": {
     "event": {
-      "work_order-asset_released": "Véhicule remis en service",
-      "asset_availability-opened": "Véhicule immobilisé",
+      "work_order-asset_released": "Véhicule remis en route",
+      "asset_availability-opened": "Véhicule à l'arrêt",
       "activity-created": "Voyage créé",
       "activity-closed": "Voyage clôturé",
       "activity-reopened": "Voyage rouvert",
@@ -358,9 +353,9 @@
   },
   "nextStep": {
     "release": {
-      "other": "Le véhicule ne peut pas rouler tant que {who} ne {count, plural, one {l'a} other {l'ont}} pas remis en service.",
-      "you": "Le véhicule ne peut pas rouler tant que vous ne l'avez pas remis en service.",
-      "nobody": "Le véhicule ne peut pas rouler, et personne ne peut encore le remettre en service."
+      "other": "Le véhicule ne peut pas rouler tant que {who} ne {count, plural, one {l'a} other {l'ont}} pas remis en route.",
+      "you": "Le véhicule ne peut pas rouler tant que vous ne l'avez pas remis en route.",
+      "nobody": "Le véhicule ne peut pas rouler, et personne ne peut encore le remettre en route."
     }
   },
   "action": {

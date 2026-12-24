@@ -107,7 +107,7 @@ describe("ApprovalSettings (#354)", () => {
     renderSettings(recordingClient(saved).client);
 
     expect(lines(screen.getByRole("list", { name: "Expenses and revenue" }))).toEqual([
-      "Up to 100 000 FCFA: posts directly",
+      "Up to 100 000 FCFA: counts at once",
       "Up to 1 000 000 FCFA: Finance approves",
       "Above 1 000 000 FCFA: the Director approves",
     ]);
@@ -160,7 +160,7 @@ describe("ApprovalSettings (#354)", () => {
 
     expect(lines(screen.getByRole("list", { name: "Exceptions" }))).toEqual([
       "Nobody approves their own entry or work order.",
-      "Technician: Up to 20 000 FCFA: posts directly · Above 20 000 FCFA: the Director approves",
+      "Technician: Up to 20 000 FCFA: counts at once · Above 20 000 FCFA: the Director approves",
       "Work orders, Douala: Technician up to 50 000 FCFA",
     ]);
   });
@@ -177,7 +177,7 @@ describe("ApprovalSettings (#354)", () => {
 
     const form = await openForm();
     expect(within(form).queryByLabelText("Work orders need nobody up to")).toBeNull();
-    await retype(within(form).getByLabelText("Posts directly up to"), "150000");
+    await retype(within(form).getByLabelText("Counts at once up to"), "150000");
     await userEvent.click(within(form).getByRole("button", { name: "Save thresholds" }));
     expect(seen).toMatchObject([
       { version: 3, payload: { recordingThresholdMinor: 150_000, financeCeilingMinor: 1_000_000 } },
@@ -215,7 +215,7 @@ describe("ApprovalSettings (#354)", () => {
     renderSettings(client);
     const form = await openForm();
 
-    await retype(within(form).getByLabelText("Posts directly up to"), "150000");
+    await retype(within(form).getByLabelText("Counts at once up to"), "150000");
     await retype(within(form).getByLabelText("Finance approves up to"), "2000000");
     await userEvent.click(within(form).getByRole("button", { name: "Save thresholds" }));
 
@@ -234,7 +234,7 @@ describe("ApprovalSettings (#354)", () => {
   it("tells Direction, before saving, who will see the new rules", async () => {
     renderSettings(recordingClient(saved).client);
     const form = await openForm();
-    await retype(within(form).getByLabelText("Posts directly up to"), "150000");
+    await retype(within(form).getByLabelText("Counts at once up to"), "150000");
     expect(
       within(form).getByText(
         "Administrator, Finance, Cashier, Technician, and Driver members will see the new rules on their next screen.",
@@ -258,7 +258,7 @@ describe("ApprovalSettings (#354)", () => {
     renderSettings(client);
     const form = await openForm();
 
-    await retype(within(form).getByLabelText("Posts directly up to"), "1000000");
+    await retype(within(form).getByLabelText("Counts at once up to"), "1000000");
     await userEvent.click(within(form).getByRole("button", { name: "Save thresholds" }));
 
     expect(
@@ -272,7 +272,7 @@ describe("ApprovalSettings (#354)", () => {
     renderSettings(client);
     const form = await openForm();
 
-    await retype(within(form).getByLabelText("Posts directly up to"), "150000.5");
+    await retype(within(form).getByLabelText("Counts at once up to"), "150000.5");
     await userEvent.click(within(form).getByRole("button", { name: "Save thresholds" }));
 
     expect(seen).toEqual([]);
@@ -283,12 +283,12 @@ describe("ApprovalSettings (#354)", () => {
       recordingClient({ ok: false, code: "RECORDING_THRESHOLD_NOT_BELOW_CEILING" }).client,
     );
     const form = await openForm();
-    await retype(within(form).getByLabelText("Posts directly up to"), "150000");
+    await retype(within(form).getByLabelText("Counts at once up to"), "150000");
     await userEvent.click(within(form).getByRole("button", { name: "Save thresholds" }));
 
     expect(
       within(form).getByText(
-        "The amount that posts directly must stay below the amount Finance approves up to.",
+        "The amount that counts at once must stay below the amount Finance approves up to.",
       ),
     ).toBeTruthy();
   });

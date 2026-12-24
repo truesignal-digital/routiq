@@ -81,7 +81,7 @@ describe("ApprovalRulesNotice (#422)", () => {
       .getAllByRole("listitem")
       .map((item) => item.textContent?.replace(/\s/g, " "));
     expect(steps).toEqual([
-      "Up to 150 000 FCFA: posts directly",
+      "Up to 150 000 FCFA: counts at once",
       "Up to 1 000 000 FCFA: Finance approves",
       "Above 1 000 000 FCFA: the Director approves",
     ]);

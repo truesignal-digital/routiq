@@ -18,7 +18,7 @@ const current: ApprovalThresholdsResponse = {
   lastChange: null,
 };
 
-const recording = () => screen.getByLabelText<HTMLInputElement>("Posts directly up to");
+const recording = () => screen.getByLabelText<HTMLInputElement>("Counts at once up to");
 const ceiling = () => screen.getByLabelText<HTMLInputElement>("Finance approves up to");
 const workOrder = () => screen.getByLabelText<HTMLInputElement>("Work orders need nobody up to");
 

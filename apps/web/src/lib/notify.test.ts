@@ -35,7 +35,7 @@ describe("command notifications", () => {
     expect(mocks.add).toHaveBeenNthCalledWith(2, {
       type: "error",
       priority: "high",
-      title: "This month is locked. It must first be reopened in Accounting months (Director).",
+      title: "This month is closed. The Director must first open it again in Accounting months.",
     });
   });
 
@@ -45,7 +45,7 @@ describe("command notifications", () => {
 
     expect(mocks.add).toHaveBeenNthCalledWith(1, {
       type: "success",
-      title: "Asset commissioned",
+      title: "Asset put into service",
     });
     expect(mocks.add).toHaveBeenNthCalledWith(2, {
       type: "success",
@@ -65,7 +65,7 @@ describe("command notifications", () => {
       type: "success",
       title: "Entry recorded and counted",
       description:
-        "The month of this date is locked, so the entry counts in the current month. It keeps its own date.\n" +
+        "The month of this date is closed, so the entry counts in the current month. It keeps its own date.\n" +
         "Attach the receipt when you have it.",
     });
   });
@@ -88,8 +88,8 @@ describe("command notifications", () => {
 
     expect(mocks.add).toHaveBeenCalledWith({
       type: "success",
-      title: "Asset returned to service",
-      description: "Vehicle released, but the problem that grounded it is still open.",
+      title: "Asset back on the road",
+      description: "The vehicle is back on the road, but the problem that stopped it is still open.",
     });
   });
 
@@ -119,7 +119,7 @@ describe("command notifications", () => {
 
     expect(mocks.add).toHaveBeenCalledWith({
       type: "success",
-      title: "Period locked",
+      title: "Month closed",
     });
   });
 
@@ -136,7 +136,7 @@ describe("command notifications", () => {
       // cancel what happened to it, so the caller's line joins the warnings.
       title: "Entry recorded and counted",
       description:
-        "The month of this date is locked, so the entry counts in the current month. It keeps its own date.\n" +
+        "The month of this date is closed, so the entry counts in the current month. It keeps its own date.\n" +
         "Saved in Yaoundé",
       actionProps: { children: "View", onClick },
     });

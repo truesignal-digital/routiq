@@ -230,7 +230,7 @@ describe("the sum behind a figure", () => {
   it("says a period has nothing approved instead of showing a zero", async () => {
     answers = () => trace({}, true);
     await openTrace();
-    expect(await screen.findByText("No approved entries: 1–24 December.")).toBeDefined();
+    expect(await screen.findByText("Nothing counted: 1–24 December.")).toBeDefined();
     expect(document.querySelector("[data-slot='trace-sum']")).toBeNull();
     expect(screen.getByRole("button", { name: /Not counted yet/ })).toBeDefined();
   });

@@ -15,10 +15,10 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   // The header's status block, not a toast: it opens with one of these leads.
   const status = page
     .locator("[role=status]")
-    .filter({ hasText: /^(Grounded|Repair done|Available|Immobilisé|Réparation terminée|Disponible)/ })
+    .filter({ hasText: /^(Off the road|Repair done|Available|À l'arrêt|Réparation terminée|Disponible)/ })
     .first();
-  const repairedLead = t("Réparation terminée — en attente de remise en service.", "Repair done — waiting for release to service.");
-  const release = t("Remettre en service", "Release to service");
+  const repairedLead = t("Réparation terminée — un responsable doit le remettre en route.", "Repair done — a manager must put it back on the road.");
+  const release = t("Remettre en route", "Put back on the road");
 
   const openVh003 = async () => {
     await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();

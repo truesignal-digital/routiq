@@ -46,7 +46,7 @@ describe("nextStepSentences", () => {
 
   it("puts the steps in order", async () => {
     expect(await say("en", [release, repair])).toEqual([
-      "The asset cannot be used until Boris T. (Administrator) puts it back in service.",
+      "The asset cannot be used until Boris T. (Administrator) puts it back on the road.",
       "Then Hervé K. (Technician) repairs it.",
     ]);
   });

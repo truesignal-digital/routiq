@@ -116,7 +116,7 @@ describe("Maintenance › Overview (#665)", () => {
     const rows = [...container.querySelectorAll("[data-slot=to-do-row]")].map((row) => row.querySelector("p")?.textContent);
     expect(rows).toEqual(["VH006 · Brakes squeal", "1 work order to approve", "VH001 · Left mirror broken"]);
     const todo = within(container.querySelector("[data-slot=to-do-list]") as HTMLElement);
-    expect(todo.getAllByRole("link", { name: "Triage" })[0]?.getAttribute("href")).toBe(
+    expect(todo.getAllByRole("link", { name: "Plan the repair" })[0]?.getAttribute("href")).toBe(
       "/assets/asset-i2/maintenance?panel=issue%3Ai2",
     );
   });

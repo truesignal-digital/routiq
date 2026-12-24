@@ -40,6 +40,8 @@ const MONEY = {
   changes: [],
   stockMoves: null,
   expensesByCategory: [],
+  topExpenses: { categories: [], rest: null },
+  topVehicles: null,
   vehicles: [
     { assetId: "a1", assetCode: "VH001", registrationNumber: null, branchId: "b", tripsClosed: 3, distanceKm: 1200, tripsWithoutKm: 0, revenueMinor: 600000, expenseMinor: 200000, profitMinor: 400000 },
     { assetId: "a2", assetCode: "VH002", registrationNumber: null, branchId: "b", tripsClosed: 1, distanceKm: null, tripsWithoutKm: 1, revenueMinor: 0, expenseMinor: 86000, profitMinor: -86000 },
@@ -130,7 +132,7 @@ describe("Trucks › Overview (#665)", () => {
     renderAs("ADMIN");
     await screen.findByText("of 12");
     expect(linkOf("Can drive")).toBe("/assets/list?availability=CAN_DRIVE");
-    expect(linkOf("Grounded")).toBe("/assets/list?availability=GROUNDED");
+    expect(linkOf("Off the road")).toBe("/assets/list?availability=GROUNDED");
     // Five tiles at most: with every module on, Attention gives its place to "on the road".
     expect(screen.queryByRole("link", { name: "Attention" })).toBeNull();
     expect(linkOf("Papers to renew")).toBe("/assets/documents");
@@ -194,7 +196,7 @@ describe("Trucks › Overview (#665)", () => {
   it("drops the tiles of a module that is off instead of reading zero", async () => {
     renderAs("ADMIN", ["CORE", "ASSETS"], { ...OVERVIEW, grounded: null, idle: null });
     await screen.findByText("of 12");
-    expect(screen.queryByRole("link", { name: "Grounded" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Off the road" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Idle 5+ days" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Papers to renew" })).toBeNull();
     expect(requested.some((href) => href.startsWith("/v1/coming-up"))).toBe(false);
@@ -220,11 +222,11 @@ describe("Trucks › Overview (#665)", () => {
     await waitFor(() => expect(container.querySelectorAll("[data-slot=fleet-board-row]")).toHaveLength(4));
     expect(screen.getByText("Fleet board")).toBeTruthy();
     expect(screen.getByRole("link", { name: "VH007" }).getAttribute("href")).toBe("/assets/a7");
-    expect(screen.getByRole("img", { name: "VH003 · 9 Oct · Grounded" })).toBeTruthy();
-    expect(screen.queryByText("Status from activities, work orders and grounding.")).toBeNull();
+    expect(screen.getByRole("img", { name: "VH003 · 9 Oct · Off the road" })).toBeTruthy();
+    expect(screen.queryByText("Status from activities, work orders and problems.")).toBeNull();
     const board = screen.getByText("Fleet board").closest<HTMLElement>("[data-slot=fleet-board-card]")!;
     await userEvent.click(within(board).getByRole("button", { name: "How this is calculated" }));
-    expect(await screen.findByText("Status from activities, work orders and grounding.")).toBeTruthy();
+    expect(await screen.findByText("Status from activities, work orders and problems.")).toBeTruthy();
     expect(screen.queryByText(/profit|revenue/i)).toBeNull();
   });
 
