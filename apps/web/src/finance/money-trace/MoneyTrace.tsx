@@ -125,7 +125,9 @@ function SumLevel({
                   figure.of === "PROFIT" && trace.amountMinor < 0 && "text-destructive",
                 )}
               >
-                {formatMoney(trace.amountMinor, { currency: trace.currency })}
+                {figure.of === "PROFIT"
+                  ? profitOrLoss(trace.amountMinor, { currency: trace.currency }).amount
+                  : formatMoney(trace.amountMinor, { currency: trace.currency })}
               </span>
             </p>
           )}

@@ -433,19 +433,14 @@ function rankTodo(rows: TodoRow[]): TodoRow[] {
   );
 }
 
-/** Each vehicle's first row, saying how many more wait on it. Rows about no vehicle stay. */
+/** Each vehicle's first row. Rows about no vehicle stay. */
 function onePerVehicle(ranked: readonly TodoRow[]): TodoRow[] {
-  const perVehicle = new Map<string, number>();
-  for (const { asset } of ranked) {
-    if (asset !== null) perVehicle.set(asset.id, (perVehicle.get(asset.id) ?? 0) + 1);
-  }
   const seen = new Set<string>();
-  return ranked.flatMap((row) => {
-    if (row.asset === null) return [row];
-    if (seen.has(row.asset.id)) return [];
+  return ranked.filter((row) => {
+    if (row.asset === null) return true;
+    if (seen.has(row.asset.id)) return false;
     seen.add(row.asset.id);
-    const moreCount = perVehicle.get(row.asset.id)! - 1;
-    return [moreCount === 0 ? row : { ...row, params: { ...row.params, moreCount } }];
+    return true;
   });
 }
 

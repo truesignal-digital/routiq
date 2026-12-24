@@ -92,21 +92,6 @@ vi.mock("../auth/me.js", () => ({
   }),
 }));
 
-const summary = {
-  currency: "XAF",
-  month: "2026-10",
-  unlockedPeriodCodes: ["2026-08"],
-  lastLockedPeriodCode: "2026-07",
-  outMinor: 412_500,
-  inMinor: 450_000,
-  missingReceipt: { count: 1, oldestEconomicDate: "2026-10-01" },
-  waiting: { count: 1, amountMinor: 150_000, oldestSubmittedAt: "2026-10-03T10:00:00.000Z" },
-};
-
-vi.mock("../finance/useFinanceSummary.js", () => ({
-  useFinanceSummary: () => ({ data: summary, isPending: false, isError: false }),
-}));
-
 const pending = (id: string, entryNumber: string, submittedByPrincipalId: string) => ({
   id,
   entryNumber,
@@ -740,9 +725,7 @@ describe("Entries tab (#664)", () => {
       "finance.entries.filters.date",
       "finance.entries.filters.asset",
     ]);
-    // The count the Overview tile used to repeat rides on the filter itself.
-    const missing = screen.getByRole("button", { name: /finance\.money\.lens\.missing/ });
-    expect(missing.textContent).toContain("1");
+    const missing = screen.getByRole("button", { name: "finance.money.lens.missing" });
     expect(missing.getAttribute("aria-pressed")).toBe("false");
   });
 
@@ -767,27 +750,25 @@ describe("Entries tab (#664)", () => {
     );
   });
 
-  it("opens the month its count is for, and shows no count on a list of another window", async () => {
+  it("narrows the days already on the list, and shows no count of its own beside the one in To do", async () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
-    await user.click(screen.getByRole("button", { name: /finance\.money\.lens\.missing/ }));
+    const missing = screen.getByRole("button", { name: "finance.money.lens.missing" });
+    await user.click(missing);
     expect(navigate).toHaveBeenLastCalledWith(
-      expect.objectContaining({ search: expect.objectContaining({ evidence: "MISSING", economicFrom: "2026-10-01", economicTo: "2026-10-31" }) }),
+      expect.objectContaining({ search: expect.objectContaining({ evidence: "MISSING" }) }),
     );
-
-    // The To-do opens every month still due: the chip's month count would not be these rows.
-    cleanup();
-    routeSearch.current = { evidence: "MISSING" };
-    render(<FinanceEntriesScreen />);
-    expect(issuedQueries.at(-1)).not.toHaveProperty("economicFrom");
-    const allDue = screen.getByRole("button", { name: /finance\.money\.lens\.missing/ });
-    expect(allDue.textContent).not.toContain("1");
+    expect(navigate.mock.lastCall?.[0].search.economicFrom).toBeUndefined();
 
     cleanup();
-    routeSearch.current = { evidence: "MISSING", economicFrom: "2026-10-01", economicTo: "2026-10-31" };
+    routeSearch.current = { economicFrom: "2026-10-01", economicTo: "2026-10-31" };
     render(<FinanceEntriesScreen />);
-    expect(issuedQueries.at(-1)).toMatchObject({ evidence: "MISSING", economicFrom: "2026-10-01", economicTo: "2026-10-31" });
-    expect(screen.getByRole("button", { name: /finance\.money\.lens\.missing/ }).textContent).toContain("1");
+    await user.click(screen.getByRole("button", { name: "finance.money.lens.missing" }));
+    expect(navigate).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        search: expect.objectContaining({ evidence: "MISSING", economicFrom: "2026-10-01", economicTo: "2026-10-31" }),
+      }),
+    );
   });
 
   it("opens the exact days a figure was read over, names them, and drops them on request (#829)", async () => {

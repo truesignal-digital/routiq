@@ -220,7 +220,7 @@ describe("the sum behind a figure", () => {
     await openTrace(<TraceLink figure={{ of: "PROFIT", by: "VEHICLE", ...figure }} />);
     await screen.findByText("T-014");
     expect(rows()).toEqual(["T-014LT 123 AB · 2 entries−20 000 FCFA", "Company costs2 entries−100 000 FCFA"]);
-    expect(plain(document.querySelector("[data-slot='trace-sum']"))).toBe("Loss−120 000 FCFA");
+    expect(plain(document.querySelector("[data-slot='trace-sum']"))).toBe("Loss120 000 FCFA");
     await user.click(screen.getByRole("button", { name: /^Company costs/ }));
     await waitFor(() => expect(asked.at(-1)).toContain("assetId=NONE"));
     expect(asked.at(-1)).toContain("of=EXPENSE");

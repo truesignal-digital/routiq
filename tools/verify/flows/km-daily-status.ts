@@ -4,9 +4,8 @@ import { openSidebar, type DriveScript } from "../browser.js";
 /**
  * Km and daily status (#668). As a manager (`--role director` or `admin`):
  * the Trucks Overview's on-the-road tile and fleet board match
- * `/v1/assets/usage`, and the board has a table view; the Money Overview
- * draws fuel per km by truck with the fleet median and flags the outlier the
- * Dashboard's To do names; the Dashboard shows cost per km; the Trips
+ * `/v1/assets/usage`, and the board has a table view; To do names each truck
+ * whose fuel per km is far above the fleet median; the Trips
  * Overview shows km driven empty and revenue per km by route; the
  * Maintenance Overview shows days off the road per month. As the technician
  * (`--role technician`): the board, km and days off the road, and no money.
@@ -101,47 +100,22 @@ async function maintenance(ctx: Ctx, read: Usage) {
 }
 
 async function manager(ctx: Ctx) {
-  const { page, t, shot, quiet, log } = ctx;
+  const { page, t, nav, shot, quiet, log } = ctx;
   const read = await usage(ctx);
   if (read.money === null) throw new Error("this role should read vehicle money");
 
   await trucks(ctx, read);
 
-  // Money
-  await openPage(ctx, "Argent", "Money", "/finance");
-  await quiet();
-  const fuel = page.locator("[data-slot='fuel-per-km-by-truck']");
-  await fuel.waitFor();
-  await fuel.scrollIntoViewIfNeeded();
+  // To do
   const outliers = read.vehicles.filter((vehicle) => vehicle.money?.fuelAboveMedianPercent != null);
   log(`api: fuel median ${read.money.fuelPerKmMedianMinor}, above it: ${outliers.map((vehicle) => vehicle.assetCode).join(", ")}`);
-  for (const outlier of outliers) {
-    await fuel.getByText(outlier.assetCode, { exact: true }).first().waitFor();
-  }
-  await shot("money-fuel-per-km", {
-    caption: "Money Overview: fuel per km by truck against the fleet median; a truck more than 20% above it is flagged",
-    highlight: fuel,
-  });
-
-  // Dashboard
-  await openPage(ctx, "Tableau de bord", "Dashboard", "/");
-  await quiet();
-  const cost = page.locator("[data-slot='metric-tile'][data-metric='cost-per-km']");
-  await cost.waitFor();
-  expectEqual("Cost per km", await tileValue(page, "cost-per-km"), read.money.period.costPerKmMinor);
-  await shot("dashboard-cost-per-km", {
-    caption: "Dashboard: cost per km, expenses divided by known km, against the same days last month",
-    highlight: cost,
-  });
-  await page
-    .getByRole("navigation", { name: t("Sections du tableau de bord", "Dashboard sections") })
-    .getByRole("tab", { name: new RegExp(`^${t("À faire", "To do")}`) })
-    .click();
+  await nav("/to-do");
+  await page.locator("[data-slot='to-do-row']").first().waitFor();
   await quiet();
   for (const outlier of outliers) {
     const row = page.locator("[data-slot='to-do-row']").filter({ hasText: outlier.assetCode }).filter({ hasText: t("carburant", "fuel") });
     await row.first().waitFor();
-    await shot("dashboard-todo-fuel", { caption: `To do: ${outlier.assetCode} spends more on fuel per km than the fleet`, highlight: row.first() });
+    await shot("todo-fuel", { caption: `To do: ${outlier.assetCode} spends more on fuel per km than the fleet`, highlight: row.first() });
   }
 
   // Trips

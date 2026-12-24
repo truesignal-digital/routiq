@@ -48,13 +48,13 @@ const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet
     postings: [{ amountMinor: 20_000 }],
   });
   // A full load: the Dashboard read cached at sign-in predates the expense.
-  await nav("/");
+  await nav("/to-do");
   await page.reload();
-  const sentence = page.locator("[data-slot='dashboard-missing-receipt'] a");
+  const sentence = page.locator("[data-slot='to-do-row']").filter({ hasText: t("reçu", "no receipt") }).getByRole("link").first();
   await sentence.waitFor({ timeout: 15_000 });
   await quiet();
-  const said = Number(((await sentence.innerText()).match(/\d+/) ?? ["-1"])[0]);
-  await shot("dashboard-missing-receipt", { caption: "Dashboard: the missing-receipt sentence is now a link", highlight: sentence });
+  const said = Number(((await sentence.locator("xpath=ancestor::*[@data-slot='to-do-row'][1]").innerText()).match(/\d+/) ?? ["-1"])[0]);
+  await shot("dashboard-missing-receipt", { caption: "To do: the missing-receipt line opens its entries", highlight: sentence });
   await sentence.click();
   await page.waitForURL(/\/finance\/entries\?.*evidence=MISSING/, { timeout: 10_000 });
   await page.locator(rows).first().waitFor();
@@ -63,7 +63,7 @@ const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet
   const listed = await apiEntries(apiGet, search);
   log(`#777 sentence says ${said}; it opened ${search}; GET /v1/finance/entries${search} has ${listed.length}`);
   if (listed.length !== said) wrong.push(`#777: the sentence says ${said}, its rows are ${listed.length}`);
-  await shot("missing-receipt-rows", { caption: `It opens Money › Entries filtered to the ${said} entries with no receipt this month` });
+  await shot("missing-receipt-rows", { caption: `It opens Money › Entries filtered to the ${said} entries with no receipt` });
 
   // #775: Export to Excel, then the toast.
   // On a phone the button sits in the Filters sheet.

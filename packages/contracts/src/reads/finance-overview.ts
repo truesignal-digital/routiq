@@ -119,7 +119,14 @@ export const financeOverviewResponse = /* @__PURE__ */ (() => {
       comparison: windowTotals,
       /** The 12 closed months before the current one, oldest first, zero-filled. */
       series: z
-        .array(z.object({ periodCode: monthCode, revenueMinor: moneyMinor, expenseMinor: moneyMinor }))
+        .array(
+          z.object({
+            periodCode: monthCode,
+            revenueMinor: moneyMinor,
+            expenseMinor: moneyMinor,
+            profitMinor: moneyMinor.nullable(),
+          }),
+        )
         .length(OVERVIEW_SERIES_MONTHS),
       /**
        * What changed between the windows, biggest change first: revenue and each
@@ -279,7 +286,12 @@ export const financeOverviewResponse = /* @__PURE__ */ (() => {
     .superRefine((body, ctx) => {
       // The view decides profit for the whole body, so no section can leak it
       // to the cashier, and no section can drop it for a ledger reader.
-      const profitFields = [body.period.profitMinor, body.comparison.profitMinor, body.companyProfit];
+      const profitFields = [
+        body.period.profitMinor,
+        body.comparison.profitMinor,
+        body.companyProfit,
+        ...body.series.map((month) => month.profitMinor),
+      ];
       if (body.view === "REVENUE_AND_EXPENSES") {
         if (
           profitFields.some((field) => field !== null) ||

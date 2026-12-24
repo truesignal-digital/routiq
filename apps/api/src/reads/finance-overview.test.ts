@@ -330,7 +330,7 @@ describe("GET /v1/finance/overview", () => {
   it("returns 12 months of revenue and expenses, zero-filled", async () => {
     const body = await overview(actors.DIRECTOR);
     expect(body.series).toHaveLength(12);
-    expect(body.series.at(-1)).toEqual({ periodCode: shiftMonth(month, -1), revenueMinor: 200_000, expenseMinor: 100_000 });
+    expect(body.series.at(-1)).toEqual({ periodCode: shiftMonth(month, -1), revenueMinor: 200_000, expenseMinor: 100_000, profitMinor: 100_000 });
     expect(body.series.slice(0, -1).every((point) => point.revenueMinor === 0 && point.expenseMinor === 0)).toBe(true);
     // The current month is not a closed month: it is the period, not a point.
     expect(body.series.some((point) => point.periodCode === month)).toBe(false);
@@ -495,6 +495,7 @@ describe("GET /v1/finance/overview", () => {
     expect(body.view).toBe("REVENUE_AND_EXPENSES");
     expect(body.period).toMatchObject({ revenueMinor: 540_000, expenseMinor: 370_000, profitMinor: null });
     expect(body.comparison.profitMinor).toBeNull();
+    expect(body.series.every((point) => point.profitMinor === null)).toBe(true);
     expect(body.vehicles).toBeNull();
     expect(body.branches).toBeNull();
     expect(body.companyProfit).toBeNull();

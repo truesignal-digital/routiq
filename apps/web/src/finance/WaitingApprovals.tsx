@@ -133,6 +133,24 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
         ),
       },
       {
+        id: "category",
+        header: t("finance.entries.detail.whatFor"),
+        meta: { phone: "meta", label: t("finance.entries.detail.whatFor") },
+        cell: ({ row }) => (
+          <span className="whitespace-normal">
+            <EntryName entry={row.original} withVehicle />
+            {/* What is missing, said on the row, so the approver need not
+                open it to know. A reversal never needs paperwork. */}
+            {row.original.evidence?.state === "NOT_SUPPLIED" &&
+              row.original.reversesEntryId === null && (
+                <span data-slot="missing-receipt" className="block text-xs text-destructive">
+                  {t("finance.approvals.noReceipt")}
+                </span>
+              )}
+          </span>
+        ),
+      },
+      {
         accessorKey: "economicDate",
         header: t("finance.entries.detail.date"),
         enableSorting: false,
@@ -170,24 +188,6 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
             </StatusBadge>
           );
         },
-      },
-      {
-        id: "category",
-        header: t("finance.entries.detail.whatFor"),
-        meta: { phone: "meta", label: t("finance.entries.detail.whatFor") },
-        cell: ({ row }) => (
-          <span className="whitespace-normal">
-            <EntryName entry={row.original} withVehicle />
-            {/* What is missing, said on the row, so the approver need not
-                open it to know. A reversal never needs paperwork. */}
-            {row.original.evidence?.state === "NOT_SUPPLIED" &&
-              row.original.reversesEntryId === null && (
-                <span data-slot="missing-receipt" className="block text-xs text-destructive">
-                  {t("finance.approvals.noReceipt")}
-                </span>
-              )}
-          </span>
-        ),
       },
       {
         id: "amount",

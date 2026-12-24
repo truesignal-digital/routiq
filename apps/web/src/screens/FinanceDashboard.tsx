@@ -12,6 +12,7 @@ import { showsDashboardOverview } from "@/dashboard/cards.js";
 import { useMyDashboards } from "@/dashboard/useMyDashboards.js";
 import { ROW_CLASS, storedRows, type DashboardWidget } from "@/dashboard/widgets.js";
 import { BranchProfitTable, branchRows } from "@/finance/dashboard/BranchProfit.js";
+import { Columns } from "@/finance/dashboard/Columns.js";
 import { ComingUpCard } from "@/finance/dashboard/ComingUpCard.js";
 import { EntriesCard, LatestExpenses, MY_ENTRIES, MY_MISSING_RECEIPTS } from "@/finance/dashboard/EntriesCard.js";
 import { MoneyCard, useMoneyPage, type MoneyPage } from "@/finance/dashboard/money-page.js";
@@ -61,20 +62,20 @@ function CompanyHome({ role }: { role: Role | undefined }) {
           ))
         ) : role === "FINANCE" ? (
           // role-config: Finance keeps the books, so what waits comes before the result.
-          <Pairs>
+          <Columns>
             <ToDoCard />
             {!page.failed && <ResultCard page={page} />}
             {!page.failed && <LatestExpenses page={page} />}
             {!page.failed && <WhereMoneyWent page={page} />}
-          </Pairs>
+          </Columns>
         ) : (
           <>
-            <Pairs>
+            <Columns>
               {!page.failed && <ResultCard page={page} />}
               <ToDoCard />
               {!page.failed && <WhereMoneyWent page={page} />}
               {!page.failed && <TrucksCard page={page} />}
-            </Pairs>
+            </Columns>
             {!page.failed && (
               <div className="hidden lg:block">
                 <MonthsCard page={page} />
@@ -93,11 +94,6 @@ function CompanyHome({ role }: { role: Role | undefined }) {
       </div>
     </PageContainer>
   );
-}
-
-/** Two blocks side by side on a computer, one under the other on a phone. */
-function Pairs({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">{children}</div>;
 }
 
 /** A saved dashboard's widget, drawn by the block that answers the same question. */
@@ -267,16 +263,20 @@ function ProfitPage({
 /** Money › Overview: the result, the last expenses, where the money went, and what waits about money. */
 export function MoneyOverviewBlocks() {
   const page = useMoneyPage();
+  const role = useMeContext()?.role;
+  // role-config: a director and an administrator have the whole To do on their
+  // first page. Money is Finance's own page, and a cashier's first page has none.
+  const showTodo = role === "FINANCE" || role === "CASHIER";
   return (
     <div data-slot="money-overview" data-mode={page.mode} className="flex flex-col gap-5">
       <PeriodChoice range={page.range} onChange={page.choose} />
       {page.failed}
-      <Pairs>
+      <Columns>
         {!page.failed && <ResultCard page={page} />}
         {!page.failed && <LatestExpenses page={page} />}
         {!page.failed && <WhereMoneyWent page={page} />}
-        <ToDoCard only={TODO_MONEY_CODES} />
-      </Pairs>
+        {showTodo && <ToDoCard only={TODO_MONEY_CODES} />}
+      </Columns>
       {!page.failed && <MonthsCard page={page} />}
     </div>
   );

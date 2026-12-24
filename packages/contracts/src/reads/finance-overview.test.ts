@@ -60,6 +60,7 @@ const ledgerBody: FinanceOverviewResponse = {
     periodCode: `2026-${String((i % 9) + 1).padStart(2, "0")}`,
     revenueMinor: 0,
     expenseMinor: 0,
+    profitMinor: 0 as number | null,
   })),
   changes: [
     { kind: "REVENUE", category: null, periodMinor: 900_000, comparisonMinor: 900_000, changeMinor: 0 },
@@ -98,6 +99,7 @@ const cashierBody: FinanceOverviewResponse = {
   view: "REVENUE_AND_EXPENSES",
   period: window(null),
   comparison: window(null),
+  series: ledgerBody.series.map((month) => ({ ...month, profitMinor: null })),
   vehicles: null,
   topVehicles: null,
   branches: null,
@@ -148,6 +150,11 @@ describe("financeOverviewResponse", () => {
 
   it("has exactly 12 months in the chart", () => {
     expect(financeOverviewResponse.safeParse({ ...ledgerBody, series: ledgerBody.series.slice(1) }).success).toBe(false);
+  });
+
+  it("keeps a month's profit from the cashier, and never drops it for a ledger reader", () => {
+    expect(financeOverviewResponse.safeParse({ ...cashierBody, series: ledgerBody.series }).success).toBe(false);
+    expect(financeOverviewResponse.safeParse({ ...ledgerBody, series: cashierBody.series }).success).toBe(false);
   });
 
   it("carries money as whole minor units", () => {

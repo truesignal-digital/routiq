@@ -11,7 +11,7 @@ import {
   Wrench,
 } from "lucide-react";
 import type { ToDoItem } from "@/components/overview/to-do-list.js";
-import { formatDate, formatMoney, formatMonth, formatPercent, localizedLabel } from "@/lib/format.js";
+import { formatDate, formatMoney, formatMonth, formatPercent, localizedLabel, startOfSentence } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
 import { whoText } from "@/next-step/next-step-text.js";
 
@@ -95,27 +95,31 @@ export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined)
   };
   const grounded = row.code === "VEHICLE_GROUNDED";
   const expenses = row.code === "ENTRIES_AWAITING_APPROVAL" || row.code === "ENTRIES_WITH_OTHERS";
-  // One waiting expense is named; several are counted, and the oldest is named.
+  // One waiting expense is named; several are counted.
   const one = expenses && p.count === 1 && what !== "";
+  const nothingLeft = row.code === "PERIOD_OPEN" && p.submittedCount === 0 && p.evidenceMissingCount === 0;
   const title = one
     ? "dashboard.todo.oneToApprove"
     : row.code === "ISSUE_UNPLANNED" && p.safetyCritical === true
       ? `${key}.titleSafety`
       : expenses
         ? "dashboard.todo.toApprove"
-        : `${key}.title`;
+        : nothingLeft
+          ? `${key}.titleReady`
+          : `${key}.title`;
   const detail = one
     ? p.paidTo === undefined
       ? t("dashboard.todo.oneDetail", values)
       : t("dashboard.todo.oneDetailPaidTo", { ...values, paidTo: p.paidTo })
-    : expenses
-      ? t("dashboard.todo.toApproveDetail", values)
-      : t(grounded ? `${key}.detail${repairStage(p)}` : `${key}.detail`, values);
+    : nothingLeft
+      ? undefined
+      : expenses
+        ? t("dashboard.todo.toApproveDetail", values)
+        : t(grounded ? `${key}.detail${repairStage(p)}` : `${key}.detail`, values);
   const waitsFor = row.waitsFor;
   const forOthers = waitsFor !== undefined && !waitsFor.people.some((person) => person.isYou);
   const parts = [
-    detail,
-    ...(p.moreCount === undefined ? [] : [t("dashboard.todo.moreOnVehicle", { count: p.moreCount })]),
+    ...(detail === undefined ? [] : [detail]),
     ...(!forOthers
       ? []
       : [
@@ -127,8 +131,8 @@ export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined)
   return {
     key: `${row.code}:${row.link.id ?? row.link.kind}:${p.currency ?? ""}`,
     icon: <TodoIcon row={row} />,
-    title: t(title, values),
-    detail: parts.join(" · "),
+    title: startOfSentence(t(title, values), locale),
+    ...(parts.length === 0 ? {} : { detail: parts.join(" · ") }),
     action: {
       label: t(forOthers ? "dashboard.todo.see" : grounded ? `${key}.action${repairStage(p)}` : `${key}.action`),
       ...todoTarget(row),

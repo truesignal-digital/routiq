@@ -15,6 +15,8 @@ export interface MoneyPage {
   range: OverviewRangeParam | undefined;
   /** Changes the period and keeps the page. */
   choose: (range: OverviewRangeParam | undefined) => void;
+  /** This page on the whole of last month: where an empty month points. */
+  lastMonth: { to: string; search: Record<string, string | undefined> };
   /** The read failed: said once for the page, in place of every figure. */
   failed: ReactNode;
 }
@@ -22,7 +24,7 @@ export interface MoneyPage {
 /** The money read for the period in the address and the shell's branch: every money page starts here. */
 export function useMoneyPage(): MoneyPage {
   const { t } = useTranslation();
-  const search: { range?: OverviewRangeParam | undefined } = useSearch({ strict: false });
+  const search: { range?: OverviewRangeParam | undefined; dashboard?: string | undefined } = useSearch({ strict: false });
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const navigate = useNavigate();
   const query = useMoneyOverview(rangeFromParam(search.range));
@@ -30,6 +32,7 @@ export function useMoneyPage(): MoneyPage {
     overview: query.data,
     mode: dashboardMode(query.data),
     range: search.range,
+    lastMonth: { to: pathname, search: { dashboard: search.dashboard, range: "last-month" } },
     choose: (range) =>
       void navigate({
         to: pathname,
@@ -54,19 +57,21 @@ export function MoneyCard({
   children,
 }: {
   slot: string;
-  title: ReactNode;
+  title?: ReactNode;
   action?: ReactNode;
   ready: boolean;
   children: ReactNode;
 }) {
   return (
     <Card data-slot={slot}>
-      <CardHeader>
-        <CardTitle>
-          <h2>{title}</h2>
-        </CardTitle>
-        {action !== undefined && action !== null && <CardAction>{action}</CardAction>}
-      </CardHeader>
+      {title !== undefined && (
+        <CardHeader>
+          <CardTitle>
+            <h2>{title}</h2>
+          </CardTitle>
+          {action !== undefined && action !== null && <CardAction>{action}</CardAction>}
+        </CardHeader>
+      )}
       <CardContent>{ready ? children : <Skeleton className="h-40 w-full" />}</CardContent>
     </Card>
   );

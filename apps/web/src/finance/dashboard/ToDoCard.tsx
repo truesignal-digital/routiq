@@ -17,15 +17,17 @@ export function ToDoCard({ only, whole = false }: { only?: readonly TodoRow["cod
   const todo = useTodo();
   const limit = whole ? Number.POSITIVE_INFINITY : phone ? PHONE_LIMIT : TO_DO_LIMIT;
   const rows = (todo.data?.rows ?? []).filter((row) => only === undefined || only.includes(row.code));
-  // The rows are capped, the total is not: only the whole list can be counted by it.
-  const count = only === undefined ? (todo.data?.totalCount ?? 0) : rows.length;
+  // The number on the link is what its page lists: everything, also from the card that shows only money.
+  const count = todo.data?.totalCount ?? 0;
+  const more = (only === undefined ? count : rows.length) > limit;
   return (
     <MoneyCard
       slot="money-todo"
-      title={t("dashboard.todo.title")}
+      // Its own page already has it as its title.
+      title={whole ? undefined : t("dashboard.todo.title")}
       ready={todo.data !== undefined || todo.isError}
       action={
-        count > limit ? (
+        more ? (
           <Link to="/to-do" className={CARD_LINK}>
             {t("dashboard.todo.seeAll", { count })}
           </Link>

@@ -246,7 +246,19 @@ beforeEach(async () => {
   });
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+/** The order below is the one a phone reads; one test asks for a computer. */
+const screenIs = (size: "wide" | "narrow") =>
+  vi.stubGlobal("matchMedia", () => ({
+    matches: size === "wide",
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+beforeEach(() => screenIs("narrow"));
 
 describe("first page of a director and an administrator", () => {
   it.each(["DIRECTOR", "ADMIN"] as const)("shows %s the result, what waits, where the money went, the vehicles, the months", (role) => {
@@ -282,16 +294,32 @@ describe("first page of a director and an administrator", () => {
     expect(text(card("money-result"))).not.toContain("1 970 000");
   });
 
-  it("says what the result leaves out, each count opening its own rows for the period", () => {
+  it("deals the blocks into two columns of their own on a computer, and keeps one order on a phone", () => {
+    screenIs("wide");
+    renderAs("DIRECTOR", <DashboardHome />);
+    const columns = [...document.querySelectorAll("[data-slot='column']")].map((column) =>
+      [...column.children].map((child) => child.getAttribute("data-slot")),
+    );
+    expect(columns).toEqual([
+      ["money-result", "money-categories"],
+      ["money-todo", "money-vehicles"],
+    ]);
+    cleanup();
+    screenIs("narrow");
+    renderAs("DIRECTOR", <DashboardHome />);
+    expect(slot("columns")).toBeNull();
+    expect(blocks().slice(0, 4)).toEqual(["money-result", "money-todo", "money-categories", "money-vehicles"]);
+  });
+
+  it("says what the result leaves out, the waiting amount opening its own rows for the period", () => {
     renderAs("DIRECTOR", <DashboardHome />);
     const leftOut = within(card("money-left-out"));
     const href = (name: RegExp) => leftOut.getByRole("link", { name }).getAttribute("href");
-    expect(href(/Not counted yet: 1.140.000.FCFA to approve\./)).toBe(
+    expect(href(/Not counted in this result yet: 1.140.000.FCFA to approve\./)).toBe(
       "/finance/entries?status=SUBMITTED&economicFrom=2026-10-01&economicTo=2026-10-09",
     );
-    expect(href(/4 entries have no receipt\./)).toBe(
-      "/finance/entries?evidence=MISSING&economicFrom=2026-10-01&economicTo=2026-10-09",
-    );
+    // One count of missing receipts on the page: To do's, over every month.
+    expect(text(card("money-result"))).not.toMatch(/receipt/i);
     expect(text(card("money-left-out"))).toContain("Taxes and loans not included.");
     expect(text(card("money-left-out"))).toContain("5 activities still open.");
   });
@@ -301,6 +329,36 @@ describe("first page of a director and an administrator", () => {
     renderAs("DIRECTOR", <DashboardHome />);
     expect(text(card("money-result"))).toContain("Nothing counted in this period.");
     expect(slot("money-result-amount")).toBeNull();
+    // Nothing to qualify, so the card keeps only what waits.
+    expect(text(card("money-result"))).not.toMatch(/Taxes and loans|still open/);
+    expect(text(card("money-left-out"))).toContain("to approve");
+  });
+
+  it("offers last month's result from an empty month, on its own link, and never changes the period itself", () => {
+    const base = testOverview();
+    const empty = { ...base.counted, postedEntries: 0 };
+    const series = base.series.map((month, index) =>
+      index === 11 ? { ...month, revenueMinor: 0, expenseMinor: 85_000, profitMinor: -85_000 } : month,
+    );
+    state.overview = testOverview({ counted: empty, series });
+    renderAs("DIRECTOR", <DashboardHome />);
+    const link = within(card("money-result")).getByRole("link", { name: /^Last month/ });
+    expect(text(link)).toBe("Last month: Loss 85 000 FCFA");
+    expect(link.getAttribute("href")).toBe("/?range=last-month");
+    expect(navigate).not.toHaveBeenCalled();
+    cleanup();
+
+    // Last month is empty too, or the page already shows another period: nothing to offer.
+    state.overview = testOverview({
+      counted: empty,
+      series: series.map((month) => ({ ...month, revenueMinor: 0, expenseMinor: 0, profitMinor: 0 })),
+    });
+    renderAs("DIRECTOR", <DashboardHome />);
+    expect(slot("money-last-month")).toBeNull();
+    cleanup();
+    state.overview = testOverview({ counted: empty, series, range: "LAST_MONTH" });
+    renderAs("DIRECTOR", <DashboardHome />);
+    expect(slot("money-last-month")).toBeNull();
   });
 
   it("lists five things to do on a computer and three on a phone, then all of them", () => {
@@ -467,6 +525,28 @@ describe("Money overview", () => {
     expect(text(rows[0])).toContain("4 entries have no receipt");
   });
 
+  it("numbers its link to the whole list with what that list holds", () => {
+    const receipts = ["XAF", "EUR", "USD", "GBP", "NGN", "CHF"].map((currency) => ({
+      ...RECEIPTS,
+      params: { ...RECEIPTS.params, currency },
+    }));
+    state.todo = todo([document_(1), ...receipts]);
+    renderAs("FINANCE", <MoneyOverviewBlocks />);
+    expect(within(card("money-todo")).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(card("money-todo")).getByRole("link", { name: "See all 7" }).getAttribute("href")).toBe("/to-do");
+  });
+
+  it.each([
+    ["DIRECTOR", false],
+    ["ADMIN", false],
+    ["FINANCE", true],
+    ["CASHIER", true],
+  ] as const)("lists the money that waits for Finance and the cashier, whose own page this is (%s: %s)", (role, shown) => {
+    renderAs(role, <MoneyOverviewBlocks />);
+    expect(slot("money-todo") !== null).toBe(shown);
+    expect(blocks().slice(0, 3)).toEqual(["money-result", "money-latest", "money-categories"]);
+  });
+
   it("tells each expense by what it was for, when, paid to whom, the vehicle and the amount", () => {
     state.entries = [entry(1, { description: "Diesel, Douala to Kribi" }), entry(2, { status: "SUBMITTED" })];
     renderAs("FINANCE", <MoneyOverviewBlocks />);
@@ -480,10 +560,13 @@ describe("Money overview", () => {
 });
 
 describe("the pages behind the dashboard", () => {
+  beforeEach(() => screenIs("wide"));
+
   it("lists everything that waits, then what falls due", () => {
     renderAs("DIRECTOR", <DashboardTodoPage />);
     expect(blocks()).toEqual(["money-todo", "dashboard-coming-up"]);
     expect(within(card("money-todo")).getAllByRole("listitem")).toHaveLength(7);
+    expect(screen.getAllByRole("heading", { name: "To do" })).toHaveLength(1);
     expect(text(card("dashboard-coming-up"))).toContain("VH005 Roadworthiness test");
   });
 

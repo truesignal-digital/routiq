@@ -31,7 +31,6 @@ import {
   entriesScope,
   recordAgainStep,
 } from "@/finance/permissions.js";
-import { useFinanceSummary } from "@/finance/useFinanceSummary.js";
 import { toSortParam } from "@/lib/sort-param.js";
 import {
   useEntryListDefaultVisibility,
@@ -103,8 +102,6 @@ function FinanceEntriesContent() {
     }),
     [routeSearch],
   );
-  // The one count the server keeps for a filter here: what `evidence=MISSING` returns.
-  const summary = useFinanceSummary().data;
   const books = canReadBooks && search.view === "books";
   const thisMonth = useWorkspaceMonth();
   const openedOn = useMemo(() => searchWindow(search), [search]);
@@ -144,13 +141,7 @@ function FinanceEntriesContent() {
     });
   };
   const setFilter = (key: string, value: string) => changeFilters({ ...filterValues, [key]: value });
-  // Only shown where it is the rows the button opens: the summary month, by economic date.
   const window = filterValues["window"] ?? "";
-  const summaryWindow = summary === undefined ? "" : windowKey(monthsWindow(summary.month));
-  const missingCount =
-    summary !== undefined && (window === summaryWindow || (window === "" && filterValues["evidence"] !== "MISSING"))
-      ? summary.missingReceipt.count
-      : undefined;
   const changeBooks = (next: boolean) =>
     void navigate({
       to: "/finance/entries",
@@ -271,15 +262,7 @@ function FinanceEntriesContent() {
         render: (
           <MissingReceiptToggle
             pressed={filterValues["evidence"] === "MISSING"}
-            count={missingCount}
-            onToggle={(pressed) =>
-              changeFilters({
-                ...filterValues,
-                evidence: pressed ? "MISSING" : "",
-                // The count is the summary month's, so pressing opens that month.
-                window: pressed && window === "" ? summaryWindow : window,
-              })
-            }
+            onToggle={(pressed) => setFilter("evidence", pressed ? "MISSING" : "")}
           />
         ),
       },
@@ -354,7 +337,7 @@ function FinanceEntriesContent() {
         render: <ExportEntriesButton params={exportParams} />,
       },
     ],
-    [assetOptions, t, filterValues, missingCount, window, windowOptions, summaryWindow, periodCode, ownOnly, canReadBooks, books, exportParams],
+    [assetOptions, t, filterValues, window, windowOptions, periodCode, ownOnly, canReadBooks, books, exportParams],
   );
 
   const allEntries = entriesQuery.data?.pages.flatMap((page) => page.entries) ?? [];
@@ -621,17 +604,12 @@ function AccountingMonthChip({ month, onClear }: { month: string; onClear: () =>
   );
 }
 
-/**
- * Missing receipt as a filter with its count, the number the Overview tile
- * used to repeat above the list (dashboards.html#money-entries).
- */
+/** Narrows the list as it stands to the entries with no receipt; To do is where they are counted. */
 function MissingReceiptToggle({
   pressed,
-  count,
   onToggle,
 }: {
   pressed: boolean;
-  count: number | undefined;
   onToggle: (pressed: boolean) => void;
 }) {
   const { t } = useTranslation();
@@ -646,7 +624,6 @@ function MissingReceiptToggle({
     >
       <ReceiptText aria-hidden />
       {t("finance.money.lens.missing")}
-      {count !== undefined && <span className="text-muted-foreground tabular-nums">{count}</span>}
     </Button>
   );
 }

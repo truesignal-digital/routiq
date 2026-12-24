@@ -25,6 +25,11 @@ export function MonthsCard({ page: { overview, mode } }: { page: Pick<MoneyPage,
   );
 }
 
+/** Twelve months do not fit a phone: it opens on the latest ones. */
+const showLatest = (list: HTMLOListElement | null) => {
+  if (list !== null) list.scrollLeft = list.scrollWidth;
+};
+
 function Columns({
   months,
   mode,
@@ -46,13 +51,13 @@ function Columns({
           <Key colour="bg-chart-1">{t("trace.expenses")}</Key>
         </p>
       )}
-      <ol className="flex gap-1 overflow-x-auto">
+      <ol ref={showLatest} className="flex gap-1 overflow-x-auto">
         {months.map((month) => {
-          const minor = mode === "profit" ? month.revenueMinor - month.expenseMinor : month.expenseMinor;
+          const minor = mode === "profit" ? (month.profitMinor ?? 0) : month.expenseMinor;
           const result = mode === "profit" ? profitOrLoss(minor, { currency }).text : formatMoney(minor, { currency });
           const name = formatMonth(month.periodCode, language);
           return (
-            <li key={month.periodCode} className="max-w-28 min-w-16 flex-1">
+            <li key={month.periodCode} className="min-w-14 flex-1">
               <TraceLink
                 name={name}
                 figure={{ of: mode === "profit" ? "PROFIT" : "EXPENSE", ...monthsWindow(month.periodCode) }}
@@ -61,10 +66,10 @@ function Columns({
                 <span aria-hidden className="flex flex-col items-center gap-1 text-xs">
                   <span className="flex h-36 w-full items-end justify-center gap-0.5 border-b">
                     {mode === "profit" && (
-                      <span className="w-1/3 max-w-6 rounded-t-[3px] bg-chart-2" style={height(month.revenueMinor)} />
+                      <span className="w-1/3 max-w-10 rounded-t-[3px] bg-chart-2" style={height(month.revenueMinor)} />
                     )}
                     <span
-                      className={cn("w-1/3 max-w-6 rounded-t-[3px]", mode === "profit" ? "bg-chart-1" : "bg-chart-2")}
+                      className={cn("w-1/3 max-w-10 rounded-t-[3px]", mode === "profit" ? "bg-chart-1" : "bg-chart-2")}
                       style={height(month.expenseMinor)}
                     />
                   </span>

@@ -291,6 +291,44 @@ describe("RecordEntryForm switching between expense and revenue (#449)", () => {
   });
 });
 
+describe("RecordEntryForm with one thing the money can be for", () => {
+  const FREIGHT = { code: "FREIGHT", labelFr: "Fret", labelEn: "Freight revenue" };
+
+  it("has it picked already, so the person only types the amount", async () => {
+    mocks.useCategories.mockReturnValue({ data: [FREIGHT], isPending: false, isError: false });
+    const client = recordingClient(posted);
+    inPanel(
+      <RecordEntryForm
+        surface="panel"
+        initialDirection="REVENUE"
+        lockDirection
+        defaultBranchCode="DLA"
+        client={client}
+        onRecorded={vi.fn()}
+      />,
+    );
+    const panel = screen.getByRole("dialog", { name: "Record revenue" });
+    expect(within(panel).getByRole<HTMLInputElement>("radio", { name: "Freight revenue" }).checked).toBe(true);
+    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "500000");
+    await userEvent.click(within(panel).getByRole("button", { name: "Record the revenue" }));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]!.payload).toMatchObject({ categoryCode: "FREIGHT", amountMinor: 500_000 });
+  });
+
+  it("picks it when the person turns to revenue, and drops it on the way back", async () => {
+    const expenses = mocks.useCategories();
+    mocks.useCategories.mockImplementation((kind: string) =>
+      kind === "REVENUE_CATEGORY" ? { data: [FREIGHT], isPending: false, isError: false } : expenses,
+    );
+    inPanel(<RecordEntryForm surface="panel" defaultBranchCode="DLA" client={recordingClient(posted)} onRecorded={vi.fn()} />);
+    const panel = screen.getByRole("dialog");
+    await userEvent.click(within(panel).getByRole("tab", { name: "Revenue" }));
+    expect(within(panel).getByRole<HTMLInputElement>("radio", { name: "Freight revenue" }).checked).toBe(true);
+    await userEvent.click(within(panel).getByRole("tab", { name: "Expense" }));
+    expect(within(panel).getByLabelText("What for").textContent).not.toContain("Freight");
+  });
+});
+
 describe("RecordEntryForm asks in the order a person tells it", () => {
   const openForm = (props: Partial<RecordEntryFormProps> = {}, client = recordingClient(posted)) => {
     inPanel(<RecordEntryForm surface="panel" lockDirection client={client} onRecorded={vi.fn()} {...props} />);
@@ -392,6 +430,33 @@ describe("RecordEntryForm says who acts next", () => {
     expect(onRecorded).not.toHaveBeenCalled();
     await userEvent.click(within(panel).getAllByRole("button", { name: "Close" })[0]!);
     await waitFor(() => expect(onRecorded).toHaveBeenCalledWith(waiting.ok && waiting.outcome, "DLA"));
+  });
+
+  it("tells a cashier the receipt is still missing, and where Home keeps the entry", async () => {
+    const withoutReceipt: SubmitResult = waiting.ok
+      ? { ok: true, outcome: { ...waiting.outcome, warnings: ["EVIDENCE_MISSING"] } }
+      : waiting;
+    inPanel(
+      <MeCtx.Provider value={{ principalId: ENTRY_ID, role: "CASHIER", enabledModules: ["FINANCE"] } as never}>
+        <RecordEntryForm
+          surface="panel"
+          lockDirection
+          defaultCategoryCode="REPAIRS"
+          defaultBranchCode="DLA"
+          client={recordingClient(withoutReceipt)}
+          onRecorded={vi.fn()}
+        />
+      </MeCtx.Provider>,
+    );
+    const panel = screen.getByRole("dialog", { name: "Record expense" });
+    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "250000");
+    await within(panel).findByText(/Nadège E\. \(Finance\)/);
+    await userEvent.click(within(panel).getByRole("button", { name: "Record the expense" }));
+    expect(
+      await within(panel).findByText(
+        "The receipt is still missing. You can add it from Home, under “My missing receipts”.",
+      ),
+    ).toBeTruthy();
   });
 
   it("asks who decides a late invoice, which waits whatever its amount", async () => {

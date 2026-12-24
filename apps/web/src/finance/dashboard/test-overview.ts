@@ -53,6 +53,7 @@ export function testOverview(overrides: Partial<FinanceOverviewResponse> = {}): 
       periodCode: `${index < 3 ? 2025 : 2026}-${String(((index + 9) % 12) + 1).padStart(2, "0")}`,
       revenueMinor: 20_000_000 + index * 100_000,
       expenseMinor: 17_000_000 + index * 50_000,
+      profitMinor: 3_000_000 + index * 50_000,
     })),
     changes: [
       revenueChange(9_560_000, 8_900_000),
@@ -164,7 +165,7 @@ export function internalFleetOverview(): FinanceOverviewResponse {
   return testOverview({
     period: { ...base.period, revenueMinor: 0, profitMinor: -7_690_000 },
     comparison: { ...base.comparison, revenueMinor: 0, profitMinor: -6_930_000 },
-    series: base.series.map((month) => ({ ...month, revenueMinor: 0 })),
+    series: base.series.map((month) => ({ ...month, revenueMinor: 0, profitMinor: -month.expenseMinor })),
     changes: base.changes.filter((row) => row.kind !== "REVENUE"),
     vehicles: (base.vehicles ?? []).map((row) => ({ ...row, revenueMinor: 0, profitMinor: -row.expenseMinor })),
     topVehicles: {
