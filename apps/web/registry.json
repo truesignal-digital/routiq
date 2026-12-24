@@ -794,11 +794,28 @@
       ],
       "registryDependencies": [
         "card",
+        "info-button",
         "skeleton",
-        "tooltip",
         "utils"
       ],
-      "dependencies": ["@tanstack/react-router", "lucide-react", "react-i18next"]
+      "dependencies": ["@tanstack/react-router", "react-i18next"]
+    },
+    {
+      "name": "info-button",
+      "type": "registry:component",
+      "files": [
+        {
+          "path": "src/components/info-button.tsx",
+          "type": "registry:file",
+          "target": "components/info-button.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "button",
+        "popover",
+        "utils"
+      ],
+      "dependencies": ["lucide-react", "react-i18next"]
     },
     {
       "name": "form-page",

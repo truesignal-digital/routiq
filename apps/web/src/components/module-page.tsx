@@ -22,14 +22,13 @@ export interface ModulePageTab<K extends string = string> {
 
 /**
  * The Module page archetype (docs/design/consistency/dashboards.html#rule):
- * the header (title, one sentence, the one main button) stays the same on
+ * the header (title and the one main button) stays the same on
  * every tab; only the area under the tabs changes. Overview comes first. The
  * caller passes only the tabs this viewer may use: a tab a role can't use is
  * hidden, never greyed. With one tab left there is no bar at all.
  */
 export function ModulePage<K extends string>({
   title,
-  description,
   action,
   tabs,
   active,
@@ -37,7 +36,6 @@ export function ModulePage<K extends string>({
   children,
 }: {
   title: ReactNode;
-  description?: ReactNode;
   /** The page's one primary action, the same on every tab. */
   action?: ReactNode;
   tabs: readonly ModulePageTab<K>[];
@@ -48,7 +46,7 @@ export function ModulePage<K extends string>({
 }) {
   return (
     <PageContainer>
-      <PageHeader title={title} description={description} actions={action} />
+      <PageHeader title={title} actions={action} />
       {tabs.length > 1 && (
         <nav
           aria-label={tabsLabel}

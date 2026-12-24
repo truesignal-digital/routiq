@@ -198,7 +198,6 @@ function Balances({ lowCount, minimumsChecked }: { lowCount: number; minimumsChe
           columns={columns}
           data={pending ? [] : rows}
           getRowId={(row) => row.id}
-          showRowCount={false}
           emptyState={
             pending ? (
               <LoadingState label={t("stock.parts.loading")} />
@@ -234,7 +233,6 @@ function LatestChanges() {
         <MovementsTable
           rows={first?.items.slice(0, CHANGE_ROWS) ?? []}
           valueShown={first?.valueShown ?? false}
-          showRowCount={false}
           emptyState={
             ledger.isPending ? (
               <LoadingState label={t("stock.movements.loading")} />

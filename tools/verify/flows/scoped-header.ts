@@ -153,10 +153,8 @@ const flow: DriveScript = async ({ page, nav, shot, quiet, t, log, evidenceDir }
   const size = phone ? "phone" : "desktop";
 
   const setTheme = async (theme: "light" | "dark") => {
-    await header.getByRole("button", { name: t("Apparence", "Appearance"), exact: true }).click();
-    await page.getByRole("menuitemradio", { name: theme === "dark" ? t("Sombre", "Dark") : t("Clair", "Light") }).click();
-    await page.waitForFunction((dark) => document.documentElement.classList.contains("dark") === dark, theme === "dark");
-    await page.getByRole("menu").waitFor({ state: "hidden" });
+    // The control is in My settings; the class it sets is what the header reads.
+    await page.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), theme === "dark");
   };
 
   const pickBranch = async (name: string) => {
@@ -237,14 +235,10 @@ const flow: DriveScript = async ({ page, nav, shot, quiet, t, log, evidenceDir }
     });
   }
 
-  // The sidebar toggle answers a real click through the tint layer.
-  const toggle = header.getByRole("button", { name: t("Afficher ou masquer le menu", "Show or hide the menu") });
-  await toggle.click();
-  if (phone) {
-    await page.locator("[data-slot='sidebar'][data-mobile='true']").waitFor({ timeout: 5_000 });
-    await page.keyboard.press("Escape");
-    log(`${size}: sidebar toggle opened the menu sheet`);
-  } else {
+  // The sidebar toggle answers a real click through the tint layer; a phone has the bottom bar's Menu instead.
+  if (!phone) {
+    const toggle = header.getByRole("button", { name: t("Afficher ou masquer le menu", "Show or hide the menu") });
+    await toggle.click();
     const collapsed = await page.locator("[data-slot='sidebar'][data-state='collapsed']").count();
     await toggle.click();
     log(`${size}: sidebar toggle ${collapsed > 0 ? "collapsed and reopened the sidebar" : "did not collapse the sidebar"}`);

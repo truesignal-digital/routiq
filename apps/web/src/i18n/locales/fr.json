@@ -249,7 +249,6 @@
     },
     "eyebrow": "Parc opérationnel",
     "title": "Actifs",
-    "subtitle": "Suivez chaque véhicule, de son enregistrement à sa mise hors service.",
     "searchLabel": "Rechercher dans les actifs",
     "searchPlaceholder": "Code, plaque ou modèle…",
     "filterLabel": "Filtrer les actifs",
@@ -351,7 +350,6 @@
       "chassisNumber": "Numéro de châssis",
       "acquisitionDate": "Date d'acquisition",
       "acquisitionAmount": "Montant d'acquisition (FCFA)",
-      "description": "Recopiez les papiers. Seuls le code, la classe et l'agence sont nécessaires maintenant.",
       "sections": {
         "identity": "Identité",
         "vehicle": "Plaque et marque",
@@ -485,7 +483,6 @@
     "import": {
       "action": "Importer",
       "title": "Importer des véhicules",
-      "description": "Enregistrez plusieurs véhicules à partir d'un fichier CSV. Chaque ligne passe par le même enregistrement que le formulaire.",
       "back": "Retour à la liste",
       "template": {
         "title": "Modèle de fichier",
@@ -948,8 +945,6 @@
       "branchUnknown": "L'agence d'origine"
     },
     "page": {
-      "description": "Toutes les recettes et dépenses.",
-      "descriptionOwn": "Les dépenses que vous avez enregistrées.",
       "tabs": {
         "label": "Sections de l’argent",
         "overview": "Vue d'ensemble",
@@ -1046,7 +1041,6 @@
     },
     "suppliers": {
       "title": "Dépenses par fournisseur, {month}",
-      "description": "Dépenses comptabilisées du mois, annulations déduites. Ouvrez une ligne pour voir ses écritures.",
       "monthLabel": "Mois",
       "monthPrev": "Mois précédent",
       "monthNext": "Mois suivant",
@@ -1083,7 +1077,6 @@
     }
   },
   "dataTable": {
-    "rowCount": "{count, plural, one {# ligne chargée} other {# lignes chargées}}",
     "selectedCount": "{count, plural, one {# ligne sélectionnée} other {# lignes sélectionnées}}",
     "selectAll": "Tout sélectionner",
     "selectRow": "Sélectionner la ligne",
@@ -1100,9 +1093,6 @@
     "previousPage": "Aller à la page précédente",
     "nextPage": "Aller à la page suivante",
     "lastPage": "Aller à la dernière page",
-    "viewer": {
-      "close": "Fermer"
-    },
     "page": "Page {page}",
     "actions": "Actions"
   },
@@ -1384,7 +1374,6 @@
       "pendingEntries": "{count, plural, one {# ligne en attente d'approbation} other {# lignes en attente d'approbation}}"
     },
     "record": {
-      "subtitle": "Reprenez la feuille de route papier de haut en bas. Tout ce qui n'y figure pas peut rester vide.",
       "templateLegend": "Type de fiche",
       "sections": {
         "references": "Références",
@@ -1549,7 +1538,6 @@
         "loss": "Perte"
       }
     },
-    "subtitle": "Chaque activité de votre flotte, du départ à la clôture.",
     "metrics": {
       "thisWeek": "Cette semaine",
       "thisWeekHint": "Démarrage depuis lundi",
@@ -1790,7 +1778,6 @@
         "severityLowered": "Mention critique retirée"
       }
     },
-    "subtitle": "Problèmes signalés et ordres de travail, de la déclaration à la réparation.",
     "metrics": {
       "newProblems": "Nouveaux problèmes",
       "newProblemsHint": "{count, plural, =0 {Aucun critique pour la sécurité} one {# critique pour la sécurité} other {# critiques pour la sécurité}}",
@@ -1869,7 +1856,6 @@
   },
   "stock": {
     "title": "Stock",
-    "subtitle": "Les articles que l'atelier garde en magasin.",
     "page": {
       "tabs": {
         "label": "Sections de la page",
@@ -2681,8 +2667,7 @@
       "relinkHint": "Choisissez l'identifiant avec lequel cette personne se connecte désormais. L'ancien lien reste dans l'historique.",
       "unlinkHint": "{name} garde ses enregistrements, et l'identifiant reste. Le travail prévu pour {name} ne s'affiche plus pour cet identifiant. Le lien reste dans l'historique.",
       "noneFree": "Aucun identifiant n'est libre. Ajoutez d'abord l'utilisateur, dans Utilisateurs."
-    },
-    "lead": "Les personnes avec qui votre flotte travaille : chauffeurs, mécaniciens, équipage. Une personne peut conduire sans se connecter."
+    }
   },
   "users": {
     "title": "Utilisateurs",
@@ -2754,8 +2739,7 @@
         "pinChanged": "Code PIN changé"
       },
       "pinResetBody": "Remettez le nouveau code à {name}. Cette personne choisira le sien à la connexion."
-    },
-    "lead": "Qui peut se connecter, avec quel rôle et dans quelles agences."
+    }
   },
   "branches": {
     "title": "Agences",
@@ -2803,8 +2787,7 @@
       "info": {
         "switched": "Vous consultez : {branch}"
       }
-    },
-    "lead": "Les agences regroupent les véhicules, le personnel et l'argent par site. Chaque utilisateur voit les agences qui lui sont confiées."
+    }
   },
   "provenance": {
     "template": "{code} v{version}",
@@ -4437,7 +4420,6 @@
   },
   "settings": {
     "title": "Paramètres de l'entreprise",
-    "description": "Des règles qui s'appliquent à toute l'entreprise. Seuls la Direction et les Administrateurs peuvent les modifier.",
     "retry": "Réessayer",
     "summary": {
       "title": "Résumé du tableau de bord",
@@ -4522,7 +4504,6 @@
     }
   },
   "dashboard": {
-    "description": "Gagnons-nous de l’argent, qu’est-ce qui a changé, et qu’est-ce qui vous attend ?",
     "loadFailed": "Impossible de charger les chiffres du tableau de bord. Réessayez.",
     "openTab": "Ouvrir l’onglet",
     "tabs": {
@@ -4927,7 +4908,6 @@
   },
   "suppliers": {
     "title": "Fournisseurs",
-    "lead": "Les garages, stations-service et vendeurs de pièces que l'entreprise paie. Les dépenses et le carburant choisissent leur fournisseur dans cette liste.",
     "searchPlaceholder": "Rechercher un nom",
     "showInactive": "Afficher les fournisseurs inactifs",
     "loading": "Chargement des fournisseurs…",

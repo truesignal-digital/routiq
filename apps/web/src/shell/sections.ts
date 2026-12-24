@@ -124,13 +124,17 @@ export function visibleSections(
   role: Role | undefined,
   enabledModules: readonly ModuleCode[] | undefined,
 ): ShellSection[] {
-  return allSections().filter((section) => {
+  const rows = allSections().filter((section) => {
     if (section.module !== undefined && !(enabledModules?.includes(section.module) ?? false)) {
       return false;
     }
     if (section.reads === undefined) return true;
     return role !== undefined && enabledModules !== undefined && section.reads(role, enabledModules);
   });
+  // role-config: the workshop's own page is the technician's first page, so a
+  // Home row would only lead back to it (`roleLanding`).
+  const opensOnWorkshop = role === "TECHNICIAN" && rows.some((section) => section.key === "maintenance");
+  return opensOnWorkshop ? rows.filter((section) => section.key !== "home") : rows;
 }
 
 export interface SectionGroup {

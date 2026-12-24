@@ -203,13 +203,11 @@ export function MovementsTable({
   valueShown,
   emptyState,
   loadMore,
-  showRowCount = true,
 }: {
   rows: StockLedgerItem[];
   valueShown: boolean;
   emptyState: ReactNode;
   loadMore?: NonNullable<DataTableProps<StockLedgerItem>["loadMore"]>;
-  showRowCount?: boolean;
 }) {
   const [open, setOpen] = useState<string | undefined>(undefined);
   const navigate = useNavigate();
@@ -227,7 +225,6 @@ export function MovementsTable({
           const source = movementSource(row, me);
           if (source !== undefined) void navigate(source);
         }}
-        showRowCount={showRowCount}
         {...(loadMore === undefined ? {} : { loadMore })}
         emptyState={emptyState}
       />

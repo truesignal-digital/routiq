@@ -111,7 +111,6 @@ function DashboardPage() {
   return (
     <ModulePage
       title={t("home.title")}
-      description={t("dashboard.description")}
       tabsLabel={t("dashboard.tabs.label")}
       tabs={tabs}
       active={activeDashboardTab(pathname)}
@@ -348,7 +347,6 @@ function RecentEntries({ onOpenEntry }: { onOpenEntry: (entryId: string) => void
           <DataTable
             columns={columns}
             data={entries}
-            showRowCount={false}
             primaryColumn={{ columnId: "entryNumber" }}
             onRowClick={(entry) => onOpenEntry(entry.id)}
             emptyState={

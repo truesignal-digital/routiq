@@ -5,7 +5,7 @@ import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "../i18n/index.js";
 import { THEME_STORAGE_KEY, initTheme } from "../lib/theme.js";
-import { ThemeToggle, ThemeToggleMenu } from "./theme-toggle.js";
+import { ThemeToggle } from "./theme-toggle.js";
 
 /** jsdom evaluates no media queries; the OS preference is driven explicitly. */
 function stubSystemPreference(prefersDark: boolean) {
@@ -99,24 +99,5 @@ describe("ThemeToggle", () => {
       "Comme le téléphone",
     ]);
     expect(screen.getByRole("group").getAttribute("aria-label")).toBe("Apparence");
-  });
-});
-
-describe("ThemeToggleMenu", () => {
-  it("labels its icon trigger and keeps a 44px touch target", () => {
-    renderToggle(<ThemeToggleMenu />);
-
-    const trigger = screen.getByRole("button", { name: "Appearance" });
-    expect(trigger.className).toContain("size-11");
-  });
-
-  it("picks a mode from the menu", async () => {
-    renderToggle(<ThemeToggleMenu />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Appearance" }));
-    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Dark" }));
-
-    expect(document.documentElement.classList.contains("dark")).toBe(true);
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
   });
 });

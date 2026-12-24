@@ -107,5 +107,5 @@ function MonthTable({
       cell: ({ row }) => <span className="tabular-nums">{row.original.valueText}</span>,
     },
   ];
-  return <DataTable columns={tableColumns} data={[...columns].reverse()} getRowId={(row) => row.key} showRowCount={false} />;
+  return <DataTable columns={tableColumns} data={[...columns].reverse()} getRowId={(row) => row.key} />;
 }

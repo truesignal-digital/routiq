@@ -107,7 +107,6 @@ export function FinanceSuppliersScreen() {
           <h2 className="text-lg font-semibold">
             {t("finance.suppliers.title", { month: formatMonth(month, locale) })}
           </h2>
-          <p className="text-sm text-muted-foreground">{t("finance.suppliers.description")}</p>
         </div>
         <div className="flex items-center" role="group" aria-label={t("finance.suppliers.monthLabel")}>
           <Button

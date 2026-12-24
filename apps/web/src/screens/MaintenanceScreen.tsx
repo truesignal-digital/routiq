@@ -209,7 +209,6 @@ export function MaintenanceScreen() {
   return (
     <ModulePage
       title={t("maintenance.title")}
-      description={t("maintenance.subtitle")}
       tabsLabel={t("maintenance.page.tabs.label")}
       tabs={tabs}
       active={tab}

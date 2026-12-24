@@ -159,7 +159,6 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
     <PageContainer>
       <PageHeader
         title={t("suppliers.title")}
-        description={t("suppliers.lead")}
         actions={
           canRegister ? (
             <Button type="button" onClick={() => setRegistering(true)}>

@@ -158,7 +158,6 @@ export function ImportVehiclesScreen() {
     <PageContainer>
       <PageHeader
         title={t("assets.import.title")}
-        description={t("assets.import.description")}
         actions={
           <Link to="/assets" className={buttonVariants({ variant: "outline" })}>
             {t("assets.import.back")}

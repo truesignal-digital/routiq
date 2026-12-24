@@ -293,7 +293,7 @@ async function loginThroughUi(page: Page, state: SlotState, account: DemoAccount
 
 /**
  * The app's sidebar navigation, opened first when it is collapsed (phone widths
- * hide it behind the menu button). Flows reach sidebar links through this so
+ * hide it behind the bottom bar's Menu). Flows reach sidebar links through this so
  * they pass at every viewport.
  */
 export async function openSidebar(page: Page): Promise<Locator> {
@@ -302,7 +302,11 @@ export async function openSidebar(page: Page): Promise<Locator> {
   await page.locator("[data-slot='sidebar-inset'][aria-busy='true']").waitFor({ state: "detached", timeout: 30_000 });
   const nav = page.getByRole("navigation", { name: "Navigation" });
   if (await nav.isVisible().catch(() => false)) return nav;
-  await page.getByRole("button", { name: /Afficher ou masquer le menu|Show or hide the menu/ }).first().click();
+  const phone = (page.viewportSize()?.width ?? 1440) < 768;
+  await page
+    .getByRole("button", phone ? { name: "Menu", exact: true } : { name: /Afficher ou masquer le menu|Show or hide the menu/ })
+    .first()
+    .click();
   await nav.waitFor({ state: "visible", timeout: 10_000 });
   return nav;
 }
