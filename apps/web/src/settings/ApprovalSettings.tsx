@@ -164,8 +164,8 @@ export function ApprovalSettings({ client = commandClient }: { client?: CommandC
         <h2 id={headingId} className="text-lg font-semibold">
           {t("settings.approvals.title")}
         </h2>
-        {data !== undefined && recording !== null && ceiling !== null && (
-          <Button className="shrink-0" onClick={() => setEditing(true)}>
+        {(isPending || (recording !== null && ceiling !== null)) && (
+          <Button className="shrink-0" disabled={isPending} onClick={() => setEditing(true)}>
             {label("update-approval-threshold")}
           </Button>
         )}

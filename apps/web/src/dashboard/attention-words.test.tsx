@@ -80,4 +80,44 @@ describe("To do words", () => {
     expect(item.title).toBe("3 expenses to approve");
     expect(plain(String(item.detail))).toBe("2 410 000 FCFA · oldest since 24 December 2026");
   });
+
+  it("names the one record that waits for a yes, and opens it", async () => {
+    const row: TodoRow = {
+      code: "WORK_ORDERS_TO_APPROVE",
+      severity: "WARNING",
+      link: { kind: "work_order", id: "wo1", number: null },
+      asset: { id: "a3", assetCode: "VH003" },
+      branchId: "b1",
+      since: "2026-12-22T08:00:00.000Z",
+      params: { count: 1, days: 2, description: "Replace the clutch", amountMinor: 400_000, currency: "XAF" },
+    };
+    const item = todoItem(row, i18n.t.bind(i18n), "en");
+    expect(item.title).toBe("Work order to approve: VH003");
+    expect(plain(String(item.detail))).toBe("Replace the clutch · 400 000 FCFA · 22 December 2026");
+    expect(item.action).toEqual({ label: "See", to: "/assets/a3/maintenance", search: { panel: "work_order:wo1" } });
+  });
+
+  it.each([
+    ["WORK_ORDERS_TO_APPROVE", "work_orders_to_approve", "3 work orders to approve", "3 ordres de travail à approuver"],
+    ["REPAIRS_TO_APPROVE", "work_orders_to_approve", "3 finished repairs to approve", "3 réparations terminées à approuver"],
+    ["PURCHASE_ORDERS_TO_APPROVE", "purchase_orders", "3 purchase orders to approve", "3 bons de commande à approuver"],
+    ["TRANSFERS_TO_APPROVE", "transfer_orders", "3 transfers to approve", "3 transferts à approuver"],
+    ["COUNTS_TO_APPROVE", "stock_counts", "3 store counts to approve", "3 inventaires à approuver"],
+  ] as const)("counts several %s and opens their list across every branch", async (code, kind, english, french) => {
+    const row: TodoRow = {
+      code,
+      severity: "WARNING",
+      link: { kind, id: null, number: null },
+      asset: null,
+      branchId: null,
+      since: "2026-12-22T08:00:00.000Z",
+      params: { count: 3, days: 2 },
+    };
+    const item = todoItem(row, i18n.t.bind(i18n), "en");
+    expect(item.title).toBe(english);
+    expect(item.action).toMatchObject({ search: { branch: "all" } });
+    await i18n.changeLanguage("fr-CM");
+    expect(plain(String(todoItem(row, i18n.t.bind(i18n), "fr-CM").title))).toBe(french);
+    await i18n.changeLanguage("en");
+  });
 });

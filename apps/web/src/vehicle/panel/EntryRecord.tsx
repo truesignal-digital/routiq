@@ -9,7 +9,7 @@ import { RecordEntryForm } from "@/finance/RecordEntryForm.js";
 import { RecordText } from "@/components/record-number";
 import { SheetTitle } from "@/components/ui/sheet";
 import { useEntry } from "@/finance/useEntry.js";
-import { formatDate, formatDateTime, formatMoney, localizedLabel, notRecorded } from "@/lib/format.js";
+import { formatDate, formatDateTime, formatMoney, formatMonth, localizedLabel, notRecorded, startOfSentence } from "@/lib/format.js";
 import { useVehicle, type PanelForm } from "../context.js";
 import { entrySteps, missingReceipt } from "../flow.js";
 import { DetailHeader, DetailSection, FactList, LinkButton, Note } from "../parts.js";
@@ -203,7 +203,9 @@ export function EntryRecord({ id, form }: { id: string; form: PanelForm | undefi
             [t("vehicle.panel.recordedBy"), recorder],
             [
               t("vehicle.panel.postingPeriod"),
-              entry.postingPeriodCode ?? t("vehicle.panel.notPosted"),
+              entry.postingPeriodCode === null
+                ? t("vehicle.panel.notPosted")
+                : startOfSentence(formatMonth(entry.postingPeriodCode, locale), locale),
             ],
             ...(entry.reversesEntryId === null
               ? []

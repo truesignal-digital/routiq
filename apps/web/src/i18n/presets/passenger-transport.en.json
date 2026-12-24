@@ -331,11 +331,6 @@
         "ON_TRIP": "On a trip",
         "AVAILABLE": "Available, no trip"
       }
-    },
-    "summary": {
-      "money": {
-        "notEnoughTrips": "{window, select, lastMonth {In {month}, only {closed, number} of {total, plural, one {# trip was} other {# trips were}} closed, so it is too early to give a profit.} other {So far in {month}, only {closed, number} of {total, plural, one {# trip is} other {# trips are}} closed, so it is too early to give a profit.}}"
-      }
     }
   },
   "nextStep": {

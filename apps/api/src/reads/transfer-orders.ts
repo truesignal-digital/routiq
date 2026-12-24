@@ -113,6 +113,8 @@ end)`;
 /** Not finished: waiting for a decision, to be dispatched, or with units still between the stores. */
 export const openTransferSql = sql`${statusSql} in ('WAITING_APPROVAL', 'APPROVED', 'IN_TRANSIT')`;
 
+export const transferStatusSql = (status: TransferOrderStatus) => sql`${statusSql} = ${status}`;
+
 export function transferQuery(tx: TenantTx) {
   return tx
     .select({
@@ -225,7 +227,7 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
 
       return read(async (tx) => {
         const conditions: SQL[] = [eq(transferOrders.workspaceId, auth.workspaceId), transferInScope(auth, branchId)];
-        if (status !== undefined) conditions.push(sql`${statusSql} = ${status}`);
+        if (status !== undefined) conditions.push(transferStatusSql(status));
         if (decoded !== undefined) {
           conditions.push(
             sql`(${transferOrders.createdAt}, ${transferOrders.id}) < (${decoded.value}::timestamptz, ${decoded.id}::uuid)`,

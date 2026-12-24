@@ -832,8 +832,8 @@ function DataTableRowPanel<TData>({
 }
 
 /**
- * One phone list row: two lines, divided from its neighbours by a 1 px line, no
- * card border. Each slot takes the columns that declared its role, in column
+ * One phone list row: a title that may take two lines and one line of facts,
+ * divided from its neighbours by a 1 px line, no card border. Each slot takes the columns that declared its role, in column
  * order unless a column sets `phoneOrder`, so every list on a phone reads the
  * same way.
  */
@@ -885,7 +885,7 @@ function DataTablePhoneRow<TData>({
       */}
       <div data-slot="data-table-row-body" className="flex min-w-0 flex-1 items-center gap-3">
         <div data-slot="data-table-row-main" className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div data-slot="data-table-row-title" className="min-w-0 truncate text-sm font-semibold">
+          <div data-slot="data-table-row-title" className="line-clamp-2 min-w-0 text-sm font-semibold wrap-break-word">
             {title.map(({ cell, content }) => (
               <span key={cell.id}>{renderCell(cell, content)}</span>
             ))}

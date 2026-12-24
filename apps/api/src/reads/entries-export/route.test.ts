@@ -442,6 +442,19 @@ describe("GET /v1/finance/entries/export (#429)", () => {
     expect(checkFigures(before.file, FR).books_).toEqual([]);
   });
 
+  it("names the days of one whole month as that month", async () => {
+    const [year, month] = current.split("-").map(Number) as [number, number];
+    const last = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+    const days = await exported(director.token, `economicFrom=${current}-01&economicTo=${last}`);
+    const named = await exported(director.token, `economicMonth=${current}`);
+    expect(days.disposition).toContain(`-ecritures-${current}.xlsx`);
+    expect(days.disposition).toBe(named.disposition);
+    expect(checkFigures(days.file, FR).check.get("B4")?.value).toBe(checkFigures(named.file, FR).check.get("B4")?.value);
+
+    const part = await exported(director.token, `economicFrom=${current}-02&economicTo=${last}`);
+    expect(part.disposition).not.toBe(named.disposition);
+  });
+
   it("refuses above the row limit with a stable code", async () => {
     const small = buildServer({ db: ctx.runtimeDb, authDb: ctx.db, logger: false, entryExportRowLimit: 2 });
     await small.ready();

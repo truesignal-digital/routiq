@@ -2,7 +2,7 @@ import { openSidebar, type DriveScript } from "../browser.js";
 
 /**
  * Administrators change the company settings too (#711, ADR-0013). Opens
- * Company settings from the sidebar, checks the page says who may change it,
+ * Company settings from the sidebar, checks the page says the rule in words,
  * moves the "Counts at once up to" threshold, checks the company's band moved
  * (GET /v1/approval-thresholds) and the last change names the caller, then
  * puts 100 000 back. Writes two update-approval-threshold commands.
@@ -33,18 +33,12 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
   await page.waitForURL((url) => url.pathname === "/more/company");
   const approvals = page.getByRole("region", { name: t("Approbations", "Approvals"), exact: true });
   await approvals.waitFor();
-  const who = page.getByText(
-    t(
-      "Des règles qui s'appliquent à toute l'entreprise. Seuls la Direction et les Administrateurs peuvent les modifier.",
-      "Rules that apply to everyone in the company. Only the Director and Administrators can change them.",
-    ),
-    { exact: true },
-  );
-  await who.waitFor();
+  const rule = approvals.getByRole("list", { name: t("Dépenses et recettes", "Expenses and revenue"), exact: true });
+  await rule.waitFor();
   await quiet();
   await shot("company-settings", {
-    caption: `${account.displayName}, an Administrator for one branch, opens Company settings: the Director and Administrators can change these rules`,
-    highlight: who,
+    caption: `${account.displayName}, an Administrator for one branch, opens Company settings: who approves what, in words`,
+    highlight: rule,
   });
 
   const setRecording = async (amount: string) => {

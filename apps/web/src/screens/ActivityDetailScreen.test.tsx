@@ -397,7 +397,7 @@ describe("the trip's status block (#662)", () => {
     renderScreen();
 
     const block = statusBlock() as HTMLElement;
-    expect(block.textContent).toContain("Closed, but 2 things are missing");
+    expect(block.textContent).toContain("2 things are missing");
     expect(within(block).getByText("No crew recorded")).toBeTruthy();
     expect(within(block).getByText("No revenue attributed")).toBeTruthy();
     await userEvent.click(within(block).getByRole("button", { name: "Complete the activity" }));
@@ -456,10 +456,34 @@ describe("the trip's Overview (#662)", () => {
 
     expect(sectionTitles()).toEqual(["Vehicle and crew", "Job", "Planned vs actual"]);
     expect(screen.getByText("Amadou Bello")).toBeTruthy();
-    expect(screen.getByText("Meter at departure").nextElementSibling?.textContent).toMatch(/^128,400 km$/);
-    expect(screen.getByText("Meter at arrival").nextElementSibling?.textContent).toMatch(/^128,880 km$/);
+    expect(screen.getByText("Km at departure").nextElementSibling?.textContent).toMatch(/^128,400 km$/);
+    expect(screen.getByText("Km at arrival").nextElementSibling?.textContent).toMatch(/^128,880 km$/);
     expect(screen.getByText("Ciment en sacs, chargement à l'usine.")).toBeTruthy();
     expect(screen.getByText("Customer reference").nextElementSibling?.textContent).toBe("BC-8842");
+  });
+
+  it("shows the newest km reading taken on the way, until the arrival is read", () => {
+    const [departure, arrival] = fullHaulage().readings;
+    const along = (id: string, value: number, observedAt: string) => ({
+      ...departure!,
+      id,
+      value,
+      observedAt,
+      source: "MANUAL" as const,
+    });
+    const onTheWay = [
+      along("00000000-0000-4000-8000-000000000093", 128_700, "2026-07-18T12:00:00.000Z"),
+      along("00000000-0000-4000-8000-000000000094", 128_550, "2026-07-18T09:00:00.000Z"),
+    ];
+    showing({ ...fullHaulage(), readings: [departure!, ...onTheWay] });
+    const view = renderScreen();
+    expect(screen.getByText("Last km reading").nextElementSibling?.textContent).toMatch(/^128,700 km · 18 July 2026/);
+    expect(screen.getByText("Km at arrival").nextElementSibling?.textContent).toBe("Not recorded");
+
+    view.unmount();
+    showing({ ...fullHaulage(), readings: [departure!, ...onTheWay, arrival!] });
+    renderScreen();
+    expect(screen.queryByText("Last km reading")).toBeNull();
   });
 
   it("says Not recorded for what a bare open journey lacks", () => {
@@ -467,7 +491,7 @@ describe("the trip's Overview (#662)", () => {
     renderScreen();
 
     expect(screen.getByText("Ended").nextElementSibling?.textContent).toBe("Not recorded");
-    for (const label of ["Crew", "Meter at departure", "Customer", "Notes"]) {
+    for (const label of ["Crew", "Km at departure", "Customer", "Notes"]) {
       expect(screen.getByText(label).nextElementSibling?.textContent, label).toBe("Not recorded");
     }
   });

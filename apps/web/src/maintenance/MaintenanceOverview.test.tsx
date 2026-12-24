@@ -163,7 +163,6 @@ describe("Maintenance › Overview (#665)", () => {
     });
     await screen.findByText("4 repairs in the last 90 days");
     expect(screen.queryByText(/^Repair time and cost/)).toBeNull();
-    expect(container.querySelector("[data-slot=overview-summary]")).toBeNull();
     expect(screen.queryByRole("button", { name: "Show summary" })).toBeNull();
     // The vehicle off the road is named by its tile.
     expect(screen.getByText("VH003 · since 1 October 2026")).toBeTruthy();

@@ -556,12 +556,12 @@ describe("applyPresetVocabulary", () => {
 // gender is unknown, so no participle agrees with it.
 describe("French counts and document words", () => {
   const fleets = [
-    [undefined, "véhicule", "activité", "aucune activité"],
-    ["TRUCKING", "camion", "trajet", "aucun trajet"],
-    ["PASSENGER_TRANSPORT", "véhicule", "voyage", "aucun voyage"],
+    [undefined, "véhicule"],
+    ["TRUCKING", "camion"],
+    ["PASSENGER_TRANSPORT", "véhicule"],
   ] as const;
 
-  for (const [preset, vehicle, trip, noTrip] of fleets) {
+  for (const [preset, vehicle] of fleets) {
     it(`keeps a count of 0 singular (${preset ?? "base"})`, () => {
       const instance = freshInstance();
       if (preset !== undefined) applyPresetVocabulary(instance, preset);
@@ -569,12 +569,6 @@ describe("French counts and document words", () => {
 
       expect(t("assets.overview.km.some", { known: 0, total: 6, missing: 2 })).toContain(`pour 0 ${vehicle} sur 6 :`);
       expect(t("assets.overview.km.some", { known: 4, total: 6, missing: 2 })).toContain(`pour 4 ${vehicle}s sur 6 :`);
-      expect(
-        t("overview.summary.money.notEnoughTrips", { window: "lastMonth", month: "octobre", total: 5, closed: 0 }),
-      ).toContain(`${noTrip} sur 5 n’a été clôturé`);
-      expect(
-        t("overview.summary.money.notEnoughTrips", { window: "current", month: "novembre", total: 5, closed: 3 }),
-      ).toContain(`3 ${trip}s sur 5 sont clôturé`);
     });
   }
 

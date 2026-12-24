@@ -1,8 +1,9 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { francs, readAs } from "../arrange.js";
+import { readAs } from "../arrange.js";
 import type { DriveScript } from "../browser.js";
 import { apiEntries, listedEntryNumbers, type ListedEntry } from "../entries.js";
+import { readResult } from "../money.js";
 import { REPO_ROOT } from "../slot.js";
 import { checkXlsx, downloadExport, exportDir } from "../xlsx.js";
 
@@ -15,9 +16,9 @@ import { checkXlsx, downloadExport, exportDir } from "../xlsx.js";
  * API's books view, the file name.
  * Totals: where the role has the Money Overview (MONEY_OVERVIEW_READER_ROLES),
  * GET /v1/finance/overview, read through the web app's /v1 proxy like the
- * screen's own read, must answer 200; the expenses and revenue tiles are read
- * off the screen, must equal it, and the month file's Check B11/B12 must equal
- * the tiles. A tile that never shows fails.
+ * screen's own read, must answer 200; the expenses and revenue are read off the
+ * Result card, must equal it, and the month file's Check B11/B12 must equal
+ * them. A card that never shows fails.
  * Every other file's B11/B12 must equal the posted rows of the API's books view
  * for the same query. A cashier's file must name the cashier's branch in Check B5
  * and hold only entries the director's list places in that branch.
@@ -64,24 +65,17 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
   let tiles: Totals | undefined;
   if (overview !== undefined) {
     await nav("/finance");
-    const tile = (metric: string) => page.locator(`[data-metric='${metric}'] [data-slot='metric-value']`).first();
-    const shown = await tile("expenses").waitFor({ timeout: 10_000 }).then(
-      () => true,
-      () => false,
-    );
-    if (!shown) {
-      wrong.push(`the Money Overview expenses tile never showed at ${width}px, though GET /v1/finance/overview answered 200`);
-    } else {
-      await quiet();
-      const expenseText = (await tile("expenses").textContent()) ?? "";
-      const revenueText = (await tile("revenue").textContent()) ?? "";
-      tiles = { expense: francs(expenseText), revenue: francs(revenueText) };
-      log(`Money Overview tiles read "${expenseText}" / "${revenueText}" → expenses ${tiles.expense}, revenue ${tiles.revenue}`);
-      if (tiles.expense !== overview.period.expenseMinor || tiles.revenue !== overview.period.revenueMinor) {
-        wrong.push(`Overview tiles show ${tiles.expense}/${tiles.revenue}, GET /v1/finance/overview says ${overview.period.expenseMinor}/${overview.period.revenueMinor}`);
-      }
-      await shot("overview-tiles", { caption: `Money Overview this month: ${fcfa(tiles.expense)} expenses, ${fcfa(tiles.revenue)} revenue`, highlight: tile("expenses") });
+    await quiet();
+    const shown = await readResult(page, t);
+    tiles = { expense: shown.expenseMinor, revenue: shown.revenueMinor };
+    log(`the Result card on Money says expenses ${tiles.expense}, revenue ${tiles.revenue}`);
+    if (tiles.expense !== overview.period.expenseMinor || tiles.revenue !== overview.period.revenueMinor) {
+      wrong.push(`the Result card shows ${tiles.expense}/${tiles.revenue}, GET /v1/finance/overview says ${overview.period.expenseMinor}/${overview.period.revenueMinor}`);
     }
+    await shot("money-result", {
+      caption: `Money this month: ${fcfa(tiles.expense)} expenses, ${fcfa(tiles.revenue)} revenue`,
+      highlight: page.locator("[data-slot='money-result']"),
+    });
   }
 
   const ledgerTotals = (entries: Entry[]): Totals => {
@@ -136,7 +130,7 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
       `file: ${report.entriesRows} entries rows (screen ${screenRows ?? "n/a on phone"}, API ${listed.length}), ${report.booksRows} books rows (API ${bookRows}); ` +
         `Check B5 ${report.check.B5?.value} B11 ${report.check.B11?.value} B12 ${report.check.B12?.value} B13 ${report.check.B13?.value}; recomputed ${JSON.stringify(report.recomputed)}`,
     );
-    log(`expected B11/B12 ${totals.expense}/${totals.revenue} from ${screenTotals === undefined ? "the API books view's posted rows" : "the Overview tiles"}; API books view's posted rows ${fromApi.expense}/${fromApi.revenue}`);
+    log(`expected B11/B12 ${totals.expense}/${totals.revenue} from ${screenTotals === undefined ? "the API books view's posted rows" : "the Result card"}; API books view's posted rows ${fromApi.expense}/${fromApi.revenue}`);
     if (report.entriesRows !== listed.length) wrong.push(`${got.suggested}: ${report.entriesRows} entries rows, API ${listed.length}`);
     for (const failure of report.failures) wrong.push(`${got.suggested}: ${failure}`);
     const fileOk = report.failures.length === 0 && report.entriesRows === listed.length;

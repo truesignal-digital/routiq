@@ -858,8 +858,10 @@
       "statusOpen": "Open",
       "statusLocked": "Closed since {date}",
       "entryCount": "{count, plural, one {# entry} other {# entries}}",
+      "lockTitle": "Close {month}?",
       "lockExplanation": "Entries already counted in this month can no longer change. A late entry dated in this month counts in the current month and keeps its date.",
       "lockCurrentExplanation": "Entries already counted in this month can no longer change, and entries dated this month can't count until it is opened again.",
+      "reopenTitle": "Open {month} again?",
       "reopenExplanation": "The month takes entries again: entries that were waiting can be approved, and counted entries can be cancelled.",
       "reasonLabel": "Why open it again?",
       "reasonPlaceholder": "Example: a fuel receipt from this month arrived late",
@@ -1122,10 +1124,10 @@
         "branchOnly": "Only the entries of your branches on this activity."
       },
       "status": {
-        "openFollow": "Close it when it is back; gaps are flagged, never invented.",
-        "gaps": "{count, plural, one {Closed, but # thing is missing} other {Closed, but # things are missing}}",
-        "gapsFollow": "Its profit can't be trusted until they are added: reopen it, add them, close it again.",
-        "gapsManager": "Its profit can't be trusted until they are added; a manager reopens it.",
+        "openFollow": "Close it when the truck is back.",
+        "gaps": "{count, plural, one {# thing is missing} other {# things are missing}}",
+        "gapsFollow": "The profit is not complete without them. Open it again, add them, then close it.",
+        "gapsManager": "The profit is not complete without them. A manager can open it again to add them.",
         "complete": "Complete the activity"
       },
       "sections": {
@@ -1134,8 +1136,9 @@
       },
       "truck": "Vehicle",
       "crew": "Crew",
-      "startKm": "Meter at departure",
-      "endKm": "Meter at arrival",
+      "startKm": "Km at departure",
+      "lastKm": "Last km reading",
+      "endKm": "Km at arrival",
       "type": "Type",
       "customer": "Customer",
       "clientReferenceLabel": "Customer reference",
@@ -1143,6 +1146,7 @@
       "routeValue": "{from} → {to}",
       "notes": "Notes",
       "readingValue": "{value, number} {unit}",
+      "readingOnDay": "{reading} · {date}",
       "moneyBox": {
         "revenue": "Revenue",
         "expenses": "Expenses"
@@ -1155,7 +1159,7 @@
     },
     "actions": {
       "choose": "Choose",
-      "closeHint": "Anything missing is flagged on the record, never invented.",
+      "closeHint": "You can close even if something is missing: the app will say what.",
       "endedAt": "End date and time",
       "endedAtOptional": "End date and time (optional)",
       "note": "Note (optional)",
@@ -4174,24 +4178,6 @@
   "settings": {
     "title": "Company settings",
     "retry": "Try again",
-    "summary": {
-      "title": "Dashboard summary",
-      "description": "When the summary shows on the Dashboard and every Overview. It also shows when something big changes, except under Never.",
-      "loading": "Loading the Dashboard summary setting",
-      "loadFailed": "The Dashboard summary setting could not be loaded.",
-      "closable": "Each person can still close it.",
-      "schedule": {
-        "MONDAY_AND_MONTH_START": "Every Monday and on the 1st of the month",
-        "MONDAY": "Every Monday",
-        "MONTH_START": "On the 1st of the month only",
-        "NEVER": "Never: tiles only"
-      },
-      "form": {
-        "description": "Applies to everyone in the company, from the next visit on.",
-        "now": "Now",
-        "field": "Show the summary"
-      }
-    },
     "approvals": {
       "title": "Approvals",
       "loading": "Loading the approval rules",
@@ -4240,8 +4226,7 @@
     },
     "notify": {
       "success": {
-        "thresholdsSaved": "Approval thresholds saved",
-        "summaryScheduleSaved": "Dashboard summary saved"
+        "thresholdsSaved": "Approval thresholds saved"
       }
     }
   },
@@ -4299,8 +4284,38 @@
           "detail": "Expires on {date}",
           "action": "Renew"
         },
+        "WORK_ORDERS_TO_APPROVE": {
+          "titleOne": "Work order to approve: {asset}",
+          "title": "{count, plural, one {# work order} other {# work orders}} to approve",
+          "detailOne": "{description} · {amount} · {since}",
+          "detail": "{amount} · oldest since {since}"
+        },
+        "REPAIRS_TO_APPROVE": {
+          "titleOne": "Finished repair to approve: {asset}",
+          "title": "{count, plural, one {# finished repair} other {# finished repairs}} to approve",
+          "detailOne": "{description} · {since}",
+          "detail": "Oldest since {since}"
+        },
+        "PURCHASE_ORDERS_TO_APPROVE": {
+          "titleOne": "Purchase order to approve: {supplier}",
+          "title": "{count, plural, one {# purchase order} other {# purchase orders}} to approve",
+          "detailOne": "{amount} · {since}",
+          "detail": "{amount} · oldest since {since}"
+        },
+        "TRANSFERS_TO_APPROVE": {
+          "titleOne": "Transfer to approve: {from} → {to}",
+          "title": "{count, plural, one {# transfer} other {# transfers}} to approve",
+          "detailOne": "Since {since}",
+          "detail": "Oldest since {since}"
+        },
+        "COUNTS_TO_APPROVE": {
+          "titleOne": "Store count to approve: {item}",
+          "title": "{count, plural, one {# store count} other {# store counts}} to approve",
+          "detailOne": "Since {since}",
+          "detail": "Oldest since {since}"
+        },
         "ENTRIES_AWAITING_APPROVAL": {
-          "action": "Review"
+          "action": "See"
         },
         "ENTRIES_EVIDENCE_MISSING": {
           "title": "{count, plural, one {# entry has} other {# entries have}} no receipt",
@@ -4525,42 +4540,6 @@
     },
     "usage": {
       "kmKnown": "Km known for {known, number} of {total, plural, one {# vehicle} other {# vehicles}}"
-    },
-    "summary": {
-      "label": "Summary",
-      "show": "Show summary",
-      "when": "{reason, select, MONDAY {Monday summary} MONTH_START {Start of the month summary} CHANGE {Something changed} other {Summary}} · {date}",
-      "change": {
-        "groundedOne": "{code} has been off the road since {date}.",
-        "groundedMany": "{count, plural, one {# vehicle went off the road in the last 7 days and is still there: {codes}.} other {# vehicles went off the road in the last 7 days and are still there: {codes}.}}",
-        "expensesUp": "{window, select, lastMonth {Expenses are {percent} above {comparisonMonth}.} other {Expenses are {percent} above {comparisonMonth} at the same day.}}"
-      },
-      "money": {
-        "profit": {
-          "AHEAD": "{window, select, lastMonth {In {month}: {result, select, loss {a loss of {amount}} other {a profit of {amount}}} on {revenue} revenue, {change} better than {comparisonMonth}.} other {So far in {month}: {result, select, loss {a loss of {amount}} other {a profit of {amount}}} on {revenue} revenue, {change} better than {comparisonMonth} at the same day.}}",
-          "BEHIND": "{window, select, lastMonth {In {month}: {result, select, loss {a loss of {amount}} other {a profit of {amount}}} on {revenue} revenue, {change} worse than {comparisonMonth}.} other {So far in {month}: {result, select, loss {a loss of {amount}} other {a profit of {amount}}} on {revenue} revenue, {change} worse than {comparisonMonth} at the same day.}}",
-          "FLAT": "{window, select, lastMonth {In {month}: {result, select, loss {a loss of {amount}} other {a profit of {amount}}} on {revenue} revenue, about the same as {comparisonMonth}.} other {So far in {month}: {result, select, loss {a loss of {amount}} other {a profit of {amount}}} on {revenue} revenue, about the same as {comparisonMonth} at the same day.}}",
-          "FIRST_MONTH": "{window, select, lastMonth {In {month}: {result, select, loss {a loss of {amount}} other {a profit of {amount}}} on {revenue} revenue. It was the first month in ROUTIQ, so there is nothing to compare it with.} other {So far in {month}: {result, select, loss {a loss of {amount}} other {a profit of {amount}}} on {revenue} revenue. It is the first month in ROUTIQ, so there is nothing to compare it with yet.}}"
-        },
-        "expenses": {
-          "AHEAD": "{window, select, lastMonth {In {month}: {amount} of expenses, {change} less than {comparisonMonth}.} other {So far in {month}: {amount} of expenses, {change} less than {comparisonMonth} at the same day.}}",
-          "BEHIND": "{window, select, lastMonth {In {month}: {amount} of expenses, {change} more than {comparisonMonth}.} other {So far in {month}: {amount} of expenses, {change} more than {comparisonMonth} at the same day.}}",
-          "FLAT": "{window, select, lastMonth {In {month}: {amount} of expenses, about the same as {comparisonMonth}.} other {So far in {month}: {amount} of expenses, about the same as {comparisonMonth} at the same day.}}",
-          "FIRST_MONTH": "{window, select, lastMonth {In {month}: {amount} of expenses. It was the first month in ROUTIQ, so there is nothing to compare it with.} other {So far in {month}: {amount} of expenses. It is the first month in ROUTIQ, so there is nothing to compare it with yet.}}"
-        },
-        "badge": {
-          "AHEAD": "Ahead of {comparisonMonth}",
-          "BEHIND": "Behind {comparisonMonth}",
-          "FLAT": "Level with {comparisonMonth}",
-          "NOT_ENOUGH_DATA": "Not enough data yet",
-          "FIRST_MONTH": "First month"
-        },
-        "notEnoughTrips": "{window, select, lastMonth {In {month}, only {closed, number} of {total, plural, one {# activity was} other {# activities were}} closed, so it is too early to give a profit.} other {So far in {month}, only {closed, number} of {total, plural, one {# activity is} other {# activities are}} closed, so it is too early to give a profit.}}",
-        "notEnoughEntries": "{window, select, lastMonth {Nothing was counted for {month}, so there is no result to give.} other {Nothing has been counted for {month} yet, so there is no result to give.}}",
-        "reasonRevenue": "{direction, select, up {Revenue rose by {amount}.} other {Revenue fell by {amount}.}}",
-        "reasonCategory": "{direction, select, up {Spending on {category} rose by {amount}.} other {Spending on {category} fell by {amount}.}}"
-      },
-      "closeLabel": "Close the summary"
     }
   },
   "pin": {

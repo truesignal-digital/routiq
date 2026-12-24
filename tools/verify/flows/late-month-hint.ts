@@ -58,6 +58,7 @@ const flow: DriveScript = async ({ page, account, t, nav, shot, log, apiGet, sta
   await nav("/finance/record");
   const form = page.getByRole("dialog", { name: t("Saisir une écriture", "Record an entry") });
   await form.waitFor();
+  await form.getByText(t("Plus de détails (facultatif)", "More details (optional)")).click();
   const date = form.getByLabel("Date", { exact: true });
 
   const [year, month] = last.split("-");

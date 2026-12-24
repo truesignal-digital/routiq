@@ -36,10 +36,15 @@ export function postedTotals(entries: readonly Entry[]): { revenue: number; expe
   return { revenue, expenses, revenueLines };
 }
 
-/** The carriers' meter at departure and at arrival: the readings the completeness check looks for. */
+/**
+ * The carriers' meter at departure and at arrival, the readings the
+ * completeness check looks for, and the newest one taken along the way until
+ * the arrival is read.
+ */
 export function tripReadings(activity: Pick<ActivityDetail, "segments" | "readings">): {
   start: Reading | undefined;
   end: Reading | undefined;
+  onTheWay: Reading | undefined;
 } {
   const carriers = activity.segments.filter((segment) => segment.role === "PRIMARY" || segment.role === "SUBSTITUTE");
   const live = activity.readings.filter((reading) => reading.supersededById === null);
@@ -47,7 +52,15 @@ export function tripReadings(activity: Pick<ActivityDetail, "segments" | "readin
   const last = carriers[carriers.length - 1];
   const at = (source: Reading["source"], assetId: string | undefined) =>
     live.find((reading) => reading.source === source && reading.assetId === assetId);
-  return { start: at("ACTIVITY_START", first?.assetId), end: at("ACTIVITY_END", last?.assetId) };
+  const start = at("ACTIVITY_START", first?.assetId);
+  const end = at("ACTIVITY_END", last?.assetId);
+  const onTheWay = live
+    .filter((reading) => reading !== start)
+    .reduce<Reading | undefined>(
+      (newest, reading) => (newest === undefined || reading.observedAt > newest.observedAt ? reading : newest),
+      undefined,
+    );
+  return { start, end, onTheWay: end === undefined ? onTheWay : undefined };
 }
 
 /**
@@ -117,7 +130,7 @@ export function TripOverview({
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
-  const { start, end } = tripReadings(activity);
+  const { start, end, onTheWay } = tripReadings(activity);
   const km = (reading: Reading | undefined) =>
     reading === undefined
       ? null
@@ -190,6 +203,15 @@ export function TripOverview({
           }
         />
         <Fact label={t("activities.detail.startKm")} value={km(start)} />
+        {onTheWay !== undefined && (
+          <Fact
+            label={t("activities.detail.lastKm")}
+            value={t("activities.detail.readingOnDay", {
+              reading: km(onTheWay),
+              date: formatDateTime(onTheWay.observedAt, locale),
+            })}
+          />
+        )}
         <Fact label={t("activities.detail.endKm")} value={km(end)} />
       </FactsSection>
 

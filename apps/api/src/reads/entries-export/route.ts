@@ -25,10 +25,10 @@ import {
   principals,
   workspaces,
 } from "../../db/schema.js";
-import { currentBusinessDate } from "../business-date.js";
+import { addDays, currentBusinessDate } from "../business-date.js";
 import { defineRead, ENTRIES_GATE, type ReadTx } from "../define-read.js";
 import { cancelledBySql, cancelsSql, type CancellationRow } from "../entry-cancellation.js";
-import { entryFilterConditions } from "../finance.js";
+import { entryFilterConditions, monthBounds } from "../finance.js";
 import { invalidRequest, ReadRefusal } from "../read-gate.js";
 import { workspaceTimezone } from "../workspace-day.js";
 import { buildWorkbook, type ExportEntry, type ExportHeader, type ExportTotals } from "./workbook.js";
@@ -146,11 +146,21 @@ function describeFilters(
   return parts.length === 0 ? words.check.noFilter : parts.join(" · ");
 }
 
+/** The month a window covers from its first day to its last: the screen sends a month as its two days. */
+function wholeMonth(query: FinancialEntryExportQuery): string | undefined {
+  const { economicFrom: from, economicTo: to } = query;
+  if (from === undefined || to === undefined) return undefined;
+  const month = from.slice(0, 7);
+  const { from: first, to: nextFirst } = monthBounds(month);
+  return from === first && to === addDays(nextFirst, -1) ? month : undefined;
+}
+
 function describePeriod(words: ExportWords, query: FinancialEntryExportQuery): string {
   const parts: string[] = [];
+  const month = query.economicMonth ?? wholeMonth(query);
   if (query.periodCode) parts.push(words.check.postingPeriod(monthName(words, query.periodCode)));
-  if (query.economicMonth) parts.push(words.check.economicMonth(monthName(words, query.economicMonth)));
-  if (query.economicFrom || query.economicTo) {
+  if (month !== undefined) parts.push(words.check.economicMonth(monthName(words, month)));
+  if ((query.economicFrom || query.economicTo) && wholeMonth(query) === undefined) {
     parts.push(
       words.check.economicWindow(
         query.economicFrom ? dayName(words, query.economicFrom) : null,
@@ -313,7 +323,7 @@ async function loadExport(
   const company = workspace?.name ?? "";
   const listSlug = assetCode === null ? words.fileList : fileSlug(assetCode);
   const windowSlug = [query.economicFrom, query.economicTo].filter((day) => day !== undefined).join("-");
-  const periodSlug = query.periodCode ?? query.economicMonth ?? (windowSlug || words.fileAllTime);
+  const periodSlug = query.periodCode ?? query.economicMonth ?? wholeMonth(query) ?? (windowSlug || words.fileAllTime);
   const fileName = [fileSlug(workspace?.slug ?? company), listSlug, fileSlug(periodSlug)]
     .filter((part) => part !== "")
     .join("-");

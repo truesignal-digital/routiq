@@ -5,6 +5,7 @@ import {
   comingUpWaitsOn,
   FLEET_ATTENTION_ROW_LIMIT,
   TODO_CODES,
+  TODO_DECISION_CODES,
   TODO_READER_ROLES,
   TODO_SAFETY_CODES,
   todoQuery,
@@ -41,6 +42,8 @@ import { readableEntrySql } from "./money-scope.js";
 import { entryDecisionSteps, stepsFor } from "./next-step.js";
 import { invalidRequest } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
+import { decisionRows } from "./todo-decisions.js";
+import { clip, daysSince, type Today } from "./todo-facts.js";
 import { dayStartSql, workspaceTimezone } from "./workspace-day.js";
 import { ordinaryEntrySql } from "./entry-kind.js";
 
@@ -68,15 +71,6 @@ function scopeOf(auth: AuthContext) {
     branchIds: auth.branchScope === "ALL" ? ("ALL" as const) : [...auth.branchScope],
   };
 }
-
-interface Today {
-  timezone: string;
-  businessDate: string;
-}
-
-/** Whole business days from an instant to today. */
-const daysSince = (at: Date, today: Today) =>
-  Math.max(0, daysBetween(currentBusinessDate(at, today.timezone), today.businessDate));
 
 /**
  * Grounded vehicles and problems nobody planned, by the truck page's own
@@ -177,8 +171,6 @@ async function maintenanceRows(tx: TenantTx, auth: AuthContext, today: Today): P
   }
   return rows;
 }
-
-const clip = (text: string): string => (text.length > 140 ? `${text.slice(0, 139)}…` : text);
 
 function pick<T extends object, K extends keyof T>(source: T, keys: readonly K[]): Partial<Pick<T, K>> {
   const picked: Partial<Pick<T, K>> = {};
@@ -414,9 +406,9 @@ async function fuelRows(tx: TenantTx, auth: AuthContext, today: Today, tripsOn: 
 }
 
 /**
- * Safety, then money (TODO_SAFETY_CODES, then TODO_MONEY_CODES). Safety rows
+ * Safety, then decisions, then money, as TODO_CODES lists them. Safety rows
  * most severe first, then grounded, problems, documents, then oldest first.
- * Money rows in code order (decisions, receipts, the month), largest first.
+ * The others in code order, largest first.
  */
 function rankTodo(rows: TodoRow[]): TodoRow[] {
   const order = (code: TodoCode) => TODO_CODES.indexOf(code);
@@ -433,11 +425,11 @@ function rankTodo(rows: TodoRow[]): TodoRow[] {
   );
 }
 
-/** Each vehicle's first row. Rows about no vehicle stay. */
+/** Each vehicle's first row. Rows about no vehicle stay, and so does a decision: somebody waits on it. */
 function onePerVehicle(ranked: readonly TodoRow[]): TodoRow[] {
   const seen = new Set<string>();
   return ranked.filter((row) => {
-    if (row.asset === null) return true;
+    if (row.asset === null || (TODO_DECISION_CODES as readonly TodoCode[]).includes(row.code)) return true;
     if (seen.has(row.asset.id)) return false;
     seen.add(row.asset.id);
     return true;
@@ -460,6 +452,9 @@ async function loadTodo(
   if (modules.has("MAINTENANCE")) rows.push(...(await maintenanceRows(tx, auth, today)));
   if (modules.has("DOCUMENTS") && todoWaitsOn("DOCUMENT_EXPIRED", auth.role)) {
     rows.push(...(await documentRows(tx, auth, today)));
+  }
+  if (todoWaitsOn("WORK_ORDERS_TO_APPROVE", auth.role)) {
+    rows.push(...(await decisionRows(tx, auth, modules, fleetVehiclesSql(auth), today)));
   }
   if (modules.has("FINANCE")) {
     if (todoWaitsOn("ENTRIES_WITH_OTHERS", auth.role)) rows.push(...(await approvalRows(tx, auth, today)));

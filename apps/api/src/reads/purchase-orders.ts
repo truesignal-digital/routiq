@@ -57,7 +57,7 @@ const REVISION_STATE_OF: Record<Exclude<PurchaseOrderStatus, "CANCELLED">, "SUBM
   REJECTED: "REJECTED",
 };
 
-function statusIs(status: PurchaseOrderStatus): SQL {
+export function orderStatusSql(status: PurchaseOrderStatus): SQL {
   if (status === "CANCELLED") return isNotNull(purchaseOrders.cancelledAt);
   return and(isNull(purchaseOrders.cancelledAt), eq(purchaseOrderRevisions.state, REVISION_STATE_OF[status]))!;
 }
@@ -278,7 +278,7 @@ export function registerPurchaseOrderReadRoutes(app: FastifyInstance, db: Db, re
 
       return read(async (tx) => {
         const conditions: SQL[] = [eq(purchaseOrders.workspaceId, auth.workspaceId), branchInScope(purchaseOrders.branchId, auth, branchId)];
-        if (status !== undefined) conditions.push(statusIs(status));
+        if (status !== undefined) conditions.push(orderStatusSql(status));
         if (search !== undefined && search !== "") conditions.push(matches(search));
         if (decoded !== undefined) {
           conditions.push(
@@ -344,7 +344,7 @@ export function registerPurchaseOrderReadRoutes(app: FastifyInstance, db: Db, re
             and(
               eq(purchaseOrders.workspaceId, auth.workspaceId),
               branchInScope(purchaseOrders.branchId, auth),
-              statusIs("APPROVED"),
+              orderStatusSql("APPROVED"),
               eq(purchaseOrderRevisions.partyId, supplierId),
               after === undefined ? undefined : gt(purchaseOrderLines.itemId, after.id),
             ),

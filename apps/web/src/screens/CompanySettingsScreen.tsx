@@ -6,7 +6,6 @@ import { PermissionDenied } from "@/components/permission-denied.js";
 import { useMeContext } from "@/auth/me.js";
 import { ApprovalSettings } from "@/settings/ApprovalSettings.js";
 import { canManageCompanySettings } from "@/settings/permissions.js";
-import { SummaryScheduleSettings } from "@/settings/SummaryScheduleSettings.js";
 
 /** Company → Company settings: rules for everyone in the company, set by the Director and Administrators (#354, #669, #711). */
 export function CompanySettingsScreen() {
@@ -27,9 +26,8 @@ export function CompanySettingsScreen() {
   return (
     <PageContainer>
       <PageHeader title={t("settings.title")} />
-      <div className="mt-6 flex flex-col gap-10">
+      <div className="mt-6">
         <ApprovalSettings />
-        <SummaryScheduleSettings />
       </div>
     </PageContainer>
   );

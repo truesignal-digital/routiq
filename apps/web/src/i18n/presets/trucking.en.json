@@ -437,14 +437,6 @@
     },
     "usage": {
       "kmKnown": "Km known for {known, number} of {total, plural, one {# truck} other {# trucks}}"
-    },
-    "summary": {
-      "change": {
-        "groundedMany": "{count, plural, one {# truck went off the road in the last 7 days and is still there: {codes}.} other {# trucks went off the road in the last 7 days and are still there: {codes}.}}"
-      },
-      "money": {
-        "notEnoughTrips": "{window, select, lastMonth {In {month}, only {closed, number} of {total, plural, one {# trip was} other {# trips were}} closed, so it is too early to give a profit.} other {So far in {month}, only {closed, number} of {total, plural, one {# trip is} other {# trips are}} closed, so it is too early to give a profit.}}"
-      }
     }
   },
   "nextStep": {

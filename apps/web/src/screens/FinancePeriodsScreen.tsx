@@ -274,6 +274,7 @@ export function FinancePeriodsScreen() {
       {actionDialog.open && (
         <ActionDialog
           action={actionDialog.action}
+          month={formatMonth(actionDialog.periodCode, i18n.resolvedLanguage)}
           current={actionDialog.periodCode === currentPeriod}
           onLock={() => handleLock(actionDialog.periodCode)}
           onReopen={(reason) => handleReopen(actionDialog.periodCode, reason)}
@@ -288,6 +289,7 @@ export function FinancePeriodsScreen() {
 
 function ActionDialog({
   action,
+  month,
   current,
   onLock,
   onReopen,
@@ -295,6 +297,8 @@ function ActionDialog({
   error,
 }: {
   action: "lock" | "reopen";
+  /** The month in words: closing the wrong one stops its entries. */
+  month: string;
   /** Locking the current month stops posting; any other month sends late entries to the current one. */
   current: boolean;
   onLock: () => Promise<void>;
@@ -325,7 +329,7 @@ function ActionDialog({
       <AlertDialog open onOpenChange={(open) => !open && onCancel()}>
         <AlertDialogContent onBackdropClick={onCancel}>
           <AlertDialogHeader>
-            <AlertDialogTitle>{label("lock-period")}</AlertDialogTitle>
+            <AlertDialogTitle>{t("finance.periods.lockTitle", { month })}</AlertDialogTitle>
             <AlertDialogDescription>
               {t(current ? "finance.periods.lockCurrentExplanation" : "finance.periods.lockExplanation")}
             </AlertDialogDescription>
@@ -359,7 +363,7 @@ function ActionDialog({
     <Dialog open onOpenChange={(open) => !open && onCancel()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{label("reopen-period")}</DialogTitle>
+          <DialogTitle>{t("finance.periods.reopenTitle", { month })}</DialogTitle>
           <DialogDescription>{t("finance.periods.reopenExplanation")}</DialogDescription>
         </DialogHeader>
 
@@ -374,7 +378,8 @@ function ActionDialog({
             placeholder={t("finance.periods.reasonPlaceholder")}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-          />        </div>
+          />
+        </div>
 
         <DialogFooter>
           <DialogClose

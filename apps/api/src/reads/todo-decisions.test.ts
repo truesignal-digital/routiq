@@ -1,0 +1,207 @@
+import { randomUUID } from "node:crypto";
+import { todoResponse, type TodoCode, type TodoRow } from "@routiq/contracts";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { branches } from "../db/schema.js";
+import { apiClient, seedActor, type Actor } from "../test/client.js";
+import { createTestApp } from "../test/fixture.js";
+import { seedAsset, seedWorkspace } from "../test/seed.js";
+import { setModule } from "../test/vendor.js";
+import { currentBusinessDate } from "./business-date.js";
+
+/** Above the default limit of 100 000, so the work order waits. */
+const ABOVE_LIMIT = 400_000;
+
+/**
+ * What waits for a yes outside Money (#877): work orders, finished repairs,
+ * purchase orders, transfers and store counts, for whoever may decide them.
+ */
+describe("GET /v1/todo, the decisions outside Money", () => {
+  let ctx: Awaited<ReturnType<typeof createTestApp>>;
+  let api: ReturnType<typeof apiClient>;
+  let workspaceId: string;
+  let doualaId: string;
+  let director: Actor;
+  let admin: Actor;
+  let yaoundeAdmin: Actor;
+  let technician: Actor;
+  let finance: Actor;
+  let truck: string;
+  let yaoundeTruck: string;
+  const tyre = randomUUID();
+  const supplierId = randomUUID();
+  const today = currentBusinessDate(new Date(), "Africa/Douala");
+
+  const rowsOf = async (actor: Actor, code: TodoCode, query = ""): Promise<TodoRow[]> => {
+    const response = await api.get(actor.token, `/v1/todo${query}`);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    return todoResponse.parse(response.body).rows.filter((row) => row.code === code);
+  };
+
+  async function askWorkOrder(who: Actor, assetId: string, description: string, expectedCostMinor = ABOVE_LIMIT) {
+    const workOrderId = randomUUID();
+    const reply = await api.ok(who.token, "create-work-order", { workOrderId, assetId, description, expectedCostMinor });
+    return { workOrderId, status: reply.recordStatus };
+  }
+
+  async function order(who: Actor, unitPriceMinor: number) {
+    const orderId = randomUUID();
+    await api.ok(who.token, "submit-purchase-order", {
+      orderId,
+      revisionId: randomUUID(),
+      branchCode: "DLA",
+      supplierId,
+      lines: [{ lineKey: randomUUID(), itemId: tyre, quantity: 2, unitPriceMinor }],
+    });
+    return orderId;
+  }
+
+  beforeAll(async () => {
+    ctx = await createTestApp();
+    api = apiClient(ctx.app);
+    const seeded = await seedWorkspace(ctx.db);
+    workspaceId = seeded.workspace.id;
+    doualaId = seeded.branch.id;
+    const [yaounde] = await ctx.db.insert(branches).values({ workspaceId, code: "YDE", name: "Yaoundé" }).returning();
+    await setModule(ctx.db, workspaceId, "INVENTORY", true);
+    await setModule(ctx.db, workspaceId, "PURCHASING", true);
+    director = await seedActor(ctx.db, { workspaceId, role: "DIRECTOR" });
+    admin = await seedActor(ctx.db, { workspaceId, role: "ADMIN" });
+    yaoundeAdmin = await seedActor(ctx.db, { workspaceId, role: "ADMIN", branchIds: [yaounde!.id] });
+    technician = await seedActor(ctx.db, { workspaceId, role: "TECHNICIAN" });
+    finance = await seedActor(ctx.db, { workspaceId, role: "FINANCE" });
+    truck = await seedAsset(ctx.app, director.token, { assetCode: "VH003" });
+    yaoundeTruck = await seedAsset(ctx.app, director.token, { assetCode: "VH009", branchCode: "YDE" });
+    await api.ok(admin.token, "create-inventory-item", { id: tyre, name: "Pneu 315/80 R22.5", unit: "PIECE" });
+    await api.ok(admin.token, "record-opening-stock", {
+      movementId: randomUUID(),
+      itemId: tyre,
+      branchCode: "DLA",
+      quantity: 6,
+      unitPriceMinor: 150_000,
+      economicDate: today,
+    });
+    await api.ok(admin.token, "register-supplier", { supplierId, displayName: "Pneus du Wouri", kind: "PARTS_SELLER" });
+  });
+
+  afterAll(async () => {
+    await ctx?.close();
+  });
+
+  it("names the one work order above the limit and opens it, and leaves out one below it", async () => {
+    expect((await askWorkOrder(technician, truck, "Vidange", 45_000)).status).toBe("APPROVED");
+    const { workOrderId, status } = await askWorkOrder(technician, truck, "Embrayage");
+    expect(status).toBe("SUBMITTED");
+    expect(await rowsOf(admin, "WORK_ORDERS_TO_APPROVE")).toEqual([
+      {
+        code: "WORK_ORDERS_TO_APPROVE",
+        severity: "WARNING",
+        link: { kind: "work_order", id: workOrderId, number: null },
+        asset: { id: truck, assetCode: "VH003" },
+        branchId: doualaId,
+        since: expect.any(String),
+        params: { count: 1, days: 0, description: "Embrayage", currency: "XAF", amountMinor: ABOVE_LIMIT },
+      },
+    ]);
+  });
+
+  it("counts several, adds up their amounts and opens the list; never the caller's own", async () => {
+    await askWorkOrder(admin, truck, "Boîte de vitesses", 600_000);
+    const [seenByDirector] = await rowsOf(director, "WORK_ORDERS_TO_APPROVE");
+    expect(seenByDirector).toMatchObject({
+      link: { kind: "work_orders_to_approve", id: null },
+      asset: null,
+      params: { count: 2, amountMinor: ABOVE_LIMIT + 600_000 },
+    });
+    // Asked for by the Administrateur themselves: only the Technicien's waits for them.
+    expect((await rowsOf(admin, "WORK_ORDERS_TO_APPROVE"))[0]).toMatchObject({ params: { count: 1, description: "Embrayage" } });
+  });
+
+  it("goes only to the branches and roles that decide", async () => {
+    await askWorkOrder(technician, yaoundeTruck, "Suspension");
+    expect(await rowsOf(yaoundeAdmin, "WORK_ORDERS_TO_APPROVE")).toMatchObject([
+      { asset: { assetCode: "VH009" }, params: { count: 1, description: "Suspension" } },
+    ]);
+    for (const actor of [technician, finance]) expect(await rowsOf(actor, "WORK_ORDERS_TO_APPROVE")).toEqual([]);
+  });
+
+  it("keeps a decision when a truck's other things to do fold into one", async () => {
+    for (const [description, safetyCritical] of [
+      ["Freins qui lâchent", true],
+      ["Rétroviseur cassé", false],
+    ] as const) {
+      await api.ok(technician.token, "report-issue", { issueId: randomUUID(), assetId: yaoundeTruck, description, safetyCritical });
+    }
+    const codes = async (query: string) =>
+      todoResponse.parse((await api.get(yaoundeAdmin.token, `/v1/todo${query}`)).body).rows.map((row) => row.code);
+    expect(await codes("")).toEqual(["VEHICLE_GROUNDED", "ISSUE_UNPLANNED", "WORK_ORDERS_TO_APPROVE"]);
+    expect(await codes("?oneRowPerVehicle=true")).toEqual(["VEHICLE_GROUNDED", "WORK_ORDERS_TO_APPROVE"]);
+  });
+
+  it("asks for a yes on a finished repair, except from who finished it", async () => {
+    await api.ok(director.token, "update-approval-threshold", { commandType: "complete-work-order", amountMaxMinor: 50_000 });
+    const { workOrderId } = await askWorkOrder(technician, truck, "Radiateur");
+    await api.ok(admin.token, "approve-work-order", { workOrderId }, { expectedVersion: 1 });
+    const finish = await api.ok(
+      admin.token,
+      "complete-work-order",
+      { workOrderId, actualCostMinor: 1_420_000, summary: "Radiateur remplacé" },
+      { expectedVersion: 2 },
+    );
+    expect(finish.recordStatus).toBe("COMPLETION_SUBMITTED");
+    expect(await rowsOf(director, "REPAIRS_TO_APPROVE")).toMatchObject([
+      { link: { kind: "work_order", id: workOrderId }, asset: { assetCode: "VH003" }, params: { count: 1, description: "Radiateur" } },
+    ]);
+    expect(await rowsOf(admin, "REPAIRS_TO_APPROVE")).toEqual([]);
+  });
+
+  it("names one purchase order by its supplier, and adds several up", async () => {
+    const orderId = await order(technician, 125_000);
+    expect(await rowsOf(director, "PURCHASE_ORDERS_TO_APPROVE")).toMatchObject([
+      {
+        link: { kind: "purchase_order", id: orderId },
+        params: { count: 1, supplierName: "Pneus du Wouri", amountMinor: 250_000, currency: "XAF" },
+      },
+    ]);
+    await order(technician, 100_000);
+    const [several] = await rowsOf(director, "PURCHASE_ORDERS_TO_APPROVE");
+    expect(several).toMatchObject({ link: { kind: "purchase_orders", id: null }, params: { count: 2, amountMinor: 450_000 } });
+    expect(several!.params.supplierName).toBeUndefined();
+  });
+
+  it("names a transfer by its two branches, and not to who asked for it", async () => {
+    const transferId = randomUUID();
+    await api.ok(admin.token, "submit-transfer-order", {
+      transferId,
+      sourceBranchCode: "DLA",
+      destinationBranchCode: "YDE",
+      lines: [{ lineKey: randomUUID(), itemId: tyre, quantity: 2 }],
+    });
+    expect(await rowsOf(director, "TRANSFERS_TO_APPROVE")).toMatchObject([
+      { link: { kind: "transfer_order", id: transferId }, params: { count: 1, fromBranch: expect.any(String), toBranch: "Yaoundé" } },
+    ]);
+    expect(await rowsOf(admin, "TRANSFERS_TO_APPROVE")).toEqual([]);
+  });
+
+  it("sends a technician's count to the Administrator, and not to the Director", async () => {
+    await api.ok(technician.token, "count-stock", {
+      countId: randomUUID(),
+      itemId: tyre,
+      branchCode: "DLA",
+      countedQuantity: 5,
+      reasonCode: "LOST",
+    });
+    expect(await rowsOf(admin, "COUNTS_TO_APPROVE")).toMatchObject([
+      { link: { kind: "stock_counts", id: null }, params: { count: 1, itemName: "Pneu 315/80 R22.5" } },
+    ]);
+    expect(await rowsOf(director, "COUNTS_TO_APPROVE")).toEqual([]);
+  });
+
+  it("drops a module's rows while it is off", async () => {
+    await setModule(ctx.db, workspaceId, "PURCHASING", false);
+    expect(await rowsOf(director, "PURCHASE_ORDERS_TO_APPROVE")).toEqual([]);
+    expect(await rowsOf(director, "TRANSFERS_TO_APPROVE")).toHaveLength(1);
+    await setModule(ctx.db, workspaceId, "INVENTORY", false);
+    expect(await rowsOf(director, "TRANSFERS_TO_APPROVE")).toEqual([]);
+    expect(await rowsOf(director, "WORK_ORDERS_TO_APPROVE")).toHaveLength(1);
+  });
+});

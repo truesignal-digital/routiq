@@ -7,6 +7,7 @@ import { RankedBars } from "@/components/overview/ranked-bars.js";
 import { ToDoList, type ToDoItem } from "@/components/overview/to-do-list.js";
 import { WeekColumns } from "@/components/overview/week-columns.js";
 import { ErrorState } from "@/components/page";
+import { RecordText } from "@/components/record-number.js";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { currencyUnit, formatDate, formatDayMonth, formatMoney, formatPercent } from "@/lib/format.js";
@@ -304,17 +305,23 @@ export function tripToDo(summary: ActivitySummary, t: Translate, language: strin
       ...(oldest === null
         ? {}
         : {
-            detail:
-              oldest.assetCode === null
-                ? t("activities.overview.todo.oldest", {
-                    number: oldest.activityNumber,
-                    date: formatDate(oldest.startedAt, language),
-                  })
-                : t("activities.overview.todo.oldestWithTruck", {
-                    number: oldest.activityNumber,
-                    code: oldest.assetCode,
-                    date: formatDate(oldest.startedAt, language),
-                  }),
+            detail: (
+              <RecordText
+                text={
+                  oldest.assetCode === null
+                    ? t("activities.overview.todo.oldest", {
+                        number: oldest.activityNumber,
+                        date: formatDate(oldest.startedAt, language),
+                      })
+                    : t("activities.overview.todo.oldestWithTruck", {
+                        number: oldest.activityNumber,
+                        code: oldest.assetCode,
+                        date: formatDate(oldest.startedAt, language),
+                      })
+                }
+                numbers={[oldest.activityNumber]}
+              />
+            ),
           }),
       action: { label: t("activities.overview.todo.openList"), to: LIST, search: { status: "OPEN" } },
     });

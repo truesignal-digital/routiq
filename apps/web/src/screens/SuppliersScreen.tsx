@@ -196,7 +196,7 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
               pageSize: LIST_LIMIT_DEFAULT,
             }}
             emptyState={
-              suppliersQuery.isPending ? (
+              suppliersQuery.isPending || (nothingShown && inactiveQuery.isPending) ? (
                 <LoadingState label={t("suppliers.loading")} />
               ) : (
                 <EmptyState

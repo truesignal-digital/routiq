@@ -17,10 +17,10 @@ import { nextStepPerson } from "./next-step.js";
  */
 
 /**
- * To do rows, in the order the server ranks them: every safety row before
- * every money row. Safety rows most severe first (CRITICAL, WARNING), then in
- * this code order, then oldest first; money rows in code order, the largest
- * amount first.
+ * To do rows, in the order the server ranks them: safety, then the decisions
+ * somebody waits on, then money. Safety rows most severe first (CRITICAL,
+ * WARNING), then in this code order, then oldest first; the others in code
+ * order, the largest amount first.
  */
 export const TODO_SAFETY_CODES = [
   /** A vehicle off the road: one row per open grounding. */
@@ -30,6 +30,21 @@ export const TODO_SAFETY_CODES = [
   "DOCUMENT_EXPIRED",
   /** Expires within DOCUMENT_EXPIRING_WINDOW_DAYS, the truck page's own window. */
   "DOCUMENT_EXPIRING",
+] as const;
+
+/**
+ * Records outside Money that wait for the caller's yes, never their own. One
+ * of a kind is named and opened; several are counted and open their list.
+ */
+export const TODO_DECISION_CODES = [
+  /** Work orders above the approval limit, per currency. */
+  "WORK_ORDERS_TO_APPROVE",
+  /** Repairs somebody declared finished. */
+  "REPAIRS_TO_APPROVE",
+  "PURCHASE_ORDERS_TO_APPROVE",
+  "TRANSFERS_TO_APPROVE",
+  /** Store counts that differ from the system. */
+  "COUNTS_TO_APPROVE",
 ] as const;
 
 export const TODO_MONEY_CODES = [
@@ -52,7 +67,8 @@ export const TODO_MONEY_CODES = [
 // their types only, and a bundler keeps every argument of a top-level zod call,
 // so written flat they would ship in the first load unused.
 
-export const TODO_CODES = /* @__PURE__ */ (() => [...TODO_SAFETY_CODES, ...TODO_MONEY_CODES] as const)();
+export const TODO_CODES = /* @__PURE__ */ (() =>
+  [...TODO_SAFETY_CODES, ...TODO_DECISION_CODES, ...TODO_MONEY_CODES] as const)();
 export const todoCode = /* @__PURE__ */ (() => z.enum(TODO_CODES))();
 export type TodoCode = z.infer<typeof todoCode>;
 
@@ -67,6 +83,11 @@ export const TODO_ROLES = {
   ISSUE_UNPLANNED: ["DIRECTOR", "ADMIN", "TECHNICIAN"],
   DOCUMENT_EXPIRED: ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN"],
   DOCUMENT_EXPIRING: ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN"],
+  WORK_ORDERS_TO_APPROVE: ["DIRECTOR", "ADMIN"],
+  REPAIRS_TO_APPROVE: ["DIRECTOR", "ADMIN"],
+  PURCHASE_ORDERS_TO_APPROVE: ["DIRECTOR", "ADMIN"],
+  TRANSFERS_TO_APPROVE: ["DIRECTOR", "ADMIN"],
+  COUNTS_TO_APPROVE: ["DIRECTOR", "ADMIN"],
   ENTRIES_AWAITING_APPROVAL: ["DIRECTOR", "FINANCE"],
   ENTRIES_WITH_OTHERS: ["DIRECTOR", "ADMIN", "FINANCE"],
   ENTRIES_EVIDENCE_MISSING: ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER"],
@@ -121,15 +142,26 @@ export const FLEET_ATTENTION_ROW_LIMIT = 50;
 /**
  * Where a row leads. A record kind with its id, or a list kind (id null) for
  * rows that sum several records: the approvals queue, the entries missing a
- * receipt, the planning board.
+ * receipt, the planning board, the orders and counts waiting for a yes.
  */
 export const FLEET_ATTENTION_RECORD_KINDS = [
   "asset",
   "operational_issue",
   "document",
   "posting_period",
+  "work_order",
+  "purchase_order",
+  "transfer_order",
 ] as const;
-export const FLEET_ATTENTION_LIST_KINDS = ["approvals", "entries_evidence_missing", "planning"] as const;
+export const FLEET_ATTENTION_LIST_KINDS = [
+  "approvals",
+  "entries_evidence_missing",
+  "planning",
+  "work_orders_to_approve",
+  "purchase_orders",
+  "transfer_orders",
+  "stock_counts",
+] as const;
 
 export const fleetAttentionLink = /* @__PURE__ */ (() => {
   const recordLink = z.object({
@@ -224,6 +256,11 @@ export const todoRow = /* @__PURE__ */ (() =>
         medianMinor: moneyMinor,
         /** FUEL_PER_KM_HIGH: whole percent above the median. */
         percentAbove: z.number().int().positive(),
+        /** One purchase order, transfer or count waiting: what names it. */
+        supplierName: z.string(),
+        fromBranch: z.string(),
+        toBranch: z.string(),
+        itemName: z.string(),
       })
       .partial(),
   }))();

@@ -137,7 +137,7 @@ whatever its access says.
 | People | Change my own PIN (My settings; required at first sign-in and after a reset) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | People | Link a person to their login, change or unlink it (#569) | ✓ every role but Direction | ✓ Chauffeur, Technicien, Caissier only, people of their branches | — | — | — | — |
 | Settings | Branches, categories | ✓ | — | — | — | — | — |
-| Settings | Company settings: approval thresholds, Dashboard summary schedule (#669); the company's rule, whatever the Administrator's branches (ADR-0013, #711) | ✓ | ✓ | — | — | — | — |
+| Settings | Company settings: approval thresholds; the company's rule, whatever the Administrator's branches (ADR-0013, #711) | ✓ | ✓ | — | — | — | — |
 | Settings | Modules and template presets | vendor only (ADR-0005, confirmed 2026-10-08; `pnpm --filter @routiq/api entitlement`, #362) | — | — | — | — | — |
 | Any | Approve something you submitted | — | — | — | — | — | — |
 

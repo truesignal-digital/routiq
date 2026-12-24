@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { ComingUpRow, TodoRow } from "@routiq/contracts";
+import type { ComingUpRow, TODO_DECISION_CODES, TodoRow } from "@routiq/contracts";
 import {
   CalendarCheck,
   CalendarClock,
@@ -55,8 +55,33 @@ export function todoTarget(row: TodoRow): AttentionTarget {
       return { to: "/finance/periods" };
     case "planning":
       return { to: "/activities" };
+    case "work_order":
+      return assetId === undefined
+        ? { to: "/maintenance/work-orders", search: { only: "to-approve", branch: "all" } }
+        : { to: `/assets/${assetId}/maintenance`, search: { panel: `work_order:${row.link.id}` } };
+    case "work_orders_to_approve":
+      return { to: "/maintenance/work-orders", search: { only: "to-approve", branch: "all" } };
+    case "purchase_order":
+      return { to: `/stock/orders/${row.link.id}` };
+    case "purchase_orders":
+      return { to: "/stock/orders", search: { status: "WAITING_APPROVAL", branch: "all" } };
+    case "transfer_order":
+      return { to: `/stock/transfers/${row.link.id}` };
+    case "transfer_orders":
+      return { to: "/stock/transfers", search: { status: "WAITING_APPROVAL", branch: "all" } };
+    case "stock_counts":
+      return { to: "/stock/counts", search: { branch: "all" } };
   }
 }
+
+/** Typed by the contract's codes, so a new decision row cannot miss its words. */
+const DECISIONS: Record<(typeof TODO_DECISION_CODES)[number], true> = {
+  WORK_ORDERS_TO_APPROVE: true,
+  REPAIRS_TO_APPROVE: true,
+  PURCHASE_ORDERS_TO_APPROVE: true,
+  TRANSFERS_TO_APPROVE: true,
+  COUNTS_TO_APPROVE: true,
+};
 
 /** Which sentence a grounded vehicle's row reads: the repair's stage. */
 const repairStage = (p: TodoRow["params"]) =>
@@ -92,7 +117,21 @@ export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined)
     month: formatMonth(p.periodCode, locale),
     submitted: p.submittedCount ?? 0,
     missing: p.evidenceMissingCount ?? 0,
+    supplier: p.supplierName ?? "",
+    from: p.fromBranch ?? "",
+    to: p.toBranch ?? "",
+    item: p.itemName ?? "",
   };
+  if (row.code in DECISIONS) {
+    const named = p.count === 1 ? "One" : "";
+    return {
+      key: `${row.code}:${row.link.id ?? row.link.kind}:${p.currency ?? ""}`,
+      icon: <TodoIcon row={row} />,
+      title: t(`${key}.title${named}`, values),
+      detail: t(`${key}.detail${named}`, values),
+      action: { label: t("dashboard.todo.see"), ...todoTarget(row) },
+    };
+  }
   const grounded = row.code === "VEHICLE_GROUNDED";
   const expenses = row.code === "ENTRIES_AWAITING_APPROVAL" || row.code === "ENTRIES_WITH_OTHERS";
   // One waiting expense is named; several are counted.
@@ -152,6 +191,11 @@ function TodoIcon({ row }: { row: TodoRow }) {
       return <CalendarClock className={className} aria-hidden />;
     case "ENTRIES_AWAITING_APPROVAL":
     case "ENTRIES_WITH_OTHERS":
+    case "WORK_ORDERS_TO_APPROVE":
+    case "REPAIRS_TO_APPROVE":
+    case "PURCHASE_ORDERS_TO_APPROVE":
+    case "TRANSFERS_TO_APPROVE":
+    case "COUNTS_TO_APPROVE":
       return <ClipboardCheck className={className} aria-hidden />;
     case "ENTRIES_EVIDENCE_MISSING":
       return <ReceiptText className={className} aria-hidden />;

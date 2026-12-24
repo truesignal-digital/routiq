@@ -450,14 +450,6 @@
     },
     "usage": {
       "kmKnown": "Km connus pour {known, number} sur {total, plural, one {# camion} other {# camions}}"
-    },
-    "summary": {
-      "change": {
-        "groundedMany": "{count, plural, one {# camion est à l’arrêt depuis moins de 7 jours : {codes}.} other {# camions sont à l’arrêt depuis moins de 7 jours : {codes}.}}"
-      },
-      "money": {
-        "notEnoughTrips": "{window, select, lastMonth {En {month}, {closed, plural, =0 {aucun trajet sur {total, number} n’a été clôturé} one {seul # trajet sur {total, number} a été clôturé} other {seuls # trajets sur {total, number} ont été clôturés}} : trop tôt pour donner un bénéfice.} other {À ce jour en {month}, {closed, plural, =0 {aucun trajet sur {total, number} n’est clôturé} one {seul # trajet sur {total, number} est clôturé} other {seuls # trajets sur {total, number} sont clôturés}} : trop tôt pour donner un bénéfice.}}"
-      }
     }
   },
   "nextStep": {

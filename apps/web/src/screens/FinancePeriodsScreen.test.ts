@@ -162,7 +162,7 @@ describe("finance period command routing", () => {
     renderScreen();
 
     await chooseRowAction(user, 0, "Close the month");
-    const dialog = screen.getByRole("alertdialog", { name: "Close the month" });
+    const dialog = screen.getByRole("alertdialog", { name: "Close October 2026?" });
     expect(within(dialog).getAllByRole("button").map((button) => button.textContent))
       .toEqual(["Cancel", "Close the month"]);
     await user.click(screen.getByRole("button", { name: "Close the month" }));
@@ -317,7 +317,7 @@ describe("finance period command routing", () => {
 
     await chooseRowAction(user, 1, "Open the month again");
 
-    expect(screen.getByRole("dialog", { name: "Open the month again" }).textContent).toContain(
+    expect(screen.getByRole("dialog", { name: "Open June 2026 again?" }).textContent).toContain(
       "The month takes entries again: entries that were waiting can be approved, and counted entries can be cancelled.",
     );
   });
@@ -364,7 +364,7 @@ describe("finance period command routing", () => {
     renderScreen();
 
     await chooseRowAction(user, 1, "Close the month");
-    const past = screen.getByRole("alertdialog", { name: "Close the month" });
+    const past = screen.getByRole("alertdialog", { name: "Close May 2026?" });
     expect(past.textContent).toContain(
       "Entries already counted in this month can no longer change. A late entry dated in this month counts in the current month and keeps its date.",
     );
@@ -374,7 +374,7 @@ describe("finance period command routing", () => {
 
     await chooseRowAction(user, 0, "Close the month");
     // #595: an entry dated in an earlier, still-open month still posts there.
-    expect(screen.getByRole("alertdialog", { name: "Close the month" }).textContent).toContain(
+    expect(screen.getByRole("alertdialog", { name: "Close October 2026?" }).textContent).toContain(
       "Entries already counted in this month can no longer change, and entries dated this month can't count until it is opened again.",
     );
   });
@@ -403,13 +403,13 @@ describe("finance period command routing", () => {
       expect(monthsInOrder()).toEqual(["November 2026", "October 2026"]);
 
       await chooseRowAction(user, 1, "Close the month");
-      const october = screen.getByRole("alertdialog", { name: "Close the month" });
+      const october = screen.getByRole("alertdialog", { name: "Close October 2026?" });
       expect(october.textContent).toContain("A late entry dated in this month counts in the current month");
       await user.click(within(october).getByRole("button", { name: "Cancel" }));
       await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 
       await chooseRowAction(user, 0, "Close the month");
-      expect(screen.getByRole("alertdialog", { name: "Close the month" }).textContent).toContain(
+      expect(screen.getByRole("alertdialog", { name: "Close November 2026?" }).textContent).toContain(
         "entries dated this month can't count until it is opened again",
       );
     } finally {

@@ -145,14 +145,14 @@ describe("an entry above the viewer's approval band", () => {
     signedIn(OTHER_ID, "FINANCE");
     showing(entry({ amountMinor: 1_450_000, directionDecides: true, approver: "DIRECTION_APPROVES" }));
     expect(screen.queryByRole("button", { name: /^Approve/ })).toBeNull();
-    expect(screen.getByText("Above your approval band: the Director decides.")).toBeTruthy();
+    expect(screen.getByText("This is above the amount you can approve: the Director decides.")).toBeTruthy();
   });
 
   it("says nothing of the kind inside the band", () => {
     signedIn(OTHER_ID, "FINANCE");
     showing(entry({ directionDecides: false, approver: "FINANCE_APPROVES" }));
     expect(screen.getByRole("button", { name: /^Approve/ })).toBeTruthy();
-    expect(screen.queryByText("Above your approval band: the Director decides.")).toBeNull();
+    expect(screen.queryByText("This is above the amount you can approve: the Director decides.")).toBeNull();
   });
 });
 

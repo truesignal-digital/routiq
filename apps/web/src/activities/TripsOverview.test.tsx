@@ -90,7 +90,9 @@ describe("Trips › Overview (#665)", () => {
     const { container } = renderWith(SUMMARY);
     await screen.findByText("5 still open");
     const todo = within(container.querySelector("[data-slot=to-do-list]") as HTMLElement);
-    expect(todo.getByText("Oldest: DLA-2026-00031 on VH006, started 6 October 2026")).toBeTruthy();
+    expect(todo.getByText("DLA-2026-00031").closest("p")?.textContent).toBe(
+      "Oldest: DLA-2026-00031 on VH006, started 6 October 2026",
+    );
     expect(todo.getByText("3 closed without fuel")).toBeTruthy();
     expect(todo.getByText("2 closed without km")).toBeTruthy();
     const buttons = todo.getAllByRole("link", { name: "Open the list" }).map((link) => link.getAttribute("href"));

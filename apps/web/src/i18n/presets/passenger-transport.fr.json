@@ -344,11 +344,6 @@
         "ON_TRIP": "En voyage",
         "AVAILABLE": "Disponible, sans voyage"
       }
-    },
-    "summary": {
-      "money": {
-        "notEnoughTrips": "{window, select, lastMonth {En {month}, {closed, plural, =0 {aucun voyage sur {total, number} n’a été clôturé} one {seul # voyage sur {total, number} a été clôturé} other {seuls # voyages sur {total, number} ont été clôturés}} : trop tôt pour donner un bénéfice.} other {À ce jour en {month}, {closed, plural, =0 {aucun voyage sur {total, number} n’est clôturé} one {seul # voyage sur {total, number} est clôturé} other {seuls # voyages sur {total, number} sont clôturés}} : trop tôt pour donner un bénéfice.}}"
-      }
     }
   },
   "nextStep": {

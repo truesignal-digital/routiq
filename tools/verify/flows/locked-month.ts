@@ -124,6 +124,7 @@ const lockedMonth: DriveScript = async ({ page, account, t, nav, shot, quiet, lo
   await nav("/finance/record");
   const form = page.getByRole("dialog", { name: t("Saisir une écriture", "Record an entry") });
   await form.waitFor();
+  await form.getByText(t("Plus de détails (facultatif)", "More details (optional)")).click();
   const date = form.getByLabel("Date", { exact: true });
   const [year, month] = last.split("-");
   await date.fill(`10/${month}/${year}`);
@@ -230,9 +231,10 @@ const lockedMonth: DriveScript = async ({ page, account, t, nav, shot, quiet, lo
     const opening = t("Le mois reçoit de nouveau des écritures :", "The month takes entries again:");
     for (const code of [current, last]) {
       const monthRow = monthRowOf(code);
+      const month = monthInWords(code, t("fr-FR", "en-GB"));
       await monthRow.getByRole("button", { name: "Actions", exact: true }).click();
       await page.getByRole("menuitem", { name: reopenLabel, exact: true }).click();
-      const dialog = page.getByRole("dialog", { name: reopenLabel });
+      const dialog = page.getByRole("dialog", { name: t(`Rouvrir ${month} ?`, `Open ${month} again?`) });
       await dialog.waitFor();
       const description = (await dialog.locator("[data-slot='dialog-description']").first().textContent())?.trim() ?? "";
       log(`reopen ${code}: the dialog reads "${description}"`);

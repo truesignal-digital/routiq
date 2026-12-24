@@ -79,6 +79,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   const panel = page.getByRole("dialog").last();
   const panelCosts = panel.getByRole("heading", { name: t("Coûts", "Costs"), exact: true });
   await panelCosts.waitFor({ timeout: 30_000 });
+  await quiet();
   await panelCosts.scrollIntoViewIfNeeded();
   await quiet();
   await page.waitForTimeout(600);

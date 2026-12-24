@@ -97,6 +97,20 @@ repair". Choosing one shows its form in the same dialog, with a way back.
   the record.
 - People who only capture (Cashier, Driver) see the same list on their first page.
 
+## To do
+
+The Dashboard's list of what waits for this person, whatever module it comes
+from. Three kinds, in this order: a truck that is not safe or can't leave, a yes
+only this person can give (a work order above the company's amount, a finished
+repair, a purchase order, a transfer, a store count, an expense), then money and
+papers to complete.
+
+- One row says one thing and opens where it is done: the record when there is
+  one, the list when there are several.
+- A row shows only to someone who can act on it. Nobody is asked to approve what
+  they entered themselves.
+- The row goes away as soon as the thing is done.
+
 ## See how we got this
 
 A tap on a money total opens the sum behind it: the parts, then the entries of a

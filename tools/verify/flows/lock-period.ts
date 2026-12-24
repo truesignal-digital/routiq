@@ -29,17 +29,18 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
     .sort((a, b) => b.periodCode.localeCompare(a.periodCode))[0];
   if (target === undefined) throw new Error("no OPEN month with a stored row to lock (reseed?)");
   log(`api: locking ${target.periodCode} at row version ${target.rowVersion}`);
+  const month = monthInWords(target.periodCode, t("fr-FR", "en-GB"));
 
   await (await openSidebar(page)).getByRole("link", { name: t("Mois comptables", "Accounting months"), exact: true }).click();
   await page.getByRole("heading", { level: 1, name: t("Mois comptables", "Accounting months") }).waitFor();
   await quiet();
-  const row = page.getByRole("row").filter({ hasText: new RegExp(monthInWords(target.periodCode, t("fr-FR", "en-GB")), "i") });
+  const row = page.getByRole("row").filter({ hasText: new RegExp(month, "i") });
   await shot("months", { caption: `Accounting months: ${target.periodCode} is open`, highlight: row });
 
   const lockLabel = t("Clôturer le mois", "Close the month");
   await row.getByRole("button", { name: "Actions", exact: true }).click();
   await page.getByRole("menuitem", { name: lockLabel, exact: true }).click();
-  const lockDialog = page.getByRole("alertdialog", { name: lockLabel });
+  const lockDialog = page.getByRole("alertdialog", { name: t(`Clôturer ${month} ?`, `Close ${month}?`) });
   await lockDialog.waitFor();
   await shot("lock-dialog", { caption: `Close ${target.periodCode}: the dialog asks to confirm`, highlight: lockDialog });
   await lockDialog.getByRole("button", { name: lockLabel, exact: true }).click();
@@ -58,7 +59,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   const reopenLabel = t("Rouvrir le mois", "Open the month again");
   await row.getByRole("button", { name: "Actions", exact: true }).click();
   await page.getByRole("menuitem", { name: reopenLabel, exact: true }).click();
-  const reopenDialog = page.getByRole("dialog", { name: reopenLabel });
+  const reopenDialog = page.getByRole("dialog", { name: t(`Rouvrir ${month} ?`, `Open ${month} again?`) });
   await reopenDialog.waitFor();
   await reopenDialog.getByLabel(t("Pourquoi le rouvrir ?", "Why open it again?")).fill("Late fuel receipt to record");
   await shot("reopen-dialog", { caption: `Open ${target.periodCode} again: the Director gives a reason`, highlight: reopenDialog });

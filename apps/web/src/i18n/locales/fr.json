@@ -858,8 +858,10 @@
       "statusOpen": "Ouvert",
       "statusLocked": "Clôturé depuis le {date}",
       "entryCount": "{count, plural, one {# écriture} other {# écritures}}",
+      "lockTitle": "Clôturer {month} ?",
       "lockExplanation": "Les écritures déjà comptées dans ce mois ne pourront plus changer. Une écriture tardive datée de ce mois comptera dans le mois en cours et gardera sa date.",
       "lockCurrentExplanation": "Les écritures déjà comptées dans ce mois ne pourront plus changer, et les écritures datées de ce mois ne pourront pas compter avant sa réouverture.",
+      "reopenTitle": "Rouvrir {month} ?",
       "reopenExplanation": "Le mois reçoit de nouveau des écritures : celles qui attendaient peuvent être approuvées, et les écritures comptées peuvent être annulées.",
       "reasonLabel": "Pourquoi le rouvrir ?",
       "reasonPlaceholder": "Exemple : un reçu de carburant de ce mois est arrivé en retard",
@@ -1122,10 +1124,10 @@
         "branchOnly": "Seules les écritures de vos agences sur cette activité."
       },
       "status": {
-        "openFollow": "Clôturez-la au retour ; les manques sont signalés, jamais inventés.",
-        "gaps": "{count, plural, one {Clôturée, mais # élément manque} other {Clôturée, mais # éléments manquent}}",
-        "gapsFollow": "Son bénéfice n'est pas fiable sans eux : rouvrez-la, ajoutez-les, clôturez-la de nouveau.",
-        "gapsManager": "Son bénéfice n'est pas fiable sans eux ; un responsable la rouvre.",
+        "openFollow": "À clôturer au retour.",
+        "gaps": "{count, plural, one {Il manque # élément} other {Il manque # éléments}}",
+        "gapsFollow": "Le bénéfice est incomplet sans eux. Il faut rouvrir, les ajouter, puis clôturer.",
+        "gapsManager": "Le bénéfice est incomplet sans eux. Un responsable peut rouvrir pour les ajouter.",
         "complete": "Compléter l'activité"
       },
       "sections": {
@@ -1135,6 +1137,7 @@
       "truck": "Véhicule",
       "crew": "Équipage",
       "startKm": "Compteur au départ",
+      "lastKm": "Dernier relevé du compteur",
       "endKm": "Compteur à l'arrivée",
       "type": "Type",
       "customer": "Client",
@@ -1143,6 +1146,7 @@
       "routeValue": "{from} → {to}",
       "notes": "Notes",
       "readingValue": "{value, number} {unit}",
+      "readingOnDay": "{reading} · {date}",
       "moneyBox": {
         "revenue": "Recettes",
         "expenses": "Dépenses"
@@ -1155,7 +1159,7 @@
     },
     "actions": {
       "choose": "Choisir",
-      "closeHint": "Ce qui manque sera signalé, jamais inventé.",
+      "closeHint": "Vous pouvez clôturer même s'il manque quelque chose : l'application dira quoi.",
       "endedAt": "Date et heure d'arrivée",
       "endedAtOptional": "Date et heure d'arrivée (facultatif)",
       "note": "Note (facultatif)",
@@ -4174,24 +4178,6 @@
   "settings": {
     "title": "Paramètres de l'entreprise",
     "retry": "Réessayer",
-    "summary": {
-      "title": "Résumé du tableau de bord",
-      "description": "Quand le résumé s’affiche sur le tableau de bord et chaque vue d’ensemble. Il s’affiche aussi lors d’un changement important, sauf avec Jamais.",
-      "loading": "Chargement du réglage du résumé",
-      "loadFailed": "Le réglage du résumé n’a pas pu être chargé.",
-      "closable": "Chacun peut toujours le fermer.",
-      "schedule": {
-        "MONDAY_AND_MONTH_START": "Chaque lundi et le 1er du mois",
-        "MONDAY": "Chaque lundi",
-        "MONTH_START": "Le 1er du mois seulement",
-        "NEVER": "Jamais : les indicateurs seulement"
-      },
-      "form": {
-        "description": "S’applique à toute l’entreprise, dès la prochaine visite.",
-        "now": "Actuellement",
-        "field": "Afficher le résumé"
-      }
-    },
     "approvals": {
       "title": "Approbations",
       "loading": "Chargement des règles d'approbation",
@@ -4240,8 +4226,7 @@
     },
     "notify": {
       "success": {
-        "thresholdsSaved": "Seuils d'approbation enregistrés",
-        "summaryScheduleSaved": "Résumé du tableau de bord enregistré"
+        "thresholdsSaved": "Seuils d'approbation enregistrés"
       }
     }
   },
@@ -4299,8 +4284,38 @@
           "detail": "Expire le {date}",
           "action": "Renouveler"
         },
+        "WORK_ORDERS_TO_APPROVE": {
+          "titleOne": "Ordre de travail à approuver : {asset}",
+          "title": "{count, plural, one {# ordre de travail} other {# ordres de travail}} à approuver",
+          "detailOne": "{description} · {amount} · {since}",
+          "detail": "{amount} · le plus ancien depuis le {since}"
+        },
+        "REPAIRS_TO_APPROVE": {
+          "titleOne": "Réparation terminée à approuver : {asset}",
+          "title": "{count, plural, one {# réparation terminée} other {# réparations terminées}} à approuver",
+          "detailOne": "{description} · {since}",
+          "detail": "La plus ancienne depuis le {since}"
+        },
+        "PURCHASE_ORDERS_TO_APPROVE": {
+          "titleOne": "Bon de commande à approuver : {supplier}",
+          "title": "{count, plural, one {# bon de commande} other {# bons de commande}} à approuver",
+          "detailOne": "{amount} · {since}",
+          "detail": "{amount} · le plus ancien depuis le {since}"
+        },
+        "TRANSFERS_TO_APPROVE": {
+          "titleOne": "Transfert à approuver : {from} → {to}",
+          "title": "{count, plural, one {# transfert} other {# transferts}} à approuver",
+          "detailOne": "Depuis le {since}",
+          "detail": "Le plus ancien depuis le {since}"
+        },
+        "COUNTS_TO_APPROVE": {
+          "titleOne": "Inventaire à approuver : {item}",
+          "title": "{count, plural, one {# inventaire} other {# inventaires}} à approuver",
+          "detailOne": "Depuis le {since}",
+          "detail": "Le plus ancien depuis le {since}"
+        },
         "ENTRIES_AWAITING_APPROVAL": {
-          "action": "Vérifier"
+          "action": "Voir"
         },
         "ENTRIES_EVIDENCE_MISSING": {
           "title": "{count, plural, one {# écriture sans reçu} other {# écritures sans reçu}}",
@@ -4525,42 +4540,6 @@
     },
     "usage": {
       "kmKnown": "Km connus pour {known, number} sur {total, plural, one {# véhicule} other {# véhicules}}"
-    },
-    "summary": {
-      "label": "Résumé",
-      "show": "Afficher le résumé",
-      "when": "{reason, select, MONDAY {Résumé du lundi} MONTH_START {Résumé du début de mois} CHANGE {Quelque chose a changé} other {Résumé}} · {date}",
-      "change": {
-        "groundedOne": "{code} est à l’arrêt depuis le {date}.",
-        "groundedMany": "{count, plural, one {# véhicule est à l’arrêt depuis moins de 7 jours : {codes}.} other {# véhicules sont à l’arrêt depuis moins de 7 jours : {codes}.}}",
-        "expensesUp": "{window, select, lastMonth {Les dépenses dépassent de {percent} celles de {comparisonMonth}.} other {Les dépenses dépassent de {percent} celles de {comparisonMonth} à la même date.}}"
-      },
-      "money": {
-        "profit": {
-          "AHEAD": "{window, select, lastMonth {En {month} : {result, select, loss {une perte de {amount}} other {un bénéfice de {amount}}} pour {revenue} de recettes, soit {change} de mieux qu’en {comparisonMonth}.} other {À ce jour en {month} : {result, select, loss {une perte de {amount}} other {un bénéfice de {amount}}} pour {revenue} de recettes, soit {change} de mieux qu’en {comparisonMonth} à la même date.}}",
-          "BEHIND": "{window, select, lastMonth {En {month} : {result, select, loss {une perte de {amount}} other {un bénéfice de {amount}}} pour {revenue} de recettes, soit {change} de moins bien qu’en {comparisonMonth}.} other {À ce jour en {month} : {result, select, loss {une perte de {amount}} other {un bénéfice de {amount}}} pour {revenue} de recettes, soit {change} de moins bien qu’en {comparisonMonth} à la même date.}}",
-          "FLAT": "{window, select, lastMonth {En {month} : {result, select, loss {une perte de {amount}} other {un bénéfice de {amount}}} pour {revenue} de recettes, à peu près comme en {comparisonMonth}.} other {À ce jour en {month} : {result, select, loss {une perte de {amount}} other {un bénéfice de {amount}}} pour {revenue} de recettes, à peu près comme en {comparisonMonth} à la même date.}}",
-          "FIRST_MONTH": "{window, select, lastMonth {En {month} : {result, select, loss {une perte de {amount}} other {un bénéfice de {amount}}} pour {revenue} de recettes. C’était le premier mois dans ROUTIQ : il n’y a rien à comparer.} other {À ce jour en {month} : {result, select, loss {une perte de {amount}} other {un bénéfice de {amount}}} pour {revenue} de recettes. C’est le premier mois dans ROUTIQ : il n’y a encore rien à comparer.}}"
-        },
-        "expenses": {
-          "AHEAD": "{window, select, lastMonth {En {month} : {amount} de dépenses, soit {change} de moins qu’en {comparisonMonth}.} other {À ce jour en {month} : {amount} de dépenses, soit {change} de moins qu’en {comparisonMonth} à la même date.}}",
-          "BEHIND": "{window, select, lastMonth {En {month} : {amount} de dépenses, soit {change} de plus qu’en {comparisonMonth}.} other {À ce jour en {month} : {amount} de dépenses, soit {change} de plus qu’en {comparisonMonth} à la même date.}}",
-          "FLAT": "{window, select, lastMonth {En {month} : {amount} de dépenses, à peu près autant qu’en {comparisonMonth}.} other {À ce jour en {month} : {amount} de dépenses, à peu près autant qu’en {comparisonMonth} à la même date.}}",
-          "FIRST_MONTH": "{window, select, lastMonth {En {month} : {amount} de dépenses. C’était le premier mois dans ROUTIQ : il n’y a rien à comparer.} other {À ce jour en {month} : {amount} de dépenses. C’est le premier mois dans ROUTIQ : il n’y a encore rien à comparer.}}"
-        },
-        "badge": {
-          "AHEAD": "En avance sur {comparisonMonth}",
-          "BEHIND": "En retard sur {comparisonMonth}",
-          "FLAT": "Stable par rapport à {comparisonMonth}",
-          "NOT_ENOUGH_DATA": "Pas encore assez de données",
-          "FIRST_MONTH": "Premier mois"
-        },
-        "notEnoughTrips": "{window, select, lastMonth {En {month}, {closed, plural, =0 {aucune activité sur {total, number} n’a été clôturée} one {seule # activité sur {total, number} a été clôturée} other {seules # activités sur {total, number} ont été clôturées}} : trop tôt pour donner un bénéfice.} other {À ce jour en {month}, {closed, plural, =0 {aucune activité sur {total, number} n’est clôturée} one {seule # activité sur {total, number} est clôturée} other {seules # activités sur {total, number} sont clôturées}} : trop tôt pour donner un bénéfice.}}",
-        "notEnoughEntries": "{window, select, lastMonth {Rien n’a été compté en {month} : pas de résultat à donner.} other {Rien n’a encore été compté en {month} : pas de résultat à donner.}}",
-        "reasonRevenue": "{direction, select, up {Les recettes ont augmenté de {amount}.} other {Les recettes ont baissé de {amount}.}}",
-        "reasonCategory": "{direction, select, up {Les dépenses « {category} » ont augmenté de {amount}.} other {Les dépenses « {category} » ont baissé de {amount}.}}"
-      },
-      "closeLabel": "Fermer le résumé"
     }
   },
   "pin": {

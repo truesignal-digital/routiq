@@ -7,6 +7,10 @@ and the Administrateur role may both change them. Every other role is refused.
 every setting to Direction; ADR-0009 asks for a new record when a role is
 re-permissioned.
 
+Since 2026-12-24 the settings page shows only the approval thresholds: no page
+shows the summary notice any more, so its schedule changed nothing a person
+could see. The command and its data stay.
+
 Why:
 
 - **The owner decided it.** The people who control the company settings are
