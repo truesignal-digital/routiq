@@ -267,7 +267,7 @@ describe("assets explorer server-side filtering", () => {
       const { unmount } = renderScreen("ADMIN", ["CORE", "ASSETS", "MAINTENANCE", "ACTIVITIES"]);
       await screen.findByText("AST-001");
       await userEvent.click(screen.getByRole("combobox", { name: "Disponibilité" }));
-      expect(await screen.findByRole("option", { name: "Immobilisé" })).toBeDefined();
+      expect(await screen.findByRole("option", { name: "À l'arrêt" })).toBeDefined();
       expect(screen.getByRole("option", { name: "Sans sortie depuis 5 jours ou plus" })).toBeDefined();
       unmount();
 
@@ -275,7 +275,7 @@ describe("assets explorer server-side filtering", () => {
       await screen.findByText("AST-001");
       await userEvent.click(screen.getByRole("combobox", { name: "Disponibilité" }));
       expect(await screen.findByRole("option", { name: "Peut rouler" })).toBeDefined();
-      expect(screen.queryByRole("option", { name: "Immobilisé" })).toBeNull();
+      expect(screen.queryByRole("option", { name: "À l'arrêt" })).toBeNull();
       expect(screen.queryByRole("option", { name: "Sans sortie depuis 5 jours ou plus" })).toBeNull();
     });
   });

@@ -3,7 +3,7 @@ import { openSidebar, type DriveScript } from "../browser.js";
 /**
  * Administrators change the company settings too (#711, ADR-0013). Opens
  * Company settings from the sidebar, checks the page says who may change it,
- * moves the "Posts directly up to" threshold, checks the company's band moved
+ * moves the "Counts at once up to" threshold, checks the company's band moved
  * (GET /v1/approval-thresholds) and the last change names the caller, then
  * puts 100 000 back. Writes two update-approval-threshold commands.
  * Run as the Administrator scoped to Yaoundé, so the change is shown to be the
@@ -53,7 +53,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
     // By name: the saved toast is a dialog too.
     const sheet = page.getByRole("dialog", { name: title });
     await sheet.waitFor();
-    const field = sheet.getByLabel(t("Enregistré directement jusqu'à", "Posts directly up to"));
+    const field = sheet.getByLabel(t("Comptée tout de suite jusqu'à", "Counts at once up to"));
     await field.fill(amount);
     return sheet;
   };

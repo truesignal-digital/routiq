@@ -68,7 +68,7 @@ async function manager(ctx: Ctx) {
   await quiet();
   await assertTab(ctx, new RegExp(`^${t("Vue d'ensemble", "Overview")}`));
   expectEqual("Can drive", await tileValue(page, "can-drive"), fleet.canDrive);
-  expectEqual("Grounded", await tileValue(page, "grounded"), fleet.grounded?.count);
+  expectEqual("Off the road", await tileValue(page, "grounded"), fleet.grounded?.count);
   expectEqual("Idle", await tileValue(page, "idle"), fleet.idle?.count);
   expectEqual("Documents due", await tileValue(page, "documents-due"), due);
   await shot("trucks-overview", {

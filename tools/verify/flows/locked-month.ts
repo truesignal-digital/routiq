@@ -49,7 +49,7 @@ const reopenAfterFailure = async ({ state, log }: DriveContext) => {
   }
 };
 
-const lockedMonth: DriveScript = async ({ page, account, t, nav, shot, quiet, log, apiGet, expectRefusal, state }) => {
+const lockedMonth: DriveScript = async ({ page, account, t, nav, shot, quiet, log, apiGet, expectRefusal, state, lang }) => {
   const readPeriods = async (): Promise<Period[]> => {
     const res = await apiGet("/v1/finance/periods");
     if (res.status !== 200) throw new Error(`GET /v1/finance/periods → ${res.status}`);
@@ -127,9 +127,13 @@ const lockedMonth: DriveScript = async ({ page, account, t, nav, shot, quiet, lo
   const [year, month] = last.split("-");
   await date.fill(`10/${month}/${year}`);
   await date.blur();
+  const monthWords = new Date(Date.UTC(Number(year), Number(month) - 1, 1)).toLocaleDateString(
+    lang === "fr" ? "fr-FR" : "en-GB",
+    { month: "long", year: "numeric", timeZone: "UTC" },
+  );
   const hintText = t(
-    "Le mois de cette date est verrouillé : l'écriture attendra sa réouverture dans « Mois comptables » (Direction).",
-    "The month of this date is locked: the entry will wait until it is reopened in Accounting months (Director).",
+    `Mois clôturé : ${monthWords}. L'écriture attendra que la Direction rouvre ce mois dans « Mois comptables ».`,
+    `${monthWords} is closed. The entry will wait until the Director opens it again in Accounting months.`,
   );
   const hint = form.getByText(hintText, { exact: true });
   const hintShown = await hint.waitFor({ timeout: 5_000 }).then(
@@ -162,8 +166,8 @@ const lockedMonth: DriveScript = async ({ page, account, t, nav, shot, quiet, lo
     const body = (await response.json().catch(() => ({}))) as { code?: string; error?: { code?: string } };
     const code = body.code ?? body.error?.code;
     const message = t(
-      "Ce mois est verrouillé. Il faut d'abord le rouvrir dans « Mois comptables » (Direction).",
-      "This month is locked. It must first be reopened in Accounting months (Director).",
+      "Ce mois est clôturé. La Direction doit d'abord le rouvrir dans « Mois comptables ».",
+      "This month is closed. The Director must first open it again in Accounting months.",
     );
     const shown = page.getByText(message, { exact: true }).first();
     const messageShown = await shown.waitFor({ timeout: 5_000 }).then(
@@ -219,7 +223,7 @@ const lockedMonth: DriveScript = async ({ page, account, t, nav, shot, quiet, lo
 
   // Direction reopens both months, newest first.
   if (account.role === "DIRECTOR") {
-    const reopenLabel = t("Rouvrir la période", "Reopen period");
+    const reopenLabel = t("Rouvrir le mois", "Open the month again");
     const opening = t("Le mois reçoit de nouveau des écritures :", "The month takes entries again:");
     for (const code of [current, last]) {
       const monthRow = page.getByRole("row").filter({ hasText: code });
@@ -230,7 +234,7 @@ const lockedMonth: DriveScript = async ({ page, account, t, nav, shot, quiet, lo
       const description = (await dialog.locator("[data-slot='dialog-description']").first().textContent())?.trim() ?? "";
       log(`reopen ${code}: the dialog reads "${description}"`);
       if (!description.startsWith(opening)) wrong.push(`the reopen dialog reads "${description}", not "${opening}…"`);
-      await dialog.getByLabel(t("Motif de la réouverture", "Reason for reopening")).fill("Proof 741: reopen after the batch");
+      await dialog.getByLabel(t("Pourquoi le rouvrir ?", "Why open it again?")).fill("Proof 741: reopen after the batch");
       await shot(`reopen-${code}`, { caption: `Reopen ${code}: the dialog says what reopening allows`, highlight: dialog });
       await dialog.getByRole("button", { name: reopenLabel, exact: true }).click();
       await dialog.waitFor({ state: "hidden" });

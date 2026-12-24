@@ -176,7 +176,7 @@ describe("OverviewSummary (#667)", () => {
     const { rerender } = render(<Summary notice={changed} />);
     const region = screen.getByRole("region", { name: "Summary" });
     expect(region.textContent).toContain("Something changed · Friday 9 October");
-    expect(region.textContent).toContain("VH003 was grounded on 7 October and is still off the road.");
+    expect(region.textContent).toContain("VH003 has been off the road since 7 October.");
 
     await userEvent.click(screen.getByRole("button", { name: "Close the summary" }));
     rerender(<Summary notice={{ ...changed }} />);
@@ -184,7 +184,7 @@ describe("OverviewSummary (#667)", () => {
 
     rerender(<Summary notice={{ ...FRIDAY, changes: [grounding("G1", "VH003"), grounding("G2", "VH007")] }} />);
     expect(screen.getByRole("region", { name: "Summary" }).textContent).toContain(
-      "2 vehicles were grounded in the last 7 days and are still off the road: VH003 and VH007.",
+      "2 vehicles went off the road in the last 7 days and are still there: VH003 and VH007.",
     );
   });
 

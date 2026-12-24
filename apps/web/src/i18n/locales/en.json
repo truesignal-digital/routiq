@@ -105,7 +105,7 @@
     "VALIDATION_FAILED": "Please check the entered fields.",
     "NETWORK_ERROR": "Could not connect. Check your network and try again.",
     "generic": "Something went wrong. Retry or contact your administrator.",
-    "DUPLICATE_ASSET_CODE": "This asset code already exists in your workspace.",
+    "DUPLICATE_ASSET_CODE": "This vehicle number already exists in your company.",
     "DUPLICATE_BRANCH_CODE": "This branch code already exists in your company.",
     "DUPLICATE_BRANCH_NAME": "This branch name already exists in your company.",
     "DUPLICATE_REGISTRATION_NUMBER": "Another vehicle already has this plate.",
@@ -129,21 +129,21 @@
     "VERSION_CONFLICT": "Someone else modified this record. Refresh, then reapply your changes.",
     "INVALID_STATE_TRANSITION": "This action is not possible in the record's current state.",
     "ARTIFACT_UPLOAD_INCOMPLETE": "An attachment has not finished uploading. Wait or remove it.",
-    "ARTIFACT_INTEGRITY_MISMATCH": "This attachment no longer matches its recorded evidence. Contact an administrator; it cannot be downloaded safely.",
+    "ARTIFACT_INTEGRITY_MISMATCH": "This file is no longer the one that was attached. Contact an administrator; it cannot be downloaded safely.",
     "UNSUPPORTED_MEDIA_TYPE": "Unsupported file format (JPEG, PNG, WebP or PDF only).",
     "STORAGE_FAILED": "Storing the file failed. Please retry.",
-    "ASSET_NOT_OPERATIONAL": "This asset has left the fleet: no new operations are possible.",
+    "ASSET_NOT_OPERATIONAL": "This vehicle has left the fleet: nothing new can be recorded for it.",
     "DOCUMENT_ALREADY_SUPERSEDED": "This document was already renewed. Renew the latest version.",
-    "POSTINGS_SUM_MISMATCH": "The posting lines do not add up to the entry amount.",
+    "POSTINGS_SUM_MISMATCH": "The split does not add up to the entry amount.",
     "MAKER_CANNOT_APPROVE": "You cannot approve an entry you created yourself.",
     "ENTRY_ALREADY_REVERSED": "This entry has already been cancelled.",
     "ENTRY_IS_REVERSAL": "This entry is itself a cancellation and cannot be cancelled. To undo it, record the original entry again.",
-    "PERIOD_LOCKED": "This month is locked. It must first be reopened in Accounting months (Director).",
+    "PERIOD_LOCKED": "This month is closed. The Director must first open it again in Accounting months.",
     "CATEGORY_KIND_MISMATCH": "The selected category does not match the entry type (revenue / expense).",
-    "ACTIVITY_CLOSE_BLOCKED": "Cannot close: the actual dates or at least one assigned asset are missing.",
-    "COMMAND_SCOPE_FORBIDDEN": "This operation is not available from a workspace session.",
-    "DUPLICATE_WORKSPACE_SLUG": "A workspace already uses this identifier.",
-    "PRESET_DISABLED": "This activity type is not enabled for your workspace.",
+    "ACTIVITY_CLOSE_BLOCKED": "Cannot close: the actual dates or at least one vehicle are missing.",
+    "COMMAND_SCOPE_FORBIDDEN": "This cannot be done from the app.",
+    "DUPLICATE_WORKSPACE_SLUG": "A company already uses this identifier.",
+    "PRESET_DISABLED": "This activity type is not enabled for your company.",
     "DUPLICATE_CATEGORY_CODE": "A category already uses this code. Choose another one.",
     "CATEGORY_LAYER_INVALID": "Revenue and expense categories need a profitability layer; the other kinds must not have one.",
     "CATEGORY_ALREADY_INACTIVE": "This category is already archived. Refresh the list.",
@@ -161,19 +161,19 @@
     "LAST_BRANCH": "Your company must keep at least one active branch.",
     "BRANCH_INACTIVE": "This branch is deactivated: no new operations are possible.",
     "BRANCH_STATUS_ALREADY_SET": "This branch is already in that state. Refresh the page.",
-    "ISSUE_ASSET_MISMATCH": "That problem was reported against a different asset. Pick a problem for the same asset.",
-    "WORK_ORDER_ASSET_MISMATCH": "That work order belongs to a different asset.",
-    "WORK_ORDER_NOT_COMPLETED": "No completed work order answers the problem that grounded this asset. Complete the work before returning it to service.",
-    "WORK_ORDER_ISSUE_MISMATCH": "This work order does not answer the problem that grounded the asset.",
+    "ISSUE_ASSET_MISMATCH": "That problem was reported on a different vehicle. Pick a problem on the same vehicle.",
+    "WORK_ORDER_ASSET_MISMATCH": "That work order belongs to a different vehicle.",
+    "WORK_ORDER_NOT_COMPLETED": "No finished repair answers the problem that took this vehicle off the road. Finish the repair before putting it back on the road.",
+    "WORK_ORDER_ISSUE_MISMATCH": "This work order does not answer the problem that took the vehicle off the road.",
     "WORK_ORDER_NOT_OPEN": "This work order takes no cost now: costs are booked once it is approved, and not while its completion awaits sign-off or after it was rejected or cancelled.",
     "LATE_COST_REASON_REQUIRED": "This work order is already completed. Say why the cost comes after the close.",
     "WORK_ORDER_COST_ONLY": "A work order collects costs only. Record this revenue on the vehicle without a work order.",
     "WORK_ORDER_COST_MISSING": "Enter the repair cost, or choose “No cost” or “Invoice not received yet”.",
     "WORK_ORDER_HAS_COSTS": "Costs are already recorded on this work order. Reopen the form to see them.",
     "HUMAN_PRINCIPAL_REQUIRED": "This action must be taken by a person, not by an integration or an automated agent.",
-    "ASSET_NOT_UNAVAILABLE": "This asset is not out of service, so there is nothing to release.",
-    "SELF_RELEASE_FORBIDDEN": "The release must be signed off by someone other than the person who declared the work complete or closed the problem.",
-    "SAFETY_ISSUE_OPEN": "Another safety-critical problem is still open on this vehicle. Resolve or dismiss it before releasing the vehicle.",
+    "ASSET_NOT_UNAVAILABLE": "This vehicle is not off the road, so there is nothing to put back.",
+    "SELF_RELEASE_FORBIDDEN": "Someone else must put it back on the road, not the person who declared the work complete or closed the problem.",
+    "SAFETY_ISSUE_OPEN": "Another problem still makes this vehicle not safe to drive. Resolve or dismiss it before putting the vehicle back on the road.",
     "CUSTODIAN_INELIGIBLE": "This member cannot be the assigned driver of this vehicle: their access is deactivated or their branches do not cover the vehicle's branch.",
     "AUTH_FAILED": "Incorrect company code, username or PIN.",
     "NOT_ENTRY_AUTHOR": "Only the person who recorded this entry can edit it. You can reject it.",
@@ -182,7 +182,7 @@
     "NOTE_NOT_FROM_DIRECTION": "Only notes from the Director wait to be marked as seen.",
     "NOTE_AUTHOR_CANNOT_ACKNOWLEDGE": "You wrote this note: it waits for someone else to mark it as seen.",
     "DRIVER_INELIGIBLE": "This person cannot drive this activity: they are no longer active, or their usual job is not driver.",
-    "RECORDING_THRESHOLD_NOT_BELOW_CEILING": "The amount that posts directly must stay below the amount Finance approves up to.",
+    "RECORDING_THRESHOLD_NOT_BELOW_CEILING": "The amount that counts at once must stay below the amount Finance approves up to.",
     "EXPORT_TOO_LARGE": "Too many rows for one file. Pick a month or add a filter.",
     "CURRENT_PIN_INCORRECT": "The current PIN is not right.",
     "PIN_CHANGE_LOCKED": "Account temporarily locked after several attempts. Try again later, or ask an administrator to reset your PIN.",
@@ -211,7 +211,7 @@
     "notify": {
       "success": {
         "registered": "Asset registered",
-        "commissioned": "Asset commissioned",
+        "commissioned": "Asset put into service",
         "assigned": "Asset assigned",
         "custodianChanged": "Assigned driver changed"
       }
@@ -230,7 +230,7 @@
       "availability": "Availability",
       "availabilityOptions": {
         "CAN_DRIVE": "Can drive",
-        "GROUNDED": "Grounded",
+        "GROUNDED": "Off the road",
         "IDLE": "Idle 5+ days"
       }
     },
@@ -238,7 +238,7 @@
       "total": "Total",
       "inService": "In service",
       "attention": "Attention",
-      "attentionHint": "Grounded, in maintenance, retired or written off",
+      "attentionHint": "Off the road, in maintenance, retired or written off",
       "attentionHintNoGrounding": "In maintenance, retired or written off"
     },
     "status": {
@@ -263,8 +263,8 @@
     "retry": "Try again",
     "detail": {
       "breadcrumb": "Asset record",
-      "loading": "Loading the asset…",
-      "loadFailed": "We couldn't load this asset.",
+      "loading": "Loading the vehicle…",
+      "loadFailed": "We couldn't load this vehicle.",
       "money": {
         "title": "Profitability",
         "allTime": "Since registration",
@@ -272,8 +272,8 @@
         "expenses": "Expenses",
         "net": "Net result",
         "byCategory": "Expenses by category",
-        "noExpenses": "No expenses posted.",
-        "nothingPosted": "Nothing posted against this asset yet."
+        "noExpenses": "No expenses yet.",
+        "nothingPosted": "Nothing counted for this asset yet."
       },
       "activities": {
         "title": "Recent activities",
@@ -329,13 +329,13 @@
       "close": "Close",
       "reload": "Refresh",
       "conflictTitle": "Modified elsewhere",
-      "conflictBody": "Someone else modified this asset. Refresh, review, then reapply your action.",
+      "conflictBody": "Someone else changed this vehicle. Refresh, check, then do it again.",
       "approvalTitle": "Approval required",
       "approvalBody": "A transfer to another branch needs an approval. That step arrives with the approval flow.",
-      "open": "Open asset record",
+      "open": "Open the vehicle's page",
       "commissionHint": "Puts the asset into service. Its operating history starts counting from here.",
       "assignHint": "Moves the asset to another branch. Records already booked stay with the branch that made them.",
-      "custodianHint": "Names the person who regularly drives the asset."
+      "custodianHint": "Names the person who usually drives the vehicle."
     },
     "columns": {
       "asset": "Asset",
@@ -357,9 +357,9 @@
       "tiles": {
         "canDrive": "Can drive",
         "canDriveOf": "of {total, number}",
-        "canDriveInfo": "In service and not grounded today.",
-        "canDriveInfoNoGrounding": "In service today. Grounding is not counted: Maintenance is off.",
-        "grounded": "Grounded",
+        "canDriveInfo": "In service and not off the road today.",
+        "canDriveInfoNoGrounding": "In service today. Those off the road are not taken out: Maintenance is off.",
+        "grounded": "Off the road",
         "groundedNone": "None off the road",
         "groundedFirst": "{code} · {days, plural, =0 {since today} one {# day} other {# days}}",
         "documentsDueNone": "Nothing due",
@@ -402,9 +402,9 @@
       "board": {
         "title": "Fleet board",
         "basis": {
-          "all": "Status from activities, work orders and grounding.",
-          "noMaintenance": "Status from activities. Work orders and grounding are not counted: Maintenance is off.",
-          "noTrips": "Status from work orders and grounding only; every other day is not recorded.",
+          "all": "Status from activities, work orders and problems.",
+          "noMaintenance": "Status from activities. Work orders and days off the road are not counted: Maintenance is off.",
+          "noTrips": "Status from work orders and problems only; every other day is not recorded.",
           "none": "No day can be recorded while these modules are off."
         },
         "loadFailed": "Could not load the fleet board.",
@@ -475,7 +475,7 @@
         "REQUIRED": "{field}: required",
         "INVALID": "{field}: not a valid value",
         "TOO_LONG": "{field}: too long",
-        "UNKNOWN_REFERENCE": "{field}: not found in your workspace",
+        "UNKNOWN_REFERENCE": "{field}: not found in your company",
         "DUPLICATE_IN_FILE": "{field}: repeated in the file",
         "ALREADY_REGISTERED": "{field}: already registered",
         "AMBIGUOUS_NUMBER": "{field}: unclear number. Write 1500 for one thousand five hundred, or 1,5 for one and a half"
@@ -528,7 +528,7 @@
     },
     "group": {
       "howMuch": "How much",
-      "odometer": "Odometer"
+      "odometer": "Km reading"
     },
     "reading": {
       "last": "{readingType, select, HOURS {Last reading: {value, number} h} other {Last reading: {value, number} km}}"
@@ -586,7 +586,7 @@
     "renew": "Renew",
     "renewTitle": "Renew {name}",
     "loading": "Loading…",
-    "loadFailed": "We couldn't load this asset's documents.",
+    "loadFailed": "We couldn't load this vehicle's documents.",
     "typesFailed": "We couldn't load document types. Retry this page.",
     "retry": "Try again",
     "empty": "No documents for this asset.",
@@ -614,8 +614,8 @@
         "approved": "Entry approved",
         "rejected": "Entry rejected",
         "reversed": "Entry cancelled",
-        "locked": "Period locked",
-        "reopened": "Period reopened",
+        "locked": "Month closed",
+        "reopened": "Month open again",
         "posted": "Entry recorded and counted",
         "submitted": "Entry sent for approval",
         "recorded": "Entry recorded",
@@ -628,7 +628,7 @@
       "warnings": {
         "generic": "The action completed with a warning ({code}).",
         "EVIDENCE_MISSING": "Attach the receipt when you have it.",
-        "LATE_POSTING": "The month of this date is locked, so the entry counts in the current month. It keeps its own date.",
+        "LATE_POSTING": "The month of this date is closed, so the entry counts in the current month. It keeps its own date.",
         "PERIOD_HAS_SUBMITTED_ENTRIES": "This month has entries to approve."
       },
       "errors": {
@@ -637,7 +637,7 @@
         "MAKER_CANNOT_APPROVE": "You cannot approve an entry you created yourself.",
         "ENTRY_ALREADY_REVERSED": "This entry has already been cancelled.",
         "ENTRY_IS_REVERSAL": "This entry is itself a cancellation and cannot be cancelled. To undo it, record the original entry again.",
-        "PERIOD_LOCKED": "This month is locked. It must first be reopened in Accounting months (Director)."
+        "PERIOD_LOCKED": "This month is closed. The Director must first open it again in Accounting months."
       }
     },
     "navigation": {
@@ -670,9 +670,9 @@
       "lateCostReasonLabel": "Reason",
       "lateCostReasonPlaceholder": "Invoice received after the close",
       "lateCostHint": "This work is completed: the invoice goes to approval, whatever its amount.",
-      "lockedMonthHint": "Locked month: {month}. The entry will wait until the Director reopens it in Accounting months.",
-      "lateMonthHint": "Locked month: {month}. The entry will count in {postedIn}. To count it in {month}, the Director must first reopen that month in Accounting months.",
-      "paymentRefLabel": "Payment reference",
+      "lockedMonthHint": "{month} is closed. The entry will wait until the Director opens it again in Accounting months.",
+      "lateMonthHint": "{month} is closed. The entry will count in {postedIn}. To count it in {month}, the Director must first open that month again in Accounting months.",
+      "paymentRefLabel": "Receipt or transfer number",
       "paymentRefPlaceholder": "Receipt #, Transfer #…",
       "assetLabel": "Asset",
       "evidenceLabel": "Receipt (optional)",
@@ -734,7 +734,7 @@
         "receipt": "Receipt",
         "noReceiptFile": "No file on this entry.",
         "evidence": {
-          "SUPPLIED": "Receipt on file",
+          "SUPPLIED": "Receipt attached",
           "PAYMENT_REFERENCE": "Receipt or transfer number",
           "NOT_EXPECTED": "No receipt expected",
           "NOT_SUPPLIED": "No receipt"
@@ -769,7 +769,7 @@
         "fileCount": "{count, plural, =0 {No file} one {# file} other {# files}}",
         "cancellationNoReceipt": "The cancelled entry holds the receipt.",
         "kind": "Kind",
-        "counted": "In the totals",
+        "counted": "Counted in the totals",
         "countedWhen": "{status, select, SUBMITTED {After approval} POSTED {Yes} REVERSED {Yes, with its cancellation} other {Never}}",
         "month": "Accounting month",
         "notPosted": "Not counted",
@@ -787,7 +787,7 @@
         "reasonLabel": "Why cancel this entry?",
         "otherLabel": "Say why",
         "otherPlaceholder": "What happened?",
-        "description": "The entry stays in the books, marked Cancelled. A cancellation line takes its amount out of the totals.",
+        "description": "The entry stays in the list, marked Cancelled. A cancellation line takes its amount out of the totals.",
         "recordAgainTitle": "Entry cancelled",
         "recordAgainBody": "Record it again with the right details. The form opens filled in from the cancelled entry.",
         "recordAgain": "Record again",
@@ -822,7 +822,7 @@
         "reason": "Reason: {reason}",
         "countsZero": "Counts as 0 in the totals",
         "countsHere": "Still counts in {month}: the cancellation subtracts in {cancelMonth}",
-        "booksView": "Show every line in the books"
+        "booksView": "Show cancellations on their own line"
       }
     },
     "approvals": {
@@ -846,7 +846,7 @@
       "notePlaceholder": "Add a note…",
       "reasonLabel": "Rejection reason",
       "reasonPlaceholder": "Explain why this entry is being rejected…",
-      "rejectDescription": "{number} · {what} · {amount}. {named, select, yes {Your reason is shown to {recorder}.} other {Your reason is shown to whoever recorded it.}} The entry stays in the history as rejected and never counts in the books.",
+      "rejectDescription": "{number} · {what} · {amount}. {named, select, yes {Your reason is shown to {recorder}.} other {Your reason is shown to whoever recorded it.}} The entry stays in the history as rejected and never counts in the totals.",
       "approved": "Entry approved",
       "rejected": "Entry rejected",
       "warningsLabel": "Notices",
@@ -857,26 +857,26 @@
     "periods": {
       "title": "Accounting months",
       "columns": {
-        "period": "Period",
+        "period": "Month",
         "status": "Status",
         "entries": "Entries",
         "actions": "Actions"
       },
       "loading": "Loading…",
-      "loadFailed": "Failed to load periods. Please try again.",
+      "loadFailed": "Failed to load the months. Please try again.",
       "retry": "Retry",
-      "empty": "No periods available.",
+      "empty": "No months yet.",
       "statusOpen": "Open",
-      "statusLocked": "Locked since {date}",
+      "statusLocked": "Closed since {date}",
       "entryCount": "{count, plural, one {# entry} other {# entries}}",
       "lockExplanation": "Entries already counted in this month can no longer change. A late entry dated in this month counts in the current month and keeps its date.",
-      "lockCurrentExplanation": "Entries already counted in this month can no longer change, and entries dated this month can't be counted until it is reopened.",
+      "lockCurrentExplanation": "Entries already counted in this month can no longer change, and entries dated this month can't count until it is opened again.",
       "reopenExplanation": "The month takes entries again: entries that were waiting can be approved, and counted entries can be cancelled.",
-      "reasonLabel": "Reason for reopening",
-      "reasonPlaceholder": "Explain why this period needs to be reopened…",
+      "reasonLabel": "Why open it again?",
+      "reasonPlaceholder": "Example: a fuel receipt from this month arrived late",
       "cancel": "Cancel",
-      "locked": "Period locked",
-      "reopened": "Period reopened",
+      "locked": "Month closed",
+      "reopened": "Month open again",
       "warningsLabel": "Warnings",
       "warningSubmittedEntries": "This month has entries to approve.",
       "done": "Close"
@@ -934,7 +934,7 @@
       "monthNext": "Next month",
       "loading": "Loading the spend by supplier…",
       "loadFailed": "We couldn't load the spend by supplier. Please retry.",
-      "empty": "No expense counted this month.",
+      "empty": "No expense this month.",
       "total": "Total",
       "notLinked": "Not linked to a supplier",
       "notLinkedHint": "Payee typed or left blank",
@@ -990,8 +990,8 @@
   },
   "warnings": {
     "EVIDENCE_MISSING": "No receipt attached to this expense.",
-    "LATE_POSTING": "The month of this date is locked, so the entry was posted in the current month. It keeps its own date.",
-    "PERIOD_HAS_SUBMITTED_ENTRIES": "Entries awaiting approval remain in this period.",
+    "LATE_POSTING": "The month of this date is closed, so the entry counts in the current month. It keeps its own date.",
+    "PERIOD_HAS_SUBMITTED_ENTRIES": "This month still has entries to approve.",
     "ACTIVITY_MISSING_START_READING": "Start meter reading missing",
     "ACTIVITY_MISSING_END_READING": "End meter reading missing",
     "ACTIVITY_NO_LEGS": "No legs recorded",
@@ -999,12 +999,12 @@
     "ACTIVITY_NO_REVENUE": "No revenue attributed",
     "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "End time not entered: closing time used",
     "METER_READING_DECREASED": "The reading is lower than the previous one",
-    "POSTING_DEFERRED_PERIOD_LOCKED": "Period locked: the entry waits for approval before it posts.",
+    "POSTING_DEFERRED_PERIOD_LOCKED": "The month is closed, so the entry waits for approval before it counts.",
     "BRANCH_INACTIVE_AT_COMMIT": "Branch closed: this record was captured before the branch was deactivated.",
-    "GROUNDING_ISSUE_STILL_OPEN": "Vehicle released, but the problem that grounded it is still open.",
+    "GROUNDING_ISSUE_STILL_OPEN": "The vehicle is back on the road, but the problem that stopped it is still open.",
     "VEHICLE_DOUBLE_BOOKED": "This vehicle is already booked on another activity at the same time.",
     "DRIVER_DOUBLE_BOOKED": "This driver is already booked on another activity at the same time.",
-    "VEHICLE_GROUNDED": "This vehicle is grounded right now. It must be released to service before it leaves.",
+    "VEHICLE_GROUNDED": "This vehicle is off the road right now. It must be put back on the road before it leaves.",
     "TRIP_STARTED_OFF_PLAN": "Started with a vehicle or driver other than the one planned.",
     "TRIP_STARTED_AFTER_CANCELLATION": "This activity had been cancelled, but it was started offline. It is running again.",
     "STOCK_NEGATIVE_BALANCE": "The store had fewer than that, so its balance is below zero. Count the shelf and receive what is missing.",
@@ -1130,7 +1130,7 @@
         "passengers": "Passengers"
       },
       "moneySummary": {
-        "postedOnly": "posted only",
+        "postedOnly": "Without what waits for approval",
         "pending": "To approve",
         "pendingHint": "Lines to approve are listed but stay out of the profit.",
         "ownOnly": "Only the entries you recorded on this activity.",
@@ -1177,12 +1177,12 @@
       "reopenHint": "Reopening clears the completeness verdict. The reason stays in the audit trail.",
       "reason": "Reason",
       "reasonPlaceholder": "Why reopen this activity?",
-      "substituteHint": "The outgoing asset stops at the handover; the replacement carries on from there.",
-      "outgoing": "Outgoing asset",
-      "incoming": "Replacement asset",
+      "substituteHint": "The first vehicle stops at the handover; the replacement carries on from there.",
+      "outgoing": "Vehicle to replace",
+      "incoming": "Replacement vehicle",
       "handoverAt": "Handover date and time",
-      "outgoingReading": "Outgoing meter reading (optional)",
-      "incomingReading": "Replacement meter reading (optional)",
+      "outgoingReading": "Km reading of the vehicle leaving (optional)",
+      "incomingReading": "Km reading of the replacement (optional)",
       "substituteReason": "Reason (optional)",
       "assetOption": "{code} — {name}",
       "segmentOption": "{code} — {role}",
@@ -1193,19 +1193,19 @@
       "legArrivedAt": "Arrival time (optional)",
       "legDistanceKm": "Distance in km (optional)",
       "legLoadState": "Load (optional)",
-      "legSegment": "Asset on this leg (optional)",
+      "legSegment": "Vehicle on this leg (optional)",
       "addReadingHint": "A reading stays as it was captured; a correction adds a new row.",
-      "readingAsset": "Asset",
+      "readingAsset": "Vehicle",
       "readingType": "Unit",
       "readingValue": "Value",
       "readingObservedAt": "Reading date and time",
       "addExpenseHint": "The expense is attributed to this activity and to the chosen asset.",
       "expenseCategory": "Category",
       "expenseAmount": "Amount",
-      "expenseEconomicDate": "Economic date",
+      "expenseEconomicDate": "Date",
       "expensePaymentMethod": "Payment method",
-      "expenseAsset": "Asset",
-      "expenseCounterparty": "Counterparty (optional)",
+      "expenseAsset": "Vehicle",
+      "expenseCounterparty": "Paid to (optional)",
       "expenseDescription": "Description (optional)"
     },
     "pickers": {
@@ -1238,7 +1238,7 @@
         "sheetRecordedAndClosed": "Activity recorded and closed",
         "closed": "Activity closed",
         "reopened": "Activity reopened",
-        "substituted": "Asset substituted",
+        "substituted": "Vehicle replaced",
         "legRecorded": "Leg recorded",
         "readingRecorded": "Reading recorded",
         "expenseRecorded": "Expense recorded",
@@ -1254,8 +1254,8 @@
         "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "End time not entered: closing time used",
         "METER_READING_DECREASED": "The reading is lower than the previous one",
         "EVIDENCE_MISSING": "No receipt attached to this expense.",
-        "LATE_POSTING": "The month of this date is locked, so the entry was posted in the current month. It keeps its own date.",
-        "POSTING_DEFERRED_PERIOD_LOCKED": "Period locked: the entry waits for approval before it posts."
+        "LATE_POSTING": "The month of this date is closed, so the entry counts in the current month. It keeps its own date.",
+        "POSTING_DEFERRED_PERIOD_LOCKED": "The month is closed, so the entry waits for approval before it counts."
       },
       "pendingEntries": "{count, plural, one {# line to approve} other {# lines to approve}}"
     },
@@ -1299,7 +1299,7 @@
         "startReadingType": "Unit of the departure reading",
         "endReadingType": "Unit of the arrival reading",
         "types": {
-          "ODOMETER": "Odometer",
+          "ODOMETER": "Km",
           "HOURS": "Hours"
         }
       },
@@ -1379,7 +1379,7 @@
         "amountPlaceholder": "e.g. 125 000",
         "amountRequired": "Enter an amount above zero.",
         "paymentMethodLabel": "Payment method",
-        "counterpartyLabel": "Counterparty (optional)",
+        "counterpartyLabel": "Paid to / from (optional)",
         "counterpartyPlaceholder": "Station, customer, workshop…",
         "descriptionLabel": "Detail (optional)",
         "descriptionPlaceholder": "What this line covers",
@@ -1396,7 +1396,7 @@
         "rowCategory": "Category of line {position}",
         "rowAmount": "Amount of line {position}",
         "rowPaymentMethod": "Payment method of line {position}",
-        "rowCounterparty": "Counterparty of line {position}",
+        "rowCounterparty": "Paid to / from, line {position}",
         "rowDescription": "Detail of line {position}",
         "rowReference": "Reference of line {position}",
         "rowAsset": "Vehicle of line {position}",
@@ -1586,10 +1586,10 @@
       "cancelWorkOrderHint": "The work order is abandoned. The reason stays on the audit trail.",
       "releaseHint": "The asset becomes available again. This decision needs someone other than whoever declared the work complete or closed the problem.",
       "releaseSubject": "Work order {reference}",
-      "resolveIssueHint": "The problem has been dealt with, for example fixed on the spot. Resolving does not lift a grounding: only a return to service does.",
+      "resolveIssueHint": "The problem has been dealt with, for example fixed on the spot. If the vehicle is off the road, a manager still has to put it back on the road.",
       "dismissIssueHint": "The problem should not have been raised: a mistake, a duplicate, nothing found. The reason stays on the audit trail.",
-      "raiseSeverityHint": "The vehicle is grounded as soon as you save, and stays grounded until a manager releases it to service.",
-      "lowerSeverityHint": "The vehicle stays grounded: releasing it to service is a separate step. The reason stays on the audit trail."
+      "raiseSeverityHint": "The vehicle is off the road as soon as you save, until a manager puts it back on the road.",
+      "lowerSeverityHint": "The vehicle stays off the road: a manager still has to put it back on the road. The reason stays in the history."
     },
     "close": {
       "costSection": "Repair cost",
@@ -1620,16 +1620,16 @@
       "problemFixed": "Is the problem fixed?"
     },
     "detail": {
-      "chronologie": "Chronology",
+      "chronologie": "What happened",
       "chronologieEmpty": "No events recorded.",
       "recordedAt": "Recorded {date}",
       "costLines": "Costs",
-      "costLinesEmpty": "No costs posted against this work order.",
+      "costLinesEmpty": "No costs on this work order.",
       "otherBranchesCost": "Recorded in other branches",
-      "loading": "Loading the chronology…",
-      "loadFailed": "Could not load the chronology. Please try again.",
+      "loading": "Loading what happened…",
+      "loadFailed": "Could not load what happened. Please try again.",
       "linkedIssue": "Linked problem",
-      "unavailableTitle": "Asset grounded"
+      "unavailableTitle": "Asset off the road"
     },
     "notify": {
       "success": {
@@ -1643,17 +1643,17 @@
         "completionApproved": "Completion approved",
         "completionRejected": "Completion rejected",
         "workOrderCancelled": "Work order cancelled",
-        "assetReleased": "Asset returned to service",
-        "severityRaised": "Marked as safety-critical. The vehicle is grounded.",
-        "severityLowered": "Safety-critical mark removed",
+        "assetReleased": "Asset back on the road",
+        "severityRaised": "Marked as not safe to drive. The vehicle is off the road.",
+        "severityLowered": "No longer marked as not safe to drive",
         "workOrderClosedToApprove": "Work completed. It still has to be approved.",
         "workOrderClosedCostToApprove": "Work completed. The cost still has to be approved."
       }
     },
     "metrics": {
       "newProblems": "New problems",
-      "newProblemsHint": "{count, plural, =0 {None safety critical} one {# safety critical} other {# safety critical}}",
-      "grounded": "Grounded",
+      "newProblemsHint": "{count, plural, =0 {All safe to drive} one {# not safe to drive} other {# not safe to drive}}",
+      "grounded": "Off the road",
       "groundedHint": "Must not be driven",
       "inProgress": "Work orders in progress",
       "inProgressHint": "Approved, not yet finished",
@@ -1686,7 +1686,7 @@
         "problem": "{code} · {description}",
         "reported": "Reported {when}",
         "reportedSafety": "Reported {when} · not safe to drive",
-        "triage": "Triage",
+        "triage": "Plan the repair",
         "open": "Open",
         "waitingApproval": "{count, plural, one {# work order to approve} other {# work orders to approve}}"
       },
@@ -2631,27 +2631,27 @@
       "activity-closed": "Activity closed",
       "activity-reopened": "Activity reopened",
       "activity-sheet_recorded": "Activity recorded",
-      "activity-asset_substituted": "Asset substituted",
+      "activity-asset_substituted": "Vehicle replaced",
       "movement_leg-recorded": "Leg recorded",
       "meter_reading-recorded": "Meter reading recorded",
       "meter_reading-corrected": "Meter reading corrected",
-      "asset-registered": "Asset registered",
-      "asset-commissioned": "Asset commissioned",
-      "asset-assigned": "Asset assigned",
+      "asset-registered": "Vehicle registered",
+      "asset-commissioned": "Vehicle put into service",
+      "asset-assigned": "Vehicle moved to a branch",
       "person-registered": "Person registered",
       "person-login-linked": "Login linked",
       "person-login-relinked": "Login changed",
       "person-login-unlinked": "Login unlinked",
       "document-added": "Document added",
       "document-renewed": "Document renewed",
-      "financial_entry-posted": "Entry posted",
+      "financial_entry-posted": "Entry counted",
       "financial_entry-submitted": "Entry submitted for approval",
       "financial_entry-approved": "Entry approved",
       "financial_entry-rejected": "Entry rejected",
       "financial_entry-reversed": "Entry cancelled",
-      "financial_entry-reversal_posted": "Cancellation posted",
-      "posting_period-locked": "Period locked",
-      "posting_period-reopened": "Period reopened",
+      "financial_entry-reversal_posted": "Entry cancelled",
+      "posting_period-locked": "Month closed",
+      "posting_period-reopened": "Month open again",
       "approval-threshold-updated": "Approval threshold updated",
       "category-created": "Category created",
       "category-relabeled": "Category relabelled",
@@ -2661,7 +2661,7 @@
       "module-disabled": "Module disabled",
       "template_preset-materialized": "Business preset enabled",
       "template_preset-disabled": "Business preset disabled",
-      "workspace-provisioned": "Workspace provisioned",
+      "workspace-provisioned": "Company created",
       "operational_issue-reported": "Problem reported",
       "operational_issue-resolved": "Problem resolved",
       "operational_issue-dismissed": "Problem dismissed",
@@ -2669,21 +2669,21 @@
       "work_order-submitted": "Work order submitted",
       "work_order-approved": "Work order approved",
       "work_order-rejected": "Work order rejected",
-      "work_order-completion_submitted": "Completion submitted for approval",
+      "work_order-completion_submitted": "Repair finished, sent for approval",
       "work_order-completed": "Work order completed",
       "work_order-completion_approved": "Completion approved",
       "work_order-completion_rejected": "Completion rejected",
       "work_order-cancelled": "Work order cancelled",
-      "work_order-asset_released": "Asset returned to service",
+      "work_order-asset_released": "Asset back on the road",
       "work_order-opened": "Work order opened",
       "work_order-closure_submitted": "Closure declared",
       "work_order-closed": "Work order closed",
       "work_order-closure_approved": "Closure validated",
-      "asset_availability-opened": "Asset grounded",
-      "asset_availability-closed": "Grounding lifted",
+      "asset_availability-opened": "Asset off the road",
+      "asset_availability-closed": "No longer off the road",
       "financial_entry-updated": "Entry edited",
-      "operational_issue-severity_raised": "Marked safety-critical",
-      "operational_issue-severity_lowered": "Safety-critical mark removed",
+      "operational_issue-severity_raised": "Marked as not safe to drive",
+      "operational_issue-severity_lowered": "No longer marked as not safe to drive",
       "note-acknowledged": "Note marked as seen"
     },
     "field": {
@@ -2717,21 +2717,21 @@
       "observedAt": "reading date",
       "source": "source",
       "supersedesReadingId": "superseded reading",
-      "outgoingSegmentId": "outgoing asset",
-      "outgoingAssetId": "outgoing asset",
-      "outgoingEndedAt": "outgoing asset end",
-      "substituteAssetId": "substitute asset",
+      "outgoingSegmentId": "vehicle replaced",
+      "outgoingAssetId": "vehicle replaced",
+      "outgoingEndedAt": "when the first vehicle stopped",
+      "substituteAssetId": "replacement vehicle",
       "newSegmentId": "new assignment",
       "reason": "reason",
       "supersedeReason": "supersede reason",
-      "assetCode": "asset code",
-      "assetClassCode": "asset class",
+      "assetCode": "vehicle number",
+      "assetClassCode": "vehicle type",
       "registrationNumber": "registration",
       "chassisNumber": "chassis no.",
       "manufacturer": "manufacturer",
       "model": "model",
-      "lifecycleStatus": "lifecycle status",
-      "commissionedAt": "commissioned",
+      "lifecycleStatus": "status",
+      "commissionedAt": "put into service",
       "custodianMembershipId": "assigned driver",
       "membershipId": "member",
       "personCode": "staff number",
@@ -2744,14 +2744,14 @@
       "amountMinor": "amount",
       "amountMaxMinor": "ceiling",
       "categoryId": "category",
-      "economicDate": "economic date",
-      "counterpartyName": "counterparty",
+      "economicDate": "date",
+      "counterpartyName": "paid to / from",
       "entries": "lines",
-      "postedAt": "posted",
-      "isLatePosting": "late posting",
-      "postingPeriodId": "period",
+      "postedAt": "counted on",
+      "isLatePosting": "counted in a later month",
+      "postingPeriodId": "month",
       "rejectedReason": "rejection reason",
-      "lockedAt": "locked",
+      "lockedAt": "closed on",
       "documentTypeCode": "document type",
       "documentNumber": "document number",
       "issuedAt": "issued",
@@ -2769,17 +2769,17 @@
       "note": "note",
       "plannedEndAt": "planned end",
       "segments": "assignments",
-      "incomingReadingId": "incoming asset reading",
-      "outgoingReadingId": "outgoing asset reading",
+      "incomingReadingId": "km of the replacement vehicle",
+      "outgoingReadingId": "km of the vehicle replaced",
       "acquisitionDate": "acquisition date",
       "acquisitionAmountMinor": "acquisition price",
       "modelYear": "model year",
       "currency": "currency",
       "kind": "kind",
       "code": "code",
-      "evidencePolicy": "evidence policy",
+      "evidencePolicy": "receipt rule",
       "profitabilityLayer": "profitability layer",
-      "assetId": "asset",
+      "assetId": "vehicle",
       "activityId": "activity",
       "createdAt": "created",
       "estimateStatus": "estimate status",
@@ -2818,23 +2818,23 @@
       "openedByIssueId": "originating problem",
       "openedAt": "opened",
       "reportedAt": "reported",
-      "safetyCritical": "safety-critical",
+      "safetyCritical": "not safe to drive",
       "category": "category",
       "resolveLinkedIssue": "resolve linked problem",
       "rejectReason": "rejection reason",
       "rejectedAt": "rejected",
       "completionRejectReason": "completion rejection reason",
       "overrideReason": "override reason",
-      "availabilityIntervalId": "grounding",
-      "releasedAt": "returned to service",
-      "releaseNote": "release note",
+      "availabilityIntervalId": "off the road",
+      "releasedAt": "back on the road",
+      "releaseNote": "note for the return to the road",
       "resolvedAt": "resolved",
       "resolutionNote": "resolution note",
       "resolvedByWorkOrderId": "resolved by work order",
       "dismissedAt": "dismissed",
       "dismissReason": "dismissal reason",
-      "defaultSafetyCritical": "safety-critical by default",
-      "postings": "posting lines",
+      "defaultSafetyCritical": "not safe to drive by default",
+      "postings": "split",
       "reasonCode": "reason",
       "artifactIds": "files",
       "body": "note"
@@ -2850,10 +2850,10 @@
       },
       "periodStatus": {
         "OPEN": "Open",
-        "LOCKED": "Locked"
+        "LOCKED": "Closed"
       },
       "costOutcome": {
-        "LINES": "Costs posted as lines",
+        "LINES": "Costs entered line by line",
         "NO_COST": "No cost",
         "INVOICE_PENDING": "Invoice not received yet"
       },
@@ -2869,7 +2869,7 @@
         "PURCHASING": "Purchasing"
       },
       "categoryKind": {
-        "ASSET_CLASS": "Asset class",
+        "ASSET_CLASS": "Vehicle type",
         "ACTIVITY_TYPE": "Activity type",
         "REVENUE_CATEGORY": "Revenue category",
         "EXPENSE_CATEGORY": "Expense category",
@@ -3032,14 +3032,14 @@
       "submitting": "Recording…"
     },
     "record-meter-reading": {
-      "label": "Record odometer",
+      "label": "Record the km",
       "submit": "Record the reading",
       "submitting": "Recording…",
-      "short": "Odometer"
+      "short": "Km reading"
     },
     "substitute-asset": {
-      "label": "Substitute asset",
-      "submit": "Substitute asset",
+      "label": "Replace the vehicle",
+      "submit": "Replace the vehicle",
       "submitting": "Substituting…"
     },
     "record-journey-sheet": {
@@ -3121,10 +3121,10 @@
       "submitting": "Reopening…"
     },
     "commission-asset": {
-      "label": "Commission",
-      "submit": "Commission",
-      "submitting": "Commissioning…",
-      "short": "Commission"
+      "label": "Put into service",
+      "submit": "Put into service",
+      "submitting": "Putting into service…",
+      "short": "Put into service"
     },
     "approve-entry": {
       "label": "Approve entry",
@@ -3145,14 +3145,14 @@
       "dismiss": "Keep entry"
     },
     "lock-period": {
-      "label": "Lock period",
-      "submit": "Lock period",
-      "submitting": "Locking…"
+      "label": "Close the month",
+      "submit": "Close the month",
+      "submitting": "Closing…"
     },
     "reopen-period": {
-      "label": "Reopen period",
-      "submit": "Reopen period",
-      "submitting": "Reopening…"
+      "label": "Open the month again",
+      "submit": "Open the month again",
+      "submitting": "Opening…"
     },
     "update-approval-threshold": {
       "label": "Change approval thresholds",
@@ -3257,10 +3257,10 @@
       "dismiss": "Keep work order"
     },
     "release-asset-to-service": {
-      "label": "Release to service",
-      "submit": "Release to service",
-      "submitting": "Releasing…",
-      "short": "Release"
+      "label": "Put back on the road",
+      "submit": "Put back on the road",
+      "submitting": "Putting back on the road…",
+      "short": "Back on the road"
     },
     "update-asset-details": {
       "label": "Edit details",
@@ -3310,11 +3310,11 @@
       "dismiss": "Later"
     },
     "change-issue-severity": {
-      "label": "Mark as safety-critical",
-      "submit": "Mark as safety-critical",
+      "label": "Mark as not safe to drive",
+      "submit": "Mark as not safe to drive",
       "submitting": "Saving…",
       "lower": {
-        "label": "Remove the safety-critical mark",
+        "label": "Remove “not safe to drive”",
         "submit": "Remove the mark",
         "dismiss": "Keep the mark"
       }
@@ -3499,8 +3499,8 @@
       "lastReading": "{readingType, select, HOURS {Last reading: {value, number} h} other {Last reading: {value, number} km}}",
       "fuel": {
         "when": "Date and time",
-        "expenseStands": "The fuel expense is recorded. The odometer reading was not saved.",
-        "readingSaved": "Odometer reading saved"
+        "expenseStands": "The fuel expense is recorded. The km reading was not saved.",
+        "readingSaved": "Km reading saved"
       },
       "logFuel": {
         "amount": "Amount paid",
@@ -3517,7 +3517,7 @@
         "placeholder": "What should others know about this vehicle?"
       },
       "evidence": {
-        "description": "Adds proof to this entry. The entry itself is not edited.",
+        "description": "Adds a file to this entry. The entry itself does not change.",
         "entry": "Entry",
         "files": "Photo or PDF",
         "hint": "Add at least one file."
@@ -3528,7 +3528,7 @@
         "none": "Nobody (clear the assigned driver)",
         "current": "Current: {name}.",
         "currentNone": "Currently nobody.",
-        "hint": "Only workspace members whose branches cover this vehicle can be its assigned driver. A driver without a login is not offered.",
+        "hint": "Only users whose branches cover this vehicle can be its assigned driver. A driver without a login is not offered.",
         "empty": "No member can be this vehicle's assigned driver yet."
       }
     },
@@ -3558,22 +3558,22 @@
     },
     "facts": {
       "custodian": "Assigned driver {name}",
-      "reading": "{readingType, select, HOURS {Hour meter} other {Odometer}} {value}, {ago}",
+      "reading": "{readingType, select, HOURS {Hour meter} other {Km reading}} {value}, {ago}",
       "readingValue": "{value, number} {readingType, select, HOURS {h} other {km}}",
-      "noReading": "No odometer reading yet"
+      "noReading": "No km reading yet"
     },
     "details": {
       "rightNow": "Right now",
       "vehicle": "Vehicle",
       "specifications": "Specifications",
-      "lifecycle": "Lifecycle",
+      "lifecycle": "Status",
       "lifecycleSince": "{status} since {date}",
       "homeBranch": "Home branch",
       "custodian": "Assigned driver",
       "custodianSince": "{name} since {date}",
       "custodianInactive": "Access deactivated",
       "nobodyAssigned": "Nobody assigned",
-      "odometer": "Odometer",
+      "odometer": "Km reading",
       "readingMeta": "{date} · {source} · {by}",
       "fleetCode": "Fleet code",
       "plate": "Plate",
@@ -3608,22 +3608,22 @@
     },
     "status": {
       "grounded": {
-        "lead": "{days, plural, =0 {Grounded since today} one {Grounded since yesterday} other {Grounded for # days}} — reported: “{report}”.",
+        "lead": "{days, plural, =0 {Off the road since today} one {Off the road since yesterday} other {Off the road for # days}} — reported: “{report}”.",
         "noWorkOrder": "Nobody has planned the repair yet: problem {issue} has no work order.",
         "repairRefused": "The repair was rejected ({workOrder}); nobody has planned another yet.",
         "awaitingAuthorization": "The repair ({workOrder}) is waiting for a manager to authorize it.",
         "inProgress": "Waiting on the workshop to finish the repair ({workOrder}).",
         "completionSentBack": "The completion of {workOrder} was sent back; waiting on the workshop to finish it.",
         "awaitingSignOff": "The repair is done; waiting on a manager to sign off {workOrder}.",
-        "awaitingRelease": "The repair ({workOrder}) is completed; waiting on a manager to release it.",
-        "awaitingReleaseSignedOff": "The repair ({workOrder}) is signed off; waiting on a manager to release it.",
-        "issueClosedAwaitingRelease": "Problem {issue} was closed without a repair; waiting on a manager to release it to service.",
-        "otherIssueOpen": "The repair ({workOrder}) is completed, but {count, plural, one {another safety-critical problem is still open: “{description}” ({otherIssue}). It must be closed before release.} other {# other safety-critical problems are still open, including “{description}” ({otherIssue}). They must be closed before release.}}",
-        "otherIssueOpenSignedOff": "The repair ({workOrder}) is signed off, but {count, plural, one {another safety-critical problem is still open: “{description}” ({otherIssue}). It must be closed before release.} other {# other safety-critical problems are still open, including “{description}” ({otherIssue}). They must be closed before release.}}",
-        "issueClosedOtherIssueOpen": "Problem {issue} was closed without a repair, but {count, plural, one {another safety-critical problem is still open: “{description}” ({otherIssue}). It must be closed before release.} other {# other safety-critical problems are still open, including “{description}” ({otherIssue}). They must be closed before release.}}",
-        "doNotDrive": "Do not drive it until a manager releases it to service."
+        "awaitingRelease": "The repair ({workOrder}) is completed; waiting on a manager to put it back on the road.",
+        "awaitingReleaseSignedOff": "The repair ({workOrder}) is approved; waiting on a manager to put it back on the road.",
+        "issueClosedAwaitingRelease": "Problem {issue} was closed without a repair; waiting on a manager to put it back on the road.",
+        "otherIssueOpen": "The repair ({workOrder}) is completed, but {count, plural, one {another problem still makes it not safe to drive: “{description}” ({otherIssue}). It must be closed before it goes back on the road.} other {# other problems still make it not safe to drive, including “{description}” ({otherIssue}). They must be closed before it goes back on the road.}}",
+        "otherIssueOpenSignedOff": "The repair ({workOrder}) is approved, but {count, plural, one {another problem still makes it not safe to drive: “{description}” ({otherIssue}). It must be closed before it goes back on the road.} other {# other problems still make it not safe to drive, including “{description}” ({otherIssue}). They must be closed before it goes back on the road.}}",
+        "issueClosedOtherIssueOpen": "Problem {issue} was closed without a repair, but {count, plural, one {another problem still makes it not safe to drive: “{description}” ({otherIssue}). It must be closed before it goes back on the road.} other {# other problems still make it not safe to drive, including “{description}” ({otherIssue}). They must be closed before it goes back on the road.}}",
+        "doNotDrive": "Do not drive it until a manager puts it back on the road."
       },
-      "repairedLead": "Repair done — waiting for release to service.",
+      "repairedLead": "Repair done — a manager must put it back on the road.",
       "available": {
         "lead": "Available.",
         "lastTrip": "Last activity {lastTrip}."
@@ -3634,7 +3634,7 @@
       },
       "registered": {
         "lead": "Registered, not in service yet.",
-        "follow": "Commission it to start its operating history."
+        "follow": "Put it into service to start its history."
       },
       "disposed": {
         "lead": "{status, select, SOLD {Sold.} RETIRED {Retired.} other {Written off.}}",
@@ -3653,14 +3653,14 @@
       "needsSignOff": "Needs {ref} signed off.",
       "needsAll": "Needs {ref} authorized and completed.",
       "needsWorkOrder": "Needs a completed work order, or the problem closed.",
-      "otherSafetyIssueOpen": "{count, plural, one {Another safety-critical problem is still open: “{description}”. Close it first.} other {# other safety-critical problems are still open, including “{description}”. Close them first.}}",
+      "otherSafetyIssueOpen": "{count, plural, one {Another problem still makes it not safe to drive: “{description}”. Close it first.} other {# other problems still make it not safe to drive, including “{description}”. Close them first.}}",
       "makerCannotApprove": "You created {ref}; someone else authorizes it.",
       "completerCannotSignOff": "You completed {ref}; someone else signs it off.",
       "youRecordedIt": "You recorded it; someone else reviews it.",
       "directionDecides": "Above your approval band: the Director decides.",
-      "selfReleaseForbidden": "You vouched for the repair of a safety-critical problem; someone else releases the vehicle.",
-      "humanOnly": "Only a person can release a vehicle to service.",
-      "notGrounded": "The vehicle is not grounded.",
+      "selfReleaseForbidden": "You declared this repair finished, so someone else puts the vehicle back on the road.",
+      "humanOnly": "Only a person can put a vehicle back on the road.",
+      "notGrounded": "The vehicle is not off the road.",
       "noWorkOrderInProgress": "No work order in progress.",
       "noOpenWorkOrder": "No open work order.",
       "nothingAwaitingAuthorization": "Nothing waiting for authorization.",
@@ -3668,7 +3668,7 @@
       "nothingAwaitingReview": "Nothing waiting for review.",
       "noEntryMissingReceipt": "No entry is missing a receipt.",
       "nothingToRenew": "No document is expired or expiring. Renew one from Documents.",
-      "noRevenueCategory": "No revenue category is set up for this workspace.",
+      "noRevenueCategory": "No revenue category is set up for this company.",
       "alreadyInService": "Already in service.",
       "vehicleDisposed": "The vehicle has left the fleet; nothing new can be recorded."
     },
@@ -3697,11 +3697,11 @@
         "seeFewer": "Show less"
       },
       "month": {
-        "posted": "Posted expenses",
+        "posted": "Expenses",
         "review": "To approve",
         "missing": "Missing receipts",
         "seeMoney": "See money",
-        "info": "This vehicle's share of what was recorded this month. Posted means in the books, not paid. What waits for approval is not counted."
+        "info": "This vehicle's share of what was recorded this month. What waits for approval is not counted."
       },
       "recent": {
         "title": "Recent",
@@ -3716,7 +3716,7 @@
       },
       "ISSUE_OPEN_WHILE_AVAILABLE": {
         "title": "Problem {ref} is still open",
-        "detail": "{description}. The vehicle was released; resolve or dismiss the problem."
+        "detail": "{description}. The vehicle is back on the road; resolve or dismiss the problem."
       },
       "WORK_ORDER_AWAITING_AUTHORIZATION": {
         "title": "{ref}: work to approve",
@@ -3740,8 +3740,8 @@
         "detailDeclared": "{description} · declared {declared}, recorded {recorded}"
       },
       "ASSET_AWAITING_RELEASE": {
-        "title": "Ready to release to service",
-        "detail": "{override, select, yes {The problem was closed without a repair; the release needs a reason.} other {The repair is completed.}}"
+        "title": "Ready to go back on the road",
+        "detail": "{override, select, yes {The problem was closed without a repair; give a reason to put it back on the road.} other {The repair is completed.}}"
       },
       "DOCUMENT_EXPIRED": {
         "title": "{type} expired",
@@ -3791,7 +3791,7 @@
       "refusedOn": "Rejected {date}",
       "openedOn": "Opened {date}",
       "reported": "reported",
-      "safetyCritical": "Safety-critical",
+      "safetyCritical": "Not safe to drive",
       "empty": "No problem and no work in progress. Report a problem as soon as something is wrong."
     },
     "money": {
@@ -3802,17 +3802,17 @@
       "periodNext": "Next month",
       "loading": "Loading money…",
       "loadFailed": "We couldn't load this vehicle's money.",
-      "posted": "Posted expenses",
-      "postedBasis": "What the books say for this month. Posted means in the books, not paid or received.",
-      "economicBasis": "Spent this month and not approved yet: not counted in the posted expenses.",
+      "posted": "Expenses",
+      "postedBasis": "What counts for this month. What waits for approval is not in it.",
+      "economicBasis": "Spent this month and not approved yet: not counted in the expenses.",
       "review": "To approve",
       "reviewHint": "{count, plural, one {# entry} other {# entries}}",
       "missing": "Missing receipts",
-      "revenue": "Posted revenue",
+      "revenue": "Revenue",
       "entryCount": "{count, plural, one {# entry} other {# entries}}",
       "byCategory": "Expenses by category",
       "lastSixMonths": "Last 6 months",
-      "totalPosted": "Total posted",
+      "totalPosted": "Total counted",
       "expenses": "Expenses",
       "revenueLegend": "Revenue",
       "monthBar": "{month}: expenses {expenses}, revenue {revenue}",
@@ -3820,7 +3820,7 @@
       "entriesHint": "Nothing is edited: a cancellation in the same month folds under its entry; one from a later month is listed in that month.",
       "filterLabel": "Show entries",
       "filters": {
-        "posted": "Posted",
+        "posted": "Counted",
         "expenses": "Expenses",
         "revenue": "Revenue",
         "review": "To approve",
@@ -3831,10 +3831,10 @@
       "forTrip": "for activity {number}",
       "forWorkOrder": "for work order {ref}",
       "ofEntry": "of a {amount} entry",
-      "lifetime": "Lifetime, all posted entries: Revenue {revenue} · Expenses {expenses} · {result}",
+      "lifetime": "Since it was registered: Revenue {revenue} · Expenses {expenses} · {result}",
       "storeParts": "Items from the store · {part} × {quantity}",
       "storePartsReturned": "Items back to the store · {part} × {quantity}",
-      "info": "This vehicle's share of each entry. Posted means in the books, not paid. What waits for approval is never added to it.",
+      "info": "This vehicle's share of each entry. What waits for approval is never added to it.",
       "emptyMonth": "No money recorded this month. This vehicle's expenses and revenue will show here.",
       "lifetimeInfo": "Everything recorded in ROUTIQ since this vehicle was registered. It is not cash paid, and taxes and loan repayments are not in it."
     },
@@ -3845,7 +3845,7 @@
       "SHARED": "Shared"
     },
     "evidence": {
-      "SUPPLIED": "Receipt on file",
+      "SUPPLIED": "Receipt attached",
       "PAYMENT_REFERENCE": "Payment reference",
       "NOT_EXPECTED": "No receipt expected",
       "NOT_SUPPLIED": "No receipt"
@@ -3873,7 +3873,7 @@
       "noMoney": "No entries linked to this activity yet.",
       "noOwnMoney": "You have not recorded any entry on this activity.",
       "noBranchMoney": "No entry from your branches on this activity yet.",
-      "odometer": "Odometer",
+      "odometer": "Km reading",
       "noReadings": "No start or end reading for this vehicle.",
       "readingLine": "{source} · {date}",
       "openFull": "Open the full activity"
@@ -3886,7 +3886,7 @@
       "valid": "Valid",
       "noExpiry": "No expiry date",
       "earlierKept": "{count, plural, one {# earlier version kept} other {# earlier versions kept}}",
-      "firstVersion": "First version",
+      "firstVersion": "First one added",
       "noScan": "No scan",
       "validUntilShort": "valid until",
       "validUntil": "Valid until {date}",
@@ -3894,14 +3894,14 @@
       "supersededNote": "This version was replaced by a renewal. It is kept unchanged.",
       "superseded": "Replaced",
       "scan": "Scan",
-      "filesOnFile": "{count, plural, one {# file on file} other {# files on file}}",
+      "filesOnFile": "{count, plural, one {# file attached} other {# files attached}}",
       "earlierVersions": "Earlier versions",
       "renewKeeps": "Renewing creates a new version and keeps this one.",
       "fileNumber": "File {number}"
     },
     "readings": {
-      "title": "Odometer readings",
-      "eyebrow": "Odometer",
+      "title": "Km readings",
+      "eyebrow": "Km reading",
       "description": "Readings are never edited; a lower value is kept with a warning.",
       "empty": "No readings yet.",
       "meta": "{source} · {name} · {date}",
@@ -3927,7 +3927,7 @@
         "DOCUMENTS": "Documents",
         "READINGS": "Readings",
         "ASSIGNMENTS": "Assignments",
-        "LIFECYCLE": "Lifecycle",
+        "LIFECYCLE": "In and out of service",
         "NOTES": "Notes"
       },
       "loading": "Loading history…",
@@ -3945,16 +3945,16 @@
         "activity-sheet_recorded": "Activity {number} recorded",
         "activity-asset_substituted": "Vehicle substituted on activity {number}",
         "movement_leg-recorded": "Leg recorded on activity {number}",
-        "meter_reading-recorded": "{readingType, select, HOURS {Hour meter {value, number} h} other {Odometer {value, number} km}}",
-        "meter_reading-corrected": "{readingType, select, HOURS {Hour meter corrected to {value, number} h} other {Odometer corrected to {value, number} km}}",
+        "meter_reading-recorded": "{readingType, select, HOURS {Hour meter: {value, number} h} other {Km reading: {value, number} km}}",
+        "meter_reading-corrected": "{readingType, select, HOURS {Hour meter corrected to {value, number} h} other {Km reading corrected to {value, number} km}}",
         "document-added": "{type} added",
         "document-renewed": "{type} renewed",
-        "financial_entry-posted": "Entry posted",
+        "financial_entry-posted": "Entry counted",
         "financial_entry-submitted": "Entry recorded and sent for approval",
         "financial_entry-approved": "Entry approved",
         "financial_entry-rejected": "Entry rejected",
         "financial_entry-reversed": "Entry cancelled",
-        "financial_entry-reversal_posted": "Cancellation posted",
+        "financial_entry-reversal_posted": "Entry cancelled",
         "financial_entry-evidence_attached": "{count, plural, one {Receipt attached} other {# files attached}}",
         "operational_issue-reported": "Problem reported",
         "operational_issue-resolved": "Problem resolved",
@@ -3968,14 +3968,14 @@
         "work_order-completion_approved": "Work signed off",
         "work_order-completion_rejected": "Completion sent back",
         "work_order-cancelled": "Work order cancelled",
-        "work_order-asset_released": "Released to service",
-        "asset_availability-opened": "Grounded",
-        "asset_availability-closed": "Grounding lifted",
+        "work_order-asset_released": "Back on the road",
+        "asset_availability-opened": "Off the road",
+        "asset_availability-closed": "No longer off the road",
         "note-added": "Note added",
         "financial_entry-updated": "Entry edited before review",
         "asset-details_updated": "Details edited",
-        "operational_issue-severity_raised": "Problem marked safety-critical",
-        "operational_issue-severity_lowered": "Safety-critical mark removed from a problem",
+        "operational_issue-severity_raised": "Problem marked as not safe to drive",
+        "operational_issue-severity_lowered": "Problem no longer marked as not safe to drive",
         "note-acknowledged": "Note marked as seen"
       },
       "change": "{field}: {before} → {after}"
@@ -4000,9 +4000,9 @@
       "noteBy": "Note by {name}",
       "noteAppendOnly": "Notes are never edited. A correction is another note.",
       "fromProblem": "From problem {ref}",
-      "keepsGrounded": "This work order keeps the vehicle grounded. Once it is completed, a manager releases it to service.",
-      "keepsGroundedUntilRelease": "The work is done, but the vehicle stays grounded until a manager releases it to service.",
-      "keepsGroundedOtherIssueOpen": "The work is done, but the vehicle stays grounded: {count, plural, one {another safety-critical problem is still open: “{description}”.} other {# other safety-critical problems are still open, including “{description}”.}}",
+      "keepsGrounded": "This work order keeps the vehicle off the road. Once it is completed, a manager puts it back on the road.",
+      "keepsGroundedUntilRelease": "The work is done, but the vehicle stays off the road until a manager puts it back.",
+      "keepsGroundedOtherIssueOpen": "The work is done, but the vehicle stays off the road: {count, plural, one {another problem still makes it not safe to drive: “{description}”.} other {# other problems still make it not safe to drive, including “{description}”.}}",
       "completionSentBack": "Completion sent back: {reason}",
       "opened": "Opened",
       "atBy": "{date} by {name}",
@@ -4028,7 +4028,7 @@
       "workOrders": "Work orders",
       "noneYet": "None yet",
       "resolution": "Resolution",
-      "safetyCriticalNote": "Safety-critical reports ground the vehicle the moment they are recorded. Only a manager can release it.",
+      "safetyCriticalNote": "A problem that makes it not safe to drive takes the vehicle off the road as soon as it is recorded. Only a manager can put it back.",
       "date": "Date",
       "costType": "Cost type",
       "thisVehicle": "This vehicle",
@@ -4037,14 +4037,14 @@
       "sharedWith": "{amount}, shared with other vehicles",
       "paidTo": "Paid to",
       "recordedBy": "Recorded by",
-      "postingPeriod": "Posting period",
-      "notPosted": "Not posted",
+      "postingPeriod": "Accounting month",
+      "notPosted": "Not counted",
       "reverses": "Cancels",
       "reversedBy": "Cancelled by",
       "openOriginal": "The original entry",
       "openReversal": "The cancellation",
-      "awaitingReviewNote": "To approve: not counted in posted totals until then. Whoever recorded it can still edit it, but cannot approve it.",
-      "postedNotPaid": "Posted means recorded in the books, not paid. A mistake is corrected by cancelling the entry; the original stays.",
+      "awaitingReviewNote": "To approve: not counted in the totals until then. Whoever recorded it can still edit it, but cannot approve it.",
+      "postedNotPaid": "Counted in the totals. A mistake is corrected by cancelling the entry; the original stays.",
       "receipt": "Receipt",
       "noFiles": "No file on this entry.",
       "evidenceVia": {
@@ -4061,8 +4061,8 @@
         "authorization": "Waiting on a manager to authorize the spending.",
         "completion": "Waiting on the workshop to complete the work.",
         "signOff": "Waiting on a manager to sign off the work and its cost.",
-        "release": "Waiting on a manager to release the vehicle to service.",
-        "otherSafetyIssue": "Waiting on {count, plural, one {another safety-critical problem to be closed: “{description}”.} other {# other safety-critical problems to be closed, including “{description}”.}}",
+        "release": "Waiting on a manager to put the vehicle back on the road.",
+        "otherSafetyIssue": "Waiting on {count, plural, one {another problem to be closed: “{description}”.} other {# other problems to be closed, including “{description}”.}}",
         "planning": "Waiting on the workshop to plan a work order.",
         "entryReview": "To approve by {approver, select, DIRECTION_APPROVES {the Director} FINANCE_PEER_APPROVES {another Finance member or the Director} FINANCE_APPROVES {Finance} other {an approver}}. Until then it is not counted.",
         "entryReceipt": "Waiting on {name} to attach the receipt.",
@@ -4095,14 +4095,14 @@
     },
     "actions": {
       "log-fuel": {
-        "description": "Fuel paid for this vehicle, with the odometer if you read it. The expense is saved first.",
+        "description": "Fuel paid for this vehicle, with the km if you read them. The expense is saved first.",
         "descriptionWithoutReading": "Fuel paid for this vehicle."
       },
       "record-expense": {
         "description": "Any cost for this vehicle. Above the threshold it waits for finance review."
       },
       "attach-evidence": {
-        "description": "Adds proof to an entry recorded without it. The entry itself is not edited."
+        "description": "Adds a receipt to an entry recorded without one. The entry itself does not change."
       },
       "record-reading": {
         "description": "A standalone reading. A value lower than the last is kept with a warning, never refused."
@@ -4111,7 +4111,7 @@
         "description": "A short remark on the vehicle's history. Notes are never edited."
       },
       "report-issue": {
-        "description": "Something is wrong with the vehicle. Safety-critical grounds it at once."
+        "description": "Something is wrong with the vehicle. If it is not safe to drive, it is off the road at once."
       },
       "create-work-order": {
         "description": "Plan the repair and its expected cost, from a reported problem or as preventive work."
@@ -4129,7 +4129,7 @@
         "description": "Stop a work order that is no longer needed. A reason is required."
       },
       "release": {
-        "description": "Ends the grounding once the repair is completed. After a safety-critical problem, whoever vouched for the repair cannot release."
+        "description": "Says the vehicle can drive again, once the repair is completed. Whoever declared the repair finished cannot do it."
       },
       "start-trip": {
         "description": "Opens the form with this vehicle already chosen."
@@ -4154,7 +4154,7 @@
         "description": "Approve or reject an entry waiting for review. Whoever recorded it cannot approve it."
       },
       "reverse-entry": {
-        "description": "Posted money is never edited: cancelling adds a line that takes it out, and both stay. Pick the entry in Money."
+        "description": "An entry that counts is never edited: cancelling takes it out of the totals, and both stay. Pick the entry in Money."
       },
       "commission": {
         "description": "From registered to in service: the operating history starts here."
@@ -4165,7 +4165,7 @@
         "operations": "Operations",
         "documents": "Documents",
         "money": "Money",
-        "lifecycle": "Lifecycle"
+        "lifecycle": "In and out of service"
       },
       "all": {
         "title": "All actions",
@@ -4190,7 +4190,7 @@
       "record-expense": "Your expenses",
       "record-revenue": "Your revenue"
     },
-    "step": "{bound, select, upTo {Up to {amount}} above {Above {amount}} other {Any amount}}: {outcome, select, POSTS_DIRECTLY {posts directly} FINANCE_APPROVES {Finance approves} FINANCE_PEER_APPROVES {another Finance member or the Director approves} DIRECTION_APPROVES {the Director approves} other {waits for approval}}"
+    "step": "{bound, select, upTo {Up to {amount}} above {Above {amount}} other {Any amount}}: {outcome, select, POSTS_DIRECTLY {counts at once} FINANCE_APPROVES {Finance approves} FINANCE_PEER_APPROVES {another Finance member or the Director approves} DIRECTION_APPROVES {the Director approves} other {waits for approval}}"
   },
   "reasonCodes": {
     "ENTERED_TWICE": "Entered twice",
@@ -4235,7 +4235,7 @@
       "override": "{kind}, {scope}: {role} {bounded, select, yes {up to {amount}} other {at any amount}}",
       "form": {
         "description": "Applies to every branch, from the next entry on.",
-        "recording": "Posts directly up to",
+        "recording": "Counts at once up to",
         "recordingHint": "Entries up to this amount post without review.",
         "ceiling": "Finance approves up to",
         "ceilingHint": "Above the first amount and up to this one, Finance decides. Above it, only the Director decides.",
@@ -4258,7 +4258,7 @@
       "exceptions": "Exceptions",
       "exception": {
         "own": "Nobody approves their own entry or work order.",
-        "free": "{role}: posts directly at any amount",
+        "free": "{role}: counts at once at any amount",
         "freeWithWorkOrders": "{role}: never waits, for an entry or a work order",
         "peer": "{role}: another Finance member or the Director approves",
         "steps": "{role}: {steps}",
@@ -4539,7 +4539,7 @@
         "ON_TRIP": "On an activity",
         "AVAILABLE": "Available, no activity",
         "WORKSHOP": "In the workshop",
-        "GROUNDED": "Grounded"
+        "GROUNDED": "Off the road"
       },
       "cell": "{vehicle} · {date} · {status}",
       "today": "Today",
@@ -4558,8 +4558,8 @@
       "show": "Show summary",
       "when": "{reason, select, MONDAY {Monday summary} MONTH_START {Start of the month summary} CHANGE {Something changed} other {Summary}} · {date}",
       "change": {
-        "groundedOne": "{code} was grounded on {date} and is still off the road.",
-        "groundedMany": "{count, plural, one {# vehicle was grounded in the last 7 days and is still off the road: {codes}.} other {# vehicles were grounded in the last 7 days and are still off the road: {codes}.}}",
+        "groundedOne": "{code} has been off the road since {date}.",
+        "groundedMany": "{count, plural, one {# vehicle went off the road in the last 7 days and is still there: {codes}.} other {# vehicles went off the road in the last 7 days and are still there: {codes}.}}",
         "expensesUp": "{window, select, lastMonth {Expenses are {percent} above {comparisonMonth}.} other {Expenses are {percent} above {comparisonMonth} at the same day.}}"
       },
       "money": {
@@ -4583,7 +4583,7 @@
           "FIRST_MONTH": "First month"
         },
         "notEnoughTrips": "{window, select, lastMonth {In {month}, only {closed, number} of {total, plural, one {# activity was} other {# activities were}} closed, so it is too early to give a profit.} other {So far in {month}, only {closed, number} of {total, plural, one {# activity is} other {# activities are}} closed, so it is too early to give a profit.}}",
-        "notEnoughEntries": "{window, select, lastMonth {Nothing was posted for {month}, so there is no result to give.} other {Nothing has been posted for {month} yet, so there is no result to give.}}",
+        "notEnoughEntries": "{window, select, lastMonth {Nothing was counted for {month}, so there is no result to give.} other {Nothing has been counted for {month} yet, so there is no result to give.}}",
         "reasonRevenue": "{direction, select, up {Revenue rose by {amount}.} other {Revenue fell by {amount}.}}",
         "reasonCategory": "{direction, select, up {Spending on {category} rose by {amount}.} other {Spending on {category} fell by {amount}.}}"
       },
@@ -4674,9 +4674,9 @@
       "thenYou": "Then you can repair it."
     },
     "release": {
-      "other": "The asset cannot be used until {who} {count, plural, one {puts} other {put}} it back in service.",
-      "you": "The asset cannot be used until you put it back in service.",
-      "nobody": "The asset cannot be used, and nobody can put it back in service yet."
+      "other": "The asset cannot be used until {who} {count, plural, one {puts} other {put}} it back on the road.",
+      "you": "The asset cannot be used until you put it back on the road.",
+      "nobody": "The asset cannot be used, and nobody can put it back on the road yet."
     },
     "receive": {
       "other": "{who} {count, plural, one {records} other {record}} what the supplier delivers.",
@@ -4707,7 +4707,7 @@
     "revenueNoVehicle": "Revenue with no vehicle",
     "rest": "Everything else",
     "entries": "{count, plural, one {# entry} other {# entries}}",
-    "empty": "No approved entries: {period}.",
+    "empty": "Nothing counted: {period}.",
     "fromStore": "From the store",
     "cancelled": "Cancelled",
     "partOf": "Part of {amount}",

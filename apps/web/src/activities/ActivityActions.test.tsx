@@ -343,7 +343,7 @@ describe("role and status gating", () => {
   it("DRIVER may close and substitute an open job but never reopen a closed one", () => {
     renderActions(openActivity, recordingClient(committed()), meWith("DRIVER"));
     expect(screen.getByRole("button", { name: "Close the activity" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Substitute asset" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Replace the vehicle" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Reopen the activity" })).toBeNull();
 
     cleanup();
@@ -358,20 +358,20 @@ describe("role and status gating", () => {
     };
     renderActions(othersTrip, recordingClient(committed()), meWith("DRIVER"));
     expect(screen.queryByRole("button", { name: "Close the activity" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Substitute asset" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Replace the vehicle" })).toBeNull();
     expect(screen.getByRole("button", { name: "Add a leg" })).toBeTruthy();
 
     cleanup();
     renderActions(othersTrip, recordingClient(committed()), meWith("ADMIN"));
     expect(screen.getByRole("button", { name: "Close the activity" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Substitute asset" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Replace the vehicle" })).toBeTruthy();
   });
 
   it("ADMIN gets reopen on a closed job, and nothing else", () => {
     renderActions(closedActivity, recordingClient(committed()), meWith("ADMIN"));
     expect(screen.getByRole("button", { name: "Reopen the activity" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Close the activity" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Substitute asset" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Replace the vehicle" })).toBeNull();
   });
 
   it("CASHIER sees no write affordance at all", () => {
@@ -391,7 +391,7 @@ describe("role and status gating", () => {
       recordingClient(committed()),
     );
     expect(screen.getByRole("button", { name: "Close the activity" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Substitute asset" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Replace the vehicle" })).toBeNull();
   });
 });
 
@@ -542,7 +542,7 @@ describe("close", () => {
     await waitFor(() =>
       expect(
         screen.getByText(
-          "Cannot close: the actual dates or at least one assigned asset are missing.",
+          "Cannot close: the actual dates or at least one vehicle are missing.",
         ),
       ).toBeTruthy(),
     );
@@ -595,14 +595,14 @@ describe("substitute", () => {
     const client = recordingClient(committed());
     renderActions(openActivity, client);
 
-    await user.click(screen.getByRole("button", { name: "Substitute asset" }));
-    await openSelect(user, screen.getByLabelText("Replacement asset"));
+    await user.click(screen.getByRole("button", { name: "Replace the vehicle" }));
+    await openSelect(user, screen.getByLabelText("Replacement vehicle"));
     await user.keyboard("{ArrowDown}{Enter}");
     fireEvent.change(screen.getByLabelText("Handover date and time"), {
       target: { value: "2026-07-20T14:00" },
     });
-    await user.type(screen.getByLabelText("Outgoing meter reading (optional)"), "412880");
-    await user.click(screen.getByRole("button", { name: "Substitute asset" }));
+    await user.type(screen.getByLabelText("Km reading of the vehicle leaving (optional)"), "412880");
+    await user.click(screen.getByRole("button", { name: "Replace the vehicle" }));
 
     await waitFor(() => expect(client.seen.length).toBe(1));
     const submission = client.seen[0]!;
@@ -636,7 +636,7 @@ describe("substitute", () => {
     await waitFor(() =>
       expect(mocks.toastAdd).toHaveBeenCalledWith({
         type: "success",
-        title: "Asset substituted",
+        title: "Vehicle replaced",
       }),
     );
   });
@@ -645,11 +645,11 @@ describe("substitute", () => {
     const user = userEvent.setup();
     renderActions(openActivity, recordingClient(committed()));
 
-    await user.click(screen.getByRole("button", { name: "Substitute asset" }));
+    await user.click(screen.getByRole("button", { name: "Replace the vehicle" }));
     // The trailer segment already ended; it is not a handover candidate.
-    expect(screen.getByLabelText("Outgoing asset").textContent).toContain("DLA-T-001");
+    expect(screen.getByLabelText("Vehicle to replace").textContent).toContain("DLA-T-001");
 
-    await user.click(screen.getByLabelText("Replacement asset"));
+    await user.click(screen.getByLabelText("Replacement vehicle"));
     await waitFor(() => expect(screen.getAllByRole("option").length).toBe(1));
     expect(screen.getByRole("option").textContent).toContain("DLA-T-014");
   });
@@ -658,12 +658,12 @@ describe("substitute", () => {
     const user = userEvent.setup();
     renderActions(openActivity, recordingClient(committed()));
 
-    await user.click(screen.getByRole("button", { name: "Substitute asset" }));
+    await user.click(screen.getByRole("button", { name: "Replace the vehicle" }));
     const submit = () =>
-      screen.getByRole("button", { name: "Substitute asset" }) as HTMLButtonElement;
+      screen.getByRole("button", { name: "Replace the vehicle" }) as HTMLButtonElement;
     expect(submit().disabled).toBe(true);
 
-    await openSelect(user, screen.getByLabelText("Replacement asset"));
+    await openSelect(user, screen.getByLabelText("Replacement vehicle"));
     await user.keyboard("{ArrowDown}{Enter}");
     expect(submit().disabled).toBe(true);
 
@@ -714,13 +714,13 @@ describe("mid-trip capture", () => {
   it("offers the three capture actions only while the job is open and writable", () => {
     renderActions(openActivity, recordingClient(committed()), meWith("DRIVER"));
     expect(screen.getByRole("button", { name: "Add a leg" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Record odometer" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Record the km" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Record expense" })).toBeTruthy();
 
     cleanup();
     renderActions(closedActivity, recordingClient(committed()), meWith("ADMIN"));
     expect(screen.queryByRole("button", { name: "Add a leg" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Record odometer" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Record the km" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Record expense" })).toBeNull();
   });
 
@@ -782,7 +782,7 @@ describe("mid-trip capture", () => {
     const client = recordingClient(committed(["METER_READING_DECREASED"]));
     renderActions(openActivity, client);
 
-    await user.click(screen.getByRole("button", { name: "Record odometer" }));
+    await user.click(screen.getByRole("button", { name: "Record the km" }));
     const submit = () =>
       screen.getByRole("button", { name: "Record the reading" }) as HTMLButtonElement;
     expect(submit().disabled).toBe(true);
@@ -819,7 +819,7 @@ describe("mid-trip capture", () => {
     );
   });
 
-  it.each(["Add a leg", "Record odometer", "Record expense"])(
+  it.each(["Add a leg", "Record the km", "Record expense"])(
     "titles the %s form with the words of the button that opened it (#401)",
     async (button) => {
       const user = userEvent.setup();
@@ -899,7 +899,7 @@ describe("mid-trip capture", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText("This month is locked. It must first be reopened in Accounting months (Director)."),
+        screen.getByText("This month is closed. The Director must first open it again in Accounting months."),
       ).toBeTruthy(),
     );
     expect(screen.getByRole("button", { name: "Record the expense" })).toBeTruthy();

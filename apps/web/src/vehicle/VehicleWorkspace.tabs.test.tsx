@@ -321,7 +321,7 @@ describe("Money", () => {
     const own = screen.getByText("DLA-2026-00012").closest("li")!;
 
     // The chip counts the lines it lists, not the rows in the books.
-    expect(screen.getByRole("radio", { name: /Posted/ }).textContent).toContain("3");
+    expect(screen.getByRole("radio", { name: /Counted/ }).textContent).toContain("3");
     expect(folded.querySelector(".line-through")).not.toBeNull();
     expect(later.querySelector(".line-through")).toBeNull();
     expect(within(later).getByText("Cancelled in September 2026")).toBeTruthy();
@@ -408,7 +408,7 @@ describe("Money", () => {
     await user.click(screen.getByRole("button", { name: "Previous month" }));
     await screen.findByRole("heading", { name: "Money · July 2026" });
     expect(recorded.history.location.search).toContain("period=2026-07");
-    const lifetime = screen.getByText(/Lifetime, all posted entries/).textContent;
+    const lifetime = screen.getByText(/Since it was registered/).textContent;
     expect(lifetime).toMatch(/2\s850\s000/);
     expect(lifetime).toMatch(/Profit 1\s505\s000\sFCFA/);
     expect(lifetime).not.toMatch(/\bnet\b/i);

@@ -30,13 +30,13 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, expectRefu
   await page.waitForURL((url) => url.pathname === `/activities/${own.id}`);
   await quiet();
 
-  const record = page.getByRole("button", { name: t("Relever le compteur", "Record odometer"), exact: true });
+  const record = page.getByRole("button", { name: t("Relever le compteur", "Record the km"), exact: true });
   await shot("own-trip", {
     caption: `Sali opens her own open trip ${own.activityNumber}`,
     highlight: record,
   });
   await record.click();
-  const form = page.getByRole("dialog", { name: t("Relever le compteur", "Record odometer") });
+  const form = page.getByRole("dialog", { name: t("Relever le compteur", "Record the km") });
   const value = form.getByLabel(t("Valeur", "Value"), { exact: true });
   await value.fill("187400");
   await shot("reading-form", { caption: "She records the odometer on her own trip", highlight: value });

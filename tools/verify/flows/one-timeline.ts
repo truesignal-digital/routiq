@@ -26,7 +26,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   const panel = page.getByRole("dialog").last();
   await panel.waitFor();
   await quiet();
-  const chronology = panel.getByRole("heading", { name: t("Chronologie", "Chronology") }).locator("xpath=..").locator("xpath=..");
+  const chronology = panel.getByRole("heading", { name: t("Ce qui s'est passé", "What happened") }).locator("xpath=..").locator("xpath=..");
   await shot("panel-before", { caption: "The work order's panel: its chronology and a History button", highlight: chronology });
 
   if (cancelNow) {

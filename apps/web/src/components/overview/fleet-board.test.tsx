@@ -39,11 +39,11 @@ describe("FleetBoard", () => {
   it("names every cell, links each vehicle and reads out the cell under the pointer", () => {
     render(<FleetBoard rows={rows} days={days} />);
     expect(screen.getAllByRole("img")).toHaveLength(60);
-    const cell = screen.getByRole("img", { name: "VH003 · 9 Oct · Grounded" });
+    const cell = screen.getByRole("img", { name: "VH003 · 9 Oct · Off the road" });
     expect(screen.getByRole("link", { name: "VH003" }).getAttribute("href")).toBe("/assets/a3");
     expect(screen.getByText("Today")).toBeTruthy();
     fireEvent.pointerEnter(cell);
-    expect(screen.getByText("VH003 · 9 Oct · Grounded", { selector: "[data-slot=fleet-board-pointed]" })).toBeTruthy();
+    expect(screen.getByText("VH003 · 9 Oct · Off the road", { selector: "[data-slot=fleet-board-pointed]" })).toBeTruthy();
     expect(screen.getAllByText("Not recorded").length).toBeGreaterThan(0);
   });
 
@@ -59,7 +59,7 @@ describe("FleetBoard", () => {
     phone.value = true;
     const { container } = render(<FleetBoard rows={rows} days={days} />);
     const listed = [...container.querySelectorAll("[data-slot=fleet-board-today-row]")].map((row) => row.textContent);
-    expect(listed[0]).toContain("Grounded");
+    expect(listed[0]).toContain("Off the road");
     expect(listed[0]).toContain("20 days on the road in the last 30");
     expect(listed[1]).toContain("Not recorded");
   });

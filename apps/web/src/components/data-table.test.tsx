@@ -1403,7 +1403,7 @@ describe("DataTable", () => {
         placeholder: "Status",
         options: [
           { value: "DRAFT", label: "Draft" },
-          { value: "POSTED", label: "Posted" },
+          { value: "POSTED", label: "Counted" },
         ],
       },
     ];

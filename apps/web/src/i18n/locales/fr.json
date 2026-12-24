@@ -105,7 +105,7 @@
     "VALIDATION_FAILED": "Veuillez vérifier les champs saisis.",
     "NETWORK_ERROR": "Connexion impossible. Vérifiez votre réseau et réessayez.",
     "generic": "Une erreur est survenue. Réessayez ou contactez votre administrateur.",
-    "DUPLICATE_ASSET_CODE": "Ce code d'actif existe déjà dans votre espace.",
+    "DUPLICATE_ASSET_CODE": "Ce numéro de véhicule existe déjà dans votre entreprise.",
     "DUPLICATE_BRANCH_CODE": "Ce code d'agence existe déjà dans votre entreprise.",
     "DUPLICATE_BRANCH_NAME": "Ce nom d'agence existe déjà dans votre entreprise.",
     "DUPLICATE_REGISTRATION_NUMBER": "Un autre véhicule a déjà cette immatriculation.",
@@ -129,21 +129,21 @@
     "VERSION_CONFLICT": "Cet enregistrement a été modifié par quelqu'un d'autre. Actualisez puis réappliquez vos changements.",
     "INVALID_STATE_TRANSITION": "Cette action n'est pas possible dans l'état actuel de l'enregistrement.",
     "ARTIFACT_UPLOAD_INCOMPLETE": "Une pièce jointe n'a pas fini d'être téléversée. Attendez la fin ou retirez-la.",
-    "ARTIFACT_INTEGRITY_MISMATCH": "Cette pièce jointe ne correspond plus à la preuve enregistrée. Contactez un administrateur ; son téléchargement est bloqué.",
+    "ARTIFACT_INTEGRITY_MISMATCH": "Ce fichier n'est plus celui qui avait été joint. Contactez un administrateur ; son téléchargement est bloqué.",
     "UNSUPPORTED_MEDIA_TYPE": "Format de fichier non pris en charge (JPEG, PNG, WebP ou PDF uniquement).",
     "STORAGE_FAILED": "Échec du stockage du fichier. Réessayez.",
-    "ASSET_NOT_OPERATIONAL": "Cet actif est sorti du parc : aucune nouvelle opération n'est possible.",
+    "ASSET_NOT_OPERATIONAL": "Ce véhicule est sorti du parc : on ne peut plus rien y enregistrer.",
     "DOCUMENT_ALREADY_SUPERSEDED": "Ce document a déjà été renouvelé. Renouvelez la version la plus récente.",
-    "POSTINGS_SUM_MISMATCH": "Le total des lignes ne correspond pas au montant de l'écriture.",
+    "POSTINGS_SUM_MISMATCH": "La répartition ne correspond pas au montant de l'écriture.",
     "MAKER_CANNOT_APPROVE": "Vous ne pouvez pas approuver une écriture que vous avez créée.",
     "ENTRY_ALREADY_REVERSED": "Cette écriture a déjà été annulée.",
     "ENTRY_IS_REVERSAL": "Cette écriture est elle-même une annulation et ne peut pas être annulée. Pour revenir en arrière, enregistrez à nouveau l'écriture d'origine.",
-    "PERIOD_LOCKED": "Ce mois est verrouillé. Il faut d'abord le rouvrir dans « Mois comptables » (Direction).",
+    "PERIOD_LOCKED": "Ce mois est clôturé. La Direction doit d'abord le rouvrir dans « Mois comptables ».",
     "CATEGORY_KIND_MISMATCH": "La catégorie choisie ne correspond pas au type d'écriture (recette / dépense).",
-    "ACTIVITY_CLOSE_BLOCKED": "Impossible de clôturer : il manque les dates réelles ou au moins un engin affecté.",
-    "COMMAND_SCOPE_FORBIDDEN": "Cette opération n'est pas disponible depuis une session d'espace de travail.",
-    "DUPLICATE_WORKSPACE_SLUG": "Un espace de travail utilise déjà cet identifiant.",
-    "PRESET_DISABLED": "Ce type d'activité n'est pas activé pour votre espace de travail.",
+    "ACTIVITY_CLOSE_BLOCKED": "Impossible de clôturer : il manque les dates réelles ou au moins un véhicule.",
+    "COMMAND_SCOPE_FORBIDDEN": "Cette action ne peut pas se faire depuis l'application.",
+    "DUPLICATE_WORKSPACE_SLUG": "Une entreprise utilise déjà cet identifiant.",
+    "PRESET_DISABLED": "Ce type d'activité n'est pas activé pour votre entreprise.",
     "DUPLICATE_CATEGORY_CODE": "Une catégorie utilise déjà ce code. Choisissez-en un autre.",
     "CATEGORY_LAYER_INVALID": "Les catégories de recettes et de dépenses exigent un axe de rentabilité ; les autres types n'en prennent pas.",
     "CATEGORY_ALREADY_INACTIVE": "Cette catégorie est déjà archivée. Actualisez la liste.",
@@ -161,19 +161,19 @@
     "LAST_BRANCH": "Votre entreprise doit garder au moins une agence active.",
     "BRANCH_INACTIVE": "Cette agence est désactivée : aucune nouvelle opération n'est possible.",
     "BRANCH_STATUS_ALREADY_SET": "Cette agence est déjà dans cet état. Actualisez la page.",
-    "ISSUE_ASSET_MISMATCH": "Ce problème concerne un autre actif. Choisissez un problème du même actif.",
-    "WORK_ORDER_ASSET_MISMATCH": "Cet ordre de travail concerne un autre actif.",
-    "WORK_ORDER_NOT_COMPLETED": "Aucun ordre de travail terminé ne répond au problème qui a immobilisé cet actif. Terminez les travaux avant la remise en service.",
-    "WORK_ORDER_ISSUE_MISMATCH": "Cet ordre de travail ne répond pas au problème qui a immobilisé l'actif.",
+    "ISSUE_ASSET_MISMATCH": "Ce problème concerne un autre véhicule. Choisissez un problème du même véhicule.",
+    "WORK_ORDER_ASSET_MISMATCH": "Cet ordre de travail concerne un autre véhicule.",
+    "WORK_ORDER_NOT_COMPLETED": "Aucune réparation terminée ne répond au problème qui a mis ce véhicule à l'arrêt. Terminez la réparation avant de le remettre en route.",
+    "WORK_ORDER_ISSUE_MISMATCH": "Cet ordre de travail ne répond pas au problème qui a mis le véhicule à l'arrêt.",
     "WORK_ORDER_NOT_OPEN": "Cet ordre de travail ne prend pas de coût pour l'instant : un coût s'y impute une fois l'ordre approuvé, mais pas pendant la validation de sa fin de travaux, ni s'il a été rejeté ou annulé.",
     "LATE_COST_REASON_REQUIRED": "Cet ordre de travail est déjà terminé. Indiquez pourquoi le coût arrive après la clôture.",
     "WORK_ORDER_COST_ONLY": "Un ordre de travail ne reçoit que des coûts. Enregistrez cette recette sur le véhicule, sans ordre de travail.",
     "WORK_ORDER_COST_MISSING": "Indiquez le coût de la réparation, ou choisissez « Aucun coût » ou « Facture pas encore reçue ».",
     "WORK_ORDER_HAS_COSTS": "Des coûts ont déjà été enregistrés sur cet ordre de travail. Rouvrez le formulaire pour les voir.",
     "HUMAN_PRINCIPAL_REQUIRED": "Cette action doit être faite par une personne, pas par une intégration ni un agent automatique.",
-    "ASSET_NOT_UNAVAILABLE": "Cet actif n'est pas immobilisé : aucune remise en service à effectuer.",
-    "SELF_RELEASE_FORBIDDEN": "La remise en service doit être validée par une autre personne que celle qui a déclaré les travaux terminés ou clos le problème.",
-    "SAFETY_ISSUE_OPEN": "Un autre problème critique pour la sécurité est encore ouvert sur ce véhicule. Résolvez-le ou classez-le sans suite avant la remise en service.",
+    "ASSET_NOT_UNAVAILABLE": "Ce véhicule n'est pas à l'arrêt : il n'y a rien à remettre en route.",
+    "SELF_RELEASE_FORBIDDEN": "Une autre personne doit le remettre en route, pas celle qui a déclaré les travaux terminés ou clos le problème.",
+    "SAFETY_ISSUE_OPEN": "Un autre problème empêche encore ce véhicule de rouler. Résolvez-le ou classez-le sans suite avant de le remettre en route.",
     "CUSTODIAN_INELIGIBLE": "Ce membre ne peut pas être le chauffeur attitré de ce véhicule : son accès est désactivé ou ses agences ne couvrent pas celle du véhicule.",
     "AUTH_FAILED": "Code de l'entreprise, identifiant ou code PIN incorrect.",
     "NOT_ENTRY_AUTHOR": "Seul l'auteur de cette écriture peut la modifier. Vous pouvez la rejeter.",
@@ -182,7 +182,7 @@
     "NOTE_NOT_FROM_DIRECTION": "Seules les notes de la Direction attendent d'être marquées comme vues.",
     "NOTE_AUTHOR_CANNOT_ACKNOWLEDGE": "Vous avez écrit cette note : elle attend que quelqu'un d'autre la marque comme vue.",
     "DRIVER_INELIGIBLE": "Cette personne ne peut pas conduire cette activité : elle n'est plus active, ou son poste habituel n'est pas chauffeur.",
-    "RECORDING_THRESHOLD_NOT_BELOW_CEILING": "Le montant enregistré directement doit rester inférieur au montant jusqu'auquel la Finance approuve.",
+    "RECORDING_THRESHOLD_NOT_BELOW_CEILING": "Le montant compté tout de suite doit rester inférieur au montant jusqu'auquel la Finance approuve.",
     "EXPORT_TOO_LARGE": "Trop de lignes pour un seul fichier. Choisissez un mois ou ajoutez un filtre.",
     "CURRENT_PIN_INCORRECT": "Le code PIN actuel n'est pas le bon.",
     "PIN_CHANGE_LOCKED": "Compte temporairement verrouillé après plusieurs tentatives. Réessayez plus tard, ou demandez à un administrateur de réinitialiser votre code PIN.",
@@ -230,7 +230,7 @@
       "availability": "Disponibilité",
       "availabilityOptions": {
         "CAN_DRIVE": "Peut rouler",
-        "GROUNDED": "Immobilisé",
+        "GROUNDED": "À l'arrêt",
         "IDLE": "Sans sortie depuis 5 jours ou plus"
       }
     },
@@ -238,7 +238,7 @@
       "total": "Total",
       "inService": "En service",
       "attention": "À surveiller",
-      "attentionHint": "Immobilisés, en maintenance, retirés ou réformés",
+      "attentionHint": "À l'arrêt, en maintenance, retirés ou réformés",
       "attentionHintNoGrounding": "En maintenance, retirés ou réformés"
     },
     "status": {
@@ -272,8 +272,8 @@
         "expenses": "Dépenses",
         "net": "Résultat net",
         "byCategory": "Dépenses par catégorie",
-        "noExpenses": "Aucune dépense comptabilisée.",
-        "nothingPosted": "Aucun montant comptabilisé pour cet actif."
+        "noExpenses": "Aucune dépense pour l'instant.",
+        "nothingPosted": "Rien de compté pour cet actif."
       },
       "activities": {
         "title": "Activités récentes",
@@ -329,13 +329,13 @@
       "close": "Fermer",
       "reload": "Actualiser",
       "conflictTitle": "Modifié ailleurs",
-      "conflictBody": "Cet actif a été modifié par quelqu'un d'autre. Actualisez, vérifiez, puis réappliquez votre action.",
+      "conflictBody": "Quelqu'un d'autre a modifié ce véhicule. Actualisez, vérifiez, puis recommencez.",
       "approvalTitle": "Approbation requise",
       "approvalBody": "Un transfert vers une autre agence nécessite une approbation. Cette étape arrive avec le circuit d'approbation.",
       "open": "Ouvrir la fiche",
       "commissionHint": "Met l'actif en service. Son historique d'exploitation démarre ici.",
       "assignHint": "Rattache l'actif à une autre agence. Les écritures déjà passées restent à l'agence qui les a saisies.",
-      "custodianHint": "Désigne la personne qui conduit habituellement l'actif."
+      "custodianHint": "Désigne la personne qui conduit habituellement le véhicule."
     },
     "columns": {
       "asset": "Actif",
@@ -357,9 +357,9 @@
       "tiles": {
         "canDrive": "Peuvent rouler",
         "canDriveOf": "sur {total, number}",
-        "canDriveInfo": "En service et non immobilisés aujourd'hui.",
-        "canDriveInfoNoGrounding": "En service aujourd'hui. Les immobilisations ne sont pas comptées : la Maintenance est désactivée.",
-        "grounded": "Immobilisés",
+        "canDriveInfo": "En service et pas à l'arrêt aujourd'hui.",
+        "canDriveInfoNoGrounding": "En service aujourd'hui. Ceux à l'arrêt ne sont pas retirés : la Maintenance est désactivée.",
+        "grounded": "À l'arrêt",
         "groundedNone": "Aucun à l'arrêt",
         "groundedFirst": "{code} · {days, plural, =0 {depuis aujourd'hui} one {# jour} other {# jours}}",
         "documentsDueNone": "Rien à échéance",
@@ -402,9 +402,9 @@
       "board": {
         "title": "Tableau de la flotte",
         "basis": {
-          "all": "Statut tiré des activités, des ordres de travail et des immobilisations.",
-          "noMaintenance": "Statut tiré des activités. Les ordres de travail et les immobilisations ne sont pas comptés : la Maintenance est désactivée.",
-          "noTrips": "Statut tiré des ordres de travail et des immobilisations seulement ; les autres jours ne sont pas renseignés.",
+          "all": "Statut tiré des activités, des ordres de travail et des problèmes.",
+          "noMaintenance": "Statut tiré des activités. Les ordres de travail et les jours à l'arrêt ne sont pas comptés : la Maintenance est désactivée.",
+          "noTrips": "Statut tiré des ordres de travail et des problèmes seulement ; les autres jours ne sont pas renseignés.",
           "none": "Aucun jour ne peut être renseigné tant que ces modules sont désactivés."
         },
         "loadFailed": "Impossible de charger le tableau de la flotte.",
@@ -475,7 +475,7 @@
         "REQUIRED": "{field} : obligatoire",
         "INVALID": "{field} : valeur non valide",
         "TOO_LONG": "{field} : trop long",
-        "UNKNOWN_REFERENCE": "{field} : introuvable dans votre espace",
+        "UNKNOWN_REFERENCE": "{field} : introuvable dans votre entreprise",
         "DUPLICATE_IN_FILE": "{field} : répété dans le fichier",
         "ALREADY_REGISTERED": "{field} : déjà enregistré",
         "AMBIGUOUS_NUMBER": "{field} : nombre ambigu. Écrivez 1500 pour mille cinq cents, ou 1,5 pour un et demi"
@@ -586,7 +586,7 @@
     "renew": "Renouveler",
     "renewTitle": "Renouveler « {name} »",
     "loading": "Chargement…",
-    "loadFailed": "Impossible de charger les documents de cet actif.",
+    "loadFailed": "Impossible de charger les documents de ce véhicule.",
     "typesFailed": "Impossible de charger les types de document. Actualisez cette page.",
     "retry": "Réessayer",
     "empty": "Aucun document pour cet actif.",
@@ -614,8 +614,8 @@
         "approved": "Écriture approuvée",
         "rejected": "Écriture rejetée",
         "reversed": "Écriture annulée",
-        "locked": "Période verrouillée",
-        "reopened": "Période rouverte",
+        "locked": "Mois clôturé",
+        "reopened": "Mois rouvert",
         "posted": "Écriture enregistrée et comptée",
         "submitted": "Écriture envoyée pour approbation",
         "recorded": "Écriture enregistrée",
@@ -628,7 +628,7 @@
       "warnings": {
         "generic": "L'action est terminée avec un avertissement ({code}).",
         "EVIDENCE_MISSING": "Joignez le reçu dès que vous l'avez.",
-        "LATE_POSTING": "Le mois de cette date est verrouillé : l'écriture compte dans le mois en cours. Elle garde sa propre date.",
+        "LATE_POSTING": "Le mois de cette date est clôturé : l'écriture compte dans le mois en cours. Elle garde sa propre date.",
         "PERIOD_HAS_SUBMITTED_ENTRIES": "Ce mois contient des écritures à approuver."
       },
       "errors": {
@@ -637,7 +637,7 @@
         "MAKER_CANNOT_APPROVE": "Vous ne pouvez pas approuver une écriture que vous avez créée.",
         "ENTRY_ALREADY_REVERSED": "Cette écriture a déjà été annulée.",
         "ENTRY_IS_REVERSAL": "Cette écriture est elle-même une annulation et ne peut pas être annulée. Pour revenir en arrière, enregistrez à nouveau l'écriture d'origine.",
-        "PERIOD_LOCKED": "Ce mois est verrouillé. Il faut d'abord le rouvrir dans « Mois comptables » (Direction)."
+        "PERIOD_LOCKED": "Ce mois est clôturé. La Direction doit d'abord le rouvrir dans « Mois comptables »."
       }
     },
     "navigation": {
@@ -670,9 +670,9 @@
       "lateCostReasonLabel": "Raison",
       "lateCostReasonPlaceholder": "Facture reçue après clôture",
       "lateCostHint": "Ces travaux sont terminés : la facture passe en validation, quel que soit son montant.",
-      "lockedMonthHint": "Mois verrouillé : {month}. L'écriture attendra que la Direction rouvre ce mois dans « Mois comptables ».",
-      "lateMonthHint": "Mois verrouillé : {month}. L'écriture comptera en {postedIn}. Pour la compter en {month}, la Direction doit d'abord rouvrir ce mois dans « Mois comptables ».",
-      "paymentRefLabel": "Référence de paiement",
+      "lockedMonthHint": "Mois clôturé : {month}. L'écriture attendra que la Direction rouvre ce mois dans « Mois comptables ».",
+      "lateMonthHint": "Mois clôturé : {month}. L'écriture comptera en {postedIn}. Pour la compter en {month}, la Direction doit d'abord rouvrir ce mois dans « Mois comptables ».",
+      "paymentRefLabel": "N° de reçu ou de virement",
       "paymentRefPlaceholder": "N° de reçu, N° de virement…",
       "assetLabel": "Actif",
       "evidenceLabel": "Reçu (optionnel)",
@@ -769,10 +769,10 @@
         "fileCount": "{count, plural, =0 {Aucun fichier} one {# fichier} other {# fichiers}}",
         "cancellationNoReceipt": "Le reçu est sur l'écriture annulée.",
         "kind": "Nature",
-        "counted": "Dans les totaux",
+        "counted": "Comptée dans les totaux",
         "countedWhen": "{status, select, SUBMITTED {Après approbation} POSTED {Oui} REVERSED {Oui, avec son annulation} other {Jamais}}",
         "month": "Mois comptable",
-        "notPosted": "Pas comptée",
+        "notPosted": "Non comptée",
         "notLinked": "Liée à aucune autre fiche.",
         "tabs": {
           "receipt": "Reçu"
@@ -787,7 +787,7 @@
         "reasonLabel": "Pourquoi annuler cette écriture ?",
         "otherLabel": "Précisez le motif",
         "otherPlaceholder": "Que s'est-il passé ?",
-        "description": "L'écriture reste dans les comptes, marquée Annulée. Une ligne d'annulation retire son montant des totaux.",
+        "description": "L'écriture reste dans la liste, marquée Annulée. Une ligne d'annulation retire son montant des totaux.",
         "recordAgainTitle": "Écriture annulée",
         "recordAgainBody": "Enregistrez-la à nouveau avec les bons détails. Le formulaire s'ouvre rempli à partir de l'écriture annulée.",
         "recordAgain": "Enregistrer à nouveau",
@@ -822,7 +822,7 @@
         "reason": "Motif : {reason}",
         "countsZero": "Compte pour 0 dans les totaux",
         "countsHere": "Compte toujours en {month} : l'annulation se déduit en {cancelMonth}",
-        "booksView": "Afficher toutes les lignes du grand livre"
+        "booksView": "Afficher les annulations sur leur propre ligne"
       }
     },
     "approvals": {
@@ -846,7 +846,7 @@
       "notePlaceholder": "Ajoutez une remarque…",
       "reasonLabel": "Motif du rejet",
       "reasonPlaceholder": "Expliquez pourquoi cette écriture est rejetée…",
-      "rejectDescription": "{number} · {what} · {amount}. {named, select, yes {Votre motif sera visible par {recorder}.} other {Votre motif sera visible par la personne qui l'a saisie.}} L'écriture reste dans l'historique comme rejetée et n'entre jamais dans les comptes.",
+      "rejectDescription": "{number} · {what} · {amount}. {named, select, yes {Votre motif sera visible par {recorder}.} other {Votre motif sera visible par la personne qui l'a saisie.}} L'écriture reste dans l'historique comme rejetée et n'entre jamais dans les totaux.",
       "approved": "Écriture approuvée",
       "rejected": "Écriture rejetée",
       "warningsLabel": "Avis",
@@ -857,26 +857,26 @@
     "periods": {
       "title": "Mois comptables",
       "columns": {
-        "period": "Période",
+        "period": "Mois",
         "status": "Statut",
         "entries": "Écritures",
         "actions": "Actions"
       },
       "loading": "Chargement…",
-      "loadFailed": "Impossible de charger les périodes. Réessayez.",
+      "loadFailed": "Impossible de charger les mois. Réessayez.",
       "retry": "Réessayer",
-      "empty": "Aucune période disponible.",
-      "statusOpen": "Ouverte",
-      "statusLocked": "Verrouillée depuis le {date}",
+      "empty": "Aucun mois pour l'instant.",
+      "statusOpen": "Ouvert",
+      "statusLocked": "Clôturé depuis le {date}",
       "entryCount": "{count, plural, one {# écriture} other {# écritures}}",
-      "lockExplanation": "Les écritures déjà comptées dans ce mois ne pourront plus changer. Une écriture en retard datée de ce mois comptera dans le mois en cours et gardera sa date.",
-      "lockCurrentExplanation": "Les écritures déjà comptées dans ce mois ne pourront plus changer, et les écritures datées de ce mois ne pourront pas être comptées avant sa réouverture.",
+      "lockExplanation": "Les écritures déjà comptées dans ce mois ne pourront plus changer. Une écriture tardive datée de ce mois comptera dans le mois en cours et gardera sa date.",
+      "lockCurrentExplanation": "Les écritures déjà comptées dans ce mois ne pourront plus changer, et les écritures datées de ce mois ne pourront pas compter avant sa réouverture.",
       "reopenExplanation": "Le mois reçoit de nouveau des écritures : celles qui attendaient peuvent être approuvées, et les écritures comptées peuvent être annulées.",
-      "reasonLabel": "Motif de la réouverture",
-      "reasonPlaceholder": "Expliquez pourquoi cette période doit être rouverte…",
+      "reasonLabel": "Pourquoi le rouvrir ?",
+      "reasonPlaceholder": "Exemple : un reçu de carburant de ce mois est arrivé en retard",
       "cancel": "Annuler",
-      "locked": "Période verrouillée",
-      "reopened": "Période rouverte",
+      "locked": "Mois clôturé",
+      "reopened": "Mois rouvert",
       "warningsLabel": "Avis",
       "warningSubmittedEntries": "Ce mois contient des écritures à approuver.",
       "done": "Fermer"
@@ -934,7 +934,7 @@
       "monthNext": "Mois suivant",
       "loading": "Chargement des dépenses par fournisseur…",
       "loadFailed": "Impossible de charger les dépenses par fournisseur. Veuillez réessayer.",
-      "empty": "Aucune dépense comptée ce mois-ci.",
+      "empty": "Aucune dépense ce mois-ci.",
       "total": "Total",
       "notLinked": "Sans fournisseur de la liste",
       "notLinkedHint": "Bénéficiaire saisi à la main ou laissé vide",
@@ -989,9 +989,9 @@
     "more": "Plus"
   },
   "warnings": {
-    "EVIDENCE_MISSING": "Aucun justificatif joint pour cette dépense.",
-    "LATE_POSTING": "Le mois de cette date est verrouillé : l'écriture a été comptabilisée dans le mois en cours. Elle garde sa propre date.",
-    "PERIOD_HAS_SUBMITTED_ENTRIES": "Des écritures en attente d'approbation restent sur cette période.",
+    "EVIDENCE_MISSING": "Aucun reçu joint pour cette dépense.",
+    "LATE_POSTING": "Le mois de cette date est clôturé : l'écriture compte dans le mois en cours. Elle garde sa propre date.",
+    "PERIOD_HAS_SUBMITTED_ENTRIES": "Ce mois contient encore des écritures à approuver.",
     "ACTIVITY_MISSING_START_READING": "Relevé compteur de départ manquant",
     "ACTIVITY_MISSING_END_READING": "Relevé compteur d'arrivée manquant",
     "ACTIVITY_NO_LEGS": "Aucune étape saisie",
@@ -999,12 +999,12 @@
     "ACTIVITY_NO_REVENUE": "Aucune recette rattachée",
     "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "Fin non saisie : heure de clôture retenue",
     "METER_READING_DECREASED": "Le relevé est inférieur au précédent",
-    "POSTING_DEFERRED_PERIOD_LOCKED": "Période verrouillée : l'écriture attend une approbation pour être comptabilisée.",
+    "POSTING_DEFERRED_PERIOD_LOCKED": "Mois clôturé : l'écriture attend une approbation pour compter.",
     "BRANCH_INACTIVE_AT_COMMIT": "Agence fermée : cette saisie a été effectuée avant sa désactivation.",
-    "GROUNDING_ISSUE_STILL_OPEN": "Véhicule remis en service, mais le problème qui l'avait immobilisé est encore ouvert.",
+    "GROUNDING_ISSUE_STILL_OPEN": "Le véhicule est remis en route, mais le problème qui l'avait arrêté est encore ouvert.",
     "VEHICLE_DOUBLE_BOOKED": "Ce véhicule est déjà prévu sur une autre activité au même moment.",
     "DRIVER_DOUBLE_BOOKED": "Ce chauffeur est déjà prévu sur une autre activité au même moment.",
-    "VEHICLE_GROUNDED": "Ce véhicule est immobilisé en ce moment. Il doit être remis en service avant de partir.",
+    "VEHICLE_GROUNDED": "Ce véhicule est à l'arrêt en ce moment. Il doit être remis en route avant de partir.",
     "TRIP_STARTED_OFF_PLAN": "Démarré avec un autre véhicule ou un autre chauffeur que ceux prévus.",
     "TRIP_STARTED_AFTER_CANCELLATION": "Cette activité avait été annulée, mais elle a été démarrée hors connexion. Elle est de nouveau en cours.",
     "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Comptez l'étagère et enregistrez ce qui manque.",
@@ -1130,7 +1130,7 @@
         "passengers": "Passagers"
       },
       "moneySummary": {
-        "postedOnly": "comptabilisé seulement",
+        "postedOnly": "Sans ce qui attend une approbation",
         "pending": "À approuver",
         "pendingHint": "Les lignes à approuver sont listées mais restent hors du bénéfice.",
         "ownOnly": "Seules les écritures que vous avez saisies sur cette activité.",
@@ -1177,12 +1177,12 @@
       "reopenHint": "La réouverture efface le verdict de complétude. Le motif reste au journal.",
       "reason": "Motif",
       "reasonPlaceholder": "Pourquoi rouvrir cette activité ?",
-      "substituteHint": "L'engin sortant s'arrête à l'heure du relais ; le remplaçant prend la suite.",
-      "outgoing": "Engin sortant",
-      "incoming": "Engin remplaçant",
+      "substituteHint": "Le premier véhicule s'arrête à l'heure du relais ; le remplaçant prend la suite.",
+      "outgoing": "Véhicule à remplacer",
+      "incoming": "Véhicule de remplacement",
       "handoverAt": "Date et heure du relais",
-      "outgoingReading": "Compteur de l'engin sortant (facultatif)",
-      "incomingReading": "Compteur de l'engin remplaçant (facultatif)",
+      "outgoingReading": "Compteur du véhicule sortant (facultatif)",
+      "incomingReading": "Compteur du véhicule de remplacement (facultatif)",
       "substituteReason": "Motif (facultatif)",
       "assetOption": "{code} — {name}",
       "segmentOption": "{code} — {role}",
@@ -1193,19 +1193,19 @@
       "legArrivedAt": "Heure d'arrivée (facultatif)",
       "legDistanceKm": "Distance en km (facultatif)",
       "legLoadState": "Charge (facultatif)",
-      "legSegment": "Engin de l'étape (facultatif)",
+      "legSegment": "Véhicule de l'étape (facultatif)",
       "addReadingHint": "Le relevé reste tel qu'il a été saisi ; une correction ajoute une nouvelle ligne.",
-      "readingAsset": "Engin",
+      "readingAsset": "Véhicule",
       "readingType": "Unité",
       "readingValue": "Valeur",
       "readingObservedAt": "Date et heure du relevé",
       "addExpenseHint": "La dépense est rattachée à cette activité et à l'engin choisi.",
       "expenseCategory": "Catégorie",
       "expenseAmount": "Montant",
-      "expenseEconomicDate": "Date économique",
+      "expenseEconomicDate": "Date",
       "expensePaymentMethod": "Moyen de paiement",
-      "expenseAsset": "Engin",
-      "expenseCounterparty": "Tiers (facultatif)",
+      "expenseAsset": "Véhicule",
+      "expenseCounterparty": "Payé à (facultatif)",
       "expenseDescription": "Description (facultatif)"
     },
     "pickers": {
@@ -1238,7 +1238,7 @@
         "sheetRecordedAndClosed": "Activité enregistrée et clôturée",
         "closed": "Activité clôturée",
         "reopened": "Activité rouverte",
-        "substituted": "Engin remplacé",
+        "substituted": "Véhicule remplacé",
         "legRecorded": "Étape enregistrée",
         "readingRecorded": "Relevé enregistré",
         "expenseRecorded": "Dépense enregistrée",
@@ -1253,9 +1253,9 @@
         "ACTIVITY_NO_REVENUE": "Aucune recette rattachée",
         "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "Fin non saisie : heure de clôture retenue",
         "METER_READING_DECREASED": "Le relevé est inférieur au précédent",
-        "EVIDENCE_MISSING": "Aucun justificatif joint pour cette dépense.",
-        "LATE_POSTING": "Le mois de cette date est verrouillé : l'écriture a été comptabilisée dans le mois en cours. Elle garde sa propre date.",
-        "POSTING_DEFERRED_PERIOD_LOCKED": "Période verrouillée : l'écriture attend une approbation pour être comptabilisée."
+        "EVIDENCE_MISSING": "Aucun reçu joint pour cette dépense.",
+        "LATE_POSTING": "Le mois de cette date est clôturé : l'écriture compte dans le mois en cours. Elle garde sa propre date.",
+        "POSTING_DEFERRED_PERIOD_LOCKED": "Mois clôturé : l'écriture attend une approbation pour compter."
       },
       "pendingEntries": "{count, plural, one {# ligne à approuver} other {# lignes à approuver}}"
     },
@@ -1379,7 +1379,7 @@
         "amountPlaceholder": "Ex. 125 000",
         "amountRequired": "Indiquez un montant supérieur à zéro.",
         "paymentMethodLabel": "Mode de paiement",
-        "counterpartyLabel": "Tiers (facultatif)",
+        "counterpartyLabel": "Payé à / reçu de (facultatif)",
         "counterpartyPlaceholder": "Station, client, atelier…",
         "descriptionLabel": "Détail (facultatif)",
         "descriptionPlaceholder": "Ce que la ligne couvre",
@@ -1396,7 +1396,7 @@
         "rowCategory": "Catégorie de la ligne {position}",
         "rowAmount": "Montant de la ligne {position}",
         "rowPaymentMethod": "Mode de paiement de la ligne {position}",
-        "rowCounterparty": "Tiers de la ligne {position}",
+        "rowCounterparty": "Payé à / reçu de, ligne {position}",
         "rowDescription": "Détail de la ligne {position}",
         "rowReference": "Référence de la ligne {position}",
         "rowAsset": "Véhicule de la ligne {position}",
@@ -1586,10 +1586,10 @@
       "cancelWorkOrderHint": "L'ordre de travail est abandonné. Le motif reste au journal.",
       "releaseHint": "L'actif redevient disponible. Cette décision demande une autre personne que celle qui a déclaré les travaux terminés ou clos le problème.",
       "releaseSubject": "Ordre de travail {reference}",
-      "resolveIssueHint": "Le problème a été traité, par exemple réparé sur place. La résolution ne lève pas l'immobilisation : seule la remise en service le fait.",
+      "resolveIssueHint": "Le problème a été traité, par exemple réparé sur place. Si le véhicule est à l'arrêt, un responsable doit encore le remettre en route.",
       "dismissIssueHint": "Le problème n'aurait pas dû être signalé : erreur, doublon, rien constaté. Le motif reste au journal.",
-      "raiseSeverityHint": "Le véhicule est immobilisé dès l'enregistrement, jusqu'à ce qu'un responsable le remette en service.",
-      "lowerSeverityHint": "Le véhicule reste immobilisé : la remise en service est une étape à part. Le motif reste dans l'historique."
+      "raiseSeverityHint": "Le véhicule est à l'arrêt dès l'enregistrement, jusqu'à ce qu'un responsable le remette en route.",
+      "lowerSeverityHint": "Le véhicule reste à l'arrêt : un responsable doit encore le remettre en route. Le motif reste dans l'historique."
     },
     "close": {
       "costSection": "Coût de la réparation",
@@ -1620,16 +1620,16 @@
       "problemFixed": "Le problème est-il réglé ?"
     },
     "detail": {
-      "chronologie": "Chronologie",
+      "chronologie": "Ce qui s'est passé",
       "chronologieEmpty": "Aucun évènement enregistré.",
       "recordedAt": "Enregistré le {date}",
       "costLines": "Coûts",
-      "costLinesEmpty": "Aucun coût comptabilisé sur cet ordre de travail.",
+      "costLinesEmpty": "Aucun coût sur cet ordre de travail.",
       "otherBranchesCost": "Enregistré dans d'autres agences",
-      "loading": "Chargement de la chronologie…",
-      "loadFailed": "Impossible de charger la chronologie. Veuillez réessayer.",
+      "loading": "Chargement de ce qui s'est passé…",
+      "loadFailed": "Impossible de charger ce qui s'est passé. Veuillez réessayer.",
       "linkedIssue": "Problème lié",
-      "unavailableTitle": "Actif immobilisé"
+      "unavailableTitle": "Actif à l'arrêt"
     },
     "notify": {
       "success": {
@@ -1643,17 +1643,17 @@
         "completionApproved": "Fin des travaux validée",
         "completionRejected": "Fin des travaux refusée",
         "workOrderCancelled": "Ordre de travail annulé",
-        "assetReleased": "Actif remis en service",
-        "severityRaised": "Marqué critique pour la sécurité. Le véhicule est immobilisé.",
-        "severityLowered": "Mention critique retirée",
+        "assetReleased": "Actif remis en route",
+        "severityRaised": "Marqué « empêche de rouler ». Le véhicule est à l'arrêt.",
+        "severityLowered": "Marque « empêche de rouler » retirée",
         "workOrderClosedToApprove": "Travaux terminés. Il reste à les approuver.",
         "workOrderClosedCostToApprove": "Travaux terminés. Il reste à approuver le coût."
       }
     },
     "metrics": {
       "newProblems": "Nouveaux problèmes",
-      "newProblemsHint": "{count, plural, =0 {Aucun critique pour la sécurité} one {# critique pour la sécurité} other {# critiques pour la sécurité}}",
-      "grounded": "Immobilisés",
+      "newProblemsHint": "{count, plural, =0 {Aucun n'empêche de rouler} one {# empêche de rouler} other {# empêchent de rouler}}",
+      "grounded": "À l'arrêt",
       "groundedHint": "Ne doivent pas rouler",
       "inProgress": "Ordres de travail en cours",
       "inProgressHint": "Approuvés, pas encore terminés",
@@ -1686,7 +1686,7 @@
         "problem": "{code} · {description}",
         "reported": "Signalé {when}",
         "reportedSafety": "Signalé {when} · ne doit pas rouler",
-        "triage": "Trier",
+        "triage": "Planifier la réparation",
         "open": "Ouvrir",
         "waitingApproval": "{count, plural, one {# ordre de travail à approuver} other {# ordres de travail à approuver}}"
       },
@@ -2635,23 +2635,23 @@
       "movement_leg-recorded": "Étape enregistrée",
       "meter_reading-recorded": "Relevé enregistré",
       "meter_reading-corrected": "Relevé corrigé",
-      "asset-registered": "Actif enregistré",
-      "asset-commissioned": "Actif mis en service",
-      "asset-assigned": "Actif affecté",
+      "asset-registered": "Véhicule enregistré",
+      "asset-commissioned": "Véhicule mis en service",
+      "asset-assigned": "Véhicule affecté à une agence",
       "person-registered": "Personne enregistrée",
       "person-login-linked": "Identifiant lié",
       "person-login-relinked": "Identifiant changé",
       "person-login-unlinked": "Identifiant délié",
       "document-added": "Document ajouté",
       "document-renewed": "Document renouvelé",
-      "financial_entry-posted": "Écriture comptabilisée",
+      "financial_entry-posted": "Écriture comptée",
       "financial_entry-submitted": "Écriture soumise à approbation",
       "financial_entry-approved": "Écriture approuvée",
       "financial_entry-rejected": "Écriture rejetée",
       "financial_entry-reversed": "Écriture annulée",
-      "financial_entry-reversal_posted": "Annulation comptabilisée",
-      "posting_period-locked": "Période verrouillée",
-      "posting_period-reopened": "Période rouverte",
+      "financial_entry-reversal_posted": "Écriture annulée",
+      "posting_period-locked": "Mois clôturé",
+      "posting_period-reopened": "Mois rouvert",
       "approval-threshold-updated": "Seuil d'approbation modifié",
       "category-created": "Catégorie créée",
       "category-relabeled": "Catégorie renommée",
@@ -2661,7 +2661,7 @@
       "module-disabled": "Module désactivé",
       "template_preset-materialized": "Modèle métier activé",
       "template_preset-disabled": "Modèle métier désactivé",
-      "workspace-provisioned": "Espace de travail créé",
+      "workspace-provisioned": "Entreprise créée",
       "operational_issue-reported": "Problème signalé",
       "operational_issue-resolved": "Problème résolu",
       "operational_issue-dismissed": "Problème classé sans suite",
@@ -2669,21 +2669,21 @@
       "work_order-submitted": "Ordre de travail soumis",
       "work_order-approved": "Ordre de travail approuvé",
       "work_order-rejected": "Ordre de travail rejeté",
-      "work_order-completion_submitted": "Fin des travaux soumise à validation",
+      "work_order-completion_submitted": "Réparation terminée, envoyée pour approbation",
       "work_order-completed": "Ordre de travail terminé",
       "work_order-completion_approved": "Fin des travaux validée",
       "work_order-completion_rejected": "Fin des travaux refusée",
       "work_order-cancelled": "Ordre de travail annulé",
-      "work_order-asset_released": "Actif remis en service",
+      "work_order-asset_released": "Actif remis en route",
       "work_order-opened": "Ordre de travail ouvert",
       "work_order-closure_submitted": "Clôture déclarée",
       "work_order-closed": "Ordre de travail clôturé",
       "work_order-closure_approved": "Clôture validée",
-      "asset_availability-opened": "Actif immobilisé",
-      "asset_availability-closed": "Immobilisation levée",
+      "asset_availability-opened": "Actif à l'arrêt",
+      "asset_availability-closed": "N'est plus à l'arrêt",
       "financial_entry-updated": "Écriture modifiée",
-      "operational_issue-severity_raised": "Marqué critique pour la sécurité",
-      "operational_issue-severity_lowered": "Mention critique retirée",
+      "operational_issue-severity_raised": "Marqué « empêche de rouler »",
+      "operational_issue-severity_lowered": "Marque « empêche de rouler » retirée",
       "note-acknowledged": "Note marquée comme vue"
     },
     "field": {
@@ -2717,20 +2717,20 @@
       "observedAt": "date du relevé",
       "source": "source",
       "supersedesReadingId": "relevé remplacé",
-      "outgoingSegmentId": "véhicule sortant",
-      "outgoingAssetId": "véhicule sortant",
-      "outgoingEndedAt": "fin du véhicule sortant",
+      "outgoingSegmentId": "véhicule remplacé",
+      "outgoingAssetId": "véhicule remplacé",
+      "outgoingEndedAt": "arrêt du premier véhicule",
       "substituteAssetId": "véhicule de remplacement",
       "newSegmentId": "nouvelle affectation",
       "reason": "motif",
       "supersedeReason": "motif de remplacement",
-      "assetCode": "code actif",
-      "assetClassCode": "classe d'actif",
+      "assetCode": "numéro du véhicule",
+      "assetClassCode": "type de véhicule",
       "registrationNumber": "immatriculation",
       "chassisNumber": "n° de châssis",
       "manufacturer": "marque",
       "model": "modèle",
-      "lifecycleStatus": "statut du cycle de vie",
+      "lifecycleStatus": "statut",
       "commissionedAt": "mise en service",
       "custodianMembershipId": "chauffeur attitré",
       "membershipId": "membre",
@@ -2744,14 +2744,14 @@
       "amountMinor": "montant",
       "amountMaxMinor": "plafond",
       "categoryId": "catégorie",
-      "economicDate": "date économique",
-      "counterpartyName": "contrepartie",
+      "economicDate": "date",
+      "counterpartyName": "payé à / reçu de",
       "entries": "lignes",
-      "postedAt": "comptabilisation",
-      "isLatePosting": "comptabilisation tardive",
-      "postingPeriodId": "période",
+      "postedAt": "comptée le",
+      "isLatePosting": "comptée un autre mois",
+      "postingPeriodId": "mois",
       "rejectedReason": "motif de rejet",
-      "lockedAt": "verrouillage",
+      "lockedAt": "clôturé le",
       "documentTypeCode": "type de document",
       "documentNumber": "numéro de document",
       "issuedAt": "délivré le",
@@ -2769,17 +2769,17 @@
       "note": "note",
       "plannedEndAt": "fin prévue",
       "segments": "affectations",
-      "incomingReadingId": "relevé du véhicule entrant",
-      "outgoingReadingId": "relevé du véhicule sortant",
+      "incomingReadingId": "km du véhicule de remplacement",
+      "outgoingReadingId": "km du véhicule remplacé",
       "acquisitionDate": "date d'acquisition",
       "acquisitionAmountMinor": "prix d'acquisition",
       "modelYear": "année du modèle",
       "currency": "devise",
       "kind": "nature",
       "code": "code",
-      "evidencePolicy": "politique de justificatif",
+      "evidencePolicy": "règle du reçu",
       "profitabilityLayer": "niveau de rentabilité",
-      "assetId": "actif",
+      "assetId": "véhicule",
       "activityId": "activité",
       "createdAt": "création",
       "estimateStatus": "statut d'estimation",
@@ -2818,23 +2818,23 @@
       "openedByIssueId": "problème à l'origine",
       "openedAt": "ouverture",
       "reportedAt": "signalé le",
-      "safetyCritical": "critique pour la sécurité",
+      "safetyCritical": "empêche de rouler",
       "category": "catégorie",
       "resolveLinkedIssue": "clore le problème lié",
       "rejectReason": "motif du rejet",
       "rejectedAt": "rejet",
       "completionRejectReason": "motif du refus de fin des travaux",
       "overrideReason": "motif de dérogation",
-      "availabilityIntervalId": "immobilisation",
-      "releasedAt": "remise en service",
-      "releaseNote": "note de remise en service",
+      "availabilityIntervalId": "à l'arrêt",
+      "releasedAt": "remis en route",
+      "releaseNote": "note de remise en route",
       "resolvedAt": "résolution",
       "resolutionNote": "note de résolution",
       "resolvedByWorkOrderId": "résolu par l'ordre de travail",
       "dismissedAt": "classement sans suite",
       "dismissReason": "motif du classement",
-      "defaultSafetyCritical": "critique pour la sécurité par défaut",
-      "postings": "lignes d'imputation",
+      "defaultSafetyCritical": "empêche de rouler par défaut",
+      "postings": "répartition",
       "reasonCode": "motif",
       "artifactIds": "fichiers",
       "body": "note"
@@ -2849,8 +2849,8 @@
         "ESTIMATED": "Estimation"
       },
       "periodStatus": {
-        "OPEN": "Ouverte",
-        "LOCKED": "Verrouillée"
+        "OPEN": "Ouvert",
+        "LOCKED": "Clôturé"
       },
       "costOutcome": {
         "LINES": "Coûts saisis en lignes",
@@ -2869,7 +2869,7 @@
         "PURCHASING": "Achats"
       },
       "categoryKind": {
-        "ASSET_CLASS": "Classe d'actif",
+        "ASSET_CLASS": "Type de véhicule",
         "ACTIVITY_TYPE": "Type d'activité",
         "REVENUE_CATEGORY": "Catégorie de recette",
         "EXPENSE_CATEGORY": "Catégorie de dépense",
@@ -2878,8 +2878,8 @@
         "PART_CATEGORY": "Catégorie d'article"
       },
       "evidencePolicy": {
-        "RECEIPT_EXPECTED": "Justificatif attendu",
-        "NO_RECEIPT_EXPECTED": "Pas de justificatif attendu"
+        "RECEIPT_EXPECTED": "Reçu attendu",
+        "NO_RECEIPT_EXPECTED": "Reçu non requis"
       }
     },
     "latest": "Derniers événements",
@@ -3038,8 +3038,8 @@
       "short": "Compteur"
     },
     "substitute-asset": {
-      "label": "Remplacer l'engin",
-      "submit": "Remplacer l'engin",
+      "label": "Remplacer le véhicule",
+      "submit": "Remplacer le véhicule",
       "submitting": "Remplacement…"
     },
     "record-journey-sheet": {
@@ -3145,13 +3145,13 @@
       "dismiss": "Garder l'écriture"
     },
     "lock-period": {
-      "label": "Verrouiller la période",
-      "submit": "Verrouiller la période",
-      "submitting": "Verrouillage…"
+      "label": "Clôturer le mois",
+      "submit": "Clôturer le mois",
+      "submitting": "Clôture…"
     },
     "reopen-period": {
-      "label": "Rouvrir la période",
-      "submit": "Rouvrir la période",
+      "label": "Rouvrir le mois",
+      "submit": "Rouvrir le mois",
       "submitting": "Réouverture…"
     },
     "update-approval-threshold": {
@@ -3257,9 +3257,9 @@
       "dismiss": "Garder l'ordre de travail"
     },
     "release-asset-to-service": {
-      "label": "Remettre en service",
-      "submit": "Remettre en service",
-      "submitting": "Remise en service…",
+      "label": "Remettre en route",
+      "submit": "Remettre en route",
+      "submitting": "Remise en route…",
       "short": "Remettre"
     },
     "update-asset-details": {
@@ -3310,11 +3310,11 @@
       "dismiss": "Plus tard"
     },
     "change-issue-severity": {
-      "label": "Marquer critique pour la sécurité",
-      "submit": "Marquer critique",
+      "label": "Marquer « empêche de rouler »",
+      "submit": "Marquer « empêche de rouler »",
       "submitting": "Enregistrement…",
       "lower": {
-        "label": "Retirer la mention critique",
+        "label": "Retirer « empêche de rouler »",
         "submit": "Retirer la mention",
         "dismiss": "Garder la mention"
       }
@@ -3517,7 +3517,7 @@
         "placeholder": "Que doivent savoir les autres sur ce véhicule ?"
       },
       "evidence": {
-        "description": "Ajoute une preuve à cette écriture. L'écriture elle-même n'est pas modifiée.",
+        "description": "Ajoute un fichier à cette écriture. L'écriture elle-même ne change pas.",
         "entry": "Écriture",
         "files": "Photo ou PDF",
         "hint": "Ajoutez au moins un fichier."
@@ -3528,7 +3528,7 @@
         "none": "Personne (retirer le chauffeur attitré)",
         "current": "Actuel : {name}.",
         "currentNone": "Actuellement personne.",
-        "hint": "Seuls les membres dont les agences couvrent ce véhicule peuvent en être le chauffeur attitré. Un chauffeur sans compte n'est pas proposé.",
+        "hint": "Seuls les utilisateurs dont les agences couvrent ce véhicule peuvent en être le chauffeur attitré. Un chauffeur sans compte n'est pas proposé.",
         "empty": "Aucun membre ne peut encore en être le chauffeur attitré."
       }
     },
@@ -3566,7 +3566,7 @@
       "rightNow": "En ce moment",
       "vehicle": "Véhicule",
       "specifications": "Caractéristiques",
-      "lifecycle": "Cycle de vie",
+      "lifecycle": "Statut",
       "lifecycleSince": "{status} depuis le {date}",
       "homeBranch": "Agence de rattachement",
       "custodian": "Chauffeur attitré",
@@ -3608,22 +3608,22 @@
     },
     "status": {
       "grounded": {
-        "lead": "{days, plural, =0 {Immobilisé depuis aujourd'hui} one {Immobilisé depuis hier} other {Immobilisé depuis # jours}} — problème signalé : « {report} ».",
+        "lead": "{days, plural, =0 {À l'arrêt depuis aujourd'hui} one {À l'arrêt depuis hier} other {À l'arrêt depuis # jours}} — problème signalé : « {report} ».",
         "noWorkOrder": "Personne n'a encore planifié la réparation : le problème {issue} n'a pas d'ordre de travail.",
         "repairRefused": "La réparation a été rejetée ({workOrder}) ; aucune autre n'est encore planifiée.",
         "awaitingAuthorization": "La réparation ({workOrder}) attend l'autorisation d'un responsable.",
         "inProgress": "En attente de l'atelier pour terminer la réparation ({workOrder}).",
         "completionSentBack": "La fin des travaux de {workOrder} a été renvoyée ; en attente de l'atelier.",
         "awaitingSignOff": "La réparation est terminée ; en attente de la validation de {workOrder} par un responsable.",
-        "awaitingRelease": "La réparation ({workOrder}) est terminée ; en attente d'un responsable pour la remise en service.",
-        "awaitingReleaseSignedOff": "La réparation ({workOrder}) est validée ; en attente d'un responsable pour la remise en service.",
-        "issueClosedAwaitingRelease": "Le problème {issue} a été clos sans réparation ; en attente d'un responsable pour la remise en service.",
-        "otherIssueOpen": "La réparation ({workOrder}) est terminée, mais {count, plural, one {un autre problème critique est encore ouvert : « {description} » ({otherIssue}). Il doit être clos avant la remise en service.} other {# autres problèmes critiques sont encore ouverts, dont « {description} » ({otherIssue}). Ils doivent être clos avant la remise en service.}}",
-        "otherIssueOpenSignedOff": "La réparation ({workOrder}) est validée, mais {count, plural, one {un autre problème critique est encore ouvert : « {description} » ({otherIssue}). Il doit être clos avant la remise en service.} other {# autres problèmes critiques sont encore ouverts, dont « {description} » ({otherIssue}). Ils doivent être clos avant la remise en service.}}",
-        "issueClosedOtherIssueOpen": "Le problème {issue} a été clos sans réparation, mais {count, plural, one {un autre problème critique est encore ouvert : « {description} » ({otherIssue}). Il doit être clos avant la remise en service.} other {# autres problèmes critiques sont encore ouverts, dont « {description} » ({otherIssue}). Ils doivent être clos avant la remise en service.}}",
-        "doNotDrive": "Ne le conduisez pas avant sa remise en service par un responsable."
+        "awaitingRelease": "La réparation ({workOrder}) est terminée ; un responsable doit le remettre en route.",
+        "awaitingReleaseSignedOff": "La réparation ({workOrder}) est approuvée ; un responsable doit le remettre en route.",
+        "issueClosedAwaitingRelease": "Le problème {issue} a été clos sans réparation ; un responsable doit le remettre en route.",
+        "otherIssueOpen": "La réparation ({workOrder}) est terminée, mais {count, plural, one {un autre problème l'empêche encore de rouler : « {description} » ({otherIssue}). Il doit être clos avant de le remettre en route.} other {# autres problèmes l'empêchent encore de rouler, dont « {description} » ({otherIssue}). Ils doivent être clos avant de le remettre en route.}}",
+        "otherIssueOpenSignedOff": "La réparation ({workOrder}) est approuvée, mais {count, plural, one {un autre problème l'empêche encore de rouler : « {description} » ({otherIssue}). Il doit être clos avant de le remettre en route.} other {# autres problèmes l'empêchent encore de rouler, dont « {description} » ({otherIssue}). Ils doivent être clos avant de le remettre en route.}}",
+        "issueClosedOtherIssueOpen": "Le problème {issue} a été clos sans réparation, mais {count, plural, one {un autre problème l'empêche encore de rouler : « {description} » ({otherIssue}). Il doit être clos avant de le remettre en route.} other {# autres problèmes l'empêchent encore de rouler, dont « {description} » ({otherIssue}). Ils doivent être clos avant de le remettre en route.}}",
+        "doNotDrive": "Ne le conduisez pas avant qu'un responsable le remette en route."
       },
-      "repairedLead": "Réparation terminée — en attente de remise en service.",
+      "repairedLead": "Réparation terminée — un responsable doit le remettre en route.",
       "available": {
         "lead": "Disponible.",
         "lastTrip": "Dernière activité {lastTrip}."
@@ -3634,7 +3634,7 @@
       },
       "registered": {
         "lead": "Enregistré, pas encore en service.",
-        "follow": "Mettez-le en service pour démarrer son historique d'exploitation."
+        "follow": "Mettez-le en service pour démarrer son historique."
       },
       "disposed": {
         "lead": "{status, select, SOLD {Vendu.} RETIRED {Retiré du service.} other {Mis au rebut.}}",
@@ -3653,14 +3653,14 @@
       "needsSignOff": "Il faut que {ref} soit validé.",
       "needsAll": "Il faut que {ref} soit autorisé et terminé.",
       "needsWorkOrder": "Il faut un ordre de travail terminé, ou le problème clos.",
-      "otherSafetyIssueOpen": "{count, plural, one {Un autre problème critique est encore ouvert : « {description} ». Clôturez-le d'abord.} other {# autres problèmes critiques sont encore ouverts, dont « {description} ». Clôturez-les d'abord.}}",
+      "otherSafetyIssueOpen": "{count, plural, one {Un autre problème l'empêche encore de rouler : « {description} ». Clôturez-le d'abord.} other {# autres problèmes l'empêchent encore de rouler, dont « {description} ». Clôturez-les d'abord.}}",
       "makerCannotApprove": "Vous avez créé {ref} ; une autre personne l'autorise.",
       "completerCannotSignOff": "Vous avez terminé {ref} ; une autre personne le valide.",
       "youRecordedIt": "Vous l'avez saisie ; une autre personne l'examine.",
       "directionDecides": "Au-dessus de votre seuil d'approbation : la Direction décide.",
-      "selfReleaseForbidden": "Vous avez garanti la réparation d'un problème critique ; une autre personne remet le véhicule en service.",
-      "humanOnly": "Seule une personne peut remettre un véhicule en service.",
-      "notGrounded": "Le véhicule n'est pas immobilisé.",
+      "selfReleaseForbidden": "Vous avez déclaré cette réparation terminée : une autre personne remet le véhicule en route.",
+      "humanOnly": "Seule une personne peut remettre un véhicule en route.",
+      "notGrounded": "Le véhicule n'est pas à l'arrêt.",
       "noWorkOrderInProgress": "Aucun ordre de travail en cours.",
       "noOpenWorkOrder": "Aucun ordre de travail ouvert.",
       "nothingAwaitingAuthorization": "Rien n'attend d'autorisation.",
@@ -3697,11 +3697,11 @@
         "seeFewer": "Voir moins"
       },
       "month": {
-        "posted": "Dépenses comptabilisées",
+        "posted": "Dépenses",
         "review": "À approuver",
         "missing": "Reçus manquants",
         "seeMoney": "Voir l'argent",
-        "info": "La part de ce véhicule dans ce qui a été saisi ce mois-ci. Comptabilisé veut dire dans les comptes, pas payé. Ce qui attend une approbation n'est pas compté."
+        "info": "La part de ce véhicule dans ce qui a été saisi ce mois-ci. Ce qui attend une approbation n'est pas compté."
       },
       "recent": {
         "title": "Récent",
@@ -3716,7 +3716,7 @@
       },
       "ISSUE_OPEN_WHILE_AVAILABLE": {
         "title": "Le problème {ref} est toujours ouvert",
-        "detail": "{description}. Le véhicule a été remis en service ; résolvez ou classez le problème."
+        "detail": "{description}. Le véhicule est remis en route ; résolvez ou classez le problème."
       },
       "WORK_ORDER_AWAITING_AUTHORIZATION": {
         "title": "{ref} : travaux à approuver",
@@ -3740,8 +3740,8 @@
         "detailDeclared": "{description} · déclaré {declared}, enregistré {recorded}"
       },
       "ASSET_AWAITING_RELEASE": {
-        "title": "Prêt pour la remise en service",
-        "detail": "{override, select, yes {Le problème a été clos sans réparation ; la remise en service demande un motif.} other {La réparation est terminée.}}"
+        "title": "Prêt à être remis en route",
+        "detail": "{override, select, yes {Le problème a été clos sans réparation ; donnez un motif pour le remettre en route.} other {La réparation est terminée.}}"
       },
       "DOCUMENT_EXPIRED": {
         "title": "Document expiré : {type}",
@@ -3791,7 +3791,7 @@
       "refusedOn": "Rejeté le {date}",
       "openedOn": "Ouvert le {date}",
       "reported": "signalé",
-      "safetyCritical": "Critique pour la sécurité",
+      "safetyCritical": "Empêche de rouler",
       "empty": "Aucun problème et aucun travail en cours. Signalez un problème dès que quelque chose ne va pas."
     },
     "money": {
@@ -3802,17 +3802,17 @@
       "periodNext": "Mois suivant",
       "loading": "Chargement de l'argent…",
       "loadFailed": "Impossible de charger l'argent de ce véhicule.",
-      "posted": "Dépenses comptabilisées",
-      "postedBasis": "Ce que disent les comptes pour ce mois. Comptabilisé veut dire dans les comptes, pas payé ni encaissé.",
-      "economicBasis": "Dépensé ce mois-ci et pas encore approuvé : non compté dans les dépenses comptabilisées.",
+      "posted": "Dépenses",
+      "postedBasis": "Ce qui compte pour ce mois. Ce qui attend une approbation n'y est pas.",
+      "economicBasis": "Dépensé ce mois-ci et pas encore approuvé : non compté dans les dépenses.",
       "review": "À approuver",
       "reviewHint": "{count, plural, one {# écriture} other {# écritures}}",
       "missing": "Reçus manquants",
-      "revenue": "Recettes comptabilisées",
+      "revenue": "Recettes",
       "entryCount": "{count, plural, one {# écriture} other {# écritures}}",
       "byCategory": "Dépenses par catégorie",
       "lastSixMonths": "6 derniers mois",
-      "totalPosted": "Total comptabilisé",
+      "totalPosted": "Total compté",
       "expenses": "Dépenses",
       "revenueLegend": "Recettes",
       "monthBar": "{month} : dépenses {expenses}, recettes {revenue}",
@@ -3820,7 +3820,7 @@
       "entriesHint": "Rien n'est modifié : une annulation du même mois se range sous son écriture ; une annulation d'un mois suivant figure dans ce mois-là.",
       "filterLabel": "Afficher les écritures",
       "filters": {
-        "posted": "Comptabilisées",
+        "posted": "Comptées",
         "expenses": "Dépenses",
         "revenue": "Recettes",
         "review": "À approuver",
@@ -3831,10 +3831,10 @@
       "forTrip": "pour l'activité {number}",
       "forWorkOrder": "pour l'ordre de travail {ref}",
       "ofEntry": "sur une écriture de {amount}",
-      "lifetime": "Depuis l'enregistrement, toutes écritures comptabilisées : Recettes {revenue} · Dépenses {expenses} · {result}",
+      "lifetime": "Depuis l'enregistrement : Recettes {revenue} · Dépenses {expenses} · {result}",
       "storeParts": "Articles du magasin · {part} × {quantity}",
       "storePartsReturned": "Articles rendus au magasin · {part} × {quantity}",
-      "info": "La part de ce véhicule dans chaque écriture. Comptabilisé veut dire dans les comptes, pas payé. Ce qui attend une approbation n'y est jamais ajouté.",
+      "info": "La part de ce véhicule dans chaque écriture. Ce qui attend une approbation n'y est jamais ajouté.",
       "emptyMonth": "Aucun montant saisi ce mois-ci. Les dépenses et les recettes de ce véhicule s'afficheront ici.",
       "lifetimeInfo": "Tout ce qui a été saisi dans ROUTIQ depuis l'enregistrement de ce véhicule. Ce n'est ni la trésorerie, ni les impôts, ni les remboursements de prêt."
     },
@@ -3886,7 +3886,7 @@
       "valid": "Valide",
       "noExpiry": "Sans date d'expiration",
       "earlierKept": "{count, plural, one {# version précédente conservée} other {# versions précédentes conservées}}",
-      "firstVersion": "Première version",
+      "firstVersion": "Premier ajouté",
       "noScan": "Aucun scan",
       "validUntilShort": "valable jusqu'au",
       "validUntil": "Valable jusqu'au {date}",
@@ -3927,7 +3927,7 @@
         "DOCUMENTS": "Documents",
         "READINGS": "Relevés",
         "ASSIGNMENTS": "Affectations",
-        "LIFECYCLE": "Cycle de vie",
+        "LIFECYCLE": "Mise en service et sortie",
         "NOTES": "Notes"
       },
       "loading": "Chargement de l'historique…",
@@ -3949,12 +3949,12 @@
         "meter_reading-corrected": "{readingType, select, HOURS {Horamètre corrigé à {value, number} h} other {Compteur corrigé à {value, number} km}}",
         "document-added": "Document ajouté : {type}",
         "document-renewed": "Document renouvelé : {type}",
-        "financial_entry-posted": "Écriture comptabilisée",
+        "financial_entry-posted": "Écriture comptée",
         "financial_entry-submitted": "Écriture saisie et envoyée pour approbation",
         "financial_entry-approved": "Écriture approuvée",
         "financial_entry-rejected": "Écriture rejetée",
         "financial_entry-reversed": "Écriture annulée",
-        "financial_entry-reversal_posted": "Annulation comptabilisée",
+        "financial_entry-reversal_posted": "Écriture annulée",
         "financial_entry-evidence_attached": "{count, plural, one {Reçu joint} other {# fichiers joints}}",
         "operational_issue-reported": "Problème signalé",
         "operational_issue-resolved": "Problème résolu",
@@ -3968,14 +3968,14 @@
         "work_order-completion_approved": "Travaux validés",
         "work_order-completion_rejected": "Fin des travaux renvoyée",
         "work_order-cancelled": "Ordre de travail annulé",
-        "work_order-asset_released": "Remis en service",
-        "asset_availability-opened": "Immobilisé",
-        "asset_availability-closed": "Immobilisation levée",
+        "work_order-asset_released": "Remis en route",
+        "asset_availability-opened": "À l'arrêt",
+        "asset_availability-closed": "N'est plus à l'arrêt",
         "note-added": "Note ajoutée",
         "financial_entry-updated": "Écriture modifiée avant examen",
         "asset-details_updated": "Informations modifiées",
-        "operational_issue-severity_raised": "Problème marqué critique pour la sécurité",
-        "operational_issue-severity_lowered": "Mention critique retirée d'un problème",
+        "operational_issue-severity_raised": "Problème marqué « empêche de rouler »",
+        "operational_issue-severity_lowered": "Marque « empêche de rouler » retirée d'un problème",
         "note-acknowledged": "Note marquée comme vue"
       },
       "change": "{field} : {before} → {after}"
@@ -4000,9 +4000,9 @@
       "noteBy": "Note de {name}",
       "noteAppendOnly": "Une note n'est jamais modifiée. Une correction est une nouvelle note.",
       "fromProblem": "Du problème {ref}",
-      "keepsGrounded": "Cet ordre de travail maintient le véhicule immobilisé. Une fois terminé, un responsable le remet en service.",
-      "keepsGroundedUntilRelease": "Les travaux sont terminés, mais le véhicule reste immobilisé jusqu'à sa remise en service par un responsable.",
-      "keepsGroundedOtherIssueOpen": "Les travaux sont terminés, mais le véhicule reste immobilisé : {count, plural, one {un autre problème critique est encore ouvert : « {description} ».} other {# autres problèmes critiques sont encore ouverts, dont « {description} ».}}",
+      "keepsGrounded": "Cet ordre de travail garde le véhicule à l'arrêt. Une fois terminé, un responsable le remet en route.",
+      "keepsGroundedUntilRelease": "Les travaux sont terminés, mais le véhicule reste à l'arrêt jusqu'à ce qu'un responsable le remette en route.",
+      "keepsGroundedOtherIssueOpen": "Les travaux sont terminés, mais le véhicule reste à l'arrêt : {count, plural, one {un autre problème l'empêche encore de rouler : « {description} ».} other {# autres problèmes l'empêchent encore de rouler, dont « {description} ».}}",
       "completionSentBack": "Fin des travaux renvoyée : {reason}",
       "opened": "Ouvert",
       "atBy": "{date} par {name}",
@@ -4028,7 +4028,7 @@
       "workOrders": "Ordres de travail",
       "noneYet": "Aucun pour l'instant",
       "resolution": "Résolution",
-      "safetyCriticalNote": "Un problème critique immobilise le véhicule dès sa saisie. Seul un responsable peut le remettre en service.",
+      "safetyCriticalNote": "Un problème qui empêche de rouler met le véhicule à l'arrêt dès sa saisie. Seul un responsable peut le remettre en route.",
       "date": "Date",
       "costType": "Type de coût",
       "thisVehicle": "Ce véhicule",
@@ -4037,15 +4037,15 @@
       "sharedWith": "{amount}, partagée avec d'autres véhicules",
       "paidTo": "Payé à",
       "recordedBy": "Saisie par",
-      "postingPeriod": "Période comptable",
-      "notPosted": "Non comptabilisée",
+      "postingPeriod": "Mois comptable",
+      "notPosted": "Non comptée",
       "reverses": "Annule",
       "reversedBy": "Annulée par",
       "openOriginal": "L'écriture d'origine",
       "openReversal": "L'annulation",
-      "awaitingReviewNote": "À approuver : non comptée dans le comptabilisé d'ici là. Son auteur peut encore la modifier, mais pas l'approuver.",
-      "postedNotPaid": "Comptabilisé veut dire inscrit dans les comptes, pas payé. Une erreur se corrige en annulant l'écriture ; l'original reste.",
-      "receipt": "Justificatif",
+      "awaitingReviewNote": "À approuver : non comptée dans les totaux d'ici là. Son auteur peut encore la modifier, mais pas l'approuver.",
+      "postedNotPaid": "Comptée dans les totaux. Une erreur se corrige en annulant l'écriture ; l'original reste.",
+      "receipt": "Reçu",
       "noFiles": "Aucun fichier sur cette écriture.",
       "evidenceVia": {
         "RECORDED": "Joint à la saisie · {date} · {name}",
@@ -4061,8 +4061,8 @@
         "authorization": "En attente de l'autorisation de la dépense par un responsable.",
         "completion": "En attente de la fin des travaux par l'atelier.",
         "signOff": "En attente de la validation des travaux et de leur coût par un responsable.",
-        "release": "En attente de la remise en service par un responsable.",
-        "otherSafetyIssue": "En attente de la clôture {count, plural, one {d'un autre problème critique : « {description} ».} other {de # autres problèmes critiques, dont « {description} ».}}",
+        "release": "Un responsable doit remettre le véhicule en route.",
+        "otherSafetyIssue": "En attente de la clôture {count, plural, one {d'un autre problème : « {description} ».} other {de # autres problèmes, dont « {description} ».}}",
         "planning": "En attente d'un ordre de travail de l'atelier.",
         "entryReview": "À approuver par {approver, select, DIRECTION_APPROVES {la Direction} FINANCE_PEER_APPROVES {un autre membre de la Finance ou la Direction} FINANCE_APPROVES {la Finance} other {un approbateur}}. D'ici là, elle n'est pas comptée.",
         "entryReceipt": "En attente du reçu de {name}.",
@@ -4102,7 +4102,7 @@
         "description": "Tout coût de ce véhicule. Au-delà du seuil, elle attend l'examen de la finance."
       },
       "attach-evidence": {
-        "description": "Ajoute une preuve à une écriture saisie sans. L'écriture elle-même n'est pas modifiée."
+        "description": "Ajoute un reçu à une écriture saisie sans. L'écriture elle-même ne change pas."
       },
       "record-reading": {
         "description": "Un relevé isolé. Une valeur plus basse que la précédente est gardée avec un avertissement, jamais refusée."
@@ -4111,7 +4111,7 @@
         "description": "Une courte remarque dans l'historique du véhicule. Une note n'est jamais modifiée."
       },
       "report-issue": {
-        "description": "Quelque chose ne va pas sur le véhicule. Un problème critique pour la sécurité l'immobilise aussitôt."
+        "description": "Quelque chose ne va pas sur le véhicule. S'il ne peut pas rouler sans danger, il est à l'arrêt aussitôt."
       },
       "create-work-order": {
         "description": "Planifiez la réparation et son coût prévu, à partir d'un problème signalé ou en préventif."
@@ -4129,7 +4129,7 @@
         "description": "Arrête un ordre de travail devenu inutile. Un motif est obligatoire."
       },
       "release": {
-        "description": "Lève l'immobilisation une fois la réparation terminée. Après un problème critique, celui qui a garanti la réparation ne peut pas remettre en service."
+        "description": "Dit que le véhicule peut de nouveau rouler, une fois la réparation terminée. Celui qui a déclaré la réparation terminée ne peut pas le faire."
       },
       "start-trip": {
         "description": "Ouvre le formulaire avec ce véhicule déjà choisi."
@@ -4154,7 +4154,7 @@
         "description": "Approuvez ou rejetez une écriture en attente. Son auteur ne peut pas l'approuver."
       },
       "reverse-entry": {
-        "description": "Une écriture comptabilisée n'est jamais modifiée : l'annuler ajoute une ligne qui la retire, et les deux restent. Choisissez-la dans Argent."
+        "description": "Une écriture comptée n'est jamais modifiée : l'annuler la retire des totaux, et les deux restent. Choisissez-la dans Argent."
       },
       "commission": {
         "description": "D'enregistré à en service : l'historique d'exploitation démarre ici."
@@ -4165,7 +4165,7 @@
         "operations": "Exploitation",
         "documents": "Documents",
         "money": "Argent",
-        "lifecycle": "Cycle de vie"
+        "lifecycle": "Mise en service et sortie"
       },
       "all": {
         "title": "Toutes les actions",
@@ -4190,7 +4190,7 @@
       "record-expense": "Vos dépenses",
       "record-revenue": "Vos recettes"
     },
-    "step": "{bound, select, upTo {Jusqu'à {amount}} above {Au-delà de {amount}} other {Tout montant}} : {outcome, select, POSTS_DIRECTLY {enregistrée directement} FINANCE_APPROVES {la Finance approuve} FINANCE_PEER_APPROVES {un autre membre de la Finance ou la Direction approuve} DIRECTION_APPROVES {la Direction approuve} other {attend une approbation}}"
+    "step": "{bound, select, upTo {Jusqu'à {amount}} above {Au-delà de {amount}} other {Tout montant}} : {outcome, select, POSTS_DIRECTLY {comptée tout de suite} FINANCE_APPROVES {la Finance approuve} FINANCE_PEER_APPROVES {un autre membre de la Finance ou la Direction approuve} DIRECTION_APPROVES {la Direction approuve} other {attend une approbation}}"
   },
   "reasonCodes": {
     "ENTERED_TWICE": "Saisie en double",
@@ -4235,7 +4235,7 @@
       "override": "{kind}, {scope} : {role} {bounded, select, yes {jusqu'à {amount}} other {quel que soit le montant}}",
       "form": {
         "description": "S'applique à toutes les agences, dès la prochaine saisie.",
-        "recording": "Enregistré directement jusqu'à",
+        "recording": "Comptée tout de suite jusqu'à",
         "recordingHint": "Les saisies jusqu'à ce montant sont enregistrées sans contrôle.",
         "ceiling": "La Finance approuve jusqu'à",
         "ceilingHint": "Au-delà du premier montant et jusqu'à celui-ci, la Finance décide. Au-delà, seule la Direction décide.",
@@ -4258,7 +4258,7 @@
       "exceptions": "Exceptions",
       "exception": {
         "own": "Personne n'approuve sa propre saisie ni son propre ordre de travail.",
-        "free": "{role} : enregistrée directement, quel que soit le montant",
+        "free": "{role} : comptée tout de suite, quel que soit le montant",
         "freeWithWorkOrders": "{role} : n'attend jamais, ni pour une saisie ni pour un ordre de travail",
         "peer": "{role} : un autre membre de la Finance ou la Direction approuve",
         "steps": "{role} : {steps}",
@@ -4539,7 +4539,7 @@
         "ON_TRIP": "En activité",
         "AVAILABLE": "Disponible, sans activité",
         "WORKSHOP": "À l'atelier",
-        "GROUNDED": "Immobilisé"
+        "GROUNDED": "À l'arrêt"
       },
       "cell": "{vehicle} · {date} · {status}",
       "today": "Aujourd'hui",
@@ -4558,8 +4558,8 @@
       "show": "Afficher le résumé",
       "when": "{reason, select, MONDAY {Résumé du lundi} MONTH_START {Résumé du début de mois} CHANGE {Quelque chose a changé} other {Résumé}} · {date}",
       "change": {
-        "groundedOne": "{code} a été immobilisé le {date} et est toujours à l’arrêt.",
-        "groundedMany": "{count, plural, one {# véhicule a été immobilisé ces 7 derniers jours et est toujours à l’arrêt : {codes}.} other {# véhicules ont été immobilisés ces 7 derniers jours et sont toujours à l’arrêt : {codes}.}}",
+        "groundedOne": "{code} est à l’arrêt depuis le {date}.",
+        "groundedMany": "{count, plural, one {# véhicule est à l’arrêt depuis moins de 7 jours : {codes}.} other {# véhicules sont à l’arrêt depuis moins de 7 jours : {codes}.}}",
         "expensesUp": "{window, select, lastMonth {Les dépenses dépassent de {percent} celles de {comparisonMonth}.} other {Les dépenses dépassent de {percent} celles de {comparisonMonth} à la même date.}}"
       },
       "money": {
@@ -4583,7 +4583,7 @@
           "FIRST_MONTH": "Premier mois"
         },
         "notEnoughTrips": "{window, select, lastMonth {En {month}, {closed, plural, =0 {aucune activité sur {total, number} n’a été clôturée} one {seule # activité sur {total, number} a été clôturée} other {seules # activités sur {total, number} ont été clôturées}} : trop tôt pour donner un bénéfice.} other {À ce jour en {month}, {closed, plural, =0 {aucune activité sur {total, number} n’est clôturée} one {seule # activité sur {total, number} est clôturée} other {seules # activités sur {total, number} sont clôturées}} : trop tôt pour donner un bénéfice.}}",
-        "notEnoughEntries": "{window, select, lastMonth {Rien n’a été comptabilisé en {month} : pas de résultat à donner.} other {Rien n’a encore été comptabilisé en {month} : pas de résultat à donner.}}",
+        "notEnoughEntries": "{window, select, lastMonth {Rien n’a été compté en {month} : pas de résultat à donner.} other {Rien n’a encore été compté en {month} : pas de résultat à donner.}}",
         "reasonRevenue": "{direction, select, up {Les recettes ont augmenté de {amount}.} other {Les recettes ont baissé de {amount}.}}",
         "reasonCategory": "{direction, select, up {Les dépenses « {category} » ont augmenté de {amount}.} other {Les dépenses « {category} » ont baissé de {amount}.}}"
       },
@@ -4674,9 +4674,9 @@
       "thenYou": "Ensuite, vous pouvez faire la réparation."
     },
     "release": {
-      "other": "L'actif ne peut pas servir tant que {who} ne {count, plural, one {l'a} other {l'ont}} pas remis en service.",
-      "you": "L'actif ne peut pas servir tant que vous ne l'avez pas remis en service.",
-      "nobody": "L'actif ne peut pas servir, et personne ne peut encore le remettre en service."
+      "other": "L'actif ne peut pas servir tant que {who} ne {count, plural, one {l'a} other {l'ont}} pas remis en route.",
+      "you": "L'actif ne peut pas servir tant que vous ne l'avez pas remis en route.",
+      "nobody": "L'actif ne peut pas servir, et personne ne peut encore le remettre en route."
     },
     "receive": {
       "other": "{who} {count, plural, one {enregistre} other {enregistrent}} ce que le fournisseur livre.",
@@ -4707,7 +4707,7 @@
     "revenueNoVehicle": "Recettes sans véhicule",
     "rest": "Tout le reste",
     "entries": "{count, plural, one {# écriture} other {# écritures}}",
-    "empty": "Aucune écriture validée : {period}.",
+    "empty": "Rien de compté : {period}.",
     "fromStore": "Pris au magasin",
     "cancelled": "Annulée",
     "partOf": "Sur un total de {amount}",

@@ -209,7 +209,7 @@ describe("activity money card", () => {
 
     expect(digits(summaryValue("Profit"))).toBe("900000");
     expect(digits(summaryValue("To approve"))).toBe("-400000");
-    expect(screen.getByText(/posted only/)).toBeTruthy();
+    expect(screen.getByText(/Without what waits for approval/)).toBeTruthy();
   });
 
   it("reads a trip that lost money as Loss / Perte, never a negative profit (#659)", async () => {

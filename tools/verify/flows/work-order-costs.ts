@@ -66,7 +66,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   });
   if (!finance) return;
 
-  const costs = sheet.getByRole("heading", { name: /^(Costs|Posted costs|Coûts|Coûts comptabilisés)$/ }).first();
+  const costs = sheet.getByRole("heading", { name: /^(Costs|Costs counted|Coûts|Coûts comptés)$/ }).first();
   await costs.scrollIntoViewIfNeeded();
   await page.waitForTimeout(600);
   await shot("sheet-costs", {

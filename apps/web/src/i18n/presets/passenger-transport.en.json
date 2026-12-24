@@ -15,7 +15,7 @@
     "notify": {
       "success": {
         "registered": "Vehicle registered",
-        "commissioned": "Vehicle commissioned",
+        "commissioned": "Vehicle put into service",
         "assigned": "Vehicle assigned"
       }
     },
@@ -28,7 +28,7 @@
     "detail": {
       "breadcrumb": "Vehicle record",
       "money": {
-        "nothingPosted": "Nothing posted against this vehicle yet."
+        "nothingPosted": "Nothing counted for this vehicle yet."
       },
       "activities": {
         "title": "Recent trips",
@@ -60,8 +60,8 @@
       },
       "board": {
         "basis": {
-          "all": "Status from trips, work orders and grounding.",
-          "noMaintenance": "Status from trips. Work orders and grounding are not counted: Maintenance is off."
+          "all": "Status from trips, work orders and problems.",
+          "noMaintenance": "Status from trips. Work orders and days off the road are not counted: Maintenance is off."
         }
       }
     }
@@ -163,11 +163,11 @@
       "releaseHint": "The vehicle becomes available again. This decision needs someone other than whoever declared the work complete or closed the problem."
     },
     "detail": {
-      "unavailableTitle": "Vehicle grounded"
+      "unavailableTitle": "Vehicle off the road"
     },
     "notify": {
       "success": {
-        "assetReleased": "Vehicle returned to service"
+        "assetReleased": "Vehicle back on the road"
       }
     },
     "report": {
@@ -176,8 +176,8 @@
   },
   "history": {
     "event": {
-      "work_order-asset_released": "Vehicle returned to service",
-      "asset_availability-opened": "Vehicle grounded",
+      "work_order-asset_released": "Vehicle back on the road",
+      "asset_availability-opened": "Vehicle off the road",
       "activity-created": "Trip created",
       "activity-closed": "Trip closed",
       "activity-reopened": "Trip reopened",

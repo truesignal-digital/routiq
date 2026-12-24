@@ -272,7 +272,7 @@ describe("LogFuelForm", () => {
     expect(mocks.toastAdd).toHaveBeenCalledWith({
       type: "success",
       title: "Expense recorded",
-      description: "Odometer reading saved",
+      description: "Km reading saved",
     });
     expect(onDone).toHaveBeenCalledOnce();
   });
@@ -309,7 +309,7 @@ describe("LogFuelForm", () => {
     await waitFor(() =>
       expect(
         screen.getByText(
-          "The fuel expense is recorded. The odometer reading was not saved.",
+          "The fuel expense is recorded. The km reading was not saved.",
         ),
       ).toBeTruthy(),
     );
@@ -341,7 +341,7 @@ describe("LogFuelForm", () => {
     expect(mocks.toastAdd).toHaveBeenCalledWith({
       type: "success",
       title: "Expense recorded",
-      description: "The reading is lower than the previous one\nOdometer reading saved",
+      description: "The reading is lower than the previous one\nKm reading saved",
     });
     expect(onDone).toHaveBeenCalledOnce();
   });
@@ -356,7 +356,7 @@ describe("LogFuelForm", () => {
     await fill({ amount: "45000", odometer: "412850" });
     await userEvent.click(screen.getByRole("button", { name: "Save fuel" }));
     await screen.findByText(
-      "The fuel expense is recorded. The odometer reading was not saved.",
+      "The fuel expense is recorded. The km reading was not saved.",
     );
 
     const close = screen

@@ -264,7 +264,7 @@ describe("MetricStrip", () => {
     render(
       <MetricStrip
         tiles={[
-          { label: "Posted", value: "4", info: "Counted by posting date" },
+          { label: "Counted", value: "4", info: "Counted by posting date" },
           { label: "Fleet", value: "6" },
         ]}
       />,
