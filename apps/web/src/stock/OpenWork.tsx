@@ -62,8 +62,8 @@ function nextText(item: StockOpenWorkItem, t: Translate): string {
 }
 
 /**
- * Who takes the step. The server's roles, not this file's: it also decides
- * `canAct`. A member with the right role and branch who still may not act did
+ * Who takes the step, for a row the viewer can't act on. The server's roles,
+ * not this file's: it also decides `canAct`. A member with the right role and branch who still may not act did
  * an earlier step, so the row says why it has no button for them.
  */
 function whoText(item: StockOpenWorkItem, me: MeContext | undefined, t: Translate, language: string | undefined): string {
@@ -71,7 +71,6 @@ function whoText(item: StockOpenWorkItem, me: MeContext | undefined, t: Translat
     roles: new Intl.ListFormat(language, { type: "disjunction" }).format(item.roles.map((role) => t(`users.roles.${role}`))),
     branch: item.branch.name,
   };
-  if (item.canAct) return t("stock.openWork.who.you", values);
   const holdsRole =
     me !== undefined &&
     item.roles.includes(me.role) &&
@@ -85,6 +84,9 @@ function pageOf(item: StockOpenWorkItem, me: MeContext | undefined): string | un
   // Finance reads the row, but the transfer's own page is not theirs.
   return canReadTransfers(me?.role) ? `/stock/transfers/${item.id}` : undefined;
 }
+
+/** The steps whose button does not say it all: why a count can't be approved, how much came, how much is missing. */
+const SAYS_MORE: ReadonlySet<StockOpenWorkItem["step"]> = new Set(["RECOUNT", "RECEIVE_ORDER", "SETTLE_MISSING"]);
 
 export function openWorkRow(
   item: StockOpenWorkItem,
@@ -106,8 +108,8 @@ export function openWorkRow(
     detail: (
       <span data-slot="open-work-detail" data-step={item.step} className="mt-1 flex flex-col gap-0.5">
         <span>{aboutText(item, t)}</span>
-        <span className="text-sm text-foreground">{nextText(item, t)}</span>
-        <span>{whoText(item, me, t, language)}</span>
+        {SAYS_MORE.has(item.step) && <span className="text-sm text-foreground">{nextText(item, t)}</span>}
+        {!item.canAct && <span className="text-sm text-foreground">{whoText(item, me, t, language)}</span>}
         <span>
           {t(`stock.openWork.since.${item.step}`, {
             name: item.handedOverBy.displayName ?? t("history.actor.unknown"),
@@ -140,6 +142,8 @@ export function OpenWork({ onlyMine = false }: { onlyMine?: boolean }) {
   const mine = items.filter((item) => item.canAct);
   const first = (onlyMine ? mine : items).slice(0, TO_DO_LIMIT);
   const shown = expanded ? items : first;
+
+  if (onlyMine && work !== undefined && items.length === 0) return null;
 
   return (
     <Card data-slot="stock-open-work">
@@ -175,14 +179,11 @@ export function OpenWork({ onlyMine = false }: { onlyMine?: boolean }) {
                 {expanded ? t("stock.openWork.showFewer") : t("stock.openWork.showAll", { count: items.length })}
               </Button>
             )}
-            <p data-slot="open-work-covers" className="text-xs text-muted-foreground">
-              {t("stock.openWork.covers", {
-                kinds: new Intl.ListFormat(language, { type: "conjunction" }).format(
-                  work.kinds.map((kind) => t(`stock.openWork.kinds.${kind}`)),
-                ),
-              })}
-              {!work.complete && ` ${t("stock.openWork.incomplete", { limit: STOCK_OPEN_WORK_LIMIT })}`}
-            </p>
+            {!work.complete && (
+              <p data-slot="open-work-covers" className="text-xs text-muted-foreground">
+                {t("stock.openWork.incomplete", { limit: STOCK_OPEN_WORK_LIMIT })}
+              </p>
+            )}
           </>
         )}
         {work !== undefined && <ApprovalPaths kinds={work.kinds} />}

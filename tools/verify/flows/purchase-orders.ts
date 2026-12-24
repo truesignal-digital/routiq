@@ -82,8 +82,8 @@ const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => 
   await signInAs(page, "technician");
   await openOrders(page, t);
   await page.getByRole("button", { name: new RegExp(`${order.orderNumber}$`) }).first().click();
-  await action(t("Réceptionner une livraison", "Receive a delivery")).click();
-  const receive = page.getByRole("dialog", { name: t("Réceptionner une livraison", "Receive a delivery") });
+  await action(t("Recevoir une livraison", "Receive a delivery")).click();
+  const receive = page.getByRole("dialog", { name: t("Recevoir une livraison", "Receive a delivery") });
   const tires = receive.getByRole("group", { name: /Pneu 315\/80/ });
   await tires.getByLabel(t("Entré au magasin", "Put in the store")).fill("7");
   await tires.getByLabel(t("Non accepté", "Not accepted"), { exact: true }).fill("1");
@@ -92,7 +92,7 @@ const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => 
   await shot("receive", { caption: "Hervé receives the delivery: 7 good tires, 1 damaged, all the filters", highlight: tires });
   await receive.getByRole("button", { name: t("Entrer au magasin", "Put in the store") }).click();
   await receive.waitFor({ state: "detached" });
-  await block.getByText(t("Réceptionnée en partie.", "Partly received.")).waitFor();
+  await block.getByText(t("Reçue en partie.", "Partly received.")).waitFor();
   await quiet();
   await shot("partly-received", { caption: "7 of 8 tires are in the store; 1 is still expected", highlight: block });
   await page.getByRole("tab", { name: t("Livraisons", "Deliveries") }).click();

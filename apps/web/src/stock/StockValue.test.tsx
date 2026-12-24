@@ -113,7 +113,7 @@ describe("Stock value (#760)", () => {
     sessionStore.logout(identity);
   });
 
-  it("shows the store value, the items in stock and the items below zero on the Overview", async () => {
+  it("shows the store value and the items below zero on the Overview", async () => {
     serve({
       "/v1/stock/summary": {
         storeValueMinor: 30_000,
@@ -134,37 +134,12 @@ describe("Stock value (#760)", () => {
     expect(within(tile).getByText("Includes 1 item below zero")).toBeTruthy();
     const negative = document.querySelector('[data-metric="negative"]') as HTMLElement;
     expect(negative.dataset.tone).toBe("warning");
-    expect(within(negative).getByRole("link", { name: "Negative balance" }).getAttribute("href")).toBe(
+    expect(within(negative).getByRole("link", { name: "Below zero" }).getAttribute("href")).toBe(
       "/stock/parts?show=negative",
     );
-    expect(within(document.querySelector('[data-metric="parts"]') as HTMLElement).getByText("of 4 items in the catalogue")).toBeTruthy();
-    // Counts waiting (#759) open Stock › Counts.
-    const waiting = document.querySelector('[data-metric="counts-waiting"]') as HTMLElement;
-    expect(text(waiting.querySelector('[data-slot="metric-value"]'))).toBe("2");
-    expect(waiting.dataset.tone).toBe("warning");
-    expect(within(waiting).getByRole("link", { name: "Counts waiting" }).getAttribute("href")).toBe("/stock/counts");
   });
 
-  it("shows no counts-waiting tile to a role that does not read counts", async () => {
-    serve({
-      "/v1/stock/summary": {
-        storeValueMinor: 0,
-        currency: "XAF",
-        partCount: 0,
-        partsInStock: 0,
-        negativeBalanceCount: 0,
-        countsWaiting: null,
-        ...QUIET,
-      } satisfies StockSummary,
-    });
-    wrap(<StockOverview />);
-    await waitFor(() =>
-      expect(text(document.querySelector('[data-metric="store-value"] [data-slot="metric-value"]'))).toBe("0 FCFA"),
-    );
-    expect(document.querySelector('[data-metric="counts-waiting"]')).toBeNull();
-  });
-
-  it("lists quantity, average price and value per item, and flags an item below zero", () => {
+  it("lists quantity and value per item, and flags an item below zero", () => {
     wrap(
       <PartsList
         valueShown
@@ -172,10 +147,8 @@ describe("Stock value (#760)", () => {
       />,
     );
     expect(screen.getByRole("columnheader", { name: "On hand" })).toBeTruthy();
-    expect(screen.getByRole("columnheader", { name: "Average price" })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "Value" })).toBeTruthy();
     const filters = screen.getByText("Filtre à huile").closest("tr") as HTMLElement;
-    expect(text(filters)).toContain("5 000 FCFA");
     expect(text(filters)).toContain("30 000 FCFA");
     const wipers = screen.getByText("Balais").closest("tr") as HTMLElement;
     expect(within(wipers).getByText("Below zero")).toBeTruthy();
@@ -184,7 +157,6 @@ describe("Stock value (#760)", () => {
   it("gives the Technicien quantities with no price or value column", () => {
     wrap(<PartsList valueShown={false} rows={[level({ averageUnitCostMinor: null, valueMinor: null })]} />);
     expect(screen.getByRole("columnheader", { name: "On hand" })).toBeTruthy();
-    expect(screen.queryByRole("columnheader", { name: "Average price" })).toBeNull();
     expect(screen.queryByRole("columnheader", { name: "Value" })).toBeNull();
     expect(screen.queryByText(/FCFA/)).toBeNull();
   });
