@@ -20,6 +20,8 @@ async function openRegisterForm({ page, nav, t, quiet }: DriveContext, code: str
   await page.getByLabel(t("Code du camion", "Truck code"), { exact: true }).fill(code);
   await page.getByRole("combobox", { name: t("Type", "Type"), exact: true }).click();
   await page.getByRole("option", { name: t("Camion", "Truck"), exact: true }).click();
+  // The list fades out; the next pick must not land on it.
+  await page.getByRole("option").first().waitFor({ state: "hidden" });
   // The shell's branch switcher carries the same name.
   const branch = page.locator("form").getByRole("combobox", { name: t("Agence", "Branch") });
   if ((await branch.textContent())?.includes(t("Choisir", "Choose")) ?? true) {

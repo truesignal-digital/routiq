@@ -23,6 +23,8 @@ async function pick({ page }: DriveContext, scope: Locator, placeholder: string 
   await scope.getByRole("combobox").filter({ hasText: placeholder }).first().click();
   const options = page.getByRole("option");
   await (option === undefined ? options.first() : options.filter({ hasText: option }).first()).click();
+  // The list fades out; the next pick must not land on it.
+  await options.first().waitFor({ state: "hidden" });
 }
 
 const section = ({ page }: DriveContext, title: string) =>
@@ -151,6 +153,7 @@ async function desktop(ctx: DriveContext) {
   await page.getByLabel(t("Code du camion", "Truck code"), { exact: true }).fill(code);
   await page.getByRole("combobox", { name: t("Type", "Type"), exact: true }).click();
   await page.getByRole("option", { name: t("Camion", "Truck"), exact: true }).click();
+  await page.getByRole("option").first().waitFor({ state: "hidden" });
   const branch = page.locator("[data-field=branchCode]").getByRole("combobox");
   if ((await branch.textContent())?.includes(t("Choisir", "Choose")) ?? true) {
     await branch.click();
