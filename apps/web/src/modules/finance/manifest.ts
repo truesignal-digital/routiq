@@ -2,6 +2,7 @@ import { Banknote, Calendar, SlidersHorizontal } from "lucide-react";
 import { moneyReadScope } from "@routiq/contracts";
 import { canManagePeriods, canReadFinanceEntries } from "../../finance/permissions.js";
 import { canManageCompanySettings } from "../../settings/permissions.js";
+import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
 
 /**
@@ -62,4 +63,9 @@ export const financeManifest: WebModuleManifest = {
   historyKinds: ["MONEY"],
   fields: ["trip.money"],
   pageTabs: [],
+  actions: {
+    fuel: { form: lazyScreen(() => import("../../vehicle/forms/LogFuelForm.js"), "LogFuelForm"), needs: ["ASSETS"] },
+    expense: { form: lazyScreen(() => import("../../finance/RecordFromAction.js"), "RecordExpenseFromAction") },
+    revenue: { form: lazyScreen(() => import("../../finance/RecordFromAction.js"), "RecordRevenueFromAction") },
+  },
 };

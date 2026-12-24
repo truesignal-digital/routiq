@@ -117,6 +117,10 @@ export function CountStockForm({ part, branchCode, surface, client = commandClie
     }),
     success: (outcome) => ({ namespace: "stock", message: outcome.recordStatus === "APPROVED" ? "countMatched" : "counted" }),
     send,
+    next: ({ branchCode: store, countedQuantity: shelf, systemQuantity }) =>
+      store === "" || typeof shelf !== "number" || systemQuantity === undefined
+        ? undefined
+        : { after: "count-stock", branchCode: store, countMatches: shelf === systemQuantity },
     onDone,
     onDismiss,
     client,
@@ -146,7 +150,6 @@ export function CountStockForm({ part, branchCode, surface, client = commandClie
       form={state}
       surface={surface}
       title={label("count-stock")}
-      description={t("stock.count.description")}
     >
       <PartPicker
         label={t("stock.receive.part")}
@@ -179,7 +182,6 @@ export function CountStockForm({ part, branchCode, surface, client = commandClie
         <p data-slot="count-difference" className="text-sm">
           <span className="text-muted-foreground">{t("stock.count.difference")}</span>{" "}
           <span className="font-semibold tabular-nums">{signedQuantity(difference)}</span>
-          {difference !== 0 && <span className="text-muted-foreground"> · {t("stock.count.waitsForApproval")}</span>}
         </p>
       )}
       {difference !== 0 && (

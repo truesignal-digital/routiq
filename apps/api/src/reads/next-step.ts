@@ -43,6 +43,17 @@ const STEP_RULES: Readonly<Record<NextStepKind, StepRule>> = {
   DECIDE_STOCK_COUNT: { command: "approve-stock-count", roles: ["ADMIN", "DIRECTOR"], excludesMaker: true },
   DECIDE_PURCHASE_ORDER: { command: "approve-purchase-order", roles: ["ADMIN", "DIRECTOR"], excludesMaker: true },
   DECIDE_TRANSFER_ORDER: { command: "approve-transfer-order", roles: ["ADMIN", "DIRECTOR"], excludesMaker: true },
+  RECEIVE_PURCHASE_ORDER: {
+    command: "receive-purchase-order",
+    roles: ["TECHNICIAN", "ADMIN", "DIRECTOR"],
+    excludesMaker: false,
+  },
+  SEND_TRANSFER: { command: "dispatch-transfer", roles: ["TECHNICIAN", "ADMIN", "DIRECTOR"], excludesMaker: false },
+  RECEIVE_TRANSFER: {
+    command: "confirm-transfer-arrival",
+    roles: ["TECHNICIAN", "ADMIN", "DIRECTOR"],
+    excludesMaker: true,
+  },
 };
 
 /** What can follow each command: a decision when the amount asks for one, then the work. */
@@ -56,6 +67,9 @@ const FOLLOWS: Readonly<Record<NextStepCommand, { decision?: NextStepKind; then?
   "count-stock": { decision: "DECIDE_STOCK_COUNT" },
   "submit-purchase-order": { decision: "DECIDE_PURCHASE_ORDER" },
   "submit-transfer-order": { decision: "DECIDE_TRANSFER_ORDER" },
+  "approve-purchase-order": { then: "RECEIVE_PURCHASE_ORDER" },
+  "approve-transfer-order": { then: "SEND_TRANSFER" },
+  "dispatch-transfer": { then: "RECEIVE_TRANSFER" },
 };
 
 const MAX_NAMED = 3;
@@ -159,15 +173,7 @@ export function registerNextStepReadRoutes(app: FastifyInstance, db: Db, require
             // Direction decides an Administrateur's own count, never a Technicien's (docs/specs/stock.md).
             if (kind === "DECIDE_STOCK_COUNT" && role === "DIRECTOR" && makerRole !== "ADMIN") continue;
             if (!(await mayRun(rule.command, role))) continue;
-            const able = members
-              .filter(
-                (member) =>
-                  member.role === role &&
-                  !(excludesMaker && member.principalId === makerId) &&
-                  (branchId === undefined || member.allBranches || member.branchIds.includes(branchId)),
-              )
-              // The branch's own people before those who cover every branch.
-              .sort((left, right) => Number(left.allBranches) - Number(right.allBranches));
+            const able = ableMembers(members, role, branchId, excludesMaker ? makerId : undefined);
             if (able.length > 0) return named(kind, able, auth);
           }
           // A Director with no colleague to ask approves their own order (self-approve-purchase-order).
@@ -183,9 +189,10 @@ export function registerNextStepReadRoutes(app: FastifyInstance, db: Db, require
         const waits =
           decision !== undefined &&
           (query.waiting === true ||
-            query.after === "count-stock" ||
-            matchApproval(await loadApprovalRules(tx, auth.workspaceId, query.after), auth.role, context).outcome !==
-              "AUTO_APPROVED");
+            (query.after === "count-stock"
+              ? query.countMatches !== true
+              : matchApproval(await loadApprovalRules(tx, auth.workspaceId, query.after), auth.role, context)
+                  .outcome !== "AUTO_APPROVED"));
         if (waits) kinds.push(decision);
         if (
           query.after === "complete-work-order" &&
@@ -208,6 +215,50 @@ export function registerNextStepReadRoutes(app: FastifyInstance, db: Db, require
       });
     },
   );
+}
+
+/** The role's members who cover the branch, its own people before those who cover every branch. */
+function ableMembers(
+  members: readonly Member[],
+  role: Role,
+  branchId: string | undefined,
+  excludedId: string | undefined,
+): Member[] {
+  return members
+    .filter(
+      (member) =>
+        member.role === role &&
+        member.principalId !== excludedId &&
+        (branchId === undefined || member.allBranches || member.branchIds.includes(branchId)),
+    )
+    .sort((left, right) => Number(left.allBranches) - Number(right.allBranches));
+}
+
+/**
+ * Who decides each waiting entry, in the order given: the DECIDE_ENTRY step of
+ * `GET /v1/next-step` for many entries at once, so a list names the same
+ * person the form did.
+ */
+export async function entryDecisionSteps(
+  tx: TenantTx,
+  auth: AuthContext,
+  entries: ReadonlyArray<{ branchId: string; amountMinor: bigint; makerId: string }>,
+): Promise<NextStep[]> {
+  if (entries.length === 0) return [];
+  const { command, roles } = STEP_RULES.DECIDE_ENTRY;
+  const { allowedRoles } = tenantDefinition(command);
+  const members = await activeMembers(tx, auth.workspaceId);
+  const rules = await loadApprovalRules(tx, auth.workspaceId, command);
+  return entries.map(({ branchId, amountMinor, makerId }) => {
+    const context = { branchId, amountMinor: amountMinor < 0n ? -amountMinor : amountMinor };
+    for (const role of roles) {
+      if (!allowedRoles.includes(role)) continue;
+      if (matchApproval(rules, role, context).outcome !== "AUTO_APPROVED") continue;
+      const able = ableMembers(members, role, branchId, makerId);
+      if (able.length > 0) return named("DECIDE_ENTRY", able, auth);
+    }
+    return { kind: "DECIDE_ENTRY", people: [], others: 0 };
+  });
 }
 
 function named(kind: NextStepKind, able: readonly Member[], auth: AuthContext): NextStep {

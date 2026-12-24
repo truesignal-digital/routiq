@@ -13,6 +13,7 @@ import {
 } from "@tanstack/react-router";
 import { ROLES, type ModuleCode, type Role } from "@routiq/contracts";
 import { SidebarProvider } from "@/components/ui/sidebar";
+import { ActionProvider } from "../action/ActionProvider.js";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { i18n } from "../i18n/index.js";
 import { BottomBar } from "./BottomBar.js";
@@ -41,8 +42,10 @@ async function renderBar(me: MeContext, path = "/") {
     component: () => (
       <MeCtx.Provider value={me}>
         <SidebarProvider>
-          <BottomBar />
-          <Outlet />
+          <ActionProvider>
+            <BottomBar />
+            <Outlet />
+          </ActionProvider>
         </SidebarProvider>
       </MeCtx.Provider>
     ),
@@ -110,6 +113,25 @@ describe("BottomBar", () => {
     ]);
     expect(within(bar).getByRole("button", { name: "Menu" })).toBeTruthy();
     expect(bar.classList.contains("md:hidden")).toBe(true);
+  });
+
+  it("puts Action in the middle, and opens the list from there", async () => {
+    const bar = await renderBar(membership("DIRECTOR"));
+    expect(within(bar).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Dashboard",
+      "Assets",
+      "Action",
+      "Money",
+      "Menu",
+    ]);
+    act(() => within(bar).getByRole("button", { name: "Action" }).click());
+    expect(await screen.findByRole("dialog", { name: "What do you want to do?" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Shortcuts" })).toBeNull();
+  });
+
+  it("has no Action while nothing it could open is on", async () => {
+    const bar = await renderBar(membership("CASHIER", ["CORE", "ASSETS"]));
+    expect(within(bar).queryByRole("button", { name: "Action" })).toBeNull();
   });
 
   it("marks the place the route belongs to", async () => {

@@ -163,6 +163,50 @@ describe("GET /v1/next-step", () => {
     ]);
   });
 
+  it("asks nobody to decide a count that matches the system", async () => {
+    await setModule(ctx.db, workspaceId, "INVENTORY", true);
+    const count = { after: "count-stock", branchCode: "DLA" };
+    expect(await ask(technician, { ...count, countMatches: "true" })).toEqual([]);
+    expect(names(await ask(technician, { ...count, countMatches: "false" }))).toEqual([["DECIDE_STOCK_COUNT", "Awa N."]]);
+  });
+
+  it("never names the maker of a purchase order or a transfer as its approver", async () => {
+    await setModule(ctx.db, workspaceId, "INVENTORY", true);
+    await setModule(ctx.db, workspaceId, "PURCHASING", true);
+    for (const [after, kind] of [
+      ["submit-purchase-order", "DECIDE_PURCHASE_ORDER"],
+      ["submit-transfer-order", "DECIDE_TRANSFER_ORDER"],
+    ] as const) {
+      const order = { after, branchCode: "DLA", amountMinor: 0 };
+      expect(names(await ask(technician, order))).toEqual([[kind, "Awa N."]]);
+      expect(names(await ask(adminDla, order))).toEqual([[kind, "Emilienne N."]]);
+      expect(names(await ask(director, { ...order, waiting: "true", makerId: adminDla.principalId }))).toEqual([
+        [kind, "Emilienne N."],
+      ]);
+    }
+    // Unlike a purchase, a Director's own transfer needs someone else, and Yaoundé has nobody.
+    expect(await ask(director, { after: "submit-transfer-order", branchCode: "YDE" })).toEqual([
+      { kind: "DECIDE_TRANSFER_ORDER", people: [], others: 0 },
+    ]);
+  });
+
+  it("names who takes the delivery, who sends a transfer, and someone other than the sender for its arrival", async () => {
+    await setModule(ctx.db, workspaceId, "INVENTORY", true);
+    await setModule(ctx.db, workspaceId, "PURCHASING", true);
+    expect(names(await ask(adminDla, { after: "approve-purchase-order", branchCode: "DLA" }))).toEqual([
+      ["RECEIVE_PURCHASE_ORDER", "Samuel T."],
+    ]);
+    expect(names(await ask(adminDla, { after: "approve-transfer-order", branchCode: "DLA" }))).toEqual([
+      ["SEND_TRANSFER", "Samuel T."],
+    ]);
+    const arrival = { after: "dispatch-transfer", branchCode: "DLA" };
+    expect(names(await ask(adminDla, arrival))).toEqual([["RECEIVE_TRANSFER", "Samuel T."]]);
+    expect(names(await ask(technician, arrival))).toEqual([["RECEIVE_TRANSFER", "Awa N."]]);
+    expect(names(await ask(adminDla, { ...arrival, waiting: "true", makerId: technician.principalId }))).toEqual([
+      ["RECEIVE_TRANSFER", "Awa N."],
+    ]);
+  });
+
   it("lets a Director with no colleague approve their own purchase order", async () => {
     await setModule(ctx.db, workspaceId, "INVENTORY", true);
     await setModule(ctx.db, workspaceId, "PURCHASING", true);

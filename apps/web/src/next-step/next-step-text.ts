@@ -1,8 +1,21 @@
 import type { CommandResult, NextStep, NextStepKind } from "@routiq/contracts";
 import type { TFunction } from "i18next";
 
-const actOf = (kind: NextStepKind) =>
-  kind === "REPAIR" ? "repair" : kind === "RELEASE" ? "release" : "decide";
+/** The sentence each step reads, under `nextStep.<act>`. */
+const ACTS = {
+  DECIDE_ENTRY: "decide",
+  DECIDE_WORK_ORDER: "decide",
+  DECIDE_WORK_ORDER_CLOSURE: "decide",
+  DECIDE_STOCK_COUNT: "decide",
+  DECIDE_PURCHASE_ORDER: "decide",
+  DECIDE_TRANSFER_ORDER: "decide",
+  REPAIR: "repair",
+  RELEASE: "release",
+  RECEIVE_PURCHASE_ORDER: "receive",
+  SEND_TRANSFER: "send",
+  RECEIVE_TRANSFER: "arrive",
+} as const satisfies Record<NextStepKind, string>;
+const actOf = (kind: NextStepKind) => ACTS[kind];
 
 function whoText(t: TFunction, language: string | undefined, step: NextStep): string {
   const names = step.people.map((person) => person.name);

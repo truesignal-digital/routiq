@@ -9,6 +9,7 @@ import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
 import { router as applicationRouter } from "../router.js";
 import { entryVehicleFields } from "../test-entry-fields.js";
+import { openSelect } from "../test-select.js";
 import { QUERY_DEFAULTS } from "../lib/query-defaults.js";
 
 const entry: FinancialEntryDetail = {
@@ -52,6 +53,7 @@ afterEach(async () => {
   sessionStore.logout(identity);
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+  vi.useRealTimers();
   localStorage.clear();
   await i18n.changeLanguage("fr-CM");
 });
@@ -119,7 +121,7 @@ const languages = [
     postingLabel: "Date de comptabilisation",
     fullScreen: "Ouvrir en plein écran",
     detailHeading: "FIN-001",
-    periodPlaceholder: "Période (AAAA-MM)",
+    lastMonth: "Le mois dernier",
   },
   {
     locale: "en",
@@ -131,7 +133,7 @@ const languages = [
     postingLabel: "Posting date",
     fullScreen: "Open full screen",
     detailHeading: "FIN-001",
-    periodPlaceholder: "Period (YYYY-MM)",
+    lastMonth: "Last month",
   },
 ];
 
@@ -146,6 +148,7 @@ const viewers = languages.flatMap((language) =>
 
 it.each(viewers)("preserves financial dates through list, drawer, detail and filter in $locale / $zone", async (viewer) => {
   vi.stubEnv("TZ", viewer.zone);
+  vi.setSystemTime("2026-02-15T12:00:00Z");
   expect(new Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(viewer.zone);
   // jsdom does not implement the browser scrolling used by route navigation.
   vi.stubGlobal("scrollTo", vi.fn());
@@ -177,9 +180,11 @@ it.each(viewers)("preserves financial dates through list, drawer, detail and fil
   expect(cells[economicColumn]?.textContent).toBe(viewer.tableDate);
   expect(cells[postingColumn]?.textContent).toBe(viewer.tablePostingDate);
 
-  await user.type(screen.getByPlaceholderText(viewer.periodPlaceholder), "2026-01");
+  await openSelect(user, screen.getByRole("combobox", { name: "Date" }));
+  await user.click(await screen.findByRole("option", { name: viewer.lastMonth }));
   await waitFor(() => {
-    expect(ledgerRequests.at(-1)?.searchParams.get("periodCode")).toBe("2026-01");
+    expect(ledgerRequests.at(-1)?.searchParams.get("economicFrom")).toBe("2026-01-01");
+    expect(ledgerRequests.at(-1)?.searchParams.get("economicTo")).toBe("2026-01-31");
   });
 
   await user.click(await screen.findByRole("button", { name: "FIN-001" }));

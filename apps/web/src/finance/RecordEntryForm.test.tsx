@@ -5,24 +5,27 @@ import {
   reverseEntryPayload,
   updatePendingEntryPayload,
   type FinancialEntryDetail,
+  type NextStepResponse,
 } from "@routiq/contracts";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { todayLocal } from "../lib/local-time.js";
+import { MeCtx } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import type { CommandClient, SubmitResult } from "../commands/client.js";
 import { i18n } from "../i18n/index.js";
 import { ApproveEntryForm, RejectEntryForm, ReverseEntryForm } from "./EntryDecisionForms.js";
-import { RecordEntryForm } from "./RecordEntryForm.js";
+import { RecordEntryForm, type RecordEntryFormProps } from "./RecordEntryForm.js";
 
 const mocks = vi.hoisted(() => ({
   toastAdd: vi.fn(),
   useAssetRegistrationReference: vi.fn(),
   useCategories: vi.fn(),
   useAssets: vi.fn(),
-  useApprovalChain: vi.fn(),
+  usePeriods: vi.fn(),
 }));
 
 vi.mock("@/components/ui/toast.js", () => ({ toast: { add: mocks.toastAdd } }));
@@ -31,8 +34,9 @@ vi.mock("../reference/asset-registration.js", () => ({
 }));
 vi.mock("../categories/useCategories.js", () => ({ useCategories: mocks.useCategories }));
 vi.mock("../assets/useAssets.js", () => ({ useAssets: mocks.useAssets }));
-vi.mock("../approval-rules/useApprovalChain.js", () => ({
-  useApprovalChain: mocks.useApprovalChain,
+vi.mock("./usePeriods.js", async (original) => ({
+  ...(await original<typeof import("./usePeriods.js")>()),
+  usePeriods: mocks.usePeriods,
 }));
 
 const ASSET_ID = "00000000-0000-4000-8000-000000000030";
@@ -86,7 +90,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.useApprovalChain.mockReturnValue({ data: undefined });
+  mocks.usePeriods.mockReturnValue({ data: undefined });
   sessionStore.save({
     ...sessionIdentity,
     token: "token",
@@ -107,6 +111,9 @@ beforeEach(() => {
     data: [
       { code: "FUEL", labelFr: "Carburant", labelEn: "Fuel" },
       { code: "REPAIRS", labelFr: "Réparations", labelEn: "Repairs" },
+      { code: "TOLLS", labelFr: "Péages", labelEn: "Tolls" },
+      { code: "TYRES", labelFr: "Pneus", labelEn: "Tyres" },
+      { code: "FINES", labelFr: "Amendes", labelEn: "Fines" },
     ],
     isPending: false,
     isError: false,
@@ -166,12 +173,12 @@ describe("RecordEntryForm opened from a vehicle", () => {
     // Pinned: shown read-only, with no picker to move the cost elsewhere.
     expect(within(panel).getByText("Vehicle")).toBeTruthy();
     await waitFor(() => expect(within(panel).getByText(/^DLA-T-001/)).toBeTruthy());
-    expect(within(panel).queryByLabelText("Asset (optional)")).toBeNull();
+    expect(within(panel).queryByLabelText("Truck")).toBeNull();
     // Opened as an expense, it offers no revenue tab.
     expect(within(panel).queryByRole("tablist")).toBeNull();
-    // The host's category and the vehicle's home branch are preselected.
-    expect(within(panel).getByLabelText("Category").textContent).toContain("Repairs");
-    expect(within(panel).getByLabelText("Branch").textContent).toContain("Douala");
+    // The host's category is preselected; the vehicle's home branch is said, not asked.
+    expect(within(panel).getByLabelText("What for").textContent).toContain("Repairs");
+    expect(within(panel).getByText("Douala if you leave this empty.")).toBeTruthy();
 
     await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "85000");
     const submit = within(panel).getByRole("button", { name: "Record the expense" });
@@ -269,95 +276,169 @@ describe("RecordEntryForm switching between expense and revenue (#449)", () => {
 
   it("clears a picked category on the flip without calling the empty field an error", async () => {
     const panel = openRecord();
-    await userEvent.click(within(panel).getByLabelText("Category"));
+    await userEvent.click(within(panel).getByLabelText("What for"));
     await userEvent.click(await screen.findByRole("option", { name: "Fuel" }));
-    expect(within(panel).getByLabelText("Category").textContent).toContain("Fuel");
+    expect(within(panel).getByLabelText("What for").textContent).toContain("Fuel");
 
     await userEvent.click(within(panel).getByRole("tab", { name: "Revenue" }));
 
-    expect(within(panel).getByLabelText("Category").textContent).not.toContain("Fuel");
+    expect(within(panel).getByLabelText("What for").textContent).not.toContain("Fuel");
     expect(within(panel).queryByText(/This field is required/)).toBeNull();
-    expect(
-      within(panel).getByRole("button", { name: "Record the revenue" }).hasAttribute("disabled"),
-    ).toBe(true);
+    // Sent without one, it says what is missing.
+    await userEvent.click(within(panel).getByRole("button", { name: "Record the revenue" }));
+    expect((await within(panel).findAllByText("This field is required.")).length).toBeGreaterThan(0);
   });
 });
 
-describe("RecordEntryForm states the approval rule beside the amount (#422)", () => {
-  const steps = (upTo: number) => [
-    { upToMinor: upTo, outcome: "POSTS_DIRECTLY" },
-    { upToMinor: 1_000_000, outcome: "FINANCE_APPROVES" },
-    { upToMinor: null, outcome: "DIRECTION_APPROVES" },
-  ];
+describe("RecordEntryForm asks in the order a person tells it", () => {
+  const openForm = (props: Partial<RecordEntryFormProps> = {}, client = recordingClient(posted)) => {
+    inPanel(<RecordEntryForm surface="panel" lockDirection client={client} onRecorded={vi.fn()} {...props} />);
+    return { panel: screen.getByRole("dialog", { name: "Record expense" }), client };
+  };
 
-  it("names the band above which this entry waits, per direction", async () => {
-    mocks.useApprovalChain.mockReturnValue({
-      data: {
-        currency: "XAF",
-        chains: [
-          { commandType: "record-expense", steps: steps(150_000) },
-          { commandType: "record-revenue", steps: steps(100_000) },
-        ],
-        notice: null,
-      },
+  it("shows what for, amount, truck and receipt, and folds the rest", () => {
+    const { panel } = openForm({ defaultBranchCode: "DLA" });
+    const labels = (root: Element) =>
+      [...root.querySelectorAll("[data-slot=kit-label]")].map((node) => node.textContent);
+    const fold = panel.querySelector("[data-slot=form-optional]")!;
+    const inFold = labels(fold);
+    expect(labels(panel).filter((label) => !inFold.includes(label))).toEqual([
+      "What for",
+      "Amount (FCFA)",
+      "Asset",
+      "Photo of the receipt",
+    ]);
+    expect(inFold).toEqual(["Supplier", "Description", "Date", "Payment method", "Payment reference", "Branch"]);
+    expect(within(panel).getByRole("button", { name: /More details/ }).getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("records today, in cash, when the folded fields stay empty", async () => {
+    const { panel, client } = openForm({ defaultBranchCode: "DLA", defaultCategoryCode: "TOLLS" });
+    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "3000");
+    await userEvent.click(within(panel).getByRole("button", { name: "Record the expense" }));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(recordExpensePayload.parse(client.seen[0]!.payload)).toMatchObject({
+      economicDate: todayLocal(),
+      paymentMethod: "CASH",
+      branchCode: "DLA",
     });
-    inPanel(<RecordEntryForm surface="panel" pinnedAssetId={ASSET_ID} onRecorded={vi.fn()} />);
-    expect(
-      screen.getByText(
-        "Above 150 000 FCFA, this entry waits for Finance. Above 1 000 000 FCFA, this entry waits for the Director.",
-      ),
-    ).toBeTruthy();
+  });
 
+  it("asks the branch only when nothing says it, and takes the picked truck's", async () => {
+    const { panel, client } = openForm({ defaultCategoryCode: "TOLLS" });
+    const branch = within(panel).getByRole("group", { name: "Branch" });
+    expect(branch.closest("[data-slot=form-optional]")).toBeNull();
+    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "3000");
+    await userEvent.click(within(panel).getByRole("combobox", { name: "Asset" }));
+    await userEvent.click(await screen.findByRole("option", { name: /DLA-T-001/ }));
+    await waitFor(() =>
+      expect((within(branch).getByRole("radio", { name: "Douala" }) as HTMLInputElement).checked).toBe(true),
+    );
+    await userEvent.click(within(panel).getByRole("button", { name: "Record the expense" }));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]!.payload).toMatchObject({ branchCode: "DLA", postings: [{ assetId: ASSET_ID }] });
+  });
+});
+
+describe("RecordEntryForm says who acts next", () => {
+  const asked: URLSearchParams[] = [];
+  const nadege: NextStepResponse = {
+    steps: [{ kind: "DECIDE_ENTRY", people: [{ name: "Nadège E.", role: "FINANCE", isYou: false }], others: 0 }],
+  };
+  const waiting: SubmitResult = posted.ok
+    ? { ok: true, outcome: { ...posted.outcome, recordStatus: "SUBMITTED" } }
+    : posted;
+
+  beforeEach(() => {
+    asked.length = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (!url.startsWith("/v1/next-step?")) return new Response("{}", { status: 404 });
+      asked.push(new URLSearchParams(url.split("?")[1]));
+      return Response.json(nadege);
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("names them before sending, and keeps the confirmation until the person closes it", async () => {
+    const onRecorded = vi.fn();
     inPanel(
       <RecordEntryForm
         surface="panel"
-        initialDirection="REVENUE"
         lockDirection
         pinnedAssetId={ASSET_ID}
-        onRecorded={vi.fn()}
+        defaultCategoryCode="REPAIRS"
+        defaultBranchCode="DLA"
+        client={recordingClient(waiting)}
+        onRecorded={onRecorded}
       />,
     );
-    expect(
-      screen.getByText(
-        "Above 100 000 FCFA, this entry waits for Finance. Above 1 000 000 FCFA, this entry waits for the Director.",
-      ),
-    ).toBeTruthy();
+    const panel = screen.getByRole("dialog", { name: "Record expense" });
+    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "250000");
+    expect(await within(panel).findByText(/Nadège E\. \(Finance\)/)).toBeTruthy();
+    await waitFor(() =>
+      expect(Object.fromEntries(asked.at(-1)!)).toEqual({
+        after: "record-expense",
+        amountMinor: "250000",
+        branchCode: "DLA",
+        categoryCode: "REPAIRS",
+      }),
+    );
+
+    await userEvent.click(within(panel).getByRole("button", { name: "Record the expense" }));
+    expect(await within(panel).findByText("What happens next")).toBeTruthy();
+    expect(within(panel).getByText(/Nadège E\. \(Finance\)/)).toBeTruthy();
+    // The host closes the form in onRecorded, so it hears of it only now.
+    expect(onRecorded).not.toHaveBeenCalled();
+    await userEvent.click(within(panel).getAllByRole("button", { name: "Close" })[0]!);
+    await waitFor(() => expect(onRecorded).toHaveBeenCalledWith(waiting.ok && waiting.outcome, "DLA"));
   });
 
-  it("follows the typed amount to the band that decides it (#534)", async () => {
-    mocks.useApprovalChain.mockReturnValue({
-      data: { currency: "XAF", chains: [{ commandType: "record-expense", steps: steps(100_000) }], notice: null },
-    });
-    inPanel(<RecordEntryForm surface="panel" pinnedAssetId={ASSET_ID} onRecorded={vi.fn()} />);
-    const amount = screen.getByLabelText("Amount (FCFA)");
+  it("asks who decides a late invoice, which waits whatever its amount", async () => {
+    inPanel(
+      <MeCtx.Provider value={{ principalId: ENTRY_ID, role: "ADMIN", enabledModules: ["FINANCE"] } as never}>
+        <RecordEntryForm
+          surface="panel"
+          lockDirection
+          lateCost
+          pinnedAssetId={ASSET_ID}
+          defaultCategoryCode="REPAIRS"
+          defaultBranchCode="DLA"
+          onRecorded={vi.fn()}
+        />
+      </MeCtx.Provider>,
+    );
+    await userEvent.type(screen.getByLabelText("Amount (FCFA)"), "500");
+    await waitFor(() => expect(Object.fromEntries(asked.at(-1)!)).toMatchObject({ waiting: "true", makerId: ENTRY_ID }));
+  });
+});
 
-    await userEvent.type(amount, "1500000");
-    expect(await screen.findByText("Above 1 000 000 FCFA, this entry waits for the Director.")).toBeTruthy();
+describe("RecordEntryForm warns before sending into a locked month (#737)", () => {
+  const month = todayLocal().slice(0, 7);
+  const periods = (locked: string[]) => ({
+    currentPeriodCode: month,
+    periods: locked.map((periodCode) => ({ periodCode, status: "LOCKED", lockedAt: null, entryCount: 1, rowVersion: 1 })),
+  });
+  const open = () => {
+    inPanel(<RecordEntryForm surface="panel" lockDirection defaultBranchCode="DLA" onRecorded={vi.fn()} />);
+    return screen.getByRole("dialog", { name: "Record expense" });
+  };
 
-    await userEvent.clear(amount);
-    await userEvent.type(amount, "250000");
-    expect(await screen.findByText("Above 100 000 FCFA, this entry waits for Finance.")).toBeTruthy();
-
-    await userEvent.clear(amount);
-    await userEvent.type(amount, "40000");
-    expect(await screen.findByText("At this amount, the entry posts directly.")).toBeTruthy();
+  it("says the entry waits, and where the month is reopened, with the date left on today", () => {
+    mocks.usePeriods.mockReturnValue({ data: periods([month]) });
+    const note = within(open()).getByText(/^Locked month:/);
+    expect(note.textContent).toContain("Accounting months");
+    // Never hidden in the fold.
+    expect(note.closest("[data-slot=form-optional]")).toBeNull();
   });
 
-  it("tells Direction its entries post at any amount", () => {
-    mocks.useApprovalChain.mockReturnValue({
-      data: {
-        currency: "XAF",
-        chains: [{ commandType: "record-expense", steps: [{ upToMinor: null, outcome: "POSTS_DIRECTLY" }] }],
-        notice: null,
-      },
-    });
-    inPanel(<RecordEntryForm surface="panel" pinnedAssetId={ASSET_ID} onRecorded={vi.fn()} />);
-    expect(screen.getByText("Your entries post directly at any amount.")).toBeTruthy();
-  });
-
-  it("says nothing while the rules are unknown", () => {
-    inPanel(<RecordEntryForm surface="panel" pinnedAssetId={ASSET_ID} onRecorded={vi.fn()} />);
-    expect(screen.queryByText(/this entry waits/)).toBeNull();
+  it("says which month a late entry counts in, and how to count it in its own", async () => {
+    mocks.usePeriods.mockReturnValue({ data: periods(["2026-01"]) });
+    const panel = open();
+    expect(within(panel).queryByText(/^Locked month:/)).toBeNull();
+    await userEvent.click(within(panel).getByRole("button", { name: /More details/ }));
+    await userEvent.type(within(panel).getByLabelText("Date"), "12/01/2026{Tab}");
+    const note = await within(panel).findByText(/^Locked month: January 2026\./);
+    expect(note.textContent).toMatch(/will count in .+ must first reopen that month in Accounting months\.$/);
   });
 });
 
@@ -558,6 +639,7 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     rowVersion: 4,
     reversesEntryId: null,
     recordedBy: { principalId: AUTHOR_ID, displayName: "Amina", scope: "WORKSPACE" },
+    approval: null,
     evidence: { state: "PAYMENT_REFERENCE", artifactCount: 0 },
     assetShareMinor: null,
     assetLinks: null,
@@ -644,13 +726,13 @@ describe("RecordEntryForm editing the author's pending entry", () => {
 
     const amount = within(panel).getByLabelText("Amount (FCFA)") as HTMLInputElement;
     expect(amount.value).toMatch(/^45\s?000$/);
-    expect(within(panel).getByLabelText("Category").textContent).toContain("Repairs");
+    expect(within(panel).getByLabelText("What for").textContent).toContain("Repairs");
     expect(within(panel).getByLabelText("Payment method").textContent).toContain("Mobile Money");
     expect((within(panel).getByLabelText("Date") as HTMLInputElement).value).toBe("12/09/2026");
-    expect((within(panel).getByLabelText("Description (optional)") as HTMLTextAreaElement).value).toBe(
+    expect((within(panel).getByLabelText("Description") as HTMLTextAreaElement).value).toBe(
       "Plaquettes de frein",
     );
-    await waitFor(() => expect(within(panel).getByLabelText("Branch").textContent).toContain("Douala"));
+    expect(within(panel).getByText("Douala if you leave this empty.")).toBeTruthy();
 
     await userEvent.clear(amount);
     await userEvent.type(amount, "40000");
@@ -696,13 +778,16 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     expect(
       within(panel).getByText("This work is completed: the invoice goes to approval, whatever its amount."),
     ).toBeTruthy();
-    expect(within(panel).queryByLabelText("Description (optional)")).toBeNull();
+    expect(within(panel).queryByLabelText("Description")).toBeNull();
     const submit = within(panel).getByRole("button", { name: "Record the expense" });
-    await waitFor(() => expect(within(panel).getByLabelText("Branch").textContent).toContain("Douala"));
+    expect(within(panel).getByText("Douala if you leave this empty.")).toBeTruthy();
     // No reason, no invoice: the server would refuse it (LATE_COST_REASON_REQUIRED).
-    expect(submit.hasAttribute("disabled")).toBe(true);
+    await userEvent.click(submit);
+    expect((await within(panel).findAllByText("This field is required.")).length).toBeGreaterThan(0);
+    expect(client.seen).toHaveLength(0);
     await userEvent.type(within(panel).getByLabelText("Reason"), "Invoice re-entered with the right amount");
-    await waitFor(() => expect(submit.hasAttribute("disabled")).toBe(false));
+    await userEvent.click(submit);
+    await waitFor(() => expect(client.seen).toHaveLength(1));
   });
 
   it("shows the supplier an entry names read-only, and the edit keeps update-pending-entry (ADR-0016)", async () => {
@@ -721,7 +806,7 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     const supplier = panel.querySelector("[data-slot='entry-supplier']")!;
     expect(supplier.textContent).toContain("Supplier");
     expect(supplier.textContent).toContain("Garage Tchinda");
-    expect(within(panel).queryByLabelText("Counterparty (optional)")).toBeNull();
+    expect(within(panel).queryByLabelText("Paid to")).toBeNull();
     expect(within(panel).queryByRole("combobox", { name: /supplier/i })).toBeNull();
 
     await userEvent.click(within(panel).getByRole("button", { name: "Save changes" }));
@@ -739,23 +824,23 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     const panel = openEdit(recordingClient(submitted));
 
     expect((within(panel).getByLabelText("Amount (FCFA)") as HTMLInputElement).value).toMatch(/^45\s?000$/);
-    expect(within(panel).getByLabelText("Category").textContent).toContain("Repairs");
+    expect(within(panel).getByLabelText("What for").textContent).toContain("Repairs");
     expect(within(panel).getByLabelText("Payment method").textContent).toContain("Mobile Money");
     expect((within(panel).getByLabelText("Date") as HTMLInputElement).value).toBe("12/09/2026");
-    expect((within(panel).getByLabelText("Counterparty (optional)") as HTMLInputElement).value).toBe(
+    expect((within(panel).getByLabelText("Paid to") as HTMLInputElement).value).toBe(
       "Garage Tchinda",
     );
-    expect((within(panel).getByLabelText("Description (optional)") as HTMLTextAreaElement).value).toBe(
+    expect((within(panel).getByLabelText("Description") as HTMLTextAreaElement).value).toBe(
       "Plaquettes de frein",
     );
-    expect((within(panel).getByLabelText("Payment reference (optional)") as HTMLInputElement).value).toBe(
+    expect((within(panel).getByLabelText("Payment reference") as HTMLInputElement).value).toBe(
       "MP-778",
     );
     // Direction and branch stay as recorded; files go through "attach a receipt".
     expect(within(panel).queryByRole("tablist")).toBeNull();
     expect(within(panel).queryByRole("combobox", { name: "Branch" })).toBeNull();
     expect(within(panel).getByText("Douala (DLA)")).toBeTruthy();
-    expect(within(panel).queryByText("Evidence (optional)")).toBeNull();
+    expect(within(panel).queryByText("Photo of the receipt")).toBeNull();
   });
 
   it("saves the new amount with update-pending-entry at the version shown, keeping the line's links", async () => {
@@ -846,9 +931,10 @@ describe("RecordEntryForm: the supplier from the list (#754)", () => {
     );
     const panel = screen.getByRole("dialog", { name: "Record expense" });
     // The free text gives way to the list on an expense.
-    expect(within(panel).queryByLabelText("Counterparty (optional)")).toBeNull();
+    expect(within(panel).queryByLabelText("Paid to")).toBeNull();
 
     await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "85000");
+    await userEvent.click(within(panel).getByRole("button", { name: /More details/ }));
     await userEvent.click(within(panel).getByRole("combobox", { name: "Supplier" }));
     await userEvent.click(await screen.findByRole("option", { name: /Garage Central Bonabéri/ }));
     expect(within(panel).getByRole("combobox", { name: "Supplier" }).textContent).toContain("Garage Central Bonabéri");
@@ -879,7 +965,7 @@ describe("RecordEntryForm: the supplier from the list (#754)", () => {
     );
     const panel = screen.getByRole("dialog", { name: "Record revenue" });
     expect(within(panel).queryByRole("combobox", { name: "Supplier" })).toBeNull();
-    await userEvent.type(within(panel).getByLabelText("Counterparty (optional)"), "Brasseries du Cameroun");
+    await userEvent.type(within(panel).getByLabelText("Received from"), "Brasseries du Cameroun");
     await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "300000");
     await userEvent.click(within(panel).getByRole("button", { name: "Record the revenue" }));
 

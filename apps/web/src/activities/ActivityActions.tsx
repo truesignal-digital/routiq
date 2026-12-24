@@ -38,13 +38,13 @@ import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import { notifyCommandSuccess } from "../lib/notify.js";
 import { ALL_BRANCHES } from "../shell/branch-context.js";
 import { canCloseActivity, canRecordActivities, canReopenActivity } from "./permissions.js";
-import { localToIso, wholeNumber } from "./local-time.js";
+import { localToIso, wholeNumber } from "../lib/local-time.js";
 import { PlaceEndpointField } from "./PlaceEndpointField.js";
-import { ReadingForm, type ReadingAssetChoice } from "./ReadingForm.js";
+import { ReadingForm, type ReadingAssetChoice } from "../assets/ReadingForm.js";
 import { RecordEntryForm } from "../finance/RecordEntryForm.js";
 import { LOAD_STATES } from "./sheet/form.js";
 
-export { localOffsetMinutes, toOffsetIso } from "./local-time.js";
+export { localOffsetMinutes, toOffsetIso } from "../lib/local-time.js";
 
 type ClosePayload = z.infer<typeof closeActivityPayload>;
 type ReopenPayload = z.infer<typeof reopenActivityPayload>;

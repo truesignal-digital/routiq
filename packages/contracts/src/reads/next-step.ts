@@ -12,10 +12,16 @@ export const NEXT_STEP_COMMANDS = [
   "count-stock",
   "submit-purchase-order",
   "submit-transfer-order",
+  "approve-purchase-order",
+  "approve-transfer-order",
+  "dispatch-transfer",
 ] as const;
 export const nextStepCommand = z.enum(NEXT_STEP_COMMANDS);
 
-/** What the next person does. RELEASE is putting a stopped vehicle back on the road. */
+/**
+ * What the next person does. RELEASE is putting a stopped vehicle back on the
+ * road; the last three are the store's own work once somebody said yes.
+ */
 export const NEXT_STEP_KINDS = [
   "DECIDE_ENTRY",
   "DECIDE_WORK_ORDER",
@@ -25,6 +31,9 @@ export const NEXT_STEP_KINDS = [
   "DECIDE_STOCK_COUNT",
   "DECIDE_PURCHASE_ORDER",
   "DECIDE_TRANSFER_ORDER",
+  "RECEIVE_PURCHASE_ORDER",
+  "SEND_TRANSFER",
+  "RECEIVE_TRANSFER",
 ] as const;
 
 const queryBoolean = z.enum(["true", "false"]).transform((value) => value === "true");
@@ -41,12 +50,17 @@ export const nextStepQuery = z.strictObject({
   categoryCode: z.string().min(1).max(40).optional(),
   /** The largest cost line `complete-work-order` books: each one is judged by the rules of an expense. */
   costLineMinor: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
-  /** The branch the record is filed under; a transfer's is the one the parts leave. */
+  /**
+   * The branch the record is filed under; a transfer's is the one the parts
+   * leave, and the one they reach once they are sent.
+   */
   branchCode: z.string().min(1).max(40).optional(),
   /** Names the branch through the vehicle, for commands that carry no branch. */
   assetId: z.uuid().optional(),
   /** The vehicle stops, or is stopped: someone has to put it back on the road. */
   vehicleStops: queryBoolean.optional(),
+  /** The count says what the store already says: nobody has to decide it. */
+  countMatches: queryBoolean.optional(),
   waiting: queryBoolean.optional(),
   /** Who recorded what waits; after `approve-work-order-closure`, who declared the work done. */
   makerId: z.uuid().optional(),
