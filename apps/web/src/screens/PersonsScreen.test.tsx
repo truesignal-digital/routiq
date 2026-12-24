@@ -93,11 +93,8 @@ vi.mock("../members/PersonLoginForms.js", async () => {
   };
 });
 
+let listed = persons;
 const refetch = vi.fn();
-
-const mocks = vi.hoisted(() => ({ toastAdd: vi.fn() }));
-
-vi.mock("@/components/ui/toast.js", () => ({ toast: { add: mocks.toastAdd } }));
 
 vi.mock("../activities/usePersons.js", () => ({
   usePersons: (params: UsePersonsParams) => {
@@ -106,7 +103,7 @@ vi.mock("../activities/usePersons.js", () => ({
       issuedQueries.push(params);
     }
     return {
-      data: { items: persons },
+      data: { items: listed },
       isError: false,
       isPending: false,
       refetch,
@@ -122,25 +119,15 @@ vi.mock("../reference/asset-registration.js", () => ({
   }),
 }));
 
-/** The dialog owns the command; this screen only owns opening it. */
-vi.mock("../activities/RegisterPersonDialog.js", () => ({
-  RegisterPersonDialog: ({
-    open,
-    branchCode,
-    onRegistered,
-  }: {
-    open: boolean;
-    branchCode: string;
-    onRegistered: (personId: string) => void;
-  }) =>
-    open ? (
-      <div role="dialog" aria-label="register-person">
-        <span>{branchCode}</span>
-        <button type="button" onClick={() => onRegistered("new-person-id")}>
-          confirm
-        </button>
-      </div>
-    ) : null,
+/** The form owns the command (RegisterPersonForm.test.tsx); this screen only opens it. */
+vi.mock("../members/RegisterPersonForm.js", () => ({
+  RegisterPersonForm: ({ onDone }: { onDone: () => void }) => (
+    <div role="dialog" aria-label="register-person">
+      <button type="button" onClick={onDone}>
+        confirm
+      </button>
+    </div>
+  ),
 }));
 
 const me = {
@@ -163,19 +150,18 @@ describe("PersonsScreen", () => {
   beforeEach(() => {
     issuedQueries.length = 0;
     refetch.mockClear();
-    mocks.toastAdd.mockClear();
     meValue = me;
+    listed = persons;
   });
   afterEach(cleanup);
 
-  it("lists people with their code, role and standing", async () => {
+  it("lists people with their code and role, and marks only who is inactive", async () => {
     render(<PersonsScreen />);
 
     expect(await screen.findByText("Amadou Bello")).toBeTruthy();
     const amadou = screen.getByText("Amadou Bello").closest("tr")!;
     expect(within(amadou).getByText("D-014")).toBeTruthy();
     expect(within(amadou).getByText("persons.roles.DRIVER")).toBeTruthy();
-    expect(within(amadou).getByText("persons.active")).toBeTruthy();
     // A person with neither code nor usual role still reads as a row.
     expect(screen.getByText("Estelle Ngo")).toBeTruthy();
     expect(screen.getByText("persons.inactive")).toBeTruthy();
@@ -195,29 +181,32 @@ describe("PersonsScreen", () => {
     });
   });
 
-  it("registers into the branch it resolved, then reloads the list", async () => {
-    render(<PersonsScreen />);
-
-    await userEvent.click(await screen.findByRole("button", { name: "commands.register-person.label" }));
-
-    const dialog = await screen.findByRole("dialog", { name: "register-person" });
-    expect(dialog.textContent).toContain("DLA");
-
-    await userEvent.click(screen.getByRole("button", { name: "confirm" }));
-    expect(refetch).toHaveBeenCalled();
-  });
-
-  it("confirms the registration with a toast, as the other capture forms do", async () => {
+  it("opens the form from the header, then reloads the list", async () => {
     render(<PersonsScreen />);
 
     await userEvent.click(await screen.findByRole("button", { name: "commands.register-person.label" }));
     await userEvent.click(await screen.findByRole("button", { name: "confirm" }));
+    expect(refetch).toHaveBeenCalled();
+  });
 
-    // The row lands in the branch on screen, so nothing is added about where.
-    expect(mocks.toastAdd).toHaveBeenCalledWith({
-      type: "success",
-      title: "Personne enregistrée",
-    });
+  it("offers one start when nobody is recorded, and nothing to search", async () => {
+    listed = [];
+    render(<PersonsScreen />);
+
+    expect(await screen.findByText("persons.emptyHint")).toBeTruthy();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "commands.register-person.label" }));
+    expect(await screen.findByRole("dialog", { name: "register-person" })).toBeTruthy();
+  });
+
+  it("says a search found nobody, without calling the list empty", async () => {
+    render(<PersonsScreen />);
+    await screen.findByText("Amadou Bello");
+    listed = [];
+    await userEvent.type(screen.getByRole("searchbox", { name: "persons.searchPlaceholder" }), "zzz");
+
+    expect(await screen.findByText("persons.noMatch")).toBeTruthy();
+    expect(screen.queryByText("persons.emptyHint")).toBeNull();
   });
 
   it.each(["FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"])(
