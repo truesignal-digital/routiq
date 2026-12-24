@@ -40,6 +40,7 @@ export const inventoryManifest: WebModuleManifest = {
   pageTabs: [],
   actions: {
     "receive-items": { form: lazyScreen(() => import("../../stock/ActionForms.js"), "ReceiveItemsAction") },
+    "take-items": { form: lazyScreen(() => import("../../stock/ActionForms.js"), "TakeItemsAction"), needs: ["ASSETS"] },
   },
   vehicleForms: {
     "issue-stock": lazy(() => import("../../stock/VehicleIssueParts.js").then((module) => ({ default: module.VehicleIssueParts }))),

@@ -3137,7 +3137,7 @@
       "problem": "A vehicle has a problem",
       "fuel": "We bought fuel",
       "expense": "We paid for something",
-      "revenue": "A trip earned money",
+      "revenue": "An activity earned money",
       "trip": "A vehicle is leaving",
       "reading": "I read the kilometres",
       "repair": "I am starting a repair",
@@ -3151,7 +3151,7 @@
       "problem": "My vehicle has a problem",
       "fuel": "I bought fuel",
       "expense": "I paid for something",
-      "trip": "I am leaving on a trip"
+      "trip": "I am going on the road"
     },
     "repairs": {
       "title": "Which repair is finished?",

@@ -145,14 +145,14 @@ describe("the Action dialog", () => {
     const user = await renderAction("DRIVER");
     await user.click(screen.getByRole("button", { name: "Open the list" }));
     await choose(user, "My vehicle has a problem");
-    await user.click(await screen.findByRole("button", { name: "Send report" }));
+    await user.click(await screen.findByRole("button", { name: "Report the problem" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("goes to the page of a choice too long for a dialog", async () => {
     const user = await renderAction("DRIVER");
     await user.click(screen.getByRole("button", { name: "Open the list" }));
-    await user.click(within(await screen.findByRole("dialog")).getByRole("link", { name: "I am leaving on a trip" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("link", { name: "I am going on the road" }));
     expect(await screen.findByRole("heading", { name: "Record a trip" })).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });

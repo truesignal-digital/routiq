@@ -21,6 +21,7 @@ import {
   installedModules,
   PAGE_TAB_KEYS,
   installModules,
+  moduleAction,
   pageOwner,
   webManifestProblems,
   type SlotCatalogue,
@@ -66,6 +67,10 @@ describe("the application's manifests", () => {
   it("are installed, and every reference they make holds", () => {
     expect(installedModules()).toBe(APP_MODULES);
     expect(webManifestProblems(APP_MODULES, CATALOGUE)).toEqual([]);
+  });
+
+  it("answer every choice of the Action list", () => {
+    expect(ACTION_CHOICE_KEYS.filter((key) => moduleAction(key) === undefined)).toEqual([]);
   });
 });
 

@@ -13,7 +13,7 @@ import { activeSection, visibleSections, type ShellSection } from "./sections.js
 import { useNavCounts } from "./useNavCounts.js";
 
 const TARGET =
-  "flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-1 text-xs font-medium transition-colors active:bg-muted";
+  "flex h-16 min-w-0 flex-col items-center gap-1 px-0.5 pt-2.5 text-xs leading-tight font-medium transition-colors active:bg-muted";
 
 /**
  * Below 768 px: the role's three places with Action in the middle, then Menu, which opens the full
@@ -50,7 +50,7 @@ export function BottomBar() {
           className={cn(TARGET, current ? "text-foreground" : "text-muted-foreground")}
         >
           <Icon className="size-5" aria-hidden />
-          <span className="max-w-full truncate">{t(labelKey)}</span>
+          <span className="line-clamp-2 max-w-full text-center">{t(labelKey)}</span>
         </Link>
         {count !== undefined && waiting !== undefined && (
           <>
@@ -81,7 +81,7 @@ export function BottomBar() {
         {action.choices.length > 0 && (
           <li className="min-w-0">
             <button type="button" onClick={() => action.open()} className={cn(TARGET, "w-full text-foreground")}>
-              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <span className="-my-1.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                 <Plus className="size-5" aria-hidden />
               </span>
               <span className="max-w-full truncate">{t("action.button")}</span>

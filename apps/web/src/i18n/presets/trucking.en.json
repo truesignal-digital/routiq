@@ -479,7 +479,8 @@
     "choices": {
       "problem": "A truck has a problem",
       "trip": "A truck is leaving",
-      "document": "A truck has new insurance or a new document"
+      "document": "A truck has new insurance or a new document",
+      "revenue": "A trip earned money"
     },
     "driver": {
       "problem": "My truck has a problem"
