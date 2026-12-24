@@ -80,11 +80,16 @@ export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
           });
       follow = withNodes(
         (slots) =>
-          t(`vehicle.status.grounded.${situation.phase}`, {
-            ...slots,
-            count: situation.blockedBy?.count ?? 0,
-            description: truncate(situation.blockedBy?.description ?? ""),
-          }),
+          situation.repaired
+            ? t("vehicle.status.repairedFollow", {
+                ...slots,
+                signedOff: situation.phase === "awaitingReleaseSignedOff" ? "yes" : "no",
+              })
+            : t(`vehicle.status.grounded.${situation.phase}`, {
+                ...slots,
+                count: situation.blockedBy?.count ?? 0,
+                description: truncate(situation.blockedBy?.description ?? ""),
+              }),
         {
           workOrder: refLink("work_order", situation.workOrderId),
           issue: refLink("issue", situation.issueId),

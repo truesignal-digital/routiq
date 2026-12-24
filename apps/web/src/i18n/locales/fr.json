@@ -3497,6 +3497,8 @@
       "custodian": {
         "label": "Nouveau chauffeur attitré",
         "choose": "Choisir un membre",
+        "loading": "Chargement des personnes…",
+        "loadFailed": "Impossible de charger les personnes. Fermez ce formulaire et rouvrez-le.",
         "none": "Personne (retirer le chauffeur attitré)",
         "current": "Actuel : {name}.",
         "currentNone": "Actuellement personne.",
@@ -3596,6 +3598,7 @@
         "doNotDrive": "Ne le conduisez pas avant qu'un responsable le remette en route."
       },
       "repairedLead": "Réparation terminée — un responsable doit le remettre en route.",
+      "repairedFollow": "{workOrder} est {signedOff, select, yes {approuvé} other {terminé}}.",
       "available": {
         "lead": "Disponible.",
         "lastTrip": "Dernière activité {lastTrip}."
