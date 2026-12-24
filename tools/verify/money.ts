@@ -55,7 +55,7 @@ export async function fillExpense(
   const form = page.getByRole("dialog", { name: t("Saisir une écriture", "Record an entry") });
   await form.waitFor();
   // Only someone who works in several branches is asked which one pays.
-  const branch = form.getByRole("radio", { name: "Douala", exact: true });
+  const branch = form.getByText("Douala", { exact: true });
   if ((await branch.count()) > 0) await branch.click();
   await form.getByRole("combobox", { name: t("Pour quoi", "What for") }).click();
   await page.getByRole("option", { name: t(...category), exact: true }).click();

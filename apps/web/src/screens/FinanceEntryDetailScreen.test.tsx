@@ -297,6 +297,7 @@ describe("the money entry as a record page (#662)", () => {
     signedIn(AUTHOR_ID);
     showing(entry({ status: "POSTED", postingPeriodCode: "2026-09", postedAt: "2026-09-12T10:00:00.000Z" }));
 
+    expect(screen.getByText("September 2026")).toBeTruthy();
     const block = statusBlock() as HTMLElement;
     expect(block.textContent).toContain("No receipt yet Waiting on Amina to attach the receipt.");
     await userEvent.click(within(block).getByRole("button", { name: "Attach receipt" }));

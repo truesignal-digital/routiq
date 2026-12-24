@@ -678,7 +678,7 @@
       "receivedFromLabel": "Reçu de",
       "receiptLabel": "Photo du reçu",
       "whenEmpty": "{value} si vous laissez ce champ vide.",
-      "receiptOnHome": "Le reçu manque encore. Vous pouvez l'ajouter depuis l'accueil, dans « {list} »."
+      "receiptOnHome": "Le reçu manque encore. Vous pouvez l'ajouter depuis le tableau de bord, dans « {list} »."
     },
     "entries": {
       "title": "Argent",

@@ -1,4 +1,5 @@
 import type { DriveScript } from "../browser.js";
+import { leaveConfirmation } from "../report-problem.js";
 
 /**
  * Cancel entry (#426): entry detail → Cancel entry → reason "Wrong details" →
@@ -9,8 +10,9 @@ import type { DriveScript } from "../browser.js";
  */
 const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => {
   const list = await apiGet("/v1/finance/entries?status=POSTED");
-  const entries = (list.body as { entries?: Array<{ id: string; entryNumber: string; reversesEntryId: string | null }> }).entries ?? [];
-  const entry = entries.find((e) => e.reversesEntryId === null);
+  const entries = (list.body as { entries?: Array<{ id: string; entryNumber: string; direction: string; reversesEntryId: string | null; links: { workOrderId: string | null } }> }).entries ?? [];
+  // Not a work-order cost: Finance cannot record one again (#410).
+  const entry = entries.find((e) => e.direction === "EXPENSE" && e.reversesEntryId === null && e.links.workOrderId === null);
   if (entry === undefined) throw new Error(`GET /v1/finance/entries?status=POSTED → ${list.status}, nothing to cancel`);
   log(`cancelling ${entry.entryNumber}`);
 
@@ -37,6 +39,8 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await page.waitForTimeout(300);
   await shot("record-again-form", { caption: "The form opens pre-filled from the cancelled entry" });
   await form.getByRole("button", { name: t("Enregistrer la dépense", "Record the expense"), exact: true }).click();
+  // A large copy waits for an approval, and the form stays open to say whose.
+  await leaveConfirmation({ page, t }, /^(Écriture (envoyée|enregistrée)|Entry (sent|recorded))/);
   await page.waitForURL((url) => url.pathname.startsWith("/finance/entries/") && !url.pathname.endsWith(entry.id), { timeout: 15_000 });
   await quiet();
   await shot("new-entry", { caption: "The corrected entry is a new recording; the original reads Reversed with its reason" });

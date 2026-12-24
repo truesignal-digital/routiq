@@ -16,9 +16,9 @@ interface HistoryItem {
  */
 const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => {
   const cover = `Cargo cover ${Date.now().toString(36).slice(-4).toUpperCase()}`;
-  // A table row on desktop, a card on a phone; the innermost match is the item itself.
+  // A table row on desktop, a list row on a phone, a card in the queue; the innermost match is the item itself.
   const itemWith = (text: string) =>
-    page.getByRole("row").or(page.locator("div.rounded-xl.border")).filter({ hasText: text }).last();
+    page.getByRole("row").or(page.locator("[data-slot='data-table-row'], div.rounded-xl.border")).filter({ hasText: text }).last();
 
   await nav("/finance/record");
   // The record panel opens over Entries (#296).
