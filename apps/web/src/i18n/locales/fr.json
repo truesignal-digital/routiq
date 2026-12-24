@@ -1109,7 +1109,7 @@
     "ACTIVITY_NO_LEGS": "Aucune étape saisie",
     "ACTIVITY_MISSING_CREW": "Aucun équipage renseigné",
     "ACTIVITY_NO_REVENUE": "Aucune recette rattachée",
-    "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "Un segment resté ouvert a été clôturé automatiquement",
+    "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "Fin non saisie : heure de clôture retenue",
     "METER_READING_DECREASED": "Le relevé est inférieur au précédent",
     "POSTING_DEFERRED_PERIOD_LOCKED": "Période verrouillée : l'écriture attend une approbation pour être comptabilisée.",
     "BRANCH_INACTIVE_AT_COMMIT": "Agence fermée : cette saisie a été effectuée avant sa désactivation.",
@@ -1163,15 +1163,15 @@
     },
     "filters": {
       "status": "Statut",
-      "completeness": "Complétude",
-      "activityType": "Type d'activité",
       "asset": "Engin",
       "from": "Du",
       "to": "Au",
-      "missing": "Manquant",
-      "missingOptions": {
+      "gaps": "Données manquantes",
+      "gapOptions": {
+        "COMPLETE_WITH_EXCEPTIONS": "Il manque quelque chose",
         "fuel": "Sans carburant",
-        "km": "Sans km"
+        "km": "Sans km",
+        "COMPLETE": "Rien ne manque"
       }
     },
     "viewer": {
@@ -1243,8 +1243,8 @@
       },
       "moneySummary": {
         "postedOnly": "comptabilisé seulement",
-        "pending": "En attente d'approbation",
-        "pendingHint": "Les lignes en attente sont listées mais restent hors du bénéfice.",
+        "pending": "À approuver",
+        "pendingHint": "Les lignes à approuver sont listées mais restent hors du bénéfice.",
         "ownOnly": "Seules les écritures que vous avez saisies sur cette activité.",
         "branchOnly": "Seules les écritures de vos agences sur cette activité."
       },
@@ -1274,7 +1274,6 @@
         "revenue": "Recettes",
         "expenses": "Dépenses"
       },
-      "notLinked": "Aucun véhicule saisi.",
       "tabs": {
         "money": "Argent"
       },
@@ -1365,13 +1364,13 @@
         "ACTIVITY_NO_LEGS": "Aucune étape saisie",
         "ACTIVITY_MISSING_CREW": "Aucun équipage renseigné",
         "ACTIVITY_NO_REVENUE": "Aucune recette rattachée",
-        "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "Un segment resté ouvert a été clôturé automatiquement",
+        "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "Fin non saisie : heure de clôture retenue",
         "METER_READING_DECREASED": "Le relevé est inférieur au précédent",
         "EVIDENCE_MISSING": "Aucun justificatif joint pour cette dépense.",
         "LATE_POSTING": "Le mois de cette date est verrouillé : l'écriture a été comptabilisée dans le mois en cours. Elle garde sa propre date.",
         "POSTING_DEFERRED_PERIOD_LOCKED": "Période verrouillée : l'écriture attend une approbation pour être comptabilisée."
       },
-      "pendingEntries": "{count, plural, one {# ligne en attente d'approbation} other {# lignes en attente d'approbation}}"
+      "pendingEntries": "{count, plural, one {# ligne à approuver} other {# lignes à approuver}}"
     },
     "record": {
       "templateLegend": "Type de fiche",
@@ -1535,7 +1534,8 @@
         "revenue": "Recettes",
         "expenses": "Dépenses",
         "profit": "Bénéfice",
-        "loss": "Perte"
+        "loss": "Perte",
+        "nothing": "Rien de saisi pour l'instant."
       }
     },
     "metrics": {
@@ -1578,7 +1578,6 @@
       },
       "weeks": {
         "title": "Activités par semaine",
-        "question": "Le travail augmente-t-il ? Démarrages et clôtures, {count, number} dernières semaines.",
         "closed": "Clôture",
         "open": "En cours",
         "column": "Semaine du {week} : {started, plural, one {# démarrage} other {# démarrages}}, {closed, plural, one {# clôture} other {# clôtures}}",
@@ -1586,7 +1585,6 @@
       },
       "todo": {
         "title": "À faire",
-        "description": "Ce qui reste à clôturer",
         "empty": "Rien ne reste à clôturer.",
         "open": "{count, number} en cours",
         "oldest": "Depuis le {date} : {number}",
@@ -1599,12 +1597,11 @@
       },
       "routes": {
         "title": "Recettes par km et par itinéraire",
-        "question": "Quels itinéraires rapportent le plus ? {period}, {currency} par km.",
         "route": "{from} – {to}",
         "detailWithoutKm": "{tally} · {without}",
         "labelHeader": "Itinéraire",
         "valueHeader": "Recettes par km",
-        "basis": "Les km incluent les retours à vide.",
+        "basis": "{period}, {currency} par km. Les km incluent les retours à vide.",
         "noKm": "Non comptés, sans km saisis : {routes}.",
         "noRevenue": "Non comptés, sans recettes enregistrées : {routes}.",
         "otherRoutes": "{count, plural, one {# autre itinéraire n'est pas affiché} other {# autres itinéraires ne sont pas affichés}}.",
@@ -1613,8 +1610,6 @@
         "more": "{count, plural, one {# itinéraire de plus} other {# itinéraires de plus}}"
       },
       "summary": {
-        "sentence": "{started, plural, =0 {Aucune activité n’a encore commencé cette semaine.} one {# activité a commencé cette semaine ; {closed, plural, one {# clôturée} other {# clôturées}}.} other {# activités ont commencé cette semaine ; {closed, plural, one {# clôturée} other {# clôturées}}.}}",
-        "open": "{open, plural, =0 {Rien n’est encore ouvert.} one {# activité est encore ouverte.} other {# activités sont encore ouvertes.}}",
         "counted": "{fuelCounted, select, yes {Activités clôturées incomplètes : {fuel, number} sans carburant et {km, number} sans km.} other {Activités clôturées incomplètes : {km, number} sans km. Le carburant n’est pas compté : Finances est désactivé.}}"
       }
     }

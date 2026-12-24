@@ -1109,7 +1109,7 @@
     "ACTIVITY_NO_LEGS": "No legs recorded",
     "ACTIVITY_MISSING_CREW": "No crew recorded",
     "ACTIVITY_NO_REVENUE": "No revenue attributed",
-    "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "An open segment was closed automatically",
+    "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "End time not entered: closing time used",
     "METER_READING_DECREASED": "The reading is lower than the previous one",
     "POSTING_DEFERRED_PERIOD_LOCKED": "Period locked: the entry waits for approval before it posts.",
     "BRANCH_INACTIVE_AT_COMMIT": "Branch closed: this record was captured before the branch was deactivated.",
@@ -1163,15 +1163,15 @@
     },
     "filters": {
       "status": "Status",
-      "completeness": "Completeness",
-      "activityType": "Activity type",
       "asset": "Asset",
       "from": "From",
       "to": "To",
-      "missing": "Missing",
-      "missingOptions": {
+      "gaps": "Missing data",
+      "gapOptions": {
+        "COMPLETE_WITH_EXCEPTIONS": "Something missing",
         "fuel": "No fuel",
-        "km": "No km"
+        "km": "No km",
+        "COMPLETE": "Nothing missing"
       }
     },
     "viewer": {
@@ -1243,8 +1243,8 @@
       },
       "moneySummary": {
         "postedOnly": "posted only",
-        "pending": "Awaiting approval",
-        "pendingHint": "Lines awaiting approval are listed but stay out of the profit.",
+        "pending": "To approve",
+        "pendingHint": "Lines to approve are listed but stay out of the profit.",
         "ownOnly": "Only the entries you recorded on this activity.",
         "branchOnly": "Only the entries of your branches on this activity."
       },
@@ -1274,7 +1274,6 @@
         "revenue": "Revenue",
         "expenses": "Expenses"
       },
-      "notLinked": "No vehicle recorded.",
       "tabs": {
         "money": "Money"
       },
@@ -1365,13 +1364,13 @@
         "ACTIVITY_NO_LEGS": "No legs recorded",
         "ACTIVITY_MISSING_CREW": "No crew recorded",
         "ACTIVITY_NO_REVENUE": "No revenue attributed",
-        "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "An open segment was closed automatically",
+        "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "End time not entered: closing time used",
         "METER_READING_DECREASED": "The reading is lower than the previous one",
         "EVIDENCE_MISSING": "No receipt attached to this expense.",
         "LATE_POSTING": "The month of this date is locked, so the entry was posted in the current month. It keeps its own date.",
         "POSTING_DEFERRED_PERIOD_LOCKED": "Period locked: the entry waits for approval before it posts."
       },
-      "pendingEntries": "{count, plural, one {# line awaiting approval} other {# lines awaiting approval}}"
+      "pendingEntries": "{count, plural, one {# line to approve} other {# lines to approve}}"
     },
     "record": {
       "templateLegend": "Sheet type",
@@ -1535,7 +1534,8 @@
         "revenue": "Revenue",
         "expenses": "Expenses",
         "profit": "Profit",
-        "loss": "Loss"
+        "loss": "Loss",
+        "nothing": "Nothing entered yet."
       }
     },
     "metrics": {
@@ -1578,7 +1578,6 @@
       },
       "weeks": {
         "title": "Activities per week",
-        "question": "Is the work growing? Started and closed, last {count, number} weeks.",
         "closed": "Closed",
         "open": "Still open",
         "column": "Week of {week}: {started, number} started, {closed, number} closed",
@@ -1586,7 +1585,6 @@
       },
       "todo": {
         "title": "To do",
-        "description": "What is left to close",
         "empty": "Nothing is left to close.",
         "open": "{count, number} still open",
         "oldest": "Oldest: {number}, started {date}",
@@ -1599,12 +1597,11 @@
       },
       "routes": {
         "title": "Revenue per km by route",
-        "question": "Which routes pay best? {period}, {currency} per km.",
         "route": "{from} – {to}",
         "detailWithoutKm": "{tally} · {without}",
         "labelHeader": "Route",
         "valueHeader": "Revenue per km",
-        "basis": "Km include empty returns.",
+        "basis": "{period}, {currency} per km. Km include empty returns.",
         "noKm": "Not counted, no km recorded: {routes}.",
         "noRevenue": "Not counted, no revenue recorded: {routes}.",
         "otherRoutes": "{count, plural, one {# other route is} other {# other routes are}} not shown.",
@@ -1613,8 +1610,6 @@
         "more": "{count, plural, one {# more route} other {# more routes}}"
       },
       "summary": {
-        "sentence": "{started, plural, =0 {No activity has started this week yet.} one {# activity started this week; {closed, number} of them closed.} other {# activities started this week; {closed, number} of them closed.}}",
-        "open": "{open, plural, =0 {Nothing is still open.} one {# activity is still open.} other {# activities are still open.}}",
         "counted": "{fuelCounted, select, yes {Closed activities missing data: {fuel, number} without fuel and {km, number} without km.} other {Closed activities missing data: {km, number} without km. Fuel is not counted: Money is off.}}"
       }
     }

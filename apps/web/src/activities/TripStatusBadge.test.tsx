@@ -31,7 +31,6 @@ describe("trip status badge", () => {
   // #177: a closed trip was grey in the list and green in the detail.
   const cases = [
     ["open", open, "bg-info/10", "lucide-route", "On the road"],
-    ["closed", closed, "bg-success/10", "lucide-circle-check", "Closed"],
     ["closed with gaps", closedWithGaps, "bg-warning/10", "lucide-triangle-alert", "Closed, 2 gaps"],
   ] as const;
 
@@ -42,6 +41,12 @@ describe("trip status badge", () => {
     expect(badge?.className).toContain(tone);
     expect(badge?.querySelector(`.${icon}`)).toBeTruthy();
     expect(badge?.textContent).toBe(label);
+  });
+
+  it("says a complete closed trip in plain text: the normal case needs no chip", () => {
+    const { container } = render(<TripStatusBadge trip={closed} />);
+    expect(container.textContent).toBe("Closed");
+    expect(container.querySelector("[data-slot=badge], svg")).toBeNull();
   });
 
   it("speaks French by default", async () => {

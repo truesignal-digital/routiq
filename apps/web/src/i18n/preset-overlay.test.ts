@@ -565,7 +565,6 @@ describe("French counts and document words", () => {
       expect(t("assets.overview.summary.sentence", { total: 6, canDrive: 5 })).toBe(
         `En état de rouler aujourd’hui : 5 ${vehicle}s sur 6.`,
       );
-      expect(t("activities.overview.summary.sentence", { started: 3, closed: 0 })).toMatch(/ ; 0 clôturée?\.$/);
       expect(
         t("overview.summary.money.notEnoughTrips", { window: "lastMonth", month: "octobre", total: 5, closed: 0 }),
       ).toContain(`${noTrip} sur 5 n’a été clôturé`);

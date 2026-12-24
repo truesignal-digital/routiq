@@ -6,8 +6,8 @@ import { openSidebar, type DriveScript } from "../browser.js";
  * week, expenses 20% above the comparison); otherwise the tiles come first
  * and the counted line sits under them with "Show summary". Its sentence is
  * the server's template (`GET /v1/finance/overview` `summary`) in words.
- * Closing it keeps it closed after a reload; the same notice opens on Money,
- * Trucks, Trips and Maintenance. Writes nothing to the server (the close is
+ * Closing it keeps it closed after a reload; the same notice opens on Money
+ * and Trucks. Trips and Maintenance have none: their tiles say it. Writes nothing to the server (the close is
  * stored on the device).
  * Run: pnpm verify drive flow:summary-notice --role director --lang en --reel
  *      (and --viewport 390x844)
@@ -72,12 +72,10 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
     highlight: show,
   });
 
-  // The same notice on every module Overview.
+  // The same notice on the Money and Trucks Overviews.
   const pages: Array<readonly [string, string, string]> = [
     ["Finances", "Money", "/finance"],
     ["Camions", "Trucks", "/assets"],
-    ["Trajets", "Trips", "/activities"],
-    ["Maintenance", "Maintenance", "/maintenance"],
   ];
   for (const [fr, en, path] of pages) {
     await (await openSidebar(page)).getByRole("link", { name: t(fr, en), exact: true }).click();
