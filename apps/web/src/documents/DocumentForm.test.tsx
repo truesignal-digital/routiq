@@ -1,23 +1,41 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { sessionStore } from "../auth/store.js";
 import type { CommandClient, SubmitResult } from "../commands/client.js";
 import { i18n } from "../i18n/index.js";
+import { openSelect } from "../test-select.js";
+import { describeCommandForm } from "../test/form-harness.js";
 import { DocumentForm } from "./DocumentForm.js";
 import type { AssetDocument } from "./model.js";
 
-const mocks = vi.hoisted(() => ({ toastAdd: vi.fn(), useCategories: vi.fn() }));
+const mocks = vi.hoisted(() => ({ toastAdd: vi.fn(), useCategories: vi.fn(), useAssets: vi.fn() }));
 
 vi.mock("@/components/ui/toast.js", () => ({ toast: { add: mocks.toastAdd } }));
+vi.mock("../assets/useAssets.js", () => ({ useAssets: mocks.useAssets }));
 vi.mock("../categories/useCategories.js", () => ({ useCategories: mocks.useCategories }));
 
 const ASSET_ID = "00000000-0000-4000-8000-000000000004";
 const OLD_DOCUMENT_ID = "00000000-0000-4000-8000-000000000070";
+const LISTED_ASSET = {
+  id: ASSET_ID,
+  assetCode: "DLA-T-001",
+  registrationNumber: "LT 123 AB",
+  manufacturer: "Mercedes",
+  model: "Actros",
+  branch: { code: "DLA", name: "Douala" },
+};
+const DOCUMENT_TYPES = [
+  ["INSURANCE", "Assurance", "Insurance"],
+  ["ROADWORTHINESS", "Visite technique", "Roadworthiness"],
+  ["REGISTRATION", "Carte grise", "Registration"],
+  ["TRANSPORT_LICENCE", "Licence de transport", "Transport licence"],
+  ["OTHER", "Autre", "Other"],
+].map(([code, labelFr, labelEn]) => ({ code, labelFr, labelEn }));
 const sessionIdentity = { username: "amina", workspaceSlug: "sotrafret" };
 
 const insurance: AssetDocument = {
@@ -77,11 +95,13 @@ beforeEach(() => {
     token: "token",
     expiresAt: new Date(Date.now() + 60_000).toISOString(),
   });
-  mocks.useCategories.mockReturnValue({
-    data: [{ code: "INSURANCE", labelFr: "Assurance", labelEn: "Insurance" }],
-    isPending: false,
-    isError: false,
+  mocks.useAssets.mockReturnValue({
+    data: { pages: [{ items: [LISTED_ASSET], nextCursor: null }] },
+    hasNextPage: false,
+    isFetchingNextPage: false,
+    fetchNextPage: vi.fn(),
   });
+  mocks.useCategories.mockReturnValue({ data: DOCUMENT_TYPES, isPending: false, isError: false });
 });
 
 afterEach(() => {
@@ -89,7 +109,33 @@ afterEach(() => {
   cleanup();
 });
 
+async function chooseType(user: UserEvent) {
+  await openSelect(user, screen.getByLabelText("Document type"));
+  await user.click(await screen.findByRole("option", { name: "Insurance" }));
+}
+
+describeCommandForm("DocumentForm with no vehicle given", {
+  command: "add-or-renew-document",
+  render: ({ client, onDismiss }) => <DocumentForm surface="dialog" client={client} onDismiss={onDismiss} />,
+  opened: () => {
+    // The vehicle is asked first; what is on the paper beyond its date is folded.
+    const fields = [...document.querySelectorAll('[data-slot="kit-label"]')].map((label) => label.textContent);
+    expect(fields.slice(0, 4)).toEqual(["Vehicle", "Document type", "Expires", "Photo or PDF"]);
+  },
+  fill: async (user) => {
+    await user.click(screen.getByRole("combobox", { name: "Vehicle" }));
+    await user.click(await screen.findByRole("option", { name: /^DLA-T-001/ }));
+    await chooseType(user);
+  },
+  payload: { documentId: expect.any(String) as string, assetId: ASSET_ID, documentTypeCode: "INSURANCE" },
+});
+
 describe("DocumentForm on a vehicle's record panel", () => {
+  // The harness above puts the language back to French when it is done.
+  beforeAll(async () => {
+    await i18n.changeLanguage("en");
+  });
+
   it("renews: the vehicle and the document type are fixed, and the new one supersedes the old", async () => {
     const client = recordingClient(committed);
     const onDone = vi.fn();

@@ -3666,8 +3666,6 @@
       "pinnedVehicle": "Vehicle",
       "lastReading": "{readingType, select, HOURS {Last reading: {value, number} h} other {Last reading: {value, number} km}}",
       "fuel": {
-        "description": "Records the fuel expense, then the odometer if you enter it.",
-        "descriptionWithoutReading": "Records the fuel expense.",
         "when": "Date and time",
         "expenseStands": "The fuel expense is recorded. The odometer reading was not saved.",
         "readingSaved": "Odometer reading saved"
@@ -3679,7 +3677,6 @@
         "odometer": "Reading",
         "station": "Station",
         "receipt": "Receipt photo",
-        "hint": "Above the approval limit, it waits for an approver.",
         "stationPlaceholder": "Choose the station"
       },
       "note": {
