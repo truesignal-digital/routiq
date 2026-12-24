@@ -72,6 +72,13 @@
       "availabilityOptions": {
         "IDLE": "Sans trajet depuis 5 jours ou plus"
       }
+    },
+    "import": {
+      "title": "Importer des camions",
+      "template": {
+        "hint": "Remplissez une ligne par camion. Écrivez les dates comme 29/07/2026."
+      },
+      "confirm": "{count, plural, =0 {Aucune ligne à importer} one {Importer # camion} other {Importer # camions}}"
     }
   },
   "documents": {
