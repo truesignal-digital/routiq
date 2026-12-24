@@ -83,7 +83,7 @@
   },
   "finance": {
     "record": {
-      "assetLabel": "Camion (optionnel)"
+      "assetLabel": "Camion"
     },
     "entries": {
       "detail": {
@@ -207,7 +207,6 @@
   },
   "maintenance": {
     "workOrders": {
-      "newHint": "Ouvrez un ordre de travail sur un camion, avec ou sans problème à l'origine.",
       "columns": {
         "asset": "Camion"
       }
@@ -233,12 +232,8 @@
     },
     "overview": {
       "offRoad": {
-        "question": "Les réparations immobilisent-elles les camions plus longtemps ? Jours-camion à l'atelier ou immobilisés.",
         "column": "{month} : {days, plural, one {# jour-camion} other {# jours-camion}} à l'arrêt",
         "columnPartial": "{month} (en cours) : {days, plural, one {# jour-camion} other {# jours-camion}} à l'arrêt"
-      },
-      "summary": {
-        "grounded": "{grounded, plural, =0 {Aucun camion n’est à l’arrêt.} one {# camion est à l’arrêt.} other {# camions sont à l’arrêt.}}"
       }
     },
     "report": {
@@ -486,6 +481,23 @@
       "other": "Le camion ne peut pas rouler tant que {who} ne {count, plural, one {l'a} other {l'ont}} pas remis en service.",
       "you": "Le camion ne peut pas rouler tant que vous ne l'avez pas remis en service.",
       "nobody": "Le camion ne peut pas rouler, et personne ne peut encore le remettre en service."
+    }
+  },
+  "trace": {
+    "revenueNoVehicle": "Recettes sans camion",
+    "entry": {
+      "vehicle": "Camion"
+    }
+  },
+  "action": {
+    "choices": {
+      "problem": "Un camion a un problème",
+      "trip": "Un camion prend la route",
+      "document": "Un camion a une nouvelle assurance ou un nouveau document",
+      "revenue": "Un trajet a rapporté de l'argent"
+    },
+    "driver": {
+      "problem": "Mon camion a un problème"
     }
   }
 }

@@ -10,7 +10,8 @@ export async function fetchFinanceEntries(
     status?: string;
     direction?: string;
     periodCode?: string;
-    economicMonth?: string;
+    economicFrom?: string;
+    economicTo?: string;
     evidence?: string;
     assetId?: string;
     branchId?: string;
@@ -27,7 +28,8 @@ export async function fetchFinanceEntries(
   if (params?.status) url.searchParams.append("status", params.status);
   if (params?.direction) url.searchParams.append("direction", params.direction);
   if (params?.periodCode) url.searchParams.append("periodCode", params.periodCode);
-  if (params?.economicMonth) url.searchParams.append("economicMonth", params.economicMonth);
+  if (params?.economicFrom) url.searchParams.append("economicFrom", params.economicFrom);
+  if (params?.economicTo) url.searchParams.append("economicTo", params.economicTo);
   if (params?.evidence) url.searchParams.append("evidence", params.evidence);
   if (params?.assetId) url.searchParams.append("assetId", params.assetId);
   if (params?.branchId) url.searchParams.append("branchId", params.branchId);
@@ -49,8 +51,9 @@ export interface UseEntriesParams {
   status?: string;
   direction?: string;
   periodCode?: string;
-  /** `YYYY-MM` of the economic date: the Money page's month tiles. */
-  economicMonth?: string;
+  /** The first and last day an entry may be dated, both counted: the window a figure was read over. */
+  economicFrom?: string;
+  economicTo?: string;
   /** `MISSING`: entries still waiting for paperwork. */
   evidence?: string;
   assetId?: string;

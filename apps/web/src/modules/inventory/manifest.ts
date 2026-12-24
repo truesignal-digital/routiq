@@ -1,6 +1,7 @@
 import { lazy } from "react";
 import { Package } from "lucide-react";
 import { STOCK_PAGE_ROLES } from "../../stock/permissions.js";
+import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
 
 /**
@@ -37,6 +38,10 @@ export const inventoryManifest: WebModuleManifest = {
   historyKinds: [],
   fields: ["workOrder.stockParts"],
   pageTabs: [],
+  actions: {
+    "receive-items": { form: lazyScreen(() => import("../../stock/ReceivePartsForm.js"), "ReceivePartsForm") },
+    "take-items": { form: lazyScreen(() => import("../../stock/IssuePartsForm.js"), "IssuePartsForm"), needs: ["ASSETS"] },
+  },
   vehicleForms: {
     "issue-stock": lazy(() => import("../../stock/VehicleIssueParts.js").then((module) => ({ default: module.VehicleIssueParts }))),
   },

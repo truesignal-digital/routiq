@@ -13,12 +13,14 @@ import {
   type DataTableFilterValues,
 } from "@/components/data-table";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { useMeContext } from "@/auth/me.js";
+import { useWorkspaceMonth } from "@/auth/workspace-day.js";
 import { assetDisplayName } from "@/assets/display.js";
 import { useAssets } from "@/assets/useAssets.js";
 import { useCategories } from "@/categories/useCategories.js";
+import { monthsWindow, searchWindow, shiftMonth, windowKey, windowOfKey, windowSearch } from "@/finance/entriesWindow.js";
+import { MoreEntryFilters } from "@/finance/MoreEntryFilters.js";
 import { EntrySummary } from "@/finance/EntrySummary.js";
 import { ExportEntriesButton } from "@/finance/ExportEntriesButton.js";
 import { ReverseEntryForm } from "@/finance/EntryDecisionForms.js";
@@ -38,6 +40,7 @@ import {
 } from "@/finance/entryColumns.js";
 import { useEntries, type UseEntriesParams } from "@/finance/useEntries.js";
 import { formatDate, formatMonth, localizedLabel } from "@/lib/format.js";
+import { windowWords } from "@/overview/window-label.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 import { useBranchScopedParams } from "@/shell/branch-scope.js";
 import { useSuppliers } from "@/suppliers/useSuppliers.js";
@@ -74,7 +77,7 @@ export function FinanceEntriesScreen() {
 }
 
 function FinanceEntriesContent() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const label = useCommandLabel();
   const navigate = useNavigate();
   const me = useMeContext();
@@ -103,16 +106,18 @@ function FinanceEntriesContent() {
   // The one count the server keeps for a filter here: what `evidence=MISSING` returns.
   const summary = useFinanceSummary().data;
   const books = canReadBooks && search.view === "books";
+  const thisMonth = useWorkspaceMonth();
+  const openedOn = useMemo(() => searchWindow(search), [search]);
   const searchFilters = useMemo<DataTableFilterValues>(() => ({
     periodCode: search.periodCode ?? "",
     status: search.status ?? "",
     direction: search.direction ?? "",
     assetId: search.assetId ?? "",
     evidence: search.evidence ?? "",
-    economicMonth: search.economicMonth ?? "",
+    window: openedOn === undefined ? "" : windowKey(openedOn),
     supplier: search.supplier ?? "",
     category: search.category ?? "",
-  }), [search]);
+  }), [search, openedOn]);
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>(searchFilters);
   // Restore the list lens on history navigation as well as fresh deep links.
   useEffect(() => setFilterValues(searchFilters), [searchFilters]);
@@ -122,8 +127,7 @@ function FinanceEntriesContent() {
       to: "/finance/entries",
       replace: true,
       search: {
-        // A tile's month the toolbar names as a chip; clearing every filter clears it too.
-        economicMonth: values["economicMonth"] || undefined,
+        ...windowSearch(windowOfKey(values["window"])),
         evidence: values["evidence"] === "MISSING" ? ("MISSING" as const) : undefined,
         periodCode: values["periodCode"] || undefined,
         status: STATUS_OPTIONS.find((status) => status === values["status"]),
@@ -138,10 +142,11 @@ function FinanceEntriesContent() {
     });
   };
   const setFilter = (key: string, value: string) => changeFilters({ ...filterValues, [key]: value });
-  // Only shown where it is the rows the chip opens: the summary month, by economic date.
-  const chipMonth = filterValues["economicMonth"] ?? "";
+  // Only shown where it is the rows the button opens: the summary month, by economic date.
+  const window = filterValues["window"] ?? "";
+  const summaryWindow = summary === undefined ? "" : windowKey(monthsWindow(summary.month));
   const missingCount =
-    summary !== undefined && (chipMonth === summary.month || (chipMonth === "" && filterValues["evidence"] !== "MISSING"))
+    summary !== undefined && (window === summaryWindow || (window === "" && filterValues["evidence"] !== "MISSING"))
       ? summary.missingReceipt.count
       : undefined;
   const changeBooks = (next: boolean) =>
@@ -162,6 +167,7 @@ function FinanceEntriesContent() {
   // takes over, as Reject does in the waiting view.
   const [cancelling, setCancelling] = useState<Pick<FinancialEntryListItem, "id" | "rowVersion" | "links">>();
   const [recordingAgainId, setRecordingAgainId] = useState<string>();
+  const shownWindow = windowOfKey(window);
   const periodCode = filterValues["periodCode"]?.trim() ?? "";
   const sort = toSortParam(sorting);
 
@@ -171,7 +177,7 @@ function FinanceEntriesContent() {
     ...(filterValues["status"] ? { status: filterValues["status"] } : {}),
     ...(filterValues["direction"] ? { direction: filterValues["direction"] } : {}),
     ...(periodCode ? { periodCode } : {}),
-    ...(filterValues["economicMonth"] ? { economicMonth: filterValues["economicMonth"] } : {}),
+    ...(shownWindow ? { economicFrom: shownWindow.from, economicTo: shownWindow.to } : {}),
     ...(filterValues["evidence"] === "MISSING" ? { evidence: "MISSING" as const } : {}),
     ...(filterValues["assetId"] ? { assetId: filterValues["assetId"] } : {}),
     ...(filterValues["supplier"] ? { supplier: filterValues["supplier"] } : {}),
@@ -219,6 +225,20 @@ function FinanceEntriesContent() {
     [assetsQuery.data, t],
   );
 
+  const windowOptions = useMemo<DataTableFilterOption[]>(() => {
+    const lastMonth = shiftMonth(thisMonth, -1);
+    const options = [
+      { value: windowKey(monthsWindow(thisMonth)), label: t("finance.overview.range.month") },
+      { value: windowKey(monthsWindow(lastMonth)), label: t("finance.overview.range.last-month") },
+      { value: windowKey(monthsWindow(lastMonth, 12)), label: t("finance.overview.range.12-months") },
+    ];
+    // A figure's link opens the exact days it was read over, named as such.
+    const linked = windowOfKey(window);
+    return linked === undefined || options.some((option) => option.value === window)
+      ? options
+      : [{ value: window, label: windowWords(linked, i18n.resolvedLanguage) }, ...options];
+  }, [thisMonth, window, t, i18n.resolvedLanguage]);
+
   const filters = useMemo<DataTableFilter[]>(
     () => [
       {
@@ -231,18 +251,10 @@ function FinanceEntriesContent() {
         })),
       },
       {
-        columnId: "direction",
+        columnId: "window",
         type: "select",
-        placeholder: t("finance.entries.detail.direction"),
-        options: DIRECTION_OPTIONS.map((direction) => ({
-          value: direction,
-          label: t(direction === "EXPENSE" ? "finance.record.expenseLabel" : "finance.record.revenueLabel"),
-        })),
-      },
-      {
-        columnId: "periodCode",
-        type: "search",
-        placeholder: t("finance.entries.filters.periodPlaceholder"),
+        placeholder: t("finance.entries.filters.date"),
+        options: windowOptions,
       },
       {
         columnId: "assetId",
@@ -262,23 +274,18 @@ function FinanceEntriesContent() {
                 ...filterValues,
                 evidence: pressed ? "MISSING" : "",
                 // The count is the summary month's, so pressing opens that month.
-                economicMonth: pressed && !filterValues["economicMonth"] ? (summary?.month ?? "") : (filterValues["economicMonth"] ?? ""),
+                window: pressed && window === "" ? summaryWindow : window,
               })
             }
           />
         ),
       },
-      ...(filterValues["economicMonth"]
+      ...(periodCode !== ""
         ? [
             {
-              columnId: "economicMonth",
+              columnId: "periodCode",
               type: "custom" as const,
-              render: (
-                <MonthChip
-                  month={filterValues["economicMonth"]}
-                  onClear={() => setFilter("economicMonth", "")}
-                />
-              ),
+              render: <AccountingMonthChip month={periodCode} onClear={() => setFilter("periodCode", "")} />,
             },
           ]
         : []),
@@ -311,27 +318,30 @@ function FinanceEntriesContent() {
             },
           ]
         : []),
-      ...(canReadBooks
-        ? [
+      // A driver's own list is expenses only, so nothing there splits it.
+      ...(ownOnly
+        ? []
+        : [
             {
-              columnId: "view",
+              columnId: "direction",
               type: "custom" as const,
               render: (
-                <label className="flex min-h-11 w-fit items-center gap-2 text-sm desktop:min-h-8">
-                  <Checkbox checked={books} onCheckedChange={(checked) => changeBooks(checked)} />
-                  {t("finance.entries.events.booksView")}
-                </label>
+                <MoreEntryFilters
+                  direction={filterValues["direction"] ?? ""}
+                  onDirection={(direction) => setFilter("direction", direction)}
+                  books={books}
+                  onBooks={canReadBooks ? changeBooks : undefined}
+                />
               ),
             },
-          ]
-        : []),
+          ]),
       {
         columnId: "export",
         type: "custom" as const,
         render: <ExportEntriesButton params={exportParams} />,
       },
     ],
-    [assetOptions, t, filterValues, missingCount, summary?.month, canReadBooks, books, exportParams],
+    [assetOptions, t, filterValues, missingCount, window, windowOptions, summaryWindow, periodCode, ownOnly, canReadBooks, books, exportParams],
   );
 
   const allEntries = entriesQuery.data?.pages.flatMap((page) => page.entries) ?? [];
@@ -561,12 +571,10 @@ function CategoryChip({
   );
 }
 
-/** The month an Overview tile opened the list on, named and removable. */
-function MonthChip({ month, onClear }: { month: string; onClear: () => void }) {
+/** The accounting month a locked or closed month's link opened the list on, named and removable. */
+function AccountingMonthChip({ month, onClear }: { month: string; onClear: () => void }) {
   const { t, i18n } = useTranslation();
-  const name = t("finance.entries.filters.economicMonth", {
-    month: formatMonth(month, i18n.resolvedLanguage),
-  });
+  const name = t("finance.entries.filters.accountingMonth", { month: formatMonth(month, i18n.resolvedLanguage) });
   return (
     <Button
       type="button"

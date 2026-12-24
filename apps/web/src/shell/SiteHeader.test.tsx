@@ -62,6 +62,7 @@ vi.mock("./branch-context.js", async (importOriginal) => {
   return { ...actual, useCurrentBranch: () => ambientBranch ?? actual.useCurrentBranch() };
 });
 
+import { ActionProvider } from "../action/ActionProvider.js";
 import { RecordCrumbProvider, useRecordCrumb } from "./record-crumb.js";
 import type { BranchContextValue } from "./branch-context.js";
 import { SiteHeader } from "./SiteHeader.js";
@@ -298,5 +299,22 @@ describe("SiteHeader with a branch in force (#57)", () => {
     expect(header().hasAttribute("data-branch-scoped")).toBe(false);
     expect(classes).toContain("bg-background");
     expect(classes).not.toContain("border-b-primary");
+  });
+});
+
+describe("SiteHeader's Action button", () => {
+  it("shows on a computer when the member has something to choose", () => {
+    render(
+      <ActionProvider>
+        <SiteHeader />
+      </ActionProvider>,
+    );
+    const button = screen.getByRole("button", { name: "action.button" });
+    expect(button.classList.contains("max-md:hidden")).toBe(true);
+  });
+
+  it("is absent when there is nothing to choose", () => {
+    render(<SiteHeader />);
+    expect(screen.queryByRole("button", { name: "action.button" })).toBeNull();
   });
 });

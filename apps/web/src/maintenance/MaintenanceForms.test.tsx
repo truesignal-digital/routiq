@@ -11,7 +11,6 @@ import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import type { CommandClient, SubmitResult } from "../commands/client.js";
 import { i18n } from "../i18n/index.js";
-import { openSelect } from "../test-select.js";
 import { CompleteWorkOrderForm, CreateWorkOrderForm, ReleaseForm } from "./MaintenanceDialogs.js";
 import { ReportIssueForm } from "./ReportProblemForm.js";
 
@@ -147,16 +146,17 @@ describe("maintenance forms pinned to one vehicle", () => {
     );
 
     // Loaded for this vehicle alone, across every branch the member can see.
-    expect(mocks.useIssues).toHaveBeenCalledWith({
-      assetId: ASSET_ID,
-      status: "OPEN",
-      branchId: "ALL",
-    });
-    await openSelect(user(), screen.getByRole("combobox", { name: "Problem" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Brakes squeal on the descent" }));
-    await userEvent.type(screen.getByLabelText("Description"), "Replace pads");
-    // Required since the threshold is read against it.
-    expect((screen.getByRole("button", { name: "Create the work order" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(mocks.useIssues).toHaveBeenCalledWith(
+      { assetId: ASSET_ID, status: "OPEN", branchId: "ALL" },
+      { enabled: true },
+    );
+    await userEvent.type(screen.getByLabelText("What has to be repaired?"), "Replace pads");
+    await userEvent.click(screen.getByRole("button", { name: /More details/ }));
+    await userEvent.click(screen.getByRole("radio", { name: "Brakes squeal on the descent" }));
+    // The approval limit is read against the cost: without one nothing is sent.
+    await userEvent.click(screen.getByRole("button", { name: "Create the work order" }));
+    expect(await screen.findByText("Expected cost: This field is required.")).toBeTruthy();
+    expect(client.seen).toHaveLength(0);
     await userEvent.type(screen.getByLabelText("Expected cost"), "85000");
     await userEvent.click(screen.getByRole("button", { name: "Create the work order" }));
 
@@ -206,10 +206,6 @@ describe("ReleaseForm on the override path", () => {
   });
 });
 
-function user() {
-  return userEvent.setup();
-}
-
 /** The odometer every form that touches a vehicle asks for (#755). */
 describe("the odometer on the workshop and problem forms", () => {
   // Trips off: the workshop still reads the odometer.
@@ -235,6 +231,7 @@ describe("the odometer on the workshop and problem forms", () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
     queryClient.setQueryData(assetDetailQueryKey(sessionIdentity.workspaceSlug, ASSET_ID), {
       id: ASSET_ID,
+      availability: { state: "AVAILABLE" },
       lastReading: { readingType: "ODOMETER", value: 101_200 },
     } as unknown as AssetDetail);
     return render(
@@ -255,7 +252,7 @@ describe("the odometer on the workshop and problem forms", () => {
       <CreateWorkOrderForm surface="panel" pinnedAssetId={ASSET_ID} client={client} onDismiss={vi.fn()} />,
     );
     expect(await screen.findByText("Last reading: 101,200 km")).toBeTruthy();
-    await userEvent.type(screen.getByLabelText("Description"), "Oil change");
+    await userEvent.type(screen.getByLabelText("What has to be repaired?"), "Oil change");
     await userEvent.type(screen.getByLabelText("Expected cost"), "0");
     await userEvent.type(screen.getByLabelText("Odometer"), "101500");
     await userEvent.click(screen.getByRole("button", { name: "Create the work order" }));

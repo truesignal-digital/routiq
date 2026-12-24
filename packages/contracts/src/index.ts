@@ -40,6 +40,7 @@ export * from "./commands/reverse-entry.js";
 export * from "./commands/lock-period.js";
 export * from "./reads/finance.js";
 export * from "./reads/finance-overview.js";
+export * from "./reads/finance-trace.js";
 export * from "./commands/update-approval-threshold.js";
 export * from "./commands/register-person.js";
 export * from "./commands/suppliers.js";

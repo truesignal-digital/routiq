@@ -41,9 +41,16 @@ export function nextStepSentences(t: TFunction, language: string | undefined, st
 /** The server decided the record on the spot: a decision foreseen for it is no longer to come. */
 const DECIDED: ReadonlySet<string> = new Set(["POSTED", "APPROVED", "COMPLETED"]);
 
-export function stepsLeft(steps: readonly NextStep[], outcome: Pick<CommandResult, "recordStatus">): NextStep[] {
+export function stepsLeft(
+  steps: readonly NextStep[],
+  outcome: Pick<CommandResult, "recordStatus" | "children">,
+): NextStep[] {
   const decided = outcome.recordStatus !== undefined && DECIDED.has(outcome.recordStatus);
-  return steps.filter((step) => !(decided && actOf(step.kind) === "decide"));
+  // The cost of a finished repair waits on its own, beside a record that is done.
+  const costWaits = (outcome.children ?? []).some((child) => child.status === "SUBMITTED");
+  return steps.filter(
+    (step) => !(decided && actOf(step.kind) === "decide" && !(costWaits && step.kind === "DECIDE_ENTRY")),
+  );
 }
 
 export const needsSomebodyElse = (steps: readonly NextStep[]) =>

@@ -47,6 +47,7 @@ export interface ExportWords {
     period: string;
     postingPeriod: (month: string) => string;
     economicMonth: (month: string) => string;
+    economicWindow: (from: string | null, to: string | null) => string;
     allTime: string;
     branch: string;
     allBranches: string;
@@ -127,6 +128,8 @@ const fr: ExportWords = {
     period: "Période",
     postingPeriod: (month) => `Période comptable : ${month}`,
     economicMonth: (month) => `Datées de ${month}`,
+    economicWindow: (from, to) =>
+      from === null ? `Datées jusqu'au ${to}` : to === null ? `Datées à partir du ${from}` : `Datées du ${from} au ${to}`,
     allTime: "Toutes les périodes",
     branch: "Agence",
     allBranches: "Toutes vos agences",
@@ -220,6 +223,8 @@ const en: ExportWords = {
     period: "Period",
     postingPeriod: (month) => `Posting period: ${month}`,
     economicMonth: (month) => `Dated ${month}`,
+    economicWindow: (from, to) =>
+      from === null ? `Dated up to ${to}` : to === null ? `Dated from ${from}` : `Dated ${from} to ${to}`,
     allTime: "All periods",
     branch: "Branch",
     allBranches: "All your branches",
@@ -265,6 +270,11 @@ const en: ExportWords = {
 };
 
 export const EXPORT_WORDS: Record<ExportLanguage, ExportWords> = { fr, en };
+
+/** "5 septembre 2026" for `2026-09-05`. */
+export function dayName(words: ExportWords, day: string): string {
+  return `${Number(day.slice(8, 10))} ${monthName(words, day.slice(0, 7))}`;
+}
 
 /** "septembre 2026" for `2026-09`. */
 export function monthName(words: ExportWords, month: string): string {

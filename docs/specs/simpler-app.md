@@ -66,7 +66,7 @@ repair". Choosing one shows its form in the same dialog, with a way back.
 
 - Core owns the list, its order, words, icons and roles
   (`apps/web/src/action/choices.ts`). A module names the choices it answers and
-  the form each opens in its manifest (`actionForms`), so a choice goes away with
+  the form each opens in its manifest (`actions`), so a choice goes away with
   its module.
 - The list is short: at most seven for a role, most used first.
 - It starts work and never decides it: approving stays on the to-do list and on

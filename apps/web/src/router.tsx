@@ -634,7 +634,7 @@ const maintenanceWorkOrdersRoute = createRoute({
   validateSearch: z.object({
     status: workOrderStatus.optional().catch(undefined),
     // A word, not `true`: the router reads a bare `true` as a boolean.
-    only: z.literal("open").optional().catch(undefined),
+    only: z.enum(["open", "to-approve"]).optional().catch(undefined),
   }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.maintenance().then((load) => load.maintenanceWorkOrders(args))),
@@ -976,6 +976,11 @@ export async function preloadScreens(busy: () => boolean = () => false): Promise
   for (const screen of [...AFTER_SIGN_IN, ...SCREENS_BY_USE]) {
     while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));
     await screen.preload();
+  }
+  const { actionForms } = await import("./modules/app-shell.js").catch(() => ({ actionForms: [] }));
+  for (const form of actionForms) {
+    while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));
+    await form.preload();
   }
   for (const loader of Object.values(LOADERS)) {
     while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));

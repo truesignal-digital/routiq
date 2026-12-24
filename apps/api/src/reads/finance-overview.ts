@@ -115,10 +115,10 @@ export function overviewSeriesMonths(today: string): string[] {
 }
 
 /** The entry's economic date inside `window`. */
-const within = (window: DateWindow): SQL =>
+export const within = (window: DateWindow): SQL =>
   and(gte(financialEntries.economicDate, window.from), lte(financialEntries.economicDate, window.to))!;
 
-const entryJoin = and(
+export const entryJoin = and(
   eq(financialEntries.workspaceId, financialPostings.workspaceId),
   eq(financialEntries.id, financialPostings.financialEntryId),
 );

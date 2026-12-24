@@ -1,3 +1,4 @@
+import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
 
 /**
@@ -18,4 +19,11 @@ export const purchasingManifest: WebModuleManifest = {
   historyKinds: [],
   fields: [],
   pageTabs: ["stock.orders"],
+  actions: {
+    "order-items": {
+      form: lazyScreen(() => import("../../purchasing/PurchaseOrderForm.js"), "PurchaseOrderForm"),
+      // One line per item, each with its quantity and price.
+      width: "line-items",
+    },
+  },
 };

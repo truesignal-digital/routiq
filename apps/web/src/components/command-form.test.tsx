@@ -7,6 +7,8 @@ import { i18n } from "../i18n/index.js";
 import {
   CommandForm,
   FormDialog,
+  FormDialogHeader,
+  FormHostBack,
   formDialogClassName,
   PinnedField,
   ReasonField,
@@ -71,6 +73,51 @@ describe("CommandForm in its host's dialog", () => {
       within(panel).getByRole("button", { name: "Back to WO-00ab12 · Brake pads" }),
     );
     expect(onBack).toHaveBeenCalledOnce();
+  });
+
+  it("leads back to the step it was chosen from on every size, asking first once something is typed", async () => {
+    const user = userEvent.setup();
+    const onBack = vi.fn();
+    inPanel(
+      <FormHostBack back={{ label: "Action", onBack }}>
+        <CommandForm surface="panel" title="Complete work" {...base({})}>
+          {field}
+        </CommandForm>
+      </FormHostBack>,
+    );
+
+    const back = screen.getByRole("button", { name: "Back to Action" });
+    expect(back.classList.contains("md:hidden")).toBe(false);
+    await user.type(screen.getByRole("textbox", { name: "Summary" }), "Pads");
+    await user.click(back);
+    expect(onBack).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(onBack).toHaveBeenCalledOnce();
+  });
+
+  it("drops that way back once saved, and in a form opened over it", () => {
+    const host = (children: ReactNode) => (
+      <FormHostBack back={{ label: "Action", onBack: vi.fn() }}>{children}</FormHostBack>
+    );
+    inPanel(
+      host(
+        <CommandForm surface="panel" title="Complete work" {...base({ done: { title: "Saved", body: "Done." } })}>
+          {field}
+        </CommandForm>,
+      ),
+    );
+    expect(screen.queryByRole("button", { name: "Back to Action" })).toBeNull();
+    cleanup();
+
+    render(
+      host(
+        <FormDialog onClose={vi.fn()}>
+          <FormDialogHeader title="New item" />
+        </FormDialog>,
+      ),
+    );
+    expect(screen.getByRole("dialog", { name: "New item" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Back to Action" })).toBeNull();
   });
 
   it("submits from the sticky footer, and only once the form is ready", async () => {

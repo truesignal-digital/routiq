@@ -44,4 +44,6 @@ export const activitiesManifest: WebModuleManifest = {
   historyKinds: ["TRIPS"],
   fields: ["entry.tripLink", "vehicle.lastTrip"],
   pageTabs: [],
+  // A trip is a long form, so it keeps its page.
+  actions: { trip: { to: "/activities/record", needs: ["ASSETS"] } },
 };

@@ -54,6 +54,7 @@ describe("module pages open on Overview, and old filtered links keep working", (
     ["/assets/documents?expiry=DUE_30", { expiry: "DUE_30" }],
     ["/activities/list?missing=fuel", { missing: "fuel" }],
     ["/maintenance/work-orders?only=open", { only: "open" }],
+    ["/maintenance/work-orders?only=to-approve", { only: "to-approve" }],
   ] as const)("keeps a tile's filter on %s", async (path, search) => {
     const location = await land(path);
     expect(location.pathname).toBe(path.split("?")[0]);

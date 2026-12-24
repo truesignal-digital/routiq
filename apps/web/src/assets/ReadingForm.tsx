@@ -10,13 +10,13 @@ import { ChoiceField, ReadingField } from "@/components/form/fields.js";
 import { FormLayout, FormOptional } from "@/components/form/form-layout.js";
 import { VehicleField } from "@/components/form/search-field.js";
 import { useCommandForm, type CommandFormSent } from "@/components/use-command-form.js";
-import { PinnedAssetField } from "../assets/PinnedAssetField.js";
-import { useChosenAsset } from "../assets/useChosenAsset.js";
+import { PinnedAssetField } from "./PinnedAssetField.js";
+import { useChosenAsset } from "./useChosenAsset.js";
 import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent } from "../commands/intent.js";
-import { localToIso, nowLocal } from "./local-time.js";
-import { READING_TYPES } from "./sheet/form.js";
+import { localToIso, nowLocal } from "../lib/local-time.js";
+import { READING_TYPES } from "./readings.js";
 
 type ReadingPayload = z.infer<typeof recordMeterReadingPayload>;
 type ReadingType = (typeof READING_TYPES)[number];

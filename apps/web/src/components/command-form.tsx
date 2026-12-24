@@ -64,6 +64,17 @@ export interface CommandFormBack {
   onBack: () => void
 }
 
+const HostBackContext = createContext<CommandFormBack | undefined>(undefined)
+
+/**
+ * A step before the form, inside the same `FormDialog`: the list it was chosen
+ * from. That step is gone from the screen on every size, so its way back shows
+ * on every size, unlike a form's own `back`.
+ */
+export function FormHostBack({ back, children }: { back: CommandFormBack | undefined; children: ReactNode }) {
+  return <HostBackContext.Provider value={back}>{children}</HostBackContext.Provider>
+}
+
 /** A field the last submit left invalid, for the summary above the form. */
 export interface FormIssue {
   name: string
@@ -355,10 +366,33 @@ export function FormDialog({
         side={isMobile ? "bottom" : "center"}
         className={cn(formDialogClassName(width), className)}
       >
-        <DiscardGuardScope guard={guard}>{children}</DiscardGuardScope>
+        {/* A form opened over another one goes back to nothing of the first one's host. */}
+        <FormHostBack back={undefined}>
+          <DiscardGuardScope guard={guard}>{children}</DiscardGuardScope>
+        </FormHostBack>
         {dialog}
       </SheetContent>
     </Sheet>
+  )
+}
+
+/** The way back from a form, asking first when something was typed. */
+function BackButton({ back, className }: { back: CommandFormBack; className?: string | undefined }) {
+  const { t } = useTranslation()
+  const goBack = useGuardedDismiss(back.onBack)
+  return (
+    <button
+      type="button"
+      onClick={goBack}
+      aria-label={t("commandForm.backTo", { record: back.label })}
+      className={cn(
+        "mb-3 flex max-w-full items-center gap-1.5 rounded-md py-0.5 text-left text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+        className,
+      )}
+    >
+      <ArrowLeft className="size-4 shrink-0" aria-hidden />
+      <span className="truncate font-medium">{back.label}</span>
+    </button>
   )
 }
 
@@ -370,8 +404,10 @@ export function FormDialogHeader({
   title: ReactNode
   description?: ReactNode | undefined
 }) {
+  const hostBack = useContext(HostBackContext)
   return (
     <div className="shrink-0 border-b px-4 pt-3 pb-4 pr-12">
+      {hostBack !== undefined && <BackButton back={hostBack} />}
       <SheetTitle className="text-lg leading-snug font-semibold">{title}</SheetTitle>
       {description !== undefined && (
         <SheetDescription className="mt-1">{description}</SheetDescription>
@@ -410,9 +446,9 @@ export function FormDialogFooter({ children }: { children: ReactNode }) {
   )
 }
 
-/** A header with the phone's way back, then the fields and a fixed footer. */
+/** A header with the way back, then the fields and a fixed footer. */
 function CommandFormFrame(props: CommandFormProps) {
-  const { t } = useTranslation()
+  const hostBack = useContext(HostBackContext)
 
   return (
     <>
@@ -422,16 +458,11 @@ function CommandFormFrame(props: CommandFormProps) {
           props.kind === undefined ? "px-4 pt-3 pb-4" : "py-4 pl-[18px]",
         )}
       >
-        {props.back !== undefined && (
-          <button
-            type="button"
-            onClick={props.back.onBack}
-            aria-label={t("commandForm.backTo", { record: props.back.label })}
-            className="mb-3 flex max-w-full items-center gap-1.5 rounded-md md:hidden py-0.5 text-left text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <ArrowLeft className="size-4 shrink-0" aria-hidden />
-            <span className="truncate font-medium">{props.back.label}</span>
-          </button>
+        {props.back !== undefined ? (
+          <BackButton back={props.back} className="md:hidden" />
+        ) : (
+          // Once saved there is nothing to choose again: Close is the one way on.
+          hostBack !== undefined && props.done === undefined && <BackButton back={hostBack} />
         )}
         <SheetTitle className="text-lg leading-snug font-semibold">
           {props.title}
