@@ -15,51 +15,19 @@
   },
   "home": {
     "title": "Tableau de bord",
-    "loadFailed": "Impossible de charger le tableau de bord. Veuillez réessayer.",
     "retry": "Réessayer",
     "empty": {
       "modulesOff": "L'accueil n'a rien à afficher : les modules qui le remplissent sont désactivés pour votre entreprise.",
       "modulesOffCompanyPages": "L'accueil n'a rien à afficher : les modules qui le remplissent sont désactivés pour votre entreprise. Les pages Entreprise du menu restent disponibles."
     },
     "cards": {
-      "pendingApprovals": {
-        "title": "Approbations en attente",
-        "description": "{count, plural, =0 {Aucune écriture à décider} one {# écriture attend votre décision} other {# écritures attendent votre décision}}",
-        "outsideBranch": "{count, plural, one {+# en attente dans une autre agence} other {+# en attente dans d'autres agences}}"
-      },
       "assets": {
         "title": "Actifs en service",
         "description": "{count, plural, one {sur # actif enregistré} other {sur # actifs enregistrés}}"
-      },
-      "openPeriodExpense": {
-        "title": "Dépenses de la période"
-      },
-      "openPeriodRevenue": {
-        "title": "Recettes de la période"
-      },
-      "periodDescription": "Période ouverte {period}",
-      "noOpenPeriod": "Aucune période ouverte",
-      "financeUnavailable": "Non disponible pour votre rôle"
-    },
-    "chart": {
-      "title": "Dépenses et recettes",
-      "description": "Totaux comptabilisés par date économique",
-      "expense": "Dépenses",
-      "revenue": "Recettes",
-      "rangeLabel": "Période affichée",
-      "range": {
-        "7": "7 jours",
-        "30": "30 jours",
-        "90": "3 mois"
-      },
-      "empty": "Rien de comptabilisé sur cette période."
+      }
     },
     "recent": {
-      "title": "Écritures récentes",
-      "viewAll": "Voir toutes les écritures",
-      "loading": "Chargement…",
-      "loadFailed": "Impossible de charger les écritures. Veuillez réessayer.",
-      "empty": "Aucune écriture pour cette agence."
+      "loadFailed": "Impossible de charger les écritures. Veuillez réessayer."
     },
     "loading": "Chargement…"
   },
@@ -648,20 +616,20 @@
         "reversed": "Écriture annulée",
         "locked": "Période verrouillée",
         "reopened": "Période rouverte",
-        "posted": "Écriture enregistrée et comptabilisée",
+        "posted": "Écriture enregistrée et comptée",
         "submitted": "Écriture envoyée pour approbation",
         "recorded": "Écriture enregistrée",
-        "updated": "Écriture modifiée, toujours en attente d'approbation",
-        "updatedPosted": "Écriture modifiée et comptabilisée",
+        "updated": "Écriture modifiée, toujours à approuver",
+        "updatedPosted": "Écriture modifiée et comptée",
         "dashboardSaved": "Tableau « {name} » enregistré",
         "dashboardRemoved": "Tableau « {name} » supprimé",
         "exported": "Fichier Excel téléchargé : {fileName}"
       },
       "warnings": {
         "generic": "L'action est terminée avec un avertissement ({code}).",
-        "EVIDENCE_MISSING": "Joignez le justificatif dès que vous l'avez.",
-        "LATE_POSTING": "Le mois de cette date est verrouillé : l'écriture a été comptabilisée dans le mois en cours. Elle garde sa propre date.",
-        "PERIOD_HAS_SUBMITTED_ENTRIES": "Cette période contient des écritures en attente d'approbation."
+        "EVIDENCE_MISSING": "Joignez le reçu dès que vous l'avez.",
+        "LATE_POSTING": "Le mois de cette date est verrouillé : l'écriture compte dans le mois en cours. Elle garde sa propre date.",
+        "PERIOD_HAS_SUBMITTED_ENTRIES": "Ce mois contient des écritures à approuver."
       },
       "errors": {
         "generic": "L'action a échoué. Veuillez réessayer. ({code})",
@@ -676,13 +644,8 @@
       "record": "Saisie"
     },
     "money": {
-      "tiles": {
-        "waitingHint": "{amount} · la plus ancienne {age}",
-        "missing": "Justificatif manquant",
-        "missingHint": "Le plus ancien : {date}"
-      },
       "lens": {
-        "missing": "Justificatif manquant",
+        "missing": "Reçu manquant",
         "clear": "Retirer le filtre : {name}"
       }
     },
@@ -704,7 +667,6 @@
       },
       "economicDateLabel": "Date",
       "descriptionLabel": "Description",
-      "descriptionPlaceholder": "Détails de l'écriture…",
       "lateCostReasonLabel": "Raison",
       "lateCostReasonPlaceholder": "Facture reçue après clôture",
       "lateCostHint": "Ces travaux sont terminés : la facture passe en validation, quel que soit son montant.",
@@ -713,7 +675,7 @@
       "paymentRefLabel": "Référence de paiement",
       "paymentRefPlaceholder": "N° de reçu, N° de virement…",
       "assetLabel": "Actif",
-      "evidenceLabel": "Justificatif (optionnel)",
+      "evidenceLabel": "Reçu (optionnel)",
       "branchLabel": "Agence",
       "chooseBranch": "Choisir une agence…",
       "branchesFailed": "Impossible de charger les agences. Actualisez cette page.",
@@ -734,8 +696,8 @@
       "ownEmpty": "Vous n'avez saisi aucune écriture. Celles que vous saisirez apparaîtront ici.",
       "loadMore": "Charger plus",
       "status": {
-        "SUBMITTED": "En attente d'examen",
-        "POSTED": "Comptabilisée",
+        "SUBMITTED": "À approuver",
+        "POSTED": "Comptée",
         "REJECTED": "Rejetée",
         "REVERSED": "Annulée"
       },
@@ -748,17 +710,17 @@
         "category": "Catégorie",
         "amount": "Montant",
         "amountKind": "{kind, select, REVENUE {Recette} REVENUE_REVERSAL {Annulation de recette} EXPENSE_REVERSAL {Annulation de dépense} other {Dépense}}",
-        "date": "Date comptable",
-        "postingDate": "Date de comptabilisation",
-        "counterparty": "Tiers",
+        "date": "Date",
+        "postingDate": "Comptée le",
+        "counterparty": "Payé à / reçu de",
         "linkedTo": "Rattachée à",
         "workOrderLink": "Ordre de travail {ref} : {title}",
         "tripLink": "Activité {number}",
         "paymentMethod": "Moyen de paiement",
         "description": "Description",
-        "paymentReference": "Référence de paiement",
+        "paymentReference": "N° de reçu ou de virement",
         "sourceReference": "Référence source",
-        "postings": "Lignes de débit/crédit",
+        "postings": "Répartition",
         "asset": "Actif",
         "postingAmount": "Montant",
         "reversalChain": "Annulation",
@@ -766,14 +728,14 @@
         "reversesEntry": "Annulation de l'écriture {number}",
         "reversedByEntry": "Annulée par l'écriture {number}",
         "rejectedReason": "Motif du rejet",
-        "latePosting": "Comptabilisation tardive",
+        "latePosting": "Comptée un autre mois",
         "breadcrumb": "Écriture",
         "editAction": "Modifier",
-        "receipt": "Justificatif",
+        "receipt": "Reçu",
         "noReceiptFile": "Aucun fichier sur cette écriture.",
         "evidence": {
           "SUPPLIED": "Reçu joint",
-          "PAYMENT_REFERENCE": "Référence de paiement",
+          "PAYMENT_REFERENCE": "N° de reçu ou de virement",
           "NOT_EXPECTED": "Reçu non requis",
           "NOT_SUPPLIED": "Sans reçu"
         },
@@ -783,9 +745,9 @@
         },
         "cancellationReason": "Motif",
         "statusBlock": {
-          "waiting": "En attente d'approbation",
-          "waitingYou": "En attente de votre approbation",
-          "waitingFollow": "{approver, select, DIRECTION_APPROVES {La Direction décide.} FINANCE_PEER_APPROVES {Un autre membre des Finances ou la Direction décide.} other {Les Finances décident.}} D'ici là, elle n'entre pas dans les totaux comptabilisés.",
+          "waiting": "À approuver",
+          "waitingYou": "À approuver par vous",
+          "waitingFollow": "{approver, select, DIRECTION_APPROVES {La Direction décide.} FINANCE_PEER_APPROVES {Un autre membre des Finances ou la Direction décide.} other {Les Finances décident.}} D'ici là, elle n'est pas comptée.",
           "rejected": "Rejetée",
           "rejectedFollow": "Elle reste dans l'historique et n'est jamais comptée.",
           "rejectedReason": "Motif : « {reason} ». Elle reste dans l'historique et n'est jamais comptée.",
@@ -798,7 +760,7 @@
         "sections": {
           "what": "Quoi",
           "howMuch": "Qui et combien",
-          "proof": "Justificatif"
+          "proof": "Reçu"
         },
         "truck": "Véhicule",
         "recordedByLabel": "Saisie par",
@@ -807,17 +769,18 @@
         "fileCount": "{count, plural, =0 {Aucun fichier} one {# fichier} other {# fichiers}}",
         "cancellationNoReceipt": "Le reçu est sur l'écriture annulée.",
         "kind": "Nature",
-        "counted": "Dans les totaux comptabilisés",
+        "counted": "Dans les totaux",
         "countedWhen": "{status, select, SUBMITTED {Après approbation} POSTED {Oui} REVERSED {Oui, avec son annulation} other {Jamais}}",
         "month": "Mois comptable",
-        "notPosted": "Non comptabilisée",
+        "notPosted": "Pas comptée",
         "notLinked": "Liée à aucune autre fiche.",
         "tabs": {
           "receipt": "Reçu"
-        }
+        },
+        "whatFor": "Pour quoi"
       },
       "viewer": {
-        "description": "Date comptable {date}",
+        "description": "{date}",
         "fullScreen": "Ouvrir en plein écran"
       },
       "reversal": {
@@ -835,7 +798,7 @@
       },
       "filters": {
         "status": "Statut",
-        "ledger": "Comptabilisées et annulées",
+        "ledger": "Comptées et annulées",
         "date": "Date",
         "asset": "Actif",
         "assetOption": "{code} — {name}",
@@ -843,7 +806,8 @@
         "supplier": "Fournisseur : {name}",
         "oneSupplier": "Un fournisseur",
         "category": "Catégorie : {name}",
-        "oneCategory": "Une catégorie"
+        "oneCategory": "Une catégorie",
+        "mine": "Saisies par moi"
       },
       "events": {
         "cancelledIn": "Annulée en {month}",
@@ -865,18 +829,18 @@
       "loading": "Chargement…",
       "loadFailed": "Impossible de charger les approbations. Réessayez.",
       "retry": "Réessayer",
-      "empty": "Aucune écriture en attente d'approbation.",
+      "empty": "Rien à approuver.",
       "columns": {
         "branch": "Agence",
-        "submittedAt": "Soumis le",
+        "submittedAt": "Saisie le",
         "decision": "Décision"
       },
       "filters": {
         "branch": "Agence",
         "allBranches": "Toutes mes agences"
       },
-      "branchEmpty": "Aucune écriture en attente pour {branch}.",
-      "outsideBranch": "{count, plural, one {+# en attente dans une autre agence} other {+# en attente dans d'autres agences}}",
+      "branchEmpty": "Rien à approuver pour {branch}.",
+      "outsideBranch": "{count, plural, one {+# à approuver dans une autre agence} other {+# à approuver dans d'autres agences}}",
       "noteLabel": "Remarque",
       "optional": "(optionnel)",
       "notePlaceholder": "Ajoutez une remarque…",
@@ -887,12 +851,11 @@
       "rejected": "Écriture rejetée",
       "warningsLabel": "Avis",
       "done": "Fermer",
-      "noReceipt": "pas de justificatif",
+      "noReceipt": "Pas de reçu",
       "decideRow": "{action} {number}"
     },
     "periods": {
       "title": "Mois comptables",
-      "lead": "Chaque mois reçoit des écritures jusqu’à ce que la finance le clôture. Une écriture datée d’un mois verrouillé va dans le mois en cours ; si celui-ci est aussi verrouillé, elle attend que la Direction le rouvre.",
       "columns": {
         "period": "Période",
         "status": "Statut",
@@ -906,16 +869,16 @@
       "statusOpen": "Ouverte",
       "statusLocked": "Verrouillée depuis le {date}",
       "entryCount": "{count, plural, one {# écriture} other {# écritures}}",
-      "lockExplanation": "Les écritures déjà comptabilisées dans ce mois ne pourront plus changer. Une écriture tardive datée de ce mois sera comptabilisée dans le mois en cours et gardera sa date.",
-      "lockCurrentExplanation": "Les écritures déjà comptabilisées dans ce mois ne pourront plus changer, et les écritures datées de ce mois ne pourront pas être comptabilisées avant sa réouverture.",
-      "reopenExplanation": "Le mois reçoit de nouveau des écritures : celles qui attendaient peuvent être approuvées, et les écritures comptabilisées peuvent être annulées.",
+      "lockExplanation": "Les écritures déjà comptées dans ce mois ne pourront plus changer. Une écriture en retard datée de ce mois comptera dans le mois en cours et gardera sa date.",
+      "lockCurrentExplanation": "Les écritures déjà comptées dans ce mois ne pourront plus changer, et les écritures datées de ce mois ne pourront pas être comptées avant sa réouverture.",
+      "reopenExplanation": "Le mois reçoit de nouveau des écritures : celles qui attendaient peuvent être approuvées, et les écritures comptées peuvent être annulées.",
       "reasonLabel": "Motif de la réouverture",
       "reasonPlaceholder": "Expliquez pourquoi cette période doit être rouverte…",
       "cancel": "Annuler",
       "locked": "Période verrouillée",
       "reopened": "Période rouverte",
       "warningsLabel": "Avis",
-      "warningSubmittedEntries": "Cette période contient des écritures en attente d'approbation.",
+      "warningSubmittedEntries": "Ce mois contient des écritures à approuver.",
       "done": "Fermer"
     },
     "edit": {
@@ -936,7 +899,6 @@
       }
     },
     "overview": {
-      "loadFailed": "Impossible de charger la vue d'ensemble. Réessayez.",
       "range": {
         "label": "Période",
         "month": "Ce mois",
@@ -953,67 +915,12 @@
       },
       "scope": "{branch} · situation au {time}",
       "change": {
-        "moved": "{arrow} {change} vs {period}",
-        "same": "Comme {period}",
-        "nothingPosted": "Rien de comptabilisé",
-        "nothingBefore": "Rien de comptabilisé pour {period}"
-      },
-      "tiles": {
-        "expenses": "Dépenses",
-        "revenue": "Recettes",
-        "approve": "À approuver",
-        "monthClose": "Clôture de {month}"
-      },
-      "counted": {
-        "posted": "Compté ({period}) : {count, plural, one {# écriture comptabilisée} other {# écritures comptabilisées}}.",
-        "waiting": "Non compté : {count, plural, one {# écriture de la période attend} other {# écritures de la période attendent}} une approbation ({amount}).",
-        "missingReceipt": "{count, plural, one {# écriture de la période n’a} other {# écritures de la période n’ont}} pas de justificatif.",
-        "openTrips": "{count, plural, one {# activité est encore ouverte} other {# activités sont encore ouvertes}} : leur argent peut encore arriver.",
-        "otherCurrency": "{count, plural, one {# écriture dans une autre devise est laissée} other {# écritures dans une autre devise sont laissées}} de côté."
-      },
-      "categories": {
-        "title": "Dépenses par catégorie",
-        "question": "Où les dépenses ont-elles changé ?",
-        "description": "Où les dépenses ont-elles changé ? {period} (barre) face à {comparison} (repère).",
-        "versus": "vs {amount}",
-        "other": "{count, plural, one {# autre catégorie} other {# autres catégories}}",
-        "empty": "Aucune dépense sur les deux périodes.",
-        "open": "Ouvrir les écritures"
-      },
-      "todo": {
-        "title": "À faire",
-        "empty": "Rien ne vous attend.",
-        "approve": "{count, plural, one {# écriture attend} other {# écritures attendent}} votre approbation",
-        "missing": "{count, plural, one {# écriture n’a} other {# écritures n’ont}} pas de justificatif",
-        "openApprove": "Ouvrir À approuver",
-        "openEntries": "Ouvrir dans les écritures",
-        "review": "Vérifier",
-        "closeMonth": "Clôturer {month}"
-      },
-      "monthClose": {
-        "locked": "Verrouillé",
-        "open": "Ouvert",
-        "none": "Aucune écriture",
-        "earlier": "Avant, non clôturés : {months}",
-        "earlierMany": "{count} mois précédents non clôturés"
+        "nothingPosted": "Rien de compté"
       },
       "fuel": {
-        "title": "Carburant par km et par véhicule",
-        "question": "Un véhicule dépense-t-il plus de carburant qu'il ne devrait ? {period}, {currency} par km. Ligne = médiane de la flotte.",
-        "questionShort": "Un véhicule dépense-t-il plus de carburant qu'il ne devrait ?",
-        "median": "Médiane de la flotte {amount}",
-        "above": "Au-dessus de la médiane de la flotte",
-        "detailAbove": "{percent} au-dessus de la médiane · {tally}",
-        "valueHeader": "Carburant par km",
-        "more": "{count, plural, one {# véhicule de plus} other {# véhicules de plus}}",
-        "basis": "Dépenses de carburant ÷ km des étapes ou du compteur.",
         "notCounted": {
-          "kmUnknown": "Non comptés : {count, plural, one {# véhicule dont les km ne sont pas connus} other {# véhicules dont les km ne sont pas connus}}.",
-          "noKm": "Non comptés : {count, plural, one {# véhicule sans km sur la période} other {# véhicules sans km sur la période}}.",
-          "noFuel": "Non comptés : {count, plural, one {# véhicule sans carburant enregistré} other {# véhicules sans carburant enregistré}}."
-        },
-        "empty": "Aucun véhicule n'a à la fois des km et du carburant enregistrés sur la période.",
-        "open": "Voir tous les véhicules"
+          "kmUnknown": "Non comptés : {count, plural, one {# véhicule dont les km ne sont pas connus} other {# véhicules dont les km ne sont pas connus}}."
+        }
       }
     },
     "export": {
@@ -1027,7 +934,7 @@
       "monthNext": "Mois suivant",
       "loading": "Chargement des dépenses par fournisseur…",
       "loadFailed": "Impossible de charger les dépenses par fournisseur. Veuillez réessayer.",
-      "empty": "Aucune dépense comptabilisée ce mois-ci.",
+      "empty": "Aucune dépense comptée ce mois-ci.",
       "total": "Total",
       "notLinked": "Sans fournisseur de la liste",
       "notLinkedHint": "Bénéficiaire saisi à la main ou laissé vide",
@@ -4158,7 +4065,7 @@
         "release": "En attente de la remise en service par un responsable.",
         "otherSafetyIssue": "En attente de la clôture {count, plural, one {d'un autre problème critique : « {description} ».} other {de # autres problèmes critiques, dont « {description} ».}}",
         "planning": "En attente d'un ordre de travail de l'atelier.",
-        "entryReview": "En attente d'examen par {approver, select, DIRECTION_APPROVES {la Direction} FINANCE_PEER_APPROVES {un autre membre de la Finance ou la Direction} FINANCE_APPROVES {la Finance} other {un approbateur}}. D'ici là, elle n'est pas comptée dans le comptabilisé.",
+        "entryReview": "À approuver par {approver, select, DIRECTION_APPROVES {la Direction} FINANCE_PEER_APPROVES {un autre membre de la Finance ou la Direction} FINANCE_APPROVES {la Finance} other {un approbateur}}. D'ici là, elle n'est pas comptée.",
         "entryReceipt": "En attente du reçu de {name}.",
         "documentRenewal": "En attente du renouvellement par l'exploitation."
       },
@@ -4379,55 +4286,10 @@
   },
   "dashboard": {
     "loadFailed": "Impossible de charger les chiffres du tableau de bord. Réessayez.",
-    "openTab": "Ouvrir l’onglet",
     "tabs": {
-      "label": "Sections du tableau de bord",
-      "overview": "Vue d’ensemble",
       "todo": "À faire",
       "vehicles": "Bénéfice par véhicule",
-      "branches": "Bénéfice par agence",
-      "todoCount": "{count, plural, one {# chose attend} other {# choses attendent}}"
-    },
-    "switcher": {
-      "label": "Tableau de bord affiché",
-      "company": "Entreprise",
-      "money": "Finances",
-      "fleet": "Flotte"
-    },
-    "tiles": {
-      "revenue": "Recettes",
-      "expenses": "Dépenses",
-      "vehicleCosts": "Coûts des véhicules",
-      "companyCosts": "Frais généraux",
-      "canDrive": "Véhicules disponibles",
-      "canDriveValue": "{count} sur {total}",
-      "cannotDrive": "{count, plural, one {# ne peut pas rouler aujourd’hui} other {# ne peuvent pas rouler aujourd’hui}}",
-      "allCanDrive": "Tous les véhicules de la flotte peuvent rouler",
-      "profitHint": "{change} · {share} des recettes",
-      "noneInFleet": "Aucun véhicule dans la flotte pour l’instant",
-      "costPerKm": "Coût par km",
-      "perKmUnit": "{unit}/km",
-      "costPerKmInfo": "Dépenses enregistrées sur les véhicules ÷ leurs km, sur {count, plural, one {le # véhicule} other {les # véhicules}} dont les km et les dépenses sont connus.",
-      "revenueInfo": "Écritures de recettes comptabilisées, datées de la période. Celles qui attendent une approbation n’y sont pas.",
-      "expensesInfo": "Écritures de dépenses comptabilisées, datées de la période. Celles qui attendent une approbation n’y sont pas.",
-      "profitInfo": "Recettes comptabilisées moins dépenses comptabilisées. Les impôts et les remboursements d’emprunt n’y sont pas.",
-      "vehicleCostsInfo": "Dépenses enregistrées sur les véhicules, avec les pièces prises au magasin pour eux.",
-      "companyCostsInfo": "Dépenses enregistrées sans véhicule : loyer, personnel de bureau, achats de stock."
-    },
-    "counted": {
-      "profitMeans": "Bénéfice = recettes − dépenses enregistrées dans ROUTIQ ; les impôts et les remboursements d’emprunt n’y sont pas.",
-      "postedAndTrips": "Compté ({period}) : {count, plural, one {# écriture comptabilisée} other {# écritures comptabilisées}} et {closed, plural, one {# activité clôturée} other {# activités clôturées}}."
-    },
-    "bridge": {
-      "title": "Ce qui a changé le bénéfice",
-      "revenue": "Recettes",
-      "otherCategories": "{count, plural, one {# autre catégorie} other {# autres catégories}}",
-      "noCategory": "Dépenses sans catégorie",
-      "raised": "A augmenté le bénéfice",
-      "lowered": "A diminué le bénéfice"
-    },
-    "categories": {
-      "title": "Ce qui a changé les dépenses"
+      "branches": "Bénéfice par agence"
     },
     "chart": {
       "table": "Tableau",
@@ -4435,68 +4297,66 @@
     },
     "todo": {
       "title": "À faire",
-      "description": "Classé par sécurité, puis par montant · toutes vos agences",
       "empty": "Rien ne vous attend.",
       "loadFailed": "Impossible de charger vos tâches. Réessayez.",
       "seeAll": "Tout voir ({count})",
       "more": "Les {shown} premières sur {count}.",
       "rows": {
         "VEHICLE_GROUNDED": {
-          "title": "{asset} immobilisé depuis le {since}",
-          "detail": "Immobilisé {days, plural, =0 {aujourd’hui} one {depuis # jour} other {depuis # jours}} · aucun ordre de travail",
-          "detailPlanned": "Immobilisé {days, plural, =0 {aujourd’hui} one {depuis # jour} other {depuis # jours}} · un ordre de travail est prévu",
-          "detailReady": "Immobilisé {days, plural, =0 {aujourd’hui} one {depuis # jour} other {depuis # jours}} · réparé, attend sa remise en service",
-          "action": "Ouvrir"
+          "title": "{asset} est à l’arrêt",
+          "detail": "Depuis le {since} · aucune réparation prévue",
+          "detailPlanned": "Depuis le {since} · réparation prévue",
+          "detailReady": "Depuis le {since} · réparé",
+          "action": "Planifier la réparation",
+          "actionPlanned": "Voir la réparation",
+          "actionReady": "Remettre en route"
         },
         "ISSUE_UNPLANNED": {
           "title": "{asset} : {description}",
-          "titleSafety": "{asset}, sécurité : {description}",
-          "detail": "Signalé le {since} · aucun ordre de travail ne le couvre",
+          "titleSafety": "{asset} : {description}, empêche de rouler",
+          "detail": "Signalé le {since} · aucune réparation prévue",
           "action": "Planifier la réparation"
         },
         "DOCUMENT_EXPIRED": {
-          "title": "{asset} : {type}, date d’expiration dépassée",
-          "detail": "Expiré le {date}",
-          "action": "Ouvrir"
+          "title": "{asset} : {type}, date dépassée",
+          "detail": "Depuis le {date}",
+          "action": "Renouveler"
         },
         "DOCUMENT_EXPIRING": {
-          "title": "{asset} : {type} expire {daysLeft, plural, =0 {dans moins d’un jour} one {dans # jour} other {dans # jours}}",
+          "title": "{asset} : {type}, à renouveler {daysLeft, plural, =0 {aujourd’hui} one {dans # jour} other {dans # jours}}",
           "detail": "Expire le {date}",
-          "action": "Ouvrir"
+          "action": "Renouveler"
         },
         "ENTRIES_AWAITING_APPROVAL": {
-          "title": "{count, plural, one {# dépense attend} other {# dépenses attendent}} votre approbation",
-          "detail": "{amount} · la plus ancienne depuis le {since}",
           "action": "Vérifier"
         },
         "ENTRIES_EVIDENCE_MISSING": {
-          "title": "{count, plural, one {# écriture n’a} other {# écritures n’ont}} pas de justificatif",
+          "title": "{count, plural, one {# écriture sans reçu} other {# écritures sans reçu}}",
           "detail": "{amount} · la plus ancienne depuis le {since}",
-          "action": "Ouvrir les écritures"
+          "action": "Ajouter les reçus"
         },
         "PERIOD_OPEN": {
-          "title": "Mois encore ouvert : {month}",
-          "detail": "{submitted, plural, =0 {Rien n’attend d’approbation} one {# écriture attend une approbation} other {# écritures attendent une approbation}} · {missing, plural, =0 {tous les justificatifs sont là} one {# justificatif manquant} other {# justificatifs manquants}}",
+          "title": "Mois à clôturer : {month}",
+          "detail": "{submitted, plural, =0 {Rien à approuver} one {# écriture à approuver} other {# écritures à approuver}} · {missing, plural, =0 {tous les reçus sont là} one {# reçu manquant} other {# reçus manquants}}",
           "action": "Clôturer le mois"
         },
         "FUEL_PER_KM_HIGH": {
           "title": "{asset} dépense {percent} de plus en carburant par km que la flotte",
           "detail": "{amount} par km · médiane de la flotte {median}",
-          "action": "Ouvrir le véhicule"
+          "action": "Vérifier le carburant"
         }
-      }
+      },
+      "oneToApprove": "{what} à approuver",
+      "toApprove": "{count, plural, one {# dépense à approuver} other {# dépenses à approuver}}",
+      "oneDetail": "{amount} · {since}",
+      "oneDetailPaidTo": "{amount} · {paidTo} · {since}",
+      "toApproveDetail": "{amount} · la plus ancienne : {what}, {since}",
+      "moreOnVehicle": "{count, plural, one {+ # autre chose à faire} other {+ # autres choses à faire}}",
+      "waitsFor": "Attend {who}",
+      "waitsForNobody": "Personne ne peut encore l’approuver",
+      "see": "Voir"
     },
     "vehicles": {
-      "title": {
-        "profit": "Bénéfice par véhicule",
-        "costs": "Coût par véhicule"
-      },
-      "description": {
-        "profit": "{period} · recettes et dépenses enregistrées sur chaque véhicule · pertes d’abord",
-        "costs": "{period} · dépenses enregistrées sur chaque véhicule · les plus coûteux d’abord"
-      },
-      "atALossTitle": "Véhicules en perte",
-      "noneAtALoss": "Aucun véhicule n’a fait de perte sur cette période.",
       "empty": "Aucun véhicule sur cette période.",
       "unavailable": "Les chiffres par véhicule demandent le module Véhicules.",
       "columns": {
@@ -4510,8 +4370,6 @@
       },
       "tripsCount": "{count, plural, one {# activité} other {# activités}}",
       "tripsWithoutKm": "{count, plural, one {# activité sans km} other {# activités sans km}}",
-      "lossDetail": "{count, plural, =0 {Aucune activité} one {# activité} other {# activités}} · {amount} dépensés",
-      "expensesOnly": "{amount} dépensés",
       "lines": {
         "allVehicles": "Bénéfice de tous les véhicules ({count})",
         "branchVehicles": "Bénéfice des véhicules de l’agence ({count})",
@@ -4526,37 +4384,15 @@
         "companyCostsPlus": "Frais généraux",
         "allExpenses": "Toutes les dépenses",
         "partsFromStore": "Pièces du magasin, pas une nouvelle dépense pour l’entreprise"
-      },
-      "onlyStoreParts": "Aucune recette ni dépense n’est encore comptabilisée sur cette période. Les véhicules montrent {amount} de pièces prises au magasin, ce qui n’est pas une nouvelle dépense pour l’entreprise.",
-      "storeParts": "Les dépenses des véhicules comprennent {amount} de pièces prises au magasin, ce qui n’est pas une nouvelle dépense pour l’entreprise."
-    },
-    "months": {
-      "title": {
-        "profit": "Recettes et dépenses par mois",
-        "costs": "Dépenses par mois"
-      },
-      "description": {
-        "profit": "Les recettes restent-elles au-dessus des dépenses ? 12 derniers mois clôturés, {currency}.",
-        "costs": "Les dépenses augmentent-elles ? 12 derniers mois clôturés, {currency}."
-      },
-      "revenue": "Recettes",
-      "expenses": "Dépenses",
-      "month": "Mois",
-      "open": "Ouvrir Argent"
+      }
     },
     "branches": {
       "title": {
         "profit": "Bénéfice des véhicules par agence",
         "costs": "Coûts des véhicules par agence"
       },
-      "description": {
-        "profit": "Les véhicules de quelle agence rapportent le plus ? {period}, {currency}.",
-        "costs": "Les véhicules de quelle agence coûtent le plus ? {period}, {currency}."
-      },
       "empty": "Aucune agence n’a de véhicule sur cette période.",
       "companyCostsNote": "Les frais généraux ({amount}) ne sont pas répartis par agence.",
-      "hover": "{count, plural, one {# véhicule} other {# véhicules}} · recettes {revenue} · dépenses {expenses}",
-      "hoverCosts": "{count, plural, one {# véhicule} other {# véhicules}} · dépenses {expenses}",
       "vehicleCount": "{count, plural, one {# véhicule} other {# véhicules}}",
       "columns": {
         "branch": "Agence",
@@ -4564,13 +4400,11 @@
         "revenue": "Recettes",
         "expenses": "Dépenses",
         "profit": "Bénéfice des véhicules"
-      },
-      "partsNote": "{amount} de pièces ont été prises au magasin et comptées sur les véhicules."
+      }
     },
     "comingUp": {
-      "title": "À venir",
-      "description": "{days} prochains jours · toutes vos agences",
-      "empty": "Rien n’arrive à échéance dans les {days} prochains jours.",
+      "title": "{days} prochains jours",
+      "empty": "Rien n’arrive à échéance.",
       "loadFailed": "Impossible de charger ce qui arrive. Réessayez.",
       "notCounted": {
         "SERVICE_DUE_BY_KM": "Les entretiens dus au kilométrage ne sont pas comptés : ROUTIQ n’enregistre pas encore les intervalles d’entretien."
@@ -4587,13 +4421,12 @@
       }
     },
     "editor": {
-      "edit": "Modifier le tableau",
+      "edit": "Modifier",
       "new": "Nouveau tableau",
       "title": "Éditeur de tableau de bord",
       "name": "Nom",
       "newName": "Mon tableau",
-      "copyName": "Mon tableau {name}",
-      "newHint": "Enregistré sur votre compte : vous le retrouverez sur tous vos appareils. Les tableaux tout prêts restent tels quels.",
+      "newHint": "Enregistré sur votre compte : vous le retrouverez sur tous vos appareils.",
       "cancel": "Annuler",
       "hint": "Faites glisser un widget par sa poignée pour le déplacer dans une ligne ou vers une autre ; une ligne en contient trois au plus. Faites glisser une ligne par sa poignée pour changer l'ordre.",
       "row": "Ligne {number}",
@@ -4621,12 +4454,12 @@
     },
     "widgets": {
       "summary": {
-        "title": "Résumé",
-        "description": "Recettes, dépenses et bénéfice, avec les chiffres de la flotte."
+        "title": "Résultat",
+        "description": "Bénéfice ou perte, et d’où il vient."
       },
       "why": {
-        "title": "Ce qui a changé le bénéfice",
-        "description": "Le résultat en mots, les raisons principales du changement et leurs écritures."
+        "title": "Où est allé l’argent",
+        "description": "Les plus grosses catégories de dépenses."
       },
       "todo": {
         "title": "À faire",
@@ -4649,62 +4482,56 @@
         "description": "Documents et entretiens dus dans les 14 prochains jours."
       }
     },
-    "why": {
-      "result": {
-        "profit": "{period} : {kind, select, loss {une perte de {amount}} even {ni bénéfice ni perte} other {un bénéfice de {amount}}}.",
-        "costs": "{period} : {amount} de dépenses."
-      },
-      "compared": {
-        "profit": "{direction, select, up {C’est {difference} de mieux que sur la période {comparison}} down {C’est {difference} de moins bien que sur la période {comparison}} other {C’est comme sur la période {comparison}}}, qui avait {kind, select, loss {une perte de {amount}} even {ni bénéfice ni perte} other {un bénéfice de {amount}}}.",
-        "costs": "{direction, select, up {C’est {difference} de plus que sur la période {comparison}} down {C’est {difference} de moins que sur la période {comparison}} other {C’est comme sur la période {comparison}}}, qui avait {amount} de dépenses."
-      },
-      "nothing": {
-        "profit": "Rien n’est comptabilisé sur la période {period} : pas de bénéfice ni de perte à montrer.",
-        "costs": "Rien n’est comptabilisé sur la période {period} : pas de dépenses à montrer."
-      },
-      "nothingBefore": "Rien n’est comptabilisé sur la période {comparison} : il n’y a rien à comparer.",
-      "before": {
-        "profit": "La période {comparison} avait {kind, select, loss {une perte de {amount}} even {ni bénéfice ni perte} other {un bénéfice de {amount}}}.",
-        "costs": "La période {comparison} avait {amount} de dépenses."
-      },
-      "reasons": "Raisons principales",
-      "madeOf": {
-        "profit": "De quoi le résultat est fait",
-        "costs": "Ce qui a été dépensé"
-      },
-      "smaller": "{count, plural, one {Et # changement plus petit, dans le calcul complet.} other {Et # changements plus petits, dans le calcul complet.}}",
-      "amounts": "{period} : {amount} · {comparison} : {before}",
-      "openMonth": {
-        "revenue": "Écritures de recettes, {month}",
-        "expenses": "Écritures de dépenses, {month}"
-      },
-      "openAll": {
-        "revenue": "Toutes les écritures de recettes",
-        "expenses": "Toutes les écritures de dépenses"
-      },
-      "stock": {
-        "title": {
-          "profit": "Mouvements de stock, non comptés dans le bénéfice",
-          "costs": "Mouvements de stock, non comptés dans les dépenses"
-        },
-        "partsOnVehicles": {
-          "label": "{direction, select, in {Pièces revenues des véhicules, moins pièces posées} other {Pièces posées sur les véhicules, moins retours}}",
-          "detail": "{direction, select, in {Retirées du coût des véhicules et revenues au magasin.} other {Ajoutées au coût des véhicules et retirées du magasin.}}",
-          "open": "{direction, select, in {Tous les retours} other {Tous les articles sortis}}"
-        },
-        "countDifferences": {
-          "label": "{direction, select, in {Pièces trouvées, moins pièces manquantes} other {Pièces manquantes, moins pièces trouvées}}",
-          "detail": "{direction, select, in {Le magasin contient plus que ce qui était enregistré. Aucune recette n’est comptée.} other {Le magasin contient moins que ce qui était enregistré. Aucune nouvelle dépense n’est comptée.}}",
-          "open": "Tous les ajustements. Les pertes de transfert sont sur l’ordre de transfert."
-        },
-        "receivedNotInvoiced": {
-          "label": "Reçu sur commande, sans facture enregistrée",
-          "detail": "Au magasin, pas encore dans les dépenses, à facturer.",
-          "open": "Toutes les réceptions"
-        }
-      },
-      "calculation": "Voir le calcul complet",
-      "smallerAmounts": "{count, plural, one {Voir # montant plus petit} other {Voir # montants plus petits}}"
+    "seeAll": "Tout voir",
+    "result": {
+      "title": "Résultat",
+      "noEntries": "Rien de compté sur cette période.",
+      "profitParts": "Recettes {revenue} − Dépenses {expenses}",
+      "costParts": "Véhicules {vehicles} + Frais généraux {company}",
+      "revenue": "Recettes {revenue}",
+      "before": "{period} : {result}",
+      "waiting": "Pas encore compté : {amount} à approuver.",
+      "missingReceipt": "{count, plural, one {# écriture sans reçu.} other {# écritures sans reçu.}}",
+      "openTrips": "{count, plural, one {# activité encore ouverte.} other {# activités encore ouvertes.}}",
+      "otherCurrency": "{count, plural, one {# écriture dans une autre monnaie, non comptée.} other {# écritures dans une autre monnaie, non comptées.}}"
+    },
+    "spending": {
+      "title": "Où est allé l’argent",
+      "empty": "Aucune dépense comptée sur cette période."
+    },
+    "trucks": {
+      "title": "Véhicules",
+      "canDrive": "{count} sur {total} {count, plural, one {peut rouler} other {peuvent rouler}}",
+      "empty": "Rien de compté sur un véhicule pour cette période.",
+      "others": "{count, plural, one {# autre véhicule} other {# autres véhicules}}",
+      "partsFromStore": "Moins {amount} de pièces du magasin, déjà payées"
+    },
+    "months": {
+      "title": "12 derniers mois",
+      "empty": "Aucun mois terminé avec des écritures."
+    },
+    "latest": {
+      "title": "Dernières dépenses",
+      "empty": "Aucune dépense sur cette période."
+    },
+    "mine": {
+      "trips": "Mes activités",
+      "tripsFailed": "Impossible de charger vos activités. Réessayez.",
+      "noTrips": "Aucune activité pour l’instant.",
+      "missingReceipts": "Mes reçus manquants",
+      "noMissingReceipts": "Tous vos reçus sont là.",
+      "entries": "Mes écritures",
+      "noEntries": "Vous n’avez encore rien enregistré."
+    },
+    "saved": {
+      "title": "Mes tableaux de bord",
+      "empty": "Aucun tableau de bord enregistré."
+    },
+    "profitPage": {
+      "profit": "Bénéfice",
+      "costs": "Dépenses",
+      "byVehicle": "Par véhicule",
+      "byBranch": "Par agence"
     }
   },
   "overview": {

@@ -47,6 +47,10 @@ export function isMoneyOverview(value: unknown): value is FinanceOverviewRespons
     isWindow(body.comparison) &&
     Array.isArray(body.changes) &&
     Array.isArray(body.expensesByCategory) &&
+    typeof body.topExpenses === "object" &&
+    body.topExpenses !== null &&
+    // Null when the reader may not see profit by vehicle.
+    typeof body.topVehicles === "object" &&
     typeof body.counted === "object" &&
     body.counted !== null &&
     typeof body.notCounted === "object" &&

@@ -61,6 +61,7 @@ function entry(id: string, number: string, submittedBy = SUBMITTER) {
     postingPeriodCode: null,
     isLatePosting: false,
     branchId: DLA.id,
+    assetCodes: [],
     counterpartyName: "Garage Akwa",
     paymentMethod: "CASH",
     estimateStatus: "ACTUAL",
@@ -280,7 +281,7 @@ describe("approvals queue: the entry opens in the record panel", () => {
     stubServer([entry(FIN_001.id, "FIN-001", approver.principalId)]);
     renderScreen();
 
-    expect(await screen.findByText(/awaiting approval/)).toBeTruthy();
+    expect(await screen.findByText("Nothing to approve for Douala.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "FIN-001" })).toBeNull();
   });
 
@@ -288,7 +289,7 @@ describe("approvals queue: the entry opens in the record panel", () => {
     stubServer([{ ...entry(FIN_001.id, "FIN-001"), directionDecides: true }]);
     renderScreen();
 
-    expect(await screen.findByText(/awaiting approval/)).toBeTruthy();
+    expect(await screen.findByText("Nothing to approve for Douala.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "FIN-001" })).toBeNull();
   });
 });
@@ -320,16 +321,16 @@ describe("approvals queue: economic date and submission date (#55)", () => {
   it.each([
     {
       locale: "en",
-      economicLabel: "Economic date",
+      economicLabel: "Date",
       economicDate: "29 Jul 2026",
-      submittedLabel: "Submitted",
+      submittedLabel: "Recorded on",
       submittedDate: "4 Oct 2026",
     },
     {
       locale: "fr-CM",
-      economicLabel: "Date comptable",
+      economicLabel: "Date",
       economicDate: "29 juil. 2026",
-      submittedLabel: "Soumis le",
+      submittedLabel: "Saisie le",
       submittedDate: "4 oct. 2026",
     },
   ])("shows each date under its own heading in $locale", async (viewer) => {

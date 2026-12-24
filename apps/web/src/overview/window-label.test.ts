@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { partialWindows, singleMonth, windowLabel } from "./window-label.js";
+import { partialWindows, windowLabel } from "./window-label.js";
 
 const december = { from: "2026-12-01", to: "2026-12-22" };
 const november = { from: "2026-11-01", to: "2026-11-22" };
@@ -26,12 +26,5 @@ describe("partialWindows", () => {
     expect(partialWindows({ from: "2026-09-01", to: "2026-11-30" }, { from: "2026-06-01", to: "2026-08-31" })).toBe("none");
     expect(partialWindows({ from: "2028-02-01", to: "2028-02-29" }, { from: "2028-01-01", to: "2028-01-31" })).toBe("none");
     expect(partialWindows({ from: "2028-02-01", to: "2028-02-28" }, { from: "2028-01-01", to: "2028-01-28" })).toBe("both");
-  });
-});
-
-describe("singleMonth", () => {
-  it("names the month of a window inside one month only", () => {
-    expect(singleMonth(december)).toBe("2026-12");
-    expect(singleMonth({ from: "2026-09-01", to: "2026-11-30" })).toBeUndefined();
   });
 });

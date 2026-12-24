@@ -9,6 +9,8 @@ export const entryVehicleFields = {
   evidence: { state: "NOT_SUPPLIED" as const, artifactCount: 0 },
   assetShareMinor: null,
   assetLinks: null,
+  description: null,
+  assetCodes: [] as string[],
   links: {
     activityId: null,
     activityNumber: null,

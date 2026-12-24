@@ -266,7 +266,7 @@ describe("finance record form", () => {
     await waitFor(() =>
       expect(mocks.toastAdd).toHaveBeenCalledWith({
         type: "success",
-        title: "Entry recorded and posted",
+        title: "Entry recorded and counted",
       }),
     );
     expect(mocks.navigate).toHaveBeenCalledWith({ to: "/finance/entries" });
@@ -346,7 +346,7 @@ describe("finance record form", () => {
         title: "Entry sent for approval",
         description:
           "Attach the receipt when you have it.\n" +
-          "The month of this date is locked, so the entry was posted in the current month. It keeps its own date.",
+          "The month of this date is locked, so the entry counts in the current month. It keeps its own date.",
       }),
     );
   });

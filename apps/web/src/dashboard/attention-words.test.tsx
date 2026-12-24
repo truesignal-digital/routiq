@@ -27,7 +27,7 @@ describe("To do words", () => {
     const item = todoItem(row, i18n.t.bind(i18n), "en");
     expect(item.title).toBe("VH007 spends 24% more on fuel per km than the fleet");
     expect(plain(String(item.detail))).toMatch(/^360 FCFA per km · fleet median 290 FCFA$/);
-    expect(item.action).toEqual({ label: "Open the vehicle", to: "/assets/a7" });
+    expect(item.action).toEqual({ label: "Check the fuel", to: "/assets/a7" });
   });
 
   it("never starts the open-month sentence with a lower-case French month", async () => {
@@ -38,11 +38,11 @@ describe("To do words", () => {
       asset: null,
       branchId: null,
       since: "2026-11-01T00:00:00.000Z",
-      params: { periodCode: "2026-10", submittedCount: 0, evidenceMissingCount: 1, olderOpenCount: 0, days: 11 },
+      params: { periodCode: "2026-10", submittedCount: 0, evidenceMissingCount: 1, olderOpenCount: 0 },
     };
     await i18n.changeLanguage("fr-CM");
-    expect(todoItem(row, i18n.t.bind(i18n), "fr-CM").title).toBe("Mois encore ouvert : octobre 2026");
+    expect(todoItem(row, i18n.t.bind(i18n), "fr-CM").title).toBe("Mois à clôturer : octobre 2026");
     await i18n.changeLanguage("en");
-    expect(todoItem(row, i18n.t.bind(i18n), "en").title).toBe("October 2026 is still open");
+    expect(todoItem(row, i18n.t.bind(i18n), "en").title).toBe("October 2026 is not closed");
   });
 });

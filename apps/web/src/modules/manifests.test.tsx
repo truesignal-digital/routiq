@@ -3,7 +3,7 @@ import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { MODULE_MANIFESTS, ROLES, type ModuleCode, type Role, type ToggleableModuleCode } from "@routiq/contracts";
 import { actionChoices } from "../action/choices.js";
-import { visibleDashboardCards, visibleHomePanels } from "../dashboard/cards.js";
+import { showsDashboardOverview, showsFleetCard } from "../dashboard/cards.js";
 import { visibleEntryLinks } from "../finance/EntryLinks.js";
 import { bottomBarPlaces } from "../shell/bottom-bar.js";
 import { visibleSections } from "../shell/sections.js";
@@ -55,7 +55,10 @@ function shown(role: Role, modules: ModuleCode[]): Array<[string, Owner]> {
     ...visibleSections(role, modules).map((row): [string, Owner] => [`sidebar ${row.key}`, own(row.module)]),
     ...bottomBarPlaces(role, modules).map((row): [string, Owner] => [`bar ${row.key}`, own(row.module)]),
     ...applicableCounts(role, modules).map((count): [string, Owner] => [`count ${count.key}`, count.module]),
-    ...[...visibleDashboardCards(role, modules), ...visibleHomePanels(role, modules)].map((key): [string, Owner] => [
+    ...[
+      ...(showsFleetCard(modules) ? ["assets"] : []),
+      ...(showsDashboardOverview(role, modules) ? ["overview"] : []),
+    ].map((key): [string, Owner] => [
       `home ${key}`,
       own(contributionOwner("homeCards", key)),
     ]),

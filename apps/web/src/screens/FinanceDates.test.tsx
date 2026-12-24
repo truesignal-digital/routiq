@@ -30,7 +30,6 @@ const entry: FinancialEntryDetail = {
   estimateStatus: "ACTUAL",
   postedAt: "2026-01-01T00:30:00.000Z",
   rowVersion: 1,
-  description: null,
   paymentReference: null,
   sourceReference: null,
   rejectedReason: null,
@@ -117,8 +116,8 @@ const languages = [
     // The ledger is a dense table: the short month (#712).
     tableDate: "1 janv. 2026",
     chicagoTablePostingDate: "31 déc. 2025",
-    economicLabel: "Date comptable",
-    postingLabel: "Date de comptabilisation",
+    economicLabel: "Date",
+    postingLabel: "Comptée le",
     fullScreen: "Ouvrir en plein écran",
     detailHeading: "FIN-001",
     lastMonth: "Le mois dernier",
@@ -129,8 +128,8 @@ const languages = [
     chicagoPostingDate: "31 December 2025",
     tableDate: "1 Jan 2026",
     chicagoTablePostingDate: "31 Dec 2025",
-    economicLabel: "Economic date",
-    postingLabel: "Posting date",
+    economicLabel: "Date",
+    postingLabel: "Counted on",
     fullScreen: "Open full screen",
     detailHeading: "FIN-001",
     lastMonth: "Last month",
@@ -189,7 +188,7 @@ it.each(viewers)("preserves financial dates through list, drawer, detail and fil
 
   await user.click(await screen.findByRole("button", { name: "FIN-001" }));
   const drawer = await screen.findByRole("dialog", { name: "FIN-001" });
-  expect(within(drawer).getByText(`${viewer.economicLabel} ${viewer.date}`)).toBeTruthy();
+  expect(drawer.querySelector("[data-slot='sheet-description']")?.textContent).toBe(viewer.date);
   expect(
     within(drawer).getByText(viewer.economicLabel, { selector: "dt" }).nextElementSibling?.textContent,
   ).toBe(viewer.date);

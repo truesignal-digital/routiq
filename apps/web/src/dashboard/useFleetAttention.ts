@@ -53,7 +53,7 @@ async function fetchRead<T>(
 }
 
 export function fetchTodo(token: string, signal?: AbortSignal, fetchImpl?: typeof fetch): Promise<TodoResponse> {
-  return fetchRead("/v1/todo", token, isTodoResponse, "TODO", signal, fetchImpl);
+  return fetchRead("/v1/todo?oneRowPerVehicle=true", token, isTodoResponse, "TODO", signal, fetchImpl);
 }
 
 export function fetchComingUp(
@@ -66,7 +66,8 @@ export function fetchComingUp(
 }
 
 /**
- * The To do rows for the caller's whole Branch Scope (`GET /v1/todo`, #661).
+ * The To do rows for the caller's whole Branch Scope (`GET /v1/todo`, #661),
+ * a vehicle's things to do folded into its most urgent one.
  * The shell's branch never narrows them (CONTEXT.md, Ambient Branch), so the
  * key carries no branch. Under the `finance` key too, so a decision on an
  * entry refreshes the approvals row.
@@ -78,7 +79,7 @@ export function useTodo(enabled = true) {
 
 export function todoQueryOptions(workspaceSlug: string | undefined) {
   return queryOptions({
-    queryKey: ["ws", workspaceSlug, "finance", "todo"],
+    queryKey: ["ws", workspaceSlug, "finance", "todo", "by-vehicle"],
     enabled: workspaceSlug !== undefined,
     queryFn: authed((token, signal) => fetchTodo(token, signal)),
   });

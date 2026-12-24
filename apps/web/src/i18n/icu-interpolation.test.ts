@@ -2,8 +2,8 @@ import { afterAll, describe, expect, it } from "vitest";
 import { i18n } from "./index.js";
 
 const locales = [
-  ["en", "3 entries", "+2 pending in other branches"],
-  ["fr", "3 écritures", "+2 en attente dans d'autres agences"],
+  ["en", "3 entries", "+2 to approve in other branches"],
+  ["fr", "3 écritures", "+2 à approuver dans d'autres agences"],
 ] as const;
 
 afterAll(async () => {
