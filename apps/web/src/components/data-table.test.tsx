@@ -1198,6 +1198,22 @@ describe("DataTable", () => {
       expect(await screen.findByRole("dialog")).toBeTruthy();
     });
 
+    it("opens from the phone title when the desktop table opens from another column", async () => {
+      mockDesktop(false);
+      render(
+        <DataTable
+          columns={columns}
+          data={[data[0]!]}
+          primaryColumn={{ columnId: "email" }}
+          rowViewer={viewer}
+        />,
+      );
+
+      await userEvent.click(screen.getByRole("button", { name: "Ada Lovelace" }));
+
+      expect(await screen.findByRole("dialog")).toBeTruthy();
+    });
+
     it("puts the row's decisions last in the footer and lets them close the panel", async () => {
       render(
         <DataTable

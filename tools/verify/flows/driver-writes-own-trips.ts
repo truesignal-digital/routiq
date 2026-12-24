@@ -1,5 +1,6 @@
 import { startTrip } from "../arrange.js";
 import { openSidebar, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 
 /**
  * A driver writes onto their own trips only (#592). Sali records an odometer
@@ -31,7 +32,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, expectRefu
   await page.getByRole("heading", { level: 1, name: t("Trajets", "Trips") }).waitFor();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Trajets", "Trips") }).click();
   await quiet();
-  await page.getByRole("button", { name: own.activityNumber, exact: true }).first().click();
+  await openListRow(page, own.activityNumber);
   await page.waitForURL((url) => url.pathname === `/activities/${own.id}`);
   await quiet();
 

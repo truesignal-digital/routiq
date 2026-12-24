@@ -616,6 +616,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
   const renderCell = (
     cell: Cell<TData, unknown>,
     content: ReactNode = flexRender(cell.column.columnDef.cell, cell.getContext()),
+    opensRow: boolean = cell.column.id === primaryColumnId,
   ) => {
     if (cell.column.id === ACTIONS_COLUMN_ID) {
       return (
@@ -626,7 +627,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
       );
     }
 
-    if (cell.column.id !== primaryColumnId || activateRow === undefined) {
+    if (!opensRow || activateRow === undefined) {
       return content;
     }
 
@@ -845,7 +846,7 @@ function DataTablePhoneRow<TData>({
 }: {
   cells: Cell<TData, unknown>[];
   selected: boolean;
-  renderCell: (cell: Cell<TData, unknown>, content?: ReactNode) => ReactNode;
+  renderCell: (cell: Cell<TData, unknown>, content?: ReactNode, opensRow?: boolean) => ReactNode;
   actions: ReactNode;
 }) {
   const selectionCell = cells.find((cell) => cell.column.id === SELECTION_COLUMN_ID);
@@ -886,8 +887,9 @@ function DataTablePhoneRow<TData>({
       <div data-slot="data-table-row-body" className="flex min-w-0 flex-1 items-center gap-3">
         <div data-slot="data-table-row-main" className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div data-slot="data-table-row-title" className="line-clamp-2 min-w-0 text-sm font-semibold wrap-break-word">
-            {title.map(({ cell, content }) => (
-              <span key={cell.id}>{renderCell(cell, content)}</span>
+            {/* The title opens the row even when the desktop table opens it from another column. */}
+            {title.map(({ cell, content }, index) => (
+              <span key={cell.id}>{renderCell(cell, content, index === 0)}</span>
             ))}
           </div>
           {meta.length > 0 && (

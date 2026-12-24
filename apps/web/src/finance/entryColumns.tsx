@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/status-badge.js";
 import { EntryLinks } from "@/finance/EntryLinks.js";
 import { EntryEventStatus, foldedAmountClass, isFolded } from "@/finance/EntryCancellation.js";
 import { EntryName } from "@/finance/EntryName.js";
+import { entryName } from "@/finance/entry-name.js";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
 import { NotRecorded } from "@/components/not-recorded.js";
@@ -32,13 +33,14 @@ export type FinanceEntryColumnId =
  */
 function buildColumns(
   t: (key: string) => string,
+  language: string | undefined,
 ): Record<FinanceEntryColumnId, DataTableColumn<FinancialEntryListItem>> {
   return {
     entryNumber: {
       accessorKey: "entryNumber",
       header: t("finance.entries.detail.entryNumber"),
       enableSorting: true,
-      meta: { phone: "title", label: t("finance.entries.detail.entryNumber") },
+      meta: { phone: "meta", phoneOrder: 2, label: t("finance.entries.detail.entryNumber") },
       cell: ({ row }) => (
         <span className="tabular-nums whitespace-nowrap">{row.original.entryNumber}</span>
       ),
@@ -62,7 +64,7 @@ function buildColumns(
       accessorKey: "economicDate",
       header: t("finance.entries.detail.date"),
       enableSorting: true,
-      meta: { phone: "meta", label: t("finance.entries.detail.date") },
+      meta: { phone: "meta", phoneOrder: 1, label: t("finance.entries.detail.date") },
       cell: ({ row }) => formatDate(row.original.economicDate, undefined, "short"),
     },
     postedAt: {
@@ -76,8 +78,13 @@ function buildColumns(
     },
     category: {
       id: "category",
+      enableHiding: false,
       header: t("finance.entries.detail.whatFor"),
-      meta: { phone: "meta", label: t("finance.entries.detail.whatFor") },
+      meta: {
+        phone: "title",
+        label: t("finance.entries.detail.whatFor"),
+        phoneText: (entry) => entryName(entry, language),
+      },
       cell: ({ row }) => (
         <EntryName entry={row.original} />
       ),
@@ -142,7 +149,7 @@ export function useFinanceEntryColumns(
   const { t, i18n } = useTranslation();
 
   return useMemo(() => {
-    const columns = buildColumns(t);
+    const columns = buildColumns(t, i18n.resolvedLanguage);
     return ids.map((id) => columns[id]);
     // `t` is stable across a language change, so the language itself is the dep
     // that rebuilds the localized headers and cells.

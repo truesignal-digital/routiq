@@ -39,13 +39,13 @@ function useOrderColumns(): DataTableColumn<PurchaseOrderListItem>[] {
       });
     return [
       {
-        ...column("number", { phone: "title" }),
+        ...column("number", { phone: "meta", phoneOrder: 1 }),
         cell: ({ row }) => (
           <span className="font-medium tabular-nums">{recordNumber("purchase_order", row.original.orderNumber)}</span>
         ),
       },
       {
-        ...column("supplier", { phone: "meta", phoneText: (order) => order.supplier.name }),
+        ...column("supplier", { phone: "title", phoneText: (order) => order.supplier.name }),
         cell: ({ row }) => row.original.supplier.name,
       },
       { ...column("store", { phone: "meta", phoneText: store }), cell: ({ row }) => store(row.original) },

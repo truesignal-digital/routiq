@@ -1,4 +1,5 @@
 import { openSidebar, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 
 /**
  * Finance → Entries → the newest posted entry's drawer → "Open full screen"
@@ -19,7 +20,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await quiet();
   await shot("entries-list", { caption: "Finance entries list" });
 
-  await page.getByRole("button", { name: entry.entryNumber, exact: true }).first().click();
+  await openListRow(page, entry.entryNumber);
   const drawer = page.getByRole("dialog");
   await drawer.waitFor();
   await quiet();

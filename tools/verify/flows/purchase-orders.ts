@@ -2,6 +2,7 @@ import type { Page } from "playwright-core";
 import { resolveAccount } from "../accounts.js";
 import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browser.js";
 import { leaveSentForm } from "../report-problem.js";
+import { listRow, openListRow } from "../list-row.js";
 
 /**
  * Ask to buy and approve (docs/specs/stock-management.md). Preconditions:
@@ -57,10 +58,10 @@ const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => 
   await openOrders(page, t);
   await quiet();
   const order = (await apiGet(`/v1/purchase-orders/${orderId}`)).body as { orderNumber: string; totalMinor: number };
-  const row = page.getByRole("row").or(page.locator("[data-slot='data-table-row']")).filter({ hasText: order.orderNumber }).first();
+  const row = listRow(page, order.orderNumber);
   await row.waitFor();
   await shot("orders-list", { caption: "Boris, the administrator, sees it in Stock › Purchase orders", highlight: row });
-  await page.getByRole("button", { name: new RegExp(`${order.orderNumber}$`) }).first().click();
+  await openListRow(page, order.orderNumber);
   await action(t("Approuver", "Approve")).click();
   const decision = page.getByRole("dialog");
   await decision.getByRole("button", { name: t("Approuver la commande", "Approve the order") }).click();
@@ -82,7 +83,7 @@ const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => 
   // The delivery: 7 good tires, 1 damaged, every filter.
   await signInAs(page, "technician");
   await openOrders(page, t);
-  await page.getByRole("button", { name: new RegExp(`${order.orderNumber}$`) }).first().click();
+  await openListRow(page, order.orderNumber);
   await action(t("Recevoir une livraison", "Receive a delivery")).click();
   const receive = page.getByRole("dialog", { name: t("Recevoir une livraison", "Receive a delivery") });
   const tires = receive.getByRole("group", { name: /Pneu 315\/80/ });

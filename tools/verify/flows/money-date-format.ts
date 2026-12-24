@@ -1,5 +1,6 @@
 import type { DriveScript } from "../browser.js";
 import { chooseRange } from "../money.js";
+import { openListRow } from "../list-row.js";
 
 /**
  * Money reads "450 000 FCFA" and dates "29 July 2026" in both languages
@@ -67,7 +68,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   const entries = (listed.body as { entries?: Array<{ entryNumber: string; economicDate: string }> }).entries ?? [];
   const entry = entries[0];
   if (entry === undefined) throw new Error(`GET /v1/finance/entries → ${listed.status}, no entry (reseed?)`);
-  await page.getByRole("button", { name: entry.entryNumber, exact: true }).first().click();
+  await openListRow(page, entry.entryNumber);
   const panel = page.getByRole("dialog", { name: entry.entryNumber });
   await panel.waitFor();
   await quiet();

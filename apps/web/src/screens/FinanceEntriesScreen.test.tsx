@@ -449,7 +449,7 @@ describe("FinanceEntriesScreen", () => {
     );
   });
 
-  it("never lets the view menu hide the column that opens a row", async () => {
+  it("never lets the view menu hide what names a row: its number and what it was for", async () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
@@ -459,7 +459,8 @@ describe("FinanceEntriesScreen", () => {
       (item) => item.textContent,
     );
     expect(items).not.toContain("finance.entries.detail.entryNumber");
-    expect(items).toContain("finance.entries.detail.whatFor");
+    expect(items).not.toContain("finance.entries.detail.whatFor");
+    expect(items).toContain("finance.entries.detail.counterparty");
   });
 
   it("shows every column, counterparty included, on a 1440 px screen (#436)", () => {

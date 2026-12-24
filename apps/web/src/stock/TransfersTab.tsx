@@ -39,12 +39,12 @@ function useTransferColumns(): DataTableColumn<TransferOrderListItem>[] {
       });
     return [
       {
-        ...column("number", { phone: "title" }),
+        ...column("number", { phone: "meta", phoneOrder: 1 }),
         cell: ({ row }) => (
           <span className="font-medium tabular-nums">{recordNumber("transfer_order", row.original.transferNumber)}</span>
         ),
       },
-      { ...column("route", { phone: "meta", phoneText: route }), cell: ({ row }) => route(row.original) },
+      { ...column("route", { phone: "title", phoneText: route }), cell: ({ row }) => route(row.original) },
       { ...column("items", { phone: "meta", phoneText: items }), cell: ({ row }) => items(row.original) },
       { ...column("requester", { phone: "hidden" }), cell: ({ row }) => requested(row.original) },
       {

@@ -3,6 +3,7 @@ import { commandAs, mustCommand, readAs } from "../arrange.js";
 import { openSidebar, type DriveContext, type DriveScript } from "../browser.js";
 import { apiEntries, listedEntryNumbers } from "../entries.js";
 import { monthInWords } from "../money.js";
+import { openListRow } from "../list-row.js";
 
 type Period = { periodCode: string; status: "OPEN" | "LOCKED"; rowVersion: number; entryCount: number };
 
@@ -156,7 +157,7 @@ const lockedMonth: DriveScript = async ({ page, account, t, nav, shot, quiet, lo
     if (target === undefined) throw new Error(`no POSTED entry in ${current} to try to cancel (it was locked before this run could record one)`);
     expectRefusal({ status: 409, url: /\/v1\/commands\/reverse-entry$/ });
     await nav("/finance/entries");
-    await page.getByRole("button", { name: target.entryNumber, exact: true }).first().click();
+    await openListRow(page, target.entryNumber);
     const panel = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: target.entryNumber }) });
     const cancel = t("Annuler l'écriture", "Cancel entry");
     await panel.getByRole("button", { name: cancel, exact: true }).click();

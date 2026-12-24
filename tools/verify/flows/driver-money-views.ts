@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mustCommand, startTrip } from "../arrange.js";
 import { openSidebar, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 
 /**
  * A driver's money views say and hold expenses only (#593, #594). Sali's trip
@@ -43,7 +44,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, state
   await page.getByRole("heading", { level: 1, name: t("Trajets", "Trips") }).waitFor();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Trajets", "Trips") }).click();
   await quiet();
-  await page.getByRole("button", { name: own.activityNumber, exact: true }).first().click();
+  await openListRow(page, own.activityNumber);
   await page.waitForURL((url) => url.pathname === `/activities/${own.id}`);
   await quiet();
 

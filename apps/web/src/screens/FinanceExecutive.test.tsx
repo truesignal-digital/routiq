@@ -129,14 +129,17 @@ const languages = [
   { locale: "en", money: "Money", waiting: "Waiting for your approval", months: "Accounting months", fullScreen: "Open full screen", detail: "FIN-EXEC", reverse: "Reverse", empty: "No entry recorded for this branch.", error: "We couldn't load entries. Please retry." },
   { locale: "fr-CM", money: "Argent", waiting: "En attente de votre approbation", months: "Mois comptables", fullScreen: "Ouvrir en plein écran", detail: "FIN-EXEC", reverse: "Contre-passer", empty: "Aucune écriture pour cette agence.", error: "Impossible de charger les écritures. Réessayez." },
 ];
-const viewers = languages.flatMap((language) => [390, 1280].map((width) => ({ ...language, width })));
+// On a phone a row is named by what the entry was for; on a computer, by its number.
+const viewers = languages.flatMap((language) =>
+  [390, 1280].map((width) => ({ ...language, width, rowName: width === 390 ? "Vehicle fuel" : "FIN-EXEC" })),
+);
 
 // The Administrateur reads the books of their branches but takes no money
 // decision (ADR-0009): no waiting view, no accounting months, no reversal.
 it.each(viewers)("lets the Administrateur inspect the ledger and entry without money decisions ($locale, $width px)", async (viewer) => {
   const { requests } = await openFinance("/finance/entries", viewer);
   const user = userEvent.setup();
-  const entryButton = await screen.findByRole("button", { name: "FIN-EXEC" });
+  const entryButton = await screen.findByRole("button", { name: viewer.rowName });
   expect(screen.getByRole("heading", { level: 1, name: viewer.money })).toBeTruthy();
   expect(screen.queryByRole("button", { name: viewer.waiting })).toBeNull();
   expect(screen.queryByRole("link", { name: viewer.months })).toBeNull();
@@ -172,7 +175,7 @@ it.each(viewers)("shows loading without a false denial or money decisions ($loca
   expect(await screen.findByText(viewer.locale === "en" ? "Opening the page…" : "Ouverture de la page…", {}, { timeout: 3_000 })).toBeTruthy();
   expect(screen.queryByRole("link", { name: viewer.months })).toBeNull();
   await act(async () => { release(); });
-  await screen.findByRole("button", { name: "FIN-EXEC" });
+  await screen.findByRole("button", { name: viewer.rowName });
 });
 
 it("does not expose a reversal form to an Administrateur following a direct reversal link", async () => {

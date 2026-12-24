@@ -20,6 +20,7 @@ import {
   useApproveEntry,
 } from "@/finance/EntryDecisionForms.js";
 import { EntryName } from "@/finance/EntryName.js";
+import { entryName } from "@/finance/entry-name.js";
 import { EntrySummary } from "@/finance/EntrySummary.js";
 import { amountKind, isOwnSubmission } from "@/finance/model.js";
 import { canApproveEntries } from "@/finance/permissions.js";
@@ -40,6 +41,11 @@ type RejectDialogState = { open: false } | { open: true; entry: PendingApprovalI
 
 /** Mirrors the read's own default — oldest first is the queue's honest order. */
 const DEFAULT_SORTING: SortingState = [{ id: "submittedAt", desc: false }];
+
+/** What an approver must know before deciding. A reversal never needs paperwork. */
+function receiptMissing(entry: PendingApprovalItem): boolean {
+  return entry.evidence?.state === "NOT_SUPPLIED" && entry.reversesEntryId === null;
+}
 
 /** The queue's fixed page size (apps/api/src/reads/finance.ts). */
 const APPROVALS_PAGE_SIZE = 100;
@@ -125,7 +131,17 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
         accessorKey: "entryNumber",
         header: t("finance.entries.detail.entryNumber"),
         enableSorting: true,
-        meta: { phone: "title", label: t("finance.entries.detail.entryNumber") },
+        meta: {
+          phone: "meta",
+          phoneOrder: 1,
+          label: t("finance.entries.detail.entryNumber"),
+          phoneText: (item) =>
+            [
+              ...(receiptMissing(item) ? [t("finance.approvals.noReceipt")] : []),
+              ...item.assetCodes,
+              item.entryNumber,
+            ].join(" · "),
+        },
         cell: ({ row }) => (
           <span className="whitespace-nowrap tabular-nums">
             {row.original.entryNumber}
@@ -134,19 +150,22 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
       },
       {
         id: "category",
+        enableHiding: false,
         header: t("finance.entries.detail.whatFor"),
-        meta: { phone: "meta", label: t("finance.entries.detail.whatFor") },
+        meta: {
+          phone: "title",
+          label: t("finance.entries.detail.whatFor"),
+          phoneText: (item) => entryName(item, i18n.resolvedLanguage),
+        },
         cell: ({ row }) => (
           <span className="whitespace-normal">
             <EntryName entry={row.original} withVehicle />
-            {/* What is missing, said on the row, so the approver need not
-                open it to know. A reversal never needs paperwork. */}
-            {row.original.evidence?.state === "NOT_SUPPLIED" &&
-              row.original.reversesEntryId === null && (
-                <span data-slot="missing-receipt" className="block text-xs text-destructive">
-                  {t("finance.approvals.noReceipt")}
-                </span>
-              )}
+            {/* Said on the row, so the approver need not open it to know. */}
+            {receiptMissing(row.original) && (
+              <span data-slot="missing-receipt" className="block text-xs text-destructive">
+                {t("finance.approvals.noReceipt")}
+              </span>
+            )}
           </span>
         ),
       },
