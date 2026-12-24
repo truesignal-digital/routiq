@@ -161,9 +161,9 @@ export const fleetAttentionScope = /* @__PURE__ */ (() =>
   }))();
 
 /**
- * `GET /v1/todo?oneRowPerVehicle=true`: a vehicle keeps its first row only,
- * and `moreCount` says how many it stands for. Without it, every record has
- * its own row: how the fleet's document list reads them.
+ * `GET /v1/todo?oneRowPerVehicle=true`: a vehicle keeps its first row only.
+ * Without it, every record has its own row: how the fleet's document list
+ * reads them.
  */
 export const todoQuery = /* @__PURE__ */ (() =>
   z.object({
@@ -195,8 +195,6 @@ export const todoRow = /* @__PURE__ */ (() =>
       .object({
         /** Sum of the rows behind a summed row; one row per currency. */
         count: z.number().int().positive(),
-        /** With `oneRowPerVehicle`: other things waiting on the same vehicle. */
-        moreCount: z.number().int().positive(),
         /** Waiting expenses: who the oldest one was paid to; `description` and the category say what for. */
         paidTo: z.string(),
         amountMinor: moneyMinor,

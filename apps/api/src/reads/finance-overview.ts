@@ -451,6 +451,7 @@ async function loadOverview(
         periodCode,
         revenueMinor: serializeMinor(month.revenue),
         expenseMinor: serializeMinor(month.expense),
+        profitMinor: withProfit ? serializeMinor(month.revenue - month.expense) : null,
       };
     }),
     changes,

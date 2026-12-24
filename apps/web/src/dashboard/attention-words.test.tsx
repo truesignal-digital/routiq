@@ -45,4 +45,39 @@ describe("To do words", () => {
     await i18n.changeLanguage("en");
     expect(todoItem(row, i18n.t.bind(i18n), "en").title).toBe("October 2026 is not closed");
   });
+
+  it("says a month with nothing left in its way in one line, naming the month in it", async () => {
+    const row: TodoRow = {
+      code: "PERIOD_OPEN",
+      severity: "INFO",
+      link: { kind: "posting_period", id: "p11", number: "2026-11" },
+      asset: null,
+      branchId: null,
+      since: "2026-12-01T00:00:00.000Z",
+      params: { periodCode: "2026-11", submittedCount: 0, evidenceMissingCount: 0, olderOpenCount: 0 },
+    };
+    const item = todoItem(row, i18n.t.bind(i18n), "en");
+    expect(item.title).toBe("November 2026: nothing left to approve, all receipts in");
+    expect(item.detail).toBeUndefined();
+    await i18n.changeLanguage("fr-CM");
+    expect(plain(String(todoItem(row, i18n.t.bind(i18n), "fr-CM").title))).toBe(
+      "Novembre 2026 : plus rien à approuver, tous les reçus sont là",
+    );
+    await i18n.changeLanguage("en");
+  });
+
+  it("counts several waiting expenses and says since when, without the text someone typed", () => {
+    const row: TodoRow = {
+      code: "ENTRIES_AWAITING_APPROVAL",
+      severity: "WARNING",
+      link: { kind: "approvals", id: null, number: null },
+      asset: null,
+      branchId: null,
+      since: "2026-12-24T08:00:00.000Z",
+      params: { count: 3, amountMinor: 2_410_000, currency: "XAF", description: "Repair awaiting approval: VH003" },
+    };
+    const item = todoItem(row, i18n.t.bind(i18n), "en");
+    expect(item.title).toBe("3 expenses to approve");
+    expect(plain(String(item.detail))).toBe("2 410 000 FCFA · oldest since 24 December 2026");
+  });
 });

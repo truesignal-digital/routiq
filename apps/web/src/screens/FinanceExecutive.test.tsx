@@ -188,7 +188,7 @@ it("opens a dashboard total in its period and retains branch/period after inspec
   const { requests, history } = await openFinance("/");
   const user = userEvent.setup();
   // The Dashboard's "to approve" line opens the entries of the period on screen.
-  await user.click(await screen.findByRole("link", { name: /^Not counted yet/ }));
+  await user.click(await screen.findByRole("link", { name: /^Not counted in this result yet/ }));
   await screen.findByRole("button", { name: "FIN-EXEC" });
   expect(history.location.search).toContain(`economicFrom=${testOverview().period.from}`);
   expect(history.location.search).toContain(`economicTo=${testOverview().period.to}`);

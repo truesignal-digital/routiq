@@ -19,7 +19,7 @@ const LINE_LINK = "inline-flex min-h-11 items-center underline underline-offset-
  * there is something to compare with, how to see where it comes from, and
  * what it leaves out. A company that records no revenue reads its expenses.
  */
-export function ResultCard({ page: { overview, mode } }: { page: Pick<MoneyPage, "overview" | "mode"> }) {
+export function ResultCard({ page: { overview, mode, lastMonth } }: { page: Pick<MoneyPage, "overview" | "mode" | "lastMonth"> }) {
   const { t, i18n } = useTranslation();
   const windows = useWindowLabels(overview);
   return (
@@ -31,7 +31,7 @@ export function ResultCard({ page: { overview, mode } }: { page: Pick<MoneyPage,
       {overview !== undefined && (
         <div className="flex flex-col gap-2">
           {overview.counted.postedEntries === 0 ? (
-            <p className="text-base">{t("dashboard.result.noEntries")}</p>
+            <NothingCounted overview={overview} mode={mode} lastMonth={lastMonth} />
           ) : (
             <Result overview={overview} mode={mode} comparison={windows?.comparisonShort ?? ""} />
           )}
@@ -44,6 +44,35 @@ export function ResultCard({ page: { overview, mode } }: { page: Pick<MoneyPage,
 
 function resultOf(minor: number, mode: DashboardMode, currency: string) {
   return mode === "profit" ? profitOrLoss(minor, { currency }) : undefined;
+}
+
+/** A month with nothing counted yet: said in one line, with last month's result to open. */
+function NothingCounted({
+  overview,
+  mode,
+  lastMonth,
+}: {
+  overview: FinanceOverviewResponse;
+  mode: DashboardMode;
+  lastMonth: MoneyPage["lastMonth"];
+}) {
+  const { t } = useTranslation();
+  const { currency, range } = overview;
+  const last = overview.series.at(-1);
+  return (
+    <>
+      <p className="text-base">{t("dashboard.result.noEntries")}</p>
+      {range === "THIS_MONTH" && last !== undefined && (last.revenueMinor !== 0 || last.expenseMinor !== 0) && (
+        <Link {...lastMonth} data-slot="money-last-month" className={cn(LINE_LINK, "self-start tabular-nums")}>
+          {t("dashboard.result.lastMonth", {
+            result:
+              resultOf(last.profitMinor ?? 0, mode, currency)?.text ??
+              `${t("trace.expenses")} ${formatMoney(last.expenseMinor, { currency })}`,
+          })}
+        </Link>
+      )}
+    </>
+  );
 }
 
 function Result({
@@ -97,11 +126,16 @@ function Result({
   );
 }
 
-/** What the figure leaves out; each count opens the rows it counts. */
+/**
+ * What the figure leaves out; the amount opens the entries it sums. Missing
+ * receipts are not here: those entries are counted, and To do lists them.
+ */
 function LeftOut({ overview }: { overview: FinanceOverviewResponse }) {
   const { t } = useTranslation();
   const { period, currency, notCounted } = overview;
   const window = windowSearch(period);
+  const counted = overview.counted.postedEntries > 0;
+  if (!counted && notCounted.waitingApproval.count === 0 && notCounted.otherCurrencyEntries === 0) return null;
   return (
     <ul data-slot="money-left-out" className="flex flex-col gap-1 border-t pt-3 text-muted-foreground">
       {notCounted.waitingApproval.count > 0 && (
@@ -111,18 +145,11 @@ function LeftOut({ overview }: { overview: FinanceOverviewResponse }) {
           </Link>
         </li>
       )}
-      {notCounted.missingReceipt.count > 0 && (
-        <li>
-          <Link to="/finance/entries" search={{ evidence: "MISSING", ...window }} className={LINE_LINK}>
-            {t("dashboard.result.missingReceipt", { count: notCounted.missingReceipt.count })}
-          </Link>
-        </li>
-      )}
-      {(notCounted.openTrips ?? 0) > 0 && <li>{t("dashboard.result.openTrips", { count: notCounted.openTrips ?? 0 })}</li>}
+      {counted && (notCounted.openTrips ?? 0) > 0 && <li>{t("dashboard.result.openTrips", { count: notCounted.openTrips ?? 0 })}</li>}
       {notCounted.otherCurrencyEntries > 0 && (
         <li>{t("dashboard.result.otherCurrency", { count: notCounted.otherCurrencyEntries })}</li>
       )}
-      <li>{t("trace.taxesAndLoans")}</li>
+      {counted && <li>{t("trace.taxesAndLoans")}</li>}
     </ul>
   );
 }

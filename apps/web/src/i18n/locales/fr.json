@@ -4337,6 +4337,7 @@
         },
         "PERIOD_OPEN": {
           "title": "Mois à clôturer : {month}",
+          "titleReady": "{month} : plus rien à approuver, tous les reçus sont là",
           "detail": "{submitted, plural, =0 {Rien à approuver} one {# écriture à approuver} other {# écritures à approuver}} · {missing, plural, =0 {tous les reçus sont là} one {# reçu manquant} other {# reçus manquants}}",
           "action": "Clôturer le mois"
         },
@@ -4350,8 +4351,7 @@
       "toApprove": "{count, plural, one {# dépense à approuver} other {# dépenses à approuver}}",
       "oneDetail": "{amount} · {since}",
       "oneDetailPaidTo": "{amount} · {paidTo} · {since}",
-      "toApproveDetail": "{amount} · la plus ancienne : {what}, {since}",
-      "moreOnVehicle": "{count, plural, one {+ # autre chose à faire} other {+ # autres choses à faire}}",
+      "toApproveDetail": "{amount} · la plus ancienne depuis le {since}",
       "waitsFor": "Attend {who}",
       "waitsForNobody": "Personne ne peut encore l’approuver",
       "see": "Voir"
@@ -4490,10 +4490,10 @@
       "costParts": "Véhicules {vehicles} + Frais généraux {company}",
       "revenue": "Recettes {revenue}",
       "before": "{period} : {result}",
-      "waiting": "Pas encore compté : {amount} à approuver.",
-      "missingReceipt": "{count, plural, one {# écriture sans reçu.} other {# écritures sans reçu.}}",
+      "waiting": "Pas encore compté dans ce résultat : {amount} à approuver.",
       "openTrips": "{count, plural, one {# activité encore ouverte.} other {# activités encore ouvertes.}}",
-      "otherCurrency": "{count, plural, one {# écriture dans une autre monnaie, non comptée.} other {# écritures dans une autre monnaie, non comptées.}}"
+      "otherCurrency": "{count, plural, one {# écriture dans une autre monnaie, non comptée.} other {# écritures dans une autre monnaie, non comptées.}}",
+      "lastMonth": "Le mois dernier : {result}"
     },
     "spending": {
       "title": "Où est allé l’argent",

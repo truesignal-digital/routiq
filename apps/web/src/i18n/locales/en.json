@@ -4337,6 +4337,7 @@
         },
         "PERIOD_OPEN": {
           "title": "{month} is not closed",
+          "titleReady": "{month}: nothing left to approve, all receipts in",
           "detail": "{submitted, plural, =0 {Nothing to approve} one {# entry to approve} other {# entries to approve}} · {missing, plural, =0 {every receipt in} one {# receipt missing} other {# receipts missing}}",
           "action": "Close the month"
         },
@@ -4350,8 +4351,7 @@
       "toApprove": "{count, plural, one {# expense to approve} other {# expenses to approve}}",
       "oneDetail": "{amount} · {since}",
       "oneDetailPaidTo": "{amount} · {paidTo} · {since}",
-      "toApproveDetail": "{amount} · oldest: {what}, {since}",
-      "moreOnVehicle": "{count, plural, one {+ # more to do} other {+ # more to do}}",
+      "toApproveDetail": "{amount} · oldest since {since}",
       "waitsFor": "Waits for {who}",
       "waitsForNobody": "Nobody can approve it yet",
       "see": "See"
@@ -4490,10 +4490,10 @@
       "costParts": "Vehicles {vehicles} + Company costs {company}",
       "revenue": "Revenue {revenue}",
       "before": "{period}: {result}",
-      "waiting": "Not counted yet: {amount} to approve.",
-      "missingReceipt": "{count, plural, one {# entry has no receipt.} other {# entries have no receipt.}}",
+      "waiting": "Not counted in this result yet: {amount} to approve.",
       "openTrips": "{count, plural, one {# activity still open.} other {# activities still open.}}",
-      "otherCurrency": "{count, plural, one {# entry in another currency, not counted.} other {# entries in another currency, not counted.}}"
+      "otherCurrency": "{count, plural, one {# entry in another currency, not counted.} other {# entries in another currency, not counted.}}",
+      "lastMonth": "Last month: {result}"
     },
     "spending": {
       "title": "Where the money went",

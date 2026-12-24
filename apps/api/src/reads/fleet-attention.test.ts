@@ -307,17 +307,16 @@ describe("GET /v1/todo and /v1/coming-up", () => {
     expect(find(await todo(finance), "ENTRIES_WITH_OTHERS")).toBeUndefined();
   });
 
-  it("folds a vehicle to its first row on request, and says how many more wait on it", async () => {
+  it("folds a vehicle to its first row on request", async () => {
     const all = await todo(director);
     const folded = await todo(director, "?oneRowPerVehicle=true");
     const vehicles = folded.rows.flatMap((row) => row.asset?.assetCode ?? []);
     expect(new Set(vehicles).size).toBe(vehicles.length);
     expect(folded.totalCount).toBe(folded.rows.length);
-    expect(folded.rows.reduce((sum, row) => sum + 1 + (row.params.moreCount ?? 0), 0)).toBe(all.totalCount);
+    expect(new Set(vehicles)).toEqual(new Set(all.rows.flatMap((row) => row.asset?.assetCode ?? [])));
     // The most severe row is the one that stays.
     expect(folded.rows.find((row) => row.asset?.assetCode === "FT-DLA2")).toMatchObject({
       code: "DOCUMENT_EXPIRED",
-      params: { moreCount: 2 },
     });
     expect(folded.rows.filter((row) => row.asset === null)).toEqual(all.rows.filter((row) => row.asset === null));
     expect((await api.get(director.token, "/v1/todo?oneRowPerVehicle=maybe")).status).toBe(400);
