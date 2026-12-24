@@ -59,7 +59,8 @@ export async function fillExpense(
   t: T,
   { category, amount, description }: { category: readonly [string, string]; amount: number; description: string },
 ): Promise<Locator> {
-  const form = page.getByRole("dialog", { name: t("Saisir une écriture", "Record an entry") });
+  // Money calls the form by both kinds of entry; Action opens it on the expense alone.
+  const form = page.getByRole("dialog", { name: t("Saisir une écriture", "Record an entry") }).or(page.getByRole("dialog", { name: t("Saisir une dépense", "Record expense") }));
   await form.waitFor();
   // Only someone who works in several branches is asked which one pays.
   const branch = form.getByText("Douala", { exact: true });

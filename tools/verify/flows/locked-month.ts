@@ -185,7 +185,10 @@ const lockedMonth: DriveScript = async ({ page, account, t, nav, shot, quiet, lo
     if (!messageShown) wrong.push(`the PERIOD_LOCKED message is not on screen: "${message}"`);
     const after = (await apiGet(`/v1/finance/entries/${target.id}`)).body as { status?: string };
     if (after.status !== "POSTED") wrong.push(`${target.entryNumber} is ${after.status ?? "?"} after the refused cancel`);
-    await page.keyboard.press("Escape");
+    await cancelForm.getByRole("button", { name: t("Garder l'écriture", "Keep entry"), exact: true }).click();
+    // The chosen reason counts as typed, so leaving asks first.
+    await page.getByRole("button", { name: t("Abandonner", "Discard"), exact: true }).click();
+    await cancelForm.waitFor({ state: "hidden" });
     await page.keyboard.press("Escape");
   }
 

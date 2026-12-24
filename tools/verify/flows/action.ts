@@ -21,7 +21,7 @@ async function whoActsNext(page: Page, t: T): Promise<string> {
   const next = page.getByRole("dialog").filter({ hasText: t("La suite", "What happens next") }).last();
   await next.waitFor();
   const said = (await next.innerText()).replace(/\s+/g, " ").trim();
-  if (!/\p{Lu}[\p{L}'’-]+[^.]* \([^)]+\)/u.test(said)) throw new Error(`after sending, no name and role in "${said}"`);
+  if (!/\p{Lu}[\p{L}'’-]+(?: \p{Lu}\.)? \([^)]+\)/u.test(said)) throw new Error(`after sending, no name and role in "${said}"`);
   return said;
 }
 
