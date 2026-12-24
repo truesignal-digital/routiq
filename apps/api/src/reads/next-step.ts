@@ -43,6 +43,17 @@ const STEP_RULES: Readonly<Record<NextStepKind, StepRule>> = {
   DECIDE_STOCK_COUNT: { command: "approve-stock-count", roles: ["ADMIN", "DIRECTOR"], excludesMaker: true },
   DECIDE_PURCHASE_ORDER: { command: "approve-purchase-order", roles: ["ADMIN", "DIRECTOR"], excludesMaker: true },
   DECIDE_TRANSFER_ORDER: { command: "approve-transfer-order", roles: ["ADMIN", "DIRECTOR"], excludesMaker: true },
+  RECEIVE_PURCHASE_ORDER: {
+    command: "receive-purchase-order",
+    roles: ["TECHNICIAN", "ADMIN", "DIRECTOR"],
+    excludesMaker: false,
+  },
+  SEND_TRANSFER: { command: "dispatch-transfer", roles: ["TECHNICIAN", "ADMIN", "DIRECTOR"], excludesMaker: false },
+  RECEIVE_TRANSFER: {
+    command: "confirm-transfer-arrival",
+    roles: ["TECHNICIAN", "ADMIN", "DIRECTOR"],
+    excludesMaker: true,
+  },
 };
 
 /** What can follow each command: a decision when the amount asks for one, then the work. */
@@ -55,6 +66,9 @@ const FOLLOWS: Readonly<Record<NextStepCommand, { decision?: NextStepKind; then?
   "count-stock": { decision: "DECIDE_STOCK_COUNT" },
   "submit-purchase-order": { decision: "DECIDE_PURCHASE_ORDER" },
   "submit-transfer-order": { decision: "DECIDE_TRANSFER_ORDER" },
+  "approve-purchase-order": { then: "RECEIVE_PURCHASE_ORDER" },
+  "approve-transfer-order": { then: "SEND_TRANSFER" },
+  "dispatch-transfer": { then: "RECEIVE_TRANSFER" },
 };
 
 const MAX_NAMED = 3;
@@ -180,9 +194,10 @@ export function registerNextStepReadRoutes(app: FastifyInstance, db: Db, require
         const waits =
           decision !== undefined &&
           (query.waiting === true ||
-            query.after === "count-stock" ||
-            matchApproval(await loadApprovalRules(tx, auth.workspaceId, query.after), auth.role, context).outcome !==
-              "AUTO_APPROVED");
+            (query.after === "count-stock"
+              ? query.countMatches !== true
+              : matchApproval(await loadApprovalRules(tx, auth.workspaceId, query.after), auth.role, context)
+                  .outcome !== "AUTO_APPROVED"));
         if (waits) kinds.push(decision);
         if (then !== undefined) kinds.push(then);
         if (query.vehicleStops === true) kinds.push("RELEASE");
