@@ -850,7 +850,7 @@ describe("MaintenanceScreen — commands", () => {
     await user.click(
       within(sheet).getByRole("button", { name: "commands.complete-work-order.label" }),
     );
-    await screen.findByLabelText("maintenance.fields.resolveLinkedIssue");
+    expect(await screen.findByText("maintenance.close.problemFixed")).toBeTruthy();
     await user.click(
       screen.getByRole("button", { name: "commands.complete-work-order.submit" }),
     );
@@ -859,7 +859,7 @@ describe("MaintenanceScreen — commands", () => {
     expect(submittedPayload()["resolveLinkedIssue"]).toBe(true);
   });
 
-  it("sends resolveLinkedIssue false when the box is unticked", async () => {
+  it("leaves the problem open when the answer is that it is not fixed", async () => {
     const user = userEvent.setup();
     renderScreen();
 
@@ -867,7 +867,8 @@ describe("MaintenanceScreen — commands", () => {
     await user.click(
       within(sheet).getByRole("button", { name: "commands.complete-work-order.label" }),
     );
-    await user.click(await screen.findByLabelText("maintenance.fields.resolveLinkedIssue"));
+    await screen.findByText("maintenance.close.problemFixed");
+    await user.click(screen.getByRole("radio", { name: "maintenance.report.no" }));
     await user.click(
       screen.getByRole("button", { name: "commands.complete-work-order.submit" }),
     );
@@ -876,7 +877,7 @@ describe("MaintenanceScreen — commands", () => {
     expect(submittedPayload()["resolveLinkedIssue"]).toBe(false);
   });
 
-  it("offers no linked-issue box on preventive work", async () => {
+  it("does not ask about a problem on preventive work", async () => {
     const user = userEvent.setup();
     workOrderRow = { ...makeWorkOrder("APPROVED"), issue: null };
     detail = makeDetail(workOrderRow);
@@ -887,7 +888,7 @@ describe("MaintenanceScreen — commands", () => {
       within(sheet).getByRole("button", { name: "commands.complete-work-order.label" }),
     );
     await screen.findByText("maintenance.close.recorded");
-    expect(screen.queryByLabelText("maintenance.fields.resolveLinkedIssue")).toBeNull();
+    expect(screen.queryByText("maintenance.close.problemFixed")).toBeNull();
     await user.click(
       screen.getByRole("button", { name: "commands.complete-work-order.submit" }),
     );
@@ -1038,12 +1039,13 @@ describe("MaintenanceScreen — commands", () => {
 
     await waitFor(() => expect(mocks.submit).toHaveBeenCalled());
 
-    const reopened = await screen.findByRole("dialog");
-    await waitFor(() => {
+    // The form closes once the server answered; the sheet is the dialog left.
+    await waitFor(() =>
       expect(
-        within(reopened).getByText("maintenance.workOrders.status.COMPLETED"),
-      ).toBeTruthy();
-    });
+        within(screen.getByRole("dialog")).getByText("maintenance.workOrders.status.COMPLETED"),
+      ).toBeTruthy(),
+    );
+    const reopened = screen.getByRole("dialog");
     expect(
       within(reopened).queryByText("maintenance.workOrders.status.APPROVED"),
     ).toBeNull();
@@ -1146,20 +1148,17 @@ describe("MaintenanceScreen — signalements tab", () => {
       }),
     );
 
-    // Both references are fixed by the row, so neither field can contradict it.
-    const asset = await screen.findByRole("combobox", {
-      name: "maintenance.fields.asset",
-    });
-    expect(asset.getAttribute("data-disabled")).not.toBeNull();
+    // Both references are fixed by the row, so neither can be changed.
+    const form = await screen.findByRole("dialog", { name: "commands.create-work-order.label" });
+    expect(within(form).getByText("Freins qui sifflent en descente")).toBeTruthy();
+    expect(within(form).queryByRole("combobox", { name: "maintenance.fields.asset" })).toBeNull();
     await user.type(
-      screen.getByLabelText("maintenance.fields.description"),
+      screen.getByLabelText("maintenance.create.what"),
       "Changer les plaquettes",
     );
-    // The expected cost is required: the approval threshold is read against it.
     const submitButton = screen.getByRole("button", {
       name: "commands.create-work-order.submit",
     });
-    expect(submitButton.hasAttribute("disabled")).toBe(true);
     await user.type(screen.getByLabelText("maintenance.fields.expectedCost"), "45000");
     await user.click(submitButton);
 

@@ -1627,7 +1627,6 @@
     },
     "workOrders": {
       "tab": "Work orders",
-      "newHint": "Open a work order on an asset, with or without a problem behind it.",
       "loading": "Loading work orders…",
       "loadFailed": "Could not load the work orders. Please try again.",
       "emptyHint": "No work orders yet. Repairs opened here will show up in this list.",
@@ -1691,12 +1690,8 @@
       "description": "Description",
       "categoryPlaceholder": "Brakes, tyres, engine…",
       "issue": "Problem",
-      "issueHint": "With no problem linked, the work order is preventive.",
-      "preventive": "Preventive",
       "expectedCost": "Expected cost",
-      "summary": "Work summary",
-      "resolveLinkedIssue": "Resolve the linked problem",
-      "resolveLinkedIssueHint": "Untick it if the work is done but the problem remains.",
+      "summary": "What was done",
       "reason": "Reason",
       "cancelReason": "Cancellation reason",
       "rejectReason": "Rejection reason",
@@ -1719,7 +1714,6 @@
       "lowerSeverityHint": "The vehicle stays grounded: releasing it to service is a separate step. The reason stays on the audit trail."
     },
     "close": {
-      "hint": "Say what was done and what the repair cost.",
       "costSection": "Repair cost",
       "loading": "Loading costs already recorded…",
       "costsFailed": "Couldn't read the costs already recorded. Try again.",
@@ -1744,7 +1738,8 @@
       "lineNotePlaceholder": "Parts, labour…",
       "receipt": "Receipt photo (optional)",
       "removeLine": "Remove line",
-      "addLine": "Add a line"
+      "addLine": "Add a line",
+      "problemFixed": "Is the problem fixed?"
     },
     "detail": {
       "chronologie": "Chronology",
@@ -1769,13 +1764,14 @@
         "workOrderApproved": "Work order approved",
         "workOrderRejected": "Work order rejected",
         "workOrderClosed": "Work completed",
-        "workOrderClosedSentOn": "Work completed. Sent for review.",
         "completionApproved": "Completion approved",
         "completionRejected": "Completion rejected",
         "workOrderCancelled": "Work order cancelled",
         "assetReleased": "Asset returned to service",
         "severityRaised": "Marked as safety-critical. The vehicle is grounded.",
-        "severityLowered": "Safety-critical mark removed"
+        "severityLowered": "Safety-critical mark removed",
+        "workOrderClosedToApprove": "Work completed. It still has to be approved.",
+        "workOrderClosedCostToApprove": "Work completed. The cost still has to be approved."
       }
     },
     "metrics": {
@@ -1852,6 +1848,12 @@
       "no": "No",
       "photo": "Photo",
       "category": "Kind of problem"
+    },
+    "create": {
+      "what": "What has to be repaired?",
+      "costHelp": "An estimate is enough. Put 0 if there is nothing to pay.",
+      "problem": "Which reported problem does it answer?",
+      "noProblem": "None: routine work"
     }
   },
   "stock": {

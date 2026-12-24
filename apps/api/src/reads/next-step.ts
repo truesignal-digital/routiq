@@ -184,6 +184,18 @@ export function registerNextStepReadRoutes(app: FastifyInstance, db: Db, require
             matchApproval(await loadApprovalRules(tx, auth.workspaceId, query.after), auth.role, context).outcome !==
               "AUTO_APPROVED");
         if (waits) kinds.push(decision);
+        if (
+          query.after === "complete-work-order" &&
+          query.waiting !== true &&
+          query.costLineMinor !== undefined &&
+          modules.has(tenantDefinition("record-expense").module) &&
+          matchApproval(await loadApprovalRules(tx, auth.workspaceId, "record-expense"), auth.role, {
+            ...context,
+            amountMinor: query.costLineMinor,
+          }).outcome !== "AUTO_APPROVED"
+        ) {
+          kinds.push("DECIDE_ENTRY");
+        }
         if (then !== undefined) kinds.push(then);
         if (query.vehicleStops === true) kinds.push("RELEASE");
 

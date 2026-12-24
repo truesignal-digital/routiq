@@ -123,9 +123,10 @@ export async function fetchIssues(
 }
 
 /** Branch-scoped, like the work-order queue: both resolve branch through the asset. */
-export function useIssues(callerParams: UseIssuesParams = {}) {
+export function useIssues(callerParams: UseIssuesParams = {}, { enabled = true }: { enabled?: boolean } = {}) {
   const session = useActiveSession();
-  return useInfiniteQuery(issuesQueryOptions(session?.workspaceSlug, useBranchScopedParams(issueListParams(callerParams))));
+  const options = issuesQueryOptions(session?.workspaceSlug, useBranchScopedParams(issueListParams(callerParams)));
+  return useInfiniteQuery({ ...options, enabled: enabled && options.enabled === true });
 }
 
 /** The read takes `safetyCritical` as a string. */

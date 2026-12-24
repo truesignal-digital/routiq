@@ -195,7 +195,6 @@
   },
   "maintenance": {
     "workOrders": {
-      "newHint": "Open a work order on a truck, with or without a problem behind it.",
       "columns": {
         "asset": "Truck"
       }

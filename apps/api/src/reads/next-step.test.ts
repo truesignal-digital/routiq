@@ -112,6 +112,19 @@ describe("GET /v1/next-step", () => {
     expect(names(await ask(adminDla, finish))).toEqual([["RELEASE", "Emilienne N."]]);
   });
 
+  it("names who approves the cost of a finished repair when that cost is above the expense limit", async () => {
+    const finish = { after: "complete-work-order", assetId: dlaTruck };
+    expect(await ask(technician, { ...finish, amountMinor: 100_000, costLineMinor: 100_000 })).toEqual([]);
+    expect(
+      names(await ask(technician, { ...finish, amountMinor: 450_000, costLineMinor: 450_000, vehicleStops: "true" })),
+    ).toEqual([
+      ["DECIDE_ENTRY", "Nadège B."],
+      ["RELEASE", "Awa N."],
+    ]);
+    // Several small lines each post on their own, whatever they add up to.
+    expect(await ask(technician, { ...finish, amountMinor: 160_000, costLineMinor: 80_000 })).toEqual([]);
+  });
+
   it("falls back to someone who covers the branch when the branch has no one of its own", async () => {
     expect(names(await ask(ydeDriver, { after: "report-issue", assetId: ydeTruck, vehicleStops: "true" }))).toEqual([
       ["REPAIR", "Emilienne N."],

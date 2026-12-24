@@ -38,6 +38,8 @@ export const nextStepQuery = z.strictObject({
   after: nextStepCommand,
   amountMinor: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
   categoryCode: z.string().min(1).max(40).optional(),
+  /** The largest cost line `complete-work-order` books: each one is judged by the rules of an expense. */
+  costLineMinor: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
   /** The branch the record is filed under; a transfer's is the one the parts leave. */
   branchCode: z.string().min(1).max(40).optional(),
   /** Names the branch through the vehicle, for commands that carry no branch. */

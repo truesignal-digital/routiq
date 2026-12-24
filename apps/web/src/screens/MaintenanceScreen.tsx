@@ -246,7 +246,6 @@ export function MaintenanceScreen() {
       {dialog.kind === "create-work-order" && (
         <CreateWorkOrderDialog
           issue={dialog.issue}
-          issues={issues}
           onDismiss={dismiss}
         />
       )}

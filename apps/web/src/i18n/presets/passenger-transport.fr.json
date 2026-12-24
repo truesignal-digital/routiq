@@ -179,7 +179,6 @@
   },
   "maintenance": {
     "workOrders": {
-      "newHint": "Ouvrez un ordre de travail sur un véhicule, avec ou sans problème à l'origine.",
       "columns": {
         "asset": "Véhicule"
       }

@@ -1627,7 +1627,6 @@
     },
     "workOrders": {
       "tab": "Ordres de travail",
-      "newHint": "Ouvrez un ordre de travail sur un actif, avec ou sans problème à l'origine.",
       "loading": "Chargement des ordres de travail…",
       "loadFailed": "Impossible de charger les ordres de travail. Veuillez réessayer.",
       "emptyHint": "Aucun ordre de travail pour l'instant. Les réparations ouvertes apparaîtront ici.",
@@ -1691,12 +1690,8 @@
       "description": "Description",
       "categoryPlaceholder": "Freinage, pneumatique, moteur…",
       "issue": "Problème",
-      "issueHint": "Sans problème lié, l'ordre de travail est préventif.",
-      "preventive": "Préventif",
       "expectedCost": "Coût prévu",
-      "summary": "Compte rendu",
-      "resolveLinkedIssue": "Clore le problème lié",
-      "resolveLinkedIssueHint": "Décochez si les travaux sont faits mais que le problème persiste.",
+      "summary": "Ce qui a été fait",
       "reason": "Motif",
       "cancelReason": "Motif d'annulation",
       "rejectReason": "Motif du rejet",
@@ -1719,7 +1714,6 @@
       "lowerSeverityHint": "Le véhicule reste immobilisé : la remise en service est une étape à part. Le motif reste dans l'historique."
     },
     "close": {
-      "hint": "Indiquez ce qui a été fait et ce que la réparation a coûté.",
       "costSection": "Coût de la réparation",
       "loading": "Chargement des coûts déjà enregistrés…",
       "costsFailed": "Impossible de lire les coûts déjà enregistrés. Réessayez.",
@@ -1744,7 +1738,8 @@
       "lineNotePlaceholder": "Pièces, main-d'œuvre…",
       "receipt": "Photo du reçu (facultatif)",
       "removeLine": "Retirer la ligne",
-      "addLine": "Ajouter une ligne"
+      "addLine": "Ajouter une ligne",
+      "problemFixed": "Le problème est-il réglé ?"
     },
     "detail": {
       "chronologie": "Chronologie",
@@ -1769,13 +1764,14 @@
         "workOrderApproved": "Ordre de travail approuvé",
         "workOrderRejected": "Ordre de travail rejeté",
         "workOrderClosed": "Travaux terminés",
-        "workOrderClosedSentOn": "Travaux terminés. Envoyé pour validation.",
         "completionApproved": "Fin des travaux validée",
         "completionRejected": "Fin des travaux refusée",
         "workOrderCancelled": "Ordre de travail annulé",
         "assetReleased": "Actif remis en service",
         "severityRaised": "Marqué critique pour la sécurité. Le véhicule est immobilisé.",
-        "severityLowered": "Mention critique retirée"
+        "severityLowered": "Mention critique retirée",
+        "workOrderClosedToApprove": "Travaux terminés. Il reste à les approuver.",
+        "workOrderClosedCostToApprove": "Travaux terminés. Il reste à approuver le coût."
       }
     },
     "metrics": {
@@ -1852,6 +1848,12 @@
       "no": "Non",
       "photo": "Photo",
       "category": "Type de problème"
+    },
+    "create": {
+      "what": "Qu'est-ce qu'il faut réparer ?",
+      "costHelp": "Une estimation suffit. Mettez 0 s'il n'y a rien à payer.",
+      "problem": "Quel problème signalé est concerné ?",
+      "noProblem": "Aucun : entretien courant"
     }
   },
   "stock": {

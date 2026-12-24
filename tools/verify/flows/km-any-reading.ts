@@ -1,5 +1,5 @@
 import { openSidebar, type DriveScript } from "../browser.js";
-import { fillProblem, reportProblem } from "../report-problem.js";
+import { fillProblem, leaveConfirmation, reportProblem } from "../report-problem.js";
 
 /**
  * Km from any odometer reading (#755), with Trips off: the workshop opens a
@@ -53,9 +53,10 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   // A work order with the odometer, Trips off.
   await openAction(t("Créer un ordre de travail", "Create work order"));
   const order = page.getByRole("dialog", { name: t("Créer un ordre de travail", "Create work order") });
+  await order.getByRole("button", { name: t("Plus de détails", "More details") }).click();
   const lastLine = order.getByText(t(`Dernier relevé`, `Last reading`));
   await lastLine.waitFor();
-  await order.getByLabel("Description", { exact: true }).fill("Vidange et filtres");
+  await order.getByLabel(t("Qu'est-ce qu'il faut réparer ?", "What has to be repaired?"), { exact: true }).fill("Vidange et filtres");
   await order.getByLabel(t("Coût prévu", "Expected cost"), { exact: true }).fill("0");
   await order.getByLabel(t("Compteur", "Odometer"), { exact: true }).fill(String(higher));
   await shot("work-order-odometer", {
@@ -63,6 +64,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
     highlight: order,
   });
   await order.getByRole("button", { name: t("Créer l'ordre de travail", "Create the work order"), exact: true }).click();
+  await leaveConfirmation({ page, t }, new RegExp(t("Ordre de travail ouvert", "Work order opened")));
   await order.waitFor({ state: "detached" });
   await quiet();
   await shot("work-order-saved", { caption: "Saved: the work order and its odometer reading" });
