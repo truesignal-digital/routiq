@@ -5,11 +5,9 @@ import { CircleAlert, Clock, ShieldAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { MetricStrip, metricTiles, moneyMetric, type MetricTile } from "@/components/metric-strip.js";
 import { MonthColumns } from "@/components/overview/month-columns.js";
-import { OverviewSummary } from "@/components/overview/overview-summary.js";
 import { ToDoList, type ToDoItem } from "@/components/overview/to-do-list.js";
 import { ErrorState } from "@/components/page";
-import { StatusBadge } from "@/components/status-badge.js";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCount, formatDate, formatMonth, formatRelativeTime } from "@/lib/format.js";
 import { PAGE_USAGE_RANGE, useFleetUsage } from "@/overview/useFleetUsage.js";
@@ -44,36 +42,14 @@ export function MaintenanceOverview() {
           onRetry={() => void summaryQuery.refetch()}
         />
       )}
-      <OverviewSummary
-        page="maintenance"
-        notice={summary?.notice}
-        sentence={
-          summary === undefined
-            ? undefined
-            : summary.openSafetyCritical > 0
-              ? t("maintenance.overview.summary.sentenceSafety", { open: summary.openIssues, safety: summary.openSafetyCritical })
-              : t("maintenance.overview.summary.sentence", { open: summary.openIssues })
-        }
-        details={summary === undefined ? undefined : [t("maintenance.overview.summary.grounded", { grounded: summary.grounded })]}
-        badge={
-          summary === undefined || summary.grounded === 0 ? undefined : (
-            <StatusBadge tone="warning" icon={null}>
-              {t("maintenance.overview.summary.badge", { count: summary.grounded })}
-            </StatusBadge>
-          )
-        }
-        counted={
-          summary === undefined ? null : (
-            <span data-slot="maintenance-counted">
-              {t("maintenance.overview.summary.counted", { days: summary.repairWindowDays, count: summary.repairsCounted })}
-            </span>
-          )
-        }
-      >
-        {tiles !== undefined && (
-          <MetricStrip tiles={tiles} isPending={summaryQuery.isPending} isError={summaryQuery.isError} />
-        )}
-      </OverviewSummary>
+      {tiles !== undefined && (
+        <MetricStrip tiles={tiles} isPending={summaryQuery.isPending} isError={summaryQuery.isError} />
+      )}
+      {summary !== undefined && (
+        <p data-slot="maintenance-counted" className="text-sm text-muted-foreground">
+          {t("maintenance.overview.summary.counted", { days: summary.repairWindowDays, count: summary.repairsCounted })}
+        </p>
+      )}
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Maintenance off: no day is counted off the road, so the chart goes. */}
         {(usageQuery.isPending || usageQuery.isError || usageQuery.data?.offRoadByMonth != null) && (
@@ -83,7 +59,6 @@ export function MaintenanceOverview() {
       <Card className="order-first lg:order-none">
         <CardHeader>
           <CardTitle>{t("maintenance.overview.todo.title")}</CardTitle>
-          <CardDescription>{t("maintenance.overview.todo.description")}</CardDescription>
         </CardHeader>
         <CardContent>
           {summary === undefined || issuesQuery.isPending ? (
@@ -127,7 +102,6 @@ function OffRoadCard({
     <Card data-slot="days-off-road">
       <CardHeader>
         <CardTitle>{t("maintenance.overview.offRoad.title")}</CardTitle>
-        <CardDescription>{t("maintenance.overview.offRoad.question")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {isError ? (
@@ -205,8 +179,7 @@ export function maintenanceTiles(
       label: t("maintenance.overview.tiles.workOrdersOpen"),
       value: summary === undefined ? null : String(summary.openWorkOrders),
       hint: t("maintenance.overview.tiles.workOrdersOpenHint", {
-        approval: summary?.waitingApproval ?? 0,
-        completion: summary?.waitingCompletion ?? 0,
+        count: (summary?.waitingApproval ?? 0) + (summary?.waitingCompletion ?? 0),
       }),
       link: { to: "/maintenance/work-orders", search: { only: "open" } },
     },
@@ -272,27 +245,16 @@ export function maintenanceToDo(
     },
   });
   const waiting: ToDoItem[] = [];
-  if (summary.waitingApproval > 0) {
+  const toApprove = summary.waitingApproval + summary.waitingCompletion;
+  if (toApprove > 0) {
     waiting.push({
       key: "waiting-approval",
       icon: <Clock className="size-4 text-warning-foreground" aria-hidden />,
-      title: t("maintenance.overview.todo.waitingApproval", { count: summary.waitingApproval }),
+      title: t("maintenance.overview.todo.waitingApproval", { count: toApprove }),
       action: {
         label: t("maintenance.overview.todo.open"),
         to: "/maintenance/work-orders",
-        search: { status: "SUBMITTED" },
-      },
-    });
-  }
-  if (summary.waitingCompletion > 0) {
-    waiting.push({
-      key: "waiting-completion",
-      icon: <Clock className="size-4 text-warning-foreground" aria-hidden />,
-      title: t("maintenance.overview.todo.waitingCompletion", { count: summary.waitingCompletion }),
-      action: {
-        label: t("maintenance.overview.todo.open"),
-        to: "/maintenance/work-orders",
-        search: { status: "COMPLETION_SUBMITTED" },
+        search: { only: "to-approve" },
       },
     });
   }

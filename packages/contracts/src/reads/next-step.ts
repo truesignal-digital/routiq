@@ -8,6 +8,7 @@ export const NEXT_STEP_COMMANDS = [
   "report-issue",
   "create-work-order",
   "complete-work-order",
+  "approve-work-order-closure",
   "count-stock",
   "submit-purchase-order",
   "submit-transfer-order",
@@ -47,6 +48,7 @@ export const nextStepQuery = z.strictObject({
   /** The vehicle stops, or is stopped: someone has to put it back on the road. */
   vehicleStops: queryBoolean.optional(),
   waiting: queryBoolean.optional(),
+  /** Who recorded what waits; after `approve-work-order-closure`, who declared the work done. */
   makerId: z.uuid().optional(),
 });
 

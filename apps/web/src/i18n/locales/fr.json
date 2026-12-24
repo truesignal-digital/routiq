@@ -1629,11 +1629,13 @@
       "tab": "Ordres de travail",
       "loading": "Chargement des ordres de travail…",
       "loadFailed": "Impossible de charger les ordres de travail. Veuillez réessayer.",
-      "emptyHint": "Aucun ordre de travail pour l'instant. Les réparations ouvertes apparaîtront ici.",
+      "emptyHint": "Les réparations que vous lancez apparaîtront ici.",
       "branchEmptyHint": "Aucun ordre de travail pour cette agence.",
-      "filteredEmpty": "Aucun ordre de travail avec ce statut.",
+      "filteredEmpty": "Aucun ordre de travail dans cette liste.",
       "filters": {
-        "status": "Statut"
+        "status": "Statut",
+        "open": "Ouverts",
+        "toApprove": "À approuver"
       },
       "columns": {
         "reference": "N°",
@@ -1645,21 +1647,19 @@
         "status": "Statut"
       },
       "status": {
-        "SUBMITTED": "Soumis",
+        "SUBMITTED": "À approuver",
         "APPROVED": "Approuvé",
-        "COMPLETION_SUBMITTED": "Fin des travaux soumise",
+        "COMPLETION_SUBMITTED": "À approuver",
         "COMPLETED": "Terminé",
         "REJECTED": "Rejeté",
         "CANCELLED": "Annulé"
-      },
-      "openOnly": "Seuls les ordres de travail encore ouverts sont affichés.",
-      "showAll": "Tout afficher"
+      }
     },
     "issues": {
       "tab": "Problèmes",
       "loading": "Chargement des problèmes…",
       "loadFailed": "Impossible de charger les problèmes. Veuillez réessayer.",
-      "emptyHint": "Aucun problème pour l'instant. Les défauts constatés apparaîtront ici.",
+      "emptyHint": "Les problèmes signalés apparaîtront ici.",
       "branchEmptyHint": "Aucun problème pour cette agence.",
       "filteredEmpty": "Aucun problème avec ce statut.",
       "safetyCritical": "Sécurité",
@@ -1800,25 +1800,22 @@
         "offTheRoad": "À l'arrêt",
         "offTheRoadSince": "{code} · depuis le {date}",
         "workOrdersOpen": "Ordres de travail ouverts",
-        "workOrdersOpenHint": "{approval, number} en attente d'approbation · {completion, number} en attente de validation",
+        "workOrdersOpenHint": "{count, plural, =0 {Aucun à approuver} other {# à approuver}}",
         "repairCost": "Coût des réparations",
         "repairCostHint": "{count, plural, =0 {Aucun ordre de travail terminé sur {window} jours} one {# ordre de travail terminé sur {window} jours} other {# ordres de travail terminés sur {window} jours}}"
       },
       "todo": {
         "title": "À faire",
-        "description": "La sécurité d'abord",
         "empty": "Rien n'attend à l'atelier.",
         "problem": "{code} · {description}",
         "reported": "Signalé {when}",
         "reportedSafety": "Signalé {when} · sécurité",
         "triage": "Trier",
         "open": "Ouvrir",
-        "waitingApproval": "{count, plural, one {# ordre de travail attend l'approbation} other {# ordres de travail attendent l'approbation}}",
-        "waitingCompletion": "{count, plural, one {# ordre de travail attend la validation} other {# ordres de travail attendent la validation}}"
+        "waitingApproval": "{count, plural, one {# ordre de travail à approuver} other {# ordres de travail à approuver}}"
       },
       "offRoad": {
         "title": "Jours à l'arrêt par mois",
-        "question": "Les réparations immobilisent-elles les véhicules plus longtemps ? Jours-véhicule à l'atelier ou immobilisés.",
         "column": "{month} : {days, plural, one {# jour-véhicule} other {# jours-véhicule}} à l'arrêt",
         "columnPartial": "{month} (en cours) : {days, plural, one {# jour-véhicule} other {# jours-véhicule}} à l'arrêt",
         "monthPartial": "{month} (en cours)",
@@ -1829,11 +1826,7 @@
         "loadFailed": "Impossible de charger les jours à l'arrêt."
       },
       "summary": {
-        "sentence": "{open, plural, =0 {Aucun problème ouvert.} one {# problème est ouvert.} other {# problèmes sont ouverts.}}",
-        "grounded": "{grounded, plural, =0 {Aucun véhicule n’est à l’arrêt.} one {# véhicule est à l’arrêt.} other {# véhicules sont à l’arrêt.}}",
-        "counted": "Durée et coût des réparations sur les {days, number} derniers jours, d’après {count, plural, =0 {aucun ordre de travail terminé} one {# ordre de travail terminé} other {# ordres de travail terminés}}.",
-        "badge": "{count, plural, one {# à l’arrêt} other {# à l’arrêt}}",
-        "sentenceSafety": "{open, plural, one {# problème est ouvert, et il touche la sécurité.} other {# problèmes sont ouverts, dont {safety, number} touchant la sécurité.}}"
+        "counted": "Durée et coût des réparations sur les {days, number} derniers jours, d’après {count, plural, =0 {aucun ordre de travail terminé} one {# ordre de travail terminé} other {# ordres de travail terminés}}."
       }
     },
     "refusal": {

@@ -1629,11 +1629,13 @@
       "tab": "Work orders",
       "loading": "Loading work orders…",
       "loadFailed": "Could not load the work orders. Please try again.",
-      "emptyHint": "No work orders yet. Repairs opened here will show up in this list.",
+      "emptyHint": "The repairs you start will be listed here.",
       "branchEmptyHint": "No work orders for this branch.",
-      "filteredEmpty": "No work orders with this status.",
+      "filteredEmpty": "No work order in this list.",
       "filters": {
-        "status": "Status"
+        "status": "Status",
+        "open": "Open",
+        "toApprove": "To approve"
       },
       "columns": {
         "reference": "No.",
@@ -1645,21 +1647,19 @@
         "status": "Status"
       },
       "status": {
-        "SUBMITTED": "Submitted",
+        "SUBMITTED": "To approve",
         "APPROVED": "Approved",
-        "COMPLETION_SUBMITTED": "Completion submitted",
+        "COMPLETION_SUBMITTED": "To approve",
         "COMPLETED": "Completed",
         "REJECTED": "Rejected",
         "CANCELLED": "Cancelled"
-      },
-      "openOnly": "Showing the work orders still open.",
-      "showAll": "Show all"
+      }
     },
     "issues": {
       "tab": "Problems",
       "loading": "Loading problems…",
       "loadFailed": "Could not load the problems. Please try again.",
-      "emptyHint": "No problems yet. Faults reported here will show up in this list.",
+      "emptyHint": "The problems people report will be listed here.",
       "branchEmptyHint": "No problems for this branch.",
       "filteredEmpty": "No problems with this status.",
       "safetyCritical": "Safety",
@@ -1800,25 +1800,22 @@
         "offTheRoad": "Off the road",
         "offTheRoadSince": "{code} · since {date}",
         "workOrdersOpen": "Work orders open",
-        "workOrdersOpenHint": "{approval, number} waiting approval · {completion, number} waiting sign-off",
+        "workOrdersOpenHint": "{count, plural, =0 {None to approve} other {# to approve}}",
         "repairCost": "Repair cost",
         "repairCostHint": "{count, plural, =0 {No work order completed in the last {window} days} one {# work order completed in the last {window} days} other {# work orders completed in the last {window} days}}"
       },
       "todo": {
         "title": "To do",
-        "description": "Safety first",
         "empty": "Nothing waits in the workshop.",
         "problem": "{code} · {description}",
         "reported": "Reported {when}",
         "reportedSafety": "Reported {when} · safety",
         "triage": "Triage",
         "open": "Open",
-        "waitingApproval": "{count, plural, one {# work order waits for approval} other {# work orders wait for approval}}",
-        "waitingCompletion": "{count, plural, one {# work order waits for sign-off} other {# work orders wait for sign-off}}"
+        "waitingApproval": "{count, plural, one {# work order to approve} other {# work orders to approve}}"
       },
       "offRoad": {
         "title": "Days off the road per month",
-        "question": "Are repairs keeping vehicles off the road longer? Vehicle-days in the workshop or grounded.",
         "column": "{month}: {days, plural, one {# vehicle-day} other {# vehicle-days}} off the road",
         "columnPartial": "{month} (so far): {days, plural, one {# vehicle-day} other {# vehicle-days}} off the road",
         "monthPartial": "{month} (so far)",
@@ -1829,11 +1826,7 @@
         "loadFailed": "Could not load the days off the road."
       },
       "summary": {
-        "sentence": "{open, plural, =0 {No problem is open.} one {# problem is open.} other {# problems are open.}}",
-        "grounded": "{grounded, plural, =0 {No vehicle is off the road.} one {# vehicle is off the road.} other {# vehicles are off the road.}}",
-        "counted": "Repair time and cost over the last {days, number} days, from {count, plural, =0 {no completed work order} one {# completed work order} other {# completed work orders}}.",
-        "badge": "{count, plural, one {# off the road} other {# off the road}}",
-        "sentenceSafety": "{open, plural, one {# problem is open, and it is safety-critical.} other {# problems are open, {safety, number} of them safety-critical.}}"
+        "counted": "Repair time and cost over the last {days, number} days, from {count, plural, =0 {no completed work order} one {# completed work order} other {# completed work orders}}."
       }
     },
     "refusal": {

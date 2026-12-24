@@ -112,6 +112,17 @@ describe("GET /v1/next-step", () => {
     expect(names(await ask(adminDla, finish))).toEqual([["RELEASE", "Emilienne N."]]);
   });
 
+  it("names who puts the vehicle back after a finished repair, whoever reads it, never who did the repair", async () => {
+    const finished = { after: "approve-work-order-closure", assetId: dlaTruck, vehicleStops: "true" };
+    const release = (actor: Actor, makerId: string) => ask(actor, { ...finished, makerId });
+    expect(names(await release(driver, technician.principalId))).toEqual([["RELEASE", "Awa N."]]);
+    expect((await release(adminDla, technician.principalId))[0]?.people).toEqual([
+      { name: "Awa N.", role: "ADMIN", isYou: true },
+    ]);
+    expect(names(await release(driver, adminDla.principalId))).toEqual([["RELEASE", "Emilienne N."]]);
+    expect(await ask(driver, { after: "approve-work-order-closure", assetId: dlaTruck })).toEqual([]);
+  });
+
   it("names who approves the cost of a finished repair when that cost is above the expense limit", async () => {
     const finish = { after: "complete-work-order", assetId: dlaTruck };
     expect(await ask(technician, { ...finish, amountMinor: 100_000, costLineMinor: 100_000 })).toEqual([]);

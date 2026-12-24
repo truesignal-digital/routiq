@@ -52,6 +52,7 @@ const FOLLOWS: Readonly<Record<NextStepCommand, { decision?: NextStepKind; then?
   "report-issue": { then: "REPAIR" },
   "create-work-order": { decision: "DECIDE_WORK_ORDER", then: "REPAIR" },
   "complete-work-order": { decision: "DECIDE_WORK_ORDER_CLOSURE" },
+  "approve-work-order-closure": {},
   "count-stock": { decision: "DECIDE_STOCK_COUNT" },
   "submit-purchase-order": { decision: "DECIDE_PURCHASE_ORDER" },
   "submit-transfer-order": { decision: "DECIDE_TRANSFER_ORDER" },
@@ -139,7 +140,9 @@ export function registerNextStepReadRoutes(app: FastifyInstance, db: Db, require
           amountMinor: query.amountMinor ?? 0,
         };
         const members = await activeMembers(tx, auth.workspaceId);
-        const makerId = query.waiting === true ? query.makerId : auth.principalId;
+        // A finished repair is asked about by its reader, who may not be the person who did it.
+        const afterRepair = query.after === "approve-work-order-closure";
+        const makerId = query.waiting === true || afterRepair ? query.makerId : auth.principalId;
         const makerRole = members.find((member) => member.principalId === makerId)?.role;
 
         const mayRun = async (command: string, role: Role) =>
@@ -151,7 +154,7 @@ export function registerNextStepReadRoutes(app: FastifyInstance, db: Db, require
           const rule = STEP_RULES[kind];
           // Whoever declares the work done never puts the vehicle back themselves (SELF_RELEASE_FORBIDDEN).
           const excludesMaker =
-            rule.excludesMaker || (kind === "RELEASE" && query.after === "complete-work-order");
+            rule.excludesMaker || (kind === "RELEASE" && (query.after === "complete-work-order" || afterRepair));
           for (const role of rule.roles) {
             // Direction decides an Administrateur's own count, never a Technicien's (docs/specs/stock.md).
             if (kind === "DECIDE_STOCK_COUNT" && role === "DIRECTOR" && makerRole !== "ADMIN") continue;

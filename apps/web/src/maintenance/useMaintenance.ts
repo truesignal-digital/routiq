@@ -27,6 +27,8 @@ export interface UseWorkOrdersParams {
   status?: WorkOrderStatus;
   /** Only the orders still open (submitted, approved, completion submitted). */
   open?: boolean;
+  /** Only the orders waiting for a yes, before or after the work. */
+  toApprove?: boolean;
   branchId?: string;
   assetId?: string;
 }

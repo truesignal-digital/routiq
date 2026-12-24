@@ -232,12 +232,8 @@
     },
     "overview": {
       "offRoad": {
-        "question": "Les réparations immobilisent-elles les camions plus longtemps ? Jours-camion à l'atelier ou immobilisés.",
         "column": "{month} : {days, plural, one {# jour-camion} other {# jours-camion}} à l'arrêt",
         "columnPartial": "{month} (en cours) : {days, plural, one {# jour-camion} other {# jours-camion}} à l'arrêt"
-      },
-      "summary": {
-        "grounded": "{grounded, plural, =0 {Aucun camion n’est à l’arrêt.} one {# camion est à l’arrêt.} other {# camions sont à l’arrêt.}}"
       }
     },
     "report": {
