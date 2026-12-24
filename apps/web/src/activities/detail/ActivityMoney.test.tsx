@@ -61,7 +61,8 @@ function digits(element: HTMLElement): string {
 
 /** The `<dd>` that follows a summary line's `<dt>`. */
 function summaryValue(label: string): HTMLElement {
-  const dt = screen.getByText(label).closest("dt");
+  // A waiting line's status can read the same words as the total.
+  const dt = screen.getAllByText(label).map((element) => element.closest("dt")).find((element) => element !== null);
   const value = dt?.nextElementSibling;
   if (!(value instanceof HTMLElement)) throw new Error(`no value for ${label}`);
   return value;

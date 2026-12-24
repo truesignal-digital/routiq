@@ -721,7 +721,7 @@ function SheetForm({
         <Button
           type="button"
           variant="outline"
-          className="h-auto min-h-11 max-w-full self-start text-left whitespace-normal"
+          className="h-auto min-h-11 self-start text-left whitespace-normal"
           onClick={() => segments.append(newSegmentRow())}
         >
           <Truck className="size-4" aria-hidden />
