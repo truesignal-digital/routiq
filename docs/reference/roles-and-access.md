@@ -48,7 +48,7 @@ whatever its access says.
 - **S** submits it, and it may go to review under the approval bands.
 - **A** approves or rejects. The default chain: a work order up to
   100 000 XAF of expected cost needs no approval, above that → Administrateur
-  or Direction (owner, 2026-12-24; Direction's own never waits);
+  or Direction (2026-12-24; Direction's own never waits);
   money → Finance up to 1 000 000 XAF, above that → Direction (owner,
   2026-10-05). Anyone's entry up to the recording band (100 000 XAF) posts
   without review, Finance's and the Administrateur's included; above it, it

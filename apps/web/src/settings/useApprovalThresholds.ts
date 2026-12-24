@@ -49,6 +49,7 @@ export function isApprovalThresholdsResponse(value: unknown): value is ApprovalT
     typeof value["version"] === "number" &&
     isAmount(value["recordingThresholdMinor"]) &&
     isAmount(value["financeCeilingMinor"]) &&
+    isAmount(value["workOrderThresholdMinor"]) &&
     Array.isArray(value["roles"]) &&
     value["roles"].every(isRoleChain) &&
     Array.isArray(value["overrides"]) &&

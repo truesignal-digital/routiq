@@ -4459,21 +4459,18 @@
     },
     "approvals": {
       "title": "Approbations",
-      "description": "Jusqu'à quel montant une saisie d'argent est enregistrée sans contrôle, et qui décide au-delà.",
       "loading": "Chargement des règles d'approbation",
       "loadFailed": "Les règles d'approbation n'ont pas pu être chargées.",
-      "chainLabel": "La chaîne d'approbation",
       "noBands": "Les règles d'approbation de cette entreprise ont été réglées à la main ; elles ne se modifient pas ici. Contactez le support ROUTIQ.",
       "byRole": "Ce que rencontrent les saisies de chaque rôle",
-      "byRoleHint": "Personne n'approuve sa propre saisie, et les saisies de la Direction sont toujours enregistrées directement.",
       "kind": {
         "record-expense": "Dépenses",
-        "record-revenue": "Recettes"
+        "record-revenue": "Recettes",
+        "create-work-order": "Ordres de travail",
+        "decision": "Décisions"
       },
       "roleKind": "{role} : {kind}",
-      "overrides": "Exceptions pour une agence ou une catégorie",
-      "overridesHint": "Elles gardent leurs propres montants quand vous modifiez les seuils.",
-      "override": "{kind, select, record-expense {Dépenses} record-revenue {Recettes} other {Décisions}}, {scope} : {role} {bounded, select, yes {jusqu'à {amount}} other {quel que soit le montant}}",
+      "override": "{kind}, {scope} : {role} {bounded, select, yes {jusqu'à {amount}} other {quel que soit le montant}}",
       "form": {
         "description": "S'applique à toutes les agences, dès la prochaine saisie.",
         "recording": "Enregistré directement jusqu'à",
@@ -4486,7 +4483,24 @@
         "afterSaving": "Après l'enregistrement",
         "whoIsTold": "Les membres {roles} verront les nouvelles règles sur leur prochain écran.",
         "conflictTitle": "Les seuils ont changé pendant votre modification",
-        "conflictBody": "Quelqu'un d'autre a enregistré de nouveaux seuils. Actualisez pour les voir, puis refaites votre modification."
+        "conflictBody": "Quelqu'un d'autre a enregistré de nouveaux seuils. Actualisez pour les voir, puis refaites votre modification.",
+        "workOrder": "Ordres de travail sans approbation jusqu'à",
+        "workOrderHint": "Au-delà, un Administrateur ou la Direction approuve."
+      },
+      "ruleMoney": "Dépenses et recettes",
+      "ruleWorkOrders": "Ordres de travail",
+      "workOrder": {
+        "upTo": "Jusqu'à {amount} : personne n'a besoin de l'approuver",
+        "above": "Au-delà de {amount} : un Administrateur ou la Direction approuve"
+      },
+      "exceptions": "Exceptions",
+      "exception": {
+        "own": "Personne n'approuve sa propre saisie ni son propre ordre de travail.",
+        "free": "{role} : enregistrée directement, quel que soit le montant",
+        "freeWithWorkOrders": "{role} : n'attend jamais, ni pour une saisie ni pour un ordre de travail",
+        "peer": "{role} : un autre membre de la Finance ou la Direction approuve",
+        "steps": "{role} : {steps}",
+        "stepsOf": "{role}, {kind} : {steps}"
       }
     },
     "notify": {
