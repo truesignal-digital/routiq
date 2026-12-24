@@ -30,7 +30,7 @@ const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => 
   await page.getByRole("option", { name: /Garage Akwa/ }).click();
   const douala = form.getByRole("radio", { name: "Douala", exact: true });
   if ((await douala.count()) > 0) await form.getByText("Douala", { exact: true }).click();
-  await form.getByRole("button", { name: t("Ajouter une ligne", "Add a line") }).click();
+  await form.getByRole("button", { name: t("Ajouter un article", "Add an item") }).click();
   await pickItem(page, 1, "fil", /Filtre à huile/);
   await form.getByLabel(t("Quantité", "Quantity"), { exact: true }).nth(1).fill("10");
   await form.getByLabel(t("Prix unitaire", "Unit price"), { exact: true }).nth(1).fill("5000");
@@ -157,8 +157,8 @@ async function pickItem(page: Page, line: number, typed: string, name: RegExp) {
 async function signInAs(page: Page, role: string) {
   const account = resolveAccount(role);
   await signOutThroughNameMenu(page);
-  await page.getByLabel(/^(Espace de travail|Workspace)$/).fill(account.workspace);
-  await page.getByLabel(/^(Nom d'utilisateur|Username)$/).fill(account.username);
+  await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(account.workspace);
+  await page.getByLabel(/^(Identifiant|Username)$/).fill(account.username);
   await page.getByLabel(/^(Code PIN|PIN code)$/).fill(account.pin);
   await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
   await page.waitForURL((url) => url.pathname === "/");

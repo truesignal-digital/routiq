@@ -135,8 +135,8 @@ async function measureOnceUnbounded(state: SlotState, db: pg.Client, asset: Vehi
     await page.waitForLoadState("load");
     values["login.js_bytes"] = scriptBytes;
 
-    await page.getByLabel(/^(Espace de travail|Workspace)$/).fill(DEMO_WORKSPACE);
-    await page.getByLabel(/^(Nom d'utilisateur|Username)$/).fill(account.username);
+    await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(DEMO_WORKSPACE);
+    await page.getByLabel(/^(Identifiant|Username)$/).fill(account.username);
     await page.getByLabel(/^(Code PIN|PIN code)$/).fill(account.pin);
     const beforeHome = apiRequests;
     await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();

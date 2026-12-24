@@ -13,8 +13,8 @@ const flow: DriveScript = async ({ page, shot, quiet, log, apiGet }) => {
   await page.waitForURL((url) => url.pathname === "/login");
   await shot("signed-out", { caption: "Signed out: back on the sign-in screen" });
 
-  await page.getByLabel(/^(Espace de travail|Workspace)$/).fill(viewer.workspace);
-  await page.getByLabel(/^(Nom d'utilisateur|Username)$/).fill(viewer.username);
+  await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(viewer.workspace);
+  await page.getByLabel(/^(Identifiant|Username)$/).fill(viewer.username);
   await page.getByLabel(/^(Code PIN|PIN code)$/).fill(viewer.pin);
   await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
   await page.waitForURL((url) => url.pathname === "/");
