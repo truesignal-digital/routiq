@@ -709,11 +709,10 @@
       "title": "Record an entry",
       "expenseLabel": "Expense",
       "revenueLabel": "Revenue",
-      "categoryLabel": "Category",
+      "categoryLabel": "What for",
       "chooseCategory": "Choose a category…",
       "categoriesFailed": "We couldn't load categories. Retry this page.",
       "amountLabel": "Amount (FCFA)",
-      "amountPlaceholder": "0",
       "paymentMethodLabel": "Payment method",
       "paymentMethods": {
         "cash": "Cash",
@@ -723,25 +722,26 @@
         "other": "Other"
       },
       "economicDateLabel": "Date",
-      "counterpartyLabel": "Counterparty (optional)",
-      "counterpartyPlaceholder": "Vendor, customer…",
-      "descriptionLabel": "Description (optional)",
+      "descriptionLabel": "Description",
       "descriptionPlaceholder": "Entry details…",
       "lateCostReasonLabel": "Reason",
       "lateCostReasonPlaceholder": "Invoice received after the close",
       "lateCostHint": "This work is completed: the invoice goes to approval, whatever its amount.",
-      "lockedMonthHint": "The month of this date is locked: the entry will wait until it is reopened in Accounting months (Director).",
-      "lateMonthHint": "The month of this date is locked: the entry will be posted in {month}, as a late posting.",
-      "paymentRefLabel": "Payment reference (optional)",
+      "lockedMonthHint": "Locked month: {month}. The entry will wait until the Director reopens it in Accounting months.",
+      "lateMonthHint": "Locked month: {month}. The entry will count in {postedIn}. To count it in {month}, the Director must first reopen that month in Accounting months.",
+      "paymentRefLabel": "Payment reference",
       "paymentRefPlaceholder": "Receipt #, Transfer #…",
-      "assetLabel": "Asset (optional)",
-      "assetPlaceholder": "Assign to a vehicle…",
+      "assetLabel": "Asset",
       "evidenceLabel": "Supporting document (optional)",
       "branchLabel": "Branch",
       "chooseBranch": "Choose a branch…",
       "branchesFailed": "We couldn't load branches. Retry this page.",
       "supplierLabel": "Supplier",
-      "typedBefore": "Typed on the cancelled entry: {name}"
+      "typedBefore": "Typed on the cancelled entry: {name}",
+      "paidToLabel": "Paid to",
+      "receivedFromLabel": "Received from",
+      "receiptLabel": "Photo of the receipt",
+      "whenEmpty": "{value} if you leave this empty."
     },
     "entries": {
       "title": "Money",
@@ -4401,13 +4401,7 @@
       "record-expense": "Your expenses",
       "record-revenue": "Your revenue"
     },
-    "step": "{bound, select, upTo {Up to {amount}} above {Above {amount}} other {Any amount}}: {outcome, select, POSTS_DIRECTLY {posts directly} FINANCE_APPROVES {Finance approves} FINANCE_PEER_APPROVES {another Finance member or the Director approves} DIRECTION_APPROVES {the Director approves} other {waits for approval}}",
-    "hint": {
-      "posts": "Your entries post directly at any amount.",
-      "postsAt": "At this amount, the entry posts directly.",
-      "above": "Above {amount}, this entry waits for {approver, select, FINANCE_APPROVES {Finance} FINANCE_PEER_APPROVES {another Finance member or the Director} DIRECTION_APPROVES {the Director} other {approval}}.",
-      "always": "This entry waits for {approver, select, FINANCE_APPROVES {Finance} FINANCE_PEER_APPROVES {another Finance member or the Director} DIRECTION_APPROVES {the Director} other {approval}}."
-    }
+    "step": "{bound, select, upTo {Up to {amount}} above {Above {amount}} other {Any amount}}: {outcome, select, POSTS_DIRECTLY {posts directly} FINANCE_APPROVES {Finance approves} FINANCE_PEER_APPROVES {another Finance member or the Director approves} DIRECTION_APPROVES {the Director approves} other {waits for approval}}"
   },
   "reasonCodes": {
     "ENTERED_TWICE": "Entered twice",
