@@ -194,7 +194,7 @@
           <li>Tabs a role can't use are hidden, never greyed.</li>
         </ul></div>
         <div class="spec-card"><h4>What an Overview holds</h4><ul>
-          <li>A summary notice: one sentence that shows on a schedule and can be closed. What it counted stays as one line under the tiles.</li>
+          <li>On the Dashboard and Money only, a summary notice: one sentence that shows on a schedule and can be closed. Trucks, Trips, Maintenance and Stock open on their tiles (#879): there the sentence repeated them.</li>
           <li>4–5 tiles, compared with the same days last month.</li>
           <li>One or two charts that explain the change.</li>
           <li>"To do": up to 5 things, ranked by money or safety, one button each.</li>
@@ -611,7 +611,7 @@
     <section class="section" id="truck">
       <div class="kicker">A truck</div>
       <h3>A truck: Overview tab (the model the rest follows)</h3>
-      <p class="rule">The truck page already opens on Overview with its To do. It gains the same summary and tiles, so every Overview in the app reads the same way.</p>
+      <p class="rule">The truck page already opens on Overview with its To do. It gains the same tiles, so every Overview in the app reads the same way. The summary drawn below was dropped with #879.</p>
       <div class="frame desktop" style="min-height:560px">
         <div data-sidebar="trucks" data-role="admin"></div>
         <div class="main">
@@ -660,7 +660,7 @@
       <table class="spec-table">
         <thead><tr><th>Part</th><th>Question</th><th>Used on</th><th>On phone</th><th>Data</th></tr></thead>
         <tbody>
-          <tr><td><b>OverviewSummary</b></td><td>How are we doing, in one sentence?</td><td>Every Overview, as a closable notice on the company's schedule</td><td>Two lines</td><td>Server picks one of a fixed set of sentence templates and fills its numbers (no AI, no stitched phrases); closed state stored per person until the next scheduled one</td></tr>
+          <tr><td><b>OverviewSummary</b></td><td>How are we doing, in one sentence?</td><td>The Dashboard and Money, as a closable notice on the company's schedule</td><td>Two lines</td><td>Server picks one of a fixed set of sentence templates and fills its numbers (no AI, no stitched phrases); closed state stored per person until the next scheduled one</td></tr>
           <tr><td><b>CountedLine</b></td><td>Can I trust these numbers?</td><td>Inside the summary</td><td>One line</td><td>Closed vs open trips, approved vs waiting, missing readings, entry delay</td></tr>
           <tr><td><b>Tile</b> (MetricStrip)</td><td>How much, going up or down?</td><td>Every Overview</td><td>2 × 2, no sparkline</td><td>Value, same days last period, 12 points</td></tr>
           <tr><td><b>ResultStory</b></td><td>What is the result, and what changed it?</td><td>Dashboard (Company and Money)</td><td>The same words</td><td>Revenue and expenses by category, two periods. Store moves (parts put on vehicles, count differences, received with no invoice) are never a reason: they stand apart. A period with nothing posted has no result, not 0</td></tr>
