@@ -5,7 +5,7 @@
  * nothing. As any other role: no Import button and a closed import page.
  *
  * Needs VH101 and VH102 absent: on a slot that already ran it, `pnpm verify up --reseed` first.
- * Run: pnpm verify drive flow:vehicle-import --role admin --lang en
+ * Run: pnpm verify drive flow:vehicle-import --role admin --lang en (or --viewport 360x740)
  *      pnpm verify drive flow:vehicle-import --role cashier --lang en
  */
 import type { Page } from "playwright-core";
@@ -28,7 +28,11 @@ async function chooseCsv(page: Page, name: string, text: string): Promise<void> 
 }
 
 function statusRows(page: Page, status: string) {
-  return page.getByRole("row").filter({ has: page.getByRole("cell", { name: status, exact: true }) });
+  // A phone shows the same rows as a list, without cells.
+  return page
+    .locator("[data-slot='data-table-row']")
+    .or(page.getByRole("row"))
+    .filter({ has: page.getByText(status, { exact: true }) });
 }
 
 async function registeredCodes(apiGet: DriveContext["apiGet"], search: string): Promise<string[]> {
@@ -91,9 +95,11 @@ const script: DriveScript = async (ctx) => {
   if ((await fixRows.count()) !== 2) throw new Error(`ambiguous.csv: expected 2 rows "${toFix}", got ${await fixRows.count()}`);
   // The preview names rows by file line, not by asset code: VH201 is row 2, VH202 row 3.
   for (const line of ["2", "3"]) {
-    const row = fixRows.filter({ has: page.getByRole("cell", { name: line, exact: true }) });
+    const row = fixRows.filter({
+      has: page.getByText(line, { exact: true }).or(page.getByText(t(`Ligne ${line}`, `Row ${line}`), { exact: true })),
+    });
     if ((await row.count()) !== 1) throw new Error(`ambiguous.csv: row ${line} is not "${toFix}"`);
-    if ((await row.getByText(unclear, { exact: true }).count()) !== 1) throw new Error(`ambiguous.csv: row ${line} does not say "${unclear}"`);
+    if ((await row.getByText(unclear).count()) !== 1) throw new Error(`ambiguous.csv: row ${line} does not say "${unclear}"`);
   }
   const noRows = page.getByRole("button", { name: t("Aucune ligne à importer", "No rows to import"), exact: true });
   await noRows.waitFor({ state: "visible", timeout: 5_000 });
@@ -111,7 +117,7 @@ const script: DriveScript = async (ctx) => {
   const summary = page.getByText(t("2 lignes prêtes, 0 ligne à corriger", "2 rows ready, 0 rows to fix"), { exact: true });
   await summary.waitFor({ state: "visible", timeout: 10_000 });
   await shot("import-valid-preview", { caption: "The valid file previews as 2 rows ready, 0 rows to fix", highlight: summary });
-  await page.getByRole("button", { name: t("Importer 2 véhicules", "Import 2 vehicles"), exact: true }).click();
+  await page.getByRole("button", { name: t("Importer 2 camions", "Import 2 trucks"), exact: true }).click();
   const result = page.getByText(
     t("2 enregistrés, 0 en attente d'approbation, 0 en échec, 0 ligne non envoyée", "2 registered, 0 awaiting approval, 0 failed, 0 rows not sent"),
     { exact: true },
