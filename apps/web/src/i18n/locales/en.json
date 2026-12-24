@@ -2044,7 +2044,11 @@
       "partRequired": "Pick the item that leaves the store.",
       "inStore": "In store: {quantity} {unit}",
       "belowBalance": "The store holds {balance}. Taking this out brings its balance to {after}: it is saved and flagged so someone counts the shelf.",
-      "date": "Date issued"
+      "date": "Date issued",
+      "purpose": "What is it for?",
+      "forRepair": "Repair {number}: {description}",
+      "vehicleOnly": "The vehicle, no repair",
+      "repairsUnread": "The repairs in progress on this vehicle could not be read. The cost will go on the vehicle only."
     },
     "return": {
       "description": "{part} back to the store from {target}. At most {remaining} {unit} are still out.",

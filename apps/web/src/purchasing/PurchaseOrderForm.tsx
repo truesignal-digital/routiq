@@ -54,6 +54,8 @@ function lineTotal(line: Partial<LineInput> | undefined): number | undefined {
 export interface PurchaseOrderFormProps {
   /** A rejected order to correct; otherwise the form opens a new one. */
   order?: PurchaseOrderDetail | undefined;
+  /** `panel` when the host already holds the dialog. */
+  surface?: "dialog" | "panel" | undefined;
   client?: CommandClient | undefined;
   /** The order sent, so the host can open it. Called as the form closes, after its confirmation was read. */
   onDone?: ((orderId: string) => void) | undefined;
@@ -66,7 +68,7 @@ export interface PurchaseOrderFormProps {
  * price. It waits for a second person; the same form corrects a rejected
  * order, which adds a version to it.
  */
-export function PurchaseOrderForm({ order, client = commandClient, onDone, onDismiss }: PurchaseOrderFormProps) {
+export function PurchaseOrderForm({ order, surface, client = commandClient, onDone, onDismiss }: PurchaseOrderFormProps) {
   const { t } = useTranslation();
   const label = useCommandLabel();
   const recordNumber = useRecordNumber();
@@ -138,6 +140,7 @@ export function PurchaseOrderForm({ order, client = commandClient, onDone, onDis
     <FormLayout
       kind="line-items"
       form={state}
+      surface={surface}
       title={
         order === undefined
           ? label("submit-purchase-order")

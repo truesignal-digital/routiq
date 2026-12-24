@@ -2044,7 +2044,11 @@
       "partRequired": "Choisissez l'article qui sort du magasin.",
       "inStore": "En magasin : {quantity} {unit}",
       "belowBalance": "Le magasin en a {balance}. Cette sortie porte son solde à {after} : elle est enregistrée et signalée pour qu'on compte l'étagère.",
-      "date": "Date de sortie"
+      "date": "Date de sortie",
+      "purpose": "C'est pour quoi ?",
+      "forRepair": "Réparation {number} : {description}",
+      "vehicleOnly": "Le véhicule, sans réparation",
+      "repairsUnread": "Les réparations en cours sur ce véhicule n'ont pas pu être lues. Le coût ira sur le véhicule seulement."
     },
     "return": {
       "description": "{part} revient au magasin depuis {target}. Il en reste au plus {remaining} {unit} sortis.",

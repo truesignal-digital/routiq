@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
@@ -201,5 +202,21 @@ describe("TransferOrderForm", () => {
     expect(await screen.findByText(/does not have enough of one of these items/)).toBeTruthy();
     expect(await screen.findByText("Available in Douala: 4")).toBeTruthy();
     expect((await screen.findAllByText(/can give 4 at most/)).length).toBeGreaterThan(0);
+  });
+
+  it("opens no dialog of its own inside one the host already holds", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MeCtx.Provider value={technician}>
+          <Dialog open>
+            <DialogContent>
+              <TransferOrderForm branches={branches} surface="panel" client={fakeClient()} onDismiss={vi.fn()} />
+            </DialogContent>
+          </Dialog>
+        </MeCtx.Provider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getAllByRole("dialog", { hidden: true })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Send for approval" })).toBeTruthy();
   });
 });

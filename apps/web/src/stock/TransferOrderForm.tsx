@@ -88,6 +88,8 @@ const emptyLine = () => ({ lineKey: crypto.randomUUID() }) as TransferInput["lin
 export interface TransferOrderFormProps {
   /** Every branch of the company: the other end is often one the viewer does not hold. */
   branches: readonly TransferBranch[];
+  /** `panel` when the host already holds the dialog. */
+  surface?: "dialog" | "panel" | undefined;
   client?: CommandClient | undefined;
   /** The transfer sent, so the host can open it. Called as the form closes, after its confirmation was read. */
   onDone?: ((transferId: string) => void) | undefined;
@@ -99,7 +101,7 @@ export interface TransferOrderFormProps {
  * (docs/specs/stock-management.md): it waits for a second person of the
  * sending branch, and moves nothing yet.
  */
-export function TransferOrderForm({ branches, client = commandClient, onDone, onDismiss }: TransferOrderFormProps) {
+export function TransferOrderForm({ branches, surface, client = commandClient, onDone, onDismiss }: TransferOrderFormProps) {
   const { t } = useTranslation();
   const label = useCommandLabel();
   const queryClient = useQueryClient();
@@ -157,6 +159,7 @@ export function TransferOrderForm({ branches, client = commandClient, onDone, on
     <FormLayout
       kind="line-items"
       form={state}
+      surface={surface}
       title={label("submit-transfer-order")}
     >
       <FormGroup title={t("stock.transfers.form.where")}>
