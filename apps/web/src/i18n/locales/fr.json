@@ -701,7 +701,7 @@
         "title": "Écriture",
         "notFound": "Cette écriture n'existe pas ou n'est pas dans vos agences.",
         "entryNumber": "Numéro d'écriture",
-        "direction": "Direction",
+        "direction": "Recette ou dépense",
         "status": "Statut",
         "category": "Catégorie",
         "amount": "Montant",

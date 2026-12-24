@@ -701,7 +701,7 @@
         "title": "Money entry",
         "notFound": "This entry does not exist or is outside your branches.",
         "entryNumber": "Entry number",
-        "direction": "Direction",
+        "direction": "Revenue or expense",
         "status": "Status",
         "category": "Category",
         "amount": "Amount",
