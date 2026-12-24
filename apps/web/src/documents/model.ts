@@ -42,6 +42,23 @@ export function renewalDefaults(document: AssetDocument | undefined) {
   };
 }
 
+/**
+ * The document a new one of the same type takes over from: still current, and
+ * the first to expire. "Other" papers have nothing in common but the type.
+ */
+export function documentToReplace(
+  documents: readonly AssetDocument[],
+  typeCode: string | undefined,
+): (AssetDocument & { expiresAt: string }) | undefined {
+  if (typeCode === undefined || typeCode === "OTHER") return undefined;
+  return documents
+    .filter(
+      (document): document is AssetDocument & { expiresAt: string } =>
+        document.type.code === typeCode && document.supersededByDocumentId === null && document.expiresAt !== null,
+    )
+    .sort((a, b) => a.expiresAt.localeCompare(b.expiresAt))[0];
+}
+
 /** Group by type; a document is current iff nothing supersedes it. */
 export function groupDocuments(docs: AssetDocument[]): DocumentGroup[] {
   const groups = new Map<string, DocumentGroup>();

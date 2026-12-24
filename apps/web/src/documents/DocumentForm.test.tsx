@@ -13,11 +13,22 @@ import { describeCommandForm } from "../test/form-harness.js";
 import { DocumentForm } from "./DocumentForm.js";
 import type { AssetDocument } from "./model.js";
 
-const mocks = vi.hoisted(() => ({ toastAdd: vi.fn(), useCategories: vi.fn(), useAssets: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  toastAdd: vi.fn(),
+  useCategories: vi.fn(),
+  useAssets: vi.fn(),
+  documents: [] as AssetDocument[],
+}));
 
 vi.mock("@/components/ui/toast.js", () => ({ toast: { add: mocks.toastAdd } }));
 vi.mock("../assets/useAssets.js", () => ({ useAssets: mocks.useAssets }));
 vi.mock("../categories/useCategories.js", () => ({ useCategories: mocks.useCategories }));
+vi.mock("./useDocuments.js", () => ({
+  useAssetDocuments: (assetId: string | undefined) => ({
+    data: assetId === undefined ? undefined : { documents: mocks.documents },
+    isLoading: false,
+  }),
+}));
 
 const ASSET_ID = "00000000-0000-4000-8000-000000000004";
 const OLD_DOCUMENT_ID = "00000000-0000-4000-8000-000000000070";
@@ -90,6 +101,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.documents = [];
   sessionStore.save({
     ...sessionIdentity,
     token: "token",
@@ -192,5 +204,63 @@ describe("DocumentForm on a vehicle's record panel", () => {
     await waitFor(() => expect(screen.getByRole("status")).toBeTruthy());
     expect(screen.queryByRole("alert")).toBeNull();
     expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("offers to replace the insurance already on file, and does it unless told not to", async () => {
+    const user = userEvent.setup();
+    const later: AssetDocument = { ...insurance, id: "00000000-0000-4000-8000-000000000071", expiresAt: "2028-01-01" };
+    mocks.documents = [later, insurance];
+    const client = recordingClient(committed);
+    const onDone = vi.fn();
+    inPanel(
+      <DocumentForm
+        surface="panel"
+        pinnedAssetId={ASSET_ID}
+        pinnedAssetLabel="DLA-T-001"
+        client={client}
+        onDone={onDone}
+        onDismiss={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    await chooseType(user);
+    const replaces = screen.getByRole("checkbox", {
+      name: "This replaces the current one: Chanas Assurances, valid until 19 September 2026.",
+    });
+    expect(replaces.getAttribute("aria-checked")).toBe("true");
+    await user.click(screen.getByRole("button", { name: "Save document" }));
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith(true));
+    expect(client.seen[0]!.payload).toMatchObject({ supersedesDocumentId: OLD_DOCUMENT_ID });
+    expect(mocks.toastAdd).toHaveBeenCalledWith({ type: "success", title: "Document renewed" });
+  });
+
+  it("keeps both when the person says the new one replaces nothing", async () => {
+    const user = userEvent.setup();
+    mocks.documents = [insurance];
+    const client = recordingClient(committed);
+    const onDone = vi.fn();
+    inPanel(
+      <DocumentForm surface="panel" pinnedAssetId={ASSET_ID} client={client} onDone={onDone} onDismiss={vi.fn()} />,
+    );
+    await chooseType(user);
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: "Save document" }));
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith(false));
+    expect(client.seen[0]!.payload).not.toHaveProperty("supersedesDocumentId");
+    expect(mocks.toastAdd).toHaveBeenCalledWith({ type: "success", title: "Document saved" });
+  });
+
+  it.each([
+    ["another type", { ...insurance, type: { code: "REGISTRATION", labelFr: "Carte grise", labelEn: "Registration" } }],
+    ["already replaced", { ...insurance, supersededByDocumentId: "00000000-0000-4000-8000-000000000072" }],
+    ["no expiry", { ...insurance, expiresAt: null }],
+  ])("asks nothing when what is on file is %s", async (_, onFile) => {
+    const user = userEvent.setup();
+    mocks.documents = [onFile];
+    inPanel(<DocumentForm surface="panel" pinnedAssetId={ASSET_ID} onDismiss={vi.fn()} />);
+    await chooseType(user);
+    expect(screen.queryByRole("checkbox")).toBeNull();
   });
 });

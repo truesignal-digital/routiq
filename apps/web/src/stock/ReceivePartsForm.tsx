@@ -219,7 +219,7 @@ export function ReceivePartsForm({
       <FormOptional>
         <FormPair pair="issued-expires">
           <DateField name="warrantyStartDate" label={t("stock.receive.warrantyStart")} />
-          <DateField name="warrantyEndDate" label={t("stock.receive.warrantyEnd")} />
+          <DateField name="warrantyEndDate" label={t("stock.receive.warrantyEnd")} quickDays={false} />
         </FormPair>
         <QuantityField name="warrantyKmLimit" label={t("stock.receive.warrantyKm")} unit={t("stock.receive.kmUnit")} />
         <TextField name="paymentReference" label={t("stock.receive.paymentReference")} maxLength={160} />

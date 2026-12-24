@@ -10,14 +10,17 @@ import { DateField } from "@/components/form/date-fields.js";
 import { ChoiceField, FileField, TextField } from "@/components/form/fields.js";
 import { FormLayout, FormOptional } from "@/components/form/form-layout.js";
 import { VehicleField } from "@/components/form/search-field.js";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { useCommandForm, type CommandFormSent } from "@/components/use-command-form.js";
 import { PinnedAssetField } from "../assets/PinnedAssetField.js";
 import { useActiveSession } from "../auth/store.js";
 import { useCategories } from "../categories/useCategories.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent } from "../commands/intent.js";
-import { localizedLabel } from "../lib/format.js";
-import { renewalDefaults, type AssetDocument } from "./model.js";
+import { formatDate, localizedLabel } from "../lib/format.js";
+import { documentToReplace, renewalDefaults, type AssetDocument } from "./model.js";
+import { useAssetDocuments } from "./useDocuments.js";
 
 /** Refusals that describe the asset or the document, not a failed save. */
 const INFORMATIVE_CODES = ["ASSET_NOT_OPERATIONAL", "DOCUMENT_ALREADY_SUPERSEDED"] as const;
@@ -43,7 +46,9 @@ export interface DocumentFormProps {
 
 /**
  * Adds a document to a vehicle, or renews one. A renewal is a new document
- * that supersedes the old; nothing already on file is edited.
+ * that supersedes the old; nothing already on file is edited. Someone who adds
+ * the new insurance is offered the renewal: left beside the old one, the old
+ * one would go on expiring.
  */
 export function DocumentForm({
   surface,
@@ -55,7 +60,7 @@ export function DocumentForm({
   onDone,
   onDismiss,
 }: DocumentFormProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const label = useCommandLabel();
   const queryClient = useQueryClient();
   const session = useActiveSession();
@@ -64,7 +69,8 @@ export function DocumentForm({
   const [intent] = useState(() =>
     createCommandIntent<AddOrRenewDocumentPayload>(client, "add-or-renew-document", 1),
   );
-  const renewed = renews !== undefined;
+  const [keptDocumentId, setKeptDocumentId] = useState<string>();
+  const renewing = renews !== undefined;
 
   // The vehicle's own documents, and the fleet reads that list what expires.
   const invalidate = (assetId: string) =>
@@ -76,7 +82,7 @@ export function DocumentForm({
 
   async function send({ files, ...values }: DocumentValues): Promise<CommandFormSent> {
     const result = await intent.submit(
-      { documentId, ...values, ...(renews === undefined ? {} : { supersedesDocumentId: renews.id }) },
+      { documentId, ...values, ...(replaced === undefined ? {} : { supersedesDocumentId: replaced.id }) },
       files.length > 0 ? { sourceArtifactIds: files } : {},
     );
     if (result.ok) await invalidate(values.assetId);
@@ -89,12 +95,17 @@ export function DocumentForm({
       ...(pinnedAssetId === undefined ? {} : { assetId: pinnedAssetId }),
       ...renewalDefaults(renews),
     }),
-    success: { namespace: "documents", message: renewed ? "renewed" : "added" },
+    success: () => ({ namespace: "documents", message: replaced === undefined ? "added" : "renewed" }),
     send,
-    onDone: () => onDone?.(renewed),
+    onDone: () => onDone?.(replaced !== undefined),
     onDismiss,
     client,
   });
+
+  const [assetId, typeCode] = document.form.watch(["assetId", "documentTypeCode"]) as (string | undefined)[];
+  const onFile = useAssetDocuments(renewing ? undefined : assetId);
+  const older = renewing ? undefined : documentToReplace(onFile.data?.documents ?? [], typeCode);
+  const replaced = renews ?? (older?.id === keptDocumentId ? undefined : older);
 
   return (
     <FormLayout
@@ -118,7 +129,7 @@ export function DocumentForm({
         onDismiss();
       }}
       command={renews ? { command: "add-or-renew-document", intent: "renew" } : "add-or-renew-document"}
-      ready={!typesQuery.isError}
+      ready={!typesQuery.isError && !onFile.isLoading}
     >
       {pinnedAssetId === undefined && <VehicleField name="assetId" label={t("vehicle.forms.pinnedVehicle")} />}
       {typesQuery.isError && <ErrorBanner message={t("documents.typesFailed")} />}
@@ -126,10 +137,23 @@ export function DocumentForm({
         name="documentTypeCode"
         label={t("documents.fields.type")}
         placeholder={t("assets.form.choose")}
-        disabled={renewed || typesQuery.isError}
+        disabled={renewing || typesQuery.isError}
         options={(typesQuery.data ?? []).map((type) => ({ value: type.code, label: localizedLabel(type) }))}
       />
-      <DateField name="expiresAt" label={t("documents.fields.expiresAt")} />
+      {older !== undefined && (
+        <Label className="flex min-h-11 items-start gap-2 text-sm font-normal md:min-h-0">
+          <Checkbox
+            className="mt-0.5"
+            checked={replaced !== undefined}
+            onCheckedChange={(checked) => setKeptDocumentId(checked ? undefined : older.id)}
+          />
+          {t("documents.replaces", {
+            name: older.title ?? localizedLabel(older.type),
+            date: formatDate(older.expiresAt, i18n.language),
+          })}
+        </Label>
+      )}
+      <DateField name="expiresAt" label={t("documents.fields.expiresAt")} quickDays={false} />
       <FileField
         name="files"
         label={t("vehicle.forms.evidence.files")}
