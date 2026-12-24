@@ -124,6 +124,7 @@ const truck = {
   manufacturer: "Mercedes",
   model: "Actros",
   lifecycleStatus: "IN_SERVICE",
+  grounded: false,
   rowVersion: 1,
   category: { code: "TRUCK", labelFr: "Camion", labelEn: "Truck" },
   branch: { code: "DLA", name: "Douala" },

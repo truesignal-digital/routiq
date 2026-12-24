@@ -279,7 +279,8 @@
       "UNDER_MAINTENANCE": "In maintenance",
       "SOLD": "Sold",
       "RETIRED": "Retired",
-      "WRITTEN_OFF": "Written off"
+      "WRITTEN_OFF": "Written off",
+      "GROUNDED": "Off the road"
     },
     "emptyEyebrow": "Your fleet starts here",
     "emptyTitle": "Your vehicles will be listed here.",
@@ -352,11 +353,6 @@
       "acquisitionAmount": "Price paid (FCFA)",
       "sections": {
         "vehicle": "The vehicle"
-      },
-      "soFar": {
-        "makeAndModel": "Make and model",
-        "files": "{count, plural, one {# file} other {# files}}",
-        "papers": "Papers"
       },
       "assetCodeHelp": "The name your team uses for it, for example VH001."
     },
@@ -578,8 +574,6 @@
       "empty": "Nothing matches"
     },
     "page": {
-      "done": "Done",
-      "notStarted": "Not started",
       "missing": "{count, plural, one {# missing} other {# missing}}",
       "nothingMissing": "Nothing missing",
       "soFar": "So far",
@@ -4727,7 +4721,6 @@
       },
       "cell": "{vehicle} · {date} · {status}",
       "today": "Today",
-      "hint": "Point at a day to read it.",
       "todayTitle": "Today's status",
       "tripDays": "{count, plural, one {# day} other {# days}} on the road in the last {days}",
       "columns": {

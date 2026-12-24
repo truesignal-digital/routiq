@@ -143,7 +143,7 @@ export function FleetBoard({ rows, days }: { rows: readonly FleetBoardRow[]; day
             </div>
           </div>
           <p data-slot="fleet-board-pointed" aria-live="polite" className="min-h-5 text-sm text-muted-foreground">
-            {pointed ?? t("overview.fleetBoard.hint")}
+            {pointed}
           </p>
         </>
       )}

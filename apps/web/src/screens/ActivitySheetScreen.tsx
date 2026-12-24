@@ -85,7 +85,6 @@ import { parseMoneyXaf } from "@/lib/format.js";
 import {
   missingInRows,
   missingRequired,
-  sheetSectionStates,
   sheetTotals,
   SHEET_SECTION_FIELDS,
   SHEET_SECTIONS,
@@ -925,10 +924,10 @@ function SheetForm({
 }
 
 /**
- * The frame around the sheet: watches every field so "So far", the section
- * states and the footer's count follow the clerk's typing. The sections'
- * fields come in as elements made by `SheetForm`, so a keystroke re-renders
- * this summary, not the fields.
+ * The frame around the sheet: watches every field so "So far" and
+ * the footer's count follow the clerk's typing. The sections' fields come in
+ * as elements made by `SheetForm`, so a keystroke re-renders this summary, not
+ * the fields.
  */
 function SheetPage({
   control,
@@ -958,11 +957,9 @@ function SheetPage({
   useWatch({ control });
   const values = getValues();
 
-  const states = sheetSectionStates(values);
   const sections = SHEET_SECTIONS.map((id) => ({
     id,
     title: titles[id],
-    state: states[id],
     fields: SHEET_SECTION_FIELDS[id],
     children: content[id],
   }));

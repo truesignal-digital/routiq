@@ -1,4 +1,3 @@
-import type { FormSectionState } from "@/components/form-page.js";
 import { parseMoneyXaf } from "@/lib/format.js";
 import {
   endpointText,
@@ -26,15 +25,6 @@ export const SHEET_SECTION_FIELDS: Readonly<Record<SheetSectionId, readonly stri
 /** The fields a sheet cannot be recorded without, in the order the sheet asks for them. */
 export const SHEET_REQUIRED = ["primaryAssetId", "startedAt", "endedAt", "branchCode", "activityTypeCode"] as const;
 export type SheetRequiredField = (typeof SHEET_REQUIRED)[number];
-
-const REQUIRED_IN: Readonly<Record<SheetSectionId, readonly SheetRequiredField[]>> = {
-  references: ["branchCode", "activityTypeCode"],
-  vehicle: ["primaryAssetId", "startedAt", "endedAt"],
-  crew: [],
-  legs: [],
-  flavour: [],
-  money: [],
-};
 
 const filled = (text: string) => text.trim() !== "";
 
@@ -68,40 +58,6 @@ export function missingInRows(values: SheetFormValues): SheetRowGap[] {
     if (amount === null || amount <= 0) gaps.push({ field: `entries.${index}.amount`, kind: "amount", position });
   });
   return gaps;
-}
-
-/** What each section has: its required fields still empty, and whether anything in it was entered. */
-export function sheetSectionStates(values: SheetFormValues): Record<SheetSectionId, FormSectionState> {
-  const missing = new Set(missingRequired(values));
-  const gaps = missingInRows(values);
-  const count = (section: SheetSectionId) => REQUIRED_IN[section].filter((field) => missing.has(field)).length;
-  const gapsIn = (prefix: string) => gaps.filter((gap) => gap.field.startsWith(`${prefix}.`)).length;
-  return {
-    references: {
-      missing: count("references"),
-      started: [
-        values.branchCode,
-        values.activityTypeCode,
-        values.customerName,
-        values.clientReference,
-        values.description,
-      ].some(filled),
-    },
-    vehicle: {
-      missing: count("vehicle"),
-      started:
-        [values.primaryAssetId, values.startedAt, values.endedAt, values.startReading.value, values.endReading.value].some(
-          filled,
-        ) || values.extraSegments.some((row) => !isBlankSegment(row)),
-    },
-    crew: { missing: 0, started: values.crew.some((row) => !isBlankCrew(row)) },
-    legs: { missing: gapsIn("legs"), started: values.legs.some((row) => !isBlankLeg(row)) },
-    flavour: {
-      missing: 0,
-      started: [values.seatsSold, values.seatsAvailable, values.cargoDescription, values.cargoWeightKg].some(filled),
-    },
-    money: { missing: gapsIn("entries"), started: values.entries.some((row) => !isBlankEntry(row)) },
-  };
 }
 
 function wholeNumber(text: string): number | undefined {

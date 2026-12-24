@@ -279,7 +279,8 @@
       "UNDER_MAINTENANCE": "En maintenance",
       "SOLD": "Vendu",
       "RETIRED": "Retiré",
-      "WRITTEN_OFF": "Réformé"
+      "WRITTEN_OFF": "Réformé",
+      "GROUNDED": "À l'arrêt"
     },
     "emptyEyebrow": "Votre parc commence ici",
     "emptyTitle": "Vos véhicules seront listés ici.",
@@ -352,11 +353,6 @@
       "acquisitionAmount": "Prix d'achat (FCFA)",
       "sections": {
         "vehicle": "Le véhicule"
-      },
-      "soFar": {
-        "makeAndModel": "Marque et modèle",
-        "files": "{count, plural, one {# fichier} other {# fichiers}}",
-        "papers": "Papiers"
       },
       "assetCodeHelp": "Le nom que votre équipe lui donne, par exemple VH001."
     },
@@ -578,8 +574,6 @@
       "empty": "Aucun résultat"
     },
     "page": {
-      "done": "Terminé",
-      "notStarted": "Pas commencé",
       "missing": "{count, plural, one {# manquant} other {# manquants}}",
       "nothingMissing": "Rien ne manque",
       "soFar": "Jusqu'ici",
@@ -4727,7 +4721,6 @@
       },
       "cell": "{vehicle} · {date} · {status}",
       "today": "Aujourd'hui",
-      "hint": "Pointez un jour pour le lire.",
       "todayTitle": "Statut du jour",
       "tripDays": "{count, plural, one {# jour} other {# jours}} sur la route ces {days} derniers jours",
       "columns": {

@@ -38,6 +38,8 @@ export const assetListItem = z.object({
   manufacturer: z.string().nullable(),
   model: z.string().nullable(),
   lifecycleStatus: assetLifecycleStatus,
+  /** Off the road today: an open availability interval. Always false while MAINTENANCE is off. */
+  grounded: z.boolean(),
   rowVersion: z.number(),
   category: z.object({
     code: z.string(),
@@ -250,7 +252,7 @@ export const assetLastReading = z.object({
   recordedBy: historyActor,
 });
 
-export const assetDetail = assetListItem.extend({
+export const assetDetail = assetListItem.omit({ grounded: true }).extend({
   branchId: z.uuid(),
   assetClassCode: z.string(),
   templateCode: z.enum(["TRUCKING", "PASSENGER_TRANSPORT"]),

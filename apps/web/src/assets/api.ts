@@ -139,6 +139,7 @@ function isAssetListItem(value: unknown): value is AssetListItem {
     nullableString(value["manufacturer"]) &&
     nullableString(value["model"]) &&
     isLifecycleStatus(value["lifecycleStatus"]) &&
+    typeof value["grounded"] === "boolean" &&
     typeof value["rowVersion"] === "number" &&
     isRecord(category) &&
     typeof category["code"] === "string" &&
