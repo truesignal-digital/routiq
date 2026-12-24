@@ -156,15 +156,7 @@ export function registerNextStepReadRoutes(app: FastifyInstance, db: Db, require
             // Direction decides an Administrateur's own count, never a Technicien's (docs/specs/stock.md).
             if (kind === "DECIDE_STOCK_COUNT" && role === "DIRECTOR" && makerRole !== "ADMIN") continue;
             if (!(await mayRun(rule.command, role))) continue;
-            const able = members
-              .filter(
-                (member) =>
-                  member.role === role &&
-                  !(excludesMaker && member.principalId === makerId) &&
-                  (branchId === undefined || member.allBranches || member.branchIds.includes(branchId)),
-              )
-              // The branch's own people before those who cover every branch.
-              .sort((left, right) => Number(left.allBranches) - Number(right.allBranches));
+            const able = ableMembers(members, role, branchId, excludesMaker ? makerId : undefined);
             if (able.length > 0) return named(kind, able, auth);
           }
           // A Director with no colleague to ask approves their own order (self-approve-purchase-order).
@@ -193,6 +185,50 @@ export function registerNextStepReadRoutes(app: FastifyInstance, db: Db, require
       });
     },
   );
+}
+
+/** The role's members who cover the branch, its own people before those who cover every branch. */
+function ableMembers(
+  members: readonly Member[],
+  role: Role,
+  branchId: string | undefined,
+  excludedId: string | undefined,
+): Member[] {
+  return members
+    .filter(
+      (member) =>
+        member.role === role &&
+        member.principalId !== excludedId &&
+        (branchId === undefined || member.allBranches || member.branchIds.includes(branchId)),
+    )
+    .sort((left, right) => Number(left.allBranches) - Number(right.allBranches));
+}
+
+/**
+ * Who decides each waiting entry, in the order given: the DECIDE_ENTRY step of
+ * `GET /v1/next-step` for many entries at once, so a list names the same
+ * person the form did.
+ */
+export async function entryDecisionSteps(
+  tx: TenantTx,
+  auth: AuthContext,
+  entries: ReadonlyArray<{ branchId: string; amountMinor: bigint; makerId: string }>,
+): Promise<NextStep[]> {
+  if (entries.length === 0) return [];
+  const { command, roles } = STEP_RULES.DECIDE_ENTRY;
+  const { allowedRoles } = tenantDefinition(command);
+  const members = await activeMembers(tx, auth.workspaceId);
+  const rules = await loadApprovalRules(tx, auth.workspaceId, command);
+  return entries.map(({ branchId, amountMinor, makerId }) => {
+    const context = { branchId, amountMinor: amountMinor < 0n ? -amountMinor : amountMinor };
+    for (const role of roles) {
+      if (!allowedRoles.includes(role)) continue;
+      if (matchApproval(rules, role, context).outcome !== "AUTO_APPROVED") continue;
+      const able = ableMembers(members, role, branchId, makerId);
+      if (able.length > 0) return named("DECIDE_ENTRY", able, auth);
+    }
+    return { kind: "DECIDE_ENTRY", people: [], others: 0 };
+  });
 }
 
 function named(kind: NextStepKind, able: readonly Member[], auth: AuthContext): NextStep {

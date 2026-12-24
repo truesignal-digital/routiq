@@ -32,7 +32,7 @@ import { entryFilterConditions } from "../finance.js";
 import { invalidRequest, ReadRefusal } from "../read-gate.js";
 import { workspaceTimezone } from "../workspace-day.js";
 import { buildWorkbook, type ExportEntry, type ExportHeader, type ExportTotals } from "./workbook.js";
-import { EXPORT_WORDS, monthName, type ExportWords } from "./words.js";
+import { dayName, EXPORT_WORDS, monthName, type ExportWords } from "./words.js";
 
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -150,6 +150,14 @@ function describePeriod(words: ExportWords, query: FinancialEntryExportQuery): s
   const parts: string[] = [];
   if (query.periodCode) parts.push(words.check.postingPeriod(monthName(words, query.periodCode)));
   if (query.economicMonth) parts.push(words.check.economicMonth(monthName(words, query.economicMonth)));
+  if (query.economicFrom || query.economicTo) {
+    parts.push(
+      words.check.economicWindow(
+        query.economicFrom ? dayName(words, query.economicFrom) : null,
+        query.economicTo ? dayName(words, query.economicTo) : null,
+      ),
+    );
+  }
   return parts.length === 0 ? words.check.allTime : parts.join(" · ");
 }
 
@@ -304,7 +312,8 @@ async function loadExport(
   const exportedOn = currentBusinessDate(new Date(), await workspaceTimezone(tx, auth.workspaceId));
   const company = workspace?.name ?? "";
   const listSlug = assetCode === null ? words.fileList : fileSlug(assetCode);
-  const periodSlug = query.periodCode ?? query.economicMonth ?? words.fileAllTime;
+  const windowSlug = [query.economicFrom, query.economicTo].filter((day) => day !== undefined).join("-");
+  const periodSlug = query.periodCode ?? query.economicMonth ?? (windowSlug || words.fileAllTime);
   const fileName = [fileSlug(workspace?.slug ?? company), listSlug, fileSlug(periodSlug)]
     .filter((part) => part !== "")
     .join("-");

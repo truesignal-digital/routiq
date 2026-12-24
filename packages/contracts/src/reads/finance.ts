@@ -55,6 +55,12 @@ export const financialEntryFilters = z.object({
   periodCode: z.string().optional(),
   /** Month of the ECONOMIC date — the basis for pending and rejected money. */
   economicMonth: monthCode.optional(),
+  /**
+   * A window of ECONOMIC dates, both inclusive, either end alone allowed: how a
+   * figure over any range opens exactly the entries it counts (#829).
+   */
+  economicFrom: z.iso.date().optional(),
+  economicTo: z.iso.date().optional(),
   /** Entries still waiting for paperwork: NOT_SUPPLIED, reversals excluded. */
   evidence: z.enum(["MISSING"]).optional(),
   assetId: z.uuid().optional(),
@@ -252,6 +258,8 @@ export const financialEntryDetail = entryRecord.extend({
   directionDecides: z.boolean().default(false),
   /** Who decides it while it waits, the same for every viewer (#542); null once it no longer waits. */
   approver: entryApprover.nullable().default(null),
+  /** Who approved it, and when. Null while it waits, and for an entry that posted on recording. */
+  approval: z.object({ by: historyActor, at: z.iso.datetime() }).nullable().default(null),
   /**
    * A line names a COMPLETED work order, so a cost recorded on it now, again
    * or by an edit, is a late invoice (#82): it waits for review whatever its
