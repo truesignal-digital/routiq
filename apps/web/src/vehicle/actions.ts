@@ -327,13 +327,17 @@ export const HEADER_ACTIONS: Record<Role, readonly VehicleActionKey[]> = {
   DRIVER: ["log-fuel", "report-issue"],
 };
 
-/** The phone bar: the first three of these this role can take right now, then More. */
+/**
+ * What a phone offers under the to-dos: the first three of these this role can
+ * take right now, then More. They all start something; what already waits
+ * (review, renew, attach, complete) is a to-do or the status block's button.
+ */
 export const QUICK_ACTIONS: Record<Role, readonly VehicleActionKey[]> = {
-  DIRECTOR: ["review-entry", "record-expense", "report-issue", "start-trip"],
-  ADMIN: ["record-expense", "report-issue", "start-trip", "renew-document"],
-  FINANCE: ["review-entry", "record-expense", "attach-evidence", "reverse-entry"],
+  DIRECTOR: ["record-expense", "report-issue", "start-trip", "add-note"],
+  ADMIN: ["record-expense", "report-issue", "start-trip", "add-note"],
+  FINANCE: ["record-expense", "record-revenue", "add-note"],
   CASHIER: ["record-expense", "record-revenue", "add-note"],
-  TECHNICIAN: ["complete-work-order", "create-work-order", "report-issue", "add-note"],
+  TECHNICIAN: ["create-work-order", "report-issue", "add-note"],
   DRIVER: ["log-fuel", "report-issue", "record-reading", "start-trip"],
 };
 
@@ -352,9 +356,12 @@ export function headerActions(viewer: Viewer): VehicleActionKey[] {
 }
 
 export function quickActions(facts: VehicleFacts, viewer: Viewer): VehicleActionKey[] {
+  const offTheRoad = groundingFacts(facts.asset) !== undefined;
   return QUICK_ACTIONS[viewer.role]
     .filter(
       (key) =>
+        // A trip is not what to suggest under "do not drive"; the full list keeps it.
+        !(key === "start-trip" && offTheRoad) &&
         actionPermitted(actionDef(key), viewer) &&
         actionAvailability(key, facts, viewer).state === "enabled",
     )

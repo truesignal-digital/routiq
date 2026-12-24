@@ -22,8 +22,7 @@
     "title": "Trucks",
     "searchLabel": "Search trucks",
     "filterLabel": "Filter trucks",
-    "emptyTitle": "Register your first truck",
-    "emptyHint": "Add a truck or a trailer. Its trustworthy history starts building from day one.",
+    "emptyTitle": "Your trucks will be listed here.",
     "loading": "Loading trucks…",
     "noResultsTitle": "No trucks found",
     "branchEmptyHint": "No truck is attached to this branch.",
@@ -38,7 +37,10 @@
       }
     },
     "form": {
-      "assetCode": "Truck code"
+      "assetCode": "Truck code",
+      "sections": {
+        "vehicle": "The truck"
+      }
     },
     "actions": {
       "commissionHint": "Puts the truck into service. Its operating history starts counting from here.",
@@ -56,19 +58,14 @@
         "onTheRoadInfo": "Truck-days on a trip ÷ truck-days recorded, last {days} days. Days nobody could record are left out."
       },
       "km": {
-        "all": "This month, km are known for every truck ({count, number}).",
         "some": "This month, km are known for {known, number} of {total, number} trucks: {missing, plural, =0 {the others have no finished trip} one {# trip has no km} other {# trips have no km}}."
       },
       "board": {
-        "question": "What did each truck do, day by day? Last {days} days.",
         "basis": {
           "all": "Status from trips, work orders and grounding.",
           "noMaintenance": "Status from trips. Work orders and grounding are not counted: Maintenance is off."
         },
         "empty": "No truck to show."
-      },
-      "summary": {
-        "sentence": "{total, plural, =0 {No truck is in the fleet yet.} one {Can drive today: {canDrive, number} of # truck.} other {Can drive today: {canDrive, number} of # trucks.}}"
       }
     },
     "filters": {
@@ -127,7 +124,6 @@
       "primaryAsset": "Primary truck"
     },
     "filters": {
-      "activityType": "Trip type",
       "asset": "Truck"
     },
     "viewer": {
@@ -187,8 +183,6 @@
         "withoutRoute": "{count, plural, one {# closed trip has} other {# closed trips have}} no leg, so no route."
       },
       "summary": {
-        "sentence": "{started, plural, =0 {No trip has started this week yet.} one {# trip started this week; {closed, number} of them closed.} other {# trips started this week; {closed, number} of them closed.}}",
-        "open": "{open, plural, =0 {Nothing is still open.} one {# trip is still open.} other {# trips are still open.}}",
         "counted": "{fuelCounted, select, yes {Closed trips missing data: {fuel, number} without fuel and {km, number} without km.} other {Closed trips missing data: {km, number} without km. Fuel is not counted: Money is off.}}"
       }
     }
@@ -260,8 +254,6 @@
     },
     "trips": {
       "title": "Trips",
-      "description": "Trips with this truck",
-      "descriptionWithKm": "Trips with this truck · {km, number} km recorded",
       "empty": "No trips yet. Start one when the truck leaves the depot.",
       "tripNumber": "Trip {number}",
       "wholeTrip": "Whole-trip amounts",
@@ -284,14 +276,6 @@
         "activity-reopened": "Trip {number} reopened",
         "activity-asset_substituted": "Vehicle substituted on trip {number}",
         "movement_leg-recorded": "Leg recorded on trip {number}"
-      }
-    },
-    "status": {
-      "available": {
-        "sinceAndTrip": "In service since {since}; last trip {lastTrip}.",
-        "sinceNoTrips": "In service since {since}; no trips yet.",
-        "lastTripOnly": "Last trip {lastTrip}.",
-        "noTrips": "No trips yet."
       }
     },
     "money": {
@@ -318,6 +302,11 @@
         "title": "Trip {ref} overlaps another open trip",
         "detail": "This truck is also on {numbers}. Close whichever trip has ended.",
         "detailUnnamed": "This truck is also on another open trip. Close the one that has ended."
+      }
+    },
+    "status": {
+      "available": {
+        "lastTrip": "Last trip {lastTrip}."
       }
     }
   },

@@ -25,6 +25,7 @@ import {
 import type { TenantTx } from "../db/tenant.js";
 import { defineRead } from "./define-read.js";
 import { ordinaryEntrySql } from "./entry-kind.js";
+import { entryAssetCodesSql } from "./finance.js";
 import { entryJoin, postedLineConditions, within } from "./finance-overview.js";
 import { entryDecisionSteps } from "./next-step.js";
 import { invalidRequest, notFound, ReadRefusal } from "./read-gate.js";
@@ -360,14 +361,7 @@ async function entryFacts(tx: TenantTx, auth: AuthContext, ids: readonly string[
       category: { code: categories.code, labelFr: categories.labelFr, labelEn: categories.labelEn },
       description: financialEntries.description,
       counterpartyName: financialEntries.counterpartyName,
-      assetCodes: sql<string[]>`array(
-        select distinct ${assets.assetCode} from ${financialPostings}
-        inner join ${assets} on ${assets.workspaceId} = ${financialPostings.workspaceId}
-          and ${assets.id} = ${financialPostings.assetId}
-        where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
-          and ${financialPostings.financialEntryId} = ${financialEntries.id}
-        order by 1
-      )`,
+      assetCodes: entryAssetCodesSql(),
       stockMovement: sql<{ itemName: string; quantity: number } | null>`(
         select json_build_object('itemName', ${inventoryItems.name}, 'quantity', abs(${stockMovements.quantity}))
         from ${stockMovements}

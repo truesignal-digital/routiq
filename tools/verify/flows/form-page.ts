@@ -23,6 +23,8 @@ async function pick({ page }: DriveContext, scope: Locator, placeholder: string 
   await scope.getByRole("combobox").filter({ hasText: placeholder }).first().click();
   const options = page.getByRole("option");
   await (option === undefined ? options.first() : options.filter({ hasText: option }).first()).click();
+  // The list fades out; the next pick must not land on it.
+  await options.first().waitFor({ state: "hidden" });
 }
 
 const section = ({ page }: DriveContext, title: string) =>
@@ -31,12 +33,12 @@ const section = ({ page }: DriveContext, title: string) =>
 async function fillSheet(ctx: DriveContext, next?: () => Promise<void>) {
   const { page, t, lang } = ctx;
   const form = page.locator("[data-slot=form-page]");
-  await pick(ctx, form, t("Choisir une agence", "Choose a branch"), /DLA/);
-  await pick(ctx, form, t("Choisir un type", "Choose a type"));
-  await next?.();
   await pick(ctx, form, lang === "fr" ? /^Choisir un (engin|camion|véhicule)/ : /^Choose an? (asset|truck|vehicle)/, /VH001/);
   await page.getByLabel(t("Départ", "Departure"), { exact: true }).fill("21/07/2026 07:00");
   await page.getByLabel(t("Arrivée", "Arrival"), { exact: true }).fill("21/07/2026 13:15");
+  await next?.();
+  await pick(ctx, form, t("Choisir une agence", "Choose a branch"), /DLA/);
+  await pick(ctx, form, t("Choisir un type", "Choose a type"));
 }
 
 async function chooseCategory({ page, t }: DriveContext, money: Locator, position: number, category: string) {
@@ -144,18 +146,20 @@ async function desktop(ctx: DriveContext) {
   }
   if (registerButtons.some((b) => b.width > 260)) wrong.push("a register footer button is stretched");
   await shot("register-frame", {
-    caption: "Register a truck in the same frame: Identity, Plate and make, Capacity, Purchase and Papers, each with its state, and So far",
+    caption: "Register a truck in the same frame: one section asks the code, plate, type and branch; the rest is folded",
     highlight: page.locator("[data-slot=form-page]"),
   });
 
   await page.getByLabel(t("Code du camion", "Truck code"), { exact: true }).fill(code);
-  await page.getByRole("combobox", { name: t("Classe d'actif", "Asset class") }).click();
+  await page.getByRole("combobox", { name: t("Type", "Type"), exact: true }).click();
   await page.getByRole("option", { name: t("Camion", "Truck"), exact: true }).click();
+  await page.getByRole("option").first().waitFor({ state: "hidden" });
   const branch = page.locator("[data-field=branchCode]").getByRole("combobox");
   if ((await branch.textContent())?.includes(t("Choisir", "Choose")) ?? true) {
     await branch.click();
     await page.getByRole("option").first().click();
   }
+  await page.getByRole("button", { name: t("Plus de détails (facultatif)", "More details (optional)") }).click();
   await page.getByLabel(t("Marque", "Make"), { exact: true }).fill("Iveco");
   await page.getByLabel(t("Modèle", "Model"), { exact: true }).fill("Stralis");
   await quiet();
@@ -163,11 +167,11 @@ async function desktop(ctx: DriveContext) {
   log(`register So far: ${registerSoFar}`);
   if (!registerSoFar.includes(code) || !registerSoFar.includes("Iveco Stralis")) wrong.push("register So far misses the code or make");
   await shot("register-so-far", {
-    caption: `So far shows ${code}, the class, the branch and Iveco Stralis; papers read Not recorded; footer: Cancel then Register truck`,
+    caption: `So far shows ${code}, the type, the branch and Iveco Stralis; the plate reads Not recorded; footer: Cancel then Register truck`,
     highlight: context,
   });
   await footer.getByRole("button", { name: t("Enregistrer le camion", "Register truck"), exact: true }).click();
-  await page.waitForURL((url) => url.pathname === "/assets", { timeout: 20_000 });
+  await page.waitForURL((url) => url.pathname === "/assets/list", { timeout: 20_000 });
   await quiet();
   const listed = await apiGet(`/v1/assets?search=${code}`);
   const items = (listed.body as { items?: Array<{ assetCode: string; manufacturer?: string | null }> }).items ?? [];
@@ -195,14 +199,14 @@ async function phone(ctx: DriveContext) {
   const visible = await page.locator("[data-section]:not([hidden])").count();
   if (visible !== 1) wrong.push(`${visible} sections show on the first step`);
   await shot("phone-step-1", {
-    caption: "On a phone Record a sheet is one step per section: step 1 of 7, References, with Next in the footer",
+    caption: "On a phone Record a sheet is one step per section: step 1 of 7, the truck and its times, with Next in the footer",
     highlight: step,
   });
 
   await fillSheet(ctx, next);
   await shot("phone-step-2", {
-    caption: "Step 2, the truck and its times; the footer counts what is still missing",
-    highlight: section(ctx, t("Camion et compteurs", "Truck and meters")).or(page.locator("[data-section=vehicle]")),
+    caption: "Step 2, the references: branch, type and customer",
+    highlight: page.locator("[data-section=references]"),
   });
   await fillLegAndMoney(ctx, next);
   await next();
@@ -231,12 +235,12 @@ async function phone(ctx: DriveContext) {
   await page.getByRole("heading", { level: 1, name: t("Enregistrer un camion", "Register a truck") }).waitFor();
   await step.waitFor();
   await shot("phone-register-step-1", {
-    caption: "Register a truck on a phone: step 1 of 6, Identity",
+    caption: "Register a truck on a phone: step 1 of 2, the truck",
     highlight: step,
   });
-  for (let index = 0; index < 5; index += 1) await next();
+  await next();
   await shot("phone-register-review", {
-    caption: "Its review lists what is still missing (code and class) with a Go link to each, and Cancel then Register truck",
+    caption: "Its review lists what is still missing (code and type) with a Go link to each, and Cancel then Register truck",
     highlight: page.locator("[data-slot=form-page-review]"),
   });
   await page.getByRole("button", { name: t("Aller à Code du camion", "Go to Truck code") }).click();
@@ -244,7 +248,7 @@ async function phone(ctx: DriveContext) {
   const focused = await page.evaluate(() => document.activeElement?.closest("[data-field]")?.getAttribute("data-field"));
   if (focused !== "assetCode") wrong.push(`Go to Truck code focused ${focused ?? "nothing"}`);
   await shot("phone-register-go", {
-    caption: "Go to Truck code opens the Identity step with the cursor in the code",
+    caption: "Go to Truck code opens its step with the cursor in the code",
     highlight: page.locator("[data-field=assetCode]"),
   });
 

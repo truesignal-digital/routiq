@@ -46,16 +46,20 @@ The internal identity that signs commands — a human's, an AI agent's or an int
 _Avoid_: user, person
 
 **Availability**:
-Whether a vehicle may take on work, read from its availability intervals: **Grounded** while one is open, available otherwise. Not assessed when the maintenance module is off. Distinct from lifecycle and physical location.
+Whether a vehicle may take on work, read from its availability intervals: **Off the road** while one is open, available otherwise. Not assessed when the maintenance module is off. Distinct from lifecycle and physical location.
 _Avoid_: lifecycle status, absence of recorded problems, absence of work orders
 
 **Can drive**:
-A vehicle in service and not **Grounded** (in service alone while the maintenance module is off). Counted out of the fleet not disposed (not sold, retired or written off), in the caller's branch scope. The Dashboard and the Trucks Overview show this one count.
+A vehicle in service and not **Off the road** (in service alone while the maintenance module is off). Counted out of the fleet not disposed (not sold, retired or written off), in the caller's branch scope. The Dashboard and the Trucks Overview show this one count.
 _Avoid_: available (alone), active
 
-**Grounded**:
-A vehicle with an open availability interval. A safety-critical issue opens one the moment it is reported; only a release to service closes it. Resolving the issue or completing the work does not.
-_Avoid_: out of service (a lifecycle word), broken down, unavailable flag
+**Off the road** (fr: **À l'arrêt**; in code `GROUNDED`):
+A vehicle with an open availability interval. A problem that makes it not safe to drive opens one the moment it is reported; only putting it back on the road closes it. Resolving the problem or completing the work does not.
+_Avoid_: grounded, immobilisé, out of service (a lifecycle word), broken down, unavailable flag
+
+**Put back on the road** (fr: **Remettre en route**; command `release-asset-to-service`):
+A manager's decision that a vehicle **Off the road** can drive again. The Director or an Administrator makes it, never whoever declared the repair finished.
+_Avoid_: release, release to service, return to service
 
 **Known Km** (fr: **Km connus**):
 The km a vehicle covered in a period, counted from any odometer reading taken on it, whatever recorded it (a trip, a fuel entry, a repair, a problem report or a reading on its own): the latest reading at or before the period's end less the latest one before its start (or the first one inside it when there is none before). Superseded readings never count. With fewer than two readings, the km of the trips closed in the period that it carried, each from its legs, else from the odometer readings taken on it; never the two added, so the same distance is never counted twice. A reading lower than the one before it, or a closed trip with no km, makes the vehicle's km **not known**: it is left out of every cost or fuel per km and of **Utilization**. A vehicle with no readings to compare and no trip drove 0 known km, and is left out the same way.
@@ -67,8 +71,8 @@ A vehicle's average km per day and per month, from its **Known Km**. Planned (AD
 _Avoid_: on the road (the share of days on a trip), idle capacity
 
 **Daily Status** (fr: **État du jour**):
-What a vehicle did on a day, the most serious fact first: grounded, in the workshop (an approved work order), on a trip, available, or not recorded when nothing can tell. Derived on read from grounding, work orders and trips, never stored. "On the road" is the share of recorded days on a trip.
-_Avoid_: availability (the grounded / available fact alone), utilization (km, not days)
+What a vehicle did on a day, the most serious fact first: off the road, in the workshop (an approved work order), on a trip, available, or not recorded when nothing can tell. Derived on read from what keeps it off the road, work orders and trips, never stored. "On the road" is the share of recorded days on a trip.
+_Avoid_: availability (the off the road / available fact alone), utilization (km, not days)
 
 **Attention Item**:
 A fact about one vehicle that needs someone's next step: an issue with no work order, work awaiting authorization or sign-off, a vehicle awaiting release, a document expired or expiring, an entry awaiting review or its paperwork. Derived on read, never stored; it names who may not take the step, not who must.
@@ -93,6 +97,10 @@ _Avoid_: cost status, payment status
 **Note**:
 A free-text remark a person with App Access writes on a vehicle. Append-only: a correction is another note. Every Role may write one (ADR-0009).
 _Avoid_: comment thread, description, edit
+
+**Counted** (fr: **Comptée**; in code `POSTED`):
+An entry that is in the figures: approved, or small enough to need nobody. Before that it is **To approve**, and no total includes it.
+_Avoid_: posted, comptabilisée (in the interface)
 
 **Correction**:
 What saving "Modifier" does to approved or posted money, a meter reading or stock. One command reverses the original and records the replacement, so the original stays. Lists show the current value with a "corrigé" badge; history shows the old value struck through. A changed amount goes back for approval. Users never choose between an edit and a correction; the **Edit Level** decides (ADR-0008).
@@ -195,7 +203,7 @@ _Avoid_: driver, pilotage, cockpit
 A named bundle of terminology, categories, required fields, and custom-field definitions that shapes ROUTIQ for one kind of asset-operating business (e.g. TRUCKING, PASSENGER_TRANSPORT).
 _Avoid_: theme, profile, business type (as a schema concept)
 
-**Workspace**:
+**Workspace** (on screen: **Company**, fr: **Entreprise**):
 One onboarded business tenant; the isolation boundary for all data and configuration.
 _Avoid_: account, organization, company (in code)
 
@@ -271,7 +279,7 @@ _Avoid_: feature flag (implies tenant- or dev-toggleable), plan/tier (no billing
 - **"Workflow" (resolved 2026-07-29):** pinned to **Approval Chains** + **Entry Roles**, both tenant data. **Lifecycles** (status machines) stay fixed code with configurable labels — per-tenant state machines are the refused configuration engine.
 - **Template binding (resolved 2026-07-29; server enforcement shipped 2026-07-30):** a Workspace enables a SET of Template Presets (mixed fleets are real in Cameroon); single-preset tenants see single-preset UX. Enforced server-side like module flags — `workspace_templates` rows written at Provisioning, checked in the command pipeline (`PRESET_DISABLED`). Workspaces with zero rows (pre-provisioning pilots) are grandfathered all-enabled with a `preset.unenforced` warning until backfilled. Remaining gap: web UX still shows both presets to single-preset tenants.
 - **Roles and people (resolved 2026-09-27; roles built 2026-10, people not yet):** six fixed Roles named in the pilot team's words replace ADMIN/OPS_MANAGER/FIELD_SUBMITTER/MAINTENANCE/FINANCE_APPROVER/EXECUTIVE_VIEWER (ADR-0009). Persons and App Access stay separate records shown as one Personnel list; every App Access belongs to one Person; Custodian becomes Assigned Driver (ADR-0010). Feature map: [roles and access](docs/reference/roles-and-access.md).
-- **Vehicle workspace terms (2026-09-25):** Grounded, Attention Item, Evidence State, Note and Vehicle History, and the refined Custodian and Availability, describe behaviour implemented on `feat/maintenance-on-develop` (#44), not yet merged to `develop`. See [the vehicle workspace reference](docs/reference/vehicle-workspace-v1.md).
+- **Vehicle workspace terms (2026-09-25):** Off the road (then called Grounded), Attention Item, Evidence State, Note and Vehicle History, and the refined Custodian and Availability, describe behaviour implemented on `feat/maintenance-on-develop` (#44), not yet merged to `develop`. See [the vehicle workspace reference](docs/reference/vehicle-workspace-v1.md).
 - **Planned trips and delivery (decided 2026-10-08, not built):** a booking is the trip record in status PLANNED, not a second record; delivery is a fact, not a status; drivers see the trip price only when the company turns it on (ADR-0012, #332, #344).
 - **The team's request list is scope (decided 2026-12-13, ADR-0014):** docs that deferred or forbade a request were rewritten. The go-live gate is backups, the production box, PIN sign-in, the eight open PRs and a Stock base; everything else is planned in the owner's order. Known Km, Utilization, Cost of Ownership and Supplier above follow from it.
 - **Money words and dashboards (decided 2026-10-10):** the UI uses Revenue, Expense, Profit / Loss, Vehicle Profit and Company Costs only; "contribution", "margin" and Entrées/Sorties go. Home is the Dashboard and every page opens on an Overview tab; the summary sentence on an Overview is a closable notice on a company-set schedule (`docs/design/consistency/dashboards.html`).

@@ -20,13 +20,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { assetDetailQueryKey } from "@/assets/useAssetDetail.js";
 import { useActiveSession } from "@/auth/store.js";
 import { useWorkspaceToday } from "@/auth/workspace-day.js";
 import { applyTemplateFieldMetadata } from "@/commands/field-errors";
 import { formatDate, formatDateTime, formatMoney, localizedLabel, notRecorded } from "@/lib/format.js";
-import { NotRecorded } from "@/components/not-recorded.js";
 import { notifyCommandSuccess, notifyInfo } from "@/lib/notify.js";
 import { cn } from "@/lib/utils";
 import { commandClient } from "../../commands/instance.js";
@@ -45,10 +43,9 @@ import {
   type DetailsProblem,
 } from "../details/model.js";
 import { makeAndModel } from "../header/IdentityStrip.js";
-import { RecordNumber } from "@/components/record-number";
-import { recordNumberText } from "@/lib/record-number.js";
 import { LinkButton } from "../parts.js";
 
+/** A null value is one nobody recorded: the card names them all once, on its last line. */
 type Row = readonly [string, ReactNode];
 
 /**
@@ -58,7 +55,7 @@ type Row = readonly [string, ReactNode];
  * values into inputs, with one Save for the whole card against one version.
  */
 export function DetailsTab() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const label = useCommandLabel();
   const { asset, viewer, refresh } = useVehicle();
   /** The vehicle as it stood when editing began: what the edit is compared and versioned against. */
@@ -81,11 +78,10 @@ export function DetailsTab() {
   const disposed = isDisposed(asset.lifecycleStatus);
   const editable = mayEdit && !disposed;
 
-  // A missing value the viewer may fill offers "Add", which opens the same edit.
-  const onAdd = editable && !editing ? () => setBase(asset) : undefined;
   const nowRows = useNowRows();
-  const vehicleRows = useVehicleRows(onAdd);
-  const specificationRows = useSpecificationRows(onAdd);
+  const vehicleRows = useVehicleRows();
+  const specificationRows = useSpecificationRows();
+  const missing = [...vehicleRows, ...specificationRows].filter(([, value]) => value === null).map(([name]) => name);
 
   return (
     <section aria-labelledby="vehicle-details-title" className="space-y-3">
@@ -94,15 +90,10 @@ export function DetailsTab() {
       </h2>
       {editable && !editing && (
         <div className="flex justify-end">
-          <Tooltip>
-            <TooltipTrigger
-              render={<Button variant="outline" onClick={() => setBase(asset)} />}
-            >
-              <Pencil aria-hidden />
-              {label("update-asset-details")}
-            </TooltipTrigger>
-            <TooltipContent>{t("vehicle.details.edit.tooltip")}</TooltipContent>
-          </Tooltip>
+          <Button variant="outline" onClick={() => setBase(asset)}>
+            <Pencil aria-hidden />
+            {label("update-asset-details")}
+          </Button>
         </div>
       )}
       {mayEdit && disposed && (
@@ -146,6 +137,20 @@ export function DetailsTab() {
             <DetailsColumn title={t("vehicle.details.vehicle")} rows={vehicleRows} />
             <DetailsColumn title={t("vehicle.details.specifications")} rows={specificationRows} />
           </Columns>
+          {missing.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-4 py-3 text-sm">
+              <p className="min-w-0 flex-1 text-muted-foreground">
+                {t("vehicle.details.missing", {
+                  names: new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(missing),
+                })}
+              </p>
+              {editable && (
+                <Button variant="outline" onClick={() => setBase(asset)}>
+                  {t("common.add")}
+                </Button>
+              )}
+            </div>
+          )}
         </Card>
       )}
     </section>
@@ -158,35 +163,14 @@ function Columns({ children }: { children: ReactNode }) {
   );
 }
 
-/** Availability, lifecycle, home, custodian, place, odometer: each changed by its own action. */
+/** Lifecycle, home, driver, odometer: each changed by its own action. The status block says if it can drive. */
 function useNowRows(): Row[] {
   const { t, i18n } = useTranslation();
   const { asset, gates, panel } = useVehicle();
   const locale = i18n.language;
-  const availability = asset.availability;
   const reading = asset.lastReading;
 
   const now: Row[] = [
-    [
-      t("vehicle.details.availability"),
-      availability.state === "GROUNDED" ? (
-        <>
-          {t("vehicle.details.groundedSince", { date: formatDateTime(availability.since, locale) })}
-          {" · "}
-          <LinkButton onClick={() => panel.openRecord({ kind: "issue", id: availability.issue.id })}>
-            <RecordNumber>{recordNumberText(t, "issue", availability.issue.number)}</RecordNumber>
-          </LinkButton>
-        </>
-      ) : availability.state === "AVAILABLE" ? (
-        availability.since === null ? (
-          t("vehicle.details.available")
-        ) : (
-          t("vehicle.details.availableSince", { date: formatDateTime(availability.since, locale) })
-        )
-      ) : (
-        t("vehicle.details.notAssessed")
-      ),
-    ],
     [
       t("vehicle.details.lifecycle"),
       asset.commissionedAt === null
@@ -196,7 +180,7 @@ function useNowRows(): Row[] {
             date: formatDate(asset.commissionedAt, locale),
           }),
     ],
-    [t("vehicle.details.homeBranch"), t("vehicle.details.homeBranchValue", { branch: asset.branch.name })],
+    [t("vehicle.details.homeBranch"), asset.branch.name],
     [
       t("vehicle.details.custodian"),
       asset.custodian === null ? (
@@ -217,7 +201,6 @@ function useNowRows(): Row[] {
         </>
       ),
     ],
-    [t("vehicle.details.reportedLocation"), t("vehicle.details.reportedLocationNone")],
   ];
   if (gates.trips) {
     now.push([
@@ -243,22 +226,21 @@ function useNowRows(): Row[] {
   return now;
 }
 
-function useVehicleRows(onAdd: (() => void) | undefined): Row[] {
+function useVehicleRows(): Row[] {
   const { t, i18n } = useTranslation();
   const { asset, gates } = useVehicle();
   const locale = i18n.language;
-  const missing = <NotRecorded onAdd={onAdd} />;
   return [
     [t("vehicle.details.fleetCode"), asset.assetCode],
-    [t("vehicle.details.plate"), asset.registrationNumber ?? missing],
-    [t("vehicle.details.makeModel"), makeAndModel(asset) || missing],
-    [t("vehicle.details.year"), asset.modelYear === null ? missing : String(asset.modelYear)],
+    [t("vehicle.details.plate"), asset.registrationNumber],
+    [t("vehicle.details.makeModel"), makeAndModel(asset) || null],
+    [t("vehicle.details.year"), asset.modelYear === null ? null : String(asset.modelYear)],
     [t("vehicle.details.class"), localizedLabel(asset.category, locale)],
-    [t("vehicle.details.chassis"), <span className="break-all">{asset.chassisNumber ?? missing}</span>],
+    [t("vehicle.details.chassis"), asset.chassisNumber === null ? null : <span className="break-all">{asset.chassisNumber}</span>],
     [
       t("vehicle.details.acquired"),
       asset.acquisitionDate === null
-        ? missing
+        ? null
         : // Money is shown only to those who read the books.
           gates.money && asset.acquisitionAmountMinor !== null
           ? t("vehicle.details.acquiredWithAmount", {
@@ -270,22 +252,24 @@ function useVehicleRows(onAdd: (() => void) | undefined): Row[] {
   ];
 }
 
-function useSpecificationRows(onAdd: (() => void) | undefined): Row[] {
+function useSpecificationRows(): Row[] {
   const { t } = useTranslation();
   const { asset } = useVehicle();
-  const missing = <NotRecorded onAdd={onAdd} />;
   const fields = TEMPLATE_FIELDS[asset.templateCode as TemplateCode] ?? [];
   return fields.map((field) => {
     const value = asset.customValues[field.key];
     return [
       t(`assets.form.custom.${field.key}`),
-      value === undefined || value === null || value === "" ? missing : String(value),
+      value === undefined || value === null || value === "" ? null : String(value),
     ];
   });
 }
 
 function DetailsColumn({ title, note, rows }: { title: string; note?: string; rows: readonly Row[] }) {
   const { t } = useTranslation();
+  const known = rows.filter(([, value]) => value !== null);
+  // Every row missing: the line under the card names them.
+  if (rows.length > 0 && known.length === 0) return null;
   return (
     <section className="p-4">
       <h3 className={cn("text-xs font-medium text-muted-foreground", note === undefined && "mb-2.5")}>{title}</h3>
@@ -294,7 +278,7 @@ function DetailsColumn({ title, note, rows }: { title: string; note?: string; ro
         <p className="text-sm text-muted-foreground">{t("vehicle.details.noSpecifications")}</p>
       ) : (
         <dl className="grid grid-cols-[minmax(6.5rem,auto)_1fr] gap-x-4 gap-y-2 text-sm">
-          {rows.map(([label, value]) => (
+          {known.map(([label, value]) => (
             <Fragment key={label}>
               <dt className="text-muted-foreground">{label}</dt>
               <dd className="min-w-0 font-medium">{value}</dd>

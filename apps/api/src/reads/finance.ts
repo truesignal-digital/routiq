@@ -213,6 +213,7 @@ export function entryFilterConditions(
     branchId,
     supplier,
     category,
+    recordedBy,
   } = filters;
   const conditions: SQL[] = [readableEntrySql(auth)];
   // Money lists money that moved. An allocation entry (a part's cost moved
@@ -263,6 +264,14 @@ export function entryFilterConditions(
       where ${categories.workspaceId} = ${financialEntries.workspaceId}
         and ${categories.id} = ${financialEntries.categoryId}
         and ${categories.code} = ${category}
+    )`);
+  }
+  if (recordedBy === "ME") {
+    conditions.push(sql`exists (
+      select 1 from ${commands}
+      where ${commands.workspaceId} = ${financialEntries.workspaceId}
+        and ${commands.id} = ${financialEntries.createdByCommandId}
+        and ${commands.initiatedByPrincipalId} = ${auth.principalId}
     )`);
   }
   // EXISTS, not a join: an entry may carry several postings on the same
@@ -324,6 +333,18 @@ function firstLineSql(
       and ${attributedSql(column)}
     order by ${financialPostings.lineNo}
     limit 1
+  )`;
+}
+
+/** The vehicles an entry's lines name, by code. Reads `financialEntries` as the outer row. */
+export function entryAssetCodesSql(): SQL<string[]> {
+  return sql<string[]>`array(
+    select distinct ${assets.assetCode} from ${financialPostings}
+    inner join ${assets} on ${assets.workspaceId} = ${financialPostings.workspaceId}
+      and ${assets.id} = ${financialPostings.assetId}
+    where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
+      and ${financialPostings.financialEntryId} = ${financialEntries.id}
+    order by 1
   )`;
 }
 
@@ -402,6 +423,8 @@ function entryItemColumns(assetId: string | undefined) {
     postingPeriodCode: postingPeriods.periodCode,
     isLatePosting: financialEntries.isLatePosting,
     branchId: financialEntries.branchId,
+    description: financialEntries.description,
+    assetCodes: entryAssetCodesSql(),
     counterpartyName: financialEntries.counterpartyName,
     supplierId: financialEntries.partyId,
     paymentMethod: financialEntries.paymentMethod,
@@ -492,6 +515,8 @@ interface EntryItemRow extends EntryLinkRow {
   postingPeriodCode: string | null;
   isLatePosting: boolean;
   branchId: string;
+  description: string | null;
+  assetCodes: string[];
   counterpartyName: string | null;
   supplierId: string | null;
   paymentMethod: EntryRow["paymentMethod"];
@@ -531,6 +556,8 @@ function toEntryItem(row: EntryItemRow, withAsset: boolean): FinancialEntryListI
     postingPeriodCode: row.postingPeriodCode ?? null,
     isLatePosting: row.isLatePosting,
     branchId: row.branchId,
+    description: row.description,
+    assetCodes: row.assetCodes,
     counterpartyName: row.counterpartyName,
     supplierId: row.supplierId,
     paymentMethod: row.paymentMethod,
@@ -950,6 +977,7 @@ export function registerFinanceReadRoutes(
           postedAt: entry.postedAt?.toISOString() ?? null,
           rowVersion: entry.rowVersion,
           description: entry.description,
+          assetCodes: [...new Set(mappedPostings.flatMap((row) => (row.assetCode === null ? [] : [row.assetCode])))].sort(),
           paymentReference: entry.paymentReference,
           sourceReference: entry.sourceReference,
           rejectedReason: entry.rejectedReason,

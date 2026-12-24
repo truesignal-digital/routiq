@@ -182,7 +182,7 @@ describe("assets explorer server-side filtering", () => {
     renderScreen();
     await screen.findByText("AST-001");
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Classe" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Type" }));
     await userEvent.click(await screen.findByRole("option", { name: "Autobus" }));
     await waitFor(() => expect(lastQuery(requested).get("category")).toBe("BUS"));
 

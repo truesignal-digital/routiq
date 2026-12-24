@@ -7,6 +7,7 @@ import {
   TODO_CODES,
   TODO_READER_ROLES,
   TODO_SAFETY_CODES,
+  todoQuery,
   todoResponse,
   todoWaitsOn,
   type ComingUpRow,
@@ -24,18 +25,20 @@ import {
   activities,
   assetAvailabilityIntervals,
   assets,
+  categories,
   financialEntries,
   operationalIssues,
   postingPeriods,
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
-import { decidablePendingEntries } from "./approvals-queue.js";
+import { pendingEntriesByDecider } from "./approvals-queue.js";
 import { daysBetween, documentAttentionRows, evidenceStillDueSql, maintenanceItems } from "./asset-attention.js";
 import { addDays, currentBusinessDate } from "./business-date.js";
 import { defineRead } from "./define-read.js";
 import { entryEvidenceMissingSql } from "./entry-evidence.js";
 import { fuelOutliers } from "./fleet-usage.js";
 import { readableEntrySql } from "./money-scope.js";
+import { entryDecisionSteps, stepsFor } from "./next-step.js";
 import { invalidRequest } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { dayStartSql, workspaceTimezone } from "./workspace-day.js";
@@ -121,6 +124,13 @@ async function maintenanceRows(tx: TenantTx, auth: AuthContext, today: Today): P
   }
   const groundings = new Map(grounded.map((row) => [row.assetId, row]));
 
+  const waitsFor = async (kind: "REPAIR" | "RELEASE", branchId: string) => {
+    const [step] = await stepsFor(tx, auth, kind, [{ branchId }]);
+    return step === undefined || step.people.some((person) => person.isYou)
+      ? {}
+      : { waitsFor: { people: step.people, others: step.others } };
+  };
+
   const rows: TodoRow[] = [];
   for (const vehicle of [...vehicles.values()].sort((a, b) => a.assetCode.localeCompare(b.assetCode))) {
     // Costs are no part of these rows, so the builder is asked without the books.
@@ -128,6 +138,7 @@ async function maintenanceRows(tx: TenantTx, auth: AuthContext, today: Today): P
     const asset = { id: vehicle.id, assetCode: vehicle.assetCode };
     const grounding = groundings.get(vehicle.id);
     if (grounding && wantGrounded) {
+      const readyForRelease = items.some((item) => item.code === "ASSET_AWAITING_RELEASE");
       rows.push({
         code: "VEHICLE_GROUNDED",
         severity: "CRITICAL",
@@ -135,12 +146,13 @@ async function maintenanceRows(tx: TenantTx, auth: AuthContext, today: Today): P
         asset,
         branchId: vehicle.branchId,
         since: grounding.openedAt.toISOString(),
+        ...(await waitsFor(readyForRelease ? "RELEASE" : "REPAIR", vehicle.branchId)),
         params: {
           days: daysSince(grounding.openedAt, today),
           description: clip(grounding.description),
           safetyCritical: grounding.safetyCritical,
           workOrderPlanned: items.some((item) => item.partOfGrounding && item.subject.entityType === "work_order"),
-          readyForRelease: items.some((item) => item.code === "ASSET_AWAITING_RELEASE"),
+          readyForRelease,
         },
       });
     }
@@ -203,12 +215,16 @@ interface Summed {
   oldest: Date;
 }
 
-function summedRow(code: "ENTRIES_AWAITING_APPROVAL" | "ENTRIES_EVIDENCE_MISSING", sum: Summed, today: Today): TodoRow {
+function summedRow(
+  code: "ENTRIES_AWAITING_APPROVAL" | "ENTRIES_WITH_OTHERS" | "ENTRIES_EVIDENCE_MISSING",
+  sum: Summed,
+  today: Today,
+): TodoRow {
   return {
     code,
     severity: "WARNING",
     link: {
-      kind: code === "ENTRIES_AWAITING_APPROVAL" ? "approvals" : "entries_evidence_missing",
+      kind: code === "ENTRIES_EVIDENCE_MISSING" ? "entries_evidence_missing" : "approvals",
       id: null,
       number: null,
     },
@@ -224,20 +240,68 @@ function summedRow(code: "ENTRIES_AWAITING_APPROVAL" | "ENTRIES_EVIDENCE_MISSING
   };
 }
 
-/** The expenses this caller may decide: the Money badge's own list (#542), summed per currency. */
+type PendingEntry = Awaited<ReturnType<typeof pendingEntriesByDecider>>["mine"][number];
+
+/**
+ * Waiting expenses, summed per currency: the ones this caller may decide, by
+ * the Money badge's own list (#542), then the ones somebody else decides.
+ * Each row names its oldest expense, and the second kind who it waits for.
+ */
 async function approvalRows(tx: TenantTx, auth: AuthContext, today: Today): Promise<TodoRow[]> {
-  const byCurrency = new Map<string, Summed>();
-  for (const entry of await decidablePendingEntries(tx, auth)) {
-    const sum = byCurrency.get(entry.currency);
-    if (sum === undefined) {
-      byCurrency.set(entry.currency, { currency: entry.currency, count: 1, amountMinor: entry.amountMinor, oldest: entry.submittedAt });
-    } else {
-      sum.count += 1;
-      sum.amountMinor += entry.amountMinor;
-      if (entry.submittedAt < sum.oldest) sum.oldest = entry.submittedAt;
+  const { mine, others } = await pendingEntriesByDecider(tx, auth);
+  const rows: TodoRow[] = [];
+  if (todoWaitsOn("ENTRIES_AWAITING_APPROVAL", auth.role)) {
+    for (const { sum, oldest } of byCurrency(mine)) {
+      const row = summedRow("ENTRIES_AWAITING_APPROVAL", sum, today);
+      rows.push({ ...row, params: { ...row.params, ...(await itemFacts(tx, auth, oldest)) } });
     }
   }
-  return [...byCurrency.values()].map((sum) => summedRow("ENTRIES_AWAITING_APPROVAL", sum, today));
+  // An Administrateur decides no expense: every waiting one is with somebody else.
+  const elsewhere = todoWaitsOn("ENTRIES_AWAITING_APPROVAL", auth.role) ? others : [...mine, ...others];
+  for (const { sum, oldest } of byCurrency(elsewhere)) {
+    const row = summedRow("ENTRIES_WITH_OTHERS", sum, today);
+    const [step] = await entryDecisionSteps(tx, auth, [{ ...oldest, makerId: oldest.submittedBy }]);
+    rows.push({
+      ...row,
+      waitsFor: { people: step?.people ?? [], others: step?.others ?? 0 },
+      params: { ...row.params, ...(await itemFacts(tx, auth, oldest)) },
+    });
+  }
+  return rows;
+}
+
+function byCurrency(entries: readonly PendingEntry[]): Array<{ sum: Summed; oldest: PendingEntry }> {
+  const groups = new Map<string, { sum: Summed; oldest: PendingEntry }>();
+  for (const entry of entries) {
+    const group = groups.get(entry.currency);
+    if (group === undefined) {
+      groups.set(entry.currency, {
+        sum: { currency: entry.currency, count: 1, amountMinor: entry.amountMinor, oldest: entry.submittedAt },
+        oldest: entry,
+      });
+      continue;
+    }
+    group.sum.count += 1;
+    group.sum.amountMinor += entry.amountMinor;
+    if (entry.submittedAt < group.sum.oldest) {
+      group.sum.oldest = entry.submittedAt;
+      group.oldest = entry;
+    }
+  }
+  return [...groups.values()];
+}
+
+/** What an expense was for and who was paid, so a row names it and not only its category. */
+async function itemFacts(tx: TenantTx, auth: AuthContext, entry: PendingEntry): Promise<TodoRow["params"]> {
+  const [category] = await tx
+    .select({ labelFr: categories.labelFr, labelEn: categories.labelEn })
+    .from(categories)
+    .where(and(eq(categories.workspaceId, auth.workspaceId), eq(categories.id, entry.categoryId)));
+  return {
+    ...(category === undefined ? {} : { categoryLabelFr: category.labelFr, categoryLabelEn: category.labelEn }),
+    ...(entry.description === null ? {} : { description: clip(entry.description) }),
+    ...(entry.paidTo === null ? {} : { paidTo: entry.paidTo }),
+  };
 }
 
 /**
@@ -369,12 +433,33 @@ function rankTodo(rows: TodoRow[]): TodoRow[] {
   );
 }
 
+/** Each vehicle's first row, saying how many more wait on it. Rows about no vehicle stay. */
+function onePerVehicle(ranked: readonly TodoRow[]): TodoRow[] {
+  const perVehicle = new Map<string, number>();
+  for (const { asset } of ranked) {
+    if (asset !== null) perVehicle.set(asset.id, (perVehicle.get(asset.id) ?? 0) + 1);
+  }
+  const seen = new Set<string>();
+  return ranked.flatMap((row) => {
+    if (row.asset === null) return [row];
+    if (seen.has(row.asset.id)) return [];
+    seen.add(row.asset.id);
+    const moreCount = perVehicle.get(row.asset.id)! - 1;
+    return [moreCount === 0 ? row : { ...row, params: { ...row.params, moreCount } }];
+  });
+}
+
 async function loadToday(tx: TenantTx, auth: AuthContext): Promise<Today> {
   const timezone = await workspaceTimezone(tx, auth.workspaceId);
   return { timezone, businessDate: currentBusinessDate(new Date(), timezone) };
 }
 
-async function loadTodo(tx: TenantTx, auth: AuthContext, modules: ReadonlySet<ModuleCode>) {
+async function loadTodo(
+  tx: TenantTx,
+  auth: AuthContext,
+  modules: ReadonlySet<ModuleCode>,
+  oneRowPerVehicle: boolean,
+) {
   const today = await loadToday(tx, auth);
   const rows: TodoRow[] = [];
   if (modules.has("MAINTENANCE")) rows.push(...(await maintenanceRows(tx, auth, today)));
@@ -382,7 +467,7 @@ async function loadTodo(tx: TenantTx, auth: AuthContext, modules: ReadonlySet<Mo
     rows.push(...(await documentRows(tx, auth, today)));
   }
   if (modules.has("FINANCE")) {
-    if (todoWaitsOn("ENTRIES_AWAITING_APPROVAL", auth.role)) rows.push(...(await approvalRows(tx, auth, today)));
+    if (todoWaitsOn("ENTRIES_WITH_OTHERS", auth.role)) rows.push(...(await approvalRows(tx, auth, today)));
     if (todoWaitsOn("ENTRIES_EVIDENCE_MISSING", auth.role)) rows.push(...(await evidenceRows(tx, auth, today)));
     if (todoWaitsOn("PERIOD_OPEN", auth.role)) rows.push(...(await periodRows(tx, auth, today)));
     // Km come from the vehicle's readings, else its trips (#755): fuel per km needs Vehicles only.
@@ -390,7 +475,7 @@ async function loadTodo(tx: TenantTx, auth: AuthContext, modules: ReadonlySet<Mo
       rows.push(...(await fuelRows(tx, auth, today, modules.has("ACTIVITIES"))));
     }
   }
-  const ranked = rankTodo(rows);
+  const ranked = oneRowPerVehicle ? onePerVehicle(rankTodo(rows)) : rankTodo(rows);
   return {
     businessDate: today.businessDate,
     scope: scopeOf(auth),
@@ -489,7 +574,11 @@ export function registerFleetAttentionReadRoutes(app: FastifyInstance, db: Db, r
     app,
     { db, requireAuth },
     { path: "/v1/todo", module: "CORE", roles: TODO_READER_ROLES, branchScope: "per-record" },
-    async ({ auth, modules, read }) => todoResponse.parse(await read((tx) => loadTodo(tx, auth, modules))),
+    async ({ req, auth, modules, read }) => {
+      const query = todoQuery.safeParse(req.query);
+      if (!query.success) throw invalidRequest();
+      return todoResponse.parse(await read((tx) => loadTodo(tx, auth, modules, query.data.oneRowPerVehicle)));
+    },
   );
 
   defineRead(

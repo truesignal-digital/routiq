@@ -300,14 +300,14 @@ describe("applyPresetVocabulary", () => {
     const instance = freshInstance();
     const trip = (lng: "fr" | "en") => ({
       tab: instance.t("vehicle.tabs.trips", { lng }),
-      description: instance.t("vehicle.trips.description", { lng }),
+      empty: instance.t("vehicle.trips.empty", { lng }),
       row: instance.t("vehicle.trips.tripNumber", { number: 12, lng }),
       open: instance.t("vehicle.trips.openFull", { lng }),
     });
 
     expect(trip("fr")).toEqual({
       tab: "Activités",
-      description: "Activités avec ce véhicule",
+      empty: "Aucune activité pour l'instant. Démarrez-en une quand le véhicule quitte le dépôt.",
       row: "Activité 12",
       open: "Ouvrir l'activité complète",
     });
@@ -316,7 +316,7 @@ describe("applyPresetVocabulary", () => {
     applyPresetVocabulary(instance, "TRUCKING");
     expect(trip("fr")).toEqual({
       tab: "Trajets",
-      description: "Trajets avec ce camion",
+      empty: "Aucun trajet pour l'instant. Démarrez-en un quand le camion quitte le dépôt.",
       row: "Trajet 12",
       open: "Ouvrir le trajet complet",
     });
@@ -325,7 +325,7 @@ describe("applyPresetVocabulary", () => {
     applyPresetVocabulary(instance, "PASSENGER_TRANSPORT");
     expect(trip("fr")).toEqual({
       tab: "Voyages",
-      description: "Voyages avec ce véhicule",
+      empty: "Aucun voyage pour l'instant. Démarrez-en un quand le véhicule quitte le dépôt.",
       row: "Voyage 12",
       open: "Ouvrir le voyage complet",
     });
@@ -559,13 +559,6 @@ describe("French counts and document words", () => {
 
       expect(t("assets.overview.km.some", { known: 0, total: 6, missing: 2 })).toContain(`pour 0 ${vehicle} sur 6 :`);
       expect(t("assets.overview.km.some", { known: 4, total: 6, missing: 2 })).toContain(`pour 4 ${vehicle}s sur 6 :`);
-      expect(t("assets.overview.summary.sentence", { total: 6, canDrive: 0 })).toBe(
-        `En état de rouler aujourd’hui : 0 ${vehicle} sur 6.`,
-      );
-      expect(t("assets.overview.summary.sentence", { total: 6, canDrive: 5 })).toBe(
-        `En état de rouler aujourd’hui : 5 ${vehicle}s sur 6.`,
-      );
-      expect(t("activities.overview.summary.sentence", { started: 3, closed: 0 })).toMatch(/ ; 0 clôturée?\.$/);
       expect(
         t("overview.summary.money.notEnoughTrips", { window: "lastMonth", month: "octobre", total: 5, closed: 0 }),
       ).toContain(`${noTrip} sur 5 n’a été clôturé`);

@@ -25,10 +25,10 @@ export function BranchSwitcher({ className }: { className?: string }) {
     useCurrentBranch();
 
   // 44px: the shell's touch-target standard, and this is a header control on a
-  // phone held one-handed. The phone header has room for 11rem; from md up the
-  // pill widens so « Toutes mes agences » fits whole (#137).
+  // phone held one-handed. Wide enough for « Toutes mes agences » whole (#137):
+  // the page name beside it gives way, since the title under it repeats it.
   const pill = cn(
-    "h-11 w-auto max-w-44 gap-2 rounded-full md:h-9 md:max-w-56",
+    "h-11 w-auto max-w-52 shrink-0 gap-2 rounded-full md:h-9 md:max-w-56",
     className,
   );
 

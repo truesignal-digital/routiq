@@ -1035,6 +1035,9 @@ function SheetPage({
     });
   }
 
+  // What is still missing has its own card; here only what was entered shows.
+  const entered = summary.filter((row) => row.value !== undefined);
+
   return (
     <FormPage
       title={label("record-journey-sheet")}
@@ -1042,7 +1045,7 @@ function SheetPage({
       lead={lead}
       banner={banner}
       sections={sections}
-      summary={summary}
+      summary={entered.length === 0 ? [{ label: t("activities.record.soFar.nothing"), value: "" }] : entered}
       missing={missing}
       actions={actions}
     />

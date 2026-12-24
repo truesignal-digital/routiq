@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { SortingState, VisibilityState } from "@tanstack/react-table";
-import { Maximize2, Route } from "lucide-react";
+import { Route } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ACTIVITY_MISSING_FILTERS } from "@routiq/contracts";
 import { DateRangePicker } from "@/components/date-range-picker";
@@ -17,11 +17,11 @@ import {
   useActivityColumns,
   type ActivityColumnId,
 } from "@/activities/activityColumns.js";
+import { canRecordActivities } from "@/activities/permissions.js";
 import { useActivities } from "@/activities/useActivities.js";
 import { contributes } from "@/modules/manifest.js";
 import { useAssetOptions } from "@/assets/useAssetOptions.js";
-import { useCategories } from "@/categories/useCategories.js";
-import { localizedLabel } from "@/lib/format.js";
+import { useCommandLabel } from "@/commands/labels.js";
 import { toSortParam } from "@/lib/sort-param.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 
@@ -32,6 +32,22 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** The filters the Overview's tiles set, kept in the URL so a tile's view is a link (#302). */
 const URL_FILTERS = ["status", "completeness", "from", "to", "missing"] as const;
 type UrlFilters = Partial<Record<(typeof URL_FILTERS)[number], string>>;
+
+/**
+ * One filter for what a closed trip lacks. The URL keeps its two keys, so the
+ * Overview's links still open the list they count: a named fact wins over
+ * "something missing".
+ */
+const GAPS = "gaps";
+
+function gapsFrom(url: { missing?: string | undefined; completeness?: string | undefined }): string | undefined {
+  return url.missing ?? url.completeness;
+}
+
+function gapsToUrl(value: string | undefined): UrlFilters {
+  if (value === undefined || value === "") return {};
+  return ACTIVITY_MISSING_FILTERS.some((option) => option === value) ? { missing: value } : { completeness: value };
+}
 
 /** Module-level so the column memo holds across renders. */
 const LIST_COLUMNS: readonly ActivityColumnId[] = [
@@ -46,6 +62,9 @@ const LIST_COLUMNS: readonly ActivityColumnId[] = [
   "crewCount",
 ];
 
+/** Two counts few people sort trips by: one tap away in the columns menu. */
+const HIDDEN_AT_FIRST: VisibilityState = { legCount: false, crewCount: false };
+
 /** Mirrors the read's own default so the header shows the order in force. */
 const DEFAULT_SORTING: SortingState = [{ id: "startedAt", desc: true }];
 
@@ -55,7 +74,8 @@ const DEFAULT_SORTING: SortingState = [{ id: "startedAt", desc: true }];
  * list already filtered through the URL.
  */
 export function ActivitiesScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const label = useCommandLabel();
   const navigate = useNavigate();
   const me = useMeContext();
   // Fuel is a money fact: the server counts it only while Money is on.
@@ -64,7 +84,6 @@ export function ActivitiesScreen() {
     () => ACTIVITY_MISSING_FILTERS.filter((option) => option !== "fuel" || fuelCounted),
     [fuelCounted],
   );
-  const activityTypesQuery = useCategories("ACTIVITY_TYPE");
   // No branch named, so the picker follows the shell's agency like the list it
   // filters — offering a truck whose activities this list can never show would
   // only produce an empty table. It drains the full asset cursor; pilot
@@ -75,10 +94,12 @@ export function ActivitiesScreen() {
   const [localFilters, setLocalFilters] = useState<DataTableFilterValues>({});
   const filterValues = useMemo<DataTableFilterValues>(() => {
     const values: DataTableFilterValues = { ...localFilters };
-    for (const key of URL_FILTERS) {
+    for (const key of ["status", "from", "to"] as const) {
       const value = urlSearch[key];
       if (value !== undefined) values[key] = value;
     }
+    const gaps = gapsFrom(urlSearch);
+    if (gaps !== undefined) values[GAPS] = gaps;
     return values;
   }, [localFilters, urlSearch]);
 
@@ -100,8 +121,9 @@ export function ActivitiesScreen() {
   ) => {
     const values = typeof update === "function" ? update(filterValues) : update;
     const local: DataTableFilterValues = { ...values };
-    const url: UrlFilters = {};
-    for (const key of URL_FILTERS) {
+    const url: UrlFilters = gapsToUrl(local[GAPS]);
+    delete local[GAPS];
+    for (const key of ["status", "from", "to"] as const) {
       const value = local[key];
       delete local[key];
       if (value !== undefined && value !== "") url[key] = value;
@@ -112,7 +134,7 @@ export function ActivitiesScreen() {
     }
   };
 
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(HIDDEN_AT_FIRST);
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING);
   const sort = toSortParam(sorting);
 
@@ -122,16 +144,10 @@ export function ActivitiesScreen() {
   // agency reaches it without this screen passing anything.
   const activitiesQuery = useActivities({
     ...(filterValues["status"] ? { status: filterValues["status"] } : {}),
-    ...(filterValues["completeness"]
-      ? { completeness: filterValues["completeness"] }
-      : {}),
-    ...(filterValues["activityTypeCode"]
-      ? { activityTypeCode: filterValues["activityTypeCode"] }
-      : {}),
     ...(filterValues["assetId"] ? { assetId: filterValues["assetId"] } : {}),
     ...(filterValues["from"] ? { from: filterValues["from"] } : {}),
     ...(filterValues["to"] ? { to: filterValues["to"] } : {}),
-    ...(filterValues["missing"] ? { missing: filterValues["missing"] } : {}),
+    ...gapsToUrl(filterValues[GAPS]),
     ...(sort ? { sort } : {}),
   });
 
@@ -147,30 +163,12 @@ export function ActivitiesScreen() {
         })),
       },
       {
-        columnId: "completeness",
+        columnId: GAPS,
         type: "select",
-        placeholder: t("activities.filters.completeness"),
-        options: COMPLETENESS_OPTIONS.map((value) => ({
+        placeholder: t("activities.filters.gaps"),
+        options: (["COMPLETE_WITH_EXCEPTIONS", ...missingOptions, "COMPLETE"] as const).map((value) => ({
           value,
-          label: t(`activities.completeness.${value}`),
-        })),
-      },
-      {
-        columnId: "missing",
-        type: "select",
-        placeholder: t("activities.filters.missing"),
-        options: missingOptions.map((value) => ({
-          value,
-          label: t(`activities.filters.missingOptions.${value}`),
-        })),
-      },
-      {
-        columnId: "activityTypeCode",
-        type: "select",
-        placeholder: t("activities.filters.activityType"),
-        options: (activityTypesQuery.data ?? []).map((activityType) => ({
-          value: activityType.code,
-          label: localizedLabel(activityType, i18n.language),
+          label: t(`activities.filters.gapOptions.${value}`),
         })),
       },
       // No branch filter: the header switcher is the one place branch scope is
@@ -209,12 +207,11 @@ export function ActivitiesScreen() {
         ),
       },
     ],
-    [activityTypesQuery.data, assetOptions, i18n.language, filterValues, t, missingOptions],
+    [assetOptions, filterValues, t, missingOptions],
   );
 
   const columns = useActivityColumns(LIST_COLUMNS);
   const allActivities = activitiesQuery.data?.pages.flatMap((page) => page.items) ?? [];
-
 
   return (
     <>
@@ -253,18 +250,6 @@ export function ActivitiesScreen() {
             defaultSorting={DEFAULT_SORTING}
             onSortingChange={setSorting}
             primaryColumn={{ columnId: "activityNumber" }}
-            rowActions={(activity) => [
-              {
-                key: "open",
-                label: t("activities.viewer.open"),
-                icon: Maximize2,
-                onSelect: () =>
-                  void navigate({
-                    to: "/activities/$activityId",
-                    params: { activityId: activity.id },
-                  }),
-              },
-            ]}
             onRowClick={(activity) =>
               void navigate({
                 to: "/activities/$activityId",
@@ -285,7 +270,17 @@ export function ActivitiesScreen() {
                 <BranchScopedEmptyState
                   icon={<Route className="size-7" aria-hidden />}
                   message={t("activities.branchEmptyHint")}
-                  firstRun={{ message: t("activities.emptyHint") }}
+                  firstRun={{
+                    message: t("activities.emptyHint"),
+                    ...(canRecordActivities(me?.role, me?.enabledModules)
+                      ? {
+                          action: {
+                            label: label("record-journey-sheet"),
+                            onClick: () => void navigate({ to: "/activities/record" }),
+                          },
+                        }
+                      : {}),
+                  }}
                 />
               )
             }

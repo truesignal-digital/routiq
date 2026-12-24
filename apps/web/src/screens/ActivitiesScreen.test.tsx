@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UseActivitiesParams } from "../activities/useActivities.js";
-import { applyNavigate, useTestSearch } from "../test-router.js";
+import { applyNavigate, resetSearch, useTestSearch } from "../test-router.js";
 
 /** One record per distinct query key — an unchanged key is a cache hit. */
 const issuedQueries: UseActivitiesParams[] = [];
@@ -45,6 +45,8 @@ vi.mock("@tanstack/react-router", () => ({
     </a>
   ),
 }));
+
+let shownRows: readonly unknown[] = [];
 
 const activityRows = [
   {
@@ -96,7 +98,7 @@ vi.mock("../activities/useActivities.js", () => ({
   useActivities: (params: UseActivitiesParams) => {
     recordQuery(params);
     return {
-      data: { pages: [{ items: activityRows, nextCursor: null }] },
+      data: { pages: [{ items: shownRows, nextCursor: null }] },
       isError: false,
       isPending: false,
       hasNextPage: false,
@@ -105,18 +107,6 @@ vi.mock("../activities/useActivities.js", () => ({
       refetch: vi.fn(),
     };
   },
-}));
-
-vi.mock("../categories/useCategories.js", () => ({
-  useCategories: () => ({
-    data: [
-      {
-        code: "HAULAGE_JOB",
-        labelFr: "Job de halage",
-        labelEn: "Haulage job",
-      },
-    ],
-  }),
 }));
 
 vi.mock("../reference/asset-registration.js", () => ({
@@ -162,6 +152,8 @@ describe("ActivitiesScreen", () => {
     issuedQueries.length = 0;
     navigate.mockClear();
     meValue = me;
+    shownRows = activityRows;
+    resetSearch({});
   });
   afterEach(cleanup);
 
@@ -193,20 +185,52 @@ describe("ActivitiesScreen", () => {
     });
   });
 
-  it("sends activityType filter to the server query", async () => {
+  it("asks for a named missing fact or for anything missing through one filter", async () => {
     render(<ActivitiesScreen />);
     await screen.findByText("DLA-2026-00042");
+    const choose = async (option: string) => {
+      await userEvent.click(screen.getByRole("combobox", { name: "activities.filters.gaps" }));
+      await userEvent.click(await screen.findByRole("option", { name: `activities.filters.gapOptions.${option}` }));
+    };
 
-    await userEvent.click(
-      screen.getByRole("combobox", { name: "activities.filters.activityType" }),
-    );
-    await userEvent.click(
-      await screen.findByRole("option", { name: "Haulage job" }),
-    );
+    await choose("km");
+    await waitFor(() => expect(issuedQueries.at(-1)?.missing).toBe("km"));
+    expect(issuedQueries.at(-1)?.completeness).toBeUndefined();
 
-    await waitFor(() => {
-      expect(issuedQueries.at(-1)?.activityTypeCode).toBe("HAULAGE_JOB");
-    });
+    await choose("COMPLETE_WITH_EXCEPTIONS");
+    await waitFor(() => expect(issuedQueries.at(-1)?.completeness).toBe("COMPLETE_WITH_EXCEPTIONS"));
+    expect(issuedQueries.at(-1)?.missing).toBeUndefined();
+  });
+
+  it("keeps an Overview link's filter: the closed trips with no km", async () => {
+    resetSearch({ missing: "km" });
+    render(<ActivitiesScreen />);
+    await screen.findByText("DLA-2026-00042");
+    expect(issuedQueries.at(-1)?.missing).toBe("km");
+    expect(screen.getByRole("combobox", { name: "activities.filters.gaps" }).textContent).toContain(
+      "activities.filters.gapOptions.km",
+    );
+  });
+
+  it("shows four filters at most", async () => {
+    render(<ActivitiesScreen />);
+    await screen.findByText("DLA-2026-00042");
+    expect(screen.getAllByRole("combobox")).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "activities.filters.from – activities.filters.to" })).toBeTruthy();
+  });
+
+  it("offers the first sheet from an empty list, only to those who may record one", async () => {
+    shownRows = [];
+    const { unmount } = render(<ActivitiesScreen />);
+    expect(await screen.findByText("activities.emptyHint")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "commands.record-journey-sheet.label" }));
+    expect(navigate).toHaveBeenLastCalledWith({ to: "/activities/record" });
+    unmount();
+
+    meValue = { ...me, role: "TECHNICIAN" };
+    render(<ActivitiesScreen />);
+    expect(await screen.findByText("activities.emptyHint")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "commands.record-journey-sheet.label" })).toBeNull();
   });
 
   it("owns no branch filter: the shell's switcher is the only branch state", async () => {
@@ -276,14 +300,14 @@ describe("ActivitiesScreen", () => {
     });
   });
 
-  it("offers ended date and crew count as toggleable columns", async () => {
+  it("hides the crew count at first, and toggles it and the end date from the columns menu", async () => {
     render(<ActivitiesScreen />);
     expect(
       await screen.findByRole("columnheader", { name: "activities.columns.endedAt" }),
     ).toBeTruthy();
     expect(
-      screen.getByRole("columnheader", { name: "activities.columns.crewCount" }),
-    ).toBeTruthy();
+      screen.queryByRole("columnheader", { name: "activities.columns.crewCount" }),
+    ).toBeNull();
 
     await userEvent.click(
       screen.getByRole("button", { name: "dataTable.view" }),
@@ -303,8 +327,8 @@ describe("ActivitiesScreen", () => {
       screen.queryByRole("columnheader", { name: "activities.columns.endedAt" }),
     ).toBeNull();
     expect(
-      screen.queryByRole("columnheader", { name: "activities.columns.crewCount" }),
-    ).toBeNull();
+      screen.getByRole("columnheader", { name: "activities.columns.crewCount" }),
+    ).toBeTruthy();
   });
 
   it("sorts on the read's default order", () => {

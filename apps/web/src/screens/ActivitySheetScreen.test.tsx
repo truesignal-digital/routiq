@@ -363,7 +363,7 @@ describe("activity sheet capture", () => {
       expect(mocks.toastAdd).toHaveBeenCalledWith({
         type: "success",
         title: "Sheet recorded",
-        description: "1 line awaiting approval",
+        description: "1 line to approve",
       }),
     );
     expect(mocks.navigate).toHaveBeenCalledWith({
@@ -624,8 +624,8 @@ describe("Record a sheet in the form page frame (#663)", () => {
     const user = userEvent.setup({ delay: 1 });
     renderScreen(manager);
 
-    expect(within(line("Revenue")).getByText("Not recorded")).toBeTruthy();
-    expect(within(line("Profit")).getByText("Not recorded")).toBeTruthy();
+    expect(within(soFar()).getByText("Nothing entered yet.")).toBeTruthy();
+    expect(within(soFar()).queryByText("Not recorded")).toBeNull();
 
     await pickFirstOption(user, "Primary asset");
     await user.type(screen.getByLabelText("Origin of leg 1"), "Douala");
@@ -647,10 +647,13 @@ describe("Record a sheet in the form page frame (#663)", () => {
   }, FULL_SHEET_TIMEOUT_MS);
 
   it("shows a driver the expenses and no revenue or profit", async () => {
+    const user = userEvent.setup({ delay: 1 });
     renderScreen(clerk);
 
-    await screen.findByRole("button", { name: "Add expense" });
-    expect(within(soFar()).getByText("Expenses")).toBeTruthy();
+    await user.click(await screen.findByRole("button", { name: "Add expense" }));
+    await user.type(screen.getByLabelText("Amount of line 1"), "25000");
+    const expenses = within(soFar()).getByText("Expenses", { selector: "dt" }).closest("div") as HTMLElement;
+    expect(within(expenses).getByText(money(25_000))).toBeTruthy();
     expect(within(soFar()).queryByText("Revenue")).toBeNull();
     expect(within(soFar()).queryByText("Profit")).toBeNull();
   });

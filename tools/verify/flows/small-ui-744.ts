@@ -77,7 +77,7 @@ async function overview({ page, t, nav, shot, quiet, log, apiGet, lang }: DriveC
 
 async function openFuelForm(page: Page, t: DriveContext["t"]) {
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
-  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Camions", "Trucks") }).click();
+  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
   await page.getByRole("button", { name: /VH001/ }).first().click();
   await page.getByRole("heading", { level: 1, name: "VH001" }).waitFor();
   const more = page.getByRole("button", { name: t("Plus d'actions", "More actions"), exact: true });

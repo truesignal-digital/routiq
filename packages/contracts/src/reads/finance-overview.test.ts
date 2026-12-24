@@ -22,9 +22,6 @@ const companyProfit = {
 const summary: FinanceOverviewResponse["summary"] = {
   template: "BEHIND",
   measure: "PROFIT",
-  window: "MONTH_SO_FAR",
-  period: { from: "2026-10-01", to: "2026-10-09" },
-  comparison: { from: "2026-09-01", to: "2026-09-09" },
   currentMinor: 200_000,
   comparisonMinor: 300_000,
   revenueMinor: 900_000,

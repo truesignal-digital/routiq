@@ -6,14 +6,13 @@ import { TripStatusBadge } from "@/activities/TripStatusBadge.js";
 import { ActivityLegs } from "@/activities/detail/ActivityLegs.js";
 import { ActivityMoney } from "@/activities/detail/ActivityMoney.js";
 import { ActivityTimeline } from "@/activities/detail/ActivityTimeline.js";
-import { TripLinked, TripMoneyBox, TripOverview, useTripStatus, type TripTab } from "@/activities/detail/TripPage.js";
+import { TripMoneyBox, TripOverview, useTripStatus, type TripTab } from "@/activities/detail/TripPage.js";
 import { useActivity } from "@/activities/useActivities.js";
 import { useMeContext } from "@/auth/me.js";
 import { canReadFinance, entriesScope } from "@/finance/permissions.js";
 import { contributes } from "@/modules/manifest.js";
 import { ErrorState, LoadingState } from "@/components/page";
 import { PageContainer } from "@/components/page-container";
-import { ProvenanceStamp } from "@/components/provenance-stamp.js";
 import { LatestHistory, RecordHistory } from "@/components/record-history-sheet.js";
 import { RecordBody, RecordHeader, RecordTabs, TabCount } from "@/components/record-page.js";
 import { StatusBlock } from "@/components/status-block.js";
@@ -52,8 +51,8 @@ export function ActivityDetailScreen() {
 /**
  * The trip as a record page (#662): its number and state, the status block
  * holding the close or the fix for what is missing, Overview · Legs · Money ·
- * History, and the context column with its profit or loss, its trucks and
- * the latest history.
+ * History, and the context column with its profit or loss and the latest
+ * history. Its trucks are in the Overview's facts.
  */
 function TripPage({ activity }: { activity: ActivityDetail }) {
   const { t, i18n } = useTranslation();
@@ -139,12 +138,7 @@ function TripPage({ activity }: { activity: ActivityDetail }) {
           />
         }
         lead={entries !== null && tripTotals ? <TripMoneyBox entries={entries} onOpen={() => selectTab("money")} /> : null}
-        context={
-          <>
-            <TripLinked activity={activity} />
-            <LatestHistory entityType="activity" entityId={activity.id} onShowAll={() => selectTab("history")} />
-          </>
-        }
+        context={<LatestHistory entityType="activity" entityId={activity.id} onShowAll={() => selectTab("history")} />}
       >
         {tab === "overview" && (
           <TripOverview activity={activity}>
@@ -166,14 +160,6 @@ function TripPage({ activity }: { activity: ActivityDetail }) {
           ))}
         {tab === "history" && <RecordHistory entityType="activity" entityId={activity.id} />}
       </RecordBody>
-
-      <ProvenanceStamp
-        className="mt-8"
-        templateCode={activity.templateCode}
-        templateVersion={activity.templateVersion}
-        createdAt={activity.createdAt}
-        commandId={activity.createdByCommandId}
-      />
 
       {actions.forms}
     </PageContainer>

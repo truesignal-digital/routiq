@@ -6,31 +6,42 @@ import type { VehicleHistoryItem } from "@routiq/contracts";
 import { RecordText } from "@/components/record-number";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { InfoButton } from "@/components/info-button.js";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime, formatMoney, formatMonth } from "@/lib/format.js";
 import { cn } from "@/lib/utils";
 import { attentionText } from "../attentionText.js";
 import { useVehicle } from "../context.js";
-import { buildTodos, groundingStep, type Todo } from "../flow.js";
+import { buildTodos, groundingStep, groupTodos, type Todo } from "../flow.js";
 import { describeEvent } from "../historyEvents.js";
 import { CardHead, Count, SeverityIcon, useStepLabel } from "../parts.js";
+import { QuickActions } from "../QuickActions.js";
 import { STEP_ICONS } from "../steps.js";
 import { useAssetFinance, useAssetHistory } from "../useVehicle.js";
 import { tabPath } from "../VehicleTabsNav.js";
 import { EVENT_TONE_CLASS } from "./HistoryTab.js";
 
-/** The Overview tab: what needs someone on this vehicle, this month's money, and the latest events. */
+/** To-dos in the first view; the rest open on "See all". */
+const FIRST_TODOS = 3;
+
+/**
+ * The Overview tab: what needs someone on this vehicle, what this role can
+ * start, this month's money, and the latest events.
+ */
 export function NowTab() {
   const { asset, viewer, attention, attentionStatus, gates } = useVehicle();
   const todos = buildTodos(attention, asset, viewer);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-      <TodoCard
-        todos={todos}
-        status={attentionStatus}
-        besidesHeader={groundingStep(asset, viewer).step.kind === "go"}
-      />
+      <div className="space-y-4">
+        <TodoCard
+          todos={todos}
+          status={attentionStatus}
+          besidesHeader={groundingStep(asset, viewer).step.kind === "go"}
+        />
+        <QuickActions />
+      </div>
       <div className="space-y-6">
         {gates.money && <MonthCard />}
         <RecentCard />
@@ -49,12 +60,19 @@ function TodoCard({
   besidesHeader: boolean;
 }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(readTodoOpen);
+  const [kept, setKept] = useState(readTodoOpen);
+  const [all, setAll] = useState(false);
   const mine = todos.filter((todo) => todo.step.kind === "go");
   const others = todos.filter((todo) => todo.step.kind !== "go");
+  // One line saying nothing waits has nothing to fold away.
+  const foldable = status !== "success" || todos.length > 0;
+  const open = kept || !foldable;
+  const groups = groupTodos(mine);
+  const more = groups.length > FIRST_TODOS || groups.some(({ count }) => count > 1);
+  const shown = all ? mine.map((todo) => ({ todo, count: 1 })) : groups.slice(0, FIRST_TODOS);
   const toggle = () => {
-    setOpen(!open);
-    writeTodoOpen(!open);
+    setKept(!kept);
+    writeTodoOpen(!kept);
   };
   return (
     <Card className="gap-0 py-0" aria-busy={status === "pending" ? true : undefined}>
@@ -67,19 +85,18 @@ function TodoCard({
           </>
         }
         aside={
-          <Button
-            variant="ghost"
-            size="desktop-icon-sm"
-            className="-my-1"
-            aria-label={t("vehicle.now.todo.title")}
-            aria-expanded={open}
-            onClick={toggle}
-          >
-            <ChevronRight className={cn("transition-transform", open && "rotate-90")} aria-hidden />
-          </Button>
-        }
-        description={
-          besidesHeader ? t("vehicle.now.todo.descriptionBesides") : t("vehicle.now.todo.description")
+          foldable && (
+            <Button
+              variant="ghost"
+              size="desktop-icon-sm"
+              className="-my-1"
+              aria-label={t("vehicle.now.todo.title")}
+              aria-expanded={open}
+              onClick={toggle}
+            >
+              <ChevronRight className={cn("transition-transform", open && "rotate-90")} aria-hidden />
+            </Button>
+          )
         }
       />
       {open && (
@@ -92,21 +109,25 @@ function TodoCard({
           ) : status === "error" ? (
             <p className="px-4 py-5 text-sm text-muted-foreground">{t("vehicle.now.todo.loadFailed")}</p>
           ) : mine.length === 0 ? (
-            <div className="flex items-start gap-3 px-4 py-5">
-              <CircleCheck className="mt-0.5 size-4 shrink-0 text-success-foreground" aria-hidden />
-              <div>
-                <p className="text-sm font-medium">
-                  {besidesHeader ? t("vehicle.now.todo.emptyTitleBesides") : t("vehicle.now.todo.emptyTitle")}
-                </p>
-                <p className="text-sm text-muted-foreground">{t("vehicle.now.todo.emptyHint")}</p>
-              </div>
-            </div>
+            <p className="flex items-center gap-3 px-4 py-4 text-sm">
+              <CircleCheck className="size-4 shrink-0 text-success-foreground" aria-hidden />
+              {besidesHeader ? t("vehicle.now.todo.emptyTitleBesides") : t("vehicle.now.todo.emptyTitle")}
+            </p>
           ) : (
-            <ul className="divide-y">
-              {mine.map((todo) => (
-                <TodoRow key={`${todo.item.code}:${todo.item.subject.id}`} todo={todo} />
-              ))}
-            </ul>
+            <>
+              <ul className="divide-y">
+                {shown.map(({ todo, count }) => (
+                  <TodoRow key={`${todo.item.code}:${todo.item.subject.id}`} todo={todo} count={count} />
+                ))}
+              </ul>
+              {more && (
+                <div className="border-t p-1">
+                  <Button variant="ghost" aria-expanded={all} onClick={() => setAll(!all)}>
+                    {all ? t("vehicle.now.todo.seeFewer") : t("vehicle.now.todo.seeAll", { count: mine.length })}
+                  </Button>
+                </div>
+              )}
+            </>
           )}
           {others.length > 0 && <WaitingOnOthers todos={others} />}
         </>
@@ -162,24 +183,26 @@ function useWhoLabel() {
       : t(`vehicle.waiting.${todo.who}`);
 }
 
-function TodoRow({ todo }: { todo: Todo }) {
+function TodoRow({ todo, count }: { todo: Todo; count: number }) {
   const { t, i18n } = useTranslation();
   const { panel } = useVehicle();
   const stepLabel = useStepLabel();
   const { item, record, step } = todo;
   if (step.kind !== "go") return null;
   const text = attentionText(item, t, i18n.language);
+  const title = count > 1 ? t("vehicle.now.todo.receiptsMissing", { count }) : text.title;
+  const detail = count > 1 ? t("vehicle.now.todo.firstOne", { detail: text.detail }) : text.detail;
   const Icon = STEP_ICONS[step.step.key];
 
   return (
     <li
       className={cn(
-        "flex items-start gap-3 px-4 py-3.5",
+        "flex items-start gap-3 px-4 py-3",
         isDirectionNote(todo) && "border-l-2 border-info bg-info/10",
       )}
     >
       <TodoIcon todo={todo} className="mt-1" />
-      <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
         <div className="min-w-0 flex-1">
           {record !== null ? (
             <button
@@ -187,12 +210,12 @@ function TodoRow({ todo }: { todo: Todo }) {
               onClick={() => panel.openRecord(record)}
               className="rounded-sm text-left font-medium leading-snug hover:underline hover:decoration-foreground/30 hover:underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-ring"
             >
-              {text.title}
+              {title}
             </button>
           ) : (
-            <p className="font-medium leading-snug">{text.title}</p>
+            <p className="font-medium leading-snug">{title}</p>
           )}
-          <p className="mt-0.5 text-sm text-muted-foreground">{text.detail}</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">{detail}</p>
         </div>
         <Button
           variant="outline"
@@ -301,40 +324,42 @@ function MonthCard() {
             key: "posted",
             label: t("vehicle.now.month.posted"),
             value: money(data.posted.expenseMinor),
-            hint: t("vehicle.now.month.postedHint"),
             warn: false,
           },
           {
             key: "review",
             label: t("vehicle.now.month.review"),
             value: money(data.pending.expenseMinor),
-            hint: t("vehicle.now.month.reviewHint", { count: data.pending.entryCount }),
-            warn: data.pending.entryCount > 0,
+            warn: true,
           },
           {
             key: "missing",
             label: t("vehicle.now.month.missing"),
             value: t("vehicle.money.entryCount", { count: missing }),
-            hint: t("vehicle.now.month.missingHint"),
-            warn: missing > 0,
+            warn: true,
           },
-        ];
+        ].filter(
+          // What waits or lacks proof is said only when there is some.
+          ({ key }) => key === "posted" || (key === "review" ? data.pending.entryCount > 0 : missing > 0),
+        );
 
   return (
     <Card className="gap-0 py-0">
       <CardHead
         title={data === undefined ? t("vehicle.money.title") : periodLabel(data.periodCode, locale)}
-        description={t("vehicle.now.month.description")}
         aside={
-          <Button
-            variant="ghost"
-            size="desktop-sm"
-            className="-my-1 -mr-1.5 text-muted-foreground"
-            onClick={() => void navigate({ to: tabPath(asset.id, "money") })}
-          >
-            {t("vehicle.now.month.seeMoney")}
-            <ArrowRight aria-hidden />
-          </Button>
+          <div className="flex items-center">
+            <InfoButton className="ms-0 me-0">{t("vehicle.now.month.info")}</InfoButton>
+            <Button
+              variant="ghost"
+              size="desktop-sm"
+              className="-my-1 -mr-1.5 text-muted-foreground"
+              onClick={() => void navigate({ to: tabPath(asset.id, "money") })}
+            >
+              {t("vehicle.now.month.seeMoney")}
+              <ArrowRight aria-hidden />
+            </Button>
+          </div>
         }
       />
       {query.isPending ? (
@@ -347,14 +372,11 @@ function MonthCard() {
       ) : (
         <dl className="divide-y">
           {rows.map((row) => (
-            <div key={row.key} className="flex items-start justify-between gap-3 px-4 py-2.5">
-              <div className="min-w-0">
-                <dt className="flex items-center gap-1.5 text-sm">
-                  {row.warn && <TriangleAlert className="size-3.5 text-warning-foreground" aria-hidden />}
-                  {row.label}
-                </dt>
-                <dd className="text-xs text-muted-foreground">{row.hint}</dd>
-              </div>
+            <div key={row.key} className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <dt className="flex min-w-0 items-center gap-1.5 text-sm">
+                {row.warn && <TriangleAlert className="size-3.5 text-warning-foreground" aria-hidden />}
+                {row.label}
+              </dt>
               <dd className="shrink-0 text-sm font-semibold tabular-nums">{row.value}</dd>
             </div>
           ))}
@@ -364,12 +386,14 @@ function MonthCard() {
   );
 }
 
+const RECENT_EVENTS = 3;
+
 function RecentCard() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { asset } = useVehicle();
-  const query = useAssetHistory(asset.id, undefined, 5);
-  const items = query.data?.pages[0]?.items.slice(0, 5) ?? [];
+  const query = useAssetHistory(asset.id, undefined, RECENT_EVENTS);
+  const items = query.data?.pages[0]?.items.slice(0, RECENT_EVENTS) ?? [];
 
   return (
     <Card className="gap-0 py-0">

@@ -7,7 +7,6 @@ import {
   type VehicleHistoryItem,
   type VehicleHistoryKind,
 } from "@routiq/contracts";
-import { FilterChips } from "@/components/filter-chips";
 import { RecordText } from "@/components/record-number";
 import { historyNote, Timeline, type TimelineEvent } from "@/components/timeline.js";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
@@ -18,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { contributes } from "@/modules/manifest.js";
 import { useVehicle, type VehicleGates } from "../context.js";
 import { describeEvent, type EventTone } from "../historyEvents.js";
-import { LinkButton, Sep, TabHeader } from "../parts.js";
+import { LinkButton, Sep, TabFilters, TabHeader } from "../parts.js";
 import { useAssetHistory } from "../useVehicle.js";
 
 const HISTORY_PAGE = 30;
@@ -62,9 +61,9 @@ export function HistoryTab() {
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
-    <section className="space-y-5">
-      <TabHeader title={t("vehicle.history.title")} description={t("vehicle.history.description")} />
-      <FilterChips
+    <section className="space-y-4">
+      <TabHeader title={t("vehicle.history.title")} />
+      <TabFilters
         label={t("vehicle.history.filterLabel")}
         options={[
           { key: "ALL", label: t("vehicle.history.filters.ALL") },

@@ -191,7 +191,7 @@ describe("assets explorer under the shell's current branch", () => {
     expect(
       await screen.findByText("Rien à afficher pour Douala"),
     ).toBeTruthy();
-    expect(screen.queryByText("Enregistrez votre premier véhicule")).toBeNull();
+    expect(screen.queryByText("Vos véhicules seront listés ici.")).toBeNull();
   });
 
   it("offers the way back to every agency from the empty state", async () => {
@@ -247,7 +247,7 @@ describe("assets explorer under the shell's current branch", () => {
     // Without a pending check the table falls straight through to an empty
     // state, and the first-run copy claims a fleet that was never counted.
     expect(await screen.findByText("Chargement des actifs…")).toBeTruthy();
-    expect(screen.queryByText("Enregistrez votre premier véhicule")).toBeNull();
+    expect(screen.queryByText("Vos véhicules seront listés ici.")).toBeNull();
 
     release();
     expect(await screen.findByText("AST-001")).toBeTruthy();
@@ -259,7 +259,7 @@ describe("assets explorer under the shell's current branch", () => {
     renderScreen();
 
     expect(
-      await screen.findByText("Enregistrez votre premier véhicule"),
+      await screen.findByText("Vos véhicules seront listés ici."),
     ).toBeTruthy();
   });
 });

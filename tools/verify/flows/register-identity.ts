@@ -18,14 +18,18 @@ async function openRegisterForm({ page, nav, t, quiet }: DriveContext, code: str
   await quiet();
   await nav("/assets/new");
   await page.getByLabel(t("Code du camion", "Truck code"), { exact: true }).fill(code);
-  await page.getByRole("combobox", { name: t("Classe d'actif", "Asset class") }).click();
+  await page.getByRole("combobox", { name: t("Type", "Type"), exact: true }).click();
   await page.getByRole("option", { name: t("Camion", "Truck"), exact: true }).click();
+  // The list fades out; the next pick must not land on it.
+  await page.getByRole("option").first().waitFor({ state: "hidden" });
   // The shell's branch switcher carries the same name.
   const branch = page.locator("form").getByRole("combobox", { name: t("Agence", "Branch") });
   if ((await branch.textContent())?.includes(t("Choisir", "Choose")) ?? true) {
     await branch.click();
     await page.getByRole("option").first().click();
   }
+  // The chassis number is one of the folded optional fields.
+  await page.getByRole("button", { name: t("Plus de détails (facultatif)", "More details (optional)") }).click();
   await quiet();
 }
 
@@ -96,7 +100,7 @@ const flow: DriveScript = async (ctx) => {
   });
 
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
-  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Camions", "Trucks") }).click();
+  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
   await page.getByRole("button", { name: /VH003/ }).first().click();
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor();
   await page

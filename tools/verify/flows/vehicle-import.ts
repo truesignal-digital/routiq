@@ -11,6 +11,7 @@
 import type { Page } from "playwright-core";
 import type { DriveContext, DriveScript } from "../browser.js";
 
+// The headers of a template downloaded before "Asset class" became "Type": they must still import.
 // French headers, semicolons and a byte-order mark: the shape Excel saves in fr-CM.
 const AMBIGUOUS_CSV = "﻿Code de l'actif;Classe d'actif;Agence;Capacité\nVH201;TRUCK;DLA;30,000\nVH202;TRUCK;DLA;30.000\n";
 const VALID_CSV = [
@@ -37,11 +38,11 @@ async function registeredCodes(apiGet: DriveContext["apiGet"], search: string): 
 
 async function closedForRole(ctx: DriveContext): Promise<void> {
   const { page, nav, quiet, shot, t, log } = ctx;
-  await nav("/assets");
+  await nav("/assets/list");
   await quiet();
   const importLink = page.getByRole("link", { name: t("Importer", "Import"), exact: true });
-  if ((await importLink.count()) !== 0) throw new Error(`${ctx.account.role} sees an Import action on /assets`);
-  log(`${ctx.account.role}: no Import action on /assets`);
+  if ((await importLink.count()) !== 0) throw new Error(`${ctx.account.role} sees an Import action on /assets/list`);
+  log(`${ctx.account.role}: no Import action on /assets/list`);
   await nav("/assets/import");
   await quiet();
   const closed = page.getByText(t("Votre rôle ne permet pas cette action.", "Your role does not allow this action."), { exact: true });
@@ -72,7 +73,7 @@ const script: DriveScript = async (ctx) => {
   // A function, so the count is read fresh after each step rather than narrowed by the previous check.
   const sent = () => registerOrigins.length;
 
-  await nav("/assets");
+  await nav("/assets/list");
   await quiet();
   await page.getByRole("link", { name: t("Importer", "Import"), exact: true }).click();
   await page.waitForURL(/\/assets\/import$/, { timeout: 10_000 });

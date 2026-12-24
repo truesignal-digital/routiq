@@ -208,14 +208,18 @@ describe("what the vehicle allows right now", () => {
     expect(state("record-revenue", facts({ revenueCategoryCount: 2 }))).toBe("enabled:-");
   });
 
-  it("fills the phone bar with the first three actions the role can take now", () => {
+  it("offers a phone the first three actions the role can start now", () => {
     const f = facts();
     expect(quickActions(f, viewer("DRIVER"))).toEqual(["log-fuel", "report-issue", "record-reading"]);
-    // Nothing to complete yet, so the workshop's bar starts with planning.
     expect(quickActions(f, viewer("TECHNICIAN"))).toEqual(["create-work-order", "report-issue", "add-note"]);
-    expect(quickActions(f, viewer("FINANCE"))).toEqual(["record-expense", "reverse-entry"]);
+    expect(quickActions(f, viewer("FINANCE"))).toEqual(["record-expense", "record-revenue", "add-note"]);
     expect(quickActions(f, viewer("ADMIN"))).toEqual(["record-expense", "report-issue", "start-trip"]);
     expect(quickActions(f, viewer("DIRECTOR"))).toEqual(["record-expense", "report-issue", "start-trip"]);
     expect(quickActions(f, viewer("CASHIER"))).toEqual(["record-expense", "record-revenue", "add-note"]);
+  });
+
+  it("does not suggest a trip on a vehicle nobody may drive", () => {
+    const f = facts({ asset: asset({ availability: grounded() }) });
+    expect(quickActions(f, viewer("ADMIN"))).toEqual(["record-expense", "report-issue", "add-note"]);
   });
 });
