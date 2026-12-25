@@ -1094,7 +1094,7 @@ describe("MaintenanceScreen — commands", () => {
       await screen.findByRole("textbox", { name: "maintenance.sentBack.reason" }),
       "Facture manquante",
     );
-    await user.click(screen.getByRole("radio", { name: "maintenance.report.no" }));
+    await user.click(await screen.findByRole("radio", { name: "maintenance.report.no" }));
     await user.click(
       screen.getByRole("button", { name: "commands.reject-work-order-completion.submit" }),
     );
