@@ -111,11 +111,13 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "reopen-period",
       "reverse-entry",
       "save-my-dashboard",
+      "arrange-my-dashboard",
       "update-pending-entry",
     ],
     reads: [
       "/v1/assets/:assetId/finance",
       "/v1/dashboards/mine",
+      "/v1/dashboards/layout",
       "/v1/finance/approvals",
       "/v1/finance/entries",
       "/v1/finance/entries/:entryId",

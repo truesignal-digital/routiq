@@ -3496,6 +3496,11 @@
       "submit": "Enregistrer le tableau",
       "submitting": "Enregistrement…"
     },
+    "arrange-my-dashboard": {
+      "label": "Organiser le tableau de bord",
+      "submit": "Enregistrer",
+      "submitting": "Enregistrement…"
+    },
     "remove-my-dashboard": {
       "label": "Supprimer le tableau",
       "submit": "Supprimer",

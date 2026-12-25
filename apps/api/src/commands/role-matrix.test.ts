@@ -76,6 +76,7 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "reactivate-member":                   [x, x, _, _, _, _],
   "reset-member-pin":                    [x, x, _, _, _, _],
   "change-my-pin":                       [x, x, x, x, x, x], // their own PIN only
+  "arrange-my-dashboard":                [x, x, x, _, _, _], // how they arranged the Dashboard, the same readers (#883)
   "save-my-dashboard":                   [x, x, x, _, _, _], // their own dashboards, the Overview's readers (#770)
   "remove-my-dashboard":                 [x, x, x, _, _, _],
   "link-person-login":                   [x, x, _, _, _, _], // ADMIN: logins it may manage, people in its branches

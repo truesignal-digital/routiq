@@ -3496,6 +3496,11 @@
       "submit": "Save dashboard",
       "submitting": "Saving…"
     },
+    "arrange-my-dashboard": {
+      "label": "Arrange the dashboard",
+      "submit": "Save",
+      "submitting": "Saving…"
+    },
     "remove-my-dashboard": {
       "label": "Remove dashboard",
       "submit": "Remove",

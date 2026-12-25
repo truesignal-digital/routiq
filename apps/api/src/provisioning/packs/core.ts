@@ -124,7 +124,7 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // Every member changes their own PIN; the handler reads whose from the session.
     ...wildcard(["change-my-pin"], ROLES),
     // The Dashboard's readers keep their own dashboards (#770); the handler reads whose from the session.
-    ...wildcard(["save-my-dashboard", "remove-my-dashboard"], LEDGER_READER_ROLES),
+    ...wildcard(["save-my-dashboard", "remove-my-dashboard", "arrange-my-dashboard"], LEDGER_READER_ROLES),
 
     // Money in: every role that records posts inside the band; above it the
     // entry waits for the chain below. Direction alone posts at any amount,
