@@ -45,7 +45,7 @@ describe("SettlementBlock (#891)", () => {
     const text = show();
     expect(text).toMatch(/Give 35.000 FCFA to Hervé/);
     expect(text).toContain("Paid by Hervé with their own money");
-    expect(screen.getByRole("button", { name: "Give the cash" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Give 35.000.FCFA$/ })).toBeTruthy();
   });
 
   it("speaks to the person concerned, who cannot pay themselves", () => {
@@ -80,6 +80,27 @@ describe("SettlementBlock (#891)", () => {
     expect(screen.getByRole("button", { name: "Cancel payment" })).toBeTruthy();
   });
 
+  it("shows the sum behind what is to take back", () => {
+    const text = show({
+      paidBy: "CASH_DESK",
+      cashGivenMinor: 50_000,
+      costMinor: 37_000,
+      owed: { kind: "TAKE_BACK", amountMinor: 13_000 },
+    });
+    expect(text).toMatch(/Take back 13.000 FCFA from Hervé/);
+    expect(text).toMatch(/Cost 37.000 FCFA · already paid out 50.000 FCFA/);
+  });
+
+  it("leaves the button to the page that already offers the payment", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SettlementBlock settlement={makeSettlement()} payElsewhere />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText(/Give 35.000 FCFA to Hervé/)).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("keeps a cancelled payment on the page, with its reason, and offers no second cancel", () => {
     const reversal = payment({
       id: "88888888-8888-4888-8888-888888888889",
@@ -100,6 +121,6 @@ describe("SettlementBlock (#891)", () => {
     ["Nothing to settle", { owed: null, costMinor: 0 }],
   ])("says %s, never as a debt", (words, over) => {
     expect(show(over)).toContain(words);
-    expect(screen.queryByRole("button", { name: "Give the cash" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Give 35.000.FCFA$/ })).toBeNull();
   });
 });

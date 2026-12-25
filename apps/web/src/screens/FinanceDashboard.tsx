@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useSearch } from "@tanstack/react-router";
-import { TODO_MONEY_CODES, TODO_PAYMENT_CODES, type DashboardCard, type Role } from "@routiq/contracts";
+import { COMING_UP_READER_ROLES, TODO_MONEY_CODES, TODO_PAYMENT_CODES, type DashboardCard, type Role } from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
 import { ActionList } from "@/action/ActionList.js";
 import { useMeContext } from "@/auth/me.js";
@@ -102,7 +102,7 @@ function BoardCard({
 }) {
   switch (card) {
     case "result":
-      return <ResultCard page={page} withTodo={placed.includes("todo")} />;
+      return <ResultCard page={page} />;
     case "todo":
       return <ToDoCard />;
     case "spending":
@@ -189,12 +189,14 @@ function MyWork() {
 /** Everything that waits, then what falls due next. */
 export function DashboardTodoPage() {
   const { t } = useTranslation();
+  const role = useMeContext()?.role;
   return (
     <PageContainer>
       <PageHeader title={t("dashboard.todo.title")} />
       <div className="mt-4 flex flex-col gap-5">
         <ToDoCard whole />
-        <ComingUpCard />
+        {/* role-config: the server answers what falls due to these roles only. */}
+        {role !== undefined && (COMING_UP_READER_ROLES as readonly Role[]).includes(role) && <ComingUpCard />}
       </div>
     </PageContainer>
   );
@@ -310,7 +312,7 @@ export function MoneyOverviewBlocks() {
       <Columns>
         {!page.failed && (
           <CardRoom card="money-result" range={page.range}>
-            <ResultCard page={page} withTodo={showTodo} />
+            <ResultCard page={page} />
           </CardRoom>
         )}
         {!page.failed && (

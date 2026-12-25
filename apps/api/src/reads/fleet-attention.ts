@@ -340,6 +340,7 @@ async function itemFacts(tx: TenantTx, auth: AuthContext, entry: PendingEntry): 
     ...(category === undefined ? {} : { categoryLabelFr: category.labelFr, categoryLabelEn: category.labelEn }),
     ...(entry.description === null ? {} : { description: clip(entry.description) }),
     ...(entry.paidTo === null ? {} : { paidTo: entry.paidTo }),
+    economicDate: entry.economicDate,
   };
 }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   COMPLETE_WORK_ORDER_MAX_COST_LINES,
   completeWorkOrderCommand,
+  completeWorkOrderV3Command,
   completeWorkOrderV1Command,
   completeWorkOrderV2Command,
 } from "./complete-work-order.js";
@@ -26,7 +27,7 @@ const line = {
 };
 
 function v3(payload: Record<string, unknown>) {
-  return completeWorkOrderCommand.safeParse({
+  return completeWorkOrderV3Command.safeParse({
     name: "complete-work-order",
     version: 3,
     envelope,
@@ -42,6 +43,33 @@ function v2(payload: Record<string, unknown>) {
     payload: { workOrderId, currency: "XAF", ...payload },
   });
 }
+
+describe("completeWorkOrderCommand (v4)", () => {
+  const close = (payload: Record<string, unknown>) =>
+    completeWorkOrderCommand.safeParse({
+      name: "complete-work-order",
+      version: 4,
+      envelope,
+      payload: { workOrderId, currency: "XAF", costOutcome: "LINES", costLines: [line], ...payload },
+    });
+  const cash = { paidBy: "CASH_DESK", cashGivenMinor: 50_000 };
+
+  it("may name the garage that was paid, from the list or typed, never both", () => {
+    expect(close({ settlement: cash }).success).toBe(true);
+    expect(close({ settlement: cash, supplierId: entryId }).success).toBe(true);
+    expect(close({ settlement: { paidBy: "PERSON" }, counterpartyName: "Garage Akwa" }).success).toBe(true);
+    expect(close({ settlement: cash, supplierId: entryId, counterpartyName: "Garage Akwa" }).success).toBe(false);
+  });
+
+  it("leaves a garage that still waits to the settlement, and names none without a cost", () => {
+    expect(close({ settlement: { paidBy: "NOT_PAID" }, supplierId: entryId }).success).toBe(false);
+    expect(close({ costOutcome: "NO_COST", costLines: [], counterpartyName: "Garage Akwa" }).success).toBe(false);
+  });
+
+  it("keeps v3 as shipped: it knows no garage", () => {
+    expect(v3({ costOutcome: "LINES", costLines: [line], settlement: cash, supplierId: entryId }).success).toBe(false);
+  });
+});
 
 describe("completeWorkOrderCommand (v3)", () => {
   const settlement = { paidBy: "PERSON" };

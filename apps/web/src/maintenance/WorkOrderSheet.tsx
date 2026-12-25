@@ -12,6 +12,7 @@ import type {
 } from "@routiq/contracts";
 import { ErrorState, LoadingState } from "@/components/page";
 import { HistoryLines } from "@/history/HistoryLines.js";
+import { RecordFileRow } from "@/components/record-file-row.js";
 import { StatusBadge } from "@/components/status-badge.js";
 import { EntryStatusBadge } from "@/finance/EntryStatusBadge.js";
 import { aboutText } from "@/finance/payments/PaymentForm.js";
@@ -90,6 +91,33 @@ export function Chronologie({
       timeLabel={(date) => t("maintenance.detail.recordedAt", { date })}
       lines={events.map((event) => ({ ...event, eventType: event.kind }))}
     />
+  );
+}
+
+/**
+ * The receipts behind the costs, each once: a close links its photos to every
+ * expense it records, so a line cannot say which one is its own.
+ */
+function CostReceipts({ lines }: { lines: readonly Pick<WorkOrderCostLine, "entryId" | "files">[] }) {
+  const { t } = useTranslation();
+  const receipts = new Map(
+    lines.flatMap(({ entryId, files = [] }) => files.map((file) => [file.artifactId, { entryId, file }] as const)),
+  );
+  if (receipts.size === 0) return null;
+  return (
+    <div className="mt-2">
+      <p className="text-xs text-muted-foreground">{t("finance.entries.detail.evidence.SUPPLIED")}</p>
+      <ul>
+        {[...receipts.values()].map(({ entryId, file }) => (
+          <RecordFileRow
+            key={file.artifactId}
+            name={file.originalFileName ?? file.mimeType}
+            mimeType={file.mimeType}
+            downloadPath={`/v1/finance/entries/${entryId}/evidence/${file.artifactId}/download-url`}
+          />
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -179,7 +207,10 @@ export function WorkOrderCosts({ detail, locale }: { detail: WorkOrderDetail; lo
     return <p className="text-sm text-muted-foreground">{t("maintenance.detail.costLinesEmpty")}</p>;
   }
   return (
-    <CostLines lines={lines} otherBranchesMinor={otherBranchesMinor} currency={detail.currency} locale={locale} />
+    <>
+      <CostLines lines={lines} otherBranchesMinor={otherBranchesMinor} currency={detail.currency} locale={locale} />
+      <CostReceipts lines={lines} />
+    </>
   );
 }
 

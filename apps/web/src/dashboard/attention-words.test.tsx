@@ -80,6 +80,27 @@ describe("To do words", () => {
     expect(plain(String(item.detail))).toBe("2 410 000 FCFA · the oldest has waited since 24 December 2026");
   });
 
+  it("says both dates of an expense recorded after its own day, and one when they are the same", async () => {
+    const row = (economicDate: string): TodoRow => ({
+      code: "ENTRIES_AWAITING_APPROVAL",
+      severity: "WARNING",
+      link: { kind: "approvals", id: null, number: null },
+      asset: null,
+      branchId: null,
+      since: "2026-12-25T08:00:00.000Z",
+      params: { count: 1, amountMinor: 1_960_000, currency: "XAF", description: "Six tyres", paidTo: "Garage Akwa", economicDate },
+    });
+    const detail = (economicDate: string, locale: string) =>
+      plain(String(todoItem(row(economicDate), i18n.t.bind(i18n), locale).detail));
+    expect(detail("2026-07-29", "en")).toBe("1 960 000 FCFA · Garage Akwa · dated 29 July 2026 · recorded on 25 December 2026");
+    expect(detail("2026-12-25", "en")).toBe("1 960 000 FCFA · Garage Akwa · waiting since 25 December 2026");
+    await i18n.changeLanguage("fr-CM");
+    expect(detail("2026-07-29", "fr-CM")).toBe(
+      "1 960 000 FCFA · Garage Akwa · datée du 29 juillet 2026 · saisie le 25 décembre 2026",
+    );
+    await i18n.changeLanguage("en");
+  });
+
   it("keeps apart the same kind of entry when it waits for different people", () => {
     const row = (name: string): TodoRow => ({
       code: "ENTRIES_WITH_OTHERS",

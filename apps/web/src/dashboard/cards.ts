@@ -1,4 +1,4 @@
-import type { ModuleCode, Role } from "@routiq/contracts";
+import { TODO_READER_ROLES, type ModuleCode, type Role } from "@routiq/contracts";
 import { canReadFinance, canReadFinanceEntries } from "../finance/permissions.js";
 import { contributes } from "../modules/manifest.js";
 
@@ -28,6 +28,11 @@ export function canOpenEntriesList(
   enabledModules: readonly ModuleCode[] | undefined,
 ): boolean {
   return canReadFinanceEntries(role, enabledModules);
+}
+
+/** role-config: To do has a page for everyone whose own page lists what waits (`TODO_READER_ROLES`), the cashier included. */
+export function showsToDoPage(role: Role | undefined, enabledModules: readonly ModuleCode[] | undefined): boolean {
+  return role !== undefined && (TODO_READER_ROLES as readonly Role[]).includes(role) && canOpenEntriesList(role, enabledModules);
 }
 
 export function showsFleetCard(enabledModules: readonly ModuleCode[] | undefined): boolean {
