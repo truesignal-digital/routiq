@@ -1,4 +1,5 @@
 import { openSidebar, type DriveScript } from "../browser.js";
+import { openItem } from "../stock-items.js";
 import { leaveSentForm } from "../report-problem.js";
 
 type Part = { id: string; name: string; onHand: Array<{ branchCode: string; quantity: number }> };
@@ -24,10 +25,10 @@ type Movement = {
 /**
  * Count the store and adjust it with an Administrateur's approval (#759).
  * Precondition: `pnpm verify up --reseed`; the seeded store holds 9
- * "Filtre à huile" in Douala.
+ * "Oil filter" in Douala.
  *
  * As the counter (`--role admin`, or `technician`): Stock › Counts → Count an item →
- * "fil" picks Filtre à huile; the form shows the system's 9 → 7 → the
+ * "oil" picks Oil filter; the form shows the system's 9 → 7 → the
  * difference reads −2 and the count waits for approval; saving without a
  * reason asks for one → Lost → saved: the form says who approves it, then
  * closes. Stock › Counts lists it under To approve, the balance is still 9 (`GET /v1/inventory-items/:id`), and the
@@ -43,9 +44,9 @@ type Movement = {
  *      pnpm verify drive flow:stock-counts --role director --lang en --reel
  */
 const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, account }) => {
-  const items = await apiGet(`/v1/inventory-items?q=${encodeURIComponent("filtre a huile")}`);
-  const found = ((items.body as { items?: Array<{ id: string; name: string }> }).items ?? []).find((c) => c.name === "Filtre à huile");
-  if (found === undefined) throw new Error(`GET /v1/inventory-items → ${items.status}, no Filtre à huile (see the preconditions)`);
+  const items = await apiGet(`/v1/inventory-items?q=${encodeURIComponent("oil filter")}`);
+  const found = ((items.body as { items?: Array<{ id: string; name: string }> }).items ?? []).find((c) => c.name === "Oil filter");
+  if (found === undefined) throw new Error(`GET /v1/inventory-items → ${items.status}, no Oil filter (see the preconditions)`);
   const balance = async () => {
     const part = (await apiGet(`/v1/inventory-items/${found.id}`)).body as Part;
     return part.onHand.filter((store) => store.branchCode === "DLA").reduce((sum, store) => sum + store.quantity, 0);
@@ -64,7 +65,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   if (account.role !== "DIRECTOR") {
     // 1. The counter counts 7 where the system says 9.
     const before = await balance();
-    if (before !== 9) throw new Error(`Douala holds ${before} Filtre à huile, the flow needs 9 (see the preconditions)`);
+    if (before !== 9) throw new Error(`Douala holds ${before} Oil filter, the flow needs 9 (see the preconditions)`);
     await openStock();
     await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Inventaires", "Counts") }).click();
     await page.getByRole("button", { name: t("Compter un article", "Count an item"), exact: true }).first().click();
@@ -72,8 +73,8 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     await form.waitFor();
     const picker = form.getByLabel(t("Article", "Item"), { exact: false }).first();
     await picker.click();
-    await picker.pressSequentially("fil", { delay: 120 });
-    await page.getByRole("option", { name: /Filtre à huile/ }).first().click();
+    await picker.pressSequentially("oil", { delay: 120 });
+    await page.getByRole("option", { name: /Oil filter/ }).first().click();
     // The shell may span every branch: the store counted is Douala's.
     const douala = form.getByText("Douala", { exact: true });
     if (await douala.isVisible()) await douala.click();
@@ -86,7 +87,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     const difference = form.locator("[data-slot='count-difference']");
     await difference.getByText("−2").waitFor();
     await shot("count-difference", {
-      caption: "Count an item: the system says 9 Filtre à huile in Douala's store, 7 are on the shelf, the difference is −2 and waits for approval",
+      caption: "Count an item: the system says 9 Oil filter in Douala's store, 7 are on the shelf, the difference is −2 and waits for approval",
       highlight: form,
     });
     await form.getByRole("button", { name: t("Enregistrer l'inventaire", "Save the count"), exact: true }).click();
@@ -102,17 +103,17 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     await quiet();
 
     await nav("/stock/counts");
-    const row = page.getByText("Filtre à huile").first();
+    const row = page.getByText("Oil filter").first();
     await row.waitFor();
     await quiet();
     await shot("counts-waiting", {
-      caption: "Stock › Counts, To approve: Filtre à huile, 7 counted, system 9, −2, Lost. The counter has no Approve or Reject on their own count",
+      caption: "Stock › Counts, To approve: Oil filter, 7 counted, system 9, −2, Lost. The counter has no Approve or Reject on their own count",
     });
     const mine = (await waiting()).find((count) => count.countedBy.principalId === me.principalId);
     if (mine === undefined || mine.countedQuantity !== 7 || mine.systemQuantity !== 9 || mine.reasonCode !== "LOST") {
       throw new Error("no waiting count of 7 against 9 with reason LOST by this account");
     }
-    await page.getByRole("button", { name: "Filtre à huile", exact: true }).first().click();
+    await page.getByRole("button", { name: "Oil filter", exact: true }).first().click();
     const opened = page.getByRole("dialog").first();
     await opened.waitFor();
     if ((await opened.locator("[data-slot='count-decision-facts']").count()) !== 0) throw new Error("the counter is offered a decision on their own count");
@@ -125,15 +126,15 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
 
   // 2. Direction approves an Administrateur's count.
   const pending = (await waiting())[0];
-  if (pending === undefined) throw new Error("no count of Filtre à huile waits (run the flow as admin first)");
+  if (pending === undefined) throw new Error("no count of Oil filter waits (run the flow as admin first)");
   await openStock();
   await nav("/stock/counts");
-  await page.getByText("Filtre à huile").first().waitFor();
+  await page.getByText("Oil filter").first().waitFor();
   await quiet();
   await shot("director-counts-waiting", {
-    caption: `Direction opens the counts to approve: ${pending.countedBy.displayName ?? "the Administrator"}'s count of Filtre à huile, 7 against 9`,
+    caption: `Direction opens the counts to approve: ${pending.countedBy.displayName ?? "the Administrator"}'s count of Oil filter, 7 against 9`,
   });
-  await page.getByRole("button", { name: "Filtre à huile", exact: true }).first().click();
+  await page.getByRole("button", { name: "Oil filter", exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: t("Approuver l'inventaire", "Approve count") });
   await dialog.waitFor();
   await dialog.locator("[data-slot='count-decision-change']").waitFor();
@@ -158,10 +159,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   );
 
   await nav("/stock/parts");
-  const find = page.getByLabel(t("Trouver ou ajouter un article", "Find or add an item"));
-  await find.click();
-  await find.pressSequentially("fil", { delay: 120 });
-  await page.getByRole("option", { name: /Filtre à huile/ }).first().click();
+  await openItem(page, t, "oil", "Oil filter");
   const counts = page.locator("[data-slot='item-history']");
   await counts.waitFor();
   await counts.getByText(t("Perdu", "Lost")).first().waitFor();

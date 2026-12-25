@@ -20,9 +20,9 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await form.getByRole("group", { name: t("De", "From"), exact: true }).getByText("Douala", { exact: true }).click();
   await form.getByRole("group", { name: t("Vers", "To"), exact: true }).getByText("Yaoundé", { exact: true }).click();
   const lines = form.locator("[data-slot='transfer-line']");
-  await fillLine(page, lines.nth(0), t, "pneu", /Pneu 315\/80/, "2");
+  await fillLine(page, lines.nth(0), t, "tire", /Tire 315\/80/, "2");
   await form.getByRole("button", { name: t("Ajouter un article", "Add an item") }).click();
-  await fillLine(page, lines.nth(1), t, "filtre", /Filtre à huile/, "9999");
+  await fillLine(page, lines.nth(1), t, "oil", /Oil filter/, "9999");
   await form.getByText(t("Disponible à Douala", "Available in Douala"), { exact: false }).nth(1).waitFor();
   await form.getByRole("button", { name: t("Envoyer pour approbation", "Send for approval"), exact: true }).click();
   await lines.nth(1).locator("[data-slot='kit-error']").waitFor();
@@ -85,7 +85,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await reopen("admin-yde");
   await action(t("Confirmer l'arrivée", "Confirm arrival")).click();
   const arrival = page.getByRole("dialog");
-  await arrival.getByLabel("Filtre à huile").fill("3");
+  await arrival.getByLabel("Oil filter").fill("3");
   await shot("arrival", { caption: "Amadou, in Yaoundé, counts both tires but only 3 filters", highlight: arrival });
   await arrival.getByRole("button", { name: t("Confirmer l'arrivée", "Confirm arrival"), exact: true }).click();
   await arrival.waitFor({ state: "detached" });
