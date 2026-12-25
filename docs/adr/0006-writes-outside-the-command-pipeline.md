@@ -25,3 +25,9 @@ directly. The guard `A16 writes-through-commands` in `tools/guards` (#62) enforc
 command handlers, provisioning, schema setup, test fixtures and
 `auth/local.ts`. Adding to that allowlist requires amending this record.
 (Decided 2026-09-25, trust audit D5.)
+
+**Amended by [ADR-0020](0020-the-console-reads-setup-only.md) (2026-12-25).** The
+accounts, sessions and sign-in log of our own staff are authentication state
+too, kept in the `platform` schema. The sign-in change that creates them adds the
+one file that writes them to the allowlist, and teaches `A16` about the
+`platform` schema: today the guard knows only tables defined with `pgTable(`.
