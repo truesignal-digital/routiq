@@ -66,14 +66,14 @@ function CompanyHome({ role }: { role: Role | undefined }) {
           // role-config: Finance keeps the books, so what waits comes before the result.
           <Columns>
             <ToDoCard />
-            {!page.failed && <ResultCard page={page} />}
+            {!page.failed && <ResultCard page={page} withTodo />}
             {!page.failed && <LatestExpenses page={page} />}
             {!page.failed && <WhereMoneyWent page={page} />}
           </Columns>
         ) : (
           <>
             <Columns>
-              {!page.failed && <ResultCard page={page} />}
+              {!page.failed && <ResultCard page={page} withTodo />}
               <ToDoCard />
               {!page.failed && <WhereMoneyWent page={page} />}
               {!page.failed && <TrucksCard page={page} />}
@@ -275,7 +275,7 @@ export function MoneyOverviewBlocks() {
       <PeriodChoice range={page.range} onChange={page.choose} />
       {page.failed}
       <Columns>
-        {!page.failed && <ResultCard page={page} />}
+        {!page.failed && <ResultCard page={page} withTodo={showTodo} />}
         {!page.failed && <LatestExpenses page={page} />}
         {!page.failed && <WhereMoneyWent page={page} />}
         {showTodo && <ToDoCard only={TODO_MONEY_CODES} />}

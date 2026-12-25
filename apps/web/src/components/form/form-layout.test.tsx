@@ -639,6 +639,24 @@ describe("ChoiceField", () => {
     await user.click(screen.getByText("Petrol"));
     expect((screen.getByRole("radio", { name: "Petrol" }) as HTMLInputElement).checked).toBe(true);
   });
+
+  it("reads as text once its only option is chosen, and stays a choice while it is not", () => {
+    const only = [{ value: "DIESEL", label: "Diesel" }];
+    const { unmount } = renderKit({
+      schema: z.object({ v: z.string().optional() }),
+      defaults: { v: "DIESEL" },
+      children: <ChoiceField name="v" label="Fuel" options={only} />,
+    });
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.getByRole("group", { name: "Fuel" }).textContent).toContain("Diesel");
+    unmount();
+
+    renderKit({
+      schema: z.object({ v: z.string().optional() }),
+      children: <ChoiceField name="v" label="Fuel" options={only} />,
+    });
+    expect(screen.getByRole("radio", { name: "Diesel" })).toBeTruthy();
+  });
 });
 
 describe("a file that did not upload", () => {

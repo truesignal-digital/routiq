@@ -315,6 +315,8 @@ describe("RecordEntryForm asking which trip earned the money", () => {
     originName: legs ? "Douala" : null,
     destinationName: legs ? "Ngaoundéré" : null,
     activityType: { code: "HAUL", labelFr: "Transport", labelEn: "Haulage" },
+    primaryAssetId: ASSET_ID,
+    primaryAssetCode: "DLA-T-001",
   });
   const withTrips = (items: unknown[]) =>
     mocks.useActivities.mockReturnValue({ data: { pages: [{ items, nextCursor: null }] } });
@@ -340,7 +342,7 @@ describe("RecordEntryForm asking which trip earned the money", () => {
     return screen.getByRole("dialog");
   }
   const line = (client: { seen: Seen[] }) =>
-    (client.seen[0]!.payload as { postings: { activityId?: string }[] }).postings[0];
+    (client.seen[0]!.payload as { postings: { assetId?: string; activityId?: string }[] }).postings[0];
 
   beforeEach(() => withTrips([trip(ACTIVITY_ID, "2026-07-29T12:00:00.000Z")]));
 
@@ -369,7 +371,7 @@ describe("RecordEntryForm asking which trip earned the money", () => {
     expect(line(client)).not.toHaveProperty("activityId");
   });
 
-  it("asks nothing for an expense, without a vehicle, or when the vehicle has no trip", async () => {
+  it("asks nothing for an expense, or when there is no trip", async () => {
     const question = "Which activity earned it?";
     const panel = openRevenue(recordingClient(posted));
     expect(within(panel).getByText(question)).toBeTruthy();
@@ -377,12 +379,57 @@ describe("RecordEntryForm asking which trip earned the money", () => {
     expect(within(panel).queryByText(question)).toBeNull();
     cleanup();
 
-    const unpinned = openRevenue(recordingClient(posted), { pinnedAssetId: undefined, pinnedAssetLabel: undefined });
-    expect(within(unpinned).queryByText(question)).toBeNull();
-    cleanup();
-
     withTrips([]);
     expect(within(openRevenue(recordingClient(posted))).queryByText(question)).toBeNull();
+  });
+
+  const anyVehicle = { pinnedAssetId: undefined, pinnedAssetLabel: undefined };
+
+  it("asks for the trip before the vehicle, and the trip fills in its vehicle", async () => {
+    const client = recordingClient(posted);
+    const panel = openRevenue(client, anyVehicle);
+    expect(mocks.useActivities).toHaveBeenLastCalledWith({ sort: "startedAt:desc" });
+    const labels = [...panel.querySelectorAll("[data-slot=kit-label]")].map((node) => node.textContent);
+    expect(labels.indexOf("Which activity earned it?")).toBe(labels.indexOf("Asset") - 1);
+    expect(within(panel).getByText("Photo of the proof of payment")).toBeTruthy();
+
+    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "500000");
+    await userEvent.click(
+      within(panel).getByRole("radio", { name: "DLA-T-001 · Douala → Ngaoundéré · 29 July 2026" }),
+    );
+    expect(within(panel).getByRole("combobox", { name: "Asset" }).textContent).toContain("DLA-T-001");
+    // The list stays the list of all trips, so a wrong pick can be put right.
+    expect(mocks.useActivities).toHaveBeenLastCalledWith({ sort: "startedAt:desc" });
+    await userEvent.click(within(panel).getByRole("button", { name: "Record the revenue" }));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(line(client)).toMatchObject({ assetId: ASSET_ID, activityId: ACTIVITY_ID });
+  });
+
+  it("takes the vehicle back out when the person answers none", async () => {
+    const client = recordingClient(posted);
+    const panel = openRevenue(client, anyVehicle);
+    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "500000");
+    await userEvent.click(within(panel).getByRole("radio", { name: /Ngaoundéré/ }));
+    await userEvent.click(within(panel).getByRole("radio", { name: "Another activity, or none" }));
+    expect(within(panel).getByRole("combobox", { name: "Asset" }).textContent).not.toContain("DLA-T-001");
+    await userEvent.click(within(panel).getByRole("button", { name: "Record the revenue" }));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(line(client)).toMatchObject({ amountMinor: 500_000 });
+    expect(line(client)?.assetId).toBeUndefined();
+    expect(line(client)?.activityId).toBeUndefined();
+  });
+
+  it("offers a search with none first once there are many trips", async () => {
+    withTrips(
+      Array.from({ length: 12 }, (_, index) =>
+        trip(`00000000-0000-4000-8000-0000000001${String(index).padStart(2, "0")}`, "2026-07-29T12:00:00.000Z"),
+      ),
+    );
+    const panel = openRevenue(recordingClient(posted), anyVehicle);
+    await userEvent.click(within(panel).getByRole("combobox", { name: "Which activity earned it?" }));
+    const options = await screen.findAllByRole("option");
+    expect(options).toHaveLength(13);
+    expect(options[0]?.textContent).toBe("Another activity, or none");
   });
 
   it("forgets the trip when another vehicle is chosen", async () => {
@@ -427,7 +474,9 @@ describe("RecordEntryForm with one thing the money can be for", () => {
       />,
     );
     const panel = screen.getByRole("dialog", { name: "Record revenue" });
-    expect(within(panel).getByRole<HTMLInputElement>("radio", { name: "Freight revenue" }).checked).toBe(true);
+    // One answer, already given, is text and not a button to press.
+    expect(within(panel).getByRole("group", { name: "What for" }).textContent).toContain("Freight revenue");
+    expect(within(panel).queryByRole("radio")).toBeNull();
     await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "500000");
     await userEvent.click(within(panel).getByRole("button", { name: "Record the revenue" }));
     await waitFor(() => expect(client.seen).toHaveLength(1));
@@ -442,7 +491,7 @@ describe("RecordEntryForm with one thing the money can be for", () => {
     inPanel(<RecordEntryForm surface="panel" defaultBranchCode="DLA" client={recordingClient(posted)} onRecorded={vi.fn()} />);
     const panel = screen.getByRole("dialog");
     await userEvent.click(within(panel).getByRole("tab", { name: "Revenue" }));
-    expect(within(panel).getByRole<HTMLInputElement>("radio", { name: "Freight revenue" }).checked).toBe(true);
+    expect(within(panel).getByRole("group", { name: "What for" }).textContent).toContain("Freight revenue");
     await userEvent.click(within(panel).getByRole("tab", { name: "Expense" }));
     expect(within(panel).getByLabelText("What for").textContent).not.toContain("Freight");
   });

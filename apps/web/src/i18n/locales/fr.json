@@ -689,7 +689,7 @@
       "typedBefore": "Saisi sur l'écriture annulée : {name}",
       "paidToLabel": "Payé à",
       "receivedFromLabel": "Reçu de",
-      "receiptLabel": "Photo du reçu",
+      "receiptLabel": "{direction, select, REVENUE {Photo de la preuve de paiement} other {Photo du reçu}}",
       "whenEmpty": "{value} si vous laissez ce champ vide.",
       "foldSummary": "Date : {date} · Paiement : {method}",
       "receiptOnHome": "Le reçu manque encore. Vous pouvez l'ajouter depuis le tableau de bord, dans « {list} »."
@@ -857,7 +857,8 @@
       "rejected": "Écriture rejetée",
       "noReceipt": "Pas de reçu",
       "approveWithoutReceipt": "Pas encore de reçu. Vous pouvez quand même approuver.",
-      "decideRow": "{action} {number}"
+      "decideRow": "{action} {number}",
+      "askWithoutReceipt": "Approuver {amount} sans reçu ?"
     },
     "periods": {
       "title": "Mois comptables",

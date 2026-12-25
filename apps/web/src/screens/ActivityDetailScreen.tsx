@@ -151,13 +151,16 @@ function TripPage({ activity }: { activity: ActivityDetail }) {
           ) : (
             <ActivityLegs legs={activity.legs} />
           ))}
-        {tab === "money" &&
-          entries !== null &&
-          (entries.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("activities.detail.noMoney")}</p>
-          ) : (
-            <ActivityMoney entries={entries} totals={tripTotals} scope={entriesScope(me?.role)} />
-          ))}
+        {tab === "money" && entries !== null && (
+          <div className="flex flex-col gap-4">
+            {entries.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("activities.detail.noMoney")}</p>
+            ) : (
+              <ActivityMoney entries={entries} totals={tripTotals} scope={entriesScope(me?.role)} />
+            )}
+            {actions.buttons.revenue !== null && <div>{actions.buttons.revenue}</div>}
+          </div>
+        )}
         {tab === "history" && <RecordHistory entityType="activity" entityId={activity.id} />}
       </RecordBody>
 

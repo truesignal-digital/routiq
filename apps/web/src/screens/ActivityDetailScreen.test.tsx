@@ -70,6 +70,7 @@ vi.mock("../activities/ActivityActions.js", async () => {
         leg: activity.status === "OPEN" ? <Button variant="outline">Record a leg</Button> : null,
         reading: null,
         expense: null,
+        revenue: <Button variant="outline">Record revenue</Button>,
         substitute: null,
         reopen: activity.status === "CLOSED" ? <Button variant="outline">Reopen the activity</Button> : null,
       },
@@ -121,6 +122,7 @@ function fullHaulage(): ActivityDetail {
     clientReference: "BC-8842",
     branchId: "00000000-0000-4000-8000-000000000004",
     branchCode: "DLA",
+    primaryAssetId: "00000000-0000-4000-8000-0000000000a3",
     primaryAssetCode: "CAMION-03",
     legCount: 2,
     crewCount: 2,
@@ -274,6 +276,7 @@ function sparseJourney(overrides: Partial<ActivityDetail> = {}): ActivityDetail 
     endedAt: null,
     customerName: null,
     clientReference: null,
+    primaryAssetId: null,
     primaryAssetCode: null,
     legCount: 0,
     crewCount: 0,
@@ -546,6 +549,19 @@ describe("the trip's context column (#662)", () => {
     const aside = screen.getByRole("complementary", { name: "About this record" });
     expect(within(aside).getByText("Loss").nextElementSibling?.textContent?.replace(/[^\d-]/g, "")).toBe("400000");
     expect(within(aside).getByText("Revenue").nextElementSibling?.textContent).toBe("Not recorded");
+  });
+});
+
+describe("recording what the trip earned, from its Money tab", () => {
+  it("offers it under the entries, and when there are none yet", () => {
+    mocks.search.current = { tab: "money" };
+    renderScreen();
+    expect(screen.getByRole("button", { name: "Record revenue" })).toBeTruthy();
+    cleanup();
+
+    showing({ ...fullHaulage(), financialEntries: [] });
+    renderScreen();
+    expect(screen.getByRole("button", { name: "Record revenue" })).toBeTruthy();
   });
 });
 

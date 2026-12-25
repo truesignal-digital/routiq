@@ -689,7 +689,7 @@
       "typedBefore": "Typed on the cancelled entry: {name}",
       "paidToLabel": "Paid to",
       "receivedFromLabel": "Received from",
-      "receiptLabel": "Photo of the receipt",
+      "receiptLabel": "{direction, select, REVENUE {Photo of the proof of payment} other {Photo of the receipt}}",
       "whenEmpty": "{value} if you leave this empty.",
       "foldSummary": "Date: {date} · Payment: {method}",
       "receiptOnHome": "The receipt is still missing. You can add it from the Dashboard, under “{list}”."
@@ -857,7 +857,8 @@
       "rejected": "Entry rejected",
       "noReceipt": "No receipt",
       "approveWithoutReceipt": "No receipt yet. You can still approve it.",
-      "decideRow": "{action} {number}"
+      "decideRow": "{action} {number}",
+      "askWithoutReceipt": "Approve {amount} without a receipt?"
     },
     "periods": {
       "title": "Accounting months",

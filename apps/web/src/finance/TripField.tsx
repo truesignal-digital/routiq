@@ -13,34 +13,50 @@ export const NO_LISTED_TRIP = "NONE";
 const RECENT_TRIPS = 11;
 
 export interface TripFieldProps extends KitFieldProps {
-  assetId: string;
+  /** Only this vehicle's trips. Without it, the latest trips of all, each naming its vehicle. */
+  assetId?: string | undefined;
+  /** A trip chosen among all of them says which vehicle earned the money; undefined for "none". */
+  onVehicle?: ((assetId: string | undefined) => void) | undefined;
 }
 
 /**
- * The trip that earned the money, among the vehicle's latest ones. The form
- * value is the trip's id or `NO_LISTED_TRIP`; a vehicle without a trip, or a
- * list that failed to load, asks nothing.
+ * The trip that earned the money. The form value is the trip's id or
+ * `NO_LISTED_TRIP`; without any trip, or when the list failed to load, it asks
+ * nothing.
  */
-export const TripField = kitField(function TripField({ name, assetId, ...rest }: TripFieldProps) {
+export const TripField = kitField(function TripField({ name, assetId, onVehicle, ...rest }: TripFieldProps) {
   const { t, i18n } = useTranslation();
-  const query = useActivities({ assetId, branchId: ALL_BRANCHES, sort: "startedAt:desc" });
-  const trips = (query.data?.pages.flatMap((page) => page.items) ?? []).slice(0, RECENT_TRIPS);
+  const query = useActivities({
+    ...(assetId === undefined ? {} : { assetId, branchId: ALL_BRANCHES }),
+    sort: "startedAt:desc",
+  });
+  const all = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const trips = assetId === undefined ? all : all.slice(0, RECENT_TRIPS);
   if (trips.length === 0) return null;
   const options = trips.map((trip) => {
     const route =
       trip.originName && trip.destinationName
         ? t("activities.detail.routeValue", { from: trip.originName, to: trip.destinationName })
         : localizedLabel(trip.activityType);
-    const day = trip.startedAt === null ? "" : ` · ${formatDate(trip.startedAt, i18n.language)}`;
-    return { value: trip.id, label: `${route}${day}` };
+    const parts = [
+      assetId === undefined ? trip.primaryAssetCode : null,
+      route,
+      trip.startedAt === null ? null : formatDate(trip.startedAt, i18n.language),
+    ];
+    return { value: trip.id, label: parts.filter((part) => part !== null).join(" · ") };
   });
+  const none = { value: NO_LISTED_TRIP, label: t("finance.record.noListedTrip") };
   return (
     <ChoiceField
       name={name}
       {...rest}
       stacked
       placeholder={t("finance.record.chooseTrip")}
-      options={[...options, { value: NO_LISTED_TRIP, label: t("finance.record.noListedTrip") }]}
+      // At the end of a list long enough to search, nobody would find it.
+      options={options.length > RECENT_TRIPS ? [none, ...options] : [...options, none]}
+      onPick={(tripId) => {
+        if (assetId === undefined) onVehicle?.(trips.find((trip) => trip.id === tripId)?.primaryAssetId ?? undefined);
+      }}
     />
   );
 }, "choice");

@@ -186,11 +186,11 @@ it("does not expose a reversal form to an Administrateur following a direct reve
   expect(requests.every(({ method }) => method === "GET")).toBe(true);
 });
 
-it("opens a dashboard total in its period and retains branch/period after inspecting an entry", async () => {
+it("opens the waiting total in its period and retains branch/period after inspecting an entry", async () => {
   vi.setSystemTime("2026-10-15T12:00:00Z");
-  const { requests, history } = await openFinance("/");
+  const { requests, history } = await openFinance("/finance");
   const user = userEvent.setup();
-  // The Dashboard's "to approve" line opens the entries of the period on screen.
+  // The result's "to approve" line opens the entries of the period on screen.
   await user.click(await screen.findByRole("link", { name: /^To approve in this period, not counted yet/ }));
   await screen.findByRole("button", { name: "FIN-EXEC" });
   expect(history.location.search).toContain(`economicFrom=${testOverview().period.from}`);

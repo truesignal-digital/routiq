@@ -1,3 +1,4 @@
+import { approveRow } from "../approve-row.js";
 import { resolveAccount } from "../accounts.js";
 import { signOutThroughNameMenu, type DriveScript } from "../browser.js";
 import { fillExpense, sendExpense } from "../money.js";
@@ -78,8 +79,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await page.waitForTimeout(1000);
   await shot("approvals-queue", { caption: `Signed in as Finance: ${entry.entryNumber} waits in the Money page's waiting view`, highlight: row });
 
-  await row.getByRole("button", { name: `${t("Approuver l'écriture", "Approve entry")} ${entry.entryNumber}`, exact: true }).click();
-  await page.getByText(t("Écriture approuvée", "Entry approved")).first().waitFor();
+  await approveRow(page, t, entry.entryNumber, row);
   await row.waitFor({ state: "detached" });
   await quiet();
 

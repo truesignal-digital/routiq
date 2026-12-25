@@ -77,6 +77,8 @@ export const activityListItem = z.object({
   customerName: z.string().nullable(),
   clientReference: z.string().nullable(),
   branchId: z.uuid(),
+  /** The vehicle it left with; null when none is on record. */
+  primaryAssetId: z.uuid().nullable(),
   primaryAssetCode: z.string().nullable(),
   legCount: z.number().int().nonnegative(),
   crewCount: z.number().int().nonnegative(),

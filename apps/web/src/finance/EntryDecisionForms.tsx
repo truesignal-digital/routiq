@@ -61,7 +61,15 @@ function useDecisionChrome(host: EntryDecisionHost, refresh: () => Promise<void>
   };
 }
 
-export function ApproveEntryForm({ receiptMissing = false, ...host }: EntryDecisionHost & { receiptMissing?: boolean }) {
+export function ApproveEntryForm({
+  receiptMissing = false,
+  asked,
+  ...host
+}: EntryDecisionHost & {
+  receiptMissing?: boolean | undefined;
+  /** From a list, where the entry itself is not on screen: the question names it. */
+  asked?: { title: string; description: string } | undefined;
+}) {
   const { t } = useTranslation();
   const label = useCommandLabel();
   const refresh = useMoneyRefresh();
@@ -93,7 +101,8 @@ export function ApproveEntryForm({ receiptMissing = false, ...host }: EntryDecis
   return (
     <CommandForm
       {...chrome}
-      title={label("approve-entry")}
+      title={asked?.title ?? label("approve-entry")}
+      description={asked?.description}
       error={submission.error}
       command="approve-entry"
       ready
@@ -117,7 +126,8 @@ export function ApproveEntryForm({ receiptMissing = false, ...host }: EntryDecis
 }
 
 /**
- * Approve is one tap: no dialog, the outcome is a toast. One intent per entry,
+ * Approve is one tap where the entry is read: no dialog, the outcome is a
+ * toast. A list asks first when the receipt is missing. One intent per entry,
  * so tapping again after a dropped connection replays the same envelope.
  */
 export function useApproveEntry(client?: CommandClient) {

@@ -126,7 +126,7 @@ function entryValues({ askBranch, askReason }: { askBranch: boolean; askReason: 
     categoryCode: contract.categoryCode,
     amountMinor: contract.amountMinor,
     assetId: z.uuid().optional(),
-    /** Asked for revenue only, once the vehicle is known. */
+    /** Asked for revenue only. */
     activityId: z.union([z.uuid(), z.literal(NO_LISTED_TRIP)]).optional(),
     branchCode: askBranch ? contract.branchCode : contract.branchCode.optional(),
     /** Stored receipt photos; they travel on the entry's envelope. */
@@ -142,9 +142,8 @@ function entryValues({ askBranch, askReason }: { askBranch: boolean; askReason: 
 type EntryValues = z.infer<ReturnType<typeof entryValues>>;
 
 /** The trip the person named as the one that earned the money. */
-function namedTrip({ direction, assetId, activityId }: EntryValues): string | undefined {
-  const asked = direction === "REVENUE" && assetId !== undefined;
-  return asked && activityId !== NO_LISTED_TRIP ? activityId : undefined;
+function namedTrip({ direction, activityId }: EntryValues): string | undefined {
+  return direction === "REVENUE" && activityId !== NO_LISTED_TRIP ? activityId : undefined;
 }
 
 /** The recorded entry's server status decides which success line is shown. */
@@ -337,8 +336,14 @@ export function RecordEntryForm({
   const { form } = entryForm;
   const direction = form.watch("direction");
   const pickedAssetId = form.watch("assetId");
+  /** The vehicle the chosen trip filled in, as opposed to one the person chose. */
+  const [tripVehicle, setTripVehicle] = useState<string | undefined>(undefined);
   // A trip belongs to one vehicle: another vehicle asks again.
-  useEffect(() => form.resetField("activityId"), [pickedAssetId, form]);
+  useEffect(() => {
+    if (pickedAssetId === tripVehicle) return;
+    form.resetField("activityId");
+    setTripVehicle(undefined);
+  }, [pickedAssetId, tripVehicle, form]);
   const askTrip =
     direction === "REVENUE" &&
     editing === undefined &&
@@ -468,6 +473,18 @@ export function RecordEntryForm({
           maxLength={500}
         />
       )}
+      {/* Before the vehicle: people know the trip that was paid, and it names its vehicle. */}
+      {askTrip && (
+        <TripField
+          name="activityId"
+          label={t("finance.record.tripLabel")}
+          assetId={pickedAssetId === tripVehicle ? undefined : pickedAssetId}
+          onVehicle={(assetId) => {
+            setTripVehicle(assetId);
+            form.setValue("assetId", assetId);
+          }}
+        />
+      )}
       {pinnedAssetId === undefined && (
         <VehicleField
           name="assetId"
@@ -477,11 +494,8 @@ export function RecordEntryForm({
           }
         />
       )}
-      {askTrip && pickedAssetId !== undefined && (
-        <TripField name="activityId" label={t("finance.record.tripLabel")} assetId={pickedAssetId} />
-      )}
       {askBranch && branchField}
-      {editing === undefined && <FileField name="receipt" label={t("finance.record.receiptLabel")} camera />}
+      {editing === undefined && <FileField name="receipt" label={t("finance.record.receiptLabel", { direction })} camera />}
       {waitsForReopen ? (
         <Note tone="warning">{t("finance.record.lockedMonthHint", { month: formatMonth(day.slice(0, 7), i18n.language) })}</Note>
       ) : (

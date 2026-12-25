@@ -290,6 +290,33 @@ describe("finance approval command routing", () => {
     expect(within(screen.getByRole("row", { name: /FIN-002/ })).queryByText(/No receipt/)).toBeNull();
   });
 
+  it("asks before approving money without a receipt, and names the entry in the question", async () => {
+    const row = { ...approvalEntries[0]!, evidence: { state: "NOT_SUPPLIED", artifactCount: 0 }, reversesEntryId: null };
+    mocks.useApprovals.mockReturnValue({
+      data: { pages: [{ entries: [row], nextCursor: null, total: 1 }] },
+      isPending: false,
+      isError: false,
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      fetchNextPage: vi.fn(),
+      refetch: vi.fn(),
+    });
+    const submissionOrder: string[] = [];
+    successfulIntentRecorder(submissionOrder);
+    const user = userEvent.setup();
+    renderScreen(createElement(WaitingApprovals));
+
+    await chooseRowAction(user, 0, "Approve entry");
+    const question = screen.getByRole("dialog", { name: /^Approve 1.000.FCFA without a receipt\?$/ });
+    expect(question.textContent).toContain("Recorded by Sali");
+    await user.click(within(question).getByRole("button", { name: "Cancel" }));
+    expect(submissionOrder).toEqual([]);
+
+    await chooseRowAction(user, 0, "Approve entry");
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Approve entry" }));
+    await waitFor(() => expect(submissionOrder).toEqual(["approve-entry"]));
+  });
+
   it("sends the chosen order to the queue read", async () => {
     const user = userEvent.setup();
     renderScreen(createElement(WaitingApprovals));

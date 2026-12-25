@@ -68,7 +68,7 @@ async function pickFilter(user: UserEvent) {
 async function fill(user: UserEvent) {
   await user.click(await end("From", "Douala"));
   // With one branch left, the sender names the receiver.
-  await waitFor(async () => expect((await end("To", "Yaoundé")).checked).toBe(true));
+  await waitFor(() => expect(screen.getByRole("group", { name: "To" }).textContent).toBe("ToYaoundé"));
   await pickFilter(user);
   await user.type(screen.getByLabelText("Quantity"), "10");
 }
@@ -124,7 +124,8 @@ describe("TransferOrderForm", () => {
 
     // Bafoussam is not theirs either, so it cannot stay the other end.
     await user.click(await end("From", "Douala"));
-    await waitFor(() => expect(offered("To")).toEqual(["YDE chosen"]));
+    await waitFor(() => expect(within(screen.getByRole("group", { name: "To" })).queryByRole("radio")).toBeNull());
+    expect(screen.getByRole("group", { name: "To" }).textContent).toContain("Yaoundé");
     expect(screen.getByText(/You are asking another branch for stock/)).toBeTruthy();
   });
 

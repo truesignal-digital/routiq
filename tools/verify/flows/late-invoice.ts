@@ -1,5 +1,6 @@
 import type { Page } from "playwright-core";
 import { resolveAccount } from "../accounts.js";
+import { approveRow } from "../approve-row.js";
 import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browser.js";
 import { leaveConfirmation } from "../report-problem.js";
 
@@ -162,8 +163,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await approve.hover();
   await page.waitForTimeout(800);
   await shot("finance-queue", { caption: `Signed in as Finance: ${line.entryNumber} waits in the approvals`, highlight: approve });
-  await approve.click();
-  await page.getByText(t("Écriture approuvée", "Entry approved")).first().waitFor();
+  await approveRow(page, t, line.entryNumber);
   await quiet();
 
   const settled = await readOrder();

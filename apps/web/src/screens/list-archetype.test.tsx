@@ -74,6 +74,7 @@ const ACTIVITY = {
   customerName: null,
   clientReference: null,
   branchId: "22222222-2222-4222-8222-222222222222",
+  primaryAssetId: "00000000-0000-4000-8000-0000000000a1",
   primaryAssetCode: "VH001",
   legCount: 0,
   crewCount: 0,

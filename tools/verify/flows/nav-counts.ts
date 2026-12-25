@@ -1,3 +1,4 @@
+import { approveRow } from "../approve-row.js";
 import { openSidebar, type DriveScript } from "../browser.js";
 
 /**
@@ -97,12 +98,9 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
     const entry = (queue.entries ?? []).find(
       (item) => !item.directionDecides && item.submittedByPrincipalId !== me.principalId,
     );
-    // The waiting view approves from the row's own button, one tap (#314).
+    // The waiting view approves from the row's own button (#314).
     if (entry !== undefined && !phone) {
-      await page
-        .getByRole("button", { name: `${t("Approuver l'écriture", "Approve entry")} ${entry.entryNumber}`, exact: true })
-        .click();
-      await page.getByText(t("Écriture approuvée", "Entry approved")).first().waitFor();
+      await approveRow(page, t, entry.entryNumber);
       await quiet();
       const after = await serverCounts();
       const before = counts.moneyWaiting ?? 0;

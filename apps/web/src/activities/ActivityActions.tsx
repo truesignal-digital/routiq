@@ -41,7 +41,8 @@ import { localToIso, wholeNumber } from "../lib/local-time.js";
 import { CloseTripForm } from "./CloseTripForm.js";
 import { PlaceEndpointField } from "./PlaceEndpointField.js";
 import { ReadingForm, type ReadingAssetChoice } from "../assets/ReadingForm.js";
-import { RecordEntryForm } from "../finance/RecordEntryForm.js";
+import { canRecordRevenue } from "../finance/permissions.js";
+import { RecordEntryForm, type EntryDirection } from "../finance/RecordEntryForm.js";
 import { LOAD_STATES } from "./sheet/form.js";
 
 export { localOffsetMinutes, toOffsetIso } from "../lib/local-time.js";
@@ -105,7 +106,8 @@ type Panel =
   | "substitute"
   | "leg"
   | "reading"
-  | "expense";
+  | "expense"
+  | "revenue";
 
 type AssetChoice = ReadingAssetChoice;
 
@@ -158,6 +160,10 @@ export function useActivityActions(activity: ActivityDetail, client: CommandClie
   // and where it happens rather than making the clerk hoard it until the sheet.
   const showCapture = activity.status === "OPEN" && canRecord;
   const assets = assetChoices(activity);
+  const showRevenue =
+    (activity.status === "OPEN" || activity.status === "CLOSED") &&
+    assets.length > 0 &&
+    canRecordRevenue(me?.role, me?.enabledModules);
 
   const dismiss = () => setPanel("none");
   const outline = (key: ActivityPanel, command: Parameters<typeof label>[0]) => (
@@ -175,6 +181,8 @@ export function useActivityActions(activity: ActivityDetail, client: CommandClie
     leg: showCapture ? outline("leg", "record-movement-leg") : null,
     reading: showCapture && assets.length > 0 ? outline("reading", "record-meter-reading") : null,
     expense: showCapture && assets.length > 0 ? outline("expense", "record-expense") : null,
+    // A customer often pays after the trip is closed.
+    revenue: showRevenue ? outline("revenue", "record-revenue") : null,
     substitute: showSubstitute ? outline("substitute", "substitute-asset") : null,
     reopen: showReopen ? outline("reopen", "reopen-activity") : null,
   };
@@ -212,8 +220,9 @@ export function useActivityActions(activity: ActivityDetail, client: CommandClie
           onDismiss={dismiss}
         />
       )}
-      {panel === "expense" && (
-        <TripExpenseForm
+      {(panel === "expense" || panel === "revenue") && (
+        <TripEntryForm
+          direction={panel === "expense" ? "EXPENSE" : "REVENUE"}
           activity={activity}
           assets={assets}
           running={openSegments}
@@ -785,16 +794,18 @@ function LegForm({
 }
 
 /**
- * A mid-trip expense is the same form as every other expense: RecordEntryForm
- * in a dialog, its line charged to the truck and to this trip.
+ * Money spent on a trip or earned by it is the same form as anywhere else:
+ * RecordEntryForm in a dialog, its line on the truck and on this trip.
  */
-function TripExpenseForm({
+function TripEntryForm({
+  direction,
   activity,
   assets,
   running,
   client,
   onDismiss,
 }: {
+  direction: EntryDirection;
   activity: ActivityDetail;
   assets: readonly AssetChoice[];
   running: readonly Segment[];
@@ -803,8 +814,8 @@ function TripExpenseForm({
 }) {
   const { invalidate } = useActivityCommit();
   const refreshMoney = useMoneyRefresh();
-  // The truck on the road spends the money: the one running segment's, or the
-  // trip's only truck. Otherwise the operator picks it.
+  // The truck on the road is the one the money is for: the one running
+  // segment's, or the trip's only truck. Otherwise the operator picks it.
   const runningAssetId = running.length === 1 ? running[0]?.assetId : undefined;
   const only =
     assets.find((choice) => choice.assetId === runningAssetId) ??
@@ -813,7 +824,7 @@ function TripExpenseForm({
   return (
     <RecordEntryForm
       surface="dialog"
-      initialDirection="EXPENSE"
+      initialDirection={direction}
       lockDirection
       {...(only === undefined ? {} : { pinnedAssetId: only.assetId, pinnedAssetLabel: only.assetCode })}
       link={{ activityId: activity.id }}

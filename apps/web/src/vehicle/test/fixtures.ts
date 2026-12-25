@@ -407,6 +407,7 @@ export function tripRow(overrides: Partial<ActivityListItem> = {}): ActivityList
     customerName: "Client Yaoundé",
     clientReference: null,
     branchId: BRANCH_ID,
+    primaryAssetId: ASSET_ID,
     primaryAssetCode: "VH003",
     legCount: 1,
     crewCount: 1,

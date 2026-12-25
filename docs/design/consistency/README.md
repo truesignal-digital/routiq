@@ -129,7 +129,7 @@ Measures (owned by `FormLayout`, never set by a form): header padding 16/18, tit
 
 ### Field kit
 
-`TextField`, `NoteField`, `MoneyField` (XAF integer, space grouping, suffix, numeric keypad), `DateField` / `DateTimeField` (popover calendar + Today/Yesterday; never native inputs), `ChoiceField` (2–4 options segmented, 5–12 select, more = search), `PersonField` / `VehicleField` (search + "register new"), `FileField` (camera first), `ReadingField` (unit suffix + last reading hint). Each owns label, required marker, help, error message, 44 px height, and reads back in the record panel with the same label and group.
+`TextField`, `NoteField`, `MoneyField` (XAF integer, space grouping, suffix, numeric keypad), `DateField` / `DateTimeField` (popover calendar + Today/Yesterday; never native inputs), `ChoiceField` (one option already chosen reads as plain text, 2–4 segmented, 5–12 select, more = search), `PersonField` / `VehicleField` (search + "register new"), `FileField` (camera first), `ReadingField` (unit suffix + last reading hint). Each owns label, required marker, help, error message, 44 px height, and reads back in the record panel with the same label and group.
 
 ### States after submit
 

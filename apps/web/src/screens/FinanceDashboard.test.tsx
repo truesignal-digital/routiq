@@ -313,8 +313,14 @@ describe("first page of a director and an administrator", () => {
     expect(blocks().slice(0, 4)).toEqual(["money-result", "money-todo", "money-categories", "money-vehicles"]);
   });
 
-  it("says what the result leaves out, the waiting amount opening its own rows for the period", () => {
+  it("leaves the waiting amount to To do where both are on the page", () => {
     renderAs("DIRECTOR", <DashboardHome />);
+    expect(text(card("money-left-out"))).not.toContain("To approve");
+    expect(text(card("money-left-out"))).toContain("Taxes and loans not included.");
+  });
+
+  it("says what the result leaves out, the waiting amount opening its own rows for the period", () => {
+    renderAs("DIRECTOR", <MoneyOverviewBlocks />);
     const leftOut = within(card("money-left-out"));
     const href = (name: RegExp) => leftOut.getByRole("link", { name }).getAttribute("href");
     expect(href(/To approve in this period, not counted yet: 1.140.000.FCFA of expenses\./)).toBe(
@@ -333,6 +339,9 @@ describe("first page of a director and an administrator", () => {
     expect(slot("money-result-amount")).toBeNull();
     // Nothing to qualify, so the card keeps only what waits.
     expect(text(card("money-result"))).not.toMatch(/Taxes and loans|still open/);
+    expect(slot("money-left-out")).toBeNull();
+    cleanup();
+    renderAs("DIRECTOR", <MoneyOverviewBlocks />);
     expect(text(card("money-left-out"))).toContain("To approve in this period");
   });
 
@@ -343,14 +352,14 @@ describe("first page of a director and an administrator", () => {
       waitingApproval: { count: 3, amountMinor: revenueMinor + expenseMinor, revenueMinor, expenseMinor },
     });
     state.overview = testOverview({ notCounted: waiting(1_800_000, 450_000) });
-    const { unmount } = renderAs("DIRECTOR", <DashboardHome />);
+    const { unmount } = renderAs("DIRECTOR", <MoneyOverviewBlocks />);
     expect(text(card("money-left-out"))).toContain("1 800 000 FCFA");
     expect(text(card("money-left-out"))).toContain("450 000 FCFA");
     expect(text(card("money-left-out"))).not.toContain("2 250 000");
     unmount();
 
     state.overview = testOverview({ notCounted: waiting(1_800_000, 0) });
-    renderAs("DIRECTOR", <DashboardHome />);
+    renderAs("DIRECTOR", <MoneyOverviewBlocks />);
     expect(text(card("money-left-out"))).toMatch(/revenue/i);
     expect(text(card("money-left-out"))).not.toMatch(/expense/i);
   });

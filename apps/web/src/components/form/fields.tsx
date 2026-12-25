@@ -286,12 +286,15 @@ export interface ChoiceFieldProps extends KitFieldProps {
   options: readonly ChoiceOption[]
   /** Two to four options too long for one row ("Every Monday and on the 1st"): one under the other. */
   stacked?: boolean | undefined
+  /** The person chose: for what follows from an answer, such as the vehicle of a trip. */
+  onPick?: ((value: string | undefined) => void) | undefined
 }
 
 /**
  * One answer from a fixed list. Two to four options are a segmented row (or
  * a column, `stacked`, when the labels are sentences), five to twelve a
- * select, more a search.
+ * select, more a search. The only option, already chosen, is no question: it
+ * reads as text.
  */
 export const ChoiceField = kitField(function ChoiceField({
   name,
@@ -301,9 +304,25 @@ export const ChoiceField = kitField(function ChoiceField({
   disabled,
   options,
   stacked = false,
+  onPick,
 }: ChoiceFieldProps) {
   const { field, frame, describedBy, required, error } = useKitField(name, help)
   const value = typeof field.value === "string" ? field.value : undefined
+  const pick = (next: string | undefined) => {
+    field.onChange(next)
+    onPick?.(next)
+  }
+
+  const [only] = options
+  if (options.length === 1 && only !== undefined && value === only.value) {
+    return (
+      <FieldFrame label={label} help={help} frame={{ ...frame, required: false }} group>
+        <p data-slot="choice-only" className="text-sm">
+          {only.label}
+        </p>
+      </FieldFrame>
+    )
+  }
 
   if (options.length <= 4) {
     return (
@@ -337,7 +356,7 @@ export const ChoiceField = kitField(function ChoiceField({
                 value={option.value}
                 checked={value === option.value}
                 disabled={disabled}
-                onChange={() => field.onChange(option.value)}
+                onChange={() => pick(option.value)}
                 onBlur={field.onBlur}
                 aria-required={required || undefined}
                 aria-invalid={error !== undefined}
@@ -357,7 +376,7 @@ export const ChoiceField = kitField(function ChoiceField({
         <Select
           value={value ?? null}
           disabled={disabled}
-          onValueChange={(next) => field.onChange((next as string | null) ?? undefined)}
+          onValueChange={(next) => pick((next as string | null) ?? undefined)}
           items={options}
         >
           <SelectTrigger
@@ -390,7 +409,7 @@ export const ChoiceField = kitField(function ChoiceField({
         triggerRef={field.ref}
         options={options as readonly SearchOption[]}
         value={value}
-        onChange={field.onChange}
+        onChange={pick}
         onBlur={field.onBlur}
         placeholder={placeholder}
         disabled={disabled}

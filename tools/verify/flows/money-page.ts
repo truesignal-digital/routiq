@@ -1,4 +1,5 @@
 import { francs } from "../arrange.js";
+import { approveRow } from "../approve-row.js";
 import { openSidebar, type DriveScript } from "../browser.js";
 import { chooseRange, readResult } from "../money.js";
 
@@ -112,15 +113,14 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet, accou
       caption: `To approve: the same header, ${entry.entryNumber} with Reject and Approve on its row`,
       highlight: row,
     });
-    await row.getByRole("button", { name: `${t("Approuver l'écriture", "Approve entry")} ${entry.entryNumber}`, exact: true }).click();
-    await page.getByText(t("Écriture approuvée", "Entry approved")).first().waitFor();
+    await approveRow(page, t, entry.entryNumber, row);
     await row.waitFor({ state: "detached" });
     await quiet();
     const after = await apiGet(`/v1/finance/entries/${entry.id}`);
     const status = (after.body as { status?: string }).status;
     if (status !== "POSTED") throw new Error(`${entry.entryNumber} is ${status ?? after.status} after approval`);
     log(`api cross-check: ${entry.entryNumber} is now ${status}`);
-    await shot("approved", { caption: `Approve is one tap: ${entry.entryNumber} posts and leaves To approve` });
+    await shot("approved", { caption: `Approved from its row: ${entry.entryNumber} posts and leaves To approve` });
 
     await page.goBack();
     await page.waitForURL((url) => url.pathname === "/finance/entries" && url.searchParams.get("evidence") === "MISSING");

@@ -16,6 +16,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { StatusBadge } from "@/components/status-badge.js";
 import { Button } from "@/components/ui/button";
 import {
+  ApproveEntryForm,
   EntryDecisionButtons,
   RejectEntryForm,
   useApproveEntry,
@@ -37,8 +38,8 @@ import { formatDate, formatMoney } from "@/lib/format.js";
 import type { PendingApprovalItem } from "@routiq/contracts";
 import { NotRecorded } from "@/components/not-recorded.js";
 
-/** Only Reject asks anything first; Approve is one tap. */
-type RejectDialogState = { open: false } | { open: true; entry: PendingApprovalItem };
+/** Reject always asks for a reason; Approve asks only about money without a receipt. */
+type DecisionDialogState = { decision: "approve" | "reject"; entry: PendingApprovalItem } | undefined;
 
 /** Mirrors the read's own default — oldest first is the queue's honest order. */
 const DEFAULT_SORTING: SortingState = [{ id: "submittedAt", desc: false }];
@@ -93,7 +94,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
   });
   const pendingTotal = approvalsTotal(approvalsQuery.data);
   const pendingElsewhere = approvalsOutsideBranch(approvalsQuery.data);
-  const [rejectDialog, setRejectDialog] = useState<RejectDialogState>({ open: false });
+  const [dialog, setDialog] = useState<DecisionDialogState>(undefined);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
 
   // role-config: deciding is an approver's call, never on your own submission
@@ -110,8 +111,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
     canDecide,
   );
 
-  const openReject = (entry: PendingApprovalItem) =>
-    setRejectDialog({ open: true, entry });
+  const openReject = (entry: PendingApprovalItem) => setDialog({ decision: "reject", entry });
 
   const filters = useMemo<DataTableFilter[]>(
     () => [
@@ -264,7 +264,11 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
         // On a phone the buttons sit under the amount, each a 44 px target.
         meta: { phone: "status", label: t("finance.approvals.columns.decision") },
         cell: ({ row }) => (
-          <RowDecision entry={row.original} onReject={() => openReject(row.original)} />
+          <RowDecision
+            entry={row.original}
+            onReject={() => openReject(row.original)}
+            onAsk={() => setDialog({ decision: "approve", entry: row.original })}
+          />
         ),
       },
     ],
@@ -380,24 +384,35 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
         />
       </div>
 
-      {rejectDialog.open && (
-        <RejectEntryForm
+      {dialog?.decision === "reject" && (
+        <RejectEntryForm surface="dialog" entry={dialog.entry} onDismiss={() => setDialog(undefined)} />
+      )}
+      {dialog?.decision === "approve" && (
+        <ApproveEntryForm
           surface="dialog"
-          entry={rejectDialog.entry}
-          onDismiss={() => setRejectDialog({ open: false })}
+          entry={dialog.entry}
+          asked={{
+            title: t("finance.approvals.askWithoutReceipt", {
+              amount: formatMoney(dialog.entry.amountMinor, { currency: dialog.entry.currency }),
+            }),
+            description: `${entryName(dialog.entry, i18n.resolvedLanguage)} · ${recordedBy(dialog.entry, t)}`,
+          }}
+          onDismiss={() => setDialog(undefined)}
         />
       )}
     </>
   );
 }
 
-/** Reject opens the reason dialog; Approve commits on the spot and comes last. */
+/** Reject opens the reason dialog; Approve comes last and commits on the spot, unless the receipt is missing. */
 function RowDecision({
   entry,
   onReject,
+  onAsk,
 }: {
   entry: PendingApprovalItem;
   onReject: () => void;
+  onAsk: () => void;
 }) {
   const { t } = useTranslation();
   const label = useCommandLabel();
@@ -422,7 +437,9 @@ function RowDecision({
         size="desktop-sm"
         disabled={submitting}
         aria-label={t("finance.approvals.decideRow", { action: label("approve-entry"), number: entry.entryNumber })}
-        onClick={() => void approve({ id: entry.id, rowVersion: entry.rowVersion })}
+        onClick={() =>
+          receiptMissing(entry) ? onAsk() : void approve({ id: entry.id, rowVersion: entry.rowVersion })
+        }
       >
         {label("approve-entry", submitting ? "submitting" : "label")}
       </Button>

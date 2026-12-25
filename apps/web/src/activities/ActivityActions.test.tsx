@@ -24,7 +24,7 @@ import type { CommandClient, SubmitResult } from "../commands/client.js";
 import { PageHeader } from "../components/page.js";
 import { i18n } from "../i18n/index.js";
 import { openSelect } from "../test-select.js";
-import { ActivityActions, localOffsetMinutes, toOffsetIso } from "./ActivityActions.js";
+import { ActivityActions, localOffsetMinutes, toOffsetIso, useActivityActions } from "./ActivityActions.js";
 
 const mocks = vi.hoisted(() => ({
   toastAdd: vi.fn(),
@@ -91,6 +91,7 @@ const openActivity: ActivityDetail = {
   clientReference: "WB-4471",
   branchId: "00000000-0000-4000-8000-0000000000b1",
   branchCode: "DLA",
+  primaryAssetId: "00000000-0000-4000-8000-000000000004",
   primaryAssetCode: "DLA-T-001",
   legCount: 2,
   crewCount: 1,
@@ -872,6 +873,58 @@ describe("mid-trip capture", () => {
         title: "Expense recorded",
       }),
     );
+  });
+
+  function MoneyTab({ status, client }: { status: ActivityDetail["status"]; client: CommandClient }) {
+    const actions = useActivityActions({ ...openActivity, status }, client);
+    return (
+      <>
+        {actions.buttons.revenue}
+        {actions.forms}
+      </>
+    );
+  }
+  const renderMoneyTab = (status: ActivityDetail["status"], client: CommandClient, role: MeContext["role"]) =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MeCtx.Provider value={{ ...meWith(role), enabledModules: ["CORE", "ASSETS", "ACTIVITIES", "FINANCE"] }}>
+          <MoneyTab status={status} client={client} />
+        </MeCtx.Provider>
+      </QueryClientProvider>,
+    );
+
+  it("offers revenue to those who may record it, on a trip that ran", () => {
+    const offered = (status: ActivityDetail["status"], role: MeContext["role"]) => {
+      renderMoneyTab(status, recordingClient(committed()), role);
+      const found = screen.queryByRole("button", { name: "Record revenue" }) !== null;
+      cleanup();
+      return found;
+    };
+    expect(offered("OPEN", "CASHIER")).toBe(true);
+    expect(offered("CLOSED", "FINANCE")).toBe(true);
+    expect(offered("CANCELLED", "ADMIN")).toBe(false);
+    expect(offered("CLOSED", "DRIVER")).toBe(false);
+    expect(offered("CLOSED", "TECHNICIAN")).toBe(false);
+  });
+
+  it("records what a closed trip earned on its truck and on the trip", async () => {
+    const user = userEvent.setup();
+    const client = recordingClient(committed());
+    mocks.useCategories.mockReturnValue({
+      data: [{ code: "FREIGHT", labelFr: "Fret", labelEn: "Freight" }],
+      isPending: false,
+      isError: false,
+    });
+    renderMoneyTab("CLOSED", client, "ADMIN");
+    await user.click(screen.getByRole("button", { name: "Record revenue" }));
+    await user.type(screen.getByLabelText("Amount (FCFA)"), "500000");
+    await user.click(screen.getByRole("button", { name: "Record the revenue" }));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]!.name).toBe("record-revenue");
+    expect(client.seen[0]!.payload).toMatchObject({
+      branchCode: "DLA",
+      postings: [{ assetId: PRIMARY_ASSET_ID, activityId: ACTIVITY_ID, amountMinor: 500_000 }],
+    });
   });
 
   it("says an above-threshold expense is waiting for an approver instead of claiming it was posted", async () => {
