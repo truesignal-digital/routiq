@@ -59,7 +59,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
     await page.waitForTimeout(400);
   }
   await page
-    .getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") })
+    .getByRole("navigation", { name: t("Sections du camion", "Truck sections") })
     .getByRole("tab", { name: new RegExp(`^${t("Historique", "History")}`) })
     .click();
   await page.waitForURL((url) => url.pathname.endsWith("/history"));

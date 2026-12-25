@@ -38,6 +38,7 @@ import {
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import { lastEventActors, toActor } from "./actors.js";
+import { readableEntryFiles } from "./entry-evidence.js";
 import { noteCodeSql, noteSql } from "./history-state.js";
 import {
   issueItems,
@@ -450,6 +451,7 @@ export function registerMaintenanceReadRoutes(
               eventRows,
               costRows: null,
               refusedCostRows: null,
+              costFiles: null,
               settlements: null,
               otherBranchesCostMinor: null,
             };
@@ -560,6 +562,11 @@ export function registerMaintenanceReadRoutes(
             eventRows,
             costRows,
             refusedCostRows,
+            costFiles: await readableEntryFiles(
+              tx,
+              auth,
+              [...costRows, ...refusedCostRows].map((line) => line.entryId),
+            ),
             settlements: await settlementStates(tx, auth, settlementIds),
             otherBranchesCostMinor,
           };
@@ -571,10 +578,12 @@ export function registerMaintenanceReadRoutes(
             .send({ error: { code: "REFERENCE_NOT_FOUND" } });
         }
 
-        const { header, item, eventRows, costRows, refusedCostRows, settlements, otherBranchesCostMinor } = result;
+        const { header, item, eventRows, costRows, refusedCostRows, costFiles, settlements, otherBranchesCostMinor } =
+          result;
         const costLine = <Line extends NonNullable<typeof costRows>[number]>(line: Line) => ({
           ...line,
           amountMinor: serializeMinor(line.amountMinor),
+          files: costFiles?.get(line.entryId) ?? [],
         });
         return workOrderDetail.parse({
           ...item,

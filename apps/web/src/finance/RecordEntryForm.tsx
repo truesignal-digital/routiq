@@ -266,7 +266,7 @@ export function RecordEntryForm({
     let result;
     if (values.direction === "EXPENSE") {
       expenseIntent.current ??= createCommandIntent<RecordPayload>(client, "record-expense", 4);
-      const settlement = asksWhoPaid ? toSettlement(whoPaid, values.amountMinor) : null;
+      const settlement = asksWhoPaid ? toSettlement(whoPaid) : null;
       result = await expenseIntent.current.submit(
         { ...toRecordExpensePayload(entry), ...(settlement === null ? {} : { settlement }) },
         proof,
@@ -429,7 +429,12 @@ export function RecordEntryForm({
     <FormLayout
       kind="record"
       form={entryForm}
-      ready={!asksWhoPaid || toSettlement(whoPaid, amountMinor) !== null}
+      ready={!asksWhoPaid || toSettlement(whoPaid) !== null}
+      hint={
+        asksWhoPaid && whoPaid.answer === "CASH_DESK" && toSettlement(whoPaid) === null
+          ? t("finance.whoPaid.cashMissing")
+          : undefined
+      }
       surface={surface}
       back={back}
       command={editing !== undefined ? command : direction === "EXPENSE" ? "record-expense" : "record-revenue"}

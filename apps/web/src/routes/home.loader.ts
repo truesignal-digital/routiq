@@ -1,13 +1,15 @@
 import {
+  COMING_UP_READER_ROLES,
   DASHBOARD_SERIES_DAYS_DEFAULT,
   type DashboardCard,
   type DashboardLayoutResponse,
   type FinanceOverviewResponse,
+  type Role,
 } from "@routiq/contracts";
 import { activitiesQueryOptions } from "../activities/useActivities.js";
 import { assetOverviewQueryOptions } from "../assets/useAssetOverview.js";
 import { sessionStore } from "../auth/store.js";
-import { canOpenEntriesList, showsDashboardOverview, showsFleetCard, showsOwnProblems, showsOwnTrips } from "../dashboard/cards.js";
+import { canOpenEntriesList, showsDashboardOverview, showsFleetCard, showsOwnProblems, showsOwnTrips, showsToDoPage } from "../dashboard/cards.js";
 import { offeredCards, standardLayout } from "../dashboard/layout-cards.js";
 import { dashboardQueryOptions } from "../dashboard/useDashboard.js";
 import { dashboardLayoutQueryOptions } from "../dashboard/useDashboardLayout.js";
@@ -111,8 +113,12 @@ export async function dashboardOverview(
 /** To do: every row, the whole Branch Scope, and what falls due next. */
 export async function dashboardTodo(args: LoaderArgs): Promise<void> {
   const s = await scope(args);
-  if (!readsCompanyMoney(s)) return;
-  await settle(ensure(s.client, todoQueryOptions(s.slug)), ensure(s.client, comingUpQueryOptions(s.slug, 14)));
+  const { role, enabledModules } = s.me ?? {};
+  if (role === undefined || !showsToDoPage(role, enabledModules)) return;
+  await settle(
+    ensure(s.client, todoQueryOptions(s.slug)),
+    (COMING_UP_READER_ROLES as readonly Role[]).includes(role) && ensure(s.client, comingUpQueryOptions(s.slug, 14)),
+  );
 }
 
 /** Profit by vehicle and by branch: the money read for the period. */

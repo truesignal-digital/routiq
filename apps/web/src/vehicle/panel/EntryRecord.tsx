@@ -62,7 +62,7 @@ export function EntryRecord({ id, form }: { id: string; form: PanelForm | undefi
   if (form !== undefined) {
     const common = {
       surface: "panel" as const,
-      entry: { id: entry.id, rowVersion: entry.rowVersion },
+      entry: { id: entry.id, rowVersion: entry.rowVersion, economicDate: entry.economicDate },
       back,
       onDone: host.onDone,
       onDismiss: host.onDismiss,

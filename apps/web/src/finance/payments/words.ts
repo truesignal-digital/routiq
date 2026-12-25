@@ -18,3 +18,8 @@ export function owedSentence(t: TFunction, kind: OwedKind, party: SettlementPart
   const name = partyName(party);
   return t(`finance.owed.sentence.${kind}`, { amount, named: name === undefined ? "no" : "yes", name: name ?? "" });
 }
+
+/** The same, as the words of a button: "Give 35 000 FCFA". */
+export function payAction(t: TFunction, kind: OwedKind, amount: string): string {
+  return t(`finance.owed.action.${kind}`, { amount });
+}

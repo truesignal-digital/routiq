@@ -73,11 +73,13 @@ describe("WhoPaidQuestion (#891)", () => {
     expect(line()).toBe("");
   });
 
-  it("says what the cash given leaves, starting from the repair's cost", async () => {
+  it("asks for the cash given, empty, and says what it leaves", async () => {
     const { user } = ask();
     await user.click(screen.getByRole("radio", { name: /^The cash desk/ }));
-    const cash = screen.getByLabelText("Cash I was given") as HTMLInputElement;
-    expect(plain(cash.value)).toBe("35 000");
+    const cash = screen.getByLabelText("How much cash were you given?") as HTMLInputElement;
+    expect(cash.value).toBe("");
+    expect(line()).toBe("");
+    await user.type(cash, "35000");
     expect(line()).toBe("Nothing to give back");
     await user.clear(cash);
     await user.type(cash, "40000");

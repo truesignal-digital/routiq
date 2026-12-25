@@ -3,12 +3,14 @@ import {
   completeWorkOrderPayload,
   completeWorkOrderV1Payload,
   completeWorkOrderV2Payload,
+  completeWorkOrderV3Payload,
   createWorkOrderPayload,
   type CommandEnvelope,
   type CommandWarningCode,
   type CompleteWorkOrderPayload,
   type CompleteWorkOrderV1Payload,
   type CompleteWorkOrderV2Payload,
+  type CompleteWorkOrderV3Payload,
   type CompletionCostLine,
   type ExpenseSettlementInput,
   type WorkOrderCostOutcome,
@@ -171,7 +173,9 @@ interface CompletionRequest {
   costLines: readonly CompletionLine[];
   /** v3's answer to "who paid?" (ADR-0019). */
   settlement?: ExpenseSettlementInput | undefined;
-  /** v1's typed amount, kept as a declaration; null for v2 and v3. */
+  /** v4's garage or shop already paid by the cash desk or a person. */
+  payee?: { supplierId?: string | undefined; counterpartyName?: string | undefined } | undefined;
+  /** v1's typed amount, kept as a declaration; null for later versions. */
   declaredCostMinor: bigint | null;
 }
 
@@ -280,6 +284,7 @@ async function executeCompletion(
         : await recordSettlement(tx, ctx, envelope, request.settlement, {
             branchId: branch.id,
             currency: "XAF",
+            payee: request.payee,
           });
     for (const warning of settlement?.warnings ?? []) warnings.add(warning);
     for (const line of request.costLines) {
@@ -450,8 +455,35 @@ async function completionBand(
  */
 export const completeWorkOrder: CommandDefinition<CompleteWorkOrderPayload> = {
   ...completionDefinition,
-  version: 3,
+  version: 4,
   payloadSchema: completeWorkOrderPayload,
+  approvalContext: completionBand,
+
+  execute(tx, ctx, envelope, payload, approval) {
+    return executeCompletion(
+      tx,
+      ctx,
+      envelope,
+      {
+        workOrderId: payload.workOrderId,
+        summary: payload.summary,
+        resolveLinkedIssue: payload.resolveLinkedIssue,
+        costOutcome: payload.costOutcome,
+        costLines: payload.costLines,
+        settlement: payload.settlement,
+        payee: { supplierId: payload.supplierId, counterpartyName: payload.counterpartyName },
+        declaredCostMinor: null,
+      },
+      approval,
+    );
+  },
+};
+
+/** v3, frozen: says who paid, but not who was paid unless they still wait. */
+export const completeWorkOrderV3: CommandDefinition<CompleteWorkOrderV3Payload> = {
+  ...completionDefinition,
+  version: 3,
+  payloadSchema: completeWorkOrderV3Payload,
   approvalContext: completionBand,
 
   execute(tx, ctx, envelope, payload, approval) {
@@ -622,6 +654,7 @@ export const cancelWorkOrder: CommandDefinition<CancelWorkOrderPayload> = {
 
 registerCommand(createWorkOrder);
 registerCommand(completeWorkOrder);
+registerCommand(completeWorkOrderV3);
 registerCommand(completeWorkOrderV2);
 registerCommand(completeWorkOrderV1);
 registerCommand(cancelWorkOrder);

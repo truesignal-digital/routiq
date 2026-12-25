@@ -7,9 +7,9 @@ import { tryCompanyTheme } from "../shell/company-theme.js";
 import { useRefreshCompanySettings } from "./useCompanySettings.js";
 
 /**
- * Trying a theme and saving it, for the first proposal and Company settings
- * alike. The whole app wears what is being tried until the server's own answer
- * says so too, or it is put back, or left.
+ * Trying a theme and saving it, in Company settings. The whole app wears what
+ * is being tried until the server's own answer says so too, or it is put back,
+ * or left.
  */
 export function useSetCompanyTheme(client: CommandClient) {
   const refresh = useRefreshCompanySettings();

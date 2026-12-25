@@ -246,6 +246,7 @@ export function presentSettlement(auth: AuthContext, facts: SettlementFacts) {
   const kind = owedKind(facts.paidBy, facts.owedMinor);
   const isYou = facts.concernedPrincipalId === auth.principalId;
   const inScope = auth.branchScope === "ALL" || auth.branchScope.includes(facts.branchId);
+  const paidOut = (facts.cashGivenMinor ?? 0n) + facts.paidMinor;
   return {
     settlementId: facts.id,
     paidBy: facts.paidBy,
@@ -256,6 +257,8 @@ export function presentSettlement(auth: AuthContext, facts: SettlementFacts) {
     costMinor: serializeMinor(facts.postedMinor),
     waitingMinor: serializeMinor(facts.waitingMinor),
     paidMinor: serializeMinor(facts.paidMinor),
+    paidOutMinor: serializeMinor(paidOut),
+    settledCostMinor: serializeMinor(paidOut + facts.owedMinor),
     since: facts.since.toISOString(),
     isYou,
     canPay: kind !== null && !isYou && inScope && holds(PAYMENT_RECORDER_ROLES, auth),

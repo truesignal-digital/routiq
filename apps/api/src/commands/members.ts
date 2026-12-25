@@ -525,6 +525,70 @@ registerCommand<UpdateMemberRolePayload>({
   payloadSchema: updateMemberRoleV1Payload,
 });
 
+/**
+ * Switches one login off, every rule included. `update-person` runs it for the
+ * linked login of someone who leaves, so neither half can be forgotten.
+ */
+export async function applyMemberDeactivation(
+  tx: Tx,
+  ctx: CommandContext,
+  envelope: CommandEnvelope,
+  principalId: string,
+): Promise<MembershipRow> {
+  const actor = await beginMemberAdministration(tx, ctx);
+
+  // Ordered ahead of the last-director count so the lone admin who clicks their
+  // own row is told what they actually did, not that a rule about other
+  // people was violated.
+  if (principalId === ctx.principalId) {
+    throw new CommandError(422, "SELF_DEACTIVATION", { principalId });
+  }
+
+  const before = await loadMembership(tx, ctx, principalId);
+  assertMayManage(actor, { role: before.role, branchScope: branchScopeOf(before) });
+  if (before.deactivatedAt !== null) {
+    throw new CommandError(409, "INVALID_STATE_TRANSITION", {
+      from: "DEACTIVATED",
+      to: "DEACTIVATED",
+    });
+  }
+  /*
+   * A backstop rather than a live path today: no tenant command touches a
+   * DIRECTOR (`assertMayManage`). It stays because the day this command gains
+   * a caller who is not a tenant — a vendor support path, the AI principal of
+   * §7 — that rule stops covering the invariant and this one has to.
+   */
+  if (before.role === "DIRECTOR") {
+    await assertAnotherActiveDirectorRemains(tx, ctx, principalId);
+  }
+
+  const deactivatedAt = new Date();
+  const after = await bumpMembership(tx, ctx, principalId, { deactivatedAt });
+  // Both doors: the membership stops authorizing, the credential stops
+  // logging in. Neither alone is revocation.
+  await tx
+    .update(credentials)
+    .set({ disabledAt: deactivatedAt })
+    .where(
+      and(
+        eq(credentials.workspaceId, ctx.workspaceId),
+        eq(credentials.principalId, principalId),
+      ),
+    );
+  await revokeSessions(tx, ctx, principalId);
+
+  await appendAuditEvent(tx, ctx, envelope, {
+    eventType: "member.deactivated",
+    entityType: "membership",
+    entityId: principalId,
+    beforeState: { status: "ACTIVE", role: before.role },
+    afterState: { status: "DEACTIVATED", role: after.role },
+    changedFields: ["deactivatedAt"],
+  });
+
+  return after;
+}
+
 registerCommand<DeactivateMemberPayload>({
   name: "deactivate-member",
   version: 1,
@@ -534,57 +598,7 @@ registerCommand<DeactivateMemberPayload>({
   branchAuthorization: { kind: "workspace" },
 
   async execute(tx, ctx, envelope, payload) {
-    const actor = await beginMemberAdministration(tx, ctx);
-
-    // Ordered ahead of the last-director count so the lone admin who clicks their
-    // own row is told what they actually did, not that a rule about other
-    // people was violated.
-    if (payload.principalId === ctx.principalId) {
-      throw new CommandError(422, "SELF_DEACTIVATION", { principalId: payload.principalId });
-    }
-
-    const before = await loadMembership(tx, ctx, payload.principalId);
-    assertMayManage(actor, { role: before.role, branchScope: branchScopeOf(before) });
-    if (before.deactivatedAt !== null) {
-      throw new CommandError(409, "INVALID_STATE_TRANSITION", {
-        from: "DEACTIVATED",
-        to: "DEACTIVATED",
-      });
-    }
-    /*
-     * A backstop rather than a live path today: no tenant command touches a
-     * DIRECTOR (`assertMayManage`). It stays because the day this command gains
-     * a caller who is not a tenant — a vendor support path, the AI principal of
-     * §7 — that rule stops covering the invariant and this one has to.
-     */
-    if (before.role === "DIRECTOR") {
-      await assertAnotherActiveDirectorRemains(tx, ctx, payload.principalId);
-    }
-
-    const deactivatedAt = new Date();
-    const after = await bumpMembership(tx, ctx, payload.principalId, { deactivatedAt });
-    // Both doors: the membership stops authorizing, the credential stops
-    // logging in. Neither alone is revocation.
-    await tx
-      .update(credentials)
-      .set({ disabledAt: deactivatedAt })
-      .where(
-        and(
-          eq(credentials.workspaceId, ctx.workspaceId),
-          eq(credentials.principalId, payload.principalId),
-        ),
-      );
-    await revokeSessions(tx, ctx, payload.principalId);
-
-    await appendAuditEvent(tx, ctx, envelope, {
-      eventType: "member.deactivated",
-      entityType: "membership",
-      entityId: payload.principalId,
-      beforeState: { status: "ACTIVE", role: before.role },
-      afterState: { status: "DEACTIVATED", role: after.role },
-      changedFields: ["deactivatedAt"],
-    });
-
+    const after = await applyMemberDeactivation(tx, ctx, envelope, payload.principalId);
     return { recordId: payload.principalId, rowVersion: after.rowVersion, recordStatus: "DEACTIVATED" };
   },
 });

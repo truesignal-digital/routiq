@@ -96,16 +96,18 @@ describe("EditPersonForm", () => {
     });
   });
 
-  it("warns that a person made inactive still signs in, only when they have a login", async () => {
-    const { user } = open({ ...herve, loginPrincipalId: "99999999-9999-4999-8999-999999999999" });
+  it("warns that a login this member cannot see stays open, only when there is one", async () => {
+    const { client, user } = open({ ...herve, loginPrincipalId: "99999999-9999-4999-8999-999999999999" });
     await pick(user, "Status", "Inactive");
     expect(changes().getByText("Hervé Mbarga will no longer be offered in forms.")).toBeTruthy();
-    expect(changes().getByText("Their login stays open. Deactivate it under App access.")).toBeTruthy();
+    expect(changes().getByText("Their login stays open: you cannot switch it off yourself.")).toBeTruthy();
+    await user.click(save());
+    await waitFor(() => expect(client.seen[0]!.payload).toEqual({ personId: herve.id, active: false }));
 
     cleanup();
     const second = open();
     await pick(second.user, "Status", "Inactive");
-    expect(changes().queryByText(/login stays open/)).toBeNull();
+    expect(changes().queryByText(/login/)).toBeNull();
   });
 
   it("answers a staff number already in use on its own field", async () => {
@@ -161,6 +163,52 @@ describe("EditPersonForm", () => {
         },
         envelope: { expectedVersion: 3 },
       });
+    });
+
+    it("takes the corrected name with it", async () => {
+      const { client, user } = open(withLogin(), { actor: director });
+      await user.type(screen.getByLabelText("Full name"), " Junior");
+      await user.click(save());
+      await waitFor(() => expect(client.seen).toHaveLength(1));
+      expect(client.seen[0]!.payload).toEqual({
+        personId: herve.id,
+        displayName: "Hervé Mbarga Junior",
+        login: { principalId: loginId, displayName: "Hervé Mbarga Junior", expectedVersion: 7 },
+      });
+    });
+
+    it("is switched off when they leave, without moving anywhere", async () => {
+      const { client, user } = open(withLogin(), { actor: director });
+      await pick(user, "Branch", "Yaoundé");
+      await pick(user, "Status", "Inactive");
+      expect(offer()).toBeNull();
+      expect(changes().getByText("Their login is switched off. They can no longer sign in.")).toBeTruthy();
+      await user.click(save());
+      await waitFor(() => expect(client.seen).toHaveLength(1));
+      expect(client.seen[0]!.payload).toEqual({
+        personId: herve.id,
+        branchCode: "YDE",
+        active: false,
+        login: { principalId: loginId, active: false, expectedVersion: 7 },
+      });
+    });
+
+    it("stays off when they come back, and says so", async () => {
+      const { client, user } = open({ ...withLogin({ active: false }), active: false }, { actor: director });
+      await pick(user, "Status", "Active");
+      expect(changes().getByText("Their login stays off. Switch it back on under App access.")).toBeTruthy();
+      await user.click(save());
+      await waitFor(() => expect(client.seen[0]!.payload).toEqual({ personId: herve.id, active: true }));
+    });
+
+    it("keeps its name and stays open when this member may not change it, and says so", async () => {
+      const { client, user } = open(withLogin(), { actor: { ...director, principalId: loginId } });
+      await user.type(screen.getByLabelText("Full name"), " Junior");
+      await pick(user, "Status", "Inactive");
+      expect(changes().getByText(/^Their login keeps the old name: you cannot change it yourself\. Their login stays open/)).toBeTruthy();
+      await user.click(save());
+      await waitFor(() => expect(client.seen).toHaveLength(1));
+      expect(client.seen[0]!.payload).not.toHaveProperty("login");
     });
 
     it("stays when unticked", async () => {

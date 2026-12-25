@@ -237,6 +237,19 @@ describe("EditMemberForm", () => {
       );
     });
 
+    it("takes the corrected name, whatever happens to the branches", async () => {
+      const { client, user } = openLinked();
+      await user.type(screen.getByLabelText("Full name"), " Junior");
+      await user.click(save());
+      await waitFor(() => expect(client.seen).toHaveLength(1));
+      const { name, payload } = client.seen[0]! as { name: string; payload: { displayName: string; login: { displayName: string } } };
+      expect(name).toBe("update-person");
+      expect(payload).toMatchObject({ personId: person.id, login: { principalId: herve.principalId, expectedVersion: 7 } });
+      expect(payload.displayName).toMatch(/ Junior$/);
+      expect(payload.login.displayName).toBe(payload.displayName);
+      expect(payload).not.toHaveProperty("branchCode");
+    });
+
     it("stays when unticked, and only the login is sent", async () => {
       const { client, user } = openLinked();
       await user.click(box("Douala"));

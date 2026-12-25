@@ -29,6 +29,6 @@ Preconditions:
 
 ## Gotchas
 
-- A person on Staff may have no login. Their "usual role" is what they do on the ground; the role that opens pages is on App access.
+- A person on Staff may have no login. Their job (Fonction) is what they do on the ground; the role that opens pages is on App access.
 - The role select shows translated labels, not the role codes; read codes from `GET /v1/members`.
 - The create-branch recipe is not yet driven by a committed flow. Write one in `tools/verify/flows/` the first time you need them, and fix the labels here if they drifted.

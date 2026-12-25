@@ -1,14 +1,11 @@
 import { PASSENGER_WORKSPACE } from "../accounts.js";
 import type { DriveScript } from "../browser.js";
-import { describe, pageNow, readShifts } from "../shifts.js";
 
 /**
- * The app's theme. On a slot where nobody has chosen, the Dashboard proposes
- * the four themes, above the cards and never as one of them, and nothing moves
- * when it loads: Ocean is tried on the whole app, then used, and the card is gone. A reload never paints another theme first. In Company settings each
- * theme is tried, cancelled once, saved, and looked at on the Dashboard, the
- * trucks list and one truck, light and dark; it ends on ROUTIQ, still not asked.
- * Mutates the slot: the theme is chosen for good, so the proposal shows once per seed.
+ * The app's theme, chosen in Company settings and never asked on the Dashboard.
+ * Each theme is tried, cancelled once, saved, and looked at on the Dashboard,
+ * the trucks list and one truck, light and dark; a reload never paints another
+ * theme first. It ends on ROUTIQ. Mutates the slot: the theme is saved.
  * Run: pnpm verify drive flow:company-theme --role director --lang fr  (and --viewport 360x780)
  */
 type Theme = "ROUTIQ" | "OCEAN" | "FOREST" | "PLUM";
@@ -30,7 +27,6 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, nav, apiG
   const picture = (theme: Theme) => page.getByRole("radio", { name: names[theme], exact: true });
   const button = (fr: string, en: string) => page.getByRole("button", { name: t(fr, en), exact: true });
   const vehicle = account.workspace === PASSENGER_WORKSPACE ? "LV-COA-02" : "VH003";
-  const proposal = page.locator("[data-slot=theme-proposal]");
 
   /** The page itself, with its figures: the address alone still shows the page before it. */
   const dashboardDrawn = async () => {
@@ -44,34 +40,12 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, nav, apiG
     await dashboardDrawn();
   };
 
-  // The Dashboard and the settings, whichever way this run starts.
+  const notAsked = async () => expect((await picture("OCEAN").count()) === 0, "the Dashboard does not ask for a theme");
+
   await dashboard();
-  const chosen = await stored();
-  if (chosen === undefined) {
-    await proposal.waitFor();
-    await page.reload();
-    await dashboardDrawn();
-    await page.waitForTimeout(1_000);
-    const moved = describe(await readShifts(page), 0, await pageNow(page));
-    expect(moved.length === 0, `nothing moves as the Dashboard loads with the proposal${moved.map((line) => ` · ${line}`).join("")}`);
-    const outside = await proposal.evaluate(
-      (element) => element.closest("[data-slot='dashboard-board'], [data-card]") === null && element.querySelector("[id^='dashboard-grip']") === null,
-    );
-    expect(outside, "the proposal is outside the cards a person arranges, and has no handle");
-    await shot("proposal", { caption: "Nobody has chosen yet: the Dashboard proposes the four themes" });
-    await picture("OCEAN").check({ force: true });
-    expect((await shown()) === "OCEAN", "a theme picked in the proposal is tried on the whole app");
-    expect((await stored()) === undefined, "trying a theme stores nothing");
-    await page.waitForTimeout(400);
-    await shot("proposal-trying", { caption: "Ocean is tried on the whole app before anyone else sees it" });
-    await button("Utiliser Océan", "Use Ocean").click();
-    await proposal.waitFor({ state: "detached" });
-    expect((await stored()) === "OCEAN", "the choice is stored for the company");
-    await quiet();
-  } else {
-    log(`the company already chose ${chosen}: the proposal needs a fresh slot`);
-    expect((await proposal.count()) === 0, "a company that chose is not asked again");
-  }
+  log(`theme stored before this run: ${(await stored()) ?? "none"}`);
+  await notAsked();
+  await shot("dashboard", { caption: "The Dashboard opens on the figures, with no theme to choose" });
 
   const settings = async (theme: Theme) => {
     await nav("/more/company");
@@ -130,7 +104,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, nav, apiG
     await save(theme);
     const name = theme.toLowerCase();
     await dashboard();
-    expect((await proposal.count()) === 0, "the Dashboard does not ask again");
+    await notAsked();
     await page.locator("[data-slot='toast']").first().waitFor({ state: "detached" });
     await shot(`${name}-dashboard`, { caption: `The Dashboard in ${names[theme]}` });
     await dark(true);

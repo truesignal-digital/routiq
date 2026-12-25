@@ -270,6 +270,8 @@ const costLineFields = {
   amountMinor: z.number().int(),
   currency: z.string().length(3),
   economicDate: z.iso.date(),
+  /** The entry's receipts, empty for a reader who may not open them. */
+  files: z.array(recordArtifact).optional(),
 };
 
 /**

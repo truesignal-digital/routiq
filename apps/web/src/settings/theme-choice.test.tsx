@@ -13,7 +13,6 @@ import { useCompanyTheme } from "../shell/company-theme.js";
 import { companySettings } from "../test/company.js";
 import { fakeClient } from "../test/form-harness.js";
 import { CompanyThemePicker } from "./CompanyThemePicker.js";
-import { ThemeProposal } from "./ThemeProposal.js";
 import { useCompanySettings } from "./useCompanySettings.js";
 
 const identity = { username: "awa", workspaceSlug: "ngwa" };
@@ -21,20 +20,19 @@ const shown = () => document.documentElement.dataset.theme;
 let settings: CompanySettingsResponse;
 let me: MeResponse;
 
-function Shell({ client, page }: { client: CommandClient; page: "settings" | "dashboard" }) {
+function Shell({ client, page }: { client: CommandClient; page: "settings" | "other" }) {
   const { data } = useMe();
   const read = useCompanySettings();
   useCompanyTheme(data);
   return (
     <MeCtx.Provider value={data}>
       {data !== undefined && <p>signed in</p>}
-      {page === "dashboard" && <ThemeProposal client={client} />}
       {page === "settings" && read.data !== undefined && <CompanyThemePicker settings={read.data} client={client} />}
     </MeCtx.Provider>
   );
 }
 
-function open(page: "settings" | "dashboard", client: CommandClient) {
+function open(page: "settings" | "other", client: CommandClient) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <Shell client={client} page={page} />
@@ -63,6 +61,13 @@ afterEach(() => {
 });
 
 describe("CompanyThemePicker", () => {
+  it("shows ROUTIQ chosen for a company that never picked a theme", async () => {
+    as("DIRECTOR");
+    open("settings", fakeClient());
+    expect(((await picture("ROUTIQ")) as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("shows the four themes with the company's own chosen, and nothing to save yet", async () => {
     as("DIRECTOR", "OCEAN");
     open("settings", fakeClient());
@@ -132,60 +137,14 @@ describe("CompanyThemePicker", () => {
     as("DIRECTOR", "OCEAN");
     const { rerender } = render(<p />);
     const queries = new QueryClient();
-    const at = (page: "settings" | "dashboard") => (
+    const at = (page: "settings" | "other") => (
       <QueryClientProvider client={queries}>
         <Shell client={fakeClient()} page={page} />
       </QueryClientProvider>
     );
     rerender(at("settings"));
     await userEvent.click(await picture("Plum"));
-    rerender(at("dashboard"));
+    rerender(at("other"));
     expect(shown()).toBe("OCEAN");
-  });
-});
-
-describe("ThemeProposal", () => {
-  it.each(["DIRECTOR", "ADMIN"] as const)("asks the %s of a company that never chose", async (role) => {
-    as(role);
-    open("dashboard", fakeClient());
-    expect(await screen.findByRole("heading", { name: "Choose the look of your app" })).toBeTruthy();
-    expect(screen.getAllByRole("button").map((each) => each.textContent)).toEqual(["Keep ROUTIQ"]);
-  });
-
-  it.each([
-    ["FINANCE", undefined],
-    ["DRIVER", undefined],
-    ["DIRECTOR", "ROUTIQ"],
-    ["ADMIN", "PLUM"],
-  ] as const)("does not ask the %s when the theme is %s", async (role, theme) => {
-    as(role, theme);
-    open("dashboard", fakeClient());
-    await screen.findByText("signed in");
-    expect(screen.queryByRole("heading")).toBeNull();
-  });
-
-  it("stores ROUTIQ when it is kept, and never asks again", async () => {
-    as("DIRECTOR");
-    const client = fakeClient();
-    open("dashboard", client);
-    const keep = await screen.findByRole("button", { name: "Keep ROUTIQ" });
-    await waitFor(() => expect(keep).toHaveProperty("disabled", false));
-    me = { ...me, companyTheme: "ROUTIQ" };
-    await userEvent.click(keep);
-    await waitFor(() => expect(screen.queryByRole("heading")).toBeNull());
-    expect(client.seen[0]).toMatchObject({ payload: { theme: "ROUTIQ" }, envelope: { expectedVersion: 7 } });
-  });
-
-  it("tries a theme on the whole app, then stores it", async () => {
-    as("ADMIN");
-    const client = fakeClient();
-    open("dashboard", client);
-    await userEvent.click(await picture("Forest"));
-    expect(shown()).toBe("FOREST");
-    me = { ...me, companyTheme: "FOREST" };
-    await userEvent.click(button("Use Forest"));
-    await waitFor(() => expect(screen.queryByRole("heading")).toBeNull());
-    expect(client.seen[0]).toMatchObject({ payload: { theme: "FOREST" } });
-    expect(shown()).toBe("FOREST");
   });
 });

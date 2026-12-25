@@ -983,7 +983,7 @@ describe("MaintenanceScreen — commands", () => {
     await waitFor(() => expect(mocks.submit).toHaveBeenCalled());
     expect(mocks.submit.mock.calls[0]?.[0]).toMatchObject({
       name: "complete-work-order",
-      version: 3,
+      version: 4,
     });
     expect(submittedPayload()).toMatchObject({
       workOrderId: WORK_ORDER_ID,

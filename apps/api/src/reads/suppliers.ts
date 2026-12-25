@@ -8,7 +8,7 @@ import {
   type ListSort,
   type SupplierSpendRow,
 } from "@routiq/contracts";
-import { and, eq, gte, inArray, lt, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { RequireAuth } from "../auth/plugin.js";
 import { normalizePartyName } from "../commands/suppliers.js";
@@ -22,8 +22,10 @@ import {
   keysetOrderBy,
   type KeysetColumn,
 } from "./cursor.js";
+import { addDays } from "./business-date.js";
 import { defineRead, ENTRIES_GATE } from "./define-read.js";
 import { ordinaryEntrySql } from "./entry-kind.js";
+import { within } from "./finance-overview.js";
 import { monthBounds } from "./finance.js";
 import { readableEntrySql } from "./money-scope.js";
 import { invalidRequest } from "./read-gate.js";
@@ -133,7 +135,7 @@ export function registerSupplierReadRoutes(app: FastifyInstance, db: Db, require
   /**
    * Spend per supplier for a month (#754). The ledger's own rule: expenses in a
    * ledger status (posted, and cancelled originals whose cancellation rows
-   * carry the negative amount), dated in the month, in the workspace currency,
+   * carry the negative amount), counted in the month (`within`), in the workspace currency,
    * inside the caller's branch and money scope (`readableEntrySql`, so a driver
    * sees only the expenses they recorded). Grouped by the supplier the entry
    * names by id; entries naming none form the last row.
@@ -174,8 +176,7 @@ export function registerSupplierReadRoutes(app: FastifyInstance, db: Db, require
               eq(financialEntries.direction, "EXPENSE"),
               inArray(financialEntries.status, [...ledgerEntryStatuses]),
               eq(financialEntries.currency, currency),
-              gte(financialEntries.economicDate, from),
-              lt(financialEntries.economicDate, to),
+              within({ from, to: addDays(to, -1) }),
             ),
           )
           .groupBy(financialEntries.partyId);

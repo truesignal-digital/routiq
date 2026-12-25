@@ -397,12 +397,13 @@
         "empty": "Aucun véhicule n'a d'argent enregistré ce mois-ci.",
         "trips": "{count, plural, one {# activité clôturée} other {# activités clôturées}}",
         "tripsKm": "{count, plural, one {# activité clôturée} other {# activités clôturées}} · {km, number} km",
+        "kmFromReadings": "{km, number} km d’après les relevés",
         "more": "{count, plural, one {# autre véhicule} other {# autres véhicules}}",
         "basis": "Recettes moins dépenses enregistrées sur le véhicule. Un véhicule sans rien d'enregistré ce mois-ci n'est pas dans la liste.",
         "seeAll": "Voir tous les véhicules"
       },
       "km": {
-        "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# véhicule} other {# véhicules}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucune activité terminée} one {# activité n’a pas de km} other {# activités n’ont pas de km}}.",
+        "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# véhicule} other {# véhicules}} sur {total, number} : {missing, plural, =0 {les autres n’ont ni relevé de km ni activité terminée} one {# activité n’a pas de km} other {# activités n’ont pas de km}}.",
         "cost": "Ce mois-ci, chaque km a coûté {amount} : {spent} dépensés pour {km, number} km.",
         "costInfo": "L’argent dépensé pour les véhicules divisé par leurs km. Le calcul compte {count, plural, one {le # véhicule} other {les # véhicules}} dont les km et les dépenses sont connus. Les km viennent des relevés de compteur, ou des activités quand il n’y en a pas."
       },
@@ -832,6 +833,8 @@
         "otherLabel": "Précisez le motif",
         "otherPlaceholder": "Que s'est-il passé ?",
         "description": "L'écriture reste dans la liste, marquée Annulée. Une ligne d'annulation retire son montant des totaux.",
+        "lateMonthHint": "Mois clôturé : {month}. L'annulation comptera en {postedIn}.",
+        "lockedMonthHint": "Mois clôturé : {month}. La Direction doit rouvrir ce mois dans « Mois comptables » avant d'annuler cette écriture.",
         "recordAgainTitle": "Écriture annulée",
         "recordAgainBody": "Enregistrez-la à nouveau avec les bons détails. Le formulaire s'ouvre rempli à partir de l'écriture annulée.",
         "recordAgain": "Enregistrer à nouveau",
@@ -1030,7 +1033,9 @@
     },
     "whoPaid": {
       "question": "Qui a payé ?",
-      "cashGiven": "Argent reçu",
+      "cashGiven": "Combien la caisse vous a remis ?",
+      "cashMissing": "Écrivez combien la caisse vous a remis.",
+      "paidGarage": "Quel garage ?",
       "person": "Qui a avancé l'argent ?",
       "me": "Moi ({name})",
       "payee": "Qui attend d'être payé ?",
@@ -1073,16 +1078,27 @@
         "about": "Pour",
         "since": "Depuis",
         "cost": "Coût",
-        "paid": "Déjà réglé",
+        "paid": "Déjà versé",
         "left": "Reste",
         "vehicle": "Véhicule",
         "workOrder": "Ordre de travail"
       },
       "kinds": {
-        "GIVE": "À remettre",
+        "GIVE": "À remettre au personnel",
+        "TAKE_BACK": "À récupérer auprès du personnel",
+        "PAY": "À payer aux garages"
+      },
+      "badges": {
+        "GIVE": "À lui remettre",
         "TAKE_BACK": "À récupérer",
         "PAY": "À payer"
       },
+      "action": {
+        "GIVE": "Remettre {amount}",
+        "TAKE_BACK": "Récupérer {amount}",
+        "PAY": "Payer {amount}"
+      },
+      "sum": "Coût {cost} · déjà versé {paid}",
       "counted": "{count, plural, one {# réparation} other {# réparations}}",
       "sentence": {
         "GIVE": "{named, select, yes {Remettre {amount} à {name}} other {Remettre {amount}}}",
@@ -1273,8 +1289,8 @@
     "filters": {
       "status": "Statut",
       "asset": "Véhicule",
-      "from": "Du",
-      "to": "Au",
+      "from": "Du (date)",
+      "to": "Au (date)",
       "gaps": "Données manquantes",
       "gapOptions": {
         "COMPLETE_WITH_EXCEPTIONS": "Il manque quelque chose",
@@ -1445,7 +1461,7 @@
     "registerPerson": {
       "nameLabel": "Nom complet",
       "namePlaceholder": "Ex. Amadou Bello",
-      "roleLabel": "Rôle habituel",
+      "roleLabel": "Fonction",
       "rolePlaceholder": "Choisir un rôle",
       "phoneLabel": "Téléphone",
       "phonePlaceholder": "6 XX XX XX XX"
@@ -1916,6 +1932,14 @@
       "addLine": "Ajouter un autre coût",
       "problemFixed": "Le problème est-il réglé ?",
       "summaryHint": "Facultatif, pour la personne qui vérifiera.",
+      "missing": {
+        "answer": "Choisissez une réponse pour le coût.",
+        "amount": "Écrivez combien a coûté la réparation.",
+        "category": "Choisissez une catégorie pour le coût.",
+        "whoPaid": "Dites qui a payé.",
+        "cashGiven": "Écrivez combien la caisse vous a remis.",
+        "upload": "Attendez la fin de l'envoi de la photo."
+      },
       "stillOpen": "Encore ouvert sur ce véhicule : {orders}."
     },
     "detail": {
@@ -2800,7 +2824,7 @@
     "columns": {
       "displayName": "Nom",
       "personCode": "Matricule",
-      "defaultRole": "Rôle habituel",
+      "defaultRole": "Fonction",
       "active": "Statut",
       "login": "Accès à l'application",
       "phone": "Téléphone"
@@ -2829,7 +2853,7 @@
     "noMatch": "Aucune personne ne correspond.",
     "active": "Actif",
     "hasLogin": "Avec identifiant",
-    "noRole": "Aucun rôle habituel",
+    "noRole": "Fonction non renseignée",
     "exportFile": "equipe",
     "conflictBody": "Quelqu'un a modifié cette personne pendant votre saisie. Rechargez la liste et reprenez.",
     "tabs": {
@@ -2840,7 +2864,10 @@
     "changes": {
       "active": "Le nom de {name} sera de nouveau proposé dans les formulaires.",
       "inactive": "Le nom de {name} ne sera plus proposé dans les formulaires.",
-      "stillSignsIn": "Son identifiant reste ouvert. Désactivez-le dans Accès à l'application."
+      "loginKeepsName": "Son identifiant garde l'ancien nom : vous ne pouvez pas le changer vous-même.",
+      "loginOff": "Son identifiant est désactivé : cette personne ne peut plus se connecter.",
+      "loginStaysOff": "Son identifiant reste désactivé. Réactivez-le dans Accès à l'application.",
+      "stillSignsIn": "Son identifiant reste ouvert : vous ne pouvez pas le désactiver vous-même."
     }
   },
   "users": {
@@ -2974,8 +3001,8 @@
       "cancel": "Annuler"
     },
     "actions": {
-      "deactivateHint": "Aucune nouvelle opération ne pourra viser « {name} ». Les enregistrements existants et l'historique sont conservés.",
-      "reactivateHint": "« {name} » pourra de nouveau recevoir des opérations.",
+      "deactivateHint": "Vous ne pourrez plus choisir {name} pour un nouvel enregistrement. Ce qui est déjà enregistré reste.",
+      "reactivateHint": "Vous pourrez de nouveau choisir {name} pour un nouvel enregistrement.",
       "conflictTitle": "Cette agence a changé",
       "conflictBody": "Quelqu'un a modifié cette agence pendant votre saisie. Rechargez la liste et reprenez.",
       "reload": "Recharger"
@@ -3068,17 +3095,17 @@
       "member-director-appointed": "{who} a nommé cette personne à la direction",
       "document-added": "{who} a ajouté un document{has, select, yes { : {what}} other {}}",
       "document-renewed": "{who} a renouvelé un document{has, select, yes { : {what}} other {}}",
-      "financial_entry-submitted": "{who} {direction, select, REVENUE {a envoyé une recette pour approbation} other {a envoyé une dépense pour approbation}}{has, select, yes { : {what}} other {}}",
-      "financial_entry-posted": "{who} {direction, select, REVENUE {a enregistré une recette} other {a enregistré une dépense}}{has, select, yes { : {what}} other {}}",
-      "financial_entry-approved": "{who} {direction, select, REVENUE {a approuvé la recette} other {a approuvé la dépense}}",
-      "financial_entry-rejected": "{who} {direction, select, REVENUE {a rejeté la recette} other {a rejeté la dépense}}",
+      "financial_entry-submitted": "{who} {direction, select, REVENUE {a envoyé une recette pour approbation{hasAmount, select, yes { : {amount}} other {}}{has, select, yes { pour {what}} other {}}} other {a demandé{hasAmount, select, yes { {amount}} other { une dépense}}{has, select, yes { pour {what}} other {}}{paid, select, self {, déjà payés de son argent} person {, déjà payés par {payer}} owed {, à payer à {payer}} other {}}}}",
+      "financial_entry-posted": "{who} {direction, select, REVENUE {a enregistré une recette{hasAmount, select, yes { de {amount}} other {}}{has, select, yes { pour {what}} other {}}} other {a enregistré une dépense{hasAmount, select, yes { de {amount}} other {}}{has, select, yes { pour {what}} other {}}{paid, select, self {, payée de son argent} person {, payée par {payer}} desk {, payée par la caisse} owed {, à payer à {payer}} unpaid {, à payer} other {}}}}",
+      "financial_entry-approved": "{who} {direction, select, REVENUE {a approuvé la recette} other {a approuvé la dépense}}{hasAmount, select, yes { de {amount}} other {}}",
+      "financial_entry-rejected": "{who} {direction, select, REVENUE {a rejeté la recette} other {a rejeté la dépense}}{hasAmount, select, yes { de {amount}} other {}}",
       "financial_entry-updated": "{who} {direction, select, REVENUE {a modifié la recette} other {a modifié la dépense}}",
-      "financial_entry-reversed": "{who} {direction, select, REVENUE {a annulé la recette} other {a annulé la dépense}}",
-      "financial_entry-reversal_posted": "{who} {direction, select, REVENUE {a annulé la recette} other {a annulé la dépense}}",
+      "financial_entry-reversed": "{who} {direction, select, REVENUE {a annulé la recette} other {a annulé la dépense}}{hasAmount, select, yes { de {amount}} other {}}",
+      "financial_entry-reversal_posted": "{who} {direction, select, REVENUE {a annulé la recette} other {a annulé la dépense}}{hasAmount, select, yes { de {amount}} other {}}",
       "financial_entry-evidence_attached": "{who} {count, plural, one {a joint un reçu} other {a joint # fichiers}}",
       "expense_settlement-recorded": "{who} a indiqué qui a payé",
-      "payment-recorded": "{who} a enregistré un paiement",
-      "payment-cancelled": "{who} a annulé un paiement",
+      "payment-recorded": "{who} {way, select, IN {a reçu {amount}{hasParty, select, yes { de {party}} other {}}} other {a remis {amount}{hasParty, select, yes { à {party}} other {}}}}{rest, select, some {, reste {left}} none {, il ne reste rien} other {}}",
+      "payment-cancelled": "{who} {way, select, IN {a annulé le paiement de {amount}{hasParty, select, yes { reçu de {party}} other {}}} other {a annulé le paiement de {amount}{hasParty, select, yes { à {party}} other {}}}}",
       "posting_period-locked": "{who} a clôturé le mois",
       "posting_period-reopened": "{who} a rouvert le mois",
       "approval-threshold-updated": "{who} a changé un montant d'approbation",
@@ -3218,7 +3245,7 @@
       "personCode": "matricule",
       "displayName": "nom",
       "phone": "téléphone",
-      "defaultRole": "rôle habituel",
+      "defaultRole": "fonction",
       "role": "rôle",
       "entryNumber": "numéro d'écriture",
       "direction": "sens",
@@ -3266,6 +3293,9 @@
       "estimateStatus": "statut d'estimation",
       "paymentMethod": "moyen de paiement",
       "paymentReference": "référence de paiement",
+      "method": "moyen de paiement",
+      "reference": "référence de paiement",
+      "paidOn": "date du paiement",
       "sourceReference": "référence source",
       "approvalNote": "note d'approbation",
       "reversesEntryId": "écriture annulée",
@@ -3403,6 +3433,24 @@
       "CLOSED": "Clôturé"
     },
     "offRoad": "À l'arrêt",
+    "waitsApproval": "à approuver",
+    "recordedOn": "enregistré le {date}",
+    "people": {
+      "began": "{began, select, reported {Signalé} planned {Planifié} other {Enregistré}} par {by}{how, select, repaired {, {same, select, yes {qui l'a réparé} other {réparé par {handler}}}} inHand {, {same, select, yes {qui s'en occupe} other {pris en charge par {handler}}}} refused {, rejeté par {handler}} cancelled {, annulé par {handler}} dismissed {, classé par {handler}} other {}}",
+      "handled": "{how, select, repaired {Réparé par {handler}} refused {Rejeté par {handler}} cancelled {Annulé par {handler}} dismissed {Classé par {handler}} other {Pris en charge par {handler}}}",
+      "approvedBy": "Approuvé par {handler}",
+      "by": "par {handler}"
+    },
+    "payer": {
+      "CASH_DESK": "payés par la caisse",
+      "PERSON": "payés par {name}{left, select, some {, à rembourser} none {, remboursés} other {}}",
+      "NOT_PAID": "{left, select, none {payés à {name}} other {à payer à {name}}}",
+      "unpaid": "pas encore payés",
+      "now": {
+        "PERSON": "{settled, select, yes {Remboursé} other {À rembourser}}",
+        "NOT_PAID": "{settled, select, yes {Tout est payé} other {Pas encore payé}}"
+      }
+    },
     "ofWhichToApprove": "dont {amount} à approuver",
     "stock": {
       "pieces": "{quantity, number} × {item}",
@@ -3761,10 +3809,7 @@
     "set-company-theme": {
       "label": "Choisir le thème",
       "submit": "Enregistrer le thème",
-      "submitting": "Enregistrement du thème…",
-      "keep": {
-        "label": "Garder ROUTIQ"
-      }
+      "submitting": "Enregistrement du thème…"
     },
     "remove-company-logo": {
       "label": "Retirer le logo",
@@ -4614,6 +4659,7 @@
       },
       "loading": "Chargement de l'historique…",
       "loadFailed": "Impossible de charger l'historique.",
+      "someMoneyHidden": "Votre rôle ne voit pas toutes les dépenses de ce véhicule.",
       "empty": "Tout ce qui arrive à ce véhicule sera ici.",
       "loadMore": "Charger plus"
     },
@@ -4877,11 +4923,6 @@
         "OCEAN": "Océan",
         "FOREST": "Forêt",
         "PLUM": "Prune"
-      },
-      "proposal": {
-        "title": "Choisissez le thème de votre application",
-        "body": "Il s'applique à tous les membres. Vous pourrez le changer dans les paramètres de l'entreprise.",
-        "use": "Utiliser {theme}"
       }
     },
     "categories": {
@@ -5162,6 +5203,8 @@
       "toApprove": "{count, plural, one {# dépense à approuver} other {# dépenses à approuver}}",
       "oneDetail": "{amount} · attend depuis le {since}",
       "oneDetailPaidTo": "{amount} · {paidTo} · attend depuis le {since}",
+      "oneDetailDated": "{amount} · datée du {dated} · saisie le {since}",
+      "oneDetailPaidToDated": "{amount} · {paidTo} · datée du {dated} · saisie le {since}",
       "toApproveDetail": "{amount} · la plus ancienne attend depuis le {since}",
       "waitsFor": "Attend {who}",
       "waitsForNobody": "Personne ne peut encore l’approuver",
@@ -5359,7 +5402,7 @@
       "noMissingReceipts": "Tous vos reçus sont là.",
       "entries": "Mes écritures",
       "otherEntries": "Mes autres écritures",
-      "noEntries": "Vous n’avez encore rien enregistré.",
+      "noEntries": "Vous n’avez encore enregistré aucune dépense ni recette.",
       "refused": "Mes écritures rejetées",
       "refusedLate": "{count, plural, one {# de vos écritures a été rejetée.} other {# de vos écritures ont été rejetées.}}",
       "seeRefused": "Voir",

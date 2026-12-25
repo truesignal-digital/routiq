@@ -90,6 +90,14 @@ const settlementFields = /* @__PURE__ */ (() => ({
   waitingMinor: amount,
   /** Money out less money in since, cancellations included. */
   paidMinor: moneyMinor,
+  /** Everything handed over so far: the cash given before the work, then `paidMinor`. */
+  paidOutMinor: moneyMinor,
+  /**
+   * The cost `paidOutMinor` is held against, so the two differ by exactly what
+   * is owed. It is the approved cost, except that cash already spent on a
+   * refused or cancelled line stays spent. Says nothing while a cost waits.
+   */
+  settledCostMinor: moneyMinor,
   /** When somebody said who paid. */
   since: z.iso.datetime(),
   /** The caller is the person concerned, so somebody else confirms. */

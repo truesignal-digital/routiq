@@ -273,6 +273,36 @@ describe("paying for a repair", () => {
       expect(free.status).toBe(200);
     });
 
+    it("already paid, the garage may still be named: it goes on the expense and owes nothing", async () => {
+      for (const [payee, name] of [
+        [{ supplierId: garageId }, "Garage Akwa"],
+        [{ counterpartyName: "Garage Bonanjo" }, "Garage Bonanjo"],
+      ] as const) {
+        const workOrderId = await openWorkOrder();
+        const line = costLine(35_000);
+        await api.ok(
+          herve.token,
+          "complete-work-order",
+          {
+            workOrderId,
+            costOutcome: "LINES",
+            costLines: [line],
+            settlement: { paidBy: "CASH_DESK", cashGivenMinor: 35_000 },
+            ...payee,
+          },
+          { expectedVersion: 1 },
+          4,
+        );
+        const [entry] = await db.select().from(financialEntries).where(eq(financialEntries.id, line.entryId));
+        expect(entry).toMatchObject({
+          counterpartyName: name,
+          partyId: "supplierId" in payee ? garageId : null,
+          paymentMethod: "CASH",
+        });
+        expect(await state(entry!.settlementId!)).toMatchObject({ party: { kind: "PERSON" }, owed: null });
+      }
+    });
+
     it("version 2 still closes a repair and says nothing about who paid", async () => {
       const workOrderId = await openWorkOrder();
       const line = { ...costLine(35_000), paymentMethod: "MOMO" };
@@ -369,8 +399,36 @@ describe("paying for a repair", () => {
     it("takes back the cash that was not spent", async () => {
       const { settlementId } = await finish({ paidBy: "CASH_DESK", cashGivenMinor: 40_000 });
       expect((await pay(clarisse, settlementId, 5_000)).body.error?.code).toBe("PAYMENT_WRONG_DIRECTION");
-      expect((await pay(clarisse, settlementId, 5_000, { direction: "IN" })).status).toBe(200);
-      expect(await state(settlementId)).toMatchObject({ owed: null, paidMinor: -5_000 });
+      expect((await pay(clarisse, settlementId, 2_000, { direction: "IN" })).status).toBe(200);
+      expect(await state(settlementId)).toMatchObject({
+        settledCostMinor: 35_000,
+        paidOutMinor: 38_000,
+        owed: { kind: "TAKE_BACK", amountMinor: 3_000 },
+      });
+      expect((await pay(clarisse, settlementId, 3_000, { direction: "IN" })).status).toBe(200);
+      expect(await state(settlementId)).toMatchObject({ owed: null, paidMinor: -5_000, paidOutMinor: 35_000 });
+    });
+
+    it.each([
+      [{ paidBy: "PERSON" }, 0, "GIVE", 35_000],
+      [{ paidBy: "NOT_PAID" }, 0, "PAY", 35_000],
+      [{ paidBy: "CASH_DESK", cashGivenMinor: 40_000 }, 40_000, "TAKE_BACK", 5_000],
+      [{ paidBy: "CASH_DESK", cashGivenMinor: 20_000 }, 20_000, "GIVE", 15_000],
+    ] as const)("%j: cost, money handed over and what is left add up", async (answer, paidOutMinor, kind, amountMinor) => {
+      const { settlementId } = await finish(answer);
+      const row = (await owedList(nadege)).items.find((item) => item.settlementId === settlementId);
+      expect(row).toMatchObject({ settledCostMinor: 35_000, paidOutMinor, owed: { kind, amountMinor } });
+    });
+
+    it("cash beyond a cancelled cost still adds up: what was spent stays spent", async () => {
+      const { settlementId, entryIds } = await finish({ paidBy: "CASH_DESK", cashGivenMinor: 40_000 });
+      expect((await cancelEntry(entryIds[0]!)).status).toBe(200);
+      expect(await state(settlementId)).toMatchObject({
+        costMinor: 0,
+        settledCostMinor: 35_000,
+        paidOutMinor: 40_000,
+        owed: { kind: "TAKE_BACK", amountMinor: 5_000 },
+      });
     });
 
     it("two payments at the same moment: one passes", async () => {

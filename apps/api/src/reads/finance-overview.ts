@@ -28,6 +28,7 @@ import {
   categories,
   financialEntries,
   financialPostings,
+  postingPeriods,
   workspaces,
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
@@ -109,9 +110,32 @@ export function overviewSeriesMonths(today: string): string[] {
   );
 }
 
-/** The entry's economic date inside `window`. */
+/**
+ * The entries a period result counts in `window` (ARCHITECTURE.md §3.4): by
+ * their own date, except one that came after its month was closed. That one
+ * counts from the first day of the month it was posted in, so a closed month's
+ * figures never move.
+ */
 export const within = (window: DateWindow): SQL =>
-  and(gte(financialEntries.economicDate, window.from), lte(financialEntries.economicDate, window.to))!;
+  or(
+    and(
+      eq(financialEntries.isLatePosting, false),
+      gte(financialEntries.economicDate, window.from),
+      lte(financialEntries.economicDate, window.to),
+    ),
+    and(
+      eq(financialEntries.isLatePosting, true),
+      sql`${financialEntries.postingPeriodId} in (
+        select p.id from ${postingPeriods} p
+        where p.period_code || '-01' between ${window.from} and ${window.to}
+      )`,
+    ),
+  )!;
+
+/** The month a period result counts an entry in: `within`'s rule, as a value. */
+const countedMonth = sql<string>`case when ${financialEntries.isLatePosting}
+  then (select p.period_code from ${postingPeriods} p where p.id = ${financialEntries.postingPeriodId})
+  else to_char(${financialEntries.economicDate}, 'YYYY-MM') end`;
 
 export const entryJoin = and(
   eq(financialEntries.workspaceId, financialPostings.workspaceId),
@@ -268,7 +292,7 @@ async function loadOverview(
 
   const seriesRows = await tx
     .select({
-      periodCode: sql<string>`to_char(${financialEntries.economicDate}, 'YYYY-MM')`,
+      periodCode: countedMonth,
       direction: financialEntries.direction,
       amountMinor: sql<string>`sum(${financialPostings.amountMinor})::text`,
     })

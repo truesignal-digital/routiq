@@ -47,6 +47,11 @@ const ids = {
   // The two driver logins' own Person records, linked to them (#569).
   saliPerson: demoId("person:sali"),
   patricePerson: demoId("person:patrice"),
+  borisPerson: demoId("person:boris"),
+  hervePerson: demoId("person:herve"),
+  nadegePerson: demoId("person:nadege"),
+  amadouPerson: demoId("person:amadou"),
+  clarissePerson: demoId("person:clarisse"),
   vh001Insurance: demoId("entry:VH001:insurance"),
   vh001: demoId("asset:VH001"),
   vh003: demoId("asset:VH003"),
@@ -706,6 +711,29 @@ async function seedTransportsNgwa() {
     linkPersonLogin(boris, "link-person-login:patrice", ids.patricePerson, patrice.principalId),
   ]);
 
+  // The workshop and the office are staff too: People lists everyone who works
+  // here, and a mechanic by job holds the Technician role (ADR-0010). Émilienne is
+  // missing because no member may link a Director's login.
+  const office = [
+    { key: "boris", personId: ids.borisPerson, displayName: "Boris", code: branchCode, job: "OTHER" },
+    { key: "herve", personId: ids.hervePerson, displayName: "Hervé Mbarga", code: branchCode, job: "MECHANIC" },
+    { key: "nadege", personId: ids.nadegePerson, displayName: "Nadège Fotso", code: branchCode, job: "CLERK" },
+    { key: "clarisse", personId: ids.clarissePerson, displayName: "Clarisse Ewane", code: branchCode, job: "CLERK" },
+    { key: "amadou", personId: ids.amadouPerson, displayName: "Amadou Bello", code: yaoundeBranch.code, job: "OTHER" },
+  ] as const;
+  await Promise.all(
+    office.map(async ({ key, personId, displayName, code, job }, index) => {
+      await runCommand(boris, `register-person:${key}`, {
+        personId,
+        displayName,
+        personCode: `STF${String(index + 1).padStart(3, "0")}`,
+        branchCode: code,
+        defaultRole: job,
+      });
+      await linkPersonLogin(emilienne, `link-person-login:${key}`, personId, (await actor(ids[key])).principalId);
+    }),
+  );
+
   const garoua = await runCommand(boris, "record-haulage-job-sheet:douala-garoua", {
     activityId: ids.garouaJourney,
     close: true,
@@ -830,7 +858,7 @@ async function seedTransportsNgwa() {
       runCommand(
         emilienne,
         `approve-entry:${entryId}`,
-        { entryId, note: "Approved during deterministic demo seed" },
+        { entryId, note: "Delivery note checked" },
         { expectedVersion: 1 },
       ),
     ),
@@ -871,7 +899,7 @@ async function seedTransportsNgwa() {
     {
       activityId: ids.bafoussamJourney,
       endedAt: "2026-07-21T12:15:00Z",
-      note: "Closed with intentionally incomplete demo data",
+      note: "Fuel receipt still to come",
     },
     { expectedVersion: 1 },
   );

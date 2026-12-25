@@ -96,7 +96,7 @@ async function asDriver(ctx: DriveContext): Promise<void> {
   await settle(ctx);
   await shot("mark-form", {
     caption: "The form says the vehicle is off the road as soon as it is saved",
-    highlight: dialog.getByText(t("à l'arrêt dès l'enregistrement", "off the road as soon as you save"), { exact: false }),
+    highlight: dialog.getByText(t("est mis à l'arrêt tout de suite", "goes off the road at once"), { exact: false }),
   });
   await dialog.getByRole("button", { name: markLabel }).click();
   await page.getByText(t("Le camion ne doit pas rouler.", "Marked as not safe to drive.")).first().waitFor();

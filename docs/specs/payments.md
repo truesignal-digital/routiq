@@ -59,6 +59,9 @@ less payments in, cancellations included.
 - `complete-work-order` v3: v2 plus one `settlement` for the whole close,
   required when there are cost lines and refused when there are none. v1 and v2
   keep working and write no settlement. Lines no longer carry `paymentMethod`.
+- `complete-work-order` v4: v3 plus an optional `supplierId` or
+  `counterpartyName`, the garage already paid by the cash desk or a person. Not
+  with `NOT_PAID`, where the settlement names who waits. v3 keeps working.
 - `record-expense` v4: v3 plus an optional `settlement`, allowed only when the
   entry names a work order. The form asks it there and nowhere else. This is the
   garage's bill that arrives after the repair.
@@ -84,19 +87,26 @@ With Stock off, "Our store" is not shown.
 
 ## Screens
 
-- **Finish a repair:** four tiles with icon and word. The amount given starts at
-  the repair's cost. "Our store" opens the existing way to take parts.
+- **Finish a repair:** four tiles with icon and word. The amount given starts
+  empty and is asked for: filling in the cost would answer for the technician.
+  When the cash desk or a person paid, "Which garage?" may be left empty. "Our
+  store" opens the existing way to take parts.
 - **To do:** "Give 35 000 FCFA to Hervé", "Take back 5 000 FCFA from Hervé" (cash
   desk and Finance), "Pay 35 000 FCFA to Garage Akwa" (Finance). Never shown to
   the person concerned. One tap opens the payment dialog, already filled in. The
   cash desk has them first on its first page. The oldest five of each kind have
   their own line, naming the vehicle and the repair; the rest are counted.
 - **Money › To settle:** what is owed to and by people and suppliers, the oldest
-  first, exportable like every list.
+  first, exportable like every list. A row says who gives to whom and adds up on
+  its own, on screen and in the file: cost, already paid out, left. Cash given
+  counts as paid out. A row opens the expense in the side panel, where paying is
+  the main button for whoever may pay.
 - **The expense and the repair:** who paid, what was paid and what is left, with
   each payment. The technician, who has no Money page, sees "The cash desk owes
-  you 35 000 FCFA" on the repair. A reader who cannot pay sees what is left, not
-  an order to pay.
+  you 35 000 FCFA" on the repair, and the total on their first page: what they
+  are owed and what they must give back, never one difference, each opening to
+  its repairs. Nothing owed, no card. A reader who cannot pay sees what is left,
+  not an order to pay.
 
 ## Proof
 

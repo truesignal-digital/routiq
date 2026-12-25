@@ -2,6 +2,7 @@ import type { Page } from "playwright-core";
 import { resolveAccount } from "../accounts.js";
 import { signOutThroughNameMenu, type DriveScript } from "../browser.js";
 import { leaveConfirmation } from "../report-problem.js";
+import { ONE_PIXEL } from "../sign-in.js";
 
 interface WorkOrderRead {
   id: string;
@@ -41,7 +42,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   };
 
   await nav(panelRoute);
-  await page.getByRole("dialog").last().getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
+  await page.getByRole("dialog").last().getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true }).click();
   const close = page.getByRole("dialog").last();
   await close.getByLabel(t("Ce qui a été fait", "What was done")).fill(t("Pneus et feux remplacés", "Tires and lights replaced"));
   await close
@@ -57,11 +58,12 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
     .or(close.getByLabel(t("Montant à ajouter", "Amount to add")))
     .first()
     .fill("35000");
+  await close.locator("input[type=file]").first().setInputFiles({ name: "recu.png", mimeType: "image/png", buffer: ONE_PIXEL });
   const question = close.getByRole("group", { name: t("Qui a payé ?", "Who paid?") });
   await question.scrollIntoViewIfNeeded();
   await settled("who-paid-question", "One question, four answers");
   await question.getByText(t("La caisse", "The cash desk"), { exact: true }).click();
-  const given = close.getByLabel(t("Argent reçu", "Cash I was given"));
+  const given = close.getByLabel(t("Combien la caisse vous a remis ?", "How much cash were you given?"));
   await given.fill("40000");
   await given.press("Tab");
   await close.getByText(money("5 000")).last().scrollIntoViewIfNeeded();
@@ -70,8 +72,9 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await settled("who-paid-not-paid", "The garage waits: its name can stay empty");
   await question.getByText(t("Moi", "Me"), { exact: true }).click();
   await settled("who-paid-me", "Paid from their own pocket: 35 000 owed to them");
-  await close.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
-  await leaveConfirmation({ page, t }, new RegExp(`^${t("Travaux terminés", "Work completed")}`));
+  await close.getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true }).click();
+  await leaveConfirmation({ page, t }, new RegExp(`^${t("Réparation terminée", "Repair finished")}`));
+  await settled("technician-told", "Finished, and what the cash desk now owes them");
   await quiet();
   const costBefore = await cost();
 
@@ -80,6 +83,8 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await owes.waitFor();
   await owes.scrollIntoViewIfNeeded();
   await settled("technician-is-owed", "The repair says what the cash desk owes them");
+  await page.getByRole("dialog").last().getByText(t("Reçu joint", "Receipt attached")).scrollIntoViewIfNeeded();
+  await settled("technician-receipt", "Their receipt stays with the cost of the repair");
 
   await nav("/maintenance");
   await signInAs(page, "cashier");

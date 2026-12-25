@@ -7,6 +7,8 @@ export const ENTRY_ID = "99999999-9999-4999-8999-999999999999";
 /** Hervé paid 35 000 with their own money; nothing was given back yet. */
 export function makeSettlement(over: Partial<SettlementState> = {}): SettlementState {
   return {
+    settledCostMinor: over.costMinor ?? 35_000,
+    paidOutMinor: (over.cashGivenMinor ?? 0) + (over.paidMinor ?? 0),
     settlementId: SETTLEMENT_ID,
     paidBy: "PERSON",
     party: { kind: "PERSON", personId: null, name: "Hervé" },
@@ -28,7 +30,7 @@ export function makeSettlement(over: Partial<SettlementState> = {}): SettlementS
 
 export function makeDetail(over: Partial<OwedDetailResponse> = {}): OwedDetailResponse {
   return {
-    ...makeSettlement(),
+    ...makeSettlement(over),
     asset: { id: "11111111-1111-4111-8111-111111111113", assetCode: "VH003" },
     workOrder: { id: "11111111-1111-4111-8111-111111111114", number: 7, description: "Freins avant" },
     entryId: ENTRY_ID,
@@ -37,6 +39,6 @@ export function makeDetail(over: Partial<OwedDetailResponse> = {}): OwedDetailRe
 }
 
 export function makeOwed(over: Partial<OwedItem> = {}): OwedItem {
-  const { payments: _payments, canCancelPayments: _cancel, ...row } = makeDetail();
+  const { payments: _payments, canCancelPayments: _cancel, ...row } = makeDetail(over);
   return { ...row, owed: { kind: "GIVE", amountMinor: 35_000 }, ...over };
 }

@@ -485,11 +485,15 @@ export function finance(periodCode = "2026-09", overrides: Partial<AssetFinanceR
 }
 
 export function historyItem(overrides: Partial<VehicleHistoryItem> = {}): VehicleHistoryItem {
+  const occurredAt = overrides.occurredAt ?? "2026-09-22T08:00:00.000Z";
   return {
     eventId: "00000000-0000-4000-8000-0000000000d9",
     eventType: "operational_issue.reported",
     kind: "MAINTENANCE",
-    occurredAt: "2026-09-22T08:00:00.000Z",
+    occurredAt,
+    happenedOn: occurredAt.slice(0, 10),
+    happenedAt: occurredAt,
+    recordedOn: null,
     actor: actor(OTHER_ID, "Sali"),
     origin: "HUMAN_UI",
     subject: { entityType: "operational_issue", id: ISSUE_ID, number: null },
@@ -514,6 +518,11 @@ export function vehicleStory(last: VehicleHistoryItem = historyItem(), overrides
     state: null,
     offRoad: false,
     firstAt: last.occurredAt,
+    happenedOn: last.happenedOn,
+    startedOn: last.happenedOn,
+    opening: last,
+    handledBy: null,
+    payers: [],
     last,
     lineCount: 1,
     spentMinor: null,
