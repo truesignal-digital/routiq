@@ -628,10 +628,10 @@ describe("seed-demo", () => {
       }
       expect(held.filter((shelf) => shelf.store === "DLA").map(({ item, quantity }) => [item, quantity])).toEqual(
         expect.arrayContaining([
-          ["Filtre à huile", 9],
-          ["Huile moteur 15W-40", 140],
-          ["Pneu 315/80 R22.5", 6],
-          ["Plaquettes de frein, jeu d'essieu", 2],
+          ["Oil filter", 9],
+          ["Engine oil 15W-40", 140],
+          ["Tire 315/80 R22.5", 6],
+          ["Brake pads, axle set", 2],
         ]),
       );
     });
@@ -660,8 +660,8 @@ describe("seed-demo", () => {
         [workspaceId],
       );
       expect(below).toEqual([
-        { item: "Balais d'essuie-glace", held: 0, minimum: 2 },
-        { item: "Plaquettes de frein, jeu d'essieu", held: 2, minimum: 4 },
+        { item: "Wiper blades", held: 0, minimum: 2 },
+        { item: "Brake pads, axle set", held: 2, minimum: 4 },
       ]);
     });
 
@@ -675,8 +675,8 @@ describe("seed-demo", () => {
         [workspaceId],
       );
       expect(orders).toEqual([
-        { item: "Pneu 315/80 R22.5", ordered: 4, received: 2 },
-        { item: "Plaquettes de frein, jeu d'essieu", ordered: 4, received: 0 },
+        { item: "Tire 315/80 R22.5", ordered: 4, received: 2 },
+        { item: "Brake pads, axle set", ordered: 4, received: 0 },
       ]);
       const [transfer] = await rows<{ sent: number; arrived: number }>(
         `select count(*) filter (where kind = 'TRANSFER_OUT')::int as sent,

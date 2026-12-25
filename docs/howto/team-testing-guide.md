@@ -50,8 +50,8 @@ Branches: **DLA** Douala, **YDE** Yaoundé, **BAF** Bafoussam.
 
 What is on the demo now:
 
-- **VH003** (Mercedes-Benz Actros 2640, LT 482 AB) is grounded. A driver reported "Voyant de pression des freins dans la descente de Kekem" as safety-critical. Work order **059DC371** is **Approved**. Its brake parts (310,000, **DLA-2026-00006**) are **Awaiting review**.
-- **VH003** also has an open problem with no work order: "Garde-boue arrière fissuré, fixation desserrée".
+- **VH003** (Mercedes-Benz Actros 2640, LT 482 AB) is grounded. A driver reported "Brake pressure warning on the Kekem descent" as safety-critical. Work order **059DC371** is **Approved**. Its brake parts (310,000, **DLA-2026-00006**) are **Awaiting review**.
+- **VH003** also has an open problem with no work order: "Rear mudguard cracked and loose on its bracket".
 - **VH001** is in service. Its A/C work order **1E2D1747** is **Completed**, with an 85,000 cost (**DLA-2026-00007**, **Posted**).
 - **TR001** is a trailer, registered but not in service.
 - Trips: **DLA-2026-00001** closed and complete, **00002** closed with exceptions, **00003** **On the road**.

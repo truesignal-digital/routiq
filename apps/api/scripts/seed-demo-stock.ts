@@ -33,21 +33,21 @@ const DOUALA = "DLA";
 const YAOUNDE = "YDE";
 
 const PARTS: readonly Part[] = [
-  { key: "oil-filter", name: "Filtre à huile", unit: "PIECE", minimum: 6, price: 8_500, douala: 12, yaounde: 3 },
-  { key: "fuel-filter", name: "Filtre à gazole", unit: "PIECE", minimum: 6, price: 9_000, douala: 5, yaounde: 2 },
-  { key: "air-filter", name: "Filtre à air", unit: "PIECE", minimum: 2, price: 28_000, douala: 4, yaounde: 1 },
-  { key: "engine-oil", name: "Huile moteur 15W-40", unit: "LITRE", minimum: 60, price: 2_800, douala: 80, yaounde: 20 },
-  { key: "coolant", name: "Liquide de refroidissement", unit: "LITRE", minimum: 20, price: 1_800, douala: 40, yaounde: 10 },
-  { key: "brake-fluid", name: "Liquide de frein DOT 4", unit: "LITRE", minimum: 4, price: 5_500, douala: 8 },
-  { key: "grease", name: "Graisse multi-usage", unit: "KG", minimum: 5, price: 4_200, douala: 15 },
-  { key: "brake-pads", name: "Plaquettes de frein, jeu d'essieu", unit: "SET", minimum: 4, price: 68_000, douala: 3 },
-  { key: "brake-hose", name: "Flexible de frein à air", unit: "PIECE", minimum: 2, price: 17_500, douala: 4 },
-  { key: "tire", name: "Pneu 315/80 R22.5", unit: "PIECE", minimum: 6, price: 215_000, douala: 6, yaounde: 2 },
-  { key: "alternator-belt", name: "Courroie d'alternateur", unit: "PIECE", minimum: 2, price: 14_000, douala: 3 },
-  { key: "battery", name: "Batterie 12 V 180 Ah", unit: "PIECE", minimum: 1, price: 145_000, douala: 2 },
-  { key: "headlight-bulb", name: "Ampoule H7 24 V", unit: "PIECE", minimum: 10, price: 2_500, douala: 8, yaounde: 4 },
-  { key: "tail-light-bulb", name: "Ampoule de feu arrière 24 V", unit: "PIECE", minimum: 10, price: 900, douala: 24, yaounde: 6 },
-  { key: "wiper-blades", name: "Balais d'essuie-glace", unit: "PAIR", minimum: 2, price: 11_000 },
+  { key: "oil-filter", name: "Oil filter", unit: "PIECE", minimum: 6, price: 8_500, douala: 12, yaounde: 3 },
+  { key: "fuel-filter", name: "Fuel filter", unit: "PIECE", minimum: 6, price: 9_000, douala: 5, yaounde: 2 },
+  { key: "air-filter", name: "Air filter", unit: "PIECE", minimum: 2, price: 28_000, douala: 4, yaounde: 1 },
+  { key: "engine-oil", name: "Engine oil 15W-40", unit: "LITRE", minimum: 60, price: 2_800, douala: 80, yaounde: 20 },
+  { key: "coolant", name: "Coolant", unit: "LITRE", minimum: 20, price: 1_800, douala: 40, yaounde: 10 },
+  { key: "brake-fluid", name: "Brake fluid DOT 4", unit: "LITRE", minimum: 4, price: 5_500, douala: 8 },
+  { key: "grease", name: "Multi-purpose grease", unit: "KG", minimum: 5, price: 4_200, douala: 15 },
+  { key: "brake-pads", name: "Brake pads, axle set", unit: "SET", minimum: 4, price: 68_000, douala: 3 },
+  { key: "brake-hose", name: "Air brake hose", unit: "PIECE", minimum: 2, price: 17_500, douala: 4 },
+  { key: "tire", name: "Tire 315/80 R22.5", unit: "PIECE", minimum: 6, price: 215_000, douala: 6, yaounde: 2 },
+  { key: "alternator-belt", name: "Alternator belt", unit: "PIECE", minimum: 2, price: 14_000, douala: 3 },
+  { key: "battery", name: "Battery 12 V 180 Ah", unit: "PIECE", minimum: 1, price: 145_000, douala: 2 },
+  { key: "headlight-bulb", name: "H7 bulb 24 V", unit: "PIECE", minimum: 10, price: 2_500, douala: 8, yaounde: 4 },
+  { key: "tail-light-bulb", name: "Tail light bulb 24 V", unit: "PIECE", minimum: 10, price: 900, douala: 24, yaounde: 6 },
+  { key: "wiper-blades", name: "Wiper blades", unit: "PAIR", minimum: 2, price: 11_000 },
 ];
 
 const SUPPLIERS = {

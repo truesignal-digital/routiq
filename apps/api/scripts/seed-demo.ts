@@ -919,7 +919,7 @@ async function seedTransportsNgwa() {
     {
       issueId: ids.vh003Brakes,
       assetId: ids.vh003,
-      description: "Voyant de pression des freins dans la descente de Kekem",
+      description: "Brake pressure warning on the Kekem descent",
       safetyCritical: true,
       category: "BRAKES",
     },
@@ -995,7 +995,7 @@ async function seedTransportsNgwa() {
     {
       issueId: ids.vh003Bodywork,
       assetId: ids.vh003,
-      description: "Garde-boue arrière fissuré, fixation desserrée",
+      description: "Rear mudguard cracked and loose on its bracket",
       safetyCritical: false,
       category: "BODYWORK",
     },
@@ -1077,7 +1077,7 @@ async function seedTransportsNgwa() {
     {
       issueId: ids.vh001AirCon,
       assetId: ids.vh001,
-      description: "La climatisation de la cabine souffle de l'air chaud",
+      description: "Cab air conditioning blows warm air",
       safetyCritical: false,
       category: "OTHER",
     },
