@@ -19,6 +19,7 @@ Open `index.html` in a browser for the mockups. Pages:
 | `scheduling.html` | Booking trips for a date: Planned status on the trip, Book a trip form, planning board (week by truck), month calendar, driver's My schedule, bus timetable + charters, role scope, charts, backend pieces |
 | `vendor.html` | Is this too much (honest answer, build order, guardrails), what each person sees, our super admin console (tenants list, tenant record, module dialog), support access with consent, tenant isolation, companies working together (later), backend pieces |
 | `daily-use.md` | Rules for every page (2026-12-25): the five steps of a repair and their words, lists and their Excel export, History, less reading |
+| `dashboard-old-new.md` | The old Dashboard beside today's (2026-12-25): what was dropped, what came back, what each role starts with, how a card moves |
 | `stock.html` | The Loom videos (the reference app procurement + customers tutorials) mapped onto ROUTIQ's planned Stock module (#27): workflow, navigation, Stock page, purchase order workspace, forms by layout, phone receiving, charts, questions for the owners |
 | `form-layouts.html` | Six form layouts (Quick entry, Record, Line items, Decision, Long capture, Edit in place), measures, pairs that may share a row, every form mapped, code shape |
 | `index.html` | The rule, every feature in the feature map mapped to an archetype, owner decisions |
