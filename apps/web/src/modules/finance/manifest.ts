@@ -36,7 +36,7 @@ export const financeManifest: WebModuleManifest = {
     {
       key: "accountingMonths",
       group: "company",
-      place: { after: "branches" },
+      place: { after: "users" },
       labelKey: "finance.periods.title",
       to: "/finance/periods",
       icon: Calendar,

@@ -84,7 +84,7 @@ function renderSidebar(me: MeContext, { collapsed = false } = {}) {
       </MeCtx.Provider>
     ),
   });
-  const pages = ["/", "/my-settings", "/more/persons", "/more/users", "/more/branches", "/login"].map(
+  const pages = ["/", "/my-settings", "/more/persons", "/more/users", "/more/company", "/login"].map(
     (path) =>
       createRoute({
         getParentRoute: () => rootRoute,
@@ -173,7 +173,7 @@ describe("the name menu in the sidebar footer (#316)", () => {
   it("leaves the administration pages to the sidebar's Company rows (#312)", async () => {
     renderSidebar(member("DIRECTOR", "ALL"));
     const nav = await screen.findByRole("navigation", { name: "Navigation" });
-    for (const name of ["People", "Users", "Branches"]) {
+    for (const name of ["People", "Users", "Company settings"]) {
       expect(within(nav).getByRole("link", { name })).toBeTruthy();
     }
     const menu = await openNameMenu();

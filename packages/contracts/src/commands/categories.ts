@@ -34,3 +34,13 @@ export const STOCK_ONLY_CATEGORY_CODES: readonly string[] = [
   "STOCK_RECEIVED_NOT_INVOICED",
   "STOCK_TRANSFER",
 ];
+
+/**
+ * Categories the app books under by itself: fuel, a repair's cost, parts taken
+ * from Stock, the supplier types its own forms add with. Settings renames them
+ * but never offers to retire them, or the action that needs one would be refused.
+ */
+export const APP_BOOKED_CATEGORY_CODES: Readonly<Partial<Record<CategoryKind, readonly string[]>>> = {
+  EXPENSE_CATEGORY: [...STOCK_ONLY_CATEGORY_CODES, "FUEL", "PARTS", "REPAIRS"],
+  SUPPLIER_TYPE: ["GARAGE", "FUEL_STATION", "PARTS_SELLER", "OTHER"],
+};

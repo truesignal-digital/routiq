@@ -30,7 +30,7 @@ const NO_LOADER: Record<string, string> = {
   "/app/finance/entries/$entryId": "not yet: #504",
   "/app/finance/periods": "not yet: #504",
   "/app/finance/record": "not yet: #504",
-  "/app/more/branches": "not yet: #504",
+  "/app/more/branches": "redirects to its tab of Company settings before it loads (#895)",
   "/app/more/company": "not yet: #504",
   "/app/more/persons": "not yet: #504",
   "/app/more/users": "not yet: #504",

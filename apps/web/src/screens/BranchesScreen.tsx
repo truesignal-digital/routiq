@@ -1,17 +1,15 @@
 import { useMemo, useState } from "react";
 import type { SortingState } from "@tanstack/react-table";
-import { Building2, Pencil, Plus, PowerOff, RotateCcw } from "lucide-react";
+import { Building2, Pencil, PowerOff, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import type { BranchListItem } from "@routiq/contracts";
-import { Button } from "@/components/ui/button";
 import {
   DataTable,
   type DataTableRowAction,
   type DataTableColumn,
 } from "@/components/data-table";
-import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/page";
-import { PageContainer } from "@/components/page-container";
+import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { PermissionDenied } from "@/components/permission-denied.js";
 import { StatusBadge } from "@/components/status-badge.js";
 import { useMeContext } from "@/auth/me.js";
@@ -22,7 +20,6 @@ import {
   BranchActionDialog,
   type BranchActionKey,
 } from "@/branches/BranchActionDialog.js";
-import { CreateBranchDialog } from "@/branches/CreateBranchDialog.js";
 import { canAdministerBranches } from "@/branches/permissions.js";
 import { useBranches } from "@/branches/useBranches.js";
 
@@ -40,7 +37,8 @@ const ACTION_ICONS: Record<BranchActionKey, typeof Pencil> = {
  * screen existed a second branch meant re-running provisioning by hand, and
  * `branches.active` was a column nothing ever wrote.
  *
- * ADMIN-only, matching `/v1/branches` and the three commands behind it.
+ * DIRECTOR-only, matching `/v1/branches` and the three commands behind it. A tab
+ * of Company settings, which draws the title and the "Add a branch" button.
  */
 export function BranchesScreen() {
   const { t } = useTranslation();
@@ -49,7 +47,6 @@ export function BranchesScreen() {
   const canAdminister = canAdministerBranches(me?.role);
 
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING);
-  const [adding, setAdding] = useState(false);
   const [acting, setActing] = useState<{
     branch: BranchListItem;
     action: BranchActionKey;
@@ -120,69 +117,50 @@ export function BranchesScreen() {
   }
 
   return (
-    <PageContainer>
-      <PageHeader
-        title={t("branches.title")}
-        actions={
-          <Button type="button" onClick={() => setAdding(true)}>
-            <Plus className="size-4" aria-hidden />
-            {label("create-branch")}
-          </Button>
-        }
-      />
-
+    <>
       {branchesQuery.isError ? (
         <ErrorState
-          className="mt-6"
           message={t("branches.loadFailed")}
           retryLabel={t("branches.retry")}
           onRetry={() => void branchesQuery.refetch()}
         />
       ) : (
-        <div className="mt-6">
-          <DataTable
-            columns={columns}
-            data={branches}
-            getRowId={(branch) => branch.id}
-            sorting={sorting}
-            defaultSorting={DEFAULT_SORTING}
-            onSortingChange={setSorting}
-            primaryColumn={PRIMARY_COLUMN}
-            rowActions={(branch) =>
-              branchActions(branch).map(
-                (action): DataTableRowAction<BranchListItem> => ({
-                  key: action,
-                  label: label(BRANCH_ACTION_COMMANDS[action]),
-                  icon: ACTION_ICONS[action],
-                  ...(action === "deactivate" ? { destructive: true } : {}),
-                  onSelect: (row) => setActing({ branch: row, action }),
-                }),
-              )
-            }
-            loadMore={{
-              hasNextPage: branchesQuery.hasNextPage,
-              isFetching: branchesQuery.isFetchingNextPage,
-              onLoadMore: () => void branchesQuery.fetchNextPage(),
-            }}
-            emptyState={
-              branchesQuery.isPending ? (
-                <LoadingState label={t("branches.loading")} />
-              ) : (
-                <EmptyState
-                  icon={<Building2 className="size-7" aria-hidden />}
-                  message={t("branches.emptyHint")}
-                />
-              )
-            }
-          />
-        </div>
+        <DataTable
+          columns={columns}
+          data={branches}
+          getRowId={(branch) => branch.id}
+          sorting={sorting}
+          defaultSorting={DEFAULT_SORTING}
+          onSortingChange={setSorting}
+          primaryColumn={PRIMARY_COLUMN}
+          rowActions={(branch) =>
+            branchActions(branch).map(
+              (action): DataTableRowAction<BranchListItem> => ({
+                key: action,
+                label: label(BRANCH_ACTION_COMMANDS[action]),
+                icon: ACTION_ICONS[action],
+                ...(action === "deactivate" ? { destructive: true } : {}),
+                onSelect: (row) => setActing({ branch: row, action }),
+              }),
+            )
+          }
+          loadMore={{
+            hasNextPage: branchesQuery.hasNextPage,
+            isFetching: branchesQuery.isFetchingNextPage,
+            onLoadMore: () => void branchesQuery.fetchNextPage(),
+          }}
+          emptyState={
+            branchesQuery.isPending ? (
+              <LoadingState label={t("branches.loading")} />
+            ) : (
+              <EmptyState
+                icon={<Building2 className="size-7" aria-hidden />}
+                message={t("branches.emptyHint")}
+              />
+            )
+          }
+        />
       )}
-
-      <CreateBranchDialog
-        open={adding}
-        onOpenChange={setAdding}
-        onCreated={() => void branchesQuery.refetch()}
-      />
 
       {acting !== undefined && (
         <BranchActionDialog
@@ -191,6 +169,6 @@ export function BranchesScreen() {
           onDismiss={() => setActing(undefined)}
         />
       )}
-    </PageContainer>
+    </>
   );
 }

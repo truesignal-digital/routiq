@@ -12,6 +12,7 @@ import { categories, companySettings, sourceArtifacts, workspaces } from "../db/
 import type { TenantTx } from "../db/tenant.js";
 import { defineRead } from "./define-read.js";
 import { loadSummarySchedule } from "./overview-notice.js";
+import { workspaceTimezone } from "./workspace-day.js";
 
 /** The company's current logo, or null while the app shows ROUTIQ's. */
 export async function loadCompanyLogo(tx: TenantTx, workspaceId: string): Promise<CompanyLogo | null> {
@@ -54,7 +55,6 @@ export function registerCompanySettingsReadRoutes(app: FastifyInstance, db: Db, 
             name: workspaces.name,
             slug: workspaces.slug,
             currency: workspaces.defaultCurrency,
-            timezone: workspaces.timezone,
           })
           .from(workspaces)
           .where(eq(workspaces.id, auth.workspaceId));
@@ -62,6 +62,7 @@ export function registerCompanySettingsReadRoutes(app: FastifyInstance, db: Db, 
         const { schedule, version } = await loadSummarySchedule(tx, auth.workspaceId);
         return {
           ...workspace,
+          timezone: await workspaceTimezone(tx, auth.workspaceId),
           logo: await loadCompanyLogo(tx, auth.workspaceId),
           summarySchedule: schedule,
           version,

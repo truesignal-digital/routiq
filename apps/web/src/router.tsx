@@ -53,7 +53,6 @@ const TrucksFrame = lazyScreen(() => import("./assets/TrucksPage.js"), "TrucksFr
 const TrucksOverview = lazyScreen(() => import("./assets/TrucksPage.js"), "TrucksOverview");
 const AssetsStub = lazyScreen(() => import("./assets/TrucksPage.js"), "AssetsStub");
 const FleetDocumentsTab = lazyScreen(() => import("./documents/FleetDocumentsTab.js"), "FleetDocumentsTab");
-const BranchesScreen = lazyScreen(() => import("./screens/BranchesScreen.js"), "BranchesScreen");
 const CompanySettingsScreen = lazyScreen(() => import("./screens/CompanySettingsScreen.js"), "CompanySettingsScreen");
 const DashboardScreen = lazyScreen(() => import("./screens/DashboardScreen.js"), "DashboardScreen");
 const DashboardTodoPage = lazyScreen(() => import("./screens/FinanceDashboard.js"), "DashboardTodoPage");
@@ -834,16 +833,19 @@ const usersRoute = createRoute({
   component: UsersScreen,
 });
 
+/** Branches is a tab of Company settings; the old address still opens it. */
 const branchesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/more/branches",
-  pendingComponent: SettingsListSkeleton,
-  component: BranchesScreen,
+  beforeLoad: () => {
+    throw redirect({ to: "/more/company", search: { tab: "branches" }, replace: true });
+  },
 });
 
 const companySettingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/more/company",
+  validateSearch: z.object({ tab: z.enum(["branches", "categories", "approvals"]).optional().catch(undefined) }),
   pendingComponent: ScreenPending,
   component: CompanySettingsScreen,
 });
@@ -982,7 +984,6 @@ export const SCREENS_BY_USE = [
   PersonsScreen,
   SuppliersScreen,
   UsersScreen,
-  BranchesScreen,
   CompanySettingsScreen,
 ];
 

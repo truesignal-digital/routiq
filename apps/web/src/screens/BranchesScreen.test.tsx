@@ -72,12 +72,7 @@ vi.mock("../branches/useBranches.js", async () => {
   };
 });
 
-/** The dialogs own the commands; this screen only owns opening them. */
-vi.mock("../branches/CreateBranchDialog.js", () => ({
-  CreateBranchDialog: ({ open }: { open: boolean }) =>
-    open ? <div role="dialog" aria-label="create-branch" /> : null,
-}));
-
+/** The dialog owns the commands; this screen only owns opening it. */
 vi.mock("../branches/BranchActionDialog.js", async () => {
   const actual =
     await vi.importActual<typeof import("../branches/BranchActionDialog.js")>(
@@ -169,7 +164,6 @@ describe("BranchesScreen", () => {
     expect(await screen.findByText("branches.title")).toBeTruthy();
     expect(screen.getByText("errors.ROLE_FORBIDDEN")).toBeTruthy();
     expect(screen.queryByText("Douala")).toBeNull();
-    expect(screen.queryByRole("button", { name: "commands.create-branch.label" })).toBeNull();
   });
 
   it("offers an inactive branch reactivation, and nothing that assumes it is open", async () => {
@@ -200,14 +194,5 @@ describe("BranchesScreen", () => {
     const dialog = await screen.findByRole("dialog", { name: "branch-action" });
     expect(dialog.textContent).toContain("deactivate");
     expect(dialog.textContent).toContain("Douala");
-  });
-
-  it("opens the create form from the header", async () => {
-    render(<BranchesScreen />);
-    await screen.findByText("Douala");
-
-    expect(screen.queryByRole("dialog", { name: "create-branch" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "commands.create-branch.label" }));
-    expect(await screen.findByRole("dialog", { name: "create-branch" })).toBeTruthy();
   });
 });

@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   Banknote,
-  Building,
   Calendar,
   House,
   Route,
@@ -14,7 +13,8 @@ import {
   UserRound,
   Wrench,
 } from "lucide-react";
-import { ROLES, waitsOn, type ModuleCode, type Role } from "@routiq/contracts";
+import { canManageCompanySettings, ROLES, waitsOn, type ModuleCode, type Role } from "@routiq/contracts";
+import { canAdministerBranches } from "../branches/permissions.js";
 import { canReadFinanceEntries, canRecordFinance } from "../finance/permissions.js";
 import {
   activeSection,
@@ -45,7 +45,7 @@ describe("each role's sidebar (#312)", () => {
   const expected: Record<Role, Record<string, string[]>> = {
     DIRECTOR: {
       daily: ["home", "assets", "activities", "maintenance", "finances"],
-      company: ["suppliers", "persons", "users", "branches", "accountingMonths", "companySettings"],
+      company: ["suppliers", "persons", "users", "accountingMonths", "companySettings"],
     },
     ADMIN: {
       daily: ["home", "assets", "activities", "maintenance", "finances"],
@@ -72,12 +72,20 @@ describe("each role's sidebar (#312)", () => {
     }
   });
 
-  it("keeps Company settings while a module has something to approve, and drops it with none (#354)", () => {
-    for (const code of ["FINANCE", "MAINTENANCE", "PURCHASING"] as const) {
-      expect(sidebar("ADMIN", ["CORE", "ASSETS", code]).company, code).toContain("companySettings");
+  it("keeps Company settings for the Director and Administrators whatever modules are on, and for no one else (#708)", () => {
+    for (const role of ROLES) {
+      for (const modules of [["CORE"], ["CORE", "ASSETS", "MAINTENANCE"], EVERY] as ModuleCode[][]) {
+        const shown = (sidebar(role, modules).company ?? []).includes("companySettings");
+        expect(shown, `${role} ${modules.join()}`).toBe(canManageCompanySettings(role));
+      }
     }
-    expect(sidebar("DIRECTOR", ["CORE", "ASSETS", "ACTIVITIES"]).company).not.toContain("companySettings");
-    expect(sidebar("TECHNICIAN", ["CORE", "MAINTENANCE"]).company ?? []).not.toContain("companySettings");
+  });
+
+  it("whoever administers branches still has a way to them: their tab is in Company settings (#895)", () => {
+    for (const role of ROLES.filter(canAdministerBranches)) {
+      expect(sidebar(role, ["CORE"]).company, role).toContain("companySettings");
+    }
+    expect(ROLES.filter(canAdministerBranches)).toEqual(["DIRECTOR"]);
   });
 
   it("drops Accounting months for everyone when Finance is off (#314)", () => {
@@ -144,7 +152,6 @@ describe("row label = page title (#312)", () => {
     persons: "screens/PersonsScreen.tsx",
     suppliers: "screens/SuppliersScreen.tsx",
     users: "screens/UsersScreen.tsx",
-    branches: "screens/BranchesScreen.tsx",
     accountingMonths: "screens/FinancePeriodsScreen.tsx",
     companySettings: "screens/CompanySettingsScreen.tsx",
   };
@@ -188,7 +195,7 @@ describe("isSectionActive (exact-or-child)", () => {
   it("a Company row owns its page, not the More page it sits under", () => {
     expect(activeKey("/more/persons")).toBe("persons");
     expect(activeKey("/more/users")).toBe("users");
-    expect(activeKey("/more/branches")).toBe("branches");
+    expect(activeKey("/more/company")).toBe("companySettings");
   });
 
   it("never matches a route that merely shares a string prefix", () => {
@@ -230,7 +237,6 @@ describe("row icons follow the consistency kit", () => {
     persons: ["user", UserRound],
     users: [undefined, ShieldUser],
     suppliers: [undefined, Store],
-    branches: ["building", Building],
     accountingMonths: ["cal", Calendar],
     companySettings: ["sliders", SlidersHorizontal],
   };

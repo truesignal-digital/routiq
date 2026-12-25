@@ -305,7 +305,7 @@ describe("AppShell (sidebar frame)", () => {
   it("drops the section of a disabled module entirely", async () => {
     me.current = membership(["CORE", "ASSETS"]);
     await renderShell("/assets");
-    expect(navLinkNames()).toEqual(["Dashboard", "Assets", "Suppliers", "Users"]);
+    expect(navLinkNames()).toEqual(["Dashboard", "Assets", "Suppliers", "Users", "Company settings"]);
   });
 
   it("renders only module-less sections while membership is still loading", async () => {

@@ -4,7 +4,7 @@
   },
   "brand": {
     "mark": "Logo ROUTIQ",
-    "poweredBy": "propulsé par ROUTIQ"
+    "poweredBy": "par ROUTIQ"
   },
   "nav": {
     "home": "Accueil",
@@ -131,6 +131,8 @@
     "ARTIFACT_UPLOAD_INCOMPLETE": "Une pièce jointe n'a pas fini d'être téléversée. Attendez la fin ou retirez-la.",
     "ARTIFACT_INTEGRITY_MISMATCH": "Ce fichier n'est plus celui qui avait été joint. Contactez un administrateur ; son téléchargement est bloqué.",
     "UNSUPPORTED_MEDIA_TYPE": "Format de fichier non pris en charge (JPEG, PNG, WebP ou PDF uniquement).",
+    "COMPANY_LOGO_TOO_LARGE": "Ce logo dépasse 2 Mo. Choisissez un fichier plus léger.",
+    "COMPANY_LOGO_FORMAT": "Ce fichier n'est ni un PNG, ni un JPEG, ni un WebP. Choisissez-en un autre.",
     "STORAGE_FAILED": "Échec du stockage du fichier. Réessayez.",
     "ASSET_NOT_OPERATIONAL": "Ce véhicule est sorti du parc : on ne peut plus rien y enregistrer.",
     "DOCUMENT_ALREADY_SUPERSEDED": "Ce document a déjà été renouvelé. Renouvelez la version la plus récente.",
@@ -3252,6 +3254,24 @@
       "submit": "Enregistrer",
       "submitting": "Enregistrement…"
     },
+    "update-company-details": {
+      "label": "Modifier le nom",
+      "submit": "Enregistrer le nom",
+      "submitting": "Enregistrement…"
+    },
+    "set-company-logo": {
+      "label": "Ajouter un logo",
+      "submit": "Enregistrer le logo",
+      "submitting": "Envoi du logo…",
+      "replace": {
+        "label": "Remplacer le logo"
+      }
+    },
+    "remove-company-logo": {
+      "label": "Retirer le logo",
+      "submit": "Retirer le logo",
+      "submitting": "Retrait…"
+    },
     "create-category": {
       "label": "Créer une catégorie",
       "submit": "Créer la catégorie",
@@ -4300,6 +4320,55 @@
   "settings": {
     "title": "Paramètres de l'entreprise",
     "retry": "Réessayer",
+    "loading": "Chargement des paramètres",
+    "loadFailed": "Les paramètres n'ont pas pu être chargés.",
+    "tabs": {
+      "label": "Rubriques des paramètres",
+      "company": "Entreprise",
+      "categories": "Catégories"
+    },
+    "company": {
+      "details": "Détails",
+      "name": "Nom",
+      "code": "Code de l'entreprise",
+      "currency": "Devise",
+      "timezone": "Fuseau horaire",
+      "fixed": "ROUTIQ fixe le code, la devise et le fuseau horaire.",
+      "nameHelp": "Visible par tous les membres.",
+      "conflictTitle": "Les paramètres ont changé",
+      "conflictBody": "Quelqu'un d'autre vient de les modifier. Actualisez, puis reprenez."
+    },
+    "logo": {
+      "title": "Logo",
+      "none": "Aucun logo. L'application affiche celui de ROUTIQ.",
+      "where": "Affiché en haut du menu de chaque membre.",
+      "file": "Fichier",
+      "choose": "Choisir un fichier",
+      "change": "Choisir un autre fichier",
+      "formats": "PNG, JPEG ou WebP, 2 Mo au plus. Un fond transparent convient le mieux.",
+      "preview": "Aperçu du logo choisi",
+      "removeHint": "L'application affichera de nouveau le logo ROUTIQ."
+    },
+    "categories": {
+      "loading": "Chargement des catégories",
+      "loadFailed": "Les catégories n'ont pas pu être chargées.",
+      "search": "Nom de la catégorie",
+      "noMatch": "Aucune catégorie ne correspond.",
+      "exportName": "categories",
+      "name": "Nom",
+      "kind": "Liste",
+      "layer": "Axe de rentabilité",
+      "status": "Statut",
+      "active": "Active",
+      "inactive": "Inactive",
+      "createDescription": "Proposée dans les formulaires dès l'enregistrement.",
+      "renameDescription": "Les enregistrements existants affichent aussi le nouveau nom.",
+      "labelFr": "Nom en français",
+      "labelEn": "Nom en anglais",
+      "labelEnHelp": "Laissez vide pour garder le nom français.",
+      "layerHelp": "Où le montant compte dans le résultat du véhicule.",
+      "nameTaken": "Cette liste a déjà une catégorie de ce nom."
+    },
     "approvals": {
       "title": "Approbations",
       "loading": "Chargement des règles d'approbation",
@@ -4354,7 +4423,14 @@
     },
     "notify": {
       "success": {
-        "thresholdsSaved": "Montants d'approbation enregistrés"
+        "thresholdsSaved": "Montants d'approbation enregistrés",
+        "companyUpdated": "Nom de l'entreprise enregistré",
+        "logoSaved": "Logo enregistré",
+        "logoRemoved": "Logo retiré",
+        "categoryCreated": "{name} ajoutée",
+        "categoryRenamed": "Catégorie renommée",
+        "categoryDeactivated": "{name} désactivée",
+        "categoryReactivated": "{name} réactivée"
       }
     }
   },
