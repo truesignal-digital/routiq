@@ -6,7 +6,7 @@ import type { SupplierSpendRow } from "@routiq/contracts";
 import { DataTable, type DataTableColumn, type DataTableFilter } from "@/components/data-table";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { useWorkspaceMonth } from "@/auth/workspace-day.js";
-import { monthsWindow, shiftMonth, windowSearch } from "@/finance/entriesWindow.js";
+import { shiftMonth } from "@/finance/entriesWindow.js";
 import { useSupplierSpend } from "@/finance/useSupplierSpend.js";
 import { formatMoney, formatMonth, localizedLabel } from "@/lib/format.js";
 
@@ -18,7 +18,7 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 export function supplierSpendEntriesSearch(row: SupplierSpendRow, month: string) {
   return {
     supplier: row.supplier?.id ?? ("NONE" as const),
-    ...windowSearch(monthsWindow(month)),
+    periodCode: month,
     status: "LEDGER" as const,
     direction: "EXPENSE" as const,
   };
