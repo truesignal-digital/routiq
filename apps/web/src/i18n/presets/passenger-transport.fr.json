@@ -56,7 +56,8 @@
         "idleFirst": "{code} · dernier voyage {date}"
       },
       "km": {
-        "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# véhicule} other {# véhicules}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucun voyage terminé} one {# voyage n’a pas de km} other {# voyages n’ont pas de km}}."
+        "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# véhicule} other {# véhicules}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucun voyage terminé} one {# voyage n’a pas de km} other {# voyages n’ont pas de km}}.",
+        "costInfo": "L’argent dépensé pour les véhicules divisé par leurs km. Le calcul compte {count, plural, one {le # véhicule} other {les # véhicules}} dont les km et les dépenses sont connus. Les km viennent des relevés de compteur, ou des voyages quand il n’y en a pas."
       },
       "board": {
         "basis": {
@@ -126,7 +127,8 @@
     },
     "actions": {
       "reasonPlaceholder": "Pourquoi rouvrir ce voyage ?",
-      "addLegHint": "Étape n° {legNo} de ce voyage."
+      "addLegHint": "Étape n° {legNo} de ce voyage.",
+      "closeWithoutKm": "Sans les km, la distance de ce voyage n'est pas comptée."
     },
     "notify": {
       "success": {
@@ -134,7 +136,8 @@
         "closed": "Voyage clôturé",
         "reopened": "Voyage rouvert",
         "sheetRecorded": "Voyage enregistré",
-        "started": "Voyage commencé"
+        "started": "Voyage commencé",
+        "startedOffRoad": "Voyage commencé, mais le véhicule est à l'arrêt"
       }
     },
     "record": {

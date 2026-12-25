@@ -55,8 +55,9 @@
         "trips": "{count, plural, one {# trajet clôturé} other {# trajets clôturés}}",
         "tripsKm": "{count, plural, one {# trajet clôturé} other {# trajets clôturés}} · {km, number} km",
         "empty": "Aucun camion n'a d'argent enregistré ce mois-ci.",
-        "more": "{count, plural, one {# autre camion dans Argent} other {# autres camions dans Argent}}",
-        "basis": "Recettes moins dépenses enregistrées sur le camion. Un camion sans rien d'enregistré ce mois-ci n'est pas dans la liste."
+        "more": "{count, plural, one {# autre camion} other {# autres camions}}",
+        "basis": "Recettes moins dépenses enregistrées sur le camion. Un camion sans rien d'enregistré ce mois-ci n'est pas dans la liste.",
+        "seeAll": "Voir tous les camions"
       },
       "tiles": {
         "idle": "Sans trajet depuis {days} jours ou plus",
@@ -65,7 +66,7 @@
       },
       "km": {
         "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# camion} other {# camions}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucun trajet terminé} one {# trajet n’a pas de km} other {# trajets n’ont pas de km}}.",
-        "costInfo": "L’argent dépensé pour les camions divisé par leurs km. Le calcul compte {count, plural, one {le # camion} other {les # camions}} dont les km et les dépenses sont connus."
+        "costInfo": "L’argent dépensé pour les camions divisé par leurs km. Le calcul compte {count, plural, one {le # camion} other {les # camions}} dont les km et les dépenses sont connus. Les km viennent des relevés de compteur, ou des trajets quand il n’y en a pas."
       },
       "board": {
         "basis": {
@@ -174,7 +175,8 @@
       "incoming": "Camion de remplacement",
       "outgoingReading": "Compteur du camion sortant (facultatif)",
       "legSegment": "Camion de l'étape (facultatif)",
-      "readingAsset": "Camion"
+      "readingAsset": "Camion",
+      "closeWithoutKm": "Sans les km, la distance de ce trajet n'est pas comptée."
     },
     "notify": {
       "success": {
@@ -183,7 +185,8 @@
         "reopened": "Trajet rouvert",
         "sheetRecorded": "Trajet enregistré",
         "substituted": "Camion remplacé",
-        "started": "Trajet commencé"
+        "started": "Trajet commencé",
+        "startedOffRoad": "Trajet commencé, mais le camion est à l'arrêt"
       },
       "warnings": {
         "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "La fin pour le camion est l'heure d'arrivée"
@@ -279,6 +282,12 @@
     "report": {
       "canDrive": "Le camion peut-il rouler sans danger ?",
       "canDriveHint": "Si vous répondez Non, le camion est mis à l'arrêt tout de suite, jusqu'à ce que la Direction ou un administrateur le remette en route."
+    },
+    "create": {
+      "alreadyOpen": "Déjà ouvert sur ce camion : {orders}. N'en créez un autre que pour un autre travail."
+    },
+    "close": {
+      "stillOpen": "Encore ouvert sur ce camion : {orders}."
     }
   },
   "history": {

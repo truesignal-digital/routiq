@@ -65,6 +65,10 @@ export const TODO_WORK_CODES = [
   "TRANSFERS_TO_SETTLE",
   /** Refused purchase orders, to correct or cancel. */
   "ORDERS_TO_CORRECT",
+  /** The caller's own repair costs refused lately and not recorded again: one row per work order. */
+  "COSTS_REFUSED",
+  /** The same for a caller who reads entries: one row per entry. */
+  "ENTRIES_REFUSED",
 ] as const;
 
 /** What the Maintenance page asks for: every row about a problem or a repair. */
@@ -74,6 +78,7 @@ export const TODO_REPAIR_CODES = [
   "WORK_ORDERS_TO_APPROVE",
   "REPAIRS_TO_APPROVE",
   "REPAIRS_TO_FINISH",
+  "COSTS_REFUSED",
 ] as const;
 
 export const TODO_MONEY_CODES = [
@@ -124,6 +129,9 @@ export const TODO_ROLES = {
   TRANSFERS_TO_SEND: ["ADMIN", "TECHNICIAN"],
   TRANSFERS_TO_SETTLE: ["DIRECTOR", "ADMIN"],
   ORDERS_TO_CORRECT: ["ADMIN", "TECHNICIAN"],
+  /** A technician reads no entry (ENTRY_READER_ROLES), so the work order says why. The counter and the driver have theirs on their own first page. */
+  COSTS_REFUSED: ["TECHNICIAN"],
+  ENTRIES_REFUSED: ["ADMIN", "FINANCE"],
   ENTRIES_AWAITING_APPROVAL: ["DIRECTOR", "FINANCE"],
   ENTRIES_WITH_OTHERS: ["DIRECTOR", "ADMIN", "FINANCE"],
   ENTRIES_EVIDENCE_MISSING: ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER"],
@@ -188,6 +196,7 @@ export const FLEET_ATTENTION_RECORD_KINDS = [
   "work_order",
   "purchase_order",
   "transfer_order",
+  "financial_entry",
 ] as const;
 export const FLEET_ATTENTION_LIST_KINDS = [
   "approvals",
@@ -230,10 +239,11 @@ export const fleetAttentionScope = /* @__PURE__ */ (() =>
   }))();
 
 /**
- * `GET /v1/todo?oneRowPerVehicle=true`: a vehicle keeps its first row only.
- * Without it, every record has its own row: how the fleet's document list
- * reads them. `about=repairs` leaves the other rows out before a vehicle's
- * rows are folded, so an expired document never hides its problem.
+ * `GET /v1/todo?oneRowPerVehicle=true`: a vehicle keeps its first row, and its
+ * first problem nobody planned when that row does not ask to plan one. Without
+ * it, every record has its own row: how the fleet's document list reads them.
+ * `about=repairs` leaves the other rows out before a vehicle's rows are folded,
+ * so an expired document never hides its problem.
  */
 export const todoQuery = /* @__PURE__ */ (() =>
   z.object({
@@ -267,6 +277,8 @@ export const todoRow = /* @__PURE__ */ (() =>
       .object({
         /** Sum of the rows behind a summed row; one row per currency. */
         count: z.number().int().positive(),
+        /** A summed row about vehicles: their codes, the one waiting longest first. */
+        assetCodes: z.array(z.string()),
         /** Waiting entries: money in or money out. */
         direction: z.enum(["REVENUE", "EXPENSE"]),
         /** Waiting entries: who the oldest one was paid to or came from; `description` and the category say what for. */

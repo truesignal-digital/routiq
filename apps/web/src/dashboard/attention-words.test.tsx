@@ -174,6 +174,42 @@ describe("To do words", () => {
   });
 
   it.each([
+    [
+      "COSTS_REFUSED",
+      { kind: "work_order", id: "w9", number: "WO-0017" },
+      ["Repair cost rejected: VH002", "Clutch · 140 000 FCFA · 22 December 2026", "See why"],
+      ["Coût de réparation rejeté : VH002", "Clutch · 140 000 FCFA · 22 décembre 2026", "Voir pourquoi"],
+      "work_order:w9",
+    ],
+    [
+      "ENTRIES_REFUSED",
+      { kind: "financial_entry", id: "e9", number: null },
+      ["Your entry was rejected: Clutch", "140 000 FCFA · 22 December 2026", "See why"],
+      ["Votre écriture a été rejetée : Clutch", "140 000 FCFA · 22 décembre 2026", "Voir pourquoi"],
+      "/finance/entries/e9",
+    ],
+  ] as const)("says what was refused on a %s row and opens the record that says why", async (code, link, english, french, target) => {
+    const row: TodoRow = {
+      code,
+      severity: "WARNING",
+      link,
+      asset: code === "COSTS_REFUSED" ? { id: "a2", assetCode: "VH002" } : null,
+      branchId: "b1",
+      since: "2026-12-22T08:00:00.000Z",
+      params: { count: 1, days: 2, amountMinor: 140_000, currency: "XAF", description: "Clutch" },
+    };
+    const words = (locale: string) => {
+      const item = todoItem(row, i18n.t.bind(i18n), locale);
+      return [item.title, item.detail, item.action?.label].map((part) => plain(String(part)));
+    };
+    expect(words("en")).toEqual(english);
+    expect(JSON.stringify(todoItem(row, i18n.t.bind(i18n), "en").action)).toContain(target);
+    await i18n.changeLanguage("fr-CM");
+    expect(words("fr-CM")).toEqual(french);
+    await i18n.changeLanguage("en");
+  });
+
+  it.each([
     ["REPAIRS_TO_FINISH", "work_orders_to_finish", "3 repairs to do", { status: "APPROVED" }],
     ["DELIVERIES_TO_RECEIVE", "purchase_orders", "3 deliveries to receive", { status: "APPROVED" }],
     ["ORDERS_TO_CORRECT", "purchase_orders", "3 rejected purchase orders to correct", { status: "REJECTED" }],
@@ -193,6 +229,22 @@ describe("To do words", () => {
     const item = todoItem(row, i18n.t.bind(i18n), "en");
     expect(item.title).toBe(title);
     expect(item.action).toMatchObject({ label: "See", search: { ...filter, branch: "all" } });
+  });
+
+  it.each([
+    [["VH002", "VH003"], "VH002, VH003 · oldest waiting since 22 December 2026"],
+    [["VH002", "VH003", "VH005", "VH009"], "VH002, VH003, VH005… · oldest waiting since 22 December 2026"],
+  ])("names the trucks several repairs are for (%j)", (assetCodes, detail) => {
+    const row: TodoRow = {
+      code: "REPAIRS_TO_FINISH",
+      severity: "INFO",
+      link: { kind: "work_orders_to_finish", id: null, number: null },
+      asset: null,
+      branchId: null,
+      since: "2026-12-22T08:00:00.000Z",
+      params: { count: 4, days: 2, assetCodes },
+    };
+    expect(plain(String(todoItem(row, i18n.t.bind(i18n), "en").detail))).toBe(detail);
   });
 
   it("does not speak of approving when nobody can put a truck back on the road", () => {

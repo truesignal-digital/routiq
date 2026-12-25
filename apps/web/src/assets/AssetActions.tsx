@@ -209,6 +209,7 @@ export function AssetActionForm({
       }}
       onReload={reload}
       command={ASSET_ACTION_COMMANDS[action]}
+      changed={branchCode !== "" || custodianValue !== undefined}
       ready={ready}
       submitting={submission.submitting}
       onSubmit={() => void submit()}

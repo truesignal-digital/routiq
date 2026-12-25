@@ -387,14 +387,14 @@
         "empty": "Aucun véhicule n'a d'argent enregistré ce mois-ci.",
         "trips": "{count, plural, one {# activité clôturée} other {# activités clôturées}}",
         "tripsKm": "{count, plural, one {# activité clôturée} other {# activités clôturées}} · {km, number} km",
-        "more": "{count, plural, one {# autre véhicule dans Argent} other {# autres véhicules dans Argent}}",
+        "more": "{count, plural, one {# autre véhicule} other {# autres véhicules}}",
         "basis": "Recettes moins dépenses enregistrées sur le véhicule. Un véhicule sans rien d'enregistré ce mois-ci n'est pas dans la liste.",
-        "openMoney": "Ouvrir Argent"
+        "seeAll": "Voir tous les véhicules"
       },
       "km": {
         "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# véhicule} other {# véhicules}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucune activité terminée} one {# activité n’a pas de km} other {# activités n’ont pas de km}}.",
         "cost": "Ce mois-ci, chaque km a coûté {amount} : {spent} dépensés pour {km, number} km.",
-        "costInfo": "L’argent dépensé pour les véhicules divisé par leurs km. Le calcul compte {count, plural, one {le # véhicule} other {les # véhicules}} dont les km et les dépenses sont connus."
+        "costInfo": "L’argent dépensé pour les véhicules divisé par leurs km. Le calcul compte {count, plural, one {le # véhicule} other {les # véhicules}} dont les km et les dépenses sont connus. Les km viennent des relevés de compteur, ou des activités quand il n’y en a pas."
       },
       "board": {
         "title": "Tableau de la flotte",
@@ -1006,8 +1006,8 @@
     "EVIDENCE_MISSING": "Aucun reçu joint pour cette dépense.",
     "LATE_POSTING": "Le mois de cette date est clôturé : l'écriture compte dans le mois en cours. Elle garde sa propre date.",
     "PERIOD_HAS_SUBMITTED_ENTRIES": "Ce mois contient encore des écritures à approuver.",
-    "ACTIVITY_MISSING_START_READING": "Relevé compteur de départ manquant",
-    "ACTIVITY_MISSING_END_READING": "Relevé compteur d'arrivée manquant",
+    "ACTIVITY_MISSING_START_READING": "Km au départ manquants",
+    "ACTIVITY_MISSING_END_READING": "Km à l'arrivée manquants",
     "ACTIVITY_NO_LEGS": "Aucune étape saisie",
     "ACTIVITY_MISSING_CREW": "Aucun équipage renseigné",
     "ACTIVITY_NO_REVENUE": "Aucune recette rattachée",
@@ -1213,7 +1213,8 @@
       "readingType": "Unité",
       "readingValue": "{readingType, select, HOURS {Heures au compteur} other {Km au compteur}}",
       "readingObservedAt": "Date et heure du relevé",
-      "endedAtNoted": "Déjà notée : {date}"
+      "endedAtNoted": "Déjà notée : {date}",
+      "closeWithoutKm": "Sans les km, la distance de cette activité n'est pas comptée."
     },
     "pickers": {
       "person": {
@@ -1248,14 +1249,13 @@
         "substituted": "Véhicule remplacé",
         "legRecorded": "Étape enregistrée",
         "readingRecorded": "Relevé enregistré",
-        "expenseRecorded": "Dépense enregistrée",
-        "expenseSubmitted": "Dépense envoyée pour approbation",
         "personRegistered": "Personne enregistrée : {name}",
-        "started": "Activité commencée"
+        "started": "Activité commencée",
+        "startedOffRoad": "Activité commencée, mais le véhicule est à l'arrêt"
       },
       "warnings": {
-        "ACTIVITY_MISSING_START_READING": "Relevé compteur de départ manquant",
-        "ACTIVITY_MISSING_END_READING": "Relevé compteur d'arrivée manquant",
+        "ACTIVITY_MISSING_START_READING": "Km au départ manquants",
+        "ACTIVITY_MISSING_END_READING": "Km à l'arrivée manquants",
         "ACTIVITY_NO_LEGS": "Aucune étape saisie",
         "ACTIVITY_MISSING_CREW": "Aucun équipage renseigné",
         "ACTIVITY_NO_REVENUE": "Aucune recette rattachée",
@@ -1292,7 +1292,7 @@
       "descriptionPlaceholder": "Autre chose à signaler",
       "primaryAssetLabel": "Véhicule",
       "chooseAsset": "Choisir un véhicule",
-      "startedAtLabel": "Départ",
+      "startedAtLabel": "Heure de départ",
       "endedAtLabel": "Arrivée",
       "endBeforeStart": "L'arrivée doit suivre le départ.",
       "readings": {
@@ -1593,16 +1593,16 @@
       "cancelReason": "Motif d'annulation",
       "rejectReason": "Motif du rejet",
       "completionRejectReason": "Pourquoi la réparation retourne à l'atelier",
-      "note": "Note",
+      "note": "Note (facultatif)",
       "overrideReason": "Pourquoi aucun ordre de travail n'a été nécessaire",
       "overrideReasonHint": "Le problème a été clos sans ordre de travail terminé. Ce motif reste dans l'historique."
     },
     "actions": {
       "approveHint": "Vous acceptez le coût prévu. La réparation peut commencer.",
-      "expectedCostOf": "{repair} · coût prévu {cost}",
+      "expectedCostOf": "{vehicle} · {repair} · coût prévu {cost}",
       "rejectHint": "Une fois l'ordre rejeté, la réparation ne se fera pas. Le motif reste dans l'historique.",
       "approveCompletionHint": "Vous acceptez le coût réel de la réparation. L'ordre de travail est terminé.",
-      "actualCostOf": "{repair} · coût réel {cost}",
+      "actualCostOf": "{vehicle} · {repair} · coût réel {cost}",
       "rejectCompletionHint": "La réparation reste ouverte. L'atelier voit votre motif, corrige et renvoie.",
       "cancelWorkOrderHint": "La réparation ne se fera pas. Le motif reste dans l'historique.",
       "releaseHint": "L'actif redevient disponible. Celui qui a fait la réparation ou clos le problème ne peut pas le remettre en route.",
@@ -1640,7 +1640,8 @@
       "removeLine": "Retirer la ligne",
       "addLine": "Ajouter un autre coût",
       "problemFixed": "Le problème est-il réglé ?",
-      "summaryHint": "En quelques mots, pour la personne qui vérifiera la réparation."
+      "summaryHint": "Facultatif. En quelques mots, pour la personne qui vérifiera la réparation.",
+      "stillOpen": "Encore ouvert sur ce véhicule : {orders}."
     },
     "detail": {
       "chronologie": "Ce qui s'est passé",
@@ -1648,6 +1649,8 @@
       "recordedAt": "Enregistré le {date}",
       "costLines": "Coûts",
       "costLinesEmpty": "Aucun coût sur cet ordre de travail.",
+      "costRejectedBy": "Rejeté par {who} : {reason}",
+      "costRejected": "Rejeté par {who}",
       "otherBranchesCost": "Enregistré dans d'autres agences",
       "loading": "Chargement de ce qui s'est passé…",
       "loadFailed": "Impossible de charger ce qui s'est passé. Veuillez réessayer.",
@@ -1703,7 +1706,7 @@
         "workOrdersOpen": "Ordres de travail ouverts",
         "workOrdersOpenHint": "{count, plural, =0 {Aucun à approuver} other {# à approuver}}",
         "repairCost": "Coût des réparations",
-        "repairCostHint": "{count, plural, =0 {Aucun ordre de travail terminé sur {window} jours} one {# ordre de travail terminé sur {window} jours} other {# ordres de travail terminés sur {window} jours}}"
+        "repairCostHint": "{count, plural, =0 {Aucun ordre de travail terminé sur {window} jours} one {# ordre de travail terminé sur {window} jours, coût à approuver compris} other {# ordres de travail terminés sur {window} jours, coûts à approuver compris}}"
       },
       "todo": {
         "title": "À faire",
@@ -1741,7 +1744,8 @@
       "what": "Qu'est-ce qu'il faut réparer ?",
       "costHelp": "Une estimation suffit. Mettez 0 s'il n'y a rien à payer.",
       "problem": "Quel problème signalé est concerné ?",
-      "noProblem": "Aucun : entretien courant"
+      "noProblem": "Aucun problème signalé",
+      "alreadyOpen": "Déjà ouvert sur ce véhicule : {orders}. N'en créez un autre que pour un autre travail."
     }
   },
   "stock": {
@@ -2976,7 +2980,7 @@
       "revenue": "Une activité a rapporté de l'argent",
       "trip": "Une activité est déjà finie et personne ne l'a notée",
       "reading": "J'ai relevé le kilométrage",
-      "repair": "Je commence une réparation",
+      "repair": "Je demande une réparation",
       "finish-repair": "J'ai fini une réparation",
       "document": "Un véhicule a une nouvelle assurance ou un nouveau document",
       "receive-items": "Des articles sont arrivés au magasin",
@@ -4432,7 +4436,7 @@
           "titleOne": "Réparation à faire : {asset}",
           "title": "{count, plural, one {# réparation} other {# réparations}} à faire",
           "detailOne": "{description} · attend depuis le {since}",
-          "detail": "La plus ancienne attend depuis le {since}",
+          "detail": "{assets} · la plus ancienne depuis le {since}",
           "action": "Voir la réparation"
         },
         "DELIVERIES_TO_RECEIVE": {
@@ -4469,6 +4473,20 @@
           "detailOne": "Rejeté le {since}",
           "detail": "Le plus ancien rejeté le {since}",
           "action": "Corriger ou annuler"
+        },
+        "COSTS_REFUSED": {
+          "titleOne": "Coût de réparation rejeté : {asset}",
+          "title": "{count, plural, one {# coût de réparation rejeté} other {# coûts de réparation rejetés}} : {asset}",
+          "detailOne": "{what} · {amount} · {since}",
+          "detail": "{amount} · le plus ancien du {since}",
+          "action": "Voir pourquoi"
+        },
+        "ENTRIES_REFUSED": {
+          "titleOne": "Votre écriture a été rejetée : {what}",
+          "title": "{count, plural, one {# écriture rejetée} other {# écritures rejetées}}",
+          "detailOne": "{amount} · {since}",
+          "detail": "{amount} · la plus ancienne du {since}",
+          "action": "Voir pourquoi"
         },
         "ENTRIES_AWAITING_APPROVAL": {
           "action": "Voir"
@@ -4815,6 +4833,11 @@
       "other": "{who} {count, plural, one {compte} other {comptent}} ce qui arrive et le {count, plural, one {confirme} other {confirment}}.",
       "you": "Vous pouvez compter ce qui arrive et le confirmer.",
       "nobody": "Personne dans l'entreprise ne peut encore confirmer l'arrivée."
+    },
+    "approveCost": {
+      "other": "{who} {count, plural, one {doit} other {doivent}} approuver le coût avant qu'il soit compté.",
+      "you": "Vous pouvez approuver le coût.",
+      "nobody": "Personne dans l'entreprise ne peut encore approuver le coût."
     }
   },
   "trace": {

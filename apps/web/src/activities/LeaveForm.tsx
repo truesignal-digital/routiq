@@ -32,6 +32,8 @@ import { usePersons } from "./usePersons.js";
 type TripPayload = z.input<typeof createActivityPayload>;
 type LegPayload = z.input<typeof recordMovementLegPayload>;
 
+const OFF_ROAD = "VEHICLE_GROUNDED";
+
 /** A departure as it is typed. The kinds of trip and of sheet are asked only where there are several. */
 function leaveValues(asks: { type: boolean; template: boolean }) {
   const { activityTypeCode, templateCode, primaryAssetId } = createActivityPayload.shape;
@@ -169,7 +171,8 @@ export function LeaveForm({ surface, client = commandClient, onDone, onDismiss }
     }
     return {
       ok: true,
-      outcome: { ...trip, warnings },
+      // The confirmation's title already says it.
+      outcome: { ...trip, warnings: warnings.filter((code) => code !== OFF_ROAD) },
       extraLines: [
         t("activities.leave.onArrival", {
           action: t("action.button"),
@@ -181,8 +184,16 @@ export function LeaveForm({ surface, client = commandClient, onDone, onDismiss }
 
   const leave = useCommandForm<z.input<LeaveSchema>, LeaveValues>(schema, "create-activity", 1, {
     defaults: () => ({ startedAt: nowLocal() }),
-    success: { namespace: "activities", message: "started" },
+    success: () => ({
+      namespace: "activities",
+      message: committed.current?.warnings.includes(OFF_ROAD) === true ? "startedOffRoad" : "started",
+    }),
     send,
+    // A stopped vehicle may still leave (ADR-0012); the form says who puts it back on the road.
+    next: ({ assetId: chosen }) =>
+      chosen !== undefined && offRoad
+        ? { after: "approve-work-order-closure", assetId: chosen, vehicleStops: true }
+        : undefined,
     onDone: () => {
       announced.current = true;
       onDone?.();
@@ -195,7 +206,7 @@ export function LeaveForm({ surface, client = commandClient, onDone, onDismiss }
     client,
   });
   const assetId = leave.form.watch("assetId");
-  const { branchCode, lastReading } = useChosenAsset(assetId);
+  const { branchCode, lastReading, offRoad } = useChosenAsset(assetId);
   const readingType = lastReading?.readingType ?? "ODOMETER";
 
   return (

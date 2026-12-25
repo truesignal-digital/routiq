@@ -63,6 +63,10 @@ describe("whatComesNext", () => {
     expect(whatComesNext(i18n.t, "en", "record-expense", [approve])).toEqual([
       "Nadège E. (Finance) has to approve it.",
     ]);
+    // The repair itself was approved before it began.
+    expect(whatComesNext(i18n.t, "en", "complete-work-order", [approve])).toEqual([
+      "Nadège E. (Finance) has to approve the cost before it is counted.",
+    ]);
   });
 
   it("says nothing about approval for what never needs one", async () => {

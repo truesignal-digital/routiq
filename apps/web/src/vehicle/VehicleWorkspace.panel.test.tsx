@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { NextStep } from "@routiq/contracts";
 import {
+  ALL_MODULES,
   ASSET_ID,
   ENTRY_ID,
   ISSUE_ID,
@@ -363,6 +364,89 @@ it("lists the lines awaiting review among the costs the actual cost counts (#612
   expect(within(panel).queryByText(/not counted in the posted costs/)).toBeNull();
 });
 
+it("says who refused a repair cost and why, and never counts it", async () => {
+  await openVehicle(`/assets/${ASSET_ID}?panel=work_order:${WORK_ORDER_ID}`, {
+    ...scenario,
+    workOrderDetails: [
+      workOrderDetail("APPROVED", {
+        costLines: [],
+        pendingCostLines: [],
+        refusedCostLines: [
+          {
+            postingId: "00000000-0000-4000-8000-0000000000e1",
+            entryId: "00000000-0000-4000-8000-0000000000e2",
+            entryNumber: "DLA-2026-00031",
+            description: "Garage labour",
+            amountMinor: 310_000,
+            currency: "XAF",
+            economicDate: "2026-09-30",
+            entryStatus: "REJECTED",
+            reason: "The bill is unreadable",
+            rejectedBy: actor("00000000-0000-4000-8000-0000000000a7", "Nadège Fotso"),
+            rejectedAt: "2026-09-30T12:00:00.000Z",
+          },
+        ],
+      }),
+    ],
+  });
+  const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
+  const costs = within(panel).getByRole("heading", { name: "Costs" }).closest("section") as HTMLElement;
+  const line = within(costs).getByText("DLA-2026-00031").closest("li") as HTMLElement;
+  expect(line.textContent).toMatch(/Rejected by Nadège Fotso.*: The bill is unreadable/);
+  expect(within(line).getByText(/310.000/).className).toContain("line-through");
+});
+
+it("types a return of parts in a dialog and leaves the work order in the side panel (ADR-0018)", async () => {
+  const recorded = await openVehicle(`/assets/${ASSET_ID}?panel=work_order:${WORK_ORDER_ID}`, {
+    ...scenario,
+    modules: [...ALL_MODULES, "INVENTORY"],
+    storeParts: [
+      {
+        id: "00000000-0000-4000-8000-0000000000c1",
+        movementNumber: 12,
+        kind: "ISSUE",
+        opening: false,
+        economicDate: "2026-09-24",
+        quantity: -4,
+        unitPriceMinor: null,
+        valueMinor: null,
+        currency: "XAF",
+        supplierId: null,
+        supplierName: null,
+        warrantyEndDate: null,
+        flags: [],
+        reversesMovementId: null,
+        reversedByMovementId: null,
+        location: { id: "00000000-0000-4000-8000-0000000000c2", name: "Douala store", branchId: "00000000-0000-4000-8000-0000000000c4" },
+        asset: null,
+        workOrder: null,
+        returnedQuantity: 1,
+        purchaseOrder: null,
+        transferOrder: null,
+        item: { id: "00000000-0000-4000-8000-0000000000c3", name: "Brake pads", unit: "PIECE" },
+      },
+    ],
+  });
+  const user = userEvent.setup();
+  const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
+  await user.click(await within(panel).findByRole("button", { name: "Return items" }));
+  const form = await screen.findByRole("dialog", { name: "Return items" });
+  expect(form).not.toBe(panel);
+  expect(panel.isConnected).toBe(true);
+  expect(panel.contains(form)).toBe(false);
+
+  await user.type(within(form).getByRole("textbox", { name: /Quantity/ }), "2");
+  await user.click(within(form).getByRole("button", { name: "Return the items" }));
+  await waitFor(() => expect(recorded.commands.map((command) => command.name)).toEqual(["return-stock"]));
+  expect(recorded.commands[0]?.body.payload).toMatchObject({
+    issueMovementId: "00000000-0000-4000-8000-0000000000c1",
+    quantity: 2,
+  });
+  // Sent: the form goes, the work order it came from is still open.
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Return items" })).toBeNull());
+  expect(screen.getByRole("dialog", { name: /Brake repair/ })).toBeTruthy();
+});
+
 it("adds one line for the cost recorded in other branches, so the list adds up (#643)", async () => {
   await openVehicle(`/assets/${ASSET_ID}?panel=work_order:${WORK_ORDER_ID}`, {
     ...scenario,
@@ -424,7 +508,7 @@ describe("who a repair waits for, by name", () => {
     const form = await screen.findByRole("dialog", { name: "Approve work order" });
     expect(await within(form).findByText("Hervé K. (Technician) repairs it next.")).toBeTruthy();
     // The amount being agreed to is said beside the button.
-    expect(within(form).getByText(/^Brake repair: replace pads and air valve · expected cost [\d\s\u00a0\u202f]+FCFA$/)).toBeTruthy();
+    expect(within(form).getByText(/^VH003 · Brake repair: replace pads and air valve · expected cost [\d\s\u00a0\u202f]+FCFA$/)).toBeTruthy();
   });
 });
 

@@ -18,6 +18,7 @@ import type {
   NoteDetail,
   PrincipalType,
   Role,
+  StockIssueListItem,
   VehicleHistoryItem,
   WorkOrderDetail,
   WorkOrderListItem,
@@ -71,6 +72,8 @@ export interface VehicleScenario {
   historyNextCursor?: string | null;
   workOrders?: WorkOrderListItem[];
   workOrderDetails?: WorkOrderDetail[];
+  /** The parts the store gave to any work order. */
+  storeParts?: StockIssueListItem[];
   issues?: IssueListItem[];
   issueDetails?: IssueDetail[];
   entries?: FinancialEntryListItem[];
@@ -214,6 +217,7 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       const detail = byId(scenario.workOrderDetails, last);
       return detail === undefined ? json({ error: { code: "REFERENCE_NOT_FOUND" } }, 404) : json(detail);
     }
+    if (p === "/v1/stock/issues") return json({ items: scenario.storeParts ?? [] });
     if (p === "/v1/issues") return json({ items: scenario.issues ?? [], nextCursor: null });
     if (p.startsWith("/v1/issues/")) {
       const detail = byId(scenario.issueDetails, last);

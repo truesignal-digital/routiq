@@ -6,12 +6,14 @@ import {
   type TODO_WORK_CODES,
   type TodoRow,
 } from "@routiq/contracts";
-import { and, eq, inArray, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 import type { AuthContext } from "../auth/types.js";
 import { WORK_ORDER_COMPLETION_EVENTS } from "../commands/work-order-lookup.js";
-import { assets, commands, workOrders } from "../db/schema.js";
+import { assets, auditEvents, categories, commands, financialEntries, financialPostings, workOrders } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import { lastEvents } from "./actors.js";
+import { readableEntrySql } from "./money-scope.js";
+import { refusalToAnswerSql } from "./refused-entry.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { stockToDo } from "./stock-open-work.js";
 import { clip, daysSince, type Today } from "./todo-facts.js";
@@ -32,7 +34,9 @@ interface Waiting {
 }
 
 /** A decision holds somebody up, so it is marked; work already agreed is not. */
-const LINKS: Readonly<Record<WaitingCode, { one: RecordKind | null; many: ListKind; severity: TodoRow["severity"] }>> = {
+type Links = { one: RecordKind; many: null } | { one: RecordKind | null; many: ListKind };
+
+const LINKS: Readonly<Record<WaitingCode, Links & { severity: TodoRow["severity"] }>> = {
   WORK_ORDERS_TO_APPROVE: { one: "work_order", many: "work_orders_to_approve", severity: "WARNING" },
   REPAIRS_TO_APPROVE: { one: "work_order", many: "work_orders_to_approve", severity: "WARNING" },
   PURCHASE_ORDERS_TO_APPROVE: { one: "purchase_order", many: "purchase_orders", severity: "WARNING" },
@@ -45,6 +49,9 @@ const LINKS: Readonly<Record<WaitingCode, { one: RecordKind | null; many: ListKi
   TRANSFERS_TO_SEND: { one: "transfer_order", many: "transfer_orders", severity: "INFO" },
   TRANSFERS_TO_SETTLE: { one: "transfer_order", many: "transfer_orders", severity: "WARNING" },
   ORDERS_TO_CORRECT: { one: "purchase_order", many: "purchase_orders", severity: "WARNING" },
+  // No list shows only the caller's own refusals: each record has its row.
+  COSTS_REFUSED: { one: "work_order", many: null, severity: "WARNING" },
+  ENTRIES_REFUSED: { one: "financial_entry", many: null, severity: "WARNING" },
 };
 
 const STOCK_STEP_CODES: Readonly<Record<StockOpenWorkItem["step"], WaitingCode>> = {
@@ -67,27 +74,33 @@ function rowsFor(code: WaitingCode, waiting: readonly Waiting[], today: Today): 
   const links = LINKS[code];
   const groups = new Map<string, Waiting[]>();
   for (const item of waiting) {
-    const key = item.money?.currency ?? "";
+    const key = `${links.many === null ? item.id : ""}${item.money?.currency ?? ""}`;
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
-  return [...groups.values()].map((group): TodoRow => {
-    const oldest = group.reduce((first, item) => (item.since < first.since ? item : first));
+  return [...groups.values()].map((unordered): TodoRow => {
+    const group = unordered.toSorted((a, b) => a.since.getTime() - b.since.getTime());
+    const oldest = group[0]!;
     const only = group.length === 1 ? oldest : undefined;
+    const record = links.many === null ? oldest : only;
     const money = oldest.money;
+    const assetCodes = [...new Set(group.flatMap((item) => (item.asset === undefined ? [] : [item.asset.assetCode])))];
     return {
       code,
       severity: links.severity,
       link:
-        only !== undefined && links.one !== null
-          ? { kind: links.one, id: only.id, number: null }
-          : { kind: links.many, id: null, number: null },
-      asset: only?.asset ?? null,
-      branchId: only?.branchId ?? null,
+        links.many === null
+          ? { kind: links.one, id: oldest.id, number: null }
+          : only !== undefined && links.one !== null
+            ? { kind: links.one, id: only.id, number: null }
+            : { kind: links.many, id: null, number: null },
+      asset: record?.asset ?? null,
+      branchId: record?.branchId ?? null,
       since: oldest.since.toISOString(),
       params: {
         count: group.length,
         days: daysSince(oldest.since, today),
         ...(only?.facts ?? {}),
+        ...(only === undefined && assetCodes.length > 0 ? { assetCodes } : {}),
         ...(money === undefined
           ? {}
           : {
@@ -165,6 +178,66 @@ async function openWorkOrders(tx: TenantTx, auth: AuthContext, vehicles: SQL) {
   };
 }
 
+/** Money the caller recorded that an approver refused lately, and that they have not recorded again. */
+async function refusedEntries(tx: TenantTx, auth: AuthContext) {
+  const rows = await tx
+    .select({
+      id: financialEntries.id,
+      description: financialEntries.description,
+      amountMinor: financialEntries.amountMinor,
+      currency: financialEntries.currency,
+      branchId: financialEntries.branchId,
+      since: auditEvents.occurredAt,
+      workOrderId: workOrders.id,
+      asset: { id: assets.id, assetCode: assets.assetCode },
+      category: { categoryLabelFr: categories.labelFr, categoryLabelEn: categories.labelEn },
+    })
+    .from(financialEntries)
+    .innerJoin(
+      categories,
+      and(eq(categories.workspaceId, financialEntries.workspaceId), eq(categories.id, financialEntries.categoryId)),
+    )
+    .innerJoin(
+      commands,
+      and(eq(commands.workspaceId, financialEntries.workspaceId), eq(commands.id, financialEntries.createdByCommandId)),
+    )
+    .innerJoin(
+      auditEvents,
+      and(
+        eq(auditEvents.workspaceId, financialEntries.workspaceId),
+        eq(auditEvents.entityType, "financial_entry"),
+        eq(auditEvents.entityId, financialEntries.id),
+        eq(auditEvents.eventType, "financial_entry.rejected"),
+      ),
+    )
+    .innerJoin(
+      financialPostings,
+      and(
+        eq(financialPostings.workspaceId, financialEntries.workspaceId),
+        eq(financialPostings.financialEntryId, financialEntries.id),
+      ),
+    )
+    .leftJoin(
+      workOrders,
+      and(eq(workOrders.workspaceId, financialPostings.workspaceId), eq(workOrders.id, financialPostings.workOrderId)),
+    )
+    .leftJoin(assets, and(eq(assets.workspaceId, workOrders.workspaceId), eq(assets.id, workOrders.assetId)))
+    .where(and(readableEntrySql(auth), eq(commands.tenantActorPrincipalId, auth.principalId), refusalToAnswerSql()))
+    .orderBy(asc(auditEvents.occurredAt), asc(financialPostings.lineNo));
+  // One row per entry: its first line says which repair it was for.
+  return [...new Map(rows.toReversed().map((row) => [row.id, row])).values()].map((row) => ({
+    entryId: row.id,
+    workOrderId: row.workOrderId,
+    waiting: {
+      branchId: row.branchId,
+      since: row.since,
+      money: { currency: row.currency, amountMinor: row.amountMinor },
+      facts: { ...row.category, ...(row.description === null ? {} : { description: clip(row.description) }) },
+    },
+    asset: row.asset,
+  }));
+}
+
 function stockFacts(item: StockOpenWorkItem): Pick<Waiting, "money" | "facts"> {
   if (item.order !== null) {
     const facts = { supplierName: item.order.supplierName };
@@ -181,8 +254,9 @@ function stockFacts(item: StockOpenWorkItem): Pick<Waiting, "money" | "facts"> {
 
 /**
  * What waits for this caller outside Money, their yes or their hands: work
- * orders, repairs, purchase orders, transfers and store counts. Only what the
- * command would accept from them, so nobody is sent to decide their own record.
+ * orders, repairs, purchase orders, transfers and store counts; and the money
+ * they recorded that was refused. Only what the command would accept from them,
+ * so nobody is sent to decide their own record.
  */
 export async function waitingRows(
   tx: TenantTx,
@@ -198,6 +272,18 @@ export async function waitingRows(
     waiting.set("WORK_ORDERS_TO_APPROVE", toStart);
     waiting.set("REPAIRS_TO_APPROVE", finished);
     waiting.set("REPAIRS_TO_FINISH", toFinish);
+  }
+  if (modules.has("FINANCE") && (asks("COSTS_REFUSED") || asks("ENTRIES_REFUSED"))) {
+    const refused = await refusedEntries(tx, auth);
+    waiting.set("ENTRIES_REFUSED", refused.map(({ entryId, waiting: entry }) => ({ id: entryId, ...entry })));
+    waiting.set(
+      "COSTS_REFUSED",
+      refused.flatMap(({ workOrderId, asset, waiting: entry }) =>
+        workOrderId === null || !modules.has("MAINTENANCE")
+          ? []
+          : [{ id: workOrderId, ...entry, ...(asset === null ? {} : { asset }) }],
+      ),
+    );
   }
   if (modules.has("INVENTORY") && Object.values(STOCK_STEP_CODES).some(asks)) {
     for (const item of await stockToDo(tx, auth, modules)) {

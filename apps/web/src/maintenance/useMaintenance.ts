@@ -48,9 +48,10 @@ export async function fetchWorkOrders(
 }
 
 /** Branch-scoped: the shell's current agency narrows it (`branch-scope.ts`). */
-export function useWorkOrders(callerParams: UseWorkOrdersParams = {}) {
+export function useWorkOrders(callerParams: UseWorkOrdersParams = {}, { enabled = true }: { enabled?: boolean } = {}) {
   const session = useActiveSession();
-  return useInfiniteQuery(workOrdersQueryOptions(session?.workspaceSlug, useBranchScopedParams(callerParams)));
+  const options = workOrdersQueryOptions(session?.workspaceSlug, useBranchScopedParams(callerParams));
+  return useInfiniteQuery({ ...options, enabled: enabled && options.enabled === true });
 }
 
 /** `params` already carries the branch: `useBranchScopedParams` in a hook, `scopedParams` in a loader. */

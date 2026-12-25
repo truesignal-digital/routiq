@@ -229,7 +229,11 @@ describe("ReadingForm on a vehicle's record panel", () => {
 
   it("reads in the unit of the picked vehicle's own meter, and shows its last reading", async () => {
     vi.stubGlobal("fetch", async () =>
-      Response.json({ branch: { code: "DLA" }, lastReading: { readingType: "HOURS", value: 900 } }),
+      Response.json({
+        branch: { code: "DLA" },
+        availability: { state: "AVAILABLE" },
+        lastReading: { readingType: "HOURS", value: 900 },
+      }),
     );
     const client = recordingClient(committed);
     const user = userEvent.setup();

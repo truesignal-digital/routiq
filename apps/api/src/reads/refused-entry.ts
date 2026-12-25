@@ -57,15 +57,15 @@ export async function recordedAgainAfter(
   return again ?? null;
 }
 
-/** `recordedAgainAfter` as a filter over the entries list: refused lately, and not recorded again. */
-export function refusalToAnswerSql(): SQL {
+/** `recordedAgainAfter` as a filter over the entries list: refused, within the last `days` when given, and not recorded again. */
+export function refusalNotAnsweredSql(days?: number): SQL {
   return sql`${financialEntries.status} = 'REJECTED' and exists (
     select 1 from ${auditEvents}
     where ${auditEvents.workspaceId} = ${financialEntries.workspaceId}
       and ${auditEvents.entityType} = 'financial_entry'
       and ${auditEvents.entityId} = ${financialEntries.id}
       and ${auditEvents.eventType} = 'financial_entry.rejected'
-      and ${auditEvents.occurredAt} > now() - make_interval(days => ${REFUSAL_SHOWN_DAYS})
+      ${days === undefined ? sql`` : sql`and ${auditEvents.occurredAt} > now() - make_interval(days => ${days})`}
       and not exists (
         select 1 from ${aliased(financialEntries, "recorded_again")}
         join ${aliased(commands, "recorded_again_maker")} on ${laterMaker.workspaceId} = ${later.workspaceId}
@@ -80,4 +80,9 @@ export function refusalToAnswerSql(): SQL {
           and ${laterMaker.initiatedByPrincipalId} = ${maker.initiatedByPrincipalId}
       )
   )`;
+}
+
+/** What its maker is asked to answer: refused lately, and not recorded again. */
+export function refusalToAnswerSql(): SQL {
+  return refusalNotAnsweredSql(REFUSAL_SHOWN_DAYS);
 }

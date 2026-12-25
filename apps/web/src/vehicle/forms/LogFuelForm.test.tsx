@@ -271,7 +271,7 @@ describe("LogFuelForm", () => {
     expect(mocks.toastAdd).toHaveBeenCalledOnce();
     expect(mocks.toastAdd).toHaveBeenCalledWith({
       type: "success",
-      title: "Expense recorded",
+      title: "Expense recorded and counted",
       description: "Km reading saved",
     });
     expect(onDone).toHaveBeenCalledOnce();
@@ -340,7 +340,7 @@ describe("LogFuelForm", () => {
     );
     expect(mocks.toastAdd).toHaveBeenCalledWith({
       type: "success",
-      title: "Expense recorded",
+      title: "Expense recorded and counted",
       description: "The reading is lower than the previous one\nKm reading saved",
     });
     expect(onDone).toHaveBeenCalledOnce();

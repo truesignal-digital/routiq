@@ -359,10 +359,11 @@ describe("GET /v1/todo and /v1/coming-up", () => {
   it("folds a vehicle to its first row on request", async () => {
     const all = await todo(director);
     const folded = await todo(director, "?oneRowPerVehicle=true");
-    const vehicles = folded.rows.flatMap((row) => row.asset?.assetCode ?? []);
+    // Beside the first row, only a problem nobody planned.
+    const vehicles = folded.rows.filter((row) => row.code !== "ISSUE_UNPLANNED").flatMap((row) => row.asset?.assetCode ?? []);
     expect(new Set(vehicles).size).toBe(vehicles.length);
     expect(folded.totalCount).toBe(folded.rows.length);
-    expect(new Set(vehicles)).toEqual(new Set(all.rows.flatMap((row) => row.asset?.assetCode ?? [])));
+    expect(new Set(folded.rows.flatMap((row) => row.asset?.assetCode ?? []))).toEqual(new Set(all.rows.flatMap((row) => row.asset?.assetCode ?? [])));
     // The most severe row is the one that stays.
     expect(folded.rows.find((row) => row.asset?.assetCode === "FT-DLA2")).toMatchObject({
       code: "DOCUMENT_EXPIRED",

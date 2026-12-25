@@ -8,6 +8,7 @@ import type {
   WorkOrderDetail,
   WorkOrderListItem,
   WorkOrderPendingCostLine,
+  WorkOrderRefusedCostLine,
 } from "@routiq/contracts";
 import { ErrorState, LoadingState } from "@/components/page";
 import { historyNote, Timeline, timelineAct } from "@/components/timeline.js";
@@ -15,6 +16,7 @@ import { StatusBadge } from "@/components/status-badge.js";
 import { EntryStatusBadge } from "@/finance/EntryStatusBadge.js";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format.js";
+import { cn } from "@/lib/utils";
 import type {
   MaintenanceDialog,
   WorkOrderDecision,
@@ -95,7 +97,8 @@ export function Chronologie({
  * Labour and parts booked against this repair, each line with its entry's
  * status, so a line awaiting review reads as such. `otherBranchesMinor` adds
  * one line for what was booked in branches the reader cannot see (#643): an
- * amount, never those lines' details.
+ * amount, never those lines' details. A refused line says who refused it and
+ * why: a technician can read that nowhere else.
  */
 export function CostLines({
   lines,
@@ -103,7 +106,7 @@ export function CostLines({
   currency,
   locale,
 }: {
-  lines: readonly (WorkOrderCostLine | WorkOrderPendingCostLine)[];
+  lines: readonly (WorkOrderCostLine | WorkOrderPendingCostLine | WorkOrderRefusedCostLine)[];
   otherBranchesMinor?: number;
   currency: string;
   locale: string;
@@ -124,10 +127,23 @@ export function CostLines({
             <span className="text-xs text-muted-foreground">
               {line.description ?? formatDate(line.economicDate, locale)}
             </span>
+            {line.entryStatus === "REJECTED" && (
+              <span className="text-xs">
+                {t(line.reason === null ? "maintenance.detail.costRejected" : "maintenance.detail.costRejectedBy", {
+                  who: line.rejectedBy.displayName ?? t("history.actor.unknown"),
+                  reason: line.reason ?? "",
+                })}
+              </span>
+            )}
           </span>
           {/* SIGNED minor units — a reversal's line subtracts, and the sign is
               the only thing that says so. */}
-          <span className="tabular-nums whitespace-nowrap">
+          <span
+            className={cn(
+              "tabular-nums whitespace-nowrap",
+              line.entryStatus === "REJECTED" && "text-muted-foreground line-through",
+            )}
+          >
             {formatMoney(line.amountMinor, { currency: line.currency, locale })}
           </span>
         </li>
@@ -147,12 +163,17 @@ export function CostLines({
 /**
  * A work order's costs as one list that adds up to its actual cost: the posted
  * lines, those awaiting review (the actual cost counts them, #81, #612), and
- * the sum booked in other branches (#643). Render only when the read sent the
+ * the sum booked in other branches (#643). Refused ones close the list, struck
+ * through: they count for nothing. Render only when the read sent the
  * lines (`costLines` is null for a reader who may not see them).
  */
 export function WorkOrderCosts({ detail, locale }: { detail: WorkOrderDetail; locale: string }) {
   const { t } = useTranslation();
-  const lines = [...(detail.costLines ?? []), ...(detail.pendingCostLines ?? [])];
+  const lines = [
+    ...(detail.costLines ?? []),
+    ...(detail.pendingCostLines ?? []),
+    ...(detail.refusedCostLines ?? []),
+  ];
   const otherBranchesMinor = detail.otherBranchesCostMinor ?? 0;
   if (lines.length === 0 && otherBranchesMinor === 0) {
     return <p className="text-sm text-muted-foreground">{t("maintenance.detail.costLinesEmpty")}</p>;

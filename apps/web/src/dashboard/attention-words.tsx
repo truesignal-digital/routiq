@@ -71,6 +71,8 @@ export function todoTarget(row: TodoRow): AttentionTarget {
       return { to: "/finance/approve", search: { branch: "all" } };
     case "entries_evidence_missing":
       return { to: "/finance/entries", search: { evidence: "MISSING", branch: "all" } };
+    case "financial_entry":
+      return { to: `/finance/entries/${row.link.id}` };
     case "posting_period":
       return { to: "/finance/periods" };
     case "planning":
@@ -113,9 +115,14 @@ const RECORDS: Record<(typeof TODO_DECISION_CODES)[number] | (typeof TODO_WORK_C
   TRANSFERS_TO_SEND: "work",
   TRANSFERS_TO_SETTLE: "work",
   ORDERS_TO_CORRECT: "work",
+  COSTS_REFUSED: "work",
+  ENTRIES_REFUSED: "work",
 };
 
 const isRecordRow = (code: TodoRow["code"]): code is keyof typeof RECORDS => code in RECORDS;
+
+/** A row that sums over vehicles names this many before "…": one line on a phone. */
+const VEHICLES_NAMED = 3;
 
 /** Which sentence a grounded vehicle's row reads: the repair's stage. */
 const repairStage = (p: TodoRow["params"]) =>
@@ -135,6 +142,7 @@ export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined)
     p.description ?? localizedLabel({ labelFr: p.categoryLabelFr ?? null, labelEn: p.categoryLabelEn ?? null }, locale);
   const values = {
     asset: row.asset?.assetCode ?? "",
+    assets: `${(p.assetCodes ?? []).slice(0, VEHICLES_NAMED).join(", ")}${(p.assetCodes ?? []).length > VEHICLES_NAMED ? "…" : ""}`,
     daysLeft: p.daysLeft ?? 0,
     description: p.description ?? "",
     what,
@@ -162,7 +170,7 @@ export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined)
     return {
       key: `${row.code}:${row.link.id ?? row.link.kind}:${p.currency ?? ""}`,
       icon: <TodoIcon row={row} />,
-      title: t(`${key}.title${named}`, values),
+      title: startOfSentence(t(`${key}.title${named}`, values), locale),
       detail: t(`${key}.detail${named}`, values),
       action: { label: t(verb ? `${key}.action` : "dashboard.todo.see"), ...todoTarget(row) },
     };
@@ -245,6 +253,8 @@ function TodoIcon({ row }: { row: TodoRow }) {
     case "COUNTS_TO_APPROVE":
       return <ClipboardCheck className={className} aria-hidden />;
     case "ENTRIES_EVIDENCE_MISSING":
+    case "COSTS_REFUSED":
+    case "ENTRIES_REFUSED":
       return <ReceiptText className={className} aria-hidden />;
     case "PERIOD_OPEN":
       return <CalendarCheck className={className} aria-hidden />;

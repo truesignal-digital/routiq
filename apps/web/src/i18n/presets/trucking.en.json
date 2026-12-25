@@ -55,8 +55,9 @@
         "trips": "{count, plural, one {# trip closed} other {# trips closed}}",
         "tripsKm": "{count, plural, one {# trip closed} other {# trips closed}} · {km, number} km",
         "empty": "No truck has money recorded this month.",
-        "more": "{count, plural, one {# more truck in Money} other {# more trucks in Money}}",
-        "basis": "Revenue minus expenses recorded on the truck. A truck with nothing recorded this month is not listed."
+        "more": "{count, plural, one {# more truck} other {# more trucks}}",
+        "basis": "Revenue minus expenses recorded on the truck. A truck with nothing recorded this month is not listed.",
+        "seeAll": "See every truck"
       },
       "tiles": {
         "idle": "No trip for {days}+ days",
@@ -65,7 +66,7 @@
       },
       "km": {
         "some": "This month, km are known for {known, number} of {total, number} trucks: {missing, plural, =0 {the others have no finished trip} one {# trip has no km} other {# trips have no km}}.",
-        "costInfo": "The money spent on trucks divided by their km. It counts the {count, plural, one {# truck} other {# trucks}} whose km and expenses are both known."
+        "costInfo": "The money spent on trucks divided by their km. It counts the {count, plural, one {# truck} other {# trucks}} whose km and expenses are both known. The km come from the km readings, or from the trips when there are none."
       },
       "board": {
         "basis": {
@@ -169,7 +170,8 @@
       "incoming": "Replacement truck",
       "outgoingReading": "Km reading of the truck leaving (optional)",
       "legSegment": "Truck on this leg (optional)",
-      "readingAsset": "Truck"
+      "readingAsset": "Truck",
+      "closeWithoutKm": "Without the km, the distance of this trip is not counted."
     },
     "notify": {
       "success": {
@@ -178,7 +180,8 @@
         "reopened": "Trip reopened",
         "sheetRecorded": "Trip recorded",
         "substituted": "Truck replaced",
-        "started": "Trip started"
+        "started": "Trip started",
+        "startedOffRoad": "Trip started, but the truck is off the road"
       },
       "warnings": {
         "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "The truck's end time is the arrival time"
@@ -265,6 +268,12 @@
     "report": {
       "canDrive": "Can the truck drive safely?",
       "canDriveHint": "If you answer No, the truck goes off the road at once, until the Director or an Administrator puts it back."
+    },
+    "create": {
+      "alreadyOpen": "Already open on this truck: {orders}. Create another only for different work."
+    },
+    "close": {
+      "stillOpen": "Still open on this truck: {orders}."
     }
   },
   "history": {

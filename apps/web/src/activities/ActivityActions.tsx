@@ -473,6 +473,7 @@ function SubstituteForm({
   return (
     <ActivityForm
       title={label("substitute-asset")}
+      changed={outgoingSegmentId !== (segments[0]?.id ?? "") || substituteAssetId !== "" || handoverAt !== ""}
       description={t("activities.actions.substituteHint")}
       error={submission.error}
       command="substitute-asset"
@@ -665,6 +666,14 @@ function LegForm({
   return (
     <ActivityForm
       title={label("record-movement-leg")}
+      changed={
+        origin !== undefined ||
+        destination !== undefined ||
+        segmentId !== (segments[0]?.id ?? "") ||
+        departedAt !== "" ||
+        arrivedAt !== "" ||
+        loadState !== ""
+      }
       description={t("activities.actions.addLegHint", { legNo: nextLegNo })}
       error={submission.error}
       command="record-movement-leg"

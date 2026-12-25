@@ -278,6 +278,7 @@ function makeDetail(row: WorkOrderListItem): WorkOrderDetail {
       },
     ],
     pendingCostLines: [],
+    refusedCostLines: [],
     otherBranchesCostMinor: 0,
   };
 }

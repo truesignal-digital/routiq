@@ -164,7 +164,9 @@ export function CloseTripForm({
       form={close}
       surface={surface}
       title={label(command)}
-      description={t("activities.actions.closeHint")}
+      description={t(
+        asksReading && readingType === "ODOMETER" ? "activities.actions.closeWithoutKm" : "activities.actions.closeHint",
+      )}
       command={command}
       pinned={pinned}
       onReload={async () => {

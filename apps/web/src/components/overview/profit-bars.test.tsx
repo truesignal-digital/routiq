@@ -1,16 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { ProfitBars } from "./profit-bars.js";
-
-vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, children, ...props }: { to: string; children?: ReactNode }) => (
-    <a href={to} {...props}>
-      {children}
-    </a>
-  ),
-}));
 
 afterEach(cleanup);
 
@@ -21,8 +12,9 @@ describe("ProfitBars", () => {
     const { container } = render(
       <ProfitBars
         format={format}
+        openRow={(row, line) => <button type="button" title={row.key}>{line}</button>}
         rows={[
-          { key: "a", label: "VH001", value: 400, to: "/assets/a" },
+          { key: "a", label: "VH001", value: 400 },
           { key: "b", label: "VH002", value: -86 },
         ]}
       />,
@@ -30,7 +22,7 @@ describe("ProfitBars", () => {
     const rows = [...container.querySelectorAll("[data-slot=profit-bars-row]")];
     expect(rows.map((row) => row.textContent)).toEqual(["VH002Loss 86", "VH001Profit 400"]);
     expect(rows[0]?.hasAttribute("data-loss")).toBe(true);
-    expect(screen.getByRole("link", { name: "VH001" }).getAttribute("href")).toBe("/assets/a");
+    expect(screen.getByRole("button", { name: /VH001/ }).title).toBe("a");
   });
 
   it("keeps the losses when it folds rows away, and says how many it left out", () => {

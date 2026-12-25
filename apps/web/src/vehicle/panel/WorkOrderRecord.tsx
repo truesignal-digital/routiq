@@ -64,17 +64,6 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
   if (form !== undefined) {
     return <WorkOrderForm stepKey={form.key} wo={wo} host={host} />;
   }
-  if (returning !== undefined) {
-    return (
-      <ReturnPartsForm
-        surface="panel"
-        issue={returning}
-        back={{ label: host.back.label, onBack: () => setReturning(undefined) }}
-        onDone={() => setReturning(undefined)}
-        onDismiss={() => setReturning(undefined)}
-      />
-    );
-  }
   // role-config: Stock's "Parts from the store", while Stock is on (#758).
   const showParts =
     contributes("fields", "workOrder.stockParts", viewer.enabledModules) && canReadStock(viewer.role);
@@ -241,6 +230,9 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
         who={whoActs}
         onStep={panel.openStep}
       />
+      {returning !== undefined && (
+        <ReturnPartsForm key={returning.id} issue={returning} onDismiss={() => setReturning(undefined)} />
+      )}
     </>
   );
 }

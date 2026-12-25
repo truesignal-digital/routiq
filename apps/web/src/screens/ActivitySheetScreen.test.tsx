@@ -128,7 +128,7 @@ async function fillMinimalSheet(
 ): Promise<void> {
   // The only activity type of this workspace is already chosen.
   await pickFirstOption(user, "Vehicle");
-  setDateTime("Departure", "2026-07-28T06:00");
+  setDateTime("Departure time", "2026-07-28T06:00");
   setDateTime("Arrival", "2026-07-28T14:30");
 }
 
@@ -570,7 +570,7 @@ describe("activity sheet capture", () => {
 
     // The vehicle and its times came off the same paper sheet either way.
     await waitFor(() =>
-      expect((screen.getByLabelText("Departure") as HTMLInputElement).value).toBe(
+      expect((screen.getByLabelText("Departure time") as HTMLInputElement).value).toBe(
         "2026-07-28T06:00",
       ),
     );
@@ -628,7 +628,7 @@ describe("Record a trip in the form page frame (#663)", () => {
     expect(screen.queryByText(/This date is still to come/)).toBeNull();
     expect(within(footer()).getByText(/is for when nothing is left to add/)).toBeTruthy();
 
-    setDateTime("Departure", "2099-01-04T06:00");
+    setDateTime("Departure time", "2099-01-04T06:00");
     setDateTime("Arrival", "2099-01-04T14:00");
 
     expect(await screen.findByText(/This date is still to come/)).toBeTruthy();

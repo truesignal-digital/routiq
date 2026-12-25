@@ -73,6 +73,7 @@ import {
   type CostLineDraft,
 } from "./close-cost.js";
 import { CreateWorkOrderForm } from "./CreateWorkOrderForm.js";
+import { OpenOrdersNote } from "./OpenOrdersNote.js";
 import { ReportIssueForm } from "./ReportProblemForm.js";
 import { maintenanceQueryKey, useWorkOrder } from "./useMaintenance.js";
 import { useWorkshopVehicle } from "./useWorkshopVehicle.js";
@@ -510,6 +511,7 @@ export function CompleteWorkOrderForm({
         done={done}
         error={submission.error}
         command="complete-work-order"
+        changed={choice !== undefined || Object.keys(form.formState.dirtyFields).length > 0}
         ready={ready}
         submitting={submission.submitting}
         onSubmit={() => void form.handleSubmit(onValid)()}
@@ -537,6 +539,9 @@ export function CompleteWorkOrderForm({
               { value: "NO", label: t("maintenance.report.no") },
             ]}
           />
+        )}
+        {goesBack && (
+          <OpenOrdersNote assetId={workOrder.assetId} except={workOrder.id} message="maintenance.close.stillOpen" />
         )}
 
         {detail === undefined ? (
@@ -833,6 +838,7 @@ export function WorkOrderDecisionForm({
     order === undefined || cost == null
       ? undefined
       : t(decision === "approve" ? "maintenance.actions.expectedCostOf" : "maintenance.actions.actualCostOf", {
+          vehicle: order.asset.assetCode,
           repair: order.description,
           cost: formatMoney(cost, { currency: order.currency, locale: i18n.language }),
         });

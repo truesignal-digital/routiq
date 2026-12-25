@@ -61,6 +61,9 @@ describe("fleet To do and Coming up", () => {
       expect(ROLES.filter((role) => todoWaitsOn(code, role)), code).toEqual(["ADMIN", "TECHNICIAN"]);
     }
     expect(ROLES.filter((role) => todoWaitsOn("TRANSFERS_TO_SETTLE", role))).toEqual(["DIRECTOR", "ADMIN"]);
+    // A refused entry opens its page only for a role that may read it; the technician's opens the repair.
+    expect(ROLES.filter((role) => todoWaitsOn("COSTS_REFUSED", role))).toEqual(["TECHNICIAN"]);
+    expect(ROLES.filter((role) => todoWaitsOn("ENTRIES_REFUSED", role))).toEqual(["ADMIN", "FINANCE"]);
   });
 
   it("ask for every row, or for the repairs", () => {

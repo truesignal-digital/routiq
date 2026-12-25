@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 
 export interface ProfitBarRow {
@@ -9,8 +8,6 @@ export interface ProfitBarRow {
   value: number;
   /** One short line under the label ("3 trips · 1 200 km"). */
   detail?: ReactNode;
-  /** Where the row's label leads (the truck's own page). */
-  to?: string;
 }
 
 /**
@@ -25,6 +22,7 @@ export function ProfitBars({
   format,
   maxRows = 8,
   moreLabel,
+  openRow,
   className,
 }: {
   rows: readonly ProfitBarRow[];
@@ -32,6 +30,8 @@ export function ProfitBars({
   maxRows?: number;
   /** Says how many rows were left out ("4 more trucks"); shown only when some were. */
   moreLabel?: (count: number) => ReactNode;
+  /** Wraps a row in what opens the sum behind it. */
+  openRow?: ((row: ProfitBarRow, line: ReactNode) => ReactNode) | undefined;
   className?: string;
 }) {
   const sorted = [...rows].sort((a, b) => a.value - b.value || a.label.localeCompare(b.label));
@@ -48,17 +48,11 @@ export function ProfitBars({
       <ul className="flex flex-col gap-3">
         {shown.map((row) => {
           const width = (Math.abs(row.value) / scale) * span;
-          return (
-            <li key={row.key} data-slot="profit-bars-row" data-loss={row.value < 0 ? "" : undefined} className="flex flex-col gap-1.5">
-              <div className="flex items-baseline justify-between gap-3 text-sm">
+          const line = (
+            <span className="flex flex-col gap-1.5">
+              <span className="flex items-baseline justify-between gap-3 text-sm">
                 <span className="min-w-0 truncate">
-                  {row.to === undefined ? (
-                    <span className="font-medium">{row.label}</span>
-                  ) : (
-                    <Link to={row.to} className="font-medium underline-offset-4 hover:underline">
-                      {row.label}
-                    </Link>
-                  )}
+                  <span className="font-medium">{row.label}</span>
                   {row.detail !== undefined && (
                     <span className="ms-2 text-xs text-muted-foreground">{row.detail}</span>
                   )}
@@ -71,10 +65,10 @@ export function ProfitBars({
                 >
                   {format(row.value)}
                 </span>
-              </div>
-              <div className="relative h-2.5" aria-hidden>
-                {hasLoss && <div className="absolute -inset-y-1 left-1/2 w-px bg-border" />}
-                <div
+              </span>
+              <span className="relative block h-2.5" aria-hidden>
+                {hasLoss && <span className="absolute -inset-y-1 left-1/2 w-px bg-border" />}
+                <span
                   className={cn(
                     "absolute inset-y-0 rounded-[3px]",
                     row.value < 0 ? "bg-destructive/70" : "bg-chart-2",
@@ -85,7 +79,12 @@ export function ProfitBars({
                       : { left: `${zero}%`, width: `${width}%` }
                   }
                 />
-              </div>
+              </span>
+            </span>
+          );
+          return (
+            <li key={row.key} data-slot="profit-bars-row" data-loss={row.value < 0 ? "" : undefined}>
+              {openRow === undefined ? line : openRow(row, line)}
             </li>
           );
         })}

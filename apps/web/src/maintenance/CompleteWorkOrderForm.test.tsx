@@ -4,6 +4,7 @@ import type { CommandResult, NextStepResponse, WorkOrderDetail } from "@routiq/c
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { FormDialog } from "@/components/command-form.js";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { assetDetailQueryKey } from "../assets/useAssetDetail.js";
 import { MeCtx, type MeContext } from "../auth/me.js";
@@ -17,6 +18,7 @@ import { CompleteWorkOrderForm, type WorkOrderRef } from "./MaintenanceDialogs.j
 const mocks = vi.hoisted(() => ({
   toastAdd: vi.fn(),
   detail: undefined as unknown,
+  open: [] as unknown[],
   upload: vi.fn(),
 }));
 
@@ -25,6 +27,7 @@ vi.mock("./useMaintenance.js", () => ({
   maintenanceQueryKey: (slug: string | undefined) => ["ws", slug, "maintenance"],
   useIssues: () => ({ data: { pages: [] } }),
   useWorkOrder: () => ({ data: mocks.detail, isPending: false, isError: false }),
+  useWorkOrders: () => ({ data: { pages: [{ items: mocks.open }] } }),
 }));
 vi.mock("../categories/useCategories.js", () => ({
   useCategories: () => ({
@@ -87,6 +90,7 @@ function makeDetail(overrides: Partial<WorkOrderDetail> = {}): WorkOrderDetail {
     chronologie: [],
     costLines: [],
     pendingCostLines: [],
+    refusedCostLines: [],
     otherBranchesCostMinor: 0,
     ...overrides,
   };
@@ -481,13 +485,13 @@ describe("who acts on a finished repair", () => {
     // Nothing is asked until the closer said what the repair cost.
     expect(asked).toHaveLength(0);
     await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "450000");
-    expect(await within(panel).findByText(/Nadège E\. \(Finance\) has to approve it\./)).toBeTruthy();
+    expect(await within(panel).findByText(/Nadège E\. \(Finance\) has to approve the cost before it is counted\./)).toBeTruthy();
     await waitFor(() => expect(asked.at(-1)).toContain("costLineMinor=450000"));
     expect(asked.at(-1)).toContain("vehicleStops=true");
 
     await userEvent.click(submitButton(panel));
     expect(await within(panel).findByText("Work completed. The cost still has to be approved.")).toBeTruthy();
-    expect(within(panel).getByText("Nadège E. (Finance) has to approve it.")).toBeTruthy();
+    expect(within(panel).getByText("Nadège E. (Finance) has to approve the cost before it is counted.")).toBeTruthy();
     expect(within(panel).queryByRole("button", { name: "Complete work" })).toBeNull();
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
     expect(onDismiss).not.toHaveBeenCalled();
@@ -503,6 +507,40 @@ describe("who acts on a finished repair", () => {
     expect(asked.join()).not.toContain("vehicleStops");
     await userEvent.click(within(panel).getByRole("radio", { name: "Yes" }));
     await waitFor(() => expect(asked.at(-1)).toContain("vehicleStops=true"));
+  });
+
+  it("names the repairs still open on the truck before it goes back on the road", async () => {
+    answer = { steps: [] };
+    mocks.detail = makeDetail();
+    const asset = { id: ASSET_ID, assetCode: "VH001" };
+    mocks.open = [
+      { id: WORK_ORDER_ID, number: 7, description: "Clutch", asset },
+      { id: "00000000-0000-4000-8000-0000000000a2", number: 4, description: "Tyres", asset },
+    ];
+    const { panel } = renderOn("GROUNDED", recordingClient(), { ...ref, issueId: "00000000-0000-4000-8000-000000000080" });
+    expect(within(panel).queryByText(/^Still open on this vehicle/)).toBeNull();
+    await userEvent.click(within(panel).getByRole("radio", { name: "Yes" }));
+    expect(await within(panel).findByText("Still open on this vehicle: WO-0004 (Tyres).")).toBeTruthy();
+    mocks.open = [];
+  });
+
+  it("asks before losing a choice that was only picked", async () => {
+    answer = { steps: [] };
+    mocks.detail = makeDetail();
+    const onClose = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MeCtx.Provider value={me("TECHNICIAN")}>
+          <FormDialog open onClose={onClose}>
+            <CompleteWorkOrderForm surface="panel" workOrder={ref} client={recordingClient()} onDismiss={onClose} />
+          </FormDialog>
+        </MeCtx.Provider>
+      </QueryClientProvider>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "No cost" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(await screen.findByRole("dialog", { name: "Discard this form?" })).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("never answers for the closer whether the problem is fixed", async () => {

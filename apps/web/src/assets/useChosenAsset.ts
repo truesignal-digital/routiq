@@ -8,6 +8,8 @@ export interface ChosenAsset {
   /** The vehicle's home branch, where its costs are booked. */
   branchCode: string | undefined;
   lastReading: { readingType: "ODOMETER" | "HOURS"; value: number } | undefined;
+  /** Off the road now. False too while the vehicle's own page has not arrived. */
+  offRoad: boolean;
 }
 
 /**
@@ -22,11 +24,12 @@ export function useChosenAsset(assetId: string | undefined): ChosenAsset {
     ...assetDetailQueryOptions(session?.workspaceSlug, assetId ?? ""),
     enabled: assetId !== undefined && session?.workspaceSlug !== undefined,
   });
-  if (assetId === undefined) return { branchCode: undefined, lastReading: undefined };
+  if (assetId === undefined) return { branchCode: undefined, lastReading: undefined, offRoad: false };
   const listed = data?.pages.flatMap((page) => page.items).find((asset) => asset.id === assetId);
   const last = detail?.lastReading ?? undefined;
   return {
     branchCode: listed?.branch.code ?? detail?.branch.code,
     lastReading: last === undefined ? undefined : { readingType: last.readingType, value: last.value },
+    offRoad: detail?.availability.state === "GROUNDED",
   };
 }

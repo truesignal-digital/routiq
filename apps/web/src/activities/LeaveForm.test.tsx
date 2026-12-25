@@ -5,13 +5,16 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { assetDetailQueryKey } from "../assets/useAssetDetail.js";
 import { MeCtx, type MeContext } from "../auth/me.js";
+import { sessionStore } from "../auth/store.js";
 import type { CommandClient, SubmitResult } from "../commands/client.js";
 import { i18n } from "../i18n/index.js";
 import { committed, describeCommandForm } from "../test/form-harness.js";
 import { LeaveForm } from "./LeaveForm.js";
 
-const mocks = vi.hoisted(() => ({ useAssets: vi.fn(), useCategories: vi.fn(), usePersons: vi.fn() }));
+const mocks = vi.hoisted(() => ({ toastAdd: vi.fn(), useAssets: vi.fn(), useCategories: vi.fn(), usePersons: vi.fn() }));
+vi.mock("@/components/ui/toast.js", () => ({ toast: { add: mocks.toastAdd } }));
 vi.mock("../assets/useAssets.js", () => ({ useAssets: mocks.useAssets }));
 vi.mock("../categories/useCategories.js", () => ({ useCategories: mocks.useCategories }));
 vi.mock("./usePersons.js", async (original) => ({ ...(await original<object>()), usePersons: mocks.usePersons }));
@@ -197,6 +200,38 @@ describe("leaving", () => {
     expect(screen.queryByText(i18n.t("warnings.VEHICLE_GROUNDED"))).toBeNull();
     await pickTruck(user, /DLA-T-002.*off the road/i);
     expect(await screen.findByText(i18n.t("warnings.VEHICLE_GROUNDED"))).toBeTruthy();
+  });
+
+  it("lets a truck off the road leave, and says who has to put it back on the road", async () => {
+    const session = { username: "ada", workspaceSlug: "sotrafret" };
+    sessionStore.save({ ...session, token: "token", expiresAt: new Date(Date.now() + 60_000).toISOString() });
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (!url.startsWith("/v1/next-step?")) return new Response("{}", { status: 404 });
+      asked.push(url);
+      const release = { kind: "RELEASE", people: [{ name: "Boris T.", role: "ADMIN", isYou: false }], others: 0 };
+      return Response.json({ steps: [release] });
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+    client.setQueryData(assetDetailQueryKey(session.workspaceSlug, STOPPED), {
+      id: STOPPED,
+      branch: { code: "DLA" },
+      availability: { state: "GROUNDED" },
+      lastReading: null,
+    });
+    const commands = scriptedClient({ "create-activity": [committed({ warnings: ["VEHICLE_GROUNDED"] })] });
+    render(<QueryClientProvider client={client}>{form(commands, "ADMIN", { onDismiss: vi.fn() })}</QueryClientProvider>);
+    const user = userEvent.setup();
+    await pickTruck(user, /DLA-T-002/);
+    const who = "The asset cannot be used until Boris T. (Administrator) puts it back on the road.";
+    expect(await screen.findByText(who)).toBeTruthy();
+    expect(asked.at(-1)).toContain("vehicleStops=true");
+
+    await user.click(save());
+    expect(await screen.findByText("Activity started, but the vehicle is off the road")).toBeTruthy();
+    expect(screen.getByText(who)).toBeTruthy();
+    vi.unstubAllGlobals();
+    sessionStore.logout(session);
   });
 
   it("starts a driver on their own truck, unless it is off the road", async () => {

@@ -198,6 +198,9 @@ describe("Trucks › Overview (#665)", () => {
     expect(rows[0]).toContain("VH002");
     expect(rows[0]).toMatch(/Loss/);
     expect(rows[1]).toMatch(/Profit/);
+    // Each result opens the sum behind it; the full list is one link away.
+    expect(within(container.querySelector("[data-slot=profit-by-truck]") as HTMLElement).getByRole("button", { name: /VH002/ })).toBeTruthy();
+    expect(linkOf("See every vehicle")).toBe("/profit-by-vehicle");
     // A trailer with no trip and no money is not a truck that earned nothing.
     expect(screen.queryByText("TR001")).toBeNull();
   });

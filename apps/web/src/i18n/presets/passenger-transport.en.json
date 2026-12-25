@@ -56,7 +56,8 @@
         "idleFirst": "{code} · last trip {date}"
       },
       "km": {
-        "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have no finished trip} one {# trip has no km} other {# trips have no km}}."
+        "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have no finished trip} one {# trip has no km} other {# trips have no km}}.",
+        "costInfo": "The money spent on vehicles divided by their km. It counts the {count, plural, one {# vehicle} other {# vehicles}} whose km and expenses are both known. The km come from the km readings, or from the trips when there are none."
       },
       "board": {
         "basis": {
@@ -121,7 +122,8 @@
     },
     "actions": {
       "reasonPlaceholder": "Why reopen this trip?",
-      "addLegHint": "Leg no. {legNo} of this trip."
+      "addLegHint": "Leg no. {legNo} of this trip.",
+      "closeWithoutKm": "Without the km, the distance of this trip is not counted."
     },
     "notify": {
       "success": {
@@ -129,7 +131,8 @@
         "closed": "Trip closed",
         "reopened": "Trip reopened",
         "sheetRecorded": "Trip recorded",
-        "started": "Trip started"
+        "started": "Trip started",
+        "startedOffRoad": "Trip started, but the vehicle is off the road"
       }
     },
     "record": {

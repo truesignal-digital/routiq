@@ -161,8 +161,9 @@ export function LogFuelForm({
     // Above the tenant's threshold the expense waits for an approver; the
     // toast says so instead of claiming it was posted.
     success: (outcome) => ({
-      namespace: "activities",
-      message: outcome.recordStatus === "SUBMITTED" ? "expenseSubmitted" : "expenseRecorded",
+      namespace: "finance",
+      message: outcome.recordStatus === "SUBMITTED" ? "submitted" : "posted",
+      values: { direction: "EXPENSE" },
     }),
     send,
     // The reading needs nobody; the line follows the expense's amount.

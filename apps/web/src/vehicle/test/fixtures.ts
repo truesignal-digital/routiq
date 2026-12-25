@@ -265,6 +265,7 @@ export function workOrderDetail(status: WorkOrderStatus, overrides: Partial<Work
     ],
     costLines: [],
     pendingCostLines: [],
+    refusedCostLines: [],
     otherBranchesCostMinor: 0,
     ...overrides,
   };

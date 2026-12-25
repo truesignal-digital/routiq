@@ -75,7 +75,8 @@ export function fetchComingUp(
 
 /**
  * The To do rows for the caller's whole Branch Scope (`GET /v1/todo`, #661),
- * a vehicle's things to do folded into its most urgent one.
+ * a vehicle's things to do folded into its most urgent one. A decision, a
+ * refused cost and a problem nobody planned keep their own row.
  * The shell's branch never narrows them (CONTEXT.md, Ambient Branch), so the
  * key carries no branch. Under the `finance` key too, so a decision on an
  * entry refreshes the approvals row. `about` asks for one module's rows.

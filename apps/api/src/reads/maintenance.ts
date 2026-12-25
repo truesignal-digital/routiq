@@ -41,6 +41,7 @@ import { lastEventActors, toActor } from "./actors.js";
 import { noteCodeSql, noteSql } from "./history.js";
 import { commandArtifacts } from "./record-artifacts.js";
 import { invalidRequest, notFound, sendReadFailure } from "./read-gate.js";
+import { refusalNotAnsweredSql } from "./refused-entry.js";
 import {
   afterKeyset,
   bindTimestampText,
@@ -673,6 +674,7 @@ export function registerMaintenanceReadRoutes(
               header,
               eventRows,
               costRows: null,
+              refusedCostRows: null,
               otherBranchesCostMinor: null,
               completedBy: completers.get(header.id) ?? null,
               rejectedBy: refusers.get(header.id) ?? null,
@@ -683,10 +685,13 @@ export function registerMaintenanceReadRoutes(
           // against the actor's scope, whatever branch the truck is in now.
           // REJECTED spend was refused and is not a cost of this repair, nor
           // is revenue that named the order before #432 refused it.
-          const costConditions: SQL[] = [
+          const onThisOrder: SQL[] = [
             eq(financialPostings.workspaceId, auth.workspaceId),
             eq(financialPostings.workOrderId, workOrderId),
             eq(financialPostings.direction, "EXPENSE"),
+          ];
+          const costConditions = [
+            ...onThisOrder,
             inArray(financialEntries.status, ["POSTED", "REVERSED", "SUBMITTED"]),
           ];
           // The lines outside the reader's branches still count in the actual
@@ -708,19 +713,22 @@ export function registerMaintenanceReadRoutes(
               )
               .where(and(...costConditions, notInArray(financialEntries.branchId, auth.branchScope)));
             otherBranchesCostMinor = BigInt(other?.sum ?? "0");
-            costConditions.push(inArray(financialEntries.branchId, auth.branchScope));
+            const inScope = inArray(financialEntries.branchId, auth.branchScope);
+            costConditions.push(inScope);
+            onThisOrder.push(inScope);
           }
+          const costLineColumns = {
+            postingId: financialPostings.id,
+            entryId: financialEntries.id,
+            entryNumber: financialEntries.entryNumber,
+            description: financialEntries.description,
+            amountMinor: financialPostings.amountMinor,
+            currency: financialEntries.currency,
+            economicDate: financialPostings.economicDate,
+            entryStatus: financialEntries.status,
+          };
           const costRows = await tx
-            .select({
-              postingId: financialPostings.id,
-              entryId: financialEntries.id,
-              entryNumber: financialEntries.entryNumber,
-              description: financialEntries.description,
-              amountMinor: financialPostings.amountMinor,
-              currency: financialEntries.currency,
-              economicDate: financialPostings.economicDate,
-              entryStatus: financialEntries.status,
-            })
+            .select(costLineColumns)
             .from(financialPostings)
             .innerJoin(
               financialEntries,
@@ -735,11 +743,43 @@ export function registerMaintenanceReadRoutes(
               asc(financialEntries.entryNumber),
               asc(financialPostings.lineNo),
             );
+          const refusedCostRows = await tx
+            .select({
+              ...costLineColumns,
+              reason: noteSql(),
+              rejectedAt: auditEvents.occurredAt,
+              rejectedBy: {
+                principalId: auditEvents.tenantActorPrincipalId,
+                displayName: principals.displayName,
+                scope: auditEvents.scope,
+              },
+            })
+            .from(financialPostings)
+            .innerJoin(
+              financialEntries,
+              and(
+                eq(financialEntries.workspaceId, financialPostings.workspaceId),
+                eq(financialEntries.id, financialPostings.financialEntryId),
+              ),
+            )
+            .innerJoin(
+              auditEvents,
+              and(
+                eq(auditEvents.workspaceId, financialEntries.workspaceId),
+                eq(auditEvents.entityType, "financial_entry"),
+                eq(auditEvents.entityId, financialEntries.id),
+                eq(auditEvents.eventType, "financial_entry.rejected"),
+              ),
+            )
+            .leftJoin(principals, eq(principals.id, auditEvents.tenantActorPrincipalId))
+            .where(and(...onThisOrder, refusalNotAnsweredSql()))
+            .orderBy(asc(auditEvents.occurredAt), asc(financialPostings.lineNo));
 
           return {
             header,
             eventRows,
             costRows,
+            refusedCostRows,
             otherBranchesCostMinor,
             completedBy: completers.get(header.id) ?? null,
             rejectedBy: refusers.get(header.id) ?? null,
@@ -752,8 +792,8 @@ export function registerMaintenanceReadRoutes(
             .send({ error: { code: "REFERENCE_NOT_FOUND" } });
         }
 
-        const { header, eventRows, costRows, otherBranchesCostMinor, completedBy, rejectedBy } = result;
-        const costLine = (line: NonNullable<typeof costRows>[number]) => ({
+        const { header, eventRows, costRows, refusedCostRows, otherBranchesCostMinor, completedBy, rejectedBy } = result;
+        const costLine = <Line extends NonNullable<typeof costRows>[number]>(line: Line) => ({
           ...line,
           amountMinor: serializeMinor(line.amountMinor),
         });
@@ -817,6 +857,13 @@ export function registerMaintenanceReadRoutes(
             costRows?.filter((line) => line.entryStatus !== "SUBMITTED").map(costLine) ?? null,
           pendingCostLines:
             costRows?.filter((line) => line.entryStatus === "SUBMITTED").map(costLine) ?? null,
+          refusedCostLines:
+            refusedCostRows?.map(({ reason, rejectedBy: refuser, rejectedAt, ...line }) => ({
+              ...costLine(line),
+              reason,
+              rejectedBy: toActor(refuser),
+              rejectedAt: rejectedAt.toISOString(),
+            })) ?? null,
           otherBranchesCostMinor: serializeOptionalMinor(otherBranchesCostMinor),
         });
       } catch (error) {

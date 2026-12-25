@@ -23,6 +23,7 @@ vi.mock("./useMaintenance.js", () => ({
   useIssues: mocks.useIssues,
   // No order detail: the close form's cost section waits, the odometer does not.
   useWorkOrder: () => ({ data: undefined, isError: false }),
+  useWorkOrders: () => ({ data: undefined }),
 }));
 
 const ASSET_ID = "00000000-0000-4000-8000-000000000004";
@@ -186,7 +187,7 @@ describe("maintenance forms pinned to one vehicle", () => {
     await userEvent.click(screen.getByRole("button", { name: /More details/ }));
     await userEvent.click(screen.getByRole("radio", { name: "Brakes squeal on the descent" }));
     await waitFor(() => expect(what.value).toBe("Brakes squeal on the descent"));
-    await userEvent.click(screen.getByRole("radio", { name: "None: routine work" }));
+    await userEvent.click(screen.getByRole("radio", { name: "No reported problem" }));
     await waitFor(() => expect(what.value).toBe(""));
   });
 });

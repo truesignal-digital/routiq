@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { stockQuantity, type ReturnStockPayload } from "@routiq/contracts";
 import { useCommandLabel } from "@/commands/labels.js";
-import type { CommandFormBack } from "@/components/command-form.js";
 import { DateField } from "@/components/form/date-fields.js";
 import { QuantityField } from "@/components/form/fields.js";
 import { FormLayout } from "@/components/form/form-layout.js";
@@ -46,8 +45,6 @@ function today(): string {
 
 export interface ReturnPartsFormProps {
   issue: ReturnableIssue;
-  surface?: "dialog" | "panel" | undefined;
-  back?: CommandFormBack | undefined;
   client?: CommandClient | undefined;
   onDone?: (() => void) | undefined;
   onDismiss: () => void;
@@ -58,7 +55,7 @@ export interface ReturnPartsFormProps {
  * store. At most what is still out; the vehicle's cost goes down by the same
  * share of the issue's cost.
  */
-export function ReturnPartsForm({ issue, surface, back, client = commandClient, onDone, onDismiss }: ReturnPartsFormProps) {
+export function ReturnPartsForm({ issue, client = commandClient, onDone, onDismiss }: ReturnPartsFormProps) {
   const { t } = useTranslation();
   const label = useCommandLabel();
   const queryClient = useQueryClient();
@@ -95,8 +92,6 @@ export function ReturnPartsForm({ issue, surface, back, client = commandClient, 
     <FormLayout
       kind="quick-entry"
       form={state}
-      surface={surface}
-      back={back}
       title={label("return-stock")}
       description={t("stock.return.description", { part: issue.item.name, target: issue.target })}
     >

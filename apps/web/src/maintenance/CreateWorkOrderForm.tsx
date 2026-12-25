@@ -15,6 +15,7 @@ import { createCommandIntent } from "../commands/intent.js";
 import { useCommandLabel } from "../commands/labels.js";
 import { recordNumberText } from "../lib/record-number.js";
 import { ALL_BRANCHES } from "../shell/branch-context.js";
+import { OpenOrdersNote } from "./OpenOrdersNote.js";
 import { maintenanceQueryKey, useIssues } from "./useMaintenance.js";
 import { useWorkshopVehicle } from "./useWorkshopVehicle.js";
 
@@ -154,6 +155,7 @@ export function CreateWorkOrderForm({
       {fixedAssetId === undefined && (
         <VehicleField name="assetId" label={t("maintenance.fields.asset")} />
       )}
+      {assetId !== undefined && <OpenOrdersNote assetId={assetId} message="maintenance.create.alreadyOpen" />}
       <NoteField name="description" label={t("maintenance.create.what")} maxLength={500} />
       <MoneyField
         name="expectedCostMinor"

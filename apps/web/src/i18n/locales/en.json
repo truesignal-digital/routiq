@@ -387,14 +387,14 @@
         "empty": "No vehicle has money recorded this month.",
         "trips": "{count, plural, one {# activity closed} other {# activities closed}}",
         "tripsKm": "{count, plural, one {# activity closed} other {# activities closed}} · {km, number} km",
-        "more": "{count, plural, one {# more vehicle in Money} other {# more vehicles in Money}}",
+        "more": "{count, plural, one {# more vehicle} other {# more vehicles}}",
         "basis": "Revenue minus expenses recorded on the vehicle. A vehicle with nothing recorded this month is not listed.",
-        "openMoney": "Open Money"
+        "seeAll": "See every vehicle"
       },
       "km": {
         "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have no finished activity} one {# activity has no km} other {# activities have no km}}.",
         "cost": "This month, each km cost {amount}: {spent} spent over {km, number} km.",
-        "costInfo": "The money spent on vehicles divided by their km. It counts the {count, plural, one {# vehicle} other {# vehicles}} whose km and expenses are both known."
+        "costInfo": "The money spent on vehicles divided by their km. It counts the {count, plural, one {# vehicle} other {# vehicles}} whose km and expenses are both known. The km come from the km readings, or from the activities when there are none."
       },
       "board": {
         "title": "Fleet board",
@@ -1006,8 +1006,8 @@
     "EVIDENCE_MISSING": "No receipt attached to this expense.",
     "LATE_POSTING": "The month of this date is closed, so the entry counts in the current month. It keeps its own date.",
     "PERIOD_HAS_SUBMITTED_ENTRIES": "This month still has entries to approve.",
-    "ACTIVITY_MISSING_START_READING": "Start meter reading missing",
-    "ACTIVITY_MISSING_END_READING": "End meter reading missing",
+    "ACTIVITY_MISSING_START_READING": "Km at departure missing",
+    "ACTIVITY_MISSING_END_READING": "Km on arrival missing",
     "ACTIVITY_NO_LEGS": "No legs recorded",
     "ACTIVITY_MISSING_CREW": "No crew recorded",
     "ACTIVITY_NO_REVENUE": "No revenue attributed",
@@ -1213,7 +1213,8 @@
       "readingType": "Unit",
       "readingValue": "{readingType, select, HOURS {Hours on the meter} other {Km on the dashboard}}",
       "readingObservedAt": "Reading date and time",
-      "endedAtNoted": "Already noted: {date}"
+      "endedAtNoted": "Already noted: {date}",
+      "closeWithoutKm": "Without the km, the distance of this activity is not counted."
     },
     "pickers": {
       "person": {
@@ -1248,14 +1249,13 @@
         "substituted": "Vehicle replaced",
         "legRecorded": "Leg recorded",
         "readingRecorded": "Reading recorded",
-        "expenseRecorded": "Expense recorded",
-        "expenseSubmitted": "Expense sent for approval",
         "personRegistered": "Person registered: {name}",
-        "started": "Activity started"
+        "started": "Activity started",
+        "startedOffRoad": "Activity started, but the vehicle is off the road"
       },
       "warnings": {
-        "ACTIVITY_MISSING_START_READING": "Start meter reading missing",
-        "ACTIVITY_MISSING_END_READING": "End meter reading missing",
+        "ACTIVITY_MISSING_START_READING": "Km at departure missing",
+        "ACTIVITY_MISSING_END_READING": "Km on arrival missing",
         "ACTIVITY_NO_LEGS": "No legs recorded",
         "ACTIVITY_MISSING_CREW": "No crew recorded",
         "ACTIVITY_NO_REVENUE": "No revenue attributed",
@@ -1292,7 +1292,7 @@
       "descriptionPlaceholder": "Anything else to say",
       "primaryAssetLabel": "Vehicle",
       "chooseAsset": "Choose a vehicle",
-      "startedAtLabel": "Departure",
+      "startedAtLabel": "Departure time",
       "endedAtLabel": "Arrival",
       "endBeforeStart": "Arrival must come after departure.",
       "readings": {
@@ -1593,16 +1593,16 @@
       "cancelReason": "Cancellation reason",
       "rejectReason": "Rejection reason",
       "completionRejectReason": "Why the repair goes back to the workshop",
-      "note": "Note",
+      "note": "Note (optional)",
       "overrideReason": "Why no work order was needed",
       "overrideReasonHint": "The problem was closed without a completed work order. This reason stays in the history."
     },
     "actions": {
       "approveHint": "You accept what it should cost. The repair can start.",
-      "expectedCostOf": "{repair} · expected cost {cost}",
+      "expectedCostOf": "{vehicle} · {repair} · expected cost {cost}",
       "rejectHint": "Once rejected, the repair will not go ahead. The reason stays in the history.",
       "approveCompletionHint": "You accept what the repair really cost. The work order is finished.",
-      "actualCostOf": "{repair} · real cost {cost}",
+      "actualCostOf": "{vehicle} · {repair} · real cost {cost}",
       "rejectCompletionHint": "The repair stays open. The workshop sees your reason, corrects it and sends it again.",
       "cancelWorkOrderHint": "The repair will not be done. The reason stays in the history.",
       "releaseHint": "The asset becomes available again. Whoever did the repair or closed the problem cannot put it back on the road.",
@@ -1640,7 +1640,8 @@
       "removeLine": "Remove line",
       "addLine": "Add another cost",
       "problemFixed": "Is the problem fixed?",
-      "summaryHint": "In a few words, for whoever checks the repair."
+      "summaryHint": "Optional. In a few words, for whoever checks the repair.",
+      "stillOpen": "Still open on this vehicle: {orders}."
     },
     "detail": {
       "chronologie": "What happened",
@@ -1648,6 +1649,8 @@
       "recordedAt": "Recorded {date}",
       "costLines": "Costs",
       "costLinesEmpty": "No costs on this work order.",
+      "costRejectedBy": "Rejected by {who}: {reason}",
+      "costRejected": "Rejected by {who}",
       "otherBranchesCost": "Recorded in other branches",
       "loading": "Loading what happened…",
       "loadFailed": "Could not load what happened. Please try again.",
@@ -1703,7 +1706,7 @@
         "workOrdersOpen": "Work orders open",
         "workOrdersOpenHint": "{count, plural, =0 {None to approve} other {# to approve}}",
         "repairCost": "Repair cost",
-        "repairCostHint": "{count, plural, =0 {No work order completed in the last {window} days} one {# work order completed in the last {window} days} other {# work orders completed in the last {window} days}}"
+        "repairCostHint": "{count, plural, =0 {No work order completed in the last {window} days} one {# work order completed in the last {window} days, cost to approve included} other {# work orders completed in the last {window} days, costs to approve included}}"
       },
       "todo": {
         "title": "To do",
@@ -1741,7 +1744,8 @@
       "what": "What has to be repaired?",
       "costHelp": "An estimate is enough. Put 0 if there is nothing to pay.",
       "problem": "Which reported problem does it answer?",
-      "noProblem": "None: routine work"
+      "noProblem": "No reported problem",
+      "alreadyOpen": "Already open on this vehicle: {orders}. Create another only for different work."
     }
   },
   "stock": {
@@ -2976,7 +2980,7 @@
       "revenue": "An activity earned money",
       "trip": "An activity is already over, and nobody recorded it",
       "reading": "I read the kilometres",
-      "repair": "I am starting a repair",
+      "repair": "I am asking for a repair",
       "finish-repair": "I finished a repair",
       "document": "A vehicle has new insurance or a new document",
       "receive-items": "Items arrived at the store",
@@ -4432,7 +4436,7 @@
           "titleOne": "Repair to do: {asset}",
           "title": "{count, plural, one {# repair} other {# repairs}} to do",
           "detailOne": "{description} · waiting since {since}",
-          "detail": "The oldest has waited since {since}",
+          "detail": "{assets} · oldest waiting since {since}",
           "action": "See the repair"
         },
         "DELIVERIES_TO_RECEIVE": {
@@ -4469,6 +4473,20 @@
           "detailOne": "Rejected {since}",
           "detail": "Oldest rejected {since}",
           "action": "Correct or cancel"
+        },
+        "COSTS_REFUSED": {
+          "titleOne": "Repair cost rejected: {asset}",
+          "title": "{count, plural, one {# repair cost} other {# repair costs}} rejected: {asset}",
+          "detailOne": "{what} · {amount} · {since}",
+          "detail": "{amount} · the oldest on {since}",
+          "action": "See why"
+        },
+        "ENTRIES_REFUSED": {
+          "titleOne": "Your entry was rejected: {what}",
+          "title": "{count, plural, one {# entry} other {# entries}} rejected",
+          "detailOne": "{amount} · {since}",
+          "detail": "{amount} · the oldest on {since}",
+          "action": "See why"
         },
         "ENTRIES_AWAITING_APPROVAL": {
           "action": "See"
@@ -4815,6 +4833,11 @@
       "other": "{who} {count, plural, one {counts} other {count}} what arrives and {count, plural, one {confirms} other {confirm}} it.",
       "you": "You can count what arrives and confirm it.",
       "nobody": "Nobody in the company can confirm the arrival yet."
+    },
+    "approveCost": {
+      "other": "{who} {count, plural, one {has} other {have}} to approve the cost before it is counted.",
+      "you": "You can approve the cost.",
+      "nobody": "Nobody in the company can approve the cost yet."
     }
   },
   "trace": {

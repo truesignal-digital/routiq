@@ -33,9 +33,15 @@ export function whoText(
 }
 
 /** One sentence per step still to come: "Nadège E. (Finance) has to approve it." */
-export function nextStepSentences(t: TFunction, language: string | undefined, steps: readonly NextStep[]): string[] {
+export function nextStepSentences(
+  t: TFunction,
+  language: string | undefined,
+  steps: readonly NextStep[],
+  after?: NextStepCommand,
+): string[] {
   return steps.map((step, index) => {
-    const act = actOf(step.kind);
+    // A finished repair was approved already: only the money it cost still waits.
+    const act = step.kind === "DECIDE_ENTRY" && after === "complete-work-order" ? "approveCost" : actOf(step.kind);
     const later = act === "repair" && index > 0;
     if (step.people.some((person) => person.isYou)) return t(later ? "nextStep.repair.thenYou" : `nextStep.${act}.you`);
     if (step.people.length === 0) return t(`nextStep.${act}.nobody`);
@@ -63,7 +69,7 @@ export function whatComesNext(
   after: NextStepCommand,
   steps: readonly NextStep[],
 ): string[] {
-  const sentences = nextStepSentences(t, language, steps);
+  const sentences = nextStepSentences(t, language, steps, after);
   const nobodyApproves = MAY_NEED_APPROVAL.has(after) && !steps.some((step) => actOf(step.kind) === "decide");
   return nobodyApproves ? [t("nextStep.none"), ...sentences] : sentences;
 }

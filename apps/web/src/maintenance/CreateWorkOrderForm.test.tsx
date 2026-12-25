@@ -99,6 +99,29 @@ describe("who acts on a work order", () => {
     await i18n.changeLanguage("fr-CM");
   });
 
+  it("names the repairs already open on the truck, so nobody plans one twice", async () => {
+    const order = { id: "00000000-0000-4000-8000-0000000000a4", number: 4, description: "Clutch" };
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.startsWith("/v1/work-orders?")
+        ? Response.json({ items: [{ ...order, asset: { id: ASSET_ID, assetCode: "VH001" } }], nextCursor: null })
+        : new Response("{}", { status: 404 }),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <CreateWorkOrderForm
+          surface="dialog"
+          pinnedAssetId={ASSET_ID}
+          pinnedAssetLabel="VH001"
+          client={fakeClient(committed())}
+          onDismiss={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+    expect(
+      await screen.findByText("Already open on this vehicle: WO-0004 (Clutch). Create another only for different work."),
+    ).toBeTruthy();
+  });
+
   it("names the approver before sending an amount above the limit, and stays open on it after", async () => {
     const onDone = vi.fn();
     function Host() {

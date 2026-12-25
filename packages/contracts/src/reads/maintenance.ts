@@ -247,6 +247,18 @@ export const workOrderPendingCostLine = z.object({
   entryStatus: z.literal("SUBMITTED"),
 });
 
+/**
+ * Rejected by an approver, and not recorded again since: nothing was spent, and
+ * whoever recorded it still has something to do. Never summed anywhere.
+ */
+export const workOrderRefusedCostLine = z.object({
+  ...costLineFields,
+  entryStatus: z.literal("REJECTED"),
+  reason: z.string().nullable(),
+  rejectedBy: historyActor,
+  rejectedAt: z.iso.datetime(),
+});
+
 export const workOrderDetail = workOrderListItem.extend({
   summary: z.string().nullable(),
   cancelReason: z.string().nullable(),
@@ -264,12 +276,13 @@ export const workOrderDetail = workOrderListItem.extend({
   /**
    * Only postings in the reader's branch scope: a cost line is a financial
    * record, and its entry's branch is what finance scope is read against.
-   * REJECTED entries are excluded — they record a spend that was refused.
-   * Null, never an empty list, when the caller may not read work-order costs
-   * (`canReadWorkOrderCosts`, #390) or FINANCE is off (#328).
+   * A rejected one is in `refusedCostLines` only: it records a spend that was
+   * refused. Null, never an empty list, when the caller may not read work-order
+   * costs (`canReadWorkOrderCosts`, #390) or FINANCE is off (#328).
    */
   costLines: z.array(workOrderCostLine).nullable(),
   pendingCostLines: z.array(workOrderPendingCostLine).nullable(),
+  refusedCostLines: z.array(workOrderRefusedCostLine).nullable(),
   /**
    * The signed sum of the lines booked in branches outside the reader's scope
    * (#643): one figure and never the lines themselves, so the listed lines
@@ -345,6 +358,7 @@ export type WorkOrderStatus = z.infer<typeof workOrderStatus>;
 export type WorkOrderCostToCome = z.infer<typeof workOrderCostToCome>;
 export type IssueStatus = z.infer<typeof issueStatus>;
 export type WorkOrderPendingCostLine = z.infer<typeof workOrderPendingCostLine>;
+export type WorkOrderRefusedCostLine = z.infer<typeof workOrderRefusedCostLine>;
 export type WorkOrderListQuery = z.infer<typeof workOrderListQuery>;
 export type WorkOrderListItem = z.infer<typeof workOrderListItem>;
 export type WorkOrderListResponse = z.infer<typeof workOrderListResponse>;

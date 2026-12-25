@@ -44,7 +44,10 @@ describeCommandForm("CloseTripForm", {
     </MeCtx.Provider>
   ),
   // From the trip's page the time stays empty: the office often closes days later.
-  opened: () => expect((screen.getByLabelText(/^Arrival date and time/) as HTMLInputElement).value).toBe(""),
+  opened: () => {
+    expect((screen.getByLabelText(/^Arrival date and time/) as HTMLInputElement).value).toBe("");
+    expect(screen.getByText("Without the km, the distance of this activity is not counted.")).toBeTruthy();
+  },
   fill: async (user) => {
     await user.type(screen.getByLabelText(/^Arrival date and time/), "21/07/2026 18:30");
     await user.tab();

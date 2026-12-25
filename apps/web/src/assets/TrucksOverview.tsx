@@ -12,6 +12,7 @@ import { ToDoList, type ToDoItem } from "@/components/overview/to-do-list.js";
 import { ErrorState } from "@/components/page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TraceLink } from "@/finance/money-trace/TraceLink.js";
 import { formatDate, formatDateRange, formatMoney, formatPercent, localizedLabel, profitOrLoss } from "@/lib/format.js";
 import { contributes } from "@/modules/manifest.js";
 import {
@@ -502,7 +503,6 @@ function ProfitByTruckCard({ overview, isPending }: { overview: FinanceOverviewR
               key: vehicle.assetId,
               label: vehicle.assetCode,
               value: vehicle.profitMinor,
-              to: `/assets/${vehicle.assetId}`,
               ...(vehicle.tripsClosed === null
                 ? {}
                 : {
@@ -514,10 +514,21 @@ function ProfitByTruckCard({ overview, isPending }: { overview: FinanceOverviewR
             }))}
             format={(value) => profitOrLoss(value, { currency }).text}
             moreLabel={(count) => t("assets.overview.profit.more", { count })}
+            openRow={
+              overview &&
+              ((row, line) => (
+                <TraceLink
+                  name={row.label}
+                  figure={{ of: "PROFIT", assetId: row.key, from: overview.period.from, to: overview.period.to }}
+                >
+                  {line}
+                </TraceLink>
+              ))
+            }
           />
         )}
-        <Link to="/finance" className="self-end text-sm font-medium text-foreground underline-offset-4 hover:underline">
-          {t("assets.overview.profit.openMoney")}
+        <Link to="/profit-by-vehicle" className="self-end text-sm font-medium text-foreground underline-offset-4 hover:underline">
+          {t("assets.overview.profit.seeAll")}
         </Link>
       </CardContent>
     </Card>
