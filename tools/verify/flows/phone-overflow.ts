@@ -23,6 +23,7 @@ export const LIST_ROUTES = [
   "/finance/entries",
   "/finance/approve",
   "/finance/periods",
+  "/finance/periods/2026-07",
   "/my-settings",
   "/more/persons",
   "/more/users",

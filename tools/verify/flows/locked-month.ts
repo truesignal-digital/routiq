@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { commandAs, mustCommand, readAs } from "../arrange.js";
-import { openSidebar, type DriveContext, type DriveScript } from "../browser.js";
+import { openAccountingMonths, type DriveContext, type DriveScript } from "../browser.js";
 import { apiEntries, listedEntryNumbers } from "../entries.js";
 import { monthInWords } from "../money.js";
 import { openListRow, recordPanel } from "../list-row.js";
@@ -207,8 +207,7 @@ const lockedMonth: DriveScript = async ({ page, account, t, nav, shot, quiet, lo
   await quiet();
   const listed = await listedEntryNumbers(page, t);
   const periodRow = (await readPeriods()).find((row) => row.periodCode === current);
-  await (await openSidebar(page)).getByRole("link", { name: t("Mois comptables", "Accounting months"), exact: true }).click();
-  await page.getByRole("heading", { level: 1, name: t("Mois comptables", "Accounting months") }).waitFor();
+  await openAccountingMonths(page, t);
   await quiet();
   const monthRowOf = (code: string) =>
     page.getByRole("row").filter({ hasText: new RegExp(`^${monthInWords(code, t("fr-FR", "en-GB"))}`, "i") });
