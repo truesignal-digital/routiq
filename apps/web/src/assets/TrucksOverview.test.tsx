@@ -252,7 +252,7 @@ describe("Trucks › Overview (#665)", () => {
   it("says what each km cost to the roles that read money, and nothing about it to the others", async () => {
     const { container } = renderAs("DIRECTOR");
     await waitFor(() => expect(container.querySelector("[data-slot=cost-per-km]")).not.toBeNull());
-    expect(container.querySelector("[data-slot=cost-per-km]")?.textContent).toBe("This month, each km cost 498\u00a0FCFA: 1\u00a0992\u00a0000\u00a0FCFA spent over 4,000 km.");
+    expect(container.querySelector("[data-slot=cost-per-km]")?.textContent).toBe("This month, each km cost 498\u00a0FCFA: 1\u00a0992\u00a0000\u00a0FCFA spent over 4 000 km.");
     cleanup();
 
     const usage = testUsage();

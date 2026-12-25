@@ -305,6 +305,11 @@ export function MoneyOverviewBlocks() {
   // role-config: a director and an administrator have the whole To do on their
   // first page. Money is Finance's own page, and a cashier's first page has only the payments.
   const showTodo = role === "FINANCE" || role === "CASHIER";
+  const months = !page.failed && (
+    <CardRoom card="money-months" range={page.range}>
+      <MonthsCard page={page} />
+    </CardRoom>
+  );
   return (
     <div data-slot="money-overview" data-mode={page.mode} className="flex flex-col gap-5">
       <PeriodChoice range={page.range} onChange={page.choose} underTabs />
@@ -330,12 +335,10 @@ export function MoneyOverviewBlocks() {
             <ToDoCard only={TODO_MONEY_CODES} />
           </CardRoom>
         )}
+        {/* Without To do the right column is one block short: the months take its place. */}
+        {!showTodo && months}
       </Columns>
-      {!page.failed && (
-        <CardRoom card="money-months" range={page.range}>
-          <MonthsCard page={page} />
-        </CardRoom>
-      )}
+      {showTodo && months}
     </div>
   );
 }

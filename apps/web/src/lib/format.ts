@@ -386,11 +386,6 @@ export function formatDateInput(iso: string | null | undefined): string {
   return match === null ? "" : `${match[3]}/${match[2]}/${match[1]}`;
 }
 
-/** "4,800" in English, "4 800" in French (a plain space): whole units, no sign. */
-function groupWhole(whole: number, language: AppLanguage): string {
-  return String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, language === "en" ? "," : " ");
-}
-
 /** Rounds half away from zero, as Intl does, and never gives "-0". */
 function roundWhole(value: number): number {
   const rounded = Math.sign(value) * Math.round(Math.abs(value));
@@ -401,13 +396,13 @@ function roundWhole(value: number): number {
 export function formatPercent(percent: number, locale?: string): string {
   const language = appLanguage(locale);
   const whole = roundWhole(percent);
-  return `${whole < 0 ? "-" : ""}${groupWhole(Math.abs(whole), language)}${language === "en" ? "%" : " %"}`;
+  return `${whole < 0 ? "-" : ""}${groupDigits(whole)}${language === "en" ? "%" : " %"}`;
 }
 
-/** A whole count grouped as the reader's language writes it: "4,800", "4 800". */
-export function formatCount(value: number, locale?: string): string {
+/** A whole count, grouped as money is in both languages: "4 800". */
+export function formatCount(value: number, _locale?: string): string {
   const whole = roundWhole(value);
-  return `${whole < 0 ? "-" : ""}${groupWhole(Math.abs(whole), appLanguage(locale))}`;
+  return `${whole < 0 ? "-" : ""}${groupDigits(whole)}`;
 }
 
 /** A measure in tenths in the reader's language: "45.5" in English, "45,5" in French, "1 200" when whole. */
@@ -415,7 +410,7 @@ export function formatTenths(value: number, locale?: string): string {
   const tenths = Math.round(Math.abs(value) * 10);
   const language = appLanguage(locale);
   const decimal = tenths % 10 === 0 ? "" : `${language === "en" ? "." : ","}${tenths % 10}`;
-  return `${value < 0 && tenths > 0 ? "-" : ""}${groupWhole(Math.floor(tenths / 10), language)}${decimal}`;
+  return `${value < 0 && tenths > 0 ? "-" : ""}${groupDigits(Math.floor(tenths / 10))}${decimal}`;
 }
 
 /** "45.5 L", kept on one line. */

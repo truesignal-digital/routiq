@@ -32,7 +32,7 @@ function useTransferColumns(): DataTableColumn<TransferOrderListItem>[] {
     const route = (order: TransferOrderListItem) =>
       t("stock.transfers.route", { from: order.source.branch.name, to: order.destination.branch.name });
     const items = (order: TransferOrderListItem) =>
-      t("stock.transfers.itemsLine", { count: order.lineCount, units: order.requestedUnits });
+      t("stock.transfers.itemsLine", { count: order.lineCount });
     const requested = (order: TransferOrderListItem) =>
       t("stock.transfers.requestedLine", {
         name: order.requester.displayName ?? t("history.actor.unknown"),

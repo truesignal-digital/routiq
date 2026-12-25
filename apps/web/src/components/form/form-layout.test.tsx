@@ -614,7 +614,7 @@ describe("ReadingField", () => {
       children: <ReadingField name="v" label="Reading" readingType="ODOMETER" last={231_940} />,
     });
     expect(screen.getByText("km")).toBeTruthy();
-    expect(screen.getByText("Last reading: 231,940 km")).toBeTruthy();
+    expect(screen.getByText("Last reading: 231 940 km")).toBeTruthy();
   });
 });
 
@@ -697,4 +697,12 @@ describe("a file that did not upload", () => {
     await user.click(screen.getByRole("button", { name: "Remove receipt.pdf" }));
     expect(screen.queryByText("A file was not added. You can save without it.")).toBeNull();
   });
+});
+
+it("keeps each label at the top of its cell when the field beside it is taller", () => {
+  renderKit({
+    schema: z.object({ v: z.iso.date().optional() }),
+    children: <DateField name="v" label="Date" />,
+  });
+  expect(classOf(document.querySelector("[data-slot=form-item]") as Element)).toContain("content-start");
 });

@@ -553,7 +553,8 @@ it("shows a refusal in place and keeps the form", async () => {
   });
   const user = userEvent.setup();
   const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
-  await user.click(within(panel).getByRole("button", { name: "Cancel the repair" }));
+  await user.click(within(panel).getByRole("button", { name: "More options" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Cancel the repair" }));
   const form = await screen.findByRole("dialog", { name: "Cancel the repair" });
   await user.type(within(form).getByRole("textbox", { name: "Reason" }), "Truck sold as is");
   await user.click(within(form).getByRole("button", { name: "Cancel the repair" }));
@@ -910,7 +911,8 @@ describe("Cancel entry from the vehicle panel (#426)", () => {
     });
     const user = userEvent.setup();
     const panel = await screen.findByRole("dialog", { name: /Repairs/ });
-    await user.click(within(panel).getByRole("button", { name: "Cancel entry" }));
+    await user.click(within(panel).getByRole("button", { name: "More options" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Cancel entry" }));
 
     const form = await screen.findByRole("dialog", { name: "Cancel entry" });
     await user.click(within(form).getByRole("radio", { name: "Wrong details, to record again" }));
@@ -948,7 +950,8 @@ describe("Cancel entry from the vehicle panel (#426)", () => {
     });
     const user = userEvent.setup();
     const panel = await screen.findByRole("dialog", { name: /Repairs/ });
-    await user.click(within(panel).getByRole("button", { name: "Cancel entry" }));
+    await user.click(within(panel).getByRole("button", { name: "More options" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Cancel entry" }));
 
     const form = await screen.findByRole("dialog", { name: "Cancel entry" });
     await user.click(within(form).getByRole("radio", { name: "Wrong details, to record again" }));

@@ -7,6 +7,7 @@ import { useMeContext } from "@/auth/me.js";
 import { DataTable, type DataTableColumn } from "@/components/data-table.js";
 import { metricTiles, MetricStrip, moneyMetric, type MetricTile } from "@/components/metric-strip.js";
 import { ErrorState, LoadingState } from "@/components/page";
+import { everyPage } from "@/components/table-export.js";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { formatCount, formatMoney } from "@/lib/format.js";
@@ -51,10 +52,11 @@ function belowMinimumTile(
 /**
  * What left one store and is not confirmed at the other: the reason the store
  * value drops during a transfer. Over the whole company it is one lot of
- * goods; for one branch, what it sent and what it expects are two.
+ * goods; for one branch, what it sent and what it expects are two. Items are
+ * counted, never their units.
  */
 function inTransitLine({ inTransit, currency }: StockSummary, scoped: boolean, t: Translate): string | null {
-  const { outgoingUnits: outgoing, incomingUnits: incoming, valueMinor } = inTransit;
+  const { outgoingItems: outgoing, incomingItems: incoming, valueMinor } = inTransit;
   if (outgoing === 0 && incoming === 0) return null;
   const value = formatMoney(valueMinor, { currency });
   if (!scoped && outgoing === incoming) return t("stock.overview.inTransit.company", { count: outgoing, value });
@@ -121,6 +123,19 @@ function onOrderColumn(t: Translate, expected: Expected): DataTableColumn<StockL
         const coming = expected(item);
         return coming === undefined ? null : <OnOrder expected={coming} asText />;
       },
+      exportValue: [
+        {
+          label: t("stock.orders.onOrder.label"),
+          value: (item) => {
+            const coming = expected(item);
+            return coming === undefined ? null : coming.expectedQuantity - coming.toApproveQuantity;
+          },
+        },
+        {
+          label: t("stock.orders.filters.WAITING_APPROVAL"),
+          value: (item) => expected(item)?.toApproveQuantity ?? null,
+        },
+      ],
     },
     cell: ({ row }) => {
       const coming = expected(row.original);
@@ -134,7 +149,7 @@ function orderColumn(t: Translate, order: (item: StockLevel) => void, expected: 
   return {
     id: "order",
     header: () => <span className="sr-only">{t("stock.orders.orderItem")}</span>,
-    meta: { phone: "status", label: t("stock.orders.orderItem") },
+    meta: { phone: "status", label: t("stock.orders.orderItem"), exportValue: false },
     cell: ({ row }) => {
       const again = expected(row.original) !== undefined;
       const Icon = again ? Plus : ShoppingCart;
@@ -201,7 +216,8 @@ function RunningOut({ check }: { check: StockSummary["belowMinimum"] }) {
             getRowId={(row) => row.id}
             primaryColumn={{ columnId: "name" }}
             onRowClick={setOpen}
-            exportAs="not-a-list"
+            // The card shows the first ones; the file holds every item below its minimum.
+            exportAs={{ fileName: t("dataTable.fileNames.lowParts"), loadAll: () => everyPage(low) }}
             emptyState={<LoadingState label={t("stock.parts.loading")} />}
           />
         )}

@@ -29,6 +29,7 @@ import { TransferDispatchForm } from "@/stock/TransferDispatchForm.js";
 import { TransferHistory } from "@/stock/TransferHistory.js";
 import { TransferSettleForm } from "@/stock/TransferSettleForm.js";
 import { linesShort } from "@/stock/TransferShortage.js";
+import { linesText } from "@/stock/items-text.js";
 import { TransferStatusBadge, unitsNotSent } from "@/stock/TransferStatusBadge.js";
 import { useTransferOrder } from "@/stock/useTransferOrders.js";
 import { useWhoActs } from "../stock/useWhoActs.js";
@@ -196,7 +197,9 @@ function useTransferStatusBlock(transfer: TransferOrderDetail, onOpen: (form: Op
   const withNotSent = (sentence: string) =>
     missing === 0
       ? sentence
-      : `${sentence} ${t("stock.transfers.block.notSent", { count: missing, requested: transfer.requestedUnits })}`;
+      : `${sentence} ${t("stock.transfers.block.notSent", {
+          items: linesText(t, transfer.lines, (line) => line.requestedQuantity - (line.dispatchedQuantity ?? line.requestedQuantity)),
+        })}`;
 
   const who = useWhoActs(whoActsAsk(me, transfer));
 
@@ -288,7 +291,10 @@ function useTransferStatusBlock(transfer: TransferOrderDetail, onOpen: (form: Op
       return {
         tone: "waiting",
         icon: Truck,
-        lead: t("stock.transfers.block.inTransit", { count: transfer.inTransitUnits, to }),
+        lead: t("stock.transfers.block.inTransit", {
+          to,
+          items: linesText(t, transfer.lines, (line) => line.inTransitQuantity),
+        }),
         follow: withNotSent(
           who ?? t(dispatched ? "stock.transfers.block.inTransitOwnFollow" : "stock.transfers.block.inTransitFollow", { to }),
         ),

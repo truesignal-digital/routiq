@@ -1,19 +1,17 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight, CircleDollarSign, Receipt } from "lucide-react";
-import { FUEL_CATEGORY_CODE, type AssetFinanceResponse, type FinancialEntryListItem } from "@routiq/contracts";
+import { ChevronLeft, ChevronRight, Receipt } from "lucide-react";
+import { FUEL_CATEGORY_CODE, type AssetFinanceResponse } from "@routiq/contracts";
 import { useWorkspaceMonth } from "@/auth/workspace-day.js";
 import { InfoButton } from "@/components/info-button.js";
 import { MetricStrip, moneyMetric, type MetricTile, type MetricTiles } from "@/components/metric-strip.js";
-import { EmptyState, ErrorState, LoadingState } from "@/components/page";
+import { ErrorState, LoadingState } from "@/components/page";
 import { PermissionDenied } from "@/components/permission-denied.js";
-import { RecordText } from "@/components/record-number";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useCategories } from "@/categories/useCategories.js";
 import {
-  formatDate,
   formatLitres,
   formatMoney,
   formatMonth,
@@ -22,15 +20,12 @@ import {
   type MoneySign,
 } from "@/lib/format.js";
 import { cn } from "@/lib/utils";
-import { contributes } from "@/modules/manifest.js";
 import { PAGE_USAGE_RANGE, useFleetUsage } from "@/overview/useFleetUsage.js";
 import { useVehicle } from "../context.js";
-import { entrySteps } from "../flow.js";
-import { recordNumberText } from "@/lib/record-number.js";
-import { CardHead, LinkButton, RecordRow, RowIcon, RowMenu, Sep, SubHead, TabAction, TabEmpty, TabFilters, TabHeader } from "../parts.js";
-import { EntryEventStatus, foldedAmountClass } from "@/finance/EntryCancellation.js";
-import { ExportEntriesButton } from "@/finance/ExportEntriesButton.js";
-import { EvidenceMark } from "../panel/shared.js";
+import { CardHead, SubHead, TabAction, TabEmpty, TabFilters, TabHeader } from "../parts.js";
+import { wholeShares } from "@/lib/shares.js";
+import { toSortParam } from "@/lib/sort-param.js";
+import { DEFAULT_SORTING, MoneyEntries } from "./MoneyEntries.js";
 import { useAssetFinance, useVehicleEntries, type VehicleEntriesFilter } from "../useVehicle.js";
 import { periodLabel } from "./NowTab.js";
 
@@ -122,7 +117,10 @@ function MoneySection() {
   const period = search.period ?? thisMonth;
   const financeQuery = useAssetFinance(asset.id, period, true);
   const chip = chipOf(search);
-  const entriesQuery = useVehicleEntries(asset.id, entriesFilter(chip, period), true);
+  const filter = entriesFilter(chip, period);
+  const [sorting, setSorting] = useState(DEFAULT_SORTING);
+  const sorted = { ...filter, sort: toSortParam(sorting) };
+  const entriesQuery = useVehicleEntries(asset.id, sorted, true);
   const revenueTypes = useCategories("REVENUE_CATEGORY");
   const finance = financeQuery.data;
   const money = (minor: number, sign?: MoneySign) =>
@@ -139,7 +137,6 @@ function MoneySection() {
       replace: true,
     });
 
-  const entries = entriesQuery.data?.pages.flatMap((page) => page.entries) ?? [];
   const lifetime = asset.finance;
   // Nothing this month and nothing in the months the chart covers: tiles of
   // zeros and an empty chart would say it four more times.
@@ -150,7 +147,7 @@ function MoneySection() {
     finance.evidenceMissing.postedCount + finance.evidenceMissing.pendingCount === 0 &&
     finance.series.every((month) => month.expenseMinor === 0 && month.revenueMinor === 0) &&
     !entriesQuery.isError &&
-    entries.length === 0;
+    (entriesQuery.data?.pages ?? []).every((page) => page.entries.length === 0);
 
   return (
     <div className="space-y-7">
@@ -239,7 +236,7 @@ function MoneySection() {
       {!emptyMonth && (
         <section>
           <SubHead title={t("vehicle.money.entries")} info={t("vehicle.money.entriesHint")} />
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="mb-3">
             <TabFilters
               label={t("vehicle.money.filterLabel")}
               options={[
@@ -253,39 +250,14 @@ function MoneySection() {
               value={chip}
               onChange={(next) => go(searchOf(next))}
             />
-            <ExportEntriesButton params={{ assetId: asset.id, ...entriesFilter(chip, period) }} />
           </div>
-          {entriesQuery.isPending ? (
-            <LoadingState label={t("vehicle.money.loading")} />
-          ) : entriesQuery.isError ? (
-            <ErrorState
-              message={t("vehicle.money.loadFailed")}
-              retryLabel={t("vehicle.panel.retry")}
-              onRetry={() => void entriesQuery.refetch()}
-            />
-          ) : entries.length === 0 ? (
-            <EmptyState icon={<Receipt className="size-6" aria-hidden />} message={t("vehicle.money.noEntries")} />
-          ) : (
-            <>
-              <Card className="gap-0 py-0">
-                <ul className="divide-y">
-                  {entries.map((entry) => (
-                    <EntryRow key={entry.id} entry={entry} />
-                  ))}
-                </ul>
-              </Card>
-              {entriesQuery.hasNextPage && (
-                <Button
-                  variant="outline"
-                  className="mt-3 desktop:h-9"
-                  disabled={entriesQuery.isFetchingNextPage}
-                  onClick={() => void entriesQuery.fetchNextPage()}
-                >
-                  {t("vehicle.history.loadMore")}
-                </Button>
-              )}
-            </>
-          )}
+          <MoneyEntries
+            key={`${chip} ${period}`}
+            filter={filter}
+            query={entriesQuery}
+            sorting={sorting}
+            onSortingChange={setSorting}
+          />
         </section>
       )}
 
@@ -388,10 +360,11 @@ function CategoryBars({
   const categories = finance.byCategory;
   const total = categories.reduce((sum, category) => sum + category.expenseMinor, 0);
   const max = Math.max(1, ...categories.map((category) => category.expenseMinor));
+  const percents = wholeShares(categories.map((category) => category.expenseMinor), total);
   return (
     <div className="space-y-4 p-4">
       <ul className="space-y-3.5">
-        {categories.map((category) => (
+        {categories.map((category, index) => (
           <li key={category.code}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
               <span className="flex min-w-0 items-baseline gap-2">
@@ -403,7 +376,7 @@ function CategoryBars({
                 {/* A month that nets to nothing or less has no shares (#472). */}
                 {total > 0 && (
                   <span className="ml-2 inline-block w-9 text-right text-xs text-muted-foreground">
-                    {Math.round((category.expenseMinor / total) * 100)}%
+                    {percents[index]}%
                   </span>
                 )}
               </span>
@@ -495,108 +468,5 @@ function MonthlyBars({
         </span>
       </div>
     </div>
-  );
-}
-
-function EntryRow({ entry }: { entry: FinancialEntryListItem }) {
-  const { t, i18n } = useTranslation();
-  const { viewer, panel } = useVehicle();
-  const locale = i18n.language;
-  const revenue = entry.direction === "REVENUE";
-  const share = entry.assetShareMinor ?? entry.amountMinor;
-  // Parts from the store (#758): an allocation, not a payment; its entry is 0
-  // and has no receipt, no decision and no page of its own.
-  const store = entry.stockMovement;
-  const split = store === undefined && share !== entry.amountMinor;
-  const steps = entrySteps(entry, viewer);
-  const links = entry.assetLinks;
-  const workOrderRef = recordNumberText(t, "work_order", links?.workOrderNumber ?? null);
-  const money = (minor: number, sign?: MoneySign) =>
-    formatMoney(minor, { currency: entry.currency, locale, ...(sign === undefined ? {} : { sign }) });
-
-  return (
-    <RecordRow
-      icon={<RowIcon icon={revenue ? CircleDollarSign : Receipt} tone={revenue ? "success" : "neutral"} />}
-      title={
-        store !== undefined ? (
-          t(store.kind === "RETURN" ? "vehicle.money.storePartsReturned" : "vehicle.money.storeParts", {
-            part: store.itemName,
-            quantity: store.quantity,
-          })
-        ) : (
-          <>
-            {localizedLabel(entry.category, locale)}
-            {entry.counterpartyName !== null && (
-              <span className="font-normal text-muted-foreground"> · {entry.counterpartyName}</span>
-            )}
-          </>
-        )
-      }
-      detail={
-        <span className="flex flex-wrap items-center gap-x-1.5">
-          <span className="tabular-nums">{entry.entryNumber}</span>
-          <Sep />
-          <span>{formatDate(entry.economicDate, locale)}</span>
-          {entry.category.layer !== null && (
-            <>
-              <Sep />
-              <span>{t(`vehicle.layers.${entry.category.layer}`)}</span>
-            </>
-          )}
-          {links?.activityId != null && contributes("fields", "entry.tripLink", viewer.enabledModules) && (
-            <>
-              <Sep />
-              <LinkButton
-                className="font-normal text-muted-foreground"
-                onClick={() => panel.openRecord({ kind: "trip", id: links.activityId ?? "" })}
-              >
-                <RecordText
-                  text={t("vehicle.money.forTrip", { number: links.activityNumber ?? "" })}
-                  numbers={[links.activityNumber]}
-                />
-              </LinkButton>
-            </>
-          )}
-          {links?.workOrderId != null && contributes("fields", "entry.workOrderLink", viewer.enabledModules) && (
-            <>
-              <Sep />
-              <LinkButton
-                className="font-normal text-muted-foreground"
-                onClick={() => panel.openRecord({ kind: "work_order", id: links.workOrderId ?? "" })}
-              >
-                <RecordText
-                  text={t("vehicle.money.forWorkOrder", { ref: workOrderRef })}
-                  numbers={[workOrderRef]}
-                />
-              </LinkButton>
-            </>
-          )}
-        </span>
-      }
-      status={
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 md:flex-col md:items-start">
-          <EntryEventStatus entry={entry} />
-          {store === undefined && <EvidenceMark entry={entry} quiet />}
-        </span>
-      }
-      aside={
-        <>
-          <div className={cn("font-medium", foldedAmountClass(entry))}>
-            {money(share, { context: "ledger", direction: entry.direction })}
-          </div>
-          {split && (
-            <div className="text-xs text-muted-foreground">
-              {t("vehicle.money.ofEntry", { amount: money(entry.amountMinor, { context: "record" }) })}
-            </div>
-          )}
-        </>
-      }
-      menu={
-        store === undefined ? (
-          <RowMenu label={entry.entryNumber} steps={steps.offered} onStep={panel.openStep} />
-        ) : undefined
-      }
-      onOpen={store === undefined ? () => panel.openRecord({ kind: "entry", id: entry.id }) : undefined}
-    />
   );
 }

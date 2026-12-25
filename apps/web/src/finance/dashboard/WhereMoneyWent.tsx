@@ -4,6 +4,7 @@ import type { FinanceOverviewResponse } from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
 import { TraceLink } from "@/finance/money-trace/TraceLink.js";
 import { formatMoney, formatPercent, localizedLabel } from "@/lib/format.js";
+import { wholeShares } from "@/lib/shares.js";
 import { useWindowLabels } from "@/overview/RangeBar.js";
 import { comparable } from "./comparison.js";
 import { MoneyCard, type MoneyPage } from "./money-page.js";
@@ -43,6 +44,11 @@ function Spending({ overview }: { overview: FinanceOverviewResponse }) {
   const canCompare = comparable(overview);
   const money = (minor: number) => formatMoney(minor, { currency });
   const share = (minor: number) => Math.min(100, Math.max(0, (minor / Math.max(1, period.expenseMinor)) * 100));
+  const { categories, rest } = topExpenses;
+  const percents = wholeShares(
+    [...categories, ...(rest === null ? [] : [rest])].map((row) => row.expenseMinor),
+    period.expenseMinor,
+  );
   const window = { of: "EXPENSE", from: period.from, to: period.to } as const;
   const changeOf = (code: string) => overview.changes.find((change) => change.category?.code === code);
   return (
@@ -55,26 +61,31 @@ function Spending({ overview }: { overview: FinanceOverviewResponse }) {
         {canCompare && <span className="text-muted-foreground">{t("dashboard.spending.comparedWith", { period: before })}</span>}
       </p>
       <ul className="mt-2 flex flex-col">
-        {topExpenses.categories.map((row) => {
+        {categories.map((row, index) => {
           const name = localizedLabel(row, language);
           const change = canCompare ? changeOf(row.code) : undefined;
           return (
             <li key={row.code}>
               <TraceLink name={name} figure={{ ...window, category: row.code }}>
-                <Row name={name} amount={money(row.expenseMinor)} share={share(row.expenseMinor)}>
+                <Row name={name} amount={money(row.expenseMinor)} share={share(row.expenseMinor)} percent={percents[index]}>
                   {change !== undefined && <Change change={change} money={money} />}
                 </Row>
               </TraceLink>
             </li>
           );
         })}
-        {topExpenses.rest !== null && (
+        {rest !== null && (
           <li>
             <TraceLink
               name={t("trace.rest")}
-              figure={{ ...window, exceptCategories: topExpenses.categories.map((row) => row.code) }}
+              figure={{ ...window, exceptCategories: categories.map((row) => row.code) }}
             >
-              <Row name={t("trace.rest")} amount={money(topExpenses.rest.expenseMinor)} share={share(topExpenses.rest.expenseMinor)} />
+              <Row
+                name={t("trace.rest")}
+                amount={money(rest.expenseMinor)}
+                share={share(rest.expenseMinor)}
+                percent={percents[categories.length]}
+              />
             </TraceLink>
           </li>
         )}
@@ -83,9 +94,23 @@ function Spending({ overview }: { overview: FinanceOverviewResponse }) {
   );
 }
 
-function Row({ name, amount, share, children }: { name: string; amount: string; share: number; children?: ReactNode }) {
+function Row({
+  name,
+  amount,
+  share,
+  percent = Math.round(share),
+  children,
+}: {
+  name: string;
+  amount: string;
+  /** The length of the bar. */
+  share: number;
+  /** The same in words: rounded with the other rows, so that they add up to 100. */
+  percent?: number | undefined;
+  children?: ReactNode;
+}) {
   const { t, i18n } = useTranslation();
-  const percent = share > 0 && share < 1 ? t("dashboard.spending.underOne") : formatPercent(Math.round(share), i18n.resolvedLanguage);
+  const said = share > 0 && share < 1 ? t("dashboard.spending.underOne") : formatPercent(percent, i18n.resolvedLanguage);
   return (
     <span className="-mx-2 flex flex-col gap-1.5 rounded-md px-2 py-2 hover:bg-muted/50">
       <span className="flex items-baseline justify-between gap-4">
@@ -96,7 +121,7 @@ function Row({ name, amount, share, children }: { name: string; amount: string; 
         <span className="block h-full rounded-[3px] bg-bar" style={{ width: `max(${share}%, 3px)` }} />
       </span>
       <span className="flex items-center justify-between gap-4 text-xs text-muted-foreground tabular-nums">
-        <span>{percent}</span>
+        <span>{said}</span>
         {children}
       </span>
     </span>

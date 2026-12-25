@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type MouseEvent,
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
@@ -41,6 +42,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { RecordSheet } from "@/components/command-form.js";
+import { RecordPanelMenu } from "@/components/record-panel-menu.js";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -211,13 +213,15 @@ export interface DataTableRowViewer<TData> {
    * the page's one filled button, so `fullScreen` steps down to an outline.
    */
   actions?: (row: TData, panel: { close: () => void }) => ReactNode;
+  /** What undoes or drops the record, behind "…" at the end of the footer: never a button beside the next step. */
+  menu?: (row: TData, panel: { close: () => void }) => DataTableRowAction<TData>[];
 }
 
 /**
  * A row activates one way only: it either navigates the screen away or opens
  * the viewer. Offering both would leave the operator guessing which one a click
- * means. Either way the trigger is the primary cell alone — see
- * `DataTablePrimaryColumn`.
+ * means. The primary cell's button is the way in for a keyboard and a screen
+ * reader; a mouse may click any part of the row that holds no control.
  */
 type DataTableRowActivation<TData> =
   | { onRowClick?: (row: TData) => void; rowViewer?: never }
@@ -225,11 +229,13 @@ type DataTableRowActivation<TData> =
 
 /**
  * The one descriptive column that opens a row. It is pinned first, can never be
- * hidden — losing it would strand the row with no way in — and its cell is the
- * only click target; the rest of the row is inert so it can carry controls.
+ * hidden: it holds the row's one tab stop, and losing it would strand a keyboard
+ * with no way in.
  */
-export interface DataTablePrimaryColumn {
+export interface DataTablePrimaryColumn<TData = never> {
   columnId: string;
+  /** Left out, every row opens. A row with no record behind it shows its name as plain text. */
+  opens?: (row: TData) => boolean;
 }
 
 /** One entry in a row's ⋯ menu. Screens decide which to offer per row. */
@@ -309,7 +315,7 @@ interface DataTableBaseProps<TData> {
    *
    * @see DataTablePrimaryColumn
    */
-  primaryColumn?: DataTablePrimaryColumn;
+  primaryColumn?: DataTablePrimaryColumn<TData>;
   /** Return `[]` for a row that has nothing to offer; it then shows no menu. */
   rowActions?: (row: TData) => DataTableRowAction<TData>[];
 
@@ -838,6 +844,8 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
     : loadMore !== undefined &&
       (keysetPage > 0 || hasCachedNextPage || loadMore.hasNextPage || awaitingFetch);
 
+  const canOpen = (row: TData) => activateRow !== undefined && primaryColumn?.opens?.(row) !== false;
+
   const renderCell = (
     cell: Cell<TData, unknown>,
     content: ReactNode = flexRender(cell.column.columnDef.cell, cell.getContext()),
@@ -852,7 +860,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
       );
     }
 
-    if (!opensRow || activateRow === undefined) {
+    if (!opensRow || activateRow === undefined || !canOpen(cell.row.original)) {
       return content;
     }
 
@@ -919,15 +927,27 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
             </TableHeader>
             <TableBody>
               {rows.map((row) => (
-                // Inert by design: only the primary cell and the row's own
-                // controls act, so the rest of the row can hold buttons.
+                // A mouse may open the row from any plain part of it. The
+                // keyboard and a screen reader use the button in the primary
+                // cell, so a row stays one tab stop and keeps its table role.
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() ? "selected" : undefined}
+                  className={canOpen(row.original) ? "cursor-pointer" : "hover:bg-transparent"}
+                  onClick={
+                    canOpen(row.original)
+                      ? (event) => {
+                          if (isPlainRowClick(event)) activateRow?.(row.original);
+                        }
+                      : undefined
+                  }
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
                       key={cell.id}
+                      data-row-controls={
+                        cell.column.id === ACTIONS_COLUMN_ID || cell.column.id === SELECTION_COLUMN_ID ? "" : undefined
+                      }
                       className={
                         cell.column.id === ACTIONS_COLUMN_ID
                           ? "w-0 text-right"
@@ -1026,6 +1046,17 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
   );
 }
 
+const CONTROLS =
+  "a, button, input, select, textarea, label, summary, [role=button], [role=link], [role=checkbox], [role=switch], [role^=menu], [role=combobox], [contenteditable], [data-row-controls]";
+
+/** A click on the row itself: not on a control in it, in a menu it opened, or at the end of selecting text. */
+function isPlainRowClick({ target, currentTarget }: MouseEvent<HTMLTableRowElement>): boolean {
+  // A menu or dialog drawn elsewhere on the page still sends its clicks here through React.
+  if (!(target instanceof Element) || !currentTarget.contains(target)) return false;
+  if (target.closest(CONTROLS) !== null) return false;
+  return window.getSelection()?.isCollapsed !== false;
+}
+
 interface DataTableViewerState<TData> {
   row: TData;
   open: boolean;
@@ -1041,8 +1072,9 @@ function DataTableRowPanel<TData>({
   state: DataTableViewerState<TData> | undefined;
   onClose: () => void;
 }) {
-  const { description, fullScreen, actions } = viewer;
+  const { description, fullScreen, actions, menu } = viewer;
   const decisions = state === undefined ? null : actions?.(state.row, { close: onClose });
+  const more = state === undefined ? [] : (menu?.(state.row, { close: onClose }) ?? []);
 
   return (
     <RecordSheet open={state?.open === true} onClose={onClose}>
@@ -1053,17 +1085,24 @@ function DataTableRowPanel<TData>({
             {description && <SheetDescription>{description(state.row)}</SheetDescription>}
           </SheetHeader>
           <div className="flex flex-col gap-4 px-4 pb-4 text-sm">{viewer.render(state.row)}</div>
-          {(fullScreen || decisions) && (
+          {(fullScreen || decisions || more.length > 0) && (
             <SheetFooter className="sticky bottom-0 z-20 border-t bg-popover">
-              {fullScreen && (
-                <Button
-                  type="button"
-                  variant={decisions ? "outline" : "default"}
-                  className="min-h-11"
-                  onClick={() => fullScreen.onOpen(state.row)}
-                >
-                  {fullScreen.label}
-                </Button>
+              {(fullScreen || more.length > 0) && (
+                <div className="flex items-center gap-2">
+                  {fullScreen && (
+                    <Button
+                      type="button"
+                      variant={decisions ? "outline" : "default"}
+                      className="min-h-11 flex-1"
+                      onClick={() => fullScreen.onOpen(state.row)}
+                    >
+                      {fullScreen.label}
+                    </Button>
+                  )}
+                  <RecordPanelMenu
+                    items={more.map((action) => ({ ...action, onSelect: () => action.onSelect(state.row) }))}
+                  />
+                </div>
               )}
               {decisions}
             </SheetFooter>

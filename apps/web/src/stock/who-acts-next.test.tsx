@@ -253,5 +253,5 @@ it("approving a transfer says who sends it, and sending it says who confirms the
   await waitFor(() => expect(line()).toBe("Hervé N. (Technician) counts what arrives and confirms it."));
   expect(asked.at(-1)?.get("branchCode")).toBe(transferOrder().destination.branch.code);
   await press(user, i18n.t("commands.dispatch-transfer.submit"));
-  expect(await screen.findByText("Transfer dispatched to Yaoundé: 14 units.")).toBeTruthy();
+  expect(await screen.findByText("Transfer dispatched to Yaoundé: 2 items.")).toBeTruthy();
 });

@@ -4,12 +4,13 @@ import { Hourglass, Lock, Paperclip, TriangleAlert } from "lucide-react";
 import type { FinancialEntryListItem } from "@routiq/contracts";
 import type { CommandFormBack } from "@/components/command-form.js";
 import { LoadingState } from "@/components/page";
+import { RecordPanelMenu } from "@/components/record-panel-menu.js";
 import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetFooter, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { useVehicle } from "../context.js";
 import type { RecordSteps } from "../flow.js";
-import type { Lock as LockReason, LockKey, Step } from "../model.js";
+import type { Lock as LockReason, LockKey, Step, StepKey } from "../model.js";
 import { useLockText, useStepLabel } from "../parts.js";
 import { DESTRUCTIVE_STEPS, STEP_ICONS } from "../steps.js";
 
@@ -53,6 +54,14 @@ export function PanelMissing({ onRetry }: { onRetry?: (() => void) | undefined }
   );
 }
 
+/** What undoes or drops the record. A refusal is not here: it is one of the two answers to a request. */
+const MENU_STEPS: ReadonlySet<StepKey> = new Set<StepKey>([
+  "cancel-work-order",
+  "dismiss-issue",
+  "lower-severity",
+  "reverse-entry",
+]);
+
 /** Locks that only say an earlier step is not done yet: naming who takes it says more. */
 const EARLIER_STEP: ReadonlySet<LockKey> = new Set<LockKey>([
   "needsAuthorization",
@@ -64,7 +73,8 @@ const EARLIER_STEP: ReadonlySet<LockKey> = new Set<LockKey>([
 /**
  * The footer holds this record's steps for this role only. The role's own next
  * step is solid; a step it waits for is shown locked with the reason; with
- * nothing to do, a line says who the record is waiting on.
+ * nothing to do, a line says who the record is waiting on. What cancels or
+ * dismisses the record is behind "…".
  */
 export function PanelFooter({
   steps,
@@ -82,7 +92,8 @@ export function PanelFooter({
   const lockText = useLockText();
   const open = steps.offered.filter((offered) => offered.lock === undefined).map((o) => o.step);
   const solidKey = steps.primary.kind === "go" ? steps.primary.step.key : null;
-  const ordered = [...open].sort((a, b) => Number(b.key === solidKey) - Number(a.key === solidKey));
+  const aside = open.filter((step) => MENU_STEPS.has(step.key));
+  const ordered = open.filter((step) => !MENU_STEPS.has(step.key)).sort((a, b) => Number(b.key === solidKey) - Number(a.key === solidKey));
   const lock =
     steps.primary.kind === "locked"
       ? { step: steps.primary.step, lock: steps.primary.lock }
@@ -95,7 +106,7 @@ export function PanelFooter({
     if (who === undefined) return lockText(reason);
     return EARLIER_STEP.has(reason.key) ? who : `${lockText(reason)} ${who}`;
   };
-  if (ordered.length === 0 && lock === undefined && note === null) return null;
+  if (open.length === 0 && lock === undefined && note === null) return null;
 
   return (
     <SheetFooter className="sticky bottom-0 z-20 gap-3 border-t bg-popover">
@@ -114,8 +125,8 @@ export function PanelFooter({
           <p className="text-xs leading-snug text-muted-foreground">{lockNote(lock.lock)}</p>
         </div>
       )}
-      {ordered.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+      {open.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
           {ordered.map((step, index) => {
             const Icon = STEP_ICONS[step.key];
             return (
@@ -135,6 +146,15 @@ export function PanelFooter({
               </Button>
             );
           })}
+          <RecordPanelMenu
+            items={aside.map((step) => ({
+              key: step.key,
+              label: stepLabel(step),
+              icon: STEP_ICONS[step.key],
+              destructive: true,
+              onSelect: () => onStep(step),
+            }))}
+          />
         </div>
       )}
     </SheetFooter>

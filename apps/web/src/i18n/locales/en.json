@@ -1189,6 +1189,7 @@
       "plannedTrips": "planned-activities",
       "legs": "legs",
       "parts": "items",
+      "lowParts": "items-below-minimum",
       "movements": "stock-movements",
       "counts": "stock-counts",
       "transfers": "transfers",
@@ -2075,7 +2076,8 @@
       "empty": "No item matches.",
       "create": "Create item “{name}”",
       "loadFailed": "The search failed. Try again.",
-      "open": "Show items"
+      "open": "Show items",
+      "onHand": "{quantity} {unit} in stock"
     },
     "units": {
       "PIECE": "Piece",
@@ -2129,8 +2131,8 @@
         "transferApproved": "Transfer order approved",
         "transferRejected": "Transfer order rejected",
         "transferCancelled": "Transfer order cancelled",
-        "transferDispatched": "Transfer dispatched to {branch}: {units, plural, one {# unit} other {# units}}.",
-        "transferArrived": "Arrival confirmed in {branch}: {units, plural, one {# unit} other {# units}}. {missing, plural, =0 {Nothing is missing.} one {# unit has not arrived.} other {# units have not arrived.}}",
+        "transferDispatched": "Transfer dispatched to {branch}: {items, plural, one {# item} other {# items}}.",
+        "transferArrived": "Arrival confirmed in {branch}. {missing, plural, =0 {Nothing is missing.} one {# item did not all arrive.} other {# items did not all arrive.}}",
         "transferSettled": "Missing units settled"
       },
       "warnings": {
@@ -2352,9 +2354,9 @@
         "chooseItem": "Choose an item"
       },
       "inTransit": {
-        "company": "{count} in transit, {value}",
-        "outgoing": "{count} sent, not arrived yet, {value}",
-        "incoming": "{count} on the way here"
+        "company": "{count, plural, one {# item} other {# items}} in transit, {value}",
+        "outgoing": "{count, plural, one {# item} other {# items}} sent, not arrived yet, {value}",
+        "incoming": "{count, plural, one {# item} other {# items}} on the way here"
       }
     },
     "movements": {
@@ -2407,7 +2409,8 @@
       "onOrder": {
         "label": "On order",
         "one": "On order: {quantity}",
-        "several": "On order: {quantity} ({orders} orders)"
+        "toApprove": "To approve: {quantity}",
+        "several": "{parts} ({orders} orders)"
       },
       "filters": {
         "WAITING_APPROVAL": "To approve",
@@ -2446,8 +2449,8 @@
         "quantity": "Quantity",
         "unitPrice": "Unit price",
         "lastPrice": "Last price: {amount}, {date}",
-        "alreadyOnOrder": "Already on order: {quantity}, on {number}. This order comes on top.",
-        "alreadyOnOrders": "Already on order: {quantity}, on {orders} orders. This order comes on top.",
+        "alreadyOnOrder": "{said}, on {number}. This order comes on top.",
+        "alreadyOnOrders": "{said}, on {orders} orders. This order comes on top.",
         "onOrderUnknown": "Could not check whether this item is already on order.",
         "addLine": "Add an item",
         "removeLine": "Remove item {position}",
@@ -2486,7 +2489,7 @@
         "cancelled": "Cancelled by {name}.",
         "partial": "Partly received.",
         "complete": "Everything is in the store.",
-        "expectedFollow": "{count, plural, one {# item is} other {# items are}} still expected from {supplier}.",
+        "expectedFollow": "Still expected from {supplier}: {items}.",
         "completeFollow": "The last delivery came in on {date}.",
         "ordered": "Ordered.",
         "orderedFollow": "Approved by {name}.",
@@ -2555,7 +2558,8 @@
       "notFound": "This transfer order does not exist, or it is between branches you do not work in.",
       "route": "{from} → {to}",
       "requestedLine": "{name}, {date}",
-      "itemsLine": "{count, plural, one {# item} other {# items}}, {units, plural, one {# unit} other {# units}}",
+      "itemsLine": "{count, plural, one {# item} other {# items}}",
+      "itemsQuantity": "{item}, {quantity} {unit}",
       "itemsLineShort": "{count, plural, one {# item} other {# items}}, {sent} of {units, plural, one {# unit} other {# units}} sent",
       "sentShort": "{status}, {sent} of {requested} sent",
       "filters": {
@@ -2632,13 +2636,13 @@
         "reason": "Reason: “{reason}”.",
         "approved": "Approved, ready to dispatch.",
         "approvedFollow": "{from} loads the items, then records what left.",
-        "inTransit": "{count, plural, one {# unit} other {# units}} in transit to {to}.",
+        "inTransit": "In transit to {to}: {items}.",
         "inTransitFollow": "{to} counts what arrives and confirms it.",
         "inTransitOwnFollow": "You dispatched this transfer. Someone else confirms the arrival in {to}.",
         "complete": "Transfer complete.",
         "completeFollow": "Everything dispatched has arrived in {to}.",
         "completeSettledFollow": "Nothing is in transit any more. The history says what became of the missing units.",
-        "notSent": "{count, plural, one {# of the {requested} units requested was} other {# of the {requested} units requested were}} not sent. Make a new transfer order if still needed."
+        "notSent": "Not sent: {items}. Make a new transfer order if still needed."
       },
       "decision": {
         "approve": "{branch} can dispatch the items as soon as you approve.",
@@ -2701,6 +2705,7 @@
       "loading": "Loading what is waiting…",
       "loadFailed": "Could not load what is waiting.",
       "empty": "Nothing is waiting in your stores.",
+      "show": "Show",
       "showAll": "{count, plural, one {Show it} other {Show all #}}",
       "showFewer": "Show fewer",
       "open": "Open",
@@ -2709,7 +2714,7 @@
       "about": {
         "count": "{counted} counted, {system} in the system",
         "order": "{supplier} · {total}",
-        "transfer": "{from} to {to} · {count, plural, one {# unit} other {# units}}"
+        "transfer": "{from} to {to} · {items}"
       },
       "status": {
         "DECIDE_COUNT": "To approve",
@@ -2725,7 +2730,7 @@
       "next": {
         "RECOUNT": "The stock moved since this count.",
         "RECEIVE_ORDER": "{received} of {ordered} received.",
-        "SETTLE_MISSING": "{count, plural, one {# unit is missing.} other {# units are missing.}}"
+        "SETTLE_MISSING": "Missing: {items}."
       },
       "who": {
         "another": "Waiting for someone else ({roles}, {branch}): you took the step before.",

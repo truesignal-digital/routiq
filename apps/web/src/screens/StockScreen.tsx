@@ -7,6 +7,7 @@ import { useCommandLabel } from "@/commands/labels.js";
 import { PAGE_TABS } from "@/modules/manifest.js";
 import { ModulePage, type ModulePageTab } from "@/components/module-page.js";
 import { Button } from "@/components/ui/button";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useStartOrder } from "@/purchasing/useStartOrder.js";
 import { CountsTab } from "@/stock/Counts.js";
 import { CountStockForm } from "@/stock/CountStockForm.js";
@@ -55,6 +56,7 @@ export function stockTabOf(routeId: string | undefined): StockTab {
 export function StockScreen() {
   const { t } = useTranslation();
   const label = useCommandLabel();
+  const isMobile = useIsMobile();
   const me = useMeContext();
   const canReceive = canReceiveStock(me?.role);
   // role-config: the Overview is the store's value, which the Technicien does not read (Proposed 2).
@@ -112,7 +114,8 @@ export function StockScreen() {
                 )}
                 <Button type="button" onClick={() => setStarting("receive")}>
                   <PackagePlus className="size-4" aria-hidden />
-                  {label("receive-stock")}
+                  {/* Beside "New order" on a phone, the short word keeps both on one line. */}
+                  {label("receive-stock", isMobile && tab === "overview" && mayOrder ? "short" : "label")}
                 </Button>
               </>
             )

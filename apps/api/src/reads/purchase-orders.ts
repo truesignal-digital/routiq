@@ -405,6 +405,7 @@ export function registerPurchaseOrderReadRoutes(app: FastifyInstance, db: Db, re
           .select({
             itemId: purchaseOrderLines.itemId,
             expectedQuantity: sql<number>`sum(${expectedQuantitySql})::int`,
+            toApproveQuantity: sql<number>`coalesce(sum(${expectedQuantitySql}) filter (where ${orderStatusSql("WAITING_APPROVAL")}), 0)::int`,
             orderCount: sql<number>`count(distinct ${purchaseOrders.id})::int`,
             orderId: sql<string>`min(${purchaseOrders.id}::text)`,
             orderNumber: sql<number>`min(${purchaseOrders.orderNumber})::int`,

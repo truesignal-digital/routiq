@@ -17,10 +17,14 @@ export const stockSummaryQuery = z.object({ branchId });
  * the stores in view, `incomingUnits` are on their way to them; over the whole
  * company both name the same goods. `valueMinor` is what the outgoing units
  * are carried at: it stays with the branch that sent them until the arrival.
+ * Litres and pieces add up to nothing a person can count, so a figure over
+ * several items is `outgoingItems` and `incomingItems`: how many items moved.
  */
 export const stockInTransit = z.object({
   outgoingUnits: z.number().int().nonnegative(),
   incomingUnits: z.number().int().nonnegative(),
+  outgoingItems: z.number().int().nonnegative(),
+  incomingItems: z.number().int().nonnegative(),
   valueMinor: z.number().int().nonnegative(),
 });
 
@@ -95,7 +99,7 @@ export const stockLevel = inventoryItem.extend({
   valueMinor: z.number().int().nullable(),
   negativeBalance: z.boolean(),
   branches: z.array(z.object({ id: z.uuid(), name: z.string(), quantity: z.number().int() })),
-  inTransit: stockInTransit.omit({ valueMinor: true }),
+  inTransit: stockInTransit.pick({ outgoingUnits: true, incomingUnits: true }),
   minimumCheck: z.object({ companyQuantity: z.number().int(), below: z.boolean() }).nullable(),
 });
 

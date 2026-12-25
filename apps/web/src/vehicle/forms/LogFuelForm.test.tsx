@@ -178,7 +178,7 @@ describeCommandForm("LogFuelForm", {
     expect(screen.getByText("DLA-T-001 · Mercedes Actros")).toBeTruthy();
     expect((screen.getByLabelText("Amount paid") as HTMLInputElement).value).toBe("");
     expect((screen.getByLabelText("Date and time") as HTMLInputElement).value).not.toBe("");
-    expect(screen.getByText("Last reading: 412,000 km")).toBeTruthy();
+    expect(screen.getByText("Last reading: 412 000 km")).toBeTruthy();
   },
   fill: (user) => fill({ amount: "45000" }, user),
   payload: {
@@ -242,7 +242,7 @@ describe("LogFuelForm", () => {
 
     const panel = screen.getByRole("dialog", { name: "Log fuel" });
     expect(within(panel).getByText("DLA-T-001 · Mercedes Actros")).toBeTruthy();
-    expect(within(panel).getByText("Last reading: 412,000 km")).toBeTruthy();
+    expect(within(panel).getByText("Last reading: 412 000 km")).toBeTruthy();
 
     await fill({ amount: "45000", odometer: "412850" });
     await userEvent.click(screen.getByRole("button", { name: "Save fuel" }));

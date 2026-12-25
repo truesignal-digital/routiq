@@ -1,18 +1,31 @@
 import { useId, useMemo, useState, type Ref } from "react";
 import { Combobox } from "@base-ui/react/combobox";
+import type { TFunction } from "i18next";
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { inventoryItemNameKey, type InventoryItem } from "@routiq/contracts";
+import { inventoryItemNameKey, type InventoryListItem } from "@routiq/contracts";
 import { useDebounce } from "@/lib/useDebounce.js";
 import { cn } from "@/lib/utils";
 import type { CommandClient } from "../commands/instance.js";
 import { CreatePartForm, type PartChoice } from "./PartForms.js";
+import { unitWord } from "./unit-word.js";
 import { usePartSearch } from "./useInventoryItems.js";
 
 /** One line of the list: a part, or the offer to create the name typed. */
-type PickerRow = { kind: "part"; part: PartChoice & Partial<Pick<InventoryItem, "category">> } | { kind: "create"; name: string };
+type PickerRow = { kind: "part"; part: PartChoice & Partial<Pick<InventoryListItem, "category" | "onHand">> } | { kind: "create"; name: string };
 
 const rowKey = (row: PickerRow) => (row.kind === "part" ? row.part.id : `create:${row.name}`);
+
+/** "9 pieces in stock"; the unit alone for a part whose balance the list does not hold, as one just created. */
+function inStock(t: TFunction, { unit, onHand }: Extract<PickerRow, { kind: "part" }>["part"], branchCode: string | undefined): string {
+  if (onHand === undefined) return t(`stock.units.${unit}`);
+  const quantity = onHand
+    .filter((store) => branchCode === undefined || store.branchCode === branchCode)
+    .reduce((sum, store) => sum + store.quantity, 0);
+  return quantity === 0
+    ? t("stock.levels.noneOnHand")
+    : t("stock.picker.onHand", { quantity, unit: unitWord(t, unit, quantity) });
+}
 
 /** How long typing pauses before the search goes out: one request per word, not per key. */
 export const SEARCH_DEBOUNCE_MS = 250;
@@ -39,6 +52,8 @@ export interface PartPickerProps {
   name?: string | undefined;
   /** Shown with the label: the part is a required field of the host form. */
   required?: boolean | undefined;
+  /** The branch whose store the parts leave: the rows say what that store holds, not every store together. */
+  branchCode?: string | undefined;
   /** In a list's toolbar: beside the other filters on a computer, the label becomes the placeholder. */
   inToolbar?: boolean | undefined;
 }
@@ -51,7 +66,7 @@ export interface PartPickerProps {
  * selected, without leaving it. Used by the Parts tab, and later by the
  * receive, issue and count forms.
  */
-export function PartPicker({ value, onChange, label, canCreate, disabled, client, inputRef, error, name, required, inToolbar = false }: PartPickerProps) {
+export function PartPicker({ value, onChange, label, canCreate, disabled, client, inputRef, error, name, required, branchCode, inToolbar = false }: PartPickerProps) {
   const { t, i18n } = useTranslation();
   const id = useId();
   const [query, setQuery] = useState("");
@@ -175,9 +190,9 @@ export function PartPicker({ value, onChange, label, canCreate, disabled, client
                       </Combobox.ItemIndicator>
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate">{row.part.name}</span>
-                        <span className={cn("text-xs text-muted-foreground")}>
+                        <span className="text-xs text-muted-foreground">
                           {[
-                            t(`stock.units.${row.part.unit}`),
+                            inStock(t, row.part, branchCode),
                             row.part.category === undefined || row.part.category === null
                               ? null
                               : i18n.language.startsWith("en")

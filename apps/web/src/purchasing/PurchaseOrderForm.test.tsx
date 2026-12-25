@@ -214,6 +214,7 @@ describe("PurchaseOrderForm", () => {
     const coming = (over: Partial<PurchaseExpectedItem> = {}): PurchaseExpectedItem => ({
       itemId: FILTER_ID,
       expectedQuantity: 4,
+      toApproveQuantity: 0,
       orderCount: 1,
       order: { id: "5a000000-0000-4000-8000-000000000001", orderNumber: 42 },
       ...over,
@@ -224,7 +225,7 @@ describe("PurchaseOrderForm", () => {
       expected = { ...expected, b1: [coming()] };
       const { client, user } = open();
       await fill(user);
-      await waitFor(() => expect(warning()).toBe("Already on order: 4, on PO-0042. This order comes on top."));
+      await waitFor(() => expect(warning()).toBe("On order: 4, on PO-0042. This order comes on top."));
       await submit(user);
       await waitFor(() => expect(client.seen).toHaveLength(1));
     });
@@ -232,7 +233,7 @@ describe("PurchaseOrderForm", () => {
     it("goes when the line changes to an item nobody has ordered", async () => {
       expected = { ...expected, b1: [coming()] };
       const { user } = open(undefined, { item: filter });
-      await waitFor(() => expect(warning()).toContain("Already on order: 4"));
+      await waitFor(() => expect(warning()).toContain("On order: 4"));
       await user.clear(screen.getByRole("combobox", { name: /^Item/ }));
       await pickItem(user, 0, "Pneu 315/80");
       await waitFor(() => expect(warning()).toBeUndefined());
@@ -242,7 +243,7 @@ describe("PurchaseOrderForm", () => {
       branchList = [...branchList, { id: "b2", code: "YDE", name: "Yaoundé" }];
       expected = { ...expected, b2: [coming({ expectedQuantity: 9, orderCount: 2, order: null })] };
       const { user } = open(undefined, { item: filter, branchCode: "YDE" });
-      await waitFor(() => expect(warning()).toBe("Already on order: 9, on 2 orders. This order comes on top."));
+      await waitFor(() => expect(warning()).toBe("On order: 9, on 2 orders. This order comes on top."));
       await user.click(screen.getByRole("radio", { name: "Douala" }));
       await waitFor(() => expect(warning()).toBeUndefined());
     });

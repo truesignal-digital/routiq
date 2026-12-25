@@ -188,6 +188,22 @@ describe("Money", () => {
     expect(await screen.findByText("Items from the store · Filtre à huile × 2")).toBeTruthy();
     expect(screen.queryByText(/of entry/)).toBeNull();
     expect(screen.queryByRole("button", { name: /DLA-2026-00006/ })).toBeNull();
+    // An allocation has no record of its own to open.
+    expect(screen.queryByRole("button", { name: /Items from the store/ })).toBeNull();
+  });
+
+  it("lists the entries on the shared table, with the export in its menu", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/money?period=2026-08`, {
+      role: "FINANCE",
+      entries: [entryRow({ status: "POSTED", postingPeriodCode: "2026-08" })],
+    });
+    const user = userEvent.setup();
+    const row = (await screen.findByText("DLA-2026-00006")).closest("tr")!;
+    const table = row.closest("table")!;
+    for (const name of ["Date", "Status", "Amount"]) expect(within(table).getByRole("columnheader", { name })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Export to Excel" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "More options" }));
+    expect(await screen.findByRole("menuitem", { name: "Export to Excel" })).toBeTruthy();
   });
 
   it("reads the month from the URL and names each chip's basis in its query", async () => {
@@ -320,9 +336,9 @@ describe("Money", () => {
       ],
     });
     const user = userEvent.setup();
-    const folded = (await screen.findByText("DLA-2026-00008")).closest("li")!;
-    const later = screen.getByText("DLA-2026-00010").closest("li")!;
-    const own = screen.getByText("DLA-2026-00012").closest("li")!;
+    const folded = (await screen.findByText("DLA-2026-00008")).closest("tr")!;
+    const later = screen.getByText("DLA-2026-00010").closest("tr")!;
+    const own = screen.getByText("DLA-2026-00012").closest("tr")!;
 
     // The chip counts the lines it lists, not the rows in the books.
     expect(screen.getByRole("radio", { name: /Counted/ }).textContent).toContain("3");
@@ -443,8 +459,8 @@ describe("Money", () => {
         }),
       ],
     });
-    const cancelled = (await screen.findByText("DLA-2026-00008")).closest("li")!;
-    const posted = screen.getByText("DLA-2026-00009").closest("li")!;
+    const cancelled = (await screen.findByText("DLA-2026-00008")).closest("tr")!;
+    const posted = screen.getByText("DLA-2026-00009").closest("tr")!;
     expect(within(posted).getByText("No receipt")).toBeTruthy();
     expect(within(cancelled).queryByText("No receipt")).toBeNull();
   });

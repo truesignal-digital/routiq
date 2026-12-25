@@ -113,10 +113,12 @@ describe("items still expected on purchase orders", () => {
     expect(await expected(technician, item)).toEqual({
       itemId: item,
       expectedQuantity: 6,
+      toApproveQuantity: 6,
       orderCount: 1,
       order: { id: order.orderId, orderNumber: expect.any(Number) },
     });
     await approve(order);
+    expect(await expected(technician, item)).toMatchObject({ expectedQuantity: 6, toApproveQuantity: 0 });
     await receive(order, 2, 1);
     // The damaged one did not go into the store: it is still to come.
     expect((await expected(technician, item))?.expectedQuantity).toBe(4);
@@ -138,11 +140,17 @@ describe("items still expected on purchase orders", () => {
     expect(await expected(technician, item)).toMatchObject({ expectedQuantity: 7, orderCount: 1, order: { id: orderId } });
   });
 
-  it("adds two orders and names neither", async () => {
+  it("adds two orders, names neither, and says how much still waits for approval", async () => {
     const item = await newItem();
     await approved([[item, 4]]);
     await waiting([[item, 5]]);
-    expect(await expected(technician, item)).toEqual({ itemId: item, expectedQuantity: 9, orderCount: 2, order: null });
+    expect(await expected(technician, item)).toEqual({
+      itemId: item,
+      expectedQuantity: 9,
+      toApproveQuantity: 5,
+      orderCount: 2,
+      order: null,
+    });
   });
 
   it("ignores rejected and cancelled orders, and counts a corrected one once, as it now stands", async () => {

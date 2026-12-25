@@ -78,3 +78,36 @@ it("measures a card once it is read, not while it waits", () => {
   expect(recallHeight(OWNER, place)).toBe(252);
   vi.restoreAllMocks();
 });
+
+const drawnFrom = (top: number, bottom: number) =>
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top, bottom } as DOMRect);
+const content = () => document.querySelector("[data-slot='months'] [data-slot='card-content']");
+
+it("spreads a short card over its room while something under it is on the screen", () => {
+  rememberHeight(OWNER, place, 340);
+  drawnFrom(100, 220);
+  render(page(true));
+  expect(height()).toBe("340px");
+  expect(content()?.className).toContain("justify-center");
+  vi.restoreAllMocks();
+});
+
+it("gives the room of a short card back when all that is under it is below the screen", () => {
+  rememberHeight(OWNER, place, 340);
+  drawnFrom(window.innerHeight - 50, window.innerHeight + 70);
+  const { rerender } = render(page(true));
+  expect(height()).toBe("");
+  expect(content()?.className).not.toContain("justify-center");
+  rerender(page(false));
+  expect(height()).toBe("340px");
+  vi.restoreAllMocks();
+});
+
+it("leaves a card that fills its room as it is", () => {
+  rememberHeight(OWNER, place, 340);
+  drawnFrom(100, 440);
+  render(page(true));
+  expect(height()).toBe("340px");
+  expect(content()?.className).not.toContain("justify-center");
+  vi.restoreAllMocks();
+});

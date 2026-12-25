@@ -306,7 +306,7 @@ describe("the odometer on the workshop and problem forms", () => {
       "TECHNICIAN",
       <CreateWorkOrderForm surface="panel" pinnedAssetId={ASSET_ID} client={client} onDismiss={vi.fn()} />,
     );
-    expect(await screen.findByText("Last reading: 101,200 km")).toBeTruthy();
+    expect(await screen.findByText("Last reading: 101 200 km")).toBeTruthy();
     await userEvent.type(screen.getByLabelText("What has to be repaired?"), "Oil change");
     await userEvent.type(screen.getByLabelText("Expected cost"), "0");
     await userEvent.type(screen.getByLabelText("Km reading"), "101500");
@@ -362,7 +362,7 @@ describe("the odometer on the workshop and problem forms", () => {
       />,
     );
     expect(await screen.findByLabelText("Km reading")).toBeTruthy();
-    expect(screen.getByText("Last reading: 101,200 km")).toBeTruthy();
+    expect(screen.getByText("Last reading: 101 200 km")).toBeTruthy();
   });
 
   it("does not offer the odometer to a role that cannot record readings", async () => {

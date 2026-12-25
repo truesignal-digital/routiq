@@ -284,6 +284,12 @@ describe("reads over an allocation entry", () => {
       technician.token,
     );
     expect(part.onHand).toEqual([expect.objectContaining({ locationName: "Magasin principal", branchCode: expect.any(String), quantity: 9 })]);
+    // The list a part is picked from says it too, for the stores of the reader's branches only.
+    const listed = async (token: string) =>
+      (await read<{ items: Array<{ id: string; onHand: unknown }> }>("/v1/inventory-items", token)).items.find((row) => row.id === itemId)?.onHand;
+    expect(await listed(technician.token)).toEqual([{ branchCode: expect.any(String), quantity: 9 }]);
+    const elsewhere = await seedActor(ctx.db, { workspaceId, role: "TECHNICIAN", branchIds: [] });
+    expect(await listed(elsewhere.token)).toEqual([]);
   });
 
   it("the work order's parts from the store list each issue with what came back", async () => {
