@@ -91,9 +91,11 @@ describe("register affordances by role", () => {
     expect(await screen.findByRole("menuitem", { name: "Importer" })).toBeDefined();
   });
 
-  it("keeps Import out of the list's menu for a role that may not register a truck", () => {
+  it("keeps Import out of the list's menu for a role that may not register a truck", async () => {
     renderWith("CASHIER");
-    expect(document.querySelector("[data-slot='list-actions']")).toBeNull();
+    await userEvent.click(document.querySelector("[data-slot='list-actions']")!);
+    expect(await screen.findByRole("menuitem", { name: "Exporter vers Excel" })).toBeDefined();
+    expect(screen.queryByRole("menuitem", { name: "Importer" })).toBeNull();
     expect(screen.getByRole("button", { name: "Affichage" })).toBeDefined();
   });
 });

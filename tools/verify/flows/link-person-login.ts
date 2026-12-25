@@ -2,7 +2,8 @@ import type { DriveContext, DriveScript } from "../browser.js";
 
 /**
  * A person gets their login (#569). As an Administrator (`--role admin`):
- * People shows a Login column; the row menu on a person without one offers
+ * People shows a Login column. Every demo login belongs to someone, so Hervé's
+ * is unlinked first; then the row menu on a person without one offers
  * Link an existing login; the panel lists the logins that are free; after linking, the
  * row names the login and offers Change login and Unlink login. Ends with an
  * API cross-check. Mutates the slot; reset with `pnpm verify up --reseed`.
@@ -28,12 +29,19 @@ const flow: DriveScript = async (ctx) => {
     highlight: row,
   });
 
+  const unlink = t("Délier l'identifiant", "Unlink login");
+  const holder = page.getByRole("row").filter({ hasText: "Hervé" });
+  await holder.getByRole("button", { name: t("Actions", "Actions") }).click();
+  await page.getByRole("menuitem", { name: unlink }).click();
+  await page.getByRole("dialog", { name: unlink }).getByRole("button", { name: unlink }).click();
+  await page.getByText(t("Identifiant délié", "Login unlinked")).first().waitFor();
+  await quiet();
+
   await row.getByRole("button", { name: t("Actions", "Actions") }).click();
   await page.getByRole("menuitem", { name: t("Lier un identifiant existant", "Link an existing login") }).click();
   const panel = page.getByRole("dialog", { name: t("Lier un identifiant existant", "Link an existing login") });
   await panel.waitFor();
   await quiet();
-  // The seed already links Sali's login to Sali; Hervé's is free.
   const choice = panel.getByText(/\(herve\)/);
   await choice.click();
   await settle(ctx);

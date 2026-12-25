@@ -255,6 +255,7 @@ export interface DataTableListAction {
   onSelect: () => void;
   /** What the menu's button reads while the action runs; it can't start twice. */
   busy?: string | undefined;
+  disabled?: boolean;
 }
 
 export type DataTableExportValue = string | number | Date | null;
@@ -611,8 +612,10 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
   // desktop control.
   const showColumnVisibility =
     isDesktop && enableColumnVisibility && hideableColumns.length > 0;
+  const nothingToExport = data.length === 0 && !hasActiveFilter;
+  // Beside filters the menu keeps its place while the rows load, so nothing slides when they arrive.
   const listActions: DataTableListAction[] =
-    exportAs === undefined || (data.length === 0 && !hasActiveFilter)
+    exportAs === undefined || (nothingToExport && filters.length === 0)
       ? screenActions
       : [
           {
@@ -621,6 +624,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
             icon: FileDown,
             onSelect: () => void exportList(exportAs),
             busy: exporting ? t("dataTable.exporting") : undefined,
+            disabled: nothingToExport,
           },
           ...screenActions,
         ];
@@ -1364,7 +1368,7 @@ function ListActionsMenu({
         {actions.map((action) => (
           <DropdownMenuItem
             key={action.key}
-            disabled={action.busy !== undefined}
+            disabled={action.busy !== undefined || action.disabled === true}
             onClick={action.onSelect}
           >
             {action.icon && <action.icon aria-hidden />}

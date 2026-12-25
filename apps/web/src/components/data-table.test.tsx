@@ -30,6 +30,7 @@ vi.mock("react-i18next", () => ({
         "dataTable.clearFilters": "Clear filters",
         "dataTable.clearFilter": "Clear filter: {name}",
         "dataTable.listActions": "More options",
+        "dataTable.export": "Export to Excel",
         "vehicle.panel.moreActions": "More actions",
         "dataTable.filterAll": "All",
         "dataTable.filterIs": "{name}: {value}",
@@ -1612,6 +1613,18 @@ describe("DataTable", () => {
       expect(screen.getByLabelText("Search people")).toBeTruthy();
       expect(screen.getByRole("button", { name: "Clear filters" })).toBeTruthy();
       expect(screen.getByText("No people found.")).toBeTruthy();
+    });
+
+    it("keeps the export menu in place beside the filters while the rows load, with nothing to export yet", async () => {
+      const list = (rows: typeof data) => (
+        <DataTable columns={columns} data={rows} filters={filters} onFilterChange={vi.fn()} exportAs={{ fileName: "people" }} />
+      );
+      const { rerender } = render(list([]));
+      await userEvent.click(screen.getByRole("button", { name: "More options" }));
+      expect((await screen.findByRole("menuitem", { name: "Export to Excel" })).getAttribute("aria-disabled")).toBe("true");
+
+      rerender(list(data));
+      expect(screen.getByRole("menuitem", { name: "Export to Excel" }).getAttribute("aria-disabled")).not.toBe("true");
     });
 
     it("keeps search first and puts what comes after two daily filters behind the button", () => {
