@@ -303,7 +303,7 @@ describe("Trucks › Overview (#665)", () => {
     BODIES.splice(BODIES.findIndex(([prefix]) => prefix === "/v1/assets/usage"), 1, ["/v1/assets/usage", usage]);
   });
 
-  it("says the others have no finished activity when no km is known and none is missing", async () => {
+  it("says the others have neither readings nor a finished activity when no km is known and none is missing", async () => {
     const usage = testUsage();
     BODIES.splice(BODIES.findIndex(([prefix]) => prefix === "/v1/assets/usage"), 1, [
       "/v1/assets/usage",
@@ -316,7 +316,7 @@ describe("Trucks › Overview (#665)", () => {
     const { container } = renderAs("ADMIN");
     await waitFor(() =>
       expect(container.querySelector("[data-slot=km-coverage]")?.textContent).toBe(
-        "This month, km are known for 0 of 4 vehicles: the others have no finished activity.",
+        "This month, km are known for 0 of 4 vehicles: the others have neither km readings nor a finished activity.",
       ),
     );
     BODIES.splice(BODIES.findIndex(([prefix]) => prefix === "/v1/assets/usage"), 1, ["/v1/assets/usage", usage]);

@@ -18,6 +18,17 @@ export function canReadOwedList(
   return canReadFinanceEntries(role, enabledModules) && role !== "DRIVER";
 }
 
+/**
+ * role-config: who reads their own balance with the cash desk on their first
+ * page: the server answers a technician with their own rows and nobody else's.
+ */
+export function readsOwnBalance(
+  role: Role | undefined,
+  enabledModules: readonly ModuleCode[] | undefined,
+): boolean {
+  return role === "TECHNICIAN" && (enabledModules?.includes("FINANCE") ?? false);
+}
+
 /** role-config: who may say that somebody else paid; a technician answers for themselves. */
 export function canNamePayer(role: Role | undefined): boolean {
   return role === "DIRECTOR" || role === "ADMIN";

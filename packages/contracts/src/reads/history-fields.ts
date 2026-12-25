@@ -298,6 +298,12 @@ export const HISTORY_FIELD_SHAPES: FieldShapes = {
     sentBackReason: "VALUE",
     sentBackWorkOrderId: { name: "workOrder" },
   },
+  payment: {
+    amountMinor: "MONEY",
+    method: { code: "paymentMethod" },
+    reference: "VALUE",
+    paidOn: "VALUE",
+  },
   person: {
     displayName: "VALUE",
     personCode: "VALUE",

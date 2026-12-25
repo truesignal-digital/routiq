@@ -7,7 +7,7 @@ import type { CommandClient } from "@/commands/instance.js";
 import { FieldFrame } from "@/components/form/field.js";
 import { SearchControl } from "@/components/form/search-field.js";
 import { MoneyInput } from "@/components/money-input.js";
-import { formatMoney, moneyAmountParts } from "@/lib/format.js";
+import { formatMoney } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
 import { SupplierPicker } from "@/suppliers/SupplierPicker.js";
 import { canNamePayer } from "./permissions.js";
@@ -35,6 +35,7 @@ export function WhoPaidQuestion({
   value,
   onChange,
   costMinor,
+  asksPaidGarage = false,
   onStore,
   client,
 }: {
@@ -42,6 +43,8 @@ export function WhoPaidQuestion({
   onChange: (value: WhoPaidDraft) => void;
   /** The sum the answer covers; 0 while no amount is typed. */
   costMinor: number;
+  /** Also offers the garage that was already paid; a form with its own payee field leaves it out. */
+  asksPaidGarage?: boolean | undefined;
   onStore?: (() => void) | undefined;
   client?: CommandClient | undefined;
 }) {
@@ -113,7 +116,7 @@ export function WhoPaidQuestion({
         <FieldFrame label={t("finance.whoPaid.cashGiven")} frame={frame("cash")}>
           <MoneyInput
             id={frame("cash").id}
-            value={value.cashInput ?? (costMinor > 0 ? moneyAmountParts(costMinor).amount : "")}
+            value={value.cashInput ?? ""}
             onValueChange={(cashInput) => onChange({ ...value, cashInput })}
             aria-describedby={`${id}-balance`}
           />
@@ -139,8 +142,15 @@ export function WhoPaidQuestion({
           />
         </FieldFrame>
       )}
-      {value.answer === "NOT_PAID" && (
-        <FieldFrame label={t("finance.whoPaid.payee")} help={t("finance.whoPaid.payeeHelp")} frame={frame("payee")}>
+      <p id={`${id}-balance`} role="status" className="text-sm font-medium tabular-nums empty:hidden">
+        {balanceLine()}
+      </p>
+      {(value.answer === "NOT_PAID" || (asksPaidGarage && value.answer !== undefined)) && (
+        <FieldFrame
+          label={t(value.answer === "NOT_PAID" ? "finance.whoPaid.payee" : "finance.whoPaid.paidGarage")}
+          help={t("finance.whoPaid.payeeHelp")}
+          frame={frame("payee")}
+        >
           <SupplierPicker
             id={frame("payee").id}
             value={value.supplier?.id}
@@ -151,10 +161,6 @@ export function WhoPaidQuestion({
           />
         </FieldFrame>
       )}
-
-      <p id={`${id}-balance`} role="status" className="text-sm font-medium tabular-nums empty:hidden">
-        {balanceLine()}
-      </p>
     </section>
   );
 

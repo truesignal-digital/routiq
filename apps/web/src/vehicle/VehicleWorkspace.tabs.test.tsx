@@ -498,9 +498,9 @@ describe("one sign rule for DLA-2026-00008 (E2.8)", () => {
   const flat = (text: string | null | undefined) => (text ?? "").replace(/\s/g, " ");
 
   it.each([
-    ["en", "−86 000 FCFA", "86 000 FCFA"],
-    ["fr-CM", "−86 000 FCFA", "86 000 FCFA"],
-  ] as const)("%s: minus on Money and History, unsigned on the entry's own panel", async (locale, signed, unsigned) => {
+    ["en", "−86 000 FCFA", "86 000 FCFA", "Sali recorded an expense of 86 000 FCFA for fuel"],
+    ["fr-CM", "−86 000 FCFA", "86 000 FCFA", "Sali a enregistré une dépense de 86 000 FCFA pour carburant"],
+  ] as const)("%s: minus on Money, a sentence on History, unsigned on the entry's own panel", async (locale, signed, unsigned, sentence) => {
     await openVehicle(`/assets/${ASSET_ID}/money?period=2026-08`, {
       role: "FINANCE",
       locale,
@@ -512,7 +512,9 @@ describe("one sign rule for DLA-2026-00008 (E2.8)", () => {
     await closeVehicle();
 
     await openVehicle(`/assets/${ASSET_ID}/history`, { role: "FINANCE", locale, history: [posted] });
-    expect(await screen.findByText((_, element) => flat(element?.textContent) === signed && element?.children.length === 0)).toBeTruthy();
+    const story = await screen.findByTestId("history-story");
+    expect(flat(story.textContent)).toContain(sentence);
+    expect(flat(story.textContent)).not.toContain(signed);
     cleanup();
     await closeVehicle();
 
@@ -572,6 +574,10 @@ describe("History", () => {
     params: { description: "Brake pressure warning", safetyCritical: true },
     state: "BACK_ON_ROAD",
     firstAt: reported.occurredAt,
+    startedOn: reported.happenedOn,
+    opening: reported,
+    handledBy: { ...reported.actor, principalId: PERSON, displayName: "Hervé" },
+    payers: [{ paidBy: "PERSON", name: "Hervé", settled: false }],
     lineCount: 3,
     spentMinor: 9_200,
     currency: "XAF",
@@ -585,9 +591,9 @@ describe("History", () => {
     const summary = within(block).getByRole("button");
     expect(summary.getAttribute("aria-expanded")).toBe("false");
     expect(plain(summary)).toContain("Brake pressure warning");
-    expect(plain(summary)).toContain("Back on the road · Sali · ");
+    expect(plain(summary)).toContain("Back on the road · Reported by Sali, repaired by Hervé · ");
     expect(plain(summary)).toContain("3 steps · started 22 September 2026");
-    expect(plain(summary)).toContain("−9 200 FCFA");
+    expect(plain(summary)).toContain("−9 200 FCFApaid by Hervé, to pay back");
     expect(screen.queryAllByTestId("history-line")).toHaveLength(0);
     // The steps are fetched only when somebody wants them.
     expect(requested(recorded, `/v1/assets/${ASSET_ID}/history`)).toHaveLength(0);
@@ -617,7 +623,7 @@ describe("History", () => {
   ])("says what a story cost and what of it waits: %s", async (_, money, total, waits) => {
     await openVehicle(`/assets/${ASSET_ID}/history`, { role: "ADMIN", ...told, stories: [{ ...repair, ...money }] });
     const summary = plain(within(await screen.findByTestId("history-story")).getByRole("button"));
-    if (total === null) expect(summary).not.toContain("FCFA");
+    if (total === null) expect(summary).not.toMatch(/FCFA|paid by/);
     else expect(summary).toContain(total + (waits ?? ""));
     if (waits === null) expect(summary).not.toMatch(/to approve/i);
   });
@@ -651,6 +657,69 @@ describe("History", () => {
     await waitFor(() =>
       expect(requested(recorded, `/v1/assets/${ASSET_ID}/history`).some((url) => url.searchParams.get("cursor") === "older")).toBe(true),
     );
+  });
+
+  it("files a story under the day it happened and says quietly when it was recorded", async () => {
+    const fuel = historyItem({
+      eventType: "financial_entry.posted",
+      kind: "MONEY",
+      occurredAt: "2026-12-25T20:00:00.000Z",
+      happenedOn: "2026-07-21",
+      happenedAt: null,
+      recordedOn: "2026-12-25",
+      subject: { entityType: "financial_entry", id: ENTRY_ID, number: "DLA-2026-00008" },
+      amountMinor: 1_180_000,
+      currency: "XAF",
+      params: { direction: "EXPENSE", categoryLabelFr: "Carburant", categoryLabelEn: "Fuel", status: "POSTED" },
+    });
+    await openVehicle(`/assets/${ASSET_ID}/history`, { role: "ADMIN", history: [fuel] });
+    const block = await screen.findByTestId("history-story");
+    expect(screen.getByRole("heading", { name: "21 July 2026" })).toBeTruthy();
+    expect(plain(block)).toContain("Sali recorded an expense of 1 180 000 FCFA for fuel");
+    expect(plain(block)).toContain("recorded 25 December 2026");
+    expect(plain(block)).not.toMatch(/\d\d:\d\d/);
+    // Its number opens the entry, so it is a button and says so.
+    expect(within(block).getByRole("button", { name: "Open DLA-2026-00008" })).toBeTruthy();
+  });
+
+  it.each([
+    ["to approve", "WAITS_APPROVAL", null, "Sali asked for 450 000 FCFA for repairs · to approve"],
+    ["refused", "REFUSED", "Nadège", "Sali asked for 450 000 FCFA for repairsRejected by Nadège · "],
+  ] as const)("tells an expense %s in one sentence with its amount and where it stands", async (_, state, by, words) => {
+    const asked = historyItem({
+      eventType: "financial_entry.submitted",
+      kind: "MONEY",
+      subject: { entityType: "financial_entry", id: ENTRY_ID, number: "DLA-2026-00017" },
+      amountMinor: 450_000,
+      currency: "XAF",
+      params: { direction: "EXPENSE", categoryLabelFr: "Réparations", categoryLabelEn: "Repairs", status: "SUBMITTED" },
+    });
+    await openVehicle(`/assets/${ASSET_ID}/history`, {
+      role: "ADMIN",
+      stories: [
+        vehicleStory(asked, {
+          state,
+          lineCount: by === null ? 1 : 2,
+          handledBy: by === null ? null : { ...asked.actor, displayName: by },
+          spentToApproveMinor: state === "WAITS_APPROVAL" ? 450_000 : null,
+        }),
+      ],
+    });
+    const summary = plain(await screen.findByTestId("history-story"));
+    expect(summary).toContain(words);
+    expect(summary.match(/450 000/g)).toHaveLength(1);
+    expect(summary.match(/to approve/gi) ?? []).toHaveLength(state === "WAITS_APPROVAL" ? 1 : 0);
+  });
+
+  it.each([
+    ["DRIVER", true],
+    ["TECHNICIAN", true],
+    ["CASHIER", false],
+    ["ADMIN", false],
+  ] as const)("tells %s that some expenses are not shown to them: %s", async (role, hidden) => {
+    await openVehicle(`/assets/${ASSET_ID}/history`, { role, ...told });
+    await screen.findByTestId("history-story");
+    expect(screen.queryByText("Your role doesn't see all the expenses of this truck.") !== null).toBe(hidden);
   });
 
   it("shows a single event as its own line, with nothing to open", async () => {

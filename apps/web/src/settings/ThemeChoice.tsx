@@ -46,11 +46,6 @@ function ThemePicture({ theme }: { theme: CompanyTheme }) {
   );
 }
 
-export function useThemeName() {
-  const { t } = useTranslation();
-  return (theme: CompanyTheme) => t(`settings.theme.names.${theme}`);
-}
-
 /** The four themes as pictures of the app, one of them chosen. */
 export function ThemeChoice({
   legend,
@@ -66,7 +61,6 @@ export function ThemeChoice({
   onChoose: (theme: CompanyTheme) => void;
 }) {
   const { t } = useTranslation();
-  const nameOf = useThemeName();
   const group = useId();
   return (
     <div className="flex w-full flex-col gap-3">
@@ -88,7 +82,7 @@ export function ThemeChoice({
               className="peer sr-only"
             />
             <ThemePicture theme={theme} />
-            <span className="px-0.5 font-medium">{nameOf(theme)}</span>
+            <span className="px-0.5 font-medium">{t(`settings.theme.names.${theme}`)}</span>
             <Check className="absolute right-2.5 bottom-2.5 hidden size-4 text-primary peer-checked:block" aria-hidden />
           </label>
         ))}

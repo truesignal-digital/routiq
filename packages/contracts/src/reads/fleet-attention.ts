@@ -313,6 +313,8 @@ export const todoRow = /* @__PURE__ */ (() =>
         direction: z.enum(["REVENUE", "EXPENSE"]),
         /** Waiting entries: who the oldest one was paid to or came from; `description` and the category say what for. */
         paidTo: z.string(),
+        /** Waiting entries: the day the oldest one is dated; `since` is the day it was recorded. */
+        economicDate: z.iso.date(),
         amountMinor: moneyMinor,
         currency: z.string().length(3),
         /** Whole business days since `since`. */

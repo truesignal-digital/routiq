@@ -22,7 +22,6 @@ export const COMMAND_INTENTS = {
   "create-work-order": ["plan"],
   "add-member": ["person"],
   "set-company-logo": ["replace"],
-  "set-company-theme": ["keep"],
   "take-issue": ["over", "letGo"],
   "record-payment": ["give", "takeBack", "pay"],
 } as const satisfies Partial<Record<CommandName, readonly string[]>>;

@@ -48,8 +48,9 @@ export const supplierListResponse = listResponse(supplierListItem);
 export type SupplierListItem = z.infer<typeof supplierListItem>;
 
 /**
- * `GET /v1/finance/supplier-spend?month=YYYY-MM` (#754). Posted expenses whose
- * economic date falls in the month, signed (a cancellation subtracts), grouped
+ * `GET /v1/finance/supplier-spend?month=YYYY-MM` (#754). Posted expenses the
+ * month counts (one that came after its month was closed counts in the month
+ * it was posted in), signed (a cancellation subtracts), grouped
  * by the supplier the entry names by id, inside the caller's branch and money
  * scope. Entries naming no supplier form the one `supplier: null` row, so the
  * rows sum to `totalMinor` and to the ledger's expenses for the month.

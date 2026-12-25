@@ -1,55 +1,107 @@
 import { ChevronDown } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import type { VehicleStory } from "@routiq/contracts";
-import { formatDate, formatMoney, formatTime, localDayKey } from "@/lib/format.js";
+import type { HistoryPayer, HistoryStoryState, VehicleStory } from "@routiq/contracts";
+import { formatDate, formatMoney, formatTime } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
 import { byDay, HistoryDayHeading } from "./days.js";
 import { HistoryLineRow, HistorySentence, type OpenRecord } from "./HistoryLines.js";
 import { actorName, recordTitle } from "./line.js";
 import { StoryIcon, StoryStatusBadge } from "./StoryStatusBadge.js";
 
+const isEntry = (story: VehicleStory) => story.root.entityType === "financial_entry";
+
+/** An expense is told by its sentence, which says who, how much and for what; the rest have a name. */
 function useStoryTitle(): (story: VehicleStory) => string | null {
   const { t, i18n } = useTranslation();
-  return (story) => recordTitle(story.root.entityType, story.params, t, i18n.language);
+  return (story) => (isEntry(story) ? null : recordTitle(story.root.entityType, story.params, t, i18n.language));
 }
 
-/** Where it stands now, who moved it last and when. */
+/** What the second person did with it, for the words of `history.people`. */
+const HANDLED: Partial<Record<HistoryStoryState, string>> = {
+  REPAIRED: "repaired",
+  BACK_ON_ROAD: "repaired",
+  TAKEN: "inHand",
+  WAITS_APPROVAL: "inHand",
+  BEING_REPAIRED: "inHand",
+  SENT_BACK: "inHand",
+  REFUSED: "refused",
+  CANCELLED: "cancelled",
+  DISMISSED: "dismissed",
+};
+
+/**
+ * Who began it and who sees to it: "Reported by Sali, repaired by Hervé".
+ * Never the last person who touched it, who may only have approved a cost.
+ */
+function peopleText(story: VehicleStory, t: TFunction): string | null {
+  const by = story.opening === null ? null : actorName(story.opening.actor, t);
+  const handler = story.handledBy === null ? null : actorName(story.handledBy, t);
+  if (isEntry(story)) {
+    if (handler === null) return null;
+    return t(story.state === null ? "history.people.approvedBy" : "history.people.by", { handler });
+  }
+  const how = (handler !== null && story.state !== null && HANDLED[story.state]) || "none";
+  const began = { operational_issue: "reported", work_order: "planned", activity: "recorded" }[story.root.entityType];
+  if (began === undefined) return null;
+  if (by === null) return how === "none" ? null : t("history.people.handled", { how, handler });
+  const same = story.handledBy !== null && story.handledBy.principalId === story.opening?.actor.principalId;
+  return t("history.people.began", { began, by, how, handler: handler ?? "", same: same ? "yes" : "no" });
+}
+
+/** "paid by Hervé, to pay back": whose money it was and whether anything is still to give. */
+function payerText({ paidBy, name, settled }: HistoryPayer, posted: boolean, t: TFunction): string | null {
+  if (paidBy !== "CASH_DESK" && name === null) return paidBy === "NOT_PAID" && !settled ? t("history.payer.unpaid") : null;
+  return t(`history.payer.${paidBy}`, { name, left: settled ? "none" : posted ? "some" : "unknown" });
+}
+
+/** Where it stands now, who began it, who sees to it and when. */
 function StoryMeta({
   story,
   withDay,
   steps,
-  named,
 }: {
   story: VehicleStory;
   withDay: boolean;
   steps: boolean;
-  /** The line above already says who. */
-  named: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
-  const at = story.last.occurredAt;
-  const started = localDayKey(story.firstAt) !== localDayKey(at);
+  const { happenedAt, recordedOn } = story.last;
+  const people = peopleText(story, t);
+  // "Rejected by Nadège" is one phrase; the people of a repair are a sentence of their own.
+  const joined = isEntry(story) && story.state !== null && people !== null;
+  const owed = isEntry(story) && story.state === null ? story.payers.map((payer) => entryPayer(payer, t)) : [];
   const facts = [
-    ...(named ? [] : [actorName(story.last.actor, t)]),
-    withDay ? formatDate(at, locale) : formatTime(at, locale),
-    ...(steps ? [t("history.steps", { count: story.lineCount })] : []),
-    ...(steps && started ? [t("history.started", { date: formatDate(story.firstAt, locale) })] : []),
-  ];
+    joined ? null : people,
+    ...owed,
+    withDay ? formatDate(story.happenedOn, locale) : happenedAt === null ? null : formatTime(happenedAt, locale),
+    steps ? t("history.steps", { count: story.lineCount }) : null,
+    steps && story.startedOn !== story.happenedOn
+      ? t("history.started", { date: formatDate(story.startedOn, locale) })
+      : null,
+    recordedOn === null || withDay ? null : t("history.recordedOn", { date: formatDate(recordedOn, locale) }),
+  ].filter((fact) => fact !== null);
   return (
     <span className="block text-xs text-muted-foreground sm:col-start-1">
       <StoryStatusBadge story={story} />
+      {joined && ` ${people}`}
       {story.offRoad && (
         <>
           {story.state !== null && <span aria-hidden> · </span>}
           <span className="font-medium text-destructive">{t("history.offRoad")}</span>
         </>
       )}
-      {(story.state !== null || story.offRoad) && <span aria-hidden> · </span>}
+      {(story.state !== null || story.offRoad) && facts.length > 0 && <span aria-hidden> · </span>}
       <span className="tabular-nums">{facts.join(" · ")}</span>
     </span>
   );
+}
+
+/** What an expense's sentence cannot know: whether its payer has the money back. */
+function entryPayer({ paidBy, settled }: HistoryPayer, t: TFunction): string | null {
+  return paidBy === "CASH_DESK" ? null : t(`history.payer.now.${paidBy}`, { settled: settled ? "yes" : "no" });
 }
 
 /**
@@ -64,7 +116,10 @@ function StoryMoney({ story, className }: { story: VehicleStory; className?: str
     { direction: "REVENUE" as const, posted: story.earnedMinor ?? 0, toApprove: story.earnedToApproveMinor ?? 0 },
     { direction: "EXPENSE" as const, posted: story.spentMinor ?? 0, toApprove: story.spentToApproveMinor ?? 0 },
   ].filter((sum) => sum.posted !== 0 || sum.toApprove !== 0);
-  if (sums.length === 0) return null;
+  // An expense says its amount and its payer in its own sentence.
+  if (sums.length === 0 || isEntry(story)) return null;
+  const spent = sums.find((sum) => sum.direction === "EXPENSE");
+  const payers = spent === undefined ? [] : story.payers.map((payer) => payerText(payer, spent.posted !== 0, t));
   // The state speaks for the whole story, so it says enough only when all the money waits.
   const stateSaysIt = story.state === "WAITS_APPROVAL" && sums.every((sum) => sum.posted === 0);
   return (
@@ -81,6 +136,12 @@ function StoryMoney({ story, className }: { story: VehicleStory; className?: str
                 : t("history.ofWhichToApprove", { amount: formatMoney(toApprove, money) })}
             </span>
           )}
+          {direction === "EXPENSE" &&
+            [...new Set(payers)].map((payer) => payer !== null && (
+              <span key={payer} className="block text-xs text-muted-foreground">
+                {payer}
+              </span>
+            ))}
         </span>
       ))}
     </span>
@@ -88,8 +149,8 @@ function StoryMoney({ story, className }: { story: VehicleStory; className?: str
 }
 
 /**
- * What happened, one block per story, newest first, under the day each last
- * moved. A story opens on its lines; a single event is its own line and has
+ * What happened, one block per story, newest first, under the day of its
+ * latest step. A story opens on its lines; a single event is its own line and has
  * nothing to open.
  */
 export function HistoryStories({
@@ -104,7 +165,7 @@ export function HistoryStories({
 }) {
   return (
     <ol className="flex flex-col gap-5">
-      {byDay(stories, (story) => story.last.occurredAt).map((day) => (
+      {byDay(stories, (story) => story.happenedOn).map((day) => (
         <li key={day.key}>
           <HistoryDayHeading at={day.at} />
           <ol className="flex flex-col gap-2">
@@ -158,11 +219,11 @@ function StoryBlock({
       >
         <StoryIcon story={story} />
         <span className="grid min-w-0 flex-1 gap-x-4 gap-y-0.5 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <span className="text-sm leading-snug font-semibold break-words">
-            {title ?? <HistorySentence line={story.last} />}
+          <span className={cn("text-sm leading-snug break-words", title !== null && "font-semibold")}>
+            {title ?? <HistorySentence line={toldBy(story)} />}
           </span>
           <StoryMoney story={story} className="sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:justify-end" />
-          <StoryMeta story={story} withDay={false} steps={story.lineCount > 1} named={title === null} />
+          <StoryMeta story={story} withDay={false} steps={story.lineCount > 1} />
         </span>
         <ChevronDown
           aria-hidden
@@ -176,6 +237,9 @@ function StoryBlock({
   );
 }
 
+/** The line that says what happened: an expense's own, not the approval that came after it. */
+const toldBy = (story: VehicleStory) => (isEntry(story) ? (story.opening ?? story.last) : story.last);
+
 /** One story on a card of the latest: no lines, and its record a tap away. */
 export function CompactStory({ story, onOpen }: { story: VehicleStory; onOpen: (() => void) | null }) {
   const title = useStoryTitle()(story);
@@ -185,9 +249,9 @@ export function CompactStory({ story, onOpen }: { story: VehicleStory; onOpen: (
       <StoryIcon story={story} small />
       <span className="min-w-0 flex-1">
         <span className="block text-sm leading-snug break-words">
-          {title === null || single ? <HistorySentence line={story.last} /> : title}
+          {title === null || single ? <HistorySentence line={toldBy(story)} /> : title}
         </span>
-        <StoryMeta story={story} withDay steps={false} named={title === null || single} />
+        <StoryMeta story={story} withDay steps={false} />
       </span>
     </>
   );

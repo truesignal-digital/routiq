@@ -103,6 +103,10 @@
             }
           ]
         },
+        "active": {
+          "type": "boolean",
+          "const": false
+        },
         "expectedVersion": {
           "type": "integer",
           "exclusiveMinimum": 0,

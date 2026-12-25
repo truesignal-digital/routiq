@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
@@ -302,29 +301,11 @@ const screenIs = (size: "wide" | "narrow") =>
   }));
 beforeEach(() => screenIs("narrow"));
 
-describe("the choice of a theme", () => {
-  const proposal = () => slot("theme-proposal");
-  const home = (companyTheme: CompanyTheme | null, role: Role = "DIRECTOR") =>
-    renderAs(role, <QueryClientProvider client={new QueryClient()}><DashboardHome /></QueryClientProvider>, ALL, companyTheme);
-
-  it("stands above the cards from the first paint, and is not one of them", async () => {
-    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => undefined)));
-    home(null);
-    const asked = card("theme-proposal");
-    expect(asked.closest("[data-slot='dashboard-board'], [data-card]")).toBeNull();
-    expect(asked.querySelector("[id^='dashboard-grip']")).toBeNull();
-    expect(asked.compareDocumentPosition(card("dashboard-board")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Customize" }));
-    expect(within(card("card-picker")).getAllByRole("checkbox").length).toBeGreaterThan(5);
-    expect(text(card("card-picker"))).not.toContain(text(asked.querySelector("h2")));
-  });
-
-  it("is gone for good once the company has a theme, ROUTIQ's own included", () => {
-    for (const theme of ["ROUTIQ", "OCEAN"] as const) {
-      home(theme);
-      expect(proposal()).toBeNull();
-      cleanup();
-    }
+describe("a company that never chose a theme", () => {
+  it.each(["DIRECTOR", "ADMIN"] as const)("does not ask %s on the Dashboard", (role) => {
+    renderAs(role, <DashboardHome />, ALL, null);
+    expect(card("dashboard-board")).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "Ocean" })).toBeNull();
   });
 });
 
@@ -381,9 +362,13 @@ describe("first page of a director and an administrator", () => {
     expect(blocks().slice(0, 4)).toEqual(["money-result", "money-todo", "money-fleet", "money-categories"]);
   });
 
-  it("leaves the waiting amount to To do where both are on the page", () => {
-    renderAs("DIRECTOR", <DashboardHome />);
-    expect(text(card("money-left-out"))).not.toContain("To approve");
+  it.each([
+    ["a director's Dashboard", "DIRECTOR", () => <DashboardHome />],
+    ["the accountant's Dashboard", "FINANCE", () => <DashboardHome />],
+    ["the accountant's Money page", "FINANCE", () => <MoneyOverviewBlocks />],
+  ] as const)("says what still waits for approval under the result on %s", (_page, role, page) => {
+    renderAs(role, page());
+    expect(text(card("money-left-out"))).toContain("To approve in this period, not counted yet: 1 140 000 FCFA of expenses.");
     expect(text(card("money-left-out"))).toContain("Taxes and loans not included.");
   });
 
@@ -407,9 +392,6 @@ describe("first page of a director and an administrator", () => {
     expect(slot("money-result-amount")).toBeNull();
     // Nothing to qualify, so the card keeps only what waits.
     expect(text(card("money-result"))).not.toMatch(/Taxes and loans|still open/);
-    expect(slot("money-left-out")).toBeNull();
-    cleanup();
-    renderAs("DIRECTOR", <MoneyOverviewBlocks />);
     expect(text(card("money-left-out"))).toContain("To approve in this period");
   });
 
@@ -915,7 +897,7 @@ describe("first page of the other roles", () => {
     state.entries = [];
     renderAs("CASHIER", <DashboardHome />);
     expect(text(card("my-missing-receipts"))).toContain("All your receipts are in.");
-    expect(text(card("my-entries"))).toContain("You haven't recorded anything yet.");
+    expect(text(card("my-entries"))).toContain("You haven't recorded any expense or revenue yet.");
   });
 });
 
@@ -1011,6 +993,12 @@ describe("the pages behind the dashboard", () => {
     expect(within(card("money-todo")).getAllByRole("listitem")).toHaveLength(7);
     expect(screen.getAllByRole("heading", { name: "To do" })).toHaveLength(1);
     expect(text(card("dashboard-coming-up"))).toContain("VH005 Roadworthiness test");
+  });
+
+  it("gives the cashier every row, without what falls due, which the server refuses them", () => {
+    renderAs("CASHIER", <DashboardTodoPage />);
+    expect(blocks()).toEqual(["money-todo"]);
+    expect(within(card("money-todo")).getAllByRole("listitem")).toHaveLength(7);
   });
 
   it("lists every vehicle, then the lines that make the company's profit", () => {

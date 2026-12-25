@@ -278,6 +278,8 @@ export function lineChanges(
     if (SAID_ELSEWHERE.has(change.field) || said?.has(change.field)) return [];
     // The sentence names who took it; only a take-over has somebody else to name.
     if (change.field === "takenByPrincipalId" && (change.before === null || change.after === null)) return [];
+    // That the costs are on lines says how they were typed; the expenses themselves say what they came to.
+    if (change.field === "costOutcome" && change.after === "LINES") return [];
     // The lines of an entry always add up to its amount.
     if (change.field === "postings" && amountMoved) return [];
     return [change];

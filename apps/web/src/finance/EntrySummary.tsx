@@ -29,7 +29,14 @@ import { cn } from "@/lib/utils.js";
  * it in without threading the query through; react-query dedupes the callers
  * onto one request.
  */
-export function EntrySummary({ entryId }: { entryId: string }) {
+export function EntrySummary({
+  entryId,
+  payElsewhere,
+}: {
+  entryId: string;
+  /** The host offers the payment as its main action, so the block does not. */
+  payElsewhere?: boolean | undefined;
+}) {
   const { t, i18n } = useTranslation();
   const entryQuery = useEntry(entryId);
   const me = useMeContext();
@@ -147,7 +154,7 @@ export function EntrySummary({ entryId }: { entryId: string }) {
         )}
         {entry.settlement ? (
           <div className="sm:col-span-2">
-            <SettlementBlock settlement={entry.settlement} />
+            <SettlementBlock settlement={entry.settlement} payElsewhere={payElsewhere} />
           </div>
         ) : (
           <div>

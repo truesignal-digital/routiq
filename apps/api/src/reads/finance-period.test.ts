@@ -5,6 +5,7 @@ import {
   financialEntryListResponse,
   periodDetailResponse,
   periodsResponse,
+  supplierSpendResponse,
   type FinancialEntryListItem,
   type PeriodDetailResponse,
   type Role,
@@ -79,11 +80,18 @@ describe("GET /v1/finance/periods/:periodCode", () => {
     return financialEntryListResponse.parse(reply.body).entries;
   }
 
-  /** Money › Overview on last month, by date. */
-  async function byDate(actor = actors.DIRECTOR) {
-    const reply = await api.get(actor.token, "/v1/finance/overview?range=LAST_MONTH");
-    const { revenueMinor, expenseMinor, profitMinor } = financeOverviewResponse.parse(reply.body).period;
+  /** Money › Overview, whose chart must show last month's figures as the card does. */
+  async function onMoney(range: "LAST_MONTH" | "THIS_MONTH" = "LAST_MONTH") {
+    const reply = await api.get(actors.DIRECTOR.token, `/v1/finance/overview?range=${range}`);
+    const { period, series } = financeOverviewResponse.parse(reply.body);
+    const { revenueMinor, expenseMinor, profitMinor } = period;
+    if (range === "LAST_MONTH") expect(series.at(-1)).toEqual({ periodCode: last, revenueMinor, expenseMinor, profitMinor });
     return { revenueMinor, expenseMinor, profitMinor };
+  }
+
+  async function supplierTotal(code: string): Promise<number> {
+    const reply = await api.get(actors.DIRECTOR.token, `/v1/finance/supplier-spend?month=${code}`);
+    return supplierSpendResponse.parse(reply.body).totalMinor;
   }
 
   /** The month, with every count and figure equal to what its link opens, and to the months list. */
@@ -175,7 +183,7 @@ describe("GET /v1/finance/periods/:periodCode", () => {
 
   it("shows an open month, equal to Money while nothing came late, with what still blocks closing", async () => {
     const opened = await checked();
-    expect(await byDate()).toEqual(figures(opened));
+    expect(await onMoney()).toEqual(figures(opened));
     expect(opened).toMatchObject({
       periodCode: last,
       currentPeriodCode: current,
@@ -217,8 +225,15 @@ describe("GET /v1/finance/periods/:periodCode", () => {
       entryCount,
       late: [{ datedMonth: last, postedMonth: current, entryCount: 2 }],
     });
-    // Money, by date, moved: the late line on the page is what explains it.
-    expect(await byDate()).toEqual({ revenueMinor: 500_000, expenseMinor: 161_000, profitMinor: 339_000 });
+    // Every other month's figure is the closed month's too: Money, its chart and By supplier.
+    expect(await onMoney()).toEqual({ revenueMinor, expenseMinor, profitMinor });
+    expect(await supplierTotal(last)).toBe(expenseMinor);
+    expect(await onMoney("THIS_MONTH")).toEqual({
+      revenueMinor: 0,
+      expenseMinor: 11_000 - 90_000,
+      profitMinor: 90_000 - 11_000,
+    });
+    expect(await supplierTotal(current)).toBe(11_000 - 90_000);
 
     const running = await checked(current);
     expect(running).toMatchObject({

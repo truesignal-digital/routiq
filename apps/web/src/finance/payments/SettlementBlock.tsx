@@ -10,7 +10,7 @@ import { formatDate, formatMoney, formatPaymentMethod } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
 import { CancelPaymentForm } from "./CancelPaymentForm.js";
 import { PaymentForm } from "./PaymentForm.js";
-import { owedSentence, partyName, PAYMENT_INTENT } from "./words.js";
+import { owedSentence, partyName, payAction } from "./words.js";
 
 const PAID_BY_ICON: Record<SettlementPaidBy, LucideIcon> = { CASH_DESK: Banknote, PERSON: User, NOT_PAID: Clock };
 
@@ -18,7 +18,16 @@ const PAID_BY_ICON: Record<SettlementPaidBy, LucideIcon> = { CASH_DESK: Banknote
  * Who paid for a repair, what was paid since and what is left (ADR-0019), on
  * the expense and on the repair. The person concerned reads it said to them.
  */
-export function SettlementBlock({ settlement, about }: { settlement: SettlementState; about?: string | undefined }) {
+export function SettlementBlock({
+  settlement,
+  about,
+  payElsewhere = false,
+}: {
+  settlement: SettlementState;
+  about?: string | undefined;
+  /** The page or the panel already offers this payment as its main action. */
+  payElsewhere?: boolean | undefined;
+}) {
   const { t, i18n } = useTranslation();
   const label = useCommandLabel();
   const [paying, setPaying] = useState(false);
@@ -53,9 +62,9 @@ export function SettlementBlock({ settlement, about }: { settlement: SettlementS
         ) : (
           <StatusBadge tone="success">{t("finance.owed.state.SETTLED")}</StatusBadge>
         )}
-        {owed !== null && settlement.canPay && (
+        {owed !== null && settlement.canPay && !payElsewhere && (
           <Button type="button" variant="outline" onClick={() => setPaying(true)}>
-            {label(PAYMENT_INTENT[owed.kind])}
+            {payAction(t, owed.kind, money(owed.amountMinor))}
           </Button>
         )}
       </div>
@@ -70,6 +79,11 @@ export function SettlementBlock({ settlement, about }: { settlement: SettlementS
           })}
         </span>
       </p>
+      {settlement.paidOutMinor !== 0 && settlement.waitingMinor === 0 && (
+        <p className="text-muted-foreground tabular-nums">
+          {t("finance.owed.sum", { cost: money(settlement.settledCostMinor), paid: money(settlement.paidOutMinor) })}
+        </p>
+      )}
 
       {payments.length > 0 && (
         <ul className="divide-y border-t">

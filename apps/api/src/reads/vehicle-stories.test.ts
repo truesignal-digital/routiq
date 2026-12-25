@@ -206,14 +206,20 @@ describe("GET /v1/assets/:assetId/stories", () => {
     });
     const lines = await linesOf(director, brakes);
     expect(lines).toHaveLength(story!.lineCount);
+    // The cost and the part are dated 2 August; the rest happened when it was recorded.
     expect(lines.map((line) => line.eventType)).toEqual([
       "work_order.asset_released",
-      expect.stringMatching(/^(work_order|financial_entry)\./),
-      expect.stringMatching(/^(work_order|financial_entry)\./),
-      "stock_movement.issued",
-      expect.stringMatching(/^work_order\./),
+      "work_order.completed",
+      "work_order.created",
       "operational_issue.reported",
+      "financial_entry.posted",
+      "stock_movement.issued",
     ]);
+    expect(story).toMatchObject({
+      startedOn: "2026-08-02",
+      opening: { eventType: "operational_issue.reported", actor: { displayName: "Sali" } },
+      handledBy: { displayName: "Hervé" },
+    });
   });
 
   it("puts the part on its own line, with its store, and its value where the reader may see it", async () => {

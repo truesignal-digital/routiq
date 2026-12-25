@@ -39,8 +39,8 @@ async function overview({ page, t, nav, shot, quiet, log, apiGet, lang }: DriveC
   if (withKm.length < usage.vehicles.length) {
     const known = new RegExp(t(`connus pour ${withKm.length} camions? sur ${usage.vehicles.length}`, `known for ${withKm.length} of ${usage.vehicles.length} trucks`));
     if (!known.test(sentence)) throw new Error(`the km sentence does not count ${withKm.length} of ${usage.vehicles.length}: "${sentence}"`);
-    if (missing === 0 && !sentence.includes(t("les autres n’ont aucun trajet terminé", "the others have no finished trip"))) {
-      throw new Error(`no trip lacks km, yet the sentence does not say the others have no finished trip: "${sentence}"`);
+    if (missing === 0 && !sentence.includes(t("les autres n’ont ni relevé de km ni trajet terminé", "the others have neither km readings nor a finished trip"))) {
+      throw new Error(`no trip lacks km, yet the sentence does not say what the others lack: "${sentence}"`);
     }
   }
 

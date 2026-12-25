@@ -397,12 +397,13 @@
         "empty": "No vehicle has money recorded this month.",
         "trips": "{count, plural, one {# activity closed} other {# activities closed}}",
         "tripsKm": "{count, plural, one {# activity closed} other {# activities closed}} · {km, number} km",
+        "kmFromReadings": "{km, number} km from readings",
         "more": "{count, plural, one {# more vehicle} other {# more vehicles}}",
         "basis": "Revenue minus expenses recorded on the vehicle. A vehicle with nothing recorded this month is not listed.",
         "seeAll": "See every vehicle"
       },
       "km": {
-        "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have no finished activity} one {# activity has no km} other {# activities have no km}}.",
+        "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have neither km readings nor a finished activity} one {# activity has no km} other {# activities have no km}}.",
         "cost": "This month, each km cost {amount}: {spent} spent over {km, number} km.",
         "costInfo": "The money spent on vehicles divided by their km. It counts the {count, plural, one {# vehicle} other {# vehicles}} whose km and expenses are both known. The km come from the km readings, or from the activities when there are none."
       },
@@ -832,6 +833,8 @@
         "otherLabel": "Say why",
         "otherPlaceholder": "What happened?",
         "description": "The entry stays in the list, marked Cancelled. A cancellation line takes its amount out of the totals.",
+        "lateMonthHint": "{month} is closed. The cancellation will count in {postedIn}.",
+        "lockedMonthHint": "{month} is closed. The Director must open it again in Accounting months before this entry can be cancelled.",
         "recordAgainTitle": "Entry cancelled",
         "recordAgainBody": "Record it again with the right details. The form opens filled in from the cancelled entry.",
         "recordAgain": "Record again",
@@ -1030,7 +1033,9 @@
     },
     "whoPaid": {
       "question": "Who paid?",
-      "cashGiven": "Cash I was given",
+      "cashGiven": "How much cash were you given?",
+      "cashMissing": "Enter how much cash you were given.",
+      "paidGarage": "Which garage?",
       "person": "Whose money was it?",
       "me": "Me ({name})",
       "payee": "Who waits to be paid?",
@@ -1073,16 +1078,27 @@
         "about": "For",
         "since": "Since",
         "cost": "Cost",
-        "paid": "Already paid",
+        "paid": "Already paid out",
         "left": "Left",
         "vehicle": "Vehicle",
         "workOrder": "Work order"
       },
       "kinds": {
-        "GIVE": "To give",
+        "GIVE": "To give to staff",
+        "TAKE_BACK": "To take back from staff",
+        "PAY": "To pay garages"
+      },
+      "badges": {
+        "GIVE": "To give to them",
         "TAKE_BACK": "To take back",
         "PAY": "To pay"
       },
+      "action": {
+        "GIVE": "Give {amount}",
+        "TAKE_BACK": "Take back {amount}",
+        "PAY": "Pay {amount}"
+      },
+      "sum": "Cost {cost} · already paid out {paid}",
       "counted": "{count, plural, one {# repair} other {# repairs}}",
       "sentence": {
         "GIVE": "{named, select, yes {Give {amount} to {name}} other {Give {amount}}}",
@@ -1274,8 +1290,8 @@
     "filters": {
       "status": "Status",
       "asset": "Vehicle",
-      "from": "From",
-      "to": "To",
+      "from": "From date",
+      "to": "To date",
       "gaps": "Missing data",
       "gapOptions": {
         "COMPLETE_WITH_EXCEPTIONS": "Something missing",
@@ -1446,7 +1462,7 @@
     "registerPerson": {
       "nameLabel": "Full name",
       "namePlaceholder": "e.g. Amadou Bello",
-      "roleLabel": "Usual role",
+      "roleLabel": "Job",
       "rolePlaceholder": "Choose a role",
       "phoneLabel": "Phone",
       "phonePlaceholder": "6 XX XX XX XX"
@@ -1912,6 +1928,14 @@
       "addLine": "Add another cost",
       "problemFixed": "Is the problem fixed?",
       "summaryHint": "Optional, for whoever checks the repair.",
+      "missing": {
+        "answer": "Choose an answer for the cost.",
+        "amount": "Enter how much the repair cost.",
+        "category": "Choose a category for the cost.",
+        "whoPaid": "Say who paid.",
+        "cashGiven": "Enter how much cash you were given.",
+        "upload": "Wait until the photo has been sent."
+      },
       "stillOpen": "Still open on this vehicle: {orders}."
     },
     "detail": {
@@ -2800,7 +2824,7 @@
     "columns": {
       "displayName": "Name",
       "personCode": "Staff number",
-      "defaultRole": "Usual role",
+      "defaultRole": "Job",
       "active": "Status",
       "login": "App access",
       "phone": "Phone"
@@ -2829,7 +2853,7 @@
     "noMatch": "No one matches.",
     "active": "Active",
     "hasLogin": "With a login",
-    "noRole": "No usual role",
+    "noRole": "No job recorded",
     "exportFile": "staff",
     "conflictBody": "Someone edited this person while you were working. Reload the list and start again.",
     "tabs": {
@@ -2840,7 +2864,10 @@
     "changes": {
       "active": "{name} will be offered in forms again.",
       "inactive": "{name} will no longer be offered in forms.",
-      "stillSignsIn": "Their login stays open. Deactivate it under App access."
+      "loginKeepsName": "Their login keeps the old name: you cannot change it yourself.",
+      "loginOff": "Their login is switched off. They can no longer sign in.",
+      "loginStaysOff": "Their login stays off. Switch it back on under App access.",
+      "stillSignsIn": "Their login stays open: you cannot switch it off yourself."
     }
   },
   "users": {
@@ -2974,8 +3001,8 @@
       "cancel": "Cancel"
     },
     "actions": {
-      "deactivateHint": "No new operation will be able to target “{name}”. Existing records and history are kept.",
-      "reactivateHint": "“{name}” will be able to receive operations again.",
+      "deactivateHint": "You can no longer choose {name} for new records. What is already recorded stays.",
+      "reactivateHint": "You can choose {name} for new records again.",
       "conflictTitle": "This branch changed",
       "conflictBody": "Someone edited this branch while you were working. Reload the list and start again.",
       "reload": "Reload"
@@ -3068,17 +3095,17 @@
       "member-director-appointed": "{who} made this person the director",
       "document-added": "{who} added a document{has, select, yes {: {what}} other {}}",
       "document-renewed": "{who} renewed a document{has, select, yes {: {what}} other {}}",
-      "financial_entry-submitted": "{who} {direction, select, REVENUE {sent revenue for approval} other {sent an expense for approval}}{has, select, yes {: {what}} other {}}",
-      "financial_entry-posted": "{who} {direction, select, REVENUE {recorded revenue} other {recorded an expense}}{has, select, yes {: {what}} other {}}",
-      "financial_entry-approved": "{who} {direction, select, REVENUE {approved the revenue} other {approved the expense}}",
-      "financial_entry-rejected": "{who} {direction, select, REVENUE {rejected the revenue} other {rejected the expense}}",
+      "financial_entry-submitted": "{who} {direction, select, REVENUE {sent revenue for approval{hasAmount, select, yes {: {amount}} other {}}{has, select, yes { for {what}} other {}}} other {asked{hasAmount, select, yes { for {amount}} other { for an expense}}{has, select, yes { for {what}} other {}}{paid, select, self {, already paid with their own money} person {, already paid by {payer}} owed {, to pay to {payer}} other {}}}}",
+      "financial_entry-posted": "{who} {direction, select, REVENUE {recorded revenue{hasAmount, select, yes { of {amount}} other {}}{has, select, yes { for {what}} other {}}} other {recorded an expense{hasAmount, select, yes { of {amount}} other {}}{has, select, yes { for {what}} other {}}{paid, select, self {, paid with their own money} person {, paid by {payer}} desk {, paid by the cash desk} owed {, to pay to {payer}} unpaid {, to pay} other {}}}}",
+      "financial_entry-approved": "{who} {direction, select, REVENUE {approved the revenue} other {approved the expense}}{hasAmount, select, yes { of {amount}} other {}}",
+      "financial_entry-rejected": "{who} {direction, select, REVENUE {rejected the revenue} other {rejected the expense}}{hasAmount, select, yes { of {amount}} other {}}",
       "financial_entry-updated": "{who} {direction, select, REVENUE {changed the revenue} other {changed the expense}}",
-      "financial_entry-reversed": "{who} {direction, select, REVENUE {cancelled the revenue} other {cancelled the expense}}",
-      "financial_entry-reversal_posted": "{who} {direction, select, REVENUE {cancelled the revenue} other {cancelled the expense}}",
+      "financial_entry-reversed": "{who} {direction, select, REVENUE {cancelled the revenue} other {cancelled the expense}}{hasAmount, select, yes { of {amount}} other {}}",
+      "financial_entry-reversal_posted": "{who} {direction, select, REVENUE {cancelled the revenue} other {cancelled the expense}}{hasAmount, select, yes { of {amount}} other {}}",
       "financial_entry-evidence_attached": "{who} {count, plural, one {attached a receipt} other {attached # files}}",
       "expense_settlement-recorded": "{who} said who paid",
-      "payment-recorded": "{who} recorded a payment",
-      "payment-cancelled": "{who} cancelled a payment",
+      "payment-recorded": "{who} {way, select, IN {received {amount}{hasParty, select, yes { from {party}} other {}}} other {gave{hasParty, select, yes { {party}} other {}} {amount}}}{rest, select, some {, {left} left} none {, nothing left} other {}}",
+      "payment-cancelled": "{who} {way, select, IN {cancelled the payment of {amount}{hasParty, select, yes { from {party}} other {}}} other {cancelled the payment of {amount}{hasParty, select, yes { to {party}} other {}}}}",
       "posting_period-locked": "{who} closed the month",
       "posting_period-reopened": "{who} opened the month again",
       "approval-threshold-updated": "{who} changed an approval amount",
@@ -3218,7 +3245,7 @@
       "personCode": "staff number",
       "displayName": "name",
       "phone": "phone",
-      "defaultRole": "usual role",
+      "defaultRole": "job",
       "role": "role",
       "entryNumber": "entry number",
       "direction": "direction",
@@ -3266,6 +3293,9 @@
       "estimateStatus": "estimate status",
       "paymentMethod": "payment method",
       "paymentReference": "payment reference",
+      "method": "payment method",
+      "reference": "payment reference",
+      "paidOn": "payment date",
       "sourceReference": "source reference",
       "approvalNote": "approval note",
       "reversesEntryId": "cancelled entry",
@@ -3403,6 +3433,24 @@
       "CLOSED": "Closed"
     },
     "offRoad": "Off the road",
+    "waitsApproval": "to approve",
+    "recordedOn": "recorded {date}",
+    "people": {
+      "began": "{began, select, reported {Reported} planned {Planned} other {Recorded}} by {by}{how, select, repaired {, {same, select, yes {who repaired it} other {repaired by {handler}}}} inHand {, {same, select, yes {who is on it} other {now with {handler}}}} refused {, rejected by {handler}} cancelled {, cancelled by {handler}} dismissed {, dismissed by {handler}} other {}}",
+      "handled": "{how, select, repaired {Repaired by {handler}} refused {Rejected by {handler}} cancelled {Cancelled by {handler}} dismissed {Dismissed by {handler}} other {Now with {handler}}}",
+      "approvedBy": "Approved by {handler}",
+      "by": "by {handler}"
+    },
+    "payer": {
+      "CASH_DESK": "paid by the cash desk",
+      "PERSON": "paid by {name}{left, select, some {, to pay back} none {, paid back} other {}}",
+      "NOT_PAID": "{left, select, none {paid to {name}} other {to pay to {name}}}",
+      "unpaid": "not paid yet",
+      "now": {
+        "PERSON": "{settled, select, yes {Paid back} other {To pay back}}",
+        "NOT_PAID": "{settled, select, yes {All paid} other {Not paid yet}}"
+      }
+    },
     "ofWhichToApprove": "of which {amount} to approve",
     "stock": {
       "pieces": "{quantity, number} × {item}",
@@ -3761,10 +3809,7 @@
     "set-company-theme": {
       "label": "Choose the theme",
       "submit": "Save theme",
-      "submitting": "Saving the theme…",
-      "keep": {
-        "label": "Keep ROUTIQ"
-      }
+      "submitting": "Saving the theme…"
     },
     "remove-company-logo": {
       "label": "Remove the logo",
@@ -4614,6 +4659,7 @@
       },
       "loading": "Loading history…",
       "loadFailed": "We couldn't load the history.",
+      "someMoneyHidden": "Your role doesn't see all the expenses of this vehicle.",
       "empty": "Everything that happens to this vehicle will be here.",
       "loadMore": "Load more"
     },
@@ -4876,11 +4922,6 @@
         "OCEAN": "Ocean",
         "FOREST": "Forest",
         "PLUM": "Plum"
-      },
-      "proposal": {
-        "title": "Choose the look of your app",
-        "body": "It applies to every member. You can change it later in Company settings.",
-        "use": "Use {theme}"
       }
     },
     "categories": {
@@ -5161,6 +5202,8 @@
       "toApprove": "{count, plural, one {# expense to approve} other {# expenses to approve}}",
       "oneDetail": "{amount} · waiting since {since}",
       "oneDetailPaidTo": "{amount} · {paidTo} · waiting since {since}",
+      "oneDetailDated": "{amount} · dated {dated} · recorded on {since}",
+      "oneDetailPaidToDated": "{amount} · {paidTo} · dated {dated} · recorded on {since}",
       "toApproveDetail": "{amount} · the oldest has waited since {since}",
       "waitsFor": "Waits for {who}",
       "waitsForNobody": "Nobody can approve it yet",
@@ -5345,7 +5388,7 @@
       "noMissingReceipts": "All your receipts are in.",
       "entries": "My entries",
       "otherEntries": "My other entries",
-      "noEntries": "You haven't recorded anything yet.",
+      "noEntries": "You haven't recorded any expense or revenue yet.",
       "refused": "My rejected entries",
       "refusedLate": "{count, plural, one {# of your entries was rejected.} other {# of your entries were rejected.}}",
       "seeRefused": "View",

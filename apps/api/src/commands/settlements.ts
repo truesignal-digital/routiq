@@ -48,14 +48,18 @@ export async function recordSettlement(
   ctx: CommandContext,
   envelope: CommandEnvelope,
   answer: ExpenseSettlementInput,
-  target: { branchId: string; currency: string },
+  target: {
+    branchId: string;
+    currency: string;
+    /** Who was paid, when the money already left. The settlement holds only a payee who waits, so this goes on the entries. */
+    payee?: { supplierId?: string | undefined; counterpartyName?: string | undefined } | undefined;
+  },
 ): Promise<{ entry: EntrySettlement; warnings: CommandWarningCode[] }> {
   const settlementId = crypto.randomUUID();
   const personId = await answeredPerson(tx, ctx, answer);
-  const supplier =
-    answer.paidBy === "NOT_PAID" && answer.supplierId !== undefined
-      ? await requireActiveSupplier(tx, ctx, answer.supplierId)
-      : undefined;
+  const supplierId = answer.paidBy === "NOT_PAID" ? answer.supplierId : target.payee?.supplierId;
+  const supplier = supplierId === undefined ? undefined : await requireActiveSupplier(tx, ctx, supplierId);
+  const owedPartyId = answer.paidBy === "NOT_PAID" ? (supplier?.id ?? null) : null;
   const payeeName = answer.paidBy === "NOT_PAID" ? answer.payeeName : undefined;
   const cashGivenMinor = answer.paidBy === "CASH_DESK" ? answer.cashGivenMinor : undefined;
   const createdAt = new Date();
@@ -67,7 +71,7 @@ export async function recordSettlement(
     currency: target.currency,
     paidBy: answer.paidBy,
     personId,
-    partyId: supplier?.id ?? null,
+    partyId: owedPartyId,
     payeeName: payeeName ?? null,
     cashGivenMinor: cashGivenMinor === undefined ? null : BigInt(cashGivenMinor),
     createdByCommandId: envelope.commandId,
@@ -84,7 +88,7 @@ export async function recordSettlement(
       currency: target.currency,
       paidBy: answer.paidBy,
       personId,
-      partyId: supplier?.id ?? null,
+      partyId: owedPartyId,
       payeeName: payeeName ?? null,
       cashGivenMinor: cashGivenMinor ?? null,
       createdByCommandId: envelope.commandId,
@@ -105,7 +109,7 @@ export async function recordSettlement(
     ],
   });
 
-  const payee = supplier?.displayName ?? payeeName;
+  const payee = supplier?.displayName ?? payeeName ?? target.payee?.counterpartyName;
   return {
     entry: {
       settlementId,

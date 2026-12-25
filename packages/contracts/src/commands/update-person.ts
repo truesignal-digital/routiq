@@ -5,10 +5,16 @@ import { personRole } from "./register-person.js";
 
 /** The linked login's side of the same edit, at the login's own version. */
 const linkedLoginChanges = z
-  .strictObject({ ...updateMemberPayload.shape, expectedVersion: z.number().int().positive() })
+  .strictObject({
+    ...updateMemberPayload.shape,
+    /** Switches the login off, as `deactivate-member` does: someone who leaves can no longer sign in (ADR-0010). */
+    active: z.literal(false).optional(),
+    expectedVersion: z.number().int().positive(),
+  })
   .refine(
-    ({ displayName, role, branchScope }) => [displayName, role, branchScope].some((value) => value !== undefined),
-    { message: "displayName, role or branchScope must be present" },
+    ({ displayName, role, branchScope, active }) =>
+      [displayName, role, branchScope, active].some((value) => value !== undefined),
+    { message: "displayName, role, branchScope or active must be present" },
   );
 
 /**
@@ -16,8 +22,8 @@ const linkedLoginChanges = z
  * are sent; null clears one that may be empty. Trips, pay and stock movements
  * name the person by id, so nothing already recorded changes. The login link
  * keeps its own commands; `login` changes the linked login in the same
- * transaction, so a move of both is saved whole or not at all, under
- * `update-member-role`'s rules.
+ * transaction, so a change of both is saved whole or not at all, under
+ * `update-member-role`'s and `deactivate-member`'s rules.
  */
 export const updatePersonPayload = z
   .strictObject({

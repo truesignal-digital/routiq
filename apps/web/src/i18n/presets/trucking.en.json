@@ -68,7 +68,7 @@
         "idleFirst": "{code} · last trip {date}"
       },
       "km": {
-        "some": "This month, km are known for {known, number} of {total, number} trucks: {missing, plural, =0 {the others have no finished trip} one {# trip has no km} other {# trips have no km}}.",
+        "some": "This month, km are known for {known, number} of {total, number} trucks: {missing, plural, =0 {the others have neither km readings nor a finished trip} one {# trip has no km} other {# trips have no km}}.",
         "costInfo": "The money spent on trucks divided by their km. It counts the {count, plural, one {# truck} other {# trucks}} whose km and expenses are both known. The km come from the km readings, or from the trips when there are none."
       },
       "board": {
@@ -382,6 +382,7 @@
       "filters": {
         "TRIPS": "Trips"
       },
+      "someMoneyHidden": "Your role doesn't see all the expenses of this truck.",
       "empty": "Everything that happens to this truck will be here."
     },
     "money": {

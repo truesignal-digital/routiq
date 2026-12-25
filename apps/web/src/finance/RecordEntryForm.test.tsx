@@ -714,6 +714,7 @@ describe("entry decisions on a record panel", () => {
   const entry = {
     id: ENTRY_ID,
     rowVersion: 3,
+    economicDate: "2026-07-29",
     entryNumber: "DLA-2026-00014",
     description: "Brake pads",
     category: { code: "MAINTENANCE", labelFr: "Entretien", labelEn: "Maintenance", layer: null },
@@ -783,6 +784,21 @@ describe("entry decisions on a record panel", () => {
     inPanel(<ReverseEntryForm surface="panel" entry={entry} client={client} onDismiss={vi.fn()} {...extra} />);
     return screen.getByRole("dialog", { name: "Cancel entry" });
   }
+
+  it.each([
+    ["another month is open", ["2026-07"], "July 2026 is closed. The cancellation will count in December 2026."],
+    ["no month is open", ["2026-07", "2026-12"], "July 2026 is closed. The Director must open it again in Accounting months before this entry can be cancelled."],
+  ])("says what a closed month does to the cancellation when %s", (_case, locked, words) => {
+    mocks.usePeriods.mockReturnValue({
+      data: { currentPeriodCode: "2026-12", periods: locked.map((periodCode) => ({ periodCode, status: "LOCKED" })) },
+    });
+    expect(within(openCancel(recordingClient(posted))).getByText(words)).toBeTruthy();
+  });
+
+  it("says nothing about months when the entry's own month is open", () => {
+    mocks.usePeriods.mockReturnValue({ data: { currentPeriodCode: "2026-12", periods: [] } });
+    expect(within(openCancel(recordingClient(posted))).queryByText(/is closed/)).toBeNull();
+  });
 
   it("asks for a reason from the short list, with Cancel entry last and destructive (#426)", async () => {
     const panel = openCancel(recordingClient(posted));

@@ -59,6 +59,14 @@ function personChanges(
   };
 }
 
+/** Their login, when this actor may change it. */
+function ownedLogin(person: PersonListItem, actor: MemberActor | undefined) {
+  const { login, loginPrincipalId } = person;
+  if (login == null || loginPrincipalId === null) return undefined;
+  const may = canEditMemberRole(actor, { principalId: loginPrincipalId, role: login.role, branchScope: login.branchScope });
+  return may ? { ...login, principalId: loginPrincipalId } : undefined;
+}
+
 /**
  * The branches their login would have after following them to `branchId`: the
  * new branch in place of the one they leave, the others kept. Undefined when
@@ -66,24 +74,21 @@ function personChanges(
  */
 function followingScope(
   person: PersonListItem,
-  branchId: string,
+  { branchId, active }: Pick<EditPersonValues, "branchId" | "active">,
   actor: MemberActor | undefined,
 ): Exclude<MemberBranchScope, "ALL"> | undefined {
-  const { login, loginPrincipalId } = person;
-  if (branchId === person.branchId || login == null || !login.active || loginPrincipalId === null) return undefined;
+  const login = ownedLogin(person, actor);
+  if (branchId === person.branchId || active === "INACTIVE" || login === undefined || !login.active) return undefined;
   if (login.branchScope === "ALL" || login.branchScope.includes(branchId)) return undefined;
   const scope = [...login.branchScope.filter((id) => id !== person.branchId), branchId];
-  const allowed =
-    actor !== undefined &&
-    canEditMemberRole(actor, { principalId: loginPrincipalId, role: login.role, branchScope: login.branchScope }) &&
-    scopeWithinActor(actor.branchScope, scope);
-  return allowed ? scope : undefined;
+  return actor !== undefined && scopeWithinActor(actor.branchScope, scope) ? scope : undefined;
 }
 
 /**
  * Correct one person, or move them to another branch (update-person), at the
- * version on screen. A move their login does not cover offers to move the
- * access too, in the same command: both are saved or neither.
+ * version on screen. Their login takes the corrected name and is switched off
+ * when they leave (ADR-0010); a move it does not cover offers to move the
+ * access too. All of it goes in the same command: both are saved or neither.
  */
 export function EditPersonForm({
   person,
@@ -109,11 +114,21 @@ export function EditPersonForm({
   const [intent] = useState(() => createCommandIntent<UpdatePersonPayload>(client, "update-person", 1));
   const home = branches?.find((branch) => branch.id === person.branchId);
 
-  /** The login's side of the edit, when it was offered and is still ticked. */
-  function loginChanges(values: Pick<EditPersonValues, "branchId" | "alsoMove">): Pick<UpdatePersonPayload, "login"> {
-    const branchScope = values.alsoMove ? followingScope(person, values.branchId, actor) : undefined;
-    if (branchScope === undefined || person.login == null || person.loginPrincipalId === null) return {};
-    return { login: { principalId: person.loginPrincipalId, branchScope, expectedVersion: person.login.rowVersion } };
+  /** The login's side of the edit: the name, the way out, and the move while it is ticked. */
+  function loginChanges(
+    values: Partial<Pick<EditPersonValues, "displayName">> & Pick<EditPersonValues, "branchId" | "active" | "alsoMove">,
+  ): Pick<UpdatePersonPayload, "login"> {
+    const login = ownedLogin(person, actor);
+    if (login === undefined) return {};
+    const displayName = values.displayName?.trim() ?? "";
+    const branchScope = values.alsoMove ? followingScope(person, values, actor) : undefined;
+    const changes = {
+      ...(displayName === "" || displayName === person.displayName || displayName === login.displayName ? {} : { displayName }),
+      ...(branchScope === undefined ? {} : { branchScope }),
+      ...(person.active && login.active && values.active === "INACTIVE" ? { active: false as const } : {}),
+    };
+    if (Object.keys(changes).length === 0) return {};
+    return { login: { principalId: login.principalId, ...changes, expectedVersion: login.rowVersion } };
   }
 
   const state = useCommandForm(editPersonValues, "update-person", 1, {
@@ -150,8 +165,11 @@ export function EditPersonForm({
   const changes = personChanges(person, values, branches ?? []);
   const name = person.displayName;
   const wording = { t, language: i18n.language, branches: branches ?? [] };
-  const offeredScope = followingScope(person, values.branchId, actor);
-  const accessTo = loginChanges(values).login?.branchScope;
+  const offeredScope = followingScope(person, values, actor);
+  const login = loginChanges(values).login;
+  const accessTo = login?.branchScope;
+  /** Someone else has to change their login: say what stays as it was. */
+  const outOfReach = person.loginPrincipalId !== null && person.login?.active !== false && ownedLogin(person, actor) === undefined;
   const lines = [
     ...(changes.displayName ? [t("users.changes.name", { from: name, to: changes.displayName })] : []),
     ...(changes.branchCode === undefined
@@ -172,13 +190,15 @@ export function EditPersonForm({
           }),
         ]),
     ...(changes.active === undefined ? [] : [t(changes.active ? "persons.changes.active" : "persons.changes.inactive", { name })]),
+    ...(login?.active === false ? [t("persons.changes.loginOff")] : []),
   ];
-  const stillSignsIn = changes.active === false && person.loginPrincipalId !== null;
-  const effect = stillSignsIn
-    ? t("persons.changes.stillSignsIn")
-    : accessTo === undefined
-      ? undefined
-      : t("users.changes.effect");
+  const effects = [
+    ...(outOfReach && changes.displayName ? [t("persons.changes.loginKeepsName")] : []),
+    ...(outOfReach && changes.active === false ? [t("persons.changes.stillSignsIn")] : []),
+    ...(changes.active === true && person.login?.active === false ? [t("persons.changes.loginStaysOff")] : []),
+    ...(accessTo === undefined ? [] : [t("users.changes.effect")]),
+  ];
+  const effect = effects.length === 0 ? undefined : effects.join(" ");
 
   return (
     <FormLayout

@@ -297,7 +297,12 @@ describe("GET /v1/todo and /v1/coming-up", () => {
     });
     expect(sent.recordStatus).toBe("SUBMITTED");
     const row = find(await todo(finance), "ENTRIES_WITH_OTHERS");
-    expect(row?.params).toMatchObject({ count: 1, description: "Pneus avant", paidTo: "Garage Akwa" });
+    expect(row?.params).toMatchObject({
+      count: 1,
+      description: "Pneus avant",
+      paidTo: "Garage Akwa",
+      economicDate: `${lastMonth}-18`,
+    });
     expect(row?.waitsFor?.people.length).toBeGreaterThan(0);
     expect(row?.waitsFor?.people.some((person) => person.isYou)).toBe(false);
     await api.ok(

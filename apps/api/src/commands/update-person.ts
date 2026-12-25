@@ -10,7 +10,7 @@ import {
   type CommandDefinition,
   type Tx,
 } from "./dispatcher.js";
-import { applyMemberUpdate } from "./members.js";
+import { applyMemberDeactivation, applyMemberUpdate } from "./members.js";
 
 type PersonRow = typeof persons.$inferSelect;
 
@@ -67,9 +67,13 @@ const updatePerson: CommandDefinition<UpdatePersonPayload> = {
       throw new CommandError(422, "REFERENCE_NOT_FOUND", { referenceType: "person", referenceCode: personId });
     }
     if (login !== undefined) {
-      const { expectedVersion, ...changes } = login;
-      const member = await applyMemberUpdate(tx, ctx, envelope, changes, expectedVersion);
-      if (member.id !== before.membershipId) {
+      const { expectedVersion, active, ...changes } = login;
+      const edited = [changes.displayName, changes.role, changes.branchScope].some((value) => value !== undefined);
+      const members = [
+        ...(edited ? [await applyMemberUpdate(tx, ctx, envelope, changes, expectedVersion)] : []),
+        ...(active === false ? [await applyMemberDeactivation(tx, ctx, envelope, login.principalId)] : []),
+      ];
+      if (members.some((member) => member.id !== before.membershipId)) {
         throw new CommandError(422, "REFERENCE_NOT_FOUND", {
           referenceType: "member",
           referenceCode: login.principalId,
