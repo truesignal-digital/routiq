@@ -26,7 +26,10 @@ export const LIST_ROUTES = [
   "/my-settings",
   "/more/persons",
   "/more/users",
-  "/more/branches",
+  "/more/company",
+  "/more/company?tab=branches",
+  "/more/company?tab=categories",
+  "/more/company?tab=approvals",
 ] as const;
 
 interface Measure {

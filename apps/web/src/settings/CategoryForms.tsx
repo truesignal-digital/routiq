@@ -117,6 +117,7 @@ export function CreateCategoryForm({
       {takesLayer(kind) && (
         <ChoiceField
           name="profitabilityLayer"
+          stacked
           label={t("settings.categories.layer")}
           help={t("settings.categories.layerHelp")}
           options={PROFITABILITY_LAYERS.map((value) => ({ value, label: t(`vehicle.layers.${value}`) }))}

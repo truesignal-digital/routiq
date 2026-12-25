@@ -14,7 +14,6 @@ const EXPECTED: Record<string, { daily: readonly [string, string][]; company: re
       ["Fournisseurs", "Suppliers"],
       ["Personnel", "People"],
       ["Utilisateurs", "Users"],
-      ["Agences", "Branches"],
       ["Mois comptables", "Accounting months"],
       ["Paramètres de l'entreprise", "Company settings"],
     ],

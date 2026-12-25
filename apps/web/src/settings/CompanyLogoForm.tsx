@@ -41,7 +41,11 @@ function usePreview(file: File | undefined): string | undefined {
     if (file === undefined || !ACCEPTED.includes(file.type)) return;
     let current = true;
     dataUrl(file).then(
-      (url) => current && setPreview({ file, url }),
+      (url) => {
+        const picture = new Image();
+        picture.onload = () => current && setPreview({ file, url });
+        picture.src = url;
+      },
       () => undefined,
     );
     return () => {
@@ -86,7 +90,7 @@ const LogoFileField = kitField(function LogoFileField({ name, label, help }: Kit
           <img
             src={preview}
             alt={t("settings.logo.preview")}
-            className="h-24 w-full rounded-md bg-muted object-contain p-3"
+            className="h-24 w-full rounded-md bg-muted-foreground/50 object-contain p-3 dark:bg-muted-foreground"
           />
         )}
         <span className="flex max-w-full items-center gap-2 font-medium">

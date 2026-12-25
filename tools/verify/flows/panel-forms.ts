@@ -49,7 +49,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet }) => {
   await settle();
   await shot("closed-lands-on-entries", { caption: "Closing the form lands on Entries" });
 
-  await nav("/more/branches");
+  await nav("/more/company?tab=branches");
   await page.getByRole("button", { name: t("Créer une agence", "Create a branch") }).first().click();
   await panel().waitFor();
   await settle();

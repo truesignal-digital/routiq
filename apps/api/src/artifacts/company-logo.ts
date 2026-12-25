@@ -9,7 +9,7 @@ const MAX_INPUT_PIXELS = 40_000_000;
 
 /** A picture's outline is judged by its share of pixels too close to the ground to see. */
 const OUTLINE_SHARE = 0.15;
-const DARK_BRIGHTNESS = 70;
+const DARK_BRIGHTNESS = 95;
 const LIGHT_LUMA = 200;
 const WHITE_EDGE_LUMA = 235;
 

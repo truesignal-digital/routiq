@@ -172,17 +172,10 @@ export function ApprovalSettings({ client = commandClient }: { client?: CommandC
         ];
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <h2 id={headingId} className="text-lg font-semibold">
-          {t("settings.approvals.title")}
-        </h2>
-        {(isPending || canChange) && (
-          <Button className="shrink-0" disabled={isPending} onClick={() => setEditing(true)}>
-            {label("update-approval-threshold")}
-          </Button>
-        )}
-      </div>
+    <section aria-labelledby={headingId} className="flex max-w-3xl flex-col gap-4">
+      <h2 id={headingId} className="sr-only">
+        {t("settings.approvals.title")}
+      </h2>
 
       {isPending && <LoadingState label={t("settings.approvals.loading")} rows={2} />}
       {isError && (
@@ -195,46 +188,53 @@ export function ApprovalSettings({ client = commandClient }: { client?: CommandC
 
       {data !== undefined && (
         <>
-          <div className="flex flex-col gap-4 rounded-xl border px-4 py-3">
-            {company !== undefined && (
-              <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-medium">{t("settings.approvals.ruleMoney")}</h3>
-                <StepList
-                  steps={company}
-                  currency={data.currency}
-                  label={t("settings.approvals.ruleMoney")}
-                />
-              </div>
-            )}
-            {setByHand && (withMoney || workOrderLimit !== null) && (
-              <p className="text-sm text-muted-foreground">{t("settings.approvals.noBands")}</p>
-            )}
-            {!withMoney && !withPurchasing && workOrderLimit === null && (
-              <p className="text-sm text-muted-foreground">{t("settings.approvals.nothing")}</p>
-            )}
-            {workOrderLimit !== null && (
-              <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-medium">{t("settings.approvals.ruleWorkOrders")}</h3>
-                <WorkOrderRule limitMinor={workOrderLimit} currency={data.currency} />
-              </div>
-            )}
-            {withPurchasing && (
-              <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-medium">{t("settings.approvals.ruleOrders")}</h3>
-                <p className="text-sm">{t("settings.approvals.ordersRule")}</p>
-              </div>
-            )}
-            {data.lastChange !== null && (
-              <p className="text-xs text-muted-foreground">
-                {data.lastChange.changedBy === null
-                  ? t("approvalRules.notice.changedByRoutiq", {
-                      date: formatDayLong(data.lastChange.changedAt),
-                    })
-                  : t("approvalRules.notice.changedBy", {
-                      name: data.lastChange.changedBy,
-                      date: formatDayLong(data.lastChange.changedAt),
-                    })}
-              </p>
+          <div className="flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex min-w-0 flex-col gap-4">
+              {company !== undefined && (
+                <div className="flex flex-col gap-1">
+                  <h3 className="text-sm font-medium">{t("settings.approvals.ruleMoney")}</h3>
+                  <StepList
+                    steps={company}
+                    currency={data.currency}
+                    label={t("settings.approvals.ruleMoney")}
+                  />
+                </div>
+              )}
+              {setByHand && (withMoney || workOrderLimit !== null) && (
+                <p className="text-sm text-muted-foreground">{t("settings.approvals.noBands")}</p>
+              )}
+              {!withMoney && !withPurchasing && workOrderLimit === null && (
+                <p className="text-sm text-muted-foreground">{t("settings.approvals.nothing")}</p>
+              )}
+              {workOrderLimit !== null && (
+                <div className="flex flex-col gap-1">
+                  <h3 className="text-sm font-medium">{t("settings.approvals.ruleWorkOrders")}</h3>
+                  <WorkOrderRule limitMinor={workOrderLimit} currency={data.currency} />
+                </div>
+              )}
+              {withPurchasing && (
+                <div className="flex flex-col gap-1">
+                  <h3 className="text-sm font-medium">{t("settings.approvals.ruleOrders")}</h3>
+                  <p className="text-sm">{t("settings.approvals.ordersRule")}</p>
+                </div>
+              )}
+              {data.lastChange !== null && (
+                <p className="text-xs text-muted-foreground">
+                  {data.lastChange.changedBy === null
+                    ? t("approvalRules.notice.changedByRoutiq", {
+                        date: formatDayLong(data.lastChange.changedAt),
+                      })
+                    : t("approvalRules.notice.changedBy", {
+                        name: data.lastChange.changedBy,
+                        date: formatDayLong(data.lastChange.changedAt),
+                      })}
+                </p>
+              )}
+            </div>
+            {canChange && (
+              <Button variant="outline" className="shrink-0 self-start" onClick={() => setEditing(true)}>
+                {label("update-approval-threshold")}
+              </Button>
             )}
           </div>
 
