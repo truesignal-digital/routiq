@@ -145,7 +145,7 @@ describe("direct links with Maintenance off", () => {
   it("the vehicle's Maintenance section says the same, without its tab or its reads", async () => {
     const recorded = await openVehicle(`/assets/${ASSET_ID}/maintenance`, { role: "TECHNICIAN", modules: OFF });
     expect(await screen.findByText("This module is not enabled for your company.")).toBeTruthy();
-    const tabs = within(screen.getByRole("navigation", { name: "Vehicle sections" })).getAllByRole("tab");
+    const tabs = within(screen.getByRole("navigation", { name: "Truck sections" })).getAllByRole("tab");
     expect(tabs.map((tab) => tab.textContent)).not.toContain("Maintenance");
     expect(nothingRead(recorded)).toEqual([]);
   });

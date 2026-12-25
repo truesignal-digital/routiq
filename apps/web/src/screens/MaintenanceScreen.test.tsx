@@ -319,7 +319,7 @@ const issue: IssueListItem = {
   resolutionNote: null,
   dismissedAt: null,
   dismissReason: null,
-  workOrders: [{ id: WORK_ORDER_ID, number: 7, status: "APPROVED", sentBack: false }],
+  workOrders: [{ id: WORK_ORDER_ID, number: 7, status: "APPROVED", sentBack: false, completedBy: null }],
   assetUnavailable: true,
   rowVersion: 2,
 };

@@ -426,7 +426,7 @@ describe("issue list contract", () => {
     dismissReason: null,
     closedBy: null,
     sentBack: null,
-    workOrders: [{ id: listItem.id, number: 7, status: "APPROVED", sentBack: false }],
+    workOrders: [{ id: listItem.id, number: 7, status: "APPROVED", sentBack: false, completedBy: null }],
     assetUnavailable: true,
     rowVersion: 1,
   };

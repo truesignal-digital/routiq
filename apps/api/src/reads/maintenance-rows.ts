@@ -178,6 +178,9 @@ export function selectIssues(tx: TenantTx) {
 
 export type IssueRecordRow = Awaited<ReturnType<typeof selectIssues>>[number];
 
+/** Statuses in which a completion stands, so its declarer is a live maker. */
+const COMPLETION_DECLARED = new Set(["COMPLETION_SUBMITTED", "COMPLETED"]);
+
 export async function issueItems(
   tx: TenantTx,
   workspaceId: string,
@@ -216,6 +219,13 @@ export async function issueItems(
     "operational_issue",
     rows.filter((row) => row.status !== "OPEN").map((row) => row.id),
     ISSUE_CLOSURE_EVENTS,
+  );
+  const finishers = await lastEventActors(
+    tx,
+    workspaceId,
+    "work_order",
+    repairs.filter((repair) => COMPLETION_DECLARED.has(repair.status)).map((repair) => repair.id),
+    WORK_ORDER_COMPLETION_EVENTS,
   );
   const sendBacks = rows.flatMap((row) => row.sentBackByCommandId ?? []);
   const senders = await commandActors(tx, workspaceId, sendBacks);
@@ -259,6 +269,7 @@ export async function issueItems(
         number: repair.number,
         status: repair.status,
         sentBack: repair.status === "COMPLETED" && !completionStands(repair, row),
+        completedBy: finishers.get(repair.id) ?? null,
       })),
     assetUnavailable: stoppedAssetIds.has(row.assetId),
     rowVersion: row.rowVersion,
@@ -330,9 +341,6 @@ export function selectWorkOrders(tx: TenantTx) {
 }
 
 export type WorkOrderRecordRow = Awaited<ReturnType<typeof selectWorkOrders>>[number];
-
-/** Statuses in which a completion stands, so its declarer is a live maker. */
-const COMPLETION_DECLARED = new Set(["COMPLETION_SUBMITTED", "COMPLETED"]);
 
 export async function workOrderItems(
   tx: TenantTx,

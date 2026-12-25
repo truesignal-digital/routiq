@@ -1802,6 +1802,7 @@
     "workOrders": {
       "tab": "Repairs",
       "loading": "Loading repairs…",
+      "notFinished": "Not finished yet",
       "loadFailed": "Could not load the repairs. Try again.",
       "emptyHint": "Planned repairs will be listed here.",
       "branchEmptyHint": "No repairs for this branch.",
