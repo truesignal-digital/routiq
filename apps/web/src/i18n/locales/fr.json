@@ -205,7 +205,8 @@
     "TRANSFER_SETTLER_TOOK_PART": "Vous avez expédié ce transfert ou confirmé son arrivée. Une autre personne de l'agence d'origine doit régler ce qui manque.",
     "TRANSFER_SETTLEMENT_OVER_TRANSIT": "Il reste moins d'unités en route que cela. Actualisez la page et vérifiez la quantité.",
     "TRANSFER_OVER_AVAILABLE": "Le magasin d'origine n'a pas assez de l'un de ces articles, une fois les autres transferts comptés. Vérifiez les quantités et réessayez.",
-    "TRANSFER_DISPATCH_OVER_LIMIT": "Une ligne dépasse la quantité approuvée ou le stock du magasin. Rien n'a été expédié : vérifiez les quantités."
+    "TRANSFER_DISPATCH_OVER_LIMIT": "Une ligne dépasse la quantité approuvée ou le stock du magasin. Rien n'a été expédié : vérifiez les quantités.",
+    "PERSON_CODE_TAKEN": "Ce matricule est déjà utilisé par une autre personne."
   },
   "assets": {
     "notify": {
@@ -498,7 +499,6 @@
   },
   "mySettings": {
     "title": "Mes réglages",
-    "identityLine": "{roleLine} · {workspace}",
     "language": "Langue",
     "appearance": {
       "label": "Apparence",
@@ -506,7 +506,16 @@
       "dark": "Sombre",
       "system": "Comme cet appareil"
     },
-    "security": "Sécurité"
+    "account": "Mon compte",
+    "display": "Affichage",
+    "thisDevice": "Sur cet appareil seulement.",
+    "pin": "Code PIN",
+    "pinHint": "Le code que vous tapez pour vous connecter.",
+    "changedBy": {
+      "vendor": "Seul ROUTIQ peut changer votre nom, votre rôle ou vos agences.",
+      "director": "Seule la Direction peut changer votre nom, votre rôle ou vos agences.",
+      "administrator": "Seul un administrateur ou la Direction peut changer votre nom, votre rôle ou vos agences."
+    }
   },
   "form": {
     "errors": {
@@ -1320,7 +1329,8 @@
         "readingRecorded": "Relevé enregistré",
         "personRegistered": "Personne enregistrée : {name}",
         "started": "Activité commencée",
-        "startedOffRoad": "Activité commencée, mais le véhicule est à l'arrêt"
+        "startedOffRoad": "Activité commencée, mais le véhicule est à l'arrêt",
+        "personUpdated": "Personne modifiée : {name}"
       },
       "warnings": {
         "ACTIVITY_MISSING_START_READING": "Km au départ manquants",
@@ -2569,7 +2579,7 @@
   },
   "persons": {
     "title": "Personnel",
-    "searchPlaceholder": "Rechercher un nom",
+    "searchPlaceholder": "Nom ou matricule…",
     "branchLabel": "Agence",
     "loading": "Chargement du personnel…",
     "loadFailed": "Impossible de charger le personnel.",
@@ -2583,7 +2593,8 @@
       "personCode": "Matricule",
       "defaultRole": "Rôle habituel",
       "active": "Statut",
-      "login": "Identifiant"
+      "login": "Accès à l'application",
+      "phone": "Téléphone"
     },
     "roles": {
       "DRIVER": "Chauffeur",
@@ -2606,10 +2617,24 @@
       "noneYet": "Cette personne n'a pas encore d'identifiant : elle ne peut pas se connecter à l'application.",
       "notLinked": "L'identifiant fonctionne, mais il n'est pas encore lié à {name}. Sur sa ligne, choisissez « Lier un identifiant existant »."
     },
-    "noMatch": "Aucune personne ne correspond."
+    "noMatch": "Aucune personne ne correspond.",
+    "active": "Actif",
+    "hasLogin": "Avec identifiant",
+    "noRole": "Aucun rôle habituel",
+    "exportFile": "equipe",
+    "conflictBody": "Quelqu'un a modifié cette personne pendant votre saisie. Rechargez la liste et reprenez.",
+    "tabs": {
+      "label": "Vues du personnel",
+      "staff": "Équipe",
+      "access": "Accès à l'application"
+    },
+    "changes": {
+      "active": "Le nom de {name} sera de nouveau proposé dans les formulaires.",
+      "inactive": "Le nom de {name} ne sera plus proposé dans les formulaires.",
+      "stillSignsIn": "Son identifiant reste ouvert. Désactivez-le dans Accès à l'application."
+    }
   },
   "users": {
-    "title": "Utilisateurs",
     "loading": "Chargement des utilisateurs…",
     "emptyHint": "Aucun utilisateur pour l'instant. Ajoutez la première personne qui se connectera.",
     "loadFailed": "Impossible de charger les utilisateurs.",
@@ -2624,7 +2649,8 @@
     "status": {
       "ACTIVE": "Actif",
       "LOCKED": "Verrouillé",
-      "DEACTIVATED": "Inactif"
+      "DEACTIVATED": "Inactif",
+      "PIN_PENDING": "PIN à choisir"
     },
     "roles": {
       "DIRECTOR": "Direction",
@@ -2651,10 +2677,10 @@
       "pinTooShort": "Le code doit contenir au moins {min} chiffres.",
       "cancel": "Annuler",
       "pinHint": "Au moins {min} chiffres. La personne choisit le sien à sa première connexion.",
-      "driverHint": "Déjà dans le Personnel ? Créez l'identifiant depuis sa ligne : son travail s'affiche alors comme le sien."
+      "driverHint": "Déjà dans l'onglet Équipe ? Créez l'identifiant depuis sa ligne : son travail s'affiche alors comme le sien.",
+      "closedBranch": "Agence fermée"
     },
     "actions": {
-      "roleHint": "Ce que {name} peut faire, et dans quelles agences.",
       "pinHint": "Définissez un nouveau code pour {name}. Cela déverrouille aussi le compte et ferme ses sessions ouvertes. Cette personne choisira son propre code à sa prochaine connexion.",
       "deactivateHint": "{name} ne pourra plus se connecter. Son historique est conservé et le compte peut être réactivé.",
       "reactivateHint": "{name} pourra de nouveau se connecter avec son code actuel.",
@@ -2665,7 +2691,6 @@
     "notify": {
       "success": {
         "added": "Utilisateur ajouté : {name}",
-        "roleChanged": "Rôle mis à jour : {name}",
         "pinReset": "Code réinitialisé : {name}",
         "deactivated": "Utilisateur désactivé : {name}",
         "reactivated": "Utilisateur réactivé : {name}",
@@ -2673,11 +2698,37 @@
         "loginRelinked": "Identifiant changé",
         "loginUnlinked": "Identifiant délié",
         "pinChanged": "Code PIN changé",
-        "loginCreated": "{name} peut maintenant se connecter avec « {username} »"
+        "loginCreated": "{name} peut maintenant se connecter avec « {username} »",
+        "updated": "Utilisateur modifié : {name}"
       },
       "pinResetBody": "Remettez le nouveau code à {name}. Cette personne choisira le sien à la connexion."
     },
-    "showFormer": "Afficher les personnes qui ne se connectent plus"
+    "searchPlaceholder": "Nom ou identifiant…",
+    "noMatch": "Aucun utilisateur ne correspond.",
+    "exportFile": "utilisateurs",
+    "filters": {
+      "branch": "Agence"
+    },
+    "changes": {
+      "none": "Rien n'a changé pour l'instant.",
+      "effect": "S'applique à sa prochaine action.",
+      "name": "{from} s'appellera {to}, aussi sur ses anciens enregistrements.",
+      "role": "{name} passe de {from} à {to}.",
+      "move": "{name} passe de {from} à {to}.",
+      "branches": "{name} aura accès à {to}, au lieu de {from}.",
+      "everyBranch": "toutes les agences",
+      "closedBranch": "une agence fermée"
+    },
+    "panel": {
+      "LOCKED": "Trop de codes erronés. Le compte se rouvre seul, ou réinitialisez le PIN.",
+      "PIN_PENDING": "Cette personne choisira son propre code PIN à sa prochaine connexion.",
+      "addedOn": "Ajouté le",
+      "readOnly": {
+        "director": "Seul ROUTIQ peut modifier un compte Direction.",
+        "self": "C'est votre propre compte : demandez à la Direction de le modifier.",
+        "outside": "Ce compte dépasse vos agences ou vos droits."
+      }
+    }
   },
   "branches": {
     "title": "Agences",
@@ -2692,7 +2743,8 @@
       "status": "Statut"
     },
     "status": {
-      "inactive": "Inactive"
+      "inactive": "Inactive",
+      "active": "Active"
     },
     "form": {
       "code": "Code",
@@ -2704,7 +2756,6 @@
       "cancel": "Annuler"
     },
     "actions": {
-      "renameHint": "Nouveau nom pour « {name} ». Le code reste inchangé.",
       "deactivateHint": "Aucune nouvelle opération ne pourra viser « {name} ». Les enregistrements existants et l'historique sont conservés.",
       "reactivateHint": "« {name} » pourra de nouveau recevoir des opérations.",
       "conflictTitle": "Cette agence a changé",
@@ -2714,13 +2765,19 @@
     "notify": {
       "success": {
         "created": "Agence créée : {name}",
-        "renamed": "Agence renommée : {name}",
         "deactivated": "Agence désactivée : {name}",
-        "reactivated": "Agence réactivée : {name}"
+        "reactivated": "Agence réactivée : {name}",
+        "updated": "Agence modifiée : {name}"
       },
       "info": {
         "switched": "Vous consultez : {branch}"
       }
+    },
+    "searchPlaceholder": "Nom ou code…",
+    "noMatch": "Aucune agence ne correspond.",
+    "exportFile": "agences",
+    "panel": {
+      "inactive": "Aucune nouvelle opération ici. L'historique est conservé."
     }
   },
   "provenance": {
@@ -3366,8 +3423,8 @@
       "submitting": "Création…"
     },
     "rename-branch": {
-      "label": "Renommer l'agence",
-      "submit": "Renommer l'agence",
+      "label": "Modifier l'agence",
+      "submit": "Enregistrer l'agence",
       "submitting": "Enregistrement…"
     },
     "set-branch-status": {
@@ -3396,8 +3453,8 @@
       }
     },
     "update-member-role": {
-      "label": "Modifier le rôle et les agences",
-      "submit": "Enregistrer le rôle",
+      "label": "Modifier l'utilisateur",
+      "submit": "Enregistrer l'utilisateur",
       "submitting": "Enregistrement…"
     },
     "deactivate-member": {
@@ -3676,6 +3733,11 @@
       "label": "Régler les manquants",
       "short": "Régler les manquants",
       "submit": "Régler les manquants",
+      "submitting": "Enregistrement…"
+    },
+    "update-person": {
+      "label": "Modifier la personne",
+      "submit": "Enregistrer la personne",
       "submitting": "Enregistrement…"
     }
   },

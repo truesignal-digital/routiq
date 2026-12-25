@@ -332,8 +332,8 @@ export async function signOutThroughNameMenu(page: Page): Promise<void> {
 async function switchToEnglish(page: Page, rec: Recorder): Promise<void> {
   await (await openNameMenu(page)).getByRole("menuitem", { name: /^(Mes réglages|My settings)$/ }).click();
   await waitQuiet(page, rec);
-  await page.getByRole("button", { name: "English", exact: true }).click();
-  await page.getByRole("heading", { name: "Language" }).waitFor({ timeout: 10_000 });
+  await page.getByText("English", { exact: true }).click();
+  await page.getByRole("heading", { level: 1, name: "My settings" }).waitFor({ timeout: 10_000 });
 }
 
 export async function drive(slot: number, targets: readonly string[], options: DriveOptions, command: "drive" | "login"): Promise<boolean> {

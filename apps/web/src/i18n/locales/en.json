@@ -205,7 +205,8 @@
     "TRANSFER_SETTLER_TOOK_PART": "You dispatched this transfer or confirmed its arrival. Someone else at the sending branch must settle what is missing.",
     "TRANSFER_SETTLEMENT_OVER_TRANSIT": "Fewer units than that are still in transit. Refresh the page and check the quantity.",
     "TRANSFER_OVER_AVAILABLE": "The sending store does not have enough of one of these items once other transfers are counted. Check the quantities and try again.",
-    "TRANSFER_DISPATCH_OVER_LIMIT": "A line is above what was approved or what the store holds. Nothing was dispatched: check the quantities."
+    "TRANSFER_DISPATCH_OVER_LIMIT": "A line is above what was approved or what the store holds. Nothing was dispatched: check the quantities.",
+    "PERSON_CODE_TAKEN": "Another person already has this staff number."
   },
   "assets": {
     "notify": {
@@ -498,7 +499,6 @@
   },
   "mySettings": {
     "title": "My settings",
-    "identityLine": "{roleLine} · {workspace}",
     "language": "Language",
     "appearance": {
       "label": "Appearance",
@@ -506,7 +506,16 @@
       "dark": "Dark",
       "system": "Same as this device"
     },
-    "security": "Security"
+    "account": "My account",
+    "display": "Display",
+    "thisDevice": "On this device only.",
+    "pin": "PIN",
+    "pinHint": "The code you type to sign in.",
+    "changedBy": {
+      "vendor": "Only ROUTIQ can change your name, role or branches.",
+      "director": "Only a Director can change your name, role or branches.",
+      "administrator": "Only an administrator or a Director can change your name, role or branches."
+    }
   },
   "form": {
     "errors": {
@@ -1320,7 +1329,8 @@
         "readingRecorded": "Reading recorded",
         "personRegistered": "Person registered: {name}",
         "started": "Activity started",
-        "startedOffRoad": "Activity started, but the vehicle is off the road"
+        "startedOffRoad": "Activity started, but the vehicle is off the road",
+        "personUpdated": "Person updated: {name}"
       },
       "warnings": {
         "ACTIVITY_MISSING_START_READING": "Km at departure missing",
@@ -2569,7 +2579,7 @@
   },
   "persons": {
     "title": "People",
-    "searchPlaceholder": "Search a name",
+    "searchPlaceholder": "Name or staff number…",
     "branchLabel": "Branch",
     "loading": "Loading people…",
     "loadFailed": "We couldn't load your people. Please retry.",
@@ -2583,7 +2593,8 @@
       "personCode": "Staff number",
       "defaultRole": "Usual role",
       "active": "Status",
-      "login": "Login"
+      "login": "App access",
+      "phone": "Phone"
     },
     "roles": {
       "DRIVER": "Driver",
@@ -2606,10 +2617,24 @@
       "noneYet": "They have no login yet, so they cannot sign in to the app.",
       "notLinked": "The login works, but it is not linked to {name} yet. On their line, choose “Link an existing login”."
     },
-    "noMatch": "No one matches."
+    "noMatch": "No one matches.",
+    "active": "Active",
+    "hasLogin": "With a login",
+    "noRole": "No usual role",
+    "exportFile": "staff",
+    "conflictBody": "Someone edited this person while you were working. Reload the list and start again.",
+    "tabs": {
+      "label": "People views",
+      "staff": "Staff",
+      "access": "App access"
+    },
+    "changes": {
+      "active": "{name} will be offered in forms again.",
+      "inactive": "{name} will no longer be offered in forms.",
+      "stillSignsIn": "Their login stays open. Deactivate it under App access."
+    }
   },
   "users": {
-    "title": "Users",
     "loading": "Loading users…",
     "emptyHint": "No user yet. Add the first person who will sign in.",
     "loadFailed": "Could not load the users.",
@@ -2624,7 +2649,8 @@
     "status": {
       "ACTIVE": "Active",
       "LOCKED": "Locked",
-      "DEACTIVATED": "Inactive"
+      "DEACTIVATED": "Inactive",
+      "PIN_PENDING": "PIN to choose"
     },
     "roles": {
       "DIRECTOR": "Director",
@@ -2651,10 +2677,10 @@
       "pinTooShort": "The PIN must be at least {min} digits.",
       "cancel": "Cancel",
       "pinHint": "At least {min} digits. They choose their own the first time they sign in.",
-      "driverHint": "Already in People? Create the login from their line there: their work then shows as theirs."
+      "driverHint": "Already on the Staff tab? Create the login from their line there: their work then shows as theirs.",
+      "closedBranch": "Closed branch"
     },
     "actions": {
-      "roleHint": "What {name} can do, and in which branches.",
       "pinHint": "Set a new PIN for {name}. This also unlocks the account and ends their open sessions. They will choose their own PIN when they next sign in.",
       "deactivateHint": "{name} will no longer be able to sign in. Their history is kept and the account can be reactivated.",
       "reactivateHint": "{name} will be able to sign in again with their current PIN.",
@@ -2665,7 +2691,6 @@
     "notify": {
       "success": {
         "added": "User added: {name}",
-        "roleChanged": "Role updated: {name}",
         "pinReset": "PIN reset: {name}",
         "deactivated": "User deactivated: {name}",
         "reactivated": "User reactivated: {name}",
@@ -2673,11 +2698,37 @@
         "loginRelinked": "Login changed",
         "loginUnlinked": "Login unlinked",
         "pinChanged": "PIN changed",
-        "loginCreated": "{name} can now sign in as {username}"
+        "loginCreated": "{name} can now sign in as {username}",
+        "updated": "User updated: {name}"
       },
       "pinResetBody": "Give the new PIN to {name}. They will choose their own when they sign in."
     },
-    "showFormer": "Show people who can no longer sign in"
+    "searchPlaceholder": "Name or username…",
+    "noMatch": "No user matches.",
+    "exportFile": "users",
+    "filters": {
+      "branch": "Branch"
+    },
+    "changes": {
+      "none": "Nothing changed yet.",
+      "effect": "Takes effect on their next action.",
+      "name": "{from} will be called {to}, on older records too.",
+      "role": "{name} changes from {from} to {to}.",
+      "move": "{name} moves from {from} to {to}.",
+      "branches": "{name} will have access to {to} instead of {from}.",
+      "everyBranch": "every branch",
+      "closedBranch": "a closed branch"
+    },
+    "panel": {
+      "LOCKED": "Too many wrong PINs. It unlocks by itself, or reset the PIN now.",
+      "PIN_PENDING": "They choose their own PIN when they next sign in.",
+      "addedOn": "Added on",
+      "readOnly": {
+        "director": "Only ROUTIQ can change a Director's account.",
+        "self": "This is your own account. Ask a Director to change it.",
+        "outside": "This account is outside your branches or your rights."
+      }
+    }
   },
   "branches": {
     "title": "Branches",
@@ -2692,7 +2743,8 @@
       "status": "Status"
     },
     "status": {
-      "inactive": "Inactive"
+      "inactive": "Inactive",
+      "active": "Active"
     },
     "form": {
       "code": "Code",
@@ -2704,7 +2756,6 @@
       "cancel": "Cancel"
     },
     "actions": {
-      "renameHint": "New name for “{name}”. The code stays as it is.",
       "deactivateHint": "No new operation will be able to target “{name}”. Existing records and history are kept.",
       "reactivateHint": "“{name}” will be able to receive operations again.",
       "conflictTitle": "This branch changed",
@@ -2714,13 +2765,19 @@
     "notify": {
       "success": {
         "created": "Branch created: {name}",
-        "renamed": "Branch renamed: {name}",
         "deactivated": "Branch deactivated: {name}",
-        "reactivated": "Branch reactivated: {name}"
+        "reactivated": "Branch reactivated: {name}",
+        "updated": "Branch updated: {name}"
       },
       "info": {
         "switched": "You are viewing: {branch}"
       }
+    },
+    "searchPlaceholder": "Name or code…",
+    "noMatch": "No branch matches.",
+    "exportFile": "branches",
+    "panel": {
+      "inactive": "No new operations here. The history is kept."
     }
   },
   "provenance": {
@@ -3366,8 +3423,8 @@
       "submitting": "Creating…"
     },
     "rename-branch": {
-      "label": "Rename branch",
-      "submit": "Rename branch",
+      "label": "Edit branch",
+      "submit": "Save branch",
       "submitting": "Saving…"
     },
     "set-branch-status": {
@@ -3396,8 +3453,8 @@
       }
     },
     "update-member-role": {
-      "label": "Change role and branches",
-      "submit": "Save role",
+      "label": "Edit user",
+      "submit": "Save user",
       "submitting": "Saving…"
     },
     "deactivate-member": {
@@ -3676,6 +3733,11 @@
       "label": "Settle missing units",
       "short": "Settle missing units",
       "submit": "Settle missing units",
+      "submitting": "Saving…"
+    },
+    "update-person": {
+      "label": "Edit person",
+      "submit": "Save person",
       "submitting": "Saving…"
     }
   },

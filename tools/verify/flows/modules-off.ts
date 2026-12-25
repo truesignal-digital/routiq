@@ -41,7 +41,7 @@ const OWNS: Record<Module, { pages: string[]; tabs: string[]; reads: RegExp; pro
     probe: "/v1/finance/entries",
   },
   ACTIVITIES: {
-    pages: ["/activities", "/more/persons"],
+    pages: ["/activities", "/more/people/staff"],
     tabs: ["trips"],
     reads: /^\/v1\/(activities|persons|places)(\/|$)|^\/v1\/assets\/[^/]+\/readings$/,
     probe: "/v1/activities",

@@ -145,6 +145,7 @@ export const COMMAND_QUEUEABILITY = {
    * admin against state the device never saw.
    */
   "add-member": false,
+  "update-person": false,
   "update-member-role": false,
   "deactivate-member": false,
   "reactivate-member": false,

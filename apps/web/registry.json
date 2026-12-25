@@ -767,6 +767,38 @@
       "dependencies": []
     },
     {
+      "name": "active-badge",
+      "type": "registry:component",
+      "files": [
+        {
+          "path": "src/components/active-badge.tsx",
+          "type": "registry:file",
+          "target": "components/active-badge.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "status-badge"
+      ],
+      "dependencies": [
+        "lucide-react"
+      ]
+    },
+    {
+      "name": "segmented-choice",
+      "type": "registry:component",
+      "files": [
+        {
+          "path": "src/components/segmented-choice.tsx",
+          "type": "registry:file",
+          "target": "components/segmented-choice.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "dependencies": []
+    },
+    {
       "name": "theme-toggle",
       "type": "registry:component",
       "files": [
@@ -777,8 +809,7 @@
         }
       ],
       "registryDependencies": [
-        "button",
-        "dropdown-menu",
+        "segmented-choice",
         "theme",
         "use-theme",
         "utils"
@@ -1273,6 +1304,7 @@
         "money-input",
         "file-upload",
         "input",
+        "segmented-choice",
         "select",
         "textarea",
         "popover",

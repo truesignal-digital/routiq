@@ -1,8 +1,8 @@
-import { Building, House, ShieldUser, SlidersHorizontal, Store, type LucideIcon } from "lucide-react";
+import { Building, House, SlidersHorizontal, Store, UserRound, type LucideIcon } from "lucide-react";
 import type { ModuleCode, NavCountKey, Role, ToggleableModuleCode } from "@routiq/contracts";
 import { canAdministerBranches } from "../branches/permissions.js";
 import { isRouteActive } from "../lib/route-match.js";
-import { canAdministerMembers } from "../members/permissions.js";
+import { PEOPLE_PATH, visiblePeopleTabs } from "../members/peopleTabs.js";
 import { moduleNavRows } from "../modules/manifest.js";
 import { showsCompanySettingsRow } from "../settings/permissions.js";
 import { showsSuppliersRow } from "../suppliers/permissions.js";
@@ -74,12 +74,13 @@ const CORE_SECTIONS: readonly Omit<ShellSection, "module">[] = [
     reads: showsSuppliersRow,
   },
   {
-    key: "users",
+    // Core: who can open the app stays when the module behind the staff list is off.
+    key: "people",
     group: "company",
-    labelKey: "users.title",
-    to: "/more/users",
-    icon: ShieldUser,
-    reads: canAdministerMembers,
+    labelKey: "persons.title",
+    to: PEOPLE_PATH,
+    icon: UserRound,
+    reads: (role, enabledModules) => visiblePeopleTabs(role, enabledModules).length > 0,
   },
   {
     key: "branches",
@@ -171,7 +172,7 @@ export function isSectionActive(section: ShellSection, pathname: string): boolea
 
 /**
  * The one section owning `pathname`, or undefined outside every section. The
- * deepest match wins, so `/more/users` belongs to Users, not to More.
+ * deepest match wins, so `/more/people/staff` belongs to People, not to a shorter row.
  */
 export function activeSection(
   sections: readonly ShellSection[],

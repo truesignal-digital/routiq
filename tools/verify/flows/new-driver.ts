@@ -15,7 +15,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, nav, log, apiGet }) => 
   const name = `Paul Eto ${stamp}`;
   const username = `paul${stamp}`;
 
-  await nav("/more/persons");
+  await nav("/more/people/staff");
   await page.getByRole("heading", { level: 1, name: t("Personnel", "People") }).waitFor();
   await quiet();
   await page.getByRole("button", { name: t("Ajouter une personne", "Add a person") }).first().click();

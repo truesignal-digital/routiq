@@ -13,14 +13,13 @@ const EXPECTED: Record<string, { daily: readonly [string, string][]; company: re
     company: [
       ["Fournisseurs", "Suppliers"],
       ["Personnel", "People"],
-      ["Utilisateurs", "Users"],
       ["Agences", "Branches"],
       ["Paramètres de l'entreprise", "Company settings"],
     ],
   },
   ADMIN: {
     daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Maintenance", "Maintenance"], ["Stock", "Stock"], ["Argent", "Money"]],
-    company: [["Fournisseurs", "Suppliers"], ["Personnel", "People"], ["Utilisateurs", "Users"], ["Paramètres de l'entreprise", "Company settings"]],
+    company: [["Fournisseurs", "Suppliers"], ["Personnel", "People"], ["Paramètres de l'entreprise", "Company settings"]],
   },
   FINANCE: {
     daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Stock", "Stock"], ["Argent", "Money"]],

@@ -70,6 +70,7 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "update-supplier":                     [x, x, x, _, _, _],
   // People
   "register-person":                     [x, x, _, _, _, _],
+  "update-person":                       [x, x, _, _, _, _],
   "add-member":                          [x, x, _, _, _, _], // ADMIN: field roles in own branches
   "update-member-role":                  [x, x, _, _, _, _],
   "deactivate-member":                   [x, x, _, _, _, _],
