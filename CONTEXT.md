@@ -195,6 +195,14 @@ _Avoid_: money in, entrées, income, sales
 Money spent to run the company, recorded as an expense entry, on a vehicle or not.
 _Avoid_: money out, sorties, cost entry
 
+**Settlement** (fr: **Règlement**; on screen **To settle** / **À régler**):
+The answer to "Who paid?" for one repair, covering all its cost lines: **The cash desk** / **La caisse**, with the cash it gave; **Me** / **Moi**, or another person, with their own money; or **Not paid yet** / **Pas encore payé**. It says what is still **to give** / **à remettre**, **to take back** / **à récupérer** or **to pay** / **à payer**. "Our store" / "Notre magasin" is a stock **Issue**, never a settlement (ADR-0019).
+_Avoid_: debt, advance, reimbursement (in the UI), balance
+
+**Payment** (fr: **Paiement**):
+Money that moved against a **Settlement**: when, how much, by which method, recorded by somebody other than the person concerned. It may be a part of what is owed, is cancelled and never edited, and is never an **Expense**: the cost was counted once, when the repair was recorded. ROUTIQ says how it was paid, not what is left in the cash box.
+_Avoid_: expense, second expense, disbursement, décaissement
+
 **Profit** (fr: **Bénéfice**; below zero **Loss** / **Perte**):
 Revenue minus expenses recorded in ROUTIQ for the period and scope on screen. Not the accountant's profit: taxes, loan repayments and depreciation are not in it. A negative profit is shown as a Loss, never as a negative profit. Shown only when the company records revenue; an Internal Fleet sees expenses and cost per km instead.
 _Avoid_: contribution, margin, marge, net income, gross profit
