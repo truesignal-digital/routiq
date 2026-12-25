@@ -13,8 +13,8 @@ import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browse
  */
 const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await openTransfers(page, t);
-  await page.getByRole("button", { name: t("Nouvel ordre de transfert", "New transfer order") }).first().click();
-  const form = page.getByRole("dialog", { name: t("Nouvel ordre de transfert", "New transfer order") });
+  await page.getByRole("button", { name: t("Nouveau bon de transfert", "New transfer order") }).first().click();
+  const form = page.getByRole("dialog", { name: t("Nouveau bon de transfert", "New transfer order") });
   await form.getByRole("group", { name: t("De", "From"), exact: true }).getByText("Douala", { exact: true }).click();
   await form.getByRole("group", { name: t("Vers", "To"), exact: true }).getByText("Yaoundé", { exact: true }).click();
   const lines = form.locator("[data-slot='transfer-line']");
@@ -101,7 +101,7 @@ type Translate = (fr: string, en: string) => string;
 async function openTransfers(page: Page, t: Translate): Promise<void> {
   const sidebar = await openSidebar(page);
   await sidebar.getByRole("link", { name: "Stock", exact: true }).click();
-  await page.getByRole("tab", { name: t("Ordres de transfert", "Transfer orders") }).click();
+  await page.getByRole("tab", { name: t("Bons de transfert", "Transfer orders") }).click();
 }
 
 async function fillLine(page: Page, line: ReturnType<Page["locator"]>, t: Translate, typed: string, option: RegExp, quantity: string) {

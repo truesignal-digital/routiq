@@ -105,6 +105,31 @@ it(
       );
       expect(rules.rows).toHaveLength(7);
 
+      // 0063 to 0065: an existing company gets the purchase and transfer order
+      // rules a new one is given.
+      const orderCommand = /purchase-order|transfer-order|(dispatch|confirm|settle)-transfer/;
+      const orderRules = await upgradePool.query<{ rule: string }>(
+        `select concat_ws(' ', command_type, required_role, coalesce(amount_min_minor::text, '-'),
+           coalesce(amount_max_minor::text, '-'), coalesce(category_code, '-'), coalesce(branch_id::text, '-')) as rule
+         from approval_rules
+         where workspace_id = $1 and command_type ~ $2`,
+        [workspaceId, orderCommand.source],
+      );
+      const given = corePack.approvalRules
+        .filter(({ commandType }) => orderCommand.test(commandType))
+        .map((rule) =>
+          [
+            rule.commandType,
+            rule.requiredRole,
+            rule.amountMinMinor ?? "-",
+            rule.amountMaxMinor ?? "-",
+            rule.categoryCode ?? "-",
+            rule.branchId ?? "-",
+          ].join(" "),
+        );
+      expect(new Set(given.map((rule) => rule.split(" ")[0])).size).toBe(13);
+      expect(orderRules.rows.map(({ rule }) => rule).sort()).toEqual(given.sort());
+
       const [constraint] = (
         await upgradePool.query<{ convalidated: boolean }>(
           `select convalidated

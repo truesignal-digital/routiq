@@ -118,7 +118,7 @@ Keep delivery progress (awaiting, partial, complete) separate from payment progr
 
 **Agreed.** Put purchase authorization in **Company settings → Approvals → Purchase orders**. The company can configure thresholds separately from ordinary expense rules. Directors and Administrators manage company settings. Changing a threshold does not grant its editor approval rights. The current [company settings policy](../adr/0013-administrators-change-company-settings.md) applies company-wide, even when the editor works in one branch.
 
-**Recommended for this release.** A warranty replacement ordered at 0 FCFA still waits for an Administrator or Director. Every purchase order and transfer order waits for review, whatever its value, including 0 FCFA. Company settings → Approvals shows the purchase order and transfer rules read-only, as “Every order waits for review”. Its one editable control is “Technicians record supplier payments”, which ships with payments. That switch is a permission, not an approval limit. A revision's outcome always comes from its lines, never from the limits. Editable limits ship after transfers.
+**Recommended for this release.** A warranty replacement ordered at 0 FCFA still waits for an Administrator or Director. Every purchase order and transfer order waits for review, whatever its value, including 0 FCFA. Company settings → Approvals will show the purchase order and transfer rules read-only, as “Every order waits for review” (planned, not built yet). Its one editable control is “Technicians record supplier payments”, which ships with payments. That switch is a permission, not an approval limit. A revision's outcome always comes from its lines, never from the limits. Editable limits ship after transfers.
 
 **Recommended for later limits.** A purchase order is judged on its total. A revision with an increase is judged on the order's new authorized total, never on the change alone, so splitting one increase into small revisions gains nothing. A transfer is judged on its value at the source store's weighted average when submitted. Editable limits replace the “always review” setting on the same approval rules, and each change is logged. There is no second table of limits. Order rules never read Money's thresholds.
 
@@ -426,7 +426,7 @@ Branch scope limits access. Choosing a branch in the interface only narrows what
 - A Technician cannot record an invoice or a credit note. When receiving, the receiver can attach the delivery note and the supplier's invoice as files. A receipt with an invoice file and no recorded invoice is listed for Finance.
 - The setting “Technicians record supplier payments” is off for a new company. It applies company-wide, needs the server, and each change records who made it and when.
 - A Driver cannot record supplier payments.
-- Finance and Cashiers can open the purchase orders of their branches. They see the order, its lines and its payments, and no stock balance or stock value from it.
+- Finance and Cashiers can open the purchase orders of their branches once invoices and payments ship; until then only a Director, an Administrator or a Technician can. They see the order, its lines and its payments, and no stock balance or stock value from it.
 - Recording an invoice or a payment grants no right to approve or increase an order.
 
 Preserve the identities of the requester, approver, person sharing, dispatcher, receiver and person recording payment separately.

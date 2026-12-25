@@ -137,6 +137,8 @@ export function OpenWork({ onlyMine = false }: { onlyMine?: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const work = query.data;
   const items = work?.items ?? [];
+  // A company with one branch has nowhere to transfer to.
+  const kinds = work?.kinds.filter((kind) => kind !== "TRANSFER" || me?.oneBranch !== true) ?? [];
   const mine = items.filter((item) => item.canAct);
   const first = (onlyMine ? mine : items).slice(0, TO_DO_LIMIT);
   const shown = expanded ? items : first;
@@ -178,14 +180,14 @@ export function OpenWork({ onlyMine = false }: { onlyMine?: boolean }) {
             <p data-slot="open-work-covers" className="text-xs text-muted-foreground">
               {t("stock.openWork.covers", {
                 kinds: new Intl.ListFormat(language, { type: "conjunction" }).format(
-                  work.kinds.map((kind) => t(`stock.openWork.kinds.${kind}`)),
+                  kinds.map((kind) => t(`stock.openWork.kinds.${kind}`)),
                 ),
               })}
               {!work.complete && ` ${t("stock.openWork.incomplete", { limit: STOCK_OPEN_WORK_LIMIT })}`}
             </p>
           </>
         )}
-        {work !== undefined && <ApprovalPaths kinds={work.kinds} />}
+        {work !== undefined && <ApprovalPaths kinds={kinds} />}
       </CardContent>
     </Card>
   );

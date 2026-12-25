@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { createSession } from "./local.js";
 import { resolveOperatorContext } from "./context.js";
 import { dispatchCommand } from "../commands/dispatcher.js";
-import { credentials, principals } from "../db/schema.js";
+import { branches, credentials, principals } from "../db/schema.js";
 import { platformDb } from "../db/platform.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedMember, seedWorkspace } from "../test/seed.js";
@@ -73,7 +73,27 @@ describe("username/PIN login", () => {
       // Seeded workspaces have no workspace_templates rows, so they are
       // grandfathered all-enabled exactly as the dispatcher treats them.
       enabledPresets: ["TRUCKING", "PASSENGER_TRANSPORT"],
+      oneBranch: true,
     });
+  });
+
+  it("/v1/me stops saying the company has one branch once it opens a second, even for a member of one", async () => {
+    const own = await seedWorkspace(ctx.db);
+    await seedMember(ctx.db, {
+      workspaceId: own.workspace.id,
+      role: "TECHNICIAN",
+      branchIds: [own.branch.id],
+      username: "atelier",
+      pin: "4821",
+    });
+    const { token } = (await login({ workspaceSlug: own.workspace.slug, username: "atelier", pin: "4821" })).json();
+    const oneBranch = async () =>
+      (
+        await ctx.app.inject({ method: "GET", url: "/v1/me", headers: { authorization: `Bearer ${token}` } })
+      ).json().oneBranch;
+    expect(await oneBranch()).toBe(true);
+    await ctx.db.insert(branches).values({ workspaceId: own.workspace.id, code: "YDE", name: "Yaoundé" });
+    expect(await oneBranch()).toBeUndefined();
   });
 
   /**
