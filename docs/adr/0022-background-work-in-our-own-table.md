@@ -18,8 +18,11 @@ notifications share it, #918.)
   due, and all of them once a minute for the daily jobs. Taking the job and
   doing the work happen inside that company.
 - **At least once, never exactly once.** A handler can run twice for one job and
-  must be safe when it does. An import skips rows that already have a receipt.
-  An email gives the provider the job id as its idempotency key.
+  must be safe when it does. An import is safe because each row's command
+  takes its idempotency key from the import row, so the database refuses a second
+  save ([ADR-0021](0021-a-company-brings-its-own-files.md)). Skipping rows that
+  already have an executed command only saves time. An email gives the provider
+  the job id as its idempotency key.
 - **A lease, not a held lock.** The runner takes a job for a minute and renews it
   while working. If the process dies, the lease ends and the job is taken again.
   Every renewal and result checks that the runner still holds the lease.
@@ -43,7 +46,7 @@ notifications share it, #918.)
 | `kind` | `run-import`, `send-email`, … |
 | `subject_id` | The record the job is about |
 | `once_key` | Optional. The company never gets two jobs of this kind with the same key, finished or not: one email per notification, one scan per day |
-| `exclusive_key` | Optional. The company has at most one unfinished job with this key: one running import |
+| `exclusive_key` | Optional. The company has at most one job with this key that has neither finished nor failed: one running import. A failed import does not block the next one |
 | `run_after` | Not before this time |
 | `attempts`, `lease_token`, `lease_until` | The current try |
 | `last_error_code` | Stable code, no message text |

@@ -26,7 +26,8 @@ marked **(recommended)**. They are built as written and can change.
   belong to one import, such as twelve months of expenses. A workbook with
   several kinds is imported once per kind.
 - **The original is never changed.** The file is kept as a source artifact. Each
-  row keeps what the file said, and a correction is stored beside it. Columns
+  row keeps what the file said, and what the person changed is stored beside it.
+  Columns
   that hold pay or PIN codes are never copied out of the file.
 - **What we cannot read is a question.** It never becomes 0 or an empty cell.
   Three choices are also questions, not notes: using the plate as the permanent
@@ -51,6 +52,11 @@ marked **(recommended)**. They are built as written and can change.
   looks, when they confirm, and again inside the transaction that saves the row.
   Exact repeats can be real, so expenses are matched on the customer's own
   reference and compared by count, and the person decides.
+- **The database refuses a second save of the same row.** The idempotency key of
+  each command comes from the import row's own id and the command's name, so two
+  runners on one row save it once and the second gets the first result back. The
+  key never comes from what the row says: two equal expenses are two rows, and
+  both are kept.
 - **Refused rows are fixed in the same import** and confirmed again. Rows
   already saved are skipped, because each command keeps the row it came from.
 - **There is no "cancel the whole import" (recommended).** The last screen says
@@ -59,7 +65,8 @@ marked **(recommended)**. They are built as written and can change.
 - **An old expense never lands in the current month.** An entry whose month is
   closed normally posts to the current month, also when the month closes while
   the entry waits for approval. An imported entry stores a rule that refuses
-  this instead. Direction reopens the month, imports and closes it again.
+  this instead. The runner sets that rule; it is not a new field in a shipped
+  payload. Direction reopens the month, imports and closes it again.
 - **No `IMPORTED_HISTORY` class.** An imported record is known by the row it came
   from. The origin stays `CSV_IMPORT` for Excel files too, since shipped payloads
   do not change.
@@ -70,7 +77,7 @@ marked **(recommended)**. They are built as written and can change.
 |---|---|
 | Vehicles from an exact CSV template, sent by the browser | Built, replaced by the next row |
 | Vehicles, start to finish, from the company's own file | Planned |
-| Suppliers, stock items and starting stock | Planned |
+| Suppliers, parts and starting stock | Planned |
 | People, odometer readings and vehicle papers | Planned |
 | Old expenses | Planned |
 | Fuel with litres | Planned, after #899 |
@@ -78,6 +85,15 @@ marked **(recommended)**. They are built as written and can change.
 Not in the first version: remembering past column matches, splitting one column
 in two, keeping rows for a module that is off, several kinds in one import, and
 special rights for Finance.
+
+## Open for the owner
+
+Until these are answered, the import asks the person and never fills in a value:
+
+- which "in service" date an imported vehicle gets;
+- whether vehicles already sold are imported for their history;
+- whether an old expense may say "payment method not recorded". No such value
+  exists today.
 
 ## Alternatives
 

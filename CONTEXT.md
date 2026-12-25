@@ -236,7 +236,7 @@ Bringing a company's existing records into ROUTIQ from one of its own Excel or C
 _Avoid_: migration (in the UI), backfill, bulk upload
 
 **Import Row** (fr: **Ligne**):
-One line of an imported file: what the file said, never changed, and the corrections made to it. The records it created point back to it.
+One line of an imported file: what the file said, never changed, and what the person changed beside it. The records it created point back to it.
 _Avoid_: staging record
 
 **Background Job**:
