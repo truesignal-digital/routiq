@@ -1,12 +1,18 @@
 import { randomUUID } from "node:crypto";
-import type { StockMovementListResponse, TransferOrderDetail, TransferOrderListResponse } from "@routiq/contracts";
-import { and, eq } from "drizzle-orm";
+import type {
+  StockLevelListResponse,
+  StockMovementListResponse,
+  TransferOrderDetail,
+  TransferOrderListResponse,
+} from "@routiq/contracts";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   branches,
   categories,
   financialEntries,
   financialPostings,
+  numberCounters,
   postingPeriods,
   stockBuckets,
   stockLocations,
@@ -79,12 +85,12 @@ describe("transfer orders", () => {
     return itemId;
   }
 
-  async function receive(itemId: string, quantity: number, unitPriceMinor: number, by = director): Promise<void> {
+  async function receive(itemId: string, quantity: number, unitPriceMinor: number, by = director, branchCode = "DLA"): Promise<void> {
     await api.ok(by.token, "receive-stock", {
       movementId: randomUUID(),
       entryId: randomUUID(),
       itemId,
-      branchCode: "DLA",
+      branchCode,
       quantity,
       unitPriceMinor,
       economicDate: TODAY,
@@ -148,6 +154,38 @@ describe("transfer orders", () => {
     const transfer = await approved(await stocked(quantity, unitCostMinor), quantity);
     await api.ok(doualaTechnician.token, "dispatch-transfer", moved(transfer, quantity));
     return transfer;
+  }
+
+  /**
+   * The counters nobody holds while a command waits for a row that `hold`
+   * locked. One missing from the answer was drawn before that wait.
+   */
+  async function countersFreeWhileWaiting(
+    hold: (tx: Parameters<Parameters<typeof ctx.db.transaction>[0]>[0]) => Promise<unknown>,
+    send: () => Promise<unknown>,
+  ): Promise<string[]> {
+    let sending: Promise<unknown> | undefined;
+    const free = await ctx.db
+      .transaction(async (tx) => {
+        await hold(tx);
+        sending = send();
+        await expect
+          .poll(async () => {
+            const blocked = await tx.execute(
+              sql`select 1 from pg_stat_activity where pg_backend_pid() = any(pg_blocking_pids(pid))`,
+            );
+            return blocked.rows.length;
+          })
+          .toBe(1);
+        const counters = await tx
+          .select({ scope: numberCounters.scope })
+          .from(numberCounters)
+          .where(eq(numberCounters.workspaceId, workspaceId))
+          .for("update", { skipLocked: true });
+        return counters.map(({ scope }) => scope);
+      })
+      .finally(() => sending);
+    return free;
   }
 
   async function detail(actor: Actor, transferId: string): Promise<TransferOrderDetail> {
@@ -414,6 +452,97 @@ describe("transfer orders", () => {
       .from(transferConfirmations)
       .where(eq(transferConfirmations.transferId, transfer.transferId));
     expect(confirmations).toHaveLength(1);
+  });
+
+  it("waits for every item in the store before it draws a number, as an issue does, so the two cannot deadlock", async () => {
+    const items = [await stocked(3, 1_000), await stocked(3, 1_000)];
+    const ready = async () => {
+      const payload = request(items[0]!, 1, { lines: items.map((itemId) => ({ lineKey: randomUUID(), itemId, quantity: 1 })) });
+      await api.ok(yaoundeTechnician.token, "submit-transfer-order", payload);
+      await api.ok(doualaAdmin.token, "approve-transfer-order", { transferId: payload.transferId }, { expectedVersion: 1 });
+      const lines = () => payload.lines.map(({ lineKey }) => ({ lineKey, movementId: randomUUID(), quantity: 1 }));
+      return {
+        dispatch: () =>
+          api.ok(doualaTechnician.token, "dispatch-transfer", {
+            transferId: payload.transferId,
+            economicDate: TODAY,
+            lines: lines(),
+          }),
+        confirm: () =>
+          api.ok(yaoundeTechnician.token, "confirm-transfer-arrival", {
+            transferId: payload.transferId,
+            economicDate: TODAY,
+            lines: lines(),
+            confirmationId: randomUUID(),
+            sourceEntryId: randomUUID(),
+            destinationEntryId: randomUUID(),
+          }),
+      };
+    };
+    const year = TODAY.slice(0, 4);
+    const numbers = ["STOCK_MOVEMENT", `ENTRY:${douala}:${year}`, `ENTRY:${yaounde}:${year}`];
+    const first = await ready();
+    await first.dispatch();
+    await first.confirm();
+    for (const held of items) {
+      const hold = (tx: Parameters<Parameters<typeof countersFreeWhileWaiting>[0]>[0]) =>
+        tx.select().from(stockBuckets).where(eq(stockBuckets.itemId, held)).for("update");
+      const transfer = await ready();
+      expect(await countersFreeWhileWaiting(hold, transfer.dispatch)).toEqual(expect.arrayContaining(numbers));
+      expect(await countersFreeWhileWaiting(hold, transfer.confirm)).toEqual(expect.arrayContaining(numbers));
+    }
+    for (const itemId of items) expect(await bucket(itemId, yaounde)).toEqual({ quantity: 3, value: 3_000 });
+  });
+
+  it("takes the two branches' entry numbers in one order, whichever way the goods go", async () => {
+    const west = await sent(1, 1_000);
+    const itemId = await stocked(0, 0);
+    await receive(itemId, 1, 1_000, director, "YDE");
+    const back = request(itemId, 1, { sourceBranchCode: "YDE", destinationBranchCode: "DLA" });
+    const east = { transferId: back.transferId, lineKey: back.lines[0]!.lineKey, itemId };
+    await api.ok(doualaTechnician.token, "submit-transfer-order", back);
+    await api.ok(yaoundeAdmin.token, "approve-transfer-order", { transferId: east.transferId }, { expectedVersion: 1 });
+    await api.ok(yaoundeTechnician.token, "dispatch-transfer", moved(east, 1));
+
+    const year = TODAY.slice(0, 4);
+    const [lower, higher] = [douala, yaounde].sort().map((branchId) => `ENTRY:${branchId}:${year}`);
+    for (const [transfer, counter] of [[west, yaoundeTechnician], [east, doualaTechnician]] as const) {
+      const payload = arrival(transfer, 1);
+      let outcome: unknown;
+      const free = await countersFreeWhileWaiting(
+        (tx) =>
+          tx
+            .select()
+            .from(numberCounters)
+            .where(and(eq(numberCounters.workspaceId, workspaceId), eq(numberCounters.scope, lower!)))
+            .for("update"),
+        async () => {
+          outcome = await api.ok(counter.token, "confirm-transfer-arrival", payload);
+        },
+      );
+      expect(free).toContain(higher);
+      expect(outcome).toMatchObject({ children: [{ id: payload.sourceEntryId }, { id: payload.destinationEntryId }] });
+    }
+  });
+
+  it("holds every unit either in a store or on the way, never in both, until it is lost", async () => {
+    const itemId = await stocked(10, 150_000);
+    const transfer = await approved(itemId, 6);
+    const company = async () => {
+      const levels = await api.get(director.token, `/v1/stock/levels?q=${itemId}`);
+      const { items: [held] } = levels.body as StockLevelListResponse;
+      const [line] = (await detail(director, transfer.transferId)).lines;
+      return { inStores: held?.quantity, valueInStores: held?.valueMinor, onTheWay: line?.inTransitQuantity };
+    };
+    expect(await company()).toEqual({ inStores: 10, valueInStores: 1_500_000, onTheWay: 0 });
+    await api.ok(doualaTechnician.token, "dispatch-transfer", moved(transfer, 6));
+    expect(await company()).toEqual({ inStores: 4, valueInStores: 600_000, onTheWay: 6 });
+    await api.ok(yaoundeTechnician.token, "confirm-transfer-arrival", arrival(transfer, 4));
+    expect(await company()).toEqual({ inStores: 8, valueInStores: 1_200_000, onTheWay: 2 });
+    await api.ok(doualaAdmin.token, "settle-transfer-discrepancy", settlement(transfer, "BACK_AT_SOURCE", 1));
+    expect(await company()).toEqual({ inStores: 9, valueInStores: 1_350_000, onTheWay: 1 });
+    await api.ok(doualaAdmin.token, "settle-transfer-discrepancy", settlement(transfer, "LOST", 1));
+    expect(await company()).toEqual({ inStores: 9, valueInStores: 1_350_000, onTheWay: 0 });
   });
 
   it("writes lost units off on the source branch, by somebody who handled neither end", async () => {

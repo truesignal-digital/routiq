@@ -93,7 +93,7 @@ export function StockScreen() {
     "movements",
     ...(showCounts ? (["counts"] as const) : []),
     ...(showOrders ? (["orders"] as const) : []),
-    ...(canReadTransfers(me?.role) ? (["transfers"] as const) : []),
+    ...(canReadTransfers(me?.role) && me?.oneBranch !== true ? (["transfers"] as const) : []),
   ];
   const tabs: ModulePageTab<StockTab>[] = keys.map((key) => ({
     key,

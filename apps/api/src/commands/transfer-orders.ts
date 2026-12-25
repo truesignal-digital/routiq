@@ -522,12 +522,21 @@ const dispatchTransferCommand: CommandDefinition<DispatchTransferPayload> = {
     const transfer = await requireTransfer(tx, ctx, payload.transferId);
     requireStage(transfer, ["APPROVED"], "IN_TRANSIT");
     const lineOf = await linesByKey(tx, ctx, transfer.id);
-    const loaded = inItemOrder(payload.lines.map((moved) => ({ ...moved, line: lineOf(moved.lineKey) })));
+    // Every bucket is locked here, in item order and before any number is
+    // drawn, as an issue or a delivery does, so a dispatch never holds a number
+    // that whoever holds one of these buckets waits for.
+    const loaded: (DispatchTransferPayload["lines"][number] & {
+      line: LineRow;
+      bucketRow: Awaited<ReturnType<typeof lockBucket>>;
+    })[] = [];
+    for (const moved of inItemOrder(payload.lines.map((moved) => ({ ...moved, line: lineOf(moved.lineKey) })))) {
+      const bucketRow = await lockBucket(tx, ctx, envelope.commandId, moved.line.itemId, transfer.sourceStoreId);
+      loaded.push({ ...moved, bucketRow });
+    }
 
     const warnings = new Set<CommandWarningCode>();
     const sent: { lineKey: string; quantity: number; excessQuantity: number; valueMinor: number }[] = [];
-    for (const { line, movementId, quantity: loadedQty } of loaded) {
-      const bucketRow = await lockBucket(tx, ctx, envelope.commandId, line.itemId, transfer.sourceStoreId);
+    for (const { line, movementId, quantity: loadedQty, bucketRow } of loaded) {
       const bucket = bucketOf(bucketRow);
       const quantity = Math.min(loadedQty, line.quantity, Math.max(0, Number(bucket.qtyOnHand)));
       const excessQuantity = loadedQty - quantity;
@@ -625,6 +634,12 @@ const confirmTransferArrivalCommand: CommandDefinition<ConfirmTransferArrivalPay
       }),
     );
 
+    // Before any number is drawn, as an issue or a delivery does, so an arrival
+    // never holds a number that whoever holds one of these buckets waits for.
+    for (const { line, quantity } of arrived) {
+      if (quantity > 0) await lockBucket(tx, ctx, envelope.commandId, line.itemId, transfer.destinationStoreId);
+    }
+
     const totalMinor = arrived.reduce((sum, { valueMinor }) => sum + valueMinor, 0n);
     const children: CommandOutcomeChild[] = [];
     let entries: { source: string; destination: string } | null = null;
@@ -641,13 +656,21 @@ const confirmTransferArrivalCommand: CommandDefinition<ConfirmTransferArrivalPay
           ],
         });
         for (const warning of entry.warnings) warnings.add(warning);
-        children.push({ entityType: "financial_entry", id: entry.entryId, status: "POSTED", warnings: entry.warnings });
-        return entry.entryId;
+        return entry;
       };
-      entries = {
-        source: await post(payload.sourceEntryId, transfer.sourceBranchId, -totalMinor),
-        destination: await post(payload.destinationEntryId, transfer.destinationBranchId, totalMinor),
-      };
+      const atSource = () => post(payload.sourceEntryId, transfer.sourceBranchId, -totalMinor);
+      const atDestination = () => post(payload.destinationEntryId, transfer.destinationBranchId, totalMinor);
+      // Each entry holds its branch's number, so the two branches are taken in
+      // one order whichever way the goods go: arrivals of two transfers in
+      // opposite directions would otherwise wait for each other.
+      const sourceFirst = transfer.sourceBranchId < transfer.destinationBranchId;
+      const first = await (sourceFirst ? atSource : atDestination)();
+      const second = await (sourceFirst ? atDestination : atSource)();
+      const [source, destination] = sourceFirst ? [first, second] : [second, first];
+      entries = { source: source.entryId, destination: destination.entryId };
+      for (const { entryId, warnings: raised } of [source, destination]) {
+        children.push({ entityType: "financial_entry", id: entryId, status: "POSTED", warnings: raised });
+      }
     }
 
     await tx.insert(transferConfirmations).values({

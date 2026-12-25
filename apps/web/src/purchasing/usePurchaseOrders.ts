@@ -65,7 +65,11 @@ export function purchaseOrderQueryOptions(workspaceSlug: string | undefined, ord
   });
 }
 
-export function usePurchaseOrder(orderId: string) {
+/** `allowed` false asks the server for nothing: the viewer may not open orders, or the module is off. */
+export function usePurchaseOrder(orderId: string, allowed: boolean) {
   const session = useActiveSession();
-  return useQuery(purchaseOrderQueryOptions(session?.workspaceSlug, orderId));
+  return useQuery({
+    ...purchaseOrderQueryOptions(session?.workspaceSlug, orderId),
+    enabled: allowed && session !== undefined,
+  });
 }

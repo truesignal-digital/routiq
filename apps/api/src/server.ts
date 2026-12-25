@@ -59,7 +59,7 @@ import { listCommands } from "./commands/dispatcher.js";
 import { commandPayloadHmacKey } from "./commands/payload-fingerprint.js";
 import { registerCommandRoutes } from "./commands/routes.js";
 import type { Db } from "./db/client.js";
-import { principals, workspaces } from "./db/schema.js";
+import { branches, principals, workspaces } from "./db/schema.js";
 import { enabledPresets } from "./templates/registry.js";
 import type { ObjectStorage } from "./storage/types.js";
 import { registerActivityReadRoutes } from "./reads/activities.js";
@@ -196,7 +196,7 @@ export function buildServer({
   if (storage) registerArtifactRoutes(app, db, storage, requireAuth);
   const readDeps = { db, requireAuth };
   defineRead(app, readDeps, { path: "/v1/me", module: "CORE", roles: ANY_ROLE, branchScope: "workspace" }, async ({ auth, read }) => {
-    const { modules, presets, principal, workspace, timezone } = await read(async (tx) => ({
+    const { modules, presets, principal, workspace, timezone, companyBranches } = await read(async (tx) => ({
       // The read gate's rule, so the menu and the per-command check agree on
       // modules that are off until the vendor turns them on.
       modules: await enabledModuleSet(tx, auth.workspaceId),
@@ -212,6 +212,11 @@ export function buildServer({
         .from(workspaces)
         .where(eq(workspaces.id, auth.workspaceId)),
       timezone: await workspaceTimezone(tx, auth.workspaceId),
+      companyBranches: await tx
+        .select({ id: branches.id })
+        .from(branches)
+        .where(eq(branches.workspaceId, auth.workspaceId))
+        .limit(2),
     }));
     const displayName = principal[0]?.displayName;
     const workspaceName = workspace[0]?.name;
@@ -228,6 +233,7 @@ export function buildServer({
       timezone,
       enabledModules: MODULE_CODES.filter((code) => modules.has(code)),
       enabledPresets: presets,
+      ...(companyBranches.length === 1 ? { oneBranch: true as const } : {}),
     } satisfies MeResponse;
   });
   defineRead(app, readDeps, { path: "/v1/commands", module: "CORE", roles: ANY_ROLE, branchScope: "workspace" }, async () => ({

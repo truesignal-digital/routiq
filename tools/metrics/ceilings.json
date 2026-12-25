@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 920018,
+    "ceiling": 920105,
     "raises": [
       {
         "date": "2026-10-06",
@@ -395,8 +395,8 @@
       {
         "date": "2026-12-25",
         "from": 889132,
-        "to": 920018,
-        "reason": "Purchase and transfer orders in Stock (#867): two lists, two order pages, their forms and history, and their fr/en strings, +30,886 B gzip, loaded only on Stock except for the strings. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
+        "to": 920105,
+        "reason": "Purchase and transfer orders in Stock (#867): two lists, two order pages, their forms and history, and their fr/en strings, +30,973 B gzip, loaded only on Stock except for the strings. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
       }
     ]
   },
@@ -508,7 +508,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 312844,
+    "ceiling": 312861,
     "raises": [
       {
         "date": "2026-10-06",
@@ -855,8 +855,8 @@
       {
         "date": "2026-12-25",
         "from": 303960,
-        "to": 312844,
-        "reason": "Purchase and transfer orders in Stock (#867): their fr/en strings and contracts load with the first screen, +8,884 B gzip, about 44 ms on a pilot phone at about 5 ms per kB. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
+        "to": 312861,
+        "reason": "Purchase and transfer orders in Stock (#867): their fr/en strings and contracts load with the first screen, +8,901 B gzip, about 44 ms on a pilot phone at about 5 ms per kB. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
       }
     ]
   }
