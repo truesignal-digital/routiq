@@ -17,6 +17,9 @@ marked **(recommended)**. They are built as written and can change.
   order between kinds, how a row becomes commands, how to recognise a record
   that is already there, and who may confirm. People and suppliers are core
   kinds. A kind whose module is off is not offered, and the screen says why.
+- **One place for every kind.** Import is a page under company settings, because
+  a company imports mostly when it starts. The vehicle, supplier and stock lists
+  link to it with their kind chosen. It has no line of its own in the sidebar.
 - **Every row goes through the normal commands**, one transaction each, with
   the same checks as the form. There is no bulk command and no direct insert.
 - **One import is one file and one kind.** Several sheets of the same kind

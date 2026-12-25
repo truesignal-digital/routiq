@@ -27,6 +27,10 @@ notifications share it, #918.)
   does not delay an email.
 - **A failure is tried again later, then stops and stays visible** with an error
   code. A step that made progress resets the count.
+- **Not every stop is a failure.** A handler can also answer "again at this
+  time", which does not count as a try: a daily email limit is used up until
+  tomorrow. Or "finished, nothing to do": the notice was already read, or email
+  is off on this server.
 - **Business writes still go through commands.** Only the job rows themselves are
   written directly, by one file ([ADR-0006](0006-writes-outside-the-command-pipeline.md)).
 
@@ -47,7 +51,8 @@ notifications share it, #918.)
 | `created_at`, `row_version` | |
 
 A daily scan is an ordinary job. The runner adds one per company and day, and
-`once_key` keeps it to one when two processes try.
+`once_key` keeps it to one when two processes try. The day is the company's own
+local day, from its time zone, not the server's.
 
 ## Built, and still to build
 
