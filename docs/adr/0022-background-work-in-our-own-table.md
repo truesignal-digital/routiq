@@ -5,7 +5,7 @@ hold up the command that caused it. Both need work that runs outside a request
 and survives a restart. `ARCHITECTURE.md` named pg-boss for this and nothing was
 built. We use one small table in our own Postgres, `background_jobs`, and a
 runner inside the API process. (Technical decision 2026-12-25; imports and
-notifications share it.)
+notifications share it, #918.)
 
 ## Decision
 
