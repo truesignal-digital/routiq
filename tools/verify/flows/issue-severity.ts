@@ -35,7 +35,7 @@ async function openVehicle(ctx: DriveContext): Promise<string> {
 async function openTab(ctx: DriveContext, fr: string, en: string, suffix: string): Promise<void> {
   const { page, t, quiet } = ctx;
   await page
-    .getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") })
+    .getByRole("navigation", { name: t("Sections du camion", "Truck sections") })
     .getByRole("tab", { name: new RegExp(`^${t(fr, en)}`) })
     .click();
   await page.waitForURL((url) => url.pathname.endsWith(suffix));
@@ -71,7 +71,7 @@ async function asDriver(ctx: DriveContext): Promise<void> {
   await settle(ctx);
   await shot("report-can-drive", {
     caption: "The driver reports a brake problem and answers that the truck can drive",
-    highlight: dialog.getByRole("group", { name: t("Le camion peut-il rouler sans danger ?", "Can the truck drive safely?") }),
+    highlight: dialog.getByRole("group", { name: t("Le camion peut-il rouler ?", "Can the truck be driven?") }),
   });
   await reportProblem(ctx, dialog, { what: DESCRIPTION, canDrive: true });
 
