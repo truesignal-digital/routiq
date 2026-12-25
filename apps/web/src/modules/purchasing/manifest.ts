@@ -1,0 +1,21 @@
+import type { WebModuleManifest } from "../manifest.js";
+
+/**
+ * Purchasing: purchase orders a second person approves (ADR-0017; contract:
+ * `MODULE_MANIFESTS` in `@routiq/contracts`). It adds the Purchase orders tab
+ * to the Stock page.
+ */
+export const purchasingManifest: WebModuleManifest = {
+  code: "PURCHASING",
+  // Its tab sits on the Stock page; its orders name items and suppliers.
+  uses: ["INVENTORY"],
+  navRows: [],
+  navCounts: [],
+  homeCards: [],
+  vehicleTabs: [],
+  vehicleActions: [],
+  recordPanels: [],
+  historyKinds: [],
+  fields: [],
+  pageTabs: ["stock.orders"],
+};

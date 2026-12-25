@@ -5,9 +5,18 @@ import { cancellationReasonCode } from "./reverse-entry.js";
 /**
  * The kinds of `stock_movements` row (docs/specs/stock.md). Receipts, returns
  * and found stock are positive; issues, receipt reversals and shrinkage are
- * negative. A store's balance is the sum of its movements.
+ * negative. A transfer leaves one store as TRANSFER_OUT and enters the other
+ * as TRANSFER_IN. A store's balance is the sum of its movements.
  */
-export const STOCK_MOVEMENT_KINDS = ["RECEIPT", "RECEIPT_REVERSAL", "ISSUE", "RETURN", "ADJUSTMENT"] as const;
+export const STOCK_MOVEMENT_KINDS = [
+  "RECEIPT",
+  "RECEIPT_REVERSAL",
+  "ISSUE",
+  "RETURN",
+  "ADJUSTMENT",
+  "TRANSFER_OUT",
+  "TRANSFER_IN",
+] as const;
 export type StockMovementKind = (typeof STOCK_MOVEMENT_KINDS)[number];
 
 /** `NEGATIVE_BALANCE`: the movement took the store's balance below zero. */

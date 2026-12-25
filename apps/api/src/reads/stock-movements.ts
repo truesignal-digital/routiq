@@ -22,8 +22,13 @@ import {
   assets,
   financialEntries,
   inventoryItems,
+  purchaseOrders,
+  purchaseReceiptLines,
+  purchaseReceipts,
   stockLocations,
   stockMovements,
+  transferOrderLines,
+  transferOrders,
   workOrders,
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
@@ -71,6 +76,31 @@ const returnedQuantitySql = sql<number | null>`case when ${stockMovements.kind} 
     and r.kind = 'RETURN'
 ) end`;
 
+/** On goods that came with a delivery: the purchase order that counts them. */
+const purchaseOrderSql = sql<{ id: string; orderNumber: number } | null>`(
+  select json_build_object('id', ${purchaseOrders.id}, 'orderNumber', ${purchaseOrders.orderNumber})
+  from ${purchaseReceiptLines}
+  join ${purchaseReceipts}
+    on ${purchaseReceipts.workspaceId} = ${purchaseReceiptLines.workspaceId}
+    and ${purchaseReceipts.id} = ${purchaseReceiptLines.receiptId}
+  join ${purchaseOrders}
+    on ${purchaseOrders.workspaceId} = ${purchaseReceipts.workspaceId}
+    and ${purchaseOrders.id} = ${purchaseReceipts.orderId}
+  where ${purchaseReceiptLines.workspaceId} = ${stockMovements.workspaceId}
+    and ${purchaseReceiptLines.id} = ${stockMovements.purchaseReceiptLineId}
+)`;
+
+/** On units that left for another store or came from one: the transfer that asked for it. */
+const transferOrderSql = sql<{ id: string; transferNumber: number } | null>`(
+  select json_build_object('id', ${transferOrders.id}, 'transferNumber', ${transferOrders.transferNumber})
+  from ${transferOrderLines}
+  join ${transferOrders}
+    on ${transferOrders.workspaceId} = ${transferOrderLines.workspaceId}
+    and ${transferOrders.id} = ${transferOrderLines.transferId}
+  where ${transferOrderLines.workspaceId} = ${stockMovements.workspaceId}
+    and ${transferOrderLines.id} = ${stockMovements.transferOrderLineId}
+)`;
+
 const movementColumns = {
   id: stockMovements.id,
   movementNumber: stockMovements.movementNumber,
@@ -95,6 +125,8 @@ const movementColumns = {
   createdAt: stockMovements.createdAt,
   reversedByMovementId: reversals.id,
   returnedQuantity: returnedQuantitySql,
+  purchaseOrder: purchaseOrderSql,
+  transferOrder: transferOrderSql,
   assetId: assets.id,
   assetCode: assets.assetCode,
   registrationNumber: assets.registrationNumber,
@@ -176,6 +208,8 @@ function toListItem(row: MovementRow, showValue: boolean) {
     workOrder:
       row.workOrderId === null || row.workOrderNumber === null ? null : { id: row.workOrderId, number: row.workOrderNumber },
     returnedQuantity: row.returnedQuantity,
+    purchaseOrder: row.purchaseOrder,
+    transferOrder: row.transferOrder,
   };
 }
 

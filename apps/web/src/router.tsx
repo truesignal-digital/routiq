@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { StockMovementKind } from "@routiq/contracts";
+import type { StockMovementKind, TransferOrderStatus } from "@routiq/contracts";
 import {
   createRootRouteWithContext,
   createRoute,
@@ -15,6 +15,7 @@ import {
   ASSET_AVAILABILITY_FILTERS,
   financialEntryFilters,
   issueStatus,
+  PURCHASE_ORDER_STATUSES,
   VEHICLE_HISTORY_KINDS,
   workOrderStatus,
 } from "@routiq/contracts";
@@ -74,6 +75,10 @@ const ActivitiesScreen = lazyScreen(() => import("./activities/TripsPage.js"), "
 const PlanningTab = lazyScreen(() => import("./scheduling/PlanningTab.js"), "PlanningTab");
 const MaintenanceScreen = lazyScreen(() => import("./screens/MaintenanceScreen.js"), "MaintenanceScreen");
 const StockScreen = lazyScreen(() => import("./screens/StockScreen.js"), "StockScreen");
+const OrdersTab = lazyScreen(() => import("./purchasing/OrdersTab.js"), "OrdersTab");
+const PurchaseOrderDetailScreen = lazyScreen(() => import("./screens/PurchaseOrderDetailScreen.js"), "PurchaseOrderDetailScreen");
+const TransfersTab = lazyScreen(() => import("./stock/TransfersTab.js"), "TransfersTab");
+const TransferOrderDetailScreen = lazyScreen(() => import("./screens/TransferOrderDetailScreen.js"), "TransferOrderDetailScreen");
 const ActivityDetailScreen = lazyScreen(() => import("./screens/ActivityDetailScreen.js"), "ActivityDetailScreen");
 const ActivitySheetScreen = lazyScreen(() => import("./screens/ActivitySheetScreen.js"), "ActivitySheetScreen");
 const FinanceEntryDetailScreen = lazyScreen(() => import("./screens/FinanceEntryDetailScreen.js"), "FinanceEntryDetailScreen");
@@ -160,6 +165,7 @@ const LOADERS = {
   finance: () => import("./routes/finance.loader.js"),
   maintenance: () => import("./routes/maintenance.loader.js"),
   stock: () => import("./routes/stock.loader.js"),
+  purchasing: () => import("./routes/purchasing.loader.js"),
   suppliers: () => import("./routes/suppliers.loader.js"),
 };
 
@@ -676,12 +682,59 @@ const stockMovementsRoute = createRoute({
   // receipt schemas, which would join the first load.
   validateSearch: z.object({
     kind: z
-      .enum(["RECEIPT", "RECEIPT_REVERSAL", "ISSUE", "RETURN", "ADJUSTMENT"] as const satisfies readonly StockMovementKind[])
+      .enum(["RECEIPT", "RECEIPT_REVERSAL", "ISSUE", "RETURN", "ADJUSTMENT", "TRANSFER_OUT", "TRANSFER_IN"] as const satisfies readonly StockMovementKind[])
       .optional()
       .catch(undefined),
   }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockMovements(args))),
+});
+
+// The Purchasing module's tab on the Stock page (`PAGE_TABS`).
+const stockOrdersRoute = createRoute({
+  getParentRoute: () => stockRoute,
+  path: "orders",
+  validateSearch: z.object({ status: z.enum(PURCHASE_ORDER_STATUSES).optional().catch(undefined) }),
+  loaderDeps: ({ search }) => search,
+  loader: (args) => startReads(args, () => LOADERS.purchasing().then((load) => load.purchaseOrders(args))),
+  component: OrdersTab,
+  pendingComponent: TabSkeleton,
+  errorComponent: SectionError,
+});
+
+const purchaseOrderDetailRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/stock/orders/$orderId",
+  // `tab` is the record page's open tab; Lines has none.
+  validateSearch: z.object({ tab: z.enum(["deliveries", "history"]).optional().catch(undefined) }),
+  loader: (args) => startReads(args, () => LOADERS.purchasing().then((load) => load.purchaseOrder(args))),
+  pendingComponent: RecordSkeleton,
+  component: PurchaseOrderDetailScreen,
+});
+
+const stockTransfersRoute = createRoute({
+  getParentRoute: () => stockRoute,
+  path: "transfers",
+  validateSearch: z.object({
+    status: z
+      .enum(["WAITING_APPROVAL", "APPROVED", "IN_TRANSIT", "COMPLETE", "REJECTED", "CANCELLED"] as const satisfies readonly TransferOrderStatus[])
+      .optional()
+      .catch(undefined),
+  }),
+  loaderDeps: ({ search }) => search,
+  loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.transferOrders(args))),
+  component: TransfersTab,
+  pendingComponent: TabSkeleton,
+  errorComponent: SectionError,
+});
+
+const transferOrderDetailRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/stock/transfers/$transferId",
+  validateSearch: z.object({ tab: z.enum(["history"]).optional().catch(undefined) }),
+  loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.transferOrder(args))),
+  pendingComponent: RecordSkeleton,
+  component: TransferOrderDetailScreen,
 });
 
 const financeEntryDetailRoute = createRoute({
@@ -798,7 +851,7 @@ const routeTree = rootRoute.addChildren([
     activityRecordRoute,
     activityDetailRoute,
     maintenanceRoute.addChildren([maintenanceOverviewRoute, maintenanceProblemsRoute, maintenanceWorkOrdersRoute]),
-    stockRoute.addChildren([stockOverviewRoute, stockPartsRoute, stockMovementsRoute, stockCountsRoute]),
+    stockRoute.addChildren([stockOverviewRoute, stockPartsRoute, stockMovementsRoute, stockCountsRoute, stockOrdersRoute, stockTransfersRoute]),
     financeRoute.addChildren([
       financeOverviewRoute,
       financeRecordRoute,
@@ -807,6 +860,8 @@ const routeTree = rootRoute.addChildren([
       financeSuppliersRoute,
     ]),
     financeEntryDetailRoute,
+    purchaseOrderDetailRoute,
+    transferOrderDetailRoute,
     financeApprovalsRoute,
     financePeriodsRoute,
     moreRoute,
@@ -877,8 +932,12 @@ export const SCREENS_BY_USE = [
   FinanceEntriesScreen,
   MaintenanceScreen,
   StockScreen,
+  OrdersTab,
+  TransfersTab,
   ActivityDetailScreen,
   FinanceEntryDetailScreen,
+  PurchaseOrderDetailScreen,
+  TransferOrderDetailScreen,
   MaintenanceTab,
   MoneyTab,
   TripsTab,

@@ -1,5 +1,7 @@
 # Stock base: spec and slices
 
+For the complete workflow, see [Stock management in ROUTIQ](stock-management.md). It distinguishes this base from the agreed purchasing rules and proposed transfer process.
+
 Spec for issue #32 (map #27, roadmap #36, scope ADR-0014). It gathers every decision already taken on #27, #29, #30 and the owner's decisions of 2026-10-08 and 2026-12-13, and settles what they left to the spec: the module, the tables, the command names, how money moves, which roles read value, and which slices make the go-live Stock base. Nothing decided earlier is reopened. The points below marked **Proposed (owner to confirm)** are built as written unless the owner says otherwise. Proposed 4 (opening stock) was decided by the owner on 2026-12-15 (below).
 
 ## What the go-live Stock base is

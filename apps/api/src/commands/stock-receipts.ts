@@ -18,6 +18,8 @@ import { and, eq } from "drizzle-orm";
 import {
   financialEntries,
   inventoryItems,
+  purchaseReceiptLines,
+  purchaseReceipts,
   stockBuckets,
   stockLocations,
   stockMovements,
@@ -147,6 +149,8 @@ export function movementState(row: MovementRow): Record<string, unknown> {
     financialEntryId: row.financialEntryId,
     partyId: row.partyId,
     supplierName: row.supplierName,
+    purchaseReceiptLineId: row.purchaseReceiptLineId,
+    transferOrderLineId: row.transferOrderLineId,
     warrantyStartDate: row.warrantyStartDate,
     warrantyEndDate: row.warrantyEndDate,
     warrantyKmLimit: row.warrantyKmLimit,
@@ -351,6 +355,27 @@ const reverseStockReceiptCommand: CommandDefinition<ReverseStockReceiptPayload> 
     const receipt = found.movement;
     if (receipt.kind !== "RECEIPT") {
       throw new CommandError(409, "INVALID_STATE_TRANSITION", { kind: receipt.kind, to: "RECEIPT_REVERSAL" });
+    }
+    // Its entry is the whole delivery's, and the order counts these goods.
+    if (receipt.purchaseReceiptLineId !== null) {
+      const [delivery] = await tx
+        .select({ orderId: purchaseReceipts.orderId })
+        .from(purchaseReceiptLines)
+        .innerJoin(
+          purchaseReceipts,
+          and(
+            eq(purchaseReceipts.workspaceId, purchaseReceiptLines.workspaceId),
+            eq(purchaseReceipts.id, purchaseReceiptLines.receiptId),
+          ),
+        )
+        .where(
+          and(
+            eq(purchaseReceiptLines.workspaceId, ctx.workspaceId),
+            eq(purchaseReceiptLines.id, receipt.purchaseReceiptLineId),
+          ),
+        )
+        .limit(1);
+      throw new CommandError(409, "STOCK_RECEIPT_FROM_ORDER", { orderId: delivery?.orderId });
     }
 
     // The bucket lock serialises every movement of this part in this store,

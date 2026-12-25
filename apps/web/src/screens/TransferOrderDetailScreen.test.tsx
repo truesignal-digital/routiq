@@ -1,0 +1,110 @@
+// @vitest-environment jsdom
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { TransferOrderDetail } from "@routiq/contracts";
+import { MeCtx, type MeContext } from "../auth/me.js";
+import { sessionStore } from "../auth/store.js";
+import { i18n } from "../i18n/index.js";
+import { transferInTransit, transferOrder } from "../test/transfer-order.js";
+import { TransferOrderDetailScreen } from "./TransferOrderDetailScreen.js";
+
+const search = vi.hoisted(() => ({ tab: undefined as string | undefined }));
+vi.mock("@tanstack/react-router", async (original) => ({
+  ...(await original<object>()),
+  Link: ({ children }: { children?: ReactNode }) => <a href="/">{children}</a>,
+  useNavigate: () => vi.fn(),
+  useParams: () => ({ transferId: "55555555-5555-4555-8555-555555555555" }),
+  useSearch: ({ select }: { select: (value: typeof search) => unknown }) => select(search),
+}));
+
+vi.mock("../shell/record-crumb.js", () => ({ useRecordCrumb: () => undefined }));
+
+const identity = { username: "transfer-test", workspaceSlug: "transfer-test" };
+const viewer: MeContext = {
+  workspaceId: "11111111-1111-4111-8111-111111111119",
+  principalId: "someone-else",
+  principalType: "HUMAN",
+  membershipId: "33333333-3333-4333-8333-333333333333",
+  role: "ADMIN",
+  branchScope: "ALL",
+  enabledModules: ["CORE", "INVENTORY"],
+  enabledPresets: ["TRUCKING"],
+  timezone: "Africa/Douala",
+  displayName: "Paul Mbarga",
+  workspaceName: "Sotrafret",
+};
+
+function show(transfer: TransferOrderDetail, me: Partial<MeContext> = {}) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string) =>
+      String(input).startsWith("/v1/transfer-orders/")
+        ? new Response(JSON.stringify(transfer), { status: 200 })
+        : new Response("{}", { status: 503 }),
+    ),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MeCtx.Provider value={{ ...viewer, ...me }}>
+        <TransferOrderDetailScreen />
+      </MeCtx.Provider>
+    </QueryClientProvider>,
+  );
+}
+const button = (name: string) => screen.queryByRole("button", { name });
+
+describe("TransferOrderDetailScreen", () => {
+  beforeAll(() => i18n.changeLanguage("en"));
+  afterAll(() => i18n.changeLanguage("fr-CM"));
+  beforeEach(() => sessionStore.save({ ...identity, token: "token", expiresAt: "2099-01-01T00:00:00Z" }));
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    sessionStore.logout(identity);
+    search.tab = undefined;
+  });
+
+  it("asks a source manager to approve or reject", async () => {
+    show(transferOrder());
+    expect(await screen.findByText("Waiting for your approval.")).toBeTruthy();
+    expect(button("Approve")).toBeTruthy();
+    expect(button("Reject")).toBeTruthy();
+    expect(button("Dispatch")).toBeNull();
+  });
+
+  it("tells the requester that someone else decides", async () => {
+    show(transferOrder(), { principalId: transferOrder().requester.principalId! });
+    expect(await screen.findByText(/You asked for this transfer/)).toBeTruthy();
+    expect(button("Approve")).toBeNull();
+    expect(button("Cancel transfer")).toBeTruthy();
+  });
+
+  it("tells the dispatcher that someone else confirms", async () => {
+    const transfer = transferInTransit();
+    show(transfer, { principalId: transfer.dispatch!.by.principalId! });
+    expect(await screen.findByText(/Someone else confirms the arrival in Yaoundé/)).toBeTruthy();
+    expect(button("Confirm arrival")).toBeNull();
+    expect(button("Settle missing units")).toBeNull();
+  });
+
+  it("offers the destination the arrival, and nothing of the source branch", async () => {
+    const transfer = transferInTransit();
+    show(transfer, { role: "TECHNICIAN", branchScope: [transfer.destination.branch.id] });
+    expect(await screen.findByText("7 units in transit to Yaoundé.")).toBeTruthy();
+    expect(button("Confirm arrival")).toBeTruthy();
+    expect(button("Settle missing units")).toBeNull();
+  });
+
+  it("lists what happened, newest first", async () => {
+    search.tab = "history";
+    show(transferInTransit());
+    await screen.findByText("Dispatched by Awa Ngono");
+    const lines = [...document.querySelectorAll("[data-slot=transfer-history] > li")].map((line) => line.textContent);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain("Dispatched by Awa Ngono");
+    expect(lines[0]).toContain("Filtre à huile: 10");
+    expect(lines[1]).toContain("Requested by Hervé Nkoulou");
+  });
+});

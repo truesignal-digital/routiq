@@ -161,6 +161,37 @@ export const COMMAND_ERROR_CODES = [
    * `systemQuantity`, `onHandQuantity` and `versionRecorded`.
    */
   "STOCK_COUNT_STALE",
+  /**
+   * A Technician cancelling a purchase order somebody else asked for: the
+   * person who asked, an Administrator or the Director cancels it.
+   */
+  "PURCHASE_ORDER_NOT_REQUESTER",
+  /**
+   * `self-approve-purchase-order` on a revision another person submitted: it
+   * has a second person, so it goes through `approve-purchase-order`.
+   */
+  "PURCHASE_ORDER_NOT_SUBMITTER",
+  /**
+   * A corrected purchase order naming another branch than the order's: the
+   * store it is delivered to does not change. `metadata.branchCode` says which.
+   */
+  "PURCHASE_ORDER_BRANCH_FIXED",
+  /** Cancelling a purchase order whose goods are already in the store. */
+  "PURCHASE_ORDER_ALREADY_RECEIVED",
+  /**
+   * `reverse-stock-receipt` on goods received against a purchase order: the
+   * order counts them, and their entry in Money is the whole delivery's.
+   * `metadata.orderId` names the order.
+   */
+  "STOCK_RECEIPT_FROM_ORDER",
+  /** Cancelling a transfer: only whoever asked for it, or a manager of the source branch. */
+  "TRANSFER_NOT_REQUESTER",
+  /** Settling a transfer's missing units takes somebody who neither dispatched nor confirmed it. */
+  "TRANSFER_SETTLER_TOOK_PART",
+  /** More units to settle than the line still has in transit. `metadata.inTransit` says how many. */
+  "TRANSFER_SETTLEMENT_OVER_TRANSIT",
+  /** Dispatching a transfer of which the source store holds nothing. */
+  "TRANSFER_NOTHING_TO_DISPATCH",
   /** A username already exists in this workspace (`credentials_ws_username_uq`). */
   "USERNAME_TAKEN",
   /** Demoting or deactivating the workspace's only remaining active DIRECTOR. */
@@ -381,6 +412,23 @@ export const COMMAND_WARNING_CODES = [
    * NEGATIVE_BALANCE flag until a receipt or a count brings the balance back.
    */
   "STOCK_NEGATIVE_BALANCE",
+  /**
+   * A delivery held more than the purchase order still expects, or its order
+   * was cancelled. The receipt is kept; the excess is on it as not accepted
+   * and is not in the store.
+   */
+  "PURCHASE_RECEIPT_OVER_ORDER",
+  /**
+   * More was loaded than the transfer was approved for or than the books say
+   * the source store holds. The excess is kept on the dispatch and moved no
+   * stock: count the source store.
+   */
+  "TRANSFER_DISPATCH_OVER_STOCK",
+  /**
+   * More arrived than was still in transit. The excess is kept on the
+   * confirmation and moved no stock: count the destination store.
+   */
+  "TRANSFER_ARRIVAL_OVER_DISPATCH",
 ] as const;
 
 export type CommandWarningCode = (typeof COMMAND_WARNING_CODES)[number];

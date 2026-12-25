@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_STOCK_BUCKET,
   adjustStock,
+  carriedShare,
   displayedAverageUnitCost,
   issueStock,
   receiveStock,
@@ -339,5 +340,30 @@ describe("displayedAverageUnitCost", () => {
 
   it("has none for a balance below zero either", () => {
     expect(displayedAverageUnitCost(-2n, -10_000n)).toBeNull();
+  });
+});
+
+describe("carriedShare", () => {
+  it("gives the last units the remainder, so the parts sum to the carried value", () => {
+    const carried = { qty: 3n, valueMinor: 100n };
+    const parts = [0n, 1n, 2n].map((accountedQty) => carriedShare({ ...carried, accountedQty }, 1n));
+    expect(parts).toEqual([33n, 34n, 33n]);
+    expect(carriedShare({ ...carried, accountedQty: 0n }, 3n)).toBe(100n);
+  });
+
+  it("refuses more than is in transit, and nothing at all", () => {
+    expect(() => carriedShare({ qty: 3n, valueMinor: 100n, accountedQty: 2n }, 2n)).toThrow("only 1 are in transit");
+    expect(() => carriedShare({ qty: 3n, valueMinor: 100n, accountedQty: 0n }, 0n)).toThrow(
+      new RangeError("moved quantity must be a positive whole number, got 0"),
+    );
+  });
+
+  it("refuses units that never left, and a negative number already accounted for", () => {
+    expect(() => carriedShare({ qty: 0n, valueMinor: 100n, accountedQty: 0n }, 1n)).toThrow(
+      new RangeError("carried quantity must be a positive whole number, got 0"),
+    );
+    expect(() => carriedShare({ qty: 3n, valueMinor: 100n, accountedQty: -1n }, 1n)).toThrow(
+      new RangeError("accounted quantity must not be negative, got -1"),
+    );
   });
 });

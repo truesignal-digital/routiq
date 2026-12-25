@@ -219,6 +219,13 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "count-stock",
       "approve-stock-count",
       "reject-stock-count",
+      "submit-transfer-order",
+      "approve-transfer-order",
+      "reject-transfer-order",
+      "cancel-transfer-order",
+      "dispatch-transfer",
+      "confirm-transfer-arrival",
+      "settle-transfer-discrepancy",
     ],
     reads: [
       "/v1/inventory-items",
@@ -230,10 +237,31 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "/v1/stock/summary",
       "/v1/stock/levels",
       "/v1/stock/movements",
+      "/v1/transfer-orders",
+      "/v1/transfer-orders/:transferId",
     ],
     // The counter and drivers have no Stock work (docs/specs/stock.md, Proposed 2).
     roles: ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN"],
     whenOff: /* @__PURE__ */ offState("No Stock page and no part picker; parts and their history are kept."),
+  },
+  {
+    code: "PURCHASING",
+    // An order's parts enter a store, and what they cost goes to Money.
+    requires: ["INVENTORY", "FINANCE"],
+    // Off everywhere until its supplier payments work: the vendor turns it on (ADR-0017).
+    presetDefaults: /* @__PURE__ */ everyPreset(false),
+    commands: [
+      "submit-purchase-order",
+      "approve-purchase-order",
+      "reject-purchase-order",
+      "self-approve-purchase-order",
+      "cancel-purchase-order",
+      "receive-purchase-order",
+    ],
+    reads: ["/v1/purchase-orders", "/v1/purchase-orders/:orderId"],
+    // Finance joins with supplier invoices; the counter with payments.
+    roles: ["DIRECTOR", "ADMIN", "TECHNICIAN"],
+    whenOff: /* @__PURE__ */ offState("No purchase orders on the Stock page; parts are still received without an order."),
   },
 ];
 

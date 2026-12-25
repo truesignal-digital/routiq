@@ -132,7 +132,8 @@
           "ACTIVITIES",
           "MAINTENANCE",
           "SCHEDULING",
-          "INVENTORY"
+          "INVENTORY",
+          "PURCHASING"
         ]
       }
     },

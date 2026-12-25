@@ -226,7 +226,16 @@
     "STOCK_COUNT_REASON_REQUIRED": "The count differs from the system: say why.",
     "STOCK_COUNT_ADMIN_DECIDES": "Direction decides only a count an Administrator made. Ask an Administrator.",
     "STOCK_COUNT_STALE": "Stock moved or could not be verified. Reject this count and count again.",
-    "PARTY_NAME_TAKEN": "A supplier with this name already exists. Pick it from the list, or give this one a name that tells them apart."
+    "PARTY_NAME_TAKEN": "A supplier with this name already exists. Pick it from the list, or give this one a name that tells them apart.",
+    "PURCHASE_ORDER_NOT_REQUESTER": "Only the person who asked for this order, an Administrator or the Director can cancel it.",
+    "PURCHASE_ORDER_NOT_SUBMITTER": "You can approve yourself only an order you sent. Use Approve for this one.",
+    "PURCHASE_ORDER_BRANCH_FIXED": "The branch of an order cannot change. Cancel this order and make a new one.",
+    "PURCHASE_ORDER_ALREADY_RECEIVED": "Items from this order are already in the store, so it can no longer be cancelled.",
+    "STOCK_RECEIPT_FROM_ORDER": "This receipt belongs to a purchase order, so it cannot be cancelled here.",
+    "TRANSFER_NOT_REQUESTER": "Only the person who asked for this transfer, or an Administrator or the Director of the sending branch, can cancel it.",
+    "TRANSFER_SETTLER_TOOK_PART": "You dispatched this transfer or confirmed its arrival. Someone else at the sending branch must settle what is missing.",
+    "TRANSFER_SETTLEMENT_OVER_TRANSIT": "Fewer units than that are still in transit. Refresh the page and check the quantity.",
+    "TRANSFER_NOTHING_TO_DISPATCH": "The sending store holds none of these items. Count the store before you dispatch."
   },
   "assets": {
     "notify": {
@@ -1055,7 +1064,9 @@
     "recordNumber": {
       "workOrder": "WO-{number}",
       "issue": "PRB-{number}",
-      "pending": "number pending"
+      "pending": "number pending",
+      "purchaseOrder": "PO-{number}",
+      "transferOrder": "TO-{number}"
     }
   },
   "dataTable": {
@@ -1105,7 +1116,10 @@
     "VEHICLE_GROUNDED": "This vehicle is grounded right now. It must be released to service before it leaves.",
     "TRIP_STARTED_OFF_PLAN": "Started with a vehicle or driver other than the one planned.",
     "TRIP_STARTED_AFTER_CANCELLATION": "This activity had been cancelled, but it was started offline. It is running again.",
-    "STOCK_NEGATIVE_BALANCE": "The store had fewer than that, so its balance is below zero. Count the shelf and receive what is missing."
+    "STOCK_NEGATIVE_BALANCE": "The store had fewer than that, so its balance is below zero. Count the shelf and receive what is missing.",
+    "PURCHASE_RECEIPT_OVER_ORDER": "More came than the order still expected. The extra was not added to the store.",
+    "TRANSFER_DISPATCH_OVER_STOCK": "You loaded more than was approved or more than the store held on record. The extra is noted, but it did not leave the stock. Count the store.",
+    "TRANSFER_ARRIVAL_OVER_DISPATCH": "More arrived than was in transit. The extra is noted, but it did not enter the stock. Count the store."
   },
   "activities": {
     "title": "Activities",
@@ -1846,7 +1860,9 @@
         "parts": "Items",
         "counts": "Counts",
         "overview": "Overview",
-        "movements": "Movements"
+        "movements": "Movements",
+        "orders": "Purchase orders",
+        "transfers": "Transfer orders"
       }
     },
     "parts": {
@@ -1916,7 +1932,19 @@
         "countMatched": "Count saved: it matches the system.",
         "countApproved": "Count approved: the store is adjusted",
         "countRejected": "Count rejected",
-        "openingRecorded": "Opening stock recorded"
+        "openingRecorded": "Opening stock recorded",
+        "orderSubmitted": "Purchase order sent. It waits for approval.",
+        "orderApproved": "Purchase order approved",
+        "orderRejected": "Purchase order rejected",
+        "orderCancelled": "Purchase order cancelled",
+        "orderReceived": "Delivery received",
+        "transferSubmitted": "Transfer order sent. It is waiting for approval.",
+        "transferApproved": "Transfer order approved",
+        "transferRejected": "Transfer order rejected",
+        "transferCancelled": "Transfer order cancelled",
+        "transferDispatched": "Transfer dispatched",
+        "transferArrived": "Arrival confirmed",
+        "transferSettled": "Missing units settled"
       },
       "warnings": {
         "EVIDENCE_MISSING": "No invoice photo attached."
@@ -1977,6 +2005,7 @@
       "entry": "Invoice in Money",
       "warranty": "Warranty",
       "kmLimit": "{km, number} km",
+      "order": "Purchase order",
       "quantityWithUnit": "{quantity} {unit}",
       "openReversal": "See the cancellation",
       "openReceipt": "See the cancelled receipt"
@@ -2158,7 +2187,9 @@
         "RECEIPT_REVERSAL": "Receipt cancelled",
         "ISSUE": "Taken out",
         "RETURN": "Return",
-        "ADJUSTMENT": "Adjustment"
+        "ADJUSTMENT": "Adjustment",
+        "TRANSFER_OUT": "Transfer sent",
+        "TRANSFER_IN": "Transfer received"
       },
       "filters": {
         "part": "Item",
@@ -2167,12 +2198,281 @@
         "RECEIPT": "Receipts",
         "RECEIPT_REVERSAL": "Cancelled receipts",
         "ISSUE": "Taken out",
-        "RETURN": "Returns"
+        "RETURN": "Returns",
+        "TRANSFER_OUT": "Transfers sent",
+        "TRANSFER_IN": "Transfers received"
       },
       "vehicleWorkOrder": "{vehicle} · {workOrder}",
       "loading": "Loading movements…",
       "loadFailed": "Could not load the movements.",
       "empty": "No movements yet."
+    },
+    "orders": {
+      "loading": "Loading purchase orders…",
+      "loadFailed": "Could not load the purchase orders.",
+      "empty": "No purchase order here yet.",
+      "notFound": "This purchase order does not exist, or it belongs to a branch you do not work in.",
+      "filters": {
+        "show": "Show",
+        "ALL": "All",
+        "WAITING_APPROVAL": "Waiting for approval",
+        "APPROVED": "Ordered",
+        "REJECTED": "Rejected",
+        "CANCELLED": "Cancelled"
+      },
+      "status": {
+        "WAITING_APPROVAL": "Waiting for approval",
+        "APPROVED": "Ordered",
+        "REJECTED": "Rejected",
+        "CANCELLED": "Cancelled"
+      },
+      "columns": {
+        "number": "Order",
+        "supplier": "Supplier",
+        "store": "Deliver to",
+        "total": "Total",
+        "requester": "Requested by",
+        "status": "Status"
+      },
+      "requestedLine": "{name}, {date}",
+      "storeLine": "{store}, {branch}",
+      "form": {
+        "description": "A second person approves the order before anything is bought. Nothing enters the store until the items arrive.",
+        "correctTitle": "Correct {number}",
+        "correctDescription": "This sends a new revision for approval. The rejected one stays in the history.",
+        "who": "From whom, to where",
+        "supplier": "Supplier",
+        "branch": "Deliver to",
+        "lines": "Lines",
+        "line": "Line {position}",
+        "item": "Item",
+        "itemRequired": "Pick the item to order.",
+        "quantity": "Quantity",
+        "unitPrice": "Unit price",
+        "addLine": "Add a line",
+        "removeLine": "Remove line {position}",
+        "total": "Total"
+      },
+      "facts": {
+        "to": "To {store}, {branch}",
+        "requestedBy": "Requested by {name}, {date}",
+        "order": "The order",
+        "supplier": "Supplier",
+        "total": "Ordered",
+        "lines": "Lines",
+        "received": "In the store",
+        "version": "Revision",
+        "note": "Note"
+      },
+      "lines": {
+        "item": "Item",
+        "quantity": "Quantity",
+        "unitPrice": "Unit price",
+        "total": "Total",
+        "received": "Received",
+        "receivedOf": "{received} of {ordered}"
+      },
+      "tabs": {
+        "receipts": "Deliveries",
+        "lines": "Lines"
+      },
+      "block": {
+        "waiting": "Waiting for approval.",
+        "waitingYou": "Waiting for your approval.",
+        "waitingFollow": "Another Administrator or the Director decides.",
+        "waitingYouFollow": "{name} asks to buy for {total}.",
+        "selfFollow": "Another Administrator or Director can decide it. You may also approve it yourself: the history will say so.",
+        "rejected": "Rejected by {name}.",
+        "reason": "Reason: “{reason}”.",
+        "correct": "Correct and send again",
+        "cancelled": "Cancelled by {name}.",
+        "partial": "Partly received.",
+        "complete": "Everything is in the store.",
+        "expectedFollow": "{count, plural, one {# item is} other {# items are}} still expected from {supplier}.",
+        "completeFollow": "The last delivery came in on {date}.",
+        "ordered": "Ordered.",
+        "orderedFollow": "Approved by {name}.",
+        "selfApprovedFollow": "Self-approved by {name}, Director."
+      },
+      "decision": {
+        "approve": "The supplier can deliver to {store} once it is approved.",
+        "self": "Nobody else checked this order. The history will show that you approved it yourself.",
+        "reject": "{name} sees your reason and can send a corrected version.",
+        "cancelling": "Nothing more is expected from this order.",
+        "rejectReason": "Reason for rejecting",
+        "cancelReason": "Reason for cancelling",
+        "note": "Note (optional)"
+      },
+      "history": {
+        "receivedLine": "{item} × {quantity}",
+        "refusedLine": "{line} not accepted",
+        "received": "Delivery received by {name}",
+        "submitted": "Revision {version} sent by {name}",
+        "approved": "Revision {version} approved by {name}",
+        "selfApproved": "Revision {version} self-approved by {name}, Director",
+        "rejected": "Revision {version} rejected by {name}",
+        "cancelled": "Order cancelled by {name}"
+      },
+      "delivery": {
+        "PARTIAL": "Partly received",
+        "COMPLETE": "Received"
+      },
+      "refusal": {
+        "DAMAGED": "Damaged",
+        "WRONG_ITEM": "Wrong item",
+        "OVER_ORDER": "Not ordered"
+      },
+      "receive": {
+        "description": "Count what arrived. You can receive the rest later.",
+        "from": "{number} · {supplier}, to {store}, {branch}",
+        "what": "What arrived",
+        "progress": "{expected} {unit} still expected, {ordered} ordered",
+        "accepted": "Put in the store",
+        "refused": "Not accepted",
+        "refusedHelp": "What went back with the supplier. Leave empty when everything is fine.",
+        "reason": "Why it was not accepted",
+        "reasonRequired": "Say why it was not accepted.",
+        "nothing": "Enter what arrived.",
+        "delivery": "The delivery",
+        "date": "Received on",
+        "note": "Delivery note number"
+      },
+      "deliveries": {
+        "empty": "Nothing has arrived yet.",
+        "title": "Received on {date}",
+        "by": "By {name}",
+        "note": "Delivery note {number}",
+        "accepted": "Put in the store",
+        "refused": "Not accepted"
+      }
+    },
+    "transfers": {
+      "loading": "Loading transfer orders…",
+      "loadFailed": "Could not load the transfer orders.",
+      "empty": "No transfer orders here yet.",
+      "oneBranch": "A transfer needs two branches, and your company has one.",
+      "notFound": "This transfer order does not exist, or it is between branches you do not work in.",
+      "route": "{from} → {to}",
+      "storeLine": "{store}, {branch}",
+      "requestedLine": "{name}, {date}",
+      "itemsLine": "{count, plural, one {# item} other {# items}}, {units, plural, one {# unit} other {# units}}",
+      "filters": {
+        "show": "Show",
+        "ALL": "All",
+        "WAITING_APPROVAL": "Waiting for approval",
+        "APPROVED": "To dispatch",
+        "IN_TRANSIT": "In transit",
+        "COMPLETE": "Complete",
+        "REJECTED": "Rejected",
+        "CANCELLED": "Cancelled"
+      },
+      "status": {
+        "WAITING_APPROVAL": "Waiting for approval",
+        "APPROVED": "To dispatch",
+        "IN_TRANSIT": "In transit",
+        "COMPLETE": "Complete",
+        "REJECTED": "Rejected",
+        "CANCELLED": "Cancelled"
+      },
+      "columns": {
+        "number": "Transfer",
+        "route": "From → to",
+        "items": "Items",
+        "requester": "Requested by",
+        "status": "Status"
+      },
+      "form": {
+        "description": "A second person at the sending branch approves the transfer. No stock moves before the dispatch.",
+        "where": "From where, to where",
+        "from": "From",
+        "to": "To",
+        "sameBranch": "Choose two different branches.",
+        "lines": "Items",
+        "line": "Line {position}",
+        "item": "Item",
+        "itemRequired": "Choose the item to transfer.",
+        "itemTwice": "This item is already on another line. Put the whole quantity on one line.",
+        "quantity": "Quantity",
+        "addLine": "Add a line",
+        "removeLine": "Remove line {position}"
+      },
+      "facts": {
+        "requestedBy": "Requested by {name}, {date}",
+        "transfer": "The transfer",
+        "note": "Note"
+      },
+      "tabs": {
+        "lines": "Items"
+      },
+      "lines": {
+        "item": "Item",
+        "requested": "Requested",
+        "dispatched": "Dispatched",
+        "confirmed": "Confirmed",
+        "inTransit": "In transit",
+        "settled": "Settled",
+        "phone": "{label}: {quantity}"
+      },
+      "block": {
+        "waiting": "Waiting for approval.",
+        "waitingYou": "Waiting for your approval.",
+        "waitingFollow": "An Administrator or the Director of {from} decides.",
+        "waitingOwnFollow": "You asked for this transfer, so another Administrator or Director of {from} decides.",
+        "waitingYouFollow": "{name} asks to move these items from {from} to {to}.",
+        "rejected": "Rejected by {name}.",
+        "cancelled": "Cancelled by {name}.",
+        "reason": "Reason: “{reason}”.",
+        "approved": "Approved, ready to dispatch.",
+        "approvedFollow": "{from} loads the items, then records what left.",
+        "inTransit": "{count, plural, one {# unit} other {# units}} in transit to {to}.",
+        "inTransitFollow": "{to} counts what arrives and confirms it.",
+        "inTransitOwnFollow": "You dispatched this transfer. Someone else confirms the arrival in {to}.",
+        "complete": "Transfer complete.",
+        "completeFollow": "Everything dispatched has arrived in {to}.",
+        "completeSettledFollow": "Nothing is in transit any more. The history says what became of the missing units."
+      },
+      "decision": {
+        "approve": "{branch} can dispatch the items as soon as you approve.",
+        "reject": "{name} sees your reason. A new transfer order is needed to ask again.",
+        "cancelling": "Nothing has left the store. This transfer cannot be reopened.",
+        "rejectReason": "Reason for rejecting",
+        "cancelReason": "Reason for cancelling",
+        "note": "Note (optional)"
+      },
+      "count": {
+        "dispatch": "Record what was really loaded for {branch}. Leave a line at 0 if the item is not leaving.",
+        "arrival": "Record what you counted on arrival. Units that are missing stay in transit.",
+        "approved": "Approved: {quantity}",
+        "approvedOnHand": "Approved: {quantity}. In the store: {onHand}",
+        "inTransit": "In transit: {quantity}",
+        "dispatchDate": "Dispatch date",
+        "arrivalDate": "Arrival date",
+        "nothing": "Enter a quantity for at least one item."
+      },
+      "settle": {
+        "description": "Say what became of units that left {branch} and never arrived.",
+        "item": "Item",
+        "outcome": "What happened",
+        "reason": "Reason",
+        "date": "Date"
+      },
+      "outcomes": {
+        "BACK_AT_SOURCE": "Back at the source store",
+        "LOST": "Lost",
+        "DAMAGED": "Damaged"
+      },
+      "history": {
+        "requested": "Requested by {name}",
+        "approved": "Approved by {name}",
+        "rejected": "Rejected by {name}",
+        "dispatched": "Dispatched by {name}",
+        "confirmed": "Arrival confirmed by {name}",
+        "settled": "Missing units settled by {name}",
+        "cancelled": "Cancelled by {name}",
+        "moved": "{item}: {quantity} {unit}",
+        "movedExcess": "{item}: {quantity} {unit}, plus {excess} counted above that and not moved in stock",
+        "settledLine": "{item}: {quantity} {unit}, {outcome}"
+      }
     }
   },
   "persons": {
@@ -2618,7 +2918,8 @@
         "ACTIVITIES": "Activities",
         "MAINTENANCE": "Maintenance",
         "SCHEDULING": "Scheduling",
-        "INVENTORY": "Stock"
+        "INVENTORY": "Stock",
+        "PURCHASING": "Purchasing"
       },
       "categoryKind": {
         "ASSET_CLASS": "Asset class",
@@ -3129,6 +3430,88 @@
       "submit": "Remove",
       "submitting": "Removing…",
       "dismiss": "Keep it"
+    },
+    "submit-purchase-order": {
+      "label": "New purchase order",
+      "short": "New order",
+      "submit": "Send for approval",
+      "submitting": "Sending…"
+    },
+    "approve-purchase-order": {
+      "label": "Approve order",
+      "short": "Approve",
+      "submit": "Approve the order",
+      "submitting": "Approving…"
+    },
+    "reject-purchase-order": {
+      "label": "Reject order",
+      "short": "Reject",
+      "submit": "Reject the order",
+      "submitting": "Rejecting…",
+      "dismiss": "Keep order"
+    },
+    "self-approve-purchase-order": {
+      "label": "Approve my own order",
+      "short": "Approve myself",
+      "submit": "Approve my own order",
+      "submitting": "Approving…"
+    },
+    "cancel-purchase-order": {
+      "label": "Cancel order",
+      "short": "Cancel order",
+      "submit": "Cancel the order",
+      "submitting": "Cancelling…",
+      "dismiss": "Keep order"
+    },
+    "receive-purchase-order": {
+      "label": "Receive a delivery",
+      "short": "Receive",
+      "submit": "Put in the store",
+      "submitting": "Receiving…"
+    },
+    "submit-transfer-order": {
+      "label": "New transfer order",
+      "short": "New transfer",
+      "submit": "Send for approval",
+      "submitting": "Sending…"
+    },
+    "approve-transfer-order": {
+      "label": "Approve transfer",
+      "short": "Approve",
+      "submit": "Approve the transfer",
+      "submitting": "Approving…"
+    },
+    "reject-transfer-order": {
+      "label": "Reject transfer",
+      "short": "Reject",
+      "submit": "Reject the transfer",
+      "submitting": "Rejecting…",
+      "dismiss": "Keep transfer"
+    },
+    "cancel-transfer-order": {
+      "label": "Cancel transfer",
+      "short": "Cancel transfer",
+      "submit": "Cancel the transfer",
+      "submitting": "Cancelling…",
+      "dismiss": "Keep transfer"
+    },
+    "dispatch-transfer": {
+      "label": "Dispatch transfer",
+      "short": "Dispatch",
+      "submit": "Dispatch",
+      "submitting": "Dispatching…"
+    },
+    "confirm-transfer-arrival": {
+      "label": "Confirm arrival",
+      "short": "Confirm arrival",
+      "submit": "Confirm arrival",
+      "submitting": "Confirming…"
+    },
+    "settle-transfer-discrepancy": {
+      "label": "Settle missing units",
+      "short": "Settle missing units",
+      "submit": "Settle missing units",
+      "submitting": "Saving…"
     }
   },
   "vehicle": {

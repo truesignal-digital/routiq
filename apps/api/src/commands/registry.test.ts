@@ -116,8 +116,19 @@ const SCOPE_TARGETS: readonly ScopeTargetDeclaration[] = [
       "receive-stock.v2",
       "record-opening-stock.v1",
       "count-stock.v1",
+      "submit-purchase-order.v1",
     ],
     meaning: "the branch the record is filed under or moved to; branchAuthorization checks it against the caller's scope",
+  },
+  {
+    path: "sourceBranchCode",
+    commands: ["submit-transfer-order.v1"],
+    meaning: "the branch the parts leave; branchAuthorization wants this one or the destination in the caller's scope",
+  },
+  {
+    path: "destinationBranchCode",
+    commands: ["submit-transfer-order.v1"],
+    meaning: "the branch the parts go to; branchAuthorization wants this one or the source in the caller's scope",
   },
   {
     path: "branchId",

@@ -1,0 +1,72 @@
+import { queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import type { TransferOrderDetail, TransferOrderListResponse, TransferOrderStatus } from "@routiq/contracts";
+import { useActiveSession } from "../auth/store.js";
+import { authed, listQueryOptions } from "../lib/list-query.js";
+import { retryUnlessNotFound } from "../lib/query-retry.js";
+import { getJson, withSearch } from "./stock-read.js";
+import { stockQueryKey } from "./useInventoryItems.js";
+
+export interface TransferOrdersParams {
+  /** Absent is every transfer. */
+  status?: TransferOrderStatus | undefined;
+}
+
+export function isTransferOrderList(value: unknown): value is TransferOrderListResponse {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Array.isArray((value as { items?: unknown }).items) &&
+    Array.isArray((value as { companyBranches?: unknown }).companyBranches) &&
+    "nextCursor" in value
+  );
+}
+
+export function isTransferOrderDetail(value: unknown): value is TransferOrderDetail {
+  if (typeof value !== "object" || value === null) return false;
+  const { id, lines, confirmations, settlements } = value as Record<string, unknown>;
+  return typeof id === "string" && Array.isArray(lines) && Array.isArray(confirmations) && Array.isArray(settlements);
+}
+
+export async function fetchTransferOrders(
+  token: string,
+  params: TransferOrdersParams & { cursor?: string },
+  signal?: AbortSignal,
+  fetchImpl: typeof fetch = fetch,
+): Promise<TransferOrderListResponse> {
+  const url = withSearch("/v1/transfer-orders", { status: params.status, cursor: params.cursor });
+  return getJson(token, url, isTransferOrderList, "TRANSFER_ORDERS", signal, fetchImpl);
+}
+
+/** The transfers with an end in the caller's branches, newest first, keyset paged. */
+export function transferOrdersQueryOptions(workspaceSlug: string | undefined, params: TransferOrdersParams) {
+  return listQueryOptions(
+    [...stockQueryKey(workspaceSlug), "transfers", params.status ?? "ALL"],
+    workspaceSlug,
+    params.status === undefined ? {} : { status: params.status },
+    fetchTransferOrders,
+  );
+}
+
+export function useTransferOrders(params: TransferOrdersParams) {
+  const session = useActiveSession();
+  return useInfiniteQuery(transferOrdersQueryOptions(session?.workspaceSlug, params));
+}
+
+/** One transfer with its lines and everything that happened to it. */
+export function transferOrderQueryOptions(workspaceSlug: string | undefined, transferId: string) {
+  return queryOptions<TransferOrderDetail>({
+    queryKey: [...stockQueryKey(workspaceSlug), "transfer", transferId],
+    // A transfer outside the caller's branches is a 404: show that at once.
+    retry: retryUnlessNotFound,
+    retryOnMount: false,
+    enabled: workspaceSlug !== undefined,
+    queryFn: authed((token, signal) =>
+      getJson(token, `/v1/transfer-orders/${encodeURIComponent(transferId)}`, isTransferOrderDetail, "TRANSFER_ORDER", signal, fetch),
+    ),
+  });
+}
+
+export function useTransferOrder(transferId: string) {
+  const session = useActiveSession();
+  return useQuery(transferOrderQueryOptions(session?.workspaceSlug, transferId));
+}

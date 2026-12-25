@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { ArrowLeftRight } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { StockLedgerItem, StockMovementKind } from "@routiq/contracts";
+import { useMeContext } from "@/auth/me.js";
 import { DataTable, type DataTableColumn } from "@/components/data-table.js";
 import { FilterChips } from "@/components/filter-chips";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
@@ -10,11 +12,12 @@ import { formatDate, formatMoney } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
 import type { PartChoice } from "./PartForms.js";
 import { PartPicker } from "./PartPicker.js";
+import { canReadTransfers } from "./permissions.js";
 import { ReceiptPanel } from "./Receipts.js";
 import { useStockLedger } from "./useStockOverview.js";
 
 /** The kinds the tab filters on. Adjustments join with counts (slice 6). */
-export const MOVEMENT_FILTER_KINDS = ["RECEIPT", "RECEIPT_REVERSAL", "ISSUE", "RETURN"] as const satisfies readonly StockMovementKind[];
+export const MOVEMENT_FILTER_KINDS = ["RECEIPT", "RECEIPT_REVERSAL", "ISSUE", "RETURN", "TRANSFER_OUT", "TRANSFER_IN"] as const satisfies readonly StockMovementKind[];
 export type MovementFilter = StockMovementKind | "ALL";
 
 const MINUS = "\u2212";
@@ -25,13 +28,15 @@ function formatSignedCount(quantity: number): string {
 
 const OPENS_RECEIPT: ReadonlySet<StockMovementKind> = new Set(["RECEIPT", "RECEIPT_REVERSAL"]);
 
+const INCOMING: ReadonlySet<StockMovementKind> = new Set(["RECEIPT", "RETURN", "TRANSFER_IN"]);
+
 function KindBadge({ row }: { row: Pick<StockLedgerItem, "kind" | "flags" | "opening"> }) {
   const { t } = useTranslation();
   // An opening receipt reads "Opening stock"; its reversal stays "Receipt cancelled".
   const kindLabel = row.opening && row.kind === "RECEIPT" ? t("stock.opening.kind") : t(`stock.movements.kinds.${row.kind}`);
   return (
     <span className="flex flex-wrap gap-1">
-      <StatusBadge tone={row.kind === "RECEIPT" || row.kind === "RETURN" ? "success" : "neutral"} icon={null}>
+      <StatusBadge tone={INCOMING.has(row.kind) ? "success" : "neutral"} icon={null}>
         {kindLabel}
       </StatusBadge>
       {row.flags.includes("NEGATIVE_BALANCE") && (
@@ -41,8 +46,9 @@ function KindBadge({ row }: { row: Pick<StockLedgerItem, "kind" | "flags" | "ope
   );
 }
 
-/** Where the parts went or came from: the vehicle and work order of an issue, the supplier of a receipt. */
+/** Where the parts went or came from: a transfer, the vehicle and work order of an issue, the supplier of a receipt. */
 function whereText(row: StockLedgerItem, t: ReturnType<typeof useTranslation>["t"]): string | null {
+  if (row.transferOrder !== null) return recordNumberText(t, "transfer_order", row.transferOrder.transferNumber);
   if (row.asset !== null) {
     return row.workOrder === null
       ? row.asset.assetCode
@@ -126,12 +132,15 @@ function useMovementColumns(valueShown: boolean): DataTableColumn<StockLedgerIte
 /**
  * Stock › Movements (docs/specs/stock.md, slice 5): every movement of the
  * stores in the caller's branches, newest first, filtered by kind (in the
- * address) and by part. A receipt or its reversal opens in the receipt panel.
+ * address) and by part. A receipt or its reversal opens in the receipt panel, a
+ * transfer on its own page.
  */
 export function MovementsTab({ kind, onKindChange }: { kind: MovementFilter; onKindChange: (kind: MovementFilter) => void }) {
   const { t } = useTranslation();
   const [part, setPart] = useState<PartChoice | null>(null);
   const [open, setOpen] = useState<string | undefined>(undefined);
+  const navigate = useNavigate();
+  const opensTransfers = canReadTransfers(useMeContext()?.role);
   const ledger = useStockLedger({
     ...(kind === "ALL" ? {} : { kind }),
     ...(part === null ? {} : { itemId: part.id }),
@@ -171,6 +180,9 @@ export function MovementsTab({ kind, onKindChange }: { kind: MovementFilter; onK
           primaryColumn={{ columnId: "part" }}
           onRowClick={(row) => {
             if (OPENS_RECEIPT.has(row.kind)) setOpen(row.id);
+            else if (row.transferOrder !== null && opensTransfers) {
+              void navigate({ to: "/stock/transfers/$transferId", params: { transferId: row.transferOrder.id } });
+            }
           }}
           loadMore={{
             hasNextPage: ledger.hasNextPage,

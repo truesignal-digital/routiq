@@ -226,7 +226,16 @@
     "STOCK_COUNT_REASON_REQUIRED": "Le comptage diffère du système : indiquez pourquoi.",
     "STOCK_COUNT_ADMIN_DECIDES": "La Direction ne décide que les inventaires faits par un Administrateur. Demandez à un Administrateur.",
     "STOCK_COUNT_STALE": "Le stock a changé ou n’a pas pu être vérifié. Rejetez ce comptage et recomptez.",
-    "PARTY_NAME_TAKEN": "Un fournisseur porte déjà ce nom. Choisissez-le dans la liste, ou donnez à celui-ci un nom qui les distingue."
+    "PARTY_NAME_TAKEN": "Un fournisseur porte déjà ce nom. Choisissez-le dans la liste, ou donnez à celui-ci un nom qui les distingue.",
+    "PURCHASE_ORDER_NOT_REQUESTER": "Seuls la personne qui a demandé cette commande, un Administrateur ou la Direction peuvent l'annuler.",
+    "PURCHASE_ORDER_NOT_SUBMITTER": "Vous ne pouvez approuver vous-même qu'une commande que vous avez envoyée. Utilisez Approuver pour celle-ci.",
+    "PURCHASE_ORDER_BRANCH_FIXED": "L'agence d'une commande ne change pas. Annulez cette commande et faites-en une nouvelle.",
+    "PURCHASE_ORDER_ALREADY_RECEIVED": "Des articles de cette commande sont déjà au magasin : elle ne peut plus être annulée.",
+    "STOCK_RECEIPT_FROM_ORDER": "Cette réception vient d'un bon de commande : elle ne peut pas être annulée ici.",
+    "TRANSFER_NOT_REQUESTER": "Seuls la personne qui a demandé ce transfert, un Administrateur ou la Direction de l'agence d'origine peuvent l'annuler.",
+    "TRANSFER_SETTLER_TOOK_PART": "Vous avez expédié ce transfert ou confirmé son arrivée. Une autre personne de l'agence d'origine doit régler ce qui manque.",
+    "TRANSFER_SETTLEMENT_OVER_TRANSIT": "Il reste moins d'unités en route que cela. Actualisez la page et vérifiez la quantité.",
+    "TRANSFER_NOTHING_TO_DISPATCH": "Le magasin d'origine n'a aucun de ces articles. Faites l'inventaire avant d'expédier."
   },
   "assets": {
     "notify": {
@@ -1055,7 +1064,9 @@
     "recordNumber": {
       "workOrder": "OT-{number}",
       "issue": "PB-{number}",
-      "pending": "numéro en attente"
+      "pending": "numéro en attente",
+      "purchaseOrder": "BC-{number}",
+      "transferOrder": "BT-{number}"
     }
   },
   "dataTable": {
@@ -1105,7 +1116,10 @@
     "VEHICLE_GROUNDED": "Ce véhicule est immobilisé en ce moment. Il doit être remis en service avant de partir.",
     "TRIP_STARTED_OFF_PLAN": "Démarré avec un autre véhicule ou un autre chauffeur que ceux prévus.",
     "TRIP_STARTED_AFTER_CANCELLATION": "Cette activité avait été annulée, mais elle a été démarrée hors connexion. Elle est de nouveau en cours.",
-    "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Comptez l'étagère et réceptionnez ce qui manque."
+    "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Comptez l'étagère et réceptionnez ce qui manque.",
+    "PURCHASE_RECEIPT_OVER_ORDER": "Il est arrivé plus que ce que la commande attendait encore. Le surplus n'est pas entré au magasin.",
+    "TRANSFER_DISPATCH_OVER_STOCK": "Vous avez chargé plus que la quantité approuvée ou que le stock enregistré. Le surplus est noté, mais il n'est pas sorti du stock. Faites l'inventaire du magasin.",
+    "TRANSFER_ARRIVAL_OVER_DISPATCH": "Il est arrivé plus que ce qui était en route. Le surplus est noté, mais il n'est pas entré en stock. Faites l'inventaire du magasin."
   },
   "activities": {
     "title": "Activités",
@@ -1846,7 +1860,9 @@
         "parts": "Articles",
         "counts": "Inventaires",
         "overview": "Vue d’ensemble",
-        "movements": "Mouvements"
+        "movements": "Mouvements",
+        "orders": "Bons de commande",
+        "transfers": "Bons de transfert"
       }
     },
     "parts": {
@@ -1916,7 +1932,19 @@
         "countMatched": "Inventaire enregistré : il correspond au système.",
         "countApproved": "Inventaire approuvé : le magasin est ajusté",
         "countRejected": "Inventaire rejeté",
-        "openingRecorded": "Stock d'ouverture enregistré"
+        "openingRecorded": "Stock d'ouverture enregistré",
+        "orderSubmitted": "Bon de commande envoyé. Il attend une approbation.",
+        "orderApproved": "Bon de commande approuvé",
+        "orderRejected": "Bon de commande rejeté",
+        "orderCancelled": "Bon de commande annulé",
+        "orderReceived": "Livraison réceptionnée",
+        "transferSubmitted": "Bon de transfert envoyé. Il attend une approbation.",
+        "transferApproved": "Bon de transfert approuvé",
+        "transferRejected": "Bon de transfert rejeté",
+        "transferCancelled": "Bon de transfert annulé",
+        "transferDispatched": "Transfert expédié",
+        "transferArrived": "Arrivée confirmée",
+        "transferSettled": "Unités manquantes réglées"
       },
       "warnings": {
         "EVIDENCE_MISSING": "Aucune photo de facture jointe."
@@ -1977,6 +2005,7 @@
       "entry": "Facture dans Argent",
       "warranty": "Garantie",
       "kmLimit": "{km, number} km",
+      "order": "Bon de commande",
       "quantityWithUnit": "{quantity} {unit}",
       "openReversal": "Voir l'annulation",
       "openReceipt": "Voir la réception annulée"
@@ -2158,7 +2187,9 @@
         "RECEIPT_REVERSAL": "Réception annulée",
         "ISSUE": "Sorti",
         "RETURN": "Retour",
-        "ADJUSTMENT": "Ajustement"
+        "ADJUSTMENT": "Ajustement",
+        "TRANSFER_OUT": "Transfert expédié",
+        "TRANSFER_IN": "Transfert reçu"
       },
       "filters": {
         "part": "Article",
@@ -2167,12 +2198,281 @@
         "RECEIPT": "Réceptions",
         "RECEIPT_REVERSAL": "Réceptions annulées",
         "ISSUE": "Articles sortis",
-        "RETURN": "Retours"
+        "RETURN": "Retours",
+        "TRANSFER_OUT": "Transferts expédiés",
+        "TRANSFER_IN": "Transferts reçus"
       },
       "vehicleWorkOrder": "{vehicle} · {workOrder}",
       "loading": "Chargement des mouvements…",
       "loadFailed": "Impossible de charger les mouvements.",
       "empty": "Aucun mouvement pour l’instant."
+    },
+    "orders": {
+      "loading": "Chargement des bons de commande…",
+      "loadFailed": "Impossible de charger les bons de commande.",
+      "empty": "Aucun bon de commande ici pour l'instant.",
+      "notFound": "Ce bon de commande n'existe pas, ou il appartient à une agence où vous ne travaillez pas.",
+      "filters": {
+        "show": "Afficher",
+        "ALL": "Tous",
+        "WAITING_APPROVAL": "En attente d'approbation",
+        "APPROVED": "Commandés",
+        "REJECTED": "Rejetés",
+        "CANCELLED": "Annulés"
+      },
+      "status": {
+        "WAITING_APPROVAL": "En attente d'approbation",
+        "APPROVED": "Commandé",
+        "REJECTED": "Rejeté",
+        "CANCELLED": "Annulé"
+      },
+      "columns": {
+        "number": "Commande",
+        "supplier": "Fournisseur",
+        "store": "Livrer à",
+        "total": "Total",
+        "requester": "Demandé par",
+        "status": "Statut"
+      },
+      "requestedLine": "{name}, {date}",
+      "storeLine": "{store}, {branch}",
+      "form": {
+        "description": "Une deuxième personne approuve la commande avant tout achat. Rien n'entre au magasin avant l'arrivée des articles.",
+        "correctTitle": "Corriger {number}",
+        "correctDescription": "Une nouvelle révision part en approbation. La révision rejetée reste dans l'historique.",
+        "who": "De qui, vers où",
+        "supplier": "Fournisseur",
+        "branch": "Livrer à",
+        "lines": "Lignes",
+        "line": "Ligne {position}",
+        "item": "Article",
+        "itemRequired": "Choisissez l'article à commander.",
+        "quantity": "Quantité",
+        "unitPrice": "Prix unitaire",
+        "addLine": "Ajouter une ligne",
+        "removeLine": "Retirer la ligne {position}",
+        "total": "Total"
+      },
+      "facts": {
+        "to": "Vers {store}, {branch}",
+        "requestedBy": "Demandé par {name}, {date}",
+        "order": "La commande",
+        "supplier": "Fournisseur",
+        "total": "Commandé",
+        "lines": "Lignes",
+        "received": "Au magasin",
+        "version": "Révision",
+        "note": "Note"
+      },
+      "lines": {
+        "item": "Article",
+        "quantity": "Quantité",
+        "unitPrice": "Prix unitaire",
+        "total": "Total",
+        "received": "Reçu",
+        "receivedOf": "{received} sur {ordered}"
+      },
+      "tabs": {
+        "receipts": "Livraisons",
+        "lines": "Lignes"
+      },
+      "block": {
+        "waiting": "En attente d'approbation.",
+        "waitingYou": "En attente de votre approbation.",
+        "waitingFollow": "Un autre Administrateur ou la Direction décide.",
+        "waitingYouFollow": "{name} demande un achat de {total}.",
+        "selfFollow": "Un autre Administrateur ou membre de la Direction peut décider. Vous pouvez aussi l'approuver vous-même : l'historique le dira.",
+        "rejected": "Rejetée par {name}.",
+        "reason": "Motif : « {reason} ».",
+        "correct": "Corriger et renvoyer",
+        "cancelled": "Annulée par {name}.",
+        "partial": "Réceptionnée en partie.",
+        "complete": "Tout est au magasin.",
+        "expectedFollow": "{count, plural, one {# article est encore attendu} other {# articles sont encore attendus}} de {supplier}.",
+        "completeFollow": "La dernière livraison est arrivée le {date}.",
+        "ordered": "Commandée.",
+        "orderedFollow": "Approuvée par {name}.",
+        "selfApprovedFollow": "Approuvée par {name} (Direction) pour sa propre demande."
+      },
+      "decision": {
+        "approve": "Le fournisseur peut livrer à {store} dès l'approbation.",
+        "self": "Personne d'autre n'a vérifié cette commande. L'historique dira que vous l'avez approuvée vous-même.",
+        "reject": "{name} verra votre motif et pourra envoyer une version corrigée.",
+        "cancelling": "Plus rien n'est attendu de cette commande.",
+        "rejectReason": "Motif du rejet",
+        "cancelReason": "Motif de l'annulation",
+        "note": "Note (facultatif)"
+      },
+      "history": {
+        "receivedLine": "{item} × {quantity}",
+        "refusedLine": "{line} non accepté",
+        "received": "Livraison réceptionnée par {name}",
+        "submitted": "Révision {version} envoyée par {name}",
+        "approved": "Révision {version} approuvée par {name}",
+        "selfApproved": "Révision {version} approuvée par {name} (Direction) pour sa propre demande",
+        "rejected": "Révision {version} rejetée par {name}",
+        "cancelled": "Commande annulée par {name}"
+      },
+      "delivery": {
+        "PARTIAL": "Réceptionnée en partie",
+        "COMPLETE": "Réceptionnée"
+      },
+      "refusal": {
+        "DAMAGED": "Abîmé",
+        "WRONG_ITEM": "Mauvais article",
+        "OVER_ORDER": "Non commandé"
+      },
+      "receive": {
+        "description": "Comptez ce qui est arrivé. Le reste pourra être réceptionné plus tard.",
+        "from": "{number} · {supplier}, vers {store}, {branch}",
+        "what": "Ce qui est arrivé",
+        "progress": "{expected} {unit} encore attendus, {ordered} commandés",
+        "accepted": "Entré au magasin",
+        "refused": "Non accepté",
+        "refusedHelp": "Ce qui est reparti avec le fournisseur. Laissez vide si tout est bon.",
+        "reason": "Pourquoi ce n'est pas accepté",
+        "reasonRequired": "Dites pourquoi ce n'est pas accepté.",
+        "nothing": "Saisissez ce qui est arrivé.",
+        "delivery": "La livraison",
+        "date": "Date de réception",
+        "note": "Numéro du bon de livraison"
+      },
+      "deliveries": {
+        "empty": "Rien n'est encore arrivé.",
+        "title": "Réceptionnée le {date}",
+        "by": "Par {name}",
+        "note": "Bon de livraison {number}",
+        "accepted": "Entré au magasin",
+        "refused": "Non accepté"
+      }
+    },
+    "transfers": {
+      "loading": "Chargement des bons de transfert…",
+      "loadFailed": "Impossible de charger les bons de transfert.",
+      "empty": "Aucun bon de transfert ici pour l'instant.",
+      "oneBranch": "Un transfert se fait entre deux agences, et votre entreprise n'en a qu'une.",
+      "notFound": "Ce bon de transfert n'existe pas, ou il concerne des agences où vous ne travaillez pas.",
+      "route": "{from} → {to}",
+      "storeLine": "{store}, {branch}",
+      "requestedLine": "{name}, {date}",
+      "itemsLine": "{count, plural, one {# article} other {# articles}}, {units, plural, one {# unité} other {# unités}}",
+      "filters": {
+        "show": "Afficher",
+        "ALL": "Tous",
+        "WAITING_APPROVAL": "En attente d'approbation",
+        "APPROVED": "À expédier",
+        "IN_TRANSIT": "En route",
+        "COMPLETE": "Terminés",
+        "REJECTED": "Rejetés",
+        "CANCELLED": "Annulés"
+      },
+      "status": {
+        "WAITING_APPROVAL": "En attente d'approbation",
+        "APPROVED": "À expédier",
+        "IN_TRANSIT": "En route",
+        "COMPLETE": "Terminé",
+        "REJECTED": "Rejeté",
+        "CANCELLED": "Annulé"
+      },
+      "columns": {
+        "number": "Transfert",
+        "route": "De → vers",
+        "items": "Articles",
+        "requester": "Demandé par",
+        "status": "Statut"
+      },
+      "form": {
+        "description": "Une deuxième personne de l'agence d'origine approuve le transfert. Rien ne sort du magasin avant l'expédition.",
+        "where": "D'où, vers où",
+        "from": "De",
+        "to": "Vers",
+        "sameBranch": "Choisissez deux agences différentes.",
+        "lines": "Articles",
+        "line": "Ligne {position}",
+        "item": "Article",
+        "itemRequired": "Choisissez l'article à transférer.",
+        "itemTwice": "Cet article est déjà sur une autre ligne. Mettez toute la quantité sur une seule ligne.",
+        "quantity": "Quantité",
+        "addLine": "Ajouter une ligne",
+        "removeLine": "Retirer la ligne {position}"
+      },
+      "facts": {
+        "requestedBy": "Demandé par {name}, {date}",
+        "transfer": "Le transfert",
+        "note": "Note"
+      },
+      "tabs": {
+        "lines": "Articles"
+      },
+      "lines": {
+        "item": "Article",
+        "requested": "Demandé",
+        "dispatched": "Expédié",
+        "confirmed": "Confirmé",
+        "inTransit": "En route",
+        "settled": "Réglé",
+        "phone": "{label} : {quantity}"
+      },
+      "block": {
+        "waiting": "En attente d'approbation.",
+        "waitingYou": "En attente de votre approbation.",
+        "waitingFollow": "Un Administrateur ou la Direction de l'agence {from} décide.",
+        "waitingOwnFollow": "Vous avez demandé ce transfert : un autre Administrateur ou membre de la Direction de l'agence {from} décide.",
+        "waitingYouFollow": "{name} demande de transférer ces articles de {from} vers {to}.",
+        "rejected": "Rejeté par {name}.",
+        "cancelled": "Annulé par {name}.",
+        "reason": "Motif : « {reason} ».",
+        "approved": "Approuvé, prêt à expédier.",
+        "approvedFollow": "L'agence {from} charge les articles, puis enregistre ce qui est parti.",
+        "inTransit": "{count, plural, one {# unité} other {# unités}} en route vers {to}.",
+        "inTransitFollow": "L'agence {to} compte ce qui arrive et le confirme.",
+        "inTransitOwnFollow": "Vous avez expédié ce transfert. Une autre personne confirme l'arrivée à {to}.",
+        "complete": "Transfert terminé.",
+        "completeFollow": "Tout ce qui a été expédié est arrivé à {to}.",
+        "completeSettledFollow": "Plus rien n'est en route. L'historique dit ce que sont devenues les unités manquantes."
+      },
+      "decision": {
+        "approve": "L'agence {branch} pourra expédier les articles dès l'approbation.",
+        "reject": "{name} verra votre motif. Pour redemander, il faudra un nouveau bon de transfert.",
+        "cancelling": "Rien n'a quitté le magasin. Ce transfert ne pourra pas être rouvert.",
+        "rejectReason": "Motif du rejet",
+        "cancelReason": "Motif de l'annulation",
+        "note": "Note (facultatif)"
+      },
+      "count": {
+        "dispatch": "Indiquez ce qui a vraiment été chargé pour {branch}. Laissez 0 si l'article ne part pas.",
+        "arrival": "Indiquez ce que vous avez compté à l'arrivée. Les unités qui manquent restent en route.",
+        "approved": "Approuvé : {quantity}",
+        "approvedOnHand": "Approuvé : {quantity}. En magasin : {onHand}",
+        "inTransit": "En route : {quantity}",
+        "dispatchDate": "Date d'expédition",
+        "arrivalDate": "Date d'arrivée",
+        "nothing": "Indiquez une quantité pour au moins un article."
+      },
+      "settle": {
+        "description": "Dites ce que sont devenues les unités parties de {branch} et jamais arrivées.",
+        "item": "Article",
+        "outcome": "Ce qui s'est passé",
+        "reason": "Motif",
+        "date": "Date"
+      },
+      "outcomes": {
+        "BACK_AT_SOURCE": "De retour au magasin d'origine",
+        "LOST": "Perdu",
+        "DAMAGED": "Endommagé"
+      },
+      "history": {
+        "requested": "Demandé par {name}",
+        "approved": "Approuvé par {name}",
+        "rejected": "Rejeté par {name}",
+        "dispatched": "Expédié par {name}",
+        "confirmed": "Arrivée confirmée par {name}",
+        "settled": "Manquants réglés par {name}",
+        "cancelled": "Annulé par {name}",
+        "moved": "{item} : {quantity} {unit}",
+        "movedExcess": "{item} : {quantity} {unit}, plus {excess} comptés en trop et non sortis ou entrés en stock",
+        "settledLine": "{item} : {quantity} {unit}, {outcome}"
+      }
     }
   },
   "persons": {
@@ -2618,7 +2918,8 @@
         "ACTIVITIES": "Activités",
         "MAINTENANCE": "Maintenance",
         "SCHEDULING": "Planification",
-        "INVENTORY": "Stock"
+        "INVENTORY": "Stock",
+        "PURCHASING": "Achats"
       },
       "categoryKind": {
         "ASSET_CLASS": "Classe d'actif",
@@ -3129,6 +3430,88 @@
       "submit": "Supprimer",
       "submitting": "Suppression…",
       "dismiss": "Le garder"
+    },
+    "submit-purchase-order": {
+      "label": "Nouveau bon de commande",
+      "short": "Nouvelle commande",
+      "submit": "Envoyer pour approbation",
+      "submitting": "Envoi…"
+    },
+    "approve-purchase-order": {
+      "label": "Approuver la commande",
+      "short": "Approuver",
+      "submit": "Approuver la commande",
+      "submitting": "Approbation…"
+    },
+    "reject-purchase-order": {
+      "label": "Rejeter la commande",
+      "short": "Rejeter",
+      "submit": "Rejeter la commande",
+      "submitting": "Rejet…",
+      "dismiss": "Garder la commande"
+    },
+    "self-approve-purchase-order": {
+      "label": "Approuver ma propre commande",
+      "short": "Approuver moi-même",
+      "submit": "Approuver ma propre commande",
+      "submitting": "Approbation…"
+    },
+    "cancel-purchase-order": {
+      "label": "Annuler la commande",
+      "short": "Annuler la commande",
+      "submit": "Annuler la commande",
+      "submitting": "Annulation…",
+      "dismiss": "Garder la commande"
+    },
+    "receive-purchase-order": {
+      "label": "Réceptionner une livraison",
+      "short": "Réceptionner",
+      "submit": "Entrer au magasin",
+      "submitting": "Réception…"
+    },
+    "submit-transfer-order": {
+      "label": "Nouveau bon de transfert",
+      "short": "Nouveau transfert",
+      "submit": "Envoyer pour approbation",
+      "submitting": "Envoi…"
+    },
+    "approve-transfer-order": {
+      "label": "Approuver le transfert",
+      "short": "Approuver",
+      "submit": "Approuver le transfert",
+      "submitting": "Approbation…"
+    },
+    "reject-transfer-order": {
+      "label": "Rejeter le transfert",
+      "short": "Rejeter",
+      "submit": "Rejeter le transfert",
+      "submitting": "Rejet…",
+      "dismiss": "Garder le transfert"
+    },
+    "cancel-transfer-order": {
+      "label": "Annuler le transfert",
+      "short": "Annuler le transfert",
+      "submit": "Annuler le transfert",
+      "submitting": "Annulation…",
+      "dismiss": "Garder le transfert"
+    },
+    "dispatch-transfer": {
+      "label": "Expédier le transfert",
+      "short": "Expédier",
+      "submit": "Expédier",
+      "submitting": "Expédition…"
+    },
+    "confirm-transfer-arrival": {
+      "label": "Confirmer l'arrivée",
+      "short": "Confirmer l'arrivée",
+      "submit": "Confirmer l'arrivée",
+      "submitting": "Confirmation…"
+    },
+    "settle-transfer-discrepancy": {
+      "label": "Régler les manquants",
+      "short": "Régler les manquants",
+      "submit": "Régler les manquants",
+      "submitting": "Enregistrement…"
     }
   },
   "vehicle": {

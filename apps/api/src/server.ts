@@ -51,12 +51,15 @@ import "./commands/stock-receipts.js";
 import "./commands/opening-stock.js";
 import "./commands/stock-issues.js";
 import "./commands/stock-counts.js";
+import "./commands/purchase-orders.js";
+import "./commands/purchase-receipts.js";
+import "./commands/transfer-orders.js";
 import { registerArtifactRoutes } from "./artifacts/routes.js";
 import { listCommands } from "./commands/dispatcher.js";
 import { commandPayloadHmacKey } from "./commands/payload-fingerprint.js";
 import { registerCommandRoutes } from "./commands/routes.js";
 import type { Db } from "./db/client.js";
-import { principals, workspaces } from "./db/schema.js";
+import { branches, principals, workspaces } from "./db/schema.js";
 import { enabledPresets } from "./templates/registry.js";
 import type { ObjectStorage } from "./storage/types.js";
 import { registerActivityReadRoutes } from "./reads/activities.js";
@@ -82,6 +85,8 @@ import { registerInventoryReadRoutes } from "./reads/inventory-items.js";
 import { registerStockIssueReadRoutes, registerStockMovementReadRoutes } from "./reads/stock-movements.js";
 import { registerStockCountReadRoutes } from "./reads/stock-counts.js";
 import { registerStockOverviewReadRoutes } from "./reads/stock-overview.js";
+import { registerPurchaseOrderReadRoutes } from "./reads/purchase-orders.js";
+import { registerTransferOrderReadRoutes } from "./reads/transfer-orders.js";
 import { registerSupplierReadRoutes } from "./reads/suppliers.js";
 import { ANY_ROLE, defineRead, requireReadGates } from "./reads/define-read.js";
 import { enabledModuleSet } from "./reads/read-gate.js";
@@ -186,10 +191,12 @@ export function buildServer({
   registerStockIssueReadRoutes(app, db, requireAuth);
   registerStockCountReadRoutes(app, db, requireAuth);
   registerStockOverviewReadRoutes(app, db, requireAuth);
+  registerPurchaseOrderReadRoutes(app, db, requireAuth);
+  registerTransferOrderReadRoutes(app, db, requireAuth);
   if (storage) registerArtifactRoutes(app, db, storage, requireAuth);
   const readDeps = { db, requireAuth };
   defineRead(app, readDeps, { path: "/v1/me", module: "CORE", roles: ANY_ROLE, branchScope: "workspace" }, async ({ auth, read }) => {
-    const { modules, presets, principal, workspace, timezone } = await read(async (tx) => ({
+    const { modules, presets, principal, workspace, timezone, companyBranches } = await read(async (tx) => ({
       // The read gate's rule, so the menu and the per-command check agree on
       // modules that are off until the vendor turns them on.
       modules: await enabledModuleSet(tx, auth.workspaceId),
@@ -205,6 +212,11 @@ export function buildServer({
         .from(workspaces)
         .where(eq(workspaces.id, auth.workspaceId)),
       timezone: await workspaceTimezone(tx, auth.workspaceId),
+      companyBranches: await tx
+        .select({ id: branches.id })
+        .from(branches)
+        .where(eq(branches.workspaceId, auth.workspaceId))
+        .limit(2),
     }));
     const displayName = principal[0]?.displayName;
     const workspaceName = workspace[0]?.name;
@@ -221,6 +233,7 @@ export function buildServer({
       timezone,
       enabledModules: MODULE_CODES.filter((code) => modules.has(code)),
       enabledPresets: presets,
+      ...(companyBranches.length === 1 ? { oneBranch: true as const } : {}),
     } satisfies MeResponse;
   });
   defineRead(app, readDeps, { path: "/v1/commands", module: "CORE", roles: ANY_ROLE, branchScope: "workspace" }, async () => ({

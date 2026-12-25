@@ -26,4 +26,9 @@ export type ProfitabilityLayer = (typeof PROFITABILITY_LAYERS)[number];
 export type EvidencePolicy = (typeof EVIDENCE_POLICIES)[number];
 
 /** Only Stock can book these expense categories. A pending edit keeps its original category. */
-export const STOCK_ONLY_CATEGORY_CODES: readonly string[] = ["STOCK_PURCHASE", "STOCK_ADJUSTMENT"];
+export const STOCK_ONLY_CATEGORY_CODES: readonly string[] = [
+  "STOCK_PURCHASE",
+  "STOCK_ADJUSTMENT",
+  "STOCK_RECEIVED_NOT_INVOICED",
+  "STOCK_TRANSFER",
+];

@@ -50,7 +50,7 @@ describe("module manifests", () => {
   });
 
   it("derive the off-by-default list from the preset defaults", () => {
-    expect(MODULES_OFF_BY_DEFAULT).toEqual(["SCHEDULING", "INVENTORY"]);
+    expect(MODULES_OFF_BY_DEFAULT).toEqual(["SCHEDULING", "INVENTORY", "PURCHASING"]);
     expect(isModuleOn("INVENTORY", undefined)).toBe(false);
     expect(isModuleOn("SCHEDULING", undefined)).toBe(false);
     expect(isModuleOn("MAINTENANCE", undefined)).toBe(true);

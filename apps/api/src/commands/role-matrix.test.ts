@@ -107,6 +107,23 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "count-stock":                         [_, x, _, _, x, _],
   "approve-stock-count":                 [x, x, _, _, _, _],
   "reject-stock-count":                  [x, x, _, _, _, _],
+  // Purchase orders (docs/specs/stock-management.md, ADR-0017): the workshop
+  // asks, a second person decides, and only a Director may approve their own
+  "submit-purchase-order":               [x, x, _, _, x, _],
+  "approve-purchase-order":              [x, x, _, _, _, _],
+  "reject-purchase-order":               [x, x, _, _, _, _],
+  "self-approve-purchase-order":         [x, _, _, _, _, _],
+  "cancel-purchase-order":               [x, x, _, _, x, _],
+  "receive-purchase-order":              [x, x, _, _, x, _],
+  // Transfer orders: somebody at either end asks, a manager of the source
+  // branch decides and settles, the workshop sends and counts
+  "submit-transfer-order":               [x, x, _, _, x, _],
+  "approve-transfer-order":              [x, x, _, _, _, _],
+  "reject-transfer-order":               [x, x, _, _, _, _],
+  "cancel-transfer-order":               [x, x, _, _, x, _],
+  "dispatch-transfer":                   [x, x, _, _, x, _],
+  "confirm-transfer-arrival":            [x, x, _, _, x, _],
+  "settle-transfer-discrepancy":         [x, x, _, _, _, _],
   // enable-module, disable-module and set-template-preset are platform scope
   // (ADR-0005): a vendor operator runs them, no tenant role does.
 };

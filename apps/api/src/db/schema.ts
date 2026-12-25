@@ -7,6 +7,9 @@ import {
   NOTE_ENTITY_TYPES,
   PRINCIPAL_TYPES,
   PROFITABILITY_LAYERS,
+  PURCHASE_DECISION_KINDS,
+  PURCHASE_REFUSAL_REASONS,
+  PURCHASE_REVISION_STATES,
   ROLES,
   STORED_STOCK_COUNT_REASONS,
   STOCK_COUNT_STATUSES,
@@ -14,6 +17,7 @@ import {
   SUMMARY_SCHEDULES,
   SUPPLIER_KINDS,
   TEMPLATE_CODES,
+  TRANSFER_SETTLEMENT_OUTCOMES,
   TRIP_CANCELLATION_REASONS,
   type ActivityCompletenessCode,
   type CommandWarningCode,
@@ -1629,6 +1633,17 @@ export const stockMovements = pgTable(
     partyId: uuid("party_id").references(() => parties.id),
     /** The supplier's name when the receipt was recorded. */
     supplierName: text("supplier_name"),
+    /**
+     * The delivery line these goods came in on (migration 0064); null for a
+     * receipt without an order. Its entry in Money is the whole delivery's,
+     * shared with the delivery's other lines, and never an invoice.
+     */
+    purchaseReceiptLineId: uuid("purchase_receipt_line_id").references((): AnyPgColumn => purchaseReceiptLines.id),
+    /**
+     * The transfer line these units left or arrived on (migration 0065). A
+     * TRANSFER_IN into the source store is units that came back.
+     */
+    transferOrderLineId: uuid("transfer_order_line_id").references((): AnyPgColumn => transferOrderLines.id),
     warrantyStartDate: date("warranty_start_date"),
     warrantyEndDate: date("warranty_end_date"),
     warrantyKmLimit: integer("warranty_km_limit"),
@@ -1645,6 +1660,12 @@ export const stockMovements = pgTable(
     uniqueIndex("stock_movements_reverses_uq")
       .on(t.workspaceId, t.reversesMovementId)
       .where(sql`${t.kind} = 'RECEIPT_REVERSAL'`),
+    uniqueIndex("stock_movements_purchase_receipt_line_uq").on(t.workspaceId, t.purchaseReceiptLineId),
+    // A line leaves the source store once, however many times it arrives.
+    uniqueIndex("stock_movements_transfer_out_uq")
+      .on(t.workspaceId, t.transferOrderLineId)
+      .where(sql`${t.kind} = 'TRANSFER_OUT'`),
+    index("stock_movements_ws_transfer_line_idx").on(t.workspaceId, t.transferOrderLineId),
     index("stock_movements_ws_reverses_idx").on(t.workspaceId, t.reversesMovementId),
     index("stock_movements_ws_item_date_idx").on(t.workspaceId, t.itemId, t.economicDate),
     index("stock_movements_ws_work_order_idx").on(t.workspaceId, t.workOrderId),
@@ -1737,5 +1758,426 @@ export const stockCounts = pgTable(
     index("stock_counts_ws_status_created_idx").on(t.workspaceId, t.status, t.createdAt),
     index("stock_counts_ws_item_idx").on(t.workspaceId, t.itemId),
     uniqueIndex("stock_counts_ws_adjustment_uq").on(t.workspaceId, t.adjustmentMovementId),
+  ],
+);
+
+/**
+ * A purchase order (docs/specs/stock-management.md): one supplier, one store.
+ * What was asked for lives in its revisions, so a corrected order keeps its
+ * number and its first version. Its status is computed, never stored: from the
+ * latest revision and the cancellation. `row_version` moves with every change
+ * to the order or its revisions, so a decision made on an old page is refused.
+ */
+export const purchaseOrders = pgTable(
+  "purchase_orders",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    orderNumber: integer("order_number").notNull(),
+    /** Who first asked for it; a corrected revision has its own submitter. */
+    requesterPrincipalId: uuid("requester_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    branchId: uuid("branch_id")
+      .notNull()
+      .references(() => branches.id),
+    storeId: uuid("store_id")
+      .notNull()
+      .references(() => stockLocations.id),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancelledByPrincipalId: uuid("cancelled_by_principal_id").references(() => principals.id),
+    cancelReason: text("cancel_reason"),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    rowVersion: integer("row_version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("purchase_orders_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("purchase_orders_ws_number_uq").on(t.workspaceId, t.orderNumber),
+    index("purchase_orders_ws_created_idx").on(t.workspaceId, t.createdAt, t.id),
+    index("purchase_orders_ws_branch_idx").on(t.workspaceId, t.branchId),
+  ],
+);
+
+/**
+ * One version of an order: the supplier and the lines somebody submitted. Only
+ * the decision on it is ever written afterwards. At most one waits per order.
+ */
+export const purchaseOrderRevisions = pgTable(
+  "purchase_order_revisions",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => purchaseOrders.id),
+    revisionNo: integer("revision_no").notNull(),
+    partyId: uuid("party_id")
+      .notNull()
+      .references(() => parties.id),
+    /** The supplier's name when this was submitted; renaming it later changes no order. */
+    supplierName: text("supplier_name").notNull(),
+    state: text("state", { enum: PURCHASE_REVISION_STATES }).notNull(),
+    totalMinor: bigint("total_minor", { mode: "bigint" }).notNull(),
+    submittedByPrincipalId: uuid("submitted_by_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    decidedByPrincipalId: uuid("decided_by_principal_id").references(() => principals.id),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decisionKind: text("decision_kind", { enum: PURCHASE_DECISION_KINDS }),
+    decisionNote: text("decision_note"),
+    rejectedReason: text("rejected_reason"),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    rowVersion: integer("row_version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("purchase_order_revisions_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("purchase_order_revisions_order_no_uq").on(t.workspaceId, t.orderId, t.revisionNo),
+    uniqueIndex("purchase_order_revisions_waiting_uq")
+      .on(t.workspaceId, t.orderId)
+      .where(sql`state = 'SUBMITTED'`),
+  ],
+);
+
+/**
+ * The lines of one revision, never edited: a correction is a new revision.
+ * `line_key` names the same line across revisions, so a receipt keeps pointing
+ * at it.
+ */
+export const purchaseOrderLines = pgTable(
+  "purchase_order_lines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    revisionId: uuid("revision_id")
+      .notNull()
+      .references(() => purchaseOrderRevisions.id),
+    lineKey: uuid("line_key").notNull(),
+    lineNo: integer("line_no").notNull(),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => inventoryItems.id),
+    quantity: integer("quantity").notNull(),
+    unitPriceMinor: bigint("unit_price_minor", { mode: "bigint" }).notNull(),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+  },
+  (t) => [
+    uniqueIndex("purchase_order_lines_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("purchase_order_lines_revision_key_uq").on(t.workspaceId, t.revisionId, t.lineKey),
+    index("purchase_order_lines_ws_item_idx").on(t.workspaceId, t.itemId),
+  ],
+);
+
+/**
+ * One delivery against an order, never edited. It keeps the revision in force
+ * when the server recorded it, whose prices its goods entered the store at,
+ * and the one entry in Money that says they are received and not invoiced:
+ * null when nothing was accepted or what was accepted is worth 0.
+ */
+export const purchaseReceipts = pgTable(
+  "purchase_receipts",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => purchaseOrders.id),
+    revisionId: uuid("revision_id")
+      .notNull()
+      .references(() => purchaseOrderRevisions.id),
+    storeId: uuid("store_id")
+      .notNull()
+      .references(() => stockLocations.id),
+    receivedByPrincipalId: uuid("received_by_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    economicDate: date("economic_date").notNull(),
+    deliveryNoteNumber: text("delivery_note_number"),
+    allocationEntryId: uuid("allocation_entry_id").references(() => financialEntries.id),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("purchase_receipts_ws_id_uq").on(t.workspaceId, t.id),
+    index("purchase_receipts_ws_order_idx").on(t.workspaceId, t.orderId, t.createdAt),
+  ],
+);
+
+/**
+ * What of one order line went into the store on one delivery. The movement
+ * that put it there names this row, so the two cannot disagree.
+ */
+export const purchaseReceiptLines = pgTable(
+  "purchase_receipt_lines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    receiptId: uuid("receipt_id")
+      .notNull()
+      .references(() => purchaseReceipts.id),
+    /** The order line, by the key it keeps across revisions. */
+    lineKey: uuid("line_key").notNull(),
+    acceptedQty: integer("accepted_qty").notNull(),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+  },
+  (t) => [
+    uniqueIndex("purchase_receipt_lines_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("purchase_receipt_lines_receipt_key_uq").on(t.workspaceId, t.receiptId, t.lineKey),
+  ],
+);
+
+/** What came with a delivery and stayed the supplier's, with the reason. It moved no stock. */
+export const purchaseReceiptRefusals = pgTable(
+  "purchase_receipt_refusals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    receiptId: uuid("receipt_id")
+      .notNull()
+      .references(() => purchaseReceipts.id),
+    lineNo: integer("line_no").notNull(),
+    /** Null for goods the order never asked for. */
+    lineKey: uuid("line_key"),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => inventoryItems.id),
+    quantity: integer("quantity").notNull(),
+    reason: text("reason", { enum: PURCHASE_REFUSAL_REASONS }).notNull(),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+  },
+  (t) => [
+    uniqueIndex("purchase_receipt_refusals_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("purchase_receipt_refusals_receipt_line_uq").on(t.workspaceId, t.receiptId, t.lineNo),
+  ],
+);
+
+/**
+ * Stock asked to go from one branch's store to another's
+ * (docs/specs/stock-management.md, "Transfer orders"). Its status is computed:
+ * the decision, the cancellation and the one dispatch are here, the units still
+ * in transit follow from its movements and settlements.
+ */
+export const transferOrders = pgTable(
+  "transfer_orders",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    /** Per workspace, from number_counters ('TRANSFER_ORDER'), gap-free. */
+    transferNumber: integer("transfer_number").notNull(),
+    requesterPrincipalId: uuid("requester_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    sourceBranchId: uuid("source_branch_id")
+      .notNull()
+      .references(() => branches.id),
+    sourceStoreId: uuid("source_store_id")
+      .notNull()
+      .references(() => stockLocations.id),
+    destinationBranchId: uuid("destination_branch_id")
+      .notNull()
+      .references(() => branches.id),
+    destinationStoreId: uuid("destination_store_id")
+      .notNull()
+      .references(() => stockLocations.id),
+    /** Null while it waits for the source branch. */
+    approved: boolean("approved"),
+    decidedByPrincipalId: uuid("decided_by_principal_id").references(() => principals.id),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    /** The approver's note, or why it was refused. */
+    decisionNote: text("decision_note"),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancelledByPrincipalId: uuid("cancelled_by_principal_id").references(() => principals.id),
+    cancelReason: text("cancel_reason"),
+    dispatchedAt: timestamp("dispatched_at", { withTimezone: true }),
+    dispatchedByPrincipalId: uuid("dispatched_by_principal_id").references(() => principals.id),
+    dispatchDate: date("dispatch_date"),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    rowVersion: integer("row_version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("transfer_orders_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("transfer_orders_ws_number_uq").on(t.workspaceId, t.transferNumber),
+    index("transfer_orders_ws_created_idx").on(t.workspaceId, t.createdAt, t.id),
+    index("transfer_orders_ws_source_idx").on(t.workspaceId, t.sourceBranchId),
+    index("transfer_orders_ws_destination_idx").on(t.workspaceId, t.destinationBranchId),
+  ],
+);
+
+/** One part of a transfer, as asked and approved, never edited. */
+export const transferOrderLines = pgTable(
+  "transfer_order_lines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    transferId: uuid("transfer_id")
+      .notNull()
+      .references(() => transferOrders.id),
+    lineKey: uuid("line_key").notNull(),
+    lineNo: integer("line_no").notNull(),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => inventoryItems.id),
+    quantity: integer("quantity").notNull(),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+  },
+  (t) => [
+    uniqueIndex("transfer_order_lines_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("transfer_order_lines_transfer_key_uq").on(t.workspaceId, t.transferId, t.lineKey),
+    index("transfer_order_lines_ws_item_idx").on(t.workspaceId, t.itemId),
+  ],
+);
+
+/**
+ * A line the one dispatch loaded: the movement that took its units out, whose
+ * value they are carried at (null when none could leave), and what was loaded
+ * beyond that. A line left out has no row.
+ */
+export const transferDispatchLines = pgTable(
+  "transfer_dispatch_lines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    transferLineId: uuid("transfer_line_id")
+      .notNull()
+      .references(() => transferOrderLines.id),
+    movementId: uuid("movement_id").references(() => stockMovements.id),
+    excessQty: integer("excess_qty").notNull(),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+  },
+  (t) => [
+    uniqueIndex("transfer_dispatch_lines_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("transfer_dispatch_lines_line_uq").on(t.workspaceId, t.transferLineId),
+    uniqueIndex("transfer_dispatch_lines_movement_uq").on(t.workspaceId, t.movementId),
+  ],
+);
+
+/** One arrival counted at the destination, never edited, with its two entries in Money (null when worth 0). */
+export const transferConfirmations = pgTable(
+  "transfer_confirmations",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    transferId: uuid("transfer_id")
+      .notNull()
+      .references(() => transferOrders.id),
+    confirmedByPrincipalId: uuid("confirmed_by_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    economicDate: date("economic_date").notNull(),
+    sourceEntryId: uuid("source_entry_id").references(() => financialEntries.id),
+    destinationEntryId: uuid("destination_entry_id").references(() => financialEntries.id),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("transfer_confirmations_ws_id_uq").on(t.workspaceId, t.id),
+    index("transfer_confirmations_ws_transfer_idx").on(t.workspaceId, t.transferId, t.createdAt),
+  ],
+);
+
+/**
+ * What was counted of one line on one confirmation: the movement that took it
+ * into the store (null when none was still in transit) and what was above it.
+ */
+export const transferConfirmationLines = pgTable(
+  "transfer_confirmation_lines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    confirmationId: uuid("confirmation_id")
+      .notNull()
+      .references(() => transferConfirmations.id),
+    transferLineId: uuid("transfer_line_id")
+      .notNull()
+      .references(() => transferOrderLines.id),
+    movementId: uuid("movement_id").references(() => stockMovements.id),
+    excessQty: integer("excess_qty").notNull(),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+  },
+  (t) => [
+    uniqueIndex("transfer_confirmation_lines_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("transfer_confirmation_lines_line_uq").on(t.workspaceId, t.confirmationId, t.transferLineId),
+    uniqueIndex("transfer_confirmation_lines_movement_uq").on(t.workspaceId, t.movementId),
+  ],
+);
+
+/** What became of units that never arrived: back in the source store by a movement, or written off by an entry. */
+export const transferSettlements = pgTable(
+  "transfer_settlements",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    transferId: uuid("transfer_id")
+      .notNull()
+      .references(() => transferOrders.id),
+    transferLineId: uuid("transfer_line_id")
+      .notNull()
+      .references(() => transferOrderLines.id),
+    outcome: text("outcome", { enum: TRANSFER_SETTLEMENT_OUTCOMES }).notNull(),
+    quantity: integer("quantity").notNull(),
+    valueMinor: bigint("value_minor", { mode: "bigint" }).notNull(),
+    reason: text("reason").notNull(),
+    settledByPrincipalId: uuid("settled_by_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    economicDate: date("economic_date").notNull(),
+    movementId: uuid("movement_id").references(() => stockMovements.id),
+    entryId: uuid("entry_id").references(() => financialEntries.id),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("transfer_settlements_ws_id_uq").on(t.workspaceId, t.id),
+    index("transfer_settlements_ws_transfer_idx").on(t.workspaceId, t.transferId, t.createdAt),
   ],
 );

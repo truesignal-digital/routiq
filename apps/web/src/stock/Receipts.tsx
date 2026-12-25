@@ -14,10 +14,11 @@ import { StatusBadge } from "@/components/status-badge.js";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCommandLabel } from "@/commands/labels.js";
 import { formatDate, formatDateInput, formatMoney } from "@/lib/format.js";
+import { useRecordNumber } from "@/lib/record-number.js";
 import { useMeContext } from "../auth/me.js";
 import { canReadFinanceEntries } from "../finance/permissions.js";
 import { EntryStatusBadge } from "../finance/EntryStatusBadge.js";
-import { canReverseReceipts, canSeeStockValue } from "./permissions.js";
+import { canReadPurchaseOrders, canReverseReceipts, canSeeStockValue } from "./permissions.js";
 import { ReverseReceiptForm } from "./ReverseReceiptForm.js";
 import { usePartMovements, useStockMovement } from "./useStockMovements.js";
 
@@ -279,7 +280,10 @@ export function ReceiptPanel({
                 onOpen={onOpen}
               />
             )}
-            {detail?.kind === "RECEIPT" && detail.reversedByMovementId === null && canReverseReceipts(me?.role) && (
+            {detail?.kind === "RECEIPT" &&
+              detail.purchaseOrder === null &&
+              detail.reversedByMovementId === null &&
+              canReverseReceipts(me?.role) && (
               <div>
                 <Button type="button" variant="outline" onClick={() => setReversing(true)}>
                   <Undo2 className="size-4" aria-hidden />
@@ -304,6 +308,9 @@ function ReceiptFacts({
   onOpen: (movementId: string) => void;
 }) {
   const { t } = useTranslation();
+  const recordNumber = useRecordNumber();
+  const me = useMeContext();
+  const canReadOrder = canReadPurchaseOrders(me?.role, me?.enabledModules);
   const entry = detail.entry;
   const linked = detail.reversedByMovementId ?? detail.reversesMovementId;
 
@@ -356,9 +363,30 @@ function ReceiptFacts({
           {t("stock.opening.noMoney")}
         </p>
       ) : (
-        <FactsSection title={t("stock.receive.groups.invoice")}>
+        <FactsSection
+          title={detail.purchaseOrder === null ? t("stock.receive.groups.invoice") : t("stock.receipt.order")}
+        >
           <Fact label={t("stock.receive.supplier")} value={detail.supplierName} />
-          {entry !== null && (
+          {detail.purchaseOrder !== null && (
+            <Fact
+              label={t("stock.receipt.order")}
+              value={
+                canReadOrder ? (
+                  <Link
+                    to="/stock/orders/$orderId"
+                    params={{ orderId: detail.purchaseOrder.id }}
+                    className={buttonVariants({ variant: "link", className: "h-auto px-0" })}
+                  >
+                    <RecordNumber>{recordNumber("purchase_order", detail.purchaseOrder.orderNumber)}</RecordNumber>
+                  </Link>
+                ) : (
+                  // Purchasing is off, or not this role's: the receipt still says which order it came from.
+                  <RecordNumber>{recordNumber("purchase_order", detail.purchaseOrder.orderNumber)}</RecordNumber>
+                )
+              }
+            />
+          )}
+          {entry !== null && detail.purchaseOrder === null && (
             <>
               <Fact
                 label={t("stock.receive.paymentMethod")}
@@ -400,7 +428,7 @@ function ReceiptFacts({
           />
         </FactsSection>
       )}
-      {detail.kind === "RECEIPT" && !detail.opening && (
+      {detail.kind === "RECEIPT" && !detail.opening && detail.purchaseOrder === null && (
         <section className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold">{t("stock.receive.invoice")}</h3>
           {detail.evidence.length === 0 ? (

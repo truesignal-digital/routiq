@@ -34,6 +34,15 @@ function banded(
 }
 
 /**
+ * Rules no amount can satisfy (at least 1 and at most 0): each role may submit
+ * and every submission waits for a second person (ADR-0017). A company that
+ * wants small orders to pass is given a real band instead.
+ */
+function alwaysReviewed(commandTypes: readonly string[], roles: readonly Role[]): ApprovalRuleDefault[] {
+  return wildcard(commandTypes, roles).map((rule) => ({ ...rule, amountMinMinor: 1n, amountMaxMinor: 0n }));
+}
+
+/**
  * Catalog approval defaults (§5.1). A role in a command's `allowedRoles` with
  * no matching rule is answered APPROVAL_REQUIRED, so every allowed role has a
  * row here and no other role does (`role-matrix.test.ts`).
@@ -196,6 +205,21 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // an Administrateur's own count (docs/specs/stock.md, Proposed 3).
     ...wildcard(["count-stock"], ["ADMIN", "TECHNICIAN"]),
     ...wildcard(["approve-stock-count", "reject-stock-count"], DIRECTOR_ADMIN),
+    // A purchase order always waits (migration 0063). A second person decides
+    // it; a Director alone may approve their own by a command that says so.
+    ...alwaysReviewed(["submit-purchase-order"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
+    ...wildcard(["approve-purchase-order", "reject-purchase-order"], DIRECTOR_ADMIN),
+    ...wildcard(["self-approve-purchase-order"], ["DIRECTOR"]),
+    // Goods that arrived are a fact, with no band (migration 0064).
+    ...wildcard(["cancel-purchase-order", "receive-purchase-order"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
+    // A transfer always waits for a manager of the source branch (migration
+    // 0065); what left and what arrived are facts, with no band.
+    ...alwaysReviewed(["submit-transfer-order"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
+    ...wildcard(["approve-transfer-order", "reject-transfer-order", "settle-transfer-discrepancy"], DIRECTOR_ADMIN),
+    ...wildcard(
+      ["cancel-transfer-order", "dispatch-transfer", "confirm-transfer-arrival"],
+      ["DIRECTOR", "ADMIN", "TECHNICIAN"],
+    ),
 
     // A receipt, the author's edit of a pending entry, and a note change no
     // posted amount, so there is no band: whoever could record may do them.
@@ -313,6 +337,29 @@ export const corePack: {
       active: true,
       labelFr: "Écarts d'inventaire",
       labelEn: "Stock count differences",
+      profitabilityLayer: "MAINTENANCE",
+      evidencePolicy: "NO_RECEIPT_EXPECTED",
+    },
+    // What suppliers delivered on an order and have not invoiced yet
+    // (docs/specs/stock-management.md): the other side of the store's value
+    // until the invoice. Mirrored for existing workspaces by migration 0064.
+    {
+      kind: "EXPENSE_CATEGORY",
+      code: "STOCK_RECEIVED_NOT_INVOICED",
+      active: true,
+      labelFr: "Reçu, non facturé",
+      labelEn: "Received, not invoiced",
+      profitabilityLayer: "MAINTENANCE",
+      evidencePolicy: "NO_RECEIPT_EXPECTED",
+    },
+    // Store value that went from one branch to another: it sums to 0 over the
+    // company. Mirrored for existing workspaces by migration 0065.
+    {
+      kind: "EXPENSE_CATEGORY",
+      code: "STOCK_TRANSFER",
+      active: true,
+      labelFr: "Transferts de stock entre agences",
+      labelEn: "Stock transfers between branches",
       profitabilityLayer: "MAINTENANCE",
       evidencePolicy: "NO_RECEIPT_EXPECTED",
     },

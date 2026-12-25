@@ -43,6 +43,18 @@ export const APPEND_ONLY_TABLES = {
    * RECEIPT_REVERSAL row that names it; nothing is edited (0055).
    */
   stockMovements: { update: [], delete: "never" },
+  /** What was ordered at which price: a correction is a new revision (0063). */
+  purchaseOrderLines: { update: [], delete: "never" },
+  /** What each delivery brought, and what was left with the supplier (0064). */
+  purchaseReceipts: { update: [], delete: "never" },
+  purchaseReceiptLines: { update: [], delete: "never" },
+  purchaseReceiptRefusals: { update: [], delete: "never" },
+  /** What was asked, what left, what arrived, and what became of the rest (0065). */
+  transferOrderLines: { update: [], delete: "never" },
+  transferDispatchLines: { update: [], delete: "never" },
+  transferConfirmations: { update: [], delete: "never" },
+  transferConfirmationLines: { update: [], delete: "never" },
+  transferSettlements: { update: [], delete: "never" },
   /**
    * Posted lines are immutable (trigger financial_postings_immutable). A
    * pending entry's author may replace its lines (#85): the delete trigger
