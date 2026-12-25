@@ -497,6 +497,27 @@ describe("GET /v1/finance/overview", () => {
     expect(outside.notCounted.openTrips).toBe(0);
   });
 
+  it("lists an open branch without a vehicle too, inside the caller's branches", async () => {
+    const other = await seedWorkspace(ctx.db);
+    const [empty] = await ctx.db
+      .insert(branches)
+      .values([
+        { workspaceId: other.workspace.id, code: "KRI", name: "Kribi" },
+        { workspaceId: other.workspace.id, code: "BUE", name: "Buea", active: false },
+      ])
+      .returning();
+    const director = await seedActor(ctx.db, { workspaceId: other.workspace.id, role: "DIRECTOR" });
+    const administrator = await seedActor(ctx.db, { workspaceId: other.workspace.id, role: "ADMIN", branchIds: [other.branch.id] });
+    const zero = { vehicleCount: 0, revenueMinor: 0, expenseMinor: 0, vehicleProfitMinor: 0 };
+
+    const all = await overview(director);
+    expect(all.branches!.map((branch) => branch.code).sort()).toEqual([other.branch.code, "KRI"].sort());
+    expect(all.branches).toContainEqual({ branchId: empty!.id, code: "KRI", name: "Kribi", ...zero });
+    expect((await overview(director, `?branchId=${empty!.id}`)).branches!.map((branch) => branch.code)).toEqual(["KRI"]);
+    expect((await overview(administrator)).branches!.map((branch) => branch.code)).toEqual([other.branch.code]);
+    expect((await overview(administrator, `?branchId=${empty!.id}`)).branches).toEqual([]);
+  });
+
   it("gives the cashier the branch's revenue and expenses, and no profit anywhere", async () => {
     const body = await overview(actors.CASHIER);
     expect(body.view).toBe("REVENUE_AND_EXPENSES");

@@ -25,6 +25,8 @@ export * from "./commands/set-summary-schedule.js";
 export * from "./dashboards.js";
 export * from "./reads/my-dashboards.js";
 export * from "./commands/save-my-dashboard.js";
+export * from "./commands/arrange-my-dashboard.js";
+export * from "./reads/dashboard-layout.js";
 export * from "./commands/remove-my-dashboard.js";
 export * from "./reads/dashboard.js";
 export * from "./reads/nav-counts.js";

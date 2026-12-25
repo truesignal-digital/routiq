@@ -14,15 +14,15 @@ export type MoneyRange = "month" | "last-month" | "12-months";
 const RANGE_WORDS: Record<MoneyRange, readonly [string, string]> = {
   month: ["Ce mois", "This month"],
   "last-month": ["Le mois dernier", "Last month"],
-  "12-months": ["12 derniers mois complets", "Last 12 full months"],
+  "12-months": ["12 mois", "12 months"],
 };
 
 export async function chooseRange(page: Page, t: T, range: MoneyRange): Promise<void> {
-  const chip = page.getByRole("radio", { name: t(...RANGE_WORDS[range]), exact: true });
+  const chip = page.getByRole("tab", { name: t(...RANGE_WORDS[range]), exact: true });
   await chip.click();
   await page.waitForURL((url) => url.searchParams.get("range") === (range === "month" ? null : range));
   // The address changes before the page does: the figures are still the old period's until the choice shows.
-  await chip.and(page.locator("[aria-checked='true']")).waitFor();
+  await chip.and(page.locator("[aria-selected='true']")).waitFor();
 }
 
 /** Below zero for the word loss: a loss is never written with a minus sign. */

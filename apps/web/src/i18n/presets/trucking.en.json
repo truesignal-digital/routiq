@@ -508,9 +508,9 @@
       "vehicles": "Profit by truck"
     },
     "branches": {
-      "title": {
-        "profit": "Truck profit by branch",
-        "costs": "Truck costs by branch"
+      "measure": {
+        "profit": "Truck profit",
+        "costs": "Truck costs"
       },
       "empty": "No branch has trucks in this period.",
       "vehicleCount": "{count, plural, one {# truck} other {# trucks}}",
@@ -522,6 +522,18 @@
     "result": {
       "costParts": "Trucks {vehicles} + Company costs {company}",
       "openTrips": "{count, plural, one {# trip still open.} other {# trips still open.}}"
+    },
+    "cards": {
+      "trucks": {
+        "title": "Trucks",
+        "description": "What each truck earns or costs."
+      },
+      "branches": {
+        "description": "The result of each branch's trucks."
+      },
+      "fleet": {
+        "description": "Trucks ready, km driven and cost per km."
+      }
     },
     "trucks": {
       "title": "Trucks",

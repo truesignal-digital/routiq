@@ -15,6 +15,8 @@ export interface ShotOptions {
   caption?: string;
   /** Outlines this element and dims the rest, so a reviewer sees what changed. */
   highlight?: Locator;
+  /** A full-page picture resizes the window, which drops whatever is being dragged. */
+  windowOnly?: boolean;
 }
 
 /** One `shot()`: the full-page evidence file plus a viewport-sized frame for the contact sheet. */
@@ -385,7 +387,7 @@ export async function drive(slot: number, targets: readonly string[], options: D
       const account = signedInUsername(await page.evaluate(() => window.localStorage.getItem("routiq.sessions.v1")).catch(() => undefined));
       try {
         if (shotOptions.highlight !== undefined) box = await showHighlight(page, shotOptions.highlight);
-        await page.screenshot({ path: file, fullPage: true });
+        await page.screenshot({ path: file, fullPage: shotOptions.windowOnly !== true });
         if (box !== undefined) await clearHighlight(page);
         await page.screenshot({ path: frame });
       } finally {
