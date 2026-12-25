@@ -99,6 +99,15 @@
       "columns": {
         "asset": "Truck"
       }
+    },
+    "codes": {
+      "title": "Truck QR codes",
+      "hint": "{count, plural, one {# code} other {# codes}} on {pages, plural, one {# A4 sheet} other {# A4 sheets}}. Cut them out, stick each code in its truck, then cover it with clear tape.",
+      "image": "QR code of truck {code}",
+      "empty": "No truck has a QR code to print.",
+      "one": {
+        "hint": "Stick this code in the truck. Scan it with a phone to open its page; you need to sign in."
+      }
     }
   },
   "documents": {

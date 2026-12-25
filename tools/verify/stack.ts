@@ -82,6 +82,7 @@ function apiEnv(state: SlotState): NodeJS.ProcessEnv {
     MIGRATION_DATABASE_URL: pg("routiq"),
     PORT: String(state.ports.api),
     COMMAND_PAYLOAD_HMAC_KEY: state.commandPayloadHmacKey,
+    PUBLIC_URL: state.urls.web,
     S3_ENDPOINT: state.urls.storage,
     S3_PUBLIC_ENDPOINT: state.urls.storage,
     S3_REGION: "us-east-1",

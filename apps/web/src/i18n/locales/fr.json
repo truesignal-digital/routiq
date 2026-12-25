@@ -208,6 +208,24 @@
     "TRANSFER_DISPATCH_OVER_LIMIT": "Une ligne dépasse la quantité approuvée ou le stock du magasin. Rien n'a été expédié : vérifiez les quantités."
   },
   "assets": {
+    "codes": {
+      "action": "Imprimer les codes QR",
+      "title": "Codes QR des véhicules",
+      "print": "Imprimer",
+      "hint": "{count, plural, one {# code} other {# codes}} sur {pages, plural, one {# feuille A4} other {# feuilles A4}}. Découpez, collez chaque code dans son véhicule, puis couvrez-le de ruban adhésif transparent.",
+      "image": "Code QR du véhicule {code}",
+      "scan": "Scannez pour ouvrir dans ROUTIQ",
+      "loading": "Chargement des codes QR…",
+      "error": "Impossible de charger les codes QR. Vérifiez la connexion, puis réessayez.",
+      "empty": "Aucun véhicule n’a de code QR à imprimer.",
+      "noAddress": "Les codes QR ne sont pas encore disponibles : l’adresse web de l’application n’est pas réglée sur le serveur. Demandez à la personne qui gère le serveur de la régler.",
+      "one": {
+        "title": "Code QR",
+        "hint": "Collez ce code dans le véhicule. Scannez-le avec un téléphone pour ouvrir sa page ; il faut se connecter.",
+        "print": "Imprimer ce code",
+        "all": "Tous les codes QR"
+      }
+    },
     "notify": {
       "success": {
         "registered": "Actif enregistré",

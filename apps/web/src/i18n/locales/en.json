@@ -208,6 +208,24 @@
     "TRANSFER_DISPATCH_OVER_LIMIT": "A line is above what was approved or what the store holds. Nothing was dispatched: check the quantities."
   },
   "assets": {
+    "codes": {
+      "action": "Print QR codes",
+      "title": "Vehicle QR codes",
+      "print": "Print",
+      "hint": "{count, plural, one {# code} other {# codes}} on {pages, plural, one {# A4 sheet} other {# A4 sheets}}. Cut them out, stick each code in its vehicle, then cover it with clear tape.",
+      "image": "QR code of vehicle {code}",
+      "scan": "Scan to open in ROUTIQ",
+      "loading": "Loading the QR codes…",
+      "error": "The QR codes could not be loaded. Check the connection, then try again.",
+      "empty": "No vehicle has a QR code to print.",
+      "noAddress": "QR codes are not available yet: the app’s web address is not set on the server. Ask the person who runs the server to set it.",
+      "one": {
+        "title": "QR code",
+        "hint": "Stick this code in the vehicle. Scan it with a phone to open its page; you need to sign in.",
+        "print": "Print this code",
+        "all": "All QR codes"
+      }
+    },
     "notify": {
       "success": {
         "registered": "Asset registered",

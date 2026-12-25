@@ -14,7 +14,7 @@ const NO_LOADER: Record<string, string> = {
   "/app/finance/approve": "not yet: #504",
   "/app/assets/documents": "not yet: #504",
   "/app/activities/planning": "not yet: #504",
-  "/app/assets/$assetId/details": "reads only the vehicle, which its parent loads",
+  "/app/assets/$assetId/details": "the vehicle comes from its parent; the printed code sits below it and loads with the screen (#768)",
   "/app/more": "redirects to Home before it loads (#316)",
   "/app/finance/approvals": "redirects to the Money page's waiting view before it loads (#314)",
   "/app/my-settings": "reads only the member and branches, which the shell loads",

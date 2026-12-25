@@ -48,6 +48,7 @@ import { lazyScreen, retryFailedScreens } from "./shell/lazy-screen.js";
  */
 const AssetRegisterScreen = lazyScreen(() => import("./screens/AssetRegisterScreen.js"), "AssetRegisterScreen");
 const ImportVehiclesScreen = lazyScreen(() => import("./assets/import/ImportVehiclesScreen.js"), "ImportVehiclesScreen");
+const AssetCodesScreen = lazyScreen(() => import("./assets/codes/AssetCodesScreen.js"), "AssetCodesScreen");
 // The Trucks page's frame, its Overview and its list load as one chunk, like
 // the Money tabs (#664); the Documents tab is the Documents module's own file.
 const TrucksFrame = lazyScreen(() => import("./assets/TrucksPage.js"), "TrucksFrame");
@@ -369,6 +370,14 @@ const assetsImportRoute = createRoute({
   path: "/assets/import",
   pendingComponent: ScreenPending,
   component: ImportVehiclesScreen,
+});
+
+const assetsCodesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/assets/codes",
+  loader: (args) => startReads(args, () => LOADERS.assets().then((load) => load.assetCodes(args))),
+  pendingComponent: ScreenPending,
+  component: AssetCodesScreen,
 });
 
 /**
@@ -861,9 +870,10 @@ const routeTree = rootRoute.addChildren([
   appRoute.addChildren([
     homeRoute.addChildren([indexRoute, dashboardTodoRoute, dashboardVehiclesRoute, dashboardBranchesRoute, myDashboardsRoute]),
     assetsRoute.addChildren([assetsOverviewRoute, assetsListRoute, assetsDocumentsRoute]),
-    // Before the $assetId route, or "new" and "import" read as an asset id.
+    // Before the $assetId route, or "new", "import" and "codes" read as an asset id.
     assetsNewRoute,
     assetsImportRoute,
+    assetsCodesRoute,
     assetDetailRoute.addChildren([
       vehicleNowRoute,
       vehicleMaintenanceRoute,
@@ -981,6 +991,7 @@ export const SCREENS_BY_USE = [
   ActivitySheetScreen,
   AssetRegisterScreen,
   ImportVehiclesScreen,
+  AssetCodesScreen,
   MySettingsScreen,
   // Opened once per new login or PIN reset, so last among what a member may meet.
   ChoosePinScreen,
@@ -1006,10 +1017,10 @@ export async function preloadScreens(busy: () => boolean = () => false): Promise
     while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));
     await screen.preload();
   }
-  const { actionForms } = await import("./modules/app-shell.js").catch(() => ({ actionForms: [] }));
-  for (const form of actionForms) {
+  const { parts } = await import("./modules/app-shell.js").catch(() => ({ parts: [] }));
+  for (const part of parts) {
     while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));
-    await form.preload();
+    await part.preload();
   }
   for (const loader of Object.values(LOADERS)) {
     while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));

@@ -6,6 +6,7 @@ import type {
   ActivityDetail,
   ActivityListItem,
   AssetAttentionItem,
+  AssetCode,
   AssetDetail,
   AssetDocumentRead,
   AssetFinanceResponse,
@@ -71,6 +72,8 @@ export interface VehicleScenario {
   candidatesStatus?: number;
   /** The list of possible assigned drivers answers only once this settles. */
   candidatesHeld?: Promise<unknown>;
+  /** `/v1/assets/codes`; null is a server without a public address. */
+  codes?: AssetCode[] | null;
   finance?: (periodCode: string | null) => AssetFinanceResponse;
   history?: VehicleHistoryItem[];
   historyNextCursor?: string | null;
@@ -101,6 +104,11 @@ export interface CommandBody {
 export interface Recorded {
   requests: Array<{ url: URL; method: string }>;
   commands: Array<{ name: string; body: CommandBody }>;
+}
+
+/** A vehicle's code as the server answers it, on an address the browser is not on. */
+export function printedCode({ id, assetCode, registrationNumber }: Omit<AssetCode, "address">): AssetCode {
+  return { id, assetCode, registrationNumber, address: `https://fleet.example.test/assets/${id}?company=vehicle-test` };
 }
 
 function json(body: unknown, status = 200): Response {
@@ -195,6 +203,9 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       return scenario.assetStatus === undefined
         ? json(read)
         : json({ error: { code: "REFERENCE_NOT_FOUND" } }, scenario.assetStatus);
+    }
+    if (p === "/v1/assets/codes") {
+      return json({ codes: scenario.codes === undefined ? [printedCode(vehicle)] : scenario.codes });
     }
     if (p === `/v1/assets/${ASSET_ID}/attention`) {
       await scenario.attentionHeld;

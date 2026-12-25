@@ -126,7 +126,7 @@ interface AssetScopeFilters {
 }
 
 /** No new operational records after these (§4.1): out of the fleet that can work. */
-const DISPOSED = ["SOLD", "RETIRED", "WRITTEN_OFF"] as const;
+export const DISPOSED = ["SOLD", "RETIRED", "WRITTEN_OFF"] as const;
 
 /** The vehicle holds an open availability interval. Says nothing unless MAINTENANCE is on. */
 function openIntervalSql(): SQL {
