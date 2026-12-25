@@ -52,6 +52,7 @@ function movement(overrides: Partial<StockLedgerItem>): StockLedgerItem {
     unitPriceMinor: null,
     valueMinor: -20_000,
     currency: "XAF",
+    supplierId: null,
     supplierName: null,
     warrantyEndDate: null,
     flags: [],

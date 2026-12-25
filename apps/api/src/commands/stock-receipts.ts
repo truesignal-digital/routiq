@@ -1,9 +1,11 @@
 import {
   receiptTotalMinor,
   receiveStockPayload,
+  receiveStockPayloadV2,
   reverseStockReceiptPayload,
   type CommandWarningCode,
   type ReceiveStockPayload,
+  type ReceiveStockPayloadV2,
   type ReverseStockReceiptPayload,
   type StockMovementFlag,
 } from "@routiq/contracts";
@@ -36,6 +38,7 @@ import { writeFinancialEntry } from "./financial-entry-writer.js";
 import { nextStockMovementNumber } from "./numbering.js";
 import { reverseFinancialEntry } from "./reverse-entry.js";
 import { ensureDefaultStockLocation } from "./stock-locations.js";
+import { requireActiveSupplier } from "./suppliers.js";
 
 /** The expense category of every receipt's invoice (docs/specs/stock.md). */
 export const STOCK_PURCHASE_CATEGORY = "STOCK_PURCHASE";
@@ -142,6 +145,7 @@ export function movementState(row: MovementRow): Record<string, unknown> {
     flags: row.flags,
     reversesMovementId: row.reversesMovementId,
     financialEntryId: row.financialEntryId,
+    partyId: row.partyId,
     supplierName: row.supplierName,
     warrantyStartDate: row.warrantyStartDate,
     warrantyEndDate: row.warrantyEndDate,
@@ -152,131 +156,147 @@ export function movementState(row: MovementRow): Record<string, unknown> {
   };
 }
 
+/** Who the parts came from: a supplier from the list (v2), or the name as typed (v1). */
+interface ReceiptSupplier {
+  partyId: string | null;
+  supplierName: string;
+}
+
 /**
- * `receive-stock.v1` (docs/specs/stock.md, #757). Parts that arrived at the
+ * `receive-stock` (docs/specs/stock.md, #757), one handler for its versions,
+ * which differ only in how the receipt names its supplier. Parts that arrived at the
  * branch's store: the RECEIPT movement at quantity × unit price, the bucket,
  * and the supplier invoice as an EXPENSE entry in Money. The stock is in the
  * store either way (a part that arrived has arrived, §6); the invoice follows
  * record-expense's own approval rules, so above the band it waits in Money's
  * queue like any expense. All of it commits or none of it does.
  */
-const receiveStockCommand: CommandDefinition<ReceiveStockPayload> = {
-  name: "receive-stock",
-  version: 1,
-  module: "INVENTORY",
-  allowedRoles: ["DIRECTOR", "ADMIN", "TECHNICIAN"],
-  payloadSchema: receiveStockPayload,
-  branchAuthorization: {
-    kind: "branches",
-    resolve: (tx, ctx, payload) => branchIdsByCode(tx, ctx, [payload.branchCode]),
-  },
+function receiveStockCommand<P extends Omit<ReceiveStockPayload, "supplierName">>(config: {
+  version: 1 | 2;
+  payloadSchema: CommandDefinition<P>["payloadSchema"];
+  supplier: (tx: Tx, ctx: CommandContext, payload: P) => ReceiptSupplier | Promise<ReceiptSupplier>;
+}): CommandDefinition<P> {
+  return {
+    name: "receive-stock",
+    version: config.version,
+    module: "INVENTORY",
+    allowedRoles: ["DIRECTOR", "ADMIN", "TECHNICIAN"],
+    payloadSchema: config.payloadSchema,
+    branchAuthorization: {
+      kind: "branches",
+      resolve: (tx, ctx, payload) => branchIdsByCode(tx, ctx, [payload.branchCode]),
+    },
 
-  async execute(tx, ctx, envelope, payload) {
-    // INVENTORY requires FINANCE (module-manifest.ts); a workspace whose books
-    // were switched off has nowhere to put the invoice.
-    if (!(await isModuleEnabled(tx, ctx.workspaceId, "FINANCE"))) {
-      throw new CommandError(403, "MODULE_DISABLED", { module: "FINANCE" });
-    }
-    const [item] = await tx
-      .select({ id: inventoryItems.id, name: inventoryItems.name, unit: inventoryItems.unit })
-      .from(inventoryItems)
-      .where(and(eq(inventoryItems.workspaceId, ctx.workspaceId), eq(inventoryItems.id, payload.itemId)))
-      .limit(1);
-    if (item === undefined) {
-      throw new CommandError(422, "REFERENCE_NOT_FOUND", { referenceType: "inventory_item", referenceId: payload.itemId });
-    }
+    async execute(tx, ctx, envelope, payload) {
+      // INVENTORY requires FINANCE (module-manifest.ts); a workspace whose books
+      // were switched off has nowhere to put the invoice.
+      if (!(await isModuleEnabled(tx, ctx.workspaceId, "FINANCE"))) {
+        throw new CommandError(403, "MODULE_DISABLED", { module: "FINANCE" });
+      }
+      const [item] = await tx
+        .select({ id: inventoryItems.id, name: inventoryItems.name, unit: inventoryItems.unit })
+        .from(inventoryItems)
+        .where(and(eq(inventoryItems.workspaceId, ctx.workspaceId), eq(inventoryItems.id, payload.itemId)))
+        .limit(1);
+      if (item === undefined) {
+        throw new CommandError(422, "REFERENCE_NOT_FOUND", { referenceType: "inventory_item", referenceId: payload.itemId });
+      }
+      const { partyId, supplierName } = await config.supplier(tx, ctx, payload);
 
-    const { branch } = await resolveTargetBranch(tx, ctx, envelope, payload.branchCode);
-    const location = await ensureDefaultStockLocation(tx, ctx, envelope, branch.id);
-    const totalMinor = receiptTotalMinor(payload);
+      const { branch } = await resolveTargetBranch(tx, ctx, envelope, payload.branchCode);
+      const location = await ensureDefaultStockLocation(tx, ctx, envelope, branch.id);
+      const totalMinor = receiptTotalMinor(payload);
 
-    // The invoice, judged by record-expense's rules for this category and
-    // amount, as a work order's cost lines are: one set of thresholds per
-    // expense, whichever form recorded it.
-    const invoiceApproval = await evaluateApproval(tx, ctx, envelope, "record-expense", {
-      branchId: branch.id,
-      categoryCode: STOCK_PURCHASE_CATEGORY,
-      amountMinor: totalMinor,
-    });
-    const invoice = await writeFinancialEntry(
-      tx,
-      ctx,
-      envelope,
-      {
-        entryId: payload.entryId,
-        direction: "EXPENSE",
-        categoryKind: "EXPENSE_CATEGORY",
-        categoryRefType: "expenseCategory",
-        branchCode: branch.code,
+      // The invoice, judged by record-expense's rules for this category and
+      // amount, as a work order's cost lines are: one set of thresholds per
+      // expense, whichever form recorded it.
+      const invoiceApproval = await evaluateApproval(tx, ctx, envelope, "record-expense", {
+        branchId: branch.id,
         categoryCode: STOCK_PURCHASE_CATEGORY,
-        economicDate: payload.economicDate,
-        counterpartyName: payload.supplierName,
-        // Money reads the entry without the receipt beside it: it names the
-        // part and the quantity.
-        description: `${item.name} × ${payload.quantity}`,
         amountMinor: totalMinor,
-        currency: "XAF",
-        paymentMethod: payload.paymentMethod,
-        paymentReference: payload.paymentReference,
-        estimateStatus: "ACTUAL",
-        postings: [{ amountMinor: totalMinor, assetAttribution: "DIRECT" }],
-      },
-      invoiceApproval,
-      "stock-receipt",
-    );
+      });
+      const invoice = await writeFinancialEntry(
+        tx,
+        ctx,
+        envelope,
+        {
+          entryId: payload.entryId,
+          direction: "EXPENSE",
+          categoryKind: "EXPENSE_CATEGORY",
+          categoryRefType: "expenseCategory",
+          branchCode: branch.code,
+          categoryCode: STOCK_PURCHASE_CATEGORY,
+          economicDate: payload.economicDate,
+          counterpartyName: supplierName,
+          ...(partyId === null ? {} : { partyId }),
+          // Money reads the entry without the receipt beside it: it names the
+          // part and the quantity.
+          description: `${item.name} × ${payload.quantity}`,
+          amountMinor: totalMinor,
+          currency: "XAF",
+          paymentMethod: payload.paymentMethod,
+          paymentReference: payload.paymentReference,
+          estimateStatus: "ACTUAL",
+          postings: [{ amountMinor: totalMinor, assetAttribution: "DIRECT" }],
+        },
+        invoiceApproval,
+        "stock-receipt",
+      );
 
-    const bucketRow = await lockBucket(tx, ctx, envelope.commandId, item.id, location.id);
-    const next = valuate(() => receiveStock(bucketOf(bucketRow), BigInt(payload.quantity), BigInt(totalMinor)));
-    const bucketVersion = await saveBucket(tx, ctx, bucketRow, next);
+      const bucketRow = await lockBucket(tx, ctx, envelope.commandId, item.id, location.id);
+      const next = valuate(() => receiveStock(bucketOf(bucketRow), BigInt(payload.quantity), BigInt(totalMinor)));
+      const bucketVersion = await saveBucket(tx, ctx, bucketRow, next);
 
-    const [movement] = await tx
-      .insert(stockMovements)
-      .values({
-        id: payload.movementId,
-        workspaceId: ctx.workspaceId,
-        movementNumber: await nextStockMovementNumber(tx, ctx),
-        kind: "RECEIPT",
-        itemId: item.id,
-        locationId: location.id,
-        quantity: payload.quantity,
-        valueMinor: BigInt(totalMinor),
-        currency: "XAF",
-        economicDate: payload.economicDate,
-        flags: [],
-        financialEntryId: invoice.entryId,
-        supplierName: payload.supplierName,
-        warrantyStartDate: payload.warrantyStartDate ?? null,
-        warrantyEndDate: payload.warrantyEndDate ?? null,
-        warrantyKmLimit: payload.warrantyKmLimit ?? null,
-        createdByCommandId: envelope.commandId,
-      })
-      .returning();
-    if (!movement) throw new Error("stock_movements insert returned no row");
+      const [movement] = await tx
+        .insert(stockMovements)
+        .values({
+          id: payload.movementId,
+          workspaceId: ctx.workspaceId,
+          movementNumber: await nextStockMovementNumber(tx, ctx),
+          kind: "RECEIPT",
+          itemId: item.id,
+          locationId: location.id,
+          quantity: payload.quantity,
+          valueMinor: BigInt(totalMinor),
+          currency: "XAF",
+          economicDate: payload.economicDate,
+          flags: [],
+          financialEntryId: invoice.entryId,
+          partyId,
+          supplierName,
+          warrantyStartDate: payload.warrantyStartDate ?? null,
+          warrantyEndDate: payload.warrantyEndDate ?? null,
+          warrantyKmLimit: payload.warrantyKmLimit ?? null,
+          createdByCommandId: envelope.commandId,
+        })
+        .returning();
+      if (!movement) throw new Error("stock_movements insert returned no row");
 
-    await appendAuditEvent(tx, ctx, envelope, {
-      eventType: "stock_movement.received",
-      entityType: "stock_movement",
-      entityId: movement.id,
-      afterState: {
-        ...movementState(movement),
-        unitPriceMinor: payload.unitPriceMinor,
-        bucket: bucketState(next, bucketVersion),
-      },
-      changedFields: ["kind", "quantity", "valueMinor", "bucket"],
-    });
+      await appendAuditEvent(tx, ctx, envelope, {
+        eventType: "stock_movement.received",
+        entityType: "stock_movement",
+        entityId: movement.id,
+        afterState: {
+          ...movementState(movement),
+          unitPriceMinor: payload.unitPriceMinor,
+          bucket: bucketState(next, bucketVersion),
+        },
+        changedFields: ["kind", "quantity", "valueMinor", "bucket"],
+      });
 
-    const children: CommandOutcomeChild[] = [
-      { entityType: "financial_entry", id: invoice.entryId, status: invoice.status, warnings: invoice.warnings },
-    ];
-    return {
-      recordId: movement.id,
-      rowVersion: 1,
-      recordStatus: "RECEIVED",
-      warnings: [...new Set<CommandWarningCode>(invoice.warnings)],
-      children,
-    };
-  },
-};
+      const children: CommandOutcomeChild[] = [
+        { entityType: "financial_entry", id: invoice.entryId, status: invoice.status, warnings: invoice.warnings },
+      ];
+      return {
+        recordId: movement.id,
+        rowVersion: 1,
+        recordStatus: "RECEIVED",
+        warnings: [...new Set<CommandWarningCode>(invoice.warnings)],
+        children,
+      };
+    },
+  };
+}
 
 /** The receipt and the branch of its store, for the branch check and the handler. */
 async function loadReceipt(tx: Tx, ctx: CommandContext, movementId: string) {
@@ -402,6 +422,7 @@ const reverseStockReceiptCommand: CommandDefinition<ReverseStockReceiptPayload> 
         flags,
         reversesMovementId: receipt.id,
         financialEntryId: reversalEntryId,
+        partyId: receipt.partyId,
         supplierName: receipt.supplierName,
         reasonCode: payload.reasonCode,
         reasonText: payload.reasonText ?? null,
@@ -428,5 +449,23 @@ const reverseStockReceiptCommand: CommandDefinition<ReverseStockReceiptPayload> 
   },
 };
 
-registerCommand(receiveStockCommand);
+// v2 (#754): the supplier is picked from the list.
+registerCommand(
+  receiveStockCommand<ReceiveStockPayloadV2>({
+    version: 2,
+    payloadSchema: receiveStockPayloadV2,
+    async supplier(tx, ctx, payload) {
+      const supplier = await requireActiveSupplier(tx, ctx, payload.supplierId);
+      return { partyId: supplier.id, supplierName: supplier.displayName };
+    },
+  }),
+);
+// v1, frozen: the supplier as typed text. Kept for queued envelopes and older clients.
+registerCommand(
+  receiveStockCommand<ReceiveStockPayload>({
+    version: 1,
+    payloadSchema: receiveStockPayload,
+    supplier: (_tx, _ctx, payload) => ({ partyId: null, supplierName: payload.supplierName }),
+  }),
+);
 registerCommand(reverseStockReceiptCommand);

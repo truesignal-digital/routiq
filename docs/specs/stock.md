@@ -51,7 +51,7 @@ Every table carries `workspace_id`, composite tenant foreign keys, `created_by_c
 
 The quantity and value ledger. Append-only: no UPDATE or DELETE grant.
 
-`id, workspace_id, movement_number (from `number_counters`, as work orders),  kind, item_id, location_id, quantity (signed, whole), value_minor (signed bigint XAF), currency, economic_date, flags (text[]), reverses_movement_id, financial_entry_id (nullable: a movement worth 0 has none), asset_id, work_order_id, reason_code, reason_text, warranty_*, supplier_name, created_by_command_id, created_at`.
+`id, workspace_id, movement_number (from `number_counters`, as work orders),  kind, item_id, location_id, quantity (signed, whole), value_minor (signed bigint XAF), currency, economic_date, flags (text[]), reverses_movement_id, financial_entry_id (nullable: a movement worth 0 has none), asset_id, work_order_id, reason_code, reason_text, warranty_*, party_id, supplier_name, created_by_command_id, created_at`.
 
 - `kind`: `RECEIPT`, `RECEIPT_REVERSAL`, `ISSUE`, `RETURN`, `ADJUSTMENT`.
 - Signs: receipts, returns and found stock are positive; issues, receipt reversals and shrinkage are negative. A bucket's balance is the sum of its movements.
@@ -77,7 +77,7 @@ All go through `registerCommand`, each with a catalog approval default and an of
 |---|---|---|---|
 | `create-inventory-item.v1` | Direction, Administrateur, Technicien | Auto | One article. Technicien may create from the receipt, issue and count forms (#753). |
 | `update-inventory-item.v1` | Direction, Administrateur | Auto | Name, category, unit (only while the part has no movement), minimum, active. Plain edit with audit (ADR-0008). |
-| `receive-stock.v1` | Direction, Administrateur, Technicien | Auto for the stock; the invoice follows record-expense's rules | A `RECEIPT` movement, the bucket, and one expense entry (below). |
+| `receive-stock.v2` | Direction, Administrateur, Technicien | Auto for the stock; the invoice follows record-expense's rules | A `RECEIPT` movement, the bucket, and one expense entry (below), from a supplier picked from the list (#754). v1, with the supplier as typed text, still works. |
 | `reverse-stock-receipt.v1` | Direction, Administrateur | Auto | A `RECEIPT_REVERSAL` of the full receipt, at the receipt's own value, and the reversal of its expense entry. A receipt is reversed at most once. Allowed even when parts from it were already issued: a balance that goes below zero is flagged `NEGATIVE_BALANCE`, as an issue would be. An opening receipt is reversed the same way, at its own value, with no entry to reverse. |
 | `record-opening-stock.v1` | Direction, Administrateur | Auto | Parts already on the shelf at go-live: part, whole quantity above 0, unit price above 0, economic date, optional note; no supplier, payment method or invoice. Ensures the branch's default Magasin, writes a `RECEIPT` movement at quantity × unit price marked `reason_code = OPENING_STOCK` (the note in `reason_text`) through `receiveStock`, updates the bucket, and writes no financial entry (`financial_entry_id` null). Offline-queueable fact. |
 | `issue-stock.v1` | Direction, Administrateur, Technicien | Auto | An `ISSUE` movement to a work order (and its vehicle) or to a vehicle, the bucket, and one allocation entry (below). Over the balance: warns, saves, flags `NEGATIVE_BALANCE`. |
@@ -144,7 +144,7 @@ Optional on `receive-stock`: `warrantyStartDate`, `warrantyEndDate`, `warrantyKm
 
 ## Supplier
 
-At go-live the receipt takes the supplier as text, the way expenses do today (`counterparty_name`). When the supplier list (#754) lands, `receive-stock` gains an optional `supplierId` (a widening; no new version) and the form picks from the list. Old receipts keep their typed text.
+The receipt's supplier is picked from the supplier list (#754, ADR-0016): `receive-stock` v2 takes `supplierId`, required, and the form creates a missing supplier in place, as a parts seller. The movement and the invoice both store the supplier (`party_id`) and its name at that moment, so renaming a supplier leaves old receipts as they were, and a reversal keeps the receipt's supplier. A deactivated supplier, another workspace's or a party that is not a supplier is refused with `REFERENCE_NOT_FOUND`. v1 still takes the supplier as typed text; its receipts keep that text with no supplier behind it, never matched by name.
 
 ## Forms (apps/web/AGENTS.md paved paths)
 
@@ -173,5 +173,5 @@ Slices 5 and 6 can run in parallel after 4. Slice 1 is tracked on #32 itself; sl
 ## Acceptance restated where the spec changes an issue
 
 - #753's first line ("on the receipt form, typing fil…") is met by the part picker; slice 2 proves it on the Parts tab's search and on the picker in the create flow, and slice 3 proves it on the receipt form.
-- #757's "supplier is picked from the supplier list" is met with #754; until then the receipt shows the typed supplier.
+- #757's "supplier is picked from the supplier list" is met by `receive-stock` v2 (#754); receipts recorded before it show the typed supplier.
 - #760's role line follows Proposed 2.

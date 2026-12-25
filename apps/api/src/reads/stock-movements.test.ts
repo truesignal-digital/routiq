@@ -26,6 +26,7 @@ describe("stock movement reads", () => {
   let emptyItemId: string;
   const first = { movementId: randomUUID(), entryId: randomUUID() };
   const second = { movementId: randomUUID(), entryId: randomUUID() };
+  const supplierId = randomUUID();
   const undo = { reversalMovementId: randomUUID(), reversalEntryId: randomUUID() };
 
   beforeAll(async () => {
@@ -59,14 +60,14 @@ describe("stock movement reads", () => {
       warrantyEndDate: "2027-12-01",
       warrantyKmLimit: 20_000,
     });
-    await api.ok(technician.token, "receive-stock", {
-      ...base,
-      ...second,
-      quantity: 4,
-      unitPriceMinor: 5_500,
-      economicDate: "2026-12-10",
-      supplierName: "Tractafric",
-    });
+    await api.ok(technician.token, "register-supplier", { supplierId, displayName: "Tractafric", kind: "PARTS_SELLER" });
+    await api.ok(
+      technician.token,
+      "receive-stock",
+      { ...base, ...second, quantity: 4, unitPriceMinor: 5_500, economicDate: "2026-12-10", supplierId },
+      {},
+      2,
+    );
     await api.ok(director.token, "reverse-stock-receipt", {
       receiptMovementId: first.movementId,
       ...undo,
@@ -94,6 +95,7 @@ describe("stock movement reads", () => {
     ]);
     const [latest, reversal, original] = body.items;
     expect(latest).toMatchObject({
+      supplierId,
       supplierName: "Tractafric",
       unitPriceMinor: 5_500,
       valueMinor: 22_000,
@@ -104,6 +106,8 @@ describe("stock movement reads", () => {
     });
     expect(original).toMatchObject({
       id: first.movementId,
+      // Received by v1: the name as typed, no supplier.
+      supplierId: null,
       supplierName: "Garage Akwa",
       unitPriceMinor: 5_000,
       valueMinor: 50_000,

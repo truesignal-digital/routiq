@@ -99,6 +99,21 @@ export async function findSupplier(
 }
 
 /**
+ * The supplier a new record names (ADR-0016): a party of this workspace,
+ * active, in its supplier role. Anything else is REFERENCE_NOT_FOUND, the same
+ * answer whether the id is another workspace's, unknown, or no longer offered.
+ * The record stores the id and the name at this moment, so a later rename
+ * leaves what it said alone.
+ */
+export async function requireActiveSupplier(tx: Tx, ctx: CommandContext, supplierId: string): Promise<PartyRow> {
+  const supplier = await findSupplier(tx, ctx, supplierId);
+  if (!supplier || !supplier.active) {
+    throw new CommandError(422, "REFERENCE_NOT_FOUND", { referenceType: "supplier", referenceId: supplierId });
+  }
+  return supplier;
+}
+
+/**
  * Every role that records expenses, so the picker on the expense and fuel
  * forms can create a missing supplier without leaving the form (ADR-0016).
  * Workspace-wide like categories: a garage serves every branch.

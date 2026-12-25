@@ -6,7 +6,7 @@ import { openSidebar, type DriveScript } from "../browser.js";
  * features/settings.md) and a part named "Filtre à huile", created with
  * `create-inventory-item` through `pnpm verify api`. As the Administrateur
  * (or Direction): pick "Filtre à huile" with "fil", Receive parts from it, 10
- * at 5 000 with a supplier and a warranty end date; the receipt is in the
+ * at 5 000 with a supplier from the list (created there when missing) and a warranty end date; the receipt is in the
  * part's Receipts list and its invoice is a posted 50 000 expense in Money
  * (`GET /v1/stock/movements/:id`, `GET /v1/finance/entries/:id`). Then Cancel
  * receipt, reason Entered twice: the list keeps the receipt, marked
@@ -19,6 +19,9 @@ import { openSidebar, type DriveScript } from "../browser.js";
 const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => {
   await (await openSidebar(page)).getByRole("link", { name: "Stock", exact: true }).click();
   await page.getByRole("heading", { level: 1, name: "Stock" }).waitFor();
+  await quiet();
+  // Stock opens on Overview for the roles that see its value; the picker is on Items.
+  await page.getByRole("tab", { name: t("Articles", "Items"), exact: true }).click();
   await quiet();
 
   const picker = page.getByLabel(t("Trouver un article", "Find an item"));
@@ -49,8 +52,29 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   // With every branch in view the form asks which store the parts went into.
   const douala = form.getByRole("radio", { name: "Douala", exact: true });
   if ((await douala.count()) > 0) await form.getByText("Douala", { exact: true }).click();
-  await form.getByLabel(t("Fournisseur", "Supplier"), { exact: true }).fill("Auto Pièces Akwa");
-  await form.getByLabel(t("Fournisseur", "Supplier"), { exact: true }).blur();
+  // The supplier is picked from the list (ADR-0016); a reseeded slot has none,
+  // so the picker creates it without leaving the form.
+  const supplier = form.getByRole("combobox", { name: /Fournisseur|Supplier/ });
+  await supplier.click();
+  await page.getByPlaceholder(t("Rechercher un fournisseur", "Search a supplier")).fill("Auto Pièces Akwa");
+  const existing = page.getByRole("option", { name: /Auto Pièces Akwa/ });
+  const create = page.getByRole("button", {
+    name: t("Créer le fournisseur « Auto Pièces Akwa »", "Create supplier “Auto Pièces Akwa”"),
+  });
+  await existing.or(create).first().waitFor();
+  if (await existing.isVisible()) {
+    await shot("supplier-found", { caption: "Auto Pièces Akwa is in the supplier list: pick it", highlight: existing });
+    await existing.click();
+  } else {
+    await shot("supplier-missing", {
+      caption: "Auto Pièces Akwa is not in the supplier list yet: create it from the form",
+      highlight: create,
+    });
+    await create.click();
+    await shot("supplier-create", { caption: "The name is kept, and it starts as a parts seller" });
+    await page.getByRole("button", { name: t("Ajouter le fournisseur", "Add supplier"), exact: true }).click();
+  }
+  await supplier.filter({ hasText: "Auto Pièces Akwa" }).waitFor();
   const total = form.locator("[data-slot='receipt-total']");
   await total.getByText(/50\s?000/).waitFor();
   await shot("receive-form", {
@@ -80,19 +104,21 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   );
   if (item === undefined) throw new Error(`GET /v1/inventory-items → ${items.status}, no Filtre à huile`);
   const before = await apiGet(`/v1/inventory-items/${item.id}/movements`);
-  type Movement = { id: string; kind: string; quantity: number; valueMinor: number; supplierName: string | null; warrantyEndDate: string | null; reversedByMovementId: string | null; reversesMovementId: string | null };
+  type Movement = { id: string; kind: string; quantity: number; valueMinor: number; supplierId: string | null; supplierName: string | null; warrantyEndDate: string | null; reversedByMovementId: string | null; reversesMovementId: string | null };
   const receipt = ((before.body as { items?: Movement[] }).items ?? []).find(
     (movement) => movement.kind === "RECEIPT" && movement.supplierName === "Auto Pièces Akwa" && movement.reversedByMovementId === null,
   );
   if (receipt === undefined || receipt.quantity !== 10 || receipt.valueMinor !== 50_000 || receipt.warrantyEndDate !== "2027-06-30") {
     throw new Error(`GET movements → ${before.status}: no receipt of 10 worth 50 000 with warranty to 2027-06-30`);
   }
+  if (receipt.supplierId === null) throw new Error(`receipt ${receipt.id} names Auto Pièces Akwa as text, with no supplier from the list`);
   const detail = await apiGet(`/v1/stock/movements/${receipt.id}`);
   const entry = (detail.body as { entry?: { id: string; entryNumber: string; status: string } | null }).entry;
   if (entry === undefined || entry === null) throw new Error(`GET /v1/stock/movements/${receipt.id} → ${detail.status}, no invoice entry`);
   const posted = await apiGet(`/v1/finance/entries/${entry.id}`);
-  const postedBody = posted.body as { status?: string; amountMinor?: number; category?: { code?: string } };
+  const postedBody = posted.body as { status?: string; supplierId?: string | null; amountMinor?: number; category?: { code?: string } };
   if (postedBody.status !== "POSTED") throw new Error(`the invoice ${entry.entryNumber} is ${postedBody.status ?? posted.status}, not POSTED`);
+  if (postedBody.supplierId !== receipt.supplierId) throw new Error(`the invoice ${entry.entryNumber} does not name the receipt's supplier`);
   log(`api cross-check: receipt ${receipt.id} 10 × 5 000 = 50 000, invoice ${entry.entryNumber} POSTED`);
 
   await row.getByRole("button").first().click();
