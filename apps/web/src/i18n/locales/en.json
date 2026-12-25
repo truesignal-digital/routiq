@@ -4995,6 +4995,7 @@
       }
     },
     "seeAll": "See all",
+    "noEntries": "No entries",
     "result": {
       "noEntries": "Nothing counted in this period.",
       "profitParts": "Revenue {revenue} − Expenses {expenses}",
@@ -5043,7 +5044,10 @@
       "entries": "My entries",
       "otherEntries": "My other entries",
       "noEntries": "You haven't recorded anything yet.",
-      "refused": "My rejected entries"
+      "refused": "My rejected entries",
+      "refusedLate": "{count, plural, one {# of your entries was rejected.} other {# of your entries were rejected.}}",
+      "seeRefused": "View",
+      "noneRefused": "No rejected entries any more."
     },
     "saved": {
       "title": "My dashboards",
@@ -5064,7 +5068,8 @@
       "dropHere": "Drop a card here.",
       "loadFailed": {
         "title": "We couldn't load your layout.",
-        "body": "This is the default dashboard. Your layout is not lost."
+        "body": "This is the default dashboard. Your layout is not lost.",
+        "lastKnown": "This is the last arrangement known on this device. You can change it once yours is loaded."
       },
       "notSaved": {
         "title": "Your layout is not saved.",

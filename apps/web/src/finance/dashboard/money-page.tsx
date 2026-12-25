@@ -5,7 +5,9 @@ import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/components/page";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useCardRoom } from "@/dashboard/card-room.js";
 import { CardGrip } from "@/dashboard/card-grip-context.js";
+import { cn } from "@/lib/utils.js";
 import { rangeFromParam, type OverviewRangeParam } from "@/overview/range-params.js";
 import { useMoneyOverview } from "@/overview/useMoneyOverview.js";
 import { dashboardMode, type DashboardMode } from "./money-view.js";
@@ -67,25 +69,29 @@ export function MoneyCard({
   children: ReactNode;
 }) {
   const grip = useContext(CardGrip);
+  const room = useCardRoom(ready);
   const linked = action !== undefined && action !== null;
   return (
-    <Card data-slot={slot}>
+    <Card ref={room.card} data-slot={slot} style={{ minHeight: room.minHeight }}>
       {title !== undefined && (
         // The height the link needs, so the card doesn't move when its data brings one.
-        <CardHeader className="min-h-6">
+        // The link and the grip each have a column: one arriving doesn't move the other.
+        <CardHeader className={cn("min-h-6", grip !== null && "has-data-[slot=card-action]:grid-cols-[1fr_auto_auto]")}>
           <CardTitle>
             <h2>{title}</h2>
           </CardTitle>
           {detail !== undefined && <CardDescription className="min-h-5">{detail}</CardDescription>}
-          {(linked || grip !== null) && (
-            <CardAction className="flex items-center gap-2">
-              {action}
-              {grip}
-            </CardAction>
-          )}
+          {linked && <CardAction className="flex">{action}</CardAction>}
+          {grip !== null && <CardAction className="col-start-3 flex">{grip}</CardAction>}
         </CardHeader>
       )}
-      <CardContent>{ready ? children : <Skeleton className="h-40 w-full" />}</CardContent>
+      {ready ? (
+        <CardContent ref={room.content}>{children}</CardContent>
+      ) : (
+        <CardContent className="flex flex-1 flex-col">
+          <Skeleton className={cn("w-full flex-1", room.minHeight === undefined && "min-h-40")} />
+        </CardContent>
+      )}
     </Card>
   );
 }

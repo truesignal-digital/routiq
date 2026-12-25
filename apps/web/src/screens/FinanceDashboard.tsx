@@ -9,6 +9,8 @@ import { PageContainer } from "@/components/page-container";
 import { ModulePage } from "@/components/module-page.js";
 import { Skeleton } from "@/components/ui/skeleton";
 import { showsDashboardOverview, showsOwnTrips } from "@/dashboard/cards.js";
+import { CardRoom } from "@/dashboard/card-room.js";
+import { LateNotices } from "@/dashboard/late-notices.js";
 import { useMyDashboard } from "@/dashboard/MyDashboard.js";
 import { useMyDashboards } from "@/dashboard/useMyDashboards.js";
 import { ROW_CLASS, storedRows, type DashboardWidget } from "@/dashboard/widgets.js";
@@ -16,7 +18,7 @@ import { BranchProfitTable, branchRows } from "@/finance/dashboard/BranchProfit.
 import { BranchesCard } from "@/finance/dashboard/BranchesCard.js";
 import { Columns } from "@/finance/dashboard/Columns.js";
 import { ComingUpCard } from "@/finance/dashboard/ComingUpCard.js";
-import { EntriesCard, LatestExpenses, MyEntries, MyRefused, MY_MISSING_RECEIPTS } from "@/finance/dashboard/EntriesCard.js";
+import { EntriesCard, LatestExpenses, MyEntries, MY_MISSING_RECEIPTS, useMyRefused } from "@/finance/dashboard/EntriesCard.js";
 import { FleetCard } from "@/finance/dashboard/FleetCard.js";
 import { MoneyCard, useMoneyPage, type MoneyPage } from "@/finance/dashboard/money-page.js";
 import { vehicleRows } from "@/finance/dashboard/money-view.js";
@@ -48,16 +50,17 @@ function CompanyHome({ role }: { role: Role | undefined }) {
   const search: { dashboard?: string | undefined } = useSearch({ strict: false });
   const saved = useMyDashboards().data?.dashboards ?? [];
   const savedBoard = saved.find((dashboard) => dashboard.id === search.dashboard);
-  const { placed, action, board } = useMyDashboard(page);
+  const { placed, action, board, pending, notice } = useMyDashboard(page);
+  // role-config: a director decides at any amount, so nobody refuses their entries.
+  const refused = useMyRefused(role !== "DIRECTOR");
   return (
     <PageContainer>
       <PageHeader title={savedBoard?.name ?? t("home.title")} actions={savedBoard === undefined ? action : undefined} />
-      <div data-slot="dashboard-home" data-mode={page.mode} className="mt-4 flex flex-col gap-5">
+      <div data-slot="dashboard-home" data-shift-region="board" data-mode={page.mode} className="mt-4 flex flex-col gap-5">
         <ThemeProposal />
         <PeriodChoice range={page.range} onChange={page.choose} />
-        {page.failed}
-        {/* role-config: a director decides at any amount, so nobody refuses their entries. */}
-        {role !== "DIRECTOR" && <MyRefused />}
+        {savedBoard !== undefined && page.failed}
+        {refused.card}
         {savedBoard !== undefined
           ? storedRows(savedBoard.rows).map((row) => (
               <div
@@ -65,12 +68,14 @@ function CompanyHome({ role }: { role: Role | undefined }) {
                 className={cn("grid grid-cols-1 items-start gap-5", ROW_CLASS[row.layout])}
               >
                 {row.widgets.map(({ widget }) => (
-                  <SavedBlock key={widget} widget={widget} page={page} />
+                  <CardRoom key={widget} card={`saved-${widget}`} range={page.range}>
+                    <SavedBlock widget={widget} page={page} />
+                  </CardRoom>
                 ))}
               </div>
             ))
           : board((card) => <BoardCard card={card} page={page} placed={placed} />)}
-        {saved.length > 0 && (
+        {saved.length > 0 && !pending && (
           <Link
             to="/dashboards"
             className="inline-flex min-h-11 items-center self-start text-sm text-muted-foreground underline underline-offset-4"
@@ -78,6 +83,10 @@ function CompanyHome({ role }: { role: Role | undefined }) {
             {t("dashboard.saved.title")}
           </Link>
         )}
+        <LateNotices>
+          {savedBoard === undefined && notice}
+          {refused.notice}
+        </LateNotices>
       </div>
     </PageContainer>
   );
@@ -144,20 +153,30 @@ function MyWork() {
   const { t } = useTranslation();
   const me = useMeContext();
   const showTrips = showsOwnTrips(me?.role, me?.enabledModules);
+  const refused = useMyRefused();
   return (
     <PageContainer>
       <PageHeader title={t("home.title")} />
-      <div data-slot="my-work" className="mt-4 flex flex-col gap-5">
+      <div data-slot="my-work" data-shift-region="board" className="mt-4 flex flex-col gap-5">
         <ActionList />
-        <MyRefused />
-        {showTrips && <MyTripsCard />}
-        <EntriesCard
-          slot="my-missing-receipts"
-          title={t("dashboard.mine.missingReceipts")}
-          empty={t("dashboard.mine.noMissingReceipts")}
-          params={MY_MISSING_RECEIPTS}
-        />
-        <MyEntries />
+        {refused.card}
+        {showTrips && (
+          <CardRoom card="my-trips">
+            <MyTripsCard />
+          </CardRoom>
+        )}
+        <CardRoom card="my-missing-receipts">
+          <EntriesCard
+            slot="my-missing-receipts"
+            title={t("dashboard.mine.missingReceipts")}
+            empty={t("dashboard.mine.noMissingReceipts")}
+            params={MY_MISSING_RECEIPTS}
+          />
+        </CardRoom>
+        <CardRoom card="my-entries">
+          <MyEntries />
+        </CardRoom>
+        <LateNotices>{refused.notice}</LateNotices>
       </div>
     </PageContainer>
   );
@@ -285,12 +304,32 @@ export function MoneyOverviewBlocks() {
       <PeriodChoice range={page.range} onChange={page.choose} underTabs />
       {page.failed}
       <Columns>
-        {!page.failed && <ResultCard page={page} withTodo={showTodo} />}
-        {!page.failed && <LatestExpenses page={page} />}
-        {!page.failed && <WhereMoneyWent page={page} />}
-        {showTodo && <ToDoCard only={TODO_MONEY_CODES} />}
+        {!page.failed && (
+          <CardRoom card="money-result" range={page.range}>
+            <ResultCard page={page} withTodo={showTodo} />
+          </CardRoom>
+        )}
+        {!page.failed && (
+          <CardRoom card="money-latest" range={page.range}>
+            <LatestExpenses page={page} />
+          </CardRoom>
+        )}
+        {!page.failed && (
+          <CardRoom card="money-spending" range={page.range}>
+            <WhereMoneyWent page={page} />
+          </CardRoom>
+        )}
+        {showTodo && (
+          <CardRoom card="money-todo">
+            <ToDoCard only={TODO_MONEY_CODES} />
+          </CardRoom>
+        )}
       </Columns>
-      {!page.failed && <MonthsCard page={page} />}
+      {!page.failed && (
+        <CardRoom card="money-months" range={page.range}>
+          <MonthsCard page={page} />
+        </CardRoom>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { openSidebar, type DriveScript } from "../browser.js";
+import { pickListFilter } from "../list-toolbar.js";
 
 type Summary = { storeValueMinor: number; partsInStock: number; negativeBalanceCount: number };
 type Level = { id: string; name: string; quantity: number; averageUnitCostMinor: number | null; valueMinor: number | null; negativeBalance: boolean };
@@ -7,16 +8,16 @@ type Ledger = { items: Array<{ kind: string; quantity: number; valueMinor: numbe
 
 /**
  * The value of the parts in the store (#760) and the Movements tab. Preconditions after
- * `pnpm verify up --reseed`: the seeded store, and 2 of its "Balais d'essuie-glace", of
+ * `pnpm verify up --reseed`: the seeded store, and 2 of its "Wiper blades", of
  * which it holds none, taken out straight to VH003 (`issue-stock` through
  * `pnpm verify api`), so that part is below zero and worth 0.
  *
  * Direction, the Administrateur or Finance: Stock opens on its Overview (the seeded value,
- * 1 part below zero) → Receive parts, Filtre à huile, 10 at 5 000 into Douala's store →
- * the store value is up by 50 000 → VH003 → Take parts out, Filtre à huile 4 → the store value
- * is down by what they cost (`GET /v1/stock/summary`) → Parts: Filtre à huile up by 6;
- * Balais −2 flagged Below zero; the total is the sum of the rows and says it
- * includes 1 part below zero (`GET /v1/stock/levels`) → Below zero keeps only Balais →
+ * 1 part below zero) → Receive parts, Oil filter, 10 at 5 000 into Douala's store →
+ * the store value is up by 50 000 → VH003 → Take parts out, Oil filter 4 → the store value
+ * is down by what they cost (`GET /v1/stock/summary`) → Parts: Oil filter up by 6;
+ * Wiper blades −2 flagged Below zero; the total is the sum of the rows and says it
+ * includes 1 part below zero (`GET /v1/stock/levels`) → Below zero keeps only Wiper blades →
  * Movements: the receipt and both issues newest first, Taken out keeps the issues
  * (`GET /v1/stock/movements`). Run it with an account that may receive (not Finance).
  *
@@ -36,7 +37,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   if (account.role === "TECHNICIAN") {
     await (await openSidebar(page)).getByRole("link", { name: "Stock", exact: true }).click();
     await page.waitForURL(/\/stock\/parts$/);
-    const filters = rowsOf(page.locator("body")).filter({ hasText: "Filtre à huile" }).first();
+    const filters = rowsOf(page.locator("body")).filter({ hasText: "Oil filter" }).first();
     await filters.waitFor();
     await quiet();
     if ((await tabs.getByText(t("Vue d’ensemble", "Overview")).count()) > 0) throw new Error("the Technicien sees the Overview tab");
@@ -53,7 +54,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     if (refused.status !== 403) throw new Error(`GET /v1/stock/summary → ${refused.status} for the Technicien, not 403`);
     await tabs.getByRole("tab", { name: t("Mouvements", "Movements") }).click();
     const moves = page.locator("[data-slot='stock-movements']");
-    await rowsOf(moves).filter({ hasText: "Filtre à huile" }).first().waitFor();
+    await rowsOf(moves).filter({ hasText: "Oil filter" }).first().waitFor();
     await quiet();
     if ((await moves.getByText(/FCFA/).count()) > 0) throw new Error("the Technicien's movements show an amount");
     await shot("technician-movements", { caption: "Movements for the Technicien: items and signed quantities, no value", highlight: moves });
@@ -71,13 +72,13 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await overview.locator("[data-metric='negative'][data-tone='warning']").waitFor();
   await quiet();
   const start = await summary();
-  const startFilter = (await levels()).items.find((row) => row.name === "Filtre à huile");
+  const startFilter = (await levels()).items.find((row) => row.name === "Oil filter");
   if (startFilter === undefined || startFilter.valueMinor === null || start.negativeBalanceCount !== 1) {
     throw new Error(`the store starts with ${start.negativeBalanceCount} below zero (see the preconditions)`);
   }
   const shown = (minor: number) => new RegExp(`^${minor.toLocaleString("en-US").replaceAll(",", "\\s")}$`);
   await shot("overview-start", {
-    caption: "Stock opens on its Overview: what the store is worth, and one item, Balais, below zero",
+    caption: "Stock opens on its Overview: what the store is worth, and one item, Wiper blades, below zero",
     highlight: overview,
   });
 
@@ -87,8 +88,8 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await form.waitFor();
   const part = form.getByLabel(t("Article", "Item"), { exact: false }).first();
   await part.click();
-  await part.pressSequentially("fil", { delay: 120 });
-  await page.getByRole("option", { name: /Filtre à huile/ }).first().click();
+  await part.pressSequentially("oil", { delay: 120 });
+  await page.getByRole("option", { name: /Oil filter/ }).first().click();
   await form.getByLabel(t("Quantité", "Quantity"), { exact: true }).fill("10");
   await form.getByLabel(t("Prix unitaire", "Unit price"), { exact: true }).fill("5000");
   if ((await form.getByRole("radio", { name: "Douala", exact: true }).count()) > 0) await form.getByText("Douala", { exact: true }).click();
@@ -96,7 +97,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await page.getByPlaceholder(t("Rechercher un fournisseur", "Search a supplier")).fill("Auto Pièces Akwa");
   await page.getByRole("option", { name: /Auto Pièces Akwa/ }).click();
   await form.locator("[data-slot='receipt-total']").getByText(/50\s?000/).waitFor();
-  await shot("receive", { caption: "Receive items: 10 Filtre à huile at 5 000 into Douala's store", highlight: form });
+  await shot("receive", { caption: "Receive items: 10 Oil filter at 5 000 into Douala's store", highlight: form });
   await form.getByRole("button", { name: t("Recevoir les articles", "Receive the items"), exact: true }).click();
   await form.waitFor({ state: "detached" });
   const withReceipt = start.storeValueMinor + 50_000;
@@ -123,19 +124,19 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await issue.waitFor();
   const issuePart = issue.getByLabel(t("Article", "Item"), { exact: false }).first();
   await issuePart.click();
-  await issuePart.pressSequentially("fil", { delay: 120 });
-  await page.getByRole("option", { name: /Filtre à huile/ }).first().click();
+  await issuePart.pressSequentially("oil", { delay: 120 });
+  await page.getByRole("option", { name: /Oil filter/ }).first().click();
   await issue.getByLabel(t("Quantité", "Quantity"), { exact: true }).fill("4");
-  await shot("issue", { caption: "VH003 → Take items out: 4 Filtre à huile at the store's average price", highlight: issue });
+  await shot("issue", { caption: "VH003 → Take items out: 4 Oil filter at the store's average price", highlight: issue });
   await issue.getByRole("button", { name: t("Sortir les articles", "Take the items out"), exact: true }).click();
   await issue.waitFor({ state: "detached" });
   await quiet();
 
   await (await openSidebar(page)).getByRole("link", { name: "Stock", exact: true }).click();
   const taken = ((await apiGet("/v1/stock/movements?kind=ISSUE")).body as Ledger).items.find(
-    (row) => row.item.name === "Filtre à huile" && row.quantity === -4,
+    (row) => row.item.name === "Oil filter" && row.quantity === -4,
   );
-  if (taken === undefined || taken.valueMinor === null) throw new Error("GET /v1/stock/movements?kind=ISSUE has no issue of 4 Filtre à huile");
+  if (taken === undefined || taken.valueMinor === null) throw new Error("GET /v1/stock/movements?kind=ISSUE has no issue of 4 Oil filter");
   const withIssue = withReceipt + taken.valueMinor;
   await valueTile.getByText(shown(withIssue)).waitFor();
   await quiet();
@@ -147,13 +148,13 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   // 4. The parts list: quantity, average, value; the total to the franc; the flag.
   await tabs.getByRole("tab", { name: t("Articles", "Items") }).click();
   const list = page.locator("body");
-  const filters = rowsOf(list).filter({ hasText: "Filtre à huile" }).first();
+  const filters = rowsOf(list).filter({ hasText: "Oil filter" }).first();
   await filters.waitFor();
   const total = page.locator("[data-slot='stock-levels-total']");
   await total.locator("[data-slot='stock-levels-total-flagged']").waitFor();
   await quiet();
   await shot("parts-value", {
-    caption: "Items: Filtre à huile up by 6, with its value; Balais −2 flagged Below zero",
+    caption: "Items: Oil filter up by 6, with its value; Wiper blades −2 flagged Below zero",
     highlight: filters,
   });
   await total.scrollIntoViewIfNeeded();
@@ -162,25 +163,25 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     highlight: total,
   });
   const read = await levels();
-  const filterRow = read.items.find((row) => row.name === "Filtre à huile");
-  const wipers = read.items.find((row) => row.name === "Balais d'essuie-glace");
+  const filterRow = read.items.find((row) => row.name === "Oil filter");
+  const wipers = read.items.find((row) => row.name === "Wiper blades");
   const sum = read.items.reduce((acc, row) => acc + (row.valueMinor ?? 0), 0);
   const expected = { quantity: startFilter.quantity + 6, valueMinor: startFilter.valueMinor + 50_000 + taken.valueMinor };
   if (filterRow?.quantity !== expected.quantity || filterRow.valueMinor !== expected.valueMinor) {
-    throw new Error(`Filtre à huile reads ${JSON.stringify(filterRow)}, not ${JSON.stringify(expected)}`);
+    throw new Error(`Oil filter reads ${JSON.stringify(filterRow)}, not ${JSON.stringify(expected)}`);
   }
-  if (wipers?.negativeBalance !== true || wipers.quantity !== -2) throw new Error(`Balais reads ${JSON.stringify(wipers)}, not −2 flagged`);
+  if (wipers?.negativeBalance !== true || wipers.quantity !== -2) throw new Error(`Wiper blades reads ${JSON.stringify(wipers)}, not −2 flagged`);
   if (read.total?.valueMinor !== sum || read.total.includesFlagged !== true || read.total.flaggedParts !== 1) {
     throw new Error(`the total ${JSON.stringify(read.total)} is not the rows' sum ${sum} with 1 flagged item`);
   }
-  log(`api cross-check: levels total ${sum} = sum of rows; Filtre à huile ${expected.quantity} for ${expected.valueMinor}; Balais −2 flagged`);
+  log(`api cross-check: levels total ${sum} = sum of rows; Oil filter ${expected.quantity} for ${expected.valueMinor}; Wiper blades −2 flagged`);
 
-  await page.getByRole("radio", { name: t("Sous zéro", "Below zero"), exact: true }).click();
+  await pickListFilter(page, t, t("Statut", "Status"), t("Sous zéro", "Below zero"));
   await page.waitForURL(/show=negative/);
-  await rowsOf(list).filter({ hasText: "Balais" }).first().waitFor();
-  await rowsOf(list).filter({ hasText: "Filtre à huile" }).first().waitFor({ state: "detached" });
+  await rowsOf(list).filter({ hasText: "Wiper blades" }).first().waitFor();
+  await rowsOf(list).filter({ hasText: "Oil filter" }).first().waitFor({ state: "detached" });
   await quiet();
-  await shot("below-zero", { caption: "Below zero keeps only Balais, the item to count", highlight: rowsOf(list).filter({ hasText: "Balais" }).first() });
+  await shot("below-zero", { caption: "Below zero keeps only Wiper blades, the item to count", highlight: rowsOf(list).filter({ hasText: "Wiper blades" }).first() });
 
   // 5. Movements: every movement of the store, newest first, by kind.
   await tabs.getByRole("tab", { name: t("Mouvements", "Movements") }).click();
@@ -191,14 +192,14 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     caption: "Movements: the receipt of 10 from Auto Pièces Akwa and the items taken out to VH003, newest first, with their value",
     highlight: moves,
   });
-  await moves.getByRole("radio", { name: t("Sortis", "Taken out"), exact: true }).click();
+  await pickListFilter(page, t, t("Mouvement", "Movement"), t("Sortis", "Taken out"));
   await page.waitForURL(/kind=ISSUE/);
   await rowsOf(moves).filter({ hasText: "Auto Pièces Akwa" }).first().waitFor({ state: "detached" });
   await quiet();
-  await shot("movements-issues", { caption: "Taken out keeps only the issues: 4 Filtre à huile and 2 Balais to VH003", highlight: moves });
+  await shot("movements-issues", { caption: "Taken out keeps only the issues: 4 Oil filter and 2 Wiper blades to VH003", highlight: moves });
   const ledger = (await apiGet("/v1/stock/movements?kind=ISSUE")).body as Ledger;
   const issuedRows = ledger.items.map((row) => `${row.item.name} ${row.quantity}`);
-  if (!issuedRows.includes("Filtre à huile -4") || !issuedRows.includes("Balais d'essuie-glace -2")) {
+  if (!issuedRows.includes("Oil filter -4") || !issuedRows.includes("Wiper blades -2")) {
     throw new Error(`GET /v1/stock/movements?kind=ISSUE lists ${issuedRows.join(", ")}`);
   }
   log(`api cross-check: movements of kind ISSUE: ${issuedRows.join(", ")}`);

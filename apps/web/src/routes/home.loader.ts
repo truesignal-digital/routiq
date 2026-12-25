@@ -68,7 +68,12 @@ async function boardReads(s: Scope, range: OverviewRangeParam | undefined, usern
   );
 }
 
-/** Home: the company's page for who reads its money, their own work for a cashier or a driver. */
+/**
+ * Home: the company's page for who reads its money, their own work for a
+ * cashier or a driver. The page draws every card in its place before its
+ * figures (#883), so the reads start here and nothing waits for them, but the
+ * list that says which saved dashboard the address means.
+ */
 export async function dashboardOverview(
   args: LoaderArgs & { deps: RangeSearch & { dashboard?: string | undefined } },
 ): Promise<void> {
@@ -76,20 +81,21 @@ export async function dashboardOverview(
   const { role, enabledModules } = s.me ?? {};
   if (readsCompanyMoney(s)) {
     const saved = args.deps.dashboard !== undefined;
-    await settle(
+    void settle(
       saved ? ensure(s.client, moneyRead(s, args.deps.range)) : boardReads(s, args.deps.range, sessionStore.getActive()?.username),
       ensure(s.client, todoQueryOptions(s.slug)),
       role !== "DIRECTOR" && entriesRead(s, MY_REFUSED),
-      ensure(s.client, myDashboardsQueryOptions(s.slug)),
       saved && ensure(s.client, comingUpQueryOptions(s.slug, 14)),
       saved &&
         showsFleetCard(enabledModules) &&
         ensure(s.client, assetOverviewQueryOptions(s.slug, scopedParams({}, s.branch))),
     );
+    const dashboards = settle(ensure(s.client, myDashboardsQueryOptions(s.slug)));
+    if (saved) await dashboards;
     return;
   }
   if (!canOpenEntriesList(role, enabledModules)) return;
-  await settle(
+  void settle(
     entriesRead(s, MY_REFUSED),
     entriesRead(s, MY_ENTRIES),
     entriesRead(s, MY_MISSING_RECEIPTS),

@@ -22,7 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useIsWide } from "@/hooks/use-is-wide.js";
 import { cn } from "@/lib/utils.js";
 import { CardGrip } from "./card-grip-context.js";
-import { Grip, gripId, type GripActions } from "./card-grip.js";
+import { Grip, GripRoom, gripId, type GripActions } from "./card-grip.js";
 import { landing, nextSlot, slotId, slotOf, staysPut, whereIs, type Slot } from "./card-slots.js";
 import { layoutAfter, listsOf, placeIn, sameLayout, type CardLists, type DashboardLayout } from "./layout-cards.js";
 
@@ -302,7 +302,9 @@ function MovableCard({
             }}
             actions={actions}
           />
-        ) : null
+        ) : (
+          <GripRoom />
+        )
       }
     >
       <div

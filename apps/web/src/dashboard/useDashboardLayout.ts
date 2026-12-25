@@ -1,19 +1,14 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { queryOptions, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { DASHBOARD_CARDS, DASHBOARD_SIDES, type DashboardLayoutResponse, type PlacedCard } from "@routiq/contracts";
+import type { DashboardLayoutResponse } from "@routiq/contracts";
 import { useActiveSession } from "../auth/store.js";
 import { commandClient } from "../commands/instance.js";
 import { authed } from "../lib/list-query.js";
 import { closeToast, notifyCommandError, notifyCommandSuccess } from "../lib/notify.js";
 import { i18n } from "../i18n/index.js";
-import type { DashboardLayout } from "./layout-cards.js";
+import { isPlaced, type DashboardLayout } from "./layout-cards.js";
 import { LayoutSaver, type LayoutChange, type UnsavedLayout } from "./layout-saver.js";
-
-const CARDS: ReadonlySet<unknown> = new Set(DASHBOARD_CARDS);
-const SIDES: ReadonlySet<unknown> = new Set(DASHBOARD_SIDES);
-
-const isPlaced = (value: unknown): value is PlacedCard =>
-  typeof value === "object" && value !== null && "card" in value && "side" in value && CARDS.has(value.card) && SIDES.has(value.side);
+import { recall, remember, usePageOwner } from "./page-memory.js";
 
 /** Structural. A card this web build does not know, stored by a newer one, is skipped rather than failing the page. */
 export function readDashboardLayout(value: unknown): DashboardLayoutResponse | undefined {
@@ -82,9 +77,10 @@ export interface MyDashboardLayout {
   cards: DashboardLayout | null;
   /** False until the stored layout is read, and when it can't be: changing one never seen would write over it. */
   editable: boolean;
+  /** True until there is an arrangement to draw: the account's, or the last one seen on this device. */
   pending: boolean;
-  /** The read failed: the standard Dashboard stands in for it. */
-  failed: boolean;
+  /** The read failed: the last one seen on this device stands in for it, or the standard Dashboard. */
+  failed: false | "lastKnown" | "standard";
   reload: () => void;
   unsaved: UnsavedLayout | undefined;
   arrange: (cards: DashboardLayout | null, change: LayoutChange) => void;
@@ -102,7 +98,13 @@ export function useDashboardLayout(): MyDashboardLayout {
   const query = useQuery(dashboardLayoutQueryOptions(workspaceSlug, username));
   const held = useSyncExternalStore(saver.subscribe, saver.current);
   const data = query.data;
+  const owner = usePageOwner();
+  const lastKnown = data === undefined ? recall(owner).cards : undefined;
   const unsaved = held?.status === "saved" && (data?.version ?? 0) >= (held.version ?? 0) ? undefined : held;
+
+  useEffect(() => {
+    if (data !== undefined) remember(owner, { cards: data.cards });
+  }, [owner, data]);
 
   useEffect(() => {
     const retry = () => saver.retry();
@@ -111,10 +113,10 @@ export function useDashboardLayout(): MyDashboardLayout {
   }, [saver]);
 
   return {
-    cards: unsaved === undefined ? (data?.cards ?? null) : unsaved.cards,
+    cards: unsaved === undefined ? (data?.cards ?? lastKnown ?? null) : unsaved.cards,
     editable: data !== undefined,
-    pending: query.isPending,
-    failed: query.isError && data === undefined,
+    pending: query.isPending && lastKnown === undefined,
+    failed: query.isError && data === undefined && (lastKnown === undefined ? "standard" : "lastKnown"),
     reload: () => void query.refetch(),
     unsaved,
     arrange: (cards, change) => {

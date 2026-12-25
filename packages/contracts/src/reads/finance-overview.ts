@@ -200,6 +200,8 @@ export const financeOverviewResponse = /* @__PURE__ */ (() => {
             distanceKm: count.nullable(),
             /** Of `tripsClosed`, those with no km on its legs: what `distanceKm` leaves out. */
             tripsWithoutKm: count.nullable(),
+            /** False when nothing is posted on it in the period: its zeros are then no result. */
+            hasEntries: z.boolean(),
             revenueMinor: moneyMinor,
             expenseMinor: moneyMinor,
             profitMinor: moneyMinor,
@@ -249,6 +251,8 @@ export const financeOverviewResponse = /* @__PURE__ */ (() => {
             code: z.string(),
             name: z.string(),
             vehicleCount: count,
+            /** False when none of its vehicles has anything posted in the period. */
+            hasEntries: z.boolean(),
             revenueMinor: moneyMinor,
             expenseMinor: moneyMinor,
             vehicleProfitMinor: moneyMinor,
