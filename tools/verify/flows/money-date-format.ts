@@ -1,6 +1,6 @@
 import type { DriveScript } from "../browser.js";
 import { chooseRange } from "../money.js";
-import { openListRow } from "../list-row.js";
+import { openListRow, recordPanel, waitForRecordPage } from "../list-row.js";
 
 /**
  * Money reads "450 000 FCFA" and dates "29 July 2026" in both languages
@@ -69,7 +69,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   const entry = entries[0];
   if (entry === undefined) throw new Error(`GET /v1/finance/entries → ${listed.status}, no entry (reseed?)`);
   await openListRow(page, entry.entryNumber);
-  const panel = page.getByRole("dialog", { name: entry.entryNumber });
+  const panel = recordPanel(page, entry.entryNumber);
   await panel.waitFor();
   await quiet();
   const panelText = await panel.innerText();
@@ -101,7 +101,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   );
   if (trip === undefined) throw new Error(`GET /v1/activities → ${trips.status}, no started trip`);
   await nav(`/activities/${trip.id}`);
-  await page.getByRole("heading", { name: trip.activityNumber }).first().waitFor();
+  await waitForRecordPage(page, trip.activityNumber);
   await quiet();
   const tripText = await check(trip.activityNumber);
   const dateTime = /\b\d{1,2} \p{L}+ \d{4}, \d{2}:\d{2}\b/u;

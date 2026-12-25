@@ -1,5 +1,6 @@
 import { openSidebar, type DriveScript } from "../browser.js";
 import { chooseRange, readResult } from "../money.js";
+import { waitForRecordPage } from "../list-row.js";
 
 /**
  * Money says Revenue, Expenses, Profit and Loss on every screen (#659). The
@@ -48,7 +49,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   ] as const) {
     const { id } = trip(number);
     await nav(`/activities/${id}`);
-    await page.getByRole("heading", { name: number }).first().waitFor();
+    await waitForRecordPage(page, number);
     await quiet();
     // The record page's money box (#662) leads with the profit or loss.
     const tile = page.locator("[data-slot='context-box'] dl > div").filter({ has: page.getByText(word, { exact: true }) });

@@ -77,7 +77,7 @@
                 <div class="layer l-details" style="display:flex;flex-direction:column;gap:10px"><span class="tag">Details · toolbar + DataTable</span>
                   <div class="toolbar">
                     <div class="input" style="width:260px"><i data-i="search"></i>Search code or plate</div>
-                    <span class="chip"><i data-i="plus"></i>Status</span><span class="chip"><i data-i="plus"></i>Type</span>
+                    <span class="chip">Filters</span><span class="btn sm" style="margin-left:auto">⋯</span>
                   </div>
                   <div class="dt-wrap"><table class="dt">
                     <thead><tr><th>Truck</th><th>Plate</th><th>Status</th><th>Last reading</th><th class="r">Costs this month</th><th></th></tr></thead>
@@ -188,7 +188,7 @@
           <li>Line 1: title left (the primary column, the only tap target), value right (amount, reading, count) in tabular figures.</li>
           <li>Line 2: meta joined with " · " (empty values skipped, never "–"), status badge right under the value.</li>
           <li>⋯ row menu at the end, 44 px target. Rows 60 px tall minimum, divided by a 1 px line, no card border.</li>
-          <li>Filters collapse into one "Filters (2)" button above the list on phone, instead of stacking five deep.</li>
+          <li>Entries and Trips keep every filter but the dates behind one "Filters (2)" button at every width, with a removable chip for each one that is on; every list does on a phone. Export and column choices sit behind ⋯.</li>
         </ul></div>
       </div>
     </section>

@@ -3,6 +3,7 @@ import { pathToFileURL } from "node:url";
 import { readAs } from "../arrange.js";
 import type { DriveScript } from "../browser.js";
 import { apiEntries, listedEntryNumbers, type ListedEntry } from "../entries.js";
+import { openListActions } from "../list-toolbar.js";
 import { readResult } from "../money.js";
 import { REPO_ROOT } from "../slot.js";
 import { checkXlsx, downloadExport, exportDir } from "../xlsx.js";
@@ -86,7 +87,7 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
 
   const exportList = async (search: string, suffix: string, screenTotals: Totals | undefined) => {
     await nav(`/finance/entries${search}`);
-    await page.locator("[data-slot='entries-export'], button:has-text('Filters'), button:has-text('Filtres')").first().waitFor();
+    await page.locator("[data-slot='list-actions']").filter({ visible: true }).first().waitFor();
     await quiet();
     // An empty month shows the empty state instead of the table: zero rows on screen.
     const hasTable = (await page.locator("[data-slot='data-table']").count()) > 0;
@@ -99,16 +100,8 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
     const bookRows = books.length;
     const fromApi = ledgerTotals(books);
     const totals = screenTotals ?? fromApi;
-    const button = page.locator("[data-slot='entries-export']").first();
-    // On a phone the button sits in the filter sheet. The sheet stays open after an
-    // export and through the next list's address, covering the Filters button (#783),
-    // so open it only when it is closed.
-    const sheetOpen = phone && (await page.locator("[data-slot='data-table-filters']").isVisible());
-    if (phone && !sheetOpen) await page.getByRole("button", { name: new RegExp(`^${t("Filtres", "Filters")}`) }).first().click();
-    if (phone) log(`filter sheet ${sheetOpen ? "already open" : "opened"} for ${search === "" ? "the whole list" : search}`);
+    const button = (await openListActions(page)).getByRole("menuitem", { name: t("Exporter vers Excel", "Export to Excel") });
     await button.waitFor();
-    const label = (await button.textContent())?.trim() ?? "";
-    if (label !== t("Exporter vers Excel", "Export to Excel")) wrong.push(`the button reads "${label}"`);
     const listName = search === "" ? "the whole entries list" : `the entries of ${monthName}`;
     await shot(`export-${suffix}`, { caption: `${account.displayName} exports ${listName} to Excel`, highlight: button });
     const got = await downloadExport(page, button, t("Préparation du fichier…", "Preparing the file…"), (suggested) =>

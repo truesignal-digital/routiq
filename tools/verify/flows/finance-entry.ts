@@ -1,5 +1,5 @@
 import { openSidebar, type DriveScript } from "../browser.js";
-import { openListRow } from "../list-row.js";
+import { openListRow, waitForRecordPage } from "../list-row.js";
 
 /**
  * Finance → Entries → the newest posted entry's drawer → "Open full screen"
@@ -28,8 +28,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
 
   await drawer.getByRole("button", { name: t("Ouvrir en plein écran", "Open full screen") }).click();
   await page.waitForURL((url) => url.pathname === `/finance/entries/${entry.id}`);
-  // The record page is titled with the entry's own number (#662).
-  await page.getByRole("heading", { level: 1, name: entry.entryNumber }).waitFor();
+  await waitForRecordPage(page, entry.entryNumber);
   await quiet();
   await shot("entry-detail", { caption: "Open full screen shows the entry's detail page" });
 

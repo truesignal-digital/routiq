@@ -65,7 +65,7 @@ async function overview({ page, t, nav, shot, quiet, log, apiGet, lang }: DriveC
 
   if (lang !== "fr") return;
   await nav("/");
-  const openMonth = page.getByText(/^(Mois à clôturer : \p{Ll}+ \d{4}|\p{L}+ \d{4} : plus rien à approuver.*)$/u).first();
+  const openMonth = page.getByText(/^(Mois à clôturer :|Clôturer) \p{Ll}+ \d{4}$/u).first();
   await openMonth.waitFor();
   log(`Dashboard open-month row: "${await openMonth.innerText()}"`);
   await shot("open-month", { caption: "To do in French names the month to close in lower case", highlight: openMonth });

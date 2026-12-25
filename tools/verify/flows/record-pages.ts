@@ -1,4 +1,5 @@
 import type { DriveScript } from "../browser.js";
+import { waitForRecordPage } from "../list-row.js";
 
 /**
  * Record pages share one frame (#662): the money entry, the trip and the
@@ -44,7 +45,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   log(`entry ${entry.entryNumber} as ${account.username}`);
 
   await nav(`/finance/entries/${entry.id}`);
-  await page.getByRole("heading", { level: 1, name: entry.entryNumber }).waitFor();
+  await waitForRecordPage(page, entry.entryNumber);
   await quiet();
   const block = page.locator('[data-slot="status-block"]');
   await block.waitFor();
@@ -54,7 +55,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await approve.waitFor();
   await check("money entry");
   await shot("entry-header", {
-    caption: `The entry is titled ${entry.entryNumber} with its status; Approve and Reject sit in the status block, not under the card`,
+    caption: `The entry is titled by what it was for, with ${entry.entryNumber} and its status; Approve and Reject sit in the status block, not under the card`,
     highlight: block,
   });
   if (!phone) {
@@ -77,7 +78,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   const trip = ((trips.body as { items?: Array<{ id: string; activityNumber: string }> }).items ?? [])[0];
   if (trip === undefined) throw new Error(`GET /v1/activities?completeness=COMPLETE_WITH_EXCEPTIONS → ${trips.status}, none`);
   await nav(`/activities/${trip.id}`);
-  await page.getByRole("heading", { level: 1, name: trip.activityNumber }).waitFor();
+  await waitForRecordPage(page, trip.activityNumber);
   await quiet();
   const tripBlock = page.locator('[data-slot="status-block"]');
   await tripBlock.waitFor();

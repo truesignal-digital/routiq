@@ -1,5 +1,6 @@
 import type { DriveScript } from "../browser.js";
 import { leaveConfirmation } from "../report-problem.js";
+import { waitForRecordPage } from "../list-row.js";
 
 /**
  * Cancel entry (#426): entry detail → Cancel entry → reason "Wrong details" →
@@ -17,8 +18,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   log(`cancelling ${entry.entryNumber}`);
 
   await nav(`/finance/entries/${entry.id}`);
-  // The record page is titled with the entry's own number (#662).
-  await page.getByRole("heading", { level: 1, name: entry.entryNumber }).waitFor();
+  await waitForRecordPage(page, entry.entryNumber);
   await quiet();
   const cancel = t("Annuler l'écriture", "Cancel entry");
   await page.getByRole("button", { name: cancel, exact: true }).click();

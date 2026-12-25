@@ -165,8 +165,8 @@
           <li>Tables use the main column (record) or the whole frame (list) and scroll sideways inside it if they must.</li>
         </ul></div>
         <div class="spec-card"><h4>Top to bottom, every full page</h4><ol>
-          <li>Breadcrumb ending with the record's own name, never "Detail".</li>
-          <li>Header: the record's number or name as title, its status badge beside it, one line of facts, buttons top right (one filled).</li>
+          <li>Breadcrumb ending with the record's own number or name, never "Detail".</li>
+          <li>Header: what the record is, in words, as title (what was paid for; the route and the day), its status badge beside it, one line of facts that starts with its number, buttons top right (one filled). A truck is known by its code, so its code is the title.</li>
           <li>Status block, only when something blocks or waits: what, who acts, the button.</li>
           <li>Tabs: Overview first, History last (the truck moves Details before History).</li>
           <li>Sections with titles, the same groups as the form that created the record.</li>
@@ -183,7 +183,7 @@
         <div class="main">
           <div class="topbar"><span class="crumbs">Money <span class="sep">›</span> Entries <span class="sep">›</span> <b>DLA-2026-00005</b></span><div class="right"><span class="chip set">All branches</span></div></div>
           <div class="page">
-            <div class="rh"><div><h1>DLA-2026-00005 <span class="badge b-warn">Waiting for approval</span></h1><div class="sub">Expense · Repairs · VH003 · recorded by Hervé Nkou, 3 days ago</div></div>
+            <div class="rh"><div><h1>Repairs <span class="badge b-warn">Waiting for approval</span></h1><div class="sub">DLA-2026-00005 · Expense · VH003 · recorded by Hervé Nkou, 3 days ago</div></div>
               <div class="acts"><span class="btn"><i data-i="camera"></i>Attach receipt</span><span class="btn">⋯</span></div></div>
             <div class="status warn"><i data-i="alert"></i><div><div class="t">Waiting for your approval</div><div class="s">450 000 XAF is above 150 000, so Finance approves. The approval rules changed on October 6 (Émilienne). <a style="font-weight:600;color:inherit">See the rules</a></div></div>
               <div class="acts"><span class="btn">Reject</span><span class="btn primary">Approve</span></div></div>
@@ -234,16 +234,18 @@
         <div class="main">
           <div class="topbar"><span class="crumbs">Trips <span class="sep">›</span> <b>DLA-2026-00002</b></span><div class="right"><span class="chip set">All branches</span></div></div>
           <div class="page">
-            <div class="rh"><div><h1>DLA-2026-00002 <span class="badge b-warn">Closed, 5 things missing</span></h1><div class="sub">Haulage job · Marché de Bafoussam · Douala → Bafoussam · July 21, 2026</div></div>
+            <div class="rh"><div><h1>Douala → Bafoussam, 21 July <span class="badge b-warn">Closed, 5 things missing</span></h1><div class="sub">DLA-2026-00002 · Haulage job · Marché de Bafoussam</div></div>
               <div class="acts"><span class="btn">Reopen the trip</span><span class="btn">⋯</span></div></div>
             <div class="status warn"><i data-i="alert"></i><div><div class="t">The trip is closed, but 5 things are missing</div><div class="s">No crew · no revenue · no start km · no end km · an open leg was closed automatically. Its profit can't be trusted until they're added.</div></div>
               <div class="acts"><span class="btn primary">Complete the trip</span></div></div>
             <div class="tabs"><div class="on">Overview</div><div>Legs <span class="count">1</span></div><div>Money</div><div>History</div></div>
             <div class="rp">
               <div style="display:flex;flex-direction:column;gap:14px">
-                <div class="mini"><div><div class="k">Started</div><div class="v">21 Jul, 07:00</div></div><div><div class="k">Ended</div><div class="v">21 Jul, 13:15</div></div><div><div class="k">Distance</div><div class="v">295 km</div></div><div><div class="k">Legs</div><div class="v">1 · laden</div></div></div>
                 <div class="sec"><div class="sec-h"><h2>Truck and crew</h2></div><div class="sec-b kv">
                   <div><div class="k">Truck</div><div class="v">VH001 · carrier</div></div>
+                  <div><div class="k">Started</div><div class="v">21 July 2026, 07:00</div></div>
+                  <div><div class="k">Ended</div><div class="v">21 July 2026, 13:15</div></div>
+                  <div><div class="k">Distance</div><div class="v">295 km</div></div>
                   <div><div class="k">Crew</div><div class="v none">Not recorded<a>Add</a></div></div>
                   <div><div class="k">Start km</div><div class="v none">Not recorded<a>Add</a></div></div>
                   <div><div class="k">End km</div><div class="v none">Not recorded<a>Add</a></div></div>

@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { mustCommand } from "../arrange.js";
 import type { DriveScript } from "../browser.js";
 import { apiEntries, listedEntryNumbers } from "../entries.js";
+import { openListRow, recordPanel } from "../list-row.js";
+import { openListFilters } from "../list-toolbar.js";
 
 const count = (text: string | null) => Number((text ?? "").match(/\d+/)?.[0] ?? Number.NaN);
 
@@ -46,8 +48,8 @@ const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet
   await mustCommand(state, "director", "reject-entry", { entryId: toReject.id, reason: "Proof 741: not ours" }, toReject.rowVersion);
 
   await nav(`/finance/entries`);
-  await page.getByRole("button", { name: toCancel.entryNumber, exact: true }).click();
-  const panel = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: toCancel.entryNumber }) });
+  await openListRow(page, toCancel.entryNumber);
+  const panel = recordPanel(page, toCancel.entryNumber);
   const cancel = t("Annuler l'écriture", "Cancel entry");
   await panel.getByRole("button", { name: cancel, exact: true }).click();
   const form = page.getByRole("dialog", { name: cancel });
@@ -88,9 +90,7 @@ const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet
 
   // 1. The Entries filter, every month.
   await nav("/finance/entries");
-  // On a phone the filters fold into one button (#300).
-  if ((page.viewportSize()?.width ?? 1440) < 768) await page.getByRole("button", { name: new RegExp(`^${t("Filtres", "Filters")}`) }).first().click();
-  const chip = page.locator("[data-slot='money-missing-filter']").filter({ visible: true }).first();
+  const chip = (await openListFilters(page, t)).getByRole("checkbox", { name: t("Reçu manquant", "Missing receipt") });
   await chip.click();
   await page.waitForURL((url) => url.search.includes("evidence=MISSING"));
   if (/\d/.test(await chip.innerText())) throw new Error("the Missing receipt filter repeats the number To do gives");

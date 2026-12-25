@@ -1,7 +1,8 @@
 import { francs } from "../arrange.js";
-import { approveRow } from "../approve-row.js";
+import { approvalRow, approveRow } from "../approve-row.js";
 import { openSidebar, type DriveScript } from "../browser.js";
 import { chooseRange, readResult } from "../money.js";
+import { openListFilters } from "../list-toolbar.js";
 
 /**
  * Money is a module page (#664): one title over Overview · Entries · To
@@ -77,19 +78,14 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet, accou
   await quiet();
   await assertSelected("Écritures", "Entries");
   if ((await page.locator("[data-slot='metric-strip']").count()) !== 0) throw new Error("Entries still shows tiles");
-  // On a phone the filters fold into one Filters button (#300).
-  const phone = (page.viewportSize()?.width ?? 1440) < 768;
-  if (phone) await page.getByRole("button", { name: new RegExp(`^${t("Filtres", "Filters")}`) }).first().click();
-  const missingFilter = page.locator("[data-slot='money-missing-filter']").filter({ visible: true }).first();
+  const missingFilter = (await openListFilters(page, t)).getByRole("checkbox", { name: t("Reçu manquant", "Missing receipt") });
   await missingFilter.click();
   await page.waitForURL((url) => url.searchParams.get("evidence") === "MISSING");
-  if ((await missingFilter.getAttribute("aria-pressed")) !== "true") throw new Error("Missing receipt filter is not on");
+  if ((await missingFilter.getAttribute("aria-checked")) !== "true") throw new Error("Missing receipt filter is not on");
   await quiet();
   await shot("entries-missing", { caption: "Entries starts with its filters; Missing receipt is on", highlight: missingFilter });
-  if (phone) {
-    await page.keyboard.press("Escape");
-    await page.getByRole("dialog").waitFor({ state: "hidden" });
-  }
+  await page.keyboard.press("Escape");
+  await page.locator("[data-slot='data-table-filters']").first().waitFor({ state: "hidden" });
 
   if (approver) {
     const queue = await apiGet("/v1/finance/approvals");
@@ -105,7 +101,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet, accou
 
     await tab("À approuver", "To approve").click();
     await page.waitForURL((url) => url.pathname === "/finance/approve");
-    const row = page.locator("tr, [data-slot='data-table-row']").filter({ hasText: entry.entryNumber, visible: true });
+    const row = approvalRow(page, t, entry.entryNumber);
     await row.waitFor();
     await quiet();
     await assertSelected("À approuver", "To approve");

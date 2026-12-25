@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mustCommand, readAs } from "../arrange.js";
 import { apiEntries } from "../entries.js";
 import { openSidebar, type DriveScript } from "../browser.js";
+import { openListActions } from "../list-toolbar.js";
 
 /**
  * Five small fixes found while testing the pilot train (#773), as the Administrateur:
@@ -19,7 +20,6 @@ import { openSidebar, type DriveScript } from "../browser.js";
  */
 const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet }) => {
   const wrong: string[] = [];
-  const phone = (page.viewportSize()?.width ?? 1440) < 768;
   const rows = "[data-slot='data-table'] tbody tr, [data-slot='data-table-row']";
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Douala" });
 
@@ -66,10 +66,8 @@ const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet
   await shot("missing-receipt-rows", { caption: `It opens Money › Entries filtered to the ${said} entries with no receipt` });
 
   // #775: Export to Excel, then the toast.
-  // On a phone the button sits in the Filters sheet.
-  if (phone) await page.getByRole("button", { name: new RegExp(`^${t("Filtres", "Filters")}`) }).first().click();
   const download = page.waitForEvent("download", { timeout: 30_000 });
-  await page.locator("[data-slot='entries-export']").first().click();
+  await (await openListActions(page)).getByRole("menuitem", { name: t("Exporter vers Excel", "Export to Excel") }).click();
   const file = (await download).suggestedFilename();
   const toast = page.locator("[data-slot='toast']").filter({ hasText: file });
   await toast.waitFor({ timeout: 10_000 });
@@ -78,7 +76,6 @@ const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet
   if (!toastText.includes(t("Fichier Excel téléchargé", "Excel file downloaded"))) wrong.push(`#775: toast "${toastText}"`);
   await shot("export-toast", { caption: `Export to Excel now confirms: Excel file downloaded, ${file}`, highlight: toast });
   for (const close of await page.locator("[data-slot='toast'] [data-slot='toast-close']").all()) await close.click().catch(() => undefined);
-  if (phone) await page.keyboard.press("Escape");
 
   // #776: a work order held for approval, then rejected.
   const assets = (await apiGet("/v1/assets?search=VH003")).body as { items: Array<{ id: string; assetCode: string }> };

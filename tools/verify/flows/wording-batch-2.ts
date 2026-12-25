@@ -2,6 +2,7 @@ import type { Locator, Page } from "playwright-core";
 import { openSidebar, signOutThroughNameMenu, type DriveContext, type DriveScript } from "../browser.js";
 import { resolveAccount } from "../accounts.js";
 import { leaveConfirmation, REPAIRED, reportProblem } from "../report-problem.js";
+import { waitForRecordPage } from "../list-row.js";
 
 /**
  * Wording batch 2 (#562, #563, #564, #573, #585).
@@ -163,7 +164,7 @@ async function tripHistory(ctx: DriveContext, label: string, word: string) {
   const trip = items.find((item) => item.status === "CLOSED");
   if (trip === undefined) throw new Error("no closed trip");
   await nav(`/activities/${trip.id}`);
-  await page.getByRole("heading", { level: 1, name: trip.activityNumber }).waitFor();
+  await waitForRecordPage(page, trip.activityNumber);
   await quiet();
 // History is the record page's last tab (#662).
   await page.getByRole("tab", { name: t("Historique", "History"), exact: true }).click();

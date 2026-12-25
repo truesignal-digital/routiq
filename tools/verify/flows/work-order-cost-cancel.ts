@@ -1,4 +1,5 @@
 import { openSidebar, type DriveScript } from "../browser.js";
+import { openListRow, recordPanel, waitForRecordPage } from "../list-row.js";
 
 /**
  * As Finance, cancel a posted work-order cost for wrong details (#559). Only
@@ -87,15 +88,14 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, expectRefu
   // Money opens on its Overview (#664); the entries are on the Entries tab.
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: /^(Écritures|Entries)/ }).click();
   await quiet();
-  await page.getByRole("button", { name: first.entryNumber, exact: true }).click();
-  const panel = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: first.entryNumber }) });
+  await openListRow(page, first.entryNumber);
+  const panel = recordPanel(page, first.entryNumber);
   await panel.getByRole("button", { name: cancel, exact: true }).click();
   await cancelForWrongDetails(first, "panel");
 
   // The entry's full page.
   await page.goto(new URL(`/finance/entries/${second.id}`, page.url()).toString());
-  // The record page is titled with the entry's own number (#662).
-  await page.getByRole("heading", { level: 1, name: second.entryNumber }).waitFor();
+  await waitForRecordPage(page, second.entryNumber);
   await quiet();
   await page.getByRole("main").getByRole("button", { name: cancel, exact: true }).click();
   await cancelForWrongDetails(second, "page");

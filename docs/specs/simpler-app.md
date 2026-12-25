@@ -22,11 +22,13 @@ came from. If a screen makes them read before they can act, cut the screen.
 3. **Normal is quiet.** A row in its normal state shows no status chip: active,
    posted, in service. The chip is for what needs a person: to approve, sent
    back, off the road, inactive, cancelled.
-4. **Four filters at most in view.** The rest go behind Filters. A filter that
+4. **Four filters at most in view.** The rest go behind Filters. Entries and
+   Trips keep only the dates in view, and each filter that is on shows as a chip
+   that takes it off. Export and column choices sit behind "…". A filter that
    splits a list nobody splits is removed.
 5. **Show a control only when it does something.** No pager on one page of rows,
-   and the View button (columns) only on lists that grow without end: trucks,
-   trips, entries.
+   no column that is empty on every row, no chart or tile that only says zero,
+   and no locked action in a list of things to do.
 6. **A number explains itself on a tap.** How it is worked out sits behind
    `InfoButton`. Where it came from opens "See how we got this". Nothing depends
    on hovering, because a phone has no hover.
@@ -43,6 +45,11 @@ came from. If a screen makes them read before they can act, cut the screen.
     sentence, one button.
 11. **One fixed bar on a phone.** Nothing else is pinned over the page.
 12. **A missing value says "Not recorded".** Never a dash, a zero or a guess.
+13. **A record is titled by what it is.** What was paid for, the route and the
+    day. Its number stands first in the line of facts, for finding it again. A
+    truck is known by its code, so its code is the title.
+14. **One mistake is said once,** under its field, with the cursor in it. Two or
+    more also stand in a list at the top of the form.
 
 ## Words
 
@@ -93,8 +100,9 @@ repair". Choosing one shows its form in the same dialog, with a way back.
   (`apps/web/src/action/choices.ts`). A module names the choices it answers and
   the form each opens in its manifest (`actions`), so a choice goes away with
   its module.
-- The list is short: at most seven for a role, most used first. The jobs at the
-  store are one line, "I have work to do at the store", that opens a second,
+- The list is short: at most seven for a role, most used first. Leaving,
+  arriving and a trip already over are one line for a manager and a line each for
+  a driver, who starts with the truck they are assigned. The jobs at the store are one line, "I have work to do at the store", that opens a second,
   shorter list: receive, take, order, send, count. "Back" goes one step up. A
   second list with one job left shows that job directly.
 - It starts work and never decides it: approving stays on the to-do list and on
@@ -109,10 +117,12 @@ only this person can give (a work order above the company's amount, a finished
 repair, a purchase order, a transfer, a store count, an expense), then money and
 papers to complete.
 
+- The reader's own rows come first, under "For you". What waits for someone else
+  follows under "Waiting for others", with that person's name.
 - One row says one thing and opens where it is done: the record when there is
   one, the list when there are several.
-- A row shows only to someone who can act on it. Nobody is asked to approve what
-  they entered themselves.
+- A row shows to someone who can act on it, or who runs the work and has to know
+  whom to ask. Nobody is asked to approve what they entered themselves.
 - The row goes away as soon as the thing is done.
 
 ## See how we got this

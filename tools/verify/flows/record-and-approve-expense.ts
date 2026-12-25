@@ -1,7 +1,8 @@
-import { approveRow } from "../approve-row.js";
+import { approvalRow, approveRow } from "../approve-row.js";
 import { resolveAccount } from "../accounts.js";
 import { signOutThroughNameMenu, type DriveScript } from "../browser.js";
 import { fillExpense, sendExpense } from "../money.js";
+import { waitForRecordPage } from "../list-row.js";
 
 interface HistoryItem {
   eventType: string;
@@ -70,7 +71,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
 
   await nav("/finance/approve");
   await page.getByRole("heading", { level: 1, name: t("Argent", "Money") }).waitFor();
-  const row = itemWith(entry.entryNumber);
+  const row = approvalRow(page, t, entry.entryNumber);
   await row.waitFor();
   await quiet();
   // The screencast only sends a frame when something paints; hovering the row
@@ -92,8 +93,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await shot("approved", { caption: `Approved: ${entry.entryNumber} leaves the queue` });
 
   await nav(`/finance/entries/${entry.id}`);
-  // The record page is titled with the entry's own number (#662).
-  await page.getByRole("heading", { level: 1, name: entry.entryNumber }).waitFor();
+  await waitForRecordPage(page, entry.entryNumber);
 // History is the record page's last tab (#662).
   await page.getByRole("tab", { name: t("Historique", "History"), exact: true }).click();
   const sheet = page.getByRole("region", { name: t("Historique du dossier", "Record history") });

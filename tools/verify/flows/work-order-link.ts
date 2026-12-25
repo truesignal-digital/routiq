@@ -1,4 +1,6 @@
 import { openSidebar, type DriveScript } from "../browser.js";
+import { listRow, openListRow, recordPanel } from "../list-row.js";
+import { openListActions } from "../list-toolbar.js";
 
 /**
  * An entry's "Linked to" names its work order by the order's description, never
@@ -39,7 +41,10 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await page.getByRole("heading", { level: 1, name: t("Argent", "Money") }).waitFor();
   await page.getByRole("navigation", { name: t("Sections de l’argent", "Money sections") }).getByRole("tab", { name: /^(Écritures|Entries)/ }).click();
   await quiet();
-  const row = page.getByRole("row").filter({ has: page.getByRole("button", { name: entry.entryNumber, exact: true }) });
+  const row = listRow(page, entry.entryNumber);
+  // "Linked to" starts hidden; the list's "…" menu brings it back.
+  await (await openListActions(page)).getByRole("menuitemcheckbox", { name: t("Rattachée à", "Linked to") }).click();
+  await page.keyboard.press("Escape");
   const rowLink = row.getByRole("link", { name, exact: true });
   await rowLink.waitFor();
   await noIdFragment("the list row", (await row.textContent()) ?? "");
@@ -48,8 +53,8 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
     highlight: rowLink,
   });
 
-  await row.getByRole("button", { name: entry.entryNumber, exact: true }).click();
-  const panel = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: entry.entryNumber }) });
+  await openListRow(page, entry.entryNumber);
+  const panel = recordPanel(page, entry.entryNumber);
   await panel.waitFor();
   await quiet();
   const panelLink = panel.getByRole("link", { name, exact: true });

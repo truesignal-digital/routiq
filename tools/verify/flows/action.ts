@@ -3,6 +3,7 @@ import { resolveAccount } from "../accounts.js";
 import { signOutThroughNameMenu, type DriveScript } from "../browser.js";
 import { chooseRange, fillExpense } from "../money.js";
 import { fillProblem } from "../report-problem.js";
+import { waitForRecordPage } from "../list-row.js";
 
 type T = (fr: string, en: string) => string;
 
@@ -89,7 +90,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await quiet();
   await shot("finance-todo", { caption: "Finance opens the app on what waits for them", highlight: todo });
   await nav(`/finance/entries/${entry.id}`);
-  await page.getByRole("heading", { level: 1, name: entry.entryNumber }).waitFor();
+  await waitForRecordPage(page, entry.entryNumber);
   await quiet();
   await page.getByRole("button", { name: t("Approuver l'écriture", "Approve entry"), exact: true }).last().click();
   await page.getByText(t("Écriture approuvée", "Entry approved")).first().waitFor();
