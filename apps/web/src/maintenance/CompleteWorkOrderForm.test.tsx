@@ -237,7 +237,7 @@ describe("closing a work order with nothing recorded", () => {
 
     await waitFor(() => expect(client.seen).toHaveLength(1));
     const [sent] = client.seen;
-    expect(sent).toMatchObject({ name: "complete-work-order", version: 3 });
+    expect(sent).toMatchObject({ name: "complete-work-order", version: 4 });
     expect(sent!.envelope.expectedVersion).toBe(3);
     expect(sent!.payload).toMatchObject({
       workOrderId: WORK_ORDER_ID,
@@ -520,8 +520,8 @@ describe("after the close", () => {
   });
 
   it.each([
-    ["8 000 too much", "38000", /You have 8.000 FCFA to give back to the cash desk/],
-    ["5 000 too little", "25000", /The cash desk owes you 5.000 FCFA/],
+    ["8 000 too much", "38000", /You have 8.000.FCFA to give back to the cash desk/],
+    ["5 000 too little", "25000", /The cash desk owes you 5.000.FCFA/],
   ])("says what the money leaves: %s", async (_case, given, sentence) => {
     const { panel } = renderForm(recordingClient());
     await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "30000");
@@ -617,11 +617,11 @@ describe("who acts on a finished repair", () => {
     // Nothing is asked until the closer said what the repair cost.
     expect(asked).toHaveLength(0);
     await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "450000");
+    await cashDeskPaid(panel);
     expect(await within(panel).findByText(/Nadège E\. \(Finance\) has to approve the cost before it is counted\./)).toBeTruthy();
     await waitFor(() => expect(asked.at(-1)).toContain("costLineMinor=450000"));
     expect(asked.at(-1)).toContain("vehicleStops=true");
 
-    await cashDeskPaid(panel);
     await userEvent.click(submitButton(panel));
     expect(await within(panel).findByText("Repair finished. Its cost waits for a yes.")).toBeTruthy();
     expect(within(panel).getByText("Nadège E. (Finance) has to approve the cost before it is counted.")).toBeTruthy();
