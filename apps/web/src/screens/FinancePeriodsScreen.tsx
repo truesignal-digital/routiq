@@ -88,6 +88,7 @@ export function FinancePeriodsScreen() {
         enableSorting: true,
         meta: {
           phone: "meta",
+          phoneWrap: true,
           label: t("finance.periods.columns.status"),
           phoneText: (period) =>
             period.status === "OPEN"
