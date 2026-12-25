@@ -601,6 +601,35 @@ describe("RecordEntryForm says who acts next", () => {
     await waitFor(() => expect(onRecorded).toHaveBeenCalledWith(waiting.ok && waiting.outcome, "DLA"));
   });
 
+  it.each([
+    ["fails", () => Promise.resolve(new Response("{}", { status: 500 }))],
+    ["never comes", () => new Promise<Response>(() => undefined)],
+  ])("sends the entry and says so in the toast when the answer %s, and guesses nobody", async (_case, answer) => {
+    vi.stubGlobal("fetch", answer);
+    const onRecorded = vi.fn();
+    const client = recordingClient(waiting);
+    inPanel(
+      <RecordEntryForm
+        surface="panel"
+        lockDirection
+        defaultCategoryCode="REPAIRS"
+        defaultBranchCode="DLA"
+        client={client}
+        onRecorded={onRecorded}
+      />,
+    );
+    const panel = screen.getByRole("dialog", { name: "Record expense" });
+    await userEvent.type(within(panel).getByLabelText("Amount"), "250000");
+    const send = within(panel).getByRole<HTMLButtonElement>("button", { name: "Record the expense" });
+    expect(send.disabled).toBe(false);
+    await userEvent.click(send);
+    await waitFor(() => expect(onRecorded).toHaveBeenCalledOnce(), { timeout: 3_000 });
+    expect(client.seen).toHaveLength(1);
+    expect(mocks.toastAdd).toHaveBeenCalledOnce();
+    expect(within(panel).queryByText("What happens next")).toBeNull();
+    expect(panel.querySelector("[data-slot=next-step]")).toBeNull();
+  });
+
   it("tells a cashier the receipt is still missing, and where the Dashboard keeps the entry", async () => {
     const withoutReceipt: SubmitResult = waiting.ok
       ? { ok: true, outcome: { ...waiting.outcome, warnings: ["EVIDENCE_MISSING"] } }

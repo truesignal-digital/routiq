@@ -670,6 +670,29 @@ describe("MaintenanceScreen — state-driven actions", () => {
     expect(actionButton(sheet, "complete-work-order")).toBeNull();
   });
 
+  it.each(["SUBMITTED", "COMPLETION_SUBMITTED"] as const)(
+    "never offers its sender the decision on their own %s work order, only to take it back",
+    async (status) => {
+      const user = userEvent.setup();
+      me = as("ADMIN");
+      const mine = { principalId: me.principalId, displayName: "Boris Tabi", scope: "WORKSPACE" as const };
+      workOrderRow = { ...makeWorkOrder(status), ...(status === "SUBMITTED" ? { createdBy: mine } : { completedBy: mine }) };
+      detail = makeDetail(workOrderRow);
+      renderScreen();
+
+      const sheet = await openSheet(user);
+      expect(actionButton(sheet, "cancel-work-order")).toBeTruthy();
+      for (const decision of [
+        "approve-work-order",
+        "reject-work-order",
+        "approve-work-order-closure",
+        "reject-work-order-completion",
+      ]) {
+        expect(actionButton(sheet, decision), decision).toBeNull();
+      }
+    },
+  );
+
   it("offers the return to service once the work order is completed", async () => {
     const user = userEvent.setup();
     workOrderRow = makeWorkOrder("COMPLETED");

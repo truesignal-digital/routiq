@@ -81,6 +81,22 @@ const classOf = (element: Element | null | undefined) => element?.getAttribute("
 const texts = (count: number) => Array.from({ length: count }, (_, index) => `f${index}`);
 const textSchema = (names: string[]) => z.object(Object.fromEntries(names.map((name) => [name, z.string().optional()])));
 
+describe("FormLayout before it closes", () => {
+  it("asks about a value picked in a list, which no key typed", async () => {
+    const user = userEvent.setup();
+    const options = ["a", "b", "c", "d", "e"].map((value) => ({ value, label: value.toUpperCase() }));
+    renderKit({
+      schema: z.object({ v: z.string().optional() }),
+      children: <ChoiceField name="v" label="Reason" options={options} />,
+    });
+    await user.click(screen.getByRole("combobox", { name: "Reason" }));
+    await user.click(await screen.findByRole("option", { name: "C" }));
+    await waitFor(() => expect(screen.queryByRole("option")).toBeNull());
+    await user.keyboard("{Escape}");
+    expect(await screen.findByRole("button", { name: "Discard" })).toBeTruthy();
+  });
+});
+
 describe("FormLayout measures", () => {
   const groups = (
     <>

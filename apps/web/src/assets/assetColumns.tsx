@@ -64,7 +64,7 @@ function buildColumns(
         const { grounded, lifecycleStatus } = row.original;
         if (grounded) return <StatusBadge tone="danger">{t("assets.status.GROUNDED")}</StatusBadge>;
         if (lifecycleStatus !== "IN_SERVICE") return <AssetStatusBadge status={lifecycleStatus} />;
-        return <StatusBadge tone="success">{t("assets.filters.availabilityOptions.CAN_DRIVE")}</StatusBadge>;
+        return <span className="text-muted-foreground">{t("assets.filters.availabilityOptions.CAN_DRIVE")}</span>;
       },
     },
     category: {

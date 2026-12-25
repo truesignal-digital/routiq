@@ -248,8 +248,26 @@ function Row({
   note?: string | undefined;
   amount: string;
   loss?: boolean | undefined;
-  onOpen: () => void;
+  /** Without one the row is text: there is nothing behind it. */
+  onOpen?: (() => void) | undefined;
 }) {
+  const facts = (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 font-medium break-words">{name}</span>
+        {detail !== undefined && detail !== "" && <span className="block text-[13px] text-muted-foreground">{detail}</span>}
+        {note !== undefined && <span className="block text-[13px] text-muted-foreground">{note}</span>}
+      </span>
+      <span className={cn("shrink-0 font-medium whitespace-nowrap tabular-nums", loss && "text-destructive")}>{amount}</span>
+    </>
+  );
+  if (onOpen === undefined) {
+    return (
+      <div data-slot="trace-row" className="flex min-h-14 items-center gap-3 px-4 py-2 text-sm">
+        {facts}
+      </div>
+    );
+  }
   return (
     <button
       type="button"
@@ -257,12 +275,7 @@ function Row({
       onClick={onOpen}
       className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     >
-      <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 font-medium break-words">{name}</span>
-        {detail !== undefined && detail !== "" && <span className="block text-[13px] text-muted-foreground">{detail}</span>}
-        {note !== undefined && <span className="block text-[13px] text-muted-foreground">{note}</span>}
-      </span>
-      <span className={cn("shrink-0 font-medium whitespace-nowrap tabular-nums", loss && "text-destructive")}>{amount}</span>
+      {facts}
       <ChevronRight className="-mr-1 size-4 shrink-0 text-muted-foreground" aria-hidden />
     </button>
   );
@@ -344,6 +357,7 @@ function PartRow({
   })();
 
   const { next } = row;
+  const showAll = figure.limit === TRACE_ENTRIES_MAX ? undefined : onShowAll;
   return (
     <li>
       <Row
@@ -352,7 +366,7 @@ function PartRow({
         note={"note" in row ? row.note : undefined}
         loss={"loss" in row ? row.loss : undefined}
         amount={amount}
-        onOpen={next === undefined ? onShowAll : () => open(next)}
+        onOpen={next === undefined ? showAll : () => open(next)}
       />
     </li>
   );

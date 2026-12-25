@@ -232,9 +232,14 @@ function SheetActions({
     variant: "default" | "outline" | "destructive" = "default",
   ) => action(decision, label, { kind: "decide-work-order", decision, workOrder }, variant);
 
+  // Nobody decides what they sent (MAKER_CANNOT_APPROVE): the line above names who does.
+  const maker =
+    detail.status === "SUBMITTED" ? detail.createdBy : detail.status === "COMPLETION_SUBMITTED" ? detail.completedBy : null;
+  const decides = permissions.approve && maker?.principalId !== me?.principalId;
+
   switch (detail.status) {
     case "SUBMITTED":
-      if (permissions.approve) {
+      if (decides) {
         decide("approve", label("approve-work-order"));
         decide("reject", label("reject-work-order"), "destructive");
       }
@@ -245,7 +250,7 @@ function SheetActions({
       }
       break;
     case "COMPLETION_SUBMITTED":
-      if (permissions.approve) {
+      if (decides) {
         decide("approve-completion", label("approve-work-order-closure"));
         decide("reject-completion", label("reject-work-order-completion"), "destructive");
       }
@@ -261,9 +266,7 @@ function SheetActions({
   }
 
   // Whoever can refuse it has no use for a second way to stop it; its maker can still withdraw it.
-  const maker =
-    detail.status === "SUBMITTED" ? detail.createdBy : detail.status === "COMPLETION_SUBMITTED" ? detail.completedBy : null;
-  const refuses = permissions.approve && maker !== null && maker.principalId !== me?.principalId;
+  const refuses = decides && maker !== null;
   if (
     (detail.status === "SUBMITTED" ||
       detail.status === "APPROVED" ||

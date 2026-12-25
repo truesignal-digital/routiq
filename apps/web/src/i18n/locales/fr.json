@@ -469,7 +469,7 @@
       "confirm": "{count, plural, =0 {Aucune ligne à importer} one {Importer # véhicule} other {Importer # véhicules}}",
       "sending": "Envoi en cours : {done} sur {total}",
       "result": {
-        "summary": "{created, plural, one {# enregistré} other {# enregistrés}}, {approval, plural, one {# en attente d'approbation} other {# en attente d'approbation}}, {failed, plural, one {# en échec} other {# en échec}}, {skipped, plural, one {# ligne non envoyée} other {# lignes non envoyées}}"
+        "summary": "{created, plural, one {# enregistré} other {# enregistrés}}, {approval} à approuver, {failed, plural, one {# en échec} other {# en échec}}, {skipped, plural, one {# ligne non envoyée} other {# lignes non envoyées}}"
       },
       "failedWith": "{message} ({code})",
       "issues": {

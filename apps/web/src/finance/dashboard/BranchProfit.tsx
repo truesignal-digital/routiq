@@ -1,10 +1,14 @@
+import { useState } from "react";
 import { Building } from "lucide-react";
 import type { FinanceOverviewResponse, OverviewBranchRow } from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { EmptyState } from "@/components/page";
+import { MoneyTrace } from "@/finance/money-trace/MoneyTrace.js";
 import { formatMoney, profitOrLoss } from "@/lib/format.js";
 import type { DashboardMode } from "./money-view.js";
+
+const PRIMARY = { columnId: "branch" } as const;
 
 /** With a branch chosen, that branch's row alone. */
 export function branchRows(overview: FinanceOverviewResponse, branchId: string | undefined): OverviewBranchRow[] {
@@ -15,17 +19,21 @@ export function branchRows(overview: FinanceOverviewResponse, branchId: string |
 const valueOf = (row: OverviewBranchRow, mode: DashboardMode) =>
   mode === "profit" ? row.vehicleProfitMinor : row.expenseMinor;
 
-/** The Profit by branch tab: every branch with its vehicles, revenue, expenses and vehicle profit. */
+/**
+ * The Profit by branch tab: every branch with its vehicles, revenue, expenses
+ * and vehicle profit. A branch opens the sum behind its figure, by vehicle.
+ */
 export function BranchProfitTable({
+  overview: { currency, period },
   rows,
-  currency,
   mode,
 }: {
+  overview: FinanceOverviewResponse;
   rows: readonly OverviewBranchRow[];
-  currency: string;
   mode: DashboardMode;
 }) {
   const { t } = useTranslation();
+  const [traced, setTraced] = useState<OverviewBranchRow>();
   const money = (minor: number) => formatMoney(minor, { currency });
   const label = (key: string) => t(`dashboard.branches.columns.${key}`);
   const right = (text: string) => () => <span className="block text-right">{text}</span>;
@@ -89,11 +97,28 @@ export function BranchProfitTable({
   ];
   const sorted = [...rows].sort((a, b) => valueOf(b, mode) - valueOf(a, mode));
   return (
-    <DataTable
-      columns={columns}
-      data={sorted}
-      getRowId={(row) => row.branchId}
-      emptyState={<EmptyState icon={<Building className="size-7" aria-hidden />} message={t("dashboard.branches.empty")} />}
-    />
+    <>
+      <DataTable
+        columns={columns}
+        data={sorted}
+        getRowId={(row) => row.branchId}
+        primaryColumn={PRIMARY}
+        onRowClick={setTraced}
+        emptyState={<EmptyState icon={<Building className="size-7" aria-hidden />} message={t("dashboard.branches.empty")} />}
+      />
+      {traced !== undefined && (
+        <MoneyTrace
+          name={traced.name}
+          figure={{
+            of: mode === "profit" ? "PROFIT" : "EXPENSE",
+            by: "VEHICLE",
+            vehicleBranchId: traced.branchId,
+            from: period.from,
+            to: period.to,
+          }}
+          onClose={() => setTraced(undefined)}
+        />
+      )}
+    </>
   );
 }

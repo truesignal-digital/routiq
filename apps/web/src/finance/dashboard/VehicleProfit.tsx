@@ -1,10 +1,11 @@
+import { useState } from "react";
 import { Truck } from "lucide-react";
-import { useNavigate } from "@tanstack/react-router";
 import type { FinanceOverviewResponse, OverviewVehicleRow } from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { EmptyState } from "@/components/page";
 import { NotRecorded } from "@/components/not-recorded.js";
+import { MoneyTrace } from "@/finance/money-trace/MoneyTrace.js";
 import { formatCount, formatMoney, profitOrLoss } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
 import { companyLines, type DashboardMode } from "./money-view.js";
@@ -14,8 +15,8 @@ const PRIMARY = { columnId: "vehicle" } as const;
 /**
  * One row per vehicle: trips, km, revenue, expenses and its profit, losses
  * first as the read orders them (dashboards.html, TruckProfitTable). An
- * internal fleet sees what each vehicle cost, the costliest first. The vehicle
- * opens its Money tab.
+ * internal fleet sees what each vehicle cost, the costliest first. A vehicle
+ * opens the sum behind its figure.
  */
 export function VehicleProfitTable({
   overview,
@@ -27,18 +28,32 @@ export function VehicleProfitTable({
   mode: DashboardMode;
 }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const [traced, setTraced] = useState<OverviewVehicleRow>();
   const columns = useVehicleColumns(overview, mode);
   return (
-    <DataTable
-      columns={columns}
-      data={[...rows]}
-      getRowId={(row) => row.assetId}
-      primaryColumn={PRIMARY}
-      onRowClick={(row) => void navigate({ to: `/assets/${row.assetId}/money` })}
-      pagination={{ defaultPageSize: 25 }}
-      emptyState={<EmptyState icon={<Truck className="size-7" aria-hidden />} message={t("dashboard.vehicles.empty")} />}
-    />
+    <>
+      <DataTable
+        columns={columns}
+        data={[...rows]}
+        getRowId={(row) => row.assetId}
+        primaryColumn={PRIMARY}
+        onRowClick={setTraced}
+        pagination={{ defaultPageSize: 25 }}
+        emptyState={<EmptyState icon={<Truck className="size-7" aria-hidden />} message={t("dashboard.vehicles.empty")} />}
+      />
+      {traced !== undefined && (
+        <MoneyTrace
+          name={traced.assetCode}
+          figure={{
+            of: mode === "profit" ? "PROFIT" : "EXPENSE",
+            assetId: traced.assetId,
+            from: overview.period.from,
+            to: overview.period.to,
+          }}
+          onClose={() => setTraced(undefined)}
+        />
+      )}
+    </>
   );
 }
 

@@ -155,6 +155,8 @@ export type CommandFormProps = CommandFormChrome & {
   hideCancel?: boolean | undefined
   ready: boolean
   submitting: boolean
+  /** A value differs from how the form opened: a pick in a list or a calendar fires no input event. */
+  changed?: boolean | undefined
   onSubmit: () => void
   onDismiss: () => void
   className?: string | undefined
@@ -263,7 +265,7 @@ const DiscardGuardContext = createContext<DiscardGuard | undefined>(undefined)
 
 /**
  * Closing a form with typed data asks first. The `FormDialog` holds the guard;
- * the form marks it on any input and asks it before Cancel.
+ * the form marks it on any input or changed value and asks it before Cancel.
  */
 function useDiscardGuard() {
   const typed = useRef(false)
@@ -504,12 +506,15 @@ function CommandFormBody(props: CommandFormProps) {
   const label = useCommandLabel()
   const formId = useId()
   const formRef = useRef<HTMLFormElement>(null)
-  const { surface, error, ready, submitting, onSubmit, onDismiss } = props
+  const { surface, error, ready, submitting, changed = false, onSubmit, onDismiss } = props
   const outcome = outcomeOf(error)
   const guard = useContext(DiscardGuardContext)
   const dismiss = useGuardedDismiss(onDismiss)
   // A host's dialog can show another form after this one: it starts clean.
   useEffect(() => () => guard?.clear(), [guard])
+  useEffect(() => {
+    if (changed) guard?.markTyped()
+  }, [changed, guard])
   // Once saved, closing loses nothing: no discard question.
   const saved = props.done !== undefined
   const doneRef = useRef<HTMLDivElement>(null)

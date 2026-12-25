@@ -217,6 +217,9 @@ describe("the sum behind a figure", () => {
     await openTrace(<TraceLink figure={{ of: "EXPENSE", category: "FUEL", ...figure }}>Fuel</TraceLink>, "Fuel");
     await user.click(await screen.findByRole("button", { name: /^Everything else/ }));
     await waitFor(() => expect(asked.at(-1)).toContain("limit=1000"));
+    // Asked for all it may: what is still left over is a line of the sum, not a button that does nothing.
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Everything else/ })).toBeNull());
+    expect(screen.getByText("Everything else")).toBeTruthy();
   });
 
   it("names a loss, and adds trucks and company costs up to it", async () => {

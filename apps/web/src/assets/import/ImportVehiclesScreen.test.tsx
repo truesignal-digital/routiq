@@ -127,7 +127,7 @@ describe("ImportVehiclesScreen", () => {
 
     await user.click(screen.getByRole("button", { name: "Import 2 vehicles" }));
 
-    expect(await screen.findByText("2 registered, 0 awaiting approval, 0 failed, 2 rows not sent")).toBeTruthy();
+    expect(await screen.findByText("2 registered, 0 to approve, 0 failed, 2 rows not sent")).toBeTruthy();
     expect(mocks.submit).toHaveBeenCalledTimes(2);
     for (const [submission] of mocks.submit.mock.calls) {
       expect(submission).toMatchObject({ name: "register-asset", version: 2, envelope: { origin: "CSV_IMPORT" } });
@@ -146,7 +146,7 @@ describe("ImportVehiclesScreen", () => {
     await user.upload(screen.getByLabelText("Choose a CSV file"), csv("Asset code,Asset class,Branch\nVH1,TRUCK,DLA\nVH2,TRUCK,DLA\n"));
     await user.click(await screen.findByRole("button", { name: "Import 2 vehicles" }));
 
-    expect(await screen.findByText("0 registered, 1 awaiting approval, 1 failed, 0 rows not sent")).toBeTruthy();
+    expect(await screen.findByText("0 registered, 1 to approve, 1 failed, 0 rows not sent")).toBeTruthy();
     expect(screen.getAllByText(/\(DUPLICATE_REGISTRATION_NUMBER\)/).length).toBeGreaterThan(0);
   });
 

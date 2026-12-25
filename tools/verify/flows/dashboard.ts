@@ -22,8 +22,9 @@ const sum = (values: number[]) => values.reduce((total, value) => total + value,
  * expenses, its trucks and company costs to the profit, and "See how we got
  * this" goes down to one entry with every level adding up to the one above.
  * The amount left out opens exactly the entries it sums. To do lists what
- * `GET /v1/todo?oneRowPerVehicle=true` returns, and Profit has a page. A cashier and a driver get
- * their own work instead. Read-only.
+ * `GET /v1/todo?oneRowPerVehicle=true` returns, and Profit has a page where a
+ * truck and a branch open the sum behind their result. A cashier and a driver
+ * get their own work instead. Read-only.
  * Run: pnpm verify drive flow:dashboard --role director --lang en --reel
  *      (and --viewport 390x844; --role cashier or driver for their own work)
  */
@@ -151,14 +152,31 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, account, n
   if (listed !== todo.rows.length) throw new Error(`To do lists ${listed} rows, the read has ${todo.rows.length}`);
   await shot("to-do", { caption: `To do: all ${listed} rows, safety first` });
 
+  /** The first row's figure opens a sum of the same amount. */
+  const openFirstSum = async (table: Locator, name: string, caption: string) => {
+    const row = table.locator("tbody tr, [data-slot='data-table-row']").filter({ visible: true }).first();
+    const said = Math.abs(lastAmount((await row.innerText()).replace(/\s+/g, " ").trim()));
+    await row.getByRole("button").first().click();
+    const total = trace.locator("[data-slot='trace-sum']");
+    await total.waitFor();
+    await quiet();
+    const summed = Math.abs(lastAmount((await total.innerText()).replace(/\s+/g, " ").trim()));
+    if (summed !== said) throw new Error(`${name}: the row says ${said}, its sum says ${summed}`);
+    log(`${name}: the row's ${said} opens a sum of ${summed}`);
+    await shot(name, { caption, highlight: trace });
+    await page.keyboard.press("Escape");
+    await trace.waitFor({ state: "hidden" });
+  };
   await nav("/profit-by-vehicle?range=12-months");
   await page.locator("[data-slot='company-lines']").waitFor();
   await quiet();
   await shot("profit-by-truck", { caption: "Profit by truck, down to the company's profit" });
+  await openFirstSum(page.getByRole("main"), "truck-sum", "A truck opens the sum behind its result");
   await nav("/profit-by-branch?range=12-months");
   await page.locator("[data-slot='dashboard-branches']").waitFor();
   await quiet();
   await shot("profit-by-branch", { caption: "Profit by branch, on the same page's second tab" });
+  await openFirstSum(page.locator("[data-slot='dashboard-branches']"), "branch-sum", "A branch opens the sum behind its result, truck by truck");
 };
 
 export default flow;

@@ -361,6 +361,18 @@ describe("the form dialog's frame", () => {
   });
 });
 
+describe("the discard question", () => {
+  it("counts a value picked in a list or a calendar, which fires no input event", async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    onSurface("dialog", { onDismiss, changed: true });
+    await user.keyboard("{Escape}");
+    expect(onDismiss).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(onDismiss).toHaveBeenCalledOnce();
+  });
+});
+
 describe("CommandForm labels", () => {
   it("reads a command's intent words, falling back to the command's", () => {
     render(

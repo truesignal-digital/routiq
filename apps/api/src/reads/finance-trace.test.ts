@@ -20,9 +20,9 @@ type Posting = { assetId?: string; amountMinor: number };
 
 /**
  * "See how we got this": two branches, three trucks, company costs, revenue on
- * no truck, a receipt split over two trucks, a cancelled expense and one still
- * waiting. Each level is checked against the figure above it and against the
- * page's own read.
+ * no truck, a receipt split over two trucks, a cancelled expense, one recorded
+ * again with the right amount, one refused and one still waiting. Each level is
+ * checked against the figure above it and against the page's own read.
  */
 describe("GET /v1/finance/trace", () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -32,7 +32,7 @@ describe("GET /v1/finance/trace", () => {
   let yaoundeId: string;
   const actors = {} as Record<Role, Actor>;
   const trucks = { t1: "", t2: "", t3: "" };
-  const entries = { split: "", cancelled: "", waiting: "" };
+  const entries = { split: "", cancelled: "", mistaken: "", corrected: "", refused: "", waiting: "" };
   const today = currentBusinessDate(new Date(), "Africa/Douala");
   const from = `${today.slice(0, 7)}-01`;
   const window = `from=${from}&to=${today}`;
@@ -130,7 +130,16 @@ describe("GET /v1/finance/trace", () => {
     await record(director, "REVENUE", "DLA", "FREIGHT_REVENUE", [{ amountMinor: 40_000 }]);
     await record(director, "REVENUE", "YDE", "FREIGHT_REVENUE", [{ assetId: t3, amountMinor: 300_000 }]);
     await record(director, "EXPENSE", "DLA", "FUEL", [{ assetId: t1, amountMinor: 200_000 }]);
-    await record(director, "EXPENSE", "DLA", "REPAIRS", [{ assetId: t2, amountMinor: 80_000 }]);
+    const mistaken = await record(director, "EXPENSE", "DLA", "REPAIRS", [{ assetId: t2, amountMinor: 18_000 }]);
+    entries.mistaken = mistaken.entryId;
+    await api.ok(
+      director.token,
+      "reverse-entry",
+      { reversalEntryId: randomUUID(), originalEntryId: mistaken.entryId, reasonCode: "WRONG_DETAILS" },
+      { expectedVersion: mistaken.rowVersion },
+      2,
+    );
+    entries.corrected = (await record(director, "EXPENSE", "DLA", "REPAIRS", [{ assetId: t2, amountMinor: 80_000 }])).entryId;
     await record(director, "EXPENSE", "DLA", "INSURANCE", [{ amountMinor: 60_000 }]);
     await record(director, "EXPENSE", "YDE", "FUEL", [{ assetId: t3, amountMinor: 100_000 }]);
     await record(director, "EXPENSE", "YDE", "INSURANCE", [{ amountMinor: 25_000 }]);
@@ -156,6 +165,14 @@ describe("GET /v1/finance/trace", () => {
       { expectedVersion: cancelled.rowVersion },
       2,
     );
+    const refused = await record(actors.FINANCE, "EXPENSE", "DLA", "FUEL", [{ assetId: t1, amountMinor: 250_000 }]);
+    entries.refused = refused.entryId;
+    await api.ok(
+      director.token,
+      "reject-entry",
+      { entryId: refused.entryId, reason: "Bon de carburant absent" },
+      { expectedVersion: refused.rowVersion },
+    );
     const waiting = await record(actors.FINANCE, "EXPENSE", "DLA", "FUEL", [{ assetId: t1, amountMinor: 300_000 }]);
     expect(waiting.recordStatus).toBe("SUBMITTED");
     entries.waiting = waiting.entryId;
@@ -168,11 +185,11 @@ describe("GET /v1/finance/trace", () => {
   it("splits the profit into revenue and expenses, equal to the page's figures", async () => {
     const body = await trace("of=PROFIT");
     const page = await overview();
-    expect(body).toMatchObject({ level: "DIRECTIONS", amountMinor: 345_000, entryCount: 10, vehicle: null, category: null });
+    expect(body).toMatchObject({ level: "DIRECTIONS", amountMinor: 345_000, entryCount: 11, vehicle: null, category: null });
     expect(body.amountMinor).toBe(page.period.profitMinor);
     expect(amounts(body.parts)).toEqual([
       ["REVENUE", page.period.revenueMinor, 3],
-      ["EXPENSE", -page.period.expenseMinor!, 7],
+      ["EXPENSE", -page.period.expenseMinor!, 8],
     ]);
   });
 
@@ -183,7 +200,7 @@ describe("GET /v1/finance/trace", () => {
     expect(amounts(body.parts)).toEqual([
       ["FUEL", 330_000, 4],
       ["INSURANCE", 85_000, 2],
-      ["REPAIRS", 80_000, 1],
+      ["REPAIRS", 80_000, 2],
     ]);
     expect(body.parts.map((part) => part.amountMinor)).toEqual(
       page.expensesByCategory.map((row) => row.period.expenseMinor),
@@ -195,14 +212,14 @@ describe("GET /v1/finance/trace", () => {
     const page = await overview();
     expect(body.amountMinor).toBe(page.companyProfit!.period.companyProfitMinor);
     expect(amounts(body.parts)).toEqual([
-      ["T2", -100_000, 3],
+      ["T2", -100_000, 4],
       ["T3", 200_000, 2],
       ["T1", 290_000, 3],
       ["NONE REVENUE", 40_000, 1],
       ["NONE EXPENSE", -85_000, 2],
     ]);
     // The split receipt sits under two trucks and is still one entry.
-    expect(body.entryCount).toBe(10);
+    expect(body.entryCount).toBe(11);
   });
 
   it("opens every part into a level worth the part, down to the entries", async () => {
@@ -244,6 +261,22 @@ describe("GET /v1/finance/trace", () => {
     ]);
   });
 
+  it("counts a corrected expense once, at its right amount, with the mistake at zero beside it", async () => {
+    const body = await trace(`of=EXPENSE&category=REPAIRS&assetId=${trucks.t2}`);
+    expect(body.parts).toEqual([
+      expect.objectContaining({ entryId: entries.corrected, amountMinor: 80_000, cancelled: false }),
+      expect.objectContaining({ entryId: entries.mistaken, amountMinor: 0, cancelled: true }),
+    ]);
+  });
+
+  it("shows a refused expense nowhere: not counted, and no longer waiting", async () => {
+    const body = await trace(`of=EXPENSE&category=FUEL&assetId=${trucks.t1}`);
+    const listed = body.parts.flatMap((part) => (part.kind === "ENTRY" ? [part.entryId] : []));
+    expect(listed).toHaveLength(2);
+    expect(listed).not.toContain(entries.refused);
+    expect(body.notCounted.waiting.entries.map((entry) => entry.entryId)).toEqual([entries.waiting]);
+  });
+
   it("closes a long list with the rest, so it still adds up", async () => {
     const body = await trace("of=EXPENSE&category=FUEL&limit=1");
     expect(body).toMatchObject({ amountMinor: 330_000, entryCount: 4 });
@@ -252,15 +285,24 @@ describe("GET /v1/finance/trace", () => {
 
   it("says what everything else is made of", async () => {
     const body = await trace("of=EXPENSE&exceptCategories=FUEL,INSURANCE");
-    expect(amounts(body.parts)).toEqual([["REPAIRS", 80_000, 1]]);
+    expect(amounts(body.parts)).toEqual([["REPAIRS", 80_000, 2]]);
   });
 
   it("explains a branch the way the branch page groups it", async () => {
-    const page = await overview();
-    for (const branch of page.branches!) {
-      const body = await trace(`of=PROFIT&vehicleBranchId=${branch.branchId}`);
-      expect(body.amountMinor).toBe(branch.vehicleProfitMinor);
-      await trace(`of=PROFIT&by=VEHICLE&vehicleBranchId=${branch.branchId}`);
+    for (const chosen of ["", `branchId=${doualaId}`, `branchId=${yaoundeId}`]) {
+      const page = await overview(`?${chosen}`);
+      for (const branch of page.branches!) {
+        const figure = async (query: string) =>
+          (await trace(`${query}&vehicleBranchId=${branch.branchId}&${chosen}`)).amountMinor;
+        expect(await figure("of=PROFIT"), chosen).toBe(branch.vehicleProfitMinor);
+        expect(await figure("of=PROFIT&by=VEHICLE"), chosen).toBe(branch.vehicleProfitMinor);
+        expect(await figure("of=REVENUE"), chosen).toBe(branch.revenueMinor);
+        expect(await figure("of=EXPENSE&by=VEHICLE"), chosen).toBe(branch.expenseMinor);
+      }
+      for (const vehicle of page.vehicles!) {
+        const body = await trace(`of=PROFIT&assetId=${vehicle.assetId}&${chosen}`);
+        expect(body.amountMinor, chosen).toBe(vehicle.profitMinor);
+      }
     }
   });
 
@@ -294,7 +336,7 @@ describe("GET /v1/finance/trace", () => {
     expect(body.amountMinor).toBe((await overview("", admin)).period.profitMinor);
     expect(body.amountMinor).toBe(170_000);
     expect(amounts((await trace("of=PROFIT&by=VEHICLE", admin)).parts)).toEqual([
-      ["T2", -100_000, 3],
+      ["T2", -100_000, 4],
       ["T1", 290_000, 3],
       ["NONE REVENUE", 40_000, 1],
       ["NONE EXPENSE", -60_000, 1],

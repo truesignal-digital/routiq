@@ -108,6 +108,12 @@ vi.mock("../finance/money-trace/TraceLink.js", () => ({
   ),
 }));
 
+vi.mock("../finance/money-trace/MoneyTrace.js", () => ({
+  MoneyTrace: ({ figure, name }: { figure: MoneyFigure; name?: string }) => (
+    <div role="dialog" aria-label={name} data-figure={JSON.stringify(figure)} />
+  ),
+}));
+
 const { DashboardHome, DashboardTodoPage, MoneyOverviewBlocks, ProfitByBranchPage, ProfitByVehiclePage } =
   await import("./FinanceDashboard.js");
 
@@ -724,6 +730,17 @@ describe("the pages behind the dashboard", () => {
     const rows = [...document.querySelectorAll("tbody tr")].map((row) => row.querySelector("td")?.textContent);
     expect(rows).toEqual(["Yaoundé", "Douala"]);
     expect(text(slot("company-costs-note"))).toBe("Company costs (640 000 FCFA) are not split by branch.");
+  });
+
+  it.each([
+    ["VH003", ProfitByVehiclePage, () => ({ assetId: testOverview().vehicles?.find((row) => row.assetCode === "VH003")?.assetId })],
+    ["Yaoundé", ProfitByBranchPage, () => ({ by: "VEHICLE", vehicleBranchId: testOverview().branches?.find((row) => row.name === "Yaoundé")?.branchId })],
+  ] as const)("opens the sum behind the figure of %s, over the page's period", async (name, Page, narrowed) => {
+    renderAs("DIRECTOR", <Page />);
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(name) }));
+    const { from, to } = testOverview().period;
+    expect(JSON.parse(screen.getByRole("dialog", { name }).dataset["figure"]!)).toEqual({ of: "PROFIT", from, to, ...narrowed() });
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it("offers the branch tab only where there is more than one branch, and keeps the period", () => {

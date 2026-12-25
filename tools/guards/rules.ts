@@ -140,17 +140,28 @@ const RECORD_PAGES: readonly string[] = [
 
 /**
  * A side panel shows a record; every form opens in a dialog (ADR-0018). A file
- * that draws its own side panel and types into it has put a form at the edge.
+ * that draws its own side panel and types into it has put a form at the edge,
+ * and so has a `RecordSheet` that types, or asks a form for its panel surface,
+ * outside a `FormDialog`: without that surface a form opens its own dialog.
+ * Limit: typing drawn by a component from another file is not visible.
  */
 function typingInASidePanel(file: SourceFile): Violation[] {
   const code = withoutComments(file.content);
-  if (!/from\s+["'][^"']*components\/ui\/sheet(?:\.js)?["']/.test(code)) return [];
-  return [...code.matchAll(/<(?:form|CommandForm|FormLayout|Textarea)\b/g)].map((match) => lineAt(file, match.index));
+  const typed = /from\s+["'][^"']*components\/ui\/sheet(?:\.js)?["']/.test(code)
+    ? [...code.matchAll(/<(?:form|CommandForm|FormLayout|Textarea)\b/g)].map((match) => match.index)
+    : [];
+  const inRecordSheet = [...code.matchAll(/<RecordSheet\b[\s\S]*?<\/RecordSheet>/g)].flatMap((panel) => {
+    const read = panel[0].replace(/<FormDialog\b[\s\S]*?<\/FormDialog>/g, blank);
+    return [...read.matchAll(/<(?:form|Textarea)\b|\bsurface="panel"/g)].map((match) => panel.index + match.index);
+  });
+  return [...new Set([...typed, ...inRecordSheet])].map((index) => lineAt(file, index));
 }
+
+/** The text's line breaks alone, so what follows keeps its line number. */
+const blank = (text: string) => text.replace(/[^\n]/g, " ");
 
 /** Whole-line `//` comments and block comments that open a line, blanked with their line breaks kept. */
 function withoutComments(content: string): string {
-  const blank = (text: string) => text.replace(/[^\n]/g, " ");
   return content
     .replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, blank)
     .replace(/^[ \t]*\/\/.*$/gm, blank);

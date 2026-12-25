@@ -71,6 +71,8 @@ export interface CommandFormState<Values extends FieldValues, Payload> {
     attempt: number;
     ready: true;
     submitting: boolean;
+    /** The member changed a value, also one picked from a list or a calendar. */
+    changed: boolean;
     done: CommandFormDone | undefined;
     onSubmit: () => void;
     onDismiss: () => void;
@@ -102,7 +104,7 @@ export function useCommandForm<Values extends FieldValues, Payload>(
     // `CommandForm` moves the cursor: to the one field to fix, or to the list of them.
     shouldFocusError: false,
   });
-  const { errors, isSubmitted, isSubmitting, submitCount } = form.formState;
+  const { dirtyFields, errors, isSubmitted, isSubmitting, submitCount } = form.formState;
 
   const send = form.handleSubmit(async (payload) => {
     setError(undefined);
@@ -146,6 +148,7 @@ export function useCommandForm<Values extends FieldValues, Payload>(
       attempt: submitCount,
       ready: true,
       submitting: isSubmitting,
+      changed: Object.keys(dirtyFields).length > 0,
       done,
       onSubmit: () => void send(),
       onDismiss,

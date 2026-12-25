@@ -123,7 +123,7 @@ function BranchesCard({ page: { overview, mode } }: { page: MoneyPage }) {
   return (
     <MoneyCard slot="money-branches" title={t(`dashboard.branches.title.${mode}`)} ready={overview !== undefined}>
       {overview !== undefined && (
-        <BranchProfitTable rows={branchRows(overview, branchId)} currency={overview.currency} mode={mode} />
+        <BranchProfitTable overview={overview} rows={branchRows(overview, branchId)} mode={mode} />
       )}
     </MoneyCard>
   );
@@ -205,7 +205,7 @@ export function ProfitByBranchPage() {
         <p>{t("dashboard.vehicles.unavailable")}</p>
       ) : (
         <>
-          <BranchProfitTable rows={branchRows(overview, branchId)} currency={overview.currency} mode={mode} />
+          <BranchProfitTable overview={overview} rows={branchRows(overview, branchId)} mode={mode} />
           {overview.companyProfit !== null && overview.companyProfit.period.ordinaryCompanyCostsMinor !== 0 && (
             <p data-slot="company-costs-note" className="text-sm text-muted-foreground">
               {t("dashboard.branches.companyCostsNote", {
