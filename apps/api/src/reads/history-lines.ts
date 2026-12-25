@@ -100,6 +100,8 @@ export interface HistoryContext {
    * and a part's cost is on the part's own line rather than on its entry's too.
    */
   told: boolean;
+  /** The workspace's, whose midnight separates the days. */
+  timezone: string;
 }
 
 interface HistorySource {
@@ -662,7 +664,7 @@ export function visibleEventsSql(
       case when ${auditEvents.eventType} in (${list(HAPPENED.dated)}) then s.dated end as dated,
       ${auditEvents.eventType} in (${list(AFTERWARDS)}) or ${reclosed} or s.entity_type = 'payment'
         or (s.entity_type = 'financial_entry' and coalesce(s.story, '') not like 'financial_entry:%') as afterwards,
-      (select ${workspaces.timezone} from ${workspaces} where ${workspaces.id} = ${auth.workspaceId}) as timezone
+      ${context.timezone}::text as timezone
     from s
     inner join ${auditEvents}
       on ${auditEvents.workspaceId} = ${auth.workspaceId}

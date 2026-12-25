@@ -219,7 +219,7 @@ function StoryBlock({
       >
         <StoryIcon story={story} />
         <span className="grid min-w-0 flex-1 gap-x-4 gap-y-0.5 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <span className="text-sm leading-snug font-semibold break-words">
+          <span className={cn("text-sm leading-snug break-words", title !== null && "font-semibold")}>
             {title ?? <HistorySentence line={toldBy(story)} />}
           </span>
           <StoryMoney story={story} className="sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:justify-end" />

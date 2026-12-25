@@ -47,6 +47,7 @@ import { SUPPLIER_READER_ROLES } from "./suppliers.js";
 import { canReadTrip } from "./trip-scope.js";
 import { decodeTimestampCursor } from "./cursor.js";
 import { ADMINISTRATORS, ANY_ROLE, defineRead } from "./define-read.js";
+import { workspaceTimezone } from "./workspace-day.js";
 
 /**
  * The branch a record belongs to, for the types that have one — their own, or
@@ -405,6 +406,7 @@ export function registerHistoryReadRoutes(
             modules,
             scope: whole?.scope ?? { of: "record", entityType, entityId },
             told: whole !== undefined,
+            timezone: await workspaceTimezone(tx, auth.workspaceId),
           };
           const { lines, nextCursor } = await readLines(tx, context, {
             story: whole?.story,
