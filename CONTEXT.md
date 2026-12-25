@@ -86,6 +86,14 @@ _Avoid_: verified, receipt status
 A per-workspace sequence the server gives a work order or a problem when the command creating it commits, shown with a prefix from the language ("OT-0007" / "WO-0007", "PB-0003" / "PRB-0003"). The uuid stays the key; the number never changes. A record not yet on the server shows "number pending".
 _Avoid_: id fragment, reference code
 
+**Repair** (fr: **Réparation**; in code `work order`):
+The planned job that puts a problem right, or a service done with no problem behind it: one vehicle, what has to be done, an expected cost, then what was done and what it cost. The problem is what is wrong; the repair is the work. "Work order" stays in code, in commands and in the number's prefix.
+_Avoid_: work order / ordre de travail (on screen), job, intervention
+
+**Is on it** (fr: **S'en occupe**; the problem's taker):
+The person who said they are dealing with a problem. It tells the others and reserves nothing: anyone who may repair can take over, and planning a repair takes the problem for whoever plans it.
+_Avoid_: assignee, owner, assigned to
+
 **Actual Cost (of a work order)**:
 The sum of the work order's non-rejected cost lines, pending ones included and reversals netted. Derived on read once the work is declared complete, never typed. An amount typed by an old client at close is kept apart as the **declared cost**.
 _Avoid_: final cost, invoiced amount, typed cost

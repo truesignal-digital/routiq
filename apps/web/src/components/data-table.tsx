@@ -34,6 +34,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   ChevronsUpDown,
+  FileDown,
   MoreHorizontal,
   SlidersHorizontal,
   X,
@@ -79,6 +80,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { toast } from "@/components/ui/toast.js";
 import { useDebounce } from "@/lib/useDebounce";
 import { cn } from "@/lib/utils";
 
@@ -116,8 +118,14 @@ declare module "@tanstack/react-table" {
      * the part the ellipsis cuts, while the desktop table keeps its order.
      */
     phoneOrder?: number;
-    /** Already-localized display name, used by the column visibility menu. */
+    /** Already-localized display name, used by the column visibility menu and the exported file. */
     label?: string;
+    /**
+     * What the exported file holds for this column: whole XAF as a number, a
+     * day as a Date (`exportDay`), a status as its word on screen. Left out,
+     * the accessor's own text or number is used; `false` keeps the column out.
+     */
+    exportValue?: ((row: TData) => DataTableExportValue) | false;
   }
 }
 
@@ -218,6 +226,16 @@ export interface DataTableListAction {
   busy?: string | undefined;
 }
 
+export type DataTableExportValue = string | number | Date | null;
+
+/** "Export to Excel" in the "…" menu: the visible columns of the list as it is filtered. */
+export interface DataTableExport<TData> {
+  /** Already-localized, in file-name form: `fournisseurs`. The day is added. */
+  fileName: string;
+  /** Every row behind the cursor (`everyPage`). Left out when `data` already holds them all. */
+  loadAll?: () => Promise<TData[]>;
+}
+
 export interface DataTableLoadMore {
   hasNextPage: boolean;
   isFetching: boolean;
@@ -288,6 +306,8 @@ interface DataTableBaseProps<TData> {
 
   /** Kept in one "…" menu at the end of the toolbar, together with the columns. */
   listActions?: DataTableListAction[];
+  /** Puts "Export to Excel" in the "…" menu. */
+  exportAs?: DataTableExport<TData>;
 }
 
 export function DataTable<TData>(props: DataTableProps<TData>) {
@@ -315,7 +335,8 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
     filterValues = NO_FILTER_VALUES,
     onFilterChange,
     searchDebounceMs = DEFAULT_SEARCH_DEBOUNCE_MS,
-    listActions = NO_LIST_ACTIONS,
+    listActions: screenActions = NO_LIST_ACTIONS,
+    exportAs,
   } = props;
   const { t } = useTranslation();
   const isDesktop = useDesktopMediaQuery();
@@ -337,6 +358,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
   // still on screen.
   const [viewerState, setViewerState] = useState<DataTableViewerState<TData>>();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const activateRow =
     onRowClick ??
@@ -550,6 +572,34 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
   // desktop control.
   const showColumnVisibility =
     isDesktop && enableColumnVisibility && hideableColumns.length > 0;
+  const listActions: DataTableListAction[] =
+    exportAs === undefined || (data.length === 0 && !hasActiveFilter)
+      ? screenActions
+      : [
+          {
+            key: "export",
+            label: t("dataTable.export"),
+            icon: FileDown,
+            onSelect: () => void exportList(exportAs),
+            busy: exporting ? t("dataTable.exporting") : undefined,
+          },
+          ...screenActions,
+        ];
+  const exportList = async (target: DataTableExport<TData>) => {
+    setExporting(true);
+    try {
+      const shown = table.getVisibleLeafColumns().filter((column) => column.columnDef.meta !== undefined);
+      const { downloadTable, exportColumns } = await import("./table-export");
+      const sorted = table.getSortedRowModel().rows.map((row) => row.original);
+      const fileName = await downloadTable(target, exportColumns(shown, columnLabel), sorted);
+      toast.add({ type: "success", title: t("dataTable.exported", { fileName }) });
+    } catch (error) {
+      const tooLarge = error instanceof Error && error.message === "EXPORT_TOO_LARGE";
+      toast.add({ type: "error", title: t(tooLarge ? "dataTable.exportTooLarge" : "dataTable.exportFailed") });
+    } finally {
+      setExporting(false);
+    }
+  };
   const showToolbar =
     filters.length > 0 || showColumnVisibility || listActions.length > 0;
   const columnEntries: ColumnVisibilityEntry[] = showColumnVisibility
@@ -1630,9 +1680,9 @@ function ariaSort<TData>(
 }
 
 function columnLabel<TData>(column: Column<TData, unknown>): string {
-  return column.columnDef.meta?.label ?? column.id;
+  const { meta, header } = column.columnDef;
+  return meta?.label ?? (typeof header === "string" ? header : column.id);
 }
-
 
 function useDesktopMediaQuery() {
   const [isDesktop, setIsDesktop] = useState(() => {

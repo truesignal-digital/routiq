@@ -996,7 +996,12 @@
     "lastPage": "Go to last page",
     "page": "Page {page}",
     "actions": "Actions",
-    "listActions": "More options"
+    "listActions": "More options",
+    "export": "Export to Excel",
+    "exporting": "Preparing the file…",
+    "exported": "Saved: {fileName}",
+    "exportFailed": "The file could not be prepared. Check the connection and try again.",
+    "exportTooLarge": "This list is too long for one file. Add a filter and try again."
   },
   "breadcrumb": {
     "label": "Breadcrumb",

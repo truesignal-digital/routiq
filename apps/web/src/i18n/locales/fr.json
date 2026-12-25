@@ -996,7 +996,12 @@
     "lastPage": "Aller à la dernière page",
     "page": "Page {page}",
     "actions": "Actions",
-    "listActions": "Plus d'options"
+    "listActions": "Plus d'options",
+    "export": "Exporter vers Excel",
+    "exporting": "Préparation du fichier…",
+    "exported": "Enregistré : {fileName}",
+    "exportFailed": "Le fichier n'a pas pu être préparé. Vérifiez la connexion et réessayez.",
+    "exportTooLarge": "Cette liste est trop longue pour un seul fichier. Ajoutez un filtre et réessayez."
   },
   "breadcrumb": {
     "label": "Fil d'Ariane",
