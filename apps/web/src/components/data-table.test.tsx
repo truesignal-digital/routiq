@@ -10,7 +10,6 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DataTable,
-  DataTableViewOptions,
   type DataTableColumn,
   type DataTableFilter,
 } from "./data-table.js";
@@ -517,40 +516,6 @@ describe("DataTable", () => {
       expect(screen.queryByRole("button", { name: "View" })).toBeNull();
     });
 
-    it("drives the table from a view menu the screen placed itself", async () => {
-      function Screen() {
-        const [visibility, setVisibility] = useState<VisibilityState>({});
-        return (
-          <>
-            <DataTableViewOptions
-              columns={labelledColumns}
-              value={visibility}
-              onChange={setVisibility}
-            />
-            <DataTable
-              columns={labelledColumns}
-              data={data}
-              columnVisibility={visibility}
-              onColumnVisibilityChange={setVisibility}
-            />
-          </>
-        );
-      }
-
-      render(<Screen />);
-      expect(screen.getByRole("columnheader", { name: "Email" })).toBeTruthy();
-
-      // Proves the standalone control resolves the same column ids the table does.
-      await userEvent.click(screen.getByRole("button", { name: "View" }));
-      await userEvent.click(
-        await screen.findByRole("menuitemcheckbox", { name: "Email address" }),
-      );
-
-      expect(screen.queryByRole("columnheader", { name: "Email" })).toBeNull();
-      expect(screen.queryByText("ada@example.com")).toBeNull();
-      expect(screen.getByText("Ada Lovelace")).toBeTruthy();
-    });
-
     // #548: a list is never sorted by a column the viewer cannot see.
     describe("hiding the sorted column", () => {
       const twoSortable: DataTableColumn<Person>[] = labelledColumns.map((column, index) =>
@@ -590,27 +555,25 @@ describe("DataTable", () => {
         expect(renderedNames()).toEqual(["Ada Lovelace", "Grace Hopper"]);
       });
 
-      it("asks the parent for the default sort when the screen owns sorting and the view menu", async () => {
+      it("asks the parent for the default sort when the screen owns sorting and the visible columns", async () => {
         const onSortingChange = vi.fn();
         function Screen() {
           const [visibility, setVisibility] = useState<VisibilityState>({});
           const [sorting, setSorting] = useState<SortingState>([{ id: "email", desc: true }]);
           return (
-            <>
-              <DataTableViewOptions columns={twoSortable} value={visibility} onChange={setVisibility} />
-              <DataTable
-                columns={twoSortable}
-                data={data}
-                columnVisibility={visibility}
-                onColumnVisibilityChange={setVisibility}
-                sorting={sorting}
-                defaultSorting={byName}
-                onSortingChange={(next) => {
-                  onSortingChange(next);
-                  setSorting(next);
-                }}
-              />
-            </>
+            <DataTable
+              columns={twoSortable}
+              data={data}
+              enableColumnVisibility
+              columnVisibility={visibility}
+              onColumnVisibilityChange={setVisibility}
+              sorting={sorting}
+              defaultSorting={byName}
+              onSortingChange={(next) => {
+                onSortingChange(next);
+                setSorting(next);
+              }}
+            />
           );
         }
         render(<Screen />);

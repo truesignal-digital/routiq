@@ -274,7 +274,6 @@ interface DataTableBaseProps<TData> {
 
   /** Embeds the view menu in the table's own toolbar. */
   enableColumnVisibility?: boolean;
-  /** Set both to place a `DataTableViewOptions` elsewhere on the screen. */
   columnVisibility?: VisibilityState;
   onColumnVisibilityChange?: (visibility: VisibilityState) => void;
 
@@ -1481,51 +1480,6 @@ function columnDefId<TData>(column: ColumnDef<TData>, index: number): string {
   return String(index);
 }
 
-/**
- * The column-visibility control on its own, for screens that place it in a
- * toolbar of their own instead of letting `DataTable` embed it. Pair it with
- * `DataTable`'s controlled `columnVisibility` props; leave
- * `enableColumnVisibility` off so the table does not render a second one.
- */
-export function DataTableViewOptions<TData>({
-  columns,
-  value,
-  onChange,
-  primaryColumn,
-  className,
-}: {
-  columns: ColumnDef<TData>[];
-  value: VisibilityState;
-  onChange: (visibility: VisibilityState) => void;
-  /** Pass the table's own, or the menu will offer to hide the row's way in. */
-  primaryColumn?: DataTablePrimaryColumn;
-  className?: string;
-}) {
-  const isDesktop = useDesktopMediaQuery();
-  const entries = columns
-    .map((column, index) => ({ column, id: columnDefId(column, index) }))
-    .filter(
-      ({ column, id }) =>
-        column.enableHiding !== false && id !== primaryColumn?.columnId,
-    )
-    .map(({ column, id }) => ({
-      id,
-      label: column.meta?.label ?? id,
-      visible: value[id] !== false,
-    }));
-
-  // Phone rows place columns by their declared role, not by this menu.
-  if (!isDesktop || entries.length === 0) return null;
-
-  return (
-    <ColumnVisibilityMenu
-      className={className}
-      entries={entries}
-      onToggle={(id, visible) => onChange({ ...value, [id]: visible })}
-    />
-  );
-}
-
 function DataTableSearchFilter({
   placeholder,
   value,
@@ -1610,7 +1564,7 @@ function DataTableSelectFilter({
         aria-label={filter.placeholder}
         className={cn("w-full", !showLabel && "sm:w-48")}
       >
-        <SelectValue placeholder={filter.placeholder} />
+        <SelectValue placeholder={showLabel ? resetLabel : filter.placeholder} />
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={null}>{resetLabel}</SelectItem>

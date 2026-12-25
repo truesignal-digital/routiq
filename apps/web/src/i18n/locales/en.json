@@ -787,7 +787,6 @@
         "whatFor": "What for"
       },
       "viewer": {
-        "description": "{date}",
         "fullScreen": "Open full screen"
       },
       "reversal": {
@@ -1055,7 +1054,6 @@
     "columns": {
       "activityNumber": "Activity no.",
       "status": "Status",
-      "activityType": "Type",
       "startedAt": "Started",
       "endedAt": "Ended",
       "primaryAsset": "Vehicle",

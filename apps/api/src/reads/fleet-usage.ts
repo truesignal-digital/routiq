@@ -248,10 +248,16 @@ export function judgeDays(
 }
 
 /**
- * Vehicle-days for the share on the road. `doubtful` gives, per vehicle, the
- * first day of a trip nobody ended (FORGOTTEN_TRIP_DAYS): its days on that
- * trip say nothing sure, so they are left out like days not recorded.
+ * What a day can honestly say. `doubtfulFrom` is the first day of a trip nobody
+ * ended (FORGOTTEN_TRIP_DAYS): a day on that trip says nothing sure, so it reads
+ * as not recorded, on the board and in the share on the road alike.
  */
+function sureStatus(status: DailyStatus | undefined, day: string, doubtfulFrom: string | undefined): DailyStatus {
+  if (status === undefined) return "NOT_RECORDED";
+  return status === "ON_TRIP" && doubtfulFrom !== undefined && day >= doubtfulFrom ? "NOT_RECORDED" : status;
+}
+
+/** Vehicle-days for the share on the road; days not recorded are left out. */
 export function onTheRoad(
   statuses: Map<string, Map<string, DailyStatus>>,
   days: readonly string[],
@@ -263,9 +269,8 @@ export function onTheRoad(
   for (const [assetId, byDay] of statuses) {
     const doubtfulFrom = doubtful.get(assetId);
     for (const day of days) {
-      const status = byDay.get(day);
-      const unsure = status === "ON_TRIP" && doubtfulFrom !== undefined && day >= doubtfulFrom;
-      if (status === undefined || status === "NOT_RECORDED" || unsure) notRecordedDays += 1;
+      const status = sureStatus(byDay.get(day), day, doubtfulFrom);
+      if (status === "NOT_RECORDED") notRecordedDays += 1;
       else {
         recordedDays += 1;
         if (status === "ON_TRIP") tripDays += 1;
@@ -669,7 +674,9 @@ async function loadUsage(
         assetCode: vehicle.assetCode,
         registrationNumber: vehicle.registrationNumber,
         branchId: vehicle.branchId,
-        days: boardDays.map((day) => (day === today ? now.get(vehicle.id) : byDay)?.get(day) ?? "NOT_RECORDED"),
+        days: boardDays.map((day) =>
+          sureStatus((day === today ? now.get(vehicle.id) : byDay)?.get(day), day, doubtful.get(vehicle.id)),
+        ),
         period: { ...(kmPeriod.get(vehicle.id) ?? NO_KM) },
         comparison: { ...(kmComparison.get(vehicle.id) ?? NO_KM) },
         money,

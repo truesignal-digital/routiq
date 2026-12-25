@@ -659,7 +659,8 @@ function CommandFormBody(props: CommandFormProps) {
         data-slot="command-form-body"
         className={cn(
           "flex flex-col gap-4",
-          surface !== "page" && "min-h-0 flex-1 overflow-y-auto",
+          // What is focused stops above the edge, so the message under it shows too.
+          surface !== "page" && "min-h-0 flex-1 overflow-y-auto scroll-pb-16",
           surface !== "page" && (props.kind === undefined ? "p-4" : "px-[18px] py-4"),
         )}
       >

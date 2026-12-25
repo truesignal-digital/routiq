@@ -9,8 +9,8 @@ import { leaveConfirmation, reportProblem } from "../report-problem.js";
  * As the technician (start here): complete VH003's brake work order; its panel
  * says a manager must put it back on the road, in amber, as the header does (#500).
  * Then report a second, safety-critical problem. As the Administrateur:
- * Put back on the road is shown locked, naming that problem, because the server
- * refuses with SAFETY_ISSUE_OPEN (#501); the expense form says who has to
+ * the header names that problem and offers no Put back on the road, because the
+ * server refuses with SAFETY_ISSUE_OPEN (#501); the expense form says who has to
  * approve the typed amount: nobody at 50 000, the Director at 1 500 000
  * (#534). As Finance: Reject on a waiting entry names the entry and says what follows
  * (#515). Mutates the slot; reset with `pnpm verify up --reseed`.
@@ -100,22 +100,20 @@ async function reportSteering(ctx: DriveContext) {
   await closeDialogs(page);
 }
 
-/** #501: Release to service is locked while the steering problem is open, and says so. */
+/** #501: while the steering problem is open, no button puts the truck back on the road, and the header says why. */
 async function releaseLocked(ctx: DriveContext, assetId: string) {
   const { page, t, shot, log, apiGet } = ctx;
   const status = statusBlock(ctx);
   const release = status.getByRole("button", { name: t("Remettre en route", "Put back on the road"), exact: true });
-  await release.waitFor();
-  if (!(await release.isDisabled())) throw new Error("Release to service is offered while the steering problem is open");
-  // The header sentence and the release hint both name it now.
   const reason = status.getByText(STEERING, { exact: false }).first();
   await reason.waitFor({ timeout: 5_000 }).catch(() => {
-    throw new Error("the locked release does not name the open steering problem");
+    throw new Error("the header does not name the open steering problem");
   });
+  if ((await release.count()) !== 0) throw new Error("Put back on the road is offered while the steering problem is open");
   await settle(ctx);
   await shot("release-locked", {
-    caption: "Another safety-critical problem is open: Release to service is locked and names it",
-    highlight: release.locator("xpath=.."),
+    caption: "Another problem keeps the truck off the road: the header names it and offers no way around it",
+    highlight: status,
   });
 
   const detail = await apiGet(`/v1/assets/${assetId}`);

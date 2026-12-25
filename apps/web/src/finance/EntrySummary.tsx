@@ -5,6 +5,7 @@ import { RecordHistorySheet } from "@/components/record-history-sheet.js";
 import { useMeContext } from "@/auth/me.js";
 import { EntryLinks, visibleEntryLinks } from "@/finance/EntryLinks.js";
 import { EntryStatusBadge } from "@/finance/EntryStatusBadge.js";
+import { entryName } from "@/finance/entry-name.js";
 import { useEntry } from "@/finance/useEntry.js";
 import { RecordFileRow } from "@/components/record-file-row.js";
 import {
@@ -26,7 +27,7 @@ import { cn } from "@/lib/utils.js";
  * onto one request.
  */
 export function EntrySummary({ entryId }: { entryId: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const entryQuery = useEntry(entryId);
   const me = useMeContext();
 
@@ -60,12 +61,6 @@ export function EntrySummary({ entryId }: { entryId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <dt className="text-xs font-semibold text-muted-foreground">
-            {t("finance.entries.detail.entryNumber")}
-          </dt>
-          <dd className="mt-1 tabular-nums">{entry.entryNumber}</dd>
-        </div>
         <div>
           <dt className="text-xs font-semibold text-muted-foreground">
             {t("finance.entries.detail.status")}
@@ -145,7 +140,8 @@ export function EntrySummary({ entryId }: { entryId: string }) {
           </dt>
           <dd className="mt-1">{formatPaymentMethod(entry.paymentMethod, t)}</dd>
         </div>
-        {entry.description && (
+        {/* The panel is titled with these words already, unless parts from the store name the entry. */}
+        {entry.description && entry.description !== entryName(entry, i18n.language) && (
           <div className="sm:col-span-2">
             <dt className="text-xs font-semibold text-muted-foreground">
               {t("finance.entries.detail.description")}

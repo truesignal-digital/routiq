@@ -15,7 +15,6 @@ import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import {
   DataTable,
-  DataTableViewOptions,
   type DataTableFilter,
   type DataTableFilterValues,
   type DataTableRowAction,
@@ -194,26 +193,11 @@ export function AssetsStub() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <BranchScopeLine
-          count={assetsQuery.isPending ? undefined : assets.length}
-          hasMore={assetsQuery.hasNextPage ?? false}
-        />
-        <div className="ms-auto flex items-center gap-2">
-          {canManage && (
-            <Link to="/assets/import" className={buttonVariants({ variant: "outline" })}>
-              <FileUp aria-hidden />
-              {t("assets.import.action")}
-            </Link>
-          )}
-          <DataTableViewOptions
-            columns={columns}
-            value={columnVisibility}
-            onChange={setColumnVisibility}
-            primaryColumn={PRIMARY_COLUMN}
-          />
-        </div>
-      </div>
+      <BranchScopeLine
+        className="mb-3"
+        count={assetsQuery.isPending ? undefined : assets.length}
+        hasMore={assetsQuery.hasNextPage ?? false}
+      />
 
       {assetsQuery.isError ? (
         <ErrorState
@@ -230,11 +214,22 @@ export function AssetsStub() {
           onRetry={() => void assetsQuery.refetch()}
         />
       ) : (
-        <div className="mt-6">
+        <div>
           <DataTable
             columns={columns}
             data={assets}
             getRowId={(asset) => asset.id}
+            {...(canManage && {
+              listActions: [
+                {
+                  key: "import",
+                  label: t("assets.import.action"),
+                  icon: FileUp,
+                  onSelect: () => void navigate({ to: "/assets/import" }),
+                },
+              ],
+            })}
+            enableColumnVisibility
             filters={filters}
             filterValues={filterValues}
             onFilterChange={setFilterValues}

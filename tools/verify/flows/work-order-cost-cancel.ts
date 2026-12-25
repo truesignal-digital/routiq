@@ -52,7 +52,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, expectRefu
       await shot(`${where}-record-again-offered`, { caption: "Record again is offered to Finance", highlight: recordAgain });
       expectRefusal({ status: 403, url: /\/v1\/commands\/record-expense$/ });
       await recordAgain.click();
-      const form = page.getByRole("dialog", { name: t("Enregistrer une dépense", "Record expense") });
+      const form = page.getByRole("dialog", { name: t("Saisir une dépense", "Record expense") });
       await form.waitFor();
       const refused = page.waitForResponse((r) => /\/v1\/commands\/record-expense$/.test(r.url()));
       await form.getByRole("button", { name: t("Enregistrer la dépense", "Record the expense"), exact: true }).click();

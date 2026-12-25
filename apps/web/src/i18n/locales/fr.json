@@ -787,7 +787,6 @@
         "whatFor": "Pour quoi"
       },
       "viewer": {
-        "description": "{date}",
         "fullScreen": "Ouvrir en plein écran"
       },
       "reversal": {
@@ -1055,7 +1054,6 @@
     "columns": {
       "activityNumber": "N° d'activité",
       "status": "Statut",
-      "activityType": "Type",
       "startedAt": "Départ",
       "endedAt": "Arrivée",
       "primaryAsset": "Véhicule",

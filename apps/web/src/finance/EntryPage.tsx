@@ -8,6 +8,7 @@ import { ContextBox, ContextRow, Fact, FactsSection } from "@/components/record-
 import type { StatusBlockProps } from "@/components/status-block.js";
 import { Button } from "@/components/ui/button";
 import { useCommandLabel } from "@/commands/labels.js";
+import { entryName } from "@/finance/entry-name.js";
 import { EntryLinks, visibleEntryLinks } from "@/finance/EntryLinks.js";
 import { EntryPostings, EntryReceipt } from "@/finance/EntrySummary.js";
 import { ReversalLink } from "@/finance/ReversalLink.js";
@@ -181,7 +182,10 @@ export function EntryOverview({
       <FactsSection title={t("finance.entries.detail.sections.what")}>
         <Fact label={t("finance.entries.detail.category")} value={localizedLabel(entry.category, locale)} />
         <Fact label={t("finance.entries.detail.date")} value={formatDate(entry.economicDate, locale)} />
-        <Fact label={t("finance.entries.detail.description")} value={entry.description} onAdd={addable} wide />
+        {/* The page is titled with these words already, unless parts from the store name the entry. */}
+        {(entry.description === null || entry.description !== entryName(entry, locale)) && (
+          <Fact label={t("finance.entries.detail.description")} value={entry.description} onAdd={addable} wide />
+        )}
         <Fact
           label={t("finance.entries.detail.truck")}
           value={

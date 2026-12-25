@@ -34,7 +34,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await shot("record-again-offered", { caption: "Wrong details offers to record the entry again" });
   await recordAgain.click();
 
-  const form = page.getByRole("dialog", { name: t("Enregistrer une dépense", "Record expense") });
+  const form = page.getByRole("dialog", { name: t("Saisir une dépense", "Record expense") });
   await form.waitFor();
   await page.waitForTimeout(300);
   await shot("record-again-form", { caption: "The form opens pre-filled from the cancelled entry" });

@@ -18,6 +18,13 @@ export type ActivityColumnId =
   | "legCount"
   | "crewCount";
 
+/** Where the trip went, once its legs say so. */
+function tripRoute({ originName, destinationName }: ActivityListItem, t: TFunction): string | undefined {
+  return originName === null || destinationName === null
+    ? undefined
+    : t("activities.detail.routeValue", { from: originName, to: destinationName });
+}
+
 /**
  * One definition per column, shared by every screen that lists jobs.
  *
@@ -47,20 +54,26 @@ function buildColumns(
     },
     activityType: {
       id: "activityType",
-      header: t("activities.columns.activityType"),
+      header: t("activities.detail.route"),
       enableHiding: false,
       meta: {
         phone: "title",
-        label: t("activities.columns.activityType"),
-        // On a phone a trip is where it went; its type only when no leg says.
-        phoneText: ({ originName, destinationName, activityType }) =>
-          originName === null || destinationName === null
-            ? localizedLabel(activityType, locale)
-            : t("activities.detail.routeValue", { from: originName, to: destinationName }),
+        label: t("activities.detail.route"),
+        // A trip is where it went; its type leads only when no leg says.
+        phoneText: (trip) => tripRoute(trip, t) ?? localizedLabel(trip.activityType, locale),
       },
-      cell: ({ row }) => (
-        <span className="whitespace-normal">{localizedLabel(row.original.activityType, locale)}</span>
-      ),
+      cell: ({ row }) => {
+        const route = tripRoute(row.original, t);
+        const type = localizedLabel(row.original.activityType, locale);
+        return route === undefined ? (
+          <span className="whitespace-normal">{type}</span>
+        ) : (
+          <span className="block whitespace-normal">
+            {route}
+            <span className="block text-xs font-normal text-muted-foreground">{type}</span>
+          </span>
+        );
+      },
     },
     startedAt: {
       accessorKey: "startedAt",

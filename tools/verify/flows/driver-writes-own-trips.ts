@@ -43,7 +43,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, expectRefu
   });
   await record.click();
   const form = page.getByRole("dialog", { name: t("Relever le compteur", "Record the km") });
-  const value = form.getByLabel(t("Valeur", "Value"), { exact: true });
+  const value = form.getByLabel(t("Km au compteur", "Km on the dashboard"), { exact: true });
   await value.fill("187400");
   await shot("reading-form", { caption: "She records the odometer on her own trip", highlight: value });
   await form.getByRole("button", { name: t("Enregistrer le relevé", "Record the reading"), exact: true }).click();

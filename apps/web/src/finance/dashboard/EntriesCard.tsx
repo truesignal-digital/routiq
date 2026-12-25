@@ -15,6 +15,8 @@ interface CardFilter {
   recordedBy?: "ME";
   evidence?: "MISSING";
   refused?: "OPEN";
+  /** The list opens in this order by itself, so its address leaves it out. */
+  sort?: "economicDate:desc";
 }
 
 /** The first rows of the entries list under one filter, and a link to that same list. */
@@ -38,6 +40,7 @@ export function EntriesCard({
   const query = useEntries(params, waitFor);
   const page = query.data?.pages[0];
   const entries = page?.entries ?? [];
+  const { sort: _inListOrder, ...search } = params;
   return (
     <MoneyCard
       slot={slot}
@@ -45,7 +48,7 @@ export function EntriesCard({
       ready={page !== undefined || query.isError}
       action={
         entries.length > SHOWN ? (
-          <Link to="/finance/entries" search={params} className={CARD_LINK}>
+          <Link to="/finance/entries" search={search} className={CARD_LINK}>
             {t("dashboard.seeAll")}
           </Link>
         ) : null
@@ -69,6 +72,7 @@ export function EntriesCard({
 /** The filter behind Latest expenses; its loader asks with the same one. */
 export const latestExpenses = (period: { from: string; to: string } | undefined): CardFilter => ({
   direction: "EXPENSE",
+  sort: "economicDate:desc",
   ...(period === undefined ? {} : { economicFrom: period.from, economicTo: period.to }),
 });
 

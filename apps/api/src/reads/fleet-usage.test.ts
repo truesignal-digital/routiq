@@ -355,7 +355,7 @@ describe("GET /v1/assets/usage", () => {
     const body = await usage(actors.DIRECTOR);
     const first = { activityId, assetCode: "VH007", since: currentBusinessDate(startedAt, "Africa/Douala") };
     expect(body.forgottenTrips).toEqual({ count: 1, first });
-    expect(vehicle(body, "VH007").days.at(-1)).toBe("ON_TRIP");
+    expect(vehicle(body, "VH007").days.at(-1)).toBe("NOT_RECORDED");
     expect(body.onTheRoad).toEqual(before.onTheRoad);
     expect((await usage(actors.DRIVER)).forgottenTrips.first).toEqual({ ...first, activityId: null });
   });

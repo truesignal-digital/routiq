@@ -198,7 +198,10 @@ it.each(viewers)("preserves financial dates through list, drawer, detail and fil
 
   await user.click(await screen.findByRole("button", { name: new RegExp(`^${viewer.name}`) }));
   const drawer = await screen.findByRole("dialog", { name: viewer.name });
-  expect(drawer.querySelector("[data-slot='sheet-description']")?.textContent).toBe(viewer.date);
+  expect(drawer.querySelector("[data-slot='sheet-description']")?.textContent).toBe("FIN-001");
+  expect(
+    await within(drawer).findByText(viewer.economicLabel, { selector: "dt" }),
+  ).toBeTruthy();
   expect(
     within(drawer).getByText(viewer.economicLabel, { selector: "dt" }).nextElementSibling?.textContent,
   ).toBe(viewer.date);

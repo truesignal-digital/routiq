@@ -654,7 +654,12 @@ describe("Money overview", () => {
   it("tells each expense by what it was for, when, paid to whom, the vehicle and the amount", () => {
     state.entries = [entry(1, { description: "Diesel, Douala to Kribi" }), entry(2, { status: "SUBMITTED" })];
     renderAs("FINANCE", <MoneyOverviewBlocks />);
-    expect(state.asked[0]).toEqual({ direction: "EXPENSE", economicFrom: "2026-10-01", economicTo: "2026-10-09" });
+    expect(state.asked[0]).toEqual({
+      direction: "EXPENSE",
+      sort: "economicDate:desc",
+      economicFrom: "2026-10-01",
+      economicTo: "2026-10-09",
+    });
     const [counted, waiting] = within(card("money-latest")).getAllByRole("listitem");
     expect(text(counted)).toBe("Diesel, Douala to Kribi8 Oct · Total Akwa · VH00345 000 FCFA");
     expect(counted?.querySelector("a")?.getAttribute("href")).toBe(`/finance/entries/${entry(1).id}`);

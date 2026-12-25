@@ -229,8 +229,8 @@ describe("approvals queue: the entry opens in the record panel", () => {
     const panel = await screen.findByRole("dialog");
     // The entry itself, from the same summary the entries list shows: its
     // receipt and its history come with it.
-    expect(await within(panel).findByText("Plaquettes de frein")).toBeTruthy();
-    expect(within(panel).getByText("Receipt")).toBeTruthy();
+    expect(await within(panel).findByText("Receipt")).toBeTruthy();
+    expect(within(panel).getByText("FIN-001")).toBeTruthy();
     expect(within(panel).getByText("No receipt")).toBeTruthy();
     expect(within(panel).getByText("No receipt yet. You can still approve it.")).toBeTruthy();
     expect(within(panel).getByRole("button", { name: "History" })).toBeTruthy();

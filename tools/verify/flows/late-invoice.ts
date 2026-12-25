@@ -118,7 +118,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
     caption: "Same form as on an open order, plus a required reason; it goes to approval whatever the amount",
     highlight: form.getByText(
       t(
-        "Ces travaux sont terminés : la facture passe en validation, quel que soit son montant.",
+        "Ces travaux sont terminés : la facture devra être approuvée, quel que soit son montant.",
         "This work is completed: the invoice goes to approval, whatever its amount.",
       ),
     ),

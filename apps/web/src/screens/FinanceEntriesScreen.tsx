@@ -437,10 +437,7 @@ function FinanceEntriesContent() {
             ]}
             rowViewer={{
               title: (entry) => entryName(entry, i18n.resolvedLanguage),
-              description: (entry) =>
-                t("finance.entries.viewer.description", {
-                  date: formatDate(entry.economicDate),
-                }),
+              description: (entry) => entry.entryNumber,
               render: (entry) => <EntrySummary entryId={entry.id} />,
               fullScreen: {
                 label: t("finance.entries.viewer.fullScreen"),

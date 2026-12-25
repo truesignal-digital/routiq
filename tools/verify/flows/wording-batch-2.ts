@@ -125,7 +125,7 @@ async function lockDialogs(ctx: DriveContext) {
   const closeLabel = t("Clôturer le mois", "Close the month");
   // The past month has its button on the row; the current one keeps it in the menu.
   for (const [label, expected] of [
-    ["lock-past", t("comptera dans le mois en cours et gardera sa date", "counts in the current month and keeps its date")],
+    ["lock-past", t("Une dépense oubliée comptera quand même, mais dans le mois en cours", "An expense you forgot still counts, but in the current month")],
     ["lock-current", t("les écritures datées de ce mois ne pourront pas compter avant sa réouverture", "entries dated this month can't count until it is opened again")],
   ] as const) {
     if (label === "lock-past") {
@@ -144,7 +144,7 @@ async function lockDialogs(ctx: DriveContext) {
     await shot(label, {
       caption:
         label === "lock-past"
-          ? "Closing a past month: late entries count in the current month and keep their date"
+          ? "Closing a past month: an expense found later still counts, in the current month"
           : "Closing the current month: nothing more counts until it is opened again",
       highlight: description,
     });

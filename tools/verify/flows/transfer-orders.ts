@@ -25,7 +25,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await fillLine(page, lines.nth(1), t, "filtre", /Filtre à huile/, "9999");
   await form.getByText(t("Disponible à Douala", "Available in Douala"), { exact: false }).nth(1).waitFor();
   await form.getByRole("button", { name: t("Envoyer pour approbation", "Send for approval"), exact: true }).click();
-  await form.getByText(t("1 point à corriger", "1 thing to fix"), { exact: false }).waitFor();
+  await lines.nth(1).locator("[data-slot='kit-error']").waitFor();
   await quiet();
   await shot("over-available", { caption: "Douala does not have 9,999 filters, so nothing is sent", highlight: lines.nth(1) });
   await lines.nth(1).getByLabel(t("Quantité", "Quantity"), { exact: false }).fill("4");

@@ -455,8 +455,9 @@ function WorkOrdersTab({
             // The row viewer is where the queue and the story meet: the
             // table stays the scannable list, the sheet tells one row's life.
             rowViewer={{
-              title: (row) => recordNumberText(t, "work_order", row.number),
-              description: (row) => row.description,
+              title: (row) => row.description,
+              description: (row) =>
+                t("vehicle.panel.workOrderEyebrow", { ref: recordNumberText(t, "work_order", row.number) }),
               render: (row) => (
                 <WorkOrderSheet
                   row={row}

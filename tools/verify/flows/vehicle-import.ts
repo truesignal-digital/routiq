@@ -2,7 +2,7 @@
  * Vehicle CSV import (#749). As Direction or Admin: a file whose capacities are
  * grouped by thousands stops before sending; a valid file registers its rows
  * through register-asset with origin CSV_IMPORT; the same file again creates
- * nothing. As any other role: no Import button and a closed import page.
+ * nothing. As any other role: no Import in the list's menu and a closed import page.
  *
  * Needs VH101 and VH102 absent: on a slot that already ran it, `pnpm verify up --reseed` first.
  * Run: pnpm verify drive flow:vehicle-import --role admin --lang en (or --viewport 360x740)
@@ -10,6 +10,7 @@
  */
 import type { Page } from "playwright-core";
 import type { DriveContext, DriveScript } from "../browser.js";
+import { openListActions } from "../list-toolbar.js";
 
 // The headers of a template downloaded before "Asset class" became "Type": they must still import.
 // French headers, semicolons and a byte-order mark: the shape Excel saves in fr-CM.
@@ -44,8 +45,7 @@ async function closedForRole(ctx: DriveContext): Promise<void> {
   const { page, nav, quiet, shot, t, log } = ctx;
   await nav("/assets/list");
   await quiet();
-  const importLink = page.getByRole("link", { name: t("Importer", "Import"), exact: true });
-  if ((await importLink.count()) !== 0) throw new Error(`${ctx.account.role} sees an Import action on /assets/list`);
+  if ((await page.locator("[data-slot='list-actions']").count()) !== 0) throw new Error(`${ctx.account.role} has list actions on /assets/list`);
   log(`${ctx.account.role}: no Import action on /assets/list`);
   await nav("/assets/import");
   await quiet();
@@ -79,7 +79,7 @@ const script: DriveScript = async (ctx) => {
 
   await nav("/assets/list");
   await quiet();
-  await page.getByRole("link", { name: t("Importer", "Import"), exact: true }).click();
+  await (await openListActions(page)).getByRole("menuitem", { name: t("Importer", "Import"), exact: true }).click();
   await page.waitForURL(/\/assets\/import$/, { timeout: 10_000 });
   await page.locator("input[type=file]").waitFor({ state: "attached", timeout: 15_000 });
 

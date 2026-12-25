@@ -247,8 +247,13 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
           phone: "meta",
           phoneOrder: 1,
           label: t("finance.entries.detail.receipt"),
-          // On a phone only a missing receipt is news.
-          phoneText: (item) => (receiptMissing(item) ? <Receipt entry={item} /> : null),
+          // On a phone only a missing receipt is news, said in a line of text rather than a badge.
+          phoneText: (item) =>
+            receiptMissing(item) ? (
+              <span data-slot="missing-receipt" className="font-medium text-destructive">
+                {t("finance.approvals.noReceipt")}
+              </span>
+            ) : null,
         },
         cell: ({ row }) => <Receipt entry={row.original} />,
       },
@@ -350,10 +355,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
           primaryColumn={{ columnId: "category" }}
           rowViewer={{
             title: (entry) => entryName(entry, i18n.resolvedLanguage),
-            description: (entry) =>
-              t("finance.entries.viewer.description", {
-                date: formatDate(entry.economicDate),
-              }),
+            description: (entry) => entry.entryNumber,
             render: (entry) => <EntrySummary entryId={entry.id} />,
             fullScreen: {
               label: t("finance.entries.viewer.fullScreen"),

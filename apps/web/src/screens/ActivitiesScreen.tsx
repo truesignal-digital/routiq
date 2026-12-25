@@ -50,13 +50,13 @@ function gapsToUrl(value: string | undefined): UrlFilters {
 
 /** Module-level so the column memo holds across renders. */
 const LIST_COLUMNS: readonly ActivityColumnId[] = [
-  "activityNumber",
-  "status",
   "activityType",
+  "status",
   "startedAt",
   "endedAt",
   "primaryAssetCode",
   "customerName",
+  "activityNumber",
   "legCount",
   "crewCount",
 ];
@@ -244,7 +244,7 @@ export function ActivitiesScreen() {
             sorting={sorting}
             defaultSorting={DEFAULT_SORTING}
             onSortingChange={setSorting}
-            primaryColumn={{ columnId: "activityNumber" }}
+            primaryColumn={{ columnId: "activityType" }}
             onRowClick={(activity) =>
               void navigate({
                 to: "/activities/$activityId",

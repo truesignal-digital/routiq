@@ -78,7 +78,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   const recordAgain = dialog.getByRole("button", { name: t("Enregistrer à nouveau", "Record again"), exact: true });
   await recordAgain.waitFor({ timeout: 15_000 });
   await recordAgain.click();
-  const form = page.getByRole("dialog", { name: t("Enregistrer une dépense", "Record expense") });
+  const form = page.getByRole("dialog", { name: t("Saisir une dépense", "Record expense") });
   await form.waitFor();
   await page.waitForTimeout(300);
   await shot("record-again-form", { caption: `Wrong details: Record again opens pre-filled from ${second.entryNumber}`, highlight: form });

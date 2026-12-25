@@ -12,11 +12,11 @@ import { BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 
 /** Module-level so the column memo holds across renders. */
 const PLANNED_COLUMNS: readonly ActivityColumnId[] = [
-  "activityNumber",
-  "status",
   "activityType",
+  "status",
   "primaryAssetCode",
   "customerName",
+  "activityNumber",
   "legCount",
 ];
 
@@ -63,7 +63,7 @@ function PlannedTrips() {
           columns={columns}
           data={trips}
           getRowId={(trip) => trip.id}
-          primaryColumn={{ columnId: "activityNumber" }}
+          primaryColumn={{ columnId: "activityType" }}
           rowActions={(trip) => [
             { key: "open", label: t("activities.viewer.open"), icon: Maximize2, onSelect: () => open(trip.id) },
           ]}
