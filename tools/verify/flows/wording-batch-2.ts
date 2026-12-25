@@ -2,7 +2,7 @@ import type { Locator, Page } from "playwright-core";
 import { openSidebar, signOutThroughNameMenu, type DriveContext, type DriveScript } from "../browser.js";
 import { resolveAccount } from "../accounts.js";
 import { leaveConfirmation, REPAIRED, reportProblem } from "../report-problem.js";
-import { waitForRecordPage } from "../list-row.js";
+import { openListRow, waitForRecordPage } from "../list-row.js";
 
 /**
  * Wording batch 2 (#562, #563, #564, #573, #585).
@@ -53,7 +53,7 @@ async function groundedNamesTheOtherProblem(ctx: DriveContext) {
   const { page, t, shot, quiet, apiGet, log } = ctx;
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
-  await page.getByRole("button", { name: /VH003/ }).first().click();
+  await openListRow(page, "VH003");
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor({ timeout: 90_000 });
   await quiet();
   const assetId = /\/assets\/([0-9a-f-]{36})/.exec(page.url())?.[1];

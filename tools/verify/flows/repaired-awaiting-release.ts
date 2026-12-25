@@ -1,5 +1,6 @@
 import type { Page } from "playwright-core";
 import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 import { resolveAccount } from "../accounts.js";
 import { leaveConfirmation, REPAIRED } from "../report-problem.js";
 
@@ -22,7 +23,7 @@ const flow: DriveScript = async ({ page, t, lang, shot, quiet, log, apiGet }) =>
   const openVh003 = async () => {
     await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
-    await page.getByRole("button", { name: /VH003/ }).first().click();
+    await openListRow(page, "VH003");
     await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor({ timeout: 90_000 });
     await quiet();
   };

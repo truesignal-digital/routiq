@@ -1,4 +1,5 @@
 import { openSidebar, type DriveContext, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 
 /**
  * Direction's notes in the vehicle To-do (#98), on VH001 (Douala).
@@ -23,7 +24,7 @@ async function openVehicle(ctx: DriveContext): Promise<string> {
   const { page, t, quiet } = ctx;
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
-  await page.getByRole("button", { name: /VH001/ }).first().click();
+  await openListRow(page, "VH001");
   await page.getByRole("heading", { level: 1, name: "VH001" }).waitFor();
   await quiet();
   const assetId = /\/assets\/([0-9a-f-]{36})/.exec(page.url())?.[1];

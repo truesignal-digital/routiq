@@ -1,5 +1,6 @@
 import type { Locator } from "playwright-core";
 import { openSidebar, type DriveScript, type DriveContext } from "../browser.js";
+import { openListRow } from "../list-row.js";
 
 /**
  * Register a truck holds the plate and chassis number to the Details edit's
@@ -101,7 +102,7 @@ const flow: DriveScript = async (ctx) => {
 
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
-  await page.getByRole("button", { name: /VH003/ }).first().click();
+  await openListRow(page, "VH003");
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor();
   await page
     .getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") })

@@ -2,6 +2,7 @@ import type { Page } from "playwright-core";
 import { resolveAccount } from "../accounts.js";
 import { approveRow } from "../approve-row.js";
 import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 import { leaveConfirmation } from "../report-problem.js";
 
 interface WorkOrderRead {
@@ -50,7 +51,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
 
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
-  await page.getByRole("button", { name: /VH003/ }).first().click();
+  await openListRow(page, "VH003");
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor({ timeout: 90_000 });
   await quiet();
   await nav(`/assets/${asset.id}?panel=work_order:${order.id}`);
