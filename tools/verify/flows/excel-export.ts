@@ -113,6 +113,7 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
     if (got.suggested !== expectedName) wrong.push(`file name ${got.suggested}, expected ${expectedName}`);
     const { report, command } = await checkXlsx(got.file, {
       lang,
+      presets: ["TRUCKING"],
       entriesRows: screenRows ?? listed.length,
       booksRows: bookRows,
       expense: totals.expense,
