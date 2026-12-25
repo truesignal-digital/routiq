@@ -89,6 +89,55 @@ describe("the Details card's edit mode", () => {
     expect(await screen.findByText("LT 132 AB", { selector: "dd" })).toBeTruthy();
   });
 
+  it("records the fuel type from the list and the tank size, and shows both on the card (#766)", async () => {
+    const { recorded, user } = await startEditing({
+      role: "ADMIN",
+      assetReads: [
+        asset(),
+        asset({ fuelType: { code: "DIESEL", labelFr: "Gasoil", labelEn: "Diesel" }, tankLitres: 400, rowVersion: 5 }),
+      ],
+    });
+    const fuelType = screen.getByRole("combobox", { name: "Fuel type" });
+    expect(fuelType.textContent).toContain("Not recorded");
+    await user.click(fuelType);
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual([
+      "Not recorded",
+      "Diesel",
+      "Petrol",
+      "Other",
+    ]);
+    await user.click(screen.getByRole("option", { name: "Diesel" }));
+    await user.type(field("Tank size (litres)"), "400");
+    await user.click(screen.getByRole("button", { name: "Save details" }));
+
+    await waitFor(() => expect(recorded.commands).toHaveLength(1));
+    expect(recorded.commands[0]?.body.version).toBe(2);
+    expect(recorded.commands[0]?.body.payload).toEqual({ assetId: ASSET_ID, fuelTypeCode: "DIESEL", tankLitres: 400 });
+    expect(await screen.findByText("Diesel", { selector: "dd" })).toBeTruthy();
+    expect(screen.getByText(/^400\sL$/, { selector: "dd" })).toBeTruthy();
+  });
+
+  it("clears both again, and keeps a fuel type the company has turned off since (#766)", async () => {
+    const { recorded, user } = await startEditing({
+      role: "ADMIN",
+      asset: asset({ fuelType: { code: "GPL", labelFr: "GPL", labelEn: "LPG" }, tankLitres: 400 }),
+    });
+    const fuelType = screen.getByRole("combobox", { name: "Fuel type" });
+    expect(fuelType.textContent).toContain("LPG");
+    await user.clear(field("Tank size (litres)"));
+    await user.type(field("Tank size (litres)"), "40.5");
+    await user.click(screen.getByRole("button", { name: "Save details" }));
+    expect(await screen.findByText("Enter whole litres, for example 400.")).toBeTruthy();
+    expect(recorded.commands).toEqual([]);
+
+    await user.clear(field("Tank size (litres)"));
+    await user.click(fuelType);
+    await user.click(await screen.findByRole("option", { name: "Not recorded" }));
+    await user.click(screen.getByRole("button", { name: "Save details" }));
+    await waitFor(() => expect(recorded.commands).toHaveLength(1));
+    expect(recorded.commands[0]?.body.payload).toEqual({ assetId: ASSET_ID, fuelTypeCode: null, tankLitres: null });
+  });
+
   it("sends nothing when nothing changed", async () => {
     const { recorded, user } = await startEditing();
     await user.click(screen.getByRole("button", { name: "Save details" }));
@@ -380,6 +429,8 @@ describe("History", () => {
           params: {},
           changes: [
             { field: "registrationNumber", kind: "VALUE", before: "LT 123 AB", after: "LT 132 AB" },
+            { field: "fuelTypeCode", kind: "VALUE", before: null, after: { labelFr: "Gasoil", labelEn: "Diesel" } },
+            { field: "tankLitres", kind: "VALUE", before: null, after: 400 },
             { field: "acquisitionAmountMinor", kind: "MONEY", before: null, after: 45_000_000 },
             { field: "customValues", kind: "VALUE", before: { axleCount: 3 }, after: { axleCount: 4 } },
           ],
@@ -391,6 +442,8 @@ describe("History", () => {
     const text = detail.textContent?.replace(/[\u00a0\u202f]/g, " ");
     expect(text).toContain("Price paid: Not recorded → 45 000 000 FCFA");
     expect(text).toContain("Axle count: 3 → 4");
+    expect(text).toContain("Fuel type: Not recorded → Diesel");
+    expect(text).toMatch(/Tank size: Not recorded → 400\sL/);
     expect(screen.getByText("Boris")).toBeTruthy();
   });
 });

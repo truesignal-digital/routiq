@@ -7,6 +7,8 @@ export const CATEGORY_KINDS = [
   "ISSUE_TYPE",
   /** A group of parts in Stock (docs/specs/stock.md): Filtres, Freinage… */
   "PART_CATEGORY",
+  /** What a vehicle runs on (#766): Diesel, Petrol… */
+  "FUEL_TYPE",
 ] as const;
 
 export const PROFITABILITY_LAYERS = [

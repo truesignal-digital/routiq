@@ -21,6 +21,7 @@ import {
   workOrderRow,
 } from "./test/fixtures.js";
 import { closeVehicle, openVehicle, requested } from "./test/harness.js";
+import { testUsage } from "../overview/test-usage.js";
 import { i18n } from "../i18n/index.js";
 
 vi.mock("../commands/instance.js", async () => {
@@ -375,6 +376,32 @@ describe("Money", () => {
           }),
       });
       expect((await categoryCard()).textContent).not.toContain("%");
+    });
+  });
+
+  describe("how much the vehicle burns (#766)", () => {
+    const usage = (litresPer100Km: number | null) => {
+      const fleet = testUsage();
+      const [first] = fleet.vehicles;
+      const money = first!.money === null ? null : { ...first!.money, litresPer100Km };
+      return { ...fleet, vehicles: [{ ...first!, assetId: ASSET_ID, money }] };
+    };
+    const fuelUse = () => document.querySelector('[data-slot="fuel-use"]');
+
+    it("says the litres per 100 km under this month's fuel", async () => {
+      await openVehicle(`/assets/${ASSET_ID}/money`, { role: "FINANCE", usage: usage(34.5) });
+      await waitFor(() => expect(fuelUse()?.textContent).toBe("34.5\u00a0L per 100 km"));
+    });
+
+    it("says it is not known when a fill-up or the km is missing", async () => {
+      await openVehicle(`/assets/${ASSET_ID}/money`, { role: "FINANCE", usage: usage(null) });
+      await waitFor(() => expect(fuelUse()?.textContent).toBe("Litres per 100 km: not known"));
+    });
+
+    it("says nothing on another month, which the read does not cover", async () => {
+      await openVehicle(`/assets/${ASSET_ID}/money?period=2026-07`, { role: "FINANCE", usage: usage(34.5) });
+      await screen.findByText("Expenses by category");
+      expect(fuelUse()).toBeNull();
     });
   });
 
