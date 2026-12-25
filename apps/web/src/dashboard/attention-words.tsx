@@ -94,7 +94,7 @@ export function todoTarget(row: TodoRow): AttentionTarget {
     case "transfer_orders":
       return { to: "/stock/transfers", search: { status: TRANSFER_STATUS[row.code] ?? "WAITING_APPROVAL", branch: "all" } };
     case "stock_counts":
-      return { to: "/stock/counts", search: { status: "SUBMITTED", branch: "all" } };
+      return { to: "/stock/counts", search: { status: row.code === "COUNTS_TO_REDO" ? "RECOUNT" : "SUBMITTED", branch: "all" } };
   }
 }
 
@@ -114,6 +114,7 @@ const RECORDS: Record<(typeof TODO_DECISION_CODES)[number] | (typeof TODO_WORK_C
   TRANSFERS_TO_RECEIVE: "work",
   TRANSFERS_TO_SEND: "work",
   TRANSFERS_TO_SETTLE: "work",
+  COUNTS_TO_REDO: "work",
   ORDERS_TO_CORRECT: "work",
   COSTS_REFUSED: "work",
   ENTRIES_REFUSED: "work",
@@ -251,6 +252,7 @@ function TodoIcon({ row }: { row: TodoRow }) {
     case "PURCHASE_ORDERS_TO_APPROVE":
     case "TRANSFERS_TO_APPROVE":
     case "COUNTS_TO_APPROVE":
+    case "COUNTS_TO_REDO":
       return <ClipboardCheck className={className} aria-hidden />;
     case "ENTRIES_EVIDENCE_MISSING":
     case "COSTS_REFUSED":

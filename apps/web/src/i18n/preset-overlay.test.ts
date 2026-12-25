@@ -2,11 +2,11 @@ import i18next from "i18next";
 import ICU from "i18next-icu";
 import { describe, expect, it } from "vitest";
 import type { TemplateCode } from "@routiq/contracts";
-import { TEMPLATE_CODES } from "@routiq/contracts";
+import { presetVocabularyFor, presetWords, TEMPLATE_CODES } from "@routiq/contracts";
 import en from "./locales/en.json";
 import fr from "./locales/fr.json";
 import { FRENCH_AGREEMENT_KEYS, PRESET_VOCABULARIES } from "./presets/index.js";
-import { applyPresetVocabulary, presetVocabularyFor } from "./preset-overlay.js";
+import { applyPresetVocabulary } from "./preset-overlay.js";
 
 function flattenKeys(obj: Record<string, unknown>, prefix = ""): string[] {
   return Object.entries(obj).flatMap(([key, value]) => {
@@ -239,6 +239,23 @@ describe("presetVocabularyFor", () => {
   });
 });
 
+describe("the words the server writes in the Money file", () => {
+  it.each<[TemplateCode[]]>([[[]], ...TEMPLATE_CODES.map((code): [TemplateCode[]] => [[code]]), [[...TEMPLATE_CODES]]])(
+    "are the ones on screen for a company of %j",
+    (presets) => {
+      const instance = freshInstance();
+      applyPresetVocabulary(instance, presetVocabularyFor(presets));
+      for (const lng of ["fr", "en"] as const) {
+        const words = presetWords(presets, lng);
+        expect(words.vehicle).toBe(instance.t("finance.entries.detail.truck", { lng }));
+        expect(words.noVehicle).toBe(instance.t("finance.entries.detail.noTruck", { lng }));
+        expect(words.noVehicle).toBe(instance.t("finance.entries.filters.noVehicle", { lng }));
+        expect(`${words.trip} 12`).toBe(instance.t("finance.entries.detail.tripLink", { lng, number: "12" }));
+      }
+    },
+  );
+});
+
 describe("applyPresetVocabulary", () => {
   it("renames the chrome of a single-preset workspace", () => {
     const instance = freshInstance();
@@ -410,13 +427,13 @@ describe("applyPresetVocabulary", () => {
     const instance = freshInstance();
 
     applyPresetVocabulary(instance, "TRUCKING");
-    expect(instance.t("history.event.work_order-asset_released")).toBe(
-      "Camion remis en route",
+    expect(instance.t("history.event.work_order-asset_released", { who: "Awa" })).toBe(
+      "Awa a remis le camion en route",
     );
 
     applyPresetVocabulary(instance, "PASSENGER_TRANSPORT");
-    expect(instance.t("history.event.asset_availability-opened")).toBe(
-      "Véhicule à l'arrêt",
+    expect(instance.t("history.event.asset_availability-opened", { who: "Awa" })).toBe(
+      "Awa a mis le véhicule à l'arrêt",
     );
   });
 
@@ -425,18 +442,18 @@ describe("applyPresetVocabulary", () => {
   it("names the trip in each fleet's own word in the record history", () => {
     const instance = freshInstance();
     const events = (lng: "fr" | "en") =>
-      ["created", "closed", "reopened"].map((event) => instance.t(`history.event.activity-${event}`, { lng }));
+      ["created", "closed", "reopened"].map((event) => instance.t(`history.event.activity-${event}`, { lng, who: "Awa" }));
 
-    expect(events("fr")).toEqual(["Activité créée", "Activité clôturée", "Activité rouverte"]);
-    expect(events("en")).toEqual(["Activity created", "Activity closed", "Activity reopened"]);
+    expect(events("fr")).toEqual(["Awa a créé l'activité", "Awa a clôturé l'activité", "Awa a rouvert l'activité"]);
+    expect(events("en")).toEqual(["Awa created the activity", "Awa closed the activity", "Awa reopened the activity"]);
 
     for (const [preset, noun] of [
-      ["TRUCKING", "Trajet"],
-      ["PASSENGER_TRANSPORT", "Voyage"],
+      ["TRUCKING", "trajet"],
+      ["PASSENGER_TRANSPORT", "voyage"],
     ] as const) {
       applyPresetVocabulary(instance, preset);
-      expect(events("fr"), preset).toEqual([`${noun} créé`, `${noun} clôturé`, `${noun} rouvert`]);
-      expect(events("en"), preset).toEqual(["Trip created", "Trip closed", "Trip reopened"]);
+      expect(events("fr"), preset).toEqual([`Awa a créé le ${noun}`, `Awa a clôturé le ${noun}`, `Awa a rouvert le ${noun}`]);
+      expect(events("en"), preset).toEqual(["Awa created the trip", "Awa closed the trip", "Awa reopened the trip"]);
     }
   });
 

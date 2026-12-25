@@ -2,10 +2,12 @@ import { z } from "zod";
 import { CATEGORY_KINDS, EVIDENCE_POLICIES, PROFITABILITY_LAYERS } from "../commands/categories.js";
 import { WORK_ORDER_COST_OUTCOMES } from "../commands/complete-work-order.js";
 import { CANCELLATION_REASON_CODES } from "../commands/reverse-entry.js";
+import { SUPPLIER_KINDS } from "../commands/suppliers.js";
 import { APPROVAL_THRESHOLD_COMMAND_TYPES } from "../commands/update-approval-threshold.js";
 import { moneyMinor } from "../envelope.js";
 import { ACTIVITY_COMPLETENESS_CODES } from "../errors.js";
 import { MODULE_CODES } from "../modules.js";
+import { ROLES } from "../roles.js";
 import { TEMPLATE_CODES } from "../templates.js";
 import {
   activityCompletenessValues,
@@ -51,6 +53,9 @@ export const HISTORY_CODE_SETS = {
   profitabilityLayer: PROFITABILITY_LAYERS,
   evidencePolicy: EVIDENCE_POLICIES,
   approvalCommand: APPROVAL_THRESHOLD_COMMAND_TYPES,
+  memberRole: ROLES,
+  memberStatus: ["ACTIVE", "DEACTIVATED"],
+  supplierKind: SUPPLIER_KINDS,
 } as const satisfies Record<string, readonly string[]>;
 
 export type HistoryCodeSet = keyof typeof HISTORY_CODE_SETS;
@@ -93,13 +98,13 @@ export type HistoryNameSource = (typeof HISTORY_NAME_SOURCES)[number];
  * - `CREW`: the crew list as the trip commands store it (`personId` per
  *   member), by the people's names.
  * - `SEGMENT_ASSETS`: the job's vehicles, by their names.
+ * - `BRANCH_SCOPE`: the branches a person works in, by name, or all of them.
  * - `INLINE_NAMES`: a list of object snapshots that each carry their own
  *   `name`, as `workspace.provisioned` records its branches.
  * - `COUNT`: a list of ids, counted.
  * - `LINES`: posting lines, counted and totalled (the total is money).
- * - `HIDDEN`: allowlisted for another reader that labels it itself (the
- *   vehicle History tab lists specification changes key by key) and never
- *   shown in the sheet.
+ * - `HIDDEN`: never shown as it stands (a line lists a vehicle's own fields key
+ *   by key instead).
  *
  * Anything that cannot be shown one of these ways is left off the allowlist:
  * raw ids, codes and JSON never reach the screen (apps/web/AGENTS.md). A
@@ -112,6 +117,7 @@ export type HistoryFieldShape =
   | "MONEY"
   | "CREW"
   | "SEGMENT_ASSETS"
+  | "BRANCH_SCOPE"
   | "INLINE_NAMES"
   | "COUNT"
   | "LINES"
@@ -139,7 +145,12 @@ export const HISTORY_FIELD_SHAPES: FieldShapes = {
     branchId: { name: "branch" },
     startedAt: "VALUE",
     endedAt: "VALUE",
+    plannedStartAt: "VALUE",
     plannedEndAt: "VALUE",
+    plannedAssetId: { name: "asset" },
+    plannedDriverPersonId: { name: "person" },
+    plannedOriginText: "VALUE",
+    plannedDestinationText: "VALUE",
     customerName: "VALUE",
     clientReference: "VALUE",
     description: "VALUE",
@@ -236,6 +247,13 @@ export const HISTORY_FIELD_SHAPES: FieldShapes = {
     reversedByEntryId: { name: "entry" },
     artifactIds: "COUNT",
   },
+  membership: {
+    displayName: "VALUE",
+    username: "VALUE",
+    role: { code: "memberRole" },
+    branchScope: "BRANCH_SCOPE",
+    status: { code: "memberStatus" },
+  },
   meter_reading: {
     readingType: { code: "readingType" },
     value: "VALUE",
@@ -285,6 +303,17 @@ export const HISTORY_FIELD_SHAPES: FieldShapes = {
     status: { code: "periodStatus" },
     lockedAt: "VALUE",
     reason: "VALUE",
+  },
+  stock_movement: {
+    quantity: "VALUE",
+    economicDate: "VALUE",
+    reasonText: "VALUE",
+  },
+  supplier: {
+    displayName: "VALUE",
+    supplierKind: { code: "supplierKind" },
+    phone: "VALUE",
+    active: "VALUE",
   },
   work_order: {
     status: { code: "workOrderStatus" },

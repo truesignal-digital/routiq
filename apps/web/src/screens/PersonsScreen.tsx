@@ -252,7 +252,8 @@ export function PersonsScreen() {
           <DataTable
             columns={columns}
             data={persons}
-            {...(noneYet ? {} : { filters, exportAs: { fileName: t("persons.exportFile") } })}
+            {...(noneYet ? {} : { filters })}
+            exportAs={{ fileName: t("persons.exportFile") }}
             filterValues={filterValues}
             onFilterChange={setFilterValues}
             defaultSorting={DEFAULT_SORTING}

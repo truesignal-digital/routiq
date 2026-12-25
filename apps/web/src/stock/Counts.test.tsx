@@ -157,6 +157,65 @@ describe("Stock counts (#759)", () => {
     expect(rows[0]).toEqual(["Filtre à huile", 7, 9, -2, "Lost", "Tech Bonaberi", new Date(Date.UTC(2026, 11, 14)), "Not decided yet", "To approve"]);
   });
 
+  it("says To count again for a waiting count the stock moved past, in the list, its file and its form", async () => {
+    const moved = count({ onHandQuantity: 5, stale: true });
+    respond({ items: [moved], nextCursor: null });
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList />);
+    const name = await screen.findByRole("button", { name: "Filtre à huile" });
+    const status = () => screen.getAllByText("To count again");
+    expect(status().length).toBeGreaterThan(0);
+    expect(screen.queryByText("To approve")).toBeNull();
+    const { headings, rows } = await exportedFile(user);
+    expect(rows[0]?.[headings.indexOf("Status")]).toBe("To count again");
+
+    await user.click(name);
+    const dialog = await screen.findByRole("dialog", { name: "Reject count" });
+    expect(within(dialog).getByText("To count again")).toBeTruthy();
+    expect(within(dialog).getByText("The stock moved since this count.")).toBeTruthy();
+  });
+
+  it("filters the counts to approve apart from those to count again", async () => {
+    respond({ items: [], nextCursor: null });
+    const asked = () => vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url), "http://x").searchParams);
+    address.search = { status: "RECOUNT" };
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList />);
+    expect(await screen.findByText("No count to make again.")).toBeTruthy();
+    expect(Object.fromEntries(asked().at(-1)!)).toMatchObject({ status: "SUBMITTED", stale: "true" });
+    expect(screen.queryByRole("columnheader", { name: "Decided by" })).toBeNull();
+    await openSelect(user, screen.getByRole("combobox", { name: /Status/ }));
+    await user.click(await screen.findByRole("option", { name: "To approve" }));
+    expect(navigate.mock.lastCall?.[0].search({})).toEqual({ status: "SUBMITTED" });
+    cleanup();
+    address.search = { status: "SUBMITTED" };
+    renderWith(me(ADMIN, "ADMIN"), <CountsList />);
+    expect(await screen.findByText("No count to approve.")).toBeTruthy();
+    expect(Object.fromEntries(asked().at(-1)!)).toMatchObject({ status: "SUBMITTED", stale: "false" });
+  });
+
+  it("keeps a linked count's form open, with the reason, when the refusal takes it out of the list", async () => {
+    let refused = false;
+    const refusal = {
+      error: { code: "STOCK_COUNT_STALE", metadata: { systemQuantity: 9, onHandQuantity: 8, versionRecorded: true } },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        if (String(input).includes("/v1/commands/")) {
+          refused = true;
+          return Promise.resolve(new Response(JSON.stringify(refusal), { status: 409 }));
+        }
+        return Promise.resolve(new Response(JSON.stringify({ items: refused ? [] : [count()], nextCursor: null }), { status: 200 }));
+      }),
+    );
+    address.search = { status: "SUBMITTED" };
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList decide={COUNT_ID} />);
+    await user.click(await screen.findByRole("button", { name: "Approve the count" }));
+    expect(await screen.findByText("No count to approve.")).toBeTruthy();
+    const dialog = screen.getByRole("dialog", { name: "Approve count" });
+    expect(within(dialog).getByText("To count again")).toBeTruthy();
+    expect(within(dialog).getByRole("alert")).toBeTruthy();
+  });
+
   it("opens the decision, with Reject beside it, when a count that waits for the reader is clicked", async () => {
     respond({ items: [count()], nextCursor: null });
     const onOpenItem = vi.fn();

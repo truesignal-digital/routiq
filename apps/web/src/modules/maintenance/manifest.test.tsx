@@ -51,7 +51,7 @@ function contributionsFor(role: Role, modules: ModuleCode[]) {
     actions: permittedActions(viewer(role, modules))
       .map((def) => def.key)
       .filter((key) => actionKeys.includes(key)),
-    history: historyKinds(OPEN_GATES, modules).filter((kind) => kind === "MAINTENANCE"),
+    history: historyKinds(OPEN_GATES, role, modules).filter((kind) => kind === "MAINTENANCE"),
     workOrderLink: visibleEntryLinks(WORK_ORDER_LINK, modules).workOrder,
   };
 }

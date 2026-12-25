@@ -20,6 +20,7 @@ import { DLA, internalFleetOverview, testOverview } from "../finance/dashboard/t
 import type { MoneyFigure } from "../finance/money-trace/useMoneyTrace.js";
 import { i18n } from "../i18n/index.js";
 import { applyPresetVocabulary } from "../i18n/preset-overlay.js";
+import { exportedFile } from "../test/exported-file.js";
 import { entryVehicleFields } from "../test-entry-fields.js";
 
 const navigate = vi.fn();
@@ -911,6 +912,55 @@ describe("the pages behind the dashboard", () => {
     const { from, to } = testOverview().period;
     expect(JSON.parse(screen.getByRole("dialog", { name }).dataset["figure"]!)).toEqual({ of: "PROFIT", from, to, ...narrowed() });
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("exports every vehicle with its plate and whole figures, and the trips its km leave out", async () => {
+    renderAs("DIRECTOR", <ProfitByVehiclePage />);
+    const { name, headings, rows } = await exportedFile(userEvent.setup());
+    expect(name).toMatch(/^profit-by-vehicle-2026-10-01-2026-10-09-/);
+    expect(headings).toEqual(["Vehicle", "Plate", "Branch", "Activities", "Km", "Activities without km", "Revenue", "Expenses", "Profit"]);
+    expect(rows).toEqual([
+      ["VH003", "LT 003 AA", "Douala", 0, 0, 0, 0, 420_000, -420_000],
+      ["VH002", null, "Yaoundé", 12, 4_800, 1, 5_560_000, 4_130_000, 1_430_000],
+      ["VH001", "LT 001 AA", "Douala", 15, 5_100, 0, 4_000_000, 2_500_000, 1_500_000],
+    ]);
+  });
+
+  it("leaves the km empty in the file when closed trips have none, and never a zero", async () => {
+    const [first, second, third] = testOverview().vehicles ?? [];
+    state.overview = testOverview({ vehicles: [first!, { ...second!, distanceKm: null, tripsWithoutKm: 12 }, third!] });
+    renderAs("DIRECTOR", <ProfitByVehiclePage />);
+    const { headings, rows } = await exportedFile(userEvent.setup());
+    expect(rows[1]?.slice(headings.indexOf("Km"), headings.indexOf("Km") + 2)).toEqual([null, 12]);
+  });
+
+  it("exports the branches with their figures, and an internal fleet's costs alone", async () => {
+    renderAs("DIRECTOR", <ProfitByBranchPage />);
+    const profit = await exportedFile(userEvent.setup());
+    expect(profit.name).toMatch(/^profit-by-branch-2026-10-01-2026-10-09-/);
+    expect(profit.headings).toEqual(["Branch", "Vehicles", "Revenue", "Expenses", "Vehicle profit"]);
+    expect(profit.rows).toEqual([
+      ["Yaoundé", 1, 5_560_000, 4_130_000, 1_430_000],
+      ["Douala", 2, 4_000_000, 2_920_000, 1_080_000],
+    ]);
+    cleanup();
+    state.overview = internalFleetOverview();
+    renderAs("DIRECTOR", <ProfitByBranchPage />);
+    const costs = await exportedFile(userEvent.setup());
+    expect(costs.name).toMatch(/^costs-by-branch-/);
+    expect(costs.headings).toEqual(["Branch", "Vehicles", "Expenses"]);
+  });
+
+  it("names the file and its columns in a trucking company's words", async () => {
+    applyPresetVocabulary(i18n, "TRUCKING");
+    try {
+      renderAs("DIRECTOR", <ProfitByVehiclePage />);
+      const { name, headings } = await exportedFile(userEvent.setup());
+      expect(name).toMatch(/^profit-by-truck-/);
+      expect(headings.slice(0, 6)).toEqual(["Truck", "Plate", "Branch", "Trips", "Km", "Trips without km"]);
+    } finally {
+      applyPresetVocabulary(i18n, undefined);
+    }
   });
 
   it("offers the branch tab only where there is more than one branch, and keeps the period", () => {

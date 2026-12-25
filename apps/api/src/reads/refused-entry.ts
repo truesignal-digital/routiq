@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, ne, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AuthContext } from "../auth/types.js";
 import { auditEvents, commands, financialEntries } from "../db/schema.js";
@@ -42,6 +42,7 @@ export async function recordedAgainAfter(
     .where(
       and(
         readableEntrySql(auth),
+        ne(financialEntries.id, refused.id),
         eq(financialEntries.direction, refused.direction),
         eq(financialEntries.currency, refused.currency),
         eq(financialEntries.amountMinor, refused.amountMinor),
@@ -73,6 +74,7 @@ export function refusalNotAnsweredSql(days?: number): SQL {
         join ${aliased(commands, "refused_maker")} on ${maker.workspaceId} = ${financialEntries.workspaceId}
           and ${maker.id} = ${financialEntries.createdByCommandId}
         where ${later.workspaceId} = ${financialEntries.workspaceId}
+          and ${later.id} <> ${financialEntries.id}
           and ${later.direction} = ${financialEntries.direction}
           and ${later.currency} = ${financialEntries.currency}
           and ${later.amountMinor} = ${financialEntries.amountMinor}

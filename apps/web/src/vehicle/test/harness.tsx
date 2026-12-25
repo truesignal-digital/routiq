@@ -20,13 +20,15 @@ import type {
   Role,
   StockIssueListItem,
   VehicleHistoryItem,
+  VehicleStory,
+  HistoryPerson,
   WorkOrderDetail,
   WorkOrderListItem,
 } from "@routiq/contracts";
 import { sessionStore } from "../../auth/store.js";
 import { i18n } from "../../i18n/index.js";
 import { router as applicationRouter } from "../../router.js";
-import { ALL_MODULES, ASSET_ID, BRANCH_ID, asset as assetFixture, finance as financeFixture, me } from "./fixtures.js";
+import { ALL_MODULES, ASSET_ID, BRANCH_ID, asset as assetFixture, finance as financeFixture, me, vehicleStory } from "./fixtures.js";
 import { QUERY_DEFAULTS } from "../../lib/query-defaults.js";
 
 export const identity = { username: "vehicle-test", workspaceSlug: "vehicle-test" };
@@ -68,8 +70,14 @@ export interface VehicleScenario {
   /** The list of possible assigned drivers answers only once this settles. */
   candidatesHeld?: Promise<unknown>;
   finance?: (periodCode: string | null) => AssetFinanceResponse;
+  /** The vehicle's stories; left out, each line of `history` is its own. */
+  stories?: VehicleStory[];
+  storiesNextCursor?: string | null;
+  /** The lines an opened story answers with, newest first. */
   history?: VehicleHistoryItem[];
   historyNextCursor?: string | null;
+  /** Who the history can be narrowed to. */
+  historyPeople?: HistoryPerson[];
   workOrders?: WorkOrderListItem[];
   workOrderDetails?: WorkOrderDetail[];
   /** The parts the store gave to any work order. */
@@ -196,6 +204,15 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       const period = url.searchParams.get("periodCode");
       return json((scenario.finance ?? ((code) => financeFixture(code ?? "2026-09")))(period));
     }
+    if (p === `/v1/assets/${ASSET_ID}/stories`) {
+      const stories = scenario.stories ?? (scenario.history ?? []).map((line) => vehicleStory(line));
+      const later = url.searchParams.has("cursor");
+      return json({
+        items: later ? [] : stories,
+        nextCursor: later ? null : (scenario.storiesNextCursor ?? null),
+        people: later ? [] : (scenario.historyPeople ?? []),
+      });
+    }
     if (p === `/v1/assets/${ASSET_ID}/history`) {
       const items = scenario.history ?? [];
       return json({
@@ -255,7 +272,7 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
               : [];
       return json({ kind, categories });
     }
-    if (p.startsWith("/v1/history/")) return json({ items: [], nextCursor: null });
+    if (p.startsWith("/v1/history/")) return json({ items: [], nextCursor: null, people: [] });
     if (p === "/v1/dashboard") return json({});
     if (p === "/v1/next-step" && scenario.nextSteps !== undefined) return json({ steps: scenario.nextSteps });
     throw new Error(`Unexpected request: ${method} ${p}`);

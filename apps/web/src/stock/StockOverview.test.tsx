@@ -468,7 +468,7 @@ describe("Stock Overview", () => {
       expect(within(order).getByRole("link", { name: "Approve or reject" }).getAttribute("href")).toBe("/stock/orders/order");
       // The director has the role and sees the branch, so the row says why it is not theirs.
       expect(text(transfer)).toContain("Douala to Yaoundé · 2 units");
-      expect(text(transfer)).toContain("You took the step before");
+      expect(text(transfer)).toContain("Waiting for someone else");
       expect(within(transfer).getByRole("link", { name: "Open" })).toBeTruthy();
     });
 
@@ -488,7 +488,7 @@ describe("Stock Overview", () => {
         ),
       });
       await waitFor(() => expect(rows()).toHaveLength(1));
-      expect(text(rows()[0]!)).toContain("You sent this order. Someone else can approve it, or you can do it yourself.");
+      expect(text(rows()[0]!)).toContain("You sent this order. Someone else can approve it, or you can.");
     });
 
     it("gives Finance the row without a page they cannot open", async () => {
@@ -515,10 +515,10 @@ describe("Stock Overview", () => {
       });
       await waitFor(() => expect(rows()).toHaveLength(1));
       expect(text(rows()[0])).toContain("Count of Pneu 315/80");
-      expect(text(rows()[0])).toContain("2 counted, 3 in the system at the count");
-      expect(text(rows()[0])).toContain("can no longer be approved");
+      expect(text(rows()[0])).toContain("2 counted, 3 in the system");
+      expect(text(rows()[0])).toContain("The stock moved since this count.");
       expect(within(rows()[0]!).getByRole("link", { name: "Reject and recount" }).getAttribute("href")).toBe(
-        "/stock/counts?status=SUBMITTED&decide=66666666-6666-4666-8666-666666666666",
+        "/stock/counts?status=RECOUNT&decide=66666666-6666-4666-8666-666666666666",
       );
     });
 

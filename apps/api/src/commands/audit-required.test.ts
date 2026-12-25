@@ -125,7 +125,7 @@ registerCommand<AssetPayload>({
   version: 1,
   execute: async (tx, ctx, envelope, payload) => {
     await appendAuditEvent(tx, ctx, envelope, {
-      eventType: "asset.unchanged",
+      eventType: "asset.details_updated",
       entityType: "asset",
       entityId: payload.assetId,
     });

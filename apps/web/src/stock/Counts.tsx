@@ -7,7 +7,6 @@ import type {
   ApproveStockCountPayload,
   RejectStockCountPayload,
   StockCountListItem,
-  StockCountStatus,
 } from "@routiq/contracts";
 import { useCommandLabel } from "@/commands/labels.js";
 import { CommandForm, ReasonField, useCommandSubmission, type CommandSurface } from "@/components/command-form.js";
@@ -26,6 +25,7 @@ import { useMeContext } from "../auth/me.js";
 import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent } from "../commands/intent.js";
+import { countStanding, type CountStanding } from "./count-standing.js";
 import { CountStatusBadge } from "./CountStatusBadge.js";
 import { signedQuantity } from "./CountStockForm.js";
 import { ItemPanel } from "./ItemPanel.js";
@@ -51,7 +51,7 @@ function countColumn<T>(id: string, header: string, meta: DataTableColumn<T>["me
   return { id, header, meta: { ...meta, label: header } };
 }
 
-function useCountColumns(shown: StockCountStatus | undefined): DataTableColumn<StockCountListItem>[] {
+function useCountColumns(shown: CountStanding | undefined): DataTableColumn<StockCountListItem>[] {
   const { t } = useTranslation();
   const reasonOf = useReasonText();
   return useMemo<DataTableColumn<StockCountListItem>[]>(() => {
@@ -110,7 +110,7 @@ function useCountColumns(shown: StockCountStatus | undefined): DataTableColumn<S
         }),
         cell: ({ row }) => countedBy(row.original),
       },
-      ...(shown === "SUBMITTED"
+      ...(shown === "SUBMITTED" || shown === "RECOUNT"
         ? []
         : [
             {
@@ -129,9 +129,9 @@ function useCountColumns(shown: StockCountStatus | undefined): DataTableColumn<S
       {
         ...countColumn<StockCountListItem>("status", t("stock.counts.columns.status"), {
           phone: "status",
-          exportValue: (item) => t(`stock.counts.status.${item.status}`),
+          exportValue: (item) => t(`stock.counts.status.${countStanding(item)}`),
         }),
-        cell: ({ row }) => <CountStatusBadge status={row.original.status} />,
+        cell: ({ row }) => <CountStatusBadge count={row.original} />,
       },
     ];
   }, [t, reasonOf, shown]);
@@ -174,7 +174,7 @@ export function CountsList({ onOpenItem, decide, onDecided }: CountsListProps) {
   const { t } = useTranslation();
   const me = useMeContext();
   const [filterValues, setFilterValues] = useUrlFilters(FILTER_KEYS);
-  const shown = filterValues.status as StockCountStatus | undefined;
+  const shown = filterValues.status as CountStanding | undefined;
   const filters: DataTableFilter[] = [
     {
       columnId: "status",
@@ -182,19 +182,25 @@ export function CountsList({ onOpenItem, decide, onDecided }: CountsListProps) {
       placeholder: t("stock.counts.columns.status"),
       options: [
         { value: "SUBMITTED", label: t("stock.counts.filters.waiting") },
+        { value: "RECOUNT", label: t("stock.counts.filters.recount") },
         { value: "APPROVED", label: t("stock.counts.filters.approved") },
         { value: "REJECTED", label: t("stock.counts.filters.rejected") },
       ],
     },
   ];
-  const counts = useStockCounts(shown === undefined ? {} : { status: shown });
+  const counts = useStockCounts({ standing: shown });
   const rows = counts.data?.pages.flatMap((page) => page.items) ?? [];
   const columns = useCountColumns(shown);
   const [picked, setPicked] = useState<{ count: StockCountListItem; decision: CountDecision } | undefined>(undefined);
   // role-config: who decides which count (docs/specs/stock.md, Proposed 3).
   const canDecide = (row: StockCountListItem) => row.status === "SUBMITTED" && canDecideCount(me, row);
-  const asked = decide === undefined ? undefined : rows.find((row) => row.id === decide && canDecide(row));
-  const deciding = picked ?? (asked === undefined ? undefined : { count: asked, decision: "approve" as const });
+  const decisionOn = (count: StockCountListItem) =>
+    ({ count, decision: countStanding(count) === "RECOUNT" ? "reject" : "approve" }) as const;
+  // Kept once found: a count refused as outdated leaves the list of those to approve while its form still says why.
+  const [asked, setAsked] = useState<StockCountListItem | undefined>(undefined);
+  const found = decide === undefined || asked?.id === decide ? undefined : rows.find((row) => row.id === decide && canDecide(row));
+  if (found !== undefined) setAsked(found);
+  const deciding = picked ?? (asked === undefined || asked.id !== decide ? undefined : decisionOn(asked));
 
   return (
     <>
@@ -219,7 +225,7 @@ export function CountsList({ onOpenItem, decide, onDecided }: CountsListProps) {
           filterValues={filterValues}
           onFilterChange={setFilterValues}
           exportAs={{ fileName: t("dataTable.fileNames.counts"), loadAll: () => everyPage(counts) }}
-          onRowClick={(row) => (canDecide(row) ? setPicked({ count: row, decision: "approve" }) : onOpenItem?.(row.item))}
+          onRowClick={(row) => (canDecide(row) ? setPicked(decisionOn(row)) : onOpenItem?.(row.item))}
           loadMore={{
             hasNextPage: counts.hasNextPage,
             isFetching: counts.isFetchingNextPage,
@@ -349,6 +355,11 @@ export function StockCountDecisionForm({
       onDismiss={onDismiss}
     >
       <dl data-slot="count-decision-facts" className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        <dt className="text-muted-foreground">{t("stock.counts.columns.status")}</dt>
+        <dd className="flex flex-wrap items-center gap-2">
+          <CountStatusBadge count={count} />
+          {count.stale && !blocked && t("stock.openWork.next.RECOUNT")}
+        </dd>
         <dt className="text-muted-foreground">{t("stock.counts.facts.counted")}</dt>
         <dd className="tabular-nums">{quantity(count.countedQuantity)}</dd>
         <dt className="text-muted-foreground">{t("stock.counts.facts.systemThen")}</dt>

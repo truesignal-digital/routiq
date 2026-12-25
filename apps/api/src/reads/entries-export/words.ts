@@ -1,4 +1,4 @@
-import type { CancellationReasonCode } from "@routiq/contracts";
+import { presetWords, type CancellationReasonCode, type PresetWords, type TemplateCode } from "@routiq/contracts";
 
 export type ExportLanguage = "fr" | "en";
 
@@ -83,14 +83,18 @@ export interface ExportWords {
   fileAllTime: string;
 }
 
-const fr: ExportWords = {
+/** The words every company reads alike; `exportWords` adds the ones its preset names. */
+type CommonWords = Omit<ExportWords, "columns" | "noVehicle" | "check"> & {
+  columns: Omit<ExportWords["columns"], "vehicle" | "trip">;
+  check: Omit<ExportWords["check"], "vehicle">;
+};
+
+const fr: CommonWords = {
   sheets: { entries: "Écritures", books: "Grand livre", check: "Contrôle" },
   columns: {
     date: "Date",
     number: "N°",
-    vehicle: "Véhicule",
     plate: "Immatriculation",
-    trip: "Trajet",
     category: "Catégorie",
     description: "Description",
     type: "Type",
@@ -121,7 +125,6 @@ const fr: ExportWords = {
     DID_NOT_HAPPEN: "N'a pas eu lieu",
     WRONG_DETAILS: "Mauvais détails, à ressaisir",
   },
-  noVehicle: "Aucun véhicule",
   yes: "oui",
   no: "non",
   platformActor: "ROUTIQ",
@@ -130,7 +133,6 @@ const fr: ExportWords = {
     company: "Entreprise",
     list: "Liste",
     allEntries: "Écritures",
-    vehicle: (code) => `Véhicule ${code}`,
     period: "Période",
     postingPeriod: (month) => `Période comptable : ${month}`,
     economicMonth: (month) => `Datées de ${month}`,
@@ -181,14 +183,12 @@ const fr: ExportWords = {
   fileAllTime: "tout",
 };
 
-const en: ExportWords = {
+const en: CommonWords = {
   sheets: { entries: "Entries", books: "Books", check: "Check" },
   columns: {
     date: "Date",
     number: "No.",
-    vehicle: "Vehicle",
     plate: "Plate",
-    trip: "Trip",
     category: "Category",
     description: "Description",
     type: "Type",
@@ -219,7 +219,6 @@ const en: ExportWords = {
     DID_NOT_HAPPEN: "Didn't happen",
     WRONG_DETAILS: "Wrong details, to record again",
   },
-  noVehicle: "No vehicle",
   yes: "yes",
   no: "no",
   platformActor: "ROUTIQ",
@@ -228,7 +227,6 @@ const en: ExportWords = {
     company: "Company",
     list: "List",
     allEntries: "Entries",
-    vehicle: (code) => `Vehicle ${code}`,
     period: "Period",
     postingPeriod: (month) => `Posting period: ${month}`,
     economicMonth: (month) => `Dated ${month}`,
@@ -279,7 +277,17 @@ const en: ExportWords = {
   fileAllTime: "all",
 };
 
-export const EXPORT_WORDS: Record<ExportLanguage, ExportWords> = { fr, en };
+/** The words of one company's file: a trucking company reads "Camion" in it, as it does on screen. */
+export function exportWords(language: ExportLanguage, enabledPresets: readonly TemplateCode[]): ExportWords {
+  const common = { fr, en }[language];
+  const { vehicle, noVehicle, trip }: PresetWords = presetWords(enabledPresets, language);
+  return {
+    ...common,
+    noVehicle,
+    columns: { ...common.columns, vehicle, trip },
+    check: { ...common.check, vehicle: (code) => `${vehicle} ${code}` },
+  };
+}
 
 /** "5 septembre 2026" for `2026-09-05`. */
 export function dayName(words: ExportWords, day: string): string {
