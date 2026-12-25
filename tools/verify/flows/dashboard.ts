@@ -110,6 +110,8 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, account, n
 
   await page.locator("[data-slot='money-result']").getByRole("button", { name: t("Voir le calcul", "See how we got this") }).click();
   const trace = page.getByRole("dialog");
+  // Under a profit, a row named expenses or company costs takes its amount off without a minus.
+  const takesOff = new RegExp(`^${t("(Dépenses|Frais généraux)", "(Expenses|Company costs)")}`);
   let above: number | undefined = Math.abs(result.resultMinor);
   for (let level = 1; level <= 6; level += 1) {
     const total = trace.locator("[data-slot='trace-sum']");
@@ -121,7 +123,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, account, n
       break;
     }
     const parts = await lines(trace.locator("[data-slot='trace-row']"));
-    const amounts = parts.map(lastAmount);
+    const amounts = parts.map((part) => (level === 1 && takesOff.test(part) ? -lastAmount(part) : lastAmount(part)));
     const said = Math.abs(lastAmount((await total.innerText()).replace(/\s+/g, " ")));
     if (Math.abs(sum(amounts)) !== said || (above !== undefined && said !== above)) {
       throw new Error(`trace level ${level}: ${parts.join(" | ")} says ${said}, the level above said ${above}`);

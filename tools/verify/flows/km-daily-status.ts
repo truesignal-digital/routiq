@@ -122,7 +122,8 @@ async function manager(ctx: Ctx) {
   await openPage(ctx, "Trajets", "Trips", "/activities");
   await quiet();
   const empty = read.trips === null ? null : percent(read.trips.period.emptyKm, read.trips.period.emptyKm + read.trips.period.loadedKm);
-  expectEqual("Km driven empty", await tileValue(page, "empty-km"), empty);
+  if (empty !== null) expectEqual("Km driven empty", await tileValue(page, "empty-km"), empty);
+  else if ((await page.locator("[data-metric='empty-km']").count()) !== 0) throw new Error("a tile about km stands on Trips though nobody recorded km");
   const routes = page.locator("[data-slot='revenue-per-km-by-route']");
   await routes.waitFor();
   await routes.scrollIntoViewIfNeeded();

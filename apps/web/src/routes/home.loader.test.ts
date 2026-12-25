@@ -71,6 +71,15 @@ describe("Home's loaders (#496, #666)", () => {
     expect(await keysOf(dashboardTodo)).toEqual([]);
   });
 
+  it("start a driver's own trips only when the company records trips", async () => {
+    member.role = "DRIVER";
+    const tripReads = async () =>
+      (await keysOf((args) => dashboardOverview({ ...args, deps: {} }))).filter((key) => key.startsWith("activities"));
+    expect(await tripReads()).toEqual([]);
+    member.enabledModules = ["CORE", "ASSETS", "FINANCE", "ACTIVITIES"];
+    expect(await tripReads()).toHaveLength(1);
+  });
+
   it("start the fleet's counts for who reads no money", async () => {
     member.enabledModules = ["CORE", "ASSETS"];
     expect(await keysOf(home)).toContain("dashboard/90/ALL");

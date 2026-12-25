@@ -1,7 +1,7 @@
 import { DASHBOARD_SERIES_DAYS_DEFAULT, type FinanceOverviewResponse } from "@routiq/contracts";
 import { activitiesQueryOptions } from "../activities/useActivities.js";
 import { assetOverviewQueryOptions } from "../assets/useAssetOverview.js";
-import { canOpenEntriesList, showsDashboardOverview, showsFleetCard } from "../dashboard/cards.js";
+import { canOpenEntriesList, showsDashboardOverview, showsFleetCard, showsOwnTrips } from "../dashboard/cards.js";
 import { dashboardQueryOptions } from "../dashboard/useDashboard.js";
 import { comingUpQueryOptions, todoQueryOptions } from "../dashboard/useFleetAttention.js";
 import { myDashboardsQueryOptions } from "../dashboard/useMyDashboards.js";
@@ -65,7 +65,7 @@ export async function dashboardOverview(
     entriesRead(s, MY_REFUSED),
     entriesRead(s, MY_ENTRIES),
     entriesRead(s, MY_MISSING_RECEIPTS),
-    role === "DRIVER" && ensureList(s.client, activitiesQueryOptions(s.slug, scopedParams({}, s.branch))),
+    showsOwnTrips(role, enabledModules) && ensureList(s.client, activitiesQueryOptions(s.slug, scopedParams({}, s.branch))),
   );
 }
 

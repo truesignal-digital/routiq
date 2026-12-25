@@ -84,7 +84,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await shot("record-again-form", { caption: `Wrong details: Record again opens pre-filled from ${second.entryNumber}`, highlight: form });
   await form.getByRole("button", { name: t("Enregistrer la dépense", "Record the expense"), exact: true }).click();
   // A large copy waits for an approval, and the form stays open to say whose.
-  await leaveConfirmation({ page, t }, /^(Écriture (envoyée|enregistrée)|Entry (sent|recorded))/);
+  await leaveConfirmation({ page, t }, /^((Écriture|Dépense) (envoyée|enregistrée)|(Entry|Expense) (sent|recorded))/);
   await form.waitFor({ state: "hidden", timeout: 15_000 });
 
   const after = ((await apiGet("/v1/finance/entries")).body as { entries?: Row[] }).entries ?? [];

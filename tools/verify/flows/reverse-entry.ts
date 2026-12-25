@@ -40,7 +40,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await shot("record-again-form", { caption: "The form opens pre-filled from the cancelled entry" });
   await form.getByRole("button", { name: t("Enregistrer la dépense", "Record the expense"), exact: true }).click();
   // A large copy waits for an approval, and the form stays open to say whose.
-  await leaveConfirmation({ page, t }, /^(Écriture (envoyée|enregistrée)|Entry (sent|recorded))/);
+  await leaveConfirmation({ page, t }, /^((Écriture|Dépense) (envoyée|enregistrée)|(Entry|Expense) (sent|recorded))/);
   await page.waitForURL((url) => url.pathname.startsWith("/finance/entries/") && !url.pathname.endsWith(entry.id), { timeout: 15_000 });
   await quiet();
   await shot("new-entry", { caption: "The corrected entry is a new recording; the original reads Reversed with its reason" });

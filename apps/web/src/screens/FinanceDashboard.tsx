@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/page";
 import { PageContainer } from "@/components/page-container";
 import { ModulePage } from "@/components/module-page.js";
 import { Skeleton } from "@/components/ui/skeleton";
-import { showsDashboardOverview } from "@/dashboard/cards.js";
+import { showsDashboardOverview, showsOwnTrips } from "@/dashboard/cards.js";
 import { useMyDashboards } from "@/dashboard/useMyDashboards.js";
 import { ROW_CLASS, storedRows, type DashboardWidget } from "@/dashboard/widgets.js";
 import { BranchProfitTable, branchRows } from "@/finance/dashboard/BranchProfit.js";
@@ -27,7 +27,6 @@ import { CompanyLinesList, VehicleProfitTable } from "@/finance/dashboard/Vehicl
 import { WhereMoneyWent } from "@/finance/dashboard/WhereMoneyWent.js";
 import { formatMoney } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
-import { contributes } from "@/modules/manifest.js";
 import { useAmbientBranchId } from "@/shell/branch-context.js";
 
 /** The first page of everyone who reads money: the company's, or their own work. */
@@ -137,8 +136,7 @@ function BranchesCard({ page: { overview, mode } }: { page: MoneyPage }) {
 function MyWork() {
   const { t } = useTranslation();
   const me = useMeContext();
-  // role-config: only a driver has trips of their own.
-  const showTrips = me?.role === "DRIVER" && contributes("vehicleTabs", "trips", me.enabledModules);
+  const showTrips = showsOwnTrips(me?.role, me?.enabledModules);
   return (
     <PageContainer>
       <PageHeader title={t("home.title")} />

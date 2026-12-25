@@ -137,7 +137,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   panel = page.getByRole("dialog").last();
   const awaiting = panel.getByText(
     t(
-      "Coût à venir : la facture est saisie et attend sa validation.",
+      "Coût à venir : la facture est saisie et attend d'être approuvée.",
       "Cost to come: the invoice is recorded and awaits approval.",
     ),
   );

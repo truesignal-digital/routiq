@@ -169,10 +169,10 @@ async function rejectDialog(ctx: DriveContext) {
   await quiet();
   // Money opens on its Overview (#664); the queue is the To approve tab.
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: new RegExp(`^${t("À approuver", "To approve")}`) }).click();
-  const row = page.locator("tr, [data-slot='data-table-row']").filter({ hasText: entry.entryNumber, visible: true });
-  await row.waitFor();
+  const reject = page.getByRole("button", { name: `${t("Rejeter l'écriture", "Reject entry")} ${entry.entryNumber}`, exact: true }).filter({ visible: true });
+  await reject.waitFor();
   await quiet();
-  await row.getByRole("button", { name: `${t("Rejeter l'écriture", "Reject entry")} ${entry.entryNumber}`, exact: true }).click();
+  await reject.click();
   const dialog = page.getByRole("dialog").filter({ has: page.getByRole("textbox") });
   await dialog.waitFor();
   const describedBy = await dialog.getAttribute("aria-describedby");
