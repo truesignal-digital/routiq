@@ -25,7 +25,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await openListRow(page, "VH003");
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor();
   await page
-    .getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") })
+    .getByRole("navigation", { name: t("Sections du camion", "Truck sections") })
     .getByRole("tab", { name: /^Maintenance/ })
     .click();
   await page.waitForURL((url) => url.pathname.endsWith("/maintenance"));

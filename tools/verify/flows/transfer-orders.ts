@@ -1,6 +1,7 @@
 import type { Page } from "playwright-core";
 import { resolveAccount } from "../accounts.js";
 import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 import { leaveSentForm } from "../report-problem.js";
 
 /**
@@ -49,7 +50,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   const reopen = async (role: string) => {
     await signInAs(page, role);
     await openTransfers(page, t);
-    await page.getByRole("button", { name: new RegExp(String((await read()).transferNumber).padStart(4, "0")) }).first().click();
+    await openListRow(page, String((await read()).transferNumber).padStart(4, "0"));
     await block.waitFor();
   };
   const expectState = async (status: string, inTransit: number) => {

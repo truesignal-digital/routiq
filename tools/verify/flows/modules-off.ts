@@ -103,7 +103,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
       await page.goto(new URL(vehiclePath, page.url()).toString());
       await page.getByRole("heading", { level: 1, name: "VH001" }).waitFor();
       await quiet();
-      const sections = page.getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") });
+      const sections = page.getByRole("navigation", { name: t("Sections du camion", "Truck sections") });
       await sections.getByRole("tab").first().waitFor();
       const tabs = await sections.getByRole("tab").allTextContents();
       log(`VH001 sections: ${tabs.join(", ")}`);

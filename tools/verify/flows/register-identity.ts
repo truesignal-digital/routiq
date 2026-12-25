@@ -105,7 +105,7 @@ const flow: DriveScript = async (ctx) => {
   await openListRow(page, "VH003");
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor();
   await page
-    .getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") })
+    .getByRole("navigation", { name: t("Sections du camion", "Truck sections") })
     .getByRole("tab", { name: new RegExp(`^${t("Détails", "Details")}`) })
     .click();
   await page.waitForURL((url) => url.pathname.endsWith("/details"));

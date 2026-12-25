@@ -16,7 +16,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   if (assetId === undefined) throw new Error(`VH003 did not open on its default route: ${page.url()}`);
   await quiet();
 
-  const sections = page.getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") });
+  const sections = page.getByRole("navigation", { name: t("Sections du camion", "Truck sections") });
   const overview = sections.getByRole("tab", { name: new RegExp(`^${t("Vue d'ensemble", "Overview")}`) });
   await overview.waitFor({ timeout: 10_000 }).catch(() => {
     throw new Error(`the first tab is not called "${t("Vue d'ensemble", "Overview")}"`);

@@ -13,7 +13,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor();
   const assetId = /\/assets\/([0-9a-f-]{36})/.exec(page.url())?.[1];
   await page
-    .getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") })
+    .getByRole("navigation", { name: t("Sections du camion", "Truck sections") })
     .getByRole("tab", { name: new RegExp(`^${t("Détails", "Details")}`) })
     .click();
   await page.waitForURL((url) => url.pathname.endsWith("/details"));

@@ -66,7 +66,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await quiet();
 
   await page
-    .getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") })
+    .getByRole("navigation", { name: t("Sections du camion", "Truck sections") })
     .getByRole("tab", { name: new RegExp(`^${t("Détails", "Details")}`) })
     .click();
   await page.waitForURL((url) => url.pathname.endsWith("/details"));
@@ -77,7 +77,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await shot("details", { caption: `Details shows ${pick.trim()} as the assigned driver`, highlight: row });
 
   await page
-    .getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") })
+    .getByRole("navigation", { name: t("Sections du camion", "Truck sections") })
     .getByRole("tab", { name: new RegExp(`^${t("Historique", "History")}`) })
     .click();
   await page.waitForURL((url) => url.pathname.endsWith("/history"));

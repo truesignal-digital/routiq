@@ -126,7 +126,7 @@ async function asTeam(ctx: DriveContext): Promise<void> {
   });
 
   await page
-    .getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") })
+    .getByRole("navigation", { name: t("Sections du camion", "Truck sections") })
     .getByRole("tab", { name: new RegExp(`^${t("Historique", "History")}`) })
     .click();
   await page.waitForURL((url) => url.pathname.endsWith("/history"));
