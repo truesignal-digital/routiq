@@ -38,7 +38,14 @@ import type { TenantTx } from "../db/tenant.js";
 import { shiftMonth } from "./asset-finance.js";
 import { addDays, currentBusinessDate, dayWindow } from "./business-date.js";
 import { ANY_ROLE, defineRead } from "./define-read.js";
-import { overviewWindows, postedLineConditions, vehicleExpenses, type DateWindow, type VehicleExpense } from "./finance-overview.js";
+import {
+  overviewWindows,
+  postedLineConditions,
+  vehicleExpenses,
+  vehiclesWithFuelWaiting,
+  type DateWindow,
+  type VehicleExpense,
+} from "./finance-overview.js";
 import { invalidRequest } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { tripKm } from "./trip-km.js";
@@ -598,6 +605,7 @@ async function loadUsage(
 
   const currency = await workspaceCurrency(tx, auth.workspaceId);
   const expensesPeriod = moneyOn ? await vehicleExpenses(tx, auth, branchId, currency, period) : null;
+  const fuelWaiting = moneyOn ? await vehiclesWithFuelWaiting(tx, auth, branchId, currency, period) : null;
   const expensesComparison = moneyOn ? await vehicleExpenses(tx, auth, branchId, currency, comparison) : null;
 
   const costPerKm = (expenses: Map<string, VehicleExpense>, km: Map<string, VehicleKm>, id: string) =>
@@ -672,7 +680,7 @@ async function loadUsage(
                 costPerKmMinor: cost === null ? null : serializeMinor(cost),
                 fuelPerKmMinor: fuelPerKm === null ? null : serializeMinor(fuelPerKm),
                 fuelAboveMedianPercent: percentAbove(fuelPerKm, fuel?.median ?? null),
-                litresPer100Km: litresPer100Km(sums.litres, kmPeriod.get(vehicle.id) ?? NO_KM),
+                litresPer100Km: litresPer100Km(fuelWaiting?.has(vehicle.id) === true ? null : sums.litres, kmPeriod.get(vehicle.id) ?? NO_KM),
               };
             })();
       return {

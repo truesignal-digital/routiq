@@ -343,7 +343,7 @@ function PeriodTiles({
   );
 }
 
-/** Litres per 100 km this month: known once every fill-up has its litres and the vehicle its km. */
+/** Litres per 100 km this month: known once every fill-up is approved with its litres, and the vehicle has its km. */
 function FuelUse({ assetId }: { assetId: string }) {
   const { t, i18n } = useTranslation();
   const usage = useFleetUsage(PAGE_USAGE_RANGE).data;
@@ -351,7 +351,7 @@ function FuelUse({ assetId }: { assetId: string }) {
   if (money == null) return null;
   return (
     <p data-slot="fuel-use" className="mt-1.5 text-xs text-muted-foreground tabular-nums">
-      {money.litresPer100Km === null
+      {money.litresPer100Km == null
         ? t("vehicle.money.fuelUseUnknown")
         : t("vehicle.money.fuelUse", { litres: formatLitres(money.litresPer100Km, i18n.language) })}
     </p>

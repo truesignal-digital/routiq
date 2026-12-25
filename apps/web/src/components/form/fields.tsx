@@ -8,7 +8,7 @@ import { FileUpload } from "@/components/ui/file-upload"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { formatTenths, moneyAmountParts, parseTenths, parseWholeAmount } from "@/lib/format.js"
+import { moneyAmountParts, parseTenths, parseWholeAmount, tenthsText } from "@/lib/format.js"
 import { cn } from "@/lib/utils"
 import { FieldFrame, useKitField, type KitFieldProps } from "./field.js"
 import { kitField, useFormLayout } from "./form-layout.js"
@@ -25,12 +25,6 @@ function wholeValue(text: string): number | undefined {
   const parsed = parseWholeAmount(text)
   if (parsed.kind === "empty") return undefined
   return parsed.kind === "amount" ? parsed.minor : Number.NaN
-}
-
-/** The same for a measure in tenths ("45.5" or "45,5"). */
-function tenthsValue(text: string): number | undefined {
-  const parsed = parseTenths(text)
-  return parsed === null ? Number.NaN : parsed
 }
 
 /**
@@ -215,7 +209,7 @@ export interface QuantityFieldProps extends KitFieldProps {
 function QuantityInput({ name, label, help, placeholder, disabled, unit, tenths = false }: QuantityFieldProps) {
   const { field, frame, describedBy, required, error } = useKitField(name, help)
   const { text, type } = useTypedText(field.value, (value) =>
-    typeof value !== "number" || !Number.isFinite(value) ? "" : tenths ? formatTenths(value) : String(value),
+    typeof value !== "number" || !Number.isFinite(value) ? "" : tenths ? tenthsText(value) : String(value),
   )
   return (
     <FieldFrame label={label} help={help} frame={frame}>
@@ -229,7 +223,7 @@ function QuantityInput({ name, label, help, placeholder, disabled, unit, tenths 
           value={text}
           onChange={(event) => {
             const next = event.target.value.replace(/[^\d\s.,]/g, "")
-            const parsed = tenths ? tenthsValue(next) : wholeValue(next)
+            const parsed = tenths ? parseTenths(next) : wholeValue(next)
             type(next, parsed)
             field.onChange(parsed)
           }}

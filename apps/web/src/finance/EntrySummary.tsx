@@ -102,7 +102,7 @@ export function EntrySummary({
           <div>
             <dt className="text-xs font-semibold text-muted-foreground">{t("finance.record.litresLabel")}</dt>
             <dd className="mt-1 tabular-nums">
-              {entry.litres === null ? notRecorded() : formatLitres(entry.litres)}
+              {formatLitres(entry.litres) ?? notRecorded()}
             </dd>
           </div>
         )}

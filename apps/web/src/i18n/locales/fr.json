@@ -536,6 +536,7 @@
       "min": "Doit être au moins {min}.",
       "max": "Ne doit pas dépasser {max}.",
       "invalid": "Valeur invalide.",
+      "oneDecimal": "Une décimale au plus, par exemple 45,5.",
       "tooShort": "Au moins {min} caractères.",
       "tooLong": "Au plus {max} caractères.",
       "above": "Doit être supérieur à {min}."
@@ -553,8 +554,7 @@
     },
     "units": {
       "km": "km",
-      "hours": "h",
-      "litres": "L"
+      "hours": "h"
     },
     "search": {
       "placeholder": "Tapez pour chercher",
