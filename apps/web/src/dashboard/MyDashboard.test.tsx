@@ -23,12 +23,13 @@ const LEFT_RIGHT: DashboardLayoutResponse = {
   version: 2,
 };
 
-const server = { layout: { cards: null, version: 0 } as DashboardLayoutResponse, readFails: false, offline: false, sent: [] as unknown[] };
+const server = { layout: { cards: null, version: 0 } as DashboardLayoutResponse, readFails: false, offline: false, held: undefined as Promise<void> | undefined, sent: [] as unknown[] };
 
 async function answer(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   if (server.offline) throw new TypeError("offline");
   const url = String(input);
   if (url.startsWith("/v1/dashboards/layout")) {
+    await server.held;
     return server.readFails ? new Response("{}", { status: 500 }) : Response.json(server.layout);
   }
   if (url === "/v1/commands/arrange-my-dashboard") {
@@ -45,7 +46,7 @@ async function answer(input: RequestInfo | URL, init?: RequestInit): Promise<Res
 
 function Screen({ overview, failed }: { overview: FinanceOverviewResponse | undefined; failed: boolean }) {
   const page = { overview, failed: failed ? "failed" : null } as unknown as MoneyPage;
-  const { action, board } = useMyDashboard(page);
+  const { action, board, notice } = useMyDashboard(page);
   return (
     <>
       {action}
@@ -54,17 +55,18 @@ function Screen({ overview, failed }: { overview: FinanceOverviewResponse | unde
           {card}
         </MoneyCard>
       ))}
+      {notice}
     </>
   );
 }
 
-function open({ role = "DIRECTOR" as Role, modules = ALL, moneyFailed = false } = {}) {
+function open({ role = "DIRECTOR" as Role, modules = ALL, moneyFailed = false, moneyRead = true } = {}) {
   const me = { role, enabledModules: modules, enabledPresets: [], branchScope: "ALL" } as unknown as MeContext;
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
       <MeCtx.Provider value={me}>
-        <Screen overview={moneyFailed ? undefined : testOverview()} failed={moneyFailed} />
+        <Screen overview={moneyRead && !moneyFailed ? testOverview() : undefined} failed={moneyFailed} />
       </MeCtx.Provider>
     </QueryClientProvider>,
   );
@@ -81,7 +83,8 @@ const phone = () =>
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   sessionStore.save({ ...identity, token: "token", expiresAt: "2099-01-01T00:00:00Z" });
-  Object.assign(server, { layout: structuredClone(LEFT_RIGHT), readFails: false, offline: false, sent: [] });
+  Object.assign(server, { layout: structuredClone(LEFT_RIGHT), readFails: false, offline: false, held: undefined, sent: [] });
+  localStorage.removeItem("routiq.dashboard.v1");
   vi.stubGlobal("fetch", vi.fn(answer));
   Element.prototype.scrollIntoView = vi.fn();
 });
@@ -240,10 +243,73 @@ describe("a layout that is not on the account", () => {
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Customize" }).disabled).toBe(true);
   });
 
-  it("keeps the cards that need no money figure when those can't be read", async () => {
+  it("says once that the money can't be read, where its first card was, and keeps the cards that need none", async () => {
     open({ moneyFailed: true });
     await grip("To do");
-    expect(columns()).toEqual([[], ["todo"]]);
+    expect(columns()).toEqual([["result"], ["todo"]]);
+    expect(document.querySelector("[data-card='result']")?.textContent).toBe("failed");
+  });
+});
+
+describe("the page before its reads are in", () => {
+  /** The layout read stays open until the test ends it. */
+  const hold = () => {
+    let release = () => {};
+    server.held = new Promise((resolve) => (release = resolve));
+    return release;
+  };
+  const visit = async () => {
+    open();
+    await grip("Result");
+    cleanup();
+  };
+
+  it("draws the arrangement last seen on this device at once, and lets nobody change it until the account's is read", async () => {
+    await visit();
+    const release = hold();
+    open({ moneyRead: false });
+    expect(columns()).toEqual([["result", "spending"], ["todo"]]);
+    expect(screen.queryByRole("button", { name: /^Move or remove/ })).toBeNull();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Customize" }).disabled).toBe(true);
+    release();
+    await grip("Result");
+  });
+
+  it("draws no card before the arrangement on a device that never showed it", async () => {
+    const release = hold();
+    open();
+    expect(columns()).toEqual([]);
+    release();
+    await grip("Result");
+  });
+
+  it("never shows one person's cards, or one company's, to another", async () => {
+    await visit();
+    for (const other of [{ ...identity, username: "clarisse" }, { ...identity, workspaceSlug: "transports-moungo" }]) {
+      sessionStore.save({ ...other, token: "token", expiresAt: "2099-01-01T00:00:00Z" });
+      const release = hold();
+      open();
+      expect(columns()).toEqual([]);
+      cleanup();
+      release();
+      sessionStore.logout(other);
+    }
+  });
+
+  it("follows the account when another device changed it", async () => {
+    await visit();
+    server.layout = { cards: [{ card: "months", side: "RIGHT" }], version: 3 };
+    open();
+    expect(columns().flat()).toContain("result");
+    await waitFor(() => expect(columns()).toEqual([[], ["months"]]));
+  });
+
+  it("says the arrangement is the last one known when the account's can't be read", async () => {
+    await visit();
+    server.readFails = true;
+    open();
+    await waitFor(() => expect(document.querySelector("[data-slot='layout-status']")?.textContent).toContain("last arrangement"));
+    expect(columns()).toEqual([["result", "spending"], ["todo"]]);
   });
 });
 

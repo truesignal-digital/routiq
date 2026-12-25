@@ -40,6 +40,8 @@ async function keysOf(
     return undefined as never;
   });
   await run({ context: { queryClient } });
+  // Home's reads that wait for another one start after its loader has returned.
+  await new Promise((resolve) => setTimeout(resolve));
   return keys;
 }
 
