@@ -71,7 +71,7 @@ What a vehicle's fuel tank holds, in whole litres; for a vehicle with two tanks,
 _Avoid_: fuel capacity, volume
 
 **Litres per 100 km** (fr: **Litres aux 100 km**):
-The litres of a vehicle's fuel entries in a period over its **Known Km**. **Not known** as soon as one fuel entry of the period has no litres, or the km are not known: a part is never shown as the whole.
+The litres of a vehicle's fuel entries in a period over its **Known Km**. **Not known** as soon as one fuel entry of the period has no litres or still waits for approval, or the km are not known: a part is never shown as the whole.
 _Avoid_: consumption (alone), fuel per km (that one is money)
 
 **Utilization** (fr: **Utilisation**):

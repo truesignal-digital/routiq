@@ -359,7 +359,7 @@ function PeriodTiles({
   );
 }
 
-/** Litres per 100 km this month: known once every fill-up has its litres and the vehicle its km. */
+/** Litres per 100 km this month: known once every fill-up is approved with its litres, and the vehicle has its km. */
 function FuelUse({ assetId }: { assetId: string }) {
   const { t, i18n } = useTranslation();
   const usage = useFleetUsage(PAGE_USAGE_RANGE).data;

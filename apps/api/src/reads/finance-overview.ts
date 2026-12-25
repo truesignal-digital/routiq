@@ -209,6 +209,39 @@ export async function vehicleExpenses(
   return byVehicle;
 }
 
+/**
+ * Vehicles with a fuel expense of the window still waiting for approval. Their
+ * km already count, so the litres of the approved fills alone would read as a
+ * vehicle that burns less (#766).
+ */
+export async function vehiclesWithFuelWaiting(
+  tx: TenantTx,
+  auth: AuthContext,
+  branchId: string | undefined,
+  currency: string,
+  window: DateWindow,
+): Promise<Set<string | null>> {
+  const { readable } = postedLineConditions(auth, branchId, currency);
+  const rows = await tx
+    .selectDistinct({ assetId: financialPostings.assetId })
+    .from(financialPostings)
+    .innerJoin(financialEntries, entryJoin)
+    .innerJoin(
+      categories,
+      and(eq(categories.workspaceId, financialPostings.workspaceId), eq(categories.id, financialPostings.categoryId)),
+    )
+    .where(
+      and(
+        ...readable,
+        eq(financialEntries.status, "SUBMITTED"),
+        eq(financialEntries.direction, "EXPENSE"),
+        within(window),
+        eq(categories.code, "FUEL"),
+      ),
+    );
+  return new Set(rows.map((row) => row.assetId));
+}
+
 /** Lifecycle states after which a vehicle takes no new records (§4.1); listed only if it has money. */
 const DISPOSED = ["SOLD", "RETIRED", "WRITTEN_OFF"] as const;
 

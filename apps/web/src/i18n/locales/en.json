@@ -515,10 +515,10 @@
   "form": {
     "errors": {
       "required": "This field is required.",
-      "number": "Please enter a number.",
       "min": "Must be at least {min}.",
       "max": "Must not exceed {max}.",
       "invalid": "Invalid value.",
+      "oneDecimal": "One decimal at most, for example 45.5.",
       "tooShort": "At least {min} characters.",
       "tooLong": "At most {max} characters.",
       "above": "Must be more than {min}."

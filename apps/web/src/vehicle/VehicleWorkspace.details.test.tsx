@@ -107,6 +107,7 @@ describe("the Details card's edit mode", () => {
       "Other",
     ]);
     await user.click(screen.getByRole("option", { name: "Diesel" }));
+    expect(field("Tank size (litres)").getAttribute("inputmode")).toBe("numeric");
     await user.type(field("Tank size (litres)"), "400");
     await user.click(screen.getByRole("button", { name: "Save details" }));
 

@@ -179,16 +179,21 @@ export function parseWholeAmount(text: string, locale?: string): WholeAmount {
 
 /**
  * A typed measure in tenths, such as litres: "45.5" and "45,5" are the same in
- * both languages, since a pump prints either. A separator before three digits
- * groups thousands, as in an amount. A second decimal is refused, never
- * rounded away. Null when it is not such a number, undefined when empty.
+ * both languages, since a pump prints either. Only a space groups thousands:
+ * "45.500" is 45.5 on a receipt and 45 500 to a reader of amounts, so it is
+ * refused, and so is a second decimal, never rounded away. Null when it is not
+ * such a number, undefined when empty.
  */
-export function parseTenths(text: string, locale?: string): number | null | undefined {
-  const typed = plainSpaces(text).replace(/ /g, "");
+export function parseTenths(text: string): number | null | undefined {
+  const typed = text.replace(/\s/g, "");
   if (typed === "") return undefined;
-  const [, wholePart = typed, tenth = "0"] = /^(.*)[.,](\d)0?$/.exec(typed) ?? [];
-  const whole = parseWholeAmount(wholePart, locale);
-  return whole.kind === "amount" ? Number(`${whole.minor}.${tenth}`) : null;
+  const [, whole, tenth = "0"] = /^(\d+)(?:[.,](\d)0?)?$/.exec(typed) ?? [];
+  return whole === undefined ? null : Number(`${whole}.${tenth}`);
+}
+
+/** A measure in tenths as `parseTenths` reads it back: the reader's decimal sign, nothing between thousands. */
+export function tenthsText(value: number, locale?: string): string {
+  return appLanguage(locale) === "en" ? String(value) : String(value).replace(".", ",");
 }
 
 /**

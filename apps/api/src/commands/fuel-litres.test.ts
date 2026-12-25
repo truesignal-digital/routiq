@@ -268,6 +268,25 @@ describe("fuel litres", () => {
       expect(await usage(id)).toBe(25);
     });
 
+    it("is not known while a fill-up waits for approval, and known once it is decided", async () => {
+      const id = await register("LIT-014");
+      await drive(id);
+      await fill(id, 100);
+      const waits = async (litres: number) => {
+        const payload = fuel(150_000, { litres, postings: [{ assetId: id, amountMinor: 150_000 }] });
+        expect((await record(payload)).body).toMatchObject({ recordStatus: "SUBMITTED" });
+        return payload.entryId;
+      };
+      const approved = await waits(160);
+      expect(await usage(id)).toBeNull();
+      await api.ok(director.token, "approve-entry", { entryId: approved }, { expectedVersion: 1 });
+      expect(await usage(id)).toBe(32.5);
+      const refused = await waits(200);
+      expect(await usage(id)).toBeNull();
+      await api.ok(director.token, "reject-entry", { entryId: refused, reason: "Pas de reçu" }, { expectedVersion: 1 });
+      expect(await usage(id)).toBe(32.5);
+    });
+
     it("is not known without km, or when a fill-up was shared", async () => {
       const parked = await register("LIT-012");
       await fill(parked, 200);
