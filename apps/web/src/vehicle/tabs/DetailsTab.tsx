@@ -240,7 +240,7 @@ function useVehicleRows(): Row[] {
     [t("vehicle.details.class"), localizedLabel(asset.category, locale)],
     [t("vehicle.details.chassis"), asset.chassisNumber === null ? null : <span className="break-all">{asset.chassisNumber}</span>],
     [t("vehicle.details.fuelType"), asset.fuelType === null ? null : localizedLabel(asset.fuelType, locale)],
-    [t("vehicle.details.tank"), asset.tankLitres === null ? null : formatLitres(asset.tankLitres, locale)],
+    [t("vehicle.details.tank"), formatLitres(asset.tankLitres, locale)],
     [
       t("vehicle.details.acquired"),
       asset.acquisitionDate === null

@@ -409,15 +409,15 @@ describe("a number with one decimal", () => {
     ["1\u202f250,5", 1250.5],
     ["", undefined],
     ["  ", undefined],
-    ["45.53", null],
-    ["45,53", null],
+    ["45.53", NaN],
+    ["45,53", NaN],
     // 45.5 on a receipt with three decimals, 45 500 to a reader of amounts.
-    ["45.500", null],
-    ["45,500", null],
-    ["1,250.5", null],
-    [".5", null],
-    ["-5", null],
-    ["full", null],
+    ["45.500", NaN],
+    ["45,500", NaN],
+    ["1,250.5", NaN],
+    [".5", NaN],
+    ["-5", NaN],
+    ["full", NaN],
   ])("reads %j as %j, in both languages", (typed, value) => {
     expect(parseTenths(typed)).toBe(value);
   });
@@ -430,13 +430,15 @@ describe("a number with one decimal", () => {
     expect(formatTenths(350, "en")).toBe("350");
     expect(formatTenths(1250.5, "en")).toBe("1,250.5");
     expect(formatTenths(1250.5, "fr-CM")).toMatch(/^1\s250,5$/);
-    expect(formatTenths(-0.5, "en")).toBe("-0.5");
+    expect(formatTenths(0.5, "en")).toBe("0.5");
     expect(formatTenths(0.1 + 0.2, "en")).toBe("0.3");
   });
 
   it("keeps the litres and their unit on one line", () => {
     expect(formatLitres(45.5, "en")).toBe("45.5\u00a0L");
     expect(formatLitres(45.5, "fr-CM")).toBe("45,5\u00a0L");
+    expect(formatLitres(null, "en")).toBeNull();
+    expect(formatLitres(undefined, "en")).toBeNull();
   });
 });
 

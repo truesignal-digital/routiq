@@ -26,12 +26,6 @@ function wholeValue(text: string): number | undefined {
   return parsed.kind === "amount" ? parsed.minor : Number.NaN
 }
 
-/** The same for a measure in tenths ("45.5" or "45,5"). */
-function tenthsValue(text: string): number | undefined {
-  const parsed = parseTenths(text)
-  return parsed === null ? Number.NaN : parsed
-}
-
 /**
  * Keeps a field's text while the form holds a parsed value: what was typed
  * stays as typed, and a value set from outside (a reset) is shown afresh.
@@ -228,7 +222,7 @@ function QuantityInput({ name, label, help, placeholder, disabled, unit, tenths 
           value={text}
           onChange={(event) => {
             const next = event.target.value.replace(/[^\d\s.,]/g, "")
-            const parsed = tenths ? tenthsValue(next) : wholeValue(next)
+            const parsed = tenths ? parseTenths(next) : wholeValue(next)
             type(next, parsed)
             field.onChange(parsed)
           }}

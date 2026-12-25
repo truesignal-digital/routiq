@@ -515,6 +515,7 @@
   "form": {
     "errors": {
       "required": "This field is required.",
+      "number": "Please enter a number.",
       "min": "Must be at least {min}.",
       "max": "Must not exceed {max}.",
       "invalid": "Invalid value.",
@@ -536,8 +537,7 @@
     },
     "units": {
       "km": "km",
-      "hours": "h",
-      "litres": "L"
+      "hours": "h"
     },
     "search": {
       "placeholder": "Type to search",

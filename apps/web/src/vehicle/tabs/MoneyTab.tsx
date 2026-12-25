@@ -367,7 +367,7 @@ function FuelUse({ assetId }: { assetId: string }) {
   if (money == null) return null;
   return (
     <p data-slot="fuel-use" className="mt-1.5 text-xs text-muted-foreground tabular-nums">
-      {money.litresPer100Km === null
+      {money.litresPer100Km == null
         ? t("vehicle.money.fuelUseUnknown")
         : t("vehicle.money.fuelUse", { litres: formatLitres(money.litresPer100Km, i18n.language) })}
     </p>

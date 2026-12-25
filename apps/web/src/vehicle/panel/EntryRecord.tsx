@@ -217,7 +217,7 @@ export function EntryRecord({ id, form }: { id: string; form: PanelForm | undefi
               ? ([
                   [
                     t("finance.record.litresLabel"),
-                    entry.litres === null ? notRecorded() : formatLitres(entry.litres, locale),
+                    formatLitres(entry.litres, locale) ?? notRecorded(),
                   ],
                 ] as const)
               : []),
