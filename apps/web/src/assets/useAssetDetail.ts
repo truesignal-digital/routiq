@@ -23,9 +23,10 @@ export function assetDetailQueryKey(workspaceSlug: string | undefined, assetId: 
   return ["ws", workspaceSlug, "asset", assetId, "detail"];
 }
 
-export function useAssetDetail(assetId: string) {
+export function useAssetDetail(assetId: string, enabled = true) {
   const session = useActiveSession();
-  return useQuery(assetDetailQueryOptions(session?.workspaceSlug, assetId));
+  const options = assetDetailQueryOptions(session?.workspaceSlug, assetId);
+  return useQuery({ ...options, enabled: session !== undefined && enabled });
 }
 
 export function assetDetailQueryOptions(workspaceSlug: string | undefined, assetId: string) {

@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import type { TFunction } from "i18next";
 import type { HistoryActor } from "@routiq/contracts";
-import { Ban, CircleCheck, CircleX, Hourglass, ShieldCheck, TriangleAlert, Undo2, Wrench, type LucideIcon } from "lucide-react";
+import { Ban, CircleCheck, CircleX, Hourglass, ShieldCheck, TriangleAlert, Undo2, UserRound, Wrench, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { StatusBadge, type StatusBadgeTone } from "@/components/status-badge.js";
 import { useMeContext } from "@/auth/me.js";
@@ -72,7 +72,7 @@ export function PersonMark({ name, className }: { name: string | null | undefine
         className,
       )}
     >
-      {initials === "" ? "?" : initials}
+      {initials === "" ? <UserRound className="size-2/3" /> : initials}
     </span>
   );
 }

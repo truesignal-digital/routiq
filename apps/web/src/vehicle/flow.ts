@@ -373,10 +373,11 @@ export function issueSteps(
       if (issue.takenBy === null && viewer.role === "TECHNICIAN") primary = { kind: "go", step };
       if (issue.takenBy === null) offered.push({ step });
       if (mayPlan) offered.push({ step: plan });
-      if (issue.takenBy !== null) offered.push({ step });
+      if (issue.takenBy !== null && !mine) offered.push({ step });
       if (mayPlan && primary.kind === "none" && (issue.takenBy === null || mine)) primary = { kind: "go", step: plan };
     }
     if (may.resolveIssues(viewer)) offered.push({ step: { key: "resolve-issue", record } });
+    if (mine && may.takeIssues(viewer)) offered.push({ step: { key: "let-go-issue", record } });
     if (may.dismissIssues(viewer)) offered.push({ step: { key: "dismiss-issue", record } });
     // The mark can be added by whoever reports, taken off by the managers (#96).
     if (!issue.safetyCritical && may.raiseSeverity(viewer)) {

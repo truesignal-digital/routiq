@@ -48,8 +48,10 @@ import {
   type WorkOrderView,
 } from "@/maintenance/status.js";
 import { MaintenanceOverview } from "@/maintenance/MaintenanceOverview.js";
+import { MaintenanceRecordPanel } from "@/maintenance/MaintenanceRecordPanel.js";
 import { useRowSteps } from "@/maintenance/useRowSteps.js";
 import { WorkOrderSheet } from "@/maintenance/WorkOrderSheet.js";
+import { panelParam } from "@/vehicle/model.js";
 import { BranchScopedEmptyState } from "@/shell/BranchScopeNotices.js";
 
 const WORK_ORDER_VIEWS: readonly WorkOrderView[] = [
@@ -161,6 +163,8 @@ export function MaintenanceScreen() {
         />
       )}
 
+      <MaintenanceRecordPanel />
+
       {dialog.kind === "report-issue" && <ReportIssueDialog onDismiss={dismiss} />}
       {dialog.kind === "create-work-order" && (
         <CreateWorkOrderDialog
@@ -214,8 +218,8 @@ function filled<T extends Record<string, string | undefined>>(values: T) {
 
 /**
  * Maintenance › Problems: the signalements, in the view the URL names, where
- * the Overview's tile puts the ones to plan. A row opens the problem on
- * its vehicle, where its whole story reads.
+ * the Overview's tile puts the ones to plan. A row opens the problem in the
+ * side panel over the list.
  */
 function ProblemsTab({
   onAction,
@@ -290,9 +294,9 @@ function ProblemsTab({
             primaryColumn={{ columnId: "description" }}
             onRowClick={(issue) =>
               void navigate({
-                to: "/assets/$assetId/maintenance",
-                params: { assetId: issue.asset.id },
-                search: { panel: `issue:${issue.id}` },
+                to: ".",
+                search: (previous: Record<string, unknown>) => ({ ...previous, panel: panelParam({ kind: "issue", id: issue.id }) }),
+                resetScroll: false,
               })
             }
             rowActions={(issue) => rowSteps<IssueListItem>({ issue, workOrder: null })}

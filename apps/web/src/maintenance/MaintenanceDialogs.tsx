@@ -479,6 +479,7 @@ export function CompleteWorkOrderForm({
             <div className="flex flex-col gap-2">
               <span className="text-sm font-medium">{t("maintenance.close.receipt")}</span>
               <FileUpload
+                camera
                 accept="image/*"
                 onChange={(ids) =>
                   form.setValue(`lines.${index}.artifactIds`, ids, { shouldDirty: true })

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import type { MaintenanceInboxItem, MaintenanceInboxSectionCode, NextStep } from "@routiq/contracts";
+import type { HistoryActor, MaintenanceInbox, MaintenanceInboxItem, MaintenanceInboxSectionCode, NextStep } from "@routiq/contracts";
 import { CircleCheck, Hand, ShieldAlert, Truck, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
@@ -20,6 +20,7 @@ import { STEP_ICONS } from "@/vehicle/steps.js";
 import { inboxFacts, inboxRecord, inboxSince, inboxSteps } from "./inbox-steps.js";
 import type { MaintenanceDialog } from "./MaintenanceDialogs.js";
 import { canApproveWorkOrders } from "./permissions.js";
+import { personOnRepair } from "./repair-progress.js";
 import { PersonMark, RepairStepBadge, RepairStepMark } from "./RepairStatusBadge.js";
 import { useMaintenanceInbox } from "./useMaintenance.js";
 import { useRunStep } from "./useRowSteps.js";
@@ -55,6 +56,32 @@ const WHOLE_LIST: Record<MaintenanceInboxSectionCode, { to: string; search: Reco
   TO_RELEASE: { to: "/assets/list", search: { availability: "GROUNDED" } },
   DONE: { to: "/maintenance/work-orders", search: { status: "COMPLETED" } },
 };
+
+/** The sections of work somebody has started. */
+const STARTED: ReadonlySet<MaintenanceInboxSectionCode> = new Set(["TAKEN", "UNDER_WAY"]);
+
+type InboxSectionRow = MaintenanceInbox["sections"][number] & { rows: number };
+
+/**
+ * What a mechanic started comes before what is new, their own rows alone; the
+ * server puts those first in the section.
+ */
+function ownWorkFirst(sections: readonly InboxSectionRow[], viewer: Viewer): InboxSectionRow[] {
+  const own = sections.flatMap((section) => {
+    if (!STARTED.has(section.code)) return [];
+    const mine = section.items.findIndex(
+      (item) =>
+        personOnIt(section.code, item)?.principalId !== viewer.principalId ||
+        inboxSteps(section.code, item, viewer).primary === undefined,
+    );
+    const rows = Math.min(mine === -1 ? section.items.length : mine, section.rows);
+    return rows === 0 ? [] : [{ ...section, rows }];
+  });
+  return [...own, ...sections.filter(({ code }) => !own.some((section) => section.code === code))];
+}
+
+const personOnIt = (code: MaintenanceInboxSectionCode, { issue, workOrder }: MaintenanceInboxItem): HistoryActor | null =>
+  code === "UNDER_WAY" ? workOrder && personOnRepair(workOrder) : (issue?.takenBy ?? null);
 
 /** What arrives, as against what a colleague moves along. */
 const ARRIVES: ReadonlySet<MaintenanceInboxSectionCode> = new Set(["SENT_BACK", "NEW", "WAITING", "TO_RELEASE"]);
@@ -96,11 +123,14 @@ export function RepairInbox({ onAction }: { onAction: (dialog: MaintenanceDialog
   const inbox = useMaintenanceInbox();
   const viewer = useMemo(() => (me === undefined ? undefined : viewerOf(me)), [me]);
   const sections = useMemo(() => {
-    const filled = (inbox.data?.sections ?? []).filter((section) => section.total > 0);
-    return canApproveWorkOrders(me?.role, me?.enabledModules)
-      ? filled.toSorted((a, b) => MANAGER_ORDER.indexOf(a.code) - MANAGER_ORDER.indexOf(b.code))
-      : filled;
-  }, [inbox.data, me]);
+    const filled = (inbox.data?.sections ?? [])
+      .filter((section) => section.total > 0)
+      .map((section) => ({ ...section, rows: ROWS_SHOWN[section.code] }));
+    if (canApproveWorkOrders(me?.role, me?.enabledModules)) {
+      return filled.toSorted((a, b) => MANAGER_ORDER.indexOf(a.code) - MANAGER_ORDER.indexOf(b.code));
+    }
+    return viewer === undefined ? filled : ownWorkFirst(filled, viewer);
+  }, [inbox.data, me, viewer]);
   const newest = useMemo(
     () =>
       sections
@@ -138,17 +168,18 @@ export function RepairInbox({ onAction }: { onAction: (dialog: MaintenanceDialog
 
   // One filled button on the page: the first thing this person can do.
   const first = sections
-    .flatMap(({ code, items }) => items.slice(0, ROWS_SHOWN[code]).map((item) => ({ code, item })))
+    .flatMap(({ code, items, rows }) => items.slice(0, rows).map((item) => ({ code, item })))
     .find(({ code, item }) => inboxSteps(code, item, viewer).primary !== undefined)?.item;
 
   return (
     <div data-slot="repair-inbox" className="flex flex-col gap-6">
-      {sections.map(({ code, total, items }) => (
+      {sections.map(({ code, total, items, rows }) => (
         <InboxSection
           key={code}
           code={code}
           total={total}
           items={items}
+          rows={rows}
           viewer={viewer}
           first={first}
           days={inbox.data.doneWindowDays}
@@ -187,6 +218,7 @@ function InboxSection({
   code,
   total,
   items,
+  rows,
   viewer,
   first,
   days,
@@ -196,6 +228,8 @@ function InboxSection({
   code: MaintenanceInboxSectionCode;
   total: number;
   items: readonly MaintenanceInboxItem[];
+  /** How many it shows before "See the others". */
+  rows: number;
   viewer: Viewer;
   first: MaintenanceInboxItem | undefined;
   days: number;
@@ -204,7 +238,7 @@ function InboxSection({
 }) {
   const { t } = useTranslation();
   const [all, setAll] = useState(false);
-  const shown = all ? items : items.slice(0, ROWS_SHOWN[code]);
+  const shown = all ? items : items.slice(0, rows);
   const isFresh = (item: MaintenanceInboxItem) => {
     const at = inboxSince(code, item);
     const mine = code === "NEW" && item.issue?.reportedBy.principalId === viewer.principalId;
@@ -304,9 +338,9 @@ function InboxRow({
           {fresh && <StatusBadge tone="danger">{t("maintenance.inbox.fresh")}</StatusBadge>}
         </p>
         <Link
-          to="/assets/$assetId/maintenance"
-          params={{ assetId: asset.id }}
+          to="/maintenance"
           search={{ panel: panelParam(record) }}
+          resetScroll={false}
           className="mt-0.5 line-clamp-2 text-base leading-snug font-medium underline-offset-4 hover:underline"
         >
           {issue?.description ?? workOrder?.description}
@@ -347,6 +381,7 @@ function RowFacts({
   const { issue, workOrder, next, releaseBlocked } = item;
   const unknown = t("history.actor.unknown");
   const sentBack = code === "SENT_BACK" ? (issue?.sentBack ?? workOrder?.sentBack) : null;
+  const onIt = personOnIt(code, item);
   const rejected = code === "NEW" && workOrder?.status === "REJECTED" ? workOrder : null;
   return (
     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -376,11 +411,14 @@ function RowFacts({
         <span>{t("maintenance.inbox.reportedBy", { name: issue.reportedBy.displayName ?? unknown })}</span>
       )}
       {(code === "TAKEN" || code === "DONE") && <RepairStepBadge facts={inboxFacts(item)} />}
-      {code === "UNDER_WAY" && workOrder !== null && (
+      {code === "UNDER_WAY" && onIt !== null && (
         <span className="inline-flex items-center gap-1.5">
-          <PersonMark name={workOrder.takenBy.displayName} className="size-5 text-[0.6rem]" />
-          {workOrder.takenBy.displayName ?? unknown}
+          <PersonMark name={onIt.displayName} className="size-5 text-[0.6rem]" />
+          {onIt.displayName ?? unknown}
         </span>
+      )}
+      {code === "UNDER_WAY" && onIt === null && workOrder !== null && (
+        <span>{t("maintenance.inbox.askedBy", { name: workOrder.createdBy.displayName ?? unknown })}</span>
       )}
       {workOrder !== null && (code === "UNDER_WAY" || code === "WAITING") && (
         <RecordNumber>{recordNumberText(t, "work_order", workOrder.number)}</RecordNumber>
@@ -393,11 +431,11 @@ function RowFacts({
 
 function WaitsFor({ code, next }: { code: MaintenanceInboxSectionCode; next: NextStep }) {
   const { t, i18n } = useTranslation();
-  const act = code === "TO_RELEASE" ? "releaseBy" : "waitsFor";
+  const act = code === "TO_RELEASE" ? "releaseBy" : code === "UNDER_WAY" ? "toDoBy" : "waitsFor";
   return (
     <span>
       {next.people.length === 0
-        ? t(code === "TO_RELEASE" ? "maintenance.inbox.releaseByNobody" : "maintenance.inbox.waitsForNobody")
+        ? t(`maintenance.inbox.${act}Nobody`)
         : t(`maintenance.inbox.${act}`, { who: whoText(t, i18n.resolvedLanguage, next) })}
     </span>
   );

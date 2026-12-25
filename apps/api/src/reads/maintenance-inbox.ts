@@ -188,6 +188,17 @@ async function nextSteps(
     ),
   );
 
+  // Its taker let it go: whoever may do a repair can take it up.
+  const abandoned = items.flatMap(({ section, item }) =>
+    section === "UNDER_WAY" && item.workOrder && item.issue !== null && item.issue.takenBy === null
+      ? [{ item, order: item.workOrder }]
+      : [],
+  );
+  assign(
+    abandoned.map(({ item }) => item),
+    await stepsFor(tx, auth, "REPAIR", abandoned.map(({ order }) => ({ branchId: order.branch.id }))),
+  );
+
   const releases = items.flatMap(({ section, item }) =>
     section === "TO_RELEASE" && !item.releaseBlocked && item.issue ? [{ item, issue: item.issue }] : [],
   );

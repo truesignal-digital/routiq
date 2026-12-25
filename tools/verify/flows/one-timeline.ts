@@ -1,4 +1,5 @@
 import type { DriveScript } from "../browser.js";
+import { panelStep } from "../report-problem.js";
 
 /**
  * Decision notes on every history (#308): VH003's approved work order is
@@ -30,7 +31,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   await shot("panel-before", { caption: "The work order's panel: its chronology and a History button", highlight: chronology });
 
   if (cancelNow) {
-    await panel.getByRole("button", { name: new RegExp(`^${t("Annuler la réparation", "Cancel the repair")}`) }).first().click();
+    await (await panelStep({ page, t }, panel, t("Annuler la réparation", "Cancel the repair"))).click();
     const form = page.getByRole("dialog").last();
     await form.getByRole("textbox").first().fill(REASON);
     await shot("cancel-with-reason", { caption: "Cancelling asks for a reason" });

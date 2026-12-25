@@ -347,6 +347,8 @@ export const issueListQuery = listQuery({
   unplanned: queryBoolean.optional(),
   /** Open problems the caller is on, or that nobody is on. */
   taker: z.enum(["ME", "NOBODY"]).optional(),
+  /** Problems the caller reported, open or closed. */
+  reportedBy: z.enum(["ME"]).optional(),
   search: maintenanceSearch,
 });
 

@@ -307,6 +307,12 @@ describe("closing a work order with nothing recorded", () => {
     expect(lines[0]!["entryId"]).not.toBe(lines[1]!["entryId"]);
   });
 
+  it("offers the phone's camera for the receipt, as a driver's form does", () => {
+    const { panel } = renderForm(recordingClient());
+    expect(within(panel).getByRole("button", { name: /Take a photo/ })).toBeTruthy();
+    expect(panel.querySelector("input[capture]")).toBeTruthy();
+  });
+
   it("sends the receipt photo with its line and on the envelope", async () => {
     const client = recordingClient();
     const { panel } = renderForm(client);

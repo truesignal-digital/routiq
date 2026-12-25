@@ -631,7 +631,7 @@ export function registerMaintenanceReadRoutes(
         if (!parsedQuery.success) {
           return reply.status(400).send({ error: { code: "VALIDATION_FAILED" } });
         }
-        const { branchId, assetId, safetyCritical, status, unplanned, taker, search, cursor, limit } =
+        const { branchId, assetId, safetyCritical, status, unplanned, taker, reportedBy, search, cursor, limit } =
           parsedQuery.data;
 
         const result = await read(async (tx) => {
@@ -655,6 +655,7 @@ export function registerMaintenanceReadRoutes(
                 : isNull(operationalIssues.takenByPrincipalId),
             );
           }
+          if (reportedBy) conditions.push(eq(commands.tenantActorPrincipalId, auth.principalId));
           if (assetId) conditions.push(eq(operationalIssues.assetId, assetId));
           if (safetyCritical !== undefined) {
             conditions.push(

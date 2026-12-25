@@ -7,15 +7,17 @@ import {
 import { activitiesQueryOptions } from "../activities/useActivities.js";
 import { assetOverviewQueryOptions } from "../assets/useAssetOverview.js";
 import { sessionStore } from "../auth/store.js";
-import { canOpenEntriesList, showsDashboardOverview, showsFleetCard, showsOwnTrips } from "../dashboard/cards.js";
+import { canOpenEntriesList, showsDashboardOverview, showsFleetCard, showsOwnProblems, showsOwnTrips } from "../dashboard/cards.js";
 import { offeredCards, standardLayout } from "../dashboard/layout-cards.js";
 import { dashboardQueryOptions } from "../dashboard/useDashboard.js";
 import { dashboardLayoutQueryOptions } from "../dashboard/useDashboardLayout.js";
 import { comingUpQueryOptions, todoQueryOptions } from "../dashboard/useFleetAttention.js";
 import { myDashboardsQueryOptions } from "../dashboard/useMyDashboards.js";
 import { latestExpenses, MY_ENTRIES, MY_MISSING_RECEIPTS, MY_REFUSED } from "../finance/dashboard/EntriesCard.js";
+import { MY_PROBLEMS } from "../finance/dashboard/MyProblems.js";
 import { canReadMoneyOverview } from "../finance/permissions.js";
 import { entriesQueryOptions } from "../finance/useEntries.js";
+import { issueListParams, issuesQueryOptions } from "../maintenance/useMaintenance.js";
 import { rangeFromParam, type OverviewRangeParam } from "../overview/range-params.js";
 import { fleetUsageQueryOptions } from "../overview/useFleetUsage.js";
 import { moneyOverviewQueryOptions } from "../overview/useMoneyOverview.js";
@@ -101,6 +103,8 @@ export async function dashboardOverview(
     entriesRead(s, MY_ENTRIES),
     entriesRead(s, MY_MISSING_RECEIPTS),
     showsOwnTrips(role, enabledModules) && ensureList(s.client, activitiesQueryOptions(s.slug, scopedParams({}, s.branch))),
+    showsOwnProblems(role, enabledModules) &&
+      ensureList(s.client, issuesQueryOptions(s.slug, scopedParams(issueListParams(MY_PROBLEMS), s.branch))),
   );
 }
 

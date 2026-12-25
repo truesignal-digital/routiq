@@ -175,7 +175,7 @@
     "HUMAN_PRINCIPAL_REQUIRED": "Cette action doit être faite par une personne, pas par une intégration ni un agent automatique.",
     "ASSET_NOT_UNAVAILABLE": "Ce véhicule n'est pas à l'arrêt : il n'y a rien à remettre en route.",
     "SELF_RELEASE_FORBIDDEN": "Une autre personne doit le remettre en route, pas celle qui a déclaré les travaux terminés ou clos le problème.",
-    "SAFETY_ISSUE_OPEN": "Un autre problème empêche encore ce véhicule de rouler. Résolvez-le ou classez-le sans suite avant de le remettre en route.",
+    "SAFETY_ISSUE_OPEN": "Un autre problème empêche encore ce véhicule de rouler. Résolvez-le, ou dites qu'il n'y a pas besoin de réparer, avant de le remettre en route.",
     "CUSTODIAN_INELIGIBLE": "Ce membre ne peut pas être le chauffeur attitré de ce véhicule : son accès est désactivé ou ses agences ne couvrent pas celle du véhicule.",
     "AUTH_FAILED": "Code de l'entreprise, identifiant ou code PIN incorrect.",
     "NOT_ENTRY_AUTHOR": "Seul l'auteur de cette écriture peut la modifier. Vous pouvez la rejeter.",
@@ -1739,13 +1739,14 @@
       "sentBack": "À reprendre",
       "taken": "{name} s'en occupe",
       "takenByYou": "Vous y travaillez",
-      "takenByNobody": "Quelqu'un s'en occupe",
+      "takenByNobody": "Pris en charge",
       "authorization": "Attend un accord",
       "repairing": "En réparation",
+      "repairingSince": "Réparation commencée {ago}",
       "signOff": "Attend un accord",
       "repaired": "Réparé",
       "onTheRoad": "Remis en route",
-      "dismissed": "Classé sans suite",
+      "dismissed": "Pas besoin de réparer",
       "refused": "Rejeté",
       "cancelled": "Annulé"
     },
@@ -1776,7 +1777,10 @@
       "waitsFor": "Attend {who}",
       "waitsForNobody": "Personne ne peut encore dire oui",
       "releaseBy": "{who} le remet en route",
-      "releaseByNobody": "Personne ne peut encore le remettre en route"
+      "releaseByNobody": "Personne ne peut encore le remettre en route",
+      "askedBy": "Demandé par {name}",
+      "toDoBy": "À faire par {who}",
+      "toDoByNobody": "Personne ne peut encore faire la réparation"
     },
     "workOrders": {
       "tab": "Réparations",
@@ -1823,6 +1827,7 @@
       "safetyCritical": "Empêche de rouler",
       "unavailable": "Véhicule à l'arrêt",
       "noWorkOrder": "Aucun",
+      "assetOffRoad": "{asset}, à l'arrêt",
       "filters": {
         "status": "Où on en est",
         "toPlan": "À planifier",
@@ -1835,7 +1840,7 @@
       "status": {
         "OPEN": "Ouvert",
         "RESOLVED": "Résolu",
-        "DISMISSED": "Classé sans suite"
+        "DISMISSED": "Pas besoin de réparer"
       },
       "columns": {
         "reference": "N°",
@@ -1933,7 +1938,7 @@
       "success": {
         "issueReported": "Problème signalé",
         "issueResolved": "Problème résolu",
-        "issueDismissed": "Problème classé sans suite",
+        "issueDismissed": "Problème fermé : pas besoin de réparer",
         "workOrderCreated": "Réparation planifiée",
         "workOrderApproved": "Réparation approuvée",
         "workOrderRejected": "Réparation rejetée",
@@ -1942,8 +1947,8 @@
         "completionRejected": "Réparation renvoyée à l'atelier",
         "workOrderCancelled": "Réparation annulée",
         "assetReleased": "Actif remis en route",
-        "severityRaised": "Marqué « empêche de rouler ». Le véhicule est à l'arrêt.",
-        "severityLowered": "Marque « empêche de rouler » retirée",
+        "severityRaised": "Le véhicule ne doit pas rouler. Il est à l'arrêt.",
+        "severityLowered": "Ce problème n'empêche plus de rouler",
         "workOrderClosedToApprove": "Réparation terminée. Elle attend un accord.",
         "workOrderClosedCostToApprove": "Réparation terminée. Son coût attend un accord.",
         "issueTaken": "C'est noté : vous y travaillez",
@@ -3107,7 +3112,7 @@
       "note-acknowledged": "{who} a vu la note",
       "operational_issue-reported": "{who} {critical, select, yes {a signalé un problème qui empêche de rouler} other {a signalé un problème}}",
       "operational_issue-resolved": "{who} a marqué le problème résolu",
-      "operational_issue-dismissed": "{who} a classé le problème sans suite",
+      "operational_issue-dismissed": "{who} a dit qu'il n'y a pas besoin de réparer",
       "operational_issue-severity_raised": "{who} a indiqué que le problème empêche de rouler",
       "operational_issue-severity_lowered": "{who} a indiqué que le problème n'empêche plus de rouler",
       "operational_issue-taken": "{who} a pris le problème en charge",
@@ -3308,8 +3313,8 @@
       "resolutionNote": "note de résolution",
       "resolvedByWorkOrderId": "résolu par la réparation",
       "takenByPrincipalId": "s'en occupe",
-      "dismissedAt": "classement sans suite",
-      "dismissReason": "motif du classement",
+      "dismissedAt": "fermeture sans réparation",
+      "dismissReason": "raison de ne pas réparer",
       "defaultSafetyCritical": "empêche de rouler par défaut",
       "postings": "répartition",
       "reasonCode": "motif",
@@ -3392,7 +3397,7 @@
       "BACK_ON_ROAD": "Remis en route",
       "REFUSED": "Rejeté",
       "CANCELLED": "Annulé",
-      "DISMISSED": "Classé sans suite",
+      "DISMISSED": "Pas besoin de réparer",
       "PLANNED": "Planifié",
       "UNDER_WAY": "En cours",
       "CLOSED": "Clôturé"
@@ -3899,9 +3904,9 @@
       "dismiss": "Retour"
     },
     "dismiss-issue": {
-      "label": "Classer sans suite",
-      "submit": "Classer sans suite",
-      "submitting": "Classement…",
+      "label": "Pas besoin de réparer",
+      "submit": "Pas besoin de réparer",
+      "submitting": "Enregistrement…",
       "dismiss": "Garder le problème ouvert"
     },
     "update-pending-entry": {
@@ -3917,13 +3922,13 @@
       "dismiss": "Plus tard"
     },
     "change-issue-severity": {
-      "label": "Marquer « empêche de rouler »",
-      "submit": "Marquer « empêche de rouler »",
+      "label": "Le véhicule ne doit pas rouler",
+      "submit": "Le véhicule ne doit pas rouler",
       "submitting": "Enregistrement…",
       "lower": {
-        "label": "Retirer « empêche de rouler »",
-        "submit": "Retirer la mention",
-        "dismiss": "Garder la mention"
+        "label": "Ce problème n'empêche pas de rouler",
+        "submit": "Enregistrer",
+        "dismiss": "Ne rien changer"
       }
     },
     "take-issue": {
@@ -4390,7 +4395,7 @@
       },
       "ISSUE_OPEN_WHILE_AVAILABLE": {
         "title": "Le problème {ref} est toujours ouvert",
-        "detail": "{description}. Le véhicule est remis en route ; résolvez ou classez le problème.",
+        "detail": "{description}. Le véhicule est remis en route : résolvez le problème, ou dites qu'il n'y a pas besoin de réparer.",
         "titleSentBack": "Réparation à reprendre : problème {ref}",
         "detailSentBack": "« {reason} »"
       },
@@ -4617,6 +4622,7 @@
       "notFound": "Indisponible",
       "notFoundHint": "Cet enregistrement n'existe pas, est hors de vos agences ou n'est pas consultable avec votre rôle.",
       "retry": "Réessayer",
+      "moreActions": "Autres actions",
       "backTo": "{kind, select, work_order {Retour à l'ordre de travail {ref}} issue {Retour au problème {ref}} entry {Retour à l'écriture} trip {Retour à l'activité} document {Retour au document} note {Retour à la note} other {Retour aux relevés}}",
       "workOrderTitle": "Ordre de travail {ref}",
       "workOrderEyebrow": "Ordre de travail {ref}",
@@ -5336,6 +5342,19 @@
       "trips": "Mes activités",
       "tripsFailed": "Impossible de charger vos activités. Réessayez.",
       "noTrips": "Aucune activité pour l’instant.",
+      "problems": "Mes problèmes signalés",
+      "noProblems": "Aucun problème signalé récemment.",
+      "problemsFailed": "Impossible de charger vos problèmes signalés. Réessayez.",
+      "problem": {
+        "reported": "Personne ne s'en occupe encore",
+        "authorization": "Réparation prévue, attend un accord",
+        "signOff": "Réparation terminée, en vérification",
+        "sentBack": "Pas encore bien réparé, à reprendre",
+        "stillOffRoad": "Réparé, pas encore remis en route",
+        "repairedBy": "Réparé par {name}, {ago}",
+        "repaired": "Réparé, {ago}",
+        "dismissed": "Pas réparé : {reason}"
+      },
       "missingReceipts": "Mes reçus manquants",
       "noMissingReceipts": "Tous vos reçus sont là.",
       "entries": "Mes écritures",
@@ -5572,6 +5591,7 @@
     },
     "repair": {
       "other": "{who} {count, plural, one {s'occupe} other {s'occupent}} ensuite de la réparation.",
+      "taken": "{who} s'occupe de la réparation.",
       "then": "Ensuite, {who} {count, plural, one {s'occupe} other {s'occupent}} de la réparation.",
       "you": "Vous pouvez faire la réparation.",
       "nobody": "Personne dans l'entreprise ne peut encore s'occuper de la réparation.",

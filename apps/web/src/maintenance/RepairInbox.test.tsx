@@ -15,7 +15,7 @@ import { RepairInbox } from "./RepairInbox.js";
 const submit = vi.hoisted(() => vi.fn());
 vi.mock("../commands/instance.js", () => ({ commandClient: { submit } }));
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, params, search, children, ...props }: { to: string; params?: Record<string, string>; search?: Record<string, string>; children?: ReactNode }) => (
+  Link: ({ to, params, search, resetScroll: _resetScroll, children, ...props }: { to: string; params?: Record<string, string>; search?: Record<string, string>; resetScroll?: boolean; children?: ReactNode }) => (
     <a
       href={`${Object.entries(params ?? {}).reduce((path, [key, value]) => path.replace(`$${key}`, value), to)}?${new URLSearchParams(search).toString()}`}
       {...props}
@@ -206,7 +206,46 @@ describe("the workshop's inbox (#885)", () => {
       UNDER_WAY: [item({ issue: issueRow(), workOrder: workOrderRow("APPROVED") })],
     });
     await section("Being repaired");
-    expect(screen.getByRole("link", { name: "Mirror" }).getAttribute("href")).toContain("panel=issue%3A00000000-0000-4000-8000-0000000000aa");
-    expect(screen.getByRole("link", { name: issueRow().description }).getAttribute("href")).toContain(`panel=work_order%3A${workOrderRow("APPROVED").id}`);
+    expect(screen.getByRole("link", { name: "Mirror" }).getAttribute("href")).toBe("/maintenance?panel=issue%3A00000000-0000-4000-8000-0000000000aa");
+    expect(screen.getByRole("link", { name: issueRow().description }).getAttribute("href")).toBe(`/maintenance?panel=work_order%3A${workOrderRow("APPROVED").id}`);
+  });
+
+  it("puts a technician's started work first, with the one filled button", async () => {
+    const mine = item({ issue: issueRow({ id: "00000000-0000-4000-8000-0000000000bb", takenBy: actor(ME_ID, "Sali Ahmadou") }) });
+    const theirs = item({ issue: issueRow({ id: "00000000-0000-4000-8000-0000000000cc", takenBy: herve }) });
+    const technician = open("TECHNICIAN", { NEW: [item({ issue: issueRow() })], TAKEN: [mine, theirs] });
+    const started = await section("Someone is on it");
+    const order = () => screen.getAllByRole("region").map((region) => region.getAttribute("data-section"));
+    expect(order()).toEqual(["TAKEN", "NEW"]);
+    const filled = (button: HTMLElement) => button.className.includes("bg-primary");
+    expect(filled(started.getByRole("button", { name: "Plan the repair" }))).toBe(true);
+    expect(filled((await section("New problems")).getByRole("button", { name: "I'm on it" }))).toBe(false);
+    technician.unmount();
+
+    // A colleague's work moves nothing up.
+    open("TECHNICIAN", { NEW: [item({ issue: issueRow() })], TAKEN: [theirs] });
+    await section("New problems");
+    expect(order()).toEqual(["NEW", "TAKEN"]);
+  });
+
+  it("names who asked and who should do it once nobody is on a repair", async () => {
+    const nobody = workOrderRow("APPROVED", {
+      createdBy: actor("b", "Boris"),
+      takenBy: herve,
+      issue: { ...workOrderRow("APPROVED").issue!, taken: false },
+    });
+    const underWay = { UNDER_WAY: [item({ issue: issueRow(), workOrder: nobody, next: next("REPAIR", "Paul") })] };
+    const reader = open("FINANCE", underWay);
+    const row = await section("Being repaired");
+    expect(row.getByText("Asked for by Boris")).toBeTruthy();
+    expect(row.getByText("To be done by Paul (Director)")).toBeTruthy();
+    expect(row.queryByText("Hervé Mbarga")).toBeNull();
+    reader.unmount();
+
+    open("ADMIN", underWay);
+    const own = await section("Being repaired");
+    expect(own.getByText("Asked for by Boris")).toBeTruthy();
+    expect(own.getByRole("button", { name: "Finish the repair" })).toBeTruthy();
+    expect(own.queryByText(/To be done by/)).toBeNull();
   });
 });

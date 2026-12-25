@@ -11,6 +11,7 @@ import type {
   FinanceOverviewResponse,
   FinancialEntryListItem,
   FleetUsageResponse,
+  IssueListItem,
   ModuleCode,
   MyDashboard,
   PlacedCard,
@@ -25,6 +26,7 @@ import { i18n } from "../i18n/index.js";
 import { applyPresetVocabulary } from "../i18n/preset-overlay.js";
 import { exportedFile } from "../test/exported-file.js";
 import { entryVehicleFields } from "../test-entry-fields.js";
+import { actor, issueRow, OTHER_ID } from "../vehicle/test/fixtures.js";
 
 const navigate = vi.fn();
 
@@ -77,6 +79,17 @@ const state = vi.hoisted(() => ({
   /** Undefined while it is read. */
   refused: [] as FinancialEntryListItem[] | undefined,
   asked: [] as Record<string, unknown>[],
+  /** Undefined while it is read. */
+  problems: [] as IssueListItem[] | undefined,
+  problemsAsked: [] as Record<string, unknown>[],
+}));
+
+vi.mock("../maintenance/useMaintenance.js", () => ({
+  useIssues: (params: Record<string, unknown>, options: { enabled: boolean }) => {
+    if (options.enabled) state.problemsAsked.push(params);
+    const data = !options.enabled || state.problems === undefined ? undefined : { pages: [{ items: state.problems, nextCursor: null }] };
+    return { data, isError: false, refetch: vi.fn() };
+  },
 }));
 
 vi.mock("../overview/useMoneyOverview.js", () => ({
@@ -285,6 +298,8 @@ beforeEach(async () => {
     missing: null,
     refused: [],
     asked: [],
+    problems: [],
+    problemsAsked: [],
   });
 });
 
@@ -831,6 +846,56 @@ describe("first page of the other roles", () => {
     state.entries = [entry(1, { status: "REJECTED" }), entry(2)];
     renderAs("DRIVER", <DashboardHome />);
     expect(slot("my-entries")).toBeNull();
+  });
+
+  describe("the problems a driver reported", () => {
+    const WITH_MAINTENANCE: ModuleCode[] = [...ALL, "MAINTENANCE"];
+    const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+    const reported = (index: number, overrides: Partial<IssueListItem> = {}) =>
+      issueRow({ id: `22222222-2222-4222-8222-22222222222${index}`, description: `Problem ${index}`, offRoad: null, ...overrides });
+
+    it("say what became of each, in the driver's words, before the trips", () => {
+      const closed = { status: "RESOLVED" as const, resolvedAt: daysAgo(1), takenBy: actor(OTHER_ID, "Hervé") };
+      state.missing = [];
+      state.problems = [
+        reported(1),
+        reported(2, { takenBy: actor(OTHER_ID, "Hervé") }),
+        reported(3, closed),
+        reported(4, { status: "DISMISSED", dismissedAt: daysAgo(2), dismissReason: "Dust on the sensor" }),
+      ];
+      renderAs("DRIVER", <DashboardHome />, WITH_MAINTENANCE);
+      expect(blocks().slice(0, 3)).toEqual(["action-list", "my-problems", "my-trips"]);
+      expect(state.problemsAsked.at(-1)).toEqual({ reportedBy: "ME" });
+      const rows = within(card("my-problems")).getAllByRole("listitem").map(text);
+      expect(rows[0]).toContain("Problem 1");
+      expect(rows[0]).toContain("Nobody is on it yet");
+      expect(rows[1]).toContain("Hervé is on it");
+      expect(rows[2]).toMatch(/Repaired by Hervé, .+/);
+      expect(rows[3]).toContain("Not repaired: Dust on the sensor");
+    });
+
+    it("never says a truck is ready while it is still off the road", () => {
+      state.problems = [reported(1, { status: "RESOLVED", resolvedAt: daysAgo(1), offRoad: { since: daysAgo(3), until: null } })];
+      renderAs("DRIVER", <DashboardHome />, WITH_MAINTENANCE);
+      expect(text(card("my-problems"))).toContain("Repaired, not back on the road yet");
+    });
+
+    it("are few and recent, and leave no card when there is none", () => {
+      state.problems = [1, 2, 3, 4, 5].map((index) => reported(index));
+      renderAs("DRIVER", <DashboardHome />, WITH_MAINTENANCE);
+      expect(within(card("my-problems")).getAllByRole("listitem")).toHaveLength(4);
+      cleanup();
+      localStorage.clear();
+
+      state.problems = [reported(1, { status: "RESOLVED", resolvedAt: daysAgo(15) })];
+      renderAs("DRIVER", <DashboardHome />, WITH_MAINTENANCE);
+      expect(slot("my-problems")).toBeNull();
+      cleanup();
+
+      state.problems = [reported(1)];
+      renderAs("CASHIER", <DashboardHome />, WITH_MAINTENANCE);
+      expect(slot("my-problems")).toBeNull();
+    });
   });
 
   it("puts a driver's trips before their entries, only where trips are on", () => {

@@ -669,6 +669,8 @@ const listSearchText = z.union([z.string(), z.number().transform(String)]).optio
 const maintenanceRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/maintenance",
+  // The problem or repair open over the tab, so Back closes it and the tab stays where it was.
+  validateSearch: z.object({ panel: z.string().regex(PANEL_PATTERN).optional().catch(undefined) }),
   beforeLoad: sendOldMaintenanceListLinks,
   loader: (args) => startReads(args, () => LOADERS.maintenance().then((load) => load.maintenance(args))),
   pendingComponent: ModuleListSkeleton,
@@ -691,7 +693,7 @@ const maintenanceProblemsRoute = createRoute({
     safety: z.enum(["critical"]).optional().catch(undefined),
     search: listSearchText,
   }),
-  loaderDeps: ({ search }) => search,
+  loaderDeps: ({ search: { status, only, taker, safety, search } }) => ({ status, only, taker, safety, search }),
   loader: (args) => startReads(args, () => LOADERS.maintenance().then((load) => load.maintenanceProblems(args))),
 });
 
@@ -704,7 +706,7 @@ const maintenanceWorkOrdersRoute = createRoute({
     only: z.enum(["open", "to-approve"]).optional().catch(undefined),
     search: listSearchText,
   }),
-  loaderDeps: ({ search }) => search,
+  loaderDeps: ({ search: { status, only, search } }) => ({ status, only, search }),
   loader: (args) => startReads(args, () => LOADERS.maintenance().then((load) => load.maintenanceWorkOrders(args))),
 });
 

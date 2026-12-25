@@ -7,8 +7,10 @@ import {
   ASSET_ID,
   ENTRY_ID,
   ISSUE_ID,
+  ME_ID,
   WORK_ORDER_ID,
   WORK_ORDER_NUMBER,
+  actor,
   asset,
   documentRow,
   entryDetail,
@@ -761,7 +763,7 @@ describe("Maintenance and Trips", () => {
   it("lists work in progress and unplanned problems, with the role's step marked", async () => {
     await openVehicle(`/assets/${ASSET_ID}/maintenance`, {
       role: "TECHNICIAN",
-      workOrders: [workOrderRow("APPROVED")],
+      workOrders: [workOrderRow("APPROVED", { takenBy: actor(ME_ID, "Sali") })],
       issues: [
         issueRow({ workOrders: [{ id: workOrderRow("APPROVED").id, number: WORK_ORDER_NUMBER, status: "APPROVED", sentBack: false }] }),
         issueRow({ id: "00000000-0000-4000-8000-00000000c009", description: "Rear mudguard cracked", safetyCritical: false, category: "BODYWORK" }),
@@ -780,10 +782,21 @@ describe("Maintenance and Trips", () => {
     expect(within(screen.getByText("Rear mudguard cracked").closest("li")!).getByText("PRB-0003")).toBeTruthy();
   });
 
-  it("names the technician on a repair in progress to a manager who could also finish it", async () => {
+  it("names whoever is on a repair, as Maintenance does, not the first of the role", async () => {
     await openVehicle(`/assets/${ASSET_ID}/maintenance`, {
       role: "ADMIN",
       workOrders: [workOrderRow("APPROVED")],
+      nextSteps: [{ kind: "REPAIR", people: [{ name: "Paul E.", role: "TECHNICIAN", isYou: false }], others: 0 }],
+    });
+    const row = (await screen.findByText("Brake repair: replace pads and air valve")).closest("li")!;
+    expect(await within(row).findByText("Hervé is on the repair.")).toBeTruthy();
+    expect(within(row).queryByText(/Paul E\./)).toBeNull();
+  });
+
+  it("names who should repair to a manager who could also finish it, while nobody is on it", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/maintenance`, {
+      role: "ADMIN",
+      workOrders: [workOrderRow("APPROVED", { issue: { ...workOrderRow("APPROVED").issue!, taken: false } })],
       nextSteps: [{ kind: "REPAIR", people: [{ name: "Hervé K.", role: "TECHNICIAN", isYou: false }], others: 0 }],
     });
     const row = (await screen.findByText("Brake repair: replace pads and air valve")).closest("li")!;
