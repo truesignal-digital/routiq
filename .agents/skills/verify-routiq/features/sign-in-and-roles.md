@@ -8,6 +8,7 @@ A user signs in with a workspace, a username and a numeric PIN, lands on Home (o
 - `signin-redirect` returns to the requested page after `/login?redirect=<path>`.
 - `scan-vehicle` opens the vehicle a printed code names (`/assets/<id>?company=<slug>`) after sign-in: on a new phone, through choosing a PIN, and for the next person; another company's member is told so.
 - `print-codes` prints the QR code from a vehicle's Details tab and the A4 sheet from the vehicle list's menu, saves both as PDFs in the evidence folder, and opens a printed address (`flow:print-codes`, #768).
+- `open-by-number` types a vehicle's code, then its plate without spaces, in the field on the Trucks page, and each opens that vehicle; half a code opens nothing (`flow:open-by-number`, #768).
 - `signin-wrong-pin` shows the stable error for a wrong PIN and clears the PIN.
 - `signout` signs out from the name menu in the sidebar footer (the only Sign out, #316) and returns to `/login`.
 - `switch-role` signs in as a different seeded account in the same browser.

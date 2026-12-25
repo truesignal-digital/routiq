@@ -106,16 +106,17 @@ describe("a scanned vehicle opens after sign-in (#768)", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
   });
 
-  it("says so when the code is another company's", async () => {
+  // The router reads an all-digit company code as a number.
+  it.each(["autre-societe", "2024"])("says so when the code is another company's (%s)", async (other) => {
     remembered(undefined);
-    await openVehicle(`/assets/${ASSET_ID}?company=autre-societe`, {
+    await openVehicle(`/assets/${ASSET_ID}?company=${other}`, {
       role: "ADMIN",
       signedOut: true,
       members: { amina: "ADMIN" },
       assetStatus: 404,
     });
     await signIn("amina", COMPANY);
-    expect(await screen.findByText(/This link is for another company/)).toBeTruthy();
+    expect(await screen.findByText(new RegExp(`This link is for another company.*company code ${other}\\.`))).toBeTruthy();
   });
 
   it("keeps the ordinary not-found message for a vehicle of this company", async () => {

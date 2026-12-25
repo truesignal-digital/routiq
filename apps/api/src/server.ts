@@ -66,6 +66,7 @@ import { registerActivityReadRoutes } from "./reads/activities.js";
 import { registerPlanningReadRoutes } from "./reads/planning.js";
 import { registerAssetReadRoutes } from "./reads/assets.js";
 import { registerAssetCodeReadRoutes } from "./reads/asset-codes.js";
+import { registerAssetLookupReadRoutes } from "./reads/asset-lookup.js";
 import { registerDashboardReadRoutes } from "./reads/dashboard.js";
 import { registerNavCountsReadRoutes } from "./reads/nav-counts.js";
 import { registerFleetAttentionReadRoutes } from "./reads/fleet-attention.js";
@@ -175,6 +176,7 @@ export function buildServer({
   registerCommandRoutes(app, db, requireAuth);
   registerAssetReadRoutes(app, db, requireAuth);
   registerAssetCodeReadRoutes(app, db, requireAuth, publicOrigin);
+  registerAssetLookupReadRoutes(app, db, requireAuth);
   registerFinanceReadRoutes(app, db, requireAuth);
   registerSupplierReadRoutes(app, db, requireAuth);
   registerFinanceSummaryReadRoutes(app, db, requireAuth);

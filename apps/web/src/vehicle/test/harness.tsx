@@ -10,6 +10,7 @@ import type {
   AssetDetail,
   AssetDocumentRead,
   AssetFinanceResponse,
+  AssetLookup,
   FinancialEntryDetail,
   FinancialEntryListItem,
   IssueDetail,
@@ -74,6 +75,8 @@ export interface VehicleScenario {
   candidatesHeld?: Promise<unknown>;
   /** `/v1/assets/codes`; null is a server without a public address. */
   codes?: AssetCode[] | null;
+  /** What `/v1/assets/lookup` answers for a typed number; a number is an HTTP status. */
+  lookup?: (number: string | null) => AssetLookup["vehicles"] | number;
   finance?: (periodCode: string | null) => AssetFinanceResponse;
   history?: VehicleHistoryItem[];
   historyNextCursor?: string | null;
@@ -206,6 +209,10 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
     }
     if (p === "/v1/assets/codes") {
       return json({ codes: scenario.codes === undefined ? [printedCode(vehicle)] : scenario.codes });
+    }
+    if (p === "/v1/assets/lookup") {
+      const found = scenario.lookup?.(url.searchParams.get("number")) ?? [];
+      return typeof found === "number" ? json({}, found) : json({ vehicles: found });
     }
     if (p === `/v1/assets/${ASSET_ID}/attention`) {
       await scenario.attentionHeld;

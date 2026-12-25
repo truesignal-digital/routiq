@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REGISTRATION_NUMBER_MAX_LENGTH } from "../commands/asset-identity.js";
 import { activityCompleteness, activityStatus } from "./activities.js";
 import { historyActor } from "./history.js";
 import { listResponse } from "./list.js";
@@ -151,6 +152,26 @@ export const assetCodes = /* @__PURE__ */ (() => z.object({
 export type AssetCodesQuery = z.infer<typeof assetCodesQuery>;
 export type AssetCodes = z.infer<typeof assetCodes>;
 export type AssetCode = NonNullable<AssetCodes["codes"]>[number];
+
+/** `/v1/assets/lookup`: what someone typed off a vehicle, its number or its plate. */
+export const assetLookupQuery = /* @__PURE__ */ (() => z.object({
+  number: z.string().trim().min(1).max(REGISTRATION_NUMBER_MAX_LENGTH),
+}))();
+
+/**
+ * The vehicles that number names exactly, never the ones that contain it. More
+ * than one is possible: older plates were never checked for doubles.
+ */
+export const assetLookup = /* @__PURE__ */ (() => z.object({
+  vehicles: z.array(
+    z.object({
+      id: z.uuid(),
+      assetCode: z.string(),
+      registrationNumber: z.string().nullable(),
+    }),
+  ),
+}))();
+export type AssetLookup = z.infer<typeof assetLookup>;
 
 /** One expense category's signed total for the asset. */
 export const assetExpenseCategoryTotal = z.object({

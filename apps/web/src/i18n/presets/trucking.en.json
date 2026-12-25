@@ -100,6 +100,11 @@
         "asset": "Truck"
       }
     },
+    "lookup": {
+      "label": "Open a truck by its code or plate",
+      "several": "Several trucks have “{number}”. Which one do you want to open?",
+      "notFound": "No truck “{number}” in your branches. Type the whole code or plate."
+    },
     "codes": {
       "title": "Truck QR codes",
       "hint": "{count, plural, one {# code} other {# codes}} on {pages, plural, one {# A4 sheet} other {# A4 sheets}}. Cut them out, stick each code in its truck, then cover it with clear tape.",

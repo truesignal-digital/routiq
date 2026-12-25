@@ -100,6 +100,11 @@
         "asset": "Camion"
       }
     },
+    "lookup": {
+      "label": "Ouvrir un camion par son code ou sa plaque",
+      "several": "Plusieurs camions portent « {number} ». Lequel voulez-vous ouvrir ?",
+      "notFound": "Aucun camion « {number} » dans vos agences. Tapez le code ou la plaque en entier."
+    },
     "codes": {
       "title": "Codes QR des camions",
       "hint": "{count, plural, one {# code} other {# codes}} sur {pages, plural, one {# feuille A4} other {# feuilles A4}}. Découpez, collez chaque code dans son camion, puis couvrez-le de ruban adhésif transparent.",

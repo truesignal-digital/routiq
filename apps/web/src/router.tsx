@@ -198,7 +198,7 @@ interface ReadArgs {
 }
 
 /** Where to go once signed in with one's own PIN; `appPage` decides what is accepted. */
-const afterSignInSearch = z.object({ redirect: z.string().optional() });
+const afterSignInSearch = z.object({ redirect: z.string().optional().catch(undefined) });
 
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -390,8 +390,8 @@ const assetDetailRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/assets/$assetId",
   validateSearch: z.object({
-    /** The company a printed code names (#768). */
-    company: workspaceSlug.optional().catch(undefined),
+    /** The company a printed code names (#768). The router reads an all-digit one as a number. */
+    company: z.union([workspaceSlug, z.number()]).optional().catch(undefined),
     panel: z.string().regex(PANEL_PATTERN).optional().catch(undefined),
     period: z
       .string()

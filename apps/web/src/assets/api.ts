@@ -5,6 +5,7 @@ import {
   type AssetCodes,
   type AssetListItem,
   type AssetListResponse,
+  type AssetLookup,
   type AssetOverview,
   type AssetSummary,
 } from "@routiq/contracts";
@@ -142,6 +143,24 @@ export async function fetchAssetCodes(
   return body;
 }
 
+export async function fetchAssetLookup(
+  token: string,
+  number: string,
+  signal?: AbortSignal,
+  fetchImpl: typeof fetch = fetch,
+): Promise<AssetLookup> {
+  const body = await readJson(
+    `/v1/assets/lookup?${new URLSearchParams({ number })}`,
+    token,
+    "ASSET_LOOKUP",
+    signal,
+    fetchImpl,
+  );
+
+  if (!isAssetLookup(body)) throw new Error("ASSET_LOOKUP_INVALID_RESPONSE");
+  return body;
+}
+
 /**
  * Structural checks over the contract's own types: enough to catch a superseded
  * envelope or a dropped field, without re-policing formats the server owns.
@@ -185,12 +204,19 @@ function isAssetCodes(value: unknown): value is AssetCodes {
 }
 
 function isAssetCode(value: unknown): boolean {
+  return isNamedVehicle(value) && isRecord(value) && typeof value["address"] === "string";
+}
+
+function isAssetLookup(value: unknown): value is AssetLookup {
+  return isRecord(value) && Array.isArray(value["vehicles"]) && value["vehicles"].every(isNamedVehicle);
+}
+
+function isNamedVehicle(value: unknown): boolean {
   return (
     isRecord(value) &&
     typeof value["id"] === "string" &&
     typeof value["assetCode"] === "string" &&
-    nullableString(value["registrationNumber"]) &&
-    typeof value["address"] === "string"
+    nullableString(value["registrationNumber"])
   );
 }
 

@@ -63,9 +63,9 @@ export function VehicleWorkspaceScreen() {
           <EmptyState
             icon={<Truck className="size-7" aria-hidden />}
             message={
-              company === undefined || company === signedInTo
+              company === undefined || String(company) === signedInTo
                 ? t("vehicle.page.notFound")
-                : t("vehicle.page.otherCompany", { company })
+                : t("vehicle.page.otherCompany", { company: String(company) })
             }
           />
         ) : (

@@ -5,6 +5,8 @@ import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { ModulePage, type ModulePageTab } from "@/components/module-page.js";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { OpenByNumber } from "./OpenByNumber.js";
 import { canManageAssets } from "./permissions.js";
 import { activeTrucksTab, TRUCKS_TAB_PATH, visibleTrucksTabs, type TrucksTab } from "./trucksTabs.js";
 
@@ -21,6 +23,8 @@ export function TrucksFrame() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const canManage = canManageAssets(me?.role, me?.enabledModules);
 
+  const active = activeTrucksTab(pathname);
+
   const tabs: ModulePageTab<TrucksTab>[] = visibleTrucksTabs(me?.role, me?.enabledModules).map((tab) => ({
     key: tab,
     label: t(`assets.page.tabs.${tab}`),
@@ -32,7 +36,7 @@ export function TrucksFrame() {
       title={t("assets.title")}
       tabsLabel={t("assets.page.tabs.label")}
       tabs={tabs}
-      active={activeTrucksTab(pathname)}
+      active={active}
       action={
         canManage ? (
           <Link to="/assets/new" className={buttonVariants()}>
@@ -42,6 +46,8 @@ export function TrucksFrame() {
         ) : undefined
       }
     >
+      {/* On a computer the list has its own search box in view; on a phone that one is folded into the filters. */}
+      {active !== "documents" && <OpenByNumber className={cn("mb-5", active === "list" && "md:hidden")} />}
       <Outlet />
     </ModulePage>
   );
