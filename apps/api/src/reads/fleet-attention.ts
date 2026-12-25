@@ -7,6 +7,7 @@ import {
   TODO_CODES,
   TODO_DECISION_CODES,
   TODO_READER_ROLES,
+  TODO_INBOX_CODES,
   TODO_REPAIR_CODES,
   TODO_SAFETY_CODES,
   TODO_WORK_CODES,
@@ -502,10 +503,15 @@ async function loadTodo(
   { oneRowPerVehicle, about }: TodoQuery,
 ) {
   const asks = (code: TodoCode) =>
-    todoWaitsOn(code, auth.role) && (about === undefined || (TODO_REPAIR_CODES as readonly TodoCode[]).includes(code));
+    todoWaitsOn(code, auth.role) &&
+    (about === undefined ||
+      (about === "repairs"
+        ? (TODO_REPAIR_CODES as readonly TodoCode[]).includes(code)
+        : !(TODO_INBOX_CODES as readonly TodoCode[]).includes(code)));
   const today = await loadToday(tx, auth);
   const rows: TodoRow[] = [];
-  if (modules.has("MAINTENANCE")) rows.push(...(await maintenanceRows(tx, auth, today)));
+  // Vehicles off the road and unplanned problems: the inbox holds every one of them.
+  if (modules.has("MAINTENANCE") && about !== "besides-inbox") rows.push(...(await maintenanceRows(tx, auth, today)));
   if (modules.has("DOCUMENTS") && asks("DOCUMENT_EXPIRED")) {
     rows.push(...(await documentRows(tx, auth, today)));
   }

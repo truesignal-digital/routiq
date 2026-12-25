@@ -198,6 +198,8 @@ export const availabilityWorkOrder = z.object({
   createdBy: historyActor,
   /** Who declared the work complete (COMPLETION_SUBMITTED or COMPLETED); null before that. */
   completedBy: historyActor.nullable(),
+  /** COMPLETED, and somebody found since that it repaired nothing: it no longer allows a release. */
+  sentBack: z.boolean(),
 });
 
 /**
@@ -227,6 +229,9 @@ export const assetAvailability = z.discriminatedUnion("state", [
       rowVersion: z.number().int().positive(),
       reportedAt: z.iso.datetime(),
       reportedBy: historyActor,
+      /** Who is on it (take-issue); null while nobody is. */
+      takenBy: historyActor.nullable(),
+      takenAt: z.iso.datetime().nullable(),
       /** Who resolved or dismissed the signalement; null while it is OPEN. */
       closedBy: historyActor.nullable(),
     }),
@@ -256,6 +261,8 @@ export const assetLastReading = z.object({
 
 export const assetDetail = assetListItem.omit({ grounded: true, mine: true }).extend({
   branchId: z.uuid(),
+  /** The reader is its assigned driver, or on the road with it now: they may say a repair is not fixed. */
+  drivenByYou: z.literal(true).optional(),
   assetClassCode: z.string(),
   templateCode: z.enum(["TRUCKING", "PASSENGER_TRANSPORT"]),
   templateVersion: z.number().int().positive(),

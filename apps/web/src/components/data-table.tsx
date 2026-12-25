@@ -336,7 +336,7 @@ interface DataTableBaseProps<TData> {
   /** Kept in one "…" menu at the end of the toolbar, together with the columns. */
   listActions?: DataTableListAction[];
   /**
-   * Puts "Export to Excel" in the "…" menu. Every list decides: `"own-file"`
+   * Puts "Export to Excel" in the "…" menu. Every list decides (guard H21): `"own-file"`
    * when a list action builds a richer workbook (Money), `"not-a-list"` for a
    * table that holds no records to keep, such as a preview.
    */

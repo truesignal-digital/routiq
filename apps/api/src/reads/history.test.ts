@@ -482,9 +482,10 @@ describe("GET /v1/history/:entityType/:entityId", () => {
       const body = await timeline("operational_issue", issueId);
       expect(body.items.map((item) => item.eventType)).toEqual([
         "operational_issue.resolved",
+        "operational_issue.taken",
         "operational_issue.reported",
       ]);
-      expect(body.items[1]?.changedFields).toContain("safetyCritical");
+      expect(body.items[2]?.changedFields).toContain("safetyCritical");
       expect(body.items[0]?.command.name).toBe("complete-work-order");
     });
 

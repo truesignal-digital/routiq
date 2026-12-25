@@ -73,6 +73,7 @@ import {
   type CostLineDraft,
 } from "./close-cost.js";
 import { CreateWorkOrderForm } from "./CreateWorkOrderForm.js";
+import { NotRepairedForm } from "./NotRepairedForm.js";
 import { OpenOrdersNote } from "./OpenOrdersNote.js";
 import { ReportIssueForm } from "./ReportProblemForm.js";
 import { maintenanceQueryKey, useWorkOrder } from "./useMaintenance.js";
@@ -105,11 +106,10 @@ export interface WorkOrderRef {
 /** What a decision on a signalement needs: the row, its version, what it says. */
 export type IssueRef = Pick<IssueListItem, "id" | "rowVersion" | "description">;
 
-export type WorkOrderDecision =
-  | "approve"
-  | "reject"
-  | "approve-completion"
-  | "reject-completion";
+export type WorkOrderDecision = "approve" | "reject" | "approve-completion" | "reject-completion";
+
+/** Refusing a finished repair asks for more than a sentence: `NotRepairedForm`. */
+type PlainWorkOrderDecision = Exclude<WorkOrderDecision, "reject-completion">;
 
 export type IssueDecision = "resolve" | "dismiss";
 
@@ -120,8 +120,9 @@ export type MaintenanceDialog =
   | { kind: "create-work-order"; issue?: IssueListItem }
   | { kind: "decide-work-order"; decision: WorkOrderDecision; workOrder: WorkOrderRef }
   | { kind: "complete"; workOrder: WorkOrderRef }
+  | { kind: "not-repaired"; workOrder: WorkOrderRef }
   | { kind: "cancel"; workOrder: WorkOrderRef }
-  | { kind: "release"; workOrder: WorkOrderRef }
+  | { kind: "release"; subject: ReleaseSubject }
   | { kind: "decide-issue"; decision: IssueDecision; issue: IssueListItem }
   | { kind: "issue-severity"; raise: boolean; issue: IssueListItem };
 
@@ -781,7 +782,7 @@ function DecisionForm({
  * audit trail keeps authorizing the spend apart from accepting what it cost,
  * and each refusal apart from its approval.
  */
-const WORK_ORDER_DECISIONS: Record<WorkOrderDecision, DecisionSpec> = {
+const WORK_ORDER_DECISIONS: Record<PlainWorkOrderDecision, DecisionSpec> = {
   approve: {
     command: "approve-work-order",
     text: "note",
@@ -799,12 +800,6 @@ const WORK_ORDER_DECISIONS: Record<WorkOrderDecision, DecisionSpec> = {
     text: "note",
     successKey: "completionApproved",
     hint: "maintenance.actions.approveCompletionHint",
-  },
-  "reject-completion": {
-    command: "reject-work-order-completion",
-    text: "reason",
-    successKey: "completionRejected",
-    hint: "maintenance.actions.rejectCompletionHint",
   },
 };
 
@@ -824,10 +819,21 @@ const ISSUE_DECISIONS: Record<IssueDecision, DecisionSpec> = {
 };
 
 export function WorkOrderDecisionForm({
+  decision,
+  ...props
+}: MaintenanceFormHost & { workOrder: WorkOrderRef; decision: WorkOrderDecision }) {
+  return decision === "reject-completion" ? (
+    <NotRepairedForm refusal {...props} />
+  ) : (
+    <PlainWorkOrderDecisionForm decision={decision} {...props} />
+  );
+}
+
+function PlainWorkOrderDecisionForm({
   workOrder,
   decision,
   ...host
-}: MaintenanceFormHost & { workOrder: WorkOrderRef; decision: WorkOrderDecision }) {
+}: MaintenanceFormHost & { workOrder: WorkOrderRef; decision: PlainWorkOrderDecision }) {
   const { t, i18n } = useTranslation();
   const vehicle = useWorkshopVehicle(workOrder.assetId, host.client ?? commandClient);
   const order = useWorkOrder(workOrder.id).data;
@@ -842,7 +848,7 @@ export function WorkOrderDecisionForm({
           repair: order.description,
           cost: formatMoney(cost, { currency: order.currency, locale: i18n.language }),
         });
-  const next: Record<WorkOrderDecision, NextStepAsk | undefined> = {
+  const next: Record<PlainWorkOrderDecision, NextStepAsk | undefined> = {
     approve: { after: "approve-work-order", assetId: workOrder.assetId },
     reject: undefined,
     "approve-completion": {
@@ -851,8 +857,6 @@ export function WorkOrderDecisionForm({
       vehicleStops: vehicle.offRoad,
       makerId: repairedBy,
     },
-    // Sent back: it is repaired again, as after an approval.
-    "reject-completion": { after: "approve-work-order", assetId: workOrder.assetId },
   };
   return (
     <DecisionForm
@@ -1100,6 +1104,10 @@ export function WorkOrderDecisionDialog(
   return <WorkOrderDecisionForm surface="dialog" {...props} />;
 }
 
+export function NotRepairedDialog(props: DialogHost & { workOrder: WorkOrderRef }) {
+  return <NotRepairedForm surface="dialog" refusal={false} {...props} />;
+}
+
 export function IssueDecisionDialog(
   props: DialogHost & { issue: IssueListItem; decision: IssueDecision },
 ) {
@@ -1112,11 +1120,6 @@ export function IssueSeverityDialog(
   return <IssueSeverityForm surface="dialog" {...props} />;
 }
 
-export function ReleaseAssetDialog({
-  workOrder,
-  ...props
-}: DialogHost & { workOrder: WorkOrderRef }) {
-  return (
-    <ReleaseForm surface="dialog" subject={{ kind: "work-order", workOrder }} {...props} />
-  );
+export function ReleaseAssetDialog(props: DialogHost & { subject: ReleaseSubject }) {
+  return <ReleaseForm surface="dialog" {...props} />;
 }

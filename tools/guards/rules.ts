@@ -157,15 +157,6 @@ function typingInASidePanel(file: SourceFile): Violation[] {
   return [...new Set([...typed, ...inRecordSheet])].map((index) => lineAt(file, index));
 }
 
-/**
- * Lists that do not say yet whether they export (#884). Take a file out when
- * its tables say it; when the list is empty, delete it and make `exportAs`
- * required in DataTableProps, so the compiler asks from then on.
- */
-const EXPORT_UNDECIDED: readonly string[] = [
-  "apps/web/src/screens/MaintenanceScreen.tsx",
-];
-
 const TABLE_OWNERS: readonly string[] = [
   "apps/web/src/components/data-table.tsx",
   "apps/web/src/components/ui/table.tsx",
@@ -187,11 +178,9 @@ function endOfTag(code: string, start: number): number {
 function listsOffTheDataTable(file: SourceFile): Violation[] {
   const code = withoutComments(file.content);
   const byHand = [...code.matchAll(/<table\b|from\s+["'][^"']*components\/ui\/table(?:\.js)?["']/g)].map((match) => match.index);
-  const undecided = EXPORT_UNDECIDED.includes(file.path)
-    ? []
-    : [...code.matchAll(/<DataTable\b/g)]
-        .map((match) => match.index)
-        .filter((start) => !/\sexportAs=/.test(code.slice(start, endOfTag(code, start))));
+  const undecided = [...code.matchAll(/<DataTable\b/g)]
+    .map((match) => match.index)
+    .filter((start) => !/\sexportAs=/.test(code.slice(start, endOfTag(code, start))));
   return [...byHand, ...undecided].map((index) => lineAt(file, index));
 }
 

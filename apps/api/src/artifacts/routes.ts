@@ -510,14 +510,14 @@ export function registerArtifactRoutes(
           )
           .limit(1);
         if (!document) throw notFound();
-        return linkedArtifact(tx, auth.workspaceId, document.createdByCommandId, artifactId);
+        return linkedArtifact(tx, auth.workspaceId, [document.createdByCommandId], artifactId);
       }),
   );
 
   /**
    * A photo taken with a signalement, for a caller who may read the issue: the
    * MAINTENANCE module, the issue's vehicle in the caller's branches, the file
-   * linked by the report-issue call that recorded it.
+   * linked by the call that reported it or by one that sent its repair back.
    */
   defineRead(
     app,
@@ -550,7 +550,23 @@ export function registerArtifactRoutes(
           .limit(1);
         if (!issue) throw notFound();
         await requireScopedAsset(tx, auth, issue.assetId);
-        return linkedArtifact(tx, auth.workspaceId, issue.createdByCommandId, artifactId);
+        const sendBacks = await tx
+          .select({ commandId: auditEvents.commandId })
+          .from(auditEvents)
+          .where(
+            and(
+              eq(auditEvents.workspaceId, auth.workspaceId),
+              eq(auditEvents.entityType, "operational_issue"),
+              eq(auditEvents.entityId, issueId),
+              eq(auditEvents.eventType, "operational_issue.sent_back"),
+            ),
+          );
+        return linkedArtifact(
+          tx,
+          auth.workspaceId,
+          [issue.createdByCommandId, ...sendBacks.map((event) => event.commandId)],
+          artifactId,
+        );
       }),
   );
 
@@ -573,7 +589,7 @@ export function registerArtifactRoutes(
         const params = z.object({ movementId: z.uuid(), artifactId: z.uuid() }).safeParse(req.params);
         if (!params.success) throw invalidRequest();
         const commandId = await scopedMovementCommand(tx, auth, params.data.movementId);
-        return linkedArtifact(tx, auth.workspaceId, commandId, params.data.artifactId);
+        return linkedArtifact(tx, auth.workspaceId, [commandId], params.data.artifactId);
       }),
   );
 
@@ -616,7 +632,7 @@ export function registerArtifactRoutes(
           { event_id: eventId, command_id: event.commandId, entity_type: entityType },
         ]);
         if (!files.get(eventId)?.some((file) => file.artifactId === artifactId)) throw notFound();
-        return linkedArtifact(tx, auth.workspaceId, event.commandId, artifactId);
+        return linkedArtifact(tx, auth.workspaceId, [event.commandId], artifactId);
       }),
   );
 

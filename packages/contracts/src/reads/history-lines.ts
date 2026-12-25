@@ -129,6 +129,8 @@ export const vehicleHistoryResponse = listResponse(vehicleHistoryItem);
 /** Where a story stands now. Null where the record has no such state (a reading, a document). */
 export const HISTORY_STORY_STATES = [
   "REPORTED",
+  "SENT_BACK",
+  "TAKEN",
   "WAITS_APPROVAL",
   "BEING_REPAIRED",
   "REPAIRED",

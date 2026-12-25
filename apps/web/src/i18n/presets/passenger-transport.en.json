@@ -60,8 +60,8 @@
       },
       "board": {
         "basis": {
-          "all": "Status from trips, work orders and problems.",
-          "noMaintenance": "Status from trips. Work orders and days off the road are not counted: Maintenance is off."
+          "all": "Status from trips, repairs and problems.",
+          "noMaintenance": "Status from trips only: Maintenance is off."
         }
       },
       "profit": {
@@ -166,7 +166,7 @@
       "asset": "Vehicle"
     },
     "actions": {
-      "releaseHint": "The vehicle becomes available again. Whoever did the repair or closed the problem cannot put it back on the road."
+      "releaseHint": "The vehicle becomes available again."
     },
     "detail": {
       "unavailableTitle": "Vehicle off the road"
@@ -177,8 +177,7 @@
       }
     },
     "report": {
-      "canDrive": "Can the vehicle drive safely?",
-      "canDriveHint": "If you answer No, the vehicle goes off the road at once, until the Director or an Administrator puts it back."
+      "canDrive": "Can the vehicle be driven?"
     }
   },
   "history": {
@@ -243,9 +242,6 @@
       "backTo": "{kind, select, work_order {Back to work order {ref}} issue {Back to problem {ref}} entry {Back to the entry} trip {Back to the trip} document {Back to the document} note {Back to the note} other {Back to the readings}}",
       "tripTitle": "Trip",
       "tripEyebrow": "Trip {number} · {type}"
-    },
-    "actions": {
-      "change-custodian": {}
     },
     "attention": {
       "VEHICLE_DOUBLE_BOOKED": {

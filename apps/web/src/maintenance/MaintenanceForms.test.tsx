@@ -39,6 +39,12 @@ const openIssue: IssueListItem = {
   safetyCritical: true,
   category: "Brakes",
   reportedAt: "2026-09-24T07:00:00.000Z",
+  reportedBy: { principalId: null, displayName: null, scope: "WORKSPACE" },
+  takenBy: null,
+  takenAt: null,
+  offRoad: { since: "2026-09-24T07:00:00.000Z", until: null },
+  sentBack: null,
+  closedBy: null,
   status: "OPEN",
   resolvedAt: null,
   resolutionNote: null,
@@ -156,12 +162,12 @@ describe("maintenance forms pinned to one vehicle", () => {
     await userEvent.click(screen.getByRole("button", { name: /More details/ }));
     await userEvent.click(screen.getByRole("radio", { name: "Brakes squeal on the descent" }));
     // The approval limit is read against the cost: without one nothing is sent.
-    await userEvent.click(screen.getByRole("button", { name: "Create the work order" }));
+    await userEvent.click(screen.getByRole("button", { name: "Plan the repair" }));
     expect(await screen.findByText("This field is required.")).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByLabelText("Expected cost"));
     expect(client.seen).toHaveLength(0);
     await userEvent.type(screen.getByLabelText("Expected cost"), "85000");
-    await userEvent.click(screen.getByRole("button", { name: "Create the work order" }));
+    await userEvent.click(screen.getByRole("button", { name: "Plan the repair" }));
 
     await waitFor(() => expect(client.seen).toHaveLength(1));
     expect(client.seen[0]!.payload).toMatchObject({
@@ -213,7 +219,7 @@ describe("ReleaseForm on the override path", () => {
     expect(screen.getByText("Brakes squeal on the descent")).toBeTruthy();
 
     await userEvent.type(
-      screen.getByLabelText("Why no work order was needed"),
+      screen.getByLabelText("Why it goes back without a repair"),
       "Pads checked on the spot, within tolerance",
     );
     await userEvent.click(submit);
@@ -249,7 +255,7 @@ describe("ReleaseForm on the override path", () => {
     expect(screen.getAllByText(/expired on/).map((note) => note.textContent)).toEqual([
       "Insurance expired on 1 September 2026. Renew it before the vehicle leaves.",
     ]);
-    await userEvent.type(screen.getByLabelText("Why no work order was needed"), "Pads checked on the spot");
+    await userEvent.type(screen.getByLabelText("Why it goes back without a repair"), "Pads checked on the spot");
     await userEvent.click(screen.getByRole("button", { name: "Put back on the road" }));
     await waitFor(() => expect(client.seen).toHaveLength(1));
   });
@@ -304,7 +310,7 @@ describe("the odometer on the workshop and problem forms", () => {
     await userEvent.type(screen.getByLabelText("What has to be repaired?"), "Oil change");
     await userEvent.type(screen.getByLabelText("Expected cost"), "0");
     await userEvent.type(screen.getByLabelText("Km reading"), "101500");
-    await userEvent.click(screen.getByRole("button", { name: "Create the work order" }));
+    await userEvent.click(screen.getByRole("button", { name: "Plan the repair" }));
 
     await waitFor(() => expect(client.seen).toHaveLength(2));
     expect(client.seen.map((submission) => submission.name)).toEqual(["create-work-order", "record-meter-reading"]);

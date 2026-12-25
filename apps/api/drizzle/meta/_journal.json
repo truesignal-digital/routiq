@@ -472,6 +472,13 @@
       "breakpoints": true
     },
     {
+      "idx": 68,
+      "version": "7",
+      "when": 1798217669907,
+      "tag": "0068_issue_taker",
+      "breakpoints": true
+    },
+    {
       "idx": 69,
       "version": "7",
       "when": 1798217756454,

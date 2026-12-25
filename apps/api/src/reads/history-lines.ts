@@ -490,6 +490,8 @@ const SAID_BY: ReadonlyArray<readonly [HistoryEventType, readonly HistoryEventTy
   ["asset_availability.opened", ["operational_issue.reported", "operational_issue.severity_raised"]],
   ["financial_entry.reversed", ["financial_entry.reversal_posted"]],
   ["operational_issue.resolved", ["work_order.completed", "work_order.completion_approved"]],
+  ["operational_issue.taken", ["work_order.created"]],
+  ["work_order.completion_rejected", ["operational_issue.sent_back"]],
 ];
 
 /**

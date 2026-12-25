@@ -186,8 +186,8 @@ describe("a work order's next step, per role", () => {
     const keys = (role: Role) =>
       workOrderSteps(completed, viewer(role)).offered.map((offered) => offered.step.key);
     expect(keys("TECHNICIAN")).toEqual(["add-cost"]);
-    expect(keys("ADMIN")).toEqual(["add-cost"]);
-    expect(keys("DIRECTOR")).toEqual(["add-cost"]);
+    expect(keys("ADMIN")).toEqual(["add-cost", "report-not-repaired"]);
+    expect(keys("DIRECTOR")).toEqual(["add-cost", "report-not-repaired"]);
     expect(keys("FINANCE")).toEqual([]);
     expect(keys("CASHIER")).toEqual([]);
     expect(keys("DRIVER")).toEqual([]);
@@ -239,7 +239,7 @@ describe("the step beside the status sentence", () => {
       ADMIN: "locked:release:needsWorkOrder",
       FINANCE: "none",
       CASHIER: "none",
-      TECHNICIAN: "go:create-work-order",
+      TECHNICIAN: "go:take-issue",
       DRIVER: "none",
     },
     SUBMITTED: {
@@ -279,7 +279,7 @@ describe("the step beside the status sentence", () => {
       ADMIN: "locked:release:needsWorkOrder",
       FINANCE: "none",
       CASHIER: "none",
-      TECHNICIAN: "go:create-work-order",
+      TECHNICIAN: "go:take-issue",
       DRIVER: "none",
     },
     CANCELLED: {
@@ -287,7 +287,7 @@ describe("the step beside the status sentence", () => {
       ADMIN: "locked:release:needsWorkOrder",
       FINANCE: "none",
       CASHIER: "none",
-      TECHNICIAN: "go:create-work-order",
+      TECHNICIAN: "go:take-issue",
       DRIVER: "none",
     },
   };
@@ -315,9 +315,9 @@ describe("the step beside the status sentence", () => {
     expect(groundingStep(without, viewer("ADMIN")).record).toEqual({ kind: "issue", id: ISSUE_ID });
   });
 
-  it("plans the repair when the grounding has no work order", () => {
+  it("starts with somebody taking the problem when the grounding has no repair", () => {
     const vehicle = asset({ availability: grounded([]) });
-    expect(token(groundingStep(vehicle, viewer("TECHNICIAN")).step)).toBe("go:create-work-order");
+    expect(token(groundingStep(vehicle, viewer("TECHNICIAN")).step)).toBe("go:take-issue");
     expect(groundingStep(vehicle, viewer("TECHNICIAN")).record).toEqual({ kind: "issue", id: vehicle.availability.state === "GROUNDED" ? vehicle.availability.issue.id : "" });
     expect(token(groundingStep(vehicle, viewer("FINANCE")).step)).toBe("none");
   });
@@ -360,7 +360,7 @@ describe("the step beside the status sentence", () => {
       const closed = asset({
         availability: grounded([], { status: "RESOLVED", closedBy: actor(OTHER_ID) }, [steering]),
       });
-      const issue = { id: ISSUE_ID, status: "RESOLVED" as const, safetyCritical: true, planned: false };
+      const issue = { id: ISSUE_ID, status: "RESOLVED" as const, safetyCritical: true, planned: false, takenBy: null };
       expect(token(issueSteps(issue, viewer("ADMIN"), groundingFacts(closed)).primary)).toBe(
         "locked:release:otherSafetyIssueOpen",
       );
@@ -730,7 +730,7 @@ describe("an entry's steps", () => {
 describe("the safety-critical mark on a problem (#96)", () => {
   const issueKeys = (role: Role, issue: { status?: "OPEN" | "RESOLVED" | "DISMISSED"; safetyCritical: boolean }) =>
     issueSteps(
-      { id: ISSUE_ID, status: issue.status ?? "OPEN", safetyCritical: issue.safetyCritical, planned: true },
+      { id: ISSUE_ID, status: issue.status ?? "OPEN", safetyCritical: issue.safetyCritical, planned: true, takenBy: null },
       viewer(role),
     ).offered.map((offered) => offered.step.key);
 
@@ -761,7 +761,7 @@ describe("the safety-critical mark on a problem (#96)", () => {
 
   it("keeps the mark out of the driver's headline", () => {
     const steps = issueSteps(
-      { id: ISSUE_ID, status: "OPEN", safetyCritical: false, planned: false },
+      { id: ISSUE_ID, status: "OPEN", safetyCritical: false, planned: false, takenBy: null },
       viewer("DRIVER"),
     );
     expect(token(steps.primary)).toBe("none");

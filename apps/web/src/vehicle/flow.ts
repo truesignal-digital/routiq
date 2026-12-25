@@ -22,6 +22,8 @@ import {
   canRaiseIssueSeverity,
   canReleaseAssets,
   canResolveIssues,
+  canSayNotRepaired,
+  canTakeIssues,
 } from "../maintenance/permissions.js";
 import { isActiveWorkOrder } from "../maintenance/status.js";
 import type { NumberedRecord } from "../lib/record-number.js";
@@ -58,6 +60,8 @@ export interface GroundingFacts {
   workOrder: AvailabilityWorkOrder | undefined;
   /** With nothing in progress or done, the newest refusal, so the sentence can say so. */
   refused: AvailabilityWorkOrder | undefined;
+  /** With nothing in progress or standing, the finished repair somebody said did not hold. */
+  sentBack: AvailabilityWorkOrder | undefined;
 }
 
 export function groundingFacts(asset: Pick<AssetDetail, "availability">): GroundingFacts | undefined {
@@ -65,13 +69,14 @@ export function groundingFacts(asset: Pick<AssetDetail, "availability">): Ground
   if (availability.state !== "GROUNDED") return undefined;
   // Newest first on the read, so the first match is the current one.
   const active = availability.workOrders.find((wo) => isActiveWorkOrder(wo.status));
-  const completed = availability.workOrders.find((wo) => wo.status === "COMPLETED");
+  const completed = availability.workOrders.find((wo) => wo.status === "COMPLETED" && !wo.sentBack);
   const workOrder = active ?? completed;
+  const sentBack = workOrder === undefined ? availability.workOrders.find((wo) => wo.sentBack) : undefined;
   const refused =
-    workOrder === undefined
+    workOrder === undefined && sentBack === undefined
       ? availability.workOrders.find((wo) => wo.status === "REJECTED")
       : undefined;
-  return { grounded: availability, workOrder, refused };
+  return { grounded: availability, workOrder, refused, sentBack };
 }
 
 /**
@@ -113,6 +118,8 @@ const may = {
   dismissIssues: (v: Viewer) => canDismissIssues(v.role, v.enabledModules),
   raiseSeverity: (v: Viewer) => canRaiseIssueSeverity(v.role, v.enabledModules),
   lowerSeverity: (v: Viewer) => canLowerIssueSeverity(v.role, v.enabledModules),
+  takeIssues: (v: Viewer) => canTakeIssues(v.role, v.enabledModules),
+  sayNotRepaired: (v: Viewer) => canSayNotRepaired(v.role, v.enabledModules, v.drivesIt === true),
   addCost: (v: Viewer) => canAddWorkOrderCost(v.role, v.enabledModules),
   approveEntries: (v: Viewer) => canApproveEntries(v.role, v.enabledModules),
   attachEvidence: (v: Viewer) => canAttachEvidence(v.role, v.enabledModules),
@@ -177,7 +184,12 @@ export interface WorkOrderFacts {
   status: WorkOrderStatus;
   createdBy: HistoryActor;
   completedBy: HistoryActor | null;
+  /** Somebody already said it did not hold. */
+  sentBack?: { open: boolean } | boolean | null | undefined;
 }
+
+const isSentBack = ({ sentBack }: WorkOrderFacts): boolean =>
+  typeof sentBack === "object" && sentBack !== null ? sentBack.open : sentBack === true;
 
 export interface RecordSteps {
   /** This role's own next step, or the prerequisite it waits for. */
@@ -274,6 +286,8 @@ export function workOrderSteps(
           lock: { key: "needsSignOff", ref: workOrderRef(wo) },
         };
       }
+      // A manager refuses here; the driver has only this to say about it.
+      if (!approving && may.sayNotRepaired(viewer)) offer("report-not-repaired");
       if (managing && !(approving && completerLock === undefined)) offer("cancel-work-order");
       break;
     }
@@ -287,6 +301,7 @@ export function workOrderSteps(
       }
       // The invoice that arrives after the close; it always waits for review (#82).
       if (may.addCost(viewer)) offer("add-cost");
+      if (!isSentBack(wo) && may.sayNotRepaired(viewer)) offer("report-not-repaired");
       break;
     }
     case "REJECTED":
@@ -331,6 +346,8 @@ export interface IssueFacts {
   safetyCritical: boolean;
   /** A work order still in the flow answers it, so it is not "unplanned". */
   planned: boolean;
+  /** Who is on it; null when nobody is. */
+  takenBy: HistoryActor | null;
 }
 
 export function issueSteps(
@@ -344,10 +361,20 @@ export function issueSteps(
   const isGroundingIssue = grounding?.grounded.issue.id === issue.id;
 
   if (issue.status === "OPEN") {
-    if (!issue.planned && may.manageWorkOrders(viewer)) {
-      const step: Step = { key: "create-work-order", record };
-      offered.push({ step });
-      primary = { kind: "go", step };
+    const mine = same(issue.takenBy, viewer);
+    const plan: Step = { key: "create-work-order", record };
+    const mayPlan = !issue.planned && may.manageWorkOrders(viewer);
+    if (may.takeIssues(viewer)) {
+      const step: Step = {
+        key: issue.takenBy === null ? "take-issue" : mine ? "let-go-issue" : "take-over-issue",
+        record,
+      };
+      // The workshop says who is on it first; a manager plans, which takes it too.
+      if (issue.takenBy === null && viewer.role === "TECHNICIAN") primary = { kind: "go", step };
+      if (issue.takenBy === null) offered.push({ step });
+      if (mayPlan) offered.push({ step: plan });
+      if (issue.takenBy !== null) offered.push({ step });
+      if (mayPlan && primary.kind === "none" && (issue.takenBy === null || mine)) primary = { kind: "go", step: plan };
     }
     if (may.resolveIssues(viewer)) offered.push({ step: { key: "resolve-issue", record } });
     if (may.dismissIssues(viewer)) offered.push({ step: { key: "dismiss-issue", record } });
@@ -468,7 +495,7 @@ export function groundingStep(
   const issue = facts.grounded.issue;
   return {
     step: issueSteps(
-      { id: issue.id, status: issue.status, safetyCritical: issue.safetyCritical, planned: false },
+      { id: issue.id, status: issue.status, safetyCritical: issue.safetyCritical, planned: false, takenBy: issue.takenBy },
       viewer,
       facts,
     ).primary,
@@ -482,6 +509,7 @@ export function groundingStep(
 export type GroundedPhase =
   | "noWorkOrder"
   | "repairRefused"
+  | "repairDidNotHold"
   | "awaitingAuthorization"
   | "inProgress"
   | "completionSentBack"
@@ -568,6 +596,7 @@ function groundedPhase(
   const wo = facts.workOrder;
   if (wo === undefined) {
     if (facts.grounded.issue.status !== "OPEN") return "issueClosedAwaitingRelease";
+    if (facts.sentBack !== undefined) return "repairDidNotHold";
     return facts.refused === undefined ? "noWorkOrder" : "repairRefused";
   }
   switch (wo.status) {
@@ -623,7 +652,7 @@ export function situationOf(
           (item) => item.code === "ASSET_AWAITING_RELEASE" && item.subject.id === facts.grounded.intervalId,
         ),
       issueId: facts.grounded.issue.id,
-      workOrderId: (facts.workOrder ?? facts.refused)?.id,
+      workOrderId: (facts.workOrder ?? facts.sentBack ?? facts.refused)?.id,
       ...(blocked !== undefined &&
         first !== undefined && { blockedBy: { id: first.id, description: first.description, count: others.length } }),
     };

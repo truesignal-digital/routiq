@@ -40,6 +40,8 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "resolve-issue":                       [x, x, _, _, x, _],
   "dismiss-issue":                       [x, x, _, _, x, _],
   "change-issue-severity":               [x, x, _, _, x, x], // TEC/DRV raise only; lowering is DIR/ADM (#96)
+  "take-issue":                          [x, x, _, _, x, _],
+  "report-repair-not-fixed":             [x, x, _, _, _, x], // DRIVER: the vehicle they drive (#885)
   "release-asset-to-service":            [x, x, _, _, _, _],
   // Trips
   "create-activity":                     [x, x, _, _, _, x],

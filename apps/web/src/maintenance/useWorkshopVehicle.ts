@@ -51,6 +51,7 @@ export function useWorkshopVehicle(assetId: string | undefined, client: CommandC
   }
 
   return {
+    checking: detail.isLoading,
     offRoad: detail.data?.availability.state === "GROUNDED",
     // A role the reading command refuses (FINANCE, CASHIER) is not offered the field.
     withReading: canRecordReadings(me?.role, me?.enabledModules),

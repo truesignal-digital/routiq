@@ -30,11 +30,11 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   await shot("panel-before", { caption: "The work order's panel: its chronology and a History button", highlight: chronology });
 
   if (cancelNow) {
-    await panel.getByRole("button", { name: new RegExp(`^${t("Annuler l'ordre", "Cancel order")}|^${t("Annuler l'ordre de travail", "Cancel work order")}`) }).first().click();
+    await panel.getByRole("button", { name: new RegExp(`^${t("Annuler la réparation", "Cancel the repair")}`) }).first().click();
     const form = page.getByRole("dialog").last();
     await form.getByRole("textbox").first().fill(REASON);
     await shot("cancel-with-reason", { caption: "Cancelling asks for a reason" });
-    await form.getByRole("button", { name: t("Annuler l'ordre de travail", "Cancel work order"), exact: true }).click();
+    await form.getByRole("button", { name: t("Annuler la réparation", "Cancel the repair"), exact: true }).click();
     await page.getByText(REASON).first().waitFor({ timeout: 15_000 });
     await quiet();
   }

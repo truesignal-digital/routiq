@@ -1,20 +1,14 @@
 import { useState } from "react";
 import { useMatches, useNavigate, useSearch } from "@tanstack/react-router";
-import {
-  CircleCheck,
-  CircleSlash,
-  ClipboardList,
-  FileWarning,
-  ShieldAlert,
-  ShieldOff,
-} from "lucide-react";
+import type { VisibilityState } from "@tanstack/react-table";
+import { ClipboardList, FileWarning } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { IssueListItem, WorkOrderListItem } from "@routiq/contracts";
-import { issueStatuses } from "@routiq/contracts";
-import { DataTable, type DataTableRowAction } from "@/components/data-table";
-import { FilterChips } from "@/components/filter-chips";
+import { issueStatuses, workOrderStatuses } from "@routiq/contracts";
+import { DataTable, type DataTableFilter, type DataTableFilterValues } from "@/components/data-table";
 import { ModulePage, type ModulePageTab } from "@/components/module-page.js";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
+import { everyPage } from "@/components/table-export";
 import { Button } from "@/components/ui/button";
 import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
@@ -26,6 +20,7 @@ import {
   CreateWorkOrderDialog,
   IssueDecisionDialog,
   IssueSeverityDialog,
+  NotRepairedDialog,
   ReleaseAssetDialog,
   ReportIssueDialog,
   WorkOrderDecisionDialog,
@@ -33,13 +28,9 @@ import {
 } from "@/maintenance/MaintenanceDialogs.js";
 import {
   canApproveWorkOrders,
-  canDismissIssues,
-  canLowerIssueSeverity,
   canManageWorkOrders,
-  canRaiseIssueSeverity,
   canReleaseAssets,
   canReportIssues,
-  canResolveIssues,
   workOrderMoneyShown,
   type WorkOrderMoneyShown,
 } from "@/maintenance/permissions.js";
@@ -57,46 +48,23 @@ import {
   type WorkOrderView,
 } from "@/maintenance/status.js";
 import { MaintenanceOverview } from "@/maintenance/MaintenanceOverview.js";
+import { useRowSteps } from "@/maintenance/useRowSteps.js";
 import { WorkOrderSheet } from "@/maintenance/WorkOrderSheet.js";
-import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
+import { BranchScopedEmptyState } from "@/shell/BranchScopeNotices.js";
 
-const WORK_ORDER_FILTERS: readonly WorkOrderView[] = ["ALL", "open", "to-approve", "COMPLETED"];
-const ISSUE_FILTERS: readonly IssueView[] = ["ALL", "to-plan", ...issueStatuses];
-/**
- * A list's own filter, as chips rather than a select: a handful of views
- * that an operator switches between constantly, and the chip row says
- * which one is in force without being opened. No counts — a keyset read never
- * learns how many rows sit behind the cursor (ADR-0003), so a number here could
- * only be a count of the loaded page pretending to be a total.
- */
-function StatusChips<S extends string>({
-  filters,
-  value,
-  label,
-  labelFor,
-  onChange,
-}: {
-  filters: readonly (S | "ALL")[];
-  value: S | "ALL";
-  label: string;
-  labelFor: (status: S) => string;
-  onChange: (status: S | "ALL") => void;
-}) {
-  const { t } = useTranslation();
+const WORK_ORDER_VIEWS: readonly WorkOrderView[] = [
+  "open",
+  "to-approve",
+  "APPROVED",
+  "COMPLETED",
+  "REJECTED",
+  "CANCELLED",
+];
+const ISSUE_VIEWS: readonly IssueView[] = ["to-plan", ...issueStatuses];
 
-  return (
-    <FilterChips
-      layout="wrap"
-      label={label}
-      value={value}
-      onChange={onChange}
-      options={filters.map((status) => ({
-        key: status,
-        label: status === "ALL" ? t("maintenance.filters.all") : labelFor(status),
-      }))}
-    />
-  );
-}
+/** On the file and in the columns menu, off the screen until asked for. */
+const ISSUE_COLUMNS_OFF = { category: false, workOrders: false, branch: false, reportedBy: false };
+const WORK_ORDER_COLUMNS_OFF = { completedAt: false };
 
 type MaintenanceTab = "overview" | "problems" | "work-orders";
 
@@ -138,10 +106,6 @@ export function MaintenanceScreen() {
     release: canReleaseAssets(me?.role, me?.enabledModules),
   };
   const canReport = canReportIssues(me?.role, me?.enabledModules);
-  const canResolve = canResolveIssues(me?.role, me?.enabledModules);
-  const canDismiss = canDismissIssues(me?.role, me?.enabledModules);
-  const canRaise = canRaiseIssueSeverity(me?.role, me?.enabledModules);
-  const canLower = canLowerIssueSeverity(me?.role, me?.enabledModules);
 
   // The Problems tab's count: the problems whose repair nobody has planned, as in the menu.
   const summaryQuery = useMaintenanceSummary();
@@ -169,54 +133,6 @@ export function MaintenanceScreen() {
   const start = startsWorkOrder ? startWorkOrder : startReport;
   const StartIcon = startsWorkOrder ? ClipboardList : FileWarning;
 
-  function issueActions(issue: IssueListItem): DataTableRowAction<IssueListItem>[] {
-    if (issue.status !== "OPEN") return [];
-    const actions: DataTableRowAction<IssueListItem>[] = [];
-    if (permissions.manage) {
-      actions.push({
-        key: "create-work-order",
-        label: label({ command: "create-work-order", intent: "plan" }),
-        icon: ClipboardList,
-        onSelect: () => setDialog({ kind: "create-work-order", issue }),
-      });
-    }
-    if (canResolve) {
-      actions.push({
-        key: "resolve",
-        label: label("resolve-issue"),
-        icon: CircleCheck,
-        onSelect: () => setDialog({ kind: "decide-issue", decision: "resolve", issue }),
-      });
-    }
-    if (canDismiss) {
-      actions.push({
-        key: "dismiss",
-        label: label("dismiss-issue"),
-        icon: CircleSlash,
-        destructive: true,
-        onSelect: () => setDialog({ kind: "decide-issue", decision: "dismiss", issue }),
-      });
-    }
-    if (!issue.safetyCritical && canRaise) {
-      actions.push({
-        key: "raise-severity",
-        label: label("change-issue-severity"),
-        icon: ShieldAlert,
-        onSelect: () => setDialog({ kind: "issue-severity", raise: true, issue }),
-      });
-    }
-    if (issue.safetyCritical && canLower) {
-      actions.push({
-        key: "lower-severity",
-        label: label({ command: "change-issue-severity", intent: "lower" }),
-        icon: ShieldOff,
-        destructive: true,
-        onSelect: () => setDialog({ kind: "issue-severity", raise: false, issue }),
-      });
-    }
-    return actions;
-  }
-
   return (
     <ModulePage
       title={t("maintenance.title")}
@@ -225,15 +141,16 @@ export function MaintenanceScreen() {
       active={tab}
       action={
         start && (
-          <Button type="button" onClick={start}>
+          // The inbox's own next step is the filled button there.
+          <Button type="button" variant={tab === "overview" ? "outline" : "default"} onClick={start}>
             <StartIcon className="size-4" aria-hidden />
             {label(startsWorkOrder ? "create-work-order" : "report-issue")}
           </Button>
         )
       }
     >
-      {tab === "overview" && <MaintenanceOverview />}
-      {tab === "problems" && <ProblemsTab issueActions={issueActions} onStart={startReport} />}
+      {tab === "overview" && <MaintenanceOverview onAction={setDialog} />}
+      {tab === "problems" && <ProblemsTab onAction={setDialog} onStart={startReport} />}
       {tab === "work-orders" && (
         <WorkOrdersTab
           issues={issues}
@@ -264,6 +181,9 @@ export function MaintenanceScreen() {
           onDismiss={dismiss}
         />
       )}
+      {dialog.kind === "not-repaired" && (
+        <NotRepairedDialog workOrder={dialog.workOrder} onDismiss={dismiss} />
+      )}
       {dialog.kind === "decide-issue" && (
         <IssueDecisionDialog
           issue={dialog.issue}
@@ -275,10 +195,21 @@ export function MaintenanceScreen() {
         <IssueSeverityDialog issue={dialog.issue} raise={dialog.raise} onDismiss={dismiss} />
       )}
       {dialog.kind === "release" && (
-        <ReleaseAssetDialog workOrder={dialog.workOrder} onDismiss={dismiss} />
+        <ReleaseAssetDialog subject={dialog.subject} onDismiss={dismiss} />
       )}
     </ModulePage>
   );
+}
+
+function oneOf<const T extends string>(known: readonly T[], value: string | undefined): T | undefined {
+  return known.find((option) => option === value);
+}
+
+/** Only the values that are set: an address and a filter bar both leave the others out. */
+function filled<T extends Record<string, string | undefined>>(values: T) {
+  return Object.fromEntries(Object.entries(values).filter(([, value]) => value)) as {
+    [K in keyof T]?: NonNullable<T[K]>;
+  };
 }
 
 /**
@@ -287,10 +218,10 @@ export function MaintenanceScreen() {
  * its vehicle, where its whole story reads.
  */
 function ProblemsTab({
-  issueActions,
+  onAction,
   onStart,
 }: {
-  issueActions: (issue: IssueListItem) => DataTableRowAction<IssueListItem>[];
+  onAction: (dialog: MaintenanceDialog) => void;
   onStart: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
@@ -298,12 +229,43 @@ function ProblemsTab({
   const navigate = useNavigate();
   const search = useSearch({ from: "/app/maintenance/problems" });
   const view = issueView(search);
-  const setView = (next: IssueView) =>
+  const filterValues = filled({ status: view === "ALL" ? undefined : view, taker: search.taker, safety: search.safety, search: search.search });
+  const setFilters = ({ status, taker, safety, search: words }: DataTableFilterValues) =>
     void navigate({
       to: "/maintenance/problems",
       replace: true,
-      search: next === "ALL" ? {} : next === "to-plan" ? { only: next } : { status: next },
+      search: filled({
+        only: oneOf(["to-plan"], status),
+        status: oneOf(issueStatuses, status),
+        taker: oneOf(["me", "nobody"], taker),
+        safety: oneOf(["critical"], safety),
+        search: words,
+      }),
     });
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(ISSUE_COLUMNS_OFF);
+  const rowSteps = useRowSteps(onAction);
+  const filters: DataTableFilter[] = [
+    { columnId: "search", type: "search", placeholder: t("maintenance.issues.filters.search") },
+    {
+      columnId: "status",
+      type: "select",
+      placeholder: t("maintenance.issues.filters.status"),
+      options: ISSUE_VIEWS.map((value) => ({
+        value,
+        label: value === "to-plan" ? t("maintenance.issues.filters.toPlan") : t(`maintenance.issues.status.${value}`),
+      })),
+    },
+    {
+      columnId: "taker",
+      type: "select",
+      placeholder: t("maintenance.issues.filters.taker"),
+      options: [
+        { value: "me", label: t("maintenance.issues.filters.mine") },
+        { value: "nobody", label: t("maintenance.issues.filters.nobody") },
+      ],
+    },
+    { columnId: "safety", type: "toggle", more: true, label: t("maintenance.issues.filters.safety"), value: "critical" },
+  ];
   // `/v1/issues` does the filtering; narrowing the loaded page here would
   // describe the page instead of the workshop. Branch-scoped by the hook.
   const issuesQuery = useIssues(issueViewParams(search));
@@ -312,23 +274,6 @@ function ProblemsTab({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <StatusChips
-          filters={ISSUE_FILTERS}
-          value={view}
-          label={t("maintenance.issues.filters.status")}
-          labelFor={(filter) =>
-            filter === "to-plan" ? t("maintenance.issues.filters.toPlan") : t(`maintenance.issues.status.${filter}`)
-          }
-          onChange={setView}
-        />
-        <BranchScopeLine
-          className="ms-auto"
-          count={issuesQuery.isPending ? undefined : issueRows.length}
-          hasMore={issuesQuery.hasNextPage ?? false}
-        />
-      </div>
-
       {issuesQuery.isError ? (
         <ErrorState
           className="mt-6"
@@ -337,7 +282,7 @@ function ProblemsTab({
           onRetry={() => void issuesQuery.refetch()}
         />
       ) : (
-        <div className="mt-4">
+        <div>
           <DataTable
             columns={issueColumns}
             data={issueRows}
@@ -350,7 +295,14 @@ function ProblemsTab({
                 search: { panel: `issue:${issue.id}` },
               })
             }
-            rowActions={issueActions}
+            rowActions={(issue) => rowSteps<IssueListItem>({ issue, workOrder: null })}
+            filters={filters}
+            filterValues={filterValues}
+            onFilterChange={setFilters}
+            enableColumnVisibility
+            columnVisibility={columnVisibility}
+            onColumnVisibilityChange={setColumnVisibility}
+            exportAs={{ fileName: t("maintenance.issues.exportFile"), loadAll: () => everyPage(issuesQuery) }}
             loadMore={{
               hasNextPage: issuesQuery.hasNextPage ?? false,
               isFetching: issuesQuery.isFetchingNextPage,
@@ -359,7 +311,7 @@ function ProblemsTab({
             emptyState={
               issuesQuery.isPending ? (
                 <LoadingState label={t("maintenance.issues.loading")} />
-              ) : view !== "ALL" ? (
+              ) : Object.keys(filterValues).length > 0 ? (
                 <EmptyState
                   icon={<FileWarning className="size-7" aria-hidden />}
                   message={t("maintenance.issues.filteredEmpty")}
@@ -383,9 +335,8 @@ function ProblemsTab({
 }
 
 /**
- * Maintenance › Work orders: the queue, in the view the URL names. A link to a
- * status that has no chip of its own (refused, cancelled) adds one, so the
- * filter in force always shows.
+ * Maintenance › Work orders: the repairs, in the view the URL names. The
+ * filter in force always shows in the toolbar, whichever link set it (#732).
  */
 function WorkOrdersTab({
   issues,
@@ -405,39 +356,42 @@ function WorkOrdersTab({
   const navigate = useNavigate();
   const search = useSearch({ from: "/app/maintenance/work-orders" });
   const view = workOrderView(search);
-  const setView = (next: WorkOrderView) =>
+  const filterValues = filled({ status: view === "ALL" ? undefined : view, search: search.search });
+  const setFilters = ({ status, search: words }: DataTableFilterValues) =>
     void navigate({
       to: "/maintenance/work-orders",
       replace: true,
-      search: next === "ALL" ? {} : next === "open" || next === "to-approve" ? { only: next } : { status: next },
+      search: filled({
+        only: oneOf(["open", "to-approve"], status),
+        status: oneOf(workOrderStatuses, status),
+        search: words,
+      }),
     });
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(WORK_ORDER_COLUMNS_OFF);
+  const rowSteps = useRowSteps(onAction);
+  const filters: DataTableFilter[] = [
+    { columnId: "search", type: "search", placeholder: t("maintenance.workOrders.filters.search") },
+    {
+      columnId: "status",
+      type: "select",
+      placeholder: t("maintenance.workOrders.filters.status"),
+      options: WORK_ORDER_VIEWS.map((value) => ({
+        value,
+        label:
+          value === "open"
+            ? t("maintenance.workOrders.filters.open")
+            : value === "to-approve"
+              ? t("maintenance.workOrders.filters.toApprove")
+              : t(`maintenance.workOrders.status.${value}`),
+      })),
+    },
+  ];
   const workOrdersQuery = useWorkOrders(workOrderListParams(search));
   const workOrderColumns = useWorkOrderColumns(money);
   const workOrders: WorkOrderListItem[] = workOrdersQuery.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <StatusChips
-          filters={WORK_ORDER_FILTERS.includes(view) ? WORK_ORDER_FILTERS : [...WORK_ORDER_FILTERS, view]}
-          value={view}
-          label={t("maintenance.workOrders.filters.status")}
-          labelFor={(filter) =>
-            filter === "open"
-              ? t("maintenance.workOrders.filters.open")
-              : filter === "to-approve"
-                ? t("maintenance.workOrders.filters.toApprove")
-                : t(`maintenance.workOrders.status.${filter}`)
-          }
-          onChange={setView}
-        />
-        <BranchScopeLine
-          className="ms-auto"
-          count={workOrdersQuery.isPending ? undefined : workOrders.length}
-          hasMore={workOrdersQuery.hasNextPage ?? false}
-        />
-      </div>
-
       {workOrdersQuery.isError ? (
         <ErrorState
           className="mt-6"
@@ -446,12 +400,20 @@ function WorkOrdersTab({
           onRetry={() => void workOrdersQuery.refetch()}
         />
       ) : (
-        <div className="mt-4">
+        <div>
           <DataTable
             columns={workOrderColumns}
             data={workOrders}
             getRowId={(row) => row.id}
             primaryColumn={{ columnId: "description" }}
+            rowActions={(workOrder) => rowSteps<WorkOrderListItem>({ issue: null, workOrder })}
+            filters={filters}
+            filterValues={filterValues}
+            onFilterChange={setFilters}
+            enableColumnVisibility
+            columnVisibility={columnVisibility}
+            onColumnVisibilityChange={setColumnVisibility}
+            exportAs={{ fileName: t("maintenance.workOrders.exportFile"), loadAll: () => everyPage(workOrdersQuery) }}
             // The row viewer is where the queue and the story meet: the
             // table stays the scannable list, the sheet tells one row's life.
             rowViewer={{
@@ -477,7 +439,7 @@ function WorkOrdersTab({
             emptyState={
               workOrdersQuery.isPending ? (
                 <LoadingState label={t("maintenance.workOrders.loading")} />
-              ) : view !== "ALL" ? (
+              ) : Object.keys(filterValues).length > 0 ? (
                 <EmptyState
                   icon={<ClipboardList className="size-7" aria-hidden />}
                   message={t("maintenance.workOrders.filteredEmpty")}

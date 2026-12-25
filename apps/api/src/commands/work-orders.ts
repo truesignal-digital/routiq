@@ -12,7 +12,7 @@ import {
 } from "@routiq/contracts";
 import { and, eq } from "drizzle-orm";
 import type { z } from "zod";
-import { assets, branches, operationalIssues, workOrders } from "../db/schema.js";
+import { assets, branches, workOrders } from "../db/schema.js";
 import { isModuleEnabled } from "../modules/registry.js";
 import { evaluateApproval, type ApprovalDecision } from "./approvals.js";
 import { assetBranchIds } from "./branch-authorization.js";
@@ -30,7 +30,9 @@ import {
 import { writeFinancialEntry } from "./financial-entry-writer.js";
 import { resolveLinkedIssueOnCompletion } from "./issue-decisions.js";
 import { nextWorkOrderNumber } from "./numbering.js";
+import { setIssueTaker } from "./take-issue.js";
 import {
+  loadIssueForUpdate,
   loadWorkOrderForUpdate,
   requireAsset,
   workOrderAssetBranchId,
@@ -78,23 +80,7 @@ export const createWorkOrder: CommandDefinition<CreateWorkOrderPayload> = {
     await requireAsset(tx, ctx, payload.assetId);
 
     if (payload.issueId !== undefined) {
-      const [issue] = await tx
-        .select({ id: operationalIssues.id, assetId: operationalIssues.assetId })
-        .from(operationalIssues)
-        .where(
-          and(
-            eq(operationalIssues.workspaceId, ctx.workspaceId),
-            eq(operationalIssues.id, payload.issueId),
-          ),
-        )
-        .limit(1);
-
-      if (!issue) {
-        throw new CommandError(422, "REFERENCE_NOT_FOUND", {
-          referenceType: "operationalIssue",
-          referenceId: payload.issueId,
-        });
-      }
+      const issue = await loadIssueForUpdate(tx, ctx, payload.issueId);
       // The composite tenant FK already keeps both rows in one workspace. That
       // the signalement was reported against THIS truck is a rule only the
       // command layer can hold — and it is the one the release reads to decide
@@ -105,6 +91,10 @@ export const createWorkOrder: CommandDefinition<CreateWorkOrderPayload> = {
           issueAssetId: issue.assetId,
           assetId: payload.assetId,
         });
+      }
+      // Whoever plans the repair is on the problem (#885).
+      if (issue.status === "OPEN" && issue.takenByPrincipalId !== ctx.principalId) {
+        await setIssueTaker(tx, ctx, envelope, issue, ctx.principalId);
       }
     }
 

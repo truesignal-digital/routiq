@@ -82,7 +82,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
   const sheet = page.getByRole("dialog");
   await sheet.waitFor();
   await page.waitForTimeout(300);
-  for (const label of [t("Signaler un problème", "Report a problem"), t("Créer un ordre de travail", "Create work order")]) {
+  for (const label of [t("Signaler un problème", "Report a problem"), t("Planifier une réparation", "Plan a repair")]) {
     check((await sheet.getByText(label, { exact: true }).count()) === 0, `no "${label}" among VH001's actions`);
   }
   await shot("vh001-actions", { caption: "All actions: no problem to report, no work order to open", highlight: sheet });

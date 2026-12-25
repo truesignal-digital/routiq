@@ -241,6 +241,14 @@ export const COMMAND_QUEUEABILITY = {
    * instead, which is a fact and queues.
    */
   "change-issue-severity": false,
+  // Says who is on a problem now; an hour later somebody else may be.
+  "take-issue": false,
+  /*
+   * A fact from the road, like report-issue: the driver found the same fault
+   * where the phone had no signal. Asked again of a repair already sent back,
+   * the replay is refused and says so.
+   */
+  "report-repair-not-fixed": true,
   /*
    * Not a fact about the road but an edit to a record someone else is about to
    * judge. It is valid only while the entry is still pending, and an approver

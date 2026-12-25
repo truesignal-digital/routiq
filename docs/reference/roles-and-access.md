@@ -88,6 +88,8 @@ whatever its access says.
 | Maintenance | Create and run a work order (above the work-order limit it waits for approval) | ✓ | S | — | — | S | — |
 | Maintenance | Add parts and labour to a work order | ✓ | ✓ | — | — | S | — |
 | Maintenance | Approve a work order and its completion | A | A | — | — | — | — |
+| Maintenance | Say who is on a problem: take it, take it over, let it go (reserves nothing) | ✓ | ✓ | — | — | ✓ | — |
+| Maintenance | Say a finished repair did not fix the vehicle, with a photo if there is one (a driver: only a vehicle assigned to them or on their trip now) | ✓ | ✓ | — | — | — | ✓ own |
 | Maintenance | Resolve or dismiss a problem | ✓ | ✓ | — | — | ✓ | — |
 | Maintenance | Release a vehicle to service | ✓ | ✓ | — | — | — | — |
 | Maintenance | Stock: create a part (also from the part picker, without leaving the form) | ✓ | ✓ | — | — | ✓ | — |

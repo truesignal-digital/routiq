@@ -28,7 +28,9 @@ import {
   type Step,
   type VehicleActionKey,
 } from "./model.js";
+import { oneTapAction } from "./steps.js";
 import { RecordPanel } from "./panel/RecordPanel.js";
+import { useTakeIssue } from "./useTakeIssue.js";
 import { useAssetAttention, useVehicleRefresh } from "./useVehicle.js";
 import { activeTab, tabPath, VehicleTabsNav } from "./VehicleTabsNav.js";
 
@@ -74,7 +76,7 @@ export function VehicleWorkspaceScreen() {
 
 function Workspace({ asset, me }: { asset: AssetDetail; me: MeContext }) {
   const navigate = useNavigate();
-  const viewer = useMemo(() => viewerOf(me), [me]);
+  const viewer = useMemo(() => viewerOf(me, asset), [me, asset]);
   const modules = me.enabledModules;
   const gates = {
     maintenance: canViewMaintenance(modules),
@@ -94,7 +96,7 @@ function Workspace({ asset, me }: { asset: AssetDetail; me: MeContext }) {
     attention,
     revenueCategoryCount: revenueCategories.data?.length,
   };
-  const panel = usePanelControls();
+  const panel = usePanelControls(asset.id);
   const refresh = useVehicleRefresh(asset.id);
   const [allOpen, setAllOpen] = useState(false);
 
@@ -189,7 +191,7 @@ function TabOutlet() {
  * browser's Back is the panel's Back. A form lives in state only — never in the
  * URL, where a reload could resubmit it — and goes away when its record does.
  */
-function usePanelControls(): PanelControls {
+function usePanelControls(assetId: string): PanelControls {
   const navigate = useNavigate();
   const router = useRouter();
   const search = useSearch({ from: "/app/assets/$assetId" });
@@ -236,10 +238,18 @@ function usePanelControls(): PanelControls {
     setPanel(ref);
   };
 
+  const { take } = useTakeIssue();
   const openStep = (step: Step) => {
     // Reviewing is looking at the entry: its footer holds approve and reject.
     if (step.key === "review-entry" && step.record !== undefined) {
       openRecord(step.record);
+      return;
+    }
+    const tap = oneTapAction(step.key);
+    if (tap !== undefined && step.record?.kind === "issue") {
+      // Taking over is a change of hands: it is done on the problem itself, whose version it needs.
+      if (tap === "TAKE_OVER") openRecord(step.record);
+      else void take({ id: step.record.id, rowVersion: 0, assetId }, tap);
       return;
     }
     if (step.record === undefined) {

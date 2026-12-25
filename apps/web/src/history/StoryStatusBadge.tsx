@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   StickyNote,
   TriangleAlert,
+  Undo2,
   UserRound,
   Wrench,
   type LucideIcon,
@@ -40,6 +41,8 @@ const TONE_TEXT: Record<Tone, string> = {
 
 const STATE_TONE: Record<HistoryStoryState, Tone> = {
   REPORTED: "warning",
+  SENT_BACK: "critical",
+  TAKEN: "blue",
   WAITS_APPROVAL: "warning",
   BEING_REPAIRED: "blue",
   REPAIRED: "success",
@@ -55,6 +58,8 @@ const STATE_TONE: Record<HistoryStoryState, Tone> = {
 /** The same signs as the steps of a repair. */
 const REPAIR_ICON: Partial<Record<HistoryStoryState, LucideIcon>> = {
   REPORTED: TriangleAlert,
+  SENT_BACK: Undo2,
+  TAKEN: UserRound,
   WAITS_APPROVAL: Hourglass,
   BEING_REPAIRED: Wrench,
   REPAIRED: CircleCheck,

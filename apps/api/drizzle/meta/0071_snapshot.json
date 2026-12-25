@@ -1,6 +1,6 @@
 {
   "id": "493d10a0-ea6b-4c28-918d-937c8a08e3a6",
-  "prevId": "42c32422-1a3f-4662-a6c4-d474842f135c",
+  "prevId": "062fbdce-24b0-48bf-bd74-a2fca236da98",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2524,6 +2524,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": 1
+        },
+        "logo_artifact_id": {
+          "name": "logo_artifact_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "theme": {
+          "name": "theme",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -2566,6 +2578,19 @@
           ],
           "onUpdate": "no action",
           "onDelete": "no action"
+        },
+        "company_settings_logo_artifact_id_source_artifacts_id_fk": {
+          "name": "company_settings_logo_artifact_id_source_artifacts_id_fk",
+          "tableFrom": "company_settings",
+          "tableTo": "source_artifacts",
+          "columnsFrom": [
+            "logo_artifact_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4956,6 +4981,42 @@
           "primaryKey": false,
           "notNull": true,
           "default": 1
+        },
+        "sent_back_work_order_id": {
+          "name": "sent_back_work_order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "taken_by_principal_id": {
+          "name": "taken_by_principal_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sent_back_reason": {
+          "name": "sent_back_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "taken_at": {
+          "name": "taken_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sent_back_by_command_id": {
+          "name": "sent_back_by_command_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sent_back_at": {
+          "name": "sent_back_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -5041,6 +5102,19 @@
           ],
           "onUpdate": "no action",
           "onDelete": "no action"
+        },
+        "operational_issues_taken_by_principal_id_principals_id_fk": {
+          "name": "operational_issues_taken_by_principal_id_principals_id_fk",
+          "tableFrom": "operational_issues",
+          "tableTo": "principals",
+          "columnsFrom": [
+            "taken_by_principal_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -5122,6 +5196,36 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "contact_name": {
+          "name": "contact_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "town": {
+          "name": "town",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_note": {
+          "name": "location_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "address": {
+          "name": "address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -7268,6 +7372,30 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "purpose": {
+          "name": "purpose",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "image_height": {
+          "name": "image_height",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "image_width": {
+          "name": "image_width",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "logo_ground": {
+          "name": "logo_ground",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},

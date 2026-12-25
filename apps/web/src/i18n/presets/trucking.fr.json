@@ -69,8 +69,8 @@
       },
       "board": {
         "basis": {
-          "all": "Statut tiré des trajets, des ordres de travail et des problèmes.",
-          "noMaintenance": "Statut tiré des trajets. Les ordres de travail et les jours à l'arrêt ne sont pas comptés : la Maintenance est désactivée."
+          "all": "Statut tiré des trajets, des réparations et des problèmes.",
+          "noMaintenance": "Statut tiré des trajets seulement : la Maintenance est désactivée."
         },
         "empty": "Aucun camion à afficher."
       },
@@ -257,10 +257,9 @@
       "asset": "Camion"
     },
     "actions": {
-      "releaseHint": "Le camion redevient disponible. Celui qui a fait la réparation ou clos le problème ne peut pas le remettre en route.",
-      "resolveIssueHint": "Le problème a été traité, par exemple réparé sur place. Si le camion est à l'arrêt, un responsable doit encore le remettre en route.",
-      "raiseSeverityHint": "Le camion est à l'arrêt dès l'enregistrement, jusqu'à ce qu'un responsable le remette en route.",
-      "lowerSeverityHint": "Le camion reste à l'arrêt : un responsable doit encore le remettre en route. Le motif reste dans l'historique.",
+      "releaseHint": "Le camion redevient disponible.",
+      "raiseSeverityHint": "Le camion est mis à l'arrêt tout de suite.",
+      "lowerSeverityHint": "Le camion reste à l'arrêt : un responsable le remet en route.",
       "releaseExpired": "{document} : expiré depuis le {date}. À renouveler avant le départ du camion."
     },
     "detail": {
@@ -280,11 +279,10 @@
       }
     },
     "report": {
-      "canDrive": "Le camion peut-il rouler sans danger ?",
-      "canDriveHint": "Si vous répondez Non, le camion est mis à l'arrêt tout de suite, jusqu'à ce que la Direction ou un administrateur le remette en route."
+      "canDrive": "Le camion peut-il rouler ?"
     },
     "create": {
-      "alreadyOpen": "Déjà ouvert sur ce camion : {orders}. N'en créez un autre que pour un autre travail."
+      "alreadyOpen": "Déjà en cours sur ce camion : {orders}."
     },
     "close": {
       "stillOpen": "Encore ouvert sur ce camion : {orders}."
@@ -372,16 +370,13 @@
       "backTo": "{kind, select, work_order {Retour à l'ordre de travail {ref}} issue {Retour au problème {ref}} entry {Retour à l'écriture} trip {Retour au trajet} document {Retour au document} note {Retour à la note} other {Retour aux relevés}}",
       "tripTitle": "Trajet",
       "tripEyebrow": "Trajet {number} · {type}",
-      "keepsGrounded": "Cet ordre de travail garde le camion à l'arrêt. Une fois terminé, un responsable le remet en route.",
-      "keepsGroundedUntilRelease": "Les travaux sont terminés, mais le camion reste à l'arrêt jusqu'à ce qu'un responsable le remette en route.",
-      "keepsGroundedOtherIssueOpen": "Les travaux sont terminés, mais le camion reste à l'arrêt : {count, plural, one {un autre problème l'empêche encore de rouler : « {description} ».} other {# autres problèmes l'empêchent encore de rouler, dont « {description} ».}}",
-      "safetyCriticalNote": "Un problème qui empêche de rouler met le camion à l'arrêt dès sa saisie. Seul un responsable peut le remettre en route.",
+      "keepsGrounded": "Camion à l'arrêt jusqu'à la fin de la réparation.",
+      "safetyCriticalNote": "Le camion ne peut pas rouler. Un responsable le remettra en route.",
       "thisVehicle": "Ce camion",
       "sharedWith": "{amount}, partagée avec d'autres camions",
       "waitingOn": {
         "release": "Un responsable doit remettre le camion en route."
-      },
-      "notSeenYet": "Personne ne l'a encore marquée comme vue. Elle reste dans la liste « À faire » du camion jusque-là."
+      }
     },
     "actions": {
       "change-custodian": {
@@ -394,7 +389,6 @@
       "record-expense": {
         "description": "Tout coût de ce camion."
       },
-      "add-note": {},
       "report-issue": {
         "description": "Quelque chose ne va pas sur le camion."
       },

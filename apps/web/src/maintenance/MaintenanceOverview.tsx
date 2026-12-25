@@ -15,26 +15,33 @@ import { useTodo } from "@/dashboard/useFleetAttention.js";
 import { formatCount, formatDate, formatMonth } from "@/lib/format.js";
 import { PAGE_USAGE_RANGE, useFleetUsage } from "@/overview/useFleetUsage.js";
 import { roleLanding } from "@/shell/landing.js";
+import type { MaintenanceDialog } from "./MaintenanceDialogs.js";
+import { useIsMobile } from "@/hooks/use-mobile.js";
+import { RepairInbox } from "./RepairInbox.js";
 import { useMaintenanceSummary } from "./useMaintenance.js";
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 
 /**
- * Maintenance › Overview (#665, dashboards.html#maintenance): what is off the
- * road, for how long and at what cost. Repair cost comes from work orders
+ * Maintenance › Overview (#885, #665): the inbox, then what is off the road,
+ * for how long and at what cost. Repair cost comes from work orders
  * only, and only for the roles allowed to read it; nothing here is revenue or
  * profit, so a technician sees all of it.
  */
-export function MaintenanceOverview() {
+export function MaintenanceOverview({ onAction }: { onAction: (dialog: MaintenanceDialog) => void }) {
   const { t, i18n } = useTranslation();
+  const me = useMeContext();
   const summaryQuery = useMaintenanceSummary();
   const usageQuery = useFleetUsage(PAGE_USAGE_RANGE);
   const summary = summaryQuery.data;
   const language = i18n.resolvedLanguage;
   const tiles = metricTiles(maintenanceTiles(summary, t, language));
-
-  return (
-    <div data-slot="maintenance-overview" className="flex flex-col gap-5">
+  // Whoever lands here starts the day here: the work first, the figures after it.
+  const firstPage = roleLanding(me?.role, me?.enabledModules) === "/maintenance";
+  // On a phone the figures would push the first thing to do off the screen.
+  const workFirst = useIsMobile() || firstPage;
+  const figures = (
+    <>
       {summaryQuery.isError && (
         <ErrorState
           message={t("maintenance.overview.loadFailed")}
@@ -45,32 +52,36 @@ export function MaintenanceOverview() {
       {tiles !== undefined && (
         <MetricStrip tiles={tiles} isPending={summaryQuery.isPending} isError={summaryQuery.isError} />
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* Maintenance off: no day is counted off the road, so the chart goes. */}
-        {(usageQuery.isPending || usageQuery.isError || usageQuery.data?.offRoadByMonth != null) && (
-          <OffRoadCard usage={usageQuery.data} isError={usageQuery.isError} onRetry={() => void usageQuery.refetch()} />
-        )}
-        {/* On a phone people act first: To do comes before the chart. */}
-        <ToDoCard />
-      </div>
+    </>
+  );
+
+  return (
+    <div data-slot="maintenance-overview" className="flex flex-col gap-6">
+      {!workFirst && figures}
+      <RepairInbox onAction={onAction} />
+      {firstPage && <OtherWork />}
+      {workFirst && figures}
+      {/* Maintenance off: no day is counted off the road, so the chart goes. */}
+      {(usageQuery.isPending || usageQuery.isError || usageQuery.data?.offRoadByMonth != null) && (
+        <OffRoadCard usage={usageQuery.data} isError={usageQuery.isError} onRetry={() => void usageQuery.refetch()} />
+      )}
     </div>
   );
 }
 
 /**
- * The same rows as the first page's To do, so the two never disagree. A
- * technician opens on this page and has no other list, so theirs is everything
- * that waits for them: repairs, deliveries, transfers, documents.
+ * What else waits for whoever has no other first page: deliveries, transfers,
+ * documents. The same rows as everyone's To do, less those the inbox holds;
+ * nothing waiting, nothing shown.
  */
-function ToDoCard() {
+function OtherWork() {
   const { t, i18n } = useTranslation();
-  const me = useMeContext();
   const [all, setAll] = useState(false);
-  const firstPage = roleLanding(me?.role, me?.enabledModules) === "/maintenance";
-  const todo = useTodo(me !== undefined, firstPage ? undefined : "repairs");
+  const todo = useTodo(true, "besides-inbox");
   const rows = todo.data?.rows ?? [];
+  if (!todo.isError && rows.length === 0) return null;
   return (
-    <Card className="order-first lg:order-none">
+    <Card>
       <CardHeader>
         <CardTitle>{t("maintenance.overview.todo.title")}</CardTitle>
       </CardHeader>
@@ -81,13 +92,11 @@ function ToDoCard() {
             retryLabel={t("maintenance.retry")}
             onRetry={() => void todo.refetch()}
           />
-        ) : todo.data === undefined ? (
-          <Skeleton className="h-24 w-full" />
         ) : (
           <>
             <ToDoList
               items={rows.map((row) => todoItem(row, t, i18n.resolvedLanguage))}
-              empty={t(firstPage ? "dashboard.todo.empty" : "maintenance.overview.todo.empty")}
+              empty={null}
               limit={all ? rows.length : TO_DO_LIMIT}
               actionBelowOnPhone
             />

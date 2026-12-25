@@ -143,6 +143,11 @@ export interface WebModuleManifest {
    * when it opens.
    */
   vehicleForms?: Partial<Record<VehicleActionKey, ComponentType>> | undefined;
+  /**
+   * What the module draws under the vehicle's status sentence; it reads the
+   * vehicle from the vehicle context. Lazy, like the forms.
+   */
+  vehicleStatus?: ComponentType | undefined;
 }
 
 /** The slots a manifest fills by key, as opposed to nav rows, which it defines whole. */
@@ -223,6 +228,13 @@ export function moduleVehicleForm(key: string): ComponentType | undefined {
     if (form !== undefined) return form;
   }
   return undefined;
+}
+
+/** What the modules that are on draw under the vehicle's status sentence. */
+export function moduleVehicleStatus(enabledModules: readonly ModuleCode[]): readonly ComponentType[] {
+  return installed.flatMap(({ code, vehicleStatus }) =>
+    vehicleStatus !== undefined && enabledModules.includes(code) ? [vehicleStatus] : [],
+  );
 }
 
 /** What an Action choice opens; undefined when no installed module answers it. */

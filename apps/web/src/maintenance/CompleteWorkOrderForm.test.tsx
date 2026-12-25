@@ -85,6 +85,8 @@ function makeDetail(overrides: Partial<WorkOrderDetail> = {}): WorkOrderDetail {
     cancelReason: null,
     rejectReason: null,
     completionRejectReason: null,
+    sentBack: null,
+    takenBy: { principalId: null, displayName: null, scope: "WORKSPACE" },
     resolveLinkedIssue: false,
     createdByCommandId: "00000000-0000-4000-8000-0000000000c1",
     chronologie: [],
@@ -174,7 +176,7 @@ function renderForm(client: CommandClient, viewer: MeContext = me("ADMIN"), work
   return { panel: screen.getByRole("dialog"), onDismiss };
 }
 
-const submitButton = (panel: HTMLElement) => within(panel).getByRole("button", { name: "Complete work" });
+const submitButton = (panel: HTMLElement) => within(panel).getByRole("button", { name: "Finish the repair" });
 
 beforeAll(async () => {
   await i18n.changeLanguage("en");
@@ -395,7 +397,7 @@ describe("after the close", () => {
 
     await waitFor(() => expect(mocks.toastAdd).toHaveBeenCalled());
     expect(mocks.toastAdd.mock.calls[0]![0]).toMatchObject({
-      title: "Work completed. The cost still has to be approved.",
+      title: "Repair finished. Its cost waits for a yes.",
     });
   });
 
@@ -408,7 +410,7 @@ describe("after the close", () => {
     await userEvent.click(submitButton(panel));
 
     await waitFor(() => expect(mocks.toastAdd).toHaveBeenCalled());
-    expect(mocks.toastAdd.mock.calls[0]![0]).toMatchObject({ title: "Work completed" });
+    expect(mocks.toastAdd.mock.calls[0]![0]).toMatchObject({ title: "Repair finished" });
   });
 
   it("says the work waits for approval when the close itself is held", async () => {
@@ -419,7 +421,7 @@ describe("after the close", () => {
 
     await waitFor(() => expect(mocks.toastAdd).toHaveBeenCalled());
     expect(mocks.toastAdd.mock.calls[0]![0]).toMatchObject({
-      title: "Work completed. It still has to be approved.",
+      title: "Repair finished. It waits for a yes.",
     });
   });
 });
@@ -490,9 +492,9 @@ describe("who acts on a finished repair", () => {
     expect(asked.at(-1)).toContain("vehicleStops=true");
 
     await userEvent.click(submitButton(panel));
-    expect(await within(panel).findByText("Work completed. The cost still has to be approved.")).toBeTruthy();
+    expect(await within(panel).findByText("Repair finished. Its cost waits for a yes.")).toBeTruthy();
     expect(within(panel).getByText("Nadège E. (Finance) has to approve the cost before it is counted.")).toBeTruthy();
-    expect(within(panel).queryByRole("button", { name: "Complete work" })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Finish the repair" })).toBeNull();
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
     expect(onDismiss).not.toHaveBeenCalled();
   });

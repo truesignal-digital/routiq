@@ -22,13 +22,16 @@ import type {
   WorkOrderDecision,
   WorkOrderRef,
 } from "./MaintenanceDialogs.js";
-import { IssueStatusBadge } from "./IssueStatusBadge.js";
 import type { WorkOrderMoneyShown } from "./permissions.js";
 import { useMeContext } from "../auth/me.js";
 import { useWorkOrder } from "./useMaintenance.js";
 import { useRepairStepText, type RepairStage } from "../next-step/useRepairStep.js";
 import { WorkOrderRefusal } from "./WorkOrderRefusal.js";
-import { WorkOrderStatusBadge } from "./WorkOrderStatusBadge.js";
+import { workOrderRefOf } from "./inbox-steps.js";
+import { problemFacts, workOrderFacts } from "./repair-progress.js";
+import { RepairStepBadge } from "./RepairStatusBadge.js";
+import { RepairSteps } from "./RepairSteps.js";
+import { SentBackNote } from "./SentBackNote.js";
 import { isActiveWorkOrder } from "./status.js";
 import { useCommandLabel } from "../commands/labels.js";
 import { NotRecorded } from "@/components/not-recorded.js";
@@ -216,14 +219,7 @@ function SheetActions({
 }) {
   const label = useCommandLabel();
   const me = useMeContext();
-  const workOrder: WorkOrderRef = {
-    id: detail.id,
-    number: detail.number,
-    assetId: detail.asset.id,
-    status: detail.status,
-    issueId: detail.issue?.id ?? null,
-    rowVersion: detail.rowVersion,
-  };
+  const workOrder = workOrderRefOf(detail);
 
   const buttons: ReactNode[] = [];
   const action = (
@@ -273,7 +269,10 @@ function SheetActions({
       break;
     case "COMPLETED":
       if (permissions.release && assetUnavailable) {
-        action("release", label("release-asset-to-service"), { kind: "release", workOrder });
+        action("release", label("release-asset-to-service"), { kind: "release", subject: { kind: "work-order", workOrder } });
+      }
+      if (permissions.approve && detail.sentBack === null) {
+        action("not-repaired", label("report-repair-not-fixed"), { kind: "not-repaired", workOrder }, "outline");
       }
       break;
     case "REJECTED":
@@ -369,7 +368,11 @@ export function WorkOrderSheet({
 
   return (
     <div className="flex flex-col gap-5">
+      {header.status !== "REJECTED" && <RepairSteps facts={workOrderFacts(header)} />}
       <WorkOrderRefusal workOrder={header} />
+      {header.sentBack !== null && header.issue !== null && (
+        <SentBackNote sentBack={header.sentBack} issueId={header.issue.id} />
+      )}
 
       {/* Availability, not lifecycle status: a grounded truck stays IN_SERVICE
           and only a release re-opens the interval (§3.4). */}
@@ -390,10 +393,6 @@ export function WorkOrderSheet({
 
       <Facts
         facts={[
-          [
-            t("maintenance.workOrders.columns.status"),
-            <WorkOrderStatusBadge key="status" status={header.status} />,
-          ],
           [
             t("maintenance.workOrders.columns.asset"),
             <span key="asset" className="tabular-nums">
@@ -434,7 +433,7 @@ export function WorkOrderSheet({
               <span key="issue" className="flex flex-wrap items-center gap-1.5">
                 <span>{linkedIssue?.description ?? t("maintenance.detail.linkedIssue")}</span>
                 {linkedIssue !== undefined && (
-                  <IssueStatusBadge issue={linkedIssue} />
+                  <RepairStepBadge facts={problemFacts(linkedIssue)} />
                 )}
                 {safetyCritical && (
                   <StatusBadge tone="danger" icon={ShieldAlert}>
@@ -449,14 +448,6 @@ export function WorkOrderSheet({
 
       <LabelledText label={t("maintenance.fields.summary")} text={detail?.summary} />
       <LabelledText label={t("maintenance.fields.cancelReason")} text={detail?.cancelReason} />
-      {/* Kept on the row while the order is open again, so the workshop sees
-          what to fix before declaring completion a second time. */}
-      {detail?.status === "APPROVED" && (
-        <LabelledText
-          label={t("maintenance.fields.completionRejectReason")}
-          text={detail.completionRejectReason}
-        />
-      )}
 
       {whoActs !== undefined && (
         <p className="flex items-start gap-2 text-sm">

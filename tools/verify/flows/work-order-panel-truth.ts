@@ -53,14 +53,14 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await page
     .getByRole("dialog")
     .last()
-    .getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true })
+    .getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true })
     .click();
   const close = page.getByRole("dialog").last();
   await close.getByLabel(t("Ce qui a été fait", "What was done")).fill("Brake lines bled, pressure sensor replaced");
   await close.getByRole("group", { name: t("Le problème est-il réglé ?", "Is the problem fixed?") }).getByText(t("Oui", "Yes"), { exact: true }).click();
   await close.getByRole("button", { name: t("Facture pas encore reçue", "Invoice not received yet"), exact: true }).click();
-  await close.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
-  await leaveConfirmation({ page, t }, new RegExp(`^${t("Travaux terminés", "Work completed")}`));
+  await close.getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true }).click();
+  await leaveConfirmation({ page, t }, new RegExp(`^${t("Réparation terminée", "Repair finished")}`));
   await quiet();
 
   // The invoice arrives; it waits for Finance.

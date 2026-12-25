@@ -2,7 +2,9 @@ import {
   approveWorkOrderClosurePayload,
   approveWorkOrderPayload,
   rejectWorkOrderCompletionPayload,
+  rejectWorkOrderCompletionV1Payload,
   rejectWorkOrderPayload,
+  type CommandEnvelope,
 } from "@routiq/contracts";
 import { and, eq } from "drizzle-orm";
 import type { z } from "zod";
@@ -25,6 +27,7 @@ import {
 } from "./work-order-lookup.js";
 import { resolveLinkedIssueOnCompletion } from "./issue-decisions.js";
 import { receiptActor } from "./makers.js";
+import { sendRepairBack, type SendBack } from "./send-back-repair.js";
 
 type ApproveWorkOrderPayload = z.infer<typeof approveWorkOrderPayload>;
 type ApproveWorkOrderClosurePayload = z.infer<
@@ -33,6 +36,9 @@ type ApproveWorkOrderClosurePayload = z.infer<
 type RejectWorkOrderPayload = z.infer<typeof rejectWorkOrderPayload>;
 type RejectWorkOrderCompletionPayload = z.infer<
   typeof rejectWorkOrderCompletionPayload
+>;
+type RejectWorkOrderCompletionV1Payload = z.infer<
+  typeof rejectWorkOrderCompletionV1Payload
 >;
 
 /**
@@ -255,74 +261,50 @@ export const approveWorkOrderClosure: CommandDefinition<ApproveWorkOrderClosureP
 /**
  * Sends a declared completion back: COMPLETION_SUBMITTED → APPROVED. The work
  * stays open — costs can be corrected by reversal and new postings, and the
- * workshop resubmits. The held completion facts are cleared so an APPROVED row
- * never shows a completion nobody accepted; the trail keeps them.
+ * workshop resubmits. The problem behind it goes back to To do, and when there
+ * was none a new one says what is still wrong (#764).
  */
-export const rejectWorkOrderCompletion: CommandDefinition<RejectWorkOrderCompletionPayload> =
-  {
-    name: "reject-work-order-completion",
-    version: 1,
-    module: "MAINTENANCE",
-    allowedRoles: ["DIRECTOR", "ADMIN"],
-    payloadSchema: rejectWorkOrderCompletionPayload,
-    branchAuthorization: { kind: "branches", resolve: workOrderBranchIds },
-    maker: workOrderCompleter,
+export const rejectWorkOrderCompletion: CommandDefinition<RejectWorkOrderCompletionPayload> = {
+  name: "reject-work-order-completion",
+  version: 2,
+  module: "MAINTENANCE",
+  allowedRoles: ["DIRECTOR", "ADMIN"],
+  payloadSchema: rejectWorkOrderCompletionPayload,
+  branchAuthorization: { kind: "branches", resolve: workOrderBranchIds },
+  maker: workOrderCompleter,
 
-    async execute(tx, ctx, envelope, payload) {
-      const workOrder = await loadPendingDecision(
-        tx, ctx, envelope, payload.workOrderId, "COMPLETION_SUBMITTED", "APPROVED",
-      );
-      const rowVersion = await writeStatus(tx, ctx, workOrder, {
-        status: "APPROVED",
-        declaredCostMinor: null,
-        costOutcome: null,
-        summary: null,
-        resolveLinkedIssue: false,
-        completedAt: null,
-        completionRejectReason: payload.reason,
-      });
+  async execute(tx, ctx, envelope, payload) {
+    return refuseCompletion(tx, ctx, envelope, payload.workOrderId, payload);
+  },
+};
 
-      await appendAuditEvent(tx, ctx, envelope, {
-        eventType: "work_order.completion_rejected",
-        entityType: "work_order",
-        entityId: workOrder.id,
-        beforeState: {
-          status: "COMPLETION_SUBMITTED",
-          declaredCostMinor: workOrder.declaredCostMinor?.toString() ?? null,
-          costOutcome: workOrder.costOutcome,
-          summary: workOrder.summary,
-          resolveLinkedIssue: workOrder.resolveLinkedIssue,
-          completedAt: workOrder.completedAt?.toISOString() ?? null,
-          completionRejectReason: workOrder.completionRejectReason,
-          rowVersion: workOrder.rowVersion,
-        },
-        afterState: {
-          status: "APPROVED",
-          declaredCostMinor: null,
-          costOutcome: null,
-          summary: null,
-          resolveLinkedIssue: false,
-          completedAt: null,
-          completionRejectReason: payload.reason,
-          rowVersion,
-        },
-        changedFields: [
-          "status",
-          "declaredCostMinor",
-          "costOutcome",
-          "summary",
-          "resolveLinkedIssue",
-          "completedAt",
-          "completionRejectReason",
-          "rowVersion",
-        ],
-      });
+/** v1: a reason and nothing else, from a client that cannot name a new problem. */
+export const rejectWorkOrderCompletionV1: CommandDefinition<RejectWorkOrderCompletionV1Payload> = {
+  ...rejectWorkOrderCompletion,
+  version: 1,
+  payloadSchema: rejectWorkOrderCompletionV1Payload,
 
-      return { recordId: workOrder.id, rowVersion, recordStatus: "APPROVED", warnings: [] };
-    },
-  };
+  async execute(tx, ctx, envelope, payload) {
+    return refuseCompletion(tx, ctx, envelope, payload.workOrderId, { reason: payload.reason });
+  },
+};
+
+async function refuseCompletion(
+  tx: Tx,
+  ctx: CommandContext,
+  envelope: CommandEnvelope,
+  workOrderId: string,
+  sendBack: SendBack,
+): ReturnType<CommandDefinition<RejectWorkOrderCompletionPayload>["execute"]> {
+  const workOrder = await loadPendingDecision(
+    tx, ctx, envelope, workOrderId, "COMPLETION_SUBMITTED", "APPROVED",
+  );
+  const { rowVersion, status } = await sendRepairBack(tx, ctx, envelope, workOrder, sendBack);
+  return { recordId: workOrder.id, rowVersion, recordStatus: status, warnings: [] };
+}
 
 registerCommand(approveWorkOrder);
 registerCommand(rejectWorkOrder);
 registerCommand(approveWorkOrderClosure);
 registerCommand(rejectWorkOrderCompletion);
+registerCommand(rejectWorkOrderCompletionV1);

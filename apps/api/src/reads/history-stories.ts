@@ -177,14 +177,23 @@ const ENTRY_STATES = {
 } as const satisfies Record<(typeof financialEntries.$inferSelect)["status"], HistoryStoryState | null>;
 
 /**
- * A problem with no repair under way. A finished repair does not close it: one
- * the driver sent back leaves the problem open, and the story reads so again.
+ * A problem with no repair under way. A repair sent back opens its problem
+ * again, and the story says so until somebody takes it.
  */
-const PROBLEM_STATES = {
-  OPEN: "REPORTED",
-  RESOLVED: "REPAIRED",
-  DISMISSED: "DISMISSED",
-} as const satisfies Record<(typeof operationalIssues.$inferSelect)["status"], HistoryStoryState>;
+function problemState({
+  status,
+  takenBy,
+  sentBackAt,
+}: {
+  status: (typeof operationalIssues.$inferSelect)["status"];
+  takenBy: string | null;
+  sentBackAt: Date | null;
+}): HistoryStoryState {
+  if (status === "RESOLVED") return "REPAIRED";
+  if (status === "DISMISSED") return "DISMISSED";
+  if (takenBy !== null) return "TAKEN";
+  return sentBackAt === null ? "REPORTED" : "SENT_BACK";
+}
 
 /** Where each story stands now, from the records themselves rather than from their events. */
 async function storyStates(
@@ -220,7 +229,12 @@ async function storyStates(
   const orderIds = idsOf("work_order");
   if (issueIds.length === 0 && orderIds.length === 0) return standing;
   const issues = issueIds.length === 0 ? [] : await tx
-    .select({ id: operationalIssues.id, status: operationalIssues.status })
+    .select({
+      id: operationalIssues.id,
+      status: operationalIssues.status,
+      takenBy: operationalIssues.takenByPrincipalId,
+      sentBackAt: operationalIssues.sentBackAt,
+    })
     .from(operationalIssues)
     .where(and(eq(operationalIssues.workspaceId, workspaceId), inArray(operationalIssues.id, issueIds)));
   const intervals = issueIds.length === 0 ? [] : await tx
@@ -250,7 +264,7 @@ async function storyStates(
     const offRoad = stops.some((interval) => interval.closedAt === null);
     const repair = repairState(orders.filter((order) => order.issueId === issue.id).map((order) => order.status));
     const underWay = repair === "WAITS_APPROVAL" || repair === "BEING_REPAIRED";
-    standing.set(issue.id, { offRoad, state: underWay ? repair : PROBLEM_STATES[issue.status] });
+    standing.set(issue.id, { offRoad, state: underWay ? repair : problemState(issue) });
     if (!underWay && issue.status === "RESOLVED" && stops.length > 0 && !offRoad) {
       standing.set(issue.id, { offRoad, state: "BACK_ON_ROAD" });
     }

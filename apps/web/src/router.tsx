@@ -638,6 +638,9 @@ const activityDetailRoute = createRoute({
   component: ActivityDetailScreen,
 });
 
+// The router reads a bare number as one: "OT-12" typed as "12" is still words.
+const listSearchText = z.union([z.string(), z.number().transform(String)]).optional().catch(undefined);
+
 /**
  * The Maintenance page (#665): Overview, Problems and Work orders, each with
  * its own address. One screen draws all three, because the header's buttons
@@ -665,6 +668,9 @@ const maintenanceProblemsRoute = createRoute({
   validateSearch: z.object({
     status: issueStatus.optional().catch(undefined),
     only: z.enum(["to-plan"]).optional().catch(undefined),
+    taker: z.enum(["me", "nobody"]).optional().catch(undefined),
+    safety: z.enum(["critical"]).optional().catch(undefined),
+    search: listSearchText,
   }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.maintenance().then((load) => load.maintenanceProblems(args))),
@@ -677,6 +683,7 @@ const maintenanceWorkOrdersRoute = createRoute({
     status: workOrderStatus.optional().catch(undefined),
     // A word, not `true`: the router reads a bare `true` as a boolean.
     only: z.enum(["open", "to-approve"]).optional().catch(undefined),
+    search: listSearchText,
   }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.maintenance().then((load) => load.maintenanceWorkOrders(args))),

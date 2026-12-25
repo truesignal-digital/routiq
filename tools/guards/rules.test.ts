@@ -415,8 +415,6 @@ const CASES: { id: string; bad: SourceFile[]; good: SourceFile[] }[] = [
       file("apps/web/src/stock/X.tsx", "<DataTable\n  getRowId={(row) => row.id}\n  exportAs={{ fileName, rows }}\n/>"),
       file("apps/web/src/stock/X.tsx", '<DataTable<Row> data={rows} exportAs="not-a-list" />'),
       file("apps/web/src/components/data-table.tsx", 'import { Table } from "@/components/ui/table";'),
-      // Named in the rule as still to decide; a table by hand is refused there too.
-      file("apps/web/src/screens/MaintenanceScreen.tsx", "<DataTable columns={columns} data={rows} />"),
     ],
   },
   {

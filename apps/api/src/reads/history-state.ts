@@ -28,6 +28,7 @@ const NOTE_STATE_KEYS = [
   "cancelReason",
   "dismissReason",
   "resolutionNote",
+  "sentBackReason",
   "releaseNote",
   "overrideReason",
   "rejectedReason",
@@ -203,6 +204,7 @@ const SAID_ELSEWHERE: ReadonlySet<string> = new Set([
   "reversedByEntryId",
   "reversesEntryId",
   "segmentIds",
+  "sentBackWorkOrderId",
   "templateCode",
   "templateVersion",
   "cancelledAt",
@@ -220,6 +222,7 @@ const SAID_ELSEWHERE: ReadonlySet<string> = new Set([
   "releasedAt",
   "reportedAt",
   "resolvedAt",
+  "sentBackAt",
   "startedAt",
   "updatedAt",
 ]);
@@ -273,6 +276,8 @@ export function lineChanges(
   return moved.flatMap((change) => {
     if (change.field === "customValues") return ownFieldChanges(change);
     if (SAID_ELSEWHERE.has(change.field) || said?.has(change.field)) return [];
+    // The sentence names who took it; only a take-over has somebody else to name.
+    if (change.field === "takenByPrincipalId" && (change.before === null || change.after === null)) return [];
     // The lines of an entry always add up to its amount.
     if (change.field === "postings" && amountMoved) return [];
     return [change];

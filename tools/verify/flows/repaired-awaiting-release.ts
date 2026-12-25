@@ -35,15 +35,15 @@ const flow: DriveScript = async ({ page, t, lang, shot, quiet, log, apiGet }) =>
   if (!["critical", "unknown"].includes(await tone())) throw new Error(`VH003 should start red, got ${await tone()}`);
   await shot("grounded", { caption: "The brake repair is in progress: VH003 is red, grounded", highlight: status });
 
-  await status.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
+  await status.getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true }).click();
   const dialog = page.getByRole("dialog").last();
   await dialog.waitFor();
   await dialog.getByLabel(t("Ce qui a été fait", "What was done")).fill("Brake lines bled, pressure sensor replaced");
   await dialog.getByRole("group", { name: t("Le problème est-il réglé ?", "Is the problem fixed?") }).getByText(t("Oui", "Yes"), { exact: true }).click();
   const noCost = dialog.getByRole("button", { name: t("Aucun coût", "No cost"), exact: true });
   if ((await noCost.count()) > 0) await noCost.first().click();
-  await dialog.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
-  await leaveConfirmation({ page, t }, new RegExp(`^${t("Travaux terminés", "Work completed")}`));
+  await dialog.getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true }).click();
+  await leaveConfirmation({ page, t }, new RegExp(`^${t("Réparation terminée", "Repair finished")}`));
   await quiet();
   // Completing leaves the work order's record panel open over the header.
   for (let i = 0; i < 3 && (await page.getByRole("dialog").count()) > 0; i += 1) {

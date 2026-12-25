@@ -23,6 +23,7 @@ export const COMMAND_INTENTS = {
   "add-member": ["person"],
   "set-company-logo": ["replace"],
   "set-company-theme": ["keep"],
+  "take-issue": ["over", "letGo"],
 } as const satisfies Partial<Record<CommandName, readonly string[]>>;
 
 type Intents = typeof COMMAND_INTENTS;

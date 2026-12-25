@@ -435,11 +435,21 @@ describe("GET /v1/assets/:assetId/stories", () => {
 
   // Last: it moves the brake story on.
   it("goes on with the same story when the repair is sent back and done again", async () => {
-    await ctx.db
-      .update(operationalIssues)
-      .set({ status: "OPEN", resolutionNote: null, resolvedAt: null })
-      .where(eq(operationalIssues.id, issueId));
-    expect(find((await stories(director)).items, brakes)).toMatchObject({ state: "REPORTED" });
+    await api.ok(director.token, "report-repair-not-fixed", {
+      workOrderId,
+      reason: "La pédale va au plancher",
+      safetyCritical: true,
+      newIssueId: randomUUID(),
+    });
+    const back = find((await stories(director)).items, brakes)!;
+    expect(back).toMatchObject({ state: "SENT_BACK", offRoad: true });
+    expect(back.last.eventType).toMatch(/^(operational_issue\.sent_back|asset_availability\.opened)$/);
+
+    await api.ok(technician.token, "take-issue", { issueId, action: "TAKE" });
+    expect(find((await stories(director)).items, brakes)).toMatchObject({
+      state: "TAKEN",
+      last: { eventType: "operational_issue.taken", actor: { displayName: "Hervé" }, changes: [] },
+    });
 
     const again = randomUUID();
     const order = await api.ok(director.token, "create-work-order", {
