@@ -115,7 +115,7 @@ describe("webManifestProblems", () => {
         [
           empty("FINANCE", {
             navRows: [
-              { ...row, key: "home", place: { after: "users" } },
+              { ...row, key: "home", place: { after: "people" } },
               { ...row, key: "x", place: { before: "nowhere" } },
             ],
           }),
@@ -139,8 +139,7 @@ describe("the application's sidebar", () => {
       ["maintenance", "MAINTENANCE"],
       ["finances", "FINANCE"],
       ["suppliers", "core"],
-      ["persons", "ACTIVITIES"],
-      ["users", "core"],
+      ["people", "core"],
       ["branches", "core"],
       ["accountingMonths", "FINANCE"],
       ["companySettings", "core"],
@@ -148,7 +147,7 @@ describe("the application's sidebar", () => {
   });
 
   it("keeps core's rows with every module off", () => {
-    expect(visibleSections("DIRECTOR", ["CORE"]).map((row) => row.key)).toEqual(["home", "suppliers", "users", "branches"]);
+    expect(visibleSections("DIRECTOR", ["CORE"]).map((row) => row.key)).toEqual(["home", "suppliers", "people", "branches"]);
   });
 });
 
@@ -185,9 +184,9 @@ describe("a module's contributions", () => {
   it("place a module's row beside the row it names, and own the pages under it", () => {
     installModules([fixture]);
     const keys = visibleSections("DIRECTOR", ["CORE", "ASSETS", "DOCUMENTS", "ACTIVITIES"]).map((row) => row.key);
-    expect(keys).toEqual(["home", "papers", "suppliers", "users", "branches"]);
+    expect(keys).toEqual(["home", "papers", "suppliers", "people", "branches"]);
     expect(pageOwner("/papers/42")?.code).toBe("DOCUMENTS");
     expect(pageOwner("/papers-archive")).toBeUndefined();
-    expect(pageOwner("/more/users")).toBeUndefined();
+    expect(pageOwner("/more/people/access")).toBeUndefined();
   });
 });

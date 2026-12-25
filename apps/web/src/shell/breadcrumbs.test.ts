@@ -191,14 +191,19 @@ describe("breadcrumbTrail", () => {
   });
 
   it("names a Company page once: its row is the section", () => {
-    expect(trailAt("/more/persons")).toEqual([
+    expect(trailAt("/more/people")).toEqual([
       ["home.title", "/"],
       ["persons.title", undefined],
     ]);
-    expect(trailAt("/more/users")).toEqual([
-      ["home.title", "/"],
-      ["users.title", undefined],
-    ]);
+  });
+
+  it("names People once on both its tabs, so a phone gets no back link to the page it is on", () => {
+    for (const path of ["/more/people/staff", "/more/people/access"]) {
+      expect(trailAt(path)).toEqual([
+        ["home.title", "/"],
+        ["persons.title", undefined],
+      ]);
+    }
   });
 
   it("starts every row's trail with Home, then the row's own label (#312)", () => {
@@ -286,9 +291,9 @@ describe("a page whose module is off (#617)", () => {
   });
 
   it("leaves core pages alone with every module off", () => {
-    expect(trailWith(["CORE"], "/more/users")).toEqual([
+    expect(trailWith(["CORE"], "/more/people/access")).toEqual([
       ["home.title", "/"],
-      ["users.title", undefined],
+      ["persons.title", undefined],
     ]);
     expect(trailWith(["CORE"], "/")).toEqual([["home.title", undefined]]);
   });

@@ -99,9 +99,10 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
   { pattern: "/finance/approvals", trail: [{ labelKey: "finance.page.tabs.approve" }] },
   { pattern: "/finance/periods", trail: [{ labelKey: "finance.periods.title" }] },
   { pattern: "/my-settings", trail: [{ labelKey: "mySettings.title" }] },
-  { pattern: "/more/persons", trail: [{ labelKey: "persons.title" }] },
+  { pattern: "/more/people", trail: [{ labelKey: "persons.title" }] },
+  { pattern: "/more/people/staff", trail: [{ labelKey: "persons.title" }] },
+  { pattern: "/more/people/access", trail: [{ labelKey: "persons.title" }] },
   { pattern: "/more/suppliers", trail: [{ labelKey: "suppliers.title" }] },
-  { pattern: "/more/users", trail: [{ labelKey: "users.title" }] },
   { pattern: "/more/branches", trail: [{ labelKey: "branches.title" }] },
   { pattern: "/more/company", trail: [{ labelKey: "settings.title" }] },
 ];
@@ -157,7 +158,7 @@ export function breadcrumbTrail(
     crumbs.push(
       ...page.trail.filter(
         (crumb) =>
-          // A page that is itself a sidebar row (Users, Branches) is already named by its section crumb.
+          // A page that is itself a sidebar row (People, Branches) is already named by its section crumb.
           crumb.labelKey !== section?.labelKey &&
           // A link into a place the viewer does not have would open a page they cannot use.
           reachable(sections, crumb.to),

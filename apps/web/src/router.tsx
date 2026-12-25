@@ -63,6 +63,7 @@ const ProfitByBranchPage = lazyScreen(() => import("./screens/FinanceDashboard.j
 const MyDashboardsScreen = lazyScreen(() => import("./screens/FinanceDashboards.js"), "MyDashboardsScreen");
 const ChoosePinScreen = lazyScreen(() => import("./screens/ChoosePinScreen.js"), "ChoosePinScreen");
 const MySettingsScreen = lazyScreen(() => import("./screens/MySettingsScreen.js"), "MySettingsScreen");
+const PeopleScreen = lazyScreen(() => import("./screens/PeopleScreen.js"), "PeopleScreen");
 const PersonsScreen = lazyScreen(() => import("./screens/PersonsScreen.js"), "PersonsScreen");
 const SuppliersScreen = lazyScreen(() => import("./screens/SuppliersScreen.js"), "SuppliersScreen");
 const UsersScreen = lazyScreen(() => import("./screens/UsersScreen.js"), "UsersScreen");
@@ -811,11 +812,35 @@ const mySettingsRoute = createRoute({
 });
 
 // The administration pages keep their /more paths so existing links still work.
+const peopleRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/more/people",
+  pendingComponent: ScreenPending,
+  component: PeopleScreen,
+});
+
+const peopleStaffRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/more/people/staff",
+  pendingComponent: SettingsListSkeleton,
+  component: PersonsScreen,
+});
+
+// People and Users were two pages; their old addresses open the tab each became.
 const personsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/more/persons",
-  pendingComponent: SettingsListSkeleton,
-  component: PersonsScreen,
+  beforeLoad: () => {
+    throw redirect({ to: "/more/people/staff", replace: true });
+  },
+});
+
+const usersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/more/users",
+  beforeLoad: () => {
+    throw redirect({ to: "/more/people/access", replace: true });
+  },
 });
 
 // Suppliers are core (ADR-0016): the garages, stations and parts sellers every preset pays.
@@ -827,9 +852,9 @@ const suppliersRoute = createRoute({
   component: SuppliersScreen,
 });
 
-const usersRoute = createRoute({
+const peopleAccessRoute = createRoute({
   getParentRoute: () => appRoute,
-  path: "/more/users",
+  path: "/more/people/access",
   pendingComponent: SettingsListSkeleton,
   component: UsersScreen,
 });
@@ -886,6 +911,9 @@ const routeTree = rootRoute.addChildren([
     financePeriodsRoute,
     moreRoute,
     mySettingsRoute,
+    peopleRoute,
+    peopleStaffRoute,
+    peopleAccessRoute,
     personsRoute,
     suppliersRoute,
     usersRoute,
@@ -979,6 +1007,7 @@ export const SCREENS_BY_USE = [
   ChoosePinScreen,
   FinancePeriodsScreen,
   MyDashboardsScreen,
+  PeopleScreen,
   PersonsScreen,
   SuppliersScreen,
   UsersScreen,

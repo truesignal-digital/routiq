@@ -7,7 +7,6 @@ import {
   Calendar,
   House,
   Route,
-  ShieldUser,
   SlidersHorizontal,
   Store,
   Truck,
@@ -45,15 +44,15 @@ describe("each role's sidebar (#312)", () => {
   const expected: Record<Role, Record<string, string[]>> = {
     DIRECTOR: {
       daily: ["home", "assets", "activities", "maintenance", "finances"],
-      company: ["suppliers", "persons", "users", "branches", "accountingMonths", "companySettings"],
+      company: ["suppliers", "people", "branches", "accountingMonths", "companySettings"],
     },
     ADMIN: {
       daily: ["home", "assets", "activities", "maintenance", "finances"],
-      company: ["suppliers", "persons", "users", "companySettings"],
+      company: ["suppliers", "people", "companySettings"],
     },
     FINANCE: {
       daily: ["home", "assets", "activities", "finances"],
-      company: ["suppliers", "persons", "accountingMonths"],
+      company: ["suppliers", "people", "accountingMonths"],
     },
     // Suppliers are core (ADR-0016); a driver meets them only in the forms.
     CASHIER: { daily: ["home", "assets", "finances"], company: ["suppliers"] },
@@ -63,6 +62,13 @@ describe("each role's sidebar (#312)", () => {
 
   it.each(ROLES)("%s", (role) => {
     expect(sidebar(role)).toEqual(expected[role]);
+  });
+
+  it("keeps People for who may see the app users when Trips is off, and drops it for Finance, who reads staff only", () => {
+    const modules = EVERY.filter((code) => code !== "ACTIVITIES");
+    for (const role of ROLES) {
+      expect(sidebar(role, modules).company?.includes("people") ?? false, role).toBe(role === "DIRECTOR" || role === "ADMIN");
+    }
   });
 
   it("drops Money for everyone when Finance is off", () => {
@@ -141,9 +147,8 @@ describe("row label = page title (#312)", () => {
     activities: "activities/TripsFrame.tsx",
     maintenance: "screens/MaintenanceScreen.tsx",
     finances: "screens/FinanceScreen.tsx",
-    persons: "screens/PersonsScreen.tsx",
+    people: "members/PeoplePage.tsx",
     suppliers: "screens/SuppliersScreen.tsx",
-    users: "screens/UsersScreen.tsx",
     branches: "screens/BranchesScreen.tsx",
     accountingMonths: "screens/FinancePeriodsScreen.tsx",
     companySettings: "screens/CompanySettingsScreen.tsx",
@@ -186,8 +191,8 @@ describe("isSectionActive (exact-or-child)", () => {
   });
 
   it("a Company row owns its page, not the More page it sits under", () => {
-    expect(activeKey("/more/persons")).toBe("persons");
-    expect(activeKey("/more/users")).toBe("users");
+    expect(activeKey("/more/people/staff")).toBe("people");
+    expect(activeKey("/more/people/access")).toBe("people");
     expect(activeKey("/more/branches")).toBe("branches");
   });
 
@@ -218,8 +223,7 @@ describe("isSectionActive (exact-or-child)", () => {
 });
 
 describe("row icons follow the consistency kit", () => {
-  // kit.js ICONS name → the lucide icon drawing the same paths. Users has no
-  // kit icon yet; it merges into Personnel with #266.
+  // kit.js ICONS name → the lucide icon drawing the same paths.
   const KIT = readFileSync(join(import.meta.dirname, "../../../../docs/design/consistency/kit.js"), "utf8");
   const ICONS: Record<string, [kit: string | undefined, icon: unknown]> = {
     home: ["home", House],
@@ -227,8 +231,7 @@ describe("row icons follow the consistency kit", () => {
     activities: ["route", Route],
     maintenance: ["wrench", Wrench],
     finances: ["money", Banknote],
-    persons: ["user", UserRound],
-    users: [undefined, ShieldUser],
+    people: ["user", UserRound],
     suppliers: [undefined, Store],
     branches: ["building", Building],
     accountingMonths: ["cal", Calendar],
