@@ -70,7 +70,7 @@ export function FinanceSuppliersScreen() {
         meta: {
           phone: "meta",
           label: t("suppliers.fields.kind"),
-          exportValue: (row) => (row.supplier === null ? null : t(`suppliers.kinds.${row.supplier.kind}`)),
+          exportValue: (row) => (row.supplier === null ? null : localizedLabel(row.supplier.type, i18n.language)),
         },
         cell: ({ row }) =>
           row.original.supplier === null ? (

@@ -102,7 +102,8 @@ describe("Money › By supplier (#754)", () => {
     const user = renderScreen();
     await screen.findByRole("link", { name: "Garage Tchinda" });
     expect(await exportedFile(user)).toEqual({
-      headings: ["Supplier", "Kind", "Entries", "Amount"],
+      name: expect.stringMatching(/^spend-by-supplier-2026-11-\d{4}-\d{2}-\d{2}\.xlsx$/),
+      headings: ["Supplier", "Type", "Entries", "Amount"],
       rows: [
         ["Garage Tchinda", "Garage", 4, 1_250_000],
         ["Not on the supplier list", null, 2, 85_000],
