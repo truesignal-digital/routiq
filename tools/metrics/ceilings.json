@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 932582,
+    "ceiling": 933042,
     "raises": [
       {
         "date": "2026-10-06",
@@ -403,6 +403,12 @@
         "from": 920018,
         "to": 932582,
         "reason": "Stock overview, to-do rows and result sentences (#869), with their fr/en strings, +12,564 B gzip, loaded only on Stock except for the strings. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 932582,
+        "to": 933042,
+        "reason": "The last price paid fills in on a purchase order (#870), +460 B gzip, loaded only on Stock. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
       }
     ]
   },
