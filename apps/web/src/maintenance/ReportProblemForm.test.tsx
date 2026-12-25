@@ -114,6 +114,21 @@ describe("who acts on a reported problem", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("names every field left empty, the truck and the choice included", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ReportIssueForm surface="dialog" client={fakeClient()} onDismiss={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    await userEvent.setup().click(screen.getByRole("button", { name: "Report the problem" }));
+    const summary = await screen.findByRole("region", { name: "3 things to fix" });
+    expect(within(summary).getAllByRole("button").map((link) => link.textContent?.split(":")[0])).toEqual([
+      "Asset",
+      "What is wrong?",
+      "Can the asset be used safely?",
+    ]);
+  });
+
   it("takes whoever plans the repair straight on to the work order", async () => {
     answer = { steps: [{ kind: "PLAN_REPAIR", people: [{ name: "Sali M.", role: "TECHNICIAN", isYou: true }], others: 0 }] };
     const { form, user } = await report();

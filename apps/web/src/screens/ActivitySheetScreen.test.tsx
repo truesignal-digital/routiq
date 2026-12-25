@@ -638,6 +638,9 @@ describe("Record a trip in the form page frame (#663)", () => {
   }, FULL_SHEET_TIMEOUT_MS);
 
   it("opens with a driver at the wheel of their own trip, once", async () => {
+    const assets = mocks.useAssets();
+    const [first] = assets.data.pages[0].items;
+    mocks.useAssets.mockReturnValue({ ...assets, data: { pages: [{ items: [{ ...first, mine: true }], nextCursor: null }] } });
     mocks.usePersons.mockReturnValue({
       data: {
         items: [
@@ -657,10 +660,12 @@ describe("Record a trip in the form page frame (#663)", () => {
     });
     renderScreen(clerk);
     expect(within(line("Driver")).getByText(/Sali Ahmadou/)).toBeTruthy();
+    expect(within(line("Vehicle")).getByText(/BUS-001/)).toBeTruthy();
     cleanup();
 
     renderScreen({ ...manager, principalId: clerk.principalId });
     expect(within(soFar()).queryByText(/Sali Ahmadou/)).toBeNull();
+    expect(within(soFar()).queryByText(/BUS-001/)).toBeNull();
   });
 
   it("names a truck that is off the road in the list", async () => {

@@ -35,6 +35,8 @@ export interface PartPickerProps {
   inputRef?: Ref<HTMLInputElement> | undefined;
   /** The host form's message when no part is picked yet; shown under the field. */
   error?: string | undefined;
+  /** The host form's field, so its "what to fix" line can name this one. */
+  name?: string | undefined;
   /** Shown with the label: the part is a required field of the host form. */
   required?: boolean | undefined;
 }
@@ -47,7 +49,7 @@ export interface PartPickerProps {
  * selected, without leaving it. Used by the Parts tab, and later by the
  * receive, issue and count forms.
  */
-export function PartPicker({ value, onChange, label, canCreate, disabled, client, inputRef, error, required }: PartPickerProps) {
+export function PartPicker({ value, onChange, label, canCreate, disabled, client, inputRef, error, name, required }: PartPickerProps) {
   const { t, i18n } = useTranslation();
   const id = useId();
   const [query, setQuery] = useState("");
@@ -115,6 +117,7 @@ export function PartPicker({ value, onChange, label, canCreate, disabled, client
             <Combobox.Input
               id={id}
               ref={inputRef}
+              name={name}
               aria-invalid={error === undefined ? undefined : true}
               aria-describedby={error === undefined ? undefined : `${id}-error`}
               placeholder={t("stock.picker.placeholder")}

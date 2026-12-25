@@ -614,6 +614,17 @@ describe("Maintenance and Trips", () => {
     expect(within(screen.getByText("Rear mudguard cracked").closest("li")!).getByText("PRB-0003")).toBeTruthy();
   });
 
+  it("names the technician on a repair in progress to a manager who could also finish it", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/maintenance`, {
+      role: "ADMIN",
+      workOrders: [workOrderRow("APPROVED")],
+      nextSteps: [{ kind: "REPAIR", people: [{ name: "Hervé K.", role: "TECHNICIAN", isYou: false }], others: 0 }],
+    });
+    const row = (await screen.findByText("Brake repair: replace pads and air valve")).closest("li")!;
+    expect(await within(row).findByText("Hervé K. (Technician) repairs it next.")).toBeTruthy();
+    expect(within(row).queryByText("Next step is yours")).toBeNull();
+  });
+
   it("lists a driver's work orders without an amount or a missing estimate (#390)", async () => {
     await openVehicle(`/assets/${ASSET_ID}/maintenance`, {
       role: "DRIVER",

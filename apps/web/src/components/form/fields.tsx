@@ -230,7 +230,7 @@ function QuantityInput({ name, label, help, placeholder, disabled, unit }: Quant
           aria-required={required || undefined}
           aria-invalid={error !== undefined}
           aria-describedby={describedBy}
-          className="pr-12 tabular-nums"
+          className="pr-16 tabular-nums"
         />
         <span
           aria-hidden

@@ -113,6 +113,7 @@ function checkLimits(kind: FormLayoutKind, fields: number, groups: number) {
 interface LayoutContextValue {
   kind: FormLayoutKind
   schema: z.ZodType
+  alsoRequired: readonly string[]
   fieldCount: number
   setBusy: (name: string, busy: boolean) => void
   /** A file the person chose that did not reach the record. */
@@ -125,10 +126,10 @@ export function useFormLayout(): LayoutContextValue | undefined {
   return useContext(LayoutContext)
 }
 
-/** Whether a kit field must be filled, read from the form's schema. */
+/** Whether a kit field must be filled, read from the form's schema and what the form adds to it. */
 export function useFieldRequired(name: string): boolean {
   const layout = useContext(LayoutContext)
-  return layout === undefined ? false : isRequired(layout.schema, name)
+  return layout !== undefined && (isRequired(layout.schema, name) || layout.alsoRequired.includes(name))
 }
 
 const isEmpty = (value: unknown) =>
@@ -154,6 +155,8 @@ function useMarkedNames(): [ReadonlySet<string>, (name: string, marked: boolean)
 
 type HostSurface = "dialog" | "panel"
 
+const NONE: readonly string[] = []
+
 export interface FormLayoutProps<Values extends FieldValues, Payload> {
   kind: FormLayoutKind
   form: CommandFormState<Values, Payload>
@@ -174,6 +177,8 @@ export interface FormLayoutProps<Values extends FieldValues, Payload> {
   cancelLabel?: string | undefined
   tone?: "default" | "destructive" | undefined
   informativeCodes?: readonly string[] | undefined
+  /** Optional in the schema, but refused empty while they show, such as the reason for a difference. */
+  alsoRequired?: readonly string[] | undefined
   conflict?: CommandFormCopy | undefined
   approval?: CommandFormCopy | undefined
   onReload?: (() => void | Promise<void>) | undefined
@@ -202,6 +207,7 @@ export function FormLayout<Values extends FieldValues, Payload>({
   surface,
   command,
   ready,
+  alsoRequired = NONE,
   children,
   ...chrome
 }: FormLayoutProps<Values, Payload>) {
@@ -215,8 +221,8 @@ export function FormLayout<Values extends FieldValues, Payload>({
 
   const { schema } = form
   const context = useMemo<LayoutContextValue>(
-    () => ({ kind, schema: schema as z.ZodType, fieldCount: fields.length, setBusy, setFailed }),
-    [kind, schema, fields.length, setBusy, setFailed],
+    () => ({ kind, schema: schema as z.ZodType, alsoRequired, fieldCount: fields.length, setBusy, setFailed }),
+    [kind, schema, alsoRequired, fields.length, setBusy, setFailed],
   )
 
   // Focus waits a tick: the dialog moves focus into itself first. A

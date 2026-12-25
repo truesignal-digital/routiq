@@ -15,7 +15,7 @@ import { useAssets } from "./useAssets.js";
  */
 export function useAssetOptions(
   branchId?: string,
-): Array<{ value: string; label: string; grounded: boolean }> {
+): Array<{ value: string; label: string; detail: string | undefined; grounded: boolean; mine: boolean }> {
   const { t } = useTranslation();
   const assetsQuery = useAssets(branchId === undefined ? {} : { branchId });
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = assetsQuery;
@@ -33,6 +33,8 @@ export function useAssetOptions(
         return {
           value: asset.id,
           grounded: asset.grounded,
+          detail: asset.registrationNumber ?? undefined,
+          mine: asset.mine === true,
           label:
             name === asset.assetCode
               ? asset.assetCode

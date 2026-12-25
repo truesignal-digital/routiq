@@ -32,6 +32,7 @@ import { linesShort } from "@/stock/TransferShortage.js";
 import { TransferStatusBadge, unitsNotSent } from "@/stock/TransferStatusBadge.js";
 import { useTransferOrder } from "@/stock/useTransferOrders.js";
 import { useWhoActs } from "../stock/useWhoActs.js";
+import { unitWord } from "../stock/unit-word.js";
 
 /** One transfer between two stores: what moves, who acts next, and what happened. */
 export function TransferOrderDetailScreen() {
@@ -318,7 +319,7 @@ function TransferLines({ transfer }: { transfer: TransferOrderDetail }) {
   const columns = useMemo<DataTableColumn<TransferOrderLineView>[]>(() => {
     const heading = (id: string) => t(`stock.transfers.lines.${id}`);
     const inUnits = (line: TransferOrderLineView, quantity: number) =>
-      t("stock.count.quantityUnit", { quantity, unit: t(`stock.units.${line.item.unit}`) });
+      t("stock.count.quantityUnit", { quantity, unit: unitWord(t, line.item.unit, quantity) });
     const count = (
       id: string,
       quantityOf: (line: TransferOrderLineView) => number | null,

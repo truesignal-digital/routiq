@@ -439,6 +439,7 @@ export function registerAssetReadRoutes(
               categoryLabelEn: categories.labelEn,
               branchCode: branches.code,
               branchName: branches.name,
+              custodianMembershipId: assets.custodianMembershipId,
             })
             .from(assets)
             .innerJoin(
@@ -481,6 +482,7 @@ export function registerAssetReadRoutes(
             code: row.branchCode,
             name: row.branchName,
           },
+          ...(row.custodianMembershipId === auth.membershipId ? { mine: true as const } : {}),
         }));
 
         let nextCursor: string | null = null;

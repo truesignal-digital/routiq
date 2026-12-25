@@ -264,6 +264,20 @@ describe("GET /v1/assets", () => {
     });
   });
 
+  it("marks the vehicle assigned to the reader, for the reader alone", async () => {
+    const driver = await seedMember(ctx.db, { workspaceId: workspaceAId, role: "DRIVER", allBranches: true });
+    const { token } = await createSession(ctx.db, { principalId: driver.principal.id, workspaceId: workspaceAId });
+    const assigned = and(eq(assets.workspaceId, workspaceAId), eq(assets.assetCode, "AST-002"));
+    await ctx.db.update(assets).set({ custodianMembershipId: driver.membership.id }).where(assigned);
+    try {
+      const mine = async (reader: string) => (await list(reader)).items.filter((item) => item.mine).map((item) => item.assetCode);
+      expect(await mine(token)).toEqual(["AST-002"]);
+      expect(await mine(adminToken)).toEqual([]);
+    } finally {
+      await ctx.db.update(assets).set({ custodianMembershipId: null }).where(assigned);
+    }
+  });
+
   describe("filters", () => {
     it("narrows to a single lifecycle status", async () => {
       expect(await codes(adminToken, "status=IN_SERVICE")).toEqual([

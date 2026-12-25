@@ -396,20 +396,26 @@ function SheetForm({
   const ownPersonId = (personsQuery.data?.items ?? []).find(
     (person) => driverPrincipalId !== undefined && person.loginPrincipalId === driverPrincipalId,
   )?.id;
+  const assigned = driverPrincipalId === undefined ? [] : fleet.filter((asset) => asset.mine);
+  const ownAssetId = assigned.length === 1 ? assigned[0]?.value : undefined;
   const soleActivityType = activityTypes.data?.length === 1 ? activityTypes.data[0]?.code : undefined;
   // Answers there is only one of are filled in once; what the clerk clears stays cleared.
-  const prefilled = useRef({ driver: false, activityType: false });
+  const prefilled = useRef({ driver: false, asset: false, activityType: false });
   useEffect(() => {
     if (ownPersonId !== undefined && !prefilled.current.driver) {
       prefilled.current.driver = true;
       const first = getValues("crew.0");
       if (first !== undefined && first.personId === "") setValue("crew.0.personId", ownPersonId);
     }
+    if (ownAssetId !== undefined && !prefilled.current.asset) {
+      prefilled.current.asset = true;
+      if (getValues("primaryAssetId") === "") setValue("primaryAssetId", ownAssetId);
+    }
     if (soleActivityType !== undefined && !prefilled.current.activityType) {
       prefilled.current.activityType = true;
       if (getValues("activityTypeCode") === "") setValue("activityTypeCode", soleActivityType);
     }
-  }, [ownPersonId, soleActivityType, getValues, setValue]);
+  }, [ownPersonId, ownAssetId, soleActivityType, getValues, setValue]);
 
   const segments = useFieldArray({ control, name: "extraSegments" });
   const removeSegment = useCallback(

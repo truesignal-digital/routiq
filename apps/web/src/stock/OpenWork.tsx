@@ -120,7 +120,13 @@ export function openWorkRow(
     ),
     ...(page === undefined
       ? {}
-      : { action: { label: t(item.canAct ? `stock.openWork.action.${item.step}` : "stock.openWork.open"), to: page } }),
+      : {
+          action: {
+            label: t(item.canAct ? `stock.openWork.action.${item.step}` : "stock.openWork.open"),
+            to: page,
+            ...(item.kind === "COUNT" && item.canAct ? { search: { decide: item.id } } : {}),
+          },
+        }),
   };
 }
 

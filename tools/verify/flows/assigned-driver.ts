@@ -22,7 +22,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   const assetId = /\/assets\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? "";
   await quiet();
   // The facts line is hidden below md; on a phone the Details tab carries it.
-  const facts = page.getByText(new RegExp(`^${label} `)).first();
+  const facts = page.getByText(new RegExp(`^${label}`)).first();
   if ((page.viewportSize()?.width ?? 1440) >= 768) {
     await facts.waitFor({ timeout: 10_000 }).catch(() => {
       throw new Error(`the vehicle header never says "${label}"`);

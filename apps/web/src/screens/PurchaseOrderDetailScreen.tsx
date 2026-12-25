@@ -26,6 +26,7 @@ import { usePurchaseOrder } from "@/purchasing/usePurchaseOrders.js";
 import { OtherBranchNotice } from "@/shell/BranchScopeNotices.js";
 import { canReadPurchaseOrders } from "@/stock/permissions.js";
 import { useWhoActs } from "../stock/useWhoActs.js";
+import { unitWord } from "../stock/unit-word.js";
 
 /** One purchase order: what it asks for, who decides it, and every version sent. */
 export function PurchaseOrderDetailScreen() {
@@ -323,7 +324,7 @@ function OrderLines({ order }: { order: PurchaseOrderDetail }) {
       return { id, header, meta: { ...meta, label: header } };
     };
     const quantity = (line: PurchaseOrderLineView) =>
-      t("stock.count.quantityUnit", { quantity: line.quantity, unit: t(`stock.units.${line.item.unit}`) });
+      t("stock.count.quantityUnit", { quantity: line.quantity, unit: unitWord(t, line.item.unit, line.quantity) });
     const received = (line: PurchaseOrderLineView) =>
       t("stock.orders.lines.receivedOf", { received: line.receivedQuantity, ordered: line.quantity });
     const money = (amount: number) => formatMoney(amount, { currency: order.currency });

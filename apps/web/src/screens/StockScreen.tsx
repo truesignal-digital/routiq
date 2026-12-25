@@ -293,8 +293,10 @@ type CountsShown = "SUBMITTED" | "APPROVED" | "REJECTED";
 function CountsTab() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const status = useSearch({ from: "/app/stock/counts", select: (search) => search.status });
+  const { status, decide } = useSearch({ from: "/app/stock/counts" });
   const shown: CountsShown = status ?? "SUBMITTED";
+  const show = (next: CountsShown) =>
+    void navigate({ to: "/stock/counts", replace: true, search: next === "SUBMITTED" ? {} : { status: next } });
   const [openItem, setOpenItem] = useState<PartChoice | undefined>(undefined);
   return (
     <>
@@ -303,9 +305,7 @@ function CountsTab() {
           layout="wrap"
           label={t("stock.counts.filters.show")}
           value={shown}
-          onChange={(next: CountsShown) =>
-            void navigate({ to: "/stock/counts", replace: true, search: next === "SUBMITTED" ? {} : { status: next } })
-          }
+          onChange={show}
           options={[
             { key: "SUBMITTED", label: t("stock.counts.filters.waiting") },
             { key: "APPROVED", label: t("stock.counts.filters.approved") },
@@ -314,7 +314,7 @@ function CountsTab() {
         />
       </div>
       <div className="mt-4">
-        <CountsList shown={shown} onOpenItem={setOpenItem} />
+        <CountsList shown={shown} onOpenItem={setOpenItem} decide={decide} onDecided={() => show(shown)} />
       </div>
       {openItem !== undefined && <ItemPanel key={openItem.id} part={openItem} onClose={() => setOpenItem(undefined)} />}
     </>

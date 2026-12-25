@@ -742,7 +742,11 @@ function ErrorSummary({
 
 function fieldLabel(form: HTMLFormElement | null, name: string): string | undefined {
   const control = form?.elements.namedItem(name)
-  const label = control instanceof HTMLElement ? (control as HTMLInputElement).labels?.[0] : undefined
+  // A picker is a button with no name, and a choice answers with a list of
+  // radios: the kit's frame names both.
+  const label =
+    (control instanceof HTMLElement ? (control as HTMLInputElement).labels?.[0] : undefined) ??
+    form?.querySelector(`[data-field=${JSON.stringify(name)}] [data-slot="kit-label"]`)
   return label?.textContent?.replace(/\*\s*$/, "").trim() || undefined
 }
 

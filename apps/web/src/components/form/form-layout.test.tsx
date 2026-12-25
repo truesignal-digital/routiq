@@ -3,8 +3,10 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { Role } from "@routiq/contracts";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { MeCtx, type MeContext } from "../../auth/me.js";
 import { i18n } from "../../i18n/index.js";
 import { fakeClient } from "../../test/form-harness.js";
 import { useCommandForm } from "../use-command-form.js";
@@ -24,9 +26,13 @@ import { PersonField, VehicleField } from "./search-field.js";
 vi.mock("../../activities/usePersons.js", () => ({
   usePersons: () => ({ data: { items: [{ id: "p1", displayName: "Sali Ahmadou", defaultRole: null }] } }),
 }));
-vi.mock("../../assets/useAssetOptions.js", () => ({
-  useAssetOptions: () => [{ value: "a1", label: "VH003 · Mercedes Actros" }],
-}));
+const actros = { value: "00000000-0000-4000-8000-0000000000a1", label: "VH003 · Mercedes Actros", detail: "LT 482 AB", mine: true };
+const atego = { value: "00000000-0000-4000-8000-0000000000a2", label: "VH004 · Mercedes Atego", detail: undefined, mine: false };
+const fleet = vi.hoisted(() => ({ options: [] as unknown[] }));
+vi.mock("../../assets/useAssetOptions.js", () => ({ useAssetOptions: () => fleet.options }));
+beforeEach(() => {
+  fleet.options = [actros, atego];
+});
 
 beforeAll(async () => {
   await i18n.changeLanguage("en");
@@ -499,6 +505,58 @@ const FIELDS: FieldCase[] = [
   { name: "ReadingField", required: z.number().int(), optional: z.number().int().optional(), element: <ReadingField name="v" label="Field" readingType="ODOMETER" help="Help" />, control: byLabel },
   { name: "QuantityField", required: z.number().int(), optional: z.number().int().optional(), element: <QuantityField name="v" label="Field" unit="L" help="Help" />, control: byLabel },
 ];
+
+describe("VehicleField", () => {
+  const picker = () => screen.getByRole("combobox", { name: /^Truck/ });
+  function openAs(role: Role, vehicle: z.ZodType, defaults = {}) {
+    renderKit({
+      schema: z.object({ v: vehicle }) as never,
+      defaults,
+      children: (
+        <MeCtx.Provider value={{ role } as MeContext}>
+          <VehicleField name="v" label="Truck" />
+        </MeCtx.Provider>
+      ),
+    });
+  }
+
+  it("starts a driver on the truck assigned to them, and lets them pick another", async () => {
+    openAs("DRIVER", z.uuid());
+    await waitFor(() => expect(picker().textContent).toContain("VH003"));
+    const user = userEvent.setup();
+    await user.click(picker());
+    await user.click(await screen.findByRole("option", { name: /VH004/ }));
+    await waitFor(() => expect(picker().textContent).toContain("VH004"));
+  });
+
+  it.each([
+    ["another role", "TECHNICIAN", z.uuid(), {}, "Type to search"],
+    ["a field that may stay empty", "DRIVER", z.uuid().optional(), {}, "Type to search"],
+    ["a truck already chosen", "DRIVER", z.uuid(), { v: atego.value }, "VH004"],
+  ] as const)("guesses nothing for %s", async (_case, role, vehicle, defaults, shown) => {
+    openAs(role, vehicle, defaults);
+    await act(async () => {});
+    expect(picker().textContent).toContain(shown);
+    expect(picker().textContent).not.toContain("VH003");
+  });
+
+  it("guesses nothing between two trucks of the same driver", async () => {
+    fleet.options = [actros, { ...atego, mine: true }];
+    openAs("DRIVER", z.uuid());
+    await act(async () => {});
+    expect(picker().textContent).not.toMatch(/VH00/);
+  });
+
+  it("lists the number plate, and finds a truck by it", async () => {
+    openAs("ADMIN", z.uuid());
+    const user = userEvent.setup();
+    await user.click(picker());
+    expect((await screen.findByRole("option", { name: /VH003/ })).textContent).toContain("LT 482 AB");
+    await user.type(screen.getByRole("searchbox"), "482");
+    await waitFor(() => expect(screen.queryByRole("option", { name: /VH004/ })).toBeNull());
+    expect(screen.getByRole("option", { name: /VH003/ })).toBeTruthy();
+  });
+});
 
 describe.each(FIELDS)("$name", ({ required, optional, element, control, height }) => {
   it("is at least 44 px tall", () => {

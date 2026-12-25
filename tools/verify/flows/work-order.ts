@@ -31,7 +31,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await quiet();
 
   await page.getByRole("button", { name: new RegExp(`^${t("Actions pour", "Actions for")} .*${issueRef}`) }).click();
-  await page.getByRole("menuitem", { name: new RegExp(`^${t("Créer un ordre de travail", "Create work order")}`) }).click();
+  await page.getByRole("menuitem", { name: new RegExp(`^${t("Planifier la réparation", "Plan the repair")}`) }).click();
   let dialog = page.getByRole("dialog");
   await dialog.waitFor();
   await dialog.getByLabel(t("Qu'est-ce qu'il faut réparer ?", "What has to be repaired?")).fill("Refit the rear mudguard bracket");

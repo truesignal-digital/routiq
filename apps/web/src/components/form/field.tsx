@@ -23,7 +23,7 @@ export interface KitFieldState {
   error: string | undefined
   /** For the control's `aria-describedby`: the help, then the error. */
   describedBy: string | undefined
-  frame: { id: string; helpId: string; errorId: string; required: boolean; error: string | undefined }
+  frame: { name: string; id: string; helpId: string; errorId: string; required: boolean; error: string | undefined }
 }
 
 /** Binds a kit field to the layout's form: value, error, and "required" from the schema. */
@@ -43,7 +43,7 @@ export function useKitField(name: string, help: ReactNode): KitFieldState {
     [help === undefined || help === null ? undefined : helpId, error === undefined ? undefined : errorId]
       .filter((part) => part !== undefined)
       .join(" ") || undefined
-  return { field, id, required, error, describedBy, frame: { id, helpId, errorId, required, error } }
+  return { field, id, required, error, describedBy, frame: { name, id, helpId, errorId, required, error } }
 }
 
 /**
@@ -78,6 +78,7 @@ export function FieldFrame({
   return (
     <div
       data-slot="kit-field"
+      data-field={frame.name}
       data-required={frame.required || undefined}
       data-invalid={frame.error !== undefined || undefined}
       role={group ? "group" : undefined}

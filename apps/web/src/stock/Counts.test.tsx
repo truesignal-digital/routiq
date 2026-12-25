@@ -116,6 +116,24 @@ describe("Stock counts (#759)", () => {
     expect(onOpenItem).not.toHaveBeenCalled();
   });
 
+  it("opens the count a link asked for, and tells the page when its form closes", async () => {
+    const other = count({ id: "77777777-7777-4777-8777-777777777778", countedQuantity: 3 });
+    respond({ items: [other, count()], nextCursor: null });
+    const onDecided = vi.fn();
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" decide={COUNT_ID} onDecided={onDecided} />);
+    const dialog = await screen.findByRole("dialog", { name: "Approve count" });
+    expect(within(dialog).getByText("The store changes by −2 to 7 pieces.")).toBeTruthy();
+    await user.click(within(dialog).getAllByRole("button", { name: /^(Cancel|Close)$/ })[0]!);
+    await waitFor(() => expect(onDecided).toHaveBeenCalledOnce());
+  });
+
+  it("opens nothing for a linked count the reader cannot decide", async () => {
+    respond({ items: [count()], nextCursor: null });
+    renderWith(me(TECH, "TECHNICIAN"), <CountsList shown="SUBMITTED" decide={COUNT_ID} />);
+    await screen.findByRole("button", { name: "Filtre à huile" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("opens the item for a reader with nothing to decide", async () => {
     respond({ items: [count()], nextCursor: null });
     const onOpenItem = vi.fn();
@@ -168,7 +186,7 @@ describe("Stock counts (#759)", () => {
       <StockCountDecisionForm surface="dialog" count={count()} decision="approve" client={client} onDismiss={onDismiss} />,
     );
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("The store changes by −2 to 7 Piece.")).toBeTruthy();
+    expect(within(dialog).getByText("The store changes by −2 to 7 pieces.")).toBeTruthy();
     expect(within(dialog).getByText("Tech Bonaberi", { exact: false })).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Approve the count" }));
     await waitFor(() => expect(client.seen).toHaveLength(1));

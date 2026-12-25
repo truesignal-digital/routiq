@@ -14,6 +14,7 @@ import { committed, fakeClient } from "../test/form-harness.js";
 import { purchaseOrder } from "../test/purchase-order.js";
 import { transferOrder } from "../test/transfer-order.js";
 import { CountStockForm } from "./CountStockForm.js";
+import { ReceivePartsForm } from "./ReceivePartsForm.js";
 import { TransferDecisionForm } from "./TransferDecisionForm.js";
 import { TransferDispatchForm } from "./TransferDispatchForm.js";
 import { TransferOrderForm } from "./TransferOrderForm.js";
@@ -204,6 +205,28 @@ it("a transfer order asks the branch it leaves, and opens only once its confirma
   await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
 });
 
+it("receiving bought items says who approves their invoice, asked as an expense for stock", async () => {
+  answer = () => ({ steps: [{ kind: "DECIDE_ENTRY", people: [boris], others: 0 }] });
+  const user = open((dismiss) => (
+    <ReceivePartsForm
+      part={{ id: ITEM_ID, name: item.name, unit: item.unit }}
+      branchCode="DLA"
+      client={fakeClient()}
+      onDismiss={dismiss}
+    />
+  ));
+  expect(asked).toHaveLength(0);
+  await user.type(screen.getByLabelText("Quantity"), "10");
+  await user.type(screen.getByLabelText("Unit price"), "50000");
+  await waitFor(() => expect(line()).toContain("Boris T. (Administrator)"));
+  expect(Object.fromEntries(asked.at(-1)!)).toMatchObject({
+    after: "record-expense",
+    amountMinor: "500000",
+    branchCode: "DLA",
+    categoryCode: "STOCK_PURCHASE",
+  });
+});
+
 it("approving a purchase order says who receives the delivery", async () => {
   answer = () => ({ steps: [{ kind: "RECEIVE_PURCHASE_ORDER", people: [herve], others: 0 }] });
   open((dismiss) => (
@@ -236,5 +259,5 @@ it("approving a transfer says who sends it, and sending it says who confirms the
   await waitFor(() => expect(line()).toBe("Hervé N. (Technician) counts what arrives and confirms it."));
   expect(asked.at(-1)?.get("branchCode")).toBe(transferOrder().destination.branch.code);
   await press(user, i18n.t("commands.dispatch-transfer.submit"));
-  expect(await screen.findByText("Transfer dispatched")).toBeTruthy();
+  expect(await screen.findByText("Transfer dispatched to Yaoundé: 14 units.")).toBeTruthy();
 });

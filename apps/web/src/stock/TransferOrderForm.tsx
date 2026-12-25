@@ -22,7 +22,7 @@ import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import { useFollowShellBranch } from "../shell/branch-scope.js";
 import type { PartChoice } from "./PartForms.js";
 import { PartPicker } from "./PartPicker.js";
-import { canCreateParts } from "./permissions.js";
+import { unitWord } from "./unit-word.js";
 import { stockQueryKey } from "./useInventoryItems.js";
 import { useTransferAvailability } from "./useTransferOrders.js";
 
@@ -217,7 +217,6 @@ function TransferLineRow({
   client: CommandClient;
 }) {
   const { t } = useTranslation();
-  const me = useMeContext();
   const { control, setValue, trigger } = form;
   const [chosen, setChosen] = useState<PartChoice | null>(null);
   const { field, fieldState } = useController({ control, name: `lines.${index}.itemId` });
@@ -266,7 +265,8 @@ function TransferLineRow({
           setChosen(next);
           field.onChange(next?.id);
         }}
-        canCreate={canCreateParts(me?.role)}
+        canCreate={false}
+        name={field.name}
         client={client}
         inputRef={field.ref}
         required
@@ -281,7 +281,7 @@ function TransferLineRow({
       <QuantityField
         name={`lines.${index}.quantity`}
         label={t("stock.transfers.form.quantity")}
-        unit={chosen === null ? "" : t(`stock.units.${chosen.unit}`)}
+        unit={chosen === null ? "" : unitWord(t, chosen.unit, typeof quantity === "number" ? quantity : undefined)}
         help={stockLine}
       />
     </div>

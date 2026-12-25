@@ -19,6 +19,7 @@ import { useRecordNumber } from "@/lib/record-number.js";
 import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
+import { unitWord } from "../stock/unit-word.js";
 import { stockQueryKey } from "../stock/useInventoryItems.js";
 
 const counted = stockQuantity.or(z.literal(0)).optional();
@@ -80,6 +81,7 @@ export function PurchaseReceiptForm({ order, client = commandClient, onDone, onD
   const session = useActiveSession();
   const [ids] = useState(() => ({ receiptId: crypto.randomUUID(), entryId: crypto.randomUUID() }));
   const [expected] = useState(() => order.lines.filter((line) => expectedOf(line) > 0));
+  const [reasons] = useState(() => expected.map((_, index) => `lines.${index}.reason`));
   const intent = useRef<CommandIntent<ReceivePurchaseOrderPayload> | undefined>(undefined);
 
   async function send({ lines, economicDate, deliveryNoteNumber }: PurchaseReceiptValues): Promise<CommandFormSent> {
@@ -112,7 +114,16 @@ export function PurchaseReceiptForm({ order, client = commandClient, onDone, onD
       economicDate: today(),
       deliveryNoteNumber: "",
     }),
-    success: { namespace: "stock", message: "orderReceived" },
+    success: (_outcome, values) => ({
+      namespace: "stock",
+      message: "orderReceived",
+      values: {
+        expected: expected.reduce(
+          (sum, line, index) => sum + Math.max(0, expectedOf(line) - (values.lines[index]?.accepted ?? 0)),
+          0,
+        ),
+      },
+    }),
     send,
     onDone,
     onDismiss,
@@ -125,6 +136,7 @@ export function PurchaseReceiptForm({ order, client = commandClient, onDone, onD
       kind="line-items"
       form={state}
       title={label("receive-purchase-order")}
+      alsoRequired={reasons}
       description={t("stock.orders.receive.description")}
       pinned={
         <p data-slot="receipt-order" className="text-sm font-medium">
@@ -139,7 +151,7 @@ export function PurchaseReceiptForm({ order, client = commandClient, onDone, onD
     >
       <FormGroup title={t("stock.orders.receive.what")}>
         {expected.map((line, index) => (
-          <DeliveredLine key={line.lineKey} line={line} index={index} refusing={Boolean(lines[index]?.refused)} />
+          <DeliveredLine key={line.lineKey} line={line} index={index} counts={lines[index]} />
         ))}
       </FormGroup>
       <FormGroup title={t("stock.orders.receive.delivery")}>
@@ -150,9 +162,17 @@ export function PurchaseReceiptForm({ order, client = commandClient, onDone, onD
   );
 }
 
-function DeliveredLine({ line, index, refusing }: { line: PurchaseOrderLineView; index: number; refusing: boolean }) {
+function DeliveredLine({
+  line,
+  index,
+  counts,
+}: {
+  line: PurchaseOrderLineView;
+  index: number;
+  counts: { accepted?: number | undefined; refused?: number | undefined } | undefined;
+}) {
   const { t } = useTranslation();
-  const unit = t(`stock.units.${line.item.unit}`);
+  const unit = (quantity: number | undefined) => unitWord(t, line.item.unit, quantity);
   return (
     <div
       role="group"
@@ -166,18 +186,18 @@ function DeliveredLine({ line, index, refusing }: { line: PurchaseOrderLineView;
           {t("stock.orders.receive.progress", {
             expected: expectedOf(line),
             ordered: line.quantity,
-            unit,
+            unit: unit(expectedOf(line)),
           })}
         </p>
       </div>
-      <QuantityField name={`lines.${index}.accepted`} label={t("stock.orders.receive.accepted")} unit={unit} />
+      <QuantityField name={`lines.${index}.accepted`} label={t("stock.orders.receive.accepted")} unit={unit(counts?.accepted)} />
       <QuantityField
         name={`lines.${index}.refused`}
         label={t("stock.orders.receive.refused")}
         help={index === 0 ? t("stock.orders.receive.refusedHelp") : undefined}
-        unit={unit}
+        unit={unit(counts?.refused)}
       />
-      {refusing && (
+      {Boolean(counts?.refused) && (
         <ChoiceField
           name={`lines.${index}.reason`}
           label={t("stock.orders.receive.reason")}

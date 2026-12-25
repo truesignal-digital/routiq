@@ -180,11 +180,11 @@ async function rejectDialog(ctx: DriveContext) {
   const description = page.locator(`[id="${describedBy ?? ""}"]`);
   const text = (await description.textContent()) ?? "";
   if (!text.startsWith(entry.entryNumber)) throw new Error(`the reject dialog does not name ${entry.entryNumber}: ${text}`);
-  if (!text.includes(t("n'entre jamais dans les totaux", "never counts in the totals"))) throw new Error(`no consequence: ${text}`);
+  if (!text.includes(t("L'écriture n'est pas comptée.", "It is not counted."))) throw new Error(`no consequence: ${text}`);
   log(`reject dialog: ${text}`);
   await settle(ctx);
   await shot("reject-dialog", {
-    caption: `Reject names ${entry.entryNumber}, who reads the reason, and that it never counts in the totals`,
+    caption: `Reject names ${entry.entryNumber}, who reads the reason, and that it is not counted`,
     highlight: description,
   });
   await dialog.getByRole("button", { name: t("Garder l'écriture", "Keep entry"), exact: true }).click();

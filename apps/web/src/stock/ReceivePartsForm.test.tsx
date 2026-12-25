@@ -124,7 +124,7 @@ describe("ReceivePartsForm (#757)", () => {
     await user.click(screen.getByRole("button", { name: "Receive the items" }));
     await waitFor(() => expect(onDismiss).toHaveBeenCalled());
     expect(toasts).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Items received. The invoice waits for approval in Money." }),
+      expect.objectContaining({ title: "Received: 10 pieces, Filtre à huile. The invoice waits for approval in Money." }),
     );
     toasts.mockRestore();
   });

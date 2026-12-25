@@ -680,12 +680,15 @@ const stockPartsRoute = createRoute({
   loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockParts(args))),
 });
 
-/** Stock › Counts (#759): counts waiting by default; `status` shows the decided ones. */
+/** Stock › Counts (#759): counts waiting by default; `status` shows the decided ones, `decide` opens one waiting count. */
 const stockCountsRoute = createRoute({
   getParentRoute: () => stockRoute,
   path: "counts",
-  validateSearch: z.object({ status: z.enum(["APPROVED", "REJECTED"]).optional().catch(undefined) }),
-  loaderDeps: ({ search }) => search,
+  validateSearch: z.object({
+    status: z.enum(["APPROVED", "REJECTED"]).optional().catch(undefined),
+    decide: z.uuid().optional().catch(undefined),
+  }),
+  loaderDeps: ({ search: { status } }) => ({ status }),
   loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockCounts(args))),
 });
 

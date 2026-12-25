@@ -25,9 +25,13 @@ import { SupplierField } from "../suppliers/SupplierField.js";
 import type { PartChoice } from "./PartForms.js";
 import { PartPicker } from "./PartPicker.js";
 import { canCreateParts } from "./permissions.js";
+import { unitWord } from "./unit-word.js";
 import { stockQueryKey } from "./useInventoryItems.js";
 
 const isoDay = z.iso.date();
+
+/** The category receive-stock books its invoice under. */
+const STOCK_PURCHASE_CATEGORY = "STOCK_PURCHASE";
 
 /** The receipt as the form holds it; `send` turns it into receive-stock's payload. */
 const receivePartsValues = z
@@ -141,11 +145,21 @@ export function ReceivePartsForm({
     }),
     // Above the band the invoice waits in Money: the toast says so instead
     // of claiming the money was booked.
-    success: (outcome) => ({
+    success: (outcome, { quantity: received }) => ({
       namespace: "stock",
       message: outcome.children?.some((child) => child.status === "SUBMITTED") ? "receivedInvoiceWaits" : "received",
+      values: {
+        quantity: received,
+        unit: chosen === null ? "" : unitWord(t, chosen.unit, received),
+        item: chosen?.name ?? "",
+      },
     }),
     send,
+    // The invoice is judged by the rules of an expense for stock.
+    next: ({ quantity: count, unitPriceMinor: price, branchCode: store }) =>
+      typeof count !== "number" || typeof price !== "number" || !store
+        ? undefined
+        : { after: "record-expense", amountMinor: count * price, branchCode: store, categoryCode: STOCK_PURCHASE_CATEGORY },
     onDone,
     onDismiss,
     client,
@@ -163,7 +177,7 @@ export function ReceivePartsForm({
     typeof quantity === "number" && typeof unitPrice === "number" && quantity > 0 && unitPrice > 0
       ? quantity * unitPrice
       : undefined;
-  const unit = chosen === null ? "" : t(`stock.units.${chosen.unit}`);
+  const unit = chosen === null ? "" : unitWord(t, chosen.unit, typeof quantity === "number" ? quantity : undefined);
 
   return (
     <FormLayout
@@ -183,6 +197,7 @@ export function ReceivePartsForm({
           }}
           canCreate={canCreateParts(me?.role)}
           client={client}
+          name={itemField.name}
           inputRef={itemField.ref}
           required
           error={itemState.error === undefined ? undefined : t("stock.receive.partRequired")}

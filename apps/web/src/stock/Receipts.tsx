@@ -20,6 +20,7 @@ import { canReverseReceipts } from "./permissions.js";
 import { MovementState } from "./MovementState.js";
 import { ReverseReceiptForm } from "./ReverseReceiptForm.js";
 import { useStockMovement } from "./useStockMovements.js";
+import { unitWord } from "./unit-word.js";
 
 /**
  * One receipt in the side panel: the part, quantity, price and total, the
@@ -137,7 +138,7 @@ function ReceiptFacts({
                 ? detail.quantity
                 : t("stock.receipt.quantityWithUnit", {
                     quantity: detail.quantity,
-                    unit: t(`stock.units.${detail.item.unit}`),
+                    unit: unitWord(t, detail.item.unit, detail.quantity),
                   })}
             </span>
           }

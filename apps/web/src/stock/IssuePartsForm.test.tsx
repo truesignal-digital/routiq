@@ -74,7 +74,7 @@ describe("IssuePartsForm (#758)", () => {
         <IssuePartsForm target={vehicle} part={filter} client={client} onDismiss={vi.fn()} />
       </QueryClientProvider>,
     );
-    expect(await screen.findByText("In store: 3 Piece")).toBeTruthy();
+    expect(await screen.findByText("In store: 3 pieces")).toBeTruthy();
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/^Quantity/), "3");
     expect(document.querySelector("[data-slot=issue-below-balance]")).toBeNull();
@@ -86,6 +86,39 @@ describe("IssuePartsForm (#758)", () => {
     await user.click(screen.getByRole("button", { name: "Take the items out" }));
     await waitFor(() => expect(client.seen).toHaveLength(1));
     expect(client.seen[0]?.payload).toMatchObject({ quantity: 5, assetId: ASSET_ID });
+  });
+
+  it.each([
+    ["2", "2 pieces taken out: Filtre à huile. 1 left in the store."],
+    ["5", "5 pieces taken out: Filtre à huile. The store's balance is now -2: count the shelf."],
+  ])("says what was taken out and what is left, taking %s of 3", async (typed, title) => {
+    const { toast } = await import("../components/ui/toast.js");
+    const toasts = vi.spyOn(toast, "add");
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <IssuePartsForm target={vehicle} part={filter} client={fakeClient()} onDismiss={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    await screen.findByText("In store: 3 pieces");
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/^Quantity/), typed);
+    await user.click(screen.getByRole("button", { name: "Take the items out" }));
+    await waitFor(() => expect(toasts).toHaveBeenCalledWith(expect.objectContaining({ title })));
+    toasts.mockRestore();
+  });
+
+  it("offers no new item where items leave the store: it would hold none of them", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(Response.json({ items: [], nextCursor: null }))));
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MeCtx.Provider value={technician}>
+          <IssuePartsForm target={vehicle} client={fakeClient()} onDismiss={vi.fn()} />
+        </MeCtx.Provider>
+      </QueryClientProvider>,
+    );
+    await userEvent.setup().type(screen.getByRole("combobox", { name: /^Item/ }), "Courroie");
+    expect(await screen.findByText(/No item/)).toBeTruthy();
+    expect(screen.queryByText(/Create item/)).toBeNull();
   });
 
   it("names the work order, not the vehicle, when issuing to a work order", () => {
@@ -199,7 +232,7 @@ describe("IssuePartsForm opened without a vehicle", () => {
   it("asks which vehicle, and nothing more when no repair is in progress on it", async () => {
     const { client, user } = await openAndPick();
     // The balance of the store of the picked vehicle's own branch.
-    expect(await screen.findByText("In store: 3 Piece")).toBeTruthy();
+    expect(await screen.findByText("In store: 3 pieces")).toBeTruthy();
     await send(user);
     await waitFor(() => expect(client.seen[0]?.payload).toEqual({ ...sent, assetId: ASSET_ID }));
     expect(screen.queryByRole("group", { name: /What is it for/ })).toBeNull();

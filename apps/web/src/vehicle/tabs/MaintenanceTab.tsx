@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { formatDate, formatMoney, formatRelativeTime } from "@/lib/format.js";
 import { cn } from "@/lib/utils";
 import { useIssues, useWorkOrders } from "@/maintenance/useMaintenance.js";
+import { useRepairStepText } from "@/next-step/useRepairStep.js";
 import { ALL_BRANCHES } from "@/shell/branch-context.js";
 import { useVehicle } from "../context.js";
 import { groundingFacts, isActiveWorkOrder, issueSteps, workOrderSteps } from "../flow.js";
@@ -137,6 +138,9 @@ function WorkOrderRow({ wo }: { wo: WorkOrderListItem }) {
   const locale = i18n.language;
   const active = isActiveWorkOrder(wo.status);
   const steps = workOrderSteps(wo, viewer, groundingFacts(asset));
+  const go = steps.primary.kind === "go";
+  // A manager may finish a repair the workshop is doing: the row names the workshop, as the vehicle's status does.
+  const whoRepairs = useRepairStepText(go && wo.status === "APPROVED" ? "completion" : null, { assetId: asset.id });
   const safety = wo.issue?.safetyCritical === true;
   const issueRef = wo.issue === null ? "" : recordNumberText(t, "issue", wo.issue.number);
   const money = (minor: number) => formatMoney(minor, { currency: wo.currency, locale });
@@ -188,8 +192,8 @@ function WorkOrderRow({ wo }: { wo: WorkOrderListItem }) {
         <span className="flex flex-col items-start gap-1">
           <WorkOrderStatusBadge status={wo.status} />
           <RefusalReasonLine workOrder={wo} />
-          {steps.primary.kind === "go" && (
-            <span className="text-xs font-medium text-foreground">{t("vehicle.maintenance.nextStepYours")}</span>
+          {go && (
+            <span className="text-xs font-medium text-foreground">{whoRepairs ?? t("vehicle.maintenance.nextStepYours")}</span>
           )}
         </span>
       }

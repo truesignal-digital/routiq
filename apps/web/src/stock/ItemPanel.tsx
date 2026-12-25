@@ -19,6 +19,7 @@ import { categoryLabel, EditPartForm, type PartChoice } from "./PartForms.js";
 import { canCountStock, canEditParts, canIssueStock, canReceiveStock, canRecordOpeningStock } from "./permissions.js";
 import { ReceivePartsForm } from "./ReceivePartsForm.js";
 import { useInventoryItem } from "./useInventoryItems.js";
+import { unitWord } from "./unit-word.js";
 
 type Doing = "receive" | "issue" | "count" | "opening" | "edit";
 
@@ -49,7 +50,7 @@ export function ItemPanel({
   const branches = currentBranch === undefined ? options : options.filter(({ id }) => id === currentBranch.id);
   const held = item?.onHand.filter((store) => currentBranch === undefined || store.branchId === currentBranch.id) ?? [];
   const total = held.reduce((sum, store) => sum + store.quantity, 0);
-  const unit = t(`stock.units.${part.unit}`);
+  const unit = unitWord(t, part.unit, total);
   // role-config: what each role starts from an item. Opening stock is offered while a store never held it.
   const canOpen =
     canRecordOpeningStock(me?.role) && item !== undefined && branches.some(({ id }) => !held.some((store) => store.branchId === id));

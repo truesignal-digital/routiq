@@ -27,6 +27,11 @@ interface StepRule {
   roles: readonly Role[];
   /** Nobody decides their own record (MAKER_CANNOT_APPROVE). Repairing has no such rule. */
   excludesMaker: boolean;
+  /**
+   * The work happens at the branch's store, so someone who belongs to that
+   * branch is asked before anyone who covers every branch, whatever their role.
+   */
+  localFirst?: true;
 }
 
 /** The chain of ADR-0009, one row per thing somebody else does. */
@@ -48,12 +53,19 @@ const STEP_RULES: Readonly<Record<NextStepKind, StepRule>> = {
     command: "receive-purchase-order",
     roles: ["TECHNICIAN", "ADMIN", "DIRECTOR"],
     excludesMaker: false,
+    localFirst: true,
   },
-  SEND_TRANSFER: { command: "dispatch-transfer", roles: ["TECHNICIAN", "ADMIN", "DIRECTOR"], excludesMaker: false },
+  SEND_TRANSFER: {
+    command: "dispatch-transfer",
+    roles: ["TECHNICIAN", "ADMIN", "DIRECTOR"],
+    excludesMaker: false,
+    localFirst: true,
+  },
   RECEIVE_TRANSFER: {
     command: "confirm-transfer-arrival",
     roles: ["TECHNICIAN", "ADMIN", "DIRECTOR"],
     excludesMaker: true,
+    localFirst: true,
   },
 };
 
@@ -171,13 +183,19 @@ export function registerNextStepReadRoutes(app: FastifyInstance, db: Db, require
           // Whoever declares the work done never puts the vehicle back themselves (SELF_RELEASE_FORBIDDEN).
           const excludesMaker =
             rule.excludesMaker || (kind === "RELEASE" && (query.after === "complete-work-order" || afterRepair));
+          let everywhere: NextStep | undefined;
           for (const role of rule.roles) {
             // Direction decides an Administrateur's own count, never a Technicien's (docs/specs/stock.md).
             if (kind === "DECIDE_STOCK_COUNT" && role === "DIRECTOR" && makerRole !== "ADMIN") continue;
             if (!(await mayRun(rule.command, role))) continue;
             const able = ableMembers(members, role, branchId, excludesMaker && makerId !== undefined ? [makerId] : []);
-            if (able.length > 0) return named(kind, able, auth);
+            if (able.length === 0) continue;
+            if (rule.localFirst !== true || branchId === undefined) return named(kind, able, auth);
+            const local = able.filter((member) => !member.allBranches);
+            if (local.length > 0) return named(kind, local, auth);
+            everywhere ??= named(kind, able, auth);
           }
+          if (everywhere !== undefined) return everywhere;
           // A Director with no colleague to ask approves their own order (self-approve-purchase-order).
           const maker = members.find((member) => member.principalId === makerId);
           if (kind === "DECIDE_PURCHASE_ORDER" && maker && (await mayRun("self-approve-purchase-order", maker.role))) {

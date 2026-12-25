@@ -27,6 +27,7 @@ import { signedQuantity } from "./CountStockForm.js";
 import { canDecideCount } from "./permissions.js";
 import { stockQueryKey } from "./useInventoryItems.js";
 import { useStockCounts } from "./useStockCounts.js";
+import { unitWord } from "./unit-word.js";
 
 export type CountDecision = "approve" | "reject";
 
@@ -99,6 +100,10 @@ export interface CountsListProps {
   shown: CountsShown;
   /** Opens the item a count is about, for a reader who has nothing to decide on it. */
   onOpenItem?: (item: StockCountListItem["item"]) => void;
+  /** The waiting count a link asked to decide: its form opens as soon as the list holds it. */
+  decide?: string | undefined;
+  /** That form closed. */
+  onDecided?: (() => void) | undefined;
 }
 
 /**
@@ -106,13 +111,17 @@ export interface CountsListProps {
  * Administrateur opens a waiting count to approve or reject it; Direction only
  * an Administrateur's count; the counter never their own (role-config below).
  */
-export function CountsList({ shown, onOpenItem }: CountsListProps) {
+export function CountsList({ shown, onOpenItem, decide, onDecided }: CountsListProps) {
   const { t } = useTranslation();
   const me = useMeContext();
   const counts = useStockCounts({ status: shown });
   const rows = counts.data?.pages.flatMap((page) => page.items) ?? [];
   const columns = useCountColumns(shown);
-  const [deciding, setDeciding] = useState<{ count: StockCountListItem; decision: CountDecision } | undefined>(undefined);
+  const [picked, setPicked] = useState<{ count: StockCountListItem; decision: CountDecision } | undefined>(undefined);
+  // role-config: who decides which count (docs/specs/stock.md, Proposed 3).
+  const canDecide = (row: StockCountListItem) => row.status === "SUBMITTED" && canDecideCount(me, row);
+  const asked = decide === undefined ? undefined : rows.find((row) => row.id === decide && canDecide(row));
+  const deciding = picked ?? (asked === undefined ? undefined : { count: asked, decision: "approve" as const });
 
   return (
     <>
@@ -133,12 +142,7 @@ export function CountsList({ shown, onOpenItem }: CountsListProps) {
           data={rows}
           getRowId={(row) => row.id}
           primaryColumn={{ columnId: "part" }}
-          // role-config: who decides which count (docs/specs/stock.md, Proposed 3).
-          onRowClick={(row) =>
-            row.status === "SUBMITTED" && canDecideCount(me, row)
-              ? setDeciding({ count: row, decision: "approve" })
-              : onOpenItem?.(row.item)
-          }
+          onRowClick={(row) => (canDecide(row) ? setPicked({ count: row, decision: "approve" }) : onOpenItem?.(row.item))}
           loadMore={{
             hasNextPage: counts.hasNextPage,
             isFetching: counts.isFetchingNextPage,
@@ -162,8 +166,11 @@ export function CountsList({ shown, onOpenItem }: CountsListProps) {
           surface="dialog"
           count={deciding.count}
           decision={deciding.decision}
-          onReject={(count) => setDeciding({ count, decision: "reject" })}
-          onDismiss={() => setDeciding(undefined)}
+          onReject={(count) => setPicked({ count, decision: "reject" })}
+          onDismiss={() => {
+            setPicked(undefined);
+            if (decide !== undefined) onDecided?.();
+          }}
         />
       )}
     </>
@@ -220,9 +227,7 @@ export function StockCountDecisionForm({
   const trimmed = text.trim();
   const blocked = decision === "approve" && count.stale;
   const ready = decision === "approve" ? !blocked : trimmed !== "";
-  const unit = t(`stock.units.${count.item.unit}`);
-
-  const quantity = (value: number) => t("stock.count.quantityUnit", { quantity: value, unit });
+  const quantity = (value: number) => t("stock.count.quantityUnit", { quantity: value, unit: unitWord(t, count.item.unit, value) });
 
   async function submit() {
     if (!ready) return;
@@ -303,7 +308,7 @@ export function StockCountDecisionForm({
               {t("stock.counts.change", {
                 change: signedQuantity(count.countedQuantity - count.systemQuantity),
                 counted: count.countedQuantity,
-                unit,
+                unit: unitWord(t, count.item.unit, count.countedQuantity),
               })}
             </p>
             {onReject !== undefined && (

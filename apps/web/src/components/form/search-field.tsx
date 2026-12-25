@@ -1,5 +1,6 @@
-import { useMemo, useState, type Ref } from "react"
+import { useEffect, useMemo, useState, type Ref } from "react"
 import { ChevronsUpDown, Plus } from "lucide-react"
+import { useFormContext } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
 import { useCommandLabel } from "@/commands/labels.js"
@@ -10,6 +11,7 @@ import { cn } from "@/lib/utils"
 import { RegisterPersonForm } from "../../members/RegisterPersonForm.js"
 import { usePersons } from "../../activities/usePersons.js"
 import { useAssetOptions } from "../../assets/useAssetOptions.js"
+import { useMeContext } from "../../auth/me.js"
 import { ALL_BRANCHES } from "../../shell/branch-context.js"
 import { FieldFrame, useKitField, type KitFieldProps } from "./field.js"
 import { kitField } from "./form-layout.js"
@@ -215,7 +217,11 @@ export interface VehicleFieldProps extends KitFieldProps {
   onRegisterNew?: (() => void) | undefined
 }
 
-/** A vehicle of the whole fleet in scope, found by code or name. When the page already knows it, pin it instead. */
+/**
+ * A vehicle of the whole fleet in scope, found by code, name or plate. When the
+ * page already knows it, pin it instead. A driver's form starts on the vehicle
+ * assigned to them, where one is asked for: they can still pick another.
+ */
 export const VehicleField = kitField(function VehicleField({
   name,
   label,
@@ -227,6 +233,14 @@ export const VehicleField = kitField(function VehicleField({
   const commandLabel = useCommandLabel()
   const { field, frame, describedBy, required, error } = useKitField(name, help)
   const options = useAssetOptions(ALL_BRANCHES)
+  // role-config: only a driver's own vehicle is a safe guess; an optional field could not be emptied again.
+  const guesses = useMeContext()?.role === "DRIVER" && required
+  const mine = guesses ? options.filter((option) => option.mine) : []
+  const { resetField, getValues } = useFormContext()
+  const own = mine.length === 1 ? mine[0]?.value : undefined
+  useEffect(() => {
+    if (own !== undefined && getValues(name) === undefined) resetField(name, { defaultValue: own })
+  }, [own, name, getValues, resetField])
   return (
     <FieldFrame label={label} help={help} frame={frame}>
       <SearchControl

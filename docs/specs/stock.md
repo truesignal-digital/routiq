@@ -77,7 +77,7 @@ All go through `registerCommand`, each with a catalog approval default and an of
 
 | Command | Who (roles-and-access.md) | Approval | What it writes |
 |---|---|---|---|
-| `create-inventory-item.v1` | Direction, Administrateur, Technicien | Auto | One article. Technicien may create from the receipt, issue and count forms (#753). |
+| `create-inventory-item.v1` | Direction, Administrateur, Technicien | Auto | One article. Technicien may create from the receipt, opening stock and count forms (#753). The issue and transfer forms offer no new item: the store would hold none of it. |
 | `update-inventory-item.v1` | Direction, Administrateur | Auto | Name, category, unit (only while the part has no movement), minimum, active. Plain edit with audit (ADR-0008). |
 | `receive-stock.v2` | Direction, Administrateur, Technicien | Auto for the stock; the invoice follows record-expense's rules | A `RECEIPT` movement, the bucket, and one expense entry (below), from a supplier picked from the list (#754). v1, with the supplier as typed text, still works. |
 | `reverse-stock-receipt.v1` | Direction, Administrateur | Auto | A `RECEIPT_REVERSAL` of the full receipt, at the receipt's own value, and the reversal of its expense entry. A receipt is reversed at most once. Allowed even when parts from it were already issued: a balance that goes below zero is flagged `NEGATIVE_BALANCE`, as an issue would be. An opening receipt is reversed the same way, at its own value, with no entry to reverse. |
@@ -150,11 +150,11 @@ The receipt's supplier is picked from the supplier list (#754, ADR-0016): `recei
 
 ## Forms (apps/web/AGENTS.md paved paths)
 
-- **Part picker** (#753): a combobox that searches `/v1/inventory-items?q=` as you type and offers "Créer l'article « … »" when nothing matches; creating opens a small inline form (name prefilled, unit, category) and returns to the form with the new part selected, without leaving it. Used by receive, opening stock, issue and count.
+- **Part picker** (#753): a combobox that searches `/v1/inventory-items?q=` as you type and offers "Créer l'article « … »" when nothing matches; creating opens a small inline form (name prefilled, unit, category) and returns to the form with the new part selected, without leaving it. Used by receive, opening stock and count; issue and transfer orders use the same picker without the create offer.
 - **Record opening stock** (Direction, Administrateur): part (the picker, with inline create), quantity, unit price, the store value shown, date, optional note. No supplier, payment or invoice; the form says nothing is written in Money.
 - **Receive parts**: part, quantity, unit price, total shown, date, supplier, payment method, invoice photo, "More details" for warranty. One part per receipt at go-live; a multi-line delivery is several receipts.
-- **Issue parts**: from a work order ("Pièces du magasin") or a vehicle page; part, quantity, date; shows the balance and warns when the issue goes below it.
-- **Count**: part, system quantity shown, counted quantity, difference, reason. Admins see "Counts waiting" with approve and reject.
+- **Issue parts**: from a work order ("Pièces du magasin") or a vehicle page; part, quantity, date; shows the balance and warns when the issue goes below it. Saved, it says what is left in the store.
+- **Count**: part and counted quantity first. The system quantity and the difference appear only once a number is typed, so the shelf is counted and not copied; a difference needs a reason. Admins see "Counts waiting" with approve and reject.
 - Phone 390 and desktop 1440; fr and en strings; no sentence concatenation.
 
 ## Slices and build order

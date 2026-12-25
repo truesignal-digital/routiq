@@ -211,7 +211,7 @@ const lockedMonth: DriveScript = async ({ page, account, t, nav, shot, quiet, lo
   await page.getByRole("heading", { level: 1, name: t("Mois comptables", "Accounting months") }).waitFor();
   await quiet();
   const monthRowOf = (code: string) =>
-    page.getByRole("row").filter({ hasText: new RegExp(monthInWords(code, t("fr-FR", "en-GB")), "i") });
+    page.getByRole("row").filter({ hasText: new RegExp(`^${monthInWords(code, t("fr-FR", "en-GB"))}`, "i") });
   const row = monthRowOf(current);
   const countCell = row.getByText(/^\d+ (entries|entry|écritures|écriture)$/).first();
   const onScreen = Number(((await countCell.textContent()) ?? "").match(/^\d+/)?.[0] ?? Number.NaN);

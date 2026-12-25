@@ -52,10 +52,12 @@ export function PlaceEndpointField({
   const suggestions = useMemo(() => {
     const needle = text.trim().toLowerCase();
     if (adHoc || needle === "") return [];
-    return places
-      .filter((place) => place.name.toLowerCase().includes(needle))
-      .slice(0, 8);
+    const matches = places.filter((place) => place.name.toLowerCase().includes(needle));
+    if (matches.length === 1 && matches[0]?.name.toLowerCase() === needle) return [];
+    return matches.slice(0, 8);
   }, [places, text, adHoc]);
+
+  const listed = showSuggestions && suggestions.length > 0;
 
   function emitPlace(name: string) {
     const known = places.find(
@@ -70,7 +72,18 @@ export function PlaceEndpointField({
 
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <div className="relative">
+      <div
+        className="relative"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setShowSuggestions(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !listed) return;
+          // Escape closes the list first, not the form around it.
+          event.stopPropagation();
+          setShowSuggestions(false);
+        }}
+      >
         <Input
           type="text"
           value={text}
@@ -90,9 +103,11 @@ export function PlaceEndpointField({
           {...(label === undefined ? {} : { "aria-label": label })}
         />
 
-        {showSuggestions && suggestions.length > 0 && (
+        {listed && (
           <ul
             role="listbox"
+            // A press must not take focus from the field: that would close the list before the click lands.
+            onMouseDown={(event) => event.preventDefault()}
             aria-label={t("activities.pickers.place.suggestions")}
             className="absolute z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-lg bg-popover p-1 text-sm shadow-md ring-1 ring-foreground/10"
           >

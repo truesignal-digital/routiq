@@ -14,6 +14,7 @@ import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import type { PartChoice } from "./PartForms.js";
 import { stockQueryKey } from "./useInventoryItems.js";
+import { unitWord } from "./unit-word.js";
 
 const returnPartsValues = z.object({
   quantity: stockQuantity,
@@ -65,7 +66,7 @@ export function ReturnPartsForm({ issue, surface, back, client = commandClient, 
   const [ids] = useState(() => ({ movementId: crypto.randomUUID(), entryId: crypto.randomUUID() }));
   const intent = useRef<CommandIntent<ReturnStockPayload> | undefined>(undefined);
   const remaining = remainingOf(issue);
-  const unit = t(`stock.units.${issue.item.unit}`);
+  const unit = (quantity: number | undefined) => unitWord(t, issue.item.unit, quantity);
 
   async function send(values: ReturnPartsValues): Promise<CommandFormSent> {
     intent.current ??= createCommandIntent<ReturnStockPayload>(client, "return-stock", 1);
@@ -102,8 +103,8 @@ export function ReturnPartsForm({ issue, surface, back, client = commandClient, 
       <QuantityField
         name="quantity"
         label={t("stock.receive.quantity")}
-        unit={unit}
-        help={t("stock.return.remaining", { remaining, unit })}
+        unit={unit(state.form.watch("quantity"))}
+        help={t("stock.return.remaining", { remaining, unit: unit(remaining) })}
       />
       <DateField name="economicDate" label={t("stock.return.date")} />
     </FormLayout>

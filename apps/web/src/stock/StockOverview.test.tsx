@@ -376,7 +376,7 @@ describe("Stock Overview", () => {
       expect(within(order).getByRole("link", { name: "Approve or reject" }).getAttribute("href")).toBe("/stock/orders/order");
       // The director has the role and sees the branch, so the row says why it is not theirs.
       expect(text(transfer)).toContain("Douala to Yaoundé · 2 units");
-      expect(text(transfer)).toContain("you did an earlier step");
+      expect(text(transfer)).toContain("You took the step before");
       expect(within(transfer).getByRole("link", { name: "Open" })).toBeTruthy();
     });
 
@@ -406,7 +406,9 @@ describe("Stock Overview", () => {
       expect(text(rows()[0])).toContain("Count of Pneu 315/80");
       expect(text(rows()[0])).toContain("2 counted, 3 in the system at the count");
       expect(text(rows()[0])).toContain("can no longer be approved");
-      expect(within(rows()[0]!).getByRole("link", { name: "Reject and recount" }).getAttribute("href")).toBe("/stock/counts");
+      expect(within(rows()[0]!).getByRole("link", { name: "Reject and recount" }).getAttribute("href")).toBe(
+        "/stock/counts?decide=66666666-6666-4666-8666-666666666666",
+      );
     });
 
     it("starts with the viewer's own steps where the page is about something else", async () => {
@@ -422,8 +424,8 @@ describe("Stock Overview", () => {
       open({ work: openWork(work({})) }, "TECHNICIAN", <OpenWork onlyMine />);
       await waitFor(() => expect(text(slot("open-work-summary"))).toBe("Nothing waits for you, 1 for someone else."));
       expect(rows()).toHaveLength(0);
-      expect(screen.queryByText("Nothing is waiting for anyone.")).toBeNull();
-      expect(screen.getByRole("button", { name: "Show all 1" })).toBeTruthy();
+      expect(screen.queryByText("Nothing is waiting in your stores.")).toBeNull();
+      expect(screen.getByRole("button", { name: "Show it" })).toBeTruthy();
     });
 
     it("counts only the viewer's own when nobody else has a step to take", async () => {
@@ -440,7 +442,7 @@ describe("Stock Overview", () => {
 
     it("says when nothing waits, and when the list is not complete", async () => {
       open({ work: { ...openWork(), complete: false } });
-      expect(await screen.findByText("Nothing is waiting for anyone.")).toBeTruthy();
+      expect(await screen.findByText("Nothing is waiting in your stores.")).toBeTruthy();
       expect(text(slot("open-work-covers"))).toContain("There are more");
     });
   });

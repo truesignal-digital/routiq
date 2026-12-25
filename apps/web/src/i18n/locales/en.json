@@ -1766,6 +1766,14 @@
       "METRE": "Metre",
       "PAIR": "Pair"
     },
+    "unitWords": {
+      "PIECE": "{quantity, plural, one {piece} other {pieces}}",
+      "SET": "{quantity, plural, one {set} other {sets}}",
+      "LITRE": "{quantity, plural, one {litre} other {litres}}",
+      "KG": "kg",
+      "METRE": "{quantity, plural, one {metre} other {metres}}",
+      "PAIR": "{quantity, plural, one {pair} other {pairs}}"
+    },
     "form": {
       "name": "Name",
       "namePlaceholder": "e.g. Oil filter",
@@ -1781,12 +1789,14 @@
       "success": {
         "partCreated": "Item created",
         "partUpdated": "Item updated",
-        "received": "Items received",
-        "receivedInvoiceWaits": "Items received. The invoice waits for approval in Money.",
+        "received": "Received: {quantity} {unit}, {item}.",
+        "receivedInvoiceWaits": "Received: {quantity} {unit}, {item}. The invoice waits for approval in Money.",
         "receiptReversed": "Receipt cancelled",
-        "issued": "Items taken out",
+        "issued": "{quantity} {unit} taken out: {item}.",
+        "issuedLeft": "{quantity} {unit} taken out: {item}. {left} left in the store.",
+        "issuedBelowZero": "{quantity} {unit} taken out: {item}. The store's balance is now {left}: count the shelf.",
         "returned": "Items returned to the store",
-        "counted": "Count sent for approval",
+        "counted": "Count sent for approval. The store's number stays the same until then.",
         "countMatched": "Count saved: it matches the system",
         "countApproved": "Count approved: the store is adjusted",
         "countRejected": "Count rejected",
@@ -1795,13 +1805,13 @@
         "orderApproved": "Purchase order approved",
         "orderRejected": "Purchase order rejected",
         "orderCancelled": "Purchase order cancelled",
-        "orderReceived": "Delivery received",
+        "orderReceived": "Delivery received. {expected, plural, =0 {Everything ordered has arrived.} one {# unit is still expected.} other {# units are still expected.}}",
         "transferSubmitted": "Transfer order sent for approval",
         "transferApproved": "Transfer order approved",
         "transferRejected": "Transfer order rejected",
         "transferCancelled": "Transfer order cancelled",
-        "transferDispatched": "Transfer dispatched",
-        "transferArrived": "Arrival confirmed",
+        "transferDispatched": "Transfer dispatched to {branch}: {units, plural, one {# unit} other {# units}}.",
+        "transferArrived": "Arrival confirmed in {branch}: {units, plural, one {# unit} other {# units}}. {missing, plural, =0 {Nothing is missing.} one {# unit has not arrived.} other {# units have not arrived.}}",
         "transferSettled": "Missing units settled"
       },
       "warnings": {
@@ -2165,10 +2175,10 @@
         "OVER_ORDER": "Not ordered"
       },
       "receive": {
-        "description": "Count what arrived. You can receive the rest later.",
+        "description": "The numbers still expected are already filled in. Count, then change any that differ. The rest can come later.",
         "from": "{supplier}, to {store}, {branch} · {number}",
         "what": "What arrived",
-        "progress": "{expected} {unit} still expected, {ordered} ordered",
+        "progress": "Still expected: {expected} {unit} of {ordered}",
         "accepted": "Put in the store",
         "refused": "Not accepted",
         "refusedHelp": "What went back with the supplier. Leave empty when everything is fine.",
@@ -2293,8 +2303,8 @@
         "shortFollow": "Units held for other transfers do not count."
       },
       "count": {
-        "dispatch": "Record what was really loaded for {branch}. Leave a line at 0 if the item is not leaving.",
-        "arrival": "Record what you counted on arrival. Units that are missing stay in transit.",
+        "dispatch": "The approved numbers are already filled in. Change any that differ from what is really loaded for {branch}. Enter 0 if an item is not leaving.",
+        "arrival": "The numbers sent are already filled in. Count, then change any that differ. Missing units stay in transit.",
         "approved": "Approved: {quantity}",
         "approvedOnHand": "Approved: {quantity}. In the store: {onHand}",
         "inTransit": "In transit: {quantity}",
@@ -2340,8 +2350,8 @@
       "summary": "{mine, plural, =0 {Nothing waits for you} one {# waits for you} other {# wait for you}}{others, plural, =0 {} other {, # for someone else}}.",
       "loading": "Loading what is waiting…",
       "loadFailed": "Could not load what is waiting.",
-      "empty": "Nothing is waiting for anyone.",
-      "showAll": "Show all {count}",
+      "empty": "Nothing is waiting in your stores.",
+      "showAll": "{count, plural, one {Show it} other {Show all #}}",
       "showFewer": "Show fewer",
       "open": "Open",
       "incomplete": "This list shows the {limit} oldest of each kind. There are more.",
@@ -2368,7 +2378,7 @@
         "SETTLE_MISSING": "{count, plural, one {Next: settle the # missing unit, or confirm it if it turns up.} other {Next: settle the # missing units, or confirm them if they turn up.}}"
       },
       "who": {
-        "another": "Waiting for someone else ({roles}, {branch}): you did an earlier step",
+        "another": "Waiting for another person ({roles}, {branch}). You took the step before, so someone else must take this one.",
         "role": "Waiting for: {roles}, {branch}"
       },
       "since": {

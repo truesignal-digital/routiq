@@ -65,7 +65,7 @@ describe("WorkOrderParts (#758)", () => {
       onIssue: vi.fn(),
     });
     expect((await screen.findAllByText("Filtre à huile")).length).toBe(2);
-    expect(screen.getByText(/3 Piece · .* · 1 back/)).toBeTruthy();
+    expect(screen.getByText(/3 pieces · .* · 1 back/)).toBeTruthy();
     // The fully returned line offers no return.
     const returns = screen.getAllByRole("button", { name: "Return items" });
     expect(returns).toHaveLength(1);

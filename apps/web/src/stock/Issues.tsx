@@ -10,6 +10,7 @@ import { useMeContext } from "../auth/me.js";
 import { canSeeStockValue } from "./permissions.js";
 import { remainingOf, type ReturnableIssue } from "./ReturnPartsForm.js";
 import { useWorkOrderIssues } from "./useStockMovements.js";
+import { unitWord } from "./unit-word.js";
 
 type MovementRow = Pick<StockMovementListItem, "id" | "quantity" | "returnedQuantity">;
 
@@ -68,7 +69,7 @@ export function WorkOrderParts({ workOrder, onIssue, onReturn }: WorkOrderPartsP
                   <span className="block text-muted-foreground">
                     {t(returnable.returned > 0 ? "stock.issues.lineSummaryReturned" : "stock.issues.lineSummary", {
                       quantity: returnable.issued,
-                      unit: t(`stock.units.${row.item.unit}`),
+                      unit: unitWord(t, row.item.unit, returnable.issued),
                       date: formatDate(row.economicDate, undefined, "short"),
                       returned: returnable.returned,
                     })}

@@ -211,6 +211,31 @@ describe("GET /v1/next-step", () => {
     ]);
   });
 
+  it("asks someone of the store's own branch before a technician who covers every branch", async () => {
+    await setModule(ctx.db, workspaceId, "INVENTORY", true);
+    await setModule(ctx.db, workspaceId, "PURCHASING", true);
+    const travelling = await seedActor(ctx.db, { workspaceId, role: "TECHNICIAN", displayName: "Hervé Mballa" });
+    const arrival = { after: "dispatch-transfer", branchCode: "YDE" };
+    expect(names(await ask(director, arrival))).toEqual([["RECEIVE_TRANSFER", "Hervé M."]]);
+
+    const [yde] = await ctx.db.select({ id: branches.id }).from(branches).where(eq(branches.code, "YDE"));
+    if (!yde) throw new Error("no YDE branch");
+    const local = await seedActor(ctx.db, { workspaceId, role: "ADMIN", displayName: "Amadou Bello", branchIds: [yde.id] });
+    expect(names(await ask(director, arrival))).toEqual([["RECEIVE_TRANSFER", "Amadou B."]]);
+    expect(names(await ask(director, { ...arrival, after: "approve-transfer-order" }))).toEqual([
+      ["SEND_TRANSFER", "Amadou B."],
+    ]);
+    // A repair still goes to a technician, wherever they are from.
+    expect(names(await ask(director, { after: "report-issue", assetId: ydeTruck }))).toEqual([["PLAN_REPAIR", "Hervé M."]]);
+
+    for (const member of [travelling, local]) {
+      await ctx.db
+        .update(memberships)
+        .set({ deactivatedAt: new Date() })
+        .where(eq(memberships.id, member.membershipId));
+    }
+  });
+
   it("lets a Director with no colleague approve their own purchase order", async () => {
     await setModule(ctx.db, workspaceId, "INVENTORY", true);
     await setModule(ctx.db, workspaceId, "PURCHASING", true);

@@ -20,6 +20,7 @@ import { useCategories } from "../categories/useCategories.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import { stockQueryKey } from "./useInventoryItems.js";
+import { unitWord } from "./unit-word.js";
 
 /** What a form that picks a part holds: enough to name it and count it. */
 export type PartChoice = Pick<InventoryItem, "id" | "name" | "unit">;
@@ -191,7 +192,7 @@ export function EditPartForm({ item, surface, client = commandClient, onDone, on
         name="minimumQuantity"
         label={t("stock.form.minimum")}
         help={t("stock.form.minimumHelp")}
-        unit={t(`stock.units.${item.unit}`)}
+        unit={unitWord(t, item.unit)}
       />
       <ChoiceField name="unit" label={t("stock.form.unit")} options={units} />
       <ChoiceField

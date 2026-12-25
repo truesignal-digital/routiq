@@ -1766,6 +1766,14 @@
       "METRE": "Mètre",
       "PAIR": "Paire"
     },
+    "unitWords": {
+      "PIECE": "{quantity, plural, one {pièce} other {pièces}}",
+      "SET": "{quantity, plural, one {jeu} other {jeux}}",
+      "LITRE": "{quantity, plural, one {litre} other {litres}}",
+      "KG": "kg",
+      "METRE": "{quantity, plural, one {mètre} other {mètres}}",
+      "PAIR": "{quantity, plural, one {paire} other {paires}}"
+    },
     "form": {
       "name": "Nom",
       "namePlaceholder": "ex. Filtre à huile",
@@ -1781,12 +1789,14 @@
       "success": {
         "partCreated": "Article créé",
         "partUpdated": "Article mis à jour",
-        "received": "Articles reçus",
-        "receivedInvoiceWaits": "Articles reçus. La facture attend une approbation dans Argent.",
+        "received": "Reçu : {quantity} {unit}, {item}.",
+        "receivedInvoiceWaits": "Reçu : {quantity} {unit}, {item}. La facture attend une approbation dans Argent.",
         "receiptReversed": "Réception annulée",
-        "issued": "Articles sortis",
+        "issued": "Sortie enregistrée : {quantity} {unit}, {item}.",
+        "issuedLeft": "Sortie enregistrée : {quantity} {unit}, {item}. Il en reste {left} au magasin.",
+        "issuedBelowZero": "Sortie enregistrée : {quantity} {unit}, {item}. Le solde du magasin est maintenant {left} : comptez l'étagère.",
         "returned": "Articles retournés au magasin",
-        "counted": "Inventaire envoyé pour approbation",
+        "counted": "Inventaire envoyé pour approbation. Le stock reste le même d'ici là.",
         "countMatched": "Inventaire enregistré : il correspond au système",
         "countApproved": "Inventaire approuvé : le magasin est ajusté",
         "countRejected": "Inventaire rejeté",
@@ -1795,13 +1805,13 @@
         "orderApproved": "Bon de commande approuvé",
         "orderRejected": "Bon de commande rejeté",
         "orderCancelled": "Bon de commande annulé",
-        "orderReceived": "Livraison reçue",
+        "orderReceived": "Livraison reçue. {expected, plural, =0 {Tout ce qui était commandé est arrivé.} one {# unité est encore attendue.} other {# unités sont encore attendues.}}",
         "transferSubmitted": "Ordre de transfert envoyé pour approbation",
         "transferApproved": "Ordre de transfert approuvé",
         "transferRejected": "Ordre de transfert rejeté",
         "transferCancelled": "Ordre de transfert annulé",
-        "transferDispatched": "Transfert expédié",
-        "transferArrived": "Arrivée confirmée",
+        "transferDispatched": "Transfert expédié vers {branch} : {units, plural, one {# unité} other {# unités}}.",
+        "transferArrived": "Arrivée confirmée à {branch} : {units, plural, one {# unité} other {# unités}}. {missing, plural, =0 {Rien ne manque.} one {# unité n'est pas arrivée.} other {# unités ne sont pas arrivées.}}",
         "transferSettled": "Unités manquantes réglées"
       },
       "warnings": {
@@ -2165,10 +2175,10 @@
         "OVER_ORDER": "Non commandé"
       },
       "receive": {
-        "description": "Comptez ce qui est arrivé. Le reste pourra être reçu plus tard.",
+        "description": "Les quantités attendues sont déjà remplies. Comptez, puis corrigez celles qui diffèrent. Le reste pourra arriver plus tard.",
         "from": "{supplier}, vers {store}, {branch} · {number}",
         "what": "Ce qui est arrivé",
-        "progress": "{expected} {unit} encore attendus, {ordered} commandés",
+        "progress": "Encore attendu : {expected} {unit} sur {ordered}",
         "accepted": "Entré au magasin",
         "refused": "Non accepté",
         "refusedHelp": "Ce qui est reparti avec le fournisseur. Laissez vide si tout est bon.",
@@ -2293,8 +2303,8 @@
         "shortFollow": "Les unités réservées pour d'autres transferts ne comptent pas."
       },
       "count": {
-        "dispatch": "Indiquez ce qui a vraiment été chargé pour {branch}. Laissez 0 si l'article ne part pas.",
-        "arrival": "Indiquez ce que vous avez compté à l'arrivée. Les unités qui manquent restent en route.",
+        "dispatch": "Les quantités approuvées sont déjà remplies. Corrigez celles qui diffèrent de ce qui est vraiment chargé pour {branch}. Mettez 0 si un article ne part pas.",
+        "arrival": "Les quantités envoyées sont déjà remplies. Comptez, puis corrigez celles qui diffèrent. Les unités qui manquent restent en route.",
         "approved": "Approuvé : {quantity}",
         "approvedOnHand": "Approuvé : {quantity}. En magasin : {onHand}",
         "inTransit": "En route : {quantity}",
@@ -2340,8 +2350,8 @@
       "summary": "{mine, plural, =0 {Rien ne vous attend} one {# vous attend} other {# vous attendent}}{others, plural, =0 {} one {, # attend quelqu’un d’autre} other {, # attendent quelqu’un d’autre}}.",
       "loading": "Chargement de ce qui attend…",
       "loadFailed": "Impossible de charger ce qui attend.",
-      "empty": "Rien n’attend personne.",
-      "showAll": "Afficher les {count}",
+      "empty": "Rien n’attend dans vos magasins.",
+      "showAll": "{count, plural, one {L’afficher} other {Afficher les #}}",
       "showFewer": "Afficher moins",
       "open": "Ouvrir",
       "incomplete": "Cette liste montre les {limit} plus anciens de chaque type. Il y en a d’autres.",
@@ -2368,7 +2378,7 @@
         "SETTLE_MISSING": "{count, plural, one {Ensuite : régler # unité manquante, ou la confirmer si elle arrive.} other {Ensuite : régler # unités manquantes, ou les confirmer si elles arrivent.}}"
       },
       "who": {
-        "another": "En attente de quelqu’un d’autre ({roles}, {branch}) : vous avez fait une étape précédente",
+        "another": "En attente d’une autre personne ({roles}, {branch}). Vous avez fait l’étape d’avant : quelqu’un d’autre doit faire celle-ci.",
         "role": "En attente de : {roles}, {branch}"
       },
       "since": {

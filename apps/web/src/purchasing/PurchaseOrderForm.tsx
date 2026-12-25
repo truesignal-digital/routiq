@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
-import { useController, useFieldArray, type UseFormReturn } from "react-hook-form";
+import { useController, useFieldArray, useWatch, type UseFormReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import {
@@ -31,6 +31,7 @@ import { canCreateParts } from "../stock/permissions.js";
 import { stockQueryKey } from "../stock/useInventoryItems.js";
 import { SupplierField } from "../suppliers/SupplierField.js";
 import { useLastPurchasePrices } from "./usePurchaseOrders.js";
+import { unitWord } from "../stock/unit-word.js";
 
 /** The order as the form holds it; `send` adds the ids. */
 const purchaseOrderValues = z.object({
@@ -242,6 +243,7 @@ function OrderLineRow({
   const me = useMeContext();
   const [chosen, setChosen] = useState<PartChoice | null>(item ?? null);
   const { field, fieldState } = useController({ control: form.control, name: `lines.${index}.itemId` });
+  const quantity = useWatch({ control: form.control, name: `lines.${index}.quantity` });
   const position = index + 1;
   const priceName = `lines.${index}.unitPriceMinor` as const;
   const last = lastPrices?.find((price) => price.itemId === chosen?.id);
@@ -287,6 +289,7 @@ function OrderLineRow({
         }}
         canCreate={canCreateParts(me?.role)}
         client={client}
+        name={field.name}
         inputRef={field.ref}
         required
         error={fieldState.error === undefined ? undefined : t("stock.orders.form.itemRequired")}
@@ -295,7 +298,7 @@ function OrderLineRow({
         <QuantityField
           name={`lines.${index}.quantity`}
           label={t("stock.orders.form.quantity")}
-          unit={chosen === null ? "" : t(`stock.units.${chosen.unit}`)}
+          unit={chosen === null ? "" : unitWord(t, chosen.unit, typeof quantity === "number" ? quantity : undefined)}
         />
         <MoneyField
           name={priceName}

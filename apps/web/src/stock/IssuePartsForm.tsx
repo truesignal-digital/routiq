@@ -24,7 +24,7 @@ import { ALL_BRANCHES } from "../shell/branch-context.js";
 import { useBranchScopedParams } from "../shell/branch-scope.js";
 import type { PartChoice } from "./PartForms.js";
 import { PartPicker } from "./PartPicker.js";
-import { canCreateParts } from "./permissions.js";
+import { unitWord } from "./unit-word.js";
 import { stockQueryKey, useInventoryItem } from "./useInventoryItems.js";
 
 /** Where the parts go: a work order in progress (its vehicle), or a vehicle without one. */
@@ -127,16 +127,18 @@ export function IssuePartsForm({
   const label = useCommandLabel();
   const queryClient = useQueryClient();
   const session = useActiveSession();
-  const me = useMeContext();
   const [chosen, setChosen] = useState<PartChoice | null>(part ?? null);
   // Minted once per opening: a retry replays the same issue.
   const [ids] = useState(() => ({ movementId: crypto.randomUUID(), entryId: crypto.randomUUID() }));
   const intent = useRef<CommandIntent<IssueStockPayload> | undefined>(undefined);
   const item = useInventoryItem(chosen?.id);
+  // Read before sending: afterwards the store may already show the new balance.
+  const left = useRef<number | undefined>(undefined);
 
   async function send(values: FormValues): Promise<CommandFormSent> {
     const goesTo = target ?? askedTarget(values);
     if (goesTo === undefined) return { ok: false, code: "NETWORK_ERROR" };
+    left.current = balance === undefined ? undefined : balance - values.quantity;
     intent.current ??= createCommandIntent<IssueStockPayload>(client, "issue-stock", 1);
     const result = await intent.current.submit(toIssueStockPayload(ids, goesTo, values));
     if (!result.ok) return result;
@@ -150,7 +152,16 @@ export function IssuePartsForm({
       ...(part === undefined ? {} : { itemId: part.id }),
       economicDate: today(),
     }),
-    success: { namespace: "stock", message: "issued" },
+    success: (_outcome, { quantity: taken }) => ({
+      namespace: "stock",
+      message: left.current === undefined ? "issued" : left.current < 0 ? "issuedBelowZero" : "issuedLeft",
+      values: {
+        quantity: taken,
+        unit: chosen === null ? "" : unitWord(t, chosen.unit, taken),
+        item: chosen?.name ?? "",
+        ...(left.current === undefined ? {} : { left: left.current }),
+      },
+    }),
     send,
     onDone,
     onDismiss,
@@ -178,7 +189,6 @@ export function IssuePartsForm({
 
   const { field: itemField, fieldState: itemState } = useController({ control: state.form.control, name: "itemId" });
   const quantity = state.form.watch("quantity");
-  const unit = chosen === null ? "" : t(`stock.units.${chosen.unit}`);
   const balance = chosen === null || branchCode === undefined ? undefined : storeBalance(item.data?.onHand, branchCode);
   const below = balance !== undefined && typeof quantity === "number" && quantity > balance;
 
@@ -229,7 +239,8 @@ export function IssuePartsForm({
           setChosen(next);
           itemField.onChange(next?.id);
         }}
-        canCreate={canCreateParts(me?.role)}
+        canCreate={false}
+        name={itemField.name}
         client={client}
         inputRef={itemField.ref}
         required
@@ -238,8 +249,12 @@ export function IssuePartsForm({
       <QuantityField
         name="quantity"
         label={t("stock.receive.quantity")}
-        unit={unit}
-        help={balance === undefined ? undefined : t("stock.issue.inStore", { quantity: balance, unit })}
+        unit={chosen === null ? "" : unitWord(t, chosen.unit, typeof quantity === "number" ? quantity : undefined)}
+        help={
+          chosen === null || balance === undefined
+            ? undefined
+            : t("stock.issue.inStore", { quantity: balance, unit: unitWord(t, chosen.unit, balance) })
+        }
       />
       {below && (
         <div data-slot="issue-below-balance">

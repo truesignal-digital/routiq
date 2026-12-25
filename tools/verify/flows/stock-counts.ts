@@ -80,9 +80,12 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     // The shell may span every branch: the store counted is Douala's.
     const douala = form.getByText("Douala", { exact: true });
     if (await douala.isVisible()) await douala.click();
+    const shelf = form.getByLabel(t("Compté sur l'étagère", "Counted on the shelf"), { exact: false });
+    await shelf.waitFor();
     const system = form.locator("[data-slot='count-system']");
+    if ((await system.count()) !== 0) throw new Error("the system's number shows before the shelf is counted");
+    await shelf.fill("7");
     await system.getByText(/9/).waitFor();
-    await form.getByLabel(t("Compté sur l'étagère", "Counted on the shelf"), { exact: false }).fill("7");
     const difference = form.locator("[data-slot='count-difference']");
     await difference.getByText("−2").waitFor();
     await shot("count-difference", {
