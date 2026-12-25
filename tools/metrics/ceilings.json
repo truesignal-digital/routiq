@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 864965,
+    "ceiling": 874500,
     "raises": [
       {
         "date": "2026-10-06",
@@ -421,11 +421,17 @@
         "from": 864273,
         "to": 864965,
         "reason": "#768: a scanned vehicle opens after sign-in: the check on the kept address, the company code it fills in and the sentence for another company, +402 B in the first load and +692 B in all, as CI measured them on e01e9377; about 2 ms on a pilot phone at about 5 ms per kB"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 864965,
+        "to": 874500,
+        "reason": "Print a QR code for every vehicle (#768): on the first load only the page's address, its menu entry and the print styles, about 0.9 kB of code and 0.3 kB of CSS gzip, under 7 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 8.6 kB, load when they are opened"
       }
     ]
   },
   "web.initial-css-gzip": {
-    "ceiling": 24576,
+    "ceiling": 24860,
     "raises": [
       {
         "date": "2026-10-06",
@@ -540,11 +546,17 @@
         "from": 24066,
         "to": 24576,
         "reason": "The simpler pages and the Action dialog add their own utility classes; the script shrinks by more than the styles grow. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 24576,
+        "to": 24860,
+        "reason": "Print a QR code for every vehicle (#768): on the first load only the page's address, its menu entry and the print styles, about 0.9 kB of code and 0.3 kB of CSS gzip, under 7 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 8.6 kB, load when they are opened"
       }
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 316669,
+    "ceiling": 317572,
     "raises": [
       {
         "date": "2026-10-06",
@@ -911,6 +923,12 @@
         "from": 316267,
         "to": 316669,
         "reason": "#768: a scanned vehicle opens after sign-in: the check on the kept address, the company code it fills in and the sentence for another company, +402 B in the first load and +692 B in all, as CI measured them on e01e9377; about 2 ms on a pilot phone at about 5 ms per kB"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 316669,
+        "to": 317572,
+        "reason": "Print a QR code for every vehicle (#768): on the first load only the page's address, its menu entry and the print styles, about 0.9 kB of code and 0.3 kB of CSS gzip, under 7 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 8.6 kB, load when they are opened"
       }
     ]
   }
