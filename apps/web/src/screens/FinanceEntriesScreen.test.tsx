@@ -525,13 +525,13 @@ describe("FinanceEntriesScreen", () => {
     );
   });
 
-  it("leaves the row body inert so it can carry controls", async () => {
+  it("opens the entry from a click anywhere on its row", async () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
     await user.click(screen.getByText(/^−1\s000\sFCFA$/));
 
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(await screen.findByRole("dialog")).toBeTruthy();
     expect(navigate).not.toHaveBeenCalled();
   });
 

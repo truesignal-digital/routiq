@@ -25,7 +25,7 @@ import { useVehicle } from "../context.js";
 import { CardHead, SubHead, TabAction, TabEmpty, TabFilters, TabHeader } from "../parts.js";
 import { wholeShares } from "@/lib/shares.js";
 import { toSortParam } from "@/lib/sort-param.js";
-import { DEFAULT_SORTING, MoneyEntries } from "./MoneyEntries.js";
+import { DEFAULT_SORTING, MoneyEntries } from "./MoneyTabEntries.js";
 import { useAssetFinance, useVehicleEntries, type VehicleEntriesFilter } from "../useVehicle.js";
 import { periodLabel } from "./NowTab.js";
 

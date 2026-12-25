@@ -1,4 +1,5 @@
 import type { PostProcessorModule } from "i18next";
+import { formatCount } from "../lib/format.js";
 
 /**
  * Messages write their numbers in the reader's language, which in English
@@ -16,8 +17,8 @@ export const numberSpaces: PostProcessorModule = {
         // The longest first, so that 1,234 is not taken out of 1,234,567.
         .sort((a, b) => Math.abs(b) - Math.abs(a))
         .reduce((said, value) => {
-          const written = Math.abs(value).toLocaleString("en");
-          return said.replaceAll(written, written.replaceAll(",", "\u00a0"));
+          const spaced = formatCount(Math.trunc(Math.abs(value)));
+          return said.replaceAll(spaced.replaceAll("\u00a0", ","), spaced);
         }, message)
     );
   },

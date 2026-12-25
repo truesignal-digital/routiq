@@ -867,7 +867,8 @@ describe("the safety-critical mark on a problem (#96)", () => {
     const user = userEvent.setup();
     const panel = await screen.findByRole("dialog", { name: /Kekem/ });
     expect(within(panel).queryByRole("button", { name: "Mark as not safe to drive" })).toBeNull();
-    await user.click(within(panel).getByRole("button", { name: "Remove “not safe to drive”" }));
+    await user.click(within(panel).getByRole("button", { name: "More options" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Remove “not safe to drive”" }));
 
     const form = await screen.findByRole("dialog", { name: "Remove “not safe to drive”" });
     expect(within(form).getByText(/stays off the road/)).toBeTruthy();
@@ -891,7 +892,7 @@ describe("the safety-critical mark on a problem (#96)", () => {
       issueDetails: [critical],
     });
     const driverPanel = await screen.findByRole("dialog", { name: /Kekem/ });
-    expect(within(driverPanel).queryByRole("button", { name: "Remove “not safe to drive”" })).toBeNull();
+    expect(within(driverPanel).queryByRole("button", { name: "More options" })).toBeNull();
   });
 });
 
