@@ -79,6 +79,7 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "/v1/assets/:assetId/custodian-candidates",
       "/v1/assets/:assetId/history",
       "/v1/assets/:assetId/readings",
+      "/v1/assets/codes",
       "/v1/assets/overview",
       "/v1/assets/summary",
       "/v1/assets/usage",
