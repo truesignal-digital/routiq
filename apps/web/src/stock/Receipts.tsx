@@ -16,7 +16,7 @@ import { useRecordNumber } from "@/lib/record-number.js";
 import { useMeContext } from "../auth/me.js";
 import { canReadFinanceEntries } from "../finance/permissions.js";
 import { EntryStatusBadge } from "../finance/EntryStatusBadge.js";
-import { canReverseReceipts } from "./permissions.js";
+import { canReadPurchaseOrders, canReverseReceipts } from "./permissions.js";
 import { MovementState } from "./MovementState.js";
 import { ReverseReceiptForm } from "./ReverseReceiptForm.js";
 import { useStockMovement } from "./useStockMovements.js";
@@ -109,6 +109,8 @@ function ReceiptFacts({
 }) {
   const { t } = useTranslation();
   const recordNumber = useRecordNumber();
+  const me = useMeContext();
+  const canReadOrder = canReadPurchaseOrders(me?.role, me?.enabledModules);
   const entry = detail.entry;
   const linked = detail.reversedByMovementId ?? detail.reversesMovementId;
   const hasWarranty =
@@ -177,13 +179,18 @@ function ReceiptFacts({
             <Fact
               label={t("stock.receipt.order")}
               value={
-                <Link
-                  to="/stock/orders/$orderId"
-                  params={{ orderId: detail.purchaseOrder.id }}
-                  className={buttonVariants({ variant: "link", className: "h-auto px-0" })}
-                >
+                canReadOrder ? (
+                  <Link
+                    to="/stock/orders/$orderId"
+                    params={{ orderId: detail.purchaseOrder.id }}
+                    className={buttonVariants({ variant: "link", className: "h-auto px-0" })}
+                  >
+                    <RecordNumber>{recordNumber("purchase_order", detail.purchaseOrder.orderNumber)}</RecordNumber>
+                  </Link>
+                ) : (
+                  // Purchasing is off, or not this role's: the receipt still says which order it came from.
                   <RecordNumber>{recordNumber("purchase_order", detail.purchaseOrder.orderNumber)}</RecordNumber>
-                </Link>
+                )
               }
             />
           )}

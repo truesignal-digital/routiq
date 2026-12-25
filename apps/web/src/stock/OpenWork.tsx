@@ -153,6 +153,8 @@ export function OpenWork({ onlyMine = false }: { onlyMine?: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const work = query.data;
   const items = work?.items ?? [];
+  // A company with one branch has nowhere to transfer to.
+  const kinds = work?.kinds.filter((kind) => kind !== "TRANSFER" || me?.oneBranch !== true) ?? [];
   const mine = items.filter((item) => item.canAct);
   const first = (onlyMine ? mine : items).slice(0, TO_DO_LIMIT);
   const shown = expanded ? items : first;
@@ -200,7 +202,7 @@ export function OpenWork({ onlyMine = false }: { onlyMine?: boolean }) {
             )}
           </>
         )}
-        {work !== undefined && <ApprovalPaths kinds={work.kinds} />}
+        {work !== undefined && <ApprovalPaths kinds={kinds} />}
       </CardContent>
     </Card>
   );

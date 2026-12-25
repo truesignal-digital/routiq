@@ -1758,7 +1758,7 @@
         "overview": "Vue d’ensemble",
         "movements": "Mouvements",
         "orders": "Bons de commande",
-        "transfers": "Ordres de transfert"
+        "transfers": "Bons de transfert"
       }
     },
     "parts": {
@@ -1846,10 +1846,10 @@
         "orderRejected": "Bon de commande rejeté",
         "orderCancelled": "Bon de commande annulé",
         "orderReceived": "Livraison reçue. {expected, plural, =0 {Tout ce qui était commandé est arrivé.} one {# unité est encore attendue.} other {# unités sont encore attendues.}}",
-        "transferSubmitted": "Ordre de transfert envoyé pour approbation",
-        "transferApproved": "Ordre de transfert approuvé",
-        "transferRejected": "Ordre de transfert rejeté",
-        "transferCancelled": "Ordre de transfert annulé",
+        "transferSubmitted": "Bon de transfert envoyé pour approbation",
+        "transferApproved": "Bon de transfert approuvé",
+        "transferRejected": "Bon de transfert rejeté",
+        "transferCancelled": "Bon de transfert annulé",
         "transferDispatched": "Transfert expédié vers {branch} : {units, plural, one {# unité} other {# unités}}.",
         "transferArrived": "Arrivée confirmée à {branch} : {units, plural, one {# unité} other {# unités}}. {missing, plural, =0 {Rien ne manque.} one {# unité n'est pas arrivée.} other {# unités ne sont pas arrivées.}}",
         "transferSettled": "Unités manquantes réglées"
@@ -2200,10 +2200,10 @@
         "receivedLine": "{item} × {quantity}",
         "refusedLine": "{line} non accepté",
         "received": "Livraison reçue par {name}",
-        "submitted": "Version {version} envoyée par {name}",
-        "approved": "Version {version} approuvée par {name}",
-        "selfApproved": "Version {version} approuvée par {name} (Direction) pour sa propre demande",
-        "rejected": "Version {version} rejetée par {name}",
+        "submitted": "Révision {version} envoyée par {name}",
+        "approved": "Révision {version} approuvée par {name}",
+        "selfApproved": "Révision {version} approuvée par {name} (Direction) pour sa propre demande",
+        "rejected": "Révision {version} rejetée par {name}",
         "cancelled": "Commande annulée par {name}"
       },
       "delivery": {
@@ -2241,12 +2241,12 @@
       "emptyFiltered": "Aucun bon dans cet état."
     },
     "transfers": {
-      "loading": "Chargement des ordres de transfert…",
-      "loadFailed": "Impossible de charger les ordres de transfert.",
+      "loading": "Chargement des bons de transfert…",
+      "loadFailed": "Impossible de charger les bons de transfert.",
       "empty": "Aucun transfert. Un transfert déplace des articles d'une agence à une autre.",
       "oneBranch": "Un transfert se fait entre deux agences, et votre entreprise n'en a qu'une.",
       "branchesFailed": "Les agences de votre entreprise n'ont pas pu être chargées.",
-      "notFound": "Cet ordre de transfert n'existe pas, ou il concerne des agences où vous ne travaillez pas.",
+      "notFound": "Ce bon de transfert n'existe pas, ou il concerne des agences où vous ne travaillez pas.",
       "route": "{from} → {to}",
       "requestedLine": "{name}, {date}",
       "itemsLine": "{count, plural, one {# article} other {# articles}}, {units, plural, one {# unité} other {# unités}}",
@@ -2330,11 +2330,11 @@
         "complete": "Transfert terminé.",
         "completeFollow": "Tout ce qui a été expédié est arrivé à {to}.",
         "completeSettledFollow": "Plus rien n'est en route. L'historique dit ce que sont devenues les unités manquantes.",
-        "notSent": "{count, plural, one {# des {requested} unités demandées n'a pas été expédiée} other {# des {requested} unités demandées n'ont pas été expédiées}}. Faites un nouvel ordre de transfert si besoin."
+        "notSent": "{count, plural, one {# des {requested} unités demandées n'a pas été expédiée} other {# des {requested} unités demandées n'ont pas été expédiées}}. Faites un nouveau bon de transfert si besoin."
       },
       "decision": {
         "approve": "L'agence {branch} pourra expédier les articles dès l'approbation.",
-        "reject": "{name} verra votre motif. Pour redemander, il faudra un nouvel ordre de transfert.",
+        "reject": "{name} verra votre motif. Pour redemander, il faudra un nouveau bon de transfert.",
         "cancelling": "Rien n'a quitté le magasin. Ce transfert ne pourra pas être rouvert.",
         "rejectReason": "Motif du rejet",
         "cancelReason": "Motif de l'annulation",
@@ -2357,7 +2357,7 @@
         "overOnHand": "{most, plural, =0 {Le magasin n'a plus cet article. Indiquez 0.} other {Le magasin n'en a que #.}}",
         "staying": "Des unités ne partiront pas",
         "stayingLine": "{item} : {sent, plural, =0 {rien ne part sur {requested}} one {# sur {requested} part} other {# sur {requested} partent}}, {count, plural, one {# reste} other {# restent}}",
-        "stayingFollow": "Ce transfert ne s'expédie qu'une fois. Demandez le reste avec un nouvel ordre de transfert.",
+        "stayingFollow": "Ce transfert ne s'expédie qu'une fois. Demandez le reste avec un nouveau bon de transfert.",
         "none": "Le magasin n'a aucun de ces articles",
         "noneFollow": "Enregistrez d'abord une réception ou un inventaire, ou annulez le transfert."
       },
@@ -3536,7 +3536,7 @@
       "submitting": "Enregistrement…"
     },
     "submit-transfer-order": {
-      "label": "Nouvel ordre de transfert",
+      "label": "Nouveau bon de transfert",
       "short": "Nouveau transfert",
       "submit": "Envoyer pour approbation",
       "submitting": "Envoi…"

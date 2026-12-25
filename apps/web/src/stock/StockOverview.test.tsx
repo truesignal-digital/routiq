@@ -158,7 +158,12 @@ interface Served {
   work?: StockOpenWorkResponse;
 }
 
-function open(served: Served = {}, role: Role = "DIRECTOR", view: ReactNode = <StockOverview />) {
+function open(
+  served: Served = {},
+  role: Role = "DIRECTOR",
+  view: ReactNode = <StockOverview />,
+  who: Partial<MeContext> = {},
+) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     const body = url.startsWith("/v1/stock/summary")
@@ -178,6 +183,7 @@ function open(served: Served = {}, role: Role = "DIRECTOR", view: ReactNode = <S
     principalId: "77777777-7777-4777-8777-777777777777",
     branchScope: "ALL",
     enabledModules: ["ASSETS", "MAINTENANCE", "INVENTORY", "PURCHASING"],
+    ...who,
   } as unknown as MeContext;
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -413,6 +419,12 @@ describe("Stock Overview", () => {
       expect(within(rows()[0]!).queryByRole("link")).toBeNull();
       expect(slot("open-work-covers")).toBeNull();
       expect(slot("approval-paths")?.querySelectorAll("dt")).toHaveLength(1);
+    });
+
+    it("says nothing about transfers to a company with one branch", async () => {
+      open({}, "DIRECTOR", undefined, { oneBranch: true });
+      await waitFor(() => expect(slot("approval-paths")?.querySelectorAll("dt")).toHaveLength(2));
+      expect(text(slot("approval-paths"))).not.toContain("Transfer");
     });
 
     it("says a count whose stock moved can only be counted again", async () => {
