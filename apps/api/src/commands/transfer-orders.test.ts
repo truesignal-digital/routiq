@@ -21,7 +21,7 @@ import {
 } from "../db/schema.js";
 import { apiClient, seedActor, type Actor } from "../test/client.js";
 import { createTestApp } from "../test/fixture.js";
-import { seedWorkspace } from "../test/seed.js";
+import { seedAsset, seedWorkspace } from "../test/seed.js";
 import { setModule } from "../test/vendor.js";
 
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -44,6 +44,7 @@ describe("transfer orders", () => {
   let yaoundeTechnician: Actor;
   let garouaAdmin: Actor;
   let finance: Actor;
+  let assetId: string;
 
   beforeAll(async () => {
     ctx = await createTestApp();
@@ -59,6 +60,7 @@ describe("transfer orders", () => {
     yaoundeAdmin = await seat("ADMIN", yaounde);
     yaoundeTechnician = await seat("TECHNICIAN", yaounde);
     garouaAdmin = await seat("ADMIN", garoua!.id);
+    assetId = await seedAsset(ctx.app, director.token, { assetCode: "LT-TR" });
   });
 
   afterAll(async () => {
@@ -354,11 +356,15 @@ describe("transfer orders", () => {
       lineCount: 1,
       requestedUnits: 3,
       inTransitUnits: 3,
+      dispatchedUnits: 3,
     });
     const garoua = await list(garouaAdmin);
     expect(garoua.items).toEqual([]);
     // Another branch's transfers stay hidden; its name does not, so it can be asked for stock.
-    expect(garoua.companyBranches.map(({ code }) => code)).toEqual(expect.arrayContaining(["DLA", "YDE"]));
+    const heldBy = ({ companyBranches }: TransferOrderListResponse) =>
+      Object.fromEntries(companyBranches.map(({ code, held }) => [code, held]));
+    expect(heldBy(garoua)).toEqual({ DLA: false, GAR: true, YDE: false });
+    expect(heldBy(await list(director))).toEqual({ DLA: true, GAR: true, YDE: true });
   });
 
   it("is called off before anything left, by the requester or a manager of the source branch", async () => {
@@ -385,29 +391,138 @@ describe("transfer orders", () => {
     );
   });
 
-  it("sends at most what the store holds, once, at the average cost", async () => {
+  const short = (itemId: string, requested: number, available: number) =>
+    refusedWith(409, "TRANSFER_OVER_AVAILABLE", { itemId, requested, available });
+
+  it("refuses a request for more than the source store can give, and writes nothing", async () => {
     const itemId = await stocked(6, 1_000);
-    const transfer = await approved(itemId, 10);
-    expect(await refusal(yaoundeAdmin, "dispatch-transfer", moved(transfer, 10))).toEqual(refusedWith(403, "ROLE_FORBIDDEN"));
-    expect(await api.ok(doualaTechnician.token, "dispatch-transfer", moved(transfer, 10))).toMatchObject({
-      warnings: ["TRANSFER_DISPATCH_OVER_STOCK"],
-    });
-    expect(await bucket(itemId, douala)).toEqual({ quantity: 0, value: 0 });
-    expect(await detail(doualaAdmin, transfer.transferId)).toMatchObject({
-      dispatch: { lines: [{ quantity: 6, excessQuantity: 4 }] },
-      lines: [{ dispatchedQuantity: 6, inTransitQuantity: 6, carriedValueMinor: 6_000 }],
-    });
-    expect((await refusal(doualaAdmin, "dispatch-transfer", moved(transfer, 1))).error?.code).toBe("INVALID_STATE_TRANSITION");
+    const tooMany = request(itemId, 10);
+    expect(await refusal(yaoundeTechnician, "submit-transfer-order", tooMany)).toEqual(short(itemId, 10, 6));
+    expect((await api.get(director.token, `/v1/transfer-orders/${tooMany.transferId}`)).status).toBe(404);
+    const never = await stocked(0, 0);
+    expect(await refusal(yaoundeTechnician, "submit-transfer-order", request(never, 1))).toEqual(short(never, 1, 0));
+    // Yaoundé's store has none of it, whatever Douala holds.
+    const wrongWay = request(itemId, 1, { sourceBranchCode: "YDE", destinationBranchCode: "DLA" });
+    expect(await refusal(yaoundeTechnician, "submit-transfer-order", wrongWay)).toEqual(short(itemId, 1, 0));
+    await submitted(itemId, 6);
   });
 
-  it("refuses a dispatch with nothing to move, and one of a transfer nobody approved", async () => {
-    const itemId = await stocked(0, 0);
-    const empty = await approved(itemId, 2);
-    expect(await refusal(doualaTechnician, "dispatch-transfer", moved(empty, 2))).toEqual(
-      refusedWith(409, "TRANSFER_NOTHING_TO_DISPATCH"),
+  it("holds the units of a waiting transfer until it is rejected, cancelled or dispatched", async () => {
+    const itemId = await stocked(10, 1_000);
+    const first = await submitted(itemId, 6);
+    expect(await refusal(doualaTechnician, "submit-transfer-order", request(itemId, 5))).toEqual(short(itemId, 5, 4));
+    const second = await submitted(itemId, 4);
+    expect(await refusal(director, "submit-transfer-order", request(itemId, 1))).toEqual(short(itemId, 1, 0));
+    expect(await bucket(itemId, douala)).toEqual({ quantity: 10, value: 10_000 });
+
+    const at = { expectedVersion: 1 };
+    await api.ok(doualaAdmin.token, "reject-transfer-order", { transferId: first.transferId, reason: "Non" }, at);
+    const third = await submitted(itemId, 6);
+    await api.ok(yaoundeTechnician.token, "cancel-transfer-order", { transferId: third.transferId, reason: "Non" }, at);
+    await api.ok(doualaAdmin.token, "approve-transfer-order", { transferId: second.transferId }, at);
+    expect(await refusal(director, "submit-transfer-order", request(itemId, 7))).toEqual(short(itemId, 7, 6));
+    await api.ok(doualaTechnician.token, "dispatch-transfer", moved(second, 3));
+    // 7 are left in the store, and the unit the storekeeper kept is held by nobody.
+    expect(await refusal(director, "submit-transfer-order", request(itemId, 8))).toEqual(short(itemId, 8, 7));
+    await submitted(itemId, 7);
+  });
+
+  it("gives the same units to one of two transfers asked for at the same moment", async () => {
+    const itemId = await stocked(5, 1_000);
+    const replies = await Promise.all(
+      [doualaTechnician, yaoundeTechnician, director].map((actor) =>
+        refusal(actor, "submit-transfer-order", request(itemId, 3)),
+      ),
     );
-    expect(await detail(doualaAdmin, empty.transferId)).toMatchObject({ status: "APPROVED", dispatch: null });
-    const waiting = await submitted(itemId, 2);
+    expect(replies.filter((reply) => reply.status === 200)).toHaveLength(1);
+    expect(replies.filter((reply) => reply.status !== 200)).toEqual([short(itemId, 3, 2), short(itemId, 3, 2)]);
+  });
+
+  /** The workshop fits `quantity` units on a truck, held by a transfer or not. */
+  async function use(itemId: string, quantity: number): Promise<void> {
+    await api.ok(doualaTechnician.token, "issue-stock", {
+      movementId: randomUUID(),
+      entryId: randomUUID(),
+      itemId,
+      quantity,
+      economicDate: TODAY,
+      assetId,
+    });
+  }
+
+  it("checks the store again when the transfer is approved, first asked first", async () => {
+    const itemId = await stocked(10, 1_000);
+    const first = await submitted(itemId, 6);
+    const second = await submitted(itemId, 4);
+    await use(itemId, 3);
+    const approve = (transfer: Transfer) =>
+      refusal(doualaAdmin, "approve-transfer-order", { transferId: transfer.transferId }, { expectedVersion: 1 });
+    expect((await detail(doualaAdmin, second.transferId)).lines[0]).toMatchObject({ sourceOnHand: 7, sourceAvailable: 1 });
+    expect(await approve(second)).toEqual(short(itemId, 4, 1));
+    expect((await detail(doualaAdmin, first.transferId)).lines[0]).toMatchObject({ sourceOnHand: 7, sourceAvailable: 7 });
+    expect((await approve(first)).status).toBe(200);
+    expect(await approve(second)).toEqual(short(itemId, 4, 1));
+    await receive(itemId, 3, 1_000);
+    expect((await approve(second)).status).toBe(200);
+    expect(await detail(doualaAdmin, second.transferId)).toMatchObject({ status: "APPROVED" });
+  });
+
+  it("refuses to dispatch more than was approved or than the store holds, and moves nothing", async () => {
+    const itemId = await stocked(12, 1_000);
+    const transfer = await approved(itemId, 10);
+    const over = (loaded: number, onHand: number) =>
+      refusedWith(409, "TRANSFER_DISPATCH_OVER_LIMIT", { itemId, loaded, approved: 10, onHand });
+    expect(await refusal(yaoundeAdmin, "dispatch-transfer", moved(transfer, 10))).toEqual(refusedWith(403, "ROLE_FORBIDDEN"));
+    expect(await refusal(doualaTechnician, "dispatch-transfer", moved(transfer, 11))).toEqual(over(11, 12));
+    await use(itemId, 6);
+    expect(await refusal(doualaTechnician, "dispatch-transfer", moved(transfer, 10))).toEqual(over(10, 6));
+    expect(await bucket(itemId, douala)).toEqual({ quantity: 6, value: 6_000 });
+    expect(await detail(doualaAdmin, transfer.transferId)).toMatchObject({
+      status: "APPROVED",
+      dispatch: null,
+      dispatchedUnits: null,
+    });
+  });
+
+  it("refuses the whole dispatch when one of its items is short", async () => {
+    const plenty = await stocked(5, 1_000);
+    const scarce = await stocked(5, 1_000);
+    const payload = request(plenty, 5, {
+      lines: [plenty, scarce].map((itemId) => ({ lineKey: randomUUID(), itemId, quantity: 5 })),
+    });
+    const { transferId } = payload;
+    await api.ok(yaoundeTechnician.token, "submit-transfer-order", payload);
+    await api.ok(doualaAdmin.token, "approve-transfer-order", { transferId }, { expectedVersion: 1 });
+    await use(scarce, 1);
+    const load = (quantities: readonly number[]) => ({
+      transferId,
+      economicDate: TODAY,
+      lines: payload.lines.map(({ lineKey }, index) => ({ lineKey, movementId: randomUUID(), quantity: quantities[index] })),
+    });
+    expect((await refusal(doualaTechnician, "dispatch-transfer", load([5, 5]))).error?.code).toBe("TRANSFER_DISPATCH_OVER_LIMIT");
+    expect(await bucket(plenty, douala)).toEqual({ quantity: 5, value: 5_000 });
+    await api.ok(doualaTechnician.token, "dispatch-transfer", load([5, 4]));
+    expect(await detail(yaoundeAdmin, transferId)).toMatchObject({ requestedUnits: 10, dispatchedUnits: 9, inTransitUnits: 9 });
+  });
+
+  it("sends fewer than approved when the storekeeper chooses to, once, and says so on the finished transfer", async () => {
+    const itemId = await stocked(10, 1_000);
+    const transfer = await approved(itemId, 10);
+    expect(await api.ok(doualaTechnician.token, "dispatch-transfer", moved(transfer, 6))).toMatchObject({ warnings: [] });
+    expect(await bucket(itemId, douala)).toEqual({ quantity: 4, value: 4_000 });
+    expect((await refusal(doualaAdmin, "dispatch-transfer", moved(transfer, 4))).error?.code).toBe("INVALID_STATE_TRANSITION");
+    await api.ok(yaoundeTechnician.token, "confirm-transfer-arrival", arrival(transfer, 6));
+    expect(await detail(yaoundeAdmin, transfer.transferId)).toMatchObject({
+      status: "COMPLETE",
+      requestedUnits: 10,
+      dispatchedUnits: 6,
+      dispatch: { lines: [{ quantity: 6, excessQuantity: 0 }] },
+      lines: [{ requestedQuantity: 10, dispatchedQuantity: 6, sourceAvailable: null }],
+    });
+  });
+
+  it("refuses to dispatch a transfer nobody approved", async () => {
+    const waiting = await submitted(await stocked(2, 1_000), 2);
     expect((await refusal(doualaTechnician, "dispatch-transfer", moved(waiting, 2))).error?.code).toBe("INVALID_STATE_TRANSITION");
   });
 
@@ -432,6 +547,54 @@ describe("transfer orders", () => {
     const { confirmations } = await detail(yaoundeAdmin, transfer.transferId);
     expect(confirmations).toHaveLength(3);
     expect(confirmations[0]).toMatchObject({ id: last.confirmationId, lines: [{ quantity: 1, excessQuantity: 3 }] });
+  });
+
+  it("waits for the destination's items before it holds any number, as an issue does, so the two cannot deadlock", async () => {
+    const itemIds = [await stocked(3, 1_000), await stocked(3, 1_000)];
+    const payload = request(itemIds[0]!, 3, {
+      lines: itemIds.map((itemId) => ({ lineKey: randomUUID(), itemId, quantity: 3 })),
+    });
+    const { transferId } = payload;
+    const units = (quantity: number) => ({
+      transferId,
+      economicDate: TODAY,
+      lines: payload.lines.map(({ lineKey }) => ({ lineKey, movementId: randomUUID(), quantity })),
+    });
+    const arriving = () => ({
+      ...units(1),
+      confirmationId: randomUUID(),
+      sourceEntryId: randomUUID(),
+      destinationEntryId: randomUUID(),
+    });
+    await api.ok(yaoundeTechnician.token, "submit-transfer-order", payload);
+    await api.ok(doualaAdmin.token, "approve-transfer-order", { transferId }, { expectedVersion: 1 });
+    await api.ok(doualaTechnician.token, "dispatch-transfer", units(3));
+    // The first arrival makes the numbers this test watches.
+    await api.ok(yaoundeTechnician.token, "confirm-transfer-arrival", arriving());
+    for (const held of itemIds) {
+      let confirming: Promise<unknown> | undefined;
+      await ctx.db.transaction(async (tx) => {
+        await tx.select().from(stockBuckets).where(eq(stockBuckets.itemId, held)).for("update");
+        confirming = api.ok(yaoundeTechnician.token, "confirm-transfer-arrival", arriving());
+        await expect
+          .poll(async () => {
+            const blocked = await tx.execute(
+              sql`select 1 from pg_stat_activity where pg_backend_pid() = any(pg_blocking_pids(pid))`,
+            );
+            return blocked.rows.length;
+          })
+          .toBe(1);
+        const counters = () =>
+          tx
+            .select({ scope: numberCounters.scope })
+            .from(numberCounters)
+            .where(eq(numberCounters.workspaceId, workspaceId))
+            .orderBy(numberCounters.scope);
+        const all = await counters();
+        expect(await counters().for("update", { skipLocked: true })).toEqual(all);
+      }).finally(() => confirming);
+    }
+    for (const itemId of itemIds) expect(await bucket(itemId, yaounde)).toEqual({ quantity: 3, value: 3_000 });
   });
 
   it("answers a retried dispatch and arrival without moving anything twice", async () => {

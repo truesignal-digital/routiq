@@ -53,6 +53,29 @@ describe("TransferDecisionForm", () => {
     });
   });
 
+  it("cannot approve what the sending store no longer has, and says which item", () => {
+    const [filters, tyres] = transfer.lines;
+    const short = { ...transfer, lines: [{ ...filters!, sourceAvailable: 6 }, tyres!] };
+    const open = (decision: TransferDecision) =>
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <TransferDecisionForm transfer={short} decision={decision} client={fakeClient()} onDismiss={vi.fn()} />
+        </QueryClientProvider>,
+      );
+    open("approve");
+    expect(screen.getByText("Douala cannot send all of this now")).toBeTruthy();
+    expect(screen.getByText("Filtre à huile: 10 requested, 6 available")).toBeTruthy();
+    expect(screen.getByText("Approve once Douala has the missing units, or reject the request.")).toBeTruthy();
+    expect(screen.queryByText(/can dispatch the items as soon as you approve/)).toBeNull();
+    expect(screen.queryByText(/Pneu 315\/80: 4 requested/)).toBeNull();
+    const approve = screen.getByRole<HTMLButtonElement>("button", { name: "Approve the transfer" });
+    expect(approve.disabled || approve.getAttribute("aria-disabled") === "true").toBe(true);
+
+    cleanup();
+    open("reject");
+    expect(screen.queryByText("Douala cannot send all of this now")).toBeNull();
+  });
+
   it("cancels with a reason", async () => {
     const reason = { label: "Reason for cancelling", words: "Bought in Yaoundé" };
     expect(await decide("cancel", "Cancel the transfer", reason)).toEqual({

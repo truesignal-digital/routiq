@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 933595,
+    "ceiling": 935982,
     "raises": [
       {
         "date": "2026-10-06",
@@ -409,6 +409,12 @@
         "from": 932650,
         "to": 933595,
         "reason": "The last price paid fills in on a purchase order (#870), +945 B gzip, loaded only on Stock. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 933595,
+        "to": 935982,
+        "reason": "Transfer limits from the sending store's stock (#871): what is available under each quantity, in the approval and at dispatch, +2,387 B gzip, loaded only on Stock except for the strings. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
       }
     ]
   },
@@ -526,7 +532,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 318896,
+    "ceiling": 320045,
     "raises": [
       {
         "date": "2026-10-06",
@@ -881,6 +887,12 @@
         "from": 312861,
         "to": 318896,
         "reason": "Stock says results in words and what needs doing (#869): its fr/en sentences load with the first screen, +6,035 B gzip, about 30 ms on a pilot phone at about 5 ms per kB. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 318896,
+        "to": 320045,
+        "reason": "Transfer limits from the sending store's stock (#871): the availability contract, three error texts and their fr/en strings load with the first screen, +1,149 B gzip, about 6 ms on a pilot phone at about 5 ms per kB. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
       }
     ]
   }

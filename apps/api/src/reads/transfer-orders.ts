@@ -1,5 +1,7 @@
 import {
   seesStockValue,
+  transferAvailability,
+  transferAvailabilityQuery,
   transferOrderDetail,
   transferOrderListQuery,
   transferOrderListResponse,
@@ -15,7 +17,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { AuthContext } from "../auth/types.js";
-import { transferProgress } from "../commands/transfer-orders.js";
+import { availableToTransfer, heldForTransfers, transferProgress } from "../commands/transfer-orders.js";
 import type { Db } from "../db/client.js";
 import {
   branches,
@@ -62,6 +64,10 @@ export function transferInScope(auth: AuthContext, branchId?: string): SQL {
   return and(read, or(eq(transferOrders.sourceBranchId, branchId), eq(transferOrders.destinationBranchId, branchId)))!;
 }
 
+function holdsBranch(auth: AuthContext, branchId: string): boolean {
+  return auth.branchScope === "ALL" || auth.branchScope.includes(branchId);
+}
+
 function actor(principalId: string, displayName: string | null): HistoryActor {
   return { principalId, displayName, scope: "WORKSPACE" };
 }
@@ -86,6 +92,14 @@ const inTransitSql = sql<number>`(
   )::int
 )`;
 
+/** Null until the dispatch: 0 sent and not sent yet are different things. */
+const dispatchedSql = sql<number | null>`(case when ${transferOrders.dispatchedAt} is not null then (
+  select coalesce(-sum(m.quantity), 0)::int from stock_movements m
+  join transfer_order_lines l on l.workspace_id = m.workspace_id and l.id = m.transfer_order_line_id
+  where l.workspace_id = ${transferOrders.workspaceId} and l.transfer_id = ${transferOrders.id}
+    and m.kind = 'TRANSFER_OUT'
+) end)`;
+
 /** The status the list filters on and the rows carry is this one expression. */
 const statusSql = sql<TransferOrderStatus>`(case
   when ${transferOrders.cancelledAt} is not null then 'CANCELLED'
@@ -105,6 +119,7 @@ export function transferQuery(tx: TenantTx) {
       transfer: transferOrders,
       status: statusSql,
       inTransitUnits: inTransitSql,
+      dispatchedUnits: dispatchedSql,
       cursorKey: microsecondKey(transferOrders.createdAt),
       sourceBranchCode: sourceBranches.code,
       sourceBranchName: sourceBranches.name,
@@ -176,6 +191,7 @@ function listItem(row: TransferQueryRow): TransferOrderListItem {
     lineCount: row.lineCount,
     requestedUnits: row.requestedUnits,
     inTransitUnits: row.inTransitUnits,
+    dispatchedUnits: row.dispatchedUnits,
     rowVersion: transfer.rowVersion,
   };
 }
@@ -183,10 +199,17 @@ function listItem(row: TransferQueryRow): TransferOrderListItem {
 const NEWEST_FIRST: ListSort<"createdAt"> = { field: "createdAt", direction: "desc" };
 const transferParams = z.object({ transferId: z.uuid() });
 
+/** Whoever may ask for a transfer, so has to know what they can ask for. */
+const TRANSFER_REQUESTER_ROLES: readonly Role[] = ["DIRECTOR", "ADMIN", "TECHNICIAN"];
+
 /**
  * `GET /v1/transfer-orders` and `GET /v1/transfer-orders/:transferId`: the
  * transfers leaving or reaching the caller's branches. The destination reads
  * the units but not what the source store holds or what they are worth there.
+ *
+ * `GET /v1/transfer-orders/availability` answers for any branch: someone in
+ * Yaoundé who asks Douala for tyres has to know that Douala has them. It gives
+ * the number of one item only.
  */
 export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, requireAuth: RequireAuth) {
   defineRead(
@@ -215,18 +238,69 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
         const page = rows.slice(0, limit);
         const last = page.at(-1);
         const companyBranches = await tx
-          .select({ code: branches.code, name: branches.name })
+          .select({ id: branches.id, code: branches.code, name: branches.name })
           .from(branches)
           .where(and(eq(branches.workspaceId, auth.workspaceId), eq(branches.active, true)))
           .orderBy(asc(branches.name));
         return transferOrderListResponse.parse({
-          companyBranches,
+          companyBranches: companyBranches.map(({ id, code, name }) => ({ code, name, held: holdsBranch(auth, id) })),
           items: page.map(listItem),
           nextCursor:
             rows.length > limit && last !== undefined
               ? encodeKeysetCursor(NEWEST_FIRST, last.cursorKey, last.transfer.id)
               : null,
         });
+      });
+    },
+  );
+
+  defineRead(
+    app,
+    { db, requireAuth },
+    {
+      path: "/v1/transfer-orders/availability",
+      module: "INVENTORY",
+      roles: TRANSFER_REQUESTER_ROLES,
+      branchScope: "workspace",
+    },
+    async ({ req, auth, read }) => {
+      const parsed = transferAvailabilityQuery.safeParse(req.query);
+      if (!parsed.success) throw invalidRequest();
+      const { sourceBranchCode, itemId } = parsed.data;
+
+      return read(async (tx) => {
+        const { workspaceId } = auth;
+        const [found] = await tx
+          .select({ storeId: stockLocations.id, onHand: stockBuckets.qtyOnHand })
+          .from(branches)
+          .innerJoin(
+            inventoryItems,
+            and(eq(inventoryItems.workspaceId, branches.workspaceId), eq(inventoryItems.id, itemId)),
+          )
+          .leftJoin(
+            stockLocations,
+            and(
+              eq(stockLocations.workspaceId, branches.workspaceId),
+              eq(stockLocations.branchId, branches.id),
+              eq(stockLocations.isDefault, true),
+            ),
+          )
+          .leftJoin(
+            stockBuckets,
+            and(
+              eq(stockBuckets.workspaceId, branches.workspaceId),
+              eq(stockBuckets.locationId, stockLocations.id),
+              eq(stockBuckets.itemId, inventoryItems.id),
+            ),
+          )
+          .where(
+            and(eq(branches.workspaceId, workspaceId), eq(branches.code, sourceBranchCode), eq(branches.active, true)),
+          )
+          .limit(1);
+        if (found === undefined) throw notFound();
+        const { storeId, onHand } = found;
+        const held = storeId === null ? 0 : ((await heldForTransfers(tx, workspaceId, storeId, [itemId])).get(itemId) ?? 0);
+        return transferAvailability.parse({ available: availableToTransfer(Number(onHand ?? 0), held) });
       });
     },
   );
@@ -252,7 +326,7 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
           .limit(1);
         if (row === undefined) throw notFound();
         const { transfer } = row;
-        const holdsSource = auth.branchScope === "ALL" || auth.branchScope.includes(transfer.sourceBranchId);
+        const holdsSource = holdsBranch(auth, transfer.sourceBranchId);
         const valueShown = holdsSource && seesStockValue(auth.role);
 
         const lineRows = await tx
@@ -292,6 +366,16 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
           )
           .where(and(eq(transferOrderLines.workspaceId, workspaceId), eq(transferOrderLines.transferId, transfer.id)))
           .orderBy(asc(transferOrderLines.lineNo));
+        const held =
+          holdsSource && (row.status === "WAITING_APPROVAL" || row.status === "APPROVED")
+            ? await heldForTransfers(
+                tx,
+                workspaceId,
+                transfer.sourceStoreId,
+                lineRows.map(({ item }) => item.id),
+                transfer,
+              )
+            : null;
         const progress = await transferProgress(tx, workspaceId, transfer.id);
         const lines = lineRows.map((found) => ({
           ...found,
@@ -351,6 +435,7 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
             settledQuantity: units.settled,
             inTransitQuantity: units.inTransit,
             sourceOnHand: holdsSource ? Number(onHand ?? 0) : null,
+            sourceAvailable: held === null ? null : availableToTransfer(Number(onHand ?? 0), held.get(item.id) ?? 0),
             carriedValueMinor: valueShown && dispatched ? Number(carriedValueMinor ?? 0) : null,
           })),
           decision:

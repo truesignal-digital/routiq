@@ -40,6 +40,8 @@ export const transferOrderListItem = z.object({
   /** Units of every line together: asked for, and still between the two stores. */
   requestedUnits: count,
   inTransitUnits: count,
+  /** Units that left the source store; fewer than requested when it sent less. Null until the dispatch. */
+  dispatchedUnits: count.nullable(),
   /** So a decision can send it as expectedVersion. */
   rowVersion: z.number().int().positive(),
 });
@@ -58,6 +60,12 @@ export const transferOrderLineView = z.object({
   inTransitQuantity: count,
   /** What the source store holds now; null for a reader without the source branch. */
   sourceOnHand: z.number().int().nullable(),
+  /**
+   * What the source store can still give this transfer, other transfers' held
+   * units left out: the most it can be approved for. Null once it is decided
+   * against or dispatched, and for a reader without the source branch.
+   */
+  sourceAvailable: count.nullable(),
   /**
    * What the dispatched units are carried at. Null until the dispatch, for a
    * role outside `STOCK_VALUE_ROLES`, and for a reader without the source branch.
@@ -126,10 +134,23 @@ export const transferOrderListQuery = listQuery(
 export const transferOrderListResponse = listResponse(transferOrderListItem).extend({
   /**
    * Every open branch of the company, by name only: someone who holds one
-   * branch asks another for stock, so has to be able to name it.
+   * branch asks another for stock, so has to be able to name it. `held` marks
+   * the reader's own: a transfer needs at least one of them.
    */
-  companyBranches: z.array(z.object({ code: z.string(), name: z.string() })),
+  companyBranches: z.array(z.object({ code: z.string(), name: z.string(), held: z.boolean() })),
 });
+
+/**
+ * `GET /v1/transfer-orders/availability?sourceBranchCode=&itemId=`: how many
+ * units of one item a new transfer could take from a branch's store. Any
+ * branch may be asked about, one item at a time: only this number crosses a
+ * branch the reader does not hold, never its stock list or what it is worth.
+ */
+export const transferAvailabilityQuery = z.strictObject({
+  sourceBranchCode: z.string().min(1).max(40),
+  itemId: z.uuid(),
+});
+export const transferAvailability = z.object({ available: count });
 
 export type TransferEnd = z.infer<typeof transferEnd>;
 export type TransferOrderListItem = z.infer<typeof transferOrderListItem>;
@@ -139,4 +160,5 @@ export type TransferConfirmationView = z.infer<typeof transferConfirmationView>;
 export type TransferSettlementView = z.infer<typeof transferSettlementView>;
 export type TransferOrderDetail = z.infer<typeof transferOrderDetail>;
 export type TransferOrderListQuery = z.input<typeof transferOrderListQuery>;
+export type TransferAvailability = z.infer<typeof transferAvailability>;
 export type TransferOrderListResponse = z.infer<typeof transferOrderListResponse>;

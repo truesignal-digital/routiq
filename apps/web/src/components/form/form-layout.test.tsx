@@ -118,7 +118,9 @@ describe("FormLayout measures", () => {
     const footer = dialog.querySelector("[data-slot=dialog-footer]");
     expect(classOf(footer)).toContain("min-h-16");
     const row = within(footer as HTMLElement).getByRole("button", { name: "Add the note" }).parentElement;
-    expect(classOf(row)).toContain("flex-col");
+    expect(classOf(row)).toContain("grid");
+    expect(classOf(row)).toContain("sm:flex");
+    expect(classOf(row)).not.toContain("flex-col");
     expect(row?.lastElementChild?.textContent).toBe("Add the note");
   });
 

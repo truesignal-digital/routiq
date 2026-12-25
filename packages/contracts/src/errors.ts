@@ -190,8 +190,18 @@ export const COMMAND_ERROR_CODES = [
   "TRANSFER_SETTLER_TOOK_PART",
   /** More units to settle than the line still has in transit. `metadata.inTransit` says how many. */
   "TRANSFER_SETTLEMENT_OVER_TRANSIT",
-  /** Dispatching a transfer of which the source store holds nothing. */
-  "TRANSFER_NOTHING_TO_DISPATCH",
+  /**
+   * Asking for, or approving, more than the source store can give: what it
+   * holds, less what other open transfers already hold there.
+   * `metadata.itemId`, `requested` and `available` say which item and by how much.
+   */
+  "TRANSFER_OVER_AVAILABLE",
+  /**
+   * Dispatching more of an item than was approved, or than the books say the
+   * source store holds. `metadata.itemId`, `loaded`, `approved` and `onHand`
+   * say which; the storekeeper sends less, or has the store counted.
+   */
+  "TRANSFER_DISPATCH_OVER_LIMIT",
   /** A username already exists in this workspace (`credentials_ws_username_uq`). */
   "USERNAME_TAKEN",
   /** Demoting or deactivating the workspace's only remaining active DIRECTOR. */
@@ -419,9 +429,9 @@ export const COMMAND_WARNING_CODES = [
    */
   "PURCHASE_RECEIPT_OVER_ORDER",
   /**
-   * More was loaded than the transfer was approved for or than the books say
-   * the source store holds. The excess is kept on the dispatch and moved no
-   * stock: count the source store.
+   * On a dispatch recorded before `TRANSFER_DISPATCH_OVER_LIMIT` refused it:
+   * more was loaded than approved, or than the books said the source store
+   * held. The excess is kept on that dispatch and moved no stock.
    */
   "TRANSFER_DISPATCH_OVER_STOCK",
   /**

@@ -721,8 +721,9 @@ function LayoutFooter({
       <div
         className={cn(
           "flex w-full gap-2 sm:ml-auto sm:w-auto",
-          // A decision's buttons stack on a phone, the verb last.
-          kind === "decision" && "flex-col sm:flex-row",
+          // A decision's buttons stack on a phone, the verb last. A grid, because
+          // the buttons' `flex-1` in a column shrinks them below their height.
+          kind === "decision" && "grid sm:flex",
         )}
       >
         {children}

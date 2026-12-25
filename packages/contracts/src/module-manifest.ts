@@ -239,6 +239,7 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "/v1/stock/levels",
       "/v1/stock/movements",
       "/v1/transfer-orders",
+      "/v1/transfer-orders/availability",
       "/v1/transfer-orders/:transferId",
     ],
     // The counter and drivers have no Stock work (docs/specs/stock.md, Proposed 2).

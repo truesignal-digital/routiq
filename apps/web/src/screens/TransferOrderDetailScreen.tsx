@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { ArrowLeftRight, Ban, Check, Clock, Truck, X } from "lucide-react";
+import { ArrowLeftRight, Ban, Check, Clock, TriangleAlert, Truck, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { HistoryActor, TransferOrderDetail, TransferOrderLineView } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
@@ -28,7 +28,8 @@ import { TransferDecisionForm, type TransferDecision } from "@/stock/TransferDec
 import { TransferDispatchForm } from "@/stock/TransferDispatchForm.js";
 import { TransferHistory } from "@/stock/TransferHistory.js";
 import { TransferSettleForm } from "@/stock/TransferSettleForm.js";
-import { TransferStatusBadge } from "@/stock/TransferStatusBadge.js";
+import { linesShort } from "@/stock/TransferShortage.js";
+import { TransferStatusBadge, unitsNotSent } from "@/stock/TransferStatusBadge.js";
 import { useTransferOrder } from "@/stock/useTransferOrders.js";
 
 /** One transfer between two stores: what moves, who acts next, and what happened. */
@@ -90,7 +91,7 @@ function TransferPage({ transfer }: { transfer: TransferOrderDetail }) {
     <PageContainer className="pb-28 md:pb-6">
       <RecordHeader
         name={recordNumber("transfer_order", transfer.transferNumber)}
-        status={<TransferStatusBadge status={transfer.status} />}
+        status={<TransferStatusBadge transfer={transfer} />}
         facts={[
           t("stock.transfers.route", { from: source.branch.name, to: destination.branch.name }),
           t("stock.transfers.facts.requestedBy", {
@@ -175,6 +176,11 @@ function useTransferStatusBlock(transfer: TransferOrderDetail, onOpen: (form: Op
   const nameOf = useActorName();
   const from = transfer.source.branch.name;
   const to = transfer.destination.branch.name;
+  const missing = unitsNotSent(transfer);
+  const withNotSent = (sentence: string) =>
+    missing === 0
+      ? sentence
+      : `${sentence} ${t("stock.transfers.block.notSent", { count: missing, requested: transfer.requestedUnits })}`;
 
   switch (transfer.status) {
     case "CANCELLED":
@@ -196,26 +202,40 @@ function useTransferStatusBlock(transfer: TransferOrderDetail, onOpen: (form: Op
         tone: "success",
         icon: Check,
         lead: t("stock.transfers.block.complete"),
-        follow: t(
-          transfer.settlements.length === 0
-            ? "stock.transfers.block.completeFollow"
-            : "stock.transfers.block.completeSettledFollow",
-          { to },
+        follow: withNotSent(
+          t(
+            transfer.settlements.length === 0
+              ? "stock.transfers.block.completeFollow"
+              : "stock.transfers.block.completeSettledFollow",
+            { to },
+          ),
         ),
       };
-    case "WAITING_APPROVAL":
+    case "WAITING_APPROVAL": {
+      const short = linesShort(transfer.lines);
       return canDecideTransfer(me, transfer)
         ? {
             tone: "waiting",
             icon: Clock,
             lead: t("stock.transfers.block.waitingYou"),
             follow: t("stock.transfers.block.waitingYouFollow", { name: nameOf(transfer.requester), from, to }),
+            notes: short.map((line) => ({
+              key: line.lineKey,
+              icon: TriangleAlert,
+              body: t("stock.transfers.decision.shortLine", {
+                item: line.item.name,
+                available: line.sourceAvailable,
+                requested: line.requestedQuantity,
+              }),
+            })),
             action: (
               <>
                 <Button variant="outline" onClick={() => onOpen("reject")}>
                   {label("reject-transfer-order", "short")}
                 </Button>
-                <Button onClick={() => onOpen("approve")}>{label("approve-transfer-order", "short")}</Button>
+                <Button variant={short.length > 0 ? "outline" : "default"} onClick={() => onOpen("approve")}>
+                  {label("approve-transfer-order", "short")}
+                </Button>
               </>
             ),
           }
@@ -230,6 +250,7 @@ function useTransferStatusBlock(transfer: TransferOrderDetail, onOpen: (form: Op
               { from },
             ),
           };
+    }
     case "APPROVED":
       return {
         tone: "waiting",
@@ -248,9 +269,8 @@ function useTransferStatusBlock(transfer: TransferOrderDetail, onOpen: (form: Op
         tone: "waiting",
         icon: Truck,
         lead: t("stock.transfers.block.inTransit", { count: transfer.inTransitUnits, to }),
-        follow: t(
-          dispatched ? "stock.transfers.block.inTransitOwnFollow" : "stock.transfers.block.inTransitFollow",
-          { to },
+        follow: withNotSent(
+          t(dispatched ? "stock.transfers.block.inTransitOwnFollow" : "stock.transfers.block.inTransitFollow", { to }),
         ),
         ...(confirms || settles
           ? {

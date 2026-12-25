@@ -176,7 +176,7 @@ Keep a record of the version issued and the actions ROUTIQ can verify. Opening a
 - The device sends explicit quantities per line. “Receive all” fills them in on the device. One receipt has at most one line per order line.
 - A retry after a connection failure returns the first result and writes nothing. A second person recording the same delivery adds nothing to stock and sees that it was already received.
 - Stock rises by at most what each line still expects. Anything above is kept on the receipt as not accepted, reason “more than ordered”, with a warning.
-- Receiving against an order may be queued offline, as may dispatching and confirming a transfer. Every other order and transfer action needs the server.
+- Receiving against an order may be queued offline, as may confirming a transfer. Every other order and transfer action needs the server, including a dispatch, which is refused when it is more than the store holds.
 - A queued receipt that reaches an order cancelled, completed or lowered meanwhile is kept as a record. Quantities the order no longer allows are stored as not accepted and move no stock.
 - A receipt that would post into a locked current month is refused, as stock facts are today.
 
@@ -337,10 +337,20 @@ Transfers start with [mandatory review](#configure-thresholds). For example, a c
 
 **Agreed handoff rule.** Any Technician, Administrator or Director with access to the sending branch can dispatch an approved transfer. Any of those roles with access to the destination branch can confirm receipt. The receiver must be a different person from the dispatcher, even for a transfer within one branch or when someone has access to both branches. Record who confirmed each action, when they confirmed it and the actual quantities per item at each end.
 
-**Recommended workflow.** Douala dispatches 10 tires to Yaoundé, and Yaoundé confirms 9. One tire, carried at 150 000 FCFA, stays in transit on Douala's books. If it turns up, Yaoundé confirms it. If not, a Douala Administrator or Director who neither dispatched nor confirmed settles it as lost, and 150 000 FCFA goes to stock adjustments on Douala. Use the purchase order's multi-item picker with quantities. Show source availability only to a user with access to the source branch.
+**Recommended workflow.** Douala dispatches 10 tires to Yaoundé, and Yaoundé confirms 9. One tire, carried at 150 000 FCFA, stays in transit on Douala's books. If it turns up, Yaoundé confirms it. If not, a Douala Administrator or Director who neither dispatched nor confirmed settles it as lost, and 150 000 FCFA goes to stock adjustments on Douala. Use the purchase order's multi-item picker with quantities.
+
+**Decided 22 December 2026: stock limits on transfers.** Yaoundé asks Douala for 7 filters and Douala has 6. The form says 6 are available and does not send the request.
+
+- One end of a transfer must be a branch where the person works. When the source is another branch, the destination list offers only the person's own branches.
+- For each chosen item the form shows how many units the source store can give, even to someone without access to that branch. It shows that quantity only, never a price or the store's other items.
+- Available means the units in the store, less the units held for other transfers that are requested or approved and not yet dispatched. A transfer holds its units from the request. Rejecting, cancelling or dispatching it ends the hold.
+- A request for more than is available is refused, on the form and on the server.
+- Approval checks again and is refused while units are missing. The transfer stays waiting, so it can be approved later or rejected.
+- The workshop can still use held parts. An approved transfer can therefore be short at dispatch, which is why the dispatch checks what the store holds.
+- If the records are wrong, the transfer waits until the stock is received or counted.
 
 1. **Request and approve.** Name two different stores, the parts and quantities. In this release each branch has one store, so a transfer runs between two branches. The request takes a company number and waits for review. An Administrator or Director with access to the source branch, other than the requester, approves it. Approval rules match on the source branch. Before dispatch, the requester or an Administrator or Director with source access can cancel. A transfer is never edited after submission.
-2. **Dispatch once.** A transfer has one dispatch. It moves at most the approved quantity and at most what the source store holds, so it never takes a store below zero. Quantity approved but not dispatched lapses; sending it later needs a new transfer. If more is loaded than the books show, the extra is noted on the dispatch with a warning and the store must be counted. Parts leave at the source store's weighted average, and that carried value travels with them. Dispatch writes no Money entry.
+2. **Dispatch once.** A transfer has one dispatch. A quantity above what was approved, or above what the source store holds, is refused, so a dispatch never takes a store below zero. The storekeeper can choose to send less. Quantity approved but not dispatched lapses; sending it later needs a new transfer, and the transfer says how much was sent, such as “Complete, 6 of 10 sent”. If the shelf holds more than the books show, count the store first. Parts leave at the source store's weighted average, and that carried value travels with them. Dispatch writes no Money entry.
 3. **Confirm.** The destination confirms in one or several steps. Each confirmation moves at most what is still in transit. Anything above is noted and corrected by a count at the destination. A late arrival is a further confirmation, accepted any time before the units are settled. Each confirmation adds its quantity and its share of the carried value to the destination store. The dispatcher cannot confirm.
 4. **Settle.** An Administrator or Director with access to the sending branch, who neither dispatched nor confirmed that transfer, settles units still in transit. A reason is required. Back at source returns the units to the sending store at their carried value. Lost or damaged writes the carried value off to STOCK_ADJUSTMENT on the sending branch. A transfer is complete when no unit is in transit.
 
@@ -353,7 +363,7 @@ Transfers start with [mandatory review](#configure-thresholds). For example, a c
 - STOCK_PURCHASE is not the value on the shelf. Opening stock, and a direct receipt whose expense waits for approval, add store value with no posting. No report and no test states that the two are equal.
 - A confirmation into a locked current month is refused, as other stock facts are.
 
-**Recommended branch access.** A transfer is one record, readable when its source or destination branch is in the reader's scope. Yaoundé can request tires and see what was dispatched without seeing Douala's stock or its value. The record shows parts, quantities, people and times for both ends. It shows store balances and values only for branches in the reader's scope, and values only to roles that see stock value. Creating a transfer needs access to either branch. Approving, rejecting, dispatching and settling need access to the source branch. Confirming needs access to the destination branch.
+**Recommended branch access.** A transfer is one record, readable when its source or destination branch is in the reader's scope. Yaoundé can request tires and see what was dispatched without seeing Douala's stock list or its value. The one exception is the quantity available of an item being requested, described above. The record shows parts, quantities, people and times for both ends. On the record, store balances and values appear only for branches in the reader's scope, and values only to roles that see stock value. Creating a transfer needs access to either branch. Approving, rejecting, dispatching and settling need access to the source branch. Confirming needs access to the destination branch.
 
 **Recommended transfer note.** Douala downloads the note when it sees the approval. At 7:00, with no signal, the storekeeper writes 10 by hand in the dispatched box and the driver leaves with the paper. After 13:00 the dispatch reaches the server and the note can be reprinted with the recorded figures.
 
@@ -398,7 +408,7 @@ The [current access matrix](../reference/roles-and-access.md) governs existing a
 | Cashier | No general Stock access | Cash payment recording, if authorized in Money |
 | Driver | No general Stock access | No purchasing authority from transporting a delivery |
 
-Branch scope limits access. Choosing a branch in the interface only narrows what is displayed. A transfer does not grant access to the other branch's entire catalogue balances. A quoted unit price on an order does not grant the technician access to cost reports.
+Branch scope limits access. Choosing a branch in the interface only narrows what is displayed. A transfer does not grant access to the other branch's entire catalogue balances; its form shows only the quantity available of each chosen item. A quoted unit price on an order does not grant the technician access to cost reports.
 
 **Agreed receiving rule.** Any Technician, Administrator or Director with access to the destination branch can receive an approved purchase order. The requester need not be present or reassign the order. Record the actual receiver on each delivery, including partial deliveries. Receiving goods grants no additional payment authority.
 
@@ -449,7 +459,7 @@ Build order, one mergeable step at a time, each with its screen:
 
 [ADR-0017](../adr/0017-orders-wait-for-a-second-person.md) amends [ADR-0014](../adr/0014-the-team-request-list-is-scope.md) and moves purchase orders out of “Later”. Picking the supplier from the supplier list on direct receipts is already ADR-0014 item 1 and goes first.
 
-Out of both releases: a second store per branch, email sending, held stock, the illustration library, fitment search, warranty links, serial tracking, partial supplier returns of direct receipts, and payments for expenses with no order (#99).
+Out of both releases: a second store per branch, email sending, held stock other than units held for a transfer, the illustration library, fitment search, warranty links, serial tracking, partial supplier returns of direct receipts, and payments for expenses with no order (#99).
 
 ## Owner decisions
 

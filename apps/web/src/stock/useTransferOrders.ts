@@ -1,5 +1,10 @@
 import { queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type { TransferOrderDetail, TransferOrderListResponse, TransferOrderStatus } from "@routiq/contracts";
+import type {
+  TransferAvailability,
+  TransferOrderDetail,
+  TransferOrderListResponse,
+  TransferOrderStatus,
+} from "@routiq/contracts";
 import { useActiveSession } from "../auth/store.js";
 import { authed, listQueryOptions } from "../lib/list-query.js";
 import { retryUnlessNotFound } from "../lib/query-retry.js";
@@ -70,4 +75,31 @@ export function transferOrderQueryOptions(workspaceSlug: string | undefined, tra
 export function useTransferOrder(transferId: string) {
   const session = useActiveSession();
   return useQuery(transferOrderQueryOptions(session?.workspaceSlug, transferId));
+}
+
+function isTransferAvailability(value: unknown): value is TransferAvailability {
+  return typeof (value as { available?: unknown } | null)?.available === "number";
+}
+
+/**
+ * What the store of a branch can still give a new transfer of one item. Read
+ * under the stock key, so anything that moves stock from this browser asks again.
+ */
+export function useTransferAvailability(sourceBranchCode: string, itemId: string | undefined) {
+  const slug = useActiveSession()?.workspaceSlug;
+  return useQuery({
+    queryKey: [...stockQueryKey(slug), "transfer-availability", sourceBranchCode, itemId],
+    enabled: slug !== undefined && sourceBranchCode !== "" && itemId !== undefined,
+    staleTime: 0,
+    queryFn: authed((token, signal) =>
+      getJson(
+        token,
+        withSearch("/v1/transfer-orders/availability", { sourceBranchCode, itemId }),
+        isTransferAvailability,
+        "TRANSFER_AVAILABILITY",
+        signal,
+        fetch,
+      ),
+    ),
+  });
 }

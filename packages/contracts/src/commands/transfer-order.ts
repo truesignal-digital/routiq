@@ -40,7 +40,10 @@ const movedLines = z
  * `submit-transfer-order.v1` (docs/specs/stock-management.md): asks to move
  * stock from the default store of one branch to the default store of another.
  * Somebody at either end may ask. It always waits for a second person of the
- * source branch, moves no stock, and is never edited afterwards.
+ * source branch, moves no stock, and is never edited afterwards. Its units are
+ * held against other transfers until it is dispatched, rejected or cancelled:
+ * asking for more than the source store can still give is
+ * `TRANSFER_OVER_AVAILABLE`. The workshop may still use held units.
  */
 export const submitTransferOrderPayload = z
   .strictObject({
@@ -62,7 +65,11 @@ export const submitTransferOrderPayload = z
     path: ["lines"],
   });
 
-/** `approve-transfer-order.v1`: somebody of the source branch, other than the requester, agrees. */
+/**
+ * `approve-transfer-order.v1`: somebody of the source branch, other than the
+ * requester, agrees. Refused with `TRANSFER_OVER_AVAILABLE` when the store can
+ * no longer give what was asked.
+ */
 export const approveTransferOrderPayload = z.strictObject({
   transferId: z.uuid(),
   note: reasonText.optional(),
@@ -75,10 +82,10 @@ export const rejectTransferOrderPayload = z.strictObject({ transferId: z.uuid(),
 export const cancelTransferOrderPayload = z.strictObject({ transferId: z.uuid(), reason: reasonText });
 
 /**
- * `dispatch-transfer.v1`: the one dispatch. `quantity` is what was loaded. At
- * most the approved quantity, and at most what the books say the store holds,
- * leaves it; anything above is kept on the dispatch with the warning
- * `TRANSFER_DISPATCH_OVER_STOCK`. A line left out is not sent and lapses.
+ * `dispatch-transfer.v1`: the one dispatch. `quantity` is what was loaded, and
+ * all of it leaves the store. More than the approved quantity, or than the
+ * books say the store holds, is refused with `TRANSFER_DISPATCH_OVER_LIMIT`.
+ * Less is the storekeeper's choice: what is not sent, or a line left out, lapses.
  */
 export const dispatchTransferPayload = z.strictObject({
   transferId: z.uuid(),

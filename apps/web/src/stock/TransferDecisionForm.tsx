@@ -6,7 +6,7 @@ import type {
   ApproveTransferOrderPayload,
   CancelTransferOrderPayload,
   RejectTransferOrderPayload,
-  TransferOrderListItem,
+  TransferOrderDetail,
 } from "@routiq/contracts";
 import { useCommandLabel } from "@/commands/labels.js";
 import { NoteField } from "@/components/form/fields.js";
@@ -16,6 +16,7 @@ import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent } from "../commands/intent.js";
 import { TransferFacts } from "./TransferFacts.js";
+import { linesShort, TransferShortage } from "./TransferShortage.js";
 import { stockQueryKey } from "./useInventoryItems.js";
 
 export type TransferDecision = "approve" | "reject" | "cancel";
@@ -34,7 +35,7 @@ const noteValues = z.object({ text: words.optional() });
 type DecisionValues = { text?: string | undefined };
 
 export interface TransferDecisionFormProps {
-  transfer: TransferOrderListItem;
+  transfer: TransferOrderDetail;
   /** The host keys the form by decision, so each opens with a fresh intent. */
   decision: TransferDecision;
   client?: CommandClient | undefined;
@@ -56,7 +57,8 @@ export function TransferDecisionForm({ transfer, decision, client = commandClien
     const transferId = transfer.id;
     const payload = needsReason ? { transferId, reason: text } : text === "" ? { transferId } : { transferId, note: text };
     const result = await intent.submit(payload, { expectedVersion: transfer.rowVersion });
-    if (result.ok) await refresh();
+    // Refused for stock that has gone since: the dialog says what is left now.
+    if (result.ok || result.code === "TRANSFER_OVER_AVAILABLE") await refresh();
     return result;
   }
 
@@ -68,8 +70,10 @@ export function TransferDecisionForm({ transfer, decision, client = commandClien
     client,
   });
 
+  const short = decision === "approve" ? linesShort(transfer.lines) : [];
+  const branch = transfer.source.branch.name;
   const description = {
-    approve: t("stock.transfers.decision.approve", { branch: transfer.source.branch.name }),
+    approve: t(short.length > 0 ? "stock.transfers.decision.approveShort" : "stock.transfers.decision.approve", { branch }),
     reject: t("stock.transfers.decision.reject", {
       name: transfer.requester.displayName ?? t("history.actor.unknown"),
     }),
@@ -87,7 +91,28 @@ export function TransferDecisionForm({ transfer, decision, client = commandClien
         await refresh();
         onDismiss();
       }}
-      pinned={<TransferFacts transfer={transfer} />}
+      ready={short.length === 0}
+      pinned={
+        <div className="flex flex-col gap-3">
+          <TransferFacts transfer={transfer} />
+          {short.length > 0 && (
+            <TransferShortage
+              title={t("stock.transfers.decision.short", { branch })}
+              follow={t("stock.transfers.decision.shortFollow")}
+            >
+              {short.map((line) => (
+                <li key={line.lineKey}>
+                  {t("stock.transfers.decision.shortLine", {
+                    item: line.item.name,
+                    available: line.sourceAvailable,
+                    requested: line.requestedQuantity,
+                  })}
+                </li>
+              ))}
+            </TransferShortage>
+          )}
+        </div>
+      }
     >
       {decision === "approve" && <NoteField name="text" label={t("stock.transfers.decision.note")} maxLength={500} />}
       {needsReason && (
