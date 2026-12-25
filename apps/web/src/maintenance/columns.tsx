@@ -209,7 +209,11 @@ export function useWorkOrderColumns(money: WorkOrderMoneyShown): DataTableColumn
         },
         cell: ({ row }) =>
           row.original.actualCostMinor === null ? (
-            <NotRecorded />
+            isActiveWorkOrder(row.original.status) ? (
+              <span className="text-muted-foreground">{t("maintenance.workOrders.notFinished")}</span>
+            ) : (
+              <NotRecorded />
+            )
           ) : (
             <span className="tabular-nums whitespace-nowrap">
               {formatMoney(row.original.actualCostMinor, {

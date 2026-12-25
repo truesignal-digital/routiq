@@ -4,7 +4,7 @@ import { problemFacts, repairProgress, workOrderFacts } from "./repair-progress.
 
 const herve = actor(OTHER_ID, "Hervé");
 const offRoad = (until: string | null) => ({ since: "2026-09-22T08:00:00.000Z", until });
-const order = (status: Parameters<typeof workOrderRow>[0], sentBack = false) => ({ id: "w", number: 7, status, sentBack });
+const order = (status: Parameters<typeof workOrderRow>[0], sentBack = false) => ({ id: "w", number: 7, status, sentBack, completedBy: null });
 const back = { reason: "Still soft", by: herve, at: "2026-09-25T08:00:00.000Z", artifacts: [], open: true, workOrderId: "w" };
 
 const stands = (facts: Parameters<typeof repairProgress>[0]) => {

@@ -119,8 +119,9 @@ function useWhatBecameOfIt(): (issue: IssueListItem) => string {
         // Repaired is not a leave to drive: a manager still has to put it back.
         if (issue.offRoad !== null && issue.offRoad.until === null) return t("dashboard.mine.problem.stillOffRoad");
         const ago = formatRelativeTime(issue.resolvedAt, i18n.resolvedLanguage);
-        // With a repair, whoever closed the problem only approved it.
-        const name = (issue.takenBy ?? (issue.workOrders.length === 0 ? issue.closedBy : null))?.displayName;
+        // With a repair, whoever closed the problem may only have approved it.
+        const finished = issue.workOrders.findLast((order) => order.completedBy != null && !order.sentBack);
+        const name = (issue.workOrders.length === 0 ? issue.closedBy : finished?.completedBy)?.displayName;
         return name == null ? t("dashboard.mine.problem.repaired", { ago }) : t("dashboard.mine.problem.repairedBy", { name, ago });
       }
     }

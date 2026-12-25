@@ -837,12 +837,13 @@ describe("first page of the other roles", () => {
       issueRow({ id: `22222222-2222-4222-8222-22222222222${index}`, description: `Problem ${index}`, offRoad: null, ...overrides });
 
     it("say what became of each, in the driver's words, before the trips", () => {
-      const closed = { status: "RESOLVED" as const, resolvedAt: daysAgo(1), takenBy: actor(OTHER_ID, "Hervé") };
+      const closed = { status: "RESOLVED" as const, resolvedAt: daysAgo(1), takenBy: actor(OTHER_ID, "Boris") };
+      const repair = { id: "33333333-3333-4333-8333-333333333333", number: 4, status: "COMPLETED" as const, sentBack: false };
       state.missing = [];
       state.problems = [
         reported(1),
         reported(2, { takenBy: actor(OTHER_ID, "Hervé") }),
-        reported(3, closed),
+        reported(3, { ...closed, workOrders: [{ ...repair, completedBy: actor(OTHER_ID, "Hervé") }] }),
         reported(4, { status: "DISMISSED", dismissedAt: daysAgo(2), dismissReason: "Dust on the sensor" }),
       ];
       renderAs("DRIVER", <DashboardHome />, WITH_MAINTENANCE);
@@ -854,6 +855,14 @@ describe("first page of the other roles", () => {
       expect(rows[1]).toContain("Hervé is on it");
       expect(rows[2]).toMatch(/Repaired by Hervé, .+/);
       expect(rows[3]).toContain("Not repaired: Dust on the sensor");
+    });
+
+    it("names nobody when no record says who did the repair, not even whoever took it", () => {
+      const repair = { id: "33333333-3333-4333-8333-333333333333", number: 4, status: "COMPLETED" as const, sentBack: false, completedBy: null };
+      state.problems = [reported(1, { status: "RESOLVED", resolvedAt: daysAgo(1), takenBy: actor(OTHER_ID, "Boris"), workOrders: [repair] })];
+      renderAs("DRIVER", <DashboardHome />, WITH_MAINTENANCE);
+      expect(text(card("my-problems"))).toContain("Repaired, ");
+      expect(text(card("my-problems"))).not.toContain("Boris");
     });
 
     it("never says a truck is ready while it is still off the road", () => {

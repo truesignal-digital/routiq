@@ -627,7 +627,10 @@ describe("work order and signalement reads", () => {
         // Resolved by the approved completion that asked for it (#28).
         status: "RESOLVED",
         dismissReason: null,
-        workOrders: [{ id: lifecycleWorkOrderId, status: "COMPLETED" }],
+        // The manager finished it; the admin only approved.
+        workOrders: [
+          { id: lifecycleWorkOrderId, status: "COMPLETED", completedBy: { principalId: managerPrincipalId } },
+        ],
         // Already released during setup.
         assetUnavailable: false,
       });

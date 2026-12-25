@@ -361,6 +361,8 @@ export const issueWorkOrderRef = z.object({
   status: workOrderStatus,
   /** COMPLETED, and somebody found since that it repaired nothing. */
   sentBack: z.boolean(),
+  /** Who said the repair was done; null until somebody has. */
+  completedBy: historyActor.nullable(),
 });
 
 export const issueListItem = z.object({

@@ -104,7 +104,8 @@ describe("Home's loaders (#496, #666)", () => {
     expect(keys.filter((key) => key.startsWith("finance/entries"))).toHaveLength(3);
     expect(keys.filter((key) => !key.startsWith("finance/entries"))).toEqual(["finance/todo/by-vehicle/all"]);
     expect(await keysOf(home)).toEqual([]);
-    expect(await keysOf(dashboardTodo)).toEqual([]);
+    // Their To do page is the same list, without what falls due next on the vehicles.
+    expect(await keysOf(dashboardTodo)).toEqual(["finance/todo/by-vehicle/all"]);
   });
 
   it("start a driver's own trips only when the company records trips", async () => {

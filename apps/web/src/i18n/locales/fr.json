@@ -1801,6 +1801,7 @@
     "workOrders": {
       "tab": "Réparations",
       "loading": "Chargement des réparations…",
+      "notFinished": "Pas encore terminée",
       "loadFailed": "Impossible de charger les réparations. Réessayez.",
       "emptyHint": "Les réparations planifiées apparaîtront ici.",
       "branchEmptyHint": "Aucune réparation pour cette agence.",
