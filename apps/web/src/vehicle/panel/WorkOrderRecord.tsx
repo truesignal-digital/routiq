@@ -66,6 +66,7 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
   if (wo.asset.id !== asset.id) return <PanelMissing />;
 
   const steps = workOrderSteps(wo, viewer, grounding);
+  const onIt = wo.status === "APPROVED" ? personOnRepair(wo) : null;
 
   if (form !== undefined) {
     return <WorkOrderForm stepKey={form.key} wo={wo} host={host} />;
@@ -143,6 +144,9 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
 
         <FactList
           rows={[
+            ...(onIt === null
+              ? []
+              : ([[t("maintenance.workOrders.columns.takenBy"), actor(onIt.displayName)]] as const)),
             [
               t("vehicle.panel.opened"),
               t("vehicle.panel.atBy", {

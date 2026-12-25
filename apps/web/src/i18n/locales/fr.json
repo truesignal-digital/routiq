@@ -1766,7 +1766,7 @@
       },
       "fresh": "Nouveau",
       "freshCount": "{count, plural, one {# nouveau} other {# nouveaux}}",
-      "more": "Voir les {count} autres",
+      "more": "{count, plural, one {Voir # autre} other {Voir les # autres}}",
       "all": "Voir tout",
       "cannotDrive": "Empêche de rouler",
       "sentBackBy": "{name} : « {reason} »",

@@ -63,8 +63,8 @@ const STARTED: ReadonlySet<MaintenanceInboxSectionCode> = new Set(["TAKEN", "UND
 type InboxSectionRow = MaintenanceInbox["sections"][number] & { rows: number };
 
 /**
- * What a mechanic started comes before what is new, their own rows alone; the
- * server puts those first in the section.
+ * What a mechanic started comes before what is new, but after a repair that was
+ * sent back. Their own rows alone; the server puts those first in the section.
  */
 function ownWorkFirst(sections: readonly InboxSectionRow[], viewer: Viewer): InboxSectionRow[] {
   const own = sections.flatMap((section) => {
@@ -77,7 +77,12 @@ function ownWorkFirst(sections: readonly InboxSectionRow[], viewer: Viewer): Inb
     const rows = Math.min(mine === -1 ? section.items.length : mine, section.rows);
     return rows === 0 ? [] : [{ ...section, rows }];
   });
-  return [...own, ...sections.filter(({ code }) => !own.some((section) => section.code === code))];
+  const others = sections.filter(({ code }) => !own.some((section) => section.code === code));
+  return [
+    ...others.filter(({ code }) => code === "SENT_BACK"),
+    ...own,
+    ...others.filter(({ code }) => code !== "SENT_BACK"),
+  ];
 }
 
 const personOnIt = (code: MaintenanceInboxSectionCode, { issue, workOrder }: MaintenanceInboxItem): HistoryActor | null =>

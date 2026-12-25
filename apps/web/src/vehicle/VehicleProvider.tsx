@@ -1,15 +1,12 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import type { AssetDetail } from "@routiq/contracts";
-import { canViewActivities } from "@/activities/permissions.js";
 import type { MeContext } from "@/auth/me.js";
 import { useCategories } from "@/categories/useCategories.js";
-import { canViewDocuments } from "@/documents/permissions.js";
-import { canReadFinance, canReadFinanceEntries } from "@/finance/permissions.js";
-import { canSeeWorkOrderCosts, canSeeWorkOrderEstimate, canViewMaintenance } from "@/maintenance/permissions.js";
 import { actionAvailability, actionDef, actionPermitted, type VehicleFacts } from "./actions.js";
 import { AllActionsSheet } from "./AllActionsSheet.js";
 import { VehicleCtx, type VehicleContextValue } from "./context.js";
+import { vehicleGates } from "./flow.js";
 import { viewerOf, type VehicleActionKey } from "./model.js";
 import { usePanelControls } from "./usePanelControls.js";
 import { useAssetAttention, useVehicleRefresh } from "./useVehicle.js";
@@ -22,16 +19,6 @@ import { tabPath } from "./VehicleTabsNav.js";
 export function VehicleProvider({ asset, me, children }: { asset: AssetDetail; me: MeContext; children: ReactNode }) {
   const navigate = useNavigate();
   const viewer = useMemo(() => viewerOf(me, asset), [me, asset]);
-  const modules = me.enabledModules;
-  const gates = {
-    maintenance: canViewMaintenance(modules),
-    money: canReadFinance(me.role, modules),
-    entries: canReadFinanceEntries(me.role, modules),
-    workOrderEstimate: canSeeWorkOrderEstimate(me.role),
-    workOrderCosts: canSeeWorkOrderCosts(me.role, modules),
-    trips: canViewActivities(modules),
-    documents: canViewDocuments(me.role, modules),
-  };
   const attentionQuery = useAssetAttention(asset.id);
   const attention = attentionQuery.data?.items ?? [];
   const revenuePermitted = actionPermitted(actionDef("record-revenue"), viewer);
@@ -81,7 +68,7 @@ export function VehicleProvider({ asset, me, children }: { asset: AssetDetail; m
     attention,
     attentionStatus: attentionQuery.status,
     facts,
-    gates,
+    gates: vehicleGates(viewer),
     can: (key) => actionPermitted(actionDef(key), viewer),
     availability,
     runAction,

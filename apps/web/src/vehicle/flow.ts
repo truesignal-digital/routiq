@@ -6,12 +6,14 @@ import type {
   HistoryActor,
   WorkOrderStatus,
 } from "@routiq/contracts";
-import { canManageDocuments } from "../documents/permissions.js";
+import { canManageDocuments, canViewDocuments } from "../documents/permissions.js";
 import {
   canAddWorkOrderCost,
   canApproveEntries,
   canAttachEvidence,
   canEditPendingEntry,
+  canReadFinance,
+  canReadFinanceEntries,
   canReverseEntry,
 } from "../finance/permissions.js";
 import {
@@ -23,10 +25,15 @@ import {
   canReleaseAssets,
   canResolveIssues,
   canSayNotRepaired,
+  canSeeWorkOrderCosts,
+  canSeeWorkOrderEstimate,
   canTakeIssues,
+  canViewMaintenance,
 } from "../maintenance/permissions.js";
 import { isActiveWorkOrder } from "../maintenance/status.js";
 import type { NumberedRecord } from "../lib/record-number.js";
+import { contributes } from "../modules/manifest.js";
+import type { VehicleGates } from "./context.js";
 import {
   type Lock,
   type OfferedStep,
@@ -46,6 +53,19 @@ import {
 export type Grounded = Extract<AssetAvailability, { state: "GROUNDED" }>;
 
 export { isActiveWorkOrder };
+
+/** What of a vehicle's records this person may see, in the company's modules. */
+export function vehicleGates({ role, enabledModules: modules }: Pick<Viewer, "role" | "enabledModules">): VehicleGates {
+  return {
+    maintenance: canViewMaintenance(modules),
+    money: canReadFinance(role, modules),
+    entries: canReadFinanceEntries(role, modules),
+    workOrderEstimate: canSeeWorkOrderEstimate(role),
+    workOrderCosts: canSeeWorkOrderCosts(role, modules),
+    trips: contributes("vehicleTabs", "trips", modules),
+    documents: canViewDocuments(role, modules),
+  };
+}
 
 const DISPOSED = ["SOLD", "RETIRED", "WRITTEN_OFF"] as const;
 type DisposedStatus = (typeof DISPOSED)[number];

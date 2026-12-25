@@ -210,7 +210,7 @@ describe("the workshop's inbox (#885)", () => {
     expect(screen.getByRole("link", { name: issueRow().description }).getAttribute("href")).toBe(`/maintenance?panel=work_order%3A${workOrderRow("APPROVED").id}`);
   });
 
-  it("puts a technician's started work first, with the one filled button", async () => {
+  it("puts a technician's started work before new problems, after a repair sent back, with the one filled button", async () => {
     const mine = item({ issue: issueRow({ id: "00000000-0000-4000-8000-0000000000bb", takenBy: actor(ME_ID, "Sali Ahmadou") }) });
     const theirs = item({ issue: issueRow({ id: "00000000-0000-4000-8000-0000000000cc", takenBy: herve }) });
     const technician = open("TECHNICIAN", { NEW: [item({ issue: issueRow() })], TAKEN: [mine, theirs] });
@@ -221,6 +221,11 @@ describe("the workshop's inbox (#885)", () => {
     expect(filled(started.getByRole("button", { name: "Plan the repair" }))).toBe(true);
     expect(filled((await section("New problems")).getByRole("button", { name: "I'm on it" }))).toBe(false);
     technician.unmount();
+
+    const withSentBack = open("TECHNICIAN", { SENT_BACK: [item({ issue: issueRow() })], NEW: [item({ issue: issueRow() })], TAKEN: [mine] });
+    await section("Someone is on it");
+    expect(order()).toEqual(["SENT_BACK", "TAKEN", "NEW"]);
+    withSentBack.unmount();
 
     // A colleague's work moves nothing up.
     open("TECHNICIAN", { NEW: [item({ issue: issueRow() })], TAKEN: [theirs] });

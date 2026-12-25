@@ -53,3 +53,14 @@ it("opens a repair from its address, and closing it stays in Maintenance", async
   expect(history.location.pathname).toBe("/maintenance");
   expect(history.location.search).not.toContain("panel");
 });
+
+it("names who is on a repair, not only who opened it", async () => {
+  const work = workOrderDetail("APPROVED", {
+    createdBy: { principalId: "77777777-7777-4777-8777-777777777771", displayName: "Paul", scope: "WORKSPACE" },
+    takenBy: { principalId: "77777777-7777-4777-8777-777777777772", displayName: "Awa", scope: "WORKSPACE" },
+  });
+  await openVehicle(`/maintenance?panel=work_order:${WORK_ORDER_ID}`, { role: "ADMIN", workOrderDetails: [work] });
+  const panel = await screen.findByRole("dialog", { name: work.description });
+  const label = await within(panel).findByText("Who is on it");
+  expect(label.nextElementSibling?.textContent).toBe("Awa");
+});
