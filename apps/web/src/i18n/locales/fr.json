@@ -917,6 +917,7 @@
         "open": "{count, plural, one {Voir # écriture du mois} other {Voir les # écritures du mois}}",
         "countedElsewhere": "{count, plural, one {# écriture tardive de ce mois compte en {month}} other {# écritures tardives de ce mois comptent en {month}}}",
         "countedHere": "{count, plural, one {# écriture tardive {vowel, select, true {d''} other {de }}{month} compte ici} other {# écritures tardives {vowel, select, true {d''} other {de }}{month} comptent ici}}",
+        "cancels": "{several, select, true {Annulation d''écritures} other {Annulation d''une écriture}} {vowel, select, true {d''} other {de }}{month}",
         "history": "Historique",
         "didClose": "A clôturé le mois",
         "didReopen": "A rouvert le mois"

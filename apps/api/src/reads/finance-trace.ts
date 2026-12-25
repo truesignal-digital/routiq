@@ -25,6 +25,7 @@ import {
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import { defineRead } from "./define-read.js";
+import { eventCountSql } from "./entry-cancellation.js";
 import { ordinaryEntrySql } from "./entry-kind.js";
 import { entryAssetCodesSql } from "./finance.js";
 import { entryJoin, postedLineConditions, within } from "./finance-overview.js";
@@ -461,7 +462,7 @@ async function loadNotCounted(
   );
 
   const [other] = await tx
-    .select({ count: sql<number>`count(*)::int` })
+    .select({ count: eventCountSql })
     .from(financialEntries)
     .where(
       and(

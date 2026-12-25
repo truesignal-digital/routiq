@@ -917,6 +917,7 @@
         "open": "{count, plural, one {See the month's # entry} other {See the month's # entries}}",
         "countedElsewhere": "{count, plural, one {# late entry from this month counts in {month}} other {# late entries from this month count in {month}}}",
         "countedHere": "{count, plural, one {# late entry from {month} counts here} other {# late entries from {month} count here}}",
+        "cancels": "{several, select, true {Cancels entries} other {Cancels an entry}} from {month}",
         "history": "History",
         "didClose": "Closed the month",
         "didReopen": "Opened the month again"
