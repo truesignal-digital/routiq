@@ -28,6 +28,6 @@ command handlers, provisioning, schema setup, test fixtures and
 
 **Amended by [ADR-0020](0020-the-console-reads-setup-only.md) (2026-12-25).** The
 accounts, sessions and sign-in log of our own staff are authentication state
-too, kept in the `platform` schema. The sign-in change that creates them adds the
-one file that writes them to the allowlist, and teaches `A16` about the
-`platform` schema: today the guard knows only tables defined with `pgTable(`.
+too, kept in the `platform` schema. Only `apps/api/src/auth/operators.ts` writes them. `A16` allows
+that file and knows the tables of the `platform` schema as well as those defined
+with `pgTable(`.

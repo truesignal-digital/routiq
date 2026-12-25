@@ -7,8 +7,9 @@ separate web app for our own staff, what it may read and change, and how staff
 sign in. It extends [ADR-0005](0005-module-entitlements-are-platform-scope.md),
 which left module changes to the command line, and amends
 [ADR-0006](0006-writes-outside-the-command-pipeline.md) for staff sign-in.
-(Owner decisions 2026-10-08 and 2026-12-25. Nothing here is built until the
-owner approves this record, #360.)
+(Owner decisions 2026-10-08 and 2026-12-25; the owner approved this record on
+2026-12-25, #360. Staff sign-in and the database role are built, #364. The
+screens are not, #366.)
 
 One rule decides the rest: access to the Console never brings access to a
 company's trips, money or customers.
@@ -28,11 +29,11 @@ company's trips, money or customers.
 - `routiq_console` is no superuser, does not bypass row rules, and is granted
   only what the table below lists. PostgreSQL refuses everything else, so a
   mistake in a Console route cannot show a trip.
-- Each table it reads gets two row rules for this role: an ordinary one that lets
-  it see every company, and a **restrictive** one that caps what it sees. The
-  existing `tenant_isolation` rule applies to every role, so without the cap a
-  Console query that set `app.workspace_id` would read that company's own
-  receipts and history.
+- Each table it reads gets a row rule that lets this role see every company.
+  Receipts and history also get a **restrictive** one that caps what it sees and
+  adds there. The existing `tenant_isolation` rule applies to every role, so
+  without the cap a Console query that set `app.workspace_id` would read that
+  company's own receipts and history.
 - It has no grant on `principals`. That table has no row rules and holds the name
   of every person in every company. Our staff's names come from the `platform`
   schema below.
@@ -106,9 +107,10 @@ company's trips, money or customers.
 - Accounts, sessions and an append-only log of sign-in events live in a schema of
   their own, `platform`, which the role `routiq_app` cannot use. They cannot be
   commands: a receipt belongs to a company, and these belong to none.
-- The command line gets a fixed identity of its own (#364). Today it takes the
-  first `VENDOR_OPERATOR` it finds, so with named accounts it could sign a change
-  with a colleague's name.
+- The command line has an identity of its own (#364): the `VENDOR_OPERATOR`
+  principal that belongs to no account, so it never signs a change with a
+  colleague's name. It keeps the principal it had before the accounts, because a
+  repeated command is recognised only under the principal that sent it first.
 
 **Support access is a separate thing, not built (#372)**
 
@@ -119,9 +121,9 @@ company's trips, money or customers.
 - It is read-only, and each use is recorded both in the company's history and in
   ours. It will use its own path and role. `routiq_console` never gains it.
 
-**On a company's own server** the Console is not installed. We set modules from
-the command line at delivery, and `routiq_console` has no password there, so
-nobody can sign in with it.
+**A company that runs ROUTIQ on its own server never gets a Console** (owner
+decision 2026-12-25). We set its modules from the command line at delivery, and
+`routiq_console` has no password there, so nobody can sign in with it.
 
 ## What this changes in the plan
 
@@ -137,7 +139,7 @@ more than this record allows.
 | Add our own staff on an Operators page (mockup) | On the command line, since an account opens every company |
 | Suspend or export a company (mockup) | Not decided here; each needs a change to this record |
 | Any administrator of the company allows support access (#372) | Its Director only |
-| A Console on a company's own server (HANDOFF, 2026-10-08) | None there. The Console still runs under any host name, so this can change |
+| A Console on a company's own server (HANDOFF, 2026-10-08) | Never. The Console runs on our own server only |
 
 ## Tests that hold this
 

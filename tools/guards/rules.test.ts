@@ -13,7 +13,11 @@ const file = (path: string, content: string): SourceFile => ({ path, content });
 
 const SCHEMA = file(
   "apps/api/src/db/schema.ts",
-  'export const assets = pgTable("assets", {});\nexport const sessions = pgTable("sessions", {});',
+  [
+    'export const assets = pgTable("assets", {});',
+    'export const sessions = pgTable("sessions", {});',
+    'export const operators = platform.table("operators", {});',
+  ].join("\n"),
 );
 const APPEND_ONLY_SCHEMA = file(
   "apps/api/src/db/schema.ts",
@@ -99,6 +103,7 @@ const CASES: { id: string; bad: SourceFile[]; good: SourceFile[] }[] = [
     bad: [SCHEMA, file("apps/api/src/reads/x.ts", "await tx.insert(assets).values(row);")],
     good: [
       SCHEMA,
+      file("apps/api/src/auth/operators.ts", "await tx.insert(operators).values(row);"),
       file("apps/api/src/commands/x.ts", "await tx.insert(assets).values(row);"),
       file("apps/api/src/auth/local.ts", "await executor.insert(sessions).values(row);"),
       file("apps/api/src/reads/x.ts", "seen.delete(id);"),
@@ -525,6 +530,17 @@ const CASES: { id: string; bad: SourceFile[]; good: SourceFile[] }[] = [
     good: [file("apps/web/src/router.tsx", 'import { AssetsStub } from "./screens/AssetsStub.js";')],
   },
   {
+    id: "B2",
+    bad: [file("apps/console/src/shell/Shell.tsx", 'import { useSession } from "@/auth/session";')],
+    good: [
+      file("apps/console/src/auth/CodeForm.tsx", 'import { Button } from "@/components/ui/button";\nimport { errorText } from "./error-text";'),
+      file("apps/console/src/main.tsx", 'import { initTheme } from "@/lib/theme";\nimport "./i18n";'),
+      file("apps/console/src/auth/operator-session.test.tsx", 'import { describeCommandForm } from "@/test/form-harness";'),
+      file("apps/api/src/console/server.ts", 'import type { Db } from "../db/client.js";\nimport * as schema from "../db/schema.js";'),
+      file("apps/api/src/reads/x.ts", 'import { db } from "../db/client.js";'),
+    ],
+  },
+  {
     id: "S1",
     bad: [
       file("apps/api/src/reads/assets.ts", "await tx.execute(sql.raw(`select * from assets where asset_code = '${code}'`));"),
@@ -738,6 +754,35 @@ describe("B1 module boundaries", () => {
     const composition = file("apps/web/src/modules/index.ts", 'import { m } from "./finance/manifest.js";');
     const declared = file("apps/web/src/finance/z.ts", 'import { useAssetOptions } from "../assets/useAssetOptions.js";');
     expect(rule("B1").check([manifest, composition, declared])).toEqual([]);
+  });
+});
+
+describe("B2 the Console stands apart", () => {
+  it.each([
+    ["the company app's data", "apps/console/src/shell/HomePage.tsx", 'import { useAssets } from "@/assets/useAssets";'],
+    ["a relative path into the company app", "apps/console/src/x.ts", 'import { api } from "../../web/src/lib/api";'],
+    ["the company app as a package", "apps/console/src/x.ts", 'export * from "@routiq/web/src/shell/AppShell";'],
+    ["a name that only starts like a shared one", "apps/console/src/x.ts", 'import { x } from "@/lib/utils-company";'],
+    ["the Console from the company app", "apps/web/src/shell/AppShell.tsx", 'import { Shell } from "../../../console/src/shell/Shell";'],
+    ["the company server's database in the Console's server", "apps/api/src/console/server.ts", 'import { db } from "../db/client.js";'],
+  ])("refuses %s", (_, path, content) => {
+    expect(rule("B2").check([file(path, content)])).toHaveLength(1);
+  });
+});
+
+describe("the Console's screens", () => {
+  it.each([
+    ["DS-2", "apps/console/src/styles.css", ".x { color: #192c45; }"],
+    ["H13", "apps/console/src/shell/TopBar.tsx", '<Button className="h-9">'],
+    ["H20", "apps/console/src/shell/HomePage.tsx", "new Intl.DateTimeFormat(language)"],
+    ["J1", "apps/console/src/auth/api.ts", "const body = answer as any;"],
+    ["H15", "apps/console/src/i18n/locales/en.json", '{\n  "toggle": {\n    "submit": "Turn off"\n  }\n}'],
+  ])("follow %s like the company app's", (id, path, content) => {
+    expect(rule(id).check([file(path, content)])).toHaveLength(1);
+  });
+
+  it("writes of platform tables go through their owner", () => {
+    expect(rule("A16").check([SCHEMA, file("apps/api/src/console/server.ts", "await tx.update(operators).set(row);")])).toHaveLength(1);
   });
 });
 
