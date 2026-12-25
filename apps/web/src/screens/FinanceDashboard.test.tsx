@@ -780,10 +780,10 @@ describe("first page of the other roles", () => {
     expect(blocks()).toEqual(["money-todo", "money-result", "money-latest", "money-categories"]);
   });
 
-  it("gives a cashier what they can start, their missing receipts and their entries, and asks for no company figure", () => {
+  it("gives a cashier what waits to be paid, what they can start, their missing receipts and their entries, and asks for no company figure", () => {
     state.missing = [];
     renderAs("CASHIER", <DashboardHome />);
-    expect(blocks()).toEqual(["action-list", "my-missing-receipts", "my-entries"]);
+    expect(blocks()).toEqual(["money-todo", "action-list", "my-missing-receipts", "my-entries"]);
     expect(new Set(state.asked.map((params) => JSON.stringify(params)))).toEqual(
       new Set(
         [{ recordedBy: "ME", refused: "OPEN" }, { recordedBy: "ME", evidence: "MISSING" }, { recordedBy: "ME" }].map((params) =>
@@ -794,6 +794,26 @@ describe("first page of the other roles", () => {
     // Their own entries always say where each one stands.
     expect(text(card("my-entries"))).toContain("Counted");
     expect(text(card("my-missing-receipts"))).not.toContain("Counted");
+  });
+
+  it("opens the cash desk's page on the money somebody waits for, and nobody else's (#891)", () => {
+    const give: TodoResponse["rows"][number] = {
+      code: "MONEY_TO_GIVE",
+      severity: "INFO",
+      asset: null,
+      link: { kind: "expense_settlement", id: "0b7c1a52-3f0e-4c3a-9a51-6f5b1d1c2e40", number: null },
+      branchId: DLA,
+      since: "2026-10-08T10:00:00Z",
+      params: { paidTo: "Hervé Mbarga", amountMinor: 35_000, currency: "XAF", days: 1 },
+    };
+    state.todo = todo([RECEIPTS, give]);
+    renderAs("CASHIER", <DashboardHome />);
+    expect(blocks()[0]).toBe("money-todo");
+    const rows = within(card("money-todo")).getAllByRole("listitem");
+    expect(rows.map(text)).toEqual([expect.stringContaining("Give 35 000 FCFA to Hervé Mbarga")]);
+    cleanup();
+    renderAs("DRIVER", <DashboardHome />);
+    expect(slot("money-todo")).toBeNull();
   });
 
   it("names an entry once: what misses its receipt or was refused is left out of the other entries", () => {
@@ -864,11 +884,11 @@ describe("first page of the other roles", () => {
 
       state.refused = [entry(7, { status: "REJECTED", description: "Two front tyres" })];
       act(again);
-      expect(blocks()).toEqual(["action-list", "my-missing-receipts", "my-entries"]);
+      expect(blocks()).toEqual(["money-todo", "action-list", "my-missing-receipts", "my-entries"]);
       expect(text(card("refused-notice"))).toContain("1 of your entries was rejected.");
 
       await userEvent.click(within(card("refused-notice")).getByRole("button", { name: "View" }));
-      expect(blocks()).toEqual(["action-list", "my-refused", "my-missing-receipts", "my-entries"]);
+      expect(blocks()).toEqual(["money-todo", "action-list", "my-refused", "my-missing-receipts", "my-entries"]);
       expect(text(card("my-refused"))).toContain("Two front tyres");
       expect(slot("refused-notice")).toBeNull();
     });

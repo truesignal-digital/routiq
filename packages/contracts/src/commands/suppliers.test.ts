@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recordExpenseCommand, recordExpenseV1Command } from "./record-financial-entry.js";
+import { recordExpenseCommand, recordExpenseV1Command, recordExpenseV2Command } from "./record-financial-entry.js";
 import {
   registerSupplierPayload,
   registerSupplierV2Payload,
@@ -83,7 +83,7 @@ describe("record-expense versions", () => {
   };
 
   it("v2 carries a supplier", () => {
-    const parsed = recordExpenseCommand.parse({
+    const parsed = recordExpenseV2Command.parse({
       name: "record-expense",
       version: 2,
       envelope,

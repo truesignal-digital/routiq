@@ -56,6 +56,9 @@ export const APPEND_ONLY_TABLES = {
   transferConfirmations: { update: [], delete: "never" },
   transferConfirmationLines: { update: [], delete: "never" },
   transferSettlements: { update: [], delete: "never" },
+  /** Who paid for a cost, and the money that changed hands since (0073). */
+  expenseSettlements: { update: [], delete: "never" },
+  payments: { update: [], delete: "never" },
   /**
    * Posted lines are immutable (trigger financial_postings_immutable). A
    * pending entry's author may replace its lines (#85): the delete trigger

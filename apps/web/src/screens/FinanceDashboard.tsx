@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useSearch } from "@tanstack/react-router";
-import { TODO_MONEY_CODES, type DashboardCard, type Role } from "@routiq/contracts";
+import { TODO_MONEY_CODES, TODO_PAYMENT_CODES, type DashboardCard, type Role } from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
 import { ActionList } from "@/action/ActionList.js";
 import { useMeContext } from "@/auth/me.js";
@@ -146,8 +146,8 @@ function SavedBlock({ widget, page }: { widget: DashboardWidget; page: MoneyPage
 }
 
 /**
- * The first page of a cashier or a driver: what they can start, then their
- * own trips, their missing receipts and their other entries with where each stands.
+ * The first page of a cashier or a driver: the money people wait for at the
+ * cash desk, what they can start, then their own trips, their missing receipts and their other entries with where each stands.
  */
 function MyWork() {
   const { t } = useTranslation();
@@ -158,6 +158,12 @@ function MyWork() {
     <PageContainer>
       <PageHeader title={t("home.title")} />
       <div data-slot="my-work" data-shift-region="board" className="mt-4 flex flex-col gap-5">
+        {/* role-config: the cash desk gives money and takes it back, so somebody is waiting for it. */}
+        {me?.role === "CASHIER" && (
+          <CardRoom card="my-payments">
+            <ToDoCard only={TODO_PAYMENT_CODES} />
+          </CardRoom>
+        )}
         <ActionList />
         {refused.card}
         {showTrips && (
@@ -297,7 +303,7 @@ export function MoneyOverviewBlocks() {
   const page = useMoneyPage();
   const role = useMeContext()?.role;
   // role-config: a director and an administrator have the whole To do on their
-  // first page. Money is Finance's own page, and a cashier's first page has none.
+  // first page. Money is Finance's own page, and a cashier's first page has only the payments.
   const showTodo = role === "FINANCE" || role === "CASHIER";
   return (
     <div data-slot="money-overview" data-mode={page.mode} className="flex flex-col gap-5">

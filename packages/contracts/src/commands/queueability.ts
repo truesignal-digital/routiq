@@ -116,6 +116,12 @@ export const COMMAND_QUEUEABILITY = {
   "approve-entry": false,
   "reject-entry": false,
   "reverse-entry": false,
+  /*
+   * Both are checked against what is owed at that moment (ADR-0019). Held on a
+   * phone, two people could each hand over the same money before either is told.
+   */
+  "record-payment": false,
+  "reverse-payment": false,
   "lock-period": false,
   "reopen-period": false,
   "update-approval-threshold": false,

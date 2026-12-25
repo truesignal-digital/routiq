@@ -504,7 +504,7 @@ export function localizedLabel(
 }
 
 export function formatPaymentMethod(
-  method: "CASH" | "MOMO" | "OM" | "BANK" | "OTHER",
+  method: "CASH" | "MOMO" | "OM" | "BANK" | "OTHER" | "ON_ACCOUNT",
   i18nT?: (key: string) => string,
 ): string {
   if (!i18nT) {

@@ -11,6 +11,7 @@ import { useCommandLabel } from "@/commands/labels.js";
 import { entryName } from "@/finance/entry-name.js";
 import { EntryLinks, visibleEntryLinks } from "@/finance/EntryLinks.js";
 import { EntryPostings, EntryReceipt } from "@/finance/EntrySummary.js";
+import { SettlementBlock } from "@/finance/payments/SettlementBlock.js";
 import { ReversalLink } from "@/finance/ReversalLink.js";
 import { amountKind, cancellationReasonWords, entryAssets, rejectedBy } from "@/finance/model.js";
 import { useMeContext } from "@/auth/me.js";
@@ -225,7 +226,9 @@ export function EntryOverview({
             </span>
           }
         />
-        <Fact label={t("finance.entries.detail.paymentMethod")} value={formatPaymentMethod(entry.paymentMethod, t)} />
+        {!entry.settlement && (
+          <Fact label={t("finance.entries.detail.paymentMethod")} value={formatPaymentMethod(entry.paymentMethod, t)} />
+        )}
         <Fact label={t("finance.entries.detail.counterparty")} value={entry.counterpartyName} onAdd={addable} />
         <Fact
           label={t("finance.entries.detail.recordedByLabel")}
@@ -241,6 +244,11 @@ export function EntryOverview({
             label={t("finance.entries.detail.sourceReference")}
             value={<span className="tabular-nums">{entry.sourceReference}</span>}
           />
+        )}
+        {entry.settlement && (
+          <div className="sm:col-span-2">
+            <SettlementBlock settlement={entry.settlement} />
+          </div>
         )}
       </FactsSection>
 

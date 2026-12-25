@@ -49,7 +49,9 @@ export interface FinancialEntryWriteRequest {
   description?: string | undefined;
   amountMinor: number;
   currency: string;
-  paymentMethod: "CASH" | "MOMO" | "OM" | "BANK" | "OTHER";
+  /** ON_ACCOUNT: no money left the company yet, so the entry names a settlement (ADR-0019). */
+  paymentMethod: "CASH" | "MOMO" | "OM" | "BANK" | "OTHER" | "ON_ACCOUNT";
+  settlementId?: string | undefined;
   paymentReference?: string | undefined;
   sourceReference?: string | undefined;
   estimateStatus: "ACTUAL" | "ESTIMATED";
@@ -76,7 +78,7 @@ const WORK_ORDER_COST_STATUSES = new Set(["APPROVED", "COMPLETED"]);
 const LATE_COST_REVIEW: ApprovalDecision = { outcome: "APPROVAL_REQUIRED", ruleId: null };
 
 /** What an entry says, apart from where it is booked: the part an edit may change. */
-export type FinancialEntryFacts = Omit<FinancialEntryWriteRequest, "entryId" | "branchCode" | "partyId">;
+export type FinancialEntryFacts = Omit<FinancialEntryWriteRequest, "entryId" | "branchCode" | "partyId" | "settlementId">;
 
 export type EntryCategory = Pick<typeof categories.$inferSelect, "id" | "evidencePolicy">;
 
@@ -168,6 +170,7 @@ export async function writeFinancialEntry(
       ? {}
       : { counterpartyName: request.counterpartyName }),
     ...(request.partyId === undefined ? {} : { partyId: request.partyId }),
+    ...(request.settlementId === undefined ? {} : { settlementId: request.settlementId }),
     ...(request.description === undefined
       ? {}
       : { description: request.description }),
@@ -215,6 +218,7 @@ export async function writeFinancialEntry(
       branchId: branch.id,
       counterpartyName: request.counterpartyName ?? null,
       partyId: request.partyId ?? null,
+      settlementId: request.settlementId ?? null,
       description: request.description ?? null,
       amountMinor: request.amountMinor,
       currency: request.currency,
@@ -243,6 +247,7 @@ export async function writeFinancialEntry(
       "branchId",
       "counterpartyName",
       "partyId",
+      "settlementId",
       "description",
       "amountMinor",
       "currency",

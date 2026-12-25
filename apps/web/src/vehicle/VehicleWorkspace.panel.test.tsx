@@ -145,6 +145,7 @@ it("opens a step's form in a dialog over the record, submits it pinned to the re
   // Closing says what the repair cost; with nothing typed and nothing picked it stays shut.
   expect(within(again).getByRole("button", { name: "Finish the repair" }).hasAttribute("disabled")).toBe(true);
   await user.type(within(again).getByLabelText("How much did the repair cost?"), "50000");
+  await user.click(within(again).getByRole("radio", { name: /^Me/ }));
   await user.click(within(again).getByRole("radio", { name: "Yes" }));
   await user.click(within(again).getByRole("button", { name: "Finish the repair" }));
 
@@ -156,6 +157,7 @@ it("opens a step's form in a dialog over the record, submits it pinned to the re
     summary: "Pads and air valve replaced",
     costOutcome: "LINES",
     costLines: [{ categoryCode: "REPAIRS", amountMinor: 50_000 }],
+    settlement: { paidBy: "PERSON" },
   });
   expect(command?.body.envelope["expectedVersion"]).toBe(3);
   // Back on the record, re-read from the server.
@@ -210,6 +212,7 @@ describe("the invoice that arrives after the close (#82)", () => {
     ).toBeTruthy();
     await user.click(within(form).getByRole("radio", { name: "Repairs" }));
     await user.type(within(form).getByLabelText("Amount"), "62000");
+    await user.click(within(form).getByRole("radio", { name: /^Not paid yet/ }));
     const submit = within(form).getByRole("button", { name: "Record the expense" });
     // No reason, no invoice: the server would refuse it (LATE_COST_REASON_REQUIRED).
     await user.click(submit);
@@ -225,6 +228,7 @@ describe("the invoice that arrives after the close (#82)", () => {
       categoryCode: "REPAIRS",
       description: "Invoice received after the close",
       postings: [{ assetId: ASSET_ID, workOrderId: WORK_ORDER_ID, amountMinor: 62_000 }],
+      settlement: { paidBy: "NOT_PAID" },
     });
   });
 

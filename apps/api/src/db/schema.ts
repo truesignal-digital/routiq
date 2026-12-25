@@ -8,12 +8,15 @@ import {
   INVENTORY_UNITS,
   MODULE_CODES,
   NOTE_ENTITY_TYPES,
+  PAYMENT_DIRECTIONS,
+  PAYMENT_METHODS,
   PRINCIPAL_TYPES,
   PROFITABILITY_LAYERS,
   PURCHASE_DECISION_KINDS,
   PURCHASE_REFUSAL_REASONS,
   PURCHASE_REVISION_STATES,
   ROLES,
+  SETTLEMENT_PAID_BY,
   STORED_STOCK_COUNT_REASONS,
   STOCK_COUNT_STATUSES,
   STOCK_MOVEMENT_KINDS,
@@ -608,9 +611,19 @@ export const financialEntries = pgTable(
     /** SIGNED minor units (XAF exponent 0). Reversal entries carry the negated amount. */
     amountMinor: bigint("amount_minor", { mode: "bigint" }).notNull(),
     currency: char("currency", { length: 3 }).notNull().default("XAF"),
+    /**
+     * ON_ACCOUNT (ADR-0019): no money moved when the cost was recorded. What was
+     * paid since is on the settlement's payments, so it needs `settlement_id`.
+     */
     paymentMethod: text("payment_method", {
-      enum: ["CASH", "MOMO", "OM", "BANK", "OTHER"],
+      enum: ["CASH", "MOMO", "OM", "BANK", "OTHER", "ON_ACCOUNT"],
     }).notNull(),
+    /**
+     * The answer to "who paid?" the cost was recorded with (ADR-0019). Null on
+     * an entry that was never asked, which reads as neither paid nor owed. Set
+     * once at insert; a reversal copies its original's (migration 0073).
+     */
+    settlementId: uuid("settlement_id").references((): AnyPgColumn => expenseSettlements.id),
     /** MoMo/OM transaction refs count as evidence (§5.4). */
     paymentReference: text("payment_reference"),
     sourceReference: text("source_reference"),
@@ -629,7 +642,8 @@ export const financialEntries = pgTable(
     reversalReasonCode: text("reversal_reason_code", { enum: CANCELLATION_REASON_CODES }),
     reversalReasonText: text("reversal_reason_text"),
     /**
-     * ORDINARY: money that moved, listed in Money. ALLOCATION (docs/specs/stock.md,
+     * ORDINARY: a cost or an income, listed in Money, whether the money has
+     * moved yet or not (ADR-0019). ALLOCATION (docs/specs/stock.md,
      * #758): a cost moved from the store to a vehicle; amount 0, two signed
      * postings in their own categories, POSTED at once, never listed with the
      * entries and never edited or cancelled in Money. Set once at insert.
@@ -649,6 +663,98 @@ export const financialEntries = pgTable(
     // An entry is reversed at most once — structural backstop for ENTRY_ALREADY_REVERSED.
     uniqueIndex("financial_entries_reverses_uq").on(t.workspaceId, t.reversesEntryId),
     index("financial_entries_ws_period_idx").on(t.workspaceId, t.postingPeriodId),
+    index("financial_entries_ws_settlement_idx")
+      .on(t.workspaceId, t.settlementId)
+      .where(sql`${t.settlementId} is not null`),
+  ],
+);
+
+/**
+ * One answer to "who paid?", covering the cost entries that name it (ADR-0019,
+ * docs/specs/payments.md). Append-only: a wrong answer is undone by cancelling
+ * its entries. What is owed is calculated from the entries and the payments and
+ * stored nowhere.
+ */
+export const expenseSettlements = pgTable(
+  "expense_settlements",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    /** The entries' branch: the vehicle's, for a repair. */
+    branchId: uuid("branch_id")
+      .notNull()
+      .references(() => branches.id),
+    /** One currency for the whole answer, so what is owed is one number. */
+    currency: char("currency", { length: 3 }).notNull(),
+    paidBy: text("paid_by", { enum: SETTLEMENT_PAID_BY }).notNull(),
+    /**
+     * Who paid with their own money (PERSON) or was given the cash (CASH_DESK).
+     * Null when that is the member who answered and no Person is linked to their
+     * login: the command's receipt names them.
+     */
+    personId: uuid("person_id").references((): AnyPgColumn => persons.id),
+    /** NOT_PAID only: who is waiting for the money, from the list or typed. */
+    partyId: uuid("party_id").references(() => parties.id),
+    payeeName: text("payee_name"),
+    /** CASH_DESK only: the amount handed over, whatever the repair cost. */
+    cashGivenMinor: bigint("cash_given_minor", { mode: "bigint" }),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("expense_settlements_ws_id_uq").on(t.workspaceId, t.id),
+    index("expense_settlements_ws_created_idx").on(t.workspaceId, t.createdAt, t.id),
+  ],
+);
+
+/**
+ * Money that changed hands for a settlement (ADR-0019). Never a cost: a payment
+ * has no category and no posting, so no total of the books can include it.
+ * Append-only; a cancellation is a second row that names the first and carries
+ * its amount negated.
+ */
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    branchId: uuid("branch_id")
+      .notNull()
+      .references(() => branches.id),
+    settlementId: uuid("settlement_id")
+      .notNull()
+      .references(() => expenseSettlements.id),
+    /** OUT: the company gives or pays. IN: the company takes cash back. */
+    direction: text("direction", { enum: PAYMENT_DIRECTIONS }).notNull(),
+    /** SIGNED minor units: negative on a cancellation only. */
+    amountMinor: bigint("amount_minor", { mode: "bigint" }).notNull(),
+    currency: char("currency", { length: 3 }).notNull(),
+    method: text("method", { enum: PAYMENT_METHODS }).notNull(),
+    reference: text("reference"),
+    paidOn: date("paid_on").notNull(),
+    /** `paid_on`, or the day it was recorded when that month was already closed. */
+    countsOn: date("counts_on").notNull(),
+    note: text("note"),
+    reversesPaymentId: uuid("reverses_payment_id").references((): AnyPgColumn => payments.id),
+    reversalReasonCode: text("reversal_reason_code", { enum: CANCELLATION_REASON_CODES }),
+    reversalReasonText: text("reversal_reason_text"),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("payments_ws_id_uq").on(t.workspaceId, t.id),
+    // The structural backstop for PAYMENT_ALREADY_CANCELLED.
+    uniqueIndex("payments_reverses_uq").on(t.workspaceId, t.reversesPaymentId),
+    index("payments_ws_settlement_idx").on(t.workspaceId, t.settlementId),
+    index("payments_ws_counts_on_idx").on(t.workspaceId, t.countsOn),
   ],
 );
 

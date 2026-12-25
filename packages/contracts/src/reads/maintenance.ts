@@ -5,6 +5,7 @@ import { historyActor } from "./history.js";
 import { listQuery, listResponse } from "./list.js";
 import { nextStep } from "./next-step.js";
 import { overviewNoticeSchema } from "./overview-notice.js";
+import { settlementState } from "./owed.js";
 
 /**
  * The owner's state machine (#28). APPROVED is open work, where costs attach;
@@ -326,6 +327,11 @@ export const workOrderDetail = workOrderListItem.extend({
    * branch; null whenever the lines are.
    */
   otherBranchesCostMinor: z.number().int().nullable(),
+  /**
+   * Who paid for the costs above and what is left, one per answer, oldest first
+   * (ADR-0019). Empty when nobody was asked; null whenever the lines are.
+   */
+  settlements: z.array(settlementState).nullable().optional(),
 });
 
 const queryBoolean = z

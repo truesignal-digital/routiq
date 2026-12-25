@@ -9,6 +9,7 @@ const LISTS = [
   "/activities/planning",
   "/finance/entries",
   "/finance/approve",
+  "/finance/owed",
   "/finance/suppliers",
   "/stock/parts",
   "/stock/movements",

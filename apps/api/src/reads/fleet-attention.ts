@@ -6,6 +6,7 @@ import {
   FLEET_ATTENTION_ROW_LIMIT,
   TODO_CODES,
   TODO_DECISION_CODES,
+  TODO_PAYMENT_CODES,
   TODO_READER_ROLES,
   TODO_INBOX_CODES,
   TODO_REPAIR_CODES,
@@ -48,6 +49,7 @@ import { entryDecisionSteps, stepsFor, type RepairStep } from "./next-step.js";
 import { invalidRequest } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { waitingRows } from "./todo-decisions.js";
+import { paymentRows } from "./todo-payments.js";
 import { clip, daysSince, type Today } from "./todo-facts.js";
 import { dayStartSql, workspaceTimezone } from "./workspace-day.js";
 import { ordinaryEntrySql } from "./entry-kind.js";
@@ -464,6 +466,8 @@ function rankTodo(rows: TodoRow[]): TodoRow[] {
       Number(!safe(left)) - Number(!safe(right)) ||
       (safe(left) ? SEVERITY_RANK[left.severity] - SEVERITY_RANK[right.severity] : 0) ||
       order(left.code) - order(right.code) ||
+      // The row that sums up the rest follows the ones that name somebody.
+      Number(left.link.kind === "owed") - Number(right.link.kind === "owed") ||
       amount(right) - amount(left) ||
       left.since.localeCompare(right.since) ||
       (left.link.id ?? left.code).localeCompare(right.link.id ?? right.code),
@@ -519,6 +523,7 @@ async function loadTodo(
     rows.push(...(await waitingRows(tx, auth, modules, fleetVehiclesSql(auth), today, asks)));
   }
   if (modules.has("FINANCE")) {
+    if (TODO_PAYMENT_CODES.some(asks)) rows.push(...(await paymentRows(tx, auth, today, asks)));
     if (asks("ENTRIES_WITH_OTHERS")) rows.push(...(await approvalRows(tx, auth, today)));
     if (asks("ENTRIES_EVIDENCE_MISSING")) rows.push(...(await evidenceRows(tx, auth, today)));
     if (asks("PERIOD_OPEN")) rows.push(...(await periodRows(tx, auth, today)));

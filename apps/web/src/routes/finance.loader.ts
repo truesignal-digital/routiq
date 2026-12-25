@@ -1,13 +1,15 @@
 import { assetsQueryOptions } from "../assets/useAssets.js";
 import { canApproveEntries, canManagePeriods, canReadFinance, canReadFinanceEntries } from "../finance/permissions.js";
 import { searchWindow } from "../finance/entriesWindow.js";
+import { canReadOwedList } from "../finance/payments/permissions.js";
+import { owedQueryOptions, type OwedParams } from "../finance/payments/useOwed.js";
 import { approvalsQueryOptions } from "../finance/useApprovals.js";
 import { entriesQueryOptions, type UseEntriesParams } from "../finance/useEntries.js";
 import { financeSummaryQueryOptions } from "../finance/useFinanceSummary.js";
 import { periodQueryOptions } from "../finance/usePeriod.js";
 import { supplierSpendQueryOptions } from "../finance/useSupplierSpend.js";
 import { workspaceMonth } from "../lib/workspace-day.js";
-import { ambientBranchId } from "../shell/branch-context.js";
+import { ALL_BRANCHES, ambientBranchId } from "../shell/branch-context.js";
 import { scopedParams } from "../shell/branch-scope.js";
 import { ensure, ensureList, scope, settle, type LoaderArgs } from "./scope.js";
 
@@ -83,6 +85,16 @@ export async function financeSupplierSpend(args: LoaderArgs & { deps: { month?: 
   if (!canReadFinanceEntries(s.me?.role, s.me?.enabledModules)) return;
   const month = args.deps.month ?? workspaceMonth(s.me?.timezone ?? "Africa/Douala");
   await settle(ensure(s.client, supplierSpendQueryOptions(s.slug, month)));
+}
+
+/** Money › To settle (#891): the list its filters ask for, and the sums of every kind above it. */
+export async function financeOwed(args: LoaderArgs & { deps: OwedParams & { branch?: "all" | undefined } }): Promise<void> {
+  const s = await scope(args);
+  if (!canReadOwedList(s.me?.role, s.me?.enabledModules)) return;
+  const { kind, q, branch } = args.deps;
+  const read = (params: OwedParams) =>
+    ensureList(s.client, owedQueryOptions(s.slug, scopedParams(branch === "all" ? { ...params, branchId: ALL_BRANCHES } : params, s.branch)));
+  await settle(read({ kind, q }), kind !== undefined && read({ q }));
 }
 
 /** Money › one accounting month (#890). */

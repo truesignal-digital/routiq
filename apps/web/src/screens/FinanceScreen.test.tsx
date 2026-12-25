@@ -92,6 +92,7 @@ describe("Money page (#664)", () => {
       "finance.page.tabs.overview",
       "finance.page.tabs.entries",
       "finance.page.tabs.approve6 finance.page.tabs.waitingCount:6",
+      "finance.page.tabs.owed",
       "finance.page.tabs.suppliers",
       "finance.page.tabs.months",
     ]);
@@ -103,7 +104,7 @@ describe("Money page (#664)", () => {
     const links = within(screen.getByRole("navigation", { name: "finance.page.tabs.label" }))
       .getAllByRole("tab")
       .map((tab) => tab.getAttribute("href"));
-    expect(links).toEqual(["/finance", "/finance/entries", "/finance/approve", "/finance/suppliers", "/finance/periods"]);
+    expect(links).toEqual(["/finance", "/finance/entries", "/finance/approve", "/finance/owed", "/finance/suppliers", "/finance/periods"]);
   });
 
   it.each([
@@ -111,6 +112,7 @@ describe("Money page (#664)", () => {
     ["/finance/entries", "finance.page.tabs.entries"],
     ["/finance/record", "finance.page.tabs.entries"],
     ["/finance/approve", "finance.page.tabs.approve"],
+    ["/finance/owed", "finance.page.tabs.owed"],
     ["/finance/suppliers", "finance.page.tabs.suppliers"],
     ["/finance/periods", "finance.page.tabs.months"],
     ["/finance/periods/2026-09", "finance.page.tabs.months"],
@@ -143,6 +145,7 @@ describe("Money page (#664)", () => {
     expect(tabNames()).toEqual([
       "finance.page.tabs.overview",
       "finance.page.tabs.entries",
+      "finance.page.tabs.owed",
       "finance.page.tabs.suppliers",
     ]);
   });

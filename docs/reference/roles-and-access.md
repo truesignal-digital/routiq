@@ -126,7 +126,11 @@ whatever its access says.
 | Money | See entries and the ledger | ✓ | ✓ | ✓ | V branch entries | V work-order costs | V own expenses |
 | Money | Lock a period (the whole company's month; open question below) | ✓ | — | ✓ | — | — | — |
 | Money | Reopen a locked period | ✓ | — | — | — | — | — |
-| Money | Pay suppliers, in instalments, with receipts *(planned)* | A | V | ✓ | ✓ cash | — | — |
+| Money | Say who paid for a repair, when recording its cost (ADR-0019) | ✓ | ✓ | — | — | ✓ | — |
+| Money | See what is still to give, take back or pay | ✓ | ✓ | ✓ | V branch | V own, on the repair | — |
+| Money | Record a payment, never to or from oneself | ✓ | — | ✓ | ✓ cash and mobile money | — | — |
+| Money | Cancel a payment, never one to or from oneself | ✓ | — | ✓ | — | — | — |
+| Money | Pay suppliers for purchase orders, in instalments, with receipts *(planned; repairs built, above)* | A | V | ✓ | ✓ cash | — | — |
 | Money | See the suppliers list and pick a supplier on an expense (ADR-0016) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Money | Add a supplier, from the list or the expense form's picker | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Money | Rename, re-kind or deactivate a supplier | ✓ | ✓ | ✓ | — | — | — |

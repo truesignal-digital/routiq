@@ -211,7 +211,13 @@
     "TRANSFER_OVER_AVAILABLE": "Le magasin d'origine n'a pas assez de l'un de ces articles, une fois les autres transferts comptés. Vérifiez les quantités et réessayez.",
     "TRANSFER_DISPATCH_OVER_LIMIT": "Une ligne dépasse la quantité approuvée ou le stock du magasin. Rien n'a été expédié : vérifiez les quantités.",
     "REPAIR_ALREADY_SENT_BACK": "Cette réparation est déjà renvoyée à l'atelier.",
-    "PERSON_CODE_TAKEN": "Ce matricule est déjà utilisé par une autre personne."
+    "PERSON_CODE_TAKEN": "Ce matricule est déjà utilisé par une autre personne.",
+    "ENTRY_HAS_PAYMENTS": "De l'argent a déjà été remis pour cette dépense. Annulez d'abord le paiement.",
+    "PAYMENT_TO_SELF": "Cet argent vous concerne. Une autre personne doit confirmer.",
+    "PAYMENT_OVER_OWED": "C'est plus que ce qui reste à régler. Vérifiez le montant.",
+    "PAYMENT_WRONG_DIRECTION": "Ce qui reste à régler vient de changer. Actualisez la page.",
+    "PAYMENT_METHOD_NOT_ALLOWED": "La caisse paie en espèces, Mobile Money ou Orange Money.",
+    "PAYMENT_ALREADY_CANCELLED": "Ce paiement est déjà annulé."
   },
   "assets": {
     "notify": {
@@ -641,13 +647,20 @@
         },
         "dashboardSaved": "Tableau « {name} » enregistré",
         "dashboardRemoved": "Tableau « {name} » supprimé",
-        "exported": "Fichier Excel téléchargé : {fileName}"
+        "exported": "Fichier Excel téléchargé : {fileName}",
+        "paid": {
+          "GIVE": "{amount} remis{named, select, yes { à {name}} other {}}{rest, select, yes { · reste {left}} other {}}",
+          "TAKE_BACK": "{amount} récupérés{named, select, yes { auprès de {name}} other {}}{rest, select, yes { · reste {left}} other {}}",
+          "PAY": "{amount} payés{named, select, yes { à {name}} other {}}{rest, select, yes { · reste {left}} other {}}"
+        },
+        "paymentCancelled": "Paiement annulé"
       },
       "warnings": {
         "generic": "L'action est terminée avec un avertissement ({code}).",
         "EVIDENCE_MISSING": "Joignez le reçu dès que vous l'avez.",
         "LATE_POSTING": "Le mois de cette date est clôturé : l'écriture compte dans le mois en cours. Elle garde sa propre date.",
-        "PERIOD_HAS_SUBMITTED_ENTRIES": "Ce mois contient des écritures à approuver."
+        "PERIOD_HAS_SUBMITTED_ENTRIES": "Ce mois contient des écritures à approuver.",
+        "PAYEE_NOT_NAMED": "Dites plus tard quel garage ou quelle boutique attend cet argent."
       },
       "errors": {
         "generic": "L'action a échoué. Veuillez réessayer. ({code})",
@@ -680,7 +693,8 @@
         "momo": "Mobile Money",
         "om": "Orange Money",
         "bank": "Virement bancaire",
-        "other": "Autre"
+        "other": "Autre",
+        "on_account": "À régler plus tard"
       },
       "economicDateLabel": "Date",
       "descriptionLabel": "Description",
@@ -708,6 +722,7 @@
       "receiptLabel": "{direction, select, REVENUE {Photo de la preuve de paiement} other {Photo du reçu}}",
       "whenEmpty": "{value} si vous laissez ce champ vide.",
       "foldSummary": "Date : {date} · Paiement : {method}",
+      "foldSummaryDate": "Date : {date}",
       "receiptOnHome": "Le reçu manque encore. Vous pouvez l'ajouter depuis le tableau de bord, dans « {list} »."
     },
     "entries": {
@@ -956,7 +971,8 @@
         "approve": "À approuver",
         "waitingCount": "{count, plural, one {écriture en attente} other {écritures en attente}}",
         "suppliers": "Par fournisseur",
-        "months": "Mois comptables"
+        "months": "Mois comptables",
+        "owed": "À régler"
       }
     },
     "overview": {
@@ -1006,6 +1022,106 @@
         "entries": "Écritures",
         "amount": "Montant"
       }
+    },
+    "whoPaid": {
+      "question": "Qui a payé ?",
+      "cashGiven": "Argent reçu",
+      "person": "Qui a avancé l'argent ?",
+      "me": "Moi ({name})",
+      "payee": "Qui attend d'être payé ?",
+      "payeeHelp": "Un garage ou une boutique. Vous pouvez laisser vide.",
+      "even": "Rien à rendre",
+      "giveBack": "À rendre : {amount}",
+      "owedToYou": "On vous doit {amount}",
+      "owedTo": "On doit {amount} à {name}",
+      "tiles": {
+        "CASH_DESK": {
+          "label": "La caisse",
+          "detail": "On m'a remis l'argent"
+        },
+        "PERSON": {
+          "label": "Moi",
+          "detail": "À me rembourser"
+        },
+        "NOT_PAID": {
+          "label": "Pas encore payé",
+          "detail": "Le garage attend"
+        },
+        "STORE": {
+          "label": "Notre magasin",
+          "detail": "J'ai pris nos pièces"
+        }
+      }
+    },
+    "owed": {
+      "loading": "Chargement de ce qui reste à régler…",
+      "loadFailed": "Impossible de lire ce qui reste à régler. Réessayez.",
+      "empty": "Rien à régler. Personne ne doit rien.",
+      "emptyFiltered": "Rien ne correspond à cette recherche.",
+      "search": "Personne, garage, véhicule…",
+      "kind": "À faire",
+      "notNamed": "Nom à préciser",
+      "openExpense": "Ouvrir la dépense",
+      "columns": {
+        "party": "Qui",
+        "kind": "À faire",
+        "about": "Pour",
+        "since": "Depuis",
+        "cost": "Coût",
+        "paid": "Déjà réglé",
+        "left": "Reste",
+        "vehicle": "Véhicule",
+        "workOrder": "Ordre de travail"
+      },
+      "kinds": {
+        "GIVE": "À remettre",
+        "TAKE_BACK": "À récupérer",
+        "PAY": "À payer"
+      },
+      "counted": "{count, plural, one {# réparation} other {# réparations}}",
+      "sentence": {
+        "GIVE": "{named, select, yes {Remettre {amount} à {name}} other {Remettre {amount}}}",
+        "TAKE_BACK": "{named, select, yes {Récupérer {amount} auprès de {name}} other {Récupérer {amount}}}",
+        "PAY": "{named, select, yes {Payer {amount} à {name}} other {Payer {amount}, nom à préciser}}"
+      },
+      "left": {
+        "GIVE": "Reste à remettre : {amount}",
+        "TAKE_BACK": "Reste à récupérer : {amount}",
+        "PAY": "Reste à payer : {amount}"
+      },
+      "toYou": {
+        "GIVE": "La caisse vous doit {amount}",
+        "TAKE_BACK": "Vous devez rendre {amount} à la caisse"
+      },
+      "state": {
+        "WAITING": "Le coût attend l'approbation",
+        "NOTHING": "Rien à régler",
+        "SETTLED": "Réglé"
+      },
+      "paidBy": {
+        "CASH_DESK": "{named, select, yes {La caisse a remis {amount} à {name}} other {La caisse a remis {amount}}}",
+        "PERSON": "{named, select, yes {Payé par {name}, avec son propre argent} other {Payé avec l'argent d'une personne}}",
+        "NOT_PAID": "Paiement après les travaux{named, select, yes { : {name}} other {, nom à préciser}}"
+      }
+    },
+    "payments": {
+      "title": "Paiement",
+      "amount": "Montant",
+      "paidOn": "Date",
+      "method": "Moyen de paiement",
+      "receipt": "Photo du reçu",
+      "reference": "Référence",
+      "note": "Note",
+      "overOwed": "Il reste {amount} à régler. Saisissez ce montant ou moins.",
+      "notYet": "Choisissez aujourd'hui ou une date passée.",
+      "notYourself": "Cet argent vous concerne : une autre personne doit confirmer.",
+      "notYours": "La caisse ou les Finances confirment ce paiement.",
+      "given": "Remis le {date} · {method}",
+      "received": "Récupéré le {date} · {method}",
+      "by": "Enregistré par {name}",
+      "cancelled": "Annulé : {reason}",
+      "cancelReason": "Pourquoi annuler ce paiement ?",
+      "cancelDescription": "{amount} seront de nouveau à régler. Le paiement reste visible, barré."
     }
   },
   "common": {
@@ -1080,7 +1196,8 @@
       "vehicleProfit": "benefice-par-vehicule",
       "vehicleCosts": "couts-par-vehicule",
       "branchProfit": "benefice-par-agence",
-      "branchCosts": "couts-par-agence"
+      "branchCosts": "couts-par-agence",
+      "owed": "a-regler"
     }
   },
   "breadcrumb": {
@@ -1109,7 +1226,8 @@
     "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Comptez l'étagère et enregistrez ce qui manque.",
     "PURCHASE_RECEIPT_OVER_ORDER": "Il est arrivé plus que ce que la commande attendait encore. Le surplus n'est pas entré au magasin.",
     "TRANSFER_DISPATCH_OVER_STOCK": "Vous avez chargé plus que la quantité approuvée ou que le stock enregistré. Le surplus est noté, mais il n'est pas sorti du stock. Faites l'inventaire du magasin.",
-    "TRANSFER_ARRIVAL_OVER_DISPATCH": "Il est arrivé plus que ce qui était en route. Le surplus est noté, mais il n'est pas entré en stock. Faites l'inventaire du magasin."
+    "TRANSFER_ARRIVAL_OVER_DISPATCH": "Il est arrivé plus que ce qui était en route. Le surplus est noté, mais il n'est pas entré en stock. Faites l'inventaire du magasin.",
+    "PAYEE_NOT_NAMED": "On ne sait pas encore quel garage ou quelle boutique attend cet argent."
   },
   "activities": {
     "title": "Activités",
@@ -2946,6 +3064,9 @@
       "financial_entry-reversed": "{who} {direction, select, REVENUE {a annulé la recette} other {a annulé la dépense}}",
       "financial_entry-reversal_posted": "{who} {direction, select, REVENUE {a annulé la recette} other {a annulé la dépense}}",
       "financial_entry-evidence_attached": "{who} {count, plural, one {a joint un reçu} other {a joint # fichiers}}",
+      "expense_settlement-recorded": "{who} a indiqué qui a payé",
+      "payment-recorded": "{who} a enregistré un paiement",
+      "payment-cancelled": "{who} a annulé un paiement",
       "posting_period-locked": "{who} a clôturé le mois",
       "posting_period-reopened": "{who} a rouvert le mois",
       "approval-threshold-updated": "{who} a changé un montant d'approbation",
@@ -3994,6 +4115,34 @@
       "label": "Modifier la personne",
       "submit": "Enregistrer la personne",
       "submitting": "Enregistrement…"
+    },
+    "record-payment": {
+      "label": "Enregistrer un paiement",
+      "submit": "Enregistrer le paiement",
+      "submitting": "Enregistrement…",
+      "short": "Paiement",
+      "give": {
+        "label": "Remettre l'argent",
+        "submit": "Argent remis",
+        "short": "Remettre"
+      },
+      "takeBack": {
+        "label": "Récupérer l'argent",
+        "submit": "Argent reçu",
+        "short": "Récupérer"
+      },
+      "pay": {
+        "label": "Payer",
+        "submit": "Payé",
+        "short": "Payer"
+      }
+    },
+    "reverse-payment": {
+      "label": "Annuler le paiement",
+      "submit": "Annuler le paiement",
+      "submitting": "Annulation…",
+      "short": "Annuler le paiement",
+      "dismiss": "Garder le paiement"
     }
   },
   "vehicle": {
@@ -4963,6 +5112,27 @@
           "title": "{asset} dépense {percent} de plus en carburant par km que la flotte",
           "detail": "{amount} par km · les autres autour de {median}",
           "action": "Vérifier le carburant"
+        },
+        "MONEY_TO_GIVE": {
+          "titleOne": "{named, select, yes {Remettre {amount} à {name}} other {Remettre {amount}}}",
+          "title": "{count, plural, one {# autre somme à remettre} other {# autres sommes à remettre}}",
+          "detailOne": "Attend depuis le {since}",
+          "detail": "{amount} · la plus ancienne attend depuis le {since}",
+          "action": "Remettre"
+        },
+        "MONEY_TO_TAKE_BACK": {
+          "titleOne": "{named, select, yes {Récupérer {amount} auprès de {name}} other {Récupérer {amount}}}",
+          "title": "{count, plural, one {# autre somme à récupérer} other {# autres sommes à récupérer}}",
+          "detailOne": "Attend depuis le {since}",
+          "detail": "{amount} · la plus ancienne attend depuis le {since}",
+          "action": "Récupérer"
+        },
+        "MONEY_TO_PAY": {
+          "titleOne": "{named, select, yes {Payer {amount} à {name}} other {Payer {amount}, nom à préciser}}",
+          "title": "{count, plural, one {# autre facture à payer} other {# autres factures à payer}}",
+          "detailOne": "Attend depuis le {since}",
+          "detail": "{amount} · la plus ancienne attend depuis le {since}",
+          "action": "Payer"
         }
       },
       "oneToApprove": "{what} à approuver",

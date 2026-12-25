@@ -64,6 +64,8 @@ const WORKSPACE_TABLES = [
   "assets",
   "financial_entries",
   "financial_postings",
+  "expense_settlements",
+  "payments",
   "meter_readings",
   "documents",
   "notes",
@@ -717,6 +719,7 @@ describe("seed-demo", () => {
         `select w.status, sum(p.amount_minor)::text as cost
            from work_orders w join assets a on a.id = w.asset_id
            join financial_postings p on p.work_order_id = w.id
+           join stock_movements m on m.financial_entry_id = p.financial_entry_id
           where w.workspace_id = $1 and a.asset_code = 'TR001' group by w.id order by w.number`,
         [workspaceId],
       );
@@ -725,6 +728,25 @@ describe("seed-demo", () => {
         { status: "APPROVED", cost: "431800" },
       ]);
     });
+  });
+
+  it("leaves one repair owed to Hervé, one part paid to a garage and one with cash to take back (#891)", async () => {
+    const owed = await rows<{ repair: string; paidBy: string; payee: string | null; given: number | null; cost: number; paid: number }>(
+      `select w.description as repair, s.paid_by as "paidBy", y.display_name as payee,
+              s.cash_given_minor::int as given, e.amount_minor::int as cost,
+              coalesce((select sum(p.amount_minor) from payments p where p.settlement_id = s.id), 0)::int as paid
+         from expense_settlements s
+         join financial_entries e on e.settlement_id = s.id and e.status = 'POSTED'
+         join work_orders w on w.id = (select work_order_id from financial_postings where financial_entry_id = e.id limit 1)
+         left join parties y on y.id = s.party_id
+        where s.workspace_id = $1 order by w.number`,
+      [workspaceId],
+    );
+    expect(owed).toEqual([
+      { repair: "Trailer: rear light wiring", paidBy: "PERSON", payee: null, given: null, cost: 35_000, paid: 0 },
+      { repair: "Trailer: mudguard bracket welded", paidBy: "NOT_PAID", payee: "Garage Akwa", given: null, cost: 35_000, paid: 20_000 },
+      { repair: "Trailer: tarpaulin straps", paidBy: "CASH_DESK", payee: null, given: 40_000, cost: 35_000, paid: 0 },
+    ]);
   });
 
   it("replays cleanly the second time: same rows in both workspaces, nothing skipped", () => {

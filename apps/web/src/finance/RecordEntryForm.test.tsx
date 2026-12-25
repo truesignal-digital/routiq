@@ -1024,7 +1024,7 @@ describe("RecordEntryForm editing the author's pending entry", () => {
       paymentReference: "MP-778",
     });
     // record-expense v2 (ADR-0016): nothing is matched by name, so the typed payee rides as typed.
-    expect(sent.version).toBe(2);
+    expect(sent.version).toBe(3);
     expect("supplierId" in payload).toBe(false);
     expect(payload.postings).toEqual([
       expect.objectContaining({ assetId: ASSET_ID, workOrderId: WORK_ORDER_ID, amountMinor: 40_000 }),
@@ -1051,6 +1051,10 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     expect(within(panel).queryByLabelText("Description")).toBeNull();
     const submit = within(panel).getByRole("button", { name: "Record the expense" });
     expect(within(panel).getByText("Douala if you leave this empty.")).toBeTruthy();
+    // Who paid replaces the payment method, and nothing leaves without an answer (#891).
+    expect(within(panel).queryByLabelText("Payment method")).toBeNull();
+    expect(submit.hasAttribute("disabled")).toBe(true);
+    await userEvent.click(within(panel).getByRole("radio", { name: /^Not paid yet/ }));
     // No reason, no invoice: the server would refuse it (LATE_COST_REASON_REQUIRED).
     await userEvent.click(submit);
     expect((await within(panel).findAllByText("This field is required.")).length).toBeGreaterThan(0);
@@ -1058,6 +1062,8 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     await userEvent.type(within(panel).getByLabelText("Reason"), "Invoice re-entered with the right amount");
     await userEvent.click(submit);
     await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]).toMatchObject({ name: "record-expense", version: 3 });
+    expect(recordExpensePayload.parse(client.seen[0]!.payload).settlement).toEqual({ paidBy: "NOT_PAID" });
   });
 
   it("shows the supplier an entry names read-only, and the edit keeps update-pending-entry (ADR-0016)", async () => {
@@ -1212,7 +1218,7 @@ describe("RecordEntryForm: the supplier from the list (#754)", () => {
 
     await waitFor(() => expect(onRecorded).toHaveBeenCalledOnce());
     const sent = client.seen[0] as Seen & { version: number };
-    expect(sent).toMatchObject({ name: "record-expense", version: 2 });
+    expect(sent).toMatchObject({ name: "record-expense", version: 3 });
     const payload = recordExpensePayload.parse(sent.payload);
     expect(payload.supplierId).toBe(SUPPLIER_ID);
     expect(payload.counterpartyName).toBeUndefined();

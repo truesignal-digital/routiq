@@ -56,6 +56,7 @@ import "./commands/stock-receipts.js";
 import "./commands/opening-stock.js";
 import "./commands/stock-issues.js";
 import "./commands/stock-counts.js";
+import "./commands/payments.js";
 import "./commands/purchase-orders.js";
 import "./commands/purchase-receipts.js";
 import "./commands/transfer-orders.js";
@@ -96,6 +97,7 @@ import { registerStockIssueReadRoutes, registerStockMovementReadRoutes } from ".
 import { registerStockCountReadRoutes } from "./reads/stock-counts.js";
 import { registerStockOpenWorkReadRoutes } from "./reads/stock-open-work.js";
 import { registerStockOverviewReadRoutes } from "./reads/stock-overview.js";
+import { registerOwedReadRoutes } from "./reads/owed.js";
 import { registerPurchaseOrderReadRoutes } from "./reads/purchase-orders.js";
 import { registerTransferOrderReadRoutes } from "./reads/transfer-orders.js";
 import { registerSupplierReadRoutes } from "./reads/suppliers.js";
@@ -208,6 +210,7 @@ export function buildServer({
   registerStockCountReadRoutes(app, db, requireAuth);
   registerStockOverviewReadRoutes(app, db, requireAuth);
   registerStockOpenWorkReadRoutes(app, db, requireAuth);
+  registerOwedReadRoutes(app, db, requireAuth);
   registerPurchaseOrderReadRoutes(app, db, requireAuth);
   registerTransferOrderReadRoutes(app, db, requireAuth);
   if (storage) registerArtifactRoutes(app, db, storage, requireAuth);

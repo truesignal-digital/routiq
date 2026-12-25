@@ -6,6 +6,7 @@ import { useMeContext } from "@/auth/me.js";
 import { EntryLinks, visibleEntryLinks } from "@/finance/EntryLinks.js";
 import { EntryStatusBadge } from "@/finance/EntryStatusBadge.js";
 import { entryName } from "@/finance/entry-name.js";
+import { SettlementBlock } from "@/finance/payments/SettlementBlock.js";
 import { useEntry } from "@/finance/useEntry.js";
 import { RecordFileRow } from "@/components/record-file-row.js";
 import {
@@ -134,12 +135,18 @@ export function EntrySummary({ entryId }: { entryId: string }) {
             </dd>
           </div>
         )}
-        <div>
-          <dt className="text-xs font-semibold text-muted-foreground">
-            {t("finance.entries.detail.paymentMethod")}
-          </dt>
-          <dd className="mt-1">{formatPaymentMethod(entry.paymentMethod, t)}</dd>
-        </div>
+        {entry.settlement ? (
+          <div className="sm:col-span-2">
+            <SettlementBlock settlement={entry.settlement} />
+          </div>
+        ) : (
+          <div>
+            <dt className="text-xs font-semibold text-muted-foreground">
+              {t("finance.entries.detail.paymentMethod")}
+            </dt>
+            <dd className="mt-1">{formatPaymentMethod(entry.paymentMethod, t)}</dd>
+          </div>
+        )}
         {/* The panel is titled with these words already, unless parts from the store name the entry. */}
         {entry.description && entry.description !== entryName(entry, i18n.language) && (
           <div className="sm:col-span-2">

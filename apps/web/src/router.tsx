@@ -15,6 +15,7 @@ import {
   ASSET_AVAILABILITY_FILTERS,
   financialEntryFilters,
   issueStatus,
+  OWED_KINDS,
   PURCHASE_ORDER_STATUSES,
   VEHICLE_HISTORY_KINDS,
   workOrderStatus,
@@ -71,6 +72,7 @@ const FinanceEntriesScreen = lazyScreen(() => import("./screens/FinancePage.js")
 const FinanceScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceScreen");
 const FinanceOverviewScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceOverviewScreen");
 const FinanceApproveScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceApproveScreen");
+const FinanceOwedScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceOwedScreen");
 const FinanceSuppliersScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceSuppliersScreen");
 const TripsFrame = lazyScreen(() => import("./activities/TripsPage.js"), "TripsFrame");
 const TripsOverview = lazyScreen(() => import("./activities/TripsPage.js"), "TripsOverview");
@@ -537,6 +539,23 @@ const financeApproveRoute = createRoute({
   errorComponent: SectionError,
 });
 
+// What is owed after a repair (#891). `pay` opens one payment, from a To do row.
+const financeOwedRoute = createRoute({
+  getParentRoute: () => financeRoute,
+  path: "owed",
+  validateSearch: z.object({
+    kind: z.enum(OWED_KINDS).optional().catch(undefined),
+    q: z.string().trim().min(1).max(80).optional().catch(undefined),
+    pay: z.uuid().optional().catch(undefined),
+    branch: z.literal("all").optional().catch(undefined),
+  }),
+  loaderDeps: ({ search: { kind, q, branch } }) => ({ kind, q, branch }),
+  loader: (args) => startReads(args, () => LOADERS.finance().then((load) => load.financeOwed(args))),
+  component: FinanceOwedScreen,
+  pendingComponent: TabSkeleton,
+  errorComponent: SectionError,
+});
+
 // Spend per supplier for a month (#754); the bare address is this month.
 const financeSuppliersRoute = createRoute({
   getParentRoute: () => financeRoute,
@@ -934,6 +953,7 @@ const routeTree = rootRoute.addChildren([
       financeRecordRoute,
       financeEntriesRoute,
       financeApproveRoute,
+      financeOwedRoute,
       financeSuppliersRoute,
       financePeriodsRoute,
       financePeriodRoute,
@@ -1031,6 +1051,7 @@ export const SCREENS_BY_USE = [
   PlanningTab,
   FinanceRecordScreen,
   FinanceApproveScreen,
+  FinanceOwedScreen,
   FinanceSuppliersScreen,
   ActivitySheetScreen,
   AssetRegisterScreen,

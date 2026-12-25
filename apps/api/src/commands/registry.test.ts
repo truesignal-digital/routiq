@@ -106,6 +106,7 @@ const SCOPE_TARGETS: readonly ScopeTargetDeclaration[] = [
       "assign-asset.v1",
       "record-expense.v1",
       "record-expense.v2",
+      "record-expense.v3",
       "record-revenue.v1",
       "register-person.v1",
       "update-person.v1",
@@ -185,6 +186,21 @@ const SCOPE_TARGETS: readonly ScopeTargetDeclaration[] = [
     path: "branchScope",
     commands: ["add-member.v1", "add-member.v2", "update-member-role.v1", "update-member-role.v2", "update-member-role.v3"],
     meaning: "the branches the target member may work in; assertMayManage refuses any outside the caller's own scope",
+  },
+  {
+    path: "login.principalId",
+    commands: ["update-person.v1"],
+    meaning: "the login linked to the person being changed, never the actor; refused when it is another person's",
+  },
+  {
+    path: "login.role",
+    commands: ["update-person.v1"],
+    meaning: "the role granted to that login; assertMayManage refuses a role the caller may not grant",
+  },
+  {
+    path: "login.branchScope",
+    commands: ["update-person.v1"],
+    meaning: "the branches that login may work in; assertMayManage refuses any outside the caller's own scope",
   },
   {
     path: "workspace",

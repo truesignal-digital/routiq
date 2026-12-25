@@ -66,6 +66,8 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "approve-entry":                       [x, _, x, _, _, _],
   "reject-entry":                        [x, _, x, _, _, _],
   "reverse-entry":                       [x, _, x, _, _, _],
+  "record-payment":                      [x, _, x, x, _, _], // CASHIER: cash and mobile money only (ADR-0019)
+  "reverse-payment":                     [x, _, x, _, _, _],
   "lock-period":                         [x, _, x, _, _, _],
   "reopen-period":                       [x, _, _, _, _, _],
   "register-supplier":                   [x, x, x, x, x, x], // from the list or the expense form's picker (ADR-0016)

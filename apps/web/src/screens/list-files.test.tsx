@@ -185,7 +185,7 @@ describe.each(LISTS)("the file of $name (#884)", ({ path, list, row, shown, read
     show(list, role);
     await screen.findByText(shown);
     const file = await exportedFile(userEvent.setup());
-    expect(file).toEqual({ headings, rows: [cells(1), cells(2)] });
+    expect(file).toEqual({ name: expect.stringMatching(/^[a-z-]+-\d{4}-\d\d-\d\d\.xlsx$/), headings, rows: [cells(1), cells(2)] });
   });
 
   it("asks for every page in the branch on screen", async () => {

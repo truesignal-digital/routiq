@@ -51,6 +51,11 @@ import { useMoneyRefresh } from "../lib/useMoneyRefresh.js";
 import { manualCategories } from "../categories/manual.js";
 import { useCategories } from "../categories/useCategories.js";
 import { canAddWorkOrderCost } from "../finance/permissions.js";
+import { toSettlement, type WhoPaidDraft } from "../finance/payments/who-paid.js";
+import { WhoPaidQuestion } from "../finance/payments/WhoPaidQuestion.js";
+import { contributes } from "../modules/manifest.js";
+import { IssuePartsForm } from "../stock/IssuePartsForm.js";
+import { canIssueStock } from "../stock/permissions.js";
 import { formatDate, formatMoney, localizedLabel } from "../lib/format.js";
 import { cn } from "../lib/utils.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
@@ -65,6 +70,7 @@ import type { NextStepAsk } from "../next-step/useNextStep.js";
 import { recordNumberText } from "@/lib/record-number.js";
 import {
   defaultCostChoice,
+  lineAmount,
   newCostLine,
   recordedCost,
   REPAIR_CATEGORY_CODE,
@@ -233,6 +239,10 @@ export function CompleteWorkOrderForm({
   const recorded = detail === undefined ? { totalMinor: 0, count: 0 } : recordedCost(detail);
   const hasRecorded = recorded.totalMinor !== 0;
   const [choice, setChoice] = useState<CostChoice | null | undefined>(undefined);
+  const [whoPaid, setWhoPaid] = useState<WhoPaidDraft>({});
+  const [takingParts, setTakingParts] = useState(false);
+  // role-config: the store's own way to take parts, for those who may use it.
+  const mayTakeParts = contributes("fields", "workOrder.stockParts", me?.enabledModules) && canIssueStock(me?.role);
   const effectiveChoice =
     choice === undefined ? defaultCostChoice(recorded, canRecordCost) : choice;
 
@@ -277,7 +287,10 @@ export function CompleteWorkOrderForm({
   const values = form.watch();
   const cost = toCompletionCost(effectiveChoice, values.lines, economicDate);
   const anyUploading = Object.values(uploading).some(Boolean);
-  const ready = detail !== undefined && cost !== null && !anyUploading;
+  const costMinor = values.lines.reduce((sum, line) => sum + (lineAmount(line) ?? 0), 0);
+  const settlement = toSettlement(whoPaid, costMinor);
+  const ready =
+    detail !== undefined && cost !== null && !anyUploading && (cost.costLines.length === 0 || settlement !== null);
   const costLines = cost?.costLines ?? [];
   // A stopped vehicle whose problem remains is not ready to go back.
   const goesBack = vehicle.offRoad && (!hasIssue || values.problemFixed === "YES");
@@ -306,7 +319,7 @@ export function CompleteWorkOrderForm({
       intent.current ??= createCommandIntent<CompleteWorkOrderInput>(
         client,
         "complete-work-order",
-        2,
+        3,
       );
       return intent.current.submit(
         {
@@ -314,6 +327,7 @@ export function CompleteWorkOrderForm({
           currency: "XAF",
           costOutcome: completion.costOutcome,
           costLines: completion.costLines,
+          ...(completion.costLines.length === 0 || settlement === null ? {} : { settlement }),
           ...(summary === "" ? {} : { summary }),
           ...(hasIssue ? { resolveLinkedIssue: formValues.problemFixed === "YES" } : {}),
         },
@@ -499,6 +513,13 @@ export function CompleteWorkOrderForm({
         <Plus aria-hidden />
         {t("maintenance.close.addLine")}
       </Button>
+      <WhoPaidQuestion
+        value={whoPaid}
+        onChange={setWhoPaid}
+        costMinor={costMinor}
+        onStore={mayTakeParts && detail !== undefined ? () => setTakingParts(true) : undefined}
+        client={client}
+      />
     </div>
   );
 
@@ -512,7 +533,7 @@ export function CompleteWorkOrderForm({
         done={done}
         error={submission.error}
         command="complete-work-order"
-        changed={choice !== undefined || Object.keys(form.formState.dirtyFields).length > 0}
+        changed={choice !== undefined || whoPaid.answer !== undefined || Object.keys(form.formState.dirtyFields).length > 0}
         ready={ready}
         submitting={submission.submitting}
         onSubmit={() => void form.handleSubmit(onValid)()}
@@ -614,6 +635,26 @@ export function CompleteWorkOrderForm({
           </FormOptional>
         )}
       </CommandForm>
+      {takingParts && detail !== undefined && (
+        <IssuePartsForm
+          surface="dialog"
+          target={{
+            kind: "work-order",
+            workOrderId: workOrder.id,
+            label: t("stock.issue.workOrderTarget", {
+              number: recordNumberText(t, "work_order", workOrder.number),
+              vehicle: detail.asset.assetCode,
+            }),
+            branchCode: detail.branch.code,
+          }}
+          client={host.client}
+          onDone={() => {
+            setChoice(undefined);
+            void invalidate();
+          }}
+          onDismiss={() => setTakingParts(false)}
+        />
+      )}
     </Form>
   );
 }

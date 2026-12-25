@@ -151,6 +151,10 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // moves both decisions).
     ...banded(["approve-entry", "reject-entry"], ["FINANCE", "DIRECTOR"], ENTRY_DECISION_BAND),
     ...wildcard(["approve-entry", "reject-entry"], ["DIRECTOR"]),
+    // Paying what is owed (ADR-0019, migration 0073). The cash desk gives and
+    // takes back cash; undoing a payment is Finance's and Direction's.
+    ...wildcard(["record-payment"], ["DIRECTOR", "FINANCE", "CASHIER"]),
+    ...wildcard(["reverse-payment"], ["DIRECTOR", "FINANCE"]),
     ...wildcard(["reverse-entry", "lock-period"], ["FINANCE", "DIRECTOR"]),
     ...wildcard(["reopen-period"], ["DIRECTOR"]),
 

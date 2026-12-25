@@ -123,7 +123,7 @@ describe("To do words", () => {
       params: { count: 1, days: 2, description: "Replace the clutch", amountMinor: 400_000, currency: "XAF" },
     };
     const item = todoItem(row, i18n.t.bind(i18n), "en");
-    expect(item.title).toBe("Work order to approve: VH003");
+    expect(item.title).toBe("Repair to approve: VH003");
     expect(plain(String(item.detail))).toBe("Replace the clutch · 400 000 FCFA · waiting since 22 December 2026");
     expect(item.action).toEqual({ label: "See", to: "/assets/a3/maintenance", search: { panel: "work_order:wo1" } });
   });
@@ -266,7 +266,7 @@ describe("To do words", () => {
   });
 
   it.each([
-    ["WORK_ORDERS_TO_APPROVE", "work_orders_to_approve", "3 work orders to approve", "3 ordres de travail à approuver"],
+    ["WORK_ORDERS_TO_APPROVE", "work_orders_to_approve", "3 repairs to approve", "3 réparations à approuver"],
     ["REPAIRS_TO_APPROVE", "work_orders_to_approve", "3 finished repairs to approve", "3 réparations terminées à approuver"],
     ["PURCHASE_ORDERS_TO_APPROVE", "purchase_orders", "3 purchase orders to approve", "3 bons de commande à approuver"],
     ["TRANSFERS_TO_APPROVE", "transfer_orders", "3 transfers to approve", "3 transferts à approuver"],
@@ -287,5 +287,56 @@ describe("To do words", () => {
     await i18n.changeLanguage("fr-CM");
     expect(plain(String(todoItem(row, i18n.t.bind(i18n), "fr-CM").title))).toBe(french);
     await i18n.changeLanguage("en");
+  });
+
+  it.each([
+    ["MONEY_TO_GIVE", "Give 35 000 FCFA to Hervé", "Remettre 35 000 FCFA à Hervé"],
+    ["MONEY_TO_TAKE_BACK", "Take back 35 000 FCFA from Hervé", "Récupérer 35 000 FCFA auprès de Hervé"],
+    ["MONEY_TO_PAY", "Pay 35 000 FCFA to Hervé", "Payer 35 000 FCFA à Hervé"],
+  ] as const)("says who and how much for %s, and opens the payment itself (#891)", async (code, english, french) => {
+    const row: TodoRow = {
+      code,
+      severity: "INFO",
+      link: { kind: "expense_settlement", id: "s1", number: null },
+      asset: null,
+      branchId: null,
+      since: "2026-12-22T08:00:00.000Z",
+      params: {
+        paidTo: "Hervé",
+        amountMinor: 35_000,
+        currency: "XAF",
+        days: 2,
+        assetCodes: ["TR001"],
+        description: "Rear light",
+      },
+    };
+    const item = todoItem(row, i18n.t.bind(i18n), "en");
+    expect(plain(String(item.title))).toBe(english);
+    expect(plain(String(item.detail))).toMatch(/^TR001 · Rear light · Waiting since /);
+    expect(item.action).toMatchObject({ to: "/finance/owed", search: { pay: "s1", branch: "all" } });
+    await i18n.changeLanguage("fr-CM");
+    expect(plain(String(todoItem(row, i18n.t.bind(i18n), "fr-CM").title))).toBe(french);
+    await i18n.changeLanguage("en");
+  });
+
+  it("says a bill to pay has no name yet, and counts the ones past the oldest (#891)", () => {
+    const row: TodoRow = {
+      code: "MONEY_TO_PAY",
+      severity: "INFO",
+      link: { kind: "expense_settlement", id: "s1", number: null },
+      asset: null,
+      branchId: null,
+      since: "2026-12-22T08:00:00.000Z",
+      params: { amountMinor: 35_000, currency: "XAF", days: 2 },
+    };
+    expect(plain(String(todoItem(row, i18n.t.bind(i18n), "en").title))).toBe("Pay 35 000 FCFA, name missing");
+    const others = todoItem(
+      { ...row, link: { kind: "owed", id: null, number: null }, params: { ...row.params, count: 4 } },
+      i18n.t.bind(i18n),
+      "en",
+    );
+    expect(others.title).toBe("4 more bills to pay");
+    expect(others.action).toMatchObject({ to: "/finance/owed", search: { branch: "all" } });
+    expect(others.action?.search).not.toHaveProperty("pay");
   });
 });

@@ -96,6 +96,7 @@ export async function dashboardOverview(
   }
   if (!canOpenEntriesList(role, enabledModules)) return;
   void settle(
+    role === "CASHIER" && ensure(s.client, todoQueryOptions(s.slug)),
     entriesRead(s, MY_REFUSED),
     entriesRead(s, MY_ENTRIES),
     entriesRead(s, MY_MISSING_RECEIPTS),
