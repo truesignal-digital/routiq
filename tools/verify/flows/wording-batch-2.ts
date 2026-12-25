@@ -171,15 +171,11 @@ async function tripHistory(ctx: DriveContext, label: string, word: string) {
   const sheet = page.getByRole("region", { name: t("Historique du dossier", "Record history") });
   await sheet.waitFor();
   await quiet();
-  let closed = sheet.getByText(word, { exact: true });
-  if ((await closed.count()) === 0) {
-    await sheet.getByRole("button", { name: t("Tout afficher", "Show all"), exact: true }).click();
-    closed = sheet.getByText(word, { exact: true });
-  }
+  const closed = sheet.getByTestId("history-line").filter({ hasText: word });
   await closed.first().waitFor({ timeout: 5_000 }).catch(async () => {
     throw new Error(`${label}: no "${word}" in ${(await sheet.textContent()) ?? ""}`);
   });
-  if (/Activit(y|é) (closed|clôturée)/.test((await sheet.textContent()) ?? "")) {
+  if (/closed the activity|a clôturé l'activité/.test((await sheet.textContent()) ?? "")) {
     throw new Error(`${label}: the history still says Activity closed`);
   }
   await settle(ctx);
@@ -248,10 +244,10 @@ const flow: DriveScript = async (ctx) => {
   // Direction: only Direction and Finance manage accounting months.
   await signInAs(page, "director");
   await lockDialogs(ctx);
-  await tripHistory(ctx, "trucking-history", t("Trajet clôturé", "Trip closed"));
+  await tripHistory(ctx, "trucking-history", t("a clôturé le trajet", "closed the trip"));
 
   await signInAs(page, "passenger-admin");
-  await tripHistory(ctx, "passenger-history", t("Voyage clôturé", "Trip closed"));
+  await tripHistory(ctx, "passenger-history", t("a clôturé le voyage", "closed the trip"));
   await managerEmptySheet(ctx);
 
   await signInAs(page, "driver");

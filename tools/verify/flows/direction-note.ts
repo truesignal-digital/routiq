@@ -130,21 +130,15 @@ async function asTeam(ctx: DriveContext): Promise<void> {
     .click();
   await page.waitForURL((url) => url.pathname.endsWith("/history"));
   await quiet();
-  const seenEvent = page.locator("li:not(:has(li))").filter({ hasText: t("Note marquée comme vue", "Note marked as seen") }).first();
-  await seenEvent.waitFor();
-  await settle(ctx);
-  await shot("history", {
-    caption: "History records who marked it as seen",
-    highlight: seenEvent,
-  });
-  await seenEvent.getByRole("button", { name: t("Ouvrir", "Open"), exact: true }).click();
-  const panel = page.getByRole("dialog").first();
-  const seen = panel.getByText(new RegExp(`^${t("Vu par", "Seen by")} `));
+  const story = page.getByTestId("history-story").filter({ hasText: t("a vu la note", "saw the note") }).first();
+  await story.waitFor();
+  await story.getByRole("button").first().click();
+  const seen = story.getByTestId("history-line").filter({ hasText: t("a vu la note", "saw the note") });
   await seen.waitFor();
   await settle(ctx);
-  await shot("seen-by", {
-    caption: "The note stays on the record and says who saw it, and when",
-    highlight: seen,
+  await shot("history", {
+    caption: "The note's block in History says who wrote it and who saw it, and when",
+    highlight: story,
   });
 
   const after = await directionNotes(ctx, assetId);
