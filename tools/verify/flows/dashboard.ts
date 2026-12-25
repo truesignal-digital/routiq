@@ -103,9 +103,15 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, account, n
   if (!finance) {
     const card = page.locator("[data-slot='money-vehicles']");
     const trucks = await lines(card.locator("li"));
-    const total = lastAmount(trucks.at(-1) ?? "");
-    if (sum(trucks.slice(0, -1).map(lastAmount)) !== total || total !== result.resultMinor) {
-      throw new Error(`trucks ${trucks.join(" | ")} do not make ${result.resultMinor}`);
+    // Company costs take their amount off without a minus. Parts from the store are
+    // on the trucks and in the store's purchases, so with some the card says how
+    // much and drops the total row.
+    const costs = new RegExp(`^${t("Frais généraux", "Company costs")}`);
+    const worth = (line: string) => (costs.test(line) ? -lastAmount(line) : lastAmount(line));
+    const fromStore = (await card.innerText()).replace(/\s+/g, " ").match(/(\d{1,3}(?: \d{3})* FCFA) (?:de pièces du magasin|of parts from the store)/)?.[1];
+    const made = fromStore === undefined ? sum(trucks.slice(0, -1).map(worth)) : sum(trucks.map(worth)) + francs(fromStore);
+    if (made !== result.resultMinor || (fromStore === undefined && lastAmount(trucks.at(-1) ?? "") !== result.resultMinor)) {
+      throw new Error(`trucks ${trucks.join(" | ")}${fromStore === undefined ? "" : ` and ${fromStore} from the store`} do not make ${result.resultMinor}`);
     }
     log(`trucks and company costs add up to the result: ${trucks.join(" | ")}`);
     await shot("trucks", { caption: "Trucks: losses first, then the best, company costs, and a total equal to the result", highlight: card });

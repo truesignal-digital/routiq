@@ -1,10 +1,8 @@
 import { openSidebar, type DriveScript } from "../browser.js";
 
 /**
- * Stock › Items and the item picker (#753). Precondition: Stock on for
- * transports-ngwa (`entitlement --enable-module INVENTORY`, features/settings.md)
- * and a part named "Filtre à huile", created with `create-inventory-item`
- * through `pnpm verify api`. As the technician: "fil" finds "Filtre à huile";
+ * Stock › Items and the item picker (#753). Precondition: the
+ * seeded store. As the technician: "fil" finds "Filtre à huile";
  * a name no item has offers "Create item", which creates it inline and opens
  * it beside the list; the new item is in the list and in the next search; a second
  * "filtre a huile" (other case, no accent) is refused with the translated
