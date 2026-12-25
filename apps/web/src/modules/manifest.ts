@@ -3,6 +3,7 @@ import { UserRound, type LucideIcon } from "lucide-react";
 import type {
   ModuleCode,
   NavCountKey,
+  Role,
   ToggleableModuleCode,
   VehicleHistoryKind,
 } from "@routiq/contracts";
@@ -128,6 +129,8 @@ export interface WebModuleManifest {
   recordPanels: readonly PanelKind[];
   /** The vehicle timeline's filters. */
   historyKinds: readonly VehicleHistoryKind[];
+  /** Who may read those kinds, when not everyone; the server decides, this only hides the choice. */
+  historyReaders?: readonly Role[] | undefined;
   fields: readonly FieldSlot[];
   /** Tabs it adds to another module's page (PAGE_TABS). */
   pageTabs: readonly PageTabKey[];
@@ -200,6 +203,17 @@ export function contributes(
 ): boolean {
   const owner = contributionOwner(slot, key);
   return owner === undefined || (enabledModules?.includes(owner) ?? false);
+}
+
+/** Whether a kind of history may be offered to this role: its module is on and names no narrower readers. */
+export function offersHistoryKind(
+  kind: VehicleHistoryKind,
+  role: Role,
+  enabledModules: readonly ModuleCode[] | undefined,
+): boolean {
+  if (!contributes("historyKinds", kind, enabledModules)) return false;
+  const readers = installed.find((manifest) => manifest.historyKinds.includes(kind))?.historyReaders;
+  return readers === undefined || readers.includes(role);
 }
 
 /** The form a module draws for one of its vehicle actions; undefined when core draws it. */

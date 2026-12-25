@@ -7,7 +7,6 @@ import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { StatusBlock, type StatusBlockProps } from "@/components/status-block.js";
-import { Timeline, timelineActor } from "@/components/timeline.js";
 import { Button } from "@/components/ui/button";
 import { MoneyCard } from "@/finance/dashboard/money-page.js";
 import { MONEY_ROWS, MoneyRow } from "@/finance/dashboard/MoneyRow.js";
@@ -16,6 +15,8 @@ import { TraceLink } from "@/finance/money-trace/TraceLink.js";
 import { MonthsDenied, monthTitle, PeriodStatusBadge, usePeriodActions } from "@/finance/PeriodActions.js";
 import { canManagePeriods, canReopenPeriod } from "@/finance/permissions.js";
 import { usePeriod } from "@/finance/usePeriod.js";
+import { HistoryLines } from "@/history/HistoryLines.js";
+import { actorName } from "@/history/line.js";
 import { formatDate, formatMoney, formatMonth, localizedLabel, profitOrLoss } from "@/lib/format.js";
 import { isNotFound } from "@/lib/query-retry.js";
 import { cn } from "@/lib/utils.js";
@@ -71,13 +72,15 @@ function Month({ month }: { month: PeriodDetailResponse }) {
           <Entries month={month} />
           {history && (
             <MoneyCard slot="month-history" title={t("finance.periods.month.history")} ready>
-              <Timeline
-                events={month.events.map((event) => ({
-                  id: event.id,
+              <HistoryLines
+                headings="never"
+                lines={month.events.map((event) => ({
+                  eventId: event.id,
+                  eventType: event.kind === "CLOSED" ? "posting_period.locked" : "posting_period.reopened",
                   occurredAt: event.occurredAt,
                   actor: event.actor,
-                  act: t(event.kind === "CLOSED" ? "finance.periods.month.didClose" : "finance.periods.month.didReopen"),
                   note: event.reason,
+                  noteCode: null,
                 }))}
               />
             </MoneyCard>
@@ -119,7 +122,7 @@ function MonthStatus({
         lead:
           closing === undefined
             ? t("finance.periods.statusLocked", { date })
-            : t("finance.periods.month.closedBy", { name: timelineActor(closing.actor, t), date }),
+            : t("finance.periods.month.closedBy", { name: actorName(closing.actor, t), date }),
         follow: t(current ? "finance.periods.month.closedCurrent" : "finance.periods.month.closedPast"),
         action: canReopenPeriod(me?.role, me?.enabledModules) ? (
           <Button type="button" variant="outline" onClick={() => onAsk(month.periodCode, "reopen")}>

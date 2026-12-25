@@ -278,13 +278,20 @@
   },
   "history": {
     "event": {
-      "work_order-asset_released": "Truck back on the road",
-      "asset_availability-opened": "Truck off the road",
-      "asset_availability-closed": "Truck back on the road",
-      "activity-created": "Trip created",
-      "activity-closed": "Trip closed",
-      "activity-reopened": "Trip reopened",
-      "activity-sheet_recorded": "Trip recorded"
+      "activity-created": "{who} created the trip",
+      "activity-planned": "{who} planned the trip",
+      "activity-plan_updated": "{who} changed the planned trip",
+      "activity-rescheduled": "{who} changed the trip's dates",
+      "activity-assigned": "{who} changed who and what the trip uses",
+      "activity-started": "{who} started the trip",
+      "activity-closed": "{who} closed the trip",
+      "activity-reopened": "{who} reopened the trip",
+      "activity-cancelled": "{who} cancelled the trip",
+      "activity-sheet_recorded": "{who} recorded the trip",
+      "activity-asset_substituted": "{who} replaced the trip's vehicle",
+      "asset_availability-opened": "{who} took the truck off the road",
+      "asset_availability-closed": "{who} put the truck back on the road",
+      "work_order-asset_released": "{who} put the truck back on the road"
     },
     "field": {
       "activityTypeId": "trip type",
@@ -332,14 +339,6 @@
     "history": {
       "filters": {
         "TRIPS": "Trips"
-      },
-      "event": {
-        "activity-created": "Trip {number} started",
-        "activity-closed": "Trip {number} closed",
-        "activity-reopened": "Trip {number} reopened",
-        "activity-asset_substituted": "Vehicle substituted on trip {number}",
-        "movement_leg-recorded": "Leg recorded on trip {number}",
-        "activity-sheet_recorded": "Trip {number} recorded"
       }
     },
     "money": {

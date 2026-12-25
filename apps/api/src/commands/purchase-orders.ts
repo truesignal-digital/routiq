@@ -12,6 +12,7 @@ import {
   type RejectPurchaseOrderPayload,
   type SelfApprovePurchaseOrderPayload,
   type SubmitPurchaseOrderPayload,
+  type HistoryEventType,
 } from "@routiq/contracts";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import {
@@ -312,8 +313,8 @@ async function loadWaiting(
 }
 
 type Decision =
-  | { state: "APPROVED"; decisionKind: PurchaseDecisionKind; decisionNote: string | null; eventType: string }
-  | { state: "REJECTED"; rejectedReason: string; eventType: string };
+  | { state: "APPROVED"; decisionKind: PurchaseDecisionKind; decisionNote: string | null; eventType: HistoryEventType }
+  | { state: "REJECTED"; rejectedReason: string; eventType: HistoryEventType };
 
 async function decide(
   tx: Tx,

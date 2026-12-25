@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CirclePause, CirclePlay, Pencil, Plus, Store } from "lucide-react";
+import { CirclePause, CirclePlay, History, Pencil, Plus, Store } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LIST_LIMIT_DEFAULT, SUPPLIER_KINDS, type SupplierListItem, type UpdateSupplierPayload } from "@routiq/contracts";
 import { useCommandLabel } from "@/commands/labels.js";
@@ -13,6 +13,7 @@ import {
 } from "@/components/data-table";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/page";
 import { PageContainer } from "@/components/page-container";
+import { RecordHistorySheet } from "@/components/record-history-sheet.js";
 import { NotRecorded } from "@/components/not-recorded.js";
 import { StatusBadge } from "@/components/status-badge.js";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,7 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
 
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>({});
   const [registering, setRegistering] = useState(false);
+  const [historyOf, setHistoryOf] = useState<string>();
   const [editing, setEditing] = useState<SupplierListItem>();
   const suppliersQuery = useSuppliers(supplierListParams(filterValues));
   const suppliers = suppliersQuery.data?.pages.flatMap((page) => page.items) ?? [];
@@ -142,8 +144,15 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
     [t],
   );
 
+  const history: DataTableRowAction<SupplierListItem> = {
+    key: "history",
+    label: t("history.action"),
+    icon: History,
+    onSelect: (row) => setHistoryOf(row.id),
+  };
   const rowActions = (supplier: SupplierListItem): DataTableRowAction<SupplierListItem>[] => [
     { key: "edit", label: label("update-supplier"), icon: Pencil, onSelect: (row) => setEditing(row) },
+    history,
     supplier.active
       ? {
           key: "deactivate",
@@ -191,7 +200,7 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
             onFilterChange={setFilterValues}
             primaryColumn={PRIMARY_COLUMN}
             getRowId={(supplier) => supplier.id}
-            {...(canEdit ? { rowActions } : {})}
+            rowActions={canEdit ? rowActions : () => [history]}
             loadMore={{
               hasNextPage: suppliersQuery.hasNextPage,
               isFetching: suppliersQuery.isFetchingNextPage,
@@ -212,6 +221,9 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
         </div>
       )}
 
+      {historyOf !== undefined && (
+        <RecordHistorySheet entityType="supplier" entityId={historyOf} onClose={() => setHistoryOf(undefined)} />
+      )}
       {registering && (
         <RegisterSupplierForm client={client} onDone={refresh} onDismiss={() => setRegistering(false)} />
       )}

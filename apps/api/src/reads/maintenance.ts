@@ -38,7 +38,7 @@ import {
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import { lastEventActors, toActor } from "./actors.js";
-import { noteCodeSql, noteSql } from "./history.js";
+import { noteCodeSql, noteSql } from "./history-state.js";
 import { commandArtifacts } from "./record-artifacts.js";
 import { invalidRequest, notFound, sendReadFailure } from "./read-gate.js";
 import { refusalNotAnsweredSql } from "./refused-entry.js";

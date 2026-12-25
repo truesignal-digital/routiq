@@ -14,7 +14,7 @@ Five steps, always these words, this order and these icons. A screen that shows 
 | The work is finished | Repaired | Réparé | `CircleCheck` | green |
 | A manager put it back | Back on the road | Remis en route | `ShieldCheck` | green |
 
-The last step appears only when the problem took the vehicle off the road. A repair above the company's limit shows **Waits for a yes / Attend un accord** between the second and third steps.
+The last step appears only when the problem took the vehicle off the road. A repair above the company's limit shows **To approve / À approuver** between the second and third steps.
 
 **Repair / Réparation** is the process: its steps, buttons and headings say "Plan the repair", "Finish the repair". **Work order / Ordre de travail** is the numbered office record inside it, and keeps its name wherever the record is named, searched, printed or exported: "Work order WO-0003", the list's "Work order" column. A screen shows the plain word first and the record's number under it.
 

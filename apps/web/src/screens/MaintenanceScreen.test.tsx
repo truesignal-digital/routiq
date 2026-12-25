@@ -500,7 +500,8 @@ describe("MaintenanceScreen — row sheet", () => {
 
     const sheet = await openSheet(user);
 
-    expect(within(sheet).getByText("Amina Njoya")).toBeTruthy();
+    // The key stands in for "{who} opened a repair": the name is in the sentence.
+    expect(within(sheet).getByText("AN")).toBeTruthy();
     expect(
       within(sheet).getByText("history.event.work_order-created"),
     ).toBeTruthy();

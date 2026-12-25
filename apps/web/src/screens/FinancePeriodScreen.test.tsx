@@ -282,10 +282,10 @@ describe("one accounting month (#890)", () => {
         ...closed.events!,
       ],
     });
-    const lines = screen.getAllByTestId("timeline-event").map((line) => line.textContent);
-    expect(lines[0]).toContain("Opened the month again");
+    const lines = screen.getAllByTestId("history-line").map((line) => line.textContent);
+    expect(lines[0]).toContain("Nadège Fotso opened the month again");
     expect(lines[0]).toContain("A late receipt");
-    expect(lines[1]).toContain("Closed the month");
+    expect(lines[1]).toContain("Nadège Fotso closed the month");
   });
 
   it("leaves closing the running month to the list's menu", () => {
