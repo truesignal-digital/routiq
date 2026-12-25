@@ -2146,6 +2146,13 @@
       "notFound": "Ce bon de commande n'existe pas, ou il appartient à une agence où vous ne travaillez pas.",
       "orderItem": "Commander",
       "orderNamedItem": "Commander : {item}",
+      "orderMore": "Commander encore",
+      "orderMoreNamedItem": "Commander encore : {item}",
+      "onOrder": {
+        "label": "En commande",
+        "one": "En commande : {quantity}",
+        "several": "En commande : {quantity} ({orders} bons)"
+      },
       "filters": {
         "WAITING_APPROVAL": "À approuver",
         "APPROVED": "Commandés",
@@ -2183,6 +2190,9 @@
         "quantity": "Quantité",
         "unitPrice": "Prix unitaire",
         "lastPrice": "Dernier prix : {amount}, {date}",
+        "alreadyOnOrder": "Déjà en commande : {quantity}, sur {number}. Ce bon s'y ajoute.",
+        "alreadyOnOrders": "Déjà en commande : {quantity}, sur {orders} bons. Ce bon s'y ajoute.",
+        "onOrderUnknown": "Impossible de vérifier si cet article est déjà en commande.",
         "addLine": "Ajouter un article",
         "removeLine": "Retirer l'article {position}",
         "total": "Total"

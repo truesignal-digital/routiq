@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { InventoryItemDetail, Role, StockMovementListItem } from "@routiq/contracts";
+import type { InventoryItemDetail, PurchaseExpectedItem, Role, StockMovementListItem } from "@routiq/contracts";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
@@ -12,8 +12,19 @@ import type { BranchOption } from "../shell/branch-context.js";
 import { ItemPanel } from "./ItemPanel.js";
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, search: _search, children, ...props }: { to: string; search?: unknown; children?: ReactNode }) => (
-    <a href={to} {...props}>
+  Link: ({
+    to,
+    search: _search,
+    params,
+    children,
+    ...props
+  }: {
+    to: string;
+    search?: unknown;
+    params?: Record<string, string>;
+    children?: ReactNode;
+  }) => (
+    <a href={to.replace(/\$(\w+)/g, (_, name: string) => params?.[name] ?? "")} {...props}>
       {children}
     </a>
   ),
@@ -73,13 +84,14 @@ function show(
   item: Partial<InventoryItemDetail> = {},
   movements: StockMovementListItem[] = [],
   modules: MeContext["enabledModules"] = [],
+  expected: PurchaseExpectedItem[] = [],
 ) {
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo | URL) => {
       const body = String(input).endsWith(`/v1/inventory-items/${ITEM.id}`)
         ? { ...ITEM, category: null, minimumQuantity: 5, active: true, version: 1, onHand: [store(DLA, 6), store(YDE, 2)], ...item }
-        : { items: movements, nextCursor: null };
+        : { items: String(input).startsWith("/v1/purchase-orders/expected") ? expected : movements, nextCursor: null };
       return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
     }),
   );
@@ -174,6 +186,20 @@ describe("ItemPanel", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Order" }));
     const form = await screen.findByRole("dialog", { name: "New purchase order" });
     expect(within(form).getByRole<HTMLInputElement>("combobox", { name: /^Item/ }).value).toBe("Filtre à huile");
+  });
+
+  it("says the item is already on order, opens that order, and offers to order more instead", async () => {
+    const order = { id: "5a000000-0000-4000-8000-000000000001", orderNumber: 42 };
+    const coming = [{ itemId: ITEM.id, expectedQuantity: 4, orderCount: 1, order }];
+    show("TECHNICIAN", {}, [], ["PURCHASING"], coming);
+    const link = await screen.findByRole("link", { name: "On order: 4" });
+    expect(link.getAttribute("href")).toBe(`/stock/orders/${order.id}`);
+    expect(await actions()).toContain("Order more");
+    expect(await actions()).not.toContain("Order");
+    cleanup();
+    show("TECHNICIAN", {}, [], [], coming);
+    await actions();
+    expect(panel()).not.toContain("On order");
   });
 
   it("offers opening stock only while a store in view never held the item", async () => {

@@ -2146,6 +2146,13 @@
       "notFound": "This purchase order does not exist, or it belongs to a branch you do not work in.",
       "orderItem": "Order",
       "orderNamedItem": "Order {item}",
+      "orderMore": "Order more",
+      "orderMoreNamedItem": "Order more {item}",
+      "onOrder": {
+        "label": "On order",
+        "one": "On order: {quantity}",
+        "several": "On order: {quantity} ({orders} orders)"
+      },
       "filters": {
         "WAITING_APPROVAL": "To approve",
         "APPROVED": "Ordered",
@@ -2183,6 +2190,9 @@
         "quantity": "Quantity",
         "unitPrice": "Unit price",
         "lastPrice": "Last price: {amount}, {date}",
+        "alreadyOnOrder": "Already on order: {quantity}, on {number}. This order comes on top.",
+        "alreadyOnOrders": "Already on order: {quantity}, on {orders} orders. This order comes on top.",
+        "onOrderUnknown": "Could not check whether this item is already on order.",
         "addLine": "Add an item",
         "removeLine": "Remove item {position}",
         "total": "Total"

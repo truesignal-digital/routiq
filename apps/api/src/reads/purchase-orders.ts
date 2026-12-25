@@ -1,4 +1,6 @@
 import {
+  purchaseExpectedListQuery,
+  purchaseExpectedListResponse,
   purchaseLastPriceListQuery,
   purchaseLastPriceListResponse,
   purchaseOrderDetail,
@@ -34,9 +36,9 @@ import {
 import type { TenantTx } from "../db/tenant.js";
 import { decodeKeysetCursor, decodeTimestampCursor, encodeKeysetCursor, microsecondKey } from "./cursor.js";
 import { defineRead } from "./define-read.js";
+import { likePattern } from "./like-pattern.js";
 import { invalidRequest, notFound } from "./read-gate.js";
 import { branchInScope } from "./stock-scope.js";
-import { likePattern } from "./like-pattern.js";
 
 /** Whoever orders and decides. Finance joins with supplier invoices. */
 export const PURCHASE_ORDER_READER_ROLES: readonly Role[] = ["DIRECTOR", "ADMIN", "TECHNICIAN"];
@@ -102,6 +104,27 @@ export const openOrderSql = sql`(
   and (${purchaseOrderRevisions.state} <> 'APPROVED' or ${acceptedUnitsSql} < ${orderedUnitsSql})
 )`;
 
+/** Joins an order to the version that holds now. */
+const latestRevision = and(
+  eq(purchaseOrderRevisions.workspaceId, purchaseOrders.workspaceId),
+  eq(purchaseOrderRevisions.orderId, purchaseOrders.id),
+  sql`${purchaseOrderRevisions.revisionNo} = (
+    select max(latest.revision_no) from purchase_order_revisions latest
+    where latest.workspace_id = ${purchaseOrders.workspaceId} and latest.order_id = ${purchaseOrders.id}
+  )`,
+);
+
+/** What an order line still expects: a line keeps its key across versions and deliveries. */
+const expectedQuantitySql = sql<number>`(${purchaseOrderLines.quantity} - (
+  select coalesce(sum(${purchaseReceiptLines.acceptedQty}), 0) from ${purchaseReceiptLines}
+  join ${purchaseReceipts}
+    on ${purchaseReceipts.workspaceId} = ${purchaseReceiptLines.workspaceId}
+    and ${purchaseReceipts.id} = ${purchaseReceiptLines.receiptId}
+  where ${purchaseReceipts.workspaceId} = ${purchaseOrders.workspaceId}
+    and ${purchaseReceipts.orderId} = ${purchaseOrders.id}
+    and ${purchaseReceiptLines.lineKey} = ${purchaseOrderLines.lineKey}
+))`;
+
 export function orderQuery(tx: TenantTx) {
   return tx
     .select({
@@ -124,17 +147,7 @@ export function orderQuery(tx: TenantTx) {
       acceptedUnits: acceptedUnitsSql,
     })
     .from(purchaseOrders)
-    .innerJoin(
-      purchaseOrderRevisions,
-      and(
-        eq(purchaseOrderRevisions.workspaceId, purchaseOrders.workspaceId),
-        eq(purchaseOrderRevisions.orderId, purchaseOrders.id),
-        sql`${purchaseOrderRevisions.revisionNo} = (
-          select max(latest.revision_no) from purchase_order_revisions latest
-          where latest.workspace_id = ${purchaseOrders.workspaceId} and latest.order_id = ${purchaseOrders.id}
-        )`,
-      ),
-    )
+    .innerJoin(purchaseOrderRevisions, latestRevision)
     .innerJoin(branches, and(eq(branches.workspaceId, purchaseOrders.workspaceId), eq(branches.id, purchaseOrders.branchId)))
     .innerJoin(
       stockLocations,
@@ -260,8 +273,8 @@ const BY_ITEM: ListSort<"itemId"> = { field: "itemId", direction: "asc" };
 const orderParams = z.object({ orderId: z.uuid() });
 
 /**
- * `GET /v1/purchase-orders`, `GET /v1/purchase-orders/last-prices` and
- * `GET /v1/purchase-orders/:orderId`: the orders delivered to the stores of the
+ * `GET /v1/purchase-orders`, `GET /v1/purchase-orders/last-prices`,
+ * `GET /v1/purchase-orders/expected` and `GET /v1/purchase-orders/:orderId`: the orders delivered to the stores of the
  * caller's branches, under the prices the supplier quoted. An order of another
  * branch does not exist for the caller, and neither does its price.
  */
@@ -364,6 +377,65 @@ export function registerPurchaseOrderReadRoutes(app: FastifyInstance, db: Db, re
             itemId: row.itemId,
             unitPriceMinor: Number(row.unitPriceMinor),
             submittedAt: row.submittedAt.toISOString(),
+          })),
+          nextCursor: rows.length > limit && last !== undefined ? encodeKeysetCursor(BY_ITEM, null, last.itemId) : null,
+        });
+      });
+    },
+  );
+
+  defineRead(
+    app,
+    { db, requireAuth },
+    {
+      path: "/v1/purchase-orders/expected",
+      module: "PURCHASING",
+      roles: PURCHASE_ORDER_READER_ROLES,
+      branchScope: "per-record",
+    },
+    async ({ req, auth, read }) => {
+      const parsed = purchaseExpectedListQuery.safeParse(req.query);
+      if (!parsed.success) throw invalidRequest();
+      const { cursor, limit, branchId } = parsed.data;
+      const after = cursor === undefined ? undefined : decodeKeysetCursor(cursor, BY_ITEM);
+      if (cursor !== undefined && after === undefined) throw invalidRequest();
+
+      return read(async (tx) => {
+        const rows = await tx
+          .select({
+            itemId: purchaseOrderLines.itemId,
+            expectedQuantity: sql<number>`sum(${expectedQuantitySql})::int`,
+            orderCount: sql<number>`count(distinct ${purchaseOrders.id})::int`,
+            orderId: sql<string>`min(${purchaseOrders.id}::text)`,
+            orderNumber: sql<number>`min(${purchaseOrders.orderNumber})::int`,
+          })
+          .from(purchaseOrders)
+          .innerJoin(purchaseOrderRevisions, latestRevision)
+          .innerJoin(
+            purchaseOrderLines,
+            and(
+              eq(purchaseOrderLines.workspaceId, purchaseOrders.workspaceId),
+              eq(purchaseOrderLines.revisionId, purchaseOrderRevisions.id),
+            ),
+          )
+          .where(
+            and(
+              eq(purchaseOrders.workspaceId, auth.workspaceId),
+              branchInScope(purchaseOrders.branchId, auth, branchId),
+              or(orderStatusSql("WAITING_APPROVAL"), orderStatusSql("APPROVED")),
+              sql`${expectedQuantitySql} > 0`,
+              after === undefined ? undefined : gt(purchaseOrderLines.itemId, after.id),
+            ),
+          )
+          .groupBy(purchaseOrderLines.itemId)
+          .orderBy(asc(purchaseOrderLines.itemId))
+          .limit(limit + 1);
+        const page = rows.slice(0, limit);
+        const last = page.at(-1);
+        return purchaseExpectedListResponse.parse({
+          items: page.map(({ orderId, orderNumber, ...row }) => ({
+            ...row,
+            order: row.orderCount === 1 ? { id: orderId, orderNumber } : null,
           })),
           nextCursor: rows.length > limit && last !== undefined ? encodeKeysetCursor(BY_ITEM, null, last.itemId) : null,
         });
