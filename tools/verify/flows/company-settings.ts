@@ -81,9 +81,12 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet, e
     return;
   }
 
+  // A toast has the role dialog too, and the "saved" one comes up while the form closes.
+  const openForm = page.locator("[role=dialog]:not([data-slot=toast])");
+
   // The name
   await button("Modifier le nom", "Change the name").click();
-  const nameForm = page.getByRole("dialog");
+  const nameForm = openForm;
   const nameField = nameForm.getByRole("textbox", { name: t("Nom", "Name") });
   const [seeded, renamed] = ["Transports Ngwa", "Transports Ngwa et Fils"];
   const name = (await nameField.inputValue()) === renamed ? seeded : renamed;
@@ -100,7 +103,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet, e
       .getByRole("button", { name: new RegExp(`^(${t("Ajouter|Remplacer", "Add|Replace")}).*logo`, "i") })
       .first()
       .click();
-    const dialog = page.getByRole("dialog");
+    const dialog = openForm;
     await dialog.locator("input[type=file]").setInputFiles({ name, mimeType: "image/png", buffer });
     return dialog;
   };
@@ -162,7 +165,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet, e
   await quiet();
   await shot("categories", { caption: "Every list of categories, one of them at a time with the filter" });
   await button("Créer une catégorie", "Create a category").click();
-  const add = page.getByRole("dialog");
+  const add = openForm;
   const category = `${t("Lavage", "Washing")} ${Date.now() % 100_000}`;
   await add.getByRole("combobox").first().click();
   await page.getByRole("option", { name: t("Catégorie de dépense", "Expense category") }).click();
@@ -183,7 +186,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet, e
   // Remove
   await tab("Entreprise", "Company").click();
   await button("Retirer le logo", "Remove the logo").click();
-  const remove = page.getByRole("dialog");
+  const remove = openForm;
   await quiet();
   await shot("logo-remove", { caption: "Removing says what the app shows next", highlight: remove });
   await remove.locator("button[type=submit]").click();
