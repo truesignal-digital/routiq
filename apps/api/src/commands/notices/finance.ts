@@ -1,7 +1,9 @@
 import { moneyReadScope, type Role } from "@routiq/contracts";
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { categories, financialEntries, financialPostings, workOrders } from "../../db/schema.js";
+import type { TenantTx } from "../../db/tenant.js";
 import { receiptActor } from "../makers.js";
+import { ALL_NOTICES } from "./events.js";
 import { decidersOf, makerOf } from "./recipients.js";
 import { registerNoticeRules, SETTLES, type NoticeContext, type NoticeRule } from "./registry.js";
 
@@ -45,28 +47,28 @@ async function entryOf({ tx, ctx, event }: NoticeContext) {
   };
 }
 
-/** The repair the entry pays for, which is where the workshop reads its own costs. */
-async function repairOf({ tx, ctx, event }: NoticeContext) {
-  const [row] = await tx
-    .select({ id: workOrders.id, assetId: workOrders.assetId })
+/** The repair each entry pays for, which is where the workshop reads its own costs. */
+export async function repairsPaidBy(
+  tx: TenantTx,
+  workspaceId: string,
+  entryIds: string[],
+): Promise<Map<string, { id: string; assetId: string }>> {
+  if (entryIds.length === 0) return new Map();
+  const rows = await tx
+    .select({ entryId: financialPostings.financialEntryId, id: workOrders.id, assetId: workOrders.assetId })
     .from(financialPostings)
     .innerJoin(
       workOrders,
       and(eq(workOrders.workspaceId, financialPostings.workspaceId), eq(workOrders.id, financialPostings.workOrderId)),
     )
     .where(
-      and(
-        eq(financialPostings.workspaceId, ctx.workspaceId),
-        eq(financialPostings.financialEntryId, event.entityId),
-        isNotNull(financialPostings.workOrderId),
-      ),
-    )
-    .limit(1);
-  return row ?? null;
+      and(eq(financialPostings.workspaceId, workspaceId), inArray(financialPostings.financialEntryId, entryIds)),
+    );
+  return new Map(rows.map(({ entryId, ...repair }) => [entryId, repair]));
 }
 
 /** A trip's price stays hidden from a driver, even on a sheet they sent (#593). */
-function mayReadDirection(role: Role, direction: "REVENUE" | "EXPENSE"): boolean {
+export function mayReadDirection(role: Role, direction: "REVENUE" | "EXPENSE"): boolean {
   const scope = moneyReadScope(role);
   return direction === "EXPENSE" || scope === "LEDGER" || scope === "BRANCH_ENTRIES";
 }
@@ -96,8 +98,11 @@ const entryWaits: NoticeRule = {
 };
 
 const entryRefused: NoticeRule = {
+  // A refused entry needs no receipt either.
+  settles: ({ entityId }) => ({ entityId, events: ALL_NOTICES }),
   async draft(notice) {
     const entry = await entryOf(notice);
+    const repairs = await repairsPaidBy(notice.tx, notice.ctx.workspaceId, [entry.id]);
     const maker = await makerOf(
       notice,
       await receiptActor(notice.tx, notice.ctx, entry.createdByCommandId),
@@ -106,7 +111,7 @@ const entryRefused: NoticeRule = {
     return {
       event: "ENTRY_REFUSED",
       branchId: entry.branchId,
-      facts: { ...entry.facts, reason: entry.rejectedReason, repair: await repairOf(notice) },
+      facts: { ...entry.facts, reason: entry.rejectedReason, repair: repairs.get(entry.id) ?? null },
       recipients: maker.filter((member) => mayReadDirection(member.role, entry.direction)),
     };
   },

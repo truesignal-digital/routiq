@@ -26,6 +26,9 @@ const KNOWN_EVENTS: Record<keyof typeof NOTIFICATION_FACTS, true> = {
   TRANSFER_REFUSED: true,
   COUNT_WAITING: true,
   COUNT_REFUSED: true,
+  DOCUMENT_EXPIRING: true,
+  DOCUMENT_LAST_DAY: true,
+  RECEIPT_MISSING: true,
 };
 
 const notificationsKey = (slug: string | undefined) => ["ws", slug, "notifications"] as const;

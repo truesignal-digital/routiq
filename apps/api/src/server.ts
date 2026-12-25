@@ -57,6 +57,8 @@ import "./commands/purchase-receipts.js";
 import "./commands/transfer-orders.js";
 import "./commands/notices/maintenance.js";
 import "./commands/notices/finance.js";
+import "./commands/notices/receipts.js";
+import "./commands/notices/documents.js";
 import "./commands/notices/purchasing.js";
 import "./commands/notices/stock.js";
 import { registerArtifactRoutes } from "./artifacts/routes.js";

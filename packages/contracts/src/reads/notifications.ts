@@ -38,7 +38,17 @@ const transferFacts = z.object({
   fromBranch: z.string(),
   toBranch: z.string(),
 });
+const documentFacts = z.object({
+  assetId: z.uuid(),
+  assetCode: z.string(),
+  documentTypeLabelFr: z.string(),
+  documentTypeLabelEn: z.string(),
+  /** Its last day of validity. */
+  expiresAt: z.iso.date(),
+});
 const countFacts = z.object({ itemName: z.string(), branchName: z.string() });
+/** The repair an entry pays for: where the workshop, which opens no entry, reads its costs. */
+const paidRepair = { repair: z.object({ id: z.uuid(), assetId: z.uuid() }).nullable() };
 const refused = { reason: z.string().nullable() };
 
 /**
@@ -52,17 +62,17 @@ export const NOTIFICATION_FACTS = {
   REPAIR_WAITING: workOrderFacts,
   REPAIR_REFUSED: workOrderFacts.extend(refused),
   ENTRY_WAITING: entryFacts,
-  ENTRY_REFUSED: entryFacts.extend({
-    ...refused,
-    /** The repair it pays for: where the workshop, which opens no entry, reads its costs. */
-    repair: z.object({ id: z.uuid(), assetId: z.uuid() }).nullable(),
-  }),
+  ENTRY_REFUSED: entryFacts.extend({ ...refused, ...paidRepair }),
   PURCHASE_ORDER_WAITING: purchaseOrderFacts,
   PURCHASE_ORDER_REFUSED: purchaseOrderFacts.extend(refused),
   TRANSFER_WAITING: transferFacts,
   TRANSFER_REFUSED: transferFacts.extend(refused),
   COUNT_WAITING: countFacts,
   COUNT_REFUSED: countFacts.extend(refused),
+  /** 30 days are left (`DOCUMENT_EXPIRING_WINDOW_DAYS`). */
+  DOCUMENT_EXPIRING: documentFacts,
+  DOCUMENT_LAST_DAY: documentFacts,
+  RECEIPT_MISSING: entryFacts.extend(paidRepair),
 } as const;
 
 export type NotificationEvent = keyof typeof NOTIFICATION_FACTS;
@@ -95,6 +105,9 @@ export const notificationItem = z.discriminatedUnion("event", [
   item("TRANSFER_REFUSED"),
   item("COUNT_WAITING"),
   item("COUNT_REFUSED"),
+  item("DOCUMENT_EXPIRING"),
+  item("DOCUMENT_LAST_DAY"),
+  item("RECEIPT_MISSING"),
 ]);
 export type NotificationItem = z.infer<typeof notificationItem>;
 

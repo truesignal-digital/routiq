@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   Bell,
   ClipboardCheck,
+  FileText,
   ReceiptText,
   ShoppingCart,
   Wrench,
@@ -37,9 +38,12 @@ const ICONS: Record<NotificationEvent, LucideIcon> = {
   TRANSFER_REFUSED: ArrowLeftRight,
   COUNT_WAITING: ClipboardCheck,
   COUNT_REFUSED: ClipboardCheck,
+  DOCUMENT_EXPIRING: FileText,
+  DOCUMENT_LAST_DAY: FileText,
+  RECEIPT_MISSING: ReceiptText,
 };
 
-/** The bell in every page's header (#756): what was refused, and what waits for the viewer's approval. */
+/** The bell in every page's header (#756): what was refused, what waits for the viewer's approval, and what time brings. */
 export function NotificationBell({ client }: { client?: CommandClient }) {
   const { t } = useTranslation();
   const unread = useUnreadCount();
@@ -200,6 +204,7 @@ function NotificationRow({ item, onOpen }: { item: NotificationItem; onOpen: (le
   const unread = item.status === "UNREAD";
   const settled = item.status === "SETTLED";
   const waiting = item.event.endsWith("_WAITING");
+  const refused = item.event.endsWith("_REFUSED");
   const time = formatRelativeTime(item.createdAt, locale);
   const by =
     item.actorName === null
@@ -215,7 +220,7 @@ function NotificationRow({ item, onOpen }: { item: NotificationItem; onOpen: (le
       <Icon
         className={cn(
           "mt-0.5 size-4 shrink-0",
-          settled ? "text-muted-foreground" : waiting ? "text-warning-foreground" : "text-destructive",
+          settled ? "text-muted-foreground" : refused ? "text-destructive" : "text-warning-foreground",
         )}
         aria-hidden
       />

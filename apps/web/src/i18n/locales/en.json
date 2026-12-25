@@ -4286,13 +4286,15 @@
     "settled": "Nothing left to do",
     "by": "{step, select, waiting {Sent by {name}} sentBack {Sent back by {name}} other {Rejected by {name}}}, {time}",
     "reason": "Reason: “{reason}”",
+    "expires": "expires on {date}",
+    "lastDay": "last valid day: {date}",
     "loading": "Loading notifications…",
     "loadFailed": "Notifications could not be shown. Check your connection, then try again.",
     "maybeOld": "This list may be out of date.",
     "retry": "Try again",
     "markFailed": "The notifications could not be marked as read. Try again.",
     "empty": "No notifications",
-    "emptyHint": "You are told here when work is rejected or waits for your approval.",
+    "emptyHint": "You are told here when work is rejected or waits for your approval, when a document expires and when a receipt is missing.",
     "events": {
       "WORK_ORDER_WAITING": "Work order to approve: {asset}",
       "WORK_ORDER_REFUSED": "Work order rejected: {asset}",
@@ -4305,7 +4307,10 @@
       "TRANSFER_WAITING": "Transfer to approve: {from} → {to}",
       "TRANSFER_REFUSED": "Transfer rejected: {from} → {to}",
       "COUNT_WAITING": "Count to approve: {item}",
-      "COUNT_REFUSED": "Count rejected: {item}"
+      "COUNT_REFUSED": "Count rejected: {item}",
+      "DOCUMENT_EXPIRING": "Document to renew: {asset}",
+      "DOCUMENT_LAST_DAY": "End of validity: {asset}",
+      "RECEIPT_MISSING": "Missing receipt: {amount}"
     }
   },
   "approvalRules": {

@@ -79,7 +79,7 @@ A fact about one vehicle that needs someone's next step: an issue with no work o
 _Avoid_: task, alert, notification
 
 **Notification** (fr: **Notification**):
-One message to one person about one record: their work was refused, or something waits for their approval. The bell in the header holds them. It is stored, unlike an Attention Item, and it settles once the record moves on: it stays readable but asks for nothing.
+One message to one person about one record: their work was refused, something waits for their approval, a document of a vehicle they follow is about to expire, or a receipt they owe is missing. The bell in the header holds them. It is stored, unlike an Attention Item, and it settles once the record moves on: it stays readable but asks for nothing.
 _Avoid_: alert, reminder, message
 
 **Evidence State**:

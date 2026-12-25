@@ -1,6 +1,6 @@
 import { canReadEntries, type NotificationItem, type Role } from "@routiq/contracts";
 import type { TFunction } from "i18next";
-import { formatMoney, localizedLabel } from "@/lib/format.js";
+import { formatDate, formatMoney, localizedLabel } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
 
 export interface NotificationTarget {
@@ -24,6 +24,7 @@ export function notificationTarget(item: NotificationItem, role: Role | undefine
     case "ENTRY_WAITING":
       return { to: `/finance/entries/${item.entityId}` };
     case "ENTRY_REFUSED":
+    case "RECEIPT_MISSING":
       // The workshop opens no entry; it reads what a repair cost on the repair.
       if (role !== undefined && canReadEntries(role)) return { to: `/finance/entries/${item.entityId}` };
       return item.facts.repair === null ? undefined : repair(item.facts.repair.assetId, item.facts.repair.id);
@@ -41,6 +42,9 @@ export function notificationTarget(item: NotificationItem, role: Role | undefine
       };
     case "COUNT_REFUSED":
       return { to: "/stock/counts", search: { branch: "all", status: "REJECTED" } };
+    case "DOCUMENT_EXPIRING":
+    case "DOCUMENT_LAST_DAY":
+      return { to: `/assets/${item.facts.assetId}/documents`, search: { panel: `document:${item.entityId}` } };
   }
 }
 
@@ -79,7 +83,8 @@ export function notificationWords(item: NotificationItem, t: TFunction, locale: 
       };
     }
     case "ENTRY_WAITING":
-    case "ENTRY_REFUSED": {
+    case "ENTRY_REFUSED":
+    case "RECEIPT_MISSING": {
       const { number, amountMinor, currency, description, direction } = item.facts;
       return {
         title: title({ direction, amount: money(amountMinor, currency) }),
@@ -115,5 +120,20 @@ export function notificationWords(item: NotificationItem, t: TFunction, locale: 
     case "COUNT_WAITING":
     case "COUNT_REFUSED":
       return { title: title({ item: item.facts.itemName }), detail: item.facts.branchName, reason };
+    case "DOCUMENT_EXPIRING":
+    case "DOCUMENT_LAST_DAY":
+      return {
+        title: title({ asset: item.facts.assetCode }),
+        detail: joined(
+          localizedLabel(
+            { labelFr: item.facts.documentTypeLabelFr, labelEn: item.facts.documentTypeLabelEn },
+            locale,
+          ),
+          t(`notifications.${item.event === "DOCUMENT_LAST_DAY" ? "lastDay" : "expires"}`, {
+            date: formatDate(item.facts.expiresAt, locale),
+          }),
+        ),
+        reason,
+      };
   }
 }
