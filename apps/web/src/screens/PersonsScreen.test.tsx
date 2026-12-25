@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -65,7 +66,14 @@ const persons = [
     branchId: "22222222-2222-4222-8222-222222222222",
     active: true,
     loginPrincipalId: "55555555-5555-4555-8555-555555555555",
-    login: { username: "sali", displayName: "Sali Ngono" },
+    login: {
+      username: "sali",
+      displayName: "Sali Ngono",
+      role: "DRIVER" as const,
+      branchScope: ["22222222-2222-4222-8222-222222222222"],
+      active: true,
+      rowVersion: 1,
+    },
     rowVersion: 2,
   },
 ];
@@ -110,6 +118,10 @@ vi.mock("../members/PersonLoginForms.js", async () => {
     ),
   };
 });
+
+const Queries = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+);
 
 let listed = persons;
 const refetch = vi.fn();
@@ -195,7 +207,7 @@ describe("PersonsScreen", () => {
   afterEach(cleanup);
 
   it("lists people with their code and role, and a status on every line", async () => {
-    render(<PersonsScreen />);
+    render(<PersonsScreen />, { wrapper: Queries });
 
     expect(await screen.findByText("Amadou Bello")).toBeTruthy();
     const amadou = screen.getByText("Amadou Bello").closest("tr")!;
@@ -209,7 +221,7 @@ describe("PersonsScreen", () => {
   });
 
   it("asks the server to search rather than narrowing the loaded page", async () => {
-    render(<PersonsScreen />);
+    render(<PersonsScreen />, { wrapper: Queries });
     await screen.findByText("Amadou Bello");
 
     await userEvent.type(
@@ -223,7 +235,7 @@ describe("PersonsScreen", () => {
   });
 
   it("opens the form from the header, then reloads the list", async () => {
-    render(<PersonsScreen />);
+    render(<PersonsScreen />, { wrapper: Queries });
 
     await userEvent.click(await screen.findByRole("button", { name: "commands.register-person.label" }));
     await userEvent.click(await screen.findByRole("button", { name: "confirm" }));
@@ -232,7 +244,7 @@ describe("PersonsScreen", () => {
 
   it("offers one start when nobody is recorded, and nothing to search", async () => {
     listed = [];
-    render(<PersonsScreen />);
+    render(<PersonsScreen />, { wrapper: Queries });
 
     expect(await screen.findByText("persons.emptyHint")).toBeTruthy();
     expect(screen.queryByRole("searchbox")).toBeNull();
@@ -241,7 +253,7 @@ describe("PersonsScreen", () => {
   });
 
   it("says a search found nobody, without calling the list empty", async () => {
-    render(<PersonsScreen />);
+    render(<PersonsScreen />, { wrapper: Queries });
     await screen.findByText("Amadou Bello");
     listed = [];
     await userEvent.type(screen.getByRole("searchbox", { name: "persons.searchPlaceholder" }), "zzz");
@@ -254,7 +266,7 @@ describe("PersonsScreen", () => {
     "%s reads the list but is offered no way to add",
     async (role) => {
       meValue = { role, enabledModules: ["CORE", "ACTIVITIES"] };
-      render(<PersonsScreen />);
+      render(<PersonsScreen />, { wrapper: Queries });
 
       expect(await screen.findByText("Amadou Bello")).toBeTruthy();
       expect(screen.queryByRole("button", { name: "commands.register-person.label" })).toBeNull();
@@ -268,7 +280,7 @@ describe("PersonsScreen", () => {
   }
 
   it("offers the Administrateur to link a login to a person who has none (#569)", async () => {
-    render(<PersonsScreen />);
+    render(<PersonsScreen />, { wrapper: Queries });
 
     await screen.findByText("Amadou Bello");
     await userEvent.click(rowMenuOrNull("Amadou Bello")!);
@@ -280,7 +292,7 @@ describe("PersonsScreen", () => {
   });
 
   it("starts a person's own login from their line", async () => {
-    render(<PersonsScreen />);
+    render(<PersonsScreen />, { wrapper: Queries });
     await screen.findByText("Amadou Bello");
     await userEvent.click(rowMenuOrNull("Amadou Bello")!);
     const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
@@ -291,7 +303,7 @@ describe("PersonsScreen", () => {
   });
 
   it("shows a linked person's login, and offers to change or unlink it", async () => {
-    render(<PersonsScreen />);
+    render(<PersonsScreen />, { wrapper: Queries });
 
     expect(await screen.findByText("persons.columns.login")).toBeTruthy();
     const row = screen.getByText("Sali Ngono").closest("tr")!;
@@ -306,7 +318,7 @@ describe("PersonsScreen", () => {
   });
 
   it("offers no login action on an inactive person", async () => {
-    render(<PersonsScreen />);
+    render(<PersonsScreen />, { wrapper: Queries });
     await screen.findByText("Estelle Ngo");
 
     await userEvent.click(rowMenuOrNull("Estelle Ngo")!);
@@ -319,7 +331,7 @@ describe("PersonsScreen", () => {
     "%s sees no login column and no login action",
     async (role) => {
       meValue = { ...me, role };
-      render(<PersonsScreen />);
+      render(<PersonsScreen />, { wrapper: Queries });
       await screen.findByText("Amadou Bello");
 
       expect(screen.queryByText("persons.columns.login")).toBeNull();
@@ -328,7 +340,7 @@ describe("PersonsScreen", () => {
   );
 
   it("asks the server for the people without a login", async () => {
-    render(<PersonsScreen />);
+    render(<PersonsScreen />, { wrapper: Queries });
     await screen.findByText("Amadou Bello");
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
@@ -340,7 +352,7 @@ describe("PersonsScreen", () => {
 
   it("reads a person in the side panel, then edits them with the branches this Administrator may give", async () => {
     meValue = { ...me, branchScope: ["22222222-2222-4222-8222-222222222222"] };
-    render(<PersonsScreen />);
+    render(<PersonsScreen />, { wrapper: Queries });
     await userEvent.click(await screen.findByRole("button", { name: "Amadou Bello" }));
     const panel = await screen.findByRole("dialog", { name: "Amadou Bello" });
     expect(within(panel).queryByRole("textbox")).toBeNull();
@@ -350,7 +362,7 @@ describe("PersonsScreen", () => {
   });
 
   it("creates a person's login from the side panel, only when they have none", async () => {
-    render(<PersonsScreen />);
+    render(<PersonsScreen />, { wrapper: Queries });
     await userEvent.click(await screen.findByRole("button", { name: "Sali Ngono" }));
     const linked = await screen.findByRole("dialog", { name: "Sali Ngono" });
     expect(within(linked).queryByRole("button", { name: "commands.add-member.person.label" })).toBeNull();
@@ -365,7 +377,7 @@ describe("PersonsScreen", () => {
 
   it("exports the columns on screen, and tells Finance nothing about logins", async () => {
     meValue = { ...me, role: "FINANCE" };
-    render(<PersonsScreen />);
+    render(<PersonsScreen />, { wrapper: Queries });
     await screen.findByText("Amadou Bello");
     await userEvent.click(screen.getByRole("button", { name: "dataTable.listActions" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "dataTable.export" }));

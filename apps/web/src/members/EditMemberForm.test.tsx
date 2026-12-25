@@ -4,6 +4,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import type { MemberListItem } from "@routiq/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SubmitResult } from "../commands/client.js";
 import { i18n } from "../i18n/index.js";
 import { committed, describeCommandForm, fakeClient } from "../test/form-harness.js";
 import { openSelect } from "../test-select.js";
@@ -15,8 +16,8 @@ const YAOUNDE = "b2222222-2222-4222-8222-222222222222";
 const CLOSED = "c3333333-3333-4333-8333-333333333333";
 
 const branches = [
-  { id: DOUALA, name: "Douala" },
-  { id: YAOUNDE, name: "Yaoundé" },
+  { id: DOUALA, code: "DLA", name: "Douala" },
+  { id: YAOUNDE, code: "YDE", name: "Yaoundé" },
 ];
 const director: MemberActor = {
   principalId: "99999999-9999-4999-8999-999999999999",
@@ -181,5 +182,115 @@ describe("EditMemberForm", () => {
     expect(box("Douala")).toBeTruthy();
     expect(screen.queryByRole("checkbox", { name: "Yaoundé" })).toBeNull();
     expect(screen.queryByRole("checkbox", { name: "All branches" })).toBeNull();
+  });
+
+  describe("their staff record", () => {
+    const KRIBI = { id: "d4444444-4444-4444-8444-444444444444", code: "KRI", name: "Kribi" };
+    const person = { id: "77777777-7777-4777-8777-777777777777", branchId: DOUALA, rowVersion: 4 };
+
+    function openLinked({
+      linked = person,
+      actor = director,
+      result,
+    }: { linked?: MemberListItem["person"]; actor?: MemberActor; result?: SubmitResult } = {}) {
+      const client = fakeClient(result ?? committed());
+      const onDismiss = vi.fn();
+      const queries = new QueryClient();
+      const invalidated = vi.spyOn(queries, "invalidateQueries");
+      render(
+        <QueryClientProvider client={queries}>
+          <EditMemberForm
+            member={herve}
+            person={linked}
+            branches={[...branches, KRIBI]}
+            actor={actor}
+            client={client}
+            onDismiss={onDismiss}
+          />
+        </QueryClientProvider>,
+      );
+      return { client, onDismiss, invalidated, user: userEvent.setup() };
+    }
+    const offer = () => screen.queryByRole("checkbox", { name: /^Also change their branch in Staff/ });
+
+    it("goes along, ticked, in one command at both versions, and both lists reload", async () => {
+      const { client, invalidated, user } = openLinked();
+      expect(offer()).toBeNull();
+      await user.click(box("Douala"));
+      await user.click(box("Yaoundé"));
+
+      expect(box("Also change their branch in Staff: Yaoundé").getAttribute("aria-checked")).toBe("true");
+      expect(changes().getByText("In Staff, Hervé Mbarga moves from Douala to Yaoundé.")).toBeTruthy();
+      await user.click(save());
+      await waitFor(() => expect(client.seen).toHaveLength(1));
+      expect(client.seen[0]).toMatchObject({
+        name: "update-person",
+        payload: {
+          personId: person.id,
+          branchCode: "YDE",
+          login: { principalId: herve.principalId, branchScope: [YAOUNDE], expectedVersion: 7 },
+        },
+        envelope: { expectedVersion: 4 },
+      });
+      await waitFor(() =>
+        expect(invalidated.mock.calls.map(([filter]) => filter?.queryKey?.[2]).sort()).toEqual(["members", "persons"]),
+      );
+    });
+
+    it("stays when unticked, and only the login is sent", async () => {
+      const { client, user } = openLinked();
+      await user.click(box("Douala"));
+      await user.click(box("Yaoundé"));
+      await user.click(offer()!);
+      expect(changes().queryByText(/^In Staff/)).toBeNull();
+      await user.click(save());
+      await waitFor(() => expect(client.seen).toHaveLength(1));
+      expect(client.seen[0]).toMatchObject({
+        name: "update-member-role",
+        payload: { principalId: herve.principalId, branchScope: [YAOUNDE] },
+      });
+    });
+
+    it("asks which branch when there are several, and holds the save until one is picked", async () => {
+      const { client, user } = openLinked();
+      await user.click(box("Douala"));
+      await user.click(box("Yaoundé"));
+      await user.click(box("Kribi"));
+      expect(screen.getByText("Choose a branch, or untick to leave it as it is.")).toBeTruthy();
+      expect(save().disabled).toBe(true);
+
+      await user.click(screen.getByRole("radio", { name: "Kribi" }));
+      expect(save().disabled).toBe(false);
+      await user.click(save());
+      await waitFor(() => expect(client.seen).toHaveLength(1));
+      expect(client.seen[0]!.payload).toMatchObject({ branchCode: "KRI", login: { branchScope: [YAOUNDE, KRIBI.id] } });
+    });
+
+    it("is not mentioned with All branches, while its branch is kept, or when there is none", async () => {
+      const { user } = openLinked();
+      await user.click(box("Yaoundé"));
+      expect(offer()).toBeNull();
+      await user.click(box("All branches"));
+      expect(offer()).toBeNull();
+
+      cleanup();
+      const without = openLinked({ linked: null });
+      await without.user.click(box("Douala"));
+      await without.user.click(box("Yaoundé"));
+      expect(offer()).toBeNull();
+      await without.user.click(save());
+      await waitFor(() => expect(without.client.seen).toHaveLength(1));
+      expect(without.client.seen[0]!.name).toBe("update-member-role");
+    });
+
+    it("keeps the form open with everything in it when the save is refused", async () => {
+      const { onDismiss, user } = openLinked({ result: { ok: false, code: "MEMBER_BRANCH_OUT_OF_SCOPE" } });
+      await user.click(box("Douala"));
+      await user.click(box("Yaoundé"));
+      await user.click(save());
+      expect(await screen.findByRole("alert")).toBeTruthy();
+      expect(onDismiss).not.toHaveBeenCalled();
+      expect(offer()!.getAttribute("aria-checked")).toBe("true");
+    });
   });
 });

@@ -971,8 +971,13 @@ export function registerActivityReadRoutes(
               loginPrincipalId: memberships.principalId,
               loginName: principals.displayName,
               loginUsername: credentials.username,
-              loginAllBranches: memberships.allBranches,
-              loginBranchIds: memberships.branchIds,
+              login: {
+                role: memberships.role,
+                allBranches: memberships.allBranches,
+                branchIds: memberships.branchIds,
+                deactivatedAt: memberships.deactivatedAt,
+                rowVersion: memberships.rowVersion,
+              },
               rowVersion: persons.rowVersion,
             })
             .from(persons)
@@ -997,18 +1002,25 @@ export function registerActivityReadRoutes(
 
         // The login is named to those who may manage it, as /v1/members does.
         const { branchScope } = auth;
-        const reaches = (allBranches: boolean | null, branchIds: string[] | null) =>
-          branchScope === "ALL" || (allBranches === false && (branchIds ?? []).every((id) => branchScope.includes(id)));
+        const reaches = ({ allBranches, branchIds }: { allBranches: boolean; branchIds: string[] }) =>
+          branchScope === "ALL" || (!allBranches && branchIds.every((id) => branchScope.includes(id)));
         return personListResponse.parse({
-          items: rows.map(({ phone, loginName, loginUsername, loginAllBranches, loginBranchIds, ...row }) => ({
+          items: rows.map(({ phone, loginName, loginUsername, login, ...row }) => ({
             ...row,
             ...(administers
               ? {
                   phone,
                   login:
-                    loginName === null || !reaches(loginAllBranches, loginBranchIds)
+                    login === null || loginName === null || !reaches(login)
                       ? null
-                      : { displayName: loginName, username: loginUsername },
+                      : {
+                          displayName: loginName,
+                          username: loginUsername,
+                          role: login.role,
+                          branchScope: login.allBranches ? ("ALL" as const) : login.branchIds,
+                          active: login.deactivatedAt === null,
+                          rowVersion: login.rowVersion,
+                        },
                 }
               : {}),
           })),
