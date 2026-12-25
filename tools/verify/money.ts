@@ -18,11 +18,11 @@ const RANGE_WORDS: Record<MoneyRange, readonly [string, string]> = {
 };
 
 export async function chooseRange(page: Page, t: T, range: MoneyRange): Promise<void> {
-  const chip = page.getByRole("radio", { name: t(...RANGE_WORDS[range]), exact: true });
+  const chip = page.getByRole("tab", { name: t(...RANGE_WORDS[range]), exact: true });
   await chip.click();
   await page.waitForURL((url) => url.searchParams.get("range") === (range === "month" ? null : range));
   // The address changes before the page does: the figures are still the old period's until the choice shows.
-  await chip.and(page.locator("[aria-checked='true']")).waitFor();
+  await chip.and(page.locator("[aria-selected='true']")).waitFor();
 }
 
 /** Below zero for the word loss: a loss is never written with a minus sign. */
