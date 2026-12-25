@@ -93,7 +93,10 @@ repair". Choosing one shows its form in the same dialog, with a way back.
   (`apps/web/src/action/choices.ts`). A module names the choices it answers and
   the form each opens in its manifest (`actions`), so a choice goes away with
   its module.
-- The list is short: at most seven for a role, most used first.
+- The list is short: at most seven for a role, most used first. The jobs at the
+  store are one line, "I have work to do at the store", that opens a second,
+  shorter list: receive, take, order, send, count. "Back" goes one step up. A
+  second list with one job left shows that job directly.
 - It starts work and never decides it: approving stays on the to-do list and on
   the record.
 - People who only capture (Cashier, Driver) see the same list on their first page.

@@ -1,14 +1,14 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { useMeContext } from "../auth/me.js";
 import { ActionDialog } from "./ActionDialog.js";
-import { actionChoices, type ActionChoice } from "./choices.js";
-import type { ActionChoiceKey } from "./keys.js";
+import { actionChoices, type ActionEntry } from "./choices.js";
+import type { ActionKey } from "./keys.js";
 
 interface ActionState {
   /** What this member can choose; empty when their company has none of it on. */
-  choices: readonly ActionChoice[];
-  /** Opens the list, or one choice of it directly. */
-  open: (key?: ActionChoiceKey) => void;
+  choices: readonly ActionEntry[];
+  /** Opens the list, or one line of it directly. */
+  open: (key?: ActionKey) => void;
 }
 
 const ActionContext = createContext<ActionState>({ choices: [], open: () => undefined });
@@ -27,7 +27,7 @@ export function ActionProvider({ children }: { children: ReactNode }) {
   const role = me?.role;
   const enabledModules = me?.enabledModules;
   const choices = useMemo(() => actionChoices(role, enabledModules), [role, enabledModules]);
-  const [opened, setOpened] = useState<{ first: ActionChoiceKey | undefined }>();
+  const [opened, setOpened] = useState<{ first: ActionKey | undefined }>();
   const value = useMemo<ActionState>(() => ({ choices, open: (key) => setOpened({ first: key }) }), [choices]);
   return (
     <ActionContext.Provider value={value}>

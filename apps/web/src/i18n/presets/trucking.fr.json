@@ -90,7 +90,10 @@
   },
   "finance": {
     "record": {
-      "assetLabel": "Camion"
+      "assetLabel": "Camion",
+      "tripLabel": "Quel trajet l'a rapporté ?",
+      "chooseTrip": "Choisir un trajet…",
+      "noListedTrip": "Un autre trajet, ou aucun"
     },
     "entries": {
       "detail": {
@@ -472,7 +475,7 @@
   "action": {
     "choices": {
       "problem": "Un camion a un problème",
-      "trip": "Un camion prend la route",
+      "trip": "Un camion part ou est revenu",
       "document": "Un camion a une nouvelle assurance ou un nouveau document",
       "revenue": "Un trajet a rapporté de l'argent"
     },

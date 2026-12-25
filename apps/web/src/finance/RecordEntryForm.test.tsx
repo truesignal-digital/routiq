@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   useCategories: vi.fn(),
   useAssets: vi.fn(),
   usePeriods: vi.fn(),
+  useActivities: vi.fn(),
 }));
 
 vi.mock("@/components/ui/toast.js", () => ({ toast: { add: mocks.toastAdd } }));
@@ -34,6 +35,7 @@ vi.mock("../reference/asset-registration.js", () => ({
 }));
 vi.mock("../categories/useCategories.js", () => ({ useCategories: mocks.useCategories }));
 vi.mock("../assets/useAssets.js", () => ({ useAssets: mocks.useAssets }));
+vi.mock("../activities/useActivities.js", () => ({ useActivities: mocks.useActivities }));
 vi.mock("./usePeriods.js", async (original) => ({
   ...(await original<typeof import("./usePeriods.js")>()),
   usePeriods: mocks.usePeriods,
@@ -288,6 +290,108 @@ describe("RecordEntryForm switching between expense and revenue (#449)", () => {
     // Sent without one, it says what is missing.
     await userEvent.click(within(panel).getByRole("button", { name: "Record the revenue" }));
     expect((await within(panel).findAllByText("This field is required.")).length).toBeGreaterThan(0);
+  });
+});
+
+describe("RecordEntryForm asking which trip earned the money", () => {
+  const trip = (id: string, startedAt: string, legs = true) => ({
+    id,
+    startedAt,
+    originName: legs ? "Douala" : null,
+    destinationName: legs ? "Ngaoundéré" : null,
+    activityType: { code: "HAUL", labelFr: "Transport", labelEn: "Haulage" },
+  });
+  const withTrips = (items: unknown[]) =>
+    mocks.useActivities.mockReturnValue({ data: { pages: [{ items, nextCursor: null }] } });
+
+  function openRevenue(client: CommandClient, props: Partial<RecordEntryFormProps> = {}) {
+    inPanel(
+      <MeCtx.Provider
+        value={{ principalId: ENTRY_ID, role: "ADMIN", enabledModules: ["FINANCE", "ACTIVITIES"] } as never}
+      >
+        <RecordEntryForm
+          surface="panel"
+          initialDirection="REVENUE"
+          pinnedAssetId={ASSET_ID}
+          pinnedAssetLabel="LT 123 AB"
+          defaultCategoryCode="FREIGHT"
+          defaultBranchCode="DLA"
+          client={client}
+          onRecorded={vi.fn()}
+          {...props}
+        />
+      </MeCtx.Provider>,
+    );
+    return screen.getByRole("dialog");
+  }
+  const line = (client: { seen: Seen[] }) =>
+    (client.seen[0]!.payload as { postings: { activityId?: string }[] }).postings[0];
+
+  beforeEach(() => withTrips([trip(ACTIVITY_ID, "2026-07-29T12:00:00.000Z")]));
+
+  it("puts the chosen trip on the line", async () => {
+    const client = recordingClient(posted);
+    const panel = openRevenue(client);
+    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "500000");
+    await userEvent.click(within(panel).getByRole("radio", { name: "Douala → Ngaoundéré · 29 July 2026" }));
+    await userEvent.click(within(panel).getByRole("button", { name: "Record the revenue" }));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(line(client)).toMatchObject({ assetId: ASSET_ID, activityId: ACTIVITY_ID });
+    expect(mocks.useActivities).toHaveBeenCalledWith(expect.objectContaining({ assetId: ASSET_ID }));
+  });
+
+  it.each([
+    ["answered with none of them", true],
+    ["left unanswered", false],
+  ])("records the money without a trip when %s", async (_case, answer) => {
+    const client = recordingClient(posted);
+    const panel = openRevenue(client);
+    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "500000");
+    if (answer) await userEvent.click(within(panel).getByRole("radio", { name: "Another activity, or none" }));
+    await userEvent.click(within(panel).getByRole("button", { name: "Record the revenue" }));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(line(client)).toMatchObject({ assetId: ASSET_ID });
+    expect(line(client)).not.toHaveProperty("activityId");
+  });
+
+  it("asks nothing for an expense, without a vehicle, or when the vehicle has no trip", async () => {
+    const question = "Which activity earned it?";
+    const panel = openRevenue(recordingClient(posted));
+    expect(within(panel).getByText(question)).toBeTruthy();
+    await userEvent.click(within(panel).getByRole("tab", { name: "Expense" }));
+    expect(within(panel).queryByText(question)).toBeNull();
+    cleanup();
+
+    const unpinned = openRevenue(recordingClient(posted), { pinnedAssetId: undefined, pinnedAssetLabel: undefined });
+    expect(within(unpinned).queryByText(question)).toBeNull();
+    cleanup();
+
+    withTrips([]);
+    expect(within(openRevenue(recordingClient(posted))).queryByText(question)).toBeNull();
+  });
+
+  it("forgets the trip when another vehicle is chosen", async () => {
+    const client = recordingClient(posted);
+    const panel = openRevenue(client, { pinnedAssetId: undefined, pinnedAssetLabel: undefined });
+    const [truck] = mocks.useAssets().data.pages[0].items;
+    const OTHER_ID = "00000000-0000-4000-8000-000000000031";
+    mocks.useAssets.mockReturnValue({
+      ...mocks.useAssets(),
+      data: { pages: [{ items: [truck, { ...truck, id: OTHER_ID, assetCode: "DLA-T-002", registrationNumber: "LT 456 CD" }], nextCursor: null }] },
+    });
+    const pick = async (name: RegExp) => {
+      await userEvent.click(within(panel).getByRole("combobox", { name: "Asset" }));
+      await userEvent.click(await screen.findByRole("option", { name }));
+    };
+    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "500000");
+    await pick(/LT 123 AB/);
+    await userEvent.click(within(panel).getByRole("radio", { name: /Ngaoundéré/ }));
+    await pick(/LT 456 CD/);
+    expect(within(panel).getByRole<HTMLInputElement>("radio", { name: /Ngaoundéré/ }).checked).toBe(false);
+    await userEvent.click(within(panel).getByRole("button", { name: "Record the revenue" }));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(line(client)).toMatchObject({ assetId: OTHER_ID });
+    expect(line(client)).not.toHaveProperty("activityId");
   });
 });
 

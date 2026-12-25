@@ -7,10 +7,10 @@ import fr from "../i18n/locales/fr.json" with { type: "json" };
 import { canManageWorkOrders, canReportIssues } from "../maintenance/permissions.js";
 import { APP_MODULES } from "../modules/index.js";
 import { canOrder } from "../purchasing/permissions.js";
-import { canIssueStock, canReceiveStock } from "../stock/permissions.js";
+import { canAskTransfer, canCountStock, canIssueStock, canReceiveStock } from "../stock/permissions.js";
 import { actionDef } from "../vehicle/actions.js";
-import { ACTION_CHOICES, actionChoices } from "./choices.js";
-import type { ActionChoiceKey } from "./keys.js";
+import { ACTION_CHOICES, ACTION_GROUPS, actionChoices, isActionGroup } from "./choices.js";
+import type { ActionChoiceKey, ActionKey } from "./keys.js";
 
 const EVERY: ModuleCode[] = ["CORE", ...APP_MODULES.map((manifest) => manifest.code)];
 
@@ -28,6 +28,8 @@ const MAY: Record<ActionChoiceKey, (role: Role) => boolean> = {
   "receive-items": (role) => canReceiveStock(role),
   "take-items": (role) => canIssueStock(role),
   "order-items": (role) => canOrder(role),
+  "send-items": (role) => canAskTransfer(role),
+  "count-items": (role) => canCountStock(role),
 };
 
 const keys = (role: Role, modules: ModuleCode[]) => actionChoices(role, modules).map((choice) => choice.key);
@@ -36,9 +38,12 @@ const without = (...codes: ModuleCode[]) => EVERY.filter((code) => !codes.includ
 describe("actionChoices", () => {
   it.each(ROLES)("offers %s only what the role may send, seven at most, each once", (role) => {
     const listed = ACTION_CHOICES[role];
-    expect(listed.filter((key) => !MAY[key](role))).toEqual([]);
+    const stored = listed.includes("store") ? (ACTION_GROUPS.store[role] ?? []) : [];
+    const jobs = [...listed.filter((key): key is ActionChoiceKey => key !== "store"), ...stored];
+    expect(jobs.filter((key) => !MAY[key](role))).toEqual([]);
     expect(listed.length).toBeLessThanOrEqual(7);
-    expect(new Set(listed).size).toBe(listed.length);
+    expect(stored.length).toBeLessThanOrEqual(7);
+    expect(new Set(jobs).size).toBe(jobs.length);
   });
 
   it("offers nothing while the member is loading", () => {
@@ -53,12 +58,24 @@ describe("actionChoices", () => {
     expect(keys("DRIVER", without("ACTIVITIES"))).toEqual(["problem", "fuel", "expense", "reading"]);
   });
 
+  it("holds every store job the role may do, and is gone with the store", () => {
+    const store = (role: Role, modules: ModuleCode[]) =>
+      actionChoices(role, modules)
+        .filter(isActionGroup)
+        .flatMap((group) => group.choices.map((choice) => choice.key));
+    expect(store("DIRECTOR", EVERY)).toEqual(["receive-items", "take-items", "order-items", "send-items"]);
+    expect(store("ADMIN", EVERY)).toEqual(["receive-items", "take-items", "order-items", "send-items", "count-items"]);
+    expect(store("TECHNICIAN", without("PURCHASING"))).toEqual(["receive-items", "send-items", "count-items"]);
+    expect(keys("ADMIN", without("INVENTORY", "PURCHASING"))).not.toContain("store" satisfies ActionKey);
+  });
+
   it("speaks to a driver about their own vehicle, and has every sentence in both languages", () => {
-    expect(actionChoices("DRIVER", EVERY).find((choice) => choice.key === "problem")?.labelKey).toBe("action.driver.problem");
+    const problem = actionChoices("DRIVER", EVERY).find((choice) => choice.key === "problem");
+    expect(problem?.labelKey).toBe("action.driver.problem");
     const text = (catalogue: object, path: string) =>
       path.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], catalogue);
     for (const role of ROLES) {
-      for (const { labelKey } of actionChoices(role, EVERY)) {
+      for (const { labelKey } of actionChoices(role, EVERY).flatMap((entry) => (isActionGroup(entry) ? [entry, ...entry.choices] : [entry]))) {
         expect(text(en, labelKey), labelKey).toEqual(expect.any(String));
         expect(text(fr, labelKey), labelKey).toEqual(expect.any(String));
       }

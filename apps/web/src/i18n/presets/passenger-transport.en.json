@@ -76,7 +76,10 @@
   },
   "finance": {
     "record": {
-      "assetLabel": "Vehicle"
+      "assetLabel": "Vehicle",
+      "tripLabel": "Which trip earned it?",
+      "chooseTrip": "Choose a trip…",
+      "noListedTrip": "Another trip, or none"
     },
     "entries": {
       "detail": {

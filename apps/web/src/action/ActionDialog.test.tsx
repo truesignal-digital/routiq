@@ -25,7 +25,7 @@ import { describeCommandForm } from "../test/form-harness.js";
 import { ActionDialog } from "./ActionDialog.js";
 import { ActionList } from "./ActionList.js";
 import { ActionProvider, useAction } from "./ActionProvider.js";
-import { actionChoices } from "./choices.js";
+import { actionChoices, isActionGroup } from "./choices.js";
 
 const ASSET_ID = "00000000-0000-4000-8000-000000000004";
 const truck = {
@@ -65,7 +65,7 @@ function ProblemForm({ onDismiss }: ActionFormProps) {
   );
 }
 
-/** The real manifests, with the two forms this test opens replaced. */
+/** The real manifests, with the forms this test opens replaced. */
 function withForms(fuel: () => Promise<{ Fuel: () => ReactElement }>): WebModuleManifest[] {
   return APP_MODULES.map((manifest) => ({
     ...manifest,
@@ -75,6 +75,9 @@ function withForms(fuel: () => Promise<{ Fuel: () => ReactElement }>): WebModule
         ? { problem: { form: lazyScreen(() => Promise.resolve({ ProblemForm }), "ProblemForm") } }
         : {}),
       ...(manifest.code === "FINANCE" ? { fuel: { form: lazyScreen(fuel, "Fuel") } } : {}),
+      ...(manifest.code === "INVENTORY"
+        ? { "count-items": { form: lazyScreen(() => Promise.resolve({ ProblemForm }), "ProblemForm") } }
+        : {}),
     },
   }));
 }
@@ -149,7 +152,7 @@ describe("a form Action opened", () => {
     await import("../maintenance/ReportProblemForm.js");
     installModules(APP_MODULES);
     const problem = actionChoices("DIRECTOR", modules).find((choice) => choice.key === "problem");
-    if (problem !== undefined && "form" in problem.opens) await problem.opens.form.preload();
+    if (problem !== undefined && !isActionGroup(problem) && "form" in problem.opens) await problem.opens.form.preload();
   });
 
   describeCommandForm("Report a problem, inside Action", {
@@ -203,6 +206,33 @@ describe("the Action dialog", () => {
     await waitFor(() => expect(document.activeElement).toBe(row));
   });
 
+  it("asks which job at the store, and leads back one step at a time", async () => {
+    installModules(withForms(loaded));
+    const user = await renderAction("ADMIN");
+    await user.click(screen.getByRole("button", { name: "Open the list" }));
+    await choose(user, "I have work to do at the store");
+
+    const store = await screen.findByRole("dialog", { name: "What do you want to do at the store?" });
+    expect(within(store).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      "Items arrived at the store",
+      "I am taking items from the store",
+      "We need to order items",
+      "We are sending items to another store",
+      "I am counting items in the store",
+    ]);
+    await choose(user, "I am counting items in the store");
+    expect(await screen.findByRole("dialog", { name: "I am counting items in the store" })).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Back to Store" }));
+    const counted = await screen.findByRole("button", { name: "I am counting items in the store" });
+    await waitFor(() => expect(document.activeElement).toBe(counted));
+
+    await user.click(screen.getByRole("button", { name: "Back to Action" }));
+    const again = await screen.findByRole("dialog", { name: LIST });
+    const row = within(again).getByRole("button", { name: "I have work to do at the store" });
+    await waitFor(() => expect(document.activeElement).toBe(row));
+  });
+
   it("closes the whole dialog when the form is done", async () => {
     installModules(withForms(loaded));
     const user = await renderAction("DRIVER");
@@ -215,7 +245,7 @@ describe("the Action dialog", () => {
   it("goes to the page of a choice too long for a dialog", async () => {
     const user = await renderAction("DRIVER");
     await user.click(screen.getByRole("button", { name: "Open the list" }));
-    await user.click(within(await screen.findByRole("dialog")).getByRole("link", { name: "I am going on the road" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("link", { name: "I am going on the road, or I came back" }));
     expect(await screen.findByRole("heading", { name: "Record a trip" })).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });

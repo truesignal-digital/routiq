@@ -7,36 +7,58 @@ import { LoadingState } from "@/components/page.js";
 import { useActiveSession } from "../auth/store.js";
 import { SectionError } from "../shell/RoutePending.js";
 import { ActionRow, ActionRows } from "./ActionRow.js";
-import type { ActionChoice } from "./choices.js";
-import type { ActionChoiceKey } from "./keys.js";
+import { choicePage, isActionGroup, type ActionEntry } from "./choices.js";
+import type { ActionKey } from "./keys.js";
 
 /**
  * "What do you want to do?": the member says what happened in their own
- * words, and the form for it opens in the same dialog. A choice opened from
- * the list keeps a way back to it; one opened directly from a page has none.
+ * words, and the form for it opens in the same dialog. A group opens its own
+ * list first. Each step keeps a way back to the one before it; what was opened
+ * directly from a page has none.
  */
 export function ActionDialog({
   choices,
   first,
   onClose,
 }: {
-  choices: readonly ActionChoice[];
-  first: ActionChoiceKey | undefined;
+  choices: readonly ActionEntry[];
+  first: ActionKey | undefined;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const [key, setKey] = useState(first);
-  const [last, setLast] = useState<ActionChoiceKey>();
-  const chosen = choices.find((choice) => choice.key === key);
-  const form = chosen !== undefined && "form" in chosen.opens ? { ...chosen.opens, title: t(chosen.labelKey) } : undefined;
+  const [left, setLeft] = useState<ActionKey>();
+  // The group on screen, or the one the open form was chosen from.
+  const group = choices.filter(isActionGroup).find((entry) => entry.key === key || entry.choices.some((held) => held.key === key));
+  const chosen = [...choices, ...(group?.choices ?? [])].find((entry) => entry.key === key);
+  const form =
+    chosen !== undefined && !isActionGroup(chosen) && "form" in chosen.opens
+      ? { ...chosen.opens, title: t(chosen.labelKey) }
+      : undefined;
+  const list =
+    group !== undefined && key === group.key
+      ? { title: t(`action.${group.key}.title`), entries: group.choices }
+      : { title: t("action.title"), entries: choices };
 
-  // The row that had focus is gone once its form shows, and back again: focus follows.
-  const formRef = useRef<HTMLDivElement>(null);
-  const lastRef = useRef<HTMLButtonElement>(null);
+  const go = (to: ActionKey | undefined) => {
+    setLeft(key);
+    setKey(to);
+  };
+  const before = group === undefined || key === group.key ? undefined : group.key;
+  const back =
+    key === undefined || key === first
+      ? undefined
+      : { label: t(before === undefined ? "action.button" : `action.${before}.back`), onBack: () => go(before) };
+
+  // The row that had focus is gone once its step shows, and back again: focus follows.
+  const stepRef = useRef<HTMLDivElement>(null);
+  const leftRef = useRef<HTMLButtonElement>(null);
+  const shown = useRef(key);
   useEffect(() => {
-    if (last === undefined) return;
-    (key === undefined ? lastRef : formRef).current?.focus();
-  }, [key, last]);
+    if (shown.current === key) return;
+    shown.current = key;
+    (leftRef.current ?? stepRef.current)?.focus();
+  }, [key]);
 
   // Action opens over any page, and a form refreshes only its own module's
   // reads, so the first page's figures and its to-do list are read again here.
@@ -50,38 +72,28 @@ export function ActionDialog({
 
   return (
     <FormDialog onClose={onClose} width={form?.width}>
-      {form === undefined || key === undefined ? (
-        <>
-          <FormDialogHeader title={t("action.title")} />
-          <ActionRows label={t("action.title")} className="min-h-0 overflow-y-auto py-1">
-            {choices.map((choice) => (
-              <ActionRow
-                key={choice.key}
-                ref={choice.key === last ? lastRef : undefined}
-                icon={choice.icon}
-                to={"to" in choice.opens ? choice.opens.to : undefined}
-                onChoose={() => {
-                  if ("to" in choice.opens) {
-                    onClose();
-                    return;
-                  }
-                  setLast(choice.key);
-                  setKey(choice.key);
-                }}
-              >
-                {t(choice.labelKey)}
-              </ActionRow>
-            ))}
-          </ActionRows>
-        </>
-      ) : (
-        <FormHostStep
-          title={form.title}
-          back={first === undefined ? { label: t("action.button"), onBack: () => setKey(undefined) } : undefined}
-        >
-          <div ref={formRef} tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none">
+      <FormHostStep title={form?.title} back={back}>
+        <div ref={stepRef} tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none">
+          {form === undefined ? (
+            <>
+              <FormDialogHeader title={list.title} />
+              <ActionRows key={key ?? "list"} label={list.title} className="min-h-0 overflow-y-auto py-1">
+                {list.entries.map((entry) => (
+                  <ActionRow
+                    key={entry.key}
+                    ref={entry.key === left ? leftRef : undefined}
+                    icon={entry.icon}
+                    to={choicePage(entry)}
+                    onChoose={() => (choicePage(entry) === undefined ? go(entry.key) : onClose())}
+                  >
+                    {t(entry.labelKey)}
+                  </ActionRow>
+                ))}
+              </ActionRows>
+            </>
+          ) : (
             <CatchBoundary
-              getResetKey={() => key}
+              getResetKey={() => key ?? ""}
               errorComponent={(props: ErrorComponentProps) => (
                 <>
                   <FormDialogHeader title={form.title} />
@@ -104,9 +116,9 @@ export function ActionDialog({
                 <form.form surface="panel" onDone={saved} onDismiss={onClose} />
               </Suspense>
             </CatchBoundary>
-          </div>
-        </FormHostStep>
-      )}
+          )}
+        </div>
+      </FormHostStep>
     </FormDialog>
   );
 }

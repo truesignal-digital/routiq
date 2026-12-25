@@ -38,8 +38,8 @@ it("never renders or reads as the previous member after an account switch", asyn
   await user.click(await screen.findByRole("menuitem", { name: "Sign out" }));
   const signIn = await screen.findByRole("button", { name: "Sign in" });
   const from = recorded.requests.length;
-  await user.clear(screen.getByLabelText("Workspace"));
-  await user.type(screen.getByLabelText("Workspace"), identity.workspaceSlug);
+  await user.clear(screen.getByLabelText("Company code"));
+  await user.type(screen.getByLabelText("Company code"), identity.workspaceSlug);
   await user.clear(screen.getByLabelText("Username"));
   await user.type(screen.getByLabelText("Username"), "herve");
   await user.type(screen.getByLabelText("PIN code"), "666666");

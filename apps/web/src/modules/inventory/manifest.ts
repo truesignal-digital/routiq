@@ -41,6 +41,12 @@ export const inventoryManifest: WebModuleManifest = {
   actions: {
     "receive-items": { form: lazyScreen(() => import("../../stock/ReceivePartsForm.js"), "ReceivePartsForm") },
     "take-items": { form: lazyScreen(() => import("../../stock/IssuePartsForm.js"), "IssuePartsForm"), needs: ["ASSETS"] },
+    "send-items": {
+      form: lazyScreen(() => import("../../stock/TransferFromAction.js"), "TransferFromAction"),
+      // One line per item, like an order.
+      width: "line-items",
+    },
+    "count-items": { form: lazyScreen(() => import("../../stock/CountStockForm.js"), "CountStockForm") },
   },
   vehicleForms: {
     "issue-stock": lazy(() => import("../../stock/VehicleIssueParts.js").then((module) => ({ default: module.VehicleIssueParts }))),

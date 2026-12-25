@@ -673,6 +673,9 @@
       "paymentRefLabel": "N° de reçu ou de virement",
       "paymentRefPlaceholder": "N° de reçu, N° de virement…",
       "assetLabel": "Actif",
+      "tripLabel": "Quelle activité l'a rapporté ?",
+      "chooseTrip": "Choisir une activité…",
+      "noListedTrip": "Une autre activité, ou aucune",
       "evidenceLabel": "Reçu (optionnel)",
       "branchLabel": "Agence",
       "chooseBranch": "Choisir une agence…",
@@ -2204,6 +2207,7 @@
       "loadFailed": "Impossible de charger les ordres de transfert.",
       "empty": "Aucun transfert. Un transfert déplace des articles d'une agence à une autre.",
       "oneBranch": "Un transfert se fait entre deux agences, et votre entreprise n'en a qu'une.",
+      "branchesFailed": "Les agences de votre entreprise n'ont pas pu être chargées.",
       "notFound": "Cet ordre de transfert n'existe pas, ou il concerne des agences où vous ne travaillez pas.",
       "route": "{from} → {to}",
       "requestedLine": "{name}, {date}",
@@ -2935,20 +2939,27 @@
       "fuel": "Nous avons acheté du carburant",
       "expense": "Nous avons payé quelque chose",
       "revenue": "Une activité a rapporté de l'argent",
-      "trip": "Un véhicule prend la route",
+      "trip": "Un véhicule part ou est revenu",
       "reading": "J'ai relevé le kilométrage",
       "repair": "Je commence une réparation",
       "finish-repair": "J'ai fini une réparation",
       "document": "Un véhicule a une nouvelle assurance ou un nouveau document",
       "receive-items": "Des articles sont arrivés au magasin",
       "take-items": "Je prends des articles au magasin",
-      "order-items": "Nous devons commander des articles"
+      "order-items": "Nous devons commander des articles",
+      "send-items": "Nous envoyons des articles à un autre magasin",
+      "count-items": "Je compte des articles au magasin",
+      "store": "J'ai du travail à faire au magasin"
     },
     "driver": {
       "problem": "Mon véhicule a un problème",
       "fuel": "J'ai acheté du carburant",
       "expense": "J'ai payé quelque chose",
-      "trip": "Je prends la route"
+      "trip": "Je prends la route, ou j'en reviens"
+    },
+    "store": {
+      "title": "Que voulez-vous faire au magasin ?",
+      "back": "Magasin"
     },
     "repairs": {
       "title": "Quelle réparation est finie ?",

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { ActionRow, ActionRows } from "./ActionRow.js";
 import { useAction } from "./ActionProvider.js";
+import { choicePage } from "./choices.js";
 
 /**
  * The Action list laid out on a first page, for the roles whose day is a few
@@ -18,8 +19,10 @@ export function ActionList() {
           <ActionRow
             key={choice.key}
             icon={choice.icon}
-            to={"to" in choice.opens ? choice.opens.to : undefined}
-            onChoose={"to" in choice.opens ? undefined : () => open(choice.key)}
+            to={choicePage(choice)}
+            onChoose={() => {
+              if (choicePage(choice) === undefined) open(choice.key);
+            }}
           >
             {t(choice.labelKey)}
           </ActionRow>

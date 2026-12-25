@@ -90,7 +90,10 @@
   },
   "finance": {
     "record": {
-      "assetLabel": "Truck"
+      "assetLabel": "Truck",
+      "tripLabel": "Which trip earned it?",
+      "chooseTrip": "Choose a trip…",
+      "noListedTrip": "Another trip, or none"
     },
     "entries": {
       "detail": {
@@ -457,7 +460,7 @@
   "action": {
     "choices": {
       "problem": "A truck has a problem",
-      "trip": "A truck is leaving",
+      "trip": "A truck is leaving or came back",
       "document": "A truck has new insurance or a new document",
       "revenue": "A trip earned money"
     },

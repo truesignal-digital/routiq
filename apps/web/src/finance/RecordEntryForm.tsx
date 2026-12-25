@@ -19,6 +19,7 @@ import { useCommandForm, type CommandFormSent } from "@/components/use-command-f
 import { todayLocal } from "../lib/local-time.js";
 import { PinnedAssetField } from "../assets/PinnedAssetField.js";
 import { useChosenAsset } from "../assets/useChosenAsset.js";
+import { canViewActivities } from "../activities/permissions.js";
 import { useMeContext } from "../auth/me.js";
 import { useActiveSession } from "../auth/store.js";
 import { manualCategories } from "../categories/manual.js";
@@ -40,6 +41,7 @@ import {
   type FinanceFormState,
 } from "./model.js";
 import { canReadFinance } from "./permissions.js";
+import { NO_LISTED_TRIP, TripField } from "./TripField.js";
 import { latePostingPeriod, postingWaitsForReopen, usePeriods } from "./usePeriods.js";
 
 export type EntryDirection = "EXPENSE" | "REVENUE";
@@ -124,6 +126,8 @@ function entryValues({ askBranch, askReason }: { askBranch: boolean; askReason: 
     categoryCode: contract.categoryCode,
     amountMinor: contract.amountMinor,
     assetId: z.uuid().optional(),
+    /** Asked for revenue only, once the vehicle is known. */
+    activityId: z.union([z.uuid(), z.literal(NO_LISTED_TRIP)]).optional(),
     branchCode: askBranch ? contract.branchCode : contract.branchCode.optional(),
     /** Stored receipt photos; they travel on the entry's envelope. */
     receipt: z.array(z.uuid()),
@@ -136,6 +140,12 @@ function entryValues({ askBranch, askReason }: { askBranch: boolean; askReason: 
   });
 }
 type EntryValues = z.infer<ReturnType<typeof entryValues>>;
+
+/** The trip the person named as the one that earned the money. */
+function namedTrip({ direction, assetId, activityId }: EntryValues): string | undefined {
+  const asked = direction === "REVENUE" && assetId !== undefined;
+  return asked && activityId !== NO_LISTED_TRIP ? activityId : undefined;
+}
 
 /** The recorded entry's server status decides which success line is shown. */
 function successMessage(outcome: CommandResult, editing: boolean): string {
@@ -220,6 +230,7 @@ export function RecordEntryForm({
         description: values.description,
         paymentReference: values.paymentReference,
         assetId: values.assetId,
+        activityId: namedTrip(values),
       }),
       ...entryLink,
     };
@@ -306,11 +317,12 @@ export function RecordEntryForm({
       };
     },
     onDone: () => {
-      const { assetId } = entryForm.form.getValues();
+      const values = entryForm.form.getValues();
+      const { assetId } = values;
       void refreshMoney();
       for (const read of [
         ...(assetId === undefined ? [] : [["asset", assetId]]),
-        ...(entryLink === undefined ? [] : [["activities"], ["maintenance"]]),
+        ...(entryLink === undefined && namedTrip(values) === undefined ? [] : [["activities"], ["maintenance"]]),
       ]) {
         void queryClient.invalidateQueries({ queryKey: ["ws", slug, ...read] });
       }
@@ -325,6 +337,13 @@ export function RecordEntryForm({
   const { form } = entryForm;
   const direction = form.watch("direction");
   const pickedAssetId = form.watch("assetId");
+  // A trip belongs to one vehicle: another vehicle asks again.
+  useEffect(() => form.resetField("activityId"), [pickedAssetId, form]);
+  const askTrip =
+    direction === "REVENUE" &&
+    editing === undefined &&
+    entryLink === undefined &&
+    canViewActivities(me?.enabledModules);
   const sentDate = form.watch("economicDate");
   const day = sentDate ?? todayLocal();
   const picked = useChosenAsset(askBranch ? pickedAssetId : undefined);
@@ -450,6 +469,9 @@ export function RecordEntryForm({
         />
       )}
       {pinnedAssetId === undefined && <VehicleField name="assetId" label={t("finance.record.assetLabel")} />}
+      {askTrip && pickedAssetId !== undefined && (
+        <TripField name="activityId" label={t("finance.record.tripLabel")} assetId={pickedAssetId} />
+      )}
       {askBranch && branchField}
       {editing === undefined && <FileField name="receipt" label={t("finance.record.receiptLabel")} camera />}
       {waitsForReopen ? (

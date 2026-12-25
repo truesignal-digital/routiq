@@ -673,6 +673,9 @@
       "paymentRefLabel": "Receipt or transfer number",
       "paymentRefPlaceholder": "Receipt #, Transfer #…",
       "assetLabel": "Asset",
+      "tripLabel": "Which activity earned it?",
+      "chooseTrip": "Choose an activity…",
+      "noListedTrip": "Another activity, or none",
       "evidenceLabel": "Receipt (optional)",
       "branchLabel": "Branch",
       "chooseBranch": "Choose a branch…",
@@ -2204,6 +2207,7 @@
       "loadFailed": "Could not load the transfer orders.",
       "empty": "No transfer yet. A transfer moves items from one branch to another.",
       "oneBranch": "A transfer needs two branches, and your company has one.",
+      "branchesFailed": "Your company's branches could not be loaded.",
       "notFound": "This transfer order does not exist, or it is between branches you do not work in.",
       "route": "{from} → {to}",
       "requestedLine": "{name}, {date}",
@@ -2935,20 +2939,27 @@
       "fuel": "We bought fuel",
       "expense": "We paid for something",
       "revenue": "An activity earned money",
-      "trip": "A vehicle is leaving",
+      "trip": "A vehicle is leaving or came back",
       "reading": "I read the kilometres",
       "repair": "I am starting a repair",
       "finish-repair": "I finished a repair",
       "document": "A vehicle has new insurance or a new document",
       "receive-items": "Items arrived at the store",
       "take-items": "I am taking items from the store",
-      "order-items": "We need to order items"
+      "order-items": "We need to order items",
+      "send-items": "We are sending items to another store",
+      "count-items": "I am counting items in the store",
+      "store": "I have work to do at the store"
     },
     "driver": {
       "problem": "My vehicle has a problem",
       "fuel": "I bought fuel",
       "expense": "I paid for something",
-      "trip": "I am going on the road"
+      "trip": "I am going on the road, or I came back"
+    },
+    "store": {
+      "title": "What do you want to do at the store?",
+      "back": "Store"
     },
     "repairs": {
       "title": "Which repair is finished?",

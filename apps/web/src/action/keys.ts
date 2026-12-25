@@ -17,6 +17,13 @@ export const ACTION_CHOICE_KEYS = [
   "receive-items",
   "take-items",
   "order-items",
+  "send-items",
+  "count-items",
 ] as const;
 
 export type ActionChoiceKey = (typeof ACTION_CHOICE_KEYS)[number];
+
+/** A line of the list that opens a second, shorter list: the jobs of one place. */
+export type ActionGroupKey = "store";
+
+export type ActionKey = ActionChoiceKey | ActionGroupKey;

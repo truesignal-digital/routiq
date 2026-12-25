@@ -698,11 +698,6 @@
           "target": "screens/DashboardScreen.tsx"
         },
         {
-          "path": "src/dashboard/ChartAreaInteractive.tsx",
-          "type": "registry:file",
-          "target": "dashboard/ChartAreaInteractive.tsx"
-        },
-        {
           "path": "src/dashboard/useDashboard.ts",
           "type": "registry:file",
           "target": "dashboard/useDashboard.ts"

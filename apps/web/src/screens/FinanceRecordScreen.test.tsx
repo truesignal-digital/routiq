@@ -17,6 +17,7 @@ import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { toRecordExpensePayload } from "../finance/model.js";
 import { i18n } from "../i18n/index.js";
+import { todayLocal } from "../lib/local-time.js";
 import { FinanceRecordScreen } from "./FinanceRecordScreen.js";
 
 const ENTRY_ID = "00000000-0000-4000-8000-000000000010";
@@ -236,7 +237,7 @@ describe("finance record form", () => {
       toRecordExpensePayload({
         entryId: ENTRY_ID,
         branchCode: "DLA",
-        economicDate: new Date().toISOString().split("T")[0]!,
+        economicDate: todayLocal(),
         categoryCode: "FUEL",
         amountMinor: 125_000,
         paymentMethod: "CASH",
