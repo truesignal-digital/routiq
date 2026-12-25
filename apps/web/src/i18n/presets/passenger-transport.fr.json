@@ -61,8 +61,8 @@
       },
       "board": {
         "basis": {
-          "all": "Statut tiré des voyages, des ordres de travail et des problèmes.",
-          "noMaintenance": "Statut tiré des voyages. Les ordres de travail et les jours à l'arrêt ne sont pas comptés : la Maintenance est désactivée."
+          "all": "Statut tiré des voyages, des réparations et des problèmes.",
+          "noMaintenance": "Statut tiré des voyages seulement : la Maintenance est désactivée."
         }
       },
       "profit": {
@@ -184,7 +184,7 @@
       "asset": "Véhicule"
     },
     "actions": {
-      "releaseHint": "Le véhicule redevient disponible. Celui qui a fait la réparation ou clos le problème ne peut pas le remettre en route."
+      "releaseHint": "Le véhicule redevient disponible."
     },
     "detail": {
       "unavailableTitle": "Véhicule à l'arrêt"
@@ -195,8 +195,7 @@
       }
     },
     "report": {
-      "canDrive": "Le véhicule peut-il rouler sans danger ?",
-      "canDriveHint": "Si vous répondez Non, le véhicule est mis à l'arrêt tout de suite, jusqu'à ce que la Direction ou un administrateur le remette en route."
+      "canDrive": "Le véhicule peut-il rouler ?"
     }
   },
   "history": {
@@ -266,9 +265,6 @@
       "backTo": "{kind, select, work_order {Retour à l'ordre de travail {ref}} issue {Retour au problème {ref}} entry {Retour à l'écriture} trip {Retour au voyage} document {Retour au document} note {Retour à la note} other {Retour aux relevés}}",
       "tripTitle": "Voyage",
       "tripEyebrow": "Voyage {number} · {type}"
-    },
-    "actions": {
-      "change-custodian": {}
     },
     "attention": {
       "VEHICLE_DOUBLE_BOOKED": {

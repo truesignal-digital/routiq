@@ -615,7 +615,7 @@ describe("Maintenance and Trips", () => {
       role: "TECHNICIAN",
       workOrders: [workOrderRow("APPROVED")],
       issues: [
-        issueRow({ workOrders: [{ id: workOrderRow("APPROVED").id, number: WORK_ORDER_NUMBER, status: "APPROVED" }] }),
+        issueRow({ workOrders: [{ id: workOrderRow("APPROVED").id, number: WORK_ORDER_NUMBER, status: "APPROVED", sentBack: false }] }),
         issueRow({ id: "00000000-0000-4000-8000-00000000c009", description: "Rear mudguard cracked", safetyCritical: false, category: "BODYWORK" }),
       ],
     });

@@ -16,8 +16,11 @@ import { Chronologie, CostSoFar, WorkOrderCosts } from "@/maintenance/WorkOrderS
 import { isActiveWorkOrder } from "@/maintenance/status.js";
 import { useWorkOrder } from "@/maintenance/useMaintenance.js";
 import { useRepairStepText } from "@/next-step/useRepairStep.js";
-import { WorkOrderStatusBadge } from "@/maintenance/WorkOrderStatusBadge.js";
 import { WorkOrderRefusal } from "@/maintenance/WorkOrderRefusal.js";
+import { NotRepairedForm } from "@/maintenance/NotRepairedForm.js";
+import { workOrderFacts } from "@/maintenance/repair-progress.js";
+import { RepairSteps } from "@/maintenance/RepairSteps.js";
+import { SentBackNote } from "@/maintenance/SentBackNote.js";
 import { useVehicle, type PanelForm } from "../context.js";
 import { groundingFacts, situationOf, workOrderSteps, workOrderWaiting } from "../flow.js";
 import { recordNumberText } from "@/lib/record-number.js";
@@ -81,15 +84,12 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
       <DetailHeader
         eyebrow={t("vehicle.panel.workOrderEyebrow", { ref: recordNumberText(t, "work_order", wo.number) })}
         title={wo.description}
-        meta={
-          <>
-            <WorkOrderStatusBadge status={wo.status} />
-            {wo.issue?.safetyCritical === true && isActiveWorkOrder(wo.status) && <SafetyMark />}
-          </>
-        }
+        meta={wo.issue?.safetyCritical === true && isActiveWorkOrder(wo.status) ? <SafetyMark /> : undefined}
       />
       <div className="space-y-6 p-4">
+        {wo.status !== "REJECTED" && <RepairSteps facts={workOrderFacts(wo)} />}
         <WorkOrderRefusal workOrder={wo} />
+        {wo.sentBack !== null && wo.issue !== null && <SentBackNote sentBack={wo.sentBack} issueId={wo.issue.id} />}
         {wo.issue !== null && (
           <button
             type="button"
@@ -117,9 +117,6 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
                 ? t("vehicle.panel.keepsGroundedUntilRelease")
                 : t("vehicle.panel.keepsGroundedOtherIssueOpen", otherIssueParams)}
           </Note>
-        )}
-        {wo.status === "APPROVED" && wo.completionRejectReason !== null && (
-          <Note>{t("vehicle.panel.completionSentBack", { reason: wo.completionRejectReason })}</Note>
         )}
         {wo.costToCome !== null && (
           <Note tone="warning">
@@ -267,6 +264,8 @@ function WorkOrderForm({
       return <WorkOrderDecisionForm {...common} workOrder={ref} decision="approve-completion" />;
     case "reject-completion":
       return <WorkOrderDecisionForm {...common} workOrder={ref} decision="reject-completion" />;
+    case "report-not-repaired":
+      return <NotRepairedForm {...common} workOrder={ref} refusal={false} />;
     case "complete-work-order":
       return <CompleteWorkOrderForm {...common} workOrder={ref} />;
     case "cancel-work-order":

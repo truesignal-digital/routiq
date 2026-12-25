@@ -86,6 +86,7 @@ export function groundingWorkOrder(
     createdBy: actor(OTHER_ID, "Boris"),
     completedBy:
       status === "COMPLETION_SUBMITTED" || status === "COMPLETED" ? actor(OTHER_ID, "Hervé") : null,
+    sentBack: false,
     ...overrides,
   };
 }
@@ -238,6 +239,7 @@ export function workOrderRow(status: WorkOrderStatus, overrides: Partial<WorkOrd
       number: ISSUE_NUMBER,
       safetyCritical: true,
       offRoad: { since: "2026-09-22T08:00:00.000Z", until: null },
+      taken: true,
     },
     createdAt: "2026-09-22T18:05:00.000Z",
     completedAt: null,
@@ -246,8 +248,7 @@ export function workOrderRow(status: WorkOrderStatus, overrides: Partial<WorkOrd
     rejectReason: null,
     rejectedBy: null,
     completionRejectReason: null,
-    completionRejectedBy: null,
-    completionRejectedAt: null,
+    sentBack: null,
     takenBy: actor(OTHER_ID, "Hervé"),
     rowVersion: 3,
     createdBy: actor(OTHER_ID, "Boris"),
@@ -295,6 +296,7 @@ export function issueRow(overrides: Partial<IssueListItem> = {}): IssueListItem 
     takenBy: null,
     takenAt: null,
     offRoad: { since: "2026-09-22T08:00:00.000Z", until: null },
+    sentBack: null,
     closedBy: null,
     status: "OPEN",
     resolvedAt: null,

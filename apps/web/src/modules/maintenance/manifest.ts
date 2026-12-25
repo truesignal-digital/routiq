@@ -61,6 +61,7 @@ export const maintenanceManifest: WebModuleManifest = {
       needs: ["ASSETS"],
     },
   },
+  vehicleStatus: lazy(() => import("../../maintenance/VehicleRepairSteps.js")),
   vehicleForms: {
     "report-issue": lazy(() => import("../../maintenance/VehicleReportProblem.js").then((module) => ({ default: module.VehicleReportProblem }))),
   },

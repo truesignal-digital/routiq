@@ -21,6 +21,7 @@ export const COMMAND_INTENTS = {
   "link-person-login": ["relink"],
   "create-work-order": ["plan"],
   "add-member": ["person"],
+  "take-issue": ["over", "letGo"],
 } as const satisfies Partial<Record<CommandName, readonly string[]>>;
 
 type Intents = typeof COMMAND_INTENTS;

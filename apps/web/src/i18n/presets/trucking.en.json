@@ -70,8 +70,8 @@
       },
       "board": {
         "basis": {
-          "all": "Status from trips, work orders and problems.",
-          "noMaintenance": "Status from trips. Work orders and days off the road are not counted: Maintenance is off."
+          "all": "Status from trips, repairs and problems.",
+          "noMaintenance": "Status from trips only: Maintenance is off."
         },
         "empty": "No truck to show."
       },
@@ -243,10 +243,9 @@
       "asset": "Truck"
     },
     "actions": {
-      "releaseHint": "The truck becomes available again. Whoever did the repair or closed the problem cannot put it back on the road.",
-      "resolveIssueHint": "The problem has been dealt with, for example fixed on the spot. If the truck is off the road, a manager still has to put it back on the road.",
-      "raiseSeverityHint": "The truck is off the road as soon as you save, until a manager puts it back on the road.",
-      "lowerSeverityHint": "The truck stays off the road: a manager still has to put it back on the road. The reason stays in the history.",
+      "releaseHint": "The truck becomes available again.",
+      "raiseSeverityHint": "The truck goes off the road at once.",
+      "lowerSeverityHint": "The truck stays off the road until a manager puts it back.",
       "releaseExpired": "{document} expired on {date}. Renew it before the truck leaves."
     },
     "detail": {
@@ -266,11 +265,10 @@
       }
     },
     "report": {
-      "canDrive": "Can the truck drive safely?",
-      "canDriveHint": "If you answer No, the truck goes off the road at once, until the Director or an Administrator puts it back."
+      "canDrive": "Can the truck be driven?"
     },
     "create": {
-      "alreadyOpen": "Already open on this truck: {orders}. Create another only for different work."
+      "alreadyOpen": "Already under way on this truck: {orders}."
     },
     "close": {
       "stillOpen": "Still open on this truck: {orders}."
@@ -358,16 +356,13 @@
       "backTo": "{kind, select, work_order {Back to work order {ref}} issue {Back to problem {ref}} entry {Back to the entry} trip {Back to the trip} document {Back to the document} note {Back to the note} other {Back to the readings}}",
       "tripTitle": "Trip",
       "tripEyebrow": "Trip {number} · {type}",
-      "keepsGrounded": "This work order keeps the truck off the road. Once it is completed, a manager puts it back on the road.",
-      "keepsGroundedUntilRelease": "The work is done, but the truck stays off the road until a manager puts it back.",
-      "keepsGroundedOtherIssueOpen": "The work is done, but the truck stays off the road: {count, plural, one {another problem still makes it not safe to drive: “{description}”.} other {# other problems still make it not safe to drive, including “{description}”.}}",
-      "safetyCriticalNote": "A problem that makes it not safe to drive takes the truck off the road as soon as it is recorded. Only a manager can put it back.",
+      "keepsGrounded": "Truck off the road until the repair is finished.",
+      "safetyCriticalNote": "The truck cannot be driven. A manager puts it back on the road.",
       "thisVehicle": "This truck",
       "sharedWith": "{amount}, shared with other trucks",
       "waitingOn": {
         "release": "Waiting on a manager to put the truck back on the road."
-      },
-      "notSeenYet": "Nobody has marked it as seen yet. It stays in the truck's To do list until someone does."
+      }
     },
     "actions": {
       "change-custodian": {
@@ -380,7 +375,6 @@
       "record-expense": {
         "description": "Any cost for this truck."
       },
-      "add-note": {},
       "report-issue": {
         "description": "Something is wrong with the truck."
       },

@@ -1,11 +1,12 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { DataTableColumn } from "@/components/data-table.js";
-import type { IssueListItem, WorkOrderListItem } from "@routiq/contracts";
+import type { HistoryActor, IssueListItem, WorkOrderListItem } from "@routiq/contracts";
 import { ShieldAlert, TriangleAlert } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge.js";
-import { IssueStatusBadge } from "./IssueStatusBadge.js";
-import { WorkOrderStatusBadge } from "./WorkOrderStatusBadge.js";
+import { exportDay } from "@/components/table-export.js";
+import { problemFacts, workOrderFacts } from "./repair-progress.js";
+import { PersonMark, RepairStepBadge, useRepairStepText } from "./RepairStatusBadge.js";
 import { RefusalReasonLine } from "./WorkOrderRefusal.js";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
@@ -29,6 +30,22 @@ function AssetCell({
   );
 }
 
+function PersonCell({ person }: { person: HistoryActor | null }) {
+  const { t } = useTranslation();
+  if (person === null) return <span className="text-muted-foreground">{t("maintenance.issues.filters.nobody")}</span>;
+  return (
+    <span className="flex items-center gap-1.5 whitespace-nowrap">
+      <PersonMark name={person.displayName} className="size-5 text-[0.6rem]" />
+      {person.displayName ?? t("history.actor.unknown")}
+    </span>
+  );
+}
+
+function DayCell({ day, locale }: { day: string | null; locale: string }) {
+  if (day === null) return <NotRecorded />;
+  return <span className="tabular-nums whitespace-nowrap">{formatDate(day, locale, "short")}</span>;
+}
+
 /**
  * The queue's columns. A cost column the reader may not see is left out rather
  * than filled with "Not recorded" (#640): the estimate for every role that
@@ -38,45 +55,18 @@ export function useWorkOrderColumns(money: WorkOrderMoneyShown): DataTableColumn
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const { estimate, actual } = money;
+  const stepText = useRepairStepText();
 
   return useMemo(
     () => {
       const columns: DataTableColumn<WorkOrderListItem>[] = [
-      {
-        id: "reference",
-        header: t("maintenance.workOrders.columns.reference"),
-        meta: {
-          phone: "meta",
-          label: t("maintenance.workOrders.columns.reference"),
-        },
-        cell: ({ row }) => (
-          <span className="tabular-nums whitespace-nowrap">
-            {recordNumberText(t, "work_order", row.original.number)}
-          </span>
-        ),
-      },
-      {
-        id: "asset",
-        header: t("maintenance.workOrders.columns.asset"),
-        meta: {
-          phone: "meta",
-          label: t("maintenance.workOrders.columns.asset"),
-          phoneText: (workOrder) => workOrder.asset.assetCode,
-        },
-        cell: ({ row }) => <AssetCell asset={row.original.asset} />,
-      },
-      {
-        id: "branch",
-        header: t("maintenance.workOrders.columns.branch"),
-        meta: { phone: "hidden", label: t("maintenance.workOrders.columns.branch") },
-        cell: ({ row }) => row.original.branch.name,
-      },
       {
         id: "description",
         header: t("maintenance.workOrders.columns.description"),
         meta: {
           phone: "title",
           label: t("maintenance.workOrders.columns.description"),
+          exportValue: (workOrder) => workOrder.description,
         },
         cell: ({ row }) => (
           <span className="flex items-center gap-1.5 whitespace-normal">
@@ -91,11 +81,93 @@ export function useWorkOrderColumns(money: WorkOrderMoneyShown): DataTableColumn
         ),
       },
       {
+        id: "reference",
+        header: t("maintenance.workOrders.columns.reference"),
+        meta: {
+          phone: "meta",
+          label: t("maintenance.workOrders.columns.reference"),
+          exportValue: (workOrder) => recordNumberText(t, "work_order", workOrder.number),
+        },
+        cell: ({ row }) => (
+          <span className="tabular-nums whitespace-nowrap">
+            {recordNumberText(t, "work_order", row.original.number)}
+          </span>
+        ),
+      },
+      {
+        id: "asset",
+        header: t("maintenance.workOrders.columns.asset"),
+        meta: {
+          phone: "meta",
+          label: t("maintenance.workOrders.columns.asset"),
+          phoneText: (workOrder) => workOrder.asset.assetCode,
+          phoneOrder: 0,
+          exportValue: (workOrder) => workOrder.asset.assetCode,
+        },
+        cell: ({ row }) => <AssetCell asset={row.original.asset} />,
+      },
+      {
+        id: "branch",
+        header: t("maintenance.workOrders.columns.branch"),
+        meta: {
+          phone: "hidden",
+          label: t("maintenance.workOrders.columns.branch"),
+          exportValue: (workOrder) => workOrder.branch.name,
+        },
+        cell: ({ row }) => row.original.branch.name,
+      },
+      {
+        id: "status",
+        header: t("maintenance.workOrders.columns.status"),
+        meta: {
+          phone: "status",
+          label: t("maintenance.workOrders.columns.status"),
+          exportValue: (workOrder) => stepText(workOrderFacts(workOrder)),
+        },
+        cell: ({ row }) => (
+          <span className="flex flex-col items-start gap-1">
+            <RepairStepBadge facts={workOrderFacts(row.original)} />
+            <RefusalReasonLine workOrder={row.original} />
+          </span>
+        ),
+      },
+      {
+        id: "takenBy",
+        header: t("maintenance.workOrders.columns.takenBy"),
+        meta: {
+          phone: "hidden",
+          label: t("maintenance.workOrders.columns.takenBy"),
+          exportValue: (workOrder) => workOrder.takenBy.displayName,
+        },
+        cell: ({ row }) => <PersonCell person={row.original.takenBy} />,
+      },
+      {
+        id: "openedAt",
+        header: t("maintenance.workOrders.columns.openedAt"),
+        meta: {
+          phone: "hidden",
+          label: t("maintenance.workOrders.columns.openedAt"),
+          exportValue: (workOrder) => exportDay(workOrder.createdAt),
+        },
+        cell: ({ row }) => <DayCell day={row.original.createdAt} locale={locale} />,
+      },
+      {
+        id: "completedAt",
+        header: t("maintenance.workOrders.columns.completedAt"),
+        meta: {
+          phone: "hidden",
+          label: t("maintenance.workOrders.columns.completedAt"),
+          exportValue: (workOrder) => exportDay(workOrder.completedAt),
+        },
+        cell: ({ row }) => <DayCell day={row.original.completedAt} locale={locale} />,
+      },
+      {
         id: "expectedCost",
         header: t("maintenance.workOrders.columns.expectedCost"),
         meta: {
           phone: "value",
           label: t("maintenance.workOrders.columns.expectedCost"),
+          exportValue: (workOrder) => workOrder.expectedCostMinor,
           phoneText: (workOrder) =>
             workOrder.expectedCostMinor === null
               ? null
@@ -119,7 +191,11 @@ export function useWorkOrderColumns(money: WorkOrderMoneyShown): DataTableColumn
       {
         id: "actualCost",
         header: t("maintenance.workOrders.columns.actualCost"),
-        meta: { phone: "hidden", label: t("maintenance.workOrders.columns.actualCost") },
+        meta: {
+          phone: "hidden",
+          label: t("maintenance.workOrders.columns.actualCost"),
+          exportValue: (workOrder) => workOrder.actualCostMinor,
+        },
         cell: ({ row }) =>
           row.original.actualCostMinor === null ? (
             <NotRecorded />
@@ -132,23 +208,12 @@ export function useWorkOrderColumns(money: WorkOrderMoneyShown): DataTableColumn
             </span>
           ),
       },
-      {
-        id: "status",
-        header: t("maintenance.workOrders.columns.status"),
-        meta: { phone: "status", label: t("maintenance.workOrders.columns.status") },
-        cell: ({ row }) => (
-          <span className="flex flex-col items-start gap-1">
-            <WorkOrderStatusBadge status={row.original.status} />
-            <RefusalReasonLine workOrder={row.original} />
-          </span>
-        ),
-      },
     ];
       return columns.filter(
         (column) => (column.id !== "expectedCost" || estimate) && (column.id !== "actualCost" || actual),
       );
     },
-    [locale, t, estimate, actual],
+    [locale, t, stepText, estimate, actual],
   );
 }
 
@@ -176,13 +241,32 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const categoryLabel = useIssueCategoryLabel();
+  const stepText = useRepairStepText();
 
   return useMemo(
-    () => [
+    () => {
+      const orderNumbers = (issue: IssueListItem) =>
+        issue.workOrders.map((workOrder) => recordNumberText(t, "work_order", workOrder.number)).join(", ");
+      return [
+      {
+        id: "description",
+        header: t("maintenance.issues.columns.description"),
+        meta: {
+          phone: "title",
+          label: t("maintenance.issues.columns.description"),
+          phoneText: (issue) => issue.description,
+          exportValue: (issue) => issue.description,
+        },
+        cell: ({ row }) => <span className="line-clamp-2 whitespace-normal">{row.original.description}</span>,
+      },
       {
         id: "reference",
         header: t("maintenance.issues.columns.reference"),
-        meta: { phone: "hidden", label: t("maintenance.issues.columns.reference") },
+        meta: {
+          phone: "hidden",
+          label: t("maintenance.issues.columns.reference"),
+          exportValue: (issue) => recordNumberText(t, "issue", issue.number),
+        },
         cell: ({ row }) => (
           <span className="tabular-nums whitespace-nowrap">
             {recordNumberText(t, "issue", row.original.number)}
@@ -196,28 +280,43 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
           phone: "meta",
           label: t("maintenance.issues.columns.asset"),
           phoneText: (issue) => issue.asset.assetCode,
+          exportValue: (issue) => issue.asset.assetCode,
         },
         cell: ({ row }) => <AssetCell asset={row.original.asset} />,
       },
       {
-        id: "description",
-        header: t("maintenance.issues.columns.description"),
+        id: "safety",
+        header: t("maintenance.issues.columns.safety"),
         meta: {
-          phone: "title",
-          label: t("maintenance.issues.columns.description"),
-          phoneText: (issue) => issue.description,
+          phone: "hidden",
+          label: t("maintenance.issues.columns.safety"),
+          exportValue: (issue) =>
+            issue.status !== "OPEN"
+              ? null
+              : t(issue.safetyCritical ? "maintenance.issues.safetyCritical" : "maintenance.issues.canDrive"),
         },
-        cell: ({ row }) => (
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-normal">
-            <span className="line-clamp-2">{row.original.description}</span>
-            <IssueMarks issue={row.original} />
-          </span>
-        ),
+        cell: ({ row }) => {
+          const { status, safetyCritical, assetUnavailable } = row.original;
+          if (status !== "OPEN") return null;
+          return safetyCritical || assetUnavailable ? (
+            <span className="flex flex-col items-start gap-1">
+              <IssueMarks issue={row.original} />
+            </span>
+          ) : (
+            <span className="text-muted-foreground">
+              {t("maintenance.issues.canDrive")}
+            </span>
+          );
+        },
       },
       {
         id: "status",
         header: t("maintenance.issues.columns.status"),
-        meta: { phone: "status", label: t("maintenance.issues.columns.status") },
+        meta: {
+          phone: "status",
+          label: t("maintenance.issues.columns.status"),
+          exportValue: (issue) => stepText(problemFacts(issue)),
+        },
         cell: ({ row }) => {
           const closingWords =
             row.original.status === "DISMISSED"
@@ -225,17 +324,27 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
               : row.original.resolutionNote;
           return (
             <span className="flex flex-col items-start gap-1">
-              <IssueStatusBadge issue={row.original} />
+              <RepairStepBadge facts={problemFacts(row.original)} />
               {/* A phone row's title is one cut line, so the marks go here. */}
               <span className="flex flex-col items-start gap-1 empty:hidden sm:hidden">
                 <IssueMarks issue={row.original} />
               </span>
               {row.original.status !== "OPEN" && closingWords !== null && (
-                <span className="text-xs text-muted-foreground">{closingWords}</span>
+                <span className="line-clamp-2 max-w-64 text-xs whitespace-normal text-muted-foreground">{closingWords}</span>
               )}
             </span>
           );
         },
+      },
+      {
+        id: "takenBy",
+        header: t("maintenance.issues.columns.takenBy"),
+        meta: {
+          phone: "hidden",
+          label: t("maintenance.issues.columns.takenBy"),
+          exportValue: (issue) => issue.takenBy?.displayName ?? null,
+        },
+        cell: ({ row }) => <PersonCell person={row.original.takenBy} />,
       },
       {
         id: "category",
@@ -243,23 +352,48 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
         meta: {
           phone: "hidden",
           label: t("maintenance.issues.columns.category"),
+          exportValue: (issue) => categoryLabel(issue.category) ?? null,
         },
         cell: ({ row }) => categoryLabel(row.original.category) ?? <NotRecorded />,
       },
       {
         id: "reportedAt",
         header: t("maintenance.issues.columns.reportedAt"),
-        meta: { phone: "meta", label: t("maintenance.issues.columns.reportedAt") },
-        cell: ({ row }) => (
-          <span className="tabular-nums whitespace-nowrap">
-            {formatDate(row.original.reportedAt, locale, "short")}
-          </span>
-        ),
+        meta: {
+          phone: "meta",
+          label: t("maintenance.issues.columns.reportedAt"),
+          exportValue: (issue) => exportDay(issue.reportedAt),
+        },
+        cell: ({ row }) => <DayCell day={row.original.reportedAt} locale={locale} />,
+      },
+      {
+        id: "reportedBy",
+        header: t("maintenance.issues.columns.reportedBy"),
+        meta: {
+          phone: "hidden",
+          label: t("maintenance.issues.columns.reportedBy"),
+          exportValue: (issue) => issue.reportedBy.displayName,
+        },
+        cell: ({ row }) => row.original.reportedBy.displayName ?? t("history.actor.unknown"),
+      },
+      {
+        id: "branch",
+        header: t("maintenance.issues.columns.branch"),
+        meta: {
+          phone: "hidden",
+          label: t("maintenance.issues.columns.branch"),
+          exportValue: (issue) => issue.branch.name,
+        },
+        cell: ({ row }) => row.original.branch.name,
       },
       {
         id: "workOrders",
         header: t("maintenance.issues.columns.workOrders"),
-        meta: { phone: "hidden", label: t("maintenance.issues.columns.workOrders") },
+        meta: {
+          phone: "hidden",
+          label: t("maintenance.issues.columns.workOrders"),
+          exportValue: (issue) => orderNumbers(issue) || null,
+        },
         cell: ({ row }) =>
           row.original.workOrders.length === 0 ? (
             <span className="text-muted-foreground">
@@ -267,11 +401,12 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
             </span>
           ) : (
             <span className="tabular-nums">
-              {row.original.workOrders.map((workOrder) => recordNumberText(t, "work_order", workOrder.number)).join(", ")}
+              {orderNumbers(row.original)}
             </span>
           ),
       },
-    ],
-    [categoryLabel, locale, t],
+    ];
+    },
+    [categoryLabel, locale, stepText, t],
   );
 }

@@ -5,6 +5,8 @@ import {
   FileText,
   Flag,
   Gauge,
+  Hand,
+  HandHelping,
   Paperclip,
   Pencil,
   Receipt,
@@ -25,6 +27,15 @@ import { formatDate, formatMoney, localizedLabel, notRecorded } from "@/lib/form
 import { recordNumberText } from "@/lib/record-number.js";
 import type { VehicleGates } from "./context.js";
 import type { PanelRef } from "./model.js";
+
+const ISSUE_EVENT_ICONS: Partial<Record<string, LucideIcon>> = {
+  "operational_issue.severity_raised": ShieldAlert,
+  "operational_issue.severity_lowered": ShieldOff,
+  "operational_issue.taken": Hand,
+  "operational_issue.taken_over": Hand,
+  "operational_issue.let_go": HandHelping,
+  "operational_issue.sent_back": Undo2,
+};
 
 export type EventTone = "neutral" | "critical" | "warning" | "success";
 
@@ -159,13 +170,14 @@ export function describeEvent(
     case "operational_issue": {
       // `safetyCritical` is the mark as this event left it (#96).
       const raised = item.eventType === "operational_issue.severity_raised";
-      const lowered = item.eventType === "operational_issue.severity_lowered";
       return {
-        icon: raised ? ShieldAlert : lowered ? ShieldOff : TriangleAlert,
+        icon: ISSUE_EVENT_ICONS[item.eventType] ?? TriangleAlert,
         tone:
           raised || (item.eventType === "operational_issue.reported" && p["safetyCritical"] === true)
             ? "critical"
-            : "neutral",
+            : item.eventType === "operational_issue.sent_back"
+              ? "warning"
+              : "neutral",
         title: title(),
         titleNumber: null,
         detail: numbered("issue", p["description"]),

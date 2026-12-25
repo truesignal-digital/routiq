@@ -164,12 +164,12 @@
     "ISSUE_ASSET_MISMATCH": "Ce problème concerne un autre véhicule. Choisissez un problème du même véhicule.",
     "WORK_ORDER_ASSET_MISMATCH": "Cet ordre de travail concerne un autre véhicule.",
     "WORK_ORDER_NOT_COMPLETED": "Aucune réparation terminée ne répond au problème qui a mis ce véhicule à l'arrêt. Terminez la réparation avant de le remettre en route.",
-    "WORK_ORDER_ISSUE_MISMATCH": "Cet ordre de travail ne répond pas au problème qui a mis le véhicule à l'arrêt.",
-    "WORK_ORDER_NOT_OPEN": "Cet ordre de travail ne prend pas de coût pour l'instant : un coût s'y ajoute une fois l'ordre approuvé, mais pas pendant que la réparation terminée attend l'approbation, ni s'il a été rejeté ou annulé.",
-    "LATE_COST_REASON_REQUIRED": "Cet ordre de travail est déjà terminé. Indiquez pourquoi le coût arrive après la clôture.",
+    "WORK_ORDER_ISSUE_MISMATCH": "Cette réparation ne concerne pas le problème qui arrête le véhicule.",
+    "WORK_ORDER_NOT_OPEN": "Cette réparation ne prend pas de coût pour l'instant : elle doit être approuvée.",
+    "LATE_COST_REASON_REQUIRED": "Cette réparation est déjà terminée. Dites pourquoi le coût arrive après.",
     "WORK_ORDER_COST_ONLY": "Un ordre de travail ne reçoit que des coûts. Enregistrez cette recette sur le véhicule, sans ordre de travail.",
     "WORK_ORDER_COST_MISSING": "Indiquez le coût de la réparation, ou choisissez « Aucun coût » ou « Facture pas encore reçue ».",
-    "WORK_ORDER_HAS_COSTS": "Des coûts ont déjà été enregistrés sur cet ordre de travail. Rouvrez le formulaire pour les voir.",
+    "WORK_ORDER_HAS_COSTS": "Cette réparation a déjà des coûts. Rouvrez le formulaire pour les voir.",
     "HUMAN_PRINCIPAL_REQUIRED": "Cette action doit être faite par une personne, pas par une intégration ni un agent automatique.",
     "ASSET_NOT_UNAVAILABLE": "Ce véhicule n'est pas à l'arrêt : il n'y a rien à remettre en route.",
     "SELF_RELEASE_FORBIDDEN": "Une autre personne doit le remettre en route, pas celle qui a déclaré les travaux terminés ou clos le problème.",
@@ -207,7 +207,8 @@
     "TRANSFER_SETTLER_TOOK_PART": "Vous avez expédié ce transfert ou confirmé son arrivée. Une autre personne de l'agence d'origine doit régler ce qui manque.",
     "TRANSFER_SETTLEMENT_OVER_TRANSIT": "Il reste moins d'unités en route que cela. Actualisez la page et vérifiez la quantité.",
     "TRANSFER_OVER_AVAILABLE": "Le magasin d'origine n'a pas assez de l'un de ces articles, une fois les autres transferts comptés. Vérifiez les quantités et réessayez.",
-    "TRANSFER_DISPATCH_OVER_LIMIT": "Une ligne dépasse la quantité approuvée ou le stock du magasin. Rien n'a été expédié : vérifiez les quantités."
+    "TRANSFER_DISPATCH_OVER_LIMIT": "Une ligne dépasse la quantité approuvée ou le stock du magasin. Rien n'a été expédié : vérifiez les quantités.",
+    "REPAIR_ALREADY_SENT_BACK": "Cette réparation est déjà renvoyée à l'atelier."
   },
   "assets": {
     "notify": {
@@ -401,9 +402,9 @@
       "board": {
         "title": "Tableau de la flotte",
         "basis": {
-          "all": "Statut tiré des activités, des ordres de travail et des problèmes.",
-          "noMaintenance": "Statut tiré des activités. Les ordres de travail et les jours à l'arrêt ne sont pas comptés : la Maintenance est désactivée.",
-          "noTrips": "Statut tiré des ordres de travail et des problèmes seulement ; les autres jours ne sont pas renseignés.",
+          "all": "Statut tiré des activités, des réparations et des problèmes.",
+          "noMaintenance": "Statut tiré des activités seulement : la Maintenance est désactivée.",
+          "noTrips": "Statut tiré des réparations et des problèmes seulement.",
           "none": "Aucun jour ne peut être renseigné tant que ces modules sont désactivés."
         },
         "loadFailed": "Impossible de charger le tableau de la flotte.",
@@ -1134,7 +1135,7 @@
           "ACTIVITY_END": "À l'arrivée",
           "SUBSTITUTION": "Au relais",
           "MANUAL": "Saisi à la main",
-          "WORK_ORDER": "Depuis un ordre de travail"
+          "WORK_ORDER": "Lors d'une réparation"
         }
       },
       "legsTable": {
@@ -1527,52 +1528,105 @@
   "maintenance": {
     "title": "Maintenance",
     "retry": "Réessayer",
-    "filters": {
-      "all": "Tous"
+    "searchPlaceholder": "Véhicule, mots ou numéro",
+    "steps": {
+      "label": "Où en est la réparation",
+      "reported": "Signalé",
+      "sentBack": "À reprendre",
+      "taken": "{name} s'en occupe",
+      "takenByYou": "Vous y travaillez",
+      "takenByNobody": "Quelqu'un s'en occupe",
+      "authorization": "Attend un accord",
+      "repairing": "En réparation",
+      "signOff": "Attend un accord",
+      "repaired": "Réparé",
+      "onTheRoad": "Remis en route",
+      "dismissed": "Classé sans suite",
+      "refused": "Rejeté",
+      "cancelled": "Annulé"
+    },
+    "inbox": {
+      "loading": "Chargement…",
+      "loadFailed": "Impossible de charger les problèmes et les réparations.",
+      "empty": "Rien à traiter",
+      "emptyHint": "Aucun problème et aucune réparation en cours.",
+      "sections": {
+        "SENT_BACK": "À reprendre",
+        "NEW": "Nouveaux problèmes",
+        "TAKEN": "Quelqu'un s'en occupe",
+        "UNDER_WAY": "En réparation",
+        "WAITING": "Attend un accord",
+        "TO_RELEASE": "Réparé, à remettre en route",
+        "DONE": "Fini ces {days} derniers jours"
+      },
+      "fresh": "Nouveau",
+      "freshCount": "{count, plural, one {# nouveau} other {# nouveaux}}",
+      "more": "Voir les {count} autres",
+      "all": "Voir tout",
+      "cannotDrive": "Empêche de rouler",
+      "sentBackBy": "{name} : « {reason} »",
+      "sentBackByName": "Renvoyé par {name}",
+      "rejectedBy": "Rejeté par {name} : « {reason} »",
+      "reportedBy": "Signalé par {name}",
+      "blocked": "Un autre problème l'empêche encore de rouler.",
+      "waitsFor": "Attend {who}",
+      "waitsForNobody": "Personne ne peut encore dire oui",
+      "releaseBy": "{who} le remet en route",
+      "releaseByNobody": "Personne ne peut encore le remettre en route"
     },
     "workOrders": {
-      "tab": "Ordres de travail",
-      "loading": "Chargement des ordres de travail…",
-      "loadFailed": "Impossible de charger les ordres de travail. Veuillez réessayer.",
-      "emptyHint": "Les réparations que vous lancez apparaîtront ici.",
-      "branchEmptyHint": "Aucun ordre de travail pour cette agence.",
-      "filteredEmpty": "Aucun ordre de travail dans cette liste.",
+      "tab": "Réparations",
+      "loading": "Chargement des réparations…",
+      "loadFailed": "Impossible de charger les réparations. Réessayez.",
+      "emptyHint": "Les réparations planifiées apparaîtront ici.",
+      "branchEmptyHint": "Aucune réparation pour cette agence.",
+      "filteredEmpty": "Aucune réparation ne correspond.",
       "filters": {
         "status": "Statut",
-        "open": "Ouverts",
-        "toApprove": "À approuver"
+        "open": "En cours",
+        "toApprove": "Attend un accord",
+        "search": "Réparation, véhicule, numéro…"
       },
       "columns": {
-        "reference": "N°",
+        "reference": "Ordre de travail",
         "asset": "Actif",
         "branch": "Agence",
-        "description": "Description",
+        "description": "Réparation",
+        "status": "Où on en est",
+        "takenBy": "Qui s'en occupe",
+        "openedAt": "Planifiée le",
+        "completedAt": "Terminée le",
         "expectedCost": "Coût prévu",
-        "actualCost": "Coût réel",
-        "status": "Statut"
+        "actualCost": "Coût réel"
       },
       "status": {
-        "SUBMITTED": "À approuver",
-        "APPROVED": "Peut commencer",
-        "COMPLETION_SUBMITTED": "À approuver",
-        "COMPLETED": "Terminé",
+        "SUBMITTED": "Attend un accord",
+        "APPROVED": "En réparation",
+        "COMPLETION_SUBMITTED": "Attend un accord",
+        "COMPLETED": "Réparé",
         "REJECTED": "Rejeté",
         "CANCELLED": "Annulé"
-      }
+      },
+      "exportFile": "reparations"
     },
     "issues": {
       "tab": "Problèmes",
       "loading": "Chargement des problèmes…",
-      "loadFailed": "Impossible de charger les problèmes. Veuillez réessayer.",
+      "loadFailed": "Impossible de charger les problèmes. Réessayez.",
       "emptyHint": "Les problèmes signalés apparaîtront ici.",
       "branchEmptyHint": "Aucun problème pour cette agence.",
-      "filteredEmpty": "Aucun problème avec ce statut.",
-      "safetyCritical": "Ne doit pas rouler",
+      "filteredEmpty": "Aucun problème ne correspond.",
+      "safetyCritical": "Empêche de rouler",
       "unavailable": "Véhicule à l'arrêt",
       "noWorkOrder": "Aucun",
       "filters": {
-        "status": "Statut",
-        "toPlan": "À planifier"
+        "status": "Où on en est",
+        "toPlan": "À planifier",
+        "taker": "Qui s'en occupe",
+        "mine": "Moi",
+        "nobody": "Personne",
+        "safety": "Empêche de rouler",
+        "search": "Problème, véhicule, numéro…"
       },
       "status": {
         "OPEN": "Ouvert",
@@ -1582,12 +1636,18 @@
       "columns": {
         "reference": "N°",
         "asset": "Actif",
-        "description": "Description",
-        "status": "Statut",
-        "category": "Catégorie",
+        "branch": "Agence",
+        "description": "Problème",
+        "status": "Où on en est",
+        "takenBy": "Qui s'en occupe",
+        "category": "Type",
         "reportedAt": "Signalé le",
+        "reportedBy": "Signalé par",
+        "safety": "Gravité",
         "workOrders": "Ordres de travail"
-      }
+      },
+      "canDrive": "Peut rouler",
+      "exportFile": "problemes"
     },
     "fields": {
       "asset": "Actif",
@@ -1599,25 +1659,24 @@
       "reason": "Motif",
       "cancelReason": "Motif d'annulation",
       "rejectReason": "Motif du rejet",
-      "completionRejectReason": "Pourquoi la réparation retourne à l'atelier",
       "note": "Note (facultatif)",
-      "overrideReason": "Pourquoi aucun ordre de travail n'a été nécessaire",
-      "overrideReasonHint": "Le problème a été clos sans ordre de travail terminé. Ce motif reste dans l'historique."
+      "overrideReason": "Pourquoi le véhicule repart sans réparation",
+      "overrideReasonHint": "Ce motif reste dans l'historique."
     },
     "actions": {
       "approveHint": "Vous acceptez le coût prévu. La réparation peut commencer.",
       "expectedCostOf": "{vehicle} · {repair} · coût prévu {cost}",
-      "rejectHint": "Une fois l'ordre rejeté, la réparation ne se fera pas. Le motif reste dans l'historique.",
-      "approveCompletionHint": "Vous acceptez le coût réel de la réparation. L'ordre de travail est terminé.",
+      "rejectHint": "Rejetée, la réparation ne se fera pas.",
+      "approveCompletionHint": "Vous acceptez la réparation et son coût réel.",
       "actualCostOf": "{vehicle} · {repair} · coût réel {cost}",
-      "rejectCompletionHint": "La réparation reste ouverte. L'atelier voit votre motif, corrige et renvoie.",
-      "cancelWorkOrderHint": "La réparation ne se fera pas. Le motif reste dans l'historique.",
-      "releaseHint": "L'actif redevient disponible. Celui qui a fait la réparation ou clos le problème ne peut pas le remettre en route.",
+      "rejectCompletionHint": "L'atelier voit votre motif et reprend la réparation.",
+      "cancelWorkOrderHint": "La réparation ne se fera pas.",
+      "releaseHint": "L'actif redevient disponible.",
       "releaseSubject": "Ordre de travail {reference}",
-      "resolveIssueHint": "Le problème a été traité, par exemple réparé sur place. Si le véhicule est à l'arrêt, un responsable doit encore le remettre en route.",
-      "dismissIssueHint": "Le problème n'aurait pas dû être signalé : erreur, doublon, rien constaté. Le motif reste dans l'historique.",
-      "raiseSeverityHint": "Le véhicule est à l'arrêt dès l'enregistrement, jusqu'à ce qu'un responsable le remette en route.",
-      "lowerSeverityHint": "Le véhicule reste à l'arrêt : un responsable doit encore le remettre en route. Le motif reste dans l'historique.",
+      "resolveIssueHint": "Réglé sans réparation planifiée, par exemple sur place.",
+      "dismissIssueHint": "Une erreur, un doublon ou rien de constaté.",
+      "raiseSeverityHint": "Le véhicule est mis à l'arrêt tout de suite.",
+      "lowerSeverityHint": "Le véhicule reste à l'arrêt : un responsable le remet en route.",
       "releaseExpired": "{document} : expiré depuis le {date}. À renouveler avant le départ du véhicule."
     },
     "close": {
@@ -1633,7 +1692,7 @@
       "alternatives": "Autres réponses",
       "costQuestion": "Combien a coûté la réparation ?",
       "noCostChosen": "Aucun coût : garantie ou travail fait en interne.",
-      "invoicePendingChosen": "Les travaux sont clos maintenant ; la facture sera ajoutée à sa réception.",
+      "invoicePendingChosen": "La facture sera ajoutée à sa réception.",
       "enterAmount": "Saisir un montant",
       "amountQuestion": "Combien a coûté la réparation ?",
       "amountToAdd": "Montant à ajouter",
@@ -1647,7 +1706,7 @@
       "removeLine": "Retirer la ligne",
       "addLine": "Ajouter un autre coût",
       "problemFixed": "Le problème est-il réglé ?",
-      "summaryHint": "Facultatif. En quelques mots, pour la personne qui vérifiera la réparation.",
+      "summaryHint": "Facultatif, pour la personne qui vérifiera.",
       "stillOpen": "Encore ouvert sur ce véhicule : {orders}."
     },
     "detail": {
@@ -1655,7 +1714,7 @@
       "chronologieEmpty": "Aucun évènement enregistré.",
       "recordedAt": "Enregistré le {date}",
       "costLines": "Coûts",
-      "costLinesEmpty": "Aucun coût sur cet ordre de travail.",
+      "costLinesEmpty": "Aucun coût sur cette réparation.",
       "costRejectedBy": "Rejeté par {who} : {reason}",
       "costRejected": "Rejeté par {who}",
       "otherBranchesCost": "Enregistré dans d'autres agences",
@@ -1671,18 +1730,22 @@
         "issueReported": "Problème signalé",
         "issueResolved": "Problème résolu",
         "issueDismissed": "Problème classé sans suite",
-        "workOrderCreated": "Ordre de travail ouvert",
-        "workOrderApproved": "Ordre de travail approuvé",
-        "workOrderRejected": "Ordre de travail rejeté",
-        "workOrderClosed": "Travaux terminés",
+        "workOrderCreated": "Réparation planifiée",
+        "workOrderApproved": "Réparation approuvée",
+        "workOrderRejected": "Réparation rejetée",
+        "workOrderClosed": "Réparation terminée",
         "completionApproved": "Réparation terminée approuvée",
         "completionRejected": "Réparation renvoyée à l'atelier",
-        "workOrderCancelled": "Ordre de travail annulé",
+        "workOrderCancelled": "Réparation annulée",
         "assetReleased": "Actif remis en route",
         "severityRaised": "Marqué « empêche de rouler ». Le véhicule est à l'arrêt.",
         "severityLowered": "Marque « empêche de rouler » retirée",
-        "workOrderClosedToApprove": "Travaux terminés. Il reste à les approuver.",
-        "workOrderClosedCostToApprove": "Travaux terminés. Il reste à approuver le coût."
+        "workOrderClosedToApprove": "Réparation terminée. Elle attend un accord.",
+        "workOrderClosedCostToApprove": "Réparation terminée. Son coût attend un accord.",
+        "issueTaken": "C'est noté : vous y travaillez",
+        "issueTakenOver": "Vous prenez le relais",
+        "issueLetGo": "Vous ne vous en occupez plus",
+        "repairNotFixed": "Renvoyé à l'atelier"
       }
     },
     "metrics": {
@@ -1690,7 +1753,7 @@
       "newProblemsHint": "{count, plural, =0 {Aucun n'empêche de rouler} one {# empêche de rouler} other {# empêchent de rouler}}",
       "grounded": "À l'arrêt",
       "groundedHint": "Ne doivent pas rouler",
-      "inProgress": "Ordres de travail en cours",
+      "inProgress": "Réparations en cours",
       "repairDays": "Durée moyenne de réparation",
       "repairDaysValue": "{days, number} j",
       "repairDaysShort": "Moins d'un jour",
@@ -1699,9 +1762,9 @@
     "page": {
       "tabs": {
         "label": "Sections de la page",
-        "overview": "Vue d'ensemble",
+        "overview": "À traiter",
         "problems": "Problèmes",
-        "work-orders": "Ordres de travail",
+        "work-orders": "Réparations",
         "waitingCount": "{count, plural, one {réparation à planifier} other {réparations à planifier}}"
       }
     },
@@ -1710,14 +1773,13 @@
       "tiles": {
         "offTheRoad": "À l'arrêt",
         "offTheRoadSince": "{code} · depuis le {date}",
-        "workOrdersOpen": "Ordres de travail ouverts",
-        "workOrdersOpenHint": "{count, plural, =0 {Aucun à approuver} other {# à approuver}}",
+        "workOrdersOpen": "Réparations en cours",
+        "workOrdersOpenHint": "{count, plural, =0 {Aucune n'attend un accord} one {# attend un accord} other {# attendent un accord}}",
         "repairCost": "Coût des réparations",
-        "repairCostHint": "{count, plural, =0 {Aucun ordre de travail terminé sur {window} jours} one {# ordre de travail terminé sur {window} jours, coût à approuver compris} other {# ordres de travail terminés sur {window} jours, coûts à approuver compris}}"
+        "repairCostHint": "{count, plural, =0 {Aucune réparation terminée} one {# réparation terminée} other {# réparations terminées}} sur {window} jours"
       },
       "todo": {
-        "title": "À faire",
-        "empty": "Rien n'attend à l'atelier."
+        "title": "À faire"
       },
       "offRoad": {
         "title": "Jours à l'arrêt par mois",
@@ -1725,7 +1787,7 @@
         "columnPartial": "{month} (en cours) : {days, plural, one {# jour-véhicule} other {# jours-véhicule}} à l'arrêt",
         "monthPartial": "{month} (en cours)",
         "partial": "Mois en cours partiel : {month}, {days, plural, one {# jour} other {# jours}}.",
-        "open": "Ouvrir les ordres de travail",
+        "open": "Ouvrir les réparations",
         "monthHeader": "Mois",
         "valueHeader": "Jours à l'arrêt",
         "loadFailed": "Impossible de charger les jours à l'arrêt.",
@@ -1737,10 +1799,17 @@
       "by": "Rejeté par",
       "at": "Rejeté le"
     },
+    "sentBack": {
+      "title": "À reprendre",
+      "by": "{name} · {when}",
+      "reason": "Qu'est-ce qui ne va pas ?",
+      "photo": "Photo du problème",
+      "photos": "Photos"
+    },
     "report": {
       "what": "Quel est le problème ?",
-      "canDrive": "L'actif peut-il être utilisé sans danger ?",
-      "canDriveHint": "Si vous répondez Non, l'actif est mis à l'arrêt tout de suite, jusqu'à ce que la Direction ou un administrateur le remette en route.",
+      "canDrive": "L'actif peut-il rouler ?",
+      "canDriveHint": "Si Non, il est mis à l'arrêt tout de suite.",
       "alreadyStopped": "Déjà à l'arrêt pour ce problème : {problem}",
       "yes": "Oui",
       "no": "Non",
@@ -1752,7 +1821,7 @@
       "costHelp": "Une estimation suffit. Mettez 0 s'il n'y a rien à payer.",
       "problem": "Quel problème signalé est concerné ?",
       "noProblem": "Aucun problème signalé",
-      "alreadyOpen": "Déjà ouvert sur ce véhicule : {orders}. N'en créez un autre que pour un autre travail."
+      "alreadyOpen": "Déjà en cours sur ce véhicule : {orders}."
     }
   },
   "stock": {
@@ -1954,7 +2023,7 @@
       "workOrderTitle": "Articles du magasin",
       "loading": "Chargement des articles sortis…",
       "loadFailed": "Impossible de charger les articles sortis.",
-      "noneOnWorkOrder": "Aucun article du magasin sur cet ordre de travail pour l'instant.",
+      "noneOnWorkOrder": "Aucun article du magasin sur cette réparation.",
       "lineSummary": "{quantity} {unit} · {date}",
       "lineSummaryReturned": "{quantity} {unit} · {date} · {returned, plural, one {# retourné} other {# retournés}}",
       "status": {
@@ -2716,15 +2785,15 @@
       "operational_issue-reported": "Problème signalé",
       "operational_issue-resolved": "Problème résolu",
       "operational_issue-dismissed": "Problème classé sans suite",
-      "work_order-created": "Ordre de travail créé",
-      "work_order-submitted": "Ordre de travail soumis",
-      "work_order-approved": "Ordre de travail approuvé",
-      "work_order-rejected": "Ordre de travail rejeté",
-      "work_order-completion_submitted": "Réparation terminée, envoyée pour approbation",
-      "work_order-completed": "Ordre de travail terminé",
+      "work_order-created": "Réparation planifiée",
+      "work_order-submitted": "Réparation envoyée pour accord",
+      "work_order-approved": "Réparation approuvée",
+      "work_order-rejected": "Réparation rejetée",
+      "work_order-completion_submitted": "Réparation terminée, attend un accord",
+      "work_order-completed": "Réparation terminée",
       "work_order-completion_approved": "Réparation terminée approuvée",
       "work_order-completion_rejected": "Réparation renvoyée à l'atelier",
-      "work_order-cancelled": "Ordre de travail annulé",
+      "work_order-cancelled": "Réparation annulée",
       "work_order-asset_released": "Actif remis en route",
       "work_order-opened": "Ordre de travail ouvert",
       "work_order-closure_submitted": "Clôture déclarée",
@@ -2738,7 +2807,8 @@
       "operational_issue-let_go": "Plus personne ne s'en occupe",
       "operational_issue-severity_raised": "Marqué « empêche de rouler »",
       "operational_issue-severity_lowered": "Marque « empêche de rouler » retirée",
-      "note-acknowledged": "Note marquée comme vue"
+      "note-acknowledged": "Note marquée comme vue",
+      "operational_issue-sent_back": "Pas réparé, renvoyé à l'atelier"
     },
     "field": {
       "status": "statut",
@@ -2892,7 +2962,10 @@
       "postings": "répartition",
       "reasonCode": "motif",
       "artifactIds": "fichiers",
-      "body": "note"
+      "body": "note",
+      "sentBackAt": "renvoyé le",
+      "sentBackReason": "pourquoi il est renvoyé",
+      "sentBackWorkOrderId": "réparation renvoyée"
     },
     "code": {
       "entryDirection": {
@@ -3022,7 +3095,7 @@
       "failed": "Les réparations n'ont pas pu être chargées.",
       "more": "Afficher plus de réparations",
       "notListed": "Elle n'est pas dans la liste",
-      "notListedHint": "Créez d'abord son ordre de travail, puis terminez-la ici"
+      "notListedHint": "Planifiez-la d'abord, puis terminez-la ici"
     },
     "trips": {
       "title": "Que s'est-il passé sur la route ?",
@@ -3173,17 +3246,17 @@
       "submitting": "Enregistrement…"
     },
     "create-work-order": {
-      "label": "Créer un ordre de travail",
-      "submit": "Créer l'ordre de travail",
-      "submitting": "Création…",
-      "short": "Ordre",
+      "label": "Planifier une réparation",
+      "submit": "Planifier la réparation",
+      "submitting": "Enregistrement…",
+      "short": "Réparation",
       "plan": {
         "label": "Planifier la réparation"
       }
     },
     "complete-work-order": {
-      "label": "Terminer les travaux",
-      "submit": "Terminer les travaux",
+      "label": "Terminer la réparation",
+      "submit": "Terminer la réparation",
       "submitting": "Envoi…",
       "short": "Terminer"
     },
@@ -3348,11 +3421,11 @@
       "submitting": "Déliaison…"
     },
     "cancel-work-order": {
-      "label": "Annuler l'ordre de travail",
-      "submit": "Annuler l'ordre de travail",
+      "label": "Annuler la réparation",
+      "submit": "Annuler la réparation",
       "submitting": "Annulation…",
-      "short": "Annuler l'ordre",
-      "dismiss": "Garder l'ordre de travail"
+      "short": "Annuler la réparation",
+      "dismiss": "Garder la réparation"
     },
     "release-asset-to-service": {
       "label": "Remettre en route",
@@ -3366,8 +3439,8 @@
       "submitting": "Enregistrement…"
     },
     "approve-work-order": {
-      "label": "Approuver l'ordre de travail",
-      "submit": "Approuver l'ordre de travail",
+      "label": "Approuver la réparation",
+      "submit": "Approuver la réparation",
       "submitting": "Approbation…",
       "short": "Approuver"
     },
@@ -3378,10 +3451,10 @@
       "short": "Approuver"
     },
     "reject-work-order": {
-      "label": "Rejeter l'ordre de travail",
-      "submit": "Rejeter l'ordre de travail",
+      "label": "Rejeter la réparation",
+      "submit": "Rejeter la réparation",
       "submitting": "Rejet…",
-      "dismiss": "Garder l'ordre de travail"
+      "dismiss": "Retour"
     },
     "reject-work-order-completion": {
       "label": "Renvoyer à l'atelier",
@@ -3602,6 +3675,11 @@
       "short": "Régler les manquants",
       "submit": "Régler les manquants",
       "submitting": "Enregistrement…"
+    },
+    "report-repair-not-fixed": {
+      "label": "Pas réparé",
+      "submit": "Renvoyer à l'atelier",
+      "submitting": "Envoi…"
     }
   },
   "vehicle": {
@@ -3722,7 +3800,7 @@
     "status": {
       "grounded": {
         "lead": "{days, plural, =0 {À l'arrêt depuis aujourd'hui} one {À l'arrêt depuis hier} other {À l'arrêt depuis # jours}} — problème signalé : « {report} ».",
-        "noWorkOrder": "Personne n'a encore planifié la réparation : le problème {issue} n'a pas d'ordre de travail.",
+        "noWorkOrder": "Personne n'a encore planifié la réparation ({issue}).",
         "repairRefused": "La réparation a été rejetée ({workOrder}) ; aucune autre n'est encore planifiée.",
         "awaitingAuthorization": "La réparation ({workOrder}) n'est pas encore approuvée : {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} l'approuver.",
         "inProgress": "Réparation en cours : {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} la terminer ({workOrder}).",
@@ -3731,10 +3809,11 @@
         "awaitingRelease": "La réparation ({workOrder}) est terminée ; {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} le remettre en route.",
         "awaitingReleaseSignedOff": "La réparation ({workOrder}) est approuvée ; {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} le remettre en route.",
         "issueClosedAwaitingRelease": "Le problème {issue} a été clos sans réparation ; {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} le remettre en route.",
-        "otherIssueOpen": "La réparation ({workOrder}) est terminée, mais {count, plural, one {un autre problème l'empêche encore de rouler : « {description} » ({otherIssue}). Il doit être clos avant de le remettre en route.} other {# autres problèmes l'empêchent encore de rouler, dont « {description} » ({otherIssue}). Ils doivent être clos avant de le remettre en route.}}",
-        "otherIssueOpenSignedOff": "La réparation ({workOrder}) est approuvée, mais {count, plural, one {un autre problème l'empêche encore de rouler : « {description} » ({otherIssue}). Il doit être clos avant de le remettre en route.} other {# autres problèmes l'empêchent encore de rouler, dont « {description} » ({otherIssue}). Ils doivent être clos avant de le remettre en route.}}",
-        "issueClosedOtherIssueOpen": "Le problème {issue} a été clos sans réparation, mais {count, plural, one {un autre problème l'empêche encore de rouler : « {description} » ({otherIssue}). Il doit être clos avant de le remettre en route.} other {# autres problèmes l'empêchent encore de rouler, dont « {description} » ({otherIssue}). Ils doivent être clos avant de le remettre en route.}}",
-        "doNotDrive": "Ne le conduisez pas avant qu'un responsable le remette en route."
+        "otherIssueOpen": "Réparation ({workOrder}) terminée, mais {count, plural, one {un autre problème l'arrête : « {description} » ({otherIssue}).} other {# autres problèmes l'arrêtent, dont « {description} » ({otherIssue}).}}",
+        "otherIssueOpenSignedOff": "Réparation ({workOrder}) approuvée, mais {count, plural, one {un autre problème l'arrête : « {description} » ({otherIssue}).} other {# autres problèmes l'arrêtent, dont « {description} » ({otherIssue}).}}",
+        "issueClosedOtherIssueOpen": "Problème {issue} clos sans réparation, mais {count, plural, one {un autre problème l'arrête : « {description} » ({otherIssue}).} other {# autres problèmes l'arrêtent, dont « {description} » ({otherIssue}).}}",
+        "doNotDrive": "Ne le conduisez pas avant qu'un responsable le remette en route.",
+        "repairDidNotHold": "La réparation ({workOrder}) n'a pas tenu : elle est à reprendre ({issue})."
       },
       "repairedLead": "Réparation terminée — {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} le remettre en route.",
       "repairedFollow": "{workOrder} est {signedOff, select, yes {approuvé} other {terminé}}.",
@@ -3777,9 +3856,9 @@
       "selfReleaseForbidden": "Vous avez déclaré cette réparation terminée : une autre personne remet le véhicule en route.",
       "humanOnly": "Seule une personne peut remettre un véhicule en route.",
       "notGrounded": "Le véhicule n'est pas à l'arrêt.",
-      "noWorkOrderInProgress": "Aucun ordre de travail en cours.",
-      "noOpenWorkOrder": "Aucun ordre de travail ouvert.",
-      "nothingAwaitingAuthorization": "Aucun ordre de travail à approuver.",
+      "noWorkOrderInProgress": "Aucune réparation en cours.",
+      "noOpenWorkOrder": "Aucune réparation en cours.",
+      "nothingAwaitingAuthorization": "Aucune réparation à approuver.",
       "nothingAwaitingSignOff": "Aucune réparation terminée à approuver.",
       "nothingAwaitingReview": "Rien à approuver.",
       "noEntryMissingReceipt": "Aucune écriture sans reçu.",
@@ -3827,25 +3906,29 @@
     },
     "attention": {
       "ISSUE_UNPLANNED": {
-        "title": "Le problème {ref} n'a pas d'ordre de travail",
-        "detail": "{description}"
+        "title": "Réparation à planifier : problème {ref}",
+        "detail": "{description}",
+        "titleSentBack": "Réparation à reprendre : problème {ref}",
+        "detailSentBack": "« {reason} »"
       },
       "ISSUE_OPEN_WHILE_AVAILABLE": {
         "title": "Le problème {ref} est toujours ouvert",
-        "detail": "{description}. Le véhicule est remis en route ; résolvez ou classez le problème."
+        "detail": "{description}. Le véhicule est remis en route ; résolvez ou classez le problème.",
+        "titleSentBack": "Réparation à reprendre : problème {ref}",
+        "detailSentBack": "« {reason} »"
       },
       "WORK_ORDER_AWAITING_AUTHORIZATION": {
-        "title": "{ref} : travaux à approuver",
+        "title": "Réparation à approuver · {ref}",
         "detail": "{description}",
         "detailWithCost": "{description} · {expected} prévus"
       },
       "WORK_ORDER_IN_PROGRESS": {
-        "title": "{ref} en cours",
+        "title": "Réparation en cours · {ref}",
         "detail": "{description}",
         "detailSentBack": "Renvoyé à l'atelier : {reason}"
       },
       "WORK_ORDER_AWAITING_SIGN_OFF": {
-        "title": "{ref} : travaux terminés à approuver",
+        "title": "Réparation terminée à approuver · {ref}",
         "detail": "{description}",
         "detailCosts": "{actual} réels contre {expected} prévus",
         "detailActual": "{actual} réels"
@@ -3890,13 +3973,11 @@
       "title": "Maintenance",
       "loading": "Chargement de la maintenance…",
       "loadFailed": "Impossible de charger la maintenance.",
-      "workOrders": "Ordres de travail",
+      "workOrders": "Réparations en cours",
       "newProblems": "Réparations à planifier",
       "done": "Terminé",
-      "doneSummary": "{workOrders, plural, one {# ordre de travail} other {# ordres de travail}}, {problems, plural, one {# problème clos} other {# problèmes clos}}",
+      "doneSummary": "{workOrders, plural, one {# réparation} other {# réparations}}, {problems, plural, one {# problème clos} other {# problèmes clos}}",
       "nextStepYours": "La suite vous revient",
-      "notPlanned": "Pas encore planifié",
-      "inWorkOrder": "Dans un ordre de travail",
       "fromProblem": "du problème {ref}",
       "planned": "{amount} prévus",
       "noEstimate": "Sans estimation",
@@ -3908,7 +3989,8 @@
       "openedOn": "Ouvert le {date}",
       "reported": "signalé",
       "safetyCritical": "Empêche de rouler",
-      "empty": "Aucun problème et aucun travail en cours. Signalez un problème dès que quelque chose ne va pas."
+      "empty": "Aucun problème et aucune réparation en cours.",
+      "lastRepair": "Dernière réparation"
     },
     "money": {
       "title": "Argent",
@@ -4076,15 +4158,15 @@
         "operational_issue-reported": "Problème signalé",
         "operational_issue-resolved": "Problème résolu",
         "operational_issue-dismissed": "Problème classé sans suite",
-        "work_order-created": "Ordre de travail ouvert",
-        "work_order-submitted": "Ordre de travail envoyé pour approbation",
-        "work_order-approved": "Ordre de travail approuvé",
-        "work_order-rejected": "Ordre de travail rejeté",
-        "work_order-completion_submitted": "Réparation terminée, envoyée pour approbation",
-        "work_order-completed": "Travaux terminés",
+        "work_order-created": "Réparation planifiée",
+        "work_order-submitted": "Réparation envoyée pour accord",
+        "work_order-approved": "Réparation approuvée",
+        "work_order-rejected": "Réparation rejetée",
+        "work_order-completion_submitted": "Réparation terminée, attend un accord",
+        "work_order-completed": "Réparation terminée",
         "work_order-completion_approved": "Réparation terminée approuvée",
         "work_order-completion_rejected": "Réparation renvoyée à l'atelier",
-        "work_order-cancelled": "Ordre de travail annulé",
+        "work_order-cancelled": "Réparation annulée",
         "work_order-asset_released": "Remis en route",
         "asset_availability-opened": "À l'arrêt",
         "asset_availability-closed": "Remis en route",
@@ -4096,7 +4178,8 @@
         "operational_issue-let_go": "Plus personne ne s'occupe du problème",
         "operational_issue-severity_raised": "Problème marqué « empêche de rouler »",
         "operational_issue-severity_lowered": "Marque « empêche de rouler » retirée d'un problème",
-        "note-acknowledged": "Note marquée comme vue"
+        "note-acknowledged": "Note marquée comme vue",
+        "operational_issue-sent_back": "Pas réparé, renvoyé à l'atelier"
       },
       "change": "{field} : {before} → {after}"
     },
@@ -4120,10 +4203,9 @@
       "noteBy": "Note de {name}",
       "noteAppendOnly": "Une note n'est jamais modifiée. Une correction est une nouvelle note.",
       "fromProblem": "Du problème {ref}",
-      "keepsGrounded": "Cet ordre de travail garde le véhicule à l'arrêt. Une fois terminé, un responsable le remet en route.",
-      "keepsGroundedUntilRelease": "Les travaux sont terminés, mais le véhicule reste à l'arrêt jusqu'à ce qu'un responsable le remette en route.",
-      "keepsGroundedOtherIssueOpen": "Les travaux sont terminés, mais le véhicule reste à l'arrêt : {count, plural, one {un autre problème l'empêche encore de rouler : « {description} ».} other {# autres problèmes l'empêchent encore de rouler, dont « {description} ».}}",
-      "completionSentBack": "Renvoyé à l'atelier : {reason}",
+      "keepsGrounded": "À l'arrêt jusqu'à la fin de la réparation.",
+      "keepsGroundedUntilRelease": "Réparé, mais à l'arrêt : un responsable doit le remettre en route.",
+      "keepsGroundedOtherIssueOpen": "Toujours à l'arrêt : {count, plural, one {« {description} » reste à régler.} other {# autres problèmes restent, dont « {description} ».}}",
       "opened": "Ouvert",
       "atBy": "{date} par {name}",
       "expectedCost": "Coût prévu",
@@ -4145,10 +4227,10 @@
       "reported": "Signalé",
       "photos": "Photos",
       "photoCount": "{count, plural, =0 {Aucune} one {# photo} other {# photos}}",
-      "workOrders": "Ordres de travail",
-      "noneYet": "Aucun pour l'instant",
+      "workOrders": "Réparations",
+      "noneYet": "Aucune pour l'instant",
       "resolution": "Résolution",
-      "safetyCriticalNote": "Un problème qui empêche de rouler met le véhicule à l'arrêt dès sa saisie. Seul un responsable peut le remettre en route.",
+      "safetyCriticalNote": "Le véhicule ne peut pas rouler. Un responsable le remettra en route.",
       "date": "Date",
       "costType": "Type de coût",
       "thisVehicle": "Ce véhicule",
@@ -4180,10 +4262,10 @@
       "waitingOn": {
         "authorization": "Un responsable doit l'approuver.",
         "completion": "L'atelier doit terminer la réparation.",
-        "signOff": "Un responsable doit approuver la réparation terminée et son coût.",
-        "release": "Un responsable doit remettre le véhicule en route.",
+        "signOff": "Un responsable doit approuver la réparation terminée.",
+        "release": "Un responsable doit le remettre en route.",
         "otherSafetyIssue": "En attente de la clôture {count, plural, one {d'un autre problème : « {description} ».} other {de # autres problèmes, dont « {description} ».}}",
-        "planning": "En attente d'un ordre de travail de l'atelier.",
+        "planning": "L'atelier doit planifier la réparation.",
         "entryReview": "À approuver par {approver, select, DIRECTION_APPROVES {la Direction} FINANCE_PEER_APPROVES {un autre membre de la Finance ou la Direction} FINANCE_APPROVES {la Finance} other {un approbateur}}. D'ici là, elle n'est pas comptée.",
         "entryReceipt": "En attente du reçu de {name}.",
         "documentRenewal": "En attente du renouvellement par l'exploitation."
@@ -4191,7 +4273,7 @@
       "photoNumber": "Photo {number}",
       "splitEntryNotEditable": "Cette écriture est répartie sur plusieurs lignes et ne peut pas être modifiée ici. Demandez son rejet, puis saisissez-la à nouveau.",
       "directionNoteEyebrow": "Note de la Direction",
-      "notSeenYet": "Personne ne l'a encore marquée comme vue. Elle reste dans la liste « À faire » du véhicule jusque-là.",
+      "notSeenYet": "Pas encore vue. Elle reste dans « À faire ».",
       "seenBy": "Vu par {name} le {date}",
       "acknowledgeHint": "Indique à la Direction que vous avez lu cette note. Elle quitte la liste « À faire » ; votre nom et l'heure restent sur la note."
     },
@@ -4246,7 +4328,7 @@
         "description": "Contrôlez les travaux terminés et leur coût."
       },
       "cancel-work-order": {
-        "description": "Arrêtez un ordre de travail devenu inutile."
+        "description": "Arrêtez une réparation devenue inutile."
       },
       "release": {
         "description": "Dit que le véhicule peut de nouveau rouler."
@@ -4331,14 +4413,14 @@
       "kind": {
         "record-expense": "Dépenses",
         "record-revenue": "Recettes",
-        "create-work-order": "Ordres de travail",
+        "create-work-order": "Réparations",
         "decision": "Décisions"
       },
       "roleKind": "{role} : {kind}",
       "override": "{kind}, {scope} : {role} {bounded, select, yes {jusqu'à {amount}} other {quel que soit le montant}}",
       "form": {
         "description": "S'applique à toutes les agences, dès la prochaine saisie.",
-        "descriptionWorkOrders": "S'applique à toutes les agences, dès le prochain ordre de travail.",
+        "descriptionWorkOrders": "S'applique à toutes les agences, dès la prochaine réparation.",
         "recording": "Comptée tout de suite jusqu'à",
         "recordingHint": "Les saisies jusqu'à ce montant comptent tout de suite, sans approbation.",
         "ceiling": "La Finance approuve jusqu'à",
@@ -4350,11 +4432,11 @@
         "whoIsTold": "Les membres {roles} verront les nouvelles règles sur leur prochain écran.",
         "conflictTitle": "Les montants ont changé pendant votre modification",
         "conflictBody": "Quelqu'un d'autre a enregistré de nouveaux montants. Actualisez pour les voir, puis refaites votre modification.",
-        "workOrder": "Ordres de travail sans approbation jusqu'à",
+        "workOrder": "Réparations sans approbation jusqu'à",
         "workOrderHint": "Au-delà, un Administrateur ou la Direction approuve."
       },
       "ruleMoney": "Dépenses et recettes",
-      "ruleWorkOrders": "Ordres de travail",
+      "ruleWorkOrders": "Réparations",
       "ruleOrders": "Bons de commande",
       "ordersRule": "Quel que soit le montant, un Administrateur ou la Direction approuve. Seule la Direction peut approuver son propre bon.",
       "workOrder": {
@@ -4363,11 +4445,11 @@
       },
       "exceptions": "Exceptions",
       "exception": {
-        "own": "Personne n'approuve sa propre saisie ni son propre ordre de travail.",
-        "ownWorkOrder": "Personne n'approuve son propre ordre de travail.",
+        "own": "Personne n'approuve sa propre saisie ni sa propre réparation.",
+        "ownWorkOrder": "Personne n'approuve sa propre réparation.",
         "free": "{role} : comptée tout de suite, quel que soit le montant",
-        "freeWithWorkOrders": "{role} : n'attend jamais, ni pour une saisie ni pour un ordre de travail",
-        "freeWorkOrders": "{role} : ses ordres de travail n'attendent jamais",
+        "freeWithWorkOrders": "{role} : n'attend jamais, ni pour une saisie ni pour une réparation",
+        "freeWorkOrders": "{role} : ses réparations n'attendent jamais",
         "peer": "{role} : un autre membre de la Finance ou la Direction approuve",
         "steps": "{role} : {steps}",
         "stepsOf": "{role}, {kind} : {steps}"
@@ -4434,8 +4516,8 @@
           "action": "Renouveler"
         },
         "WORK_ORDERS_TO_APPROVE": {
-          "titleOne": "Ordre de travail à approuver : {asset}",
-          "title": "{count, plural, one {# ordre de travail} other {# ordres de travail}} à approuver",
+          "titleOne": "Réparation à approuver : {asset}",
+          "title": "{count, plural, one {# réparation} other {# réparations}} à approuver",
           "detailOne": "{description} · {amount} · attend depuis le {since}",
           "detail": "{amount} · le plus ancien attend depuis le {since}"
         },
@@ -4835,7 +4917,7 @@
     },
     "plan": {
       "other": "{who} {count, plural, one {planifie} other {planifient}} la réparation et {count, plural, one {dit} other {disent}} combien elle va coûter.",
-      "you": "Préparez maintenant la réparation : créez l'ordre de travail et dites combien elle va coûter.",
+      "you": "Planifiez maintenant la réparation et dites combien elle va coûter.",
       "nobody": "Personne dans l'entreprise ne peut encore planifier la réparation."
     },
     "repair": {

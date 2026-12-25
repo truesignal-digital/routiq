@@ -242,10 +242,10 @@ describe("Trucks › Overview (#665)", () => {
     expect(screen.getByText("Fleet board")).toBeTruthy();
     expect(screen.getByRole("link", { name: "VH007" }).getAttribute("href")).toBe("/assets/a7");
     expect(screen.getByRole("img", { name: "VH003 · 9 Oct · Off the road" })).toBeTruthy();
-    expect(screen.queryByText("Status from activities, work orders and problems.")).toBeNull();
+    expect(screen.queryByText("Status from activities, repairs and problems.")).toBeNull();
     const board = screen.getByText("Fleet board").closest<HTMLElement>("[data-slot=fleet-board-card]")!;
     await userEvent.click(within(board).getByRole("button", { name: "How this is calculated" }));
-    expect(await screen.findByText("Status from activities, work orders and problems.")).toBeTruthy();
+    expect(await screen.findByText("Status from activities, repairs and problems.")).toBeTruthy();
     expect(screen.queryByText(/profit|revenue/i)).toBeNull();
   });
 
