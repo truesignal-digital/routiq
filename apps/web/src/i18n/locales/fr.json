@@ -3067,7 +3067,7 @@
       "member-director-appointed": "{who} a nommé cette personne à la direction",
       "document-added": "{who} a ajouté un document{has, select, yes { : {what}} other {}}",
       "document-renewed": "{who} a renouvelé un document{has, select, yes { : {what}} other {}}",
-      "financial_entry-submitted": "{who} {direction, select, REVENUE {a envoyé une recette pour approbation{hasAmount, select, yes { : {amount}} other {}}{has, select, yes { pour {what}} other {}}} other {{hasAmount, select, yes {a demandé {amount}} other {a demandé une dépense}}{has, select, yes { pour {what}} other {}}{paid, select, self {, déjà payés de son argent} person {, déjà payés par {payer}} owed {, à payer à {payer}} other {}}}}",
+      "financial_entry-submitted": "{who} {direction, select, REVENUE {a envoyé une recette pour approbation{hasAmount, select, yes { : {amount}} other {}}{has, select, yes { pour {what}} other {}}} other {a demandé{hasAmount, select, yes { {amount}} other { une dépense}}{has, select, yes { pour {what}} other {}}{paid, select, self {, déjà payés de son argent} person {, déjà payés par {payer}} owed {, à payer à {payer}} other {}}}}",
       "financial_entry-posted": "{who} {direction, select, REVENUE {a enregistré une recette{hasAmount, select, yes { de {amount}} other {}}{has, select, yes { pour {what}} other {}}} other {a enregistré une dépense{hasAmount, select, yes { de {amount}} other {}}{has, select, yes { pour {what}} other {}}{paid, select, self {, payée de son argent} person {, payée par {payer}} desk {, payée par la caisse} owed {, à payer à {payer}} unpaid {, à payer} other {}}}}",
       "financial_entry-approved": "{who} {direction, select, REVENUE {a approuvé la recette} other {a approuvé la dépense}}{hasAmount, select, yes { de {amount}} other {}}",
       "financial_entry-rejected": "{who} {direction, select, REVENUE {a rejeté la recette} other {a rejeté la dépense}}{hasAmount, select, yes { de {amount}} other {}}",
@@ -3408,8 +3408,8 @@
     "waitsApproval": "à approuver",
     "recordedOn": "enregistré le {date}",
     "people": {
-      "began": "{began, select, reported {Signalé} planned {Planifié} other {Enregistré}} par {by}{how, select, repaired {{same, select, yes {, qui l'a réparé} other {, réparé par {handler}}}} inHand {{same, select, yes {, qui s'en occupe} other {, {handler} s'en occupe}}} refused {, rejeté par {handler}} cancelled {, annulé par {handler}} dismissed {, classé par {handler}} other {}}",
-      "handled": "{how, select, repaired {Réparé par {handler}} refused {Rejeté par {handler}} cancelled {Annulé par {handler}} dismissed {Classé par {handler}} other {{handler} s'en occupe}}",
+      "began": "{began, select, reported {Signalé} planned {Planifié} other {Enregistré}} par {by}{how, select, repaired {, {same, select, yes {qui l'a réparé} other {réparé par {handler}}}} inHand {, {same, select, yes {qui s'en occupe} other {pris en charge par {handler}}}} refused {, rejeté par {handler}} cancelled {, annulé par {handler}} dismissed {, classé par {handler}} other {}}",
+      "handled": "{how, select, repaired {Réparé par {handler}} refused {Rejeté par {handler}} cancelled {Annulé par {handler}} dismissed {Classé par {handler}} other {Pris en charge par {handler}}}",
       "approvedBy": "Approuvé par {handler}",
       "by": "par {handler}"
     },

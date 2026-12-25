@@ -3067,7 +3067,7 @@
       "member-director-appointed": "{who} made this person the director",
       "document-added": "{who} added a document{has, select, yes {: {what}} other {}}",
       "document-renewed": "{who} renewed a document{has, select, yes {: {what}} other {}}",
-      "financial_entry-submitted": "{who} {direction, select, REVENUE {sent revenue for approval{hasAmount, select, yes {: {amount}} other {}}{has, select, yes { for {what}} other {}}} other {{hasAmount, select, yes {asked for {amount}} other {asked for an expense}}{has, select, yes { for {what}} other {}}{paid, select, self {, already paid with their own money} person {, already paid by {payer}} owed {, to pay to {payer}} other {}}}}",
+      "financial_entry-submitted": "{who} {direction, select, REVENUE {sent revenue for approval{hasAmount, select, yes {: {amount}} other {}}{has, select, yes { for {what}} other {}}} other {asked{hasAmount, select, yes { for {amount}} other { for an expense}}{has, select, yes { for {what}} other {}}{paid, select, self {, already paid with their own money} person {, already paid by {payer}} owed {, to pay to {payer}} other {}}}}",
       "financial_entry-posted": "{who} {direction, select, REVENUE {recorded revenue{hasAmount, select, yes { of {amount}} other {}}{has, select, yes { for {what}} other {}}} other {recorded an expense{hasAmount, select, yes { of {amount}} other {}}{has, select, yes { for {what}} other {}}{paid, select, self {, paid with their own money} person {, paid by {payer}} desk {, paid by the cash desk} owed {, to pay to {payer}} unpaid {, to pay} other {}}}}",
       "financial_entry-approved": "{who} {direction, select, REVENUE {approved the revenue} other {approved the expense}}{hasAmount, select, yes { of {amount}} other {}}",
       "financial_entry-rejected": "{who} {direction, select, REVENUE {rejected the revenue} other {rejected the expense}}{hasAmount, select, yes { of {amount}} other {}}",
@@ -3076,7 +3076,7 @@
       "financial_entry-reversal_posted": "{who} {direction, select, REVENUE {cancelled the revenue} other {cancelled the expense}}{hasAmount, select, yes { of {amount}} other {}}",
       "financial_entry-evidence_attached": "{who} {count, plural, one {attached a receipt} other {attached # files}}",
       "expense_settlement-recorded": "{who} said who paid",
-      "payment-recorded": "{who} {way, select, IN {received {amount}{hasParty, select, yes { from {party}} other {}}} other {gave {hasParty, select, yes {{party} } other {}}{amount}}}{rest, select, some {, {left} left} none {, nothing left} other {}}",
+      "payment-recorded": "{who} {way, select, IN {received {amount}{hasParty, select, yes { from {party}} other {}}} other {gave{hasParty, select, yes { {party}} other {}} {amount}}}{rest, select, some {, {left} left} none {, nothing left} other {}}",
       "payment-cancelled": "{who} {way, select, IN {cancelled the payment of {amount}{hasParty, select, yes { from {party}} other {}}} other {cancelled the payment of {amount}{hasParty, select, yes { to {party}} other {}}}}",
       "posting_period-locked": "{who} closed the month",
       "posting_period-reopened": "{who} opened the month again",
@@ -3408,8 +3408,8 @@
     "waitsApproval": "to approve",
     "recordedOn": "recorded {date}",
     "people": {
-      "began": "{began, select, reported {Reported} planned {Planned} other {Recorded}} by {by}{how, select, repaired {{same, select, yes {, who repaired it} other {, repaired by {handler}}}} inHand {{same, select, yes {, who is on it} other {, {handler} is on it}}} refused {, rejected by {handler}} cancelled {, cancelled by {handler}} dismissed {, dismissed by {handler}} other {}}",
-      "handled": "{how, select, repaired {Repaired by {handler}} refused {Rejected by {handler}} cancelled {Cancelled by {handler}} dismissed {Dismissed by {handler}} other {{handler} is on it}}",
+      "began": "{began, select, reported {Reported} planned {Planned} other {Recorded}} by {by}{how, select, repaired {, {same, select, yes {who repaired it} other {repaired by {handler}}}} inHand {, {same, select, yes {who is on it} other {now with {handler}}}} refused {, rejected by {handler}} cancelled {, cancelled by {handler}} dismissed {, dismissed by {handler}} other {}}",
+      "handled": "{how, select, repaired {Repaired by {handler}} refused {Rejected by {handler}} cancelled {Cancelled by {handler}} dismissed {Dismissed by {handler}} other {Now with {handler}}}",
       "approvedBy": "Approved by {handler}",
       "by": "by {handler}"
     },
