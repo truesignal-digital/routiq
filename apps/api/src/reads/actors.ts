@@ -97,20 +97,21 @@ export async function lastEventActors(
 
 /**
  * Every tenant principal who ever acted on these entities with these event
- * types — the release's "vouchers", who may not also release. PLATFORM events
- * carry no tenant principal and contribute nothing.
+ * types, by entity: the release's "vouchers", who may not also release.
+ * PLATFORM events carry no tenant principal and contribute nothing.
  */
-export async function eventPrincipalIds(
+export async function eventPrincipals(
   tx: TenantTx,
   workspaceId: string,
   entityType: string,
   entityIds: readonly string[],
   eventTypes: readonly string[],
-): Promise<Set<string>> {
+): Promise<Map<string, Set<string>>> {
   const ids = [...new Set(entityIds)];
-  if (ids.length === 0 || eventTypes.length === 0) return new Set();
+  const byEntity = new Map<string, Set<string>>();
+  if (ids.length === 0 || eventTypes.length === 0) return byEntity;
   const rows = await tx
-    .selectDistinct({ principalId: auditEvents.tenantActorPrincipalId })
+    .selectDistinct({ entityId: auditEvents.entityId, principalId: auditEvents.tenantActorPrincipalId })
     .from(auditEvents)
     .where(
       and(
@@ -120,5 +121,16 @@ export async function eventPrincipalIds(
         inArray(auditEvents.eventType, [...eventTypes]),
       ),
     );
-  return new Set(rows.flatMap((row) => (row.principalId === null ? [] : [row.principalId])));
+  for (const { entityId, principalId } of rows) {
+    if (principalId === null) continue;
+    byEntity.set(entityId, (byEntity.get(entityId) ?? new Set()).add(principalId));
+  }
+  return byEntity;
+}
+
+/** `eventPrincipals` over all the entities together. */
+export async function eventPrincipalIds(
+  ...lookup: Parameters<typeof eventPrincipals>
+): Promise<Set<string>> {
+  return new Set([...(await eventPrincipals(...lookup)).values()].flatMap((people) => [...people]));
 }

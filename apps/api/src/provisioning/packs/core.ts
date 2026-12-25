@@ -172,7 +172,7 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // keeps taking the mark off to DIRECTOR and ADMIN (#96).
     ...wildcard(["change-issue-severity"], ["DIRECTOR", "ADMIN", "TECHNICIAN", "DRIVER"]),
     ...wildcard(
-      ["resolve-issue", "dismiss-issue", "complete-work-order", "cancel-work-order"],
+      ["resolve-issue", "dismiss-issue", "take-issue", "complete-work-order", "cancel-work-order"],
       ["DIRECTOR", "ADMIN", "TECHNICIAN"],
     ),
     // An order waits above the same limit as an expense (migration 0066).

@@ -338,6 +338,14 @@ export const COMMAND_ERROR_CODES = [
    */
   "ISSUE_SEVERITY_ALREADY_SET",
   /**
+   * "I'm on it" on a problem somebody is already on (#885): the tap came
+   * second. `metadata.takenBy` names them, `metadata.takenByYou` says it is
+   * the caller.
+   */
+  "ISSUE_ALREADY_TAKEN",
+  /** Letting go of a problem somebody else is on, or nobody is (#885). */
+  "ISSUE_NOT_YOURS",
+  /**
    * Acknowledging a note that is not Direction's (#98). Only Direction's notes
    * wait in the To-do for someone to say they saw them.
    */

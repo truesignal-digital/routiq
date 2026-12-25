@@ -106,6 +106,16 @@ const LOOKUPS: Record<HistoryNameSource, Lookup> = {
         .where(and(eq(memberships.workspaceId, ws), inArray(memberships.id, ids))),
     (row) => plain(row.displayName),
   ),
+  /** Someone an event names by their sign-in: only the company's own members. */
+  principal: byId(
+    (tx, ws, ids) =>
+      tx
+        .select({ id: principals.id, displayName: principals.displayName })
+        .from(memberships)
+        .innerJoin(principals, eq(principals.id, memberships.principalId))
+        .where(and(eq(memberships.workspaceId, ws), inArray(principals.id, ids))),
+    (row) => plain(row.displayName),
+  ),
   person: byId(
     (tx, ws, ids) =>
       tx

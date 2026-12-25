@@ -3,6 +3,7 @@ import { workOrderCostOutcome } from "../commands/complete-work-order.js";
 import { recordArtifact } from "./artifacts.js";
 import { historyActor } from "./history.js";
 import { listQuery, listResponse } from "./list.js";
+import { nextStep } from "./next-step.js";
 import { overviewNoticeSchema } from "./overview-notice.js";
 
 /**
@@ -58,6 +59,16 @@ export const maintenanceBranchRef = z.object({
 });
 
 /**
+ * How long a problem kept its vehicle off the road: `until` is when somebody
+ * put it back, null while it still waits. A problem that never stopped the
+ * vehicle has none, even when another problem did.
+ */
+export const issueOffRoad = z.object({
+  since: z.iso.datetime(),
+  until: z.iso.datetime().nullable(),
+});
+
+/**
  * The signalement a work order answers — absent for preventive work. Safety
  * criticality travels with the link rather than beside it: without an issue the
  * question does not arise, and a bare `false` would read as "checked, safe".
@@ -66,6 +77,7 @@ export const workOrderIssueRef = z.object({
   id: z.uuid(),
   number: maintenanceRecordNumber,
   safetyCritical: z.boolean(),
+  offRoad: issueOffRoad.nullable(),
 });
 
 export const WORK_ORDER_COST_TO_COME_REASONS = ["INVOICE_PENDING", "DECLARED_NOT_RECORDED"] as const;
@@ -97,6 +109,9 @@ export const workOrderCostToCome = z.discriminatedUnion("reason", [
   }),
 ]);
 
+/** The vehicle, the words typed about it, or the record's number ("OT-0003", "3"). */
+const maintenanceSearch = z.string().trim().min(1).max(160).optional();
+
 /**
  * No `sort`: a work-order queue has one meaningful order (newest first) and it
  * is fixed server-side. The cursor still carries it, because `decodeKeysetCursor`
@@ -110,6 +125,7 @@ export const workOrderListQuery = listQuery({
   toApprove: z.enum(["true", "false"]).transform((value) => value === "true").optional(),
   branchId: z.uuid().optional(),
   assetId: z.uuid().optional(),
+  search: maintenanceSearch,
 });
 
 export const workOrderListItem = z.object({
@@ -155,6 +171,16 @@ export const workOrderListItem = z.object({
   rejectReason: z.string().nullable(),
   /** Who refused the spend; null unless REJECTED. */
   rejectedBy: historyActor.nullable(),
+  /**
+   * Why the last declared completion was sent back. Kept while the order is
+   * APPROVED again, so the workshop sees what to fix before resubmitting.
+   */
+  completionRejectReason: z.string().nullable(),
+  /** Who sent it back and when; null unless the order is APPROVED again because of it. */
+  completionRejectedBy: historyActor.nullable(),
+  completionRejectedAt: z.iso.datetime().nullable(),
+  /** Who is on it: the person on its problem, else whoever planned the repair. */
+  takenBy: historyActor,
   rowVersion: z.number().int().positive(),
   /** Who created the order — the maker approve-work-order refuses. */
   createdBy: historyActor,
@@ -262,11 +288,6 @@ export const workOrderRefusedCostLine = z.object({
 export const workOrderDetail = workOrderListItem.extend({
   summary: z.string().nullable(),
   cancelReason: z.string().nullable(),
-  /**
-   * Why the last declared completion was sent back. Kept while the order is
-   * APPROVED again, so the workshop sees what to fix before resubmitting.
-   */
-  completionRejectReason: z.string().nullable(),
   /** The flag a held completion carries until it is approved or sent back. */
   resolveLinkedIssue: z.boolean(),
   /** §3.4 provenance: the command that first wrote the row. */
@@ -303,6 +324,9 @@ export const issueListQuery = listQuery({
   status: issueStatus.optional(),
   /** Open, and no live work order covers it: the summary's `unplannedIssues`. */
   unplanned: queryBoolean.optional(),
+  /** Open problems the caller is on, or that nobody is on. */
+  taker: z.enum(["ME", "NOBODY"]).optional(),
+  search: maintenanceSearch,
 });
 
 /** A work order spawned by this signalement; an issue may spawn several. */
@@ -321,11 +345,18 @@ export const issueListItem = z.object({
   safetyCritical: z.boolean(),
   category: z.string().nullable(),
   reportedAt: z.iso.datetime(),
+  reportedBy: historyActor,
+  /** Who said "I'm on it" last, and when. It reserves nothing (#885). */
+  takenBy: historyActor.nullable(),
+  takenAt: z.iso.datetime().nullable(),
+  offRoad: issueOffRoad.nullable(),
   status: issueStatus,
   resolvedAt: z.iso.datetime().nullable(),
   resolutionNote: z.string().nullable(),
   dismissedAt: z.iso.datetime().nullable(),
   dismissReason: z.string().nullable(),
+  /** Who resolved or dismissed it; null while OPEN. */
+  closedBy: historyActor.nullable(),
   workOrders: z.array(issueWorkOrderRef),
   /**
    * Whether the ASSET is grounded right now — an open availability interval,
@@ -350,8 +381,6 @@ export const issueDetail = issueListItem.extend({
    * `GET /v1/issues/:issueId/artifacts/:artifactId/download-url`.
    */
   artifacts: z.array(recordArtifact),
-  /** Who resolved or dismissed it; null while OPEN. */
-  closedBy: historyActor.nullable(),
 });
 
 export type WorkOrderStatus = z.infer<typeof workOrderStatus>;
@@ -432,3 +461,52 @@ export const maintenanceSummary = /* @__PURE__ */ (() =>
 
 export type MaintenanceSummaryQuery = z.infer<typeof maintenanceSummaryQuery>;
 export type MaintenanceSummary = z.infer<typeof maintenanceSummary>;
+
+/**
+ * The technician's inbox (#885), in the order it is worked through:
+ *
+ * - `NEW`: open, no repair planned, nobody on it. What can't drive comes first.
+ * - `TAKEN`: open, no repair planned, somebody on it. The caller's own first.
+ * - `UNDER_WAY`: a repair approved and not finished. The caller's own first.
+ * - `WAITING`: a repair, or its end, waits for a yes.
+ * - `TO_RELEASE`: repaired, and the vehicle still waits to go back on the road.
+ * - `DONE`: finished in the last `doneWindowDays` days, newest first.
+ */
+export const MAINTENANCE_INBOX_SECTIONS = [
+  "NEW",
+  "TAKEN",
+  "UNDER_WAY",
+  "WAITING",
+  "TO_RELEASE",
+  "DONE",
+] as const;
+
+export const maintenanceInboxQuery = z.object({ branchId: z.uuid().optional() });
+
+/** One problem with its repair, or a repair nobody reported a problem for: never both null. */
+export const maintenanceInboxItem = z.object({
+  issue: issueListItem.nullable(),
+  /** The live repair, or the finished or refused one that says how it got here. */
+  workOrder: workOrderListItem.nullable(),
+  /** Who does what comes next, by name; null when that is for whoever takes it, or nothing is left. */
+  next: nextStep.nullable(),
+  /** Another serious problem is still open, so nobody may put the vehicle back yet. */
+  releaseBlocked: z.boolean(),
+});
+
+export const maintenanceInbox = z.object({
+  sections: z.array(
+    z.object({
+      code: z.enum(MAINTENANCE_INBOX_SECTIONS),
+      /** How many there are; `items` holds the first of them. */
+      total: z.number().int().nonnegative(),
+      items: z.array(maintenanceInboxItem),
+    }),
+  ),
+  doneWindowDays: z.number().int().positive(),
+});
+
+export type IssueOffRoad = z.infer<typeof issueOffRoad>;
+export type MaintenanceInboxSectionCode = (typeof MAINTENANCE_INBOX_SECTIONS)[number];
+export type MaintenanceInboxItem = z.infer<typeof maintenanceInboxItem>;
+export type MaintenanceInbox = z.infer<typeof maintenanceInbox>;

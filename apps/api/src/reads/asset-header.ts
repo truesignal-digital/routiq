@@ -131,8 +131,12 @@ export async function loadAvailability(
       rowVersion: operationalIssues.rowVersion,
       reportedAt: operationalIssues.reportedAt,
       createdByCommandId: operationalIssues.createdByCommandId,
+      takenAt: operationalIssues.takenAt,
+      takenByPrincipalId: operationalIssues.takenByPrincipalId,
+      takenByName: principals.displayName,
     })
     .from(operationalIssues)
+    .leftJoin(principals, eq(principals.id, operationalIssues.takenByPrincipalId))
     .where(
       and(
         eq(operationalIssues.workspaceId, workspaceId),
@@ -189,6 +193,11 @@ export async function loadAvailability(
       rowVersion: issue.rowVersion,
       reportedAt: issue.reportedAt.toISOString(),
       reportedBy: creators.get(issue.createdByCommandId) ?? UNKNOWN_ACTOR,
+      takenBy:
+        issue.takenByPrincipalId === null
+          ? null
+          : { principalId: issue.takenByPrincipalId, displayName: issue.takenByName, scope: "WORKSPACE" },
+      takenAt: issue.takenAt?.toISOString() ?? null,
       closedBy: issue.status === "OPEN" ? null : (closers.get(issue.id) ?? null),
     },
     workOrders: orders.map((order) => ({

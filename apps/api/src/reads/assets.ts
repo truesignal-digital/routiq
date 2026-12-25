@@ -363,7 +363,7 @@ async function loadFinanceSummary(
 const RECENT_ACTIVITY_LIMIT = 10;
 
 /** `%` and `_` are ILIKE wildcards; a user typing them means the literal. */
-function likePattern(search: string): string {
+export function likePattern(search: string): string {
   return `%${search.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
 }
 

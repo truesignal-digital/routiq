@@ -97,7 +97,7 @@ it("says the number is pending for a record the server has not numbered yet (#60
   await openVehicle(`/assets/${ASSET_ID}?panel=work_order:${WORK_ORDER_ID}`, {
     ...scenario,
     workOrderDetails: [
-      workOrderDetail("APPROVED", { number: null, issue: { id: ISSUE_ID, number: null, safetyCritical: true } }),
+      workOrderDetail("APPROVED", { number: null, issue: { id: ISSUE_ID, number: null, safetyCritical: true, offRoad: null } }),
     ],
   });
   const panel = await screen.findByRole("dialog", { name: /Brake repair/ });

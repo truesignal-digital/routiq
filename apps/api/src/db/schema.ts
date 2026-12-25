@@ -1160,6 +1160,14 @@ export const operationalIssues = pgTable(
     resolutionNote: text("resolution_note"),
     dismissedAt: timestamp("dismissed_at", { withTimezone: true }),
     dismissReason: text("dismiss_reason"),
+    /**
+     * Who is on it (take-issue, #885), and since when: both set or both null
+     * (a CHECK in migration 0068).
+     * It reserves nothing, and stays after the problem closes as who dealt
+     * with it; the audit events keep everyone who was on it before.
+     */
+    takenByPrincipalId: uuid("taken_by_principal_id").references(() => principals.id),
+    takenAt: timestamp("taken_at", { withTimezone: true }),
     createdByCommandId: uuid("created_by_command_id")
       .notNull()
       .references(() => commands.id),

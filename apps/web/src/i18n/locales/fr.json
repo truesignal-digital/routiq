@@ -179,6 +179,8 @@
     "NOT_ENTRY_AUTHOR": "Seul l'auteur de cette écriture peut la modifier. Vous pouvez la rejeter.",
     "OWN_RECORDS_ONLY": "Vous ne pouvez faire cela que sur ce que vous avez saisi vous-même. Demandez à un administrateur.",
     "ISSUE_SEVERITY_ALREADY_SET": "Ce problème est déjà marqué ainsi. Actualisez la page.",
+    "ISSUE_ALREADY_TAKEN": "Un collègue s'en occupe déjà.",
+    "ISSUE_NOT_YOURS": "Ce n'est plus vous qui vous en occupez.",
     "NOTE_NOT_FROM_DIRECTION": "Seules les notes de la Direction attendent d'être marquées comme vues.",
     "NOTE_AUTHOR_CANNOT_ACKNOWLEDGE": "Vous avez écrit cette note : elle attend que quelqu'un d'autre la marque comme vue.",
     "DRIVER_INELIGIBLE": "Cette personne ne peut pas conduire cette activité : elle n'est plus active, ou son poste habituel n'est pas chauffeur.",
@@ -2731,6 +2733,9 @@
       "asset_availability-opened": "Actif à l'arrêt",
       "asset_availability-closed": "Actif remis en route",
       "financial_entry-updated": "Écriture modifiée",
+      "operational_issue-taken": "Quelqu'un s'en occupe",
+      "operational_issue-taken_over": "Un collègue prend le relais",
+      "operational_issue-let_go": "Plus personne ne s'en occupe",
       "operational_issue-severity_raised": "Marqué « empêche de rouler »",
       "operational_issue-severity_lowered": "Marque « empêche de rouler » retirée",
       "note-acknowledged": "Note marquée comme vue"
@@ -2879,7 +2884,8 @@
       "releaseNote": "note de remise en route",
       "resolvedAt": "résolution",
       "resolutionNote": "note de résolution",
-      "resolvedByWorkOrderId": "résolu par l'ordre de travail",
+      "resolvedByWorkOrderId": "résolu par la réparation",
+      "takenByPrincipalId": "s'en occupe",
       "dismissedAt": "classement sans suite",
       "dismissReason": "motif du classement",
       "defaultSafetyCritical": "empêche de rouler par défaut",
@@ -3409,6 +3415,19 @@
         "label": "Retirer « empêche de rouler »",
         "submit": "Retirer la mention",
         "dismiss": "Garder la mention"
+      }
+    },
+    "take-issue": {
+      "label": "Je m'en occupe",
+      "submit": "Je m'en occupe",
+      "submitting": "Enregistrement…",
+      "over": {
+        "label": "Prendre le relais",
+        "submit": "Prendre le relais"
+      },
+      "letGo": {
+        "label": "Je ne m'en occupe plus",
+        "submit": "Je ne m'en occupe plus"
       }
     },
     "acknowledge-note": {
@@ -4072,6 +4091,9 @@
         "note-added": "Note ajoutée",
         "financial_entry-updated": "Écriture modifiée avant examen",
         "asset-details_updated": "Informations modifiées",
+        "operational_issue-taken": "Quelqu'un s'occupe du problème",
+        "operational_issue-taken_over": "Un collègue prend le relais",
+        "operational_issue-let_go": "Plus personne ne s'occupe du problème",
         "operational_issue-severity_raised": "Problème marqué « empêche de rouler »",
         "operational_issue-severity_lowered": "Marque « empêche de rouler » retirée d'un problème",
         "note-acknowledged": "Note marquée comme vue"

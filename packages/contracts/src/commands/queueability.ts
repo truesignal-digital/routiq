@@ -235,6 +235,8 @@ export const COMMAND_QUEUEABILITY = {
    * instead, which is a fact and queues.
    */
   "change-issue-severity": false,
+  // Says who is on a problem now; an hour later somebody else may be.
+  "take-issue": false,
   /*
    * Not a fact about the road but an edit to a record someone else is about to
    * judge. It is valid only while the entry is still pending, and an approver

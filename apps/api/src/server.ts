@@ -36,6 +36,7 @@ import "./commands/person-login.js";
 import "./commands/report-issue.js";
 import "./commands/issue-decisions.js";
 import "./commands/change-issue-severity.js";
+import "./commands/take-issue.js";
 import "./commands/work-orders.js";
 import "./commands/work-order-decisions.js";
 import "./commands/release-asset-to-service.js";
@@ -77,6 +78,7 @@ import { registerEntriesExportReadRoutes } from "./reads/entries-export/route.js
 import { registerMemberReadRoutes } from "./reads/members.js";
 import { registerBranchReadRoutes } from "./reads/branches.js";
 import { registerHistoryReadRoutes } from "./reads/history.js";
+import { registerMaintenanceInboxReadRoutes } from "./reads/maintenance-inbox.js";
 import { registerMaintenanceReadRoutes } from "./reads/maintenance.js";
 import { registerApprovalChainReadRoutes } from "./reads/approval-chain.js";
 import { registerNextStepReadRoutes } from "./reads/next-step.js";
@@ -186,6 +188,7 @@ export function buildServer({
   registerBranchReadRoutes(app, db, requireAuth);
   registerHistoryReadRoutes(app, db, requireAuth);
   registerMaintenanceReadRoutes(app, db, requireAuth);
+  registerMaintenanceInboxReadRoutes(app, db, requireAuth);
   registerApprovalChainReadRoutes(app, db, requireAuth);
   registerNextStepReadRoutes(app, db, requireAuth);
   registerApprovalThresholdsReadRoutes(app, db, requireAuth);

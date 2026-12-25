@@ -170,11 +170,13 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "release-asset-to-service",
       "report-issue",
       "resolve-issue",
+      "take-issue",
     ],
     reads: [
       "/v1/issues",
       "/v1/issues/:issueId",
       "/v1/maintenance/summary",
+      "/v1/maintenance/inbox",
       "/v1/work-orders",
       "/v1/work-orders/:workOrderId",
     ],

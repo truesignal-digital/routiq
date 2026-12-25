@@ -309,6 +309,7 @@ export const HISTORY_STATE_KEYS = {
     "resolvedByWorkOrderId",
     "dismissedAt",
     "dismissReason",
+    "takenByPrincipalId",
   ],
   person: [
     "displayName",

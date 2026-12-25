@@ -71,6 +71,7 @@ export const HISTORY_NAME_SOURCES = [
   "documentType",
   "issueType",
   "member",
+  "principal",
   "person",
   "asset",
   "activity",
@@ -271,6 +272,7 @@ export const HISTORY_FIELD_SHAPES: FieldShapes = {
     resolvedByWorkOrderId: { name: "workOrder" },
     dismissedAt: "VALUE",
     dismissReason: "VALUE",
+    takenByPrincipalId: { name: "principal" },
   },
   person: {
     displayName: "VALUE",

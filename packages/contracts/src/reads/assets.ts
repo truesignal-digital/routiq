@@ -227,6 +227,9 @@ export const assetAvailability = z.discriminatedUnion("state", [
       rowVersion: z.number().int().positive(),
       reportedAt: z.iso.datetime(),
       reportedBy: historyActor,
+      /** Who is on it (take-issue); null while nobody is. */
+      takenBy: historyActor.nullable(),
+      takenAt: z.iso.datetime().nullable(),
       /** Who resolved or dismissed the signalement; null while it is OPEN. */
       closedBy: historyActor.nullable(),
     }),
