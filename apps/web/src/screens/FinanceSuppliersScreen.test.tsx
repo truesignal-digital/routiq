@@ -115,7 +115,7 @@ describe("Money › By supplier (#754)", () => {
     renderScreen();
     const none = await screen.findByRole("link", { name: "Not on the supplier list" });
     expect(none.getAttribute("href")).toBe(
-      "/finance/entries?supplier=NONE&economicFrom=2026-11-01&economicTo=2026-11-30&status=LEDGER&direction=EXPENSE",
+      "/finance/entries?supplier=NONE&periodCode=2026-11&status=LEDGER&direction=EXPENSE",
     );
     expect(none.closest("tr")!.textContent).toMatch(/85\s000\sFCFA/);
   });
@@ -124,7 +124,7 @@ describe("Money › By supplier (#754)", () => {
     renderScreen();
     const garage = await screen.findByRole("link", { name: "Garage Tchinda" });
     expect(garage.getAttribute("href")).toBe(
-      `/finance/entries?supplier=${GARAGE}&economicFrom=2026-11-01&economicTo=2026-11-30&status=LEDGER&direction=EXPENSE`,
+      `/finance/entries?supplier=${GARAGE}&periodCode=2026-11&status=LEDGER&direction=EXPENSE`,
     );
   });
 

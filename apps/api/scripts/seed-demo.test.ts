@@ -185,7 +185,7 @@ describe("seed-demo", () => {
   });
 
   /** Each workspace's persons that have a login, by username (#569). */
-  async function linkedDrivers(id: string) {
+  async function linkedLogins(id: string) {
     return rows<{ username: string; person: string; open_links: number; via: string }>(
       `select c.username, p.display_name as person,
               (select count(*)::int from person_logins l
@@ -202,12 +202,17 @@ describe("seed-demo", () => {
     );
   }
 
-  it("links each driver login to their person through link-person-login (#569)", async () => {
-    expect(await linkedDrivers(workspaceId)).toEqual([
+  it("links each login to its person through link-person-login (#569)", async () => {
+    expect(await linkedLogins(workspaceId)).toEqual([
+      { username: "amadou", person: "Amadou Bello", open_links: 1, via: "link-person-login" },
+      { username: "boris", person: "Boris", open_links: 1, via: "link-person-login" },
+      { username: "clarisse", person: "Clarisse Ewane", open_links: 1, via: "link-person-login" },
+      { username: "herve", person: "Hervé Mbarga", open_links: 1, via: "link-person-login" },
+      { username: "nadege", person: "Nadège Fotso", open_links: 1, via: "link-person-login" },
       { username: "patrice", person: "Patrice", open_links: 1, via: "link-person-login" },
       { username: "sali", person: "Sali", open_links: 1, via: "link-person-login" },
     ]);
-    expect(await linkedDrivers(littoralId)).toEqual([
+    expect(await linkedLogins(littoralId)).toEqual([
       { username: "eric", person: "Éric Tchoua", open_links: 1, via: "link-person-login" },
     ]);
   });

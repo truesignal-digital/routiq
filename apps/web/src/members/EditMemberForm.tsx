@@ -36,9 +36,9 @@ export interface MemberBranch extends BranchOption {
 /**
  * Correct a user's name, change their role, or move them to another branch
  * (update-member-role), at the version on screen. Only what changed is sent,
- * and the form says it in a sentence first. A move that leaves their staff
- * record's branch offers to take the record along: both then go as one
- * `update-person`, saved together or not at all.
+ * and the form says it in a sentence first. Their staff record takes the
+ * corrected name, and a move that leaves its branch offers to take the record
+ * along: both then go as one `update-person`, saved together or not at all.
  */
 export function EditMemberForm({
   member,
@@ -62,7 +62,7 @@ export function EditMemberForm({
   const label = useCommandLabel();
   const refresh = usePeopleRefresh();
   const [intent] = useState(() => createCommandIntent<UpdateMemberPayload>(client, "update-member-role", 3));
-  const [moveBoth] = useState(() => createCommandIntent<UpdatePersonPayload>(client, "update-person", 1));
+  const [both] = useState(() => createCommandIntent<UpdatePersonPayload>(client, "update-person", 1));
 
   const actorScope: MemberBranchScope = actor?.branchScope ?? "ALL";
   const pickerBranches = useMemo(() => {
@@ -99,10 +99,16 @@ export function EditMemberForm({
     send: (values: EditMemberValues) => {
       const login = { principalId: member.principalId, ...memberChanges(member, values) };
       const { to } = staffMove(values);
-      return person == null || to === undefined
+      const renamed = login.displayName !== undefined && person != null && scopeWithinActor(actorScope, [person.branchId]);
+      return person == null || (to === undefined && !renamed)
         ? intent.submit(login, { expectedVersion: member.rowVersion })
-        : moveBoth.submit(
-            { personId: person.id, branchCode: to.code, login: { ...login, expectedVersion: member.rowVersion } },
+        : both.submit(
+            {
+              personId: person.id,
+              ...(renamed ? { displayName: login.displayName } : {}),
+              ...(to === undefined ? {} : { branchCode: to.code }),
+              login: { ...login, expectedVersion: member.rowVersion },
+            },
             { expectedVersion: person.rowVersion },
           );
     },

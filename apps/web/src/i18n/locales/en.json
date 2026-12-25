@@ -397,12 +397,13 @@
         "empty": "No vehicle has money recorded this month.",
         "trips": "{count, plural, one {# activity closed} other {# activities closed}}",
         "tripsKm": "{count, plural, one {# activity closed} other {# activities closed}} · {km, number} km",
+        "kmFromReadings": "{km, number} km from readings",
         "more": "{count, plural, one {# more vehicle} other {# more vehicles}}",
         "basis": "Revenue minus expenses recorded on the vehicle. A vehicle with nothing recorded this month is not listed.",
         "seeAll": "See every vehicle"
       },
       "km": {
-        "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have no finished activity} one {# activity has no km} other {# activities have no km}}.",
+        "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have neither km readings nor a finished activity} one {# activity has no km} other {# activities have no km}}.",
         "cost": "This month, each km cost {amount}: {spent} spent over {km, number} km.",
         "costInfo": "The money spent on vehicles divided by their km. It counts the {count, plural, one {# vehicle} other {# vehicles}} whose km and expenses are both known. The km come from the km readings, or from the activities when there are none."
       },
@@ -1445,7 +1446,7 @@
     "registerPerson": {
       "nameLabel": "Full name",
       "namePlaceholder": "e.g. Amadou Bello",
-      "roleLabel": "Usual role",
+      "roleLabel": "Job",
       "rolePlaceholder": "Choose a role",
       "phoneLabel": "Phone",
       "phonePlaceholder": "6 XX XX XX XX"
@@ -2795,7 +2796,7 @@
     "columns": {
       "displayName": "Name",
       "personCode": "Staff number",
-      "defaultRole": "Usual role",
+      "defaultRole": "Job",
       "active": "Status",
       "login": "App access",
       "phone": "Phone"
@@ -2824,7 +2825,7 @@
     "noMatch": "No one matches.",
     "active": "Active",
     "hasLogin": "With a login",
-    "noRole": "No usual role",
+    "noRole": "No job recorded",
     "exportFile": "staff",
     "conflictBody": "Someone edited this person while you were working. Reload the list and start again.",
     "tabs": {
@@ -2835,7 +2836,10 @@
     "changes": {
       "active": "{name} will be offered in forms again.",
       "inactive": "{name} will no longer be offered in forms.",
-      "stillSignsIn": "Their login stays open. Deactivate it under App access."
+      "loginKeepsName": "Their login keeps the old name: you cannot change it yourself.",
+      "loginOff": "Their login is switched off. They can no longer sign in.",
+      "loginStaysOff": "Their login stays off. Switch it back on under App access.",
+      "stillSignsIn": "Their login stays open: you cannot switch it off yourself."
     }
   },
   "users": {
@@ -2969,8 +2973,8 @@
       "cancel": "Cancel"
     },
     "actions": {
-      "deactivateHint": "No new operation will be able to target “{name}”. Existing records and history are kept.",
-      "reactivateHint": "“{name}” will be able to receive operations again.",
+      "deactivateHint": "You can no longer choose {name} for new records. What is already recorded stays.",
+      "reactivateHint": "You can choose {name} for new records again.",
       "conflictTitle": "This branch changed",
       "conflictBody": "Someone edited this branch while you were working. Reload the list and start again.",
       "reload": "Reload"
@@ -3213,7 +3217,7 @@
       "personCode": "staff number",
       "displayName": "name",
       "phone": "phone",
-      "defaultRole": "usual role",
+      "defaultRole": "job",
       "role": "role",
       "entryNumber": "entry number",
       "direction": "direction",

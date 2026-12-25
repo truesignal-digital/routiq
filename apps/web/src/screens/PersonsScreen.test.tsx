@@ -213,7 +213,7 @@ describe("PersonsScreen", () => {
     const amadou = screen.getByText("Amadou Bello").closest("tr")!;
     expect(within(amadou).getByText("D-014")).toBeTruthy();
     expect(within(amadou).getByText("persons.roles.DRIVER")).toBeTruthy();
-    // A person with neither code nor usual role still reads as a row.
+    // A person with neither code nor job still reads as a row.
     expect(screen.getByText("Estelle Ngo")).toBeTruthy();
     expect(within(screen.getByText("Estelle Ngo").closest("tr")!).getByText("persons.inactive")).toBeTruthy();
     expect(within(amadou).getByText("persons.active")).toBeTruthy();

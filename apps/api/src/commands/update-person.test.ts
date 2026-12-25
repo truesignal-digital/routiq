@@ -212,6 +212,48 @@ describe("update-person.v1 (#887)", () => {
       expect((await row(personId)).branchId).toBe(douala);
     });
 
+    it("switches the login off when they leave, and their session ends with it", async () => {
+      const { personId, login } = await linked("Partie en décembre");
+      expect((await api.get(login.token, "/v1/me")).status).toBe(200);
+      const reply = await update(
+        director,
+        personId,
+        { active: false, login: { principalId: login.principalId, active: false, expectedVersion: 1 } },
+        2,
+      );
+      expect(reply).toMatchObject({ status: 200, body: { rowVersion: 3 } });
+      expect((await row(personId)).active).toBe(false);
+      const [member] = await ctx.db.select().from(memberships).where(eq(memberships.id, login.membershipId));
+      expect(member!.deactivatedAt).not.toBeNull();
+      expect((await api.get(login.token, "/v1/me")).status).toBe(401);
+      const events = await ctx.db.select().from(auditEvents).where(eq(auditEvents.commandId, reply.body.commandId!));
+      expect(events.map((event) => event.eventType).sort()).toEqual(["member.deactivated", "person.updated"]);
+    });
+
+    it("gives both the corrected name", async () => {
+      const { personId, login } = await linked("Paul Esomba");
+      const displayName = "Paul Essomba";
+      const reply = await update(
+        director,
+        personId,
+        { displayName, login: { principalId: login.principalId, displayName, expectedVersion: 1 } },
+        2,
+      );
+      expect(reply.status).toBe(200);
+      expect((await row(personId)).displayName).toBe(displayName);
+      const members = (await api.get(director.token, "/v1/members?limit=100")).body as { items: Array<{ principalId: string }> };
+      expect(members.items.find(({ principalId }) => principalId === login.principalId)).toMatchObject({ displayName });
+    });
+
+    it("switches off neither when the login is out of this member's hands", async () => {
+      const personId = await register("Un collègue");
+      const login = await seedActor(ctx.db, { workspaceId, role: "ADMIN", branchIds: [douala] });
+      await api.ok(director.token, "link-person-login", { personId, principalId: login.principalId }, { expectedVersion: 1 });
+      const leave = { active: false, login: { principalId: login.principalId, active: false, expectedVersion: 1 } };
+      expect((await update(adminDouala, personId, leave, 2)).status).toBe(403);
+      expect((await row(personId)).active).toBe(true);
+    });
+
     it("refuses a login that is not theirs", async () => {
       const { login } = await linked("Titulaire du compte");
       const personId = await register("Sans connexion");

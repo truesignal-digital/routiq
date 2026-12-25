@@ -68,7 +68,7 @@
         "idleFirst": "{code} · dernier trajet {date}"
       },
       "km": {
-        "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# camion} other {# camions}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucun trajet terminé} one {# trajet n’a pas de km} other {# trajets n’ont pas de km}}.",
+        "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# camion} other {# camions}} sur {total, number} : {missing, plural, =0 {les autres n’ont ni relevé de km ni trajet terminé} one {# trajet n’a pas de km} other {# trajets n’ont pas de km}}.",
         "costInfo": "L’argent dépensé pour les camions divisé par leurs km. Le calcul compte {count, plural, one {le # camion} other {les # camions}} dont les km et les dépenses sont connus. Les km viennent des relevés de compteur, ou des trajets quand il n’y en a pas."
       },
       "board": {

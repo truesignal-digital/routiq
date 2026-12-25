@@ -55,7 +55,7 @@
         "idleFirst": "{code} · last trip {date}"
       },
       "km": {
-        "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have no finished trip} one {# trip has no km} other {# trips have no km}}.",
+        "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have neither km readings nor a finished trip} one {# trip has no km} other {# trips have no km}}.",
         "costInfo": "The money spent on vehicles divided by their km. It counts the {count, plural, one {# vehicle} other {# vehicles}} whose km and expenses are both known. The km come from the km readings, or from the trips when there are none."
       },
       "board": {
