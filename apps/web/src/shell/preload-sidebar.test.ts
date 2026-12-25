@@ -43,7 +43,6 @@ it("preloads every row Direction sees, in sidebar order, but not Home", async ()
     "/more/persons",
     "/more/users",
     "/more/branches",
-    "/finance/periods",
     "/more/company",
   ]);
 });

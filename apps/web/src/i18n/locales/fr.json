@@ -860,8 +860,7 @@
       "moneyDate": "Datée du {date}"
     },
     "periods": {
-      "title": "Mois comptables",
-      "intro": "Clôturez un mois quand tout est approuvé et que tous les reçus sont là. Ensuite, ses chiffres ne changent plus.",
+      "intro": "Argent contient chaque écriture. Un mois est le livre qu'on clôture.",
       "columns": {
         "period": "Mois",
         "status": "Statut",
@@ -891,7 +890,33 @@
       "reasonPlaceholder": "Exemple : un reçu de carburant de ce mois est arrivé en retard",
       "cancel": "Annuler",
       "locked": "Mois clôturé",
-      "reopened": "Mois rouvert"
+      "reopened": "Mois rouvert",
+      "closed": "Clôturé",
+      "since": "depuis le {date}",
+      "fileName": "mois-comptables",
+      "noneMatch": "Aucun mois avec ce statut.",
+      "month": {
+        "notFound": "Ce mois n'a pas encore d'écriture.",
+        "loadFailed": "Impossible de charger ce mois. Réessayez.",
+        "running": "Mois en cours.",
+        "closeWhenOver": "Clôturez-le quand il sera fini.",
+        "ready": "Prêt à clôturer.",
+        "notReady": "Pas encore prêt à clôturer.",
+        "closedBy": "Clôturé par {name} le {date}.",
+        "closing": "Une fois clôturé, une écriture tardive compte dans le mois en cours.",
+        "closedPast": "Une écriture tardive compte dans le mois en cours.",
+        "closedCurrent": "Aucune écriture n'y compte avant sa réouverture.",
+        "left": "À finir avant de clôturer",
+        "result": "Résultat",
+        "nothing": "Aucune écriture datée de ce mois.",
+        "entries": "Écritures",
+        "open": "{count, plural, one {Voir # écriture du mois} other {Voir les # écritures du mois}}",
+        "countedElsewhere": "{count, plural, one {# écriture de ce mois, comptée en {month}} other {# écritures de ce mois, comptées en {month}}}",
+        "countedHere": "{count, plural, one {# écriture faite en {month}, comptée ici} other {# écritures faites en {month}, comptées ici}}",
+        "history": "Historique",
+        "didClose": "A clôturé le mois",
+        "didReopen": "A rouvert le mois"
+      }
     },
     "edit": {
       "title": "Modifier l'écriture {number}",
@@ -907,7 +932,8 @@
         "entries": "Écritures",
         "approve": "À approuver",
         "waitingCount": "{count, plural, one {écriture en attente} other {écritures en attente}}",
-        "suppliers": "Par fournisseur"
+        "suppliers": "Par fournisseur",
+        "months": "Mois comptables"
       }
     },
     "overview": {

@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import {
   Banknote,
   Building,
-  Calendar,
   House,
   Route,
   ShieldUser,
@@ -45,7 +44,7 @@ describe("each role's sidebar (#312)", () => {
   const expected: Record<Role, Record<string, string[]>> = {
     DIRECTOR: {
       daily: ["home", "assets", "activities", "maintenance", "finances"],
-      company: ["suppliers", "persons", "users", "branches", "accountingMonths", "companySettings"],
+      company: ["suppliers", "persons", "users", "branches", "companySettings"],
     },
     ADMIN: {
       daily: ["home", "assets", "activities", "maintenance", "finances"],
@@ -53,7 +52,7 @@ describe("each role's sidebar (#312)", () => {
     },
     FINANCE: {
       daily: ["home", "assets", "activities", "finances"],
-      company: ["suppliers", "persons", "accountingMonths"],
+      company: ["suppliers", "persons"],
     },
     // Suppliers are core (ADR-0016); a driver meets them only in the forms.
     CASHIER: { daily: ["home", "assets", "finances"], company: ["suppliers"] },
@@ -80,17 +79,9 @@ describe("each role's sidebar (#312)", () => {
     expect(sidebar("TECHNICIAN", ["CORE", "MAINTENANCE"]).company ?? []).not.toContain("companySettings");
   });
 
-  it("drops Accounting months for everyone when Finance is off (#314)", () => {
-    for (const role of ROLES) {
-      const modules = EVERY.filter((code) => code !== "FINANCE");
-      expect(sidebar(role, modules).company ?? [], role).not.toContain("accountingMonths");
-    }
-  });
-
-  it("keeps one row per page: no Approvals row, and Accounting months is the only periods row (#314)", () => {
+  it("keeps one row for Money: approvals and accounting months are tabs of it (#314, #895)", () => {
     const rows = visibleSections("DIRECTOR", EVERY);
-    expect(rows.filter((row) => row.to.startsWith("/finance/approvals"))).toEqual([]);
-    expect(rows.filter((row) => row.to === "/finance/periods").map((row) => row.key)).toEqual(["accountingMonths"]);
+    expect(rows.filter((row) => row.to.startsWith("/finance")).map((row) => row.key)).toEqual(["finances"]);
   });
 
   it("drops Maintenance for everyone when Maintenance is off", () => {
@@ -145,7 +136,6 @@ describe("row label = page title (#312)", () => {
     suppliers: "screens/SuppliersScreen.tsx",
     users: "screens/UsersScreen.tsx",
     branches: "screens/BranchesScreen.tsx",
-    accountingMonths: "screens/FinancePeriodsScreen.tsx",
     companySettings: "screens/CompanySettingsScreen.tsx",
   };
 
@@ -180,9 +170,9 @@ describe("isSectionActive (exact-or-child)", () => {
     expect(activeKey("/finance/approvals")).toBe("finances");
   });
 
-  it("Accounting months owns its page, not the Money subtree it sits in (#314)", () => {
-    expect(activeKey("/finance/periods")).toBe("accountingMonths");
-    expect(activeSection(visibleSections("CASHIER", EVERY), "/finance/periods")?.key).toBe("finances");
+  it("Money stays selected on its accounting months and on one month's page (#895)", () => {
+    expect(activeKey("/finance/periods")).toBe("finances");
+    expect(activeKey("/finance/periods/2026-09")).toBe("finances");
   });
 
   it("a Company row owns its page, not the More page it sits under", () => {
@@ -231,7 +221,6 @@ describe("row icons follow the consistency kit", () => {
     users: [undefined, ShieldUser],
     suppliers: [undefined, Store],
     branches: ["building", Building],
-    accountingMonths: ["cal", Calendar],
     companySettings: ["sliders", SlidersHorizontal],
   };
 

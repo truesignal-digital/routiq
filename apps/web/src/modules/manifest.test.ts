@@ -142,7 +142,6 @@ describe("the application's sidebar", () => {
       ["persons", "ACTIVITIES"],
       ["users", "core"],
       ["branches", "core"],
-      ["accountingMonths", "FINANCE"],
       ["companySettings", "core"],
     ]);
   });
