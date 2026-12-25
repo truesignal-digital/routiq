@@ -4956,6 +4956,30 @@
           "primaryKey": false,
           "notNull": false
         },
+        "sent_back_at": {
+          "name": "sent_back_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sent_back_reason": {
+          "name": "sent_back_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sent_back_work_order_id": {
+          "name": "sent_back_work_order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sent_back_by_command_id": {
+          "name": "sent_back_by_command_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_by_command_id": {
           "name": "created_by_command_id",
           "type": "uuid",

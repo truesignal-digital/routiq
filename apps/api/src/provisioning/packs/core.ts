@@ -168,6 +168,9 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     ...wildcard(["start-planned-trip"], ["DIRECTOR", "ADMIN", "DRIVER"]),
 
     ...wildcard(["report-issue"], ["DIRECTOR", "ADMIN", "TECHNICIAN", "DRIVER"]),
+    // The workshop's own repair is not the workshop's to send back; the
+    // handler keeps a driver to the vehicles they drive (#885).
+    ...wildcard(["report-repair-not-fixed"], ["DIRECTOR", "ADMIN", "DRIVER"]),
     // Whoever reports may mark a problem safety-critical later; the handler
     // keeps taking the mark off to DIRECTOR and ADMIN (#96).
     ...wildcard(["change-issue-severity"], ["DIRECTOR", "ADMIN", "TECHNICIAN", "DRIVER"]),

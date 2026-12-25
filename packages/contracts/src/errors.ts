@@ -346,6 +346,11 @@ export const COMMAND_ERROR_CODES = [
   /** Letting go of a problem somebody else is on, or nobody is (#885). */
   "ISSUE_NOT_YOURS",
   /**
+   * "It isn't fixed" on a repair somebody already sent back, with no new
+   * completion since (#885): the workshop has it.
+   */
+  "REPAIR_ALREADY_SENT_BACK",
+  /**
    * Acknowledging a note that is not Direction's (#98). Only Direction's notes
    * wait in the To-do for someone to say they saw them.
    */

@@ -1147,8 +1147,8 @@ export const operationalIssues = pgTable(
     category: text("category"),
     reportedAt: timestamp("reported_at", { withTimezone: true }).notNull(),
     /**
-     * OPEN → RESOLVED | DISMISSED, once (#28). No triage state: what happens
-     * next — a work order, a dismissal, nothing yet — is an attribute of the
+     * OPEN → RESOLVED | DISMISSED (#28), and back to OPEN only when the repair
+     * behind it is sent back (below). No triage state: what happens next — a work order, a dismissal, nothing yet — is an attribute of the
      * issue's surroundings, not a status. The report columns above never move,
      * except `safety_critical`, which change-issue-severity sets while the
      * issue is OPEN (#96); its audit events keep every earlier value.
@@ -1168,6 +1168,16 @@ export const operationalIssues = pgTable(
      */
     takenByPrincipalId: uuid("taken_by_principal_id").references(() => principals.id),
     takenAt: timestamp("taken_at", { withTimezone: true }),
+    /**
+     * The last time a repair of this problem was sent back (#764, #885): when,
+     * why, which order, and by which command, whose photos show it. All set or
+     * all null (a CHECK in migration 0068), and never cleared: a repair
+     * finished after `sent_back_at` answers it, one finished before does not.
+     */
+    sentBackAt: timestamp("sent_back_at", { withTimezone: true }),
+    sentBackReason: text("sent_back_reason"),
+    sentBackWorkOrderId: uuid("sent_back_work_order_id"),
+    sentBackByCommandId: uuid("sent_back_by_command_id"),
     createdByCommandId: uuid("created_by_command_id")
       .notNull()
       .references(() => commands.id),

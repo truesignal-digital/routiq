@@ -169,6 +169,7 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "reject-work-order-completion",
       "release-asset-to-service",
       "report-issue",
+      "report-repair-not-fixed",
       "resolve-issue",
       "take-issue",
     ],

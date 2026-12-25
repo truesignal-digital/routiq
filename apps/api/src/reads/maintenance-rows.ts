@@ -2,7 +2,12 @@ import type { HistoryActor, IssueListItem, ModuleCode, WorkOrderListItem } from 
 import { and, asc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AuthContext } from "../auth/types.js";
-import { ISSUE_CLOSURE_EVENTS, WORK_ORDER_COMPLETION_EVENTS } from "../commands/work-order-lookup.js";
+import {
+  completionStands,
+  completionStandsSql,
+  ISSUE_CLOSURE_EVENTS,
+  WORK_ORDER_COMPLETION_EVENTS,
+} from "../commands/work-order-lookup.js";
 import {
   assetAvailabilityIntervals,
   assets,
@@ -13,9 +18,10 @@ import {
   workOrders,
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
-import { lastEventActors, lastEvents, toActor } from "./actors.js";
+import { commandActors, lastEventActors, lastEvents, toActor } from "./actors.js";
 import { likePattern } from "./assets.js";
 import { microsecondKey } from "./cursor.js";
+import { commandArtifacts } from "./record-artifacts.js";
 import { serializeMinor } from "./serialize-minor.js";
 import {
   costToCome,
@@ -104,6 +110,17 @@ async function offRoadByIssue(
   );
 }
 
+/** The problem's last repair was sent back, and nobody has said since that it is done. */
+export const issueSentBackSql: SQL<boolean> = sql<boolean>`(${operationalIssues.status} = 'OPEN'
+  and ${operationalIssues.sentBackAt} is not null
+  and not exists (
+    select 1 from ${workOrders} answer
+    where answer.workspace_id = ${operationalIssues.workspaceId}
+      and answer.issue_id = ${operationalIssues.id}
+      and answer.status in ('COMPLETION_SUBMITTED', 'COMPLETED')
+      and answer.completed_at > ${operationalIssues.sentBackAt}
+  ))`;
+
 export function selectIssues(tx: TenantTx) {
   return tx
     .select({
@@ -128,6 +145,11 @@ export function selectIssues(tx: TenantTx) {
       takenByPrincipalId: operationalIssues.takenByPrincipalId,
       takenByName: takers.displayName,
       takenAt: operationalIssues.takenAt,
+      sentBackAt: operationalIssues.sentBackAt,
+      sentBackReason: operationalIssues.sentBackReason,
+      sentBackWorkOrderId: operationalIssues.sentBackWorkOrderId,
+      sentBackByCommandId: operationalIssues.sentBackByCommandId,
+      sentBackOpen: issueSentBackSql,
       rowVersion: operationalIssues.rowVersion,
       createdByCommandId: operationalIssues.createdByCommandId,
       reporter: {
@@ -171,6 +193,7 @@ export async function issueItems(
       number: workOrders.number,
       issueId: workOrders.issueId,
       status: workOrders.status,
+      completedAt: workOrders.completedAt,
     })
     .from(workOrders)
     .where(and(eq(workOrders.workspaceId, workspaceId), inArray(workOrders.issueId, issueIds)))
@@ -194,6 +217,20 @@ export async function issueItems(
     rows.filter((row) => row.status !== "OPEN").map((row) => row.id),
     ISSUE_CLOSURE_EVENTS,
   );
+  const sendBacks = rows.flatMap((row) => row.sentBackByCommandId ?? []);
+  const senders = await commandActors(tx, workspaceId, sendBacks);
+  const photos = await commandArtifacts(tx, workspaceId, sendBacks);
+  const sentBack = (row: IssueRecordRow): IssueListItem["sentBack"] =>
+    row.sentBackByCommandId === null
+      ? null
+      : {
+          reason: row.sentBackReason!,
+          by: senders.get(row.sentBackByCommandId)!,
+          at: row.sentBackAt!.toISOString(),
+          artifacts: photos.get(row.sentBackByCommandId) ?? [],
+          open: row.sentBackOpen,
+          workOrderId: row.sentBackWorkOrderId!,
+        };
 
   return rows.map((row) => ({
     id: row.id,
@@ -214,9 +251,15 @@ export async function issueItems(
     dismissedAt: row.dismissedAt?.toISOString() ?? null,
     dismissReason: row.dismissReason,
     closedBy: closers.get(row.id) ?? null,
+    sentBack: sentBack(row),
     workOrders: repairs
       .filter((repair) => repair.issueId === row.id)
-      .map(({ id, number, status }) => ({ id, number, status })),
+      .map((repair) => ({
+        id: repair.id,
+        number: repair.number,
+        status: repair.status,
+        sentBack: repair.status === "COMPLETED" && !completionStands(repair, row),
+      })),
     assetUnavailable: stoppedAssetIds.has(row.assetId),
     rowVersion: row.rowVersion,
   }));
@@ -244,6 +287,8 @@ export function selectWorkOrders(tx: TenantTx) {
       issueId: workOrders.issueId,
       issueNumber: operationalIssues.number,
       safetyCritical: operationalIssues.safetyCritical,
+      issueSentBackAt: operationalIssues.sentBackAt,
+      issueSentBackOpen: issueSentBackSql,
       takenByPrincipalId: operationalIssues.takenByPrincipalId,
       takenByName: takers.displayName,
       summary: workOrders.summary,
@@ -316,13 +361,31 @@ export async function workOrderItems(
     idsWhere((row) => row.status === "REJECTED"),
     ["work_order.rejected"],
   );
-  const sentBack = await lastEvents(
+  const sendBacks = await lastEvents(
     tx,
     workspaceId,
     "work_order",
-    idsWhere((row) => row.status === "APPROVED" && row.completionRejectReason !== null),
+    idsWhere((row) => row.completionRejectReason !== null),
     ["work_order.completion_rejected"],
   );
+  const photos = await commandArtifacts(
+    tx,
+    workspaceId,
+    [...sendBacks.values()].map((event) => event.commandId),
+  );
+  const sentBack = (row: WorkOrderRecordRow): WorkOrderListItem["sentBack"] => {
+    const event = sendBacks.get(row.id);
+    if (row.completionRejectReason === null || event === undefined) return null;
+    const failed =
+      row.status === "COMPLETED" && !completionStands(row, { sentBackAt: row.issueSentBackAt });
+    return {
+      reason: row.completionRejectReason,
+      by: event.actor,
+      at: event.occurredAt.toISOString(),
+      artifacts: photos.get(event.commandId) ?? [],
+      open: row.status === "APPROVED" || (failed && row.issueSentBackOpen),
+    };
+  };
   const offRoad = await offRoadByIssue(
     tx,
     workspaceId,
@@ -364,8 +427,7 @@ export async function workOrderItems(
     rejectReason: row.rejectReason,
     rejectedBy: refusers.get(row.id) ?? null,
     completionRejectReason: row.completionRejectReason,
-    completionRejectedBy: sentBack.get(row.id)?.actor ?? null,
-    completionRejectedAt: sentBack.get(row.id)?.occurredAt.toISOString() ?? null,
+    sentBack: sentBack(row),
     takenBy:
       row.takenByPrincipalId === null
         ? toActor(row.creator)
@@ -387,4 +449,5 @@ export const issueAwaitsReleaseSql: SQL<boolean> = sql<boolean>`(exists (
   where ${workOrders.workspaceId} = ${operationalIssues.workspaceId}
     and ${workOrders.issueId} = ${operationalIssues.id}
     and ${workOrders.status} = 'COMPLETED'
+    and ${completionStandsSql(workOrders.completedAt)}
 )))`;

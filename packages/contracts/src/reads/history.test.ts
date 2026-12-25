@@ -185,6 +185,9 @@ describe("state key allowlist", () => {
       "dismissedAt",
       "dismissReason",
       "takenByPrincipalId",
+      "sentBackAt",
+      "sentBackReason",
+      "sentBackWorkOrderId",
     ]);
     // The release is `closedAt` moving off null; without it the timeline could
     // not say the truck came back into service.

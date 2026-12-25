@@ -92,6 +92,7 @@ const NOTE_STATE_KEYS = [
   "cancelReason",
   "dismissReason",
   "resolutionNote",
+  "sentBackReason",
   "releaseNote",
   "overrideReason",
   "rejectedReason",

@@ -43,6 +43,7 @@ export async function commandActors(
 export interface LastEvent {
   actor: HistoryActor;
   occurredAt: Date;
+  commandId: string;
 }
 
 /**
@@ -63,6 +64,7 @@ export async function lastEvents(
     .selectDistinctOn([auditEvents.entityId], {
       entityId: auditEvents.entityId,
       occurredAt: auditEvents.occurredAt,
+      commandId: auditEvents.commandId,
       principalId: auditEvents.tenantActorPrincipalId,
       displayName: principals.displayName,
       scope: auditEvents.scope,
@@ -79,7 +81,10 @@ export async function lastEvents(
     )
     .orderBy(auditEvents.entityId, desc(auditEvents.occurredAt), desc(auditEvents.id));
   return new Map(
-    rows.map((row) => [row.entityId, { actor: toActor(row), occurredAt: row.occurredAt }]),
+    rows.map((row) => [
+      row.entityId,
+      { actor: toActor(row), occurredAt: row.occurredAt, commandId: row.commandId },
+    ]),
   );
 }
 

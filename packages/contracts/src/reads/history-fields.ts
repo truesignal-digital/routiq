@@ -273,6 +273,9 @@ export const HISTORY_FIELD_SHAPES: FieldShapes = {
     dismissedAt: "VALUE",
     dismissReason: "VALUE",
     takenByPrincipalId: { name: "principal" },
+    sentBackAt: "VALUE",
+    sentBackReason: "VALUE",
+    sentBackWorkOrderId: { name: "workOrder" },
   },
   person: {
     displayName: "VALUE",

@@ -48,8 +48,7 @@ const listItem = {
   rejectReason: null,
   rejectedBy: null,
   completionRejectReason: null,
-  completionRejectedBy: null,
-  completionRejectedAt: null,
+  sentBack: null,
   rowVersion: 1,
   createdBy: {
     principalId: "0b8a4c1e-6f2d-4e3a-9c5b-7d1e2f3a4b5c",
@@ -425,7 +424,8 @@ describe("issue list contract", () => {
     dismissedAt: null,
     dismissReason: null,
     closedBy: null,
-    workOrders: [{ id: listItem.id, number: 7, status: "APPROVED" }],
+    sentBack: null,
+    workOrders: [{ id: listItem.id, number: 7, status: "APPROVED", sentBack: false }],
     assetUnavailable: true,
     rowVersion: 1,
   };

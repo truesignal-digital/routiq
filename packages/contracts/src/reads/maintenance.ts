@@ -109,6 +109,21 @@ export const workOrderCostToCome = z.discriminatedUnion("reason", [
   }),
 ]);
 
+/**
+ * The last time somebody said a repair was not done: whoever may approve it
+ * refused its end, or the vehicle's driver found it was not fixed. One shape
+ * for both, told apart by the person's name (#764, #885).
+ */
+export const repairSentBack = z.object({
+  reason: z.string(),
+  by: historyActor,
+  at: z.iso.datetime(),
+  /** Photos of what is still wrong; none is normal. */
+  artifacts: z.array(recordArtifact),
+  /** Still to be done again: false once the repair was finished anew, or the problem closed. */
+  open: z.boolean(),
+});
+
 /** The vehicle, the words typed about it, or the record's number ("OT-0003", "3"). */
 const maintenanceSearch = z.string().trim().min(1).max(160).optional();
 
@@ -176,9 +191,7 @@ export const workOrderListItem = z.object({
    * APPROVED again, so the workshop sees what to fix before resubmitting.
    */
   completionRejectReason: z.string().nullable(),
-  /** Who sent it back and when; null unless the order is APPROVED again because of it. */
-  completionRejectedBy: historyActor.nullable(),
-  completionRejectedAt: z.iso.datetime().nullable(),
+  sentBack: repairSentBack.nullable(),
   /** Who is on it: the person on its problem, else whoever planned the repair. */
   takenBy: historyActor,
   rowVersion: z.number().int().positive(),
@@ -334,6 +347,8 @@ export const issueWorkOrderRef = z.object({
   id: z.uuid(),
   number: maintenanceRecordNumber,
   status: workOrderStatus,
+  /** COMPLETED, and somebody found since that it repaired nothing. */
+  sentBack: z.boolean(),
 });
 
 export const issueListItem = z.object({
@@ -357,6 +372,7 @@ export const issueListItem = z.object({
   dismissReason: z.string().nullable(),
   /** Who resolved or dismissed it; null while OPEN. */
   closedBy: historyActor.nullable(),
+  sentBack: repairSentBack.extend({ workOrderId: z.uuid() }).nullable(),
   workOrders: z.array(issueWorkOrderRef),
   /**
    * Whether the ASSET is grounded right now — an open availability interval,
@@ -465,6 +481,8 @@ export type MaintenanceSummary = z.infer<typeof maintenanceSummary>;
 /**
  * The technician's inbox (#885), in the order it is worked through:
  *
+ * - `SENT_BACK`: a repair said to be finished that was not, and nobody on it
+ *   since. What can't drive comes first.
  * - `NEW`: open, no repair planned, nobody on it. What can't drive comes first.
  * - `TAKEN`: open, no repair planned, somebody on it. The caller's own first.
  * - `UNDER_WAY`: a repair approved and not finished. The caller's own first.
@@ -473,6 +491,7 @@ export type MaintenanceSummary = z.infer<typeof maintenanceSummary>;
  * - `DONE`: finished in the last `doneWindowDays` days, newest first.
  */
 export const MAINTENANCE_INBOX_SECTIONS = [
+  "SENT_BACK",
   "NEW",
   "TAKEN",
   "UNDER_WAY",
@@ -506,6 +525,7 @@ export const maintenanceInbox = z.object({
   doneWindowDays: z.number().int().positive(),
 });
 
+export type RepairSentBack = z.infer<typeof repairSentBack>;
 export type IssueOffRoad = z.infer<typeof issueOffRoad>;
 export type MaintenanceInboxSectionCode = (typeof MAINTENANCE_INBOX_SECTIONS)[number];
 export type MaintenanceInboxItem = z.infer<typeof maintenanceInboxItem>;

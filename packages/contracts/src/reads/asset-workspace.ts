@@ -247,6 +247,8 @@ export const assetAttentionItem = z.object({
       /** No completed work order answers the grounding; release needs an override reason. */
       overrideRequired: z.boolean(),
       completionRejectReason: z.string(),
+      /** ISSUE_UNPLANNED only: why its last repair was sent back, still to be done again. */
+      sentBackReason: z.string(),
       hasCompletedWorkOrder: z.boolean(),
       categoryLabelFr: z.string(),
       categoryLabelEn: z.string(),

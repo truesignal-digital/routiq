@@ -13,9 +13,9 @@ const MIGRATIONS = fileURLToPath(new URL("../../drizzle", import.meta.url));
 const TAG_SUFFIX = "_issue_taker";
 
 /**
- * The take-issue backfill (#885) on a workspace that predates it: the three
- * roles that repair get the rule a new workspace's catalog gives them, so none
- * of them meets APPROVAL_REQUIRED. Located by tag, so a
+ * The backfill of the two new maintenance commands (#885) on a workspace that
+ * predates them: each role gets the rule a new workspace's catalog gives it, so
+ * none of them meets APPROVAL_REQUIRED. Located by tag, so a
  * renumber does not break it. Its own database inside the suite's container
  * (guard T1).
  */
@@ -62,21 +62,24 @@ describe("issue taker migration", () => {
     if (truncatedFolder) await rm(truncatedFolder, { recursive: true, force: true });
   });
 
-  it("gives the roles that repair the catalog's rule, unbounded", async () => {
+  it.each([
+    ["take-issue", ["ADMIN", "DIRECTOR", "TECHNICIAN"]],
+    ["report-repair-not-fixed", ["ADMIN", "DIRECTOR", "DRIVER"]],
+  ])("gives %s the catalog's rules, unbounded", async (commandType, roles) => {
     const rows = (
       await pool.query<{ required_role: string }>(
         `SELECT required_role FROM approval_rules
-         WHERE workspace_id = $1 AND command_type = 'take-issue'
+         WHERE workspace_id = $1 AND command_type = $2
            AND category_code IS NULL AND branch_id IS NULL
            AND amount_min_minor IS NULL AND amount_max_minor IS NULL`,
-        [workspaceId],
+        [workspaceId, commandType],
       )
     ).rows;
     const catalog = corePack.approvalRules
-      .filter((rule) => rule.commandType === "take-issue")
+      .filter((rule) => rule.commandType === commandType)
       .map((rule) => rule.requiredRole)
       .sort();
     expect(rows.map((row) => row.required_role).sort()).toEqual(catalog);
-    expect(catalog).toEqual(["ADMIN", "DIRECTOR", "TECHNICIAN"]);
+    expect(catalog).toEqual(roles);
   });
 });

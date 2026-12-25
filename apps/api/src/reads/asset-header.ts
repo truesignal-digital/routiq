@@ -7,6 +7,7 @@ import type {
 import { and, desc, eq, isNull, max, sql, type SQL } from "drizzle-orm";
 import type { AuthContext } from "../auth/types.js";
 import {
+  completionStands,
   ISSUE_CLOSURE_EVENTS,
   otherOpenSafetyIssues,
   WORK_ORDER_COMPLETION_EVENTS,
@@ -132,6 +133,7 @@ export async function loadAvailability(
       reportedAt: operationalIssues.reportedAt,
       createdByCommandId: operationalIssues.createdByCommandId,
       takenAt: operationalIssues.takenAt,
+      sentBackAt: operationalIssues.sentBackAt,
       takenByPrincipalId: operationalIssues.takenByPrincipalId,
       takenByName: principals.displayName,
     })
@@ -153,6 +155,7 @@ export async function loadAvailability(
       number: workOrders.number,
       status: workOrders.status,
       rowVersion: workOrders.rowVersion,
+      completedAt: workOrders.completedAt,
       createdAt: commands.executedAt,
       createdByCommandId: workOrders.createdByCommandId,
     })
@@ -212,6 +215,7 @@ export async function loadAvailability(
       completedBy: COMPLETION_DECLARED.has(order.status)
         ? (completers.get(order.id) ?? null)
         : null,
+      sentBack: order.status === "COMPLETED" && !completionStands(order, issue),
     })),
     otherOpenSafetyIssues: otherOpen,
   };

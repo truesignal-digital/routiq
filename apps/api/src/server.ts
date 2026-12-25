@@ -37,6 +37,7 @@ import "./commands/report-issue.js";
 import "./commands/issue-decisions.js";
 import "./commands/change-issue-severity.js";
 import "./commands/take-issue.js";
+import "./commands/report-repair-not-fixed.js";
 import "./commands/work-orders.js";
 import "./commands/work-order-decisions.js";
 import "./commands/release-asset-to-service.js";

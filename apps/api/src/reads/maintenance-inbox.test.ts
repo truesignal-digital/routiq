@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   issueListResponse,
+  MAINTENANCE_INBOX_SECTIONS,
   maintenanceInbox,
   workOrderListResponse,
   type MaintenanceInboxItem,
@@ -100,10 +101,9 @@ describe("GET /v1/maintenance/inbox", () => {
 
   async function sections(who: Member) {
     const inbox = maintenanceInbox.parse(await get(who, "/v1/maintenance/inbox"));
-    return Object.fromEntries(inbox.sections.map((section) => [section.code, section])) as Record<
-      MaintenanceInboxSectionCode,
-      { total: number; items: MaintenanceInboxItem[] }
-    >;
+    return Object.fromEntries(
+      MAINTENANCE_INBOX_SECTIONS.map((code) => [code, inbox.sections.find((section) => section.code === code)!]),
+    ) as unknown as Record<MaintenanceInboxSectionCode, { total: number; items: MaintenanceInboxItem[] }>;
   }
 
   /** Where a problem is for this reader; more than one place is a bug. */
@@ -192,16 +192,18 @@ describe("GET /v1/maintenance/inbox", () => {
       item: { workOrder: { status: "COMPLETION_SUBMITTED" }, next: { kind: "DECIDE_WORK_ORDER_CLOSURE" } },
     });
 
-    // Sent back: under way again, with the reason, the person and the time (#746).
+    // Sent back: first in the list, with the reason, the person and the time (#746, #764).
     await run(boris, "reject-work-order-completion", { workOrderId, reason: "Il manque l'essai" }, done.rowVersion);
     place = await placeOf(herve, issueId);
     expect(place).toMatchObject({
-      code: "UNDER_WAY",
+      code: "SENT_BACK",
       item: {
-        workOrder: { completionRejectReason: "Il manque l'essai", completionRejectedBy: { displayName: boris.name } },
+        issue: { takenBy: null },
+        workOrder: { sentBack: { reason: "Il manque l'essai", by: { displayName: boris.name }, open: true } },
       },
     });
-    expect(place.item.workOrder?.completionRejectedAt).not.toBeNull();
+    await run(herve, "take-issue", { issueId, action: "TAKE" });
+    expect(await placeOf(herve, issueId)).toMatchObject({ code: "UNDER_WAY" });
 
     const again = await finish(herve, workOrderId, done.rowVersion + 1, 250_000);
     await run(boris, "approve-work-order-closure", { workOrderId }, again.rowVersion);
@@ -239,7 +241,7 @@ describe("GET /v1/maintenance/inbox", () => {
     const newer = await report({ description: "Siège déchiré" });
     const serious = await report({ description: "Fuite de frein", safetyCritical: true });
     const newest = await report({ description: "Klaxon muet" });
-    const ids = [older, newer, serious, newest].map((entry) => entry.issueId);
+    const ids: string[] = [older, newer, serious, newest].map((entry) => entry.issueId);
     const order = async (who: Member, code: MaintenanceInboxSectionCode) =>
       (await sections(who))[code].items.map((item) => item.issue?.id).filter((id) => id !== undefined && ids.includes(id));
 
@@ -262,6 +264,25 @@ describe("GET /v1/maintenance/inbox", () => {
         workOrder: { status: "REJECTED", rejectReason: "Trop cher", rejectedBy: { displayName: boris.name } },
       },
     });
+  });
+
+  it("brings a repair the driver says was not done back to the top, what can't drive first", async () => {
+    const light = await report({ description: "Feu arrière mort" });
+    const heavy = await report({ description: "Volant qui tire", safetyCritical: true });
+    for (const { assetId, issueId } of [heavy, light]) {
+      const { workOrderId, rowVersion } = await plan(herve, assetId, issueId);
+      await finish(herve, workOrderId, rowVersion);
+      await run(boris, "report-repair-not-fixed", {
+        workOrderId,
+        reason: "Toujours pareil",
+        newIssueId: randomUUID(),
+      });
+    }
+    const top = (await sections(herve)).SENT_BACK;
+    expect(top.items.map((item) => item.issue?.id)).toEqual([heavy.issueId, light.issueId]);
+    expect(top.items[0]).toMatchObject({ issue: { sentBack: { reason: "Toujours pareil" }, takenBy: null } });
+    await run(herve, "take-issue", { issueId: light.issueId, action: "TAKE" });
+    expect(await placeOf(herve, light.issueId)).toMatchObject({ code: "TAKEN", item: { issue: { sentBack: { open: true } } } });
   });
 
   it("shows a repair nobody reported a problem for", async () => {

@@ -294,6 +294,38 @@ describe("record-scoped downloads", () => {
       expect(storage.presignGet).not.toHaveBeenCalled();
     });
 
+    it("downloads the photo of a repair sent back, also once a newer one replaced it", async () => {
+      const technician = await seedActor(db, { workspaceId, role: "TECHNICIAN" });
+      const photos: string[] = [];
+      for (let round = 0; round < 2; round += 1) {
+        const workOrderId = randomUUID();
+        const planned = await api.ok(technician.token, "create-work-order", {
+          workOrderId,
+          assetId: dlaTruck,
+          issueId,
+          description: "Pneu",
+          expectedCostMinor: 0,
+        });
+        await api.ok(
+          technician.token,
+          "complete-work-order",
+          { workOrderId, actualCostMinor: 0 },
+          { expectedVersion: planned.rowVersion },
+        );
+        photos.push(await upload(admin));
+        await api.ok(
+          admin.token,
+          "report-repair-not-fixed",
+          { workOrderId, reason: "Toujours à plat", newIssueId: randomUUID() },
+          { sourceArtifactIds: [photos[round]] },
+        );
+      }
+      for (const sent of photos) {
+        expect((await api.get(dlaOnly.token, route(issueId, sent))).status).toBe(200);
+        expect((await api.get(ydeOnly.token, route(issueId, sent))).status).toBe(404);
+      }
+    });
+
     it("answers MODULE_DISABLED when MAINTENANCE is off", async () => {
       const gated = await seedWorkspace(db);
       const gatedAdmin = await seedActor(db, { workspaceId: gated.workspace.id, role: "DIRECTOR" });

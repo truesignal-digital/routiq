@@ -10,7 +10,7 @@ import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { AuthContext } from "../auth/types.js";
-import { ISSUE_CLOSURE_EVENTS, WORK_ORDER_COMPLETION_EVENTS } from "../commands/work-order-lookup.js";
+import { completionStandsSql, ISSUE_CLOSURE_EVENTS, WORK_ORDER_COMPLETION_EVENTS } from "../commands/work-order-lookup.js";
 import type { Db } from "../db/client.js";
 import { assetAvailabilityIntervals, assets, commands, operationalIssues, workOrders } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
@@ -19,6 +19,7 @@ import { ANY_ROLE, defineRead } from "./define-read.js";
 import {
   issueAwaitsReleaseSql,
   issueItems,
+  issueSentBackSql,
   selectIssues,
   selectWorkOrders,
   vehicleScope,
@@ -64,6 +65,8 @@ async function findEntries(tx: TenantTx, auth: AuthContext, branchId: string | u
       and other.id <> ${operationalIssues.id} and other.status = 'OPEN' and other.safety_critical)`;
   const backOnRoadAt = sql`(select max(i.closed_at) from ${assetAvailabilityIntervals} i
     where i.workspace_id = ${operationalIssues.workspaceId} and i.opened_by_issue_id = ${operationalIssues.id})`;
+  // Coalesced: a repair with no problem behind it has nobody to wait for.
+  const unclaimed = sql`coalesce(${issueSentBackSql} and ${operationalIssues.takenByPrincipalId} is null, false)`;
   const doneSince = sql`now() - make_interval(days => ${DONE_WINDOW_DAYS}::int)`;
   const repairDoneAt = sql`greatest(${workOrders.completedAt}, ${backOnRoadAt})`;
   const issueDoneAt = sql`greatest(${operationalIssues.resolvedAt}, ${operationalIssues.dismissedAt}, ${backOnRoadAt})`;
@@ -81,13 +84,14 @@ async function findEntries(tx: TenantTx, auth: AuthContext, branchId: string | u
   const result = await tx.execute<Entry>(sql`
     with entries as (
       select
-        case when ${operationalIssues.takenByPrincipalId} is null then 'NEW' else 'TAKEN' end as section,
+        case when ${operationalIssues.takenByPrincipalId} is not null then 'TAKEN'
+          when ${issueSentBackSql} then 'SENT_BACK' else 'NEW' end as section,
         ${operationalIssues.id} as issue_id,
         ${lastOrder(sql`'REJECTED', 'COMPLETED'`)} as work_order_id,
         false as release_blocked,
         (case when ${operationalIssues.takenByPrincipalId} is null or ${mine} then 0 else 2 end) + ${serious} as urgency,
         case when ${operationalIssues.takenByPrincipalId} is null
-          then -${seconds(sql`${operationalIssues.reportedAt}`)}
+          then -${seconds(sql`greatest(${operationalIssues.reportedAt}, ${operationalIssues.sentBackAt})`)}
           else ${seconds(sql`${operationalIssues.reportedAt}`)} end as at
       ${issuesFrom} and ${issueUnplannedSql} and not ${issueAwaitsReleaseSql}
       union all
@@ -97,17 +101,22 @@ async function findEntries(tx: TenantTx, auth: AuthContext, branchId: string | u
         ${seconds(sql`coalesce(
           (select max(o.completed_at) from ${workOrders} o
             where o.workspace_id = ${operationalIssues.workspaceId} and o.issue_id = ${operationalIssues.id}
-              and o.status = 'COMPLETED'),
+              and o.status = 'COMPLETED' and ${completionStandsSql(sql`o.completed_at`)}),
           ${operationalIssues.resolvedAt}, ${operationalIssues.dismissedAt}, ${operationalIssues.reportedAt})`)}
       ${issuesFrom} and ${issueAwaitsReleaseSql} and not ${hasLiveOrder}
       union all
       select
-        case when ${workOrders.status} = 'APPROVED' then 'UNDER_WAY' else 'WAITING' end,
+        case when ${workOrders.status} <> 'APPROVED' then 'WAITING'
+          when ${unclaimed} then 'SENT_BACK' else 'UNDER_WAY' end,
         ${workOrders.issueId}, ${workOrders.id}, false,
-        case when ${workOrders.status} <> 'APPROVED'
+        case when ${workOrders.status} = 'APPROVED' and ${unclaimed} then ${serious}
+          when ${workOrders.status} = 'APPROVED' and ${workOrders.completionRejectReason} is not null then -1
+          when ${workOrders.status} <> 'APPROVED'
           or coalesce(${operationalIssues.takenByPrincipalId}, ${commands.tenantActorPrincipalId}) = ${auth.principalId}
           then 0 else 1 end,
-        ${seconds(sql`coalesce(${workOrders.completedAt}, ${commands.executedAt})`)}
+        case when ${workOrders.status} = 'APPROVED' and ${unclaimed}
+          then -${seconds(sql`${operationalIssues.sentBackAt}`)}
+          else ${seconds(sql`coalesce(${workOrders.completedAt}, ${commands.executedAt})`)} end
       ${ordersFrom} and ${workOrders.status} in ('SUBMITTED', 'APPROVED', 'COMPLETION_SUBMITTED')
       union all
       select 'DONE', ${workOrders.issueId}, ${workOrders.id}, false, 0, -${seconds(repairDoneAt)}
@@ -186,7 +195,7 @@ async function nextSteps(
   // back: every completer, or without a repair, whoever closed the problem.
   const serious = releases.map(({ issue }) => issue).filter((issue) => issue.safetyCritical);
   const completed = (issue: (typeof serious)[number]) =>
-    issue.workOrders.filter((order) => order.status === "COMPLETED").map((order) => order.id);
+    issue.workOrders.filter((order) => order.status === "COMPLETED" && !order.sentBack).map((order) => order.id);
   const completers = await eventPrincipals(
     tx,
     auth.workspaceId,
