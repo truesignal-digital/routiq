@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowLeftRight, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { TRANSFER_ORDER_STATUSES, type TransferOrderListItem, type TransferOrderStatus } from "@routiq/contracts";
+import { type TransferOrderListItem, type TransferOrderStatus } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
@@ -13,9 +13,11 @@ import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format.js";
 import { useRecordNumber } from "@/lib/record-number.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
+import { useBranchScope } from "@/shell/branch-scope.js";
 import { canAskTransfer, canReadTransfers } from "./permissions.js";
 import { TransferOrderForm } from "./TransferOrderForm.js";
 import { TransferStatusBadge } from "./TransferStatusBadge.js";
+import { PageStart } from "./page-start.js";
 import { useTransferOrders } from "./useTransferOrders.js";
 
 function useTransferColumns(): DataTableColumn<TransferOrderListItem>[] {
@@ -37,12 +39,12 @@ function useTransferColumns(): DataTableColumn<TransferOrderListItem>[] {
       });
     return [
       {
-        ...column("number", { phone: "title" }),
+        ...column("number", { phone: "meta", phoneOrder: 1 }),
         cell: ({ row }) => (
           <span className="font-medium tabular-nums">{recordNumber("transfer_order", row.original.transferNumber)}</span>
         ),
       },
-      { ...column("route", { phone: "meta", phoneText: route }), cell: ({ row }) => route(row.original) },
+      { ...column("route", { phone: "title", phoneText: route }), cell: ({ row }) => route(row.original) },
       { ...column("items", { phone: "meta", phoneText: items }), cell: ({ row }) => items(row.original) },
       { ...column("requester", { phone: "hidden" }), cell: ({ row }) => requested(row.original) },
       {
@@ -71,6 +73,9 @@ export function TransfersTab() {
   return <TransfersList />;
 }
 
+/** The steps of a transfer that still wait for someone; the finished ones are under All. */
+const IN_VIEW: readonly TransferOrderStatus[] = ["WAITING_APPROVAL", "APPROVED", "IN_TRANSIT"];
+
 function TransfersList() {
   const { t } = useTranslation();
   const label = useCommandLabel();
@@ -83,31 +88,40 @@ function TransfersList() {
   const branches = transfers.data?.pages[0]?.companyBranches ?? [];
   const rows = transfers.data?.pages.flatMap((page) => page.items) ?? [];
   const columns = useTransferColumns();
+  // role-config: who starts one.
+  const mayStart = canAskTransfer(me?.role) && branches.length > 1;
+  // The empty list offers the start itself; one branch's empty list offers the other branches instead.
+  const { scoped } = useBranchScope();
+  const nothingYet = transfers.isSuccess && rows.length === 0 && status === undefined;
+  const startsBelow = nothingYet && !scoped;
+  // Another status, from a link, keeps its own chip.
+  const filters = shown === "ALL" || IN_VIEW.includes(shown) ? (["ALL", ...IN_VIEW] as const) : (["ALL", ...IN_VIEW, shown] as const);
   const open = (transferId: string) =>
     void navigate({ to: "/stock/transfers/$transferId", params: { transferId } });
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {mayStart && !startsBelow && (
+        <PageStart>
+          <Button type="button" onClick={() => setAsking(true)}>
+            <Plus className="size-4" aria-hidden />
+            {label("submit-transfer-order")}
+          </Button>
+        </PageStart>
+      )}
+      {!nothingYet && (
         <FilterChips
-          layout="wrap"
           label={t("stock.transfers.filters.show")}
           value={shown}
           onChange={(next: TransfersShown) =>
             void navigate({ to: "/stock/transfers", replace: true, search: next === "ALL" ? {} : { status: next } })
           }
-          options={(["ALL", ...TRANSFER_ORDER_STATUSES] as const).map((key) => ({
+          options={filters.map((key) => ({
             key,
             label: t(`stock.transfers.filters.${key}`),
           }))}
         />
-        {canAskTransfer(me?.role) && branches.length > 1 && (
-          <Button type="button" onClick={() => setAsking(true)}>
-            <Plus className="size-4" aria-hidden />
-            {label("submit-transfer-order")}
-          </Button>
-        )}
-      </div>
+      )}
       {canAskTransfer(me?.role) && branches.length === 1 && (
         <p className="mt-2 text-sm text-muted-foreground">{t("stock.transfers.oneBranch")}</p>
       )}
@@ -137,7 +151,12 @@ function TransfersList() {
               ) : (
                 <BranchScopedEmptyState
                   icon={<ArrowLeftRight className="size-7" aria-hidden />}
-                  firstRun={{ message: t("stock.transfers.empty") }}
+                  firstRun={{
+                    message: t(status === undefined ? "stock.transfers.empty" : "stock.transfers.emptyFiltered"),
+                    ...(status === undefined && mayStart
+                      ? { action: { label: label("submit-transfer-order"), onClick: () => setAsking(true) } }
+                      : {}),
+                  }}
                 />
               )
             }

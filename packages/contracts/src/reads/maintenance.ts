@@ -106,6 +106,8 @@ export const workOrderListQuery = listQuery({
   status: workOrderStatus.optional(),
   /** Only the orders still open (OPEN_WORK_ORDER_STATUSES); with `status`, both apply. */
   open: z.enum(["true", "false"]).transform((value) => value === "true").optional(),
+  /** Only the orders waiting for somebody's yes (WORK_ORDER_TO_APPROVE_STATUSES), before or after the work. */
+  toApprove: z.enum(["true", "false"]).transform((value) => value === "true").optional(),
   branchId: z.uuid().optional(),
   assetId: z.uuid().optional(),
 });
@@ -245,6 +247,18 @@ export const workOrderPendingCostLine = z.object({
   entryStatus: z.literal("SUBMITTED"),
 });
 
+/**
+ * Rejected by an approver, and not recorded again since: nothing was spent, and
+ * whoever recorded it still has something to do. Never summed anywhere.
+ */
+export const workOrderRefusedCostLine = z.object({
+  ...costLineFields,
+  entryStatus: z.literal("REJECTED"),
+  reason: z.string().nullable(),
+  rejectedBy: historyActor,
+  rejectedAt: z.iso.datetime(),
+});
+
 export const workOrderDetail = workOrderListItem.extend({
   summary: z.string().nullable(),
   cancelReason: z.string().nullable(),
@@ -262,12 +276,13 @@ export const workOrderDetail = workOrderListItem.extend({
   /**
    * Only postings in the reader's branch scope: a cost line is a financial
    * record, and its entry's branch is what finance scope is read against.
-   * REJECTED entries are excluded — they record a spend that was refused.
-   * Null, never an empty list, when the caller may not read work-order costs
-   * (`canReadWorkOrderCosts`, #390) or FINANCE is off (#328).
+   * A rejected one is in `refusedCostLines` only: it records a spend that was
+   * refused. Null, never an empty list, when the caller may not read work-order
+   * costs (`canReadWorkOrderCosts`, #390) or FINANCE is off (#328).
    */
   costLines: z.array(workOrderCostLine).nullable(),
   pendingCostLines: z.array(workOrderPendingCostLine).nullable(),
+  refusedCostLines: z.array(workOrderRefusedCostLine).nullable(),
   /**
    * The signed sum of the lines booked in branches outside the reader's scope
    * (#643): one figure and never the lines themselves, so the listed lines
@@ -286,6 +301,8 @@ export const issueListQuery = listQuery({
   assetId: z.uuid().optional(),
   safetyCritical: queryBoolean.optional(),
   status: issueStatus.optional(),
+  /** Open, and no live work order covers it: the summary's `unplannedIssues`. */
+  unplanned: queryBoolean.optional(),
 });
 
 /** A work order spawned by this signalement; an issue may spawn several. */
@@ -341,6 +358,7 @@ export type WorkOrderStatus = z.infer<typeof workOrderStatus>;
 export type WorkOrderCostToCome = z.infer<typeof workOrderCostToCome>;
 export type IssueStatus = z.infer<typeof issueStatus>;
 export type WorkOrderPendingCostLine = z.infer<typeof workOrderPendingCostLine>;
+export type WorkOrderRefusedCostLine = z.infer<typeof workOrderRefusedCostLine>;
 export type WorkOrderListQuery = z.infer<typeof workOrderListQuery>;
 export type WorkOrderListItem = z.infer<typeof workOrderListItem>;
 export type WorkOrderListResponse = z.infer<typeof workOrderListResponse>;
@@ -360,10 +378,14 @@ export const maintenanceSummaryQuery = z.object({
 /** The work-order statuses still in the workshop's hands: the list's `open=true`. */
 export const OPEN_WORK_ORDER_STATUSES = ["SUBMITTED", "APPROVED", "COMPLETION_SUBMITTED"] as const satisfies readonly (typeof workOrderStatuses)[number][];
 
+/** The work-order statuses that wait for a decision: the list's `toApprove=true`. */
+export const WORK_ORDER_TO_APPROVE_STATUSES = ["SUBMITTED", "COMPLETION_SUBMITTED"] as const satisfies readonly (typeof workOrderStatuses)[number][];
+
 /**
  * The Maintenance overview, counted in SQL over the caller's workspace and
  * branch scope (the asset's branch). `openIssues` equals what the issues list
- * shows for `status=OPEN`, `approvedWorkOrders` what the work-order list shows
+ * shows for `status=OPEN`, `unplannedIssues` what it shows for
+ * `unplanned=true`, `approvedWorkOrders` what the work-order list shows
  * for `status=APPROVED`, `openWorkOrders` what it shows for `open=true`,
  * `waitingApproval` for `status=SUBMITTED` and `waitingCompletion` for
  * `status=COMPLETION_SUBMITTED`. `grounded` counts vehicles holding an open
@@ -376,7 +398,9 @@ export const OPEN_WORK_ORDER_STATUSES = ["SUBMITTED", "APPROVED", "COMPLETION_SU
 export const maintenanceSummary = /* @__PURE__ */ (() =>
   z.object({
     openIssues: z.number().int().nonnegative(),
-    openSafetyCritical: z.number().int().nonnegative(),
+    /** The open problems whose repair nobody has planned: the count the menu shows. */
+    unplannedIssues: z.number().int().nonnegative(),
+    unplannedSafetyCritical: z.number().int().nonnegative(),
     grounded: z.number().int().nonnegative(),
     /** The vehicle grounded longest; null when none is. */
     firstGrounded: z

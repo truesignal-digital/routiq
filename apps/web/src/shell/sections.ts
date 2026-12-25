@@ -1,9 +1,10 @@
-import { Building, House, ShieldUser, Store, type LucideIcon } from "lucide-react";
+import { Building, House, ShieldUser, SlidersHorizontal, Store, type LucideIcon } from "lucide-react";
 import type { ModuleCode, NavCountKey, Role, ToggleableModuleCode } from "@routiq/contracts";
 import { canAdministerBranches } from "../branches/permissions.js";
 import { isRouteActive } from "../lib/route-match.js";
 import { canAdministerMembers } from "../members/permissions.js";
 import { moduleNavRows } from "../modules/manifest.js";
+import { showsCompanySettingsRow } from "../settings/permissions.js";
 import { showsSuppliersRow } from "../suppliers/permissions.js";
 
 /** The sidebar's groups, in order: the work of the day, then the company's own set-up. */
@@ -88,6 +89,14 @@ const CORE_SECTIONS: readonly Omit<ShellSection, "module">[] = [
     icon: Building,
     reads: canAdministerBranches,
   },
+  {
+    key: "companySettings",
+    group: "company",
+    labelKey: "settings.title",
+    to: "/more/company",
+    icon: SlidersHorizontal,
+    reads: showsCompanySettingsRow,
+  },
 ];
 
 /** Core's rows keys, for the manifest checks. */
@@ -124,13 +133,17 @@ export function visibleSections(
   role: Role | undefined,
   enabledModules: readonly ModuleCode[] | undefined,
 ): ShellSection[] {
-  return allSections().filter((section) => {
+  const rows = allSections().filter((section) => {
     if (section.module !== undefined && !(enabledModules?.includes(section.module) ?? false)) {
       return false;
     }
     if (section.reads === undefined) return true;
     return role !== undefined && enabledModules !== undefined && section.reads(role, enabledModules);
   });
+  // role-config: the workshop's own page is the technician's first page, so a
+  // Home row would only lead back to it (`roleLanding`).
+  const opensOnWorkshop = role === "TECHNICIAN" && rows.some((section) => section.key === "maintenance");
+  return opensOnWorkshop ? rows.filter((section) => section.key !== "home") : rows;
 }
 
 export interface SectionGroup {

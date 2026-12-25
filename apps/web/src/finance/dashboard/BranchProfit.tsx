@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { Building } from "lucide-react";
 import type { FinanceOverviewResponse, OverviewBranchRow } from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { EmptyState } from "@/components/page";
-import { cn } from "@/lib/utils.js";
-import { notPosted, type DashboardMode } from "./money-view.js";
+import { MoneyTrace } from "@/finance/money-trace/MoneyTrace.js";
+import type { DashboardMode } from "./money-view.js";
 import { useAmounts } from "./useAmounts.js";
+
+const PRIMARY = { columnId: "branch" } as const;
 
 /** With a branch chosen, that branch's row alone. */
 export function branchRows(overview: FinanceOverviewResponse, branchId: string | undefined): OverviewBranchRow[] {
@@ -17,64 +20,9 @@ const valueOf = (row: OverviewBranchRow, mode: DashboardMode) =>
   mode === "profit" ? row.vehicleProfitMinor : row.expenseMinor;
 
 /**
- * Vehicle profit by branch (dashboards.html, ProfitBars): a bar per branch
- * from a centre line, blue for a profit and orange for a loss, largest first.
- * Every figure is written on its row, so the bars are their own table view;
- * hovering a row repeats it with the revenue and expenses behind it. An
- * internal fleet sees each branch's vehicle costs instead.
+ * The Profit by branch tab: every branch with its vehicles, revenue, expenses
+ * and vehicle profit. A branch opens the sum behind its figure, by vehicle.
  */
-export function BranchProfitBars({
-  overview,
-  rows,
-  mode,
-}: {
-  overview: FinanceOverviewResponse;
-  rows: readonly OverviewBranchRow[];
-  mode: DashboardMode;
-}) {
-  const { t } = useTranslation();
-  const { money, result } = useAmounts(overview);
-  if (rows.length === 0) return <p className="py-2 text-sm text-muted-foreground">{t("dashboard.branches.empty")}</p>;
-  const sorted = [...rows].sort((a, b) => valueOf(b, mode) - valueOf(a, mode));
-  const values = sorted.map((row) => valueOf(row, mode));
-  const low = Math.min(0, ...values);
-  const high = Math.max(0, ...values);
-  const span = Math.max(1, high - low);
-  const zero = ((0 - low) / span) * 100;
-  return (
-    <ul data-slot="branch-bars" className="flex flex-col gap-3">
-      {sorted.map((row) => {
-        const value = valueOf(row, mode);
-        const width = (Math.abs(value) / span) * 100;
-        const unknown = notPosted(overview, value);
-        const hover = t(mode === "profit" ? "dashboard.branches.hover" : "dashboard.branches.hoverCosts", {
-          count: row.vehicleCount,
-          revenue: money(row.revenueMinor),
-          expenses: money(row.expenseMinor),
-        });
-        return (
-          <li key={row.branchId} data-slot="branch-bar" title={unknown ? undefined : hover} className="flex flex-col gap-1.5">
-            <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="min-w-0 truncate">{row.name}</span>
-              <span className={cn("shrink-0 tabular-nums", unknown ? "text-muted-foreground" : "font-semibold")}>
-                {mode === "profit" ? result(value) : money(value)}
-              </span>
-            </div>
-            <div className="relative h-2.5" aria-hidden>
-              {low < 0 && <div className="absolute -inset-y-1 w-px bg-border" style={{ left: `${zero}%` }} />}
-              <div
-                className={cn("absolute inset-y-0 rounded-[3px]", value < 0 ? "bg-series-2" : "bg-series-1")}
-                style={{ left: `${value < 0 ? zero - width : zero}%`, width: `${Math.max(width, value === 0 ? 0 : 1)}%` }}
-              />
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** The Profit by branch tab: every branch with its vehicles, revenue, expenses and vehicle profit. */
 export function BranchProfitTable({
   overview,
   rows,
@@ -85,6 +33,7 @@ export function BranchProfitTable({
   mode: DashboardMode;
 }) {
   const { t } = useTranslation();
+  const [traced, setTraced] = useState<OverviewBranchRow>();
   const { money, result, underProfit } = useAmounts(overview);
   const label = (key: string) => t(`dashboard.branches.columns.${key}`);
   const right = (text: string) => () => <span className="block text-right">{text}</span>;
@@ -145,12 +94,28 @@ export function BranchProfitTable({
   ];
   const sorted = [...rows].sort((a, b) => valueOf(b, mode) - valueOf(a, mode));
   return (
-    <DataTable
-      columns={columns}
-      data={sorted}
-      getRowId={(row) => row.branchId}
-      showRowCount={false}
-      emptyState={<EmptyState icon={<Building className="size-7" aria-hidden />} message={t("dashboard.branches.empty")} />}
-    />
+    <>
+      <DataTable
+        columns={columns}
+        data={sorted}
+        getRowId={(row) => row.branchId}
+        primaryColumn={PRIMARY}
+        onRowClick={setTraced}
+        emptyState={<EmptyState icon={<Building className="size-7" aria-hidden />} message={t("dashboard.branches.empty")} />}
+      />
+      {traced !== undefined && (
+        <MoneyTrace
+          name={traced.name}
+          figure={{
+            of: mode === "profit" ? "PROFIT" : "EXPENSE",
+            by: "VEHICLE",
+            vehicleBranchId: traced.branchId,
+            from: overview.period.from,
+            to: overview.period.to,
+          }}
+          onClose={() => setTraced(undefined)}
+        />
+      )}
+    </>
   );
 }

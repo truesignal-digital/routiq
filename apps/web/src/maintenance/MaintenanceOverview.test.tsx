@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import type { MeResponse, Role } from "@routiq/contracts";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "../i18n/index.js";
+import { MeCtx } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { testUsage } from "../overview/test-usage.js";
 import { MaintenanceOverview } from "./MaintenanceOverview.js";
@@ -17,8 +19,9 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 const SUMMARY = {
-  openIssues: 2,
-  openSafetyCritical: 1,
+  openIssues: 3,
+  unplannedIssues: 2,
+  unplannedSafetyCritical: 1,
   grounded: 1,
   firstGrounded: { assetId: "a3", assetCode: "VH003", since: "2026-10-01T08:00:00.000Z" },
   approvedWorkOrders: 1,
@@ -31,49 +34,64 @@ const SUMMARY = {
   repairCost: { amountMinor: 640000, currency: "XAF", workOrders: 4 },
 };
 
-const issue = (id: string, code: string, description: string, safetyCritical: boolean, reportedAt: string, workOrders: unknown[] = []) => ({
-  id,
-  number: 1,
-  asset: { id: `asset-${id}`, assetCode: code, registrationNumber: null },
-  branch: { id: "b", code: "DLA", name: "Douala" },
-  description,
-  safetyCritical,
-  category: null,
-  reportedAt,
-  status: "OPEN",
-  resolvedAt: null,
-  resolutionNote: null,
-  dismissedAt: null,
-  dismissReason: null,
-  workOrders,
-  assetUnavailable: false,
-  rowVersion: 1,
+const problem = (id: string, assetCode: string, description: string, safetyCritical: boolean) => ({
+  code: "ISSUE_UNPLANNED",
+  severity: safetyCritical ? "CRITICAL" : "WARNING",
+  link: { kind: "operational_issue", id, number: "1" },
+  asset: { id: `asset-${id}`, assetCode },
+  branchId: "b",
+  since: "2026-10-09T08:00:00.000Z",
+  params: { description, safetyCritical },
 });
 
-const ISSUES = {
-  items: [
-    issue("i1", "VH001", "Left mirror broken", false, "2026-10-08T08:00:00.000Z"),
-    issue("i2", "VH006", "Brakes squeal", true, "2026-10-09T08:00:00.000Z"),
-    // Planned already: a live work order covers it, so nobody needs to triage it.
-    issue("i3", "VH003", "Brake pads", true, "2026-10-01T08:00:00.000Z", [{ id: "w1", number: 12, status: "APPROVED" }]),
-  ],
-  nextCursor: null,
-};
+const workOrdersToApprove = (count: number) => ({
+  code: "WORK_ORDERS_TO_APPROVE",
+  severity: "WARNING",
+  link: { kind: "work_orders_to_approve", id: null, number: null },
+  asset: null,
+  branchId: null,
+  since: "2026-10-08T08:00:00.000Z",
+  params: { count, days: 1 },
+});
 
-function renderWith(summary: unknown, usage: unknown = testUsage()) {
+const ROWS = [problem("i2", "VH006", "Brakes squeal", true), problem("i1", "VH001", "Left mirror broken", false), workOrdersToApprove(3)];
+
+/** The page as `role` opens it; answers with the address the To do was asked at. */
+function renderWith(
+  summary: unknown,
+  { usage = testUsage(), rows = ROWS, role = "ADMIN" as Role }: { usage?: unknown; rows?: unknown[]; role?: Role } = {},
+) {
+  const asked: string[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: RequestInfo | URL) => {
       const href = String(url);
-      const body = href.startsWith("/v1/issues") ? ISSUES : href.startsWith("/v1/assets/usage") ? usage : summary;
+      if (href.startsWith("/v1/todo")) asked.push(href);
+      const body = href.startsWith("/v1/todo")
+        ? { businessDate: "2026-10-09", scope: { ambientBranch: "IGNORED", branchIds: "ALL" }, rows, totalCount: rows.length }
+        : href.startsWith("/v1/assets/usage")
+          ? usage
+          : summary;
       return new Response(JSON.stringify(body), { status: 200 });
     }),
   );
-  return render(
+  const me = {
+    workspace: { id: "ws", slug: "ws-1", displayName: "Compagnie" },
+    principal: { id: "p1", username: "ada", displayName: "Ada" },
+    role,
+    branchScope: "ALL",
+    capabilities: [],
+    capabilityBounds: [],
+    enabledModules: ["CORE", "ASSETS", "FINANCE", "MAINTENANCE", "INVENTORY"],
+  } as unknown as MeResponse;
+  const page = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MaintenanceOverview />
+      <MeCtx.Provider value={me}>
+        <MaintenanceOverview />
+      </MeCtx.Provider>
     </QueryClientProvider>,
   );
+  return { ...page, asked };
 }
 
 const linkOf = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
@@ -97,11 +115,17 @@ describe("Maintenance › Overview (#665)", () => {
   it("opens each tile's tab already filtered", async () => {
     renderWith(SUMMARY);
     await screen.findByText("VH003 · since 1 October 2026");
-    expect(linkOf("New problems")).toBe("/maintenance/problems?status=OPEN");
+    expect(linkOf("Repairs to plan")).toBe("/maintenance/problems?only=to-plan");
     expect(linkOf("Off the road")).toBe("/assets/list?availability=GROUNDED");
     expect(linkOf("Work orders open")).toBe("/maintenance/work-orders?only=open");
     expect(linkOf("Repair cost")).toBe("/maintenance/work-orders?status=COMPLETED");
-    expect(screen.getByText("1 waiting approval · 0 waiting sign-off")).toBeTruthy();
+    expect(screen.getByText("1 to approve")).toBeTruthy();
+  });
+
+  it("says a repair took less than a day instead of 0 days", async () => {
+    renderWith({ ...SUMMARY, averageRepairDays: 0 });
+    expect(await screen.findByText("Less than a day")).toBeTruthy();
+    expect(screen.queryByText(/^0 days?$/)).toBeNull();
   });
 
   it("drops the repair cost tile for a role the server withholds it from", async () => {
@@ -110,15 +134,33 @@ describe("Maintenance › Overview (#665)", () => {
     expect(screen.queryByRole("link", { name: "Repair cost" })).toBeNull();
   });
 
-  it("puts safety first: safety problems, then work orders waiting, then the rest", async () => {
-    const { container } = renderWith(SUMMARY);
-    await screen.findByText("VH006 · Brakes squeal");
-    const rows = [...container.querySelectorAll("[data-slot=to-do-row]")].map((row) => row.querySelector("p")?.textContent);
-    expect(rows).toEqual(["VH006 · Brakes squeal", "1 work order waits for approval", "VH001 · Left mirror broken"]);
+  it("lists the repairs that wait, in the server's order, each opening its record", async () => {
+    const { container, asked } = renderWith(SUMMARY);
+    await screen.findByText("3 work orders to approve");
+    expect(asked).toEqual(["/v1/todo?oneRowPerVehicle=true&about=repairs"]);
+    expect(container.querySelectorAll("[data-slot=to-do-row]")).toHaveLength(3);
     const todo = within(container.querySelector("[data-slot=to-do-list]") as HTMLElement);
-    expect(todo.getAllByRole("link", { name: "Triage" })[0]?.getAttribute("href")).toBe(
+    expect(todo.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/assets/asset-i2/maintenance?panel=issue%3Ai2",
-    );
+      "/assets/asset-i1/maintenance?panel=issue%3Ai1",
+      "/maintenance/work-orders?only=to-approve&branch=all",
+    ]);
+  });
+
+  it("gives a technician, who opens on this page, everything that waits for them", async () => {
+    const { asked } = renderWith(SUMMARY, { role: "TECHNICIAN", rows: [] });
+    await screen.findByText("Nothing waits for you.");
+    expect(asked).toEqual(["/v1/todo?oneRowPerVehicle=true"]);
+  });
+
+  it("shows the first five rows, and the others on request", async () => {
+    const rows = Array.from({ length: 7 }, (_, index) => problem(`p${index}`, `VH01${index}`, "Mirror", false));
+    const { container } = renderWith(SUMMARY, { rows });
+    const more = await screen.findByRole("button", { name: "See all 7" });
+    expect(container.querySelectorAll("[data-slot=to-do-row]")).toHaveLength(5);
+    fireEvent.click(more);
+    expect(container.querySelectorAll("[data-slot=to-do-row]")).toHaveLength(7);
+    expect(screen.queryByRole("button", { name: "See all 7" })).toBeNull();
   });
 
   it("shows no revenue and no profit: repair cost comes from work orders only", async () => {
@@ -135,14 +177,22 @@ describe("Maintenance › Overview (#665)", () => {
     expect(linkOf("Open Work orders")).toBe("/maintenance/work-orders");
   });
 
+  it("says in one sentence that nothing was off the road, instead of drawing zeros", async () => {
+    const usage = testUsage();
+    const quiet = { ...usage, offRoadByMonth: usage.offRoadByMonth!.map((month) => ({ ...month, days: 0 })) };
+    const { container } = renderWith(SUMMARY, { usage: quiet });
+    expect(await screen.findByText(/off the road in the last 12 months/)).toBeTruthy();
+    expect(container.querySelectorAll("[data-slot=month-column]")).toHaveLength(0);
+  });
+
   it("leaves the chart out while Maintenance is off", async () => {
-    const { container } = renderWith(SUMMARY, { ...testUsage(), offRoadByMonth: null });
+    const { container } = renderWith(SUMMARY, { usage: { ...testUsage(), offRoadByMonth: null } });
     await screen.findByText("VH003 · since 1 October 2026");
     await vi.waitFor(() => expect(container.querySelector("[data-slot=days-off-road]")).toBeNull());
   });
 
-  it("puts the summary notice over the tiles, with a grounding as the big change (#667)", async () => {
-    renderWith({
+  it("says each figure once: the tiles with what they were counted from, and no sentence or summary beside them", async () => {
+    const { container } = renderWith({
       ...SUMMARY,
       notice: {
         today: "2026-10-09",
@@ -154,11 +204,10 @@ describe("Maintenance › Overview (#665)", () => {
         ],
       },
     });
-    await screen.findByText("Repair time and cost over the last 90 days, from 4 completed work orders.");
-    screen.getByRole("button", { name: "Show summary" }).click();
-    const region = await screen.findByRole("region", { name: "Summary" });
-    expect(region.textContent).toContain("2 problems are open, 1 of them safety-critical.");
-    expect(region.textContent).toContain("1 vehicle is off the road.");
-    expect(region.textContent).toContain("VH003 was grounded on 7 October and is still off the road.");
+    await screen.findByText("4 repairs in the last 90 days");
+    expect(screen.queryByText(/^Repair time and cost/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show summary" })).toBeNull();
+    // The vehicle off the road is named by its tile.
+    expect(screen.getByText("VH003 · since 1 October 2026")).toBeTruthy();
   });
 });

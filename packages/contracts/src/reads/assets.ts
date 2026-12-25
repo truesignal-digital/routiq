@@ -38,6 +38,8 @@ export const assetListItem = z.object({
   manufacturer: z.string().nullable(),
   model: z.string().nullable(),
   lifecycleStatus: assetLifecycleStatus,
+  /** Off the road today: an open availability interval. Always false while MAINTENANCE is off. */
+  grounded: z.boolean(),
   rowVersion: z.number(),
   category: z.object({
     code: z.string(),
@@ -48,6 +50,8 @@ export const assetListItem = z.object({
     code: z.string(),
     name: z.string(),
   }),
+  /** The reader is this vehicle's assigned driver. Absent for everyone else. */
+  mine: z.literal(true).optional(),
 });
 
 /** `items`, the default key — the legacy `entries` escape hatch is finance-only. */
@@ -250,7 +254,7 @@ export const assetLastReading = z.object({
   recordedBy: historyActor,
 });
 
-export const assetDetail = assetListItem.extend({
+export const assetDetail = assetListItem.omit({ grounded: true, mine: true }).extend({
   branchId: z.uuid(),
   assetClassCode: z.string(),
   templateCode: z.enum(["TRUCKING", "PASSENGER_TRANSPORT"]),

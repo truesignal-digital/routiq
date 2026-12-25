@@ -1,12 +1,11 @@
-import type { IssueStatus, WorkOrderStatus } from "@routiq/contracts";
 import { categoriesQueryOptions } from "../categories/useCategories.js";
 import {
   issueListParams,
   issuesQueryOptions,
   maintenanceSummaryQueryOptions,
   workOrdersQueryOptions,
-  type UseWorkOrdersParams,
 } from "../maintenance/useMaintenance.js";
+import { issueViewParams, workOrderListParams, type IssueSearch, type WorkOrderSearch } from "../maintenance/status.js";
 import { fleetUsageQueryOptions, PAGE_USAGE_RANGE } from "../overview/useFleetUsage.js";
 import { ambientBranchId } from "../shell/branch-context.js";
 import { scopedParams } from "../shell/branch-scope.js";
@@ -26,33 +25,22 @@ export async function maintenance(args: LoaderArgs): Promise<void> {
   );
 }
 
-/** The Overview's To do (the open problems, ranked by the screen) and its days off the road (#668). */
+/** The Overview's days off the road (#668). Its To do depends on the reader's role, so the card asks. */
 export async function maintenanceOverview(args: LoaderArgs): Promise<void> {
   const { client, slug, branch } = await scope(args);
-  await settle(
-    ensureList(client, issuesQueryOptions(slug, scopedParams(issueListParams({ status: "OPEN" }), branch))),
-    ensure(client, fleetUsageQueryOptions(slug, PAGE_USAGE_RANGE, ambientBranchId(branch))),
-  );
+  await settle(ensure(client, fleetUsageQueryOptions(slug, PAGE_USAGE_RANGE, ambientBranchId(branch))));
 }
 
-/** The Problems tab under the URL's status. */
-export async function maintenanceProblems(args: LoaderArgs & { deps: { status?: IssueStatus | undefined } }): Promise<void> {
+/** The Problems tab under the view the URL names. */
+export async function maintenanceProblems(args: LoaderArgs & { deps: IssueSearch }): Promise<void> {
   const { client, slug, branch } = await scope(args);
-  const { status } = args.deps;
-  await ensureList(client, issuesQueryOptions(slug, scopedParams(issueListParams(status === undefined ? {} : { status }), branch)));
+  await ensureList(client, issuesQueryOptions(slug, scopedParams(issueListParams(issueViewParams(args.deps)), branch)));
 }
 
-/** The Work orders tab under the URL's status, or the orders still open. */
+/** The Work orders tab under the view the URL names. */
 export async function maintenanceWorkOrders(
-  args: LoaderArgs & { deps: { status?: WorkOrderStatus | undefined; only?: "open" | undefined } },
+  args: LoaderArgs & { deps: WorkOrderSearch },
 ): Promise<void> {
   const { client, slug, branch } = await scope(args);
-  const { status, only } = args.deps;
-  await ensureList(
-    client,
-    workOrdersQueryOptions(
-      slug,
-      scopedParams<UseWorkOrdersParams>({ ...(status === undefined ? {} : { status }), ...(only === "open" ? { open: true } : {}) }, branch),
-    ),
-  );
+  await ensureList(client, workOrdersQueryOptions(slug, scopedParams(workOrderListParams(args.deps), branch)));
 }

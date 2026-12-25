@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { fleetUsageResponse, todoResponse, type FleetUsageResponse } from "@routiq/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { branches } from "../db/schema.js";
+import { and, eq } from "drizzle-orm";
+import { assetAvailabilityIntervals, branches } from "../db/schema.js";
 import { apiClient, seedActor, type Actor } from "../test/client.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedWorkspace } from "../test/seed.js";
@@ -228,7 +229,7 @@ describe("GET /v1/assets/usage", () => {
     expect(body.onTheRoad.last).toEqual({ tripDays: 4, recordedDays: 6, notRecordedDays: 7 * 30 - 6 });
     expect(body.onTheRoad.previous).toEqual({ tripDays: 0, recordedDays: 0, notRecordedDays: 7 * 30 });
     expect(body.offRoadByMonth).toHaveLength(12);
-    expect(body.offRoadByMonth?.at(-1)).toEqual({ periodCode: today.slice(0, 7), days: 2, partial: true });
+    expect(body.offRoadByMonth?.at(-1)).toEqual({ periodCode: today.slice(0, 7), days: 1, partial: true });
     expect(body.offRoadByMonth?.slice(0, -1).every((month) => month.days === 0 && !month.partial)).toBe(true);
   });
 
@@ -294,6 +295,69 @@ describe("GET /v1/assets/usage", () => {
     expect(await fuelRows(actors.ADMIN)).toHaveLength(1);
     expect(await fuelRows(actors.TECHNICIAN)).toEqual([]);
     expect(await fuelRows(actors.CASHIER)).toEqual([]);
+  });
+
+  it("shows a truck put back on the road today as it is now, and keeps the day in the month's count", async () => {
+    const open = and(eq(assetAvailabilityIntervals.workspaceId, workspaceId), eq(assetAvailabilityIntervals.assetId, asset.VH005!));
+    await ctx.db.update(assetAvailabilityIntervals).set({ closedAt: new Date() }).where(open);
+    try {
+      const body = await usage(actors.DIRECTOR);
+      expect(vehicle(body, "VH005").days.at(-1)).toBe("AVAILABLE");
+      expect(body.offRoadByMonth?.at(-1)?.days).toBe(1);
+    } finally {
+      await ctx.db.update(assetAvailabilityIntervals).set({ closedAt: null }).where(open);
+    }
+  });
+
+  it("counts a trip in the period it ended, however late it was closed", async () => {
+    const day = 86_400_000;
+    const longAgo = Date.now() - 70 * day;
+    await api.ok(actors.DIRECTOR.token, "record-haulage-job-sheet", {
+      activityId: randomUUID(),
+      branchCode: "DLA",
+      activityTypeCode: "HAULAGE_JOB",
+      primarySegmentId: randomUUID(),
+      primaryAssetId: asset.VH004,
+      startedAt: new Date(longAgo - day).toISOString(),
+      endedAt: new Date(longAgo).toISOString(),
+      legs: [
+        {
+          legId: randomUUID(),
+          legNo: 1,
+          origin: { kind: "text", text: "Douala" },
+          destination: { kind: "text", text: "Garoua" },
+          distanceKm: 900,
+        },
+      ],
+      close: true,
+    });
+
+    const body = await usage(actors.DIRECTOR);
+    expect(vehicle(body, "VH004").period).toMatchObject({ km: 0, known: false, tripsClosed: 1 });
+    expect(body.trips?.routes.map((route) => route.to)).not.toContain("Garoua");
+  });
+
+  it("leaves a trip nobody ended out of the share on the road, and names it to those who may open it", async () => {
+    const before = await usage(actors.DIRECTOR);
+    expect(before.forgottenTrips).toEqual({ count: 0, first: null });
+    const activityId = randomUUID();
+    const startedAt = new Date(Date.now() - 45 * 86_400_000);
+    await api.ok(actors.DIRECTOR.token, "create-activity", {
+      activityId,
+      branchCode: "DLA",
+      activityTypeCode: "HAULAGE_JOB",
+      templateCode: "TRUCKING",
+      primarySegmentId: randomUUID(),
+      primaryAssetId: asset.VH007,
+      startedAt: startedAt.toISOString(),
+    });
+
+    const body = await usage(actors.DIRECTOR);
+    const first = { activityId, assetCode: "VH007", since: currentBusinessDate(startedAt, "Africa/Douala") };
+    expect(body.forgottenTrips).toEqual({ count: 1, first });
+    expect(vehicle(body, "VH007").days.at(-1)).toBe("NOT_RECORDED");
+    expect(body.onTheRoad).toEqual(before.onTheRoad);
+    expect((await usage(actors.DRIVER)).forgottenTrips.first).toEqual({ ...first, activityId: null });
   });
 
   describe("with modules off", () => {
@@ -375,7 +439,7 @@ describe("fleet usage arithmetic", () => {
     expect(percentAbove(500n, null)).toBeNull();
   });
 
-  it("judges the most serious fact first and leaves days before commissioning not recorded", () => {
+  it("puts off the road first, then a trip, then a repair, and leaves days before commissioning not recorded", () => {
     const days = judgeDays(
       [{ id: "a", knownFrom: "2026-10-03" }],
       {
@@ -392,8 +456,8 @@ describe("fleet usage arithmetic", () => {
       "ON_TRIP", // Oct 1: a trip is a fact even before commissioning
       "ON_TRIP",
       "ON_TRIP",
-      "WORKSHOP", // the work order outranks the trip
-      "GROUNDED", // grounding outranks both
+      "ON_TRIP", // a repair is open, yet it drove
+      "GROUNDED", // off the road outranks both
       "WORKSHOP", // still open
       "WORKSHOP",
     ]);

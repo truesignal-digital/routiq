@@ -4,11 +4,11 @@ import { Fuel, Gauge, Route } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { MetricStrip, metricTiles, type MetricTile } from "@/components/metric-strip.js";
 import { RankedBars } from "@/components/overview/ranked-bars.js";
-import { OverviewSummary } from "@/components/overview/overview-summary.js";
 import { ToDoList, type ToDoItem } from "@/components/overview/to-do-list.js";
 import { WeekColumns } from "@/components/overview/week-columns.js";
 import { ErrorState } from "@/components/page";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { RecordText } from "@/components/record-number.js";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { currencyUnit, formatDate, formatDayMonth, formatMoney, formatPercent } from "@/lib/format.js";
 import { PAGE_USAGE_RANGE, pointsChange, useFleetUsage, wholeShare } from "@/overview/useFleetUsage.js";
@@ -36,6 +36,8 @@ export function TripsOverview() {
   const usage = usageQuery.data;
   const language = i18n.resolvedLanguage;
   const tiles = metricTiles(tripTiles(summary, t, language, usage));
+  // Twelve zeros read as a broken chart: one sentence says it.
+  const quiet = summary?.weeks.every((week) => week.started === 0) ?? false;
 
   return (
     <div data-slot="trips-overview" className="flex flex-col gap-5">
@@ -46,27 +48,20 @@ export function TripsOverview() {
           onRetry={() => void summaryQuery.refetch()}
         />
       )}
-      <OverviewSummary
-        page="trips"
-        notice={summary?.notice}
-        sentence={summary === undefined ? undefined : t("activities.overview.summary.sentence", { started: summary.thisWeek, closed: summary.weekClosed })}
-        details={summary === undefined ? undefined : [t("activities.overview.summary.open", { open: summary.open })]}
-        counted={summary === undefined ? null : <span data-slot="trips-counted">{tripCounted(summary, t)}</span>}
-      >
-        {tiles !== undefined && (
-          <MetricStrip tiles={tiles} isPending={summaryQuery.isPending} isError={summaryQuery.isError} />
-        )}
-      </OverviewSummary>
+      {tiles !== undefined && (
+        <MetricStrip tiles={tiles} isPending={summaryQuery.isPending} isError={summaryQuery.isError} />
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
         <Card data-slot="trips-per-week">
           <CardHeader>
             <CardTitle>{t("activities.overview.weeks.title")}</CardTitle>
-            <CardDescription>{t("activities.overview.weeks.question", { count: summary?.weeks.length ?? 12 })}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {summary === undefined ? (
               <Skeleton className="h-40 w-full" />
+            ) : quiet ? (
+              <p className="text-sm">{t("activities.overview.weeks.none", { count: summary.weeks.length })}</p>
             ) : (
               <WeekColumns
                 doneLabel={t("activities.overview.weeks.closed")}
@@ -86,8 +81,8 @@ export function TripsOverview() {
               />
             )}
             <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted-foreground">
-              <span>{t("activities.overview.weeks.partial")}</span>
-              <Link to={LIST} className="text-sm font-medium text-foreground underline-offset-4 hover:underline">
+              {!quiet && <span>{t("activities.overview.weeks.partial")}</span>}
+              <Link to={LIST} className="ms-auto text-sm font-medium text-foreground underline-offset-4 hover:underline">
                 {t("activities.overview.openList")}
               </Link>
             </div>
@@ -97,7 +92,6 @@ export function TripsOverview() {
         <Card className="order-first lg:order-none">
           <CardHeader>
             <CardTitle>{t("activities.overview.todo.title")}</CardTitle>
-            <CardDescription>{t("activities.overview.todo.description")}</CardDescription>
           </CardHeader>
           <CardContent>
             {summary === undefined ? (
@@ -114,15 +108,20 @@ export function TripsOverview() {
   );
 }
 
-/** What the Trips figures leave out: closed trips missing fuel or km; fuel is a money fact, not counted while Money is off. */
-export function tripCounted(summary: ActivitySummary, t: Translate): string {
-  const { fuel, km } = summary.closedMissing;
-  return t("activities.overview.summary.counted", { fuelCounted: fuel === null ? "no" : "yes", fuel: fuel ?? 0, km });
+/** Which facts closed trips miss, leaving out a zero. Fuel is a money fact: while Money is off it is said not counted, never none. */
+function missingHint({ fuel, km }: ActivitySummary["closedMissing"], t: Translate): string | undefined {
+  if (fuel === null) {
+    return km > 0 ? t("activities.overview.tiles.missingKmFuelNotCounted", { km }) : t("activities.overview.tiles.fuelNotCounted");
+  }
+  if (fuel > 0 && km > 0) return t("activities.overview.tiles.missingFuelKm", { fuel, km });
+  if (fuel > 0) return t("activities.overview.tiles.missingFuel", { fuel });
+  return km > 0 ? t("activities.overview.tiles.missingKm", { km }) : undefined;
 }
 
 /**
- * Five tiles (dashboards.html#trips): closed, open, km, km driven empty and
- * closed with missing data. Started this week reads in the weekly chart.
+ * Up to five tiles (dashboards.html#trips): closed, open, km, km driven empty
+ * and closed with missing data. A km tile nobody recorded anything for is left
+ * out, since the last tile says how many trips miss their km. Started this week reads in the weekly chart.
  */
 export function tripTiles(
   summary: ActivitySummary | undefined,
@@ -132,7 +131,7 @@ export function tripTiles(
 ): MetricTile[] {
   const week = summary?.week;
   const weekSearch = week === undefined ? {} : { from: week.from, to: week.to };
-  const missing = summary?.closedMissing;
+  const missing = summary === undefined ? undefined : missingHint(summary.closedMissing, t);
   const weekKm: MetricTile = {
     id: "week-km",
     label: t("activities.metrics.weekKm"),
@@ -164,31 +163,30 @@ export function tripTiles(
           }),
       link: { to: LIST, search: { status: "OPEN" } },
     },
-    weekKm,
-    ...(usage === undefined || usage.trips !== null ? [emptyKmTile(usage, t, language)] : []),
+    ...(summary?.weekKm === null ? [] : [weekKm]),
+    ...(usage !== undefined && emptyShare(usage.trips?.period) === null ? [] : [emptyKmTile(usage, t, language)]),
     {
       id: "incomplete",
       label: t("activities.overview.tiles.missingData"),
       value: summary === undefined ? null : String(summary.incomplete),
       tone: (summary?.incomplete ?? 0) > 0 ? "warning" : "neutral",
-      ...(missing === undefined
-        ? {}
-        : {
-            hint:
-              missing.fuel === null
-                ? t("activities.overview.tiles.missingKm", { km: missing.km })
-                : t("activities.overview.tiles.missingFuelKm", { fuel: missing.fuel, km: missing.km }),
-          }),
+      ...(missing === undefined ? {} : { hint: missing }),
       info: t("activities.overview.tiles.missingDataInfo"),
       link: { to: LIST, search: { completeness: "COMPLETE_WITH_EXCEPTIONS" } },
     },
   ];
 }
 
+type LegLoad = NonNullable<FleetUsageResponse["trips"]>["period"];
+
+/** Null when no km has a load recorded, or the company keeps no trips. */
+const emptyShare = (load: LegLoad | undefined) =>
+  load === undefined ? null : wholeShare(load.emptyKm, load.emptyKm + load.loadedKm);
+
 /**
  * Km of legs recorded empty ÷ km of legs with a load recorded, this period
  * against the comparison window, in points. Km whose load nobody recorded are
- * left out and said; with no load recorded at all the share is not recorded.
+ * left out and said.
  */
 function emptyKmTile(usage: FleetUsageResponse | undefined, t: Translate, language: string | undefined): MetricTile {
   const period = usage === undefined ? undefined : windowLabel(usage.period, usage.range, language);
@@ -199,10 +197,9 @@ function emptyKmTile(usage: FleetUsageResponse | undefined, t: Translate, langua
     info: t("activities.overview.tiles.emptyKmInfo", { period: period ?? "" }),
   };
   if (usage === undefined || usage.trips === null) return tile;
-  const share = (load: NonNullable<FleetUsageResponse["trips"]>["period"]) => wholeShare(load.emptyKm, load.emptyKm + load.loadedKm);
-  const current = share(usage.trips.period);
+  const current = emptyShare(usage.trips.period);
   const comparison = windowLabel(usage.comparison, usage.range, language, "short");
-  const change = pointsChange(current, share(usage.trips.comparison));
+  const change = pointsChange(current, emptyShare(usage.trips.comparison));
   const changeText =
     change === null
       ? undefined
@@ -257,9 +254,6 @@ function RoutesCard({
     <Card data-slot="revenue-per-km-by-route">
       <CardHeader>
         <CardTitle>{t("activities.overview.routes.title")}</CardTitle>
-        <CardDescription>
-          {t("activities.overview.routes.question", { period: windowLabel(usage.period, usage.range, language), currency: currencyUnit(currency) })}
-        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {counted.length === 0 ? (
@@ -294,7 +288,12 @@ function RoutesCard({
           </p>
         )}
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted-foreground">
-          <span>{t("activities.overview.routes.basis")}</span>
+          <span>
+            {t("activities.overview.routes.basis", {
+              period: windowLabel(usage.period, usage.range, language),
+              currency: currencyUnit(currency),
+            })}
+          </span>
           <Link to={LIST} className="text-sm font-medium text-foreground underline-offset-4 hover:underline">
             {t("activities.overview.openList")}
           </Link>
@@ -316,17 +315,23 @@ export function tripToDo(summary: ActivitySummary, t: Translate, language: strin
       ...(oldest === null
         ? {}
         : {
-            detail:
-              oldest.assetCode === null
-                ? t("activities.overview.todo.oldest", {
-                    number: oldest.activityNumber,
-                    date: formatDate(oldest.startedAt, language),
-                  })
-                : t("activities.overview.todo.oldestWithTruck", {
-                    number: oldest.activityNumber,
-                    code: oldest.assetCode,
-                    date: formatDate(oldest.startedAt, language),
-                  }),
+            detail: (
+              <RecordText
+                text={
+                  oldest.assetCode === null
+                    ? t("activities.overview.todo.oldest", {
+                        number: oldest.activityNumber,
+                        date: formatDate(oldest.startedAt, language),
+                      })
+                    : t("activities.overview.todo.oldestWithTruck", {
+                        number: oldest.activityNumber,
+                        code: oldest.assetCode,
+                        date: formatDate(oldest.startedAt, language),
+                      })
+                }
+                numbers={[oldest.activityNumber]}
+              />
+            ),
           }),
       action: { label: t("activities.overview.todo.openList"), to: LIST, search: { status: "OPEN" } },
     });

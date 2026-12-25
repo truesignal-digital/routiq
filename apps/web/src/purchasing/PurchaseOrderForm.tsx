@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
-import { useController, useFieldArray, type UseFormReturn } from "react-hook-form";
+import { useController, useFieldArray, useWatch, type UseFormReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import {
@@ -31,6 +31,7 @@ import { canCreateParts } from "../stock/permissions.js";
 import { stockQueryKey } from "../stock/useInventoryItems.js";
 import { SupplierField } from "../suppliers/SupplierField.js";
 import { useLastPurchasePrices } from "./usePurchaseOrders.js";
+import { unitWord } from "../stock/unit-word.js";
 
 /** The order as the form holds it; `send` adds the ids. */
 const purchaseOrderValues = z.object({
@@ -54,8 +55,10 @@ function lineTotal(line: Partial<LineInput> | undefined): number | undefined {
 export interface PurchaseOrderFormProps {
   /** A rejected order to correct; otherwise the form opens a new one. */
   order?: PurchaseOrderDetail | undefined;
+  /** `panel` when the host already holds the dialog. */
+  surface?: "dialog" | "panel" | undefined;
   client?: CommandClient | undefined;
-  /** The order sent, so the host can open it. */
+  /** The order sent, so the host can open it. Called as the form closes, after its confirmation was read. */
   onDone?: ((orderId: string) => void) | undefined;
   onDismiss: () => void;
 }
@@ -66,7 +69,7 @@ export interface PurchaseOrderFormProps {
  * price. It waits for a second person; the same form corrects a rejected
  * order, which adds a version to it.
  */
-export function PurchaseOrderForm({ order, client = commandClient, onDone, onDismiss }: PurchaseOrderFormProps) {
+export function PurchaseOrderForm({ order, surface, client = commandClient, onDone, onDismiss }: PurchaseOrderFormProps) {
   const { t } = useTranslation();
   const label = useCommandLabel();
   const recordNumber = useRecordNumber();
@@ -77,6 +80,7 @@ export function PurchaseOrderForm({ order, client = commandClient, onDone, onDis
   // Minted once per opening: a retry replays the same order and version.
   const [ids] = useState(() => ({ orderId: order?.id ?? crypto.randomUUID(), revisionId: crypto.randomUUID() }));
   const intent = useRef<CommandIntent<SubmitPurchaseOrderPayload> | undefined>(undefined);
+  const sent = useRef(false);
 
   async function send(values: PurchaseOrderValues): Promise<CommandFormSent> {
     intent.current ??= createCommandIntent<SubmitPurchaseOrderPayload>(client, "submit-purchase-order", 1);
@@ -105,8 +109,21 @@ export function PurchaseOrderForm({ order, client = commandClient, onDone, onDis
     }),
     success: { namespace: "stock", message: "orderSubmitted" },
     send,
-    onDone: () => onDone?.(ids.orderId),
-    onDismiss,
+    next: (values) =>
+      values.branchCode === ""
+        ? undefined
+        : {
+            after: "submit-purchase-order",
+            branchCode: values.branchCode,
+            amountMinor: values.lines.reduce((sum, line) => sum + (lineTotal(line) ?? 0), 0),
+          },
+    onDone: () => {
+      sent.current = true;
+    },
+    onDismiss: () => {
+      onDismiss();
+      if (sent.current) onDone?.(ids.orderId);
+    },
     client,
   });
 
@@ -124,12 +141,13 @@ export function PurchaseOrderForm({ order, client = commandClient, onDone, onDis
     <FormLayout
       kind="line-items"
       form={state}
+      surface={surface}
       title={
         order === undefined
           ? label("submit-purchase-order")
           : t("stock.orders.form.correctTitle", { number: recordNumber("purchase_order", order.orderNumber) })
       }
-      description={t(order === undefined ? "stock.orders.form.description" : "stock.orders.form.correctDescription")}
+      description={order === undefined ? undefined : t("stock.orders.form.correctDescription")}
     >
       <FormGroup title={t("stock.orders.form.who")}>
         <SupplierField
@@ -225,6 +243,7 @@ function OrderLineRow({
   const me = useMeContext();
   const [chosen, setChosen] = useState<PartChoice | null>(item ?? null);
   const { field, fieldState } = useController({ control: form.control, name: `lines.${index}.itemId` });
+  const quantity = useWatch({ control: form.control, name: `lines.${index}.quantity` });
   const position = index + 1;
   const priceName = `lines.${index}.unitPriceMinor` as const;
   const last = lastPrices?.find((price) => price.itemId === chosen?.id);
@@ -241,9 +260,9 @@ function OrderLineRow({
 
   return (
     <div data-slot="order-line" className="flex flex-col gap-3 rounded-lg bg-muted/40 p-3">
-      <div className="flex min-h-8 items-center justify-between gap-2">
-        <span className="text-xs font-medium text-muted-foreground">{t("stock.orders.form.line", { position })}</span>
-        {onRemove !== undefined && (
+      {onRemove !== undefined && (
+        <div className="flex min-h-8 items-center justify-between gap-2">
+          <span className="text-xs font-medium text-muted-foreground">{t("stock.orders.form.line", { position })}</span>
           <Button
             type="button"
             variant="ghost"
@@ -254,8 +273,8 @@ function OrderLineRow({
           >
             <Trash2 className="size-4" aria-hidden />
           </Button>
-        )}
-      </div>
+        </div>
+      )}
       <PartPicker
         label={t("stock.orders.form.item")}
         value={chosen}
@@ -270,6 +289,7 @@ function OrderLineRow({
         }}
         canCreate={canCreateParts(me?.role)}
         client={client}
+        name={field.name}
         inputRef={field.ref}
         required
         error={fieldState.error === undefined ? undefined : t("stock.orders.form.itemRequired")}
@@ -278,7 +298,7 @@ function OrderLineRow({
         <QuantityField
           name={`lines.${index}.quantity`}
           label={t("stock.orders.form.quantity")}
-          unit={chosen === null ? "" : t(`stock.units.${chosen.unit}`)}
+          unit={chosen === null ? "" : unitWord(t, chosen.unit, typeof quantity === "number" ? quantity : undefined)}
         />
         <MoneyField
           name={priceName}

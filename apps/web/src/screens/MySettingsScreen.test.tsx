@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
@@ -24,11 +25,13 @@ const me: MeContext = {
 
 function renderSettings() {
   render(
-    <I18nextProvider i18n={i18n}>
-      <MeCtx.Provider value={me}>
-        <MySettingsScreen />
-      </MeCtx.Provider>
-    </I18nextProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <I18nextProvider i18n={i18n}>
+        <MeCtx.Provider value={me}>
+          <MySettingsScreen />
+        </MeCtx.Provider>
+      </I18nextProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -59,14 +62,14 @@ describe("My settings", () => {
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("fr-CM");
   });
 
-  it("offers Light, Dark and Same as phone under Appearance", async () => {
+  it("offers Light, Dark and Same as this device under Appearance", async () => {
     await i18n.changeLanguage("en");
     renderSettings();
     const group = await screen.findByRole("group", { name: "Appearance" });
     expect([...group.querySelectorAll("button")].map((button) => button.textContent)).toEqual([
       "Light",
       "Dark",
-      "Same as phone",
+      "Same as this device",
     ]);
   });
 

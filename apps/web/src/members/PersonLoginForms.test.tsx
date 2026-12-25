@@ -91,7 +91,7 @@ describe("person login forms (#569)", () => {
   it("says so when no login is left to link, instead of an empty choice", () => {
     open(<LinkPersonLoginForm person={unlinked} logins={[]} client={fakeClient()} onDismiss={vi.fn()} />);
 
-    expect(screen.getByText("No login is free to link. Add the user first, under Users.")).toBeTruthy();
+    expect(screen.getByText("No login is free to link. Choose “Create their login” on their line instead.")).toBeTruthy();
   });
 
   it("unlinks as a decision on the person, at their version, then closes and toasts", async () => {

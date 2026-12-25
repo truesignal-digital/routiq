@@ -42,27 +42,47 @@ afterEach(() => {
 });
 
 describe("Home's loaders (#496, #666)", () => {
-  it("start the Overview's reads for the range in the address, and not Home's own", async () => {
+  it("start the Dashboard's reads for the range in the address, and not Home's own", async () => {
     expect(await keysOf((args) => dashboardOverview({ ...args, deps: { range: "3-months" } }))).toEqual([
       "finance/overview/THREE_MONTHS/ALL",
-      "finance/todo",
-      "coming-up/14",
+      "finance/todo/by-vehicle/all",
       "dashboards/mine",
       "assets/overview/{}",
-      "assets/usage/THREE_MONTHS/ALL",
     ]);
     expect(await keysOf(home)).toEqual([]);
   });
 
-  it("start the money read on the profit tabs and To do on its tab", async () => {
-    expect(await keysOf((args) => dashboardMoney({ ...args, deps: {} }))).toEqual(["finance/overview/THIS_MONTH/ALL"]);
-    expect(await keysOf(dashboardTodo)).toEqual(["finance/todo"]);
+  it("start what falls due next only for a dashboard the reader arranged", async () => {
+    expect(await keysOf((args) => dashboardOverview({ ...args, deps: { dashboard: "d1" } }))).toContain("coming-up/14");
   });
 
-  it("start Home's tiles for a role without the Overview, and none of the Dashboard's reads", async () => {
+  it("start the money read on the profit pages, and To do with what falls due next", async () => {
+    expect(await keysOf((args) => dashboardMoney({ ...args, deps: {} }))).toEqual(["finance/overview/THIS_MONTH/ALL"]);
+    expect(await keysOf(dashboardTodo)).toEqual(["finance/todo/by-vehicle/all", "coming-up/14"]);
+  });
+
+  it("start a cashier's own entries, and none of the company's reads", async () => {
     member.role = "CASHIER";
+    const keys = await keysOf((args) => dashboardOverview({ ...args, deps: {} }));
+    // Refused, without a receipt, and all of them: one read a card.
+    expect(keys).toHaveLength(3);
+    expect(keys.every((key) => key.startsWith("finance/entries"))).toBe(true);
+    expect(await keysOf(home)).toEqual([]);
+    expect(await keysOf(dashboardTodo)).toEqual([]);
+  });
+
+  it("start a driver's own trips only when the company records trips", async () => {
+    member.role = "DRIVER";
+    const tripReads = async () =>
+      (await keysOf((args) => dashboardOverview({ ...args, deps: {} }))).filter((key) => key.startsWith("activities"));
+    expect(await tripReads()).toEqual([]);
+    member.enabledModules = ["CORE", "ASSETS", "FINANCE", "ACTIVITIES"];
+    expect(await tripReads()).toHaveLength(1);
+  });
+
+  it("start the fleet's counts for who reads no money", async () => {
+    member.enabledModules = ["CORE", "ASSETS"];
     expect(await keysOf(home)).toContain("dashboard/90/ALL");
     expect(await keysOf((args) => dashboardOverview({ ...args, deps: {} }))).toEqual([]);
-    expect(await keysOf(dashboardTodo)).toEqual([]);
   });
 });

@@ -1,14 +1,24 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import type { StockOpenWorkResponse } from "@routiq/contracts";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
 import { committed, describeCommandForm, fakeClient } from "../test/form-harness.js";
+import { stockOpenWorkQueryOptions } from "./useStockOpenWork.js";
 import type { PartChoice } from "./PartForms.js";
 import { ReceivePartsForm, toReceiveStockPayload } from "./ReceivePartsForm.js";
+
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => vi.fn(),
+  useSearch: () => ({}),
+  useRouterState: () => undefined,
+  Link: ({ to, children }: { to: string; children?: ReactNode }) => <a href={to}>{children}</a>,
+}));
 
 const ITEM_ID = "11111111-1111-4111-8111-111111111111";
 const filter: PartChoice = { id: ITEM_ID, name: "Filtre à huile", unit: "PIECE" };
@@ -93,6 +103,34 @@ describe("ReceivePartsForm (#757)", () => {
   afterAll(() => i18n.changeLanguage("fr-CM"));
   afterEach(cleanup);
 
+  it.each([
+    [2, ["PO-0001 · Auto Pièces Akwa", "PO-0002 · Auto Pièces Akwa"], /^2 orders are waiting/],
+    [4, ["Purchase orders"], /^4 orders are waiting/],
+  ])("points %i orders waiting for their delivery to where they are received", (count, links, words) => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+    const orders = Array.from({ length: count }, (_, index) => ({
+      step: "RECEIVE_ORDER",
+      canAct: true,
+      id: `order-${index + 1}`,
+      number: index + 1,
+      order: { supplierName: "Auto Pièces Akwa" },
+    }));
+    queryClient.setQueryData(stockOpenWorkQueryOptions(sessionIdentity.workspaceSlug, {}).queryKey, {
+      asOf: "2026-12-24T08:00:00.000Z",
+      kinds: ["PURCHASE_ORDER"],
+      complete: true,
+      items: [...orders, { ...orders[0], id: "other", number: 9, canAct: false }],
+    } as unknown as StockOpenWorkResponse);
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ReceivePartsForm part={filter} branchCode="DLA" client={fakeClient()} onDismiss={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText(words)).toBeTruthy();
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(links);
+    expect(screen.getAllByRole("link")[0]?.getAttribute("href")).toBe(count > 3 ? "/stock/orders" : "/stock/orders/order-1");
+  });
+
   it("shows the total of the quantity at the unit price", async () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -124,7 +162,7 @@ describe("ReceivePartsForm (#757)", () => {
     await user.click(screen.getByRole("button", { name: "Receive the items" }));
     await waitFor(() => expect(onDismiss).toHaveBeenCalled());
     expect(toasts).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Items received. The invoice waits for approval in Money." }),
+      expect.objectContaining({ title: "Received: 10 pieces, Filtre à huile. The invoice waits for approval in Money." }),
     );
     toasts.mockRestore();
   });

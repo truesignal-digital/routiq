@@ -139,49 +139,29 @@ const RECORD_PAGES: readonly string[] = [
 ];
 
 /**
- * The forms a centred dialog may host (#296): a decision on an existing
- * record, with at most a reason. Approve, reject and reverse an entry; the
- * work-order decisions and cancel; dismiss and resolve a problem; release to
- * service; close and reopen a trip; deactivate a branch or a user, reset a
- * PIN; lock and reopen a period; discard. A name here is the JSX element
- * that sets `surface="dialog"` or the component that renders it.
+ * A side panel shows a record; every form opens in a dialog (ADR-0018). A file
+ * that draws its own side panel and types into it has put a form at the edge,
+ * and so has a `RecordSheet` that types, or asks a form for its panel surface,
+ * outside a `FormDialog`: without that surface a form opens its own dialog.
+ * Limit: typing drawn by a component from another file is not visible.
  */
-const DECISION_SURFACES: ReadonlySet<string> = new Set([
-  "ApproveEntryForm",
-  "RejectEntryForm",
-  "ReverseEntryForm",
-  "WorkOrderDecisionForm",
-  "CancelWorkOrderForm",
-  "IssueDecisionForm",
-  "IssueSeverityForm",
-  "StockCountDecisionForm",
-  "ReleaseForm",
-  "CloseTripDialog",
-  "ReopenTripDialog",
-  "BranchActionDialog",
-  "MemberActionDialog",
-  "PeriodDecisionDialog",
-  "DiscardDialog",
-]);
-
-function dialogSurfacesOutsideDecisions(file: SourceFile): Violation[] {
+function typingInASidePanel(file: SourceFile): Violation[] {
   const code = withoutComments(file.content);
-  const lines = file.content.split("\n");
-  return [...code.matchAll(/\bsurface\s*[=:]\s*\{?\s*["'`]dialog["'`]/g)].flatMap((match) => {
-    const before = code.slice(0, match.index);
-    const tag = [...before.matchAll(/<([A-Z]\w*)/g)].at(-1)?.[1];
-    const component = [...before.matchAll(/function\s+([A-Z]\w*)/g)].at(-1)?.[1];
-    if ((tag !== undefined && DECISION_SURFACES.has(tag)) || (component !== undefined && DECISION_SURFACES.has(component))) {
-      return [];
-    }
-    const line = before.split("\n").length;
-    return [{ path: file.path, line, text: (lines[line - 1] ?? "").trim() }];
+  const typed = /from\s+["'][^"']*components\/ui\/sheet(?:\.js)?["']/.test(code)
+    ? [...code.matchAll(/<(?:form|CommandForm|FormLayout|Textarea)\b/g)].map((match) => match.index)
+    : [];
+  const inRecordSheet = [...code.matchAll(/<RecordSheet\b[\s\S]*?<\/RecordSheet>/g)].flatMap((panel) => {
+    const read = panel[0].replace(/<FormDialog\b[\s\S]*?<\/FormDialog>/g, blank);
+    return [...read.matchAll(/<(?:form|Textarea)\b|\bsurface="panel"/g)].map((match) => panel.index + match.index);
   });
+  return [...new Set([...typed, ...inRecordSheet])].map((index) => lineAt(file, index));
 }
+
+/** The text's line breaks alone, so what follows keeps its line number. */
+const blank = (text: string) => text.replace(/[^\n]/g, " ");
 
 /** Whole-line `//` comments and block comments that open a line, blanked with their line breaks kept. */
 function withoutComments(content: string): string {
-  const blank = (text: string) => text.replace(/[^\n]/g, " ");
   return content
     .replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, blank)
     .replace(/^[ \t]*\/\/.*$/gm, blank);
@@ -635,8 +615,8 @@ export const RULES: readonly Rule[] = [
   },
   {
     id: "H18",
-    name: "dialogs-only-for-decisions",
-    fix: "Recording or editing a fact opens the side panel: surface=\"sheet\" (or \"panel\" inside a record panel). A centred dialog is only for a decision on an existing record, the allow-list DECISION_SURFACES in tools/guards/rules.ts (docs/design/consistency/README.md, Surface by job).",
+    name: "no-form-in-a-side-panel",
+    fix: "You read in the side panel and type in a dialog (ADR-0018): give the form to FormLayout, or put it in FormDialog from components/command-form.tsx. RecordSheet only shows a record.",
     check: (files) =>
       files
         .filter(
@@ -645,7 +625,7 @@ export const RULES: readonly Rule[] = [
             file.path.endsWith(".tsx") &&
             file.path !== "apps/web/src/components/command-form.tsx",
         )
-        .flatMap(dialogSurfacesOutsideDecisions),
+        .flatMap(typingInASidePanel),
   },
   {
     id: "DS-1",

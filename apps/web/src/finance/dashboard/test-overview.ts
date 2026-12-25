@@ -53,6 +53,7 @@ export function testOverview(overrides: Partial<FinanceOverviewResponse> = {}): 
       periodCode: `${index < 3 ? 2025 : 2026}-${String(((index + 9) % 12) + 1).padStart(2, "0")}`,
       revenueMinor: 20_000_000 + index * 100_000,
       expenseMinor: 17_000_000 + index * 50_000,
+      profitMinor: 3_000_000 + index * 50_000,
     })),
     changes: [
       revenueChange(9_560_000, 8_900_000),
@@ -70,6 +71,24 @@ export function testOverview(overrides: Partial<FinanceOverviewResponse> = {}): 
       category("OTHER", "Other vehicle costs", "Autres coûts véhicule", 2_450_000, 2_550_000),
       category("OFFICE", "Office rent", "Loyer du bureau", 640_000, 600_000, true),
     ],
+    topExpenses: {
+      categories: [
+        { code: "FUEL", labelEn: "Fuel", labelFr: "Carburant", expenseMinor: 3_000_000 },
+        { code: "OTHER", labelEn: "Other vehicle costs", labelFr: "Autres coûts véhicule", expenseMinor: 2_450_000 },
+        { code: "REPAIRS", labelEn: "Repairs", labelFr: "Réparations", expenseMinor: 1_200_000 },
+        { code: "OFFICE", labelEn: "Office rent", labelFr: "Loyer du bureau", expenseMinor: 640_000 },
+        { code: "TOLLS", labelEn: "Tolls and checkpoints", labelFr: "Péages et contrôles", expenseMinor: 400_000 },
+      ],
+      rest: null,
+    },
+    topVehicles: {
+      vehicles: [
+        { assetId: "bbbbbbbb-0000-4000-8000-000000000003", assetCode: "VH003", registrationNumber: "LT 003 AA", expenseMinor: 420_000, profitMinor: -420_000 },
+        { assetId: "bbbbbbbb-0000-4000-8000-000000000001", assetCode: "VH001", registrationNumber: "LT 001 AA", expenseMinor: 2_500_000, profitMinor: 1_500_000 },
+        { assetId: "bbbbbbbb-0000-4000-8000-000000000002", assetCode: "VH002", registrationNumber: null, expenseMinor: 4_130_000, profitMinor: 1_430_000 },
+      ],
+      others: null,
+    },
     vehicles: [
       {
         assetId: "bbbbbbbb-0000-4000-8000-000000000003",
@@ -118,7 +137,7 @@ export function testOverview(overrides: Partial<FinanceOverviewResponse> = {}): 
     },
     counted: { postedEntries: 84, comparisonPostedEntries: 80, closedTrips: 27 },
     notCounted: {
-      waitingApproval: { count: 6, amountMinor: 1_140_000 },
+      waitingApproval: { count: 6, amountMinor: 1_140_000, revenueMinor: 0, expenseMinor: 1_140_000 },
       missingReceipt: { count: 4, amountMinor: 210_000 },
       openTrips: 5,
       otherCurrencyEntries: 0,
@@ -126,9 +145,6 @@ export function testOverview(overrides: Partial<FinanceOverviewResponse> = {}): 
     summary: {
       template: "BEHIND",
       measure: "PROFIT",
-      window: "MONTH_SO_FAR",
-      period: { from: "2026-10-01", to: "2026-10-09" },
-      comparison: { from: "2026-09-01", to: "2026-09-09" },
       currentMinor: 1_870_000,
       comparisonMinor: 1_970_000,
       revenueMinor: 9_560_000,
@@ -149,9 +165,13 @@ export function internalFleetOverview(): FinanceOverviewResponse {
   return testOverview({
     period: { ...base.period, revenueMinor: 0, profitMinor: -7_690_000 },
     comparison: { ...base.comparison, revenueMinor: 0, profitMinor: -6_930_000 },
-    series: base.series.map((month) => ({ ...month, revenueMinor: 0 })),
+    series: base.series.map((month) => ({ ...month, revenueMinor: 0, profitMinor: -month.expenseMinor })),
     changes: base.changes.filter((row) => row.kind !== "REVENUE"),
     vehicles: (base.vehicles ?? []).map((row) => ({ ...row, revenueMinor: 0, profitMinor: -row.expenseMinor })),
+    topVehicles: {
+      vehicles: (base.topVehicles?.vehicles ?? []).map((row) => ({ ...row, profitMinor: -row.expenseMinor })),
+      others: null,
+    },
     branches: (base.branches ?? []).map((row) => ({ ...row, revenueMinor: 0, vehicleProfitMinor: -row.expenseMinor })),
     companyProfit: {
       period: { vehicleProfitMinor: -7_050_000, revenueWithoutVehicleMinor: 0, companyCostsMinor: 640_000, ordinaryCompanyCostsMinor: 640_000, partsFromStoreMinor: 0, companyProfitMinor: -7_690_000 },

@@ -22,7 +22,7 @@ import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import { useFollowShellBranch } from "../shell/branch-scope.js";
 import type { PartChoice } from "./PartForms.js";
 import { PartPicker } from "./PartPicker.js";
-import { canCreateParts } from "./permissions.js";
+import { unitWord } from "./unit-word.js";
 import { stockQueryKey } from "./useInventoryItems.js";
 import { useTransferAvailability } from "./useTransferOrders.js";
 
@@ -88,8 +88,10 @@ const emptyLine = () => ({ lineKey: crypto.randomUUID() }) as TransferInput["lin
 export interface TransferOrderFormProps {
   /** Every branch of the company: the other end is often one the viewer does not hold. */
   branches: readonly TransferBranch[];
+  /** `panel` when the host already holds the dialog. */
+  surface?: "dialog" | "panel" | undefined;
   client?: CommandClient | undefined;
-  /** The transfer sent, so the host can open it. */
+  /** The transfer sent, so the host can open it. Called as the form closes, after its confirmation was read. */
   onDone?: ((transferId: string) => void) | undefined;
   onDismiss: () => void;
 }
@@ -99,13 +101,14 @@ export interface TransferOrderFormProps {
  * (docs/specs/stock-management.md): it waits for a second person of the
  * sending branch, and moves nothing yet.
  */
-export function TransferOrderForm({ branches, client = commandClient, onDone, onDismiss }: TransferOrderFormProps) {
+export function TransferOrderForm({ branches, surface, client = commandClient, onDone, onDismiss }: TransferOrderFormProps) {
   const { t } = useTranslation();
   const label = useCommandLabel();
   const queryClient = useQueryClient();
   const session = useActiveSession();
   const [transferId] = useState(() => crypto.randomUUID());
   const intent = useRef<CommandIntent<SubmitTransferOrderPayload> | undefined>(undefined);
+  const sent = useRef(false);
 
   async function send(values: TransferValues): Promise<CommandFormSent> {
     intent.current ??= createCommandIntent<SubmitTransferOrderPayload>(client, "submit-transfer-order", 1);
@@ -122,8 +125,15 @@ export function TransferOrderForm({ branches, client = commandClient, onDone, on
     defaults: () => ({ sourceBranchCode: "", destinationBranchCode: "", lines: [emptyLine()] }),
     success: { namespace: "stock", message: "transferSubmitted" },
     send,
-    onDone: () => onDone?.(transferId),
-    onDismiss,
+    next: ({ sourceBranchCode }) =>
+      sourceBranchCode === "" ? undefined : { after: "submit-transfer-order", branchCode: sourceBranchCode },
+    onDone: () => {
+      sent.current = true;
+    },
+    onDismiss: () => {
+      onDismiss();
+      if (sent.current) onDone?.(transferId);
+    },
     client,
   });
 
@@ -149,8 +159,8 @@ export function TransferOrderForm({ branches, client = commandClient, onDone, on
     <FormLayout
       kind="line-items"
       form={state}
+      surface={surface}
       title={label("submit-transfer-order")}
-      description={t("stock.transfers.form.description")}
     >
       <FormGroup title={t("stock.transfers.form.where")}>
         <ChoiceField
@@ -207,7 +217,6 @@ function TransferLineRow({
   client: CommandClient;
 }) {
   const { t } = useTranslation();
-  const me = useMeContext();
   const { control, setValue, trigger } = form;
   const [chosen, setChosen] = useState<PartChoice | null>(null);
   const { field, fieldState } = useController({ control, name: `lines.${index}.itemId` });
@@ -234,9 +243,9 @@ function TransferLineRow({
 
   return (
     <div data-slot="transfer-line" className="flex flex-col gap-3 rounded-lg bg-muted/40 p-3">
-      <div className="flex min-h-8 items-center justify-between gap-2">
-        <span className="text-xs font-medium text-muted-foreground">{t("stock.transfers.form.line", { position })}</span>
-        {onRemove !== undefined && (
+      {onRemove !== undefined && (
+        <div className="flex min-h-8 items-center justify-between gap-2">
+          <span className="text-xs font-medium text-muted-foreground">{t("stock.transfers.form.line", { position })}</span>
           <Button
             type="button"
             variant="ghost"
@@ -247,8 +256,8 @@ function TransferLineRow({
           >
             <Trash2 className="size-4" aria-hidden />
           </Button>
-        )}
-      </div>
+        </div>
+      )}
       <PartPicker
         label={t("stock.transfers.form.item")}
         value={chosen}
@@ -256,7 +265,8 @@ function TransferLineRow({
           setChosen(next);
           field.onChange(next?.id);
         }}
-        canCreate={canCreateParts(me?.role)}
+        canCreate={false}
+        name={field.name}
         client={client}
         inputRef={field.ref}
         required
@@ -271,7 +281,7 @@ function TransferLineRow({
       <QuantityField
         name={`lines.${index}.quantity`}
         label={t("stock.transfers.form.quantity")}
-        unit={chosen === null ? "" : t(`stock.units.${chosen.unit}`)}
+        unit={chosen === null ? "" : unitWord(t, chosen.unit, typeof quantity === "number" ? quantity : undefined)}
         help={stockLine}
       />
     </div>

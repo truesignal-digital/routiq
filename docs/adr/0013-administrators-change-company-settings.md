@@ -7,6 +7,10 @@ and the Administrateur role may both change them. Every other role is refused.
 every setting to Direction; ADR-0009 asks for a new record when a role is
 re-permissioned.
 
+Since 2026-12-24 the settings page shows only the approval thresholds: no page
+shows the summary notice any more, so its schedule changed nothing a person
+could see. The command and its data stay.
+
 Why:
 
 - **The owner decided it.** The people who control the company settings are
@@ -32,9 +36,14 @@ What stays Direction's:
 Consequences:
 
 - `COMPANY_SETTINGS_ROLES` in `packages/contracts/src/roles.ts` is the one list.
-  The commands (`update-approval-threshold` v1 and v2, `set-summary-schedule`),
+  The commands (`update-approval-threshold` v1 to v3, `set-summary-schedule`),
   the reads (`GET /v1/approval-thresholds`, `GET /v1/company-settings`) and the
   web (`canManageCompanySettings`) all use it.
+- The page and `GET /v1/approval-thresholds` are core, like the command. Each
+  rule shows while its module is on: money entries with Finance, work orders
+  with Maintenance, purchase orders with Purchasing. A company with Finance off
+  still sees and changes its work-order limit (amended 2026-12-25; both used to
+  go with the Finance module).
 - The catalog approval defaults give ADMIN a rule for both commands, and
   migration 0051 gives existing workspaces the same rows.
 - No command version changes: who may run a command is not part of its payload,

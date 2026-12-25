@@ -11,6 +11,7 @@ const EXPECTED: Record<string, { daily: readonly [string, string][]; company: re
   DIRECTOR: {
     daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Maintenance", "Maintenance"], ["Argent", "Money"]],
     company: [
+      ["Fournisseurs", "Suppliers"],
       ["Personnel", "People"],
       ["Utilisateurs", "Users"],
       ["Agences", "Branches"],
@@ -20,14 +21,15 @@ const EXPECTED: Record<string, { daily: readonly [string, string][]; company: re
   },
   ADMIN: {
     daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Maintenance", "Maintenance"], ["Argent", "Money"]],
-    company: [["Personnel", "People"], ["Utilisateurs", "Users"], ["Paramètres de l'entreprise", "Company settings"]],
+    company: [["Fournisseurs", "Suppliers"], ["Personnel", "People"], ["Utilisateurs", "Users"], ["Paramètres de l'entreprise", "Company settings"]],
   },
   FINANCE: {
     daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Argent", "Money"]],
-    company: [["Personnel", "People"], ["Mois comptables", "Accounting months"]],
+    company: [["Fournisseurs", "Suppliers"], ["Personnel", "People"], ["Mois comptables", "Accounting months"]],
   },
-  CASHIER: { daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Argent", "Money"]], company: [] },
-  TECHNICIAN: { daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Maintenance", "Maintenance"]], company: [] },
+  CASHIER: { daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Argent", "Money"]], company: [["Fournisseurs", "Suppliers"]] },
+  // Maintenance is the technician's first page, so there is no Dashboard row leading back to it.
+  TECHNICIAN: { daily: [["Camions", "Trucks"], ["Maintenance", "Maintenance"]], company: [["Fournisseurs", "Suppliers"]] },
   DRIVER: { daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"]], company: [] },
 };
 
@@ -81,7 +83,8 @@ const flow: DriveScript = async ({ page, account, shot, quiet, t, log }) => {
     if (label !== t("Tableau de bord", "Dashboard") && !phone) {
       const crumbs = await page.locator("[data-slot='breadcrumb-list'] li").allTextContents();
       const named = crumbs.map((crumb) => crumb.trim()).filter((crumb) => crumb !== "");
-      check(named[1] === label, `${label}: first crumb after Home is "${named[1] ?? ""}"`);
+      const first = named[daily[0] === t("Tableau de bord", "Dashboard") ? 1 : 0];
+      check(first === label, `${label}: first crumb after Home is "${first ?? ""}"`);
     }
   }
   if (company.length > 0) {

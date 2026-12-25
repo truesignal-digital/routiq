@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { DataTableColumn } from "@/components/data-table.js";
@@ -17,6 +18,13 @@ export type ActivityColumnId =
   | "legCount"
   | "crewCount";
 
+/** Where the trip went, once its legs say so. */
+function tripRoute({ originName, destinationName }: ActivityListItem, t: TFunction): string | undefined {
+  return originName === null || destinationName === null
+    ? undefined
+    : t("activities.detail.routeValue", { from: originName, to: destinationName });
+}
+
 /**
  * One definition per column, shared by every screen that lists jobs.
  *
@@ -25,7 +33,7 @@ export type ActivityColumnId =
  * page and would misrepresent everything past the cursor (ADR-0003).
  */
 function buildColumns(
-  t: (key: string) => string,
+  t: TFunction,
   locale: string,
 ): Record<ActivityColumnId, DataTableColumn<ActivityListItem>> {
   return {
@@ -33,7 +41,7 @@ function buildColumns(
       accessorKey: "activityNumber",
       header: t("activities.columns.activityNumber"),
       enableSorting: true,
-      meta: { phone: "title", label: t("activities.columns.activityNumber") },
+      meta: { phone: "meta", phoneOrder: 3, label: t("activities.columns.activityNumber") },
       cell: ({ row }) => (
         <span className="whitespace-nowrap tabular-nums">{row.original.activityNumber}</span>
       ),
@@ -46,17 +54,32 @@ function buildColumns(
     },
     activityType: {
       id: "activityType",
-      header: t("activities.columns.activityType"),
-      meta: { phone: "meta", label: t("activities.columns.activityType") },
-      cell: ({ row }) => (
-        <span className="whitespace-normal">{localizedLabel(row.original.activityType, locale)}</span>
-      ),
+      header: t("activities.detail.route"),
+      enableHiding: false,
+      meta: {
+        phone: "title",
+        label: t("activities.detail.route"),
+        // A trip is where it went; its type leads only when no leg says.
+        phoneText: (trip) => tripRoute(trip, t) ?? localizedLabel(trip.activityType, locale),
+      },
+      cell: ({ row }) => {
+        const route = tripRoute(row.original, t);
+        const type = localizedLabel(row.original.activityType, locale);
+        return route === undefined ? (
+          <span className="whitespace-normal">{type}</span>
+        ) : (
+          <span className="block whitespace-normal">
+            {route}
+            <span className="block text-xs font-normal text-muted-foreground">{type}</span>
+          </span>
+        );
+      },
     },
     startedAt: {
       accessorKey: "startedAt",
       header: t("activities.columns.startedAt"),
       enableSorting: true,
-      meta: { phone: "meta", label: t("activities.columns.startedAt") },
+      meta: { phone: "meta", phoneOrder: 2, label: t("activities.columns.startedAt") },
       cell: ({ row }) =>
         row.original.startedAt === null ? <NotRecorded /> : formatDate(row.original.startedAt, locale, "short"),
     },
@@ -71,7 +94,7 @@ function buildColumns(
     primaryAssetCode: {
       accessorKey: "primaryAssetCode",
       header: t("activities.columns.primaryAsset"),
-      meta: { phone: "meta", label: t("activities.columns.primaryAsset") },
+      meta: { phone: "meta", phoneOrder: 1, label: t("activities.columns.primaryAsset") },
       cell: ({ row }) => (
         <span className="whitespace-nowrap tabular-nums">
           {row.original.primaryAssetCode ?? <NotRecorded />}

@@ -14,13 +14,17 @@ const runAround = (link: HTMLElement) => link.closest(".whitespace-nowrap");
 
 describe("withNodes (#435)", () => {
   it.each([
-    { locale: "fr-CM", sentence: "En attente de l'atelier pour terminer la réparation (059DC371)." },
+    { locale: "fr-CM", sentence: "Réparation en cours : l'atelier doit la terminer (059DC371)." },
     { locale: "en", sentence: "Waiting on the workshop to finish the repair (059DC371)." },
   ])("keeps the brackets around a linked reference on its line in $locale", async ({ locale, sentence }) => {
     await i18n.changeLanguage(locale);
     const { container } = render(
       <p>
-        {withNodes((slots) => i18n.t("vehicle.status.grounded.inProgress", slots), {
+        {withNodes((slots) => i18n.t("vehicle.status.grounded.inProgress", {
+          ...slots,
+          who: i18n.t("vehicle.status.who.workshop"),
+          people: 1,
+        }), {
           workOrder: <button type="button">059DC371</button>,
         })}
       </p>,

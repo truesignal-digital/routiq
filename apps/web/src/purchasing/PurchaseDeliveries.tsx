@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { PurchaseDeliveryView, PurchaseOrderDetail } from "@routiq/contracts";
 import { EmptyState } from "@/components/page";
 import { formatDate, formatMoney } from "@/lib/format.js";
+import { unitWord } from "../stock/unit-word.js";
 
 /** Every delivery against one order, newest first: what went into the store, and what did not and why. */
 export function PurchaseDeliveries({ order }: { order: PurchaseOrderDetail }) {
@@ -23,7 +24,7 @@ export function PurchaseDeliveries({ order }: { order: PurchaseOrderDetail }) {
 function DeliveryCard({ delivery, currency }: { delivery: PurchaseDeliveryView; currency: PurchaseOrderDetail["currency"] }) {
   const { t } = useTranslation();
   const quantity = ({ item, quantity: count }: { item: { unit: string }; quantity: number }) =>
-    t("stock.count.quantityUnit", { quantity: count, unit: t(`stock.units.${item.unit}`) });
+    t("stock.count.quantityUnit", { quantity: count, unit: unitWord(t, item.unit, count) });
   const facts = [
     t("stock.orders.deliveries.by", { name: delivery.receivedBy.displayName ?? t("history.actor.unknown") }),
     ...(delivery.deliveryNoteNumber === null

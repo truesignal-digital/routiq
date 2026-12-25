@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import "../i18n/index.js";
+import { i18n } from "../i18n/index.js";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { AssetsStub } from "./AssetsStub.js";
@@ -44,6 +44,7 @@ function item(assetCode: string, manufacturer: string) {
     manufacturer,
     model: "Actros",
     lifecycleStatus: "IN_SERVICE",
+    grounded: false,
     rowVersion: 1,
     category: { code: "TRUCK", labelFr: "Camion", labelEn: "Truck" },
     branch: { code: "DLA", name: "Douala" },
@@ -182,7 +183,7 @@ describe("assets explorer server-side filtering", () => {
     renderScreen();
     await screen.findByText("AST-001");
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Classe" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Type" }));
     await userEvent.click(await screen.findByRole("option", { name: "Autobus" }));
     await waitFor(() => expect(lastQuery(requested).get("category")).toBe("BUS"));
 
@@ -266,7 +267,7 @@ describe("assets explorer server-side filtering", () => {
       const { unmount } = renderScreen("ADMIN", ["CORE", "ASSETS", "MAINTENANCE", "ACTIVITIES"]);
       await screen.findByText("AST-001");
       await userEvent.click(screen.getByRole("combobox", { name: "Disponibilité" }));
-      expect(await screen.findByRole("option", { name: "Immobilisé" })).toBeDefined();
+      expect(await screen.findByRole("option", { name: "À l'arrêt" })).toBeDefined();
       expect(screen.getByRole("option", { name: "Sans sortie depuis 5 jours ou plus" })).toBeDefined();
       unmount();
 
@@ -274,7 +275,7 @@ describe("assets explorer server-side filtering", () => {
       await screen.findByText("AST-001");
       await userEvent.click(screen.getByRole("combobox", { name: "Disponibilité" }));
       expect(await screen.findByRole("option", { name: "Peut rouler" })).toBeDefined();
-      expect(screen.queryByRole("option", { name: "Immobilisé" })).toBeNull();
+      expect(screen.queryByRole("option", { name: "À l'arrêt" })).toBeNull();
       expect(screen.queryByRole("option", { name: "Sans sortie depuis 5 jours ou plus" })).toBeNull();
     });
   });
@@ -291,6 +292,25 @@ describe("assets explorer server-side filtering", () => {
       expect(within(menu).getByText("Ouvrir la fiche")).toBeDefined();
       // DOCUMENTS is off for this workspace, so the row offers no way in.
       expect(within(menu).queryByText("Documents")).toBeNull();
+    });
+
+    it("says a truck is off the road even though it is still in service", async () => {
+      stubFetch([
+        { items: [{ ...item("AST-001", "Mercedes"), grounded: true }, item("AST-002", "Iveco")], nextCursor: null },
+      ]);
+      renderScreen();
+
+      const row = (await screen.findByText("AST-001")).closest("tr") as HTMLElement;
+      expect(within(row).getByText("À l'arrêt")).toBeDefined();
+      expect(screen.getAllByText("À l'arrêt")).toHaveLength(1);
+    });
+
+    it("says a truck in service that nothing stops can drive", async () => {
+      await i18n.changeLanguage("en");
+      stubFetch([{ items: [item("CAM-1", "Mercedes")], nextCursor: null }]);
+      renderScreen();
+      expect(within(await screen.findByRole("row", { name: /CAM-1/ })).getByText("Can drive")).toBeTruthy();
+      await i18n.changeLanguage("fr-CM");
     });
 
     it("offers the asset's commands and opens one as a dialog", async () => {

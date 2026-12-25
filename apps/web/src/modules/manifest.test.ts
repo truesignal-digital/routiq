@@ -7,7 +7,8 @@ import {
   type ModuleCode,
   type NavCountKey,
 } from "@routiq/contracts";
-import { HOME_CARD_KEYS, visibleDashboardCards } from "../dashboard/cards.js";
+import { ACTION_CHOICE_KEYS } from "../action/keys.js";
+import { HOME_CARD_KEYS, showsFleetCard } from "../dashboard/cards.js";
 import { CORE_SECTION_KEYS, visibleSections } from "../shell/sections.js";
 import { applicableCounts } from "../shell/useNavCounts.js";
 import { PANEL_RECORD_KINDS, VEHICLE_ACTION_KEYS } from "../vehicle/model.js";
@@ -20,6 +21,7 @@ import {
   installedModules,
   PAGE_TAB_KEYS,
   installModules,
+  moduleAction,
   pageOwner,
   webManifestProblems,
   type SlotCatalogue,
@@ -37,6 +39,7 @@ const CATALOGUE: SlotCatalogue = {
     historyKinds: VEHICLE_HISTORY_KINDS,
     fields: FIELD_SLOTS,
     pageTabs: PAGE_TAB_KEYS,
+    actions: ACTION_CHOICE_KEYS,
   },
   coreNavRows: CORE_SECTION_KEYS,
   modules: MODULE_MANIFESTS.map((manifest) => manifest.code),
@@ -54,6 +57,7 @@ const empty = (code: WebModuleManifest["code"], overrides: Partial<WebModuleMani
   historyKinds: [],
   fields: [],
   pageTabs: [],
+  actions: {},
   ...overrides,
 });
 
@@ -63,6 +67,10 @@ describe("the application's manifests", () => {
   it("are installed, and every reference they make holds", () => {
     expect(installedModules()).toBe(APP_MODULES);
     expect(webManifestProblems(APP_MODULES, CATALOGUE)).toEqual([]);
+  });
+
+  it("answer every choice of the Action list", () => {
+    expect(ACTION_CHOICE_KEYS.filter((key) => moduleAction(key) === undefined)).toEqual([]);
   });
 });
 
@@ -135,7 +143,7 @@ describe("the application's sidebar", () => {
       ["users", "core"],
       ["branches", "core"],
       ["accountingMonths", "FINANCE"],
-      ["companySettings", "FINANCE"],
+      ["companySettings", "core"],
     ]);
   });
 
@@ -168,8 +176,8 @@ describe("a module's contributions", () => {
 
     expect(visibleSections("DIRECTOR", on).map((row) => row.key)).toContain("papers");
     expect(visibleSections("DIRECTOR", off).map((row) => row.key)).not.toContain("papers");
-    expect(visibleDashboardCards("DIRECTOR", on)).toContain("assets");
-    expect(visibleDashboardCards("DIRECTOR", off)).not.toContain("assets");
+    expect(showsFleetCard(on)).toBe(true);
+    expect(showsFleetCard(off)).toBe(false);
     expect(applicableCounts("DIRECTOR", [...on, "FINANCE"]).map((count) => count.module)).toContain("DOCUMENTS");
     expect(applicableCounts("DIRECTOR", [...off, "FINANCE"]).map((count) => count.module)).not.toContain("DOCUMENTS");
   });

@@ -46,7 +46,9 @@ whatever its access says.
 
 - **✓** does it in their branches. Direction's ✓ covers all branches.
 - **S** submits it, and it may go to review under the approval bands.
-- **A** approves or rejects. The default chain: work orders → Administrateur,
+- **A** approves or rejects. The default chain: a work order up to
+  100 000 XAF of expected cost needs no approval, above that → Administrateur
+  or Direction (2026-12-24; Direction's own never waits);
   money → Finance up to 1 000 000 XAF, above that → Direction (owner,
   2026-10-05). Anyone's entry up to the recording band (100 000 XAF) posts
   without review, Finance's and the Administrateur's included; above it, it
@@ -54,7 +56,7 @@ whatever its access says.
   decides above 1 000 000 XAF and may decide anything. No one decides their
   own entry, so a Finance member's own entry goes to Direction (or another
   Finance member). Only Direction's own entries post at any amount (#412).
-  Both bands are tenant data: Direction or an Administrator moves them in
+  These amounts are tenant data: Direction or an Administrator moves them in
   Company settings (ADR-0013, #711). When a band moves, everyone else whose
   own entries it moves sees a notice in the app on their next screen, naming
   who changed the rules and with their new chain, until they dismiss it. The amount field of the expense and revenue forms states the
@@ -82,7 +84,7 @@ whatever its access says.
 | Maintenance | Report a problem | ✓ | ✓ | — | — | ✓ | ✓ |
 | Maintenance | Mark a reported problem safety-critical (grounds the vehicle) | ✓ | ✓ | — | — | ✓ | ✓ |
 | Maintenance | Take the safety-critical mark off a problem (never releases the vehicle) | ✓ | ✓ | — | — | — | — |
-| Maintenance | Create and run a work order | ✓ | ✓ | — | — | ✓ | — |
+| Maintenance | Create and run a work order (above the work-order limit it waits for approval) | ✓ | S | — | — | S | — |
 | Maintenance | Add parts and labour to a work order | ✓ | ✓ | — | — | S | — |
 | Maintenance | Approve a work order and its completion | A | A | — | — | — | — |
 | Maintenance | Resolve or dismiss a problem | ✓ | ✓ | — | — | ✓ | — |
@@ -135,7 +137,7 @@ whatever its access says.
 | People | Change my own PIN (My settings; required at first sign-in and after a reset) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | People | Link a person to their login, change or unlink it (#569) | ✓ every role but Direction | ✓ Chauffeur, Technicien, Caissier only, people of their branches | — | — | — | — |
 | Settings | Branches, categories | ✓ | — | — | — | — | — |
-| Settings | Company settings: approval thresholds, Dashboard summary schedule (#669); the company's rule, whatever the Administrator's branches (ADR-0013, #711) | ✓ | ✓ | — | — | — | — |
+| Settings | Company settings: approval thresholds; the company's rule, whatever the Administrator's branches (ADR-0013, #711) | ✓ | ✓ | — | — | — | — |
 | Settings | Modules and template presets | vendor only (ADR-0005, confirmed 2026-10-08; `pnpm --filter @routiq/api entitlement`, #362) | — | — | — | — | — |
 | Any | Approve something you submitted | — | — | — | — | — | — |
 

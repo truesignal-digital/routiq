@@ -1,4 +1,5 @@
 import { openSidebar, type DriveScript } from "../browser.js";
+import { leaveSentForm } from "../report-problem.js";
 
 type Part = { id: string; name: string; onHand: Array<{ branchCode: string; quantity: number }> };
 type Count = {
@@ -28,16 +29,16 @@ type Movement = {
  * "Filtre à huile" with 9 in Douala's store (`create-inventory-item`, then
  * `receive-stock` 9 at 5 000, through `pnpm verify api`).
  *
- * As the counter (`--role admin`, or `technician`): Stock → Count a part →
+ * As the counter (`--role admin`, or `technician`): Stock › Counts → Count an item →
  * "fil" picks Filtre à huile; the form shows the system's 9 → 7 → the
  * difference reads −2 and the count waits for approval; saving without a
- * reason asks for one → Lost → saved. Stock › Counts lists it under Counts
- * waiting, the balance is still 9 (`GET /v1/inventory-items/:id`), and the
+ * reason asks for one → Lost → saved: the form says who approves it, then
+ * closes. Stock › Counts lists it under To approve, the balance is still 9 (`GET /v1/inventory-items/:id`), and the
  * counter gets no Approve or Reject on their own count.
  *
- * As Direction (`--role director`), after an Administrateur's count: Counts
- * waiting → Approve count → the dialog shows counted 7, system 9, in store 9,
- * the store changes by −2 → approved; the balance is 7; the part's Counts
+ * As Direction (`--role director`), after an Administrateur's count: To
+ * approve → Approve count → the dialog shows counted 7, system 9, in store 9,
+ * the store changes by −2 → approved; the balance is 7; the item's
  * history shows the count, the reason, who counted and who approved
  * (`…/movements?group=COUNTS`).
  * Desktop or `--viewport 390x844`, fr or en. Mutates the slot.
@@ -68,6 +69,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     const before = await balance();
     if (before !== 9) throw new Error(`Douala holds ${before} Filtre à huile, the flow needs 9 (see the preconditions)`);
     await openStock();
+    await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Inventaires", "Counts") }).click();
     await page.getByRole("button", { name: t("Compter un article", "Count an item"), exact: true }).first().click();
     const form = page.getByRole("dialog", { name: t("Compter un article", "Count an item") });
     await form.waitFor();
@@ -78,9 +80,12 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     // The shell may span every branch: the store counted is Douala's.
     const douala = form.getByText("Douala", { exact: true });
     if (await douala.isVisible()) await douala.click();
+    const shelf = form.getByLabel(t("Compté sur l'étagère", "Counted on the shelf"), { exact: false });
+    await shelf.waitFor();
     const system = form.locator("[data-slot='count-system']");
+    if ((await system.count()) !== 0) throw new Error("the system's number shows before the shelf is counted");
+    await shelf.fill("7");
     await system.getByText(/9/).waitFor();
-    await form.getByLabel(t("Compté sur l'étagère", "Counted on the shelf"), { exact: false }).fill("7");
     const difference = form.locator("[data-slot='count-difference']");
     await difference.getByText("−2").waitFor();
     await shot("count-difference", {
@@ -94,22 +99,27 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     await form.getByRole("combobox", { name: new RegExp(t("Motif de l'écart", "Reason for the difference")) }).click();
     await page.getByRole("option", { name: t("Perdu", "Lost"), exact: true }).click();
     await form.getByRole("button", { name: t("Enregistrer l'inventaire", "Save the count"), exact: true }).click();
-    await form.waitFor({ state: "detached" });
+    await form.locator("form").waitFor({ state: "detached" });
+    await shot("count-saved", { caption: "Saved: the form says who approves the count, and stays until it is closed" });
+    await leaveSentForm({ t }, form);
     await quiet();
-    await shot("count-saved", { caption: "Saved: the toast says the count waits for an Administrator's approval" });
 
     await nav("/stock/counts");
     const row = page.getByText("Filtre à huile").first();
     await row.waitFor();
     await quiet();
     await shot("counts-waiting", {
-      caption: "Stock › Counts, Counts waiting: Filtre à huile, 7 counted, system 9, −2, Lost. The counter has no Approve or Reject on their own count",
+      caption: "Stock › Counts, To approve: Filtre à huile, 7 counted, system 9, −2, Lost. The counter has no Approve or Reject on their own count",
     });
     const mine = (await waiting()).find((count) => count.countedBy.principalId === me.principalId);
     if (mine === undefined || mine.countedQuantity !== 7 || mine.systemQuantity !== 9 || mine.reasonCode !== "LOST") {
       throw new Error("no waiting count of 7 against 9 with reason LOST by this account");
     }
-    if ((await page.getByRole("button", { name: /Actions/ }).count()) !== 0) throw new Error("the counter is offered a decision on their own count");
+    await page.getByRole("button", { name: "Filtre à huile", exact: true }).first().click();
+    const opened = page.getByRole("dialog").first();
+    await opened.waitFor();
+    if ((await opened.locator("[data-slot='count-decision-facts']").count()) !== 0) throw new Error("the counter is offered a decision on their own count");
+    await opened.getByRole("button", { name: t("Fermer", "Close") }).first().click();
     const after = await balance();
     if (after !== 9) throw new Error(`the balance moved to ${after} before approval`);
     log(`api cross-check: count ${mine.id} SUBMITTED, 7 vs 9, LOST; Douala still ${after}; no decision offered to the counter`);
@@ -124,10 +134,9 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await page.getByText("Filtre à huile").first().waitFor();
   await quiet();
   await shot("director-counts-waiting", {
-    caption: `Direction opens Counts waiting: ${pending.countedBy.displayName ?? "the Administrator"}'s count of Filtre à huile, 7 against 9`,
+    caption: `Direction opens the counts to approve: ${pending.countedBy.displayName ?? "the Administrator"}'s count of Filtre à huile, 7 against 9`,
   });
-  await page.getByRole("button", { name: /Actions/ }).first().click();
-  await page.getByRole("menuitem", { name: t("Approuver l'inventaire", "Approve count"), exact: true }).click();
+  await page.getByRole("button", { name: "Filtre à huile", exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: t("Approuver l'inventaire", "Approve count") });
   await dialog.waitFor();
   await dialog.locator("[data-slot='count-decision-change']").waitFor();
@@ -138,7 +147,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await dialog.getByRole("button", { name: t("Approuver l'inventaire", "Approve the count"), exact: true }).click();
   await dialog.waitFor({ state: "detached" });
   await quiet();
-  await shot("approved", { caption: "Approved: the count leaves Counts waiting and the store is adjusted" });
+  await shot("approved", { caption: "Approved: the count leaves To approve and the store is adjusted" });
 
   const after = await balance();
   if (after !== 7) throw new Error(`after approval Douala holds ${after}, not 7`);
@@ -152,17 +161,17 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   );
 
   await nav("/stock/parts");
-  const find = page.getByLabel(t("Trouver un article", "Find an item"));
+  const find = page.getByLabel(t("Trouver ou ajouter un article", "Find or add an item"));
   await find.click();
   await find.pressSequentially("fil", { delay: 120 });
   await page.getByRole("option", { name: /Filtre à huile/ }).first().click();
-  const counts = page.locator("[data-slot='part-counts']");
+  const counts = page.locator("[data-slot='item-history']");
   await counts.waitFor();
   await counts.getByText(t("Perdu", "Lost")).first().waitFor();
   await counts.scrollIntoViewIfNeeded();
   await quiet();
-  await shot("part-history", {
-    caption: "The item's Counts history: 7 counted, −2, Lost, counted by the Administrator and approved by Direction",
+  await shot("item-history", {
+    caption: "The item's history: a count corrected it by −2, Lost, counted by the Administrator and approved by Direction",
     highlight: counts,
   });
 };

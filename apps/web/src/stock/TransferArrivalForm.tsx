@@ -12,6 +12,7 @@ import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent } from "../commands/intent.js";
 import { movedLines, today, transferCountValues, type TransferCountValues } from "./transfer-count.js";
 import { TransferFacts } from "./TransferFacts.js";
+import { unitWord } from "./unit-word.js";
 import { stockQueryKey } from "./useInventoryItems.js";
 
 const arrivalValues = transferCountValues();
@@ -65,12 +66,23 @@ export function TransferArrivalForm({ transfer, client = commandClient, onDismis
           quantity: inTransitQuantity,
         })),
       }),
-      success: { namespace: "stock", message: "transferArrived" },
+      success: (_outcome, { lines }) => {
+        const arrived = lines.map(({ quantity }, index) => Math.min(quantity ?? 0, expected[index]?.inTransitQuantity ?? 0));
+        const units = arrived.reduce((sum, quantity) => sum + quantity, 0);
+        const sent = expected.reduce((sum, { inTransitQuantity }) => sum + inTransitQuantity, 0);
+        return {
+          namespace: "stock",
+          message: "transferArrived",
+          values: { branch: transfer.destination.branch.name, units, missing: sent - units },
+        };
+      },
       send,
       onDismiss,
       client,
     },
   );
+
+  const counted = state.form.watch("lines");
 
   return (
     <FormLayout
@@ -89,7 +101,7 @@ export function TransferArrivalForm({ transfer, client = commandClient, onDismis
           key={line.lineKey}
           name={`lines.${index}.quantity`}
           label={line.item.name}
-          unit={t(`stock.units.${line.item.unit}`)}
+          unit={unitWord(t, line.item.unit, counted[index]?.quantity)}
           help={t("stock.transfers.count.inTransit", { quantity: line.inTransitQuantity })}
         />
       ))}

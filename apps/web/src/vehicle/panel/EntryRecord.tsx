@@ -9,12 +9,12 @@ import { RecordEntryForm } from "@/finance/RecordEntryForm.js";
 import { RecordText } from "@/components/record-number";
 import { SheetTitle } from "@/components/ui/sheet";
 import { useEntry } from "@/finance/useEntry.js";
-import { formatDate, formatDateTime, formatMoney, localizedLabel, notRecorded } from "@/lib/format.js";
+import { formatDate, formatDateTime, formatMoney, formatMonth, localizedLabel, notRecorded, startOfSentence } from "@/lib/format.js";
 import { useVehicle, type PanelForm } from "../context.js";
 import { entrySteps, missingReceipt } from "../flow.js";
 import { DetailHeader, DetailSection, FactList, LinkButton, Note } from "../parts.js";
 import { EntryStatusBadge } from "@/finance/EntryStatusBadge.js";
-import { cancellationReasonWords } from "@/finance/model.js";
+import { cancellationReasonWords, rejectedBy } from "@/finance/model.js";
 import {
   EvidenceMark,
   PanelFooter,
@@ -70,7 +70,12 @@ export function EntryRecord({ id, form }: { id: string; form: PanelForm | undefi
           />
         );
       case "approve-entry":
-        return <ApproveEntryForm {...common} />;
+        return (
+          <ApproveEntryForm
+            {...common}
+            receiptMissing={entry.evidence?.state === "NOT_SUPPLIED" && entry.reversesEntryId === null}
+          />
+        );
       case "reject-entry":
         return <RejectEntryForm {...common} entry={entry} />;
       case "reverse-entry":
@@ -203,7 +208,9 @@ export function EntryRecord({ id, form }: { id: string; form: PanelForm | undefi
             [t("vehicle.panel.recordedBy"), recorder],
             [
               t("vehicle.panel.postingPeriod"),
-              entry.postingPeriodCode ?? t("vehicle.panel.notPosted"),
+              entry.postingPeriodCode === null
+                ? t("vehicle.panel.notPosted")
+                : startOfSentence(formatMonth(entry.postingPeriodCode, locale), locale),
             ],
             ...(entry.reversesEntryId === null
               ? []
@@ -233,14 +240,16 @@ export function EntryRecord({ id, form }: { id: string; form: PanelForm | undefi
           ]}
         />
         {entry.rejectedReason !== null && (
-          <DetailSection title={t("vehicle.panel.reason")}>
+          <DetailSection title={t("finance.entries.detail.statusBlock.rejected", rejectedBy(entry))}>
             <p className="text-sm">{entry.rejectedReason}</p>
           </DetailSection>
         )}
         <Note>
           {entry.status === "SUBMITTED"
             ? t("vehicle.panel.awaitingReviewNote")
-            : t("vehicle.panel.postedNotPaid")}
+            : entry.status === "REJECTED"
+              ? t("finance.entries.detail.statusBlock.rejectedFollow")
+              : t("vehicle.panel.postedNotPaid")}
         </Note>
         {entry.reversesEntryId === null && (
           <DetailSection

@@ -5,7 +5,7 @@ import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "../i18n/index.js";
 import { THEME_STORAGE_KEY, initTheme } from "../lib/theme.js";
-import { ThemeToggle, ThemeToggleMenu } from "./theme-toggle.js";
+import { ThemeToggle } from "./theme-toggle.js";
 
 /** jsdom evaluates no media queries; the OS preference is driven explicitly. */
 function stubSystemPreference(prefersDark: boolean) {
@@ -48,9 +48,9 @@ describe("ThemeToggle", () => {
     expect(options.map((option) => option.textContent)).toEqual([
       "Light",
       "Dark",
-      "Same as phone",
+      "Same as this device",
     ]);
-    expect(screen.getByRole("button", { name: "Same as phone" }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("button", { name: "Same as this device" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
   });
@@ -85,7 +85,7 @@ describe("ThemeToggle", () => {
     await userEvent.click(screen.getByRole("button", { name: "Light" }));
     expect(document.documentElement.classList.contains("dark")).toBe(false);
 
-    await userEvent.click(screen.getByRole("button", { name: "Same as phone" }));
+    await userEvent.click(screen.getByRole("button", { name: "Same as this device" }));
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
@@ -96,27 +96,8 @@ describe("ThemeToggle", () => {
     expect(screen.getAllByRole("button").map((option) => option.textContent)).toEqual([
       "Clair",
       "Sombre",
-      "Comme le téléphone",
+      "Comme cet appareil",
     ]);
     expect(screen.getByRole("group").getAttribute("aria-label")).toBe("Apparence");
-  });
-});
-
-describe("ThemeToggleMenu", () => {
-  it("labels its icon trigger and keeps a 44px touch target", () => {
-    renderToggle(<ThemeToggleMenu />);
-
-    const trigger = screen.getByRole("button", { name: "Appearance" });
-    expect(trigger.className).toContain("size-11");
-  });
-
-  it("picks a mode from the menu", async () => {
-    renderToggle(<ThemeToggleMenu />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Appearance" }));
-    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Dark" }));
-
-    expect(document.documentElement.classList.contains("dark")).toBe(true);
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
   });
 });

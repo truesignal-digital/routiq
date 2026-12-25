@@ -1,6 +1,7 @@
 import type { Page } from "playwright-core";
 import { resolveAccount } from "../accounts.js";
 import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browser.js";
+import { leaveConfirmation, reportProblem } from "../report-problem.js";
 
 interface WorkOrderRead {
   id: string;
@@ -42,7 +43,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   };
 
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
-  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Camions", "Trucks") }).click();
+  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
   await page.getByRole("button", { name: /VH003/ }).first().click();
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor({ timeout: 90_000 });
   await quiet();
@@ -55,10 +56,11 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
     .getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true })
     .click();
   const close = page.getByRole("dialog").last();
-  await close.getByLabel(t("Compte rendu", "Work summary")).fill("Brake lines bled, pressure sensor replaced");
+  await close.getByLabel(t("Ce qui a été fait", "What was done")).fill("Brake lines bled, pressure sensor replaced");
+  await close.getByRole("group", { name: t("Le problème est-il réglé ?", "Is the problem fixed?") }).getByText(t("Oui", "Yes"), { exact: true }).click();
   await close.getByRole("button", { name: t("Facture pas encore reçue", "Invoice not received yet"), exact: true }).click();
   await close.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
-  await page.getByText(new RegExp(`^${t("Travaux terminés", "Work completed")}`)).first().waitFor();
+  await leaveConfirmation({ page, t }, new RegExp(`^${t("Travaux terminés", "Work completed")}`));
   await quiet();
 
   // The invoice arrives; it waits for Finance.
@@ -69,9 +71,9 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
     .getByRole("button", { name: t("Saisir une dépense", "Record expense"), exact: true })
     .click();
   const form = page.getByRole("dialog").last();
-  await form.getByRole("combobox", { name: t("Catégorie", "Category") }).click();
+  await form.getByRole("combobox", { name: t("Pour quoi", "What for") }).click();
   await page.getByRole("option", { name: t("Réparations", "Repairs") }).click();
-  await form.getByLabel(t("Montant (FCFA)", "Amount (FCFA)")).fill("62000");
+  await form.getByLabel(t("Montant", "Amount")).fill("62000");
   await form.getByLabel(t("Raison", "Reason"), { exact: true }).fill(t("Facture reçue après clôture", "Invoice received after the close"));
   await form.getByRole("button", { name: t("Enregistrer la dépense", "Record the expense"), exact: true }).click();
   await quiet();
@@ -86,11 +88,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
     .click();
   const report = page.getByRole("dialog", { name: t("Signaler un problème", "Report a problem") });
   await report.waitFor();
-  await report.getByLabel("Description").fill(STEERING);
-  await report.getByRole("checkbox", { name: t("Critique pour la sécurité", "Safety-critical") }).check();
-  await report.getByRole("button", { name: t("Signaler le problème", "Report the problem") }).click();
-  await page.getByText(t("Problème signalé", "Problem reported")).first().waitFor();
-  await quiet();
+  await reportProblem({ page, t, quiet }, report, { what: STEERING, canDrive: false });
   await closeDialogs();
 
   const read = await apiGet(`/v1/work-orders/${order.id}`);
@@ -133,8 +131,8 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
 async function signInAs(page: Page, role: string) {
   const account = resolveAccount(role);
   await signOutThroughNameMenu(page);
-  await page.getByLabel(/^(Espace de travail|Workspace)$/).fill(account.workspace);
-  await page.getByLabel(/^(Nom d'utilisateur|Username)$/).fill(account.username);
+  await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(account.workspace);
+  await page.getByLabel(/^(Identifiant|Username)$/).fill(account.username);
   await page.getByLabel(/^(Code PIN|PIN code)$/).fill(account.pin);
   await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
   await page.waitForURL((url) => url.pathname === "/");

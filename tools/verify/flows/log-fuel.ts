@@ -3,7 +3,7 @@ import { openSidebar, type DriveScript } from "../browser.js";
 /**
  * VH003 → Log fuel, the first form on the field kit's Quick entry layout
  * (#292): it opens with the cursor in the amount, the only empty required
- * field; an empty submit lists what to fix; the optional fold shows its count;
+ * field; an empty submit says so under it; the optional fold shows what is filled;
  * a fill-up with an odometer reading sends the FUEL expense and the reading,
  * read back from `GET /v1/finance/entries` and `GET /v1/assets/:id`.
  * Desktop or phone (--viewport 390x844). Mutates the slot; reset with
@@ -12,7 +12,7 @@ import { openSidebar, type DriveScript } from "../browser.js";
  */
 const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
-  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Camions", "Trucks") }).click();
+  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
   await page.getByRole("button", { name: /VH003/ }).first().click();
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor();
   const assetId = /\/assets\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? "";
@@ -48,14 +48,12 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   });
 
   await submit.click();
-  const summary = form.getByRole("region", { name: t("1 point à corriger", "1 thing to fix") });
-  await summary.waitFor();
+  await form.getByText(t("Ce champ est obligatoire.", "This field is required."), { exact: true }).waitFor();
   await shot("fuel-empty-submit", {
-    caption: "Empty submit sends nothing: the summary and the field name the amount",
-    highlight: summary,
+    caption: "Empty submit sends nothing: the amount says it is missing and has the cursor",
+    highlight: amount,
   });
 
-  await summary.getByRole("button").click();
   await amount.fill("45000");
   await amount.press("Tab");
   await form.getByLabel(t("Relevé", "Reading"), { exact: true }).fill(String(odometer));
@@ -78,7 +76,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   }
   await form.getByRole("combobox", { name: /Station/ }).filter({ hasText: "Total Bonabéri" }).waitFor();
   await shot("fuel-filled", {
-    caption: "Amount grouped with its FCFA unit, a reading, the optional fold at 1 of 2",
+    caption: "Amount grouped with its FCFA unit, a reading, the optional fold with 1 filled in",
     highlight: form,
   });
 

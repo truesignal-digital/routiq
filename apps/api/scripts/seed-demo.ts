@@ -909,9 +909,8 @@ async function seedTransportsNgwa() {
     { clientOccurredAt: at(-3, "15:40") },
   );
 
-  // No amount bounds on create-work-order in the catalog defaults, so the
-  // order lands APPROVED. The approval step stays in case a workspace's rules
-  // hold it for review: then the finance approver authorizes the spend.
+  // 450 000 is above the work-order limit, so the order waits for Direction. A
+  // workspace with a higher limit of its own approves it on the spot.
   const brakesOrder = await runCommand(
     boris,
     "create-work-order:VH003:brakes",

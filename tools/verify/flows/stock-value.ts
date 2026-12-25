@@ -10,13 +10,13 @@ type Ledger = { items: Array<{ kind: string; quantity: number; valueMinor: numbe
  * `pnpm verify up --reseed`, all through real commands: Stock on for transports-ngwa
  * (`pnpm --filter @routiq/api entitlement --workspace transports-ngwa --enable-module INVENTORY`
  * against the slot's database), parts "Filtre à huile" and "Balais d'essuie-glace"
- * (`create-inventory-item`), and 2 Balais taken out straight to VH003 with none in the
+ * (`create-inventory-item`), a supplier "Garage Akwa" (`register-supplier`), and 2 Balais taken out straight to VH003 with none in the
  * store (`issue-stock`), so that part is below zero and worth 0.
  *
  * Direction, the Administrateur or Finance: Stock opens on its Overview (store value 0,
  * 1 part below zero) → Receive parts, Filtre à huile, 10 at 5 000 into Douala's store →
  * the store value is 50 000 → VH003 → Take parts out, Filtre à huile 4 → the store value
- * is 30 000 (`GET /v1/stock/summary`) → Parts: Filtre à huile 6, average 5 000, value
+ * is 30 000 (`GET /v1/stock/summary`) → Parts: Filtre à huile 6, value
  * 30 000; Balais −2 flagged Below zero; the total is the sum of the rows and says it
  * includes 1 part below zero (`GET /v1/stock/levels`) → Below zero keeps only Balais →
  * Movements: the receipt and both issues newest first, Taken out keeps the issues
@@ -82,8 +82,8 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   });
 
   // 2. Receive 10 filters at 5 000: 50 000.
-  await page.getByRole("button", { name: t("Réceptionner des articles", "Receive items"), exact: true }).first().click();
-  const form = page.getByRole("dialog", { name: t("Réceptionner des articles", "Receive items") });
+  await page.getByRole("button", { name: t("Recevoir des articles", "Receive items"), exact: true }).first().click();
+  const form = page.getByRole("dialog", { name: t("Recevoir des articles", "Receive items") });
   await form.waitFor();
   const part = form.getByLabel(t("Article", "Item"), { exact: false }).first();
   await part.click();
@@ -92,11 +92,12 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await form.getByLabel(t("Quantité", "Quantity"), { exact: true }).fill("10");
   await form.getByLabel(t("Prix unitaire", "Unit price"), { exact: true }).fill("5000");
   if ((await form.getByRole("radio", { name: "Douala", exact: true }).count()) > 0) await form.getByText("Douala", { exact: true }).click();
-  await form.getByLabel(t("Fournisseur", "Supplier"), { exact: true }).fill("Auto Pièces Akwa");
-  await form.getByLabel(t("Fournisseur", "Supplier"), { exact: true }).blur();
+  await form.getByRole("combobox", { name: /Fournisseur|Supplier/ }).click();
+  await page.getByPlaceholder(t("Rechercher un fournisseur", "Search a supplier")).fill("Garage Akwa");
+  await page.getByRole("option", { name: /Garage Akwa/ }).click();
   await form.locator("[data-slot='receipt-total']").getByText(/50\s?000/).waitFor();
   await shot("receive", { caption: "Receive items: 10 Filtre à huile at 5 000 into Douala's store", highlight: form });
-  await form.getByRole("button", { name: t("Réceptionner les articles", "Receive the items"), exact: true }).click();
+  await form.getByRole("button", { name: t("Recevoir les articles", "Receive the items"), exact: true }).click();
   await form.waitFor({ state: "detached" });
   await valueTile.getByText(/^50\s000$/).waitFor();
   await quiet();
@@ -146,7 +147,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await total.locator("[data-slot='stock-levels-total-flagged']").waitFor();
   await quiet();
   await shot("parts-value", {
-    caption: "Items: Filtre à huile 6 on hand, average 5 000, value 30 000; Balais −2 flagged Below zero",
+    caption: "Items: Filtre à huile 6 on hand, worth 30 000; Balais −2 flagged Below zero",
     highlight: filters,
   });
   await total.scrollIntoViewIfNeeded();
@@ -177,15 +178,15 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   // 5. Movements: every movement of the store, newest first, by kind.
   await tabs.getByRole("tab", { name: t("Mouvements", "Movements") }).click();
   const moves = page.locator("[data-slot='stock-movements']");
-  await rowsOf(moves).filter({ hasText: "Auto Pièces Akwa" }).first().waitFor();
+  await rowsOf(moves).filter({ hasText: "Garage Akwa" }).first().waitFor();
   await quiet();
   await shot("movements", {
-    caption: "Movements: the receipt of 10 from Auto Pièces Akwa and the items taken out to VH003, newest first, with their value",
+    caption: "Movements: the receipt of 10 from Garage Akwa and the items taken out to VH003, newest first, with their value",
     highlight: moves,
   });
-  await moves.getByRole("radio", { name: t("Articles sortis", "Taken out"), exact: true }).click();
+  await moves.getByRole("radio", { name: t("Sortis", "Taken out"), exact: true }).click();
   await page.waitForURL(/kind=ISSUE/);
-  await rowsOf(moves).filter({ hasText: "Auto Pièces Akwa" }).first().waitFor({ state: "detached" });
+  await rowsOf(moves).filter({ hasText: "Garage Akwa" }).first().waitFor({ state: "detached" });
   await quiet();
   await shot("movements-issues", { caption: "Taken out keeps only the issues: 4 Filtre à huile and 2 Balais to VH003", highlight: moves });
   const ledger = (await apiGet("/v1/stock/movements?kind=ISSUE")).body as Ledger;

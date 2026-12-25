@@ -10,7 +10,6 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DataTable,
-  DataTableViewOptions,
   type DataTableColumn,
   type DataTableFilter,
 } from "./data-table.js";
@@ -22,13 +21,14 @@ vi.mock("react-i18next", () => ({
       const translations: Record<string, string> = {
         "dataTable.page": "Page {page}",
         "dataTable.actions": "Actions",
-        "dataTable.rowCount": "{count} rows loaded",
         "dataTable.selectedCount": "{count} rows selected",
         "dataTable.selectAll": "Select all",
         "dataTable.selectRow": "Select row",
         "dataTable.view": "View",
         "dataTable.columns": "Columns",
         "dataTable.clearFilters": "Clear filters",
+        "dataTable.clearFilter": "Clear filter: {name}",
+        "dataTable.listActions": "More options",
         "dataTable.filterAll": "All",
         "dataTable.rowsPerPage": "Rows per page",
         "dataTable.pageOf": "Page {page} of {pages}",
@@ -36,7 +36,6 @@ vi.mock("react-i18next", () => ({
         "dataTable.previousPage": "Go to previous page",
         "dataTable.nextPage": "Go to next page",
         "dataTable.lastPage": "Go to last page",
-        "dataTable.viewer.close": "Close",
         "dataTable.filters": "Filters ({count})",
         "dataTable.filtersTitle": "Filters",
         "dataTable.showResults": "Show results",
@@ -400,27 +399,22 @@ describe("DataTable", () => {
     });
   });
 
-  describe("row count footer", () => {
-    it("reports the loaded row count", () => {
-      render(<DataTable columns={columns} data={data} />);
+  describe("a list that fits on one page", () => {
+    it("shows neither a pager nor a count under it", () => {
+      render(<DataTable columns={columns} data={data} pagination={{ defaultPageSize: 10 }} />);
 
-      expect(screen.getByText("2 rows loaded")).toBeTruthy();
-      expect(screen.queryByText("0 rows selected")).toBeNull();
+      expect(screen.queryByText(/^Page /)).toBeNull();
+      expect(screen.queryByRole("combobox", { name: "Rows per page" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Go to next page" })).toBeNull();
     });
 
-    it("reports the selected count only when selection is enabled", async () => {
+    it("keeps the count of what is selected", async () => {
       render(<DataTable columns={columns} data={data} enableRowSelection />);
 
       expect(screen.getByText("0 rows selected")).toBeTruthy();
 
       await userEvent.click(screen.getAllByRole("checkbox", { name: "Select row" })[0]!);
       expect(screen.getByText("1 rows selected")).toBeTruthy();
-    });
-
-    it("can be suppressed", () => {
-      render(<DataTable columns={columns} data={data} showRowCount={false} />);
-
-      expect(screen.queryByText("2 rows loaded")).toBeNull();
     });
   });
 
@@ -522,40 +516,6 @@ describe("DataTable", () => {
       expect(screen.queryByRole("button", { name: "View" })).toBeNull();
     });
 
-    it("drives the table from a view menu the screen placed itself", async () => {
-      function Screen() {
-        const [visibility, setVisibility] = useState<VisibilityState>({});
-        return (
-          <>
-            <DataTableViewOptions
-              columns={labelledColumns}
-              value={visibility}
-              onChange={setVisibility}
-            />
-            <DataTable
-              columns={labelledColumns}
-              data={data}
-              columnVisibility={visibility}
-              onColumnVisibilityChange={setVisibility}
-            />
-          </>
-        );
-      }
-
-      render(<Screen />);
-      expect(screen.getByRole("columnheader", { name: "Email" })).toBeTruthy();
-
-      // Proves the standalone control resolves the same column ids the table does.
-      await userEvent.click(screen.getByRole("button", { name: "View" }));
-      await userEvent.click(
-        await screen.findByRole("menuitemcheckbox", { name: "Email address" }),
-      );
-
-      expect(screen.queryByRole("columnheader", { name: "Email" })).toBeNull();
-      expect(screen.queryByText("ada@example.com")).toBeNull();
-      expect(screen.getByText("Ada Lovelace")).toBeTruthy();
-    });
-
     // #548: a list is never sorted by a column the viewer cannot see.
     describe("hiding the sorted column", () => {
       const twoSortable: DataTableColumn<Person>[] = labelledColumns.map((column, index) =>
@@ -595,27 +555,25 @@ describe("DataTable", () => {
         expect(renderedNames()).toEqual(["Ada Lovelace", "Grace Hopper"]);
       });
 
-      it("asks the parent for the default sort when the screen owns sorting and the view menu", async () => {
+      it("asks the parent for the default sort when the screen owns sorting and the visible columns", async () => {
         const onSortingChange = vi.fn();
         function Screen() {
           const [visibility, setVisibility] = useState<VisibilityState>({});
           const [sorting, setSorting] = useState<SortingState>([{ id: "email", desc: true }]);
           return (
-            <>
-              <DataTableViewOptions columns={twoSortable} value={visibility} onChange={setVisibility} />
-              <DataTable
-                columns={twoSortable}
-                data={data}
-                columnVisibility={visibility}
-                onColumnVisibilityChange={setVisibility}
-                sorting={sorting}
-                defaultSorting={byName}
-                onSortingChange={(next) => {
-                  onSortingChange(next);
-                  setSorting(next);
-                }}
-              />
-            </>
+            <DataTable
+              columns={twoSortable}
+              data={data}
+              enableColumnVisibility
+              columnVisibility={visibility}
+              onColumnVisibilityChange={setVisibility}
+              sorting={sorting}
+              defaultSorting={byName}
+              onSortingChange={(next) => {
+                onSortingChange(next);
+                setSorting(next);
+              }}
+            />
           );
         }
         render(<Screen />);
@@ -976,20 +934,19 @@ describe("DataTable", () => {
       expect(screen.getByText("Person 05")).toBeTruthy();
     });
 
-    it("stops advancing when the server says there is nothing more", () => {
-      render(
-        <DataTable
-          columns={columns}
-          data={manyPeople.slice(0, 5)}
-          loadMore={keyset()}
-        />,
-      );
+    it("stops advancing when the server says there is nothing more", async () => {
+      render(<DataTable columns={columns} data={manyPeople.slice(0, 10)} loadMore={keyset()} />);
 
-      const next = screen.getByRole("button", { name: "Go to next page" });
-      expect(next.hasAttribute("disabled")).toBe(true);
-      expect(
-        screen.getByRole("button", { name: "Go to previous page" }).hasAttribute("disabled"),
-      ).toBe(true);
+      await userEvent.click(screen.getByRole("button", { name: "Go to next page" }));
+      expect(screen.getByText("Page 2")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Go to next page" }).hasAttribute("disabled")).toBe(true);
+    });
+
+    it("shows no pager when the first page is all there is", () => {
+      render(<DataTable columns={columns} data={manyPeople.slice(0, 5)} loadMore={keyset()} />);
+
+      expect(screen.queryByText("Page 1")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Go to next page" })).toBeNull();
     });
 
     it("holds the pager still while a fetch is in flight", () => {
@@ -1070,7 +1027,7 @@ describe("DataTable", () => {
     });
   });
 
-  describe("row viewer drawer", () => {
+  describe("row viewer panel", () => {
     const viewer = {
       title: (person: Person) => person.name,
       description: (person: Person) => person.email,
@@ -1152,7 +1109,7 @@ describe("DataTable", () => {
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
 
-    it("closes through the drawer's own close action", async () => {
+    it("closes from the panel's own close button", async () => {
       render(
         <DataTable
           columns={columns}
@@ -1165,7 +1122,7 @@ describe("DataTable", () => {
       await userEvent.click(screen.getByRole("button", { name: "Ada Lovelace" }));
       await screen.findByRole("dialog");
 
-      await userEvent.click(screen.getByRole("button", { name: "Close" }));
+      await userEvent.click(screen.getByRole("button", { name: "common.close" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
 
@@ -1206,7 +1163,23 @@ describe("DataTable", () => {
       expect(await screen.findByRole("dialog")).toBeTruthy();
     });
 
-    it("puts the row's decisions last in the footer and lets them close the drawer", async () => {
+    it("opens from the phone title when the desktop table opens from another column", async () => {
+      mockDesktop(false);
+      render(
+        <DataTable
+          columns={columns}
+          data={[data[0]!]}
+          primaryColumn={{ columnId: "email" }}
+          rowViewer={viewer}
+        />,
+      );
+
+      await userEvent.click(screen.getByRole("button", { name: "Ada Lovelace" }));
+
+      expect(await screen.findByRole("dialog")).toBeTruthy();
+    });
+
+    it("puts the row's decisions last in the footer and lets them close the panel", async () => {
       render(
         <DataTable
           columns={columns}
@@ -1226,7 +1199,8 @@ describe("DataTable", () => {
 
       await userEvent.click(screen.getByRole("button", { name: "Ada Lovelace" }));
       const drawer = await screen.findByRole("dialog");
-      const footerButtons = within(drawer).getAllByRole("button");
+      const footer = drawer.querySelector<HTMLElement>("[data-slot=sheet-footer]");
+      const footerButtons = within(footer as HTMLElement).getAllByRole("button");
       expect(footerButtons.at(-1)?.textContent).toBe("Decide on Ada Lovelace");
       // The decision owns the one filled button; full screen steps down.
       expect(
@@ -1410,7 +1384,7 @@ describe("DataTable", () => {
         placeholder: "Status",
         options: [
           { value: "DRAFT", label: "Draft" },
-          { value: "POSTED", label: "Posted" },
+          { value: "POSTED", label: "Counted" },
         ],
       },
     ];
@@ -1502,6 +1476,104 @@ describe("DataTable", () => {
       expect(screen.getByLabelText("Search people")).toBeTruthy();
       expect(screen.getByRole("button", { name: "Clear filters" })).toBeTruthy();
       expect(screen.getByText("No people found.")).toBeTruthy();
+    });
+
+    describe("with filters few people use", () => {
+      const withMore: DataTableFilter[] = [
+        { columnId: "q", type: "search", placeholder: "Search people" },
+        { ...filters[1]!, more: true },
+        { columnId: "left", type: "toggle", more: true, value: "YES", label: "Left the company" },
+      ];
+
+      it("keeps them behind one button, with their names above them", async () => {
+        const onFilterChange = vi.fn();
+        render(
+          <DataTable columns={columns} data={data} filters={withMore} filterValues={{}} onFilterChange={onFilterChange} />,
+        );
+
+        expect(screen.getByLabelText("Search people")).toBeTruthy();
+        expect(screen.queryByRole("combobox")).toBeNull();
+        await userEvent.click(screen.getByRole("button", { name: "Filters (0)" }));
+        await userEvent.click(await screen.findByRole("combobox", { name: "Status" }));
+        await userEvent.click(await screen.findByRole("option", { name: "Draft" }));
+        expect(onFilterChange).toHaveBeenLastCalledWith({ status: "DRAFT" });
+        await userEvent.click(screen.getByRole("checkbox", { name: "Left the company" }));
+        expect(onFilterChange).toHaveBeenLastCalledWith({ left: "YES" });
+      });
+
+      it("names each one that is on beside the button, and clears it from there", async () => {
+        const onFilterChange = vi.fn();
+        render(
+          <DataTable
+            columns={columns}
+            data={data}
+            filters={withMore}
+            filterValues={{ q: "ada", status: "POSTED", left: "YES" }}
+            onFilterChange={onFilterChange}
+          />,
+        );
+
+        expect(screen.getByRole("button", { name: "Filters (2)" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Clear filter: Left the company" })).toBeTruthy();
+        await userEvent.click(screen.getByRole("button", { name: "Clear filter: Counted" }));
+        expect(onFilterChange).toHaveBeenCalledExactlyOnceWith({ q: "ada", left: "YES" });
+      });
+    });
+
+    describe("with something to do to the whole list", () => {
+      it("keeps it and the columns in one menu", async () => {
+        const onSelect = vi.fn();
+        render(
+          <DataTable
+            columns={columns}
+            data={data}
+            enableColumnVisibility
+            listActions={[{ key: "export", label: "Export to Excel", onSelect }]}
+          />,
+        );
+
+        expect(screen.queryByRole("button", { name: "View" })).toBeNull();
+        await userEvent.click(screen.getByRole("button", { name: "More options" }));
+        expect((await screen.findAllByRole("menuitemcheckbox")).length).toBeGreaterThan(0);
+        await userEvent.click(screen.getByRole("menuitem", { name: "Export to Excel" }));
+        expect(onSelect).toHaveBeenCalledOnce();
+      });
+
+      it("says what is running, and can't start it twice", async () => {
+        render(
+          <DataTable
+            columns={columns}
+            data={data}
+            listActions={[
+              { key: "export", label: "Export to Excel", onSelect: vi.fn(), busy: "Preparing the file…" },
+            ]}
+          />,
+        );
+
+        await userEvent.click(screen.getByRole("button", { name: "Preparing the file…" }));
+        const item = await screen.findByRole("menuitem", { name: "Export to Excel" });
+        expect(item.getAttribute("aria-disabled")).toBe("true");
+      });
+
+      it("stands beside the Filters button on a phone, without the columns", async () => {
+        mockDesktop(false);
+        render(
+          <DataTable
+            columns={columns}
+            data={data}
+            enableColumnVisibility
+            filters={filters}
+            filterValues={{}}
+            onFilterChange={vi.fn()}
+            listActions={[{ key: "export", label: "Export to Excel", onSelect: vi.fn() }]}
+          />,
+        );
+
+        expect(screen.getByRole("button", { name: "Filters (0)" })).toBeTruthy();
+        await userEvent.click(screen.getByRole("button", { name: "More options" }));
+        expect(await screen.findByRole("menuitem", { name: "Export to Excel" })).toBeTruthy();
+        expect(screen.queryByRole("menuitemcheckbox")).toBeNull();
+      });
     });
 
     describe("on a phone", () => {

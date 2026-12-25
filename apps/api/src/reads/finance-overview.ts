@@ -41,7 +41,7 @@ import { loadOverviewNotice } from "./overview-notice.js";
 import { invalidRequest } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { tripKm } from "./trip-km.js";
-import { readableTripSql } from "./trip-scope.js";
+import { readableTripSql, tripEndedAtSql } from "./trip-scope.js";
 import { dayStartSql, workspaceTimezone } from "./workspace-day.js";
 import { ordinaryEntrySql } from "./entry-kind.js";
 
@@ -84,26 +84,21 @@ export function overviewWindows(
 }
 
 /**
- * The windows the summary sentence talks about, whatever the range: the month
- * so far against the same days of last month; before the 3rd, last month
- * against the month before (dashboards.html, summary sentence rules).
+ * The windows the "expenses are up" notice compares, whatever the range: the
+ * month so far against the same days of last month; before the 3rd, last month
+ * against the month before.
  */
-export function summaryWindows(today: string): {
-  window: MoneySummary["window"];
-  period: DateWindow;
-  comparison: DateWindow;
-} {
+export function noticeWindows(today: string): { period: DateWindow; comparison: DateWindow } {
   const month = today.slice(0, 7);
   if (Number(today.slice(8, 10)) < 3) {
     const last = shiftMonth(month, -1);
     const before = shiftMonth(month, -2);
     return {
-      window: "LAST_MONTH",
       period: { from: `${last}-01`, to: lastDayOf(last) },
       comparison: { from: `${before}-01`, to: lastDayOf(before) },
     };
   }
-  return { window: "MONTH_SO_FAR", ...overviewWindows(today, "THIS_MONTH") };
+  return overviewWindows(today, "THIS_MONTH");
 }
 
 /** The closed months the chart draws, oldest first. */
@@ -115,10 +110,10 @@ export function overviewSeriesMonths(today: string): string[] {
 }
 
 /** The entry's economic date inside `window`. */
-const within = (window: DateWindow): SQL =>
+export const within = (window: DateWindow): SQL =>
   and(gte(financialEntries.economicDate, window.from), lte(financialEntries.economicDate, window.to))!;
 
-const entryJoin = and(
+export const entryJoin = and(
   eq(financialEntries.workspaceId, financialPostings.workspaceId),
   eq(financialEntries.id, financialPostings.financialEntryId),
 );
@@ -422,20 +417,16 @@ async function loadOverview(
     totals.period.revenue !== 0n ||
     totals.comparison.revenue !== 0n ||
     [...seriesByMonth.values()].some((month) => month.revenue !== 0n);
-  const windows = summaryWindows(today);
-  const summaryTrips = !tripsOn
-    ? null
-    : range === "THIS_MONTH" && windows.window === "MONTH_SO_FAR" && trips !== null
-      ? { closed: trips.closedTrips, open: trips.openTrips }
-      : await countTrips(tx, auth, branchId, windows.period, timezone);
-  const { summary, expensesUp } = await loadSummary(tx, auth, {
+  const summary = await loadSummary(tx, auth, {
     posted,
     entryJoin: entryJoin!,
-    windows,
+    windows: { period, comparison },
+    today,
     withProfit,
     earned,
-    trips: summaryTrips,
+    trips: trips === null ? null : { closed: trips.closedTrips, open: trips.openTrips },
   });
+  const expensesUp = await loadExpensesUp(tx, posted, noticeWindows(today));
   const notice = await loadOverviewNotice(tx, auth, modules, { branchId, today, timezone }, expensesUp);
 
   const windowTotals = (window: DateWindow, money: Money) => ({
@@ -460,12 +451,15 @@ async function loadOverview(
         periodCode,
         revenueMinor: serializeMinor(month.revenue),
         expenseMinor: serializeMinor(month.expense),
+        profitMinor: withProfit ? serializeMinor(month.revenue - month.expense) : null,
       };
     }),
     changes,
     stockMoves,
     expensesByCategory,
     vehicles,
+    topExpenses: topExpenses(changes),
+    topVehicles: vehicles === null ? null : topVehicles(vehicles),
     branches: branchRows,
     companyProfit: withProfit
       ? {
@@ -492,10 +486,9 @@ async function loadOverview(
 /**
  * The summary sentence's template and values (#667): profit for a company
  * that records revenue and a viewer who reads profit, expenses otherwise,
- * over `summaryWindows`. It reads money that moved only: an allocation moves a
+ * over the range the page shows. It reads money that moved only: an allocation moves a
  * cost from the store to a vehicle and nets to zero, so it is never a reason
- * the result changed and never makes an empty month look counted. Also the big change the money read alone can see:
- * expenses at least `EXPENSES_UP_PERCENT` % above the comparison.
+ * the result changed and never makes an empty month look counted.
  */
 async function loadSummary(
   tx: TenantTx,
@@ -503,12 +496,13 @@ async function loadSummary(
   input: {
     posted: SQL[];
     entryJoin: SQL;
-    windows: ReturnType<typeof summaryWindows>;
+    windows: { period: DateWindow; comparison: DateWindow };
+    today: string;
     withProfit: boolean;
     earned: boolean;
     trips: { closed: number; open: number } | null;
   },
-): Promise<{ summary: MoneySummary; expensesUp: OverviewNoticeChange[] }> {
+): Promise<MoneySummary> {
   const { posted, entryJoin, windows, withProfit, trips } = input;
   const inPeriod = within(windows.period);
   const rows = await tx
@@ -544,10 +538,12 @@ async function loadSummary(
   const current = value(totals.period);
   const previous = value(totals.comparison);
 
+  // A window the books only reach part of would make any result look better or
+  // worse than it was, so the records must go back to its first month.
   const [earlier] = await tx
     .select({ one: sql<number>`1` })
     .from(financialEntries)
-    .where(and(...posted, ordinaryEntrySql(), lt(financialEntries.economicDate, windows.period.from)))
+    .where(and(...posted, ordinaryEntrySql(), lte(financialEntries.economicDate, lastDayOf(windows.comparison.from.slice(0, 7)))))
     .limit(1);
 
   let template: SummaryTemplate;
@@ -558,7 +554,14 @@ async function loadSummary(
   if (periodLines === 0) {
     template = "NOT_ENOUGH_DATA";
     shortOf = "ENTRIES";
-  } else if (measure === "PROFIT" && trips !== null && tripsTotal > 0 && trips.closed * 2 < tripsTotal) {
+  } else if (
+    // Trips still on the road hold back the days that include today, never a past month.
+    windows.period.to >= input.today &&
+    measure === "PROFIT" &&
+    trips !== null &&
+    tripsTotal > 0 &&
+    trips.closed * 2 < tripsTotal
+  ) {
     template = "NOT_ENOUGH_DATA";
     shortOf = "CLOSED_TRIPS";
   } else if (earlier === undefined) {
@@ -574,36 +577,51 @@ async function loadSummary(
     if (!flat) reason = await summaryReason(tx, auth, { measure, better, totals, byCategory });
   }
 
-  const expensesUp: OverviewNoticeChange[] = [];
-  const spent = totals.period.expense;
-  const before = totals.comparison.expense;
-  if (before > 0n && spent * 100n >= before * BigInt(100 + EXPENSES_UP_PERCENT)) {
-    expensesUp.push({
+  return {
+    template,
+    measure,
+    currentMinor: serializeMinor(current),
+    comparisonMinor: serializeMinor(previous),
+    revenueMinor: measure === "PROFIT" ? serializeMinor(totals.period.revenue) : null,
+    changePercent,
+    reason,
+    shortOf,
+    trips,
+  };
+}
+
+/** The big change the money read alone can see: expenses at least `EXPENSES_UP_PERCENT` % above the comparison. */
+async function loadExpensesUp(
+  tx: TenantTx,
+  posted: SQL[],
+  { period, comparison }: { period: DateWindow; comparison: DateWindow },
+): Promise<OverviewNoticeChange[]> {
+  const spentIn = (window: DateWindow) =>
+    sql<string>`coalesce(sum(${financialPostings.amountMinor}) filter (where ${within(window)}), 0)::text`;
+  const [sums] = await tx
+    .select({ spent: spentIn(period), before: spentIn(comparison) })
+    .from(financialPostings)
+    .innerJoin(financialEntries, entryJoin!)
+    .where(
+      and(
+        ...posted,
+        ordinaryEntrySql(),
+        eq(financialEntries.direction, "EXPENSE"),
+        or(within(period), within(comparison)),
+      ),
+    );
+  const spent = BigInt(sums?.spent ?? "0");
+  const before = BigInt(sums?.before ?? "0");
+  if (before <= 0n || spent * 100n < before * BigInt(100 + EXPENSES_UP_PERCENT)) return [];
+  return [
+    {
       kind: "EXPENSES_UP",
-      key: `EXPENSES_UP:${windows.period.from}`,
+      key: `EXPENSES_UP:${period.from}`,
       expenseMinor: serializeMinor(spent),
       comparisonExpenseMinor: serializeMinor(before),
       percent: Number(((spent - before) * 100n + before / 2n) / before),
-    });
-  }
-
-  return {
-    summary: {
-      template,
-      measure,
-      window: windows.window,
-      period: windows.period,
-      comparison: windows.comparison,
-      currentMinor: serializeMinor(current),
-      comparisonMinor: serializeMinor(previous),
-      revenueMinor: measure === "PROFIT" ? serializeMinor(totals.period.revenue) : null,
-      changePercent,
-      reason,
-      shortOf,
-      trips,
     },
-    expensesUp,
-  };
+  ];
 }
 
 /**
@@ -666,7 +684,13 @@ async function loadTrips(
 ): Promise<TripFacts> {
   const scope = tripScope(auth, branchId);
   const closedInPeriod = closedTripsSql(scope, period, timezone);
-  const counts = await countTrips(tx, auth, branchId, period, timezone);
+  const [counts] = await tx
+    .select({
+      closed: sql<number>`count(*) filter (where ${closedInPeriod})::int`,
+      open: sql<number>`count(*) filter (where ${activities.status} = 'OPEN')::int`,
+    })
+    .from(activities)
+    .where(and(...scope));
 
   const byVehicle: TripFacts["byVehicle"] = new Map();
   for (const { assetId, km } of (await tripKm(tx, auth.workspaceId, closedInPeriod)).carried) {
@@ -677,7 +701,7 @@ async function loadTrips(
     byVehicle.set(assetId, facts);
   }
 
-  return { closedTrips: counts.closed, openTrips: counts.open, byVehicle };
+  return { closedTrips: counts?.closed ?? 0, openTrips: counts?.open ?? 0, byVehicle };
 }
 
 const tripScope = (auth: AuthContext, branchId: string | undefined): SQL[] => [
@@ -685,33 +709,14 @@ const tripScope = (auth: AuthContext, branchId: string | undefined): SQL[] => [
   ...(branchId === undefined ? [] : [eq(activities.branchId, branchId)]),
 ];
 
-/** Trips in `scope` closed in the period, by the workspace's day. */
+/** Closed trips in `scope` that ended in the period, by the workspace's day. */
 const closedTripsSql = (scope: SQL[], period: DateWindow, timezone: string): SQL =>
   and(
     ...scope,
     eq(activities.status, "CLOSED"),
-    sql`${activities.closedAt} >= ${dayStartSql(period.from, timezone)}`,
-    sql`${activities.closedAt} < ${dayStartSql(addDays(period.to, 1), timezone)}`,
+    sql`${tripEndedAtSql} >= ${dayStartSql(period.from, timezone)}`,
+    sql`${tripEndedAtSql} < ${dayStartSql(addDays(period.to, 1), timezone)}`,
   )!;
-
-/** Trips closed in the period and open now, scoped like the trips list. */
-async function countTrips(
-  tx: TenantTx,
-  auth: AuthContext,
-  branchId: string | undefined,
-  period: DateWindow,
-  timezone: string,
-): Promise<{ closed: number; open: number }> {
-  const scope = tripScope(auth, branchId);
-  const [counts] = await tx
-    .select({
-      closed: sql<number>`count(*) filter (where ${closedTripsSql(scope, period, timezone)})::int`,
-      open: sql<number>`count(*) filter (where ${activities.status} = 'OPEN')::int`,
-    })
-    .from(activities)
-    .where(and(...scope));
-  return { closed: counts?.closed ?? 0, open: counts?.open ?? 0 };
-}
 
 /**
  * Every active vehicle of the caller's branches (narrowed by `branchId`), plus
@@ -763,6 +768,56 @@ async function loadVehicles(
     .sort((a, b) => a.profitMinor - b.profitMinor || a.assetCode.localeCompare(b.assetCode));
 }
 
+const TOP_ROWS = 5;
+const TOP_LOSSES = 3;
+
+/** From the money that moved, not `expensesByCategory`: a store part changing place is no spending. */
+export function topExpenses(changes: readonly OverviewChange[]): FinanceOverviewResponse["topExpenses"] {
+  const spent = changes
+    .flatMap(({ category, periodMinor }) =>
+      category === null || periodMinor === 0 ? [] : [{ ...category, expenseMinor: periodMinor }],
+    )
+    .sort((a, b) => b.expenseMinor - a.expenseMinor || a.code.localeCompare(b.code));
+  const rest = spent.slice(TOP_ROWS);
+  return {
+    categories: spent.slice(0, TOP_ROWS),
+    rest:
+      rest.length === 0
+        ? null
+        : { categoryCount: rest.length, expenseMinor: rest.reduce((sum, row) => sum + row.expenseMinor, 0) },
+  };
+}
+
+/** `rows` come losses first. When few vehicles made money, more losses fill the list. */
+export function topVehicles(
+  rows: NonNullable<FinanceOverviewResponse["vehicles"]>,
+): NonNullable<FinanceOverviewResponse["topVehicles"]> {
+  const active = rows.filter((row) => row.revenueMinor !== 0 || row.expenseMinor !== 0);
+  const losses = active.filter((row) => row.profitMinor < 0);
+  const best = active.filter((row) => row.profitMinor >= 0).reverse();
+  const lossRows = losses.slice(0, Math.max(TOP_LOSSES, TOP_ROWS - best.length));
+  const named = [...lossRows, ...best.slice(0, TOP_ROWS - lossRows.length)];
+  const names = new Set(named.map((row) => row.assetId));
+  const others = active.filter((row) => !names.has(row.assetId));
+  return {
+    vehicles: named.map(({ assetId, assetCode, registrationNumber, expenseMinor, profitMinor }) => ({
+      assetId,
+      assetCode,
+      registrationNumber,
+      expenseMinor,
+      profitMinor,
+    })),
+    others:
+      others.length === 0
+        ? null
+        : {
+            vehicleCount: others.length,
+            expenseMinor: others.reduce((sum, row) => sum + row.expenseMinor, 0),
+            profitMinor: others.reduce((sum, row) => sum + row.profitMinor, 0),
+          },
+  };
+}
+
 /** Vehicle profit by the vehicle's branch, from the vehicle rows, so the two always agree. */
 async function loadBranches(
   tx: TenantTx,
@@ -798,13 +853,16 @@ async function loadGaps(tx: TenantTx, readable: SQL[], currency: string, period:
   const inPeriod = within(period);
   const absolute = sql`abs(${financialEntries.amountMinor})`;
   const isPosted = inArray(financialEntries.status, [...ledgerEntryStatuses]);
-  const waiting = eq(financialEntries.status, "SUBMITTED");
+  const waiting = and(eq(financialEntries.status, "SUBMITTED"), eq(financialEntries.currency, currency));
+  const waitingIn = (direction: "REVENUE" | "EXPENSE") =>
+    sql<string>`coalesce(sum(${absolute}) filter (where ${and(waiting, eq(financialEntries.direction, direction))}), 0)::text`;
   const missing = and(eq(financialEntries.currency, currency), entryEvidenceMissingSql());
   const [row] = await tx
     .select({
       postedEntries: sql<number>`count(*) filter (where ${and(isPosted, eq(financialEntries.currency, currency))})::int`,
-      waitingCount: sql<number>`count(*) filter (where ${and(waiting, eq(financialEntries.currency, currency))})::int`,
-      waitingMinor: sql<string>`coalesce(sum(${absolute}) filter (where ${and(waiting, eq(financialEntries.currency, currency))}), 0)::text`,
+      waitingCount: sql<number>`count(*) filter (where ${waiting})::int`,
+      waitingRevenue: waitingIn("REVENUE"),
+      waitingExpense: waitingIn("EXPENSE"),
       missingCount: sql<number>`count(*) filter (where ${missing})::int`,
       missingMinor: sql<string>`coalesce(sum(${absolute}) filter (where ${missing}), 0)::text`,
       otherCurrency: sql<number>`count(*) filter (where ${and(isPosted, ne(financialEntries.currency, currency))})::int`,
@@ -816,10 +874,17 @@ async function loadGaps(tx: TenantTx, readable: SQL[], currency: string, period:
     .select({ postedEntries: sql<number>`count(*)::int` })
     .from(financialEntries)
     .where(and(...readable, within(comparison), isPosted, eq(financialEntries.currency, currency), ordinaryEntrySql()));
+  const waitingRevenue = BigInt(row?.waitingRevenue ?? "0");
+  const waitingExpense = BigInt(row?.waitingExpense ?? "0");
   return {
     postedEntries: row?.postedEntries ?? 0,
     comparisonPostedEntries: before?.postedEntries ?? 0,
-    waitingApproval: { count: row?.waitingCount ?? 0, amountMinor: serializeMinor(BigInt(row?.waitingMinor ?? "0")) },
+    waitingApproval: {
+      count: row?.waitingCount ?? 0,
+      amountMinor: serializeMinor(waitingRevenue + waitingExpense),
+      revenueMinor: serializeMinor(waitingRevenue),
+      expenseMinor: serializeMinor(waitingExpense),
+    },
     missingReceipt: { count: row?.missingCount ?? 0, amountMinor: serializeMinor(BigInt(row?.missingMinor ?? "0")) },
     otherCurrencyEntries: row?.otherCurrency ?? 0,
   };

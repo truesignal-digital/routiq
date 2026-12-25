@@ -5,20 +5,19 @@ import { Input } from "@/components/ui/input";
 import {
   Sheet,
   SheetContent,
-  SheetDescription,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { actionDef, actionPermitted, groupedActions, type VehicleActionDef } from "./actions.js";
+import { actionDef, actionPermitted, actionTarget, groupedActions, type VehicleActionDef } from "./actions.js";
 import { useVehicle } from "./context.js";
 import { useLockText, useStepLabel } from "./parts.js";
 
 /**
  * Every action this role has on the vehicle, by area, the role's own area
- * first. One line each says what it does; one that the vehicle's state blocks
- * stays listed, disabled, with what it waits for.
+ * first. One line each says what it does. One that the vehicle's state blocks
+ * is found by searching for it, disabled, with what it waits for.
  */
 export function AllActionsSheet({
   open,
@@ -30,7 +29,7 @@ export function AllActionsSheet({
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const { asset, viewer, availability, runAction } = useVehicle();
+  const { viewer, availability, runAction } = useVehicle();
   const lockText = useLockText();
   const stepLabel = useStepLabel();
   const [query, setQuery] = useState("");
@@ -40,14 +39,16 @@ export function AllActionsSheet({
       ? t("vehicle.actions.log-fuel.descriptionWithoutReading")
       : t(`vehicle.actions.${action.key}.description`);
 
+  const actionLabel = ({ key }: VehicleActionDef) => stepLabel({ key, record: actionTarget(availability(key)) });
+
   const needle = query.trim().toLocaleLowerCase();
   const groups = groupedActions(viewer)
     .map(({ group, actions }) => ({
       group,
       actions: actions.filter((action) => {
-        if (needle === "") return true;
+        if (needle === "") return availability(action.key).state !== "locked";
         const haystack = [
-          stepLabel(action),
+          actionLabel(action),
           describe(action),
           t(`vehicle.actions.groups.${group}`),
         ]
@@ -75,9 +76,6 @@ export function AllActionsSheet({
           <SheetTitle ref={titleRef} tabIndex={-1} className="text-base font-semibold outline-none">
             {t("vehicle.actions.all.title")}
           </SheetTitle>
-          <SheetDescription>
-            {t("vehicle.actions.all.description", { vehicle: asset.assetCode })}
-          </SheetDescription>
           <div className="relative mt-2.5">
             <Search
               className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -130,7 +128,7 @@ export function AllActionsSheet({
                                 lock && "text-muted-foreground",
                               )}
                             >
-                              {stepLabel(action)}
+                              {actionLabel(action)}
                               {lock && <Lock className="size-3" aria-hidden />}
                             </span>
                             <span className="block text-xs leading-snug text-muted-foreground">

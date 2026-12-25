@@ -99,6 +99,7 @@
         }
       ],
       "registryDependencies": [
+        "back-button",
         "button"
       ],
       "dependencies": []
@@ -114,6 +115,7 @@
         }
       ],
       "registryDependencies": [
+        "back-button",
         "button"
       ],
       "dependencies": [
@@ -280,6 +282,7 @@
         "dropdown-menu",
         "input",
         "label",
+        "popover",
         "select"
       ],
       "dependencies": [
@@ -346,11 +349,6 @@
       "type": "registry:component",
       "files": [
         {
-          "path": "src/components/overview/compare-bars.tsx",
-          "type": "registry:file",
-          "target": "components/overview/compare-bars.tsx"
-        },
-        {
           "path": "src/components/overview/to-do-list.tsx",
           "type": "registry:file",
           "target": "components/overview/to-do-list.tsx"
@@ -384,16 +382,6 @@
           "path": "src/components/overview/month-columns.tsx",
           "type": "registry:file",
           "target": "components/overview/month-columns.tsx"
-        },
-        {
-          "path": "src/components/overview/overview-summary.tsx",
-          "type": "registry:file",
-          "target": "components/overview/overview-summary.tsx"
-        },
-        {
-          "path": "src/components/overview/summary-notice.ts",
-          "type": "registry:file",
-          "target": "components/overview/summary-notice.ts"
         }
       ],
       "registryDependencies": [
@@ -421,6 +409,21 @@
       "dependencies": [
         "clsx",
         "tailwind-merge"
+      ]
+    },
+    {
+      "name": "back-button",
+      "type": "registry:lib",
+      "files": [
+        {
+          "path": "src/lib/back-button.ts",
+          "type": "registry:file",
+          "target": "lib/back-button.ts"
+        }
+      ],
+      "registryDependencies": [],
+      "dependencies": [
+        "@tanstack/react-router"
       ]
     },
     {
@@ -570,6 +573,7 @@
         }
       ],
       "registryDependencies": [
+        "back-button",
         "button"
       ],
       "dependencies": [
@@ -644,7 +648,9 @@
           "target": "components/ui/drawer.tsx"
         }
       ],
-      "registryDependencies": [],
+      "registryDependencies": [
+        "back-button"
+      ],
       "dependencies": [
         "@base-ui/react"
       ]
@@ -691,11 +697,6 @@
           "path": "src/screens/DashboardScreen.tsx",
           "type": "registry:file",
           "target": "screens/DashboardScreen.tsx"
-        },
-        {
-          "path": "src/dashboard/ChartAreaInteractive.tsx",
-          "type": "registry:file",
-          "target": "dashboard/ChartAreaInteractive.tsx"
         },
         {
           "path": "src/dashboard/useDashboard.ts",
@@ -794,11 +795,28 @@
       ],
       "registryDependencies": [
         "card",
+        "info-button",
         "skeleton",
-        "tooltip",
         "utils"
       ],
-      "dependencies": ["@tanstack/react-router", "lucide-react", "react-i18next"]
+      "dependencies": ["@tanstack/react-router", "react-i18next"]
+    },
+    {
+      "name": "info-button",
+      "type": "registry:component",
+      "files": [
+        {
+          "path": "src/components/info-button.tsx",
+          "type": "registry:file",
+          "target": "components/info-button.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "button",
+        "popover",
+        "utils"
+      ],
+      "dependencies": ["lucide-react", "react-i18next"]
     },
     {
       "name": "form-page",
@@ -833,23 +851,6 @@
           "path": "src/components/not-recorded.tsx",
           "type": "registry:file",
           "target": "components/not-recorded.tsx"
-        }
-      ],
-      "registryDependencies": [
-        "utils"
-      ],
-      "dependencies": [
-        "react-i18next"
-      ]
-    },
-    {
-      "name": "provenance-stamp",
-      "type": "registry:component",
-      "files": [
-        {
-          "path": "src/components/provenance-stamp.tsx",
-          "type": "registry:file",
-          "target": "components/provenance-stamp.tsx"
         }
       ],
       "registryDependencies": [
@@ -898,7 +899,6 @@
         "page",
         "page-container",
         "permission-denied",
-        "provenance-stamp",
         "record-page",
         "status-block",
         "utils"
@@ -1157,6 +1157,7 @@
         }
       ],
       "registryDependencies": [
+        "back-button",
         "button",
         "dialog",
         "sheet",

@@ -49,7 +49,7 @@
   .basis b { color: var(--foreground); font-weight: 600; }
   .basis a { color: var(--foreground); font-weight: 600; white-space: nowrap; }
   .phone .summary { grid-template-columns: 1fr; padding: 14px; }
-  /* The summary is a notice: it has a close button and a line saying when it was sent. */
+  /* The summary notice of 2026-10-10, gone since 2026-12-24 (#877); older mockups below still draw it. */
   .summary { position: relative; padding-right: 52px; }
   .summary .when { grid-column: 1 / -1; font-size: 12px; font-weight: 600; color: var(--muted-foreground); display: flex; gap: 6px; align-items: center; }
   .summary .x { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--muted-foreground); border: 1px solid transparent; }
@@ -172,7 +172,7 @@
     <section class="section" id="rule">
       <div class="kicker">The rule</div>
       <h3>Overview first, then tabs</h3>
-      <p class="rule">A truck's page opens on Overview, then Trips, Money, Maintenance, Documents, Details and History (History moves to the end, as on every page). Every place in the app now works the same way. The header (title, one sentence, the one main button) stays the same on every tab; only the area under the tabs changes.</p>
+      <p class="rule">A truck's page opens on Overview, then Trips, Money, Maintenance, Documents, Details and History (History moves to the end, as on every page). Every place in the app now works the same way. The header (title, the one main button) stays the same on every tab; only the area under the tabs changes.</p>
       <table class="spec-table bars">
         <thead><tr><th style="width:170px">Page</th><th>Tabs (opens on the first)</th><th style="width:300px">The Overview answers</th></tr></thead>
         <tbody>
@@ -194,7 +194,7 @@
           <li>Tabs a role can't use are hidden, never greyed.</li>
         </ul></div>
         <div class="spec-card"><h4>What an Overview holds</h4><ul>
-          <li>A summary notice: one sentence that shows on a schedule and can be closed. What it counted stays as one line under the tiles.</li>
+          <li>No summary notice (#877, #879). The Dashboard and Money open on the result in words; Trucks, Trips, Maintenance and Stock open on their tiles.</li>
           <li>4–5 tiles, compared with the same days last month.</li>
           <li>One or two charts that explain the change.</li>
           <li>"To do": up to 5 things, ranked by money or safety, one button each.</li>
@@ -207,29 +207,8 @@
           <li>The "Module list" archetype becomes "Module page" in README.md.</li>
         </ul></div>
       </div>
-      <h4 style="margin:28px 0 8px;font:650 16px var(--font-heading)">The summary is a notice, not a fixture</h4>
-      <div class="cols three">
-        <div class="spec-card"><h4>When it shows</h4><ul>
-          <li>On the schedule the company picks: by default every Monday morning and on the 1st of the month (last month's result).</li>
-          <li>It also shows when something big changes: a truck grounded, spending 20% above last month.</li>
-          <li>Each person closes it for themselves. It stays closed until the next one.</li>
-        </ul></div>
-        <div class="spec-card"><h4>When it's closed</h4><ul>
-          <li>The Overview starts with the tiles.</li>
-          <li>The "what was counted" line moves under the tiles, so the warning about missing data never disappears.</li>
-          <li>"Show summary" in that line brings it back.</li>
-          <li>Same behaviour on every Overview tab (Money, Trucks, Trips…), on one schedule.</li>
-        </ul></div>
-        <div class="spec-card"><h4>Company settings › Dashboard summary</h4>
-          <div class="sched">
-            <label class="on"><span class="radio"></span>Every Monday and on the 1st of the month</label>
-            <label><span class="radio"></span>Every Monday</label>
-            <label><span class="radio"></span>On the 1st of the month only</label>
-            <label><span class="radio"></span>Never: tiles only</label>
-          </div>
-          <p class="caption">Administrators set it. Each person can still close it.</p>
-        </div>
-      </div>
+      <h4 style="margin:28px 0 8px;font:650 16px var(--font-heading)">No summary notice</h4>
+      <p class="rule">Changed on 2026-12-24 (#877). The first card already says the result in one sentence, so the closable notice said it twice. It is gone from every page, and so is its line in Company settings. The command and each company's saved schedule stay on the server.</p>
     </section>
 
     <section class="section" id="words">
@@ -389,7 +368,7 @@
             </div></div>
             <div class="card"><div class="card-h"><h2>Trucks at a loss</h2></div><div class="card-b" style="padding-top:0">
               <div class="mrow"><div><b>VH003</b><span>Off the road since Oct 1 · 0 trips</span></div><div class="end"><b class="num">Loss 420 000</b></div></div>
-              <div class="mrow"><div><b>VH010</b><span>In the workshop since Oct 1</span></div><div class="end"><b class="num">Loss 120 000</b></div></div>
+              <div class="mrow"><div><b>VH010</b><span>Repair in progress since Oct 1</span></div><div class="end"><b class="num">Loss 120 000</b></div></div>
               <div class="mrow" style="border-bottom:0"><div><b>VH012</b><span>No trip since September 30</span></div><div class="end"><b class="num">Loss 40 000</b></div></div>
             </div></div>
           </div>
@@ -460,7 +439,7 @@
     <section class="section" id="money-entries">
       <div class="kicker">Money</div>
       <h3>Money: Entries tab</h3>
-      <p class="rule">The second tab is where people work: search, filter, open an entry. Same header and button as the Overview. The filters carry counts so the tiles aren't repeated.</p>
+      <p class="rule">The second tab is where people work: search, filter, open an entry. Same header and button as the Overview. The dates stay in view; every other filter sits behind one Filters button, and a filter that is on shows as a chip that takes it off. Export to Excel and the column choices are behind ⋯.</p>
       <div class="frame desktop" style="min-height:700px">
         <div data-sidebar="money" data-role="finance"></div>
         <div class="main">
@@ -468,7 +447,7 @@
           <div class="page">
             <div class="ph"><div><h1 class="pt">Money</h1><div class="lead">Every revenue and expense · October 1–9 vs September 1–9</div></div><span class="btn primary"><i data-i="plus"></i>Record an expense</span></div>
             <div class="tabs ptabs"><div>Overview</div><div class="on">Entries</div><div>To approve <span class="count hot">6</span></div></div>
-            <div class="toolbar"><span class="input" style="width:260px">Search entries</span><span class="chip set">October</span><span class="chip">Expenses and revenue</span><span class="chip">Category</span><span class="chip">Truck</span><span class="chip">Missing receipt · 4</span></div>
+            <div class="toolbar"><span class="input" style="width:260px">Search entries</span><span class="chip set">October</span><span class="chip">Filters (1)</span><span class="chip set">Missing receipt ×</span><span class="btn sm" style="margin-left:auto">⋯</span></div>
             <div class="dt-wrap"><table class="dt">
               <thead><tr><th>Date</th><th>What</th><th>Truck</th><th>Branch</th><th class="r">Amount</th><th>Receipt</th><th>Status</th><th></th></tr></thead>
               <tbody>
@@ -514,7 +493,7 @@
             </div>
             <div class="layer l-details"><span class="tag">Why</span>
               <div class="chart-card"><h2>Fleet board</h2><div class="q">What did each truck do, day by day? Last 30 days.</div>
-                <div class="board-legend"><span><i style="background:var(--series-1)"></i>On a trip</span><span><i style="background:var(--series-muted)"></i>Available, no trip</span><span><i style="background:var(--warning)"></i>In the workshop</span><span><i style="background:var(--destructive)"></i>Grounded</span><span><i style="background:white;border:1px dashed var(--border)"></i>Not recorded</span></div>
+                <div class="board-legend"><span><i style="background:var(--series-1)"></i>On a trip</span><span><i style="background:var(--series-muted)"></i>Available, no trip</span><span><i style="background:var(--warning)"></i>Repair in progress</span><span><i style="background:var(--destructive)"></i>Off the road</span><span><i style="background:white;border:1px dashed var(--border)"></i>Not recorded</span></div>
                 <svg class="chart" id="c-board" viewBox="0 0 1000 300"></svg><div class="foot"><span>Click a row to open the truck, a cell to open that day's trip or work order.</span><a>Table</a></div></div>
             </div>
             <div class="grid2">
@@ -539,7 +518,7 @@
     <section class="section" id="trips">
       <div class="kicker">Trips</div>
       <h3>Trips: Overview tab</h3>
-      <p class="rule">How much work was done, how well it paid, and what's left to close. Planning appears as a tab when the Scheduling module is on.</p>
+      <p class="rule">How much work was done, how well it paid, and what's left to close. A km figure nobody recorded is left out, not shown as a gap. Planning appears as a tab when the Scheduling module is on.</p>
       <div class="frame desktop" style="min-height:930px">
         <div data-sidebar="trips" data-role="admin"></div>
         <div class="main">
@@ -589,7 +568,7 @@
               <div class="basis"><i data-i="check"></i><span>Repair cost from work orders. <b>WO-0012</b> has no final invoice yet.</span></div>
             </div>
             <div class="kpis">
-              <div class="tile"><div class="k">New problems</div><div class="v">2</div><div class="d bad">1 safety</div></div>
+              <div class="tile"><div class="k">Repairs to plan</div><div class="v">2</div><div class="d bad">1 safety</div></div>
               <div class="tile"><div class="k">Off the road</div><div class="v">1</div><div class="d flat">VH003 · since Oct 1</div></div>
               <div class="tile"><div class="k">Work orders open</div><div class="v">1</div><div class="d flat">Waits for parts</div></div>
               <div class="tile"><div class="k">Average days to repair</div><div class="v">3.5</div><div class="d good">▼ 1.2 <span>vs Sep</span></div></div>
@@ -611,7 +590,7 @@
     <section class="section" id="truck">
       <div class="kicker">A truck</div>
       <h3>A truck: Overview tab (the model the rest follows)</h3>
-      <p class="rule">The truck page already opens on Overview with its To do. It gains the same summary and tiles, so every Overview in the app reads the same way.</p>
+      <p class="rule">The truck page already opens on Overview with its To do. It gains the same tiles, so every Overview in the app reads the same way. The summary drawn below was dropped with #879.</p>
       <div class="frame desktop" style="min-height:560px">
         <div data-sidebar="trucks" data-role="admin"></div>
         <div class="main">
@@ -629,7 +608,7 @@
               <div class="tile"><div class="k">Revenue</div><div class="v">960 000<small>XAF</small></div><div class="d flat">3 trips</div></div>
               <div class="tile"><div class="k">Expenses</div><div class="v">820 000<small>XAF</small></div><div class="d bad">▲ 18%</div></div>
               <div class="tile"><div class="k">Fuel per km</div><div class="v">360<small>XAF</small></div><div class="d bad">Fleet: 290</div></div>
-              <div class="tile"><div class="k">Days on the road</div><div class="v">7<small>of 9</small></div><div class="d flat">0 in the workshop</div></div>
+              <div class="tile"><div class="k">Days on the road</div><div class="v">7<small>of 9</small></div><div class="d flat">0 under repair</div></div>
             </div>
           </div>
         </div>
@@ -660,8 +639,8 @@
       <table class="spec-table">
         <thead><tr><th>Part</th><th>Question</th><th>Used on</th><th>On phone</th><th>Data</th></tr></thead>
         <tbody>
-          <tr><td><b>OverviewSummary</b></td><td>How are we doing, in one sentence?</td><td>Every Overview, as a closable notice on the company's schedule</td><td>Two lines</td><td>Server picks one of a fixed set of sentence templates and fills its numbers (no AI, no stitched phrases); closed state stored per person until the next scheduled one</td></tr>
-          <tr><td><b>CountedLine</b></td><td>Can I trust these numbers?</td><td>Inside the summary</td><td>One line</td><td>Closed vs open trips, approved vs waiting, missing readings, entry delay</td></tr>
+          <tr><td><b>OverviewSummary</b> (removed 2026-12-24)</td><td>How are we doing, in one sentence?</td><td>Nowhere: ResultStory says it</td><td>—</td><td>Server picks one of a fixed set of sentence templates and fills its numbers (no AI, no stitched phrases); closed state stored per person until the next scheduled one</td></tr>
+          <tr><td><b>CountedLine</b> (removed 2026-12-24)</td><td>Can I trust these numbers?</td><td>Nowhere: a tile names what is missing</td><td>One line</td><td>Closed vs open trips, approved vs waiting, missing readings, entry delay</td></tr>
           <tr><td><b>Tile</b> (MetricStrip)</td><td>How much, going up or down?</td><td>Every Overview</td><td>2 × 2, no sparkline</td><td>Value, same days last period, 12 points</td></tr>
           <tr><td><b>ResultStory</b></td><td>What is the result, and what changed it?</td><td>Dashboard (Company and Money)</td><td>The same words</td><td>Revenue and expenses by category, two periods. Store moves (parts put on vehicles, count differences, received with no invoice) are never a reason: they stand apart. A period with nothing posted has no result, not 0</td></tr>
           <tr><td><b>ProfitBridge</b></td><td>How does it add up?</td><td>Inside ResultStory, closed until asked for; a truck</td><td>A list that adds up</td><td>Revenue and expenses by category, two periods</td></tr>
@@ -724,7 +703,7 @@
     <section class="section" id="decide">
       <div class="kicker">Decisions</div>
       <h3>Decisions</h3>
-      <p class="rule">Decided on 2026-10-10: the summary is a closable notice on a schedule, not a fixed block; <b>Dashboard</b> / <b>Tableau de bord</b> for Home, <b>Overview</b> / <b>Vue d'ensemble</b> as the first tab of every page, and the money words above (revenue, expenses, profit, loss, company costs). Still open, recommendation first:</p>
+      <p class="rule">Decided on 2026-10-10: <b>Dashboard</b> / <b>Tableau de bord</b> for Home, <b>Overview</b> / <b>Vue d'ensemble</b> as the first tab of every page, and the money words above (revenue, expenses, profit, loss, company costs). Still open, recommendation first:</p>
       <table class="spec-table">
         <thead><tr><th>#</th><th>Question</th><th>Recommendation</th><th>Other options</th><th>Pick</th></tr></thead>
         <tbody>
@@ -880,7 +859,7 @@ function board(svg, trucks) {
   const [W, H] = vb(svg); const m = { l: 62, r: 6, t: 4, b: 18 }, days = 30;
   const cw = (W - m.l - m.r) / days, ch = (H - m.t - m.b) / trucks.length;
   const col = { T: css("--series-1"), A: css("--series-muted"), W: css("--warning"), G: css("--destructive"), N: "white" };
-  const name = { T: "On a trip", A: "Available, no trip", W: "In the workshop", G: "Grounded", N: "Not recorded" };
+  const name = { T: "On a trip", A: "Available, no trip", W: "Repair in progress", G: "Off the road", N: "Not recorded" };
   const day = (d) => new Date(2026, 8, 10 + d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   trucks.forEach(([code, row], r) => {
     txt(svg, m.l - 8, m.t + r * ch + ch / 2 + 4, code, { "text-anchor": "end", "font-size": 11, fill: css("--foreground") });

@@ -153,10 +153,8 @@ const flow: DriveScript = async ({ page, nav, shot, quiet, t, log, evidenceDir }
   const size = phone ? "phone" : "desktop";
 
   const setTheme = async (theme: "light" | "dark") => {
-    await header.getByRole("button", { name: t("Apparence", "Appearance"), exact: true }).click();
-    await page.getByRole("menuitemradio", { name: theme === "dark" ? t("Sombre", "Dark") : t("Clair", "Light") }).click();
-    await page.waitForFunction((dark) => document.documentElement.classList.contains("dark") === dark, theme === "dark");
-    await page.getByRole("menu").waitFor({ state: "hidden" });
+    // The control is in My settings; the class it sets is what the header reads.
+    await page.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), theme === "dark");
   };
 
   const pickBranch = async (name: string) => {
@@ -168,13 +166,15 @@ const flow: DriveScript = async ({ page, nav, shot, quiet, t, log, evidenceDir }
   const check = async (theme: "light" | "dark", scoped: boolean) => {
     const where = `${size} ${theme} ${scoped ? BRANCH : "all branches"}`;
     await nav(ROUTE);
-    await page.locator('[data-slot="metric-tile"]').first().waitFor({ timeout: 15_000 });
+    await page.locator("[data-slot='dashboard-home']").waitFor({ timeout: 15_000 });
     await quiet();
     await page.evaluate(() => window.scrollTo(0, 0));
     // The pointer still rests where the theme menu was, which can be over the
     // branch pill; move it off the header so a hover colour isn't compared.
     const viewport = page.viewportSize();
     await page.mouse.move((viewport?.width ?? 0) / 2, (viewport?.height ?? 0) / 2);
+    // On a phone the "You are viewing" message sits over the header until its time is up; hovering it stops the clock.
+    await page.locator("[data-slot='toast']").waitFor({ state: "hidden", timeout: 15_000 });
     await page.waitForTimeout(300);
     const state = await readHeader(page);
     const top = await headerPixels(page, state.box);
@@ -220,7 +220,8 @@ const flow: DriveScript = async ({ page, nav, shot, quiet, t, log, evidenceDir }
       if (state.before.content !== "none") fail(`::before is laid out on the plain header (content ${state.before.content})`);
       if (!state.borderBottom.startsWith("1px")) fail(`bottom rule is ${state.borderBottom}`);
     }
-    if (state.controls.length < 3) fail(`only ${state.controls.length} controls found in the header`);
+    // A phone keeps only the branch in the header; the menu and Action are in the bottom bar.
+    if (state.controls.length < (phone ? 1 : 3)) fail(`only ${state.controls.length} controls found in the header`);
     for (const control of [...state.controls, ...scrolled.controls]) {
       if (!control.hit) fail(`a click at the centre of "${control.name}" lands on ${control.landed}`);
     }
@@ -237,14 +238,10 @@ const flow: DriveScript = async ({ page, nav, shot, quiet, t, log, evidenceDir }
     });
   }
 
-  // The sidebar toggle answers a real click through the tint layer.
-  const toggle = header.getByRole("button", { name: t("Afficher ou masquer le menu", "Show or hide the menu") });
-  await toggle.click();
-  if (phone) {
-    await page.locator("[data-slot='sidebar'][data-mobile='true']").waitFor({ timeout: 5_000 });
-    await page.keyboard.press("Escape");
-    log(`${size}: sidebar toggle opened the menu sheet`);
-  } else {
+  // The sidebar toggle answers a real click through the tint layer; a phone has the bottom bar's Menu instead.
+  if (!phone) {
+    const toggle = header.getByRole("button", { name: t("Afficher ou masquer le menu", "Show or hide the menu") });
+    await toggle.click();
     const collapsed = await page.locator("[data-slot='sidebar'][data-state='collapsed']").count();
     await toggle.click();
     log(`${size}: sidebar toggle ${collapsed > 0 ? "collapsed and reopened the sidebar" : "did not collapse the sidebar"}`);

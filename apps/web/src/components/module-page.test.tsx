@@ -23,12 +23,11 @@ const tabs = [
 describe("ModulePage (#664)", () => {
   it("draws the header once, then the tabs as links, the active one selected", () => {
     render(
-      <ModulePage title="Money" description="Every revenue and expense." tabs={tabs} active="list" tabsLabel="Sections">
+      <ModulePage title="Money" tabs={tabs} active="list" tabsLabel="Sections">
         <p>Body</p>
       </ModulePage>,
     );
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Money");
-    expect(screen.getByText("Every revenue and expense.")).toBeTruthy();
     const triggers = screen.getAllByRole("tab");
     expect(triggers.map((tab) => tab.getAttribute("href"))).toEqual(["/x", "/x/list", "/x/queue"]);
     expect(triggers.map((tab) => tab.getAttribute("aria-selected"))).toEqual(["false", "true", "false"]);
@@ -50,5 +49,18 @@ describe("ModulePage (#664)", () => {
       </ModulePage>,
     );
     expect(document.querySelector('[data-slot="module-page-tab-count"]')).toBeNull();
+  });
+
+  it("brings the open tab into view when it sits past the edge of the bar", () => {
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return (this.getAttribute("aria-selected") === "true" ? { left: 500, width: 100 } : { left: 0, width: 360 }) as DOMRect;
+    });
+    render(
+      <ModulePage title="Stock" tabs={tabs} active="queue" tabsLabel="Sections">
+        <p>Body</p>
+      </ModulePage>,
+    );
+    expect(screen.getByRole("navigation", { name: "Sections" }).scrollLeft).toBe(370);
+    rect.mockRestore();
   });
 });

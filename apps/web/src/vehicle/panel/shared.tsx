@@ -9,7 +9,7 @@ import { SheetDescription, SheetFooter, SheetTitle } from "@/components/ui/sheet
 import { cn } from "@/lib/utils";
 import { useVehicle } from "../context.js";
 import type { RecordSteps } from "../flow.js";
-import type { Step } from "../model.js";
+import type { Lock as LockReason, LockKey, Step } from "../model.js";
 import { useLockText, useStepLabel } from "../parts.js";
 import { DESTRUCTIVE_STEPS, STEP_ICONS } from "../steps.js";
 
@@ -53,6 +53,14 @@ export function PanelMissing({ onRetry }: { onRetry?: (() => void) | undefined }
   );
 }
 
+/** Locks that only say an earlier step is not done yet: naming who takes it says more. */
+const EARLIER_STEP: ReadonlySet<LockKey> = new Set<LockKey>([
+  "needsAuthorization",
+  "needsCompletion",
+  "needsSignOff",
+  "needsAll",
+]);
+
 /**
  * The footer holds this record's steps for this role only. The role's own next
  * step is solid; a step it waits for is shown locked with the reason; with
@@ -61,10 +69,13 @@ export function PanelMissing({ onRetry }: { onRetry?: (() => void) | undefined }
 export function PanelFooter({
   steps,
   waiting,
+  who,
   onStep,
 }: {
   steps: RecordSteps;
   waiting?: string | null | undefined;
+  /** The sentence naming who the record waits for, when they are known. */
+  who?: string | undefined;
   onStep: (step: Step) => void;
 }) {
   const stepLabel = useStepLabel();
@@ -79,7 +90,11 @@ export function PanelFooter({
           const first = steps.offered.find((offered) => offered.lock !== undefined);
           return first?.lock === undefined ? undefined : { step: first.step, lock: first.lock };
         })();
-  const note = lock === undefined && open.length === 0 && waiting ? waiting : null;
+  const note = lock === undefined && open.length === 0 ? (who ?? waiting ?? null) : null;
+  const lockNote = (reason: LockReason) => {
+    if (who === undefined) return lockText(reason);
+    return EARLIER_STEP.has(reason.key) ? who : `${lockText(reason)} ${who}`;
+  };
   if (ordered.length === 0 && lock === undefined && note === null) return null;
 
   return (
@@ -96,7 +111,7 @@ export function PanelFooter({
             <Lock aria-hidden />
             {stepLabel(lock.step)}
           </Button>
-          <p className="text-xs leading-snug text-muted-foreground">{lockText(lock.lock)}</p>
+          <p className="text-xs leading-snug text-muted-foreground">{lockNote(lock.lock)}</p>
         </div>
       )}
       {ordered.length > 0 && (

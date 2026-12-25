@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Plus, ShoppingCart } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { PURCHASE_ORDER_STATUSES, type PurchaseOrderListItem, type PurchaseOrderStatus } from "@routiq/contracts";
+import { type PurchaseOrderListItem, type PurchaseOrderStatus } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { useRecordNumber } from "@/lib/record-number.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
+import { useBranchScope } from "@/shell/branch-scope.js";
+import { PageStart } from "@/stock/page-start.js";
 import { canReadPurchaseOrders } from "@/stock/permissions.js";
 import { canOrder } from "./permissions.js";
 import { PurchaseOrderForm } from "./PurchaseOrderForm.js";
@@ -37,13 +39,13 @@ function useOrderColumns(): DataTableColumn<PurchaseOrderListItem>[] {
       });
     return [
       {
-        ...column("number", { phone: "title" }),
+        ...column("number", { phone: "meta", phoneOrder: 1 }),
         cell: ({ row }) => (
           <span className="font-medium tabular-nums">{recordNumber("purchase_order", row.original.orderNumber)}</span>
         ),
       },
       {
-        ...column("supplier", { phone: "meta", phoneText: (order) => order.supplier.name }),
+        ...column("supplier", { phone: "title", phoneText: (order) => order.supplier.name }),
         cell: ({ row }) => row.original.supplier.name,
       },
       { ...column("store", { phone: "meta", phoneText: store }), cell: ({ row }) => store(row.original) },
@@ -78,6 +80,9 @@ export function OrdersTab() {
   return <OrdersList />;
 }
 
+/** What somebody looks for among the orders; cancelled ones are under All. */
+const IN_VIEW: readonly PurchaseOrderStatus[] = ["WAITING_APPROVAL", "APPROVED", "REJECTED"];
+
 function OrdersList() {
   const { t } = useTranslation();
   const label = useCommandLabel();
@@ -89,30 +94,39 @@ function OrdersList() {
   const orders = usePurchaseOrders({ status });
   const rows = orders.data?.pages.flatMap((page) => page.items) ?? [];
   const columns = useOrderColumns();
+  // role-config: who starts one.
+  const mayStart = canOrder(me?.role);
+  // The empty list offers the start itself; one branch's empty list offers the other branches instead.
+  const { scoped } = useBranchScope();
+  const nothingYet = orders.isSuccess && rows.length === 0 && status === undefined;
+  const startsBelow = nothingYet && !scoped;
+  // Another status, from a link, keeps its own chip.
+  const filters = shown === "ALL" || IN_VIEW.includes(shown) ? (["ALL", ...IN_VIEW] as const) : (["ALL", ...IN_VIEW, shown] as const);
   const open = (orderId: string) => void navigate({ to: "/stock/orders/$orderId", params: { orderId } });
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {mayStart && !startsBelow && (
+        <PageStart>
+          <Button type="button" onClick={() => setOrdering(true)}>
+            <Plus className="size-4" aria-hidden />
+            {label("submit-purchase-order")}
+          </Button>
+        </PageStart>
+      )}
+      {!nothingYet && (
         <FilterChips
-          layout="wrap"
           label={t("stock.orders.filters.show")}
           value={shown}
           onChange={(next: OrdersShown) =>
             void navigate({ to: "/stock/orders", replace: true, search: next === "ALL" ? {} : { status: next } })
           }
-          options={(["ALL", ...PURCHASE_ORDER_STATUSES] as const).map((key) => ({
+          options={filters.map((key) => ({
             key,
             label: t(`stock.orders.filters.${key}`),
           }))}
         />
-        {canOrder(me?.role) && (
-          <Button type="button" onClick={() => setOrdering(true)}>
-            <Plus className="size-4" aria-hidden />
-            {label("submit-purchase-order")}
-          </Button>
-        )}
-      </div>
+      )}
       <BranchScopeLine className="mt-4" count={orders.isPending ? undefined : rows.length} hasMore={orders.hasNextPage} />
       <div className="mt-4">
         {orders.isError ? (
@@ -139,7 +153,12 @@ function OrdersList() {
               ) : (
                 <BranchScopedEmptyState
                   icon={<ShoppingCart className="size-7" aria-hidden />}
-                  firstRun={{ message: t("stock.orders.empty") }}
+                  firstRun={{
+                    message: t(status === undefined ? "stock.orders.empty" : "stock.orders.emptyFiltered"),
+                    ...(status === undefined && mayStart
+                      ? { action: { label: label("submit-purchase-order"), onClick: () => setOrdering(true) } }
+                      : {}),
+                  }}
                 />
               )
             }

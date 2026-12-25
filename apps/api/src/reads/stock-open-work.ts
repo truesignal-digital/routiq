@@ -3,6 +3,7 @@ import {
   stockOpenWorkQuery,
   stockOpenWorkResponse,
   type HistoryActor,
+  type ModuleCode,
   type Role,
   type StockOpenWorkItem,
   type StockOpenWorkKind,
@@ -28,11 +29,17 @@ import {
 import type { TenantTx } from "../db/tenant.js";
 import { defineRead } from "./define-read.js";
 import { STOCK_READER_ROLES } from "./inventory-items.js";
+import { stepsFor } from "./next-step.js";
 import { listItem as orderListItem, openOrderSql, orderQuery, PURCHASE_ORDER_READER_ROLES } from "./purchase-orders.js";
 import { invalidRequest } from "./read-gate.js";
 import { isStockCountStale, STOCK_COUNT_READER_ROLES } from "./stock-counts.js";
 import { branchInScope, storeInScope } from "./stock-scope.js";
-import { openTransferSql, transferInScope, transferQuery, TRANSFER_ORDER_READER_ROLES } from "./transfer-orders.js";
+import {
+  openTransferSql,
+  transferInScope,
+  transferQuery,
+  TRANSFER_ORDER_READER_ROLES,
+} from "./transfer-orders.js";
 
 type Roles = StockOpenWorkItem["roles"];
 
@@ -54,8 +61,18 @@ function takes(auth: AuthContext, roles: readonly Role[], branchId: string): boo
 
 const NOTHING = { count: null, order: null, transfer: null } as const;
 
-async function openCounts(tx: TenantTx, auth: AuthContext, branchId?: string): Promise<StockOpenWorkItem[]> {
-  const rows = await tx
+interface OpenWorkFilter {
+  branchId?: string | undefined;
+  /** Every open record, however many: a count over a cut list would be wrong. */
+  all?: boolean;
+}
+
+async function openCounts(
+  tx: TenantTx,
+  auth: AuthContext,
+  { branchId, all = false }: OpenWorkFilter,
+): Promise<StockOpenWorkItem[]> {
+  const query = tx
     .select({
       count: stockCounts,
       item: { id: inventoryItems.id, name: inventoryItems.name, unit: inventoryItems.unit },
@@ -89,8 +106,8 @@ async function openCounts(tx: TenantTx, auth: AuthContext, branchId?: string): P
         storeInScope(auth, branchId),
       ),
     )
-    .orderBy(asc(stockCounts.createdAt), asc(stockCounts.id))
-    .limit(STOCK_OPEN_WORK_LIMIT + 1);
+    .orderBy(asc(stockCounts.createdAt), asc(stockCounts.id));
+  const rows = await (all ? query : query.limit(STOCK_OPEN_WORK_LIMIT + 1));
   return rows.map(({ count, item, branch, balanceVersion, counterName }) => {
     // Proposed 3: Direction decides only an Administrateur's count.
     const deciders = mayRun("approve-stock-count");
@@ -111,8 +128,12 @@ async function openCounts(tx: TenantTx, auth: AuthContext, branchId?: string): P
   });
 }
 
-async function openOrders(tx: TenantTx, auth: AuthContext, branchId?: string): Promise<StockOpenWorkItem[]> {
-  const rows = await orderQuery(tx)
+async function openOrders(
+  tx: TenantTx,
+  auth: AuthContext,
+  { branchId, all = false }: OpenWorkFilter,
+): Promise<StockOpenWorkItem[]> {
+  const query = orderQuery(tx)
     .where(
       and(
         eq(purchaseOrders.workspaceId, auth.workspaceId),
@@ -120,11 +141,27 @@ async function openOrders(tx: TenantTx, auth: AuthContext, branchId?: string): P
         openOrderSql,
       ),
     )
-    .orderBy(asc(sql`coalesce(${purchaseOrderRevisions.decidedAt}, ${purchaseOrderRevisions.createdAt})`), asc(purchaseOrders.id))
-    .limit(STOCK_OPEN_WORK_LIMIT + 1);
-  return rows.map((row): StockOpenWorkItem => {
+    .orderBy(asc(sql`coalesce(${purchaseOrderRevisions.decidedAt}, ${purchaseOrderRevisions.createdAt})`), asc(purchaseOrders.id));
+  const rows = (await (all ? query : query.limit(STOCK_OPEN_WORK_LIMIT + 1))).map((row) => ({
+    row,
+    view: orderListItem(row),
+  }));
+  const own = rows.filter(
+    ({ row, view }) => view.status === "WAITING_APPROVAL" && row.revision.submittedByPrincipalId === auth.principalId,
+  );
+  const ownSteps = await stepsFor(
+    tx,
+    auth,
+    "DECIDE_PURCHASE_ORDER",
+    own.map(({ view }) => ({
+      branchId: view.branch.id,
+      amountMinor: BigInt(view.totalMinor),
+      makerIds: [auth.principalId],
+    })),
+  );
+  const colleagueDecides = new Set(own.filter((_, index) => (ownSteps[index]?.people.length ?? 0) > 0).map(({ view }) => view.id));
+  return rows.map(({ row, view }): StockOpenWorkItem => {
     const { revision } = row;
-    const view = orderListItem(row);
     const shared = {
       ...NOTHING,
       kind: "PURCHASE_ORDER" as const,
@@ -147,8 +184,11 @@ async function openOrders(tx: TenantTx, auth: AuthContext, branchId?: string): P
         step: "DECIDE_ORDER",
         waitingSince: view.submittedAt,
         roles,
-        // Direction may approve their own, on the record (self-approve-purchase-order).
-        canAct: takes(auth, isOwn ? mayRun("self-approve-purchase-order") : roles, view.branch.id),
+        // Direction may approve their own, on the record (self-approve-purchase-order),
+        // but it waits for them only when no colleague can decide it.
+        canAct: isOwn
+          ? takes(auth, mayRun("self-approve-purchase-order"), view.branch.id) && !colleagueDecides.has(view.id)
+          : takes(auth, roles, view.branch.id),
         handedOverBy: view.submittedBy,
       };
     }
@@ -167,14 +207,24 @@ async function openOrders(tx: TenantTx, auth: AuthContext, branchId?: string): P
   });
 }
 
-async function openTransfers(tx: TenantTx, auth: AuthContext, branchId?: string): Promise<StockOpenWorkItem[]> {
-  const rows = await transferQuery(tx)
-    .where(and(eq(transferOrders.workspaceId, auth.workspaceId), transferInScope(auth, branchId), openTransferSql))
+async function openTransfers(
+  tx: TenantTx,
+  auth: AuthContext,
+  { branchId, all = false }: OpenWorkFilter,
+): Promise<StockOpenWorkItem[]> {
+  const query = transferQuery(tx)
+    .where(
+      and(
+        eq(transferOrders.workspaceId, auth.workspaceId),
+        transferInScope(auth, branchId),
+        openTransferSql,
+      ),
+    )
     .orderBy(
       asc(sql`coalesce(${transferOrders.dispatchedAt}, ${transferOrders.decidedAt}, ${transferOrders.createdAt})`),
       asc(transferOrders.id),
-    )
-    .limit(STOCK_OPEN_WORK_LIMIT + 1);
+    );
+  const rows = await (all ? query : query.limit(STOCK_OPEN_WORK_LIMIT + 1));
   const arrivals =
     rows.length === 0
       ? []
@@ -262,6 +312,21 @@ async function openTransfers(tx: TenantTx, auth: AuthContext, branchId?: string)
   });
 }
 
+/** The counts, purchase orders and transfers this caller may act on now, for the To do. */
+export async function stockToDo(
+  tx: TenantTx,
+  auth: AuthContext,
+  modules: ReadonlySet<ModuleCode>,
+): Promise<StockOpenWorkItem[]> {
+  const filter = { all: true };
+  const items = [
+    ...(await openCounts(tx, auth, filter)),
+    ...(modules.has("PURCHASING") ? await openOrders(tx, auth, filter) : []),
+    ...(await openTransfers(tx, auth, filter)),
+  ];
+  return items.filter((item) => item.canAct);
+}
+
 /**
  * `GET /v1/stock/open-work`: every count, purchase order and transfer that
  * waits for someone, with the step, whose it is and whether it is the
@@ -284,10 +349,10 @@ export function registerStockOpenWorkReadRoutes(app: FastifyInstance, db: Db, re
         let complete = true;
         const list = async (
           kind: StockOpenWorkKind,
-          load: (tx: TenantTx, auth: AuthContext, branchId?: string) => Promise<StockOpenWorkItem[]>,
+          load: (tx: TenantTx, auth: AuthContext, filter: OpenWorkFilter) => Promise<StockOpenWorkItem[]>,
         ) => {
           kinds.push(kind);
-          const found = await load(tx, auth, branchId);
+          const found = await load(tx, auth, { branchId });
           if (found.length > STOCK_OPEN_WORK_LIMIT) complete = false;
           items.push(...found.slice(0, STOCK_OPEN_WORK_LIMIT));
         };

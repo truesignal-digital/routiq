@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { DataTableColumn } from "@/components/data-table.js";
 import type { AssetListItem } from "@routiq/contracts";
+import { StatusBadge } from "@/components/status-badge.js";
 import { AssetStatusBadge } from "./AssetStatusBadge.js";
 import { localizedLabel } from "@/lib/format.js";
 import { assetDisplayName } from "./display.js";
@@ -47,9 +48,9 @@ function buildColumns(
         return (
           <span className="flex min-w-0 flex-col">
             <span className="truncate">{name}</span>
-            <span className="truncate tabular-nums text-xs text-muted-foreground">
-              {row.original.assetCode}
-            </span>
+            {name !== row.original.assetCode && (
+              <span className="truncate tabular-nums text-xs text-muted-foreground">{row.original.assetCode}</span>
+            )}
           </span>
         );
       },
@@ -59,9 +60,12 @@ function buildColumns(
       id: "status",
       header: t("assets.columns.status"),
       meta: { phone: "status", label: t("assets.columns.status") },
-      cell: ({ row }) => (
-        <AssetStatusBadge status={row.original.lifecycleStatus} />
-      ),
+      cell: ({ row }) => {
+        const { grounded, lifecycleStatus } = row.original;
+        if (grounded) return <StatusBadge tone="danger">{t("assets.status.GROUNDED")}</StatusBadge>;
+        if (lifecycleStatus !== "IN_SERVICE") return <AssetStatusBadge status={lifecycleStatus} />;
+        return <span className="text-muted-foreground">{t("assets.filters.availabilityOptions.CAN_DRIVE")}</span>;
+      },
     },
     category: {
       id: "category",

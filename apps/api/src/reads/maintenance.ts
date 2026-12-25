@@ -5,6 +5,7 @@ import {
   maintenanceSummary,
   maintenanceSummaryQuery,
   OPEN_WORK_ORDER_STATUSES,
+  WORK_ORDER_TO_APPROVE_STATUSES,
   workOrderDetail,
   workOrderListQuery,
   workOrderListResponse,
@@ -12,7 +13,7 @@ import {
   type ListSort,
   type ModuleCode,
 } from "@routiq/contracts";
-import { and, asc, eq, inArray, isNull, notInArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, not, notInArray, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
@@ -40,6 +41,7 @@ import { lastEventActors, toActor } from "./actors.js";
 import { noteCodeSql, noteSql } from "./history.js";
 import { commandArtifacts } from "./record-artifacts.js";
 import { invalidRequest, notFound, sendReadFailure } from "./read-gate.js";
+import { refusalNotAnsweredSql } from "./refused-entry.js";
 import {
   afterKeyset,
   bindTimestampText,
@@ -50,6 +52,7 @@ import {
   type KeysetColumn,
 } from "./cursor.js";
 import { serializeMinor } from "./serialize-minor.js";
+import { issueUnplannedSql } from "./unplanned-issues.js";
 import {
   costToCome,
   parseActualCost,
@@ -202,7 +205,8 @@ export function registerMaintenanceReadRoutes(
           const [counts] = await tx
             .execute<{
               open_issues: number;
-              open_safety_critical: number;
+              unplanned_issues: number;
+              unplanned_safety_critical: number;
               grounded: number;
               approved_work_orders: number;
               open_work_orders: number;
@@ -218,9 +222,13 @@ export function registerMaintenanceReadRoutes(
                     and ${operationalIssues.assetId} in ${scopedAssetIds}) as open_issues,
                 (select count(*)::int from ${operationalIssues}
                   where ${operationalIssues.workspaceId} = ${auth.workspaceId}
-                    and ${operationalIssues.status} = 'OPEN'
+                    and ${issueUnplannedSql}
+                    and ${operationalIssues.assetId} in ${scopedAssetIds}) as unplanned_issues,
+                (select count(*)::int from ${operationalIssues}
+                  where ${operationalIssues.workspaceId} = ${auth.workspaceId}
+                    and ${issueUnplannedSql}
                     and ${operationalIssues.safetyCritical}
-                    and ${operationalIssues.assetId} in ${scopedAssetIds}) as open_safety_critical,
+                    and ${operationalIssues.assetId} in ${scopedAssetIds}) as unplanned_safety_critical,
                 (select count(distinct ${assetAvailabilityIntervals.assetId})::int
                   from ${assetAvailabilityIntervals}
                   where ${assetAvailabilityIntervals.workspaceId} = ${auth.workspaceId}
@@ -310,7 +318,8 @@ export function registerMaintenanceReadRoutes(
 
         return maintenanceSummary.parse({
           openIssues: counts?.open_issues ?? 0,
-          openSafetyCritical: counts?.open_safety_critical ?? 0,
+          unplannedIssues: counts?.unplanned_issues ?? 0,
+          unplannedSafetyCritical: counts?.unplanned_safety_critical ?? 0,
           grounded: counts?.grounded ?? 0,
           firstGrounded:
             firstGrounded === undefined
@@ -348,7 +357,7 @@ export function registerMaintenanceReadRoutes(
         if (!parsedQuery.success) {
           return reply.status(400).send({ error: { code: "VALIDATION_FAILED" } });
         }
-        const { status, open, branchId, assetId, cursor, limit } = parsedQuery.data;
+        const { status, open, toApprove, branchId, assetId, cursor, limit } = parsedQuery.data;
 
         const result = await read(async (tx) => {
           const decodedCursor = cursor
@@ -373,6 +382,12 @@ export function registerMaintenanceReadRoutes(
             const openStatuses = [...OPEN_WORK_ORDER_STATUSES];
             conditions.push(
               open ? inArray(workOrders.status, openStatuses) : notInArray(workOrders.status, openStatuses),
+            );
+          }
+          if (toApprove !== undefined) {
+            const waiting = [...WORK_ORDER_TO_APPROVE_STATUSES];
+            conditions.push(
+              toApprove ? inArray(workOrders.status, waiting) : notInArray(workOrders.status, waiting),
             );
           }
           if (assetId) conditions.push(eq(workOrders.assetId, assetId));
@@ -659,6 +674,7 @@ export function registerMaintenanceReadRoutes(
               header,
               eventRows,
               costRows: null,
+              refusedCostRows: null,
               otherBranchesCostMinor: null,
               completedBy: completers.get(header.id) ?? null,
               rejectedBy: refusers.get(header.id) ?? null,
@@ -669,10 +685,13 @@ export function registerMaintenanceReadRoutes(
           // against the actor's scope, whatever branch the truck is in now.
           // REJECTED spend was refused and is not a cost of this repair, nor
           // is revenue that named the order before #432 refused it.
-          const costConditions: SQL[] = [
+          const onThisOrder: SQL[] = [
             eq(financialPostings.workspaceId, auth.workspaceId),
             eq(financialPostings.workOrderId, workOrderId),
             eq(financialPostings.direction, "EXPENSE"),
+          ];
+          const costConditions = [
+            ...onThisOrder,
             inArray(financialEntries.status, ["POSTED", "REVERSED", "SUBMITTED"]),
           ];
           // The lines outside the reader's branches still count in the actual
@@ -694,19 +713,22 @@ export function registerMaintenanceReadRoutes(
               )
               .where(and(...costConditions, notInArray(financialEntries.branchId, auth.branchScope)));
             otherBranchesCostMinor = BigInt(other?.sum ?? "0");
-            costConditions.push(inArray(financialEntries.branchId, auth.branchScope));
+            const inScope = inArray(financialEntries.branchId, auth.branchScope);
+            costConditions.push(inScope);
+            onThisOrder.push(inScope);
           }
+          const costLineColumns = {
+            postingId: financialPostings.id,
+            entryId: financialEntries.id,
+            entryNumber: financialEntries.entryNumber,
+            description: financialEntries.description,
+            amountMinor: financialPostings.amountMinor,
+            currency: financialEntries.currency,
+            economicDate: financialPostings.economicDate,
+            entryStatus: financialEntries.status,
+          };
           const costRows = await tx
-            .select({
-              postingId: financialPostings.id,
-              entryId: financialEntries.id,
-              entryNumber: financialEntries.entryNumber,
-              description: financialEntries.description,
-              amountMinor: financialPostings.amountMinor,
-              currency: financialEntries.currency,
-              economicDate: financialPostings.economicDate,
-              entryStatus: financialEntries.status,
-            })
+            .select(costLineColumns)
             .from(financialPostings)
             .innerJoin(
               financialEntries,
@@ -721,11 +743,43 @@ export function registerMaintenanceReadRoutes(
               asc(financialEntries.entryNumber),
               asc(financialPostings.lineNo),
             );
+          const refusedCostRows = await tx
+            .select({
+              ...costLineColumns,
+              reason: noteSql(),
+              rejectedAt: auditEvents.occurredAt,
+              rejectedBy: {
+                principalId: auditEvents.tenantActorPrincipalId,
+                displayName: principals.displayName,
+                scope: auditEvents.scope,
+              },
+            })
+            .from(financialPostings)
+            .innerJoin(
+              financialEntries,
+              and(
+                eq(financialEntries.workspaceId, financialPostings.workspaceId),
+                eq(financialEntries.id, financialPostings.financialEntryId),
+              ),
+            )
+            .innerJoin(
+              auditEvents,
+              and(
+                eq(auditEvents.workspaceId, financialEntries.workspaceId),
+                eq(auditEvents.entityType, "financial_entry"),
+                eq(auditEvents.entityId, financialEntries.id),
+                eq(auditEvents.eventType, "financial_entry.rejected"),
+              ),
+            )
+            .leftJoin(principals, eq(principals.id, auditEvents.tenantActorPrincipalId))
+            .where(and(...onThisOrder, refusalNotAnsweredSql()))
+            .orderBy(asc(auditEvents.occurredAt), asc(financialPostings.lineNo));
 
           return {
             header,
             eventRows,
             costRows,
+            refusedCostRows,
             otherBranchesCostMinor,
             completedBy: completers.get(header.id) ?? null,
             rejectedBy: refusers.get(header.id) ?? null,
@@ -738,8 +792,8 @@ export function registerMaintenanceReadRoutes(
             .send({ error: { code: "REFERENCE_NOT_FOUND" } });
         }
 
-        const { header, eventRows, costRows, otherBranchesCostMinor, completedBy, rejectedBy } = result;
-        const costLine = (line: NonNullable<typeof costRows>[number]) => ({
+        const { header, eventRows, costRows, refusedCostRows, otherBranchesCostMinor, completedBy, rejectedBy } = result;
+        const costLine = <Line extends NonNullable<typeof costRows>[number]>(line: Line) => ({
           ...line,
           amountMinor: serializeMinor(line.amountMinor),
         });
@@ -803,6 +857,13 @@ export function registerMaintenanceReadRoutes(
             costRows?.filter((line) => line.entryStatus !== "SUBMITTED").map(costLine) ?? null,
           pendingCostLines:
             costRows?.filter((line) => line.entryStatus === "SUBMITTED").map(costLine) ?? null,
+          refusedCostLines:
+            refusedCostRows?.map(({ reason, rejectedBy: refuser, rejectedAt, ...line }) => ({
+              ...costLine(line),
+              reason,
+              rejectedBy: toActor(refuser),
+              rejectedAt: rejectedAt.toISOString(),
+            })) ?? null,
           otherBranchesCostMinor: serializeOptionalMinor(otherBranchesCostMinor),
         });
       } catch (error) {
@@ -828,7 +889,7 @@ export function registerMaintenanceReadRoutes(
         if (!parsedQuery.success) {
           return reply.status(400).send({ error: { code: "VALIDATION_FAILED" } });
         }
-        const { branchId, assetId, safetyCritical, status, cursor, limit } =
+        const { branchId, assetId, safetyCritical, status, unplanned, cursor, limit } =
           parsedQuery.data;
 
         const result = await read(async (tx) => {
@@ -853,6 +914,9 @@ export function registerMaintenanceReadRoutes(
             );
           }
           if (status) conditions.push(eq(operationalIssues.status, status));
+          if (unplanned !== undefined) {
+            conditions.push(unplanned ? issueUnplannedSql : not(issueUnplannedSql));
+          }
           if (decodedCursor) {
             conditions.push(
               afterKeyset(

@@ -19,6 +19,7 @@ import { useFollowShellBranch } from "../shell/branch-scope.js";
 import type { PartChoice } from "./PartForms.js";
 import { PartPicker } from "./PartPicker.js";
 import { canCreateParts } from "./permissions.js";
+import { unitWord } from "./unit-word.js";
 import { stockQueryKey } from "./useInventoryItems.js";
 
 /** The opening receipt as the form holds it; `send` turns it into record-opening-stock's payload. */
@@ -114,7 +115,7 @@ export function OpeningStockForm({ part, branchCode, client = commandClient, onD
     typeof quantity === "number" && typeof unitPrice === "number" && quantity > 0 && unitPrice > 0
       ? quantity * unitPrice
       : undefined;
-  const unit = chosen === null ? "" : t(`stock.units.${chosen.unit}`);
+  const unit = chosen === null ? "" : unitWord(t, chosen.unit, typeof quantity === "number" ? quantity : undefined);
 
   return (
     <FormLayout
@@ -133,6 +134,7 @@ export function OpeningStockForm({ part, branchCode, client = commandClient, onD
           }}
           canCreate={canCreateParts(me?.role)}
           client={client}
+          name={itemField.name}
           inputRef={itemField.ref}
           required
           error={itemState.error === undefined ? undefined : t("stock.opening.partRequired")}

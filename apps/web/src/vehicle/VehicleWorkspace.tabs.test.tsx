@@ -6,6 +6,7 @@ import {
   ALL_MODULES,
   ASSET_ID,
   ENTRY_ID,
+  ISSUE_ID,
   WORK_ORDER_ID,
   WORK_ORDER_NUMBER,
   asset,
@@ -20,6 +21,7 @@ import {
   workOrderRow,
 } from "./test/fixtures.js";
 import { closeVehicle, openVehicle, requested } from "./test/harness.js";
+import { i18n } from "../i18n/index.js";
 
 vi.mock("../commands/instance.js", async () => {
   const { createCommandClient } = await import("../commands/client.js");
@@ -128,7 +130,7 @@ describe("Details", () => {
     expect(await screen.findByRole("heading", { name: "Details" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Details", selected: true })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Right now" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Vehicle" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Truck" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Specifications" })).toBeTruthy();
     expect(screen.getByText("Chassis number")).toBeTruthy();
     expect(screen.getByText(/45 000 000/)).toBeTruthy();
@@ -198,7 +200,7 @@ describe("Money", () => {
     expect(posted?.searchParams.get("periodCode")).toBe("2026-08");
     expect(posted?.searchParams.get("assetId")).toBe(ASSET_ID);
 
-    await user.click(screen.getByRole("radio", { name: /Awaiting review/ }));
+    await user.click(screen.getByRole("radio", { name: /To approve/ }));
     await waitFor(() => expect(requested(recorded, "/v1/finance/entries").at(-1)?.searchParams.get("status")).toBe("SUBMITTED"));
     const review = requested(recorded, "/v1/finance/entries").at(-1);
     expect(review?.searchParams.get("economicMonth")).toBe("2026-08");
@@ -247,10 +249,11 @@ describe("Money", () => {
     });
 
     it.each([
-      // The pending line is one of the order's costs, marked as awaiting review (#612).
-      ["en", "Awaiting review", "Costs"],
-      ["fr-CM", "En attente d'examen", "Coûts"],
-    ] as const)("%s: Money, its entry badges and the work order's pending costs agree", async (locale, name, heading) => {
+      // The pending line is one of the order's costs, marked with the entry's status (#612).
+      ["en", "To approve", "Costs"],
+      ["fr-CM", "À approuver", "Coûts"],
+    ] as const)("%s: the work order's pending cost wears the entry's own badge, and Money says it waits", async (locale, name, heading) => {
+      const badge = i18n.t("finance.entries.status.SUBMITTED", { lng: locale });
       await openVehicle(`/assets/${ASSET_ID}/money?period=2026-09&entries=review&panel=work_order:${WORK_ORDER_ID}`, {
         role: "FINANCE",
         locale,
@@ -259,8 +262,8 @@ describe("Money", () => {
       });
       const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
       expect(await within(panel).findByRole("heading", { name: heading })).toBeTruthy();
-      expect(within(panel).getByText(name)).toBeTruthy();
-      expect(within(panel).queryByText(/Pending|En attente$|approval|approbation/)).toBeNull();
+      expect(within(panel).getByText(badge)).toBeTruthy();
+      expect(within(panel).queryByText(/Pending|En attente$/)).toBeNull();
       cleanup();
       await openVehicle(`/assets/${ASSET_ID}/money?period=2026-09&entries=review`, {
         role: "FINANCE",
@@ -269,8 +272,8 @@ describe("Money", () => {
       });
       await screen.findByText("DLA-2026-00006");
       expect(screen.getByRole("radio", { name: new RegExp(name) })).toBeTruthy();
-      // The stat card, and the row's badge.
       expect(screen.getAllByText(name).length).toBeGreaterThanOrEqual(2);
+      expect(screen.getAllByText(badge).length).toBeGreaterThanOrEqual(1);
       expect(screen.queryByText(/^Pending$|^En attente$/)).toBeNull();
     });
   });
@@ -319,7 +322,7 @@ describe("Money", () => {
     const own = screen.getByText("DLA-2026-00012").closest("li")!;
 
     // The chip counts the lines it lists, not the rows in the books.
-    expect(screen.getByRole("radio", { name: /Posted/ }).textContent).toContain("3");
+    expect(screen.getByRole("radio", { name: /Counted/ }).textContent).toContain("3");
     expect(folded.querySelector(".line-through")).not.toBeNull();
     expect(later.querySelector(".line-through")).toBeNull();
     expect(within(later).getByText("Cancelled in September 2026")).toBeTruthy();
@@ -375,6 +378,24 @@ describe("Money", () => {
     });
   });
 
+  it("opens the pressed month in the whole tab, not only in the chart", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/money?period=2026-09`, {
+      role: "FINANCE",
+      finance: (periodCode) =>
+        finance(periodCode ?? "2026-09", {
+          byCategory: [
+            { code: "FUEL", labelFr: "Carburant", labelEn: "Fuel", layer: "DIRECT", expenseMinor: periodCode === "2026-07" ? 70_000 : 421_000 },
+          ],
+        }),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /^July 2026: expenses/ }));
+    expect(await screen.findByText("6 months to July 2026")).toBeTruthy();
+    const card = (await screen.findByText("Expenses by category")).closest<HTMLElement>("[data-slot=card]")!;
+    expect(card.textContent).toContain("70\u00a0000");
+    expect(screen.getByRole("radio", { name: "Missing receipt, all months" })).toBeTruthy();
+  });
+
   it("asks for the receipt of a posted entry, not of one whose cancellation has posted (#473)", async () => {
     await openVehicle(`/assets/${ASSET_ID}/money?period=2026-08`, {
       role: "FINANCE",
@@ -406,7 +427,7 @@ describe("Money", () => {
     await user.click(screen.getByRole("button", { name: "Previous month" }));
     await screen.findByRole("heading", { name: "Money · July 2026" });
     expect(recorded.history.location.search).toContain("period=2026-07");
-    const lifetime = screen.getByText(/Lifetime, all posted entries since registration/).textContent;
+    const lifetime = screen.getByText(/Since it was registered/).textContent;
     expect(lifetime).toMatch(/2\s850\s000/);
     expect(lifetime).toMatch(/Profit 1\s505\s000\sFCFA/);
     expect(lifetime).not.toMatch(/\bnet\b/i);
@@ -497,6 +518,35 @@ describe("History", () => {
     await waitFor(() => expect(recorded.history.location.search).toContain("kind=MONEY"));
   });
 
+  it("tells a return to the road once, on the repair that earned it, with the reason", async () => {
+    const occurredAt = "2026-09-23T09:00:00.000Z";
+    const released = historyItem({
+      eventId: "00000000-0000-4000-8000-0000000000f1",
+      eventType: "work_order.asset_released",
+      occurredAt,
+      subject: { entityType: "work_order", id: WORK_ORDER_ID, number: null },
+      params: { description: "Brake pads" },
+    });
+    const closed = (at: string, id: string) =>
+      historyItem({
+        eventId: `00000000-0000-4000-8000-0000000000${id}`,
+        eventType: "asset_availability.closed",
+        occurredAt: at,
+        subject: { entityType: "asset_availability_interval", id: ISSUE_ID, number: null },
+        params: {},
+        note: "Tested on the Bonabéri road",
+      });
+    await openVehicle(`/assets/${ASSET_ID}/history`, {
+      role: "ADMIN",
+      history: [closed(occurredAt, "f2"), released, closed("2026-08-01T09:00:00.000Z", "f3")],
+    });
+    const lines = (await screen.findAllByText("Back on the road")).map((line) => line.closest("li")?.textContent);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain("Brake pads");
+    expect(lines[0]).toContain("Tested on the Bonabéri road");
+    expect(screen.queryByText("No longer off the road")).toBeNull();
+  });
+
   // A phone wraps "Leg recorded on trip DLA-2026-" / "00003" at the hyphen
   // unless the number is its own unbreakable run (#430).
   const recordNumbers = (root: HTMLElement) =>
@@ -580,6 +630,17 @@ describe("Maintenance and Trips", () => {
     expect(within(orderRow).getByText("WO-0007")).toBeTruthy();
     expect(orderRow.textContent).toContain("from problem PRB-0003");
     expect(within(screen.getByText("Rear mudguard cracked").closest("li")!).getByText("PRB-0003")).toBeTruthy();
+  });
+
+  it("names the technician on a repair in progress to a manager who could also finish it", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/maintenance`, {
+      role: "ADMIN",
+      workOrders: [workOrderRow("APPROVED")],
+      nextSteps: [{ kind: "REPAIR", people: [{ name: "Hervé K.", role: "TECHNICIAN", isYou: false }], others: 0 }],
+    });
+    const row = (await screen.findByText("Brake repair: replace pads and air valve")).closest("li")!;
+    expect(await within(row).findByText("Hervé K. (Technician) repairs it next.")).toBeTruthy();
+    expect(within(row).queryByText("Next step is yours")).toBeNull();
   });
 
   it("lists a driver's work orders without an amount or a missing estimate (#390)", async () => {
@@ -704,20 +765,20 @@ describe("Maintenance and Trips", () => {
     const closed = screen.getByText("Douala → Garoua").closest("li");
     if (!(open instanceof HTMLElement) || !(closed instanceof HTMLElement)) throw new Error("no trip rows");
 
-    expect(within(open).getByText("On the road")).toBeTruthy();
+    expect(within(open).getByText("In progress")).toBeTruthy();
     expect(within(open).getByText("Ended: Not recorded")).toBeTruthy();
     expect(within(open).queryByText(/still open/i)).toBeNull();
 
     expect(within(closed).getByText("Closed")).toBeTruthy();
     expect(within(closed).getByText(/^Ended: \d/)).toBeTruthy();
-    expect(within(closed).queryByText("On the road")).toBeNull();
+    expect(within(closed).queryByText("In progress")).toBeNull();
   });
 
   it("starts a trip on the sheet with this vehicle", async () => {
     const recorded = await openVehicle(`/assets/${ASSET_ID}/trips`, { role: "DRIVER", trips: [tripRow()] });
     const user = userEvent.setup();
     expect(await screen.findByText("Douala → Yaoundé")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Record a sheet" }));
+    await user.click(screen.getByRole("button", { name: "Record a trip" }));
     await waitFor(() => expect(recorded.history.location.pathname).toBe("/activities/record"));
     expect(recorded.history.location.search).toContain(`assetId=${ASSET_ID}`);
     await act(async () => {});
@@ -727,7 +788,7 @@ describe("Maintenance and Trips", () => {
 
 // #662: the truck shares the record header of the money entry and the trip.
 describe("the truck's record header", () => {
-  it("titles the page with the code, puts the status badge beside it and the plate on the facts line", async () => {
+  it("titles the page with the code and the plate, and leaves the status to the sentence under it", async () => {
     await openVehicle(`/assets/${ASSET_ID}`, { role: "ADMIN" });
     const header = await waitFor(() => {
       const found = document.querySelector<HTMLElement>('[data-slot="record-header"]');
@@ -735,7 +796,8 @@ describe("the truck's record header", () => {
       return found as HTMLElement;
     });
     expect(within(header).getByRole("heading", { level: 1 }).textContent).toContain("VH003");
-    expect(within(header).getByText("Available")).toBeTruthy();
+    expect(within(header).queryByText("Available")).toBeNull();
+    expect(screen.getByText("Available.")).toBeTruthy();
     expect(header.querySelector('[data-slot="record-facts"]')?.textContent).toContain("LT 482 AB");
     const filled = within(header)
       .queryAllByRole("button")

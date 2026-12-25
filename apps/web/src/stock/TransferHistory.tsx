@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { HistoryActor, TransferDispatchView, TransferOrderDetail } from "@routiq/contracts";
 import { formatDateTime } from "@/lib/format.js";
+import { unitWord } from "./unit-word.js";
 
 interface HistoryLine {
   key: string;
@@ -15,7 +16,7 @@ export function TransferHistory({ transfer }: { transfer: TransferOrderDetail })
   const nameOf = (actor: HistoryActor) => actor.displayName ?? t("history.actor.unknown");
   const counted = (lines: TransferDispatchView["lines"]) =>
     lines.map(({ item, quantity, excessQuantity }) => {
-      const words = { item: item.name, quantity, unit: t(`stock.units.${item.unit}`) };
+      const words = { item: item.name, quantity, unit: unitWord(t, item.unit, quantity) };
       return excessQuantity === 0
         ? t("stock.transfers.history.moved", words)
         : t("stock.transfers.history.movedExcess", { ...words, excess: excessQuantity });
@@ -31,7 +32,7 @@ export function TransferHistory({ transfer }: { transfer: TransferOrderDetail })
         t("stock.transfers.history.moved", {
           item: item.name,
           quantity: requestedQuantity,
-          unit: t(`stock.units.${item.unit}`),
+          unit: unitWord(t, item.unit, requestedQuantity),
         }),
       ),
     },
@@ -71,7 +72,7 @@ export function TransferHistory({ transfer }: { transfer: TransferOrderDetail })
         t("stock.transfers.history.settledLine", {
           item: settlement.item.name,
           quantity: settlement.quantity,
-          unit: t(`stock.units.${settlement.item.unit}`),
+          unit: unitWord(t, settlement.item.unit, settlement.quantity),
           outcome: t(`stock.transfers.outcomes.${settlement.outcome}`),
         }),
         settlement.reason,

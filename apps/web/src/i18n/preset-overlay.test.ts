@@ -246,10 +246,13 @@ describe("applyPresetVocabulary", () => {
     applyPresetVocabulary(instance, presetVocabularyFor(["TRUCKING"]));
     expect(instance.t("nav.assets")).toBe("Camions");
     expect(instance.t("activities.title")).toBe("Trajets");
+    expect(instance.t("activities.record.sections.vehicle")).toBe("Camion, chauffeur et horaires");
+    expect(instance.t("activities.record.segments.add")).toBe("Ajouter une remorque ou un deuxième camion");
 
     applyPresetVocabulary(instance, presetVocabularyFor(["PASSENGER_TRANSPORT"]));
     expect(instance.t("nav.assets")).toBe("Véhicules");
-    expect(instance.t("activities.columns.primaryAsset")).toBe("Véhicule principal");
+    expect(instance.t("activities.record.sections.vehicle")).toBe("Véhicule, chauffeur et horaires");
+    expect(instance.t("activities.columns.primaryAsset")).toBe("Véhicule");
   });
 
   it("names the trip in each fleet's own word in the money card's scope sentences", () => {
@@ -273,7 +276,6 @@ describe("applyPresetVocabulary", () => {
     // may borrow one preset's trip noun.
     for (const lng of LOCALES) {
       for (const key of [
-        "activities.record.subtitle",
         "assets.form.templates.PASSENGER_TRANSPORT",
         "assets.form.templates.TRUCKING",
         "activities.record.entries.attributeHint",
@@ -301,14 +303,14 @@ describe("applyPresetVocabulary", () => {
     const instance = freshInstance();
     const trip = (lng: "fr" | "en") => ({
       tab: instance.t("vehicle.tabs.trips", { lng }),
-      description: instance.t("vehicle.trips.description", { lng }),
+      empty: instance.t("vehicle.trips.empty", { lng }),
       row: instance.t("vehicle.trips.tripNumber", { number: 12, lng }),
       open: instance.t("vehicle.trips.openFull", { lng }),
     });
 
     expect(trip("fr")).toEqual({
       tab: "Activités",
-      description: "Activités avec ce véhicule",
+      empty: "Aucune activité pour l'instant. Démarrez-en une quand le véhicule quitte le dépôt.",
       row: "Activité 12",
       open: "Ouvrir l'activité complète",
     });
@@ -317,7 +319,7 @@ describe("applyPresetVocabulary", () => {
     applyPresetVocabulary(instance, "TRUCKING");
     expect(trip("fr")).toEqual({
       tab: "Trajets",
-      description: "Trajets avec ce camion",
+      empty: "Aucun trajet pour l'instant. Démarrez-en un quand le camion quitte le dépôt.",
       row: "Trajet 12",
       open: "Ouvrir le trajet complet",
     });
@@ -326,7 +328,7 @@ describe("applyPresetVocabulary", () => {
     applyPresetVocabulary(instance, "PASSENGER_TRANSPORT");
     expect(trip("fr")).toEqual({
       tab: "Voyages",
-      description: "Voyages avec ce véhicule",
+      empty: "Aucun voyage pour l'instant. Démarrez-en un quand le véhicule quitte le dépôt.",
       row: "Voyage 12",
       open: "Ouvrir le voyage complet",
     });
@@ -365,24 +367,24 @@ describe("applyPresetVocabulary", () => {
     expect(warnings("fr")).toEqual([
       "Ce chauffeur est déjà prévu sur un autre trajet au même moment.",
       "Ce trajet avait été annulé, mais il a été démarré hors connexion. Il est de nouveau en cours.",
-      "Ce camion est immobilisé en ce moment. Il doit être remis en service avant de partir.",
+      "Ce camion est à l'arrêt en ce moment. Il doit être remis en route avant de partir.",
     ]);
     expect(warnings("en")).toEqual([
       "This driver is already booked on another trip at the same time.",
       "This trip had been cancelled, but it was started offline. It is running again.",
-      "This truck is grounded right now. It must be released to service before it leaves.",
+      "This truck is off the road right now. It must be put back on the road before it leaves.",
     ]);
 
     applyPresetVocabulary(instance, "PASSENGER_TRANSPORT");
     expect(warnings("fr")).toEqual([
       "Ce chauffeur est déjà prévu sur un autre voyage au même moment.",
       "Ce voyage avait été annulé, mais il a été démarré hors connexion. Il est de nouveau en cours.",
-      "Ce véhicule est immobilisé en ce moment. Il doit être remis en service avant de partir.",
+      "Ce véhicule est à l'arrêt en ce moment. Il doit être remis en route avant de partir.",
     ]);
     expect(warnings("en")).toEqual([
       "This driver is already booked on another trip at the same time.",
       "This trip had been cancelled, but it was started offline. It is running again.",
-      "This vehicle is grounded right now. It must be released to service before it leaves.",
+      "This vehicle is off the road right now. It must be put back on the road before it leaves.",
     ]);
   });
 
@@ -393,12 +395,12 @@ describe("applyPresetVocabulary", () => {
 
     applyPresetVocabulary(instance, "TRUCKING");
     expect(instance.t("maintenance.fields.asset")).toBe("Camion");
-    expect(instance.t("maintenance.detail.unavailableTitle")).toBe("Camion immobilisé");
+    expect(instance.t("maintenance.detail.unavailableTitle")).toBe("Camion à l'arrêt");
 
     applyPresetVocabulary(instance, "PASSENGER_TRANSPORT");
     expect(instance.t("maintenance.workOrders.columns.asset")).toBe("Véhicule");
     expect(instance.t("maintenance.notify.success.assetReleased")).toBe(
-      "Véhicule remis en service",
+      "Véhicule remis en route",
     );
   });
 
@@ -409,12 +411,12 @@ describe("applyPresetVocabulary", () => {
 
     applyPresetVocabulary(instance, "TRUCKING");
     expect(instance.t("history.event.work_order-asset_released")).toBe(
-      "Camion remis en service",
+      "Camion remis en route",
     );
 
     applyPresetVocabulary(instance, "PASSENGER_TRANSPORT");
     expect(instance.t("history.event.asset_availability-opened")).toBe(
-      "Véhicule immobilisé",
+      "Véhicule à l'arrêt",
     );
   });
 
@@ -438,17 +440,24 @@ describe("applyPresetVocabulary", () => {
     }
   });
 
-  // The sheet's title is its breadcrumb and the Trips button, and its submit
-  // says "la fiche": renaming only the title would leave the page disagreeing.
-  it("keeps the trip sheet's title in step with its submit in every preset", () => {
+  // The form's title is its breadcrumb and the Trips button: renaming only the
+  // title, or only one preset, would leave the page disagreeing with its submit.
+  it("keeps the trip form's title in step with its submit in every preset", () => {
     const instance = freshInstance();
+    const words = {
+      TRUCKING: [
+        ["fr", "Saisir un trajet", "Enregistrer le trajet"],
+        ["en", "Record a trip", "Record trip"],
+      ],
+      PASSENGER_TRANSPORT: [
+        ["fr", "Saisir un voyage", "Enregistrer le voyage"],
+        ["en", "Record a trip", "Record trip"],
+      ],
+    } as const;
 
     for (const preset of TEMPLATE_CODES) {
       applyPresetVocabulary(instance, preset);
-      for (const [lng, title, submit] of [
-        ["fr", "Saisir une fiche", "Enregistrer la fiche"],
-        ["en", "Record a sheet", "Record sheet"],
-      ] as const) {
+      for (const [lng, title, submit] of words[preset]) {
         expect(instance.t("commands.record-journey-sheet.label", { lng }), `${preset} ${lng}`).toBe(title);
         expect(instance.t("commands.record-journey-sheet.submit", { lng }), `${preset} ${lng}`).toBe(submit);
       }
@@ -473,7 +482,7 @@ describe("applyPresetVocabulary", () => {
     expect(words("fr")).toEqual({
       status: "Clôturée",
       chip: "Clôturée",
-      chipWithGaps: "Clôturée, 2 manques",
+      chipWithGaps: "Clôturée, il manque 2 éléments",
       complete: "Complète",
       withExceptions: "Clôturée avec réserves",
       closedAt: "Clôturée le 04/10/2026",
@@ -484,7 +493,7 @@ describe("applyPresetVocabulary", () => {
       expect(words("fr"), preset).toEqual({
         status: "Clôturé",
         chip: "Clôturé",
-        chipWithGaps: "Clôturé, 2 manques",
+        chipWithGaps: "Clôturé, il manque 2 éléments",
         complete: "Complet",
         withExceptions: "Clôturé avec réserves",
         closedAt: "Clôturé le 04/10/2026",
@@ -529,7 +538,7 @@ describe("applyPresetVocabulary", () => {
       "sur 3 camions enregistrés",
     );
     expect(instance.t("activities.record.entries.rowAttribute", { position: 2 })).toBe(
-      "Imputer la ligne 2 à ce trajet",
+      "Compter la ligne 2 dans ce trajet",
     );
     expect(instance.t("activities.actions.addLegHint", { legNo: 3 })).toBe(
       "Étape n° 3 de ce trajet.",
@@ -547,12 +556,12 @@ describe("applyPresetVocabulary", () => {
 // gender is unknown, so no participle agrees with it.
 describe("French counts and document words", () => {
   const fleets = [
-    [undefined, "véhicule", "activité", "aucune activité"],
-    ["TRUCKING", "camion", "trajet", "aucun trajet"],
-    ["PASSENGER_TRANSPORT", "véhicule", "voyage", "aucun voyage"],
+    [undefined, "véhicule"],
+    ["TRUCKING", "camion"],
+    ["PASSENGER_TRANSPORT", "véhicule"],
   ] as const;
 
-  for (const [preset, vehicle, trip, noTrip] of fleets) {
+  for (const [preset, vehicle] of fleets) {
     it(`keeps a count of 0 singular (${preset ?? "base"})`, () => {
       const instance = freshInstance();
       if (preset !== undefined) applyPresetVocabulary(instance, preset);
@@ -560,19 +569,6 @@ describe("French counts and document words", () => {
 
       expect(t("assets.overview.km.some", { known: 0, total: 6, missing: 2 })).toContain(`pour 0 ${vehicle} sur 6 :`);
       expect(t("assets.overview.km.some", { known: 4, total: 6, missing: 2 })).toContain(`pour 4 ${vehicle}s sur 6 :`);
-      expect(t("assets.overview.summary.sentence", { total: 6, canDrive: 0 })).toBe(
-        `En état de rouler aujourd’hui : 0 ${vehicle} sur 6.`,
-      );
-      expect(t("assets.overview.summary.sentence", { total: 6, canDrive: 5 })).toBe(
-        `En état de rouler aujourd’hui : 5 ${vehicle}s sur 6.`,
-      );
-      expect(t("activities.overview.summary.sentence", { started: 3, closed: 0 })).toMatch(/ ; 0 clôturée?\.$/);
-      expect(
-        t("overview.summary.money.notEnoughTrips", { window: "lastMonth", month: "octobre", total: 5, closed: 0 }),
-      ).toContain(`${noTrip} sur 5 n’a été clôturé`);
-      expect(
-        t("overview.summary.money.notEnoughTrips", { window: "current", month: "novembre", total: 5, closed: 3 }),
-      ).toContain(`3 ${trip}s sur 5 sont clôturé`);
     });
   }
 
@@ -592,7 +588,7 @@ describe("French counts and document words", () => {
     const t = (key: string, values: Record<string, unknown>) => instance.t(key, { lng: "fr", ...values });
 
     expect(t("dashboard.todo.rows.DOCUMENT_EXPIRED.title", { asset: "DLA-T-001", type: "Assurance" })).toBe(
-      "DLA-T-001 : Assurance, date d’expiration dépassée",
+      "DLA-T-001 : Assurance, date dépassée",
     );
     expect(t("vehicle.documents.expiredOn", { type: "Visite technique", date: "3 mai 2026" })).toBe(
       "Visite technique : fin de validité le 3 mai 2026.",

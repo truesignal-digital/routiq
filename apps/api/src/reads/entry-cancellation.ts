@@ -17,7 +17,7 @@ const originalPeriod = alias(postingPeriods, "cancelled_original_period");
  * An alias in a FROM clause. Interpolating the alias itself renders only its
  * name, so the table it stands for is spelled out here.
  */
-function aliased(
+export function aliased(
   table: typeof financialEntries | typeof postingPeriods | typeof commands | typeof principals,
   name: string,
 ): SQL {

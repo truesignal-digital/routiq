@@ -1,20 +1,18 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, ClipboardList, X } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type {
   ApproveStockCountPayload,
   RejectStockCountPayload,
   StockCountListItem,
   StockCountStatus,
-  StockMovementListItem,
 } from "@routiq/contracts";
 import { useCommandLabel } from "@/commands/labels.js";
 import { CommandForm, ReasonField, useCommandSubmission, type CommandSurface } from "@/components/command-form.js";
-import { DataTable, type DataTableColumn, type DataTableRowAction } from "@/components/data-table.js";
+import { DataTable, type DataTableColumn } from "@/components/data-table.js";
 import { NotRecorded } from "@/components/not-recorded.js";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
-import { StatusBadge } from "@/components/status-badge.js";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -28,13 +26,13 @@ import { createCommandIntent } from "../commands/intent.js";
 import { signedQuantity } from "./CountStockForm.js";
 import { canDecideCount } from "./permissions.js";
 import { stockQueryKey } from "./useInventoryItems.js";
-import { usePartMovements } from "./useStockMovements.js";
 import { useStockCounts } from "./useStockCounts.js";
+import { unitWord } from "./unit-word.js";
 
 export type CountDecision = "approve" | "reject";
 
 /** The reason of a count in words, with the typed text for OTHER. */
-function useReasonText() {
+export function useReasonText() {
   const { t } = useTranslation();
   return (row: { reasonCode: StockCountListItem["reasonCode"]; reasonText: string | null }): string | null => {
     if (row.reasonCode === null) return null;
@@ -43,18 +41,11 @@ function useReasonText() {
   };
 }
 
-function CountStatus({ status }: { status: StockCountStatus }) {
-  const { t } = useTranslation();
-  const tone = status === "SUBMITTED" ? "warning" : status === "APPROVED" ? "success" : "neutral";
-  return <StatusBadge tone={tone}>{t(`stock.counts.status.${status}`)}</StatusBadge>;
-}
-
-/** The header doubles as the column picker label on both count tables. */
 function countColumn<T>(id: string, header: string, meta: DataTableColumn<T>["meta"]) {
   return { id, header, meta: { ...meta, label: header } };
 }
 
-function useCountColumns(): DataTableColumn<StockCountListItem>[] {
+function useCountColumns(shown: StockCountStatus): DataTableColumn<StockCountListItem>[] {
   const { t } = useTranslation();
   const reasonOf = useReasonText();
   return useMemo<DataTableColumn<StockCountListItem>[]>(() => {
@@ -86,65 +77,51 @@ function useCountColumns(): DataTableColumn<StockCountListItem>[] {
         ...countColumn<StockCountListItem>("countedBy", t("stock.counts.columns.countedBy"), { phone: "meta", phoneText: countedBy }),
         cell: ({ row }) => countedBy(row.original),
       },
-      {
-        ...countColumn<StockCountListItem>("decidedBy", t("stock.counts.columns.decidedBy"), { phone: "hidden" }),
-        cell: ({ row }) =>
-          row.original.decidedBy === null ? (
-            row.original.status === "SUBMITTED" ? (
-              <span className="text-muted-foreground">{t("stock.counts.waiting")}</span>
-            ) : (
-              <span className="text-muted-foreground">{t("stock.counts.matched")}</span>
-            )
-          ) : (
-            (row.original.decidedBy.displayName ?? <NotRecorded />)
-          ),
-      },
-      {
-        ...countColumn<StockCountListItem>("status", t("stock.counts.columns.status"), { phone: "status" }),
-        cell: ({ row }) => <CountStatus status={row.original.status} />,
-      },
+      ...(shown === "SUBMITTED"
+        ? []
+        : [
+            {
+              ...countColumn<StockCountListItem>("decidedBy", t("stock.counts.columns.decidedBy"), { phone: "hidden" }),
+              cell: ({ row }: { row: { original: StockCountListItem } }) =>
+                row.original.decidedBy === null ? (
+                  <span className="text-muted-foreground">{t("stock.counts.matched")}</span>
+                ) : (
+                  (row.original.decidedBy.displayName ?? <NotRecorded />)
+                ),
+            },
+          ]),
     ];
-  }, [t, reasonOf]);
+  }, [t, reasonOf, shown]);
 }
 
 type CountsShown = "SUBMITTED" | "APPROVED" | "REJECTED";
 
 export interface CountsListProps {
   shown: CountsShown;
+  /** Opens the item a count is about, for a reader who has nothing to decide on it. */
+  onOpenItem?: (item: StockCountListItem["item"]) => void;
+  /** The waiting count a link asked to decide: its form opens as soon as the list holds it. */
+  decide?: string | undefined;
+  /** That form closed. */
+  onDecided?: (() => void) | undefined;
 }
 
 /**
  * Stock › Counts (#759): "Counts waiting" first, then the decided ones. An
- * Administrateur approves or rejects from a row's menu; Direction only an
- * Administrateur's count; the counter never their own (role-config below).
+ * Administrateur opens a waiting count to approve or reject it; Direction only
+ * an Administrateur's count; the counter never their own (role-config below).
  */
-export function CountsList({ shown }: CountsListProps) {
+export function CountsList({ shown, onOpenItem, decide, onDecided }: CountsListProps) {
   const { t } = useTranslation();
-  const label = useCommandLabel();
   const me = useMeContext();
   const counts = useStockCounts({ status: shown });
   const rows = counts.data?.pages.flatMap((page) => page.items) ?? [];
-  const columns = useCountColumns();
-  const [deciding, setDeciding] = useState<{ count: StockCountListItem; decision: CountDecision } | undefined>(undefined);
-
+  const columns = useCountColumns(shown);
+  const [picked, setPicked] = useState<{ count: StockCountListItem; decision: CountDecision } | undefined>(undefined);
   // role-config: who decides which count (docs/specs/stock.md, Proposed 3).
-  const rowActions = (row: StockCountListItem): DataTableRowAction<StockCountListItem>[] =>
-    row.status === "SUBMITTED" && canDecideCount(me, row)
-      ? [
-          {
-            key: "approve",
-            label: label("approve-stock-count"),
-            icon: Check,
-            onSelect: () => setDeciding({ count: row, decision: "approve" }),
-          },
-          {
-            key: "reject",
-            label: label("reject-stock-count"),
-            icon: X,
-            onSelect: () => setDeciding({ count: row, decision: "reject" }),
-          },
-        ]
-      : [];
+  const canDecide = (row: StockCountListItem) => row.status === "SUBMITTED" && canDecideCount(me, row);
+  const asked = decide === undefined ? undefined : rows.find((row) => row.id === decide && canDecide(row));
+  const deciding = picked ?? (asked === undefined ? undefined : { count: asked, decision: "approve" as const });
 
   return (
     <>
@@ -165,7 +142,7 @@ export function CountsList({ shown }: CountsListProps) {
           data={rows}
           getRowId={(row) => row.id}
           primaryColumn={{ columnId: "part" }}
-          rowActions={rowActions}
+          onRowClick={(row) => (canDecide(row) ? setPicked({ count: row, decision: "approve" }) : onOpenItem?.(row.item))}
           loadMore={{
             hasNextPage: counts.hasNextPage,
             isFetching: counts.isFetchingNextPage,
@@ -189,8 +166,11 @@ export function CountsList({ shown }: CountsListProps) {
           surface="dialog"
           count={deciding.count}
           decision={deciding.decision}
-          onReject={(count) => setDeciding({ count, decision: "reject" })}
-          onDismiss={() => setDeciding(undefined)}
+          onReject={(count) => setPicked({ count, decision: "reject" })}
+          onDismiss={() => {
+            setPicked(undefined);
+            if (decide !== undefined) onDecided?.();
+          }}
         />
       )}
     </>
@@ -247,9 +227,7 @@ export function StockCountDecisionForm({
   const trimmed = text.trim();
   const blocked = decision === "approve" && count.stale;
   const ready = decision === "approve" ? !blocked : trimmed !== "";
-  const unit = t(`stock.units.${count.item.unit}`);
-
-  const quantity = (value: number) => t("stock.count.quantityUnit", { quantity: value, unit });
+  const quantity = (value: number) => t("stock.count.quantityUnit", { quantity: value, unit: unitWord(t, count.item.unit, value) });
 
   async function submit() {
     if (!ready) return;
@@ -325,13 +303,20 @@ export function StockCountDecisionForm({
         </div>
       ) : (
         decision === "approve" && (
-          <p data-slot="count-decision-change" className="text-sm">
-            {t("stock.counts.change", {
-              change: signedQuantity(count.countedQuantity - count.systemQuantity),
-              counted: count.countedQuantity,
-              unit,
-            })}
-          </p>
+          <>
+            <p data-slot="count-decision-change" className="text-sm">
+              {t("stock.counts.change", {
+                change: signedQuantity(count.countedQuantity - count.systemQuantity),
+                counted: count.countedQuantity,
+                unit: unitWord(t, count.item.unit, count.countedQuantity),
+              })}
+            </p>
+            {onReject !== undefined && (
+              <Button type="button" variant="outline" className="self-start" onClick={() => onReject(count)}>
+                {label("reject-stock-count")}
+              </Button>
+            )}
+          </>
         )
       )}
       {decision === "reject" ? (
@@ -345,90 +330,5 @@ export function StockCountDecisionForm({
         </div>
       )}
     </CommandForm>
-  );
-}
-
-function usePartCountColumns(): DataTableColumn<StockMovementListItem>[] {
-  const { t } = useTranslation();
-  const reasonOf = useReasonText();
-  return useMemo<DataTableColumn<StockMovementListItem>[]>(() => {
-    const change = (item: StockMovementListItem) =>
-      item.count == null
-        ? signedQuantity(item.quantity)
-        : t("stock.counts.historyQuantities", { counted: item.count.countedQuantity, change: signedQuantity(item.quantity) });
-    const people = ({ count }: StockMovementListItem) =>
-      count == null
-        ? null
-        : t("stock.counts.people", {
-            counter: count.countedBy.displayName ?? "",
-            approver: count.approvedBy?.displayName ?? "",
-          });
-    return [
-      {
-        ...countColumn<StockMovementListItem>("date", t("stock.counts.columns.date"), { phone: "title" }),
-        cell: ({ row }) => <span className="font-medium">{formatDate(row.original.economicDate, undefined, "short")}</span>,
-      },
-      {
-        ...countColumn<StockMovementListItem>("change", t("stock.counts.columns.quantities"), { phone: "meta", phoneText: change }),
-        cell: ({ row }) => <span className="tabular-nums">{change(row.original)}</span>,
-      },
-      {
-        ...countColumn<StockMovementListItem>("reason", t("stock.counts.columns.reason"), { phone: "meta", phoneText: (item) => (item.count == null ? null : reasonOf(item.count)) }),
-        cell: ({ row }) => (row.original.count == null ? <NotRecorded /> : reasonOf(row.original.count)),
-      },
-      {
-        ...countColumn<StockMovementListItem>("people", t("stock.counts.columns.people"), { phone: "meta", phoneText: people }),
-        cell: ({ row }) => people(row.original) ?? <NotRecorded />,
-      },
-    ];
-  }, [t, reasonOf]);
-}
-
-/**
- * A part's Counts history (#759): every approved adjustment of the part,
- * newest first, with what was counted, the change, the reason, who counted
- * and who approved.
- */
-export function PartCounts({ item }: { item: { id: string; name: string } }) {
-  const { t } = useTranslation();
-  const movements = usePartMovements(item.id, "COUNTS");
-  const rows = movements.data?.pages.flatMap((page) => page.items) ?? [];
-  const columns = usePartCountColumns();
-
-  return (
-    <section data-slot="part-counts" aria-labelledby="part-counts-title" className="flex flex-col gap-3">
-      <h2 id="part-counts-title" className="text-base font-semibold">
-        {t("stock.counts.historyTitle")}
-      </h2>
-      {movements.isError ? (
-        <ErrorState
-          message={t("stock.counts.loadFailed")}
-          retryLabel={t("stock.parts.retry")}
-          onRetry={() => void movements.refetch()}
-        />
-      ) : (
-        <DataTable
-          columns={columns}
-          data={rows}
-          getRowId={(row) => row.id}
-          primaryColumn={{ columnId: "date" }}
-          loadMore={{
-            hasNextPage: movements.hasNextPage,
-            isFetching: movements.isFetchingNextPage,
-            onLoadMore: () => void movements.fetchNextPage(),
-          }}
-          emptyState={
-            movements.isPending ? (
-              <LoadingState label={t("stock.counts.loading")} />
-            ) : (
-              <EmptyState
-                icon={<ClipboardList className="size-7" aria-hidden />}
-                message={t("stock.counts.historyEmpty", { part: item.name })}
-              />
-            )
-          }
-        />
-      )}
-    </section>
   );
 }

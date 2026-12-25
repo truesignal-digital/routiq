@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { ArrowLeftRight, Ban, Check, Clock, TriangleAlert, Truck, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { HistoryActor, TransferOrderDetail, TransferOrderLineView } from "@routiq/contracts";
-import { useMeContext } from "@/auth/me.js";
+import { useMeContext, type MeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
@@ -31,6 +31,8 @@ import { TransferSettleForm } from "@/stock/TransferSettleForm.js";
 import { linesShort } from "@/stock/TransferShortage.js";
 import { TransferStatusBadge, unitsNotSent } from "@/stock/TransferStatusBadge.js";
 import { useTransferOrder } from "@/stock/useTransferOrders.js";
+import { useWhoActs } from "../stock/useWhoActs.js";
+import { unitWord } from "../stock/unit-word.js";
 
 /** One transfer between two stores: what moves, who acts next, and what happened. */
 export function TransferOrderDetailScreen() {
@@ -86,18 +88,25 @@ function TransferPage({ transfer }: { transfer: TransferOrderDetail }) {
   const nameOf = useActorName();
   const status = useTransferStatusBlock(transfer, setOpen);
   const { source, destination, decision } = transfer;
+  const itemsText = t("stock.transfers.facts.items", {
+    quantity: transfer.lines[0]?.requestedQuantity ?? 0,
+    item: transfer.lines[0]?.item.name ?? "",
+    more: transfer.lines.length - 1,
+  });
 
   return (
     <PageContainer className="pb-28 md:pb-6">
       <RecordHeader
         name={recordNumber("transfer_order", transfer.transferNumber)}
+        title={t("stock.transfers.route", { from: source.branch.name, to: destination.branch.name })}
         status={<TransferStatusBadge transfer={transfer} />}
         facts={[
-          t("stock.transfers.route", { from: source.branch.name, to: destination.branch.name }),
+          itemsText,
           t("stock.transfers.facts.requestedBy", {
             name: nameOf(transfer.requester),
             date: formatDate(transfer.createdAt.slice(0, 10), undefined, "short"),
           }),
+          recordNumber("transfer_order", transfer.transferNumber),
         ]}
         actions={
           canCancelTransfer(me, transfer) ? (
@@ -134,19 +143,11 @@ function TransferPage({ transfer }: { transfer: TransferOrderDetail }) {
           />
         }
         lead={
-          <ContextBox title={t("stock.transfers.facts.transfer")}>
-            <ContextRow
-              label={t("stock.transfers.form.from")}
-              value={t("stock.transfers.storeLine", { store: source.store.name, branch: source.branch.name })}
-            />
-            <ContextRow
-              label={t("stock.transfers.form.to")}
-              value={t("stock.transfers.storeLine", { store: destination.store.name, branch: destination.branch.name })}
-            />
-            {decision?.approved === true && decision.note !== null && (
-              <ContextRow label={t("stock.transfers.facts.note")} value={decision.note} />
-            )}
-          </ContextBox>
+          decision?.approved === true && decision.note !== null ? (
+            <ContextBox title={t("stock.transfers.facts.note")}>
+              <p className="text-sm">{decision.note}</p>
+            </ContextBox>
+          ) : undefined
         }
       >
         {tab === "overview" && <TransferLines transfer={transfer} />}
@@ -168,6 +169,21 @@ function useActorName() {
   return (actor: HistoryActor | null | undefined) => actor?.displayName ?? t("history.actor.unknown");
 }
 
+/** The step the transfer waits for, while it is somebody else's. */
+function whoActsAsk(me: MeContext | undefined, transfer: TransferOrderDetail): Parameters<typeof useWhoActs>[0] {
+  const { status, source, destination } = transfer;
+  if (status === "WAITING_APPROVAL" && !canDecideTransfer(me, transfer)) {
+    return { after: "submit-transfer-order", branchCode: source.branch.code, makerId: transfer.requester.principalId ?? undefined };
+  }
+  if (status === "APPROVED" && !canDispatchTransfer(me, transfer)) {
+    return { after: "approve-transfer-order", branchCode: source.branch.code };
+  }
+  if (status === "IN_TRANSIT" && !canConfirmTransfer(me, transfer)) {
+    return { after: "dispatch-transfer", branchCode: destination.branch.code, makerId: transfer.dispatch?.by.principalId ?? undefined };
+  }
+  return undefined;
+}
+
 /** What the transfer waits for and who acts, with the action beside it. */
 function useTransferStatusBlock(transfer: TransferOrderDetail, onOpen: (form: OpenForm) => void): StatusBlockProps {
   const { t } = useTranslation();
@@ -181,6 +197,8 @@ function useTransferStatusBlock(transfer: TransferOrderDetail, onOpen: (form: Op
     missing === 0
       ? sentence
       : `${sentence} ${t("stock.transfers.block.notSent", { count: missing, requested: transfer.requestedUnits })}`;
+
+  const who = useWhoActs(whoActsAsk(me, transfer));
 
   switch (transfer.status) {
     case "CANCELLED":
@@ -243,12 +261,14 @@ function useTransferStatusBlock(transfer: TransferOrderDetail, onOpen: (form: Op
             tone: "waiting",
             icon: Clock,
             lead: t("stock.transfers.block.waiting"),
-            follow: t(
-              transfer.requester.principalId === me?.principalId
-                ? "stock.transfers.block.waitingOwnFollow"
-                : "stock.transfers.block.waitingFollow",
-              { from },
-            ),
+            follow:
+              who ??
+              t(
+                transfer.requester.principalId === me?.principalId
+                  ? "stock.transfers.block.waitingOwnFollow"
+                  : "stock.transfers.block.waitingFollow",
+                { from },
+              ),
           };
     }
     case "APPROVED":
@@ -256,7 +276,7 @@ function useTransferStatusBlock(transfer: TransferOrderDetail, onOpen: (form: Op
         tone: "waiting",
         icon: Truck,
         lead: t("stock.transfers.block.approved"),
-        follow: t("stock.transfers.block.approvedFollow", { from }),
+        follow: who ?? t("stock.transfers.block.approvedFollow", { from }),
         ...(canDispatchTransfer(me, transfer)
           ? { action: <Button onClick={() => onOpen("dispatch")}>{label("dispatch-transfer", "short")}</Button> }
           : {}),
@@ -270,7 +290,7 @@ function useTransferStatusBlock(transfer: TransferOrderDetail, onOpen: (form: Op
         icon: Truck,
         lead: t("stock.transfers.block.inTransit", { count: transfer.inTransitUnits, to }),
         follow: withNotSent(
-          t(dispatched ? "stock.transfers.block.inTransitOwnFollow" : "stock.transfers.block.inTransitFollow", { to }),
+          who ?? t(dispatched ? "stock.transfers.block.inTransitOwnFollow" : "stock.transfers.block.inTransitFollow", { to }),
         ),
         ...(confirms || settles
           ? {
@@ -299,7 +319,7 @@ function TransferLines({ transfer }: { transfer: TransferOrderDetail }) {
   const columns = useMemo<DataTableColumn<TransferOrderLineView>[]>(() => {
     const heading = (id: string) => t(`stock.transfers.lines.${id}`);
     const inUnits = (line: TransferOrderLineView, quantity: number) =>
-      t("stock.count.quantityUnit", { quantity, unit: t(`stock.units.${line.item.unit}`) });
+      t("stock.count.quantityUnit", { quantity, unit: unitWord(t, line.item.unit, quantity) });
     const count = (
       id: string,
       quantityOf: (line: TransferOrderLineView) => number | null,

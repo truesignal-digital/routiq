@@ -369,4 +369,3 @@ Report these only if they behave differently from what is written here.
 - On the **Maintenance** page, the work-order panel has no **Record expense**. Book costs from the vehicle page.
 - Nothing is saved while offline. If the network drops, the form shows an error; record it again when you are back online.
 - One file attached to a trip sheet counts as the receipt for every entry that sheet created.
-- French trucking category "Job de halage" is awkward wording.

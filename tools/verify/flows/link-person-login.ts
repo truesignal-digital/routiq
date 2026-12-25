@@ -3,7 +3,7 @@ import type { DriveContext, DriveScript } from "../browser.js";
 /**
  * A person gets their login (#569). As an Administrator (`--role admin`):
  * People shows a Login column; the row menu on a person without one offers
- * Link login; the panel lists the logins that are free; after linking, the
+ * Link an existing login; the panel lists the logins that are free; after linking, the
  * row names the login and offers Change login and Unlink login. Ends with an
  * API cross-check. Mutates the slot; reset with `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:link-person-login --role admin --lang en --reel
@@ -29,8 +29,8 @@ const flow: DriveScript = async (ctx) => {
   });
 
   await row.getByRole("button", { name: t("Actions", "Actions") }).click();
-  await page.getByRole("menuitem", { name: t("Lier un identifiant", "Link login") }).click();
-  const panel = page.getByRole("dialog", { name: t("Lier un identifiant", "Link login") });
+  await page.getByRole("menuitem", { name: t("Lier un identifiant existant", "Link an existing login") }).click();
+  const panel = page.getByRole("dialog", { name: t("Lier un identifiant existant", "Link an existing login") });
   await panel.waitFor();
   await quiet();
   // The seed already links Sali's login to Sali; Hervé's is free.
@@ -38,7 +38,7 @@ const flow: DriveScript = async (ctx) => {
   await choice.click();
   await settle(ctx);
   await shot("link-panel", {
-    caption: "Link login lists the logins no one holds yet; pick Hervé's",
+    caption: "Link an existing login lists the logins no one holds yet; pick Hervé's",
     highlight: panel,
   });
 

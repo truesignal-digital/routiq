@@ -42,7 +42,7 @@ describe("AddNoteForm", () => {
     await user.type(screen.getByLabelText("Note"), "Late remark");
     await user.click(screen.getByRole("button", { name: "Add the note" }));
     expect((await screen.findByRole("status")).textContent).toBe(
-      "This asset has left the fleet: no new operations are possible.",
+      "This vehicle has left the fleet: nothing new can be recorded for it.",
     );
   });
 });

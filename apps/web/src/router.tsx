@@ -22,6 +22,7 @@ import {
 import { sessionStore } from "./auth/store.js";
 import { LoginScreen } from "./screens/LoginScreen.js";
 import { PANEL_PATTERN } from "./vehicle/model.js";
+import { connectBackButton } from "./lib/back-button.js";
 import { queryClient } from "./lib/query-client.js";
 import { FLEET_DOCUMENT_FILTERS } from "./overview/fleet-documents.js";
 import { OVERVIEW_RANGE_PARAMS } from "./overview/range-params.js";
@@ -55,10 +56,11 @@ const FleetDocumentsTab = lazyScreen(() => import("./documents/FleetDocumentsTab
 const BranchesScreen = lazyScreen(() => import("./screens/BranchesScreen.js"), "BranchesScreen");
 const CompanySettingsScreen = lazyScreen(() => import("./screens/CompanySettingsScreen.js"), "CompanySettingsScreen");
 const DashboardScreen = lazyScreen(() => import("./screens/DashboardScreen.js"), "DashboardScreen");
-const DashboardTodoTab = lazyScreen(() => import("./dashboard/DashboardTodoTab.js"), "DashboardTodoTab");
-const DashboardOverviewTab = lazyScreen(() => import("./screens/FinanceDashboard.js"), "DashboardOverviewTab");
-const DashboardVehiclesTab = lazyScreen(() => import("./screens/FinanceDashboard.js"), "DashboardVehiclesTab");
-const DashboardBranchesTab = lazyScreen(() => import("./screens/FinanceDashboard.js"), "DashboardBranchesTab");
+const DashboardTodoPage = lazyScreen(() => import("./screens/FinanceDashboard.js"), "DashboardTodoPage");
+const DashboardHome = lazyScreen(() => import("./screens/FinanceDashboard.js"), "DashboardHome");
+const ProfitByVehiclePage = lazyScreen(() => import("./screens/FinanceDashboard.js"), "ProfitByVehiclePage");
+const ProfitByBranchPage = lazyScreen(() => import("./screens/FinanceDashboard.js"), "ProfitByBranchPage");
+const MyDashboardsScreen = lazyScreen(() => import("./screens/FinanceDashboards.js"), "MyDashboardsScreen");
 const ChoosePinScreen = lazyScreen(() => import("./screens/ChoosePinScreen.js"), "ChoosePinScreen");
 const MySettingsScreen = lazyScreen(() => import("./screens/MySettingsScreen.js"), "MySettingsScreen");
 const PersonsScreen = lazyScreen(() => import("./screens/PersonsScreen.js"), "PersonsScreen");
@@ -235,17 +237,17 @@ const appRoute = createRoute({
 });
 
 /**
- * Home: the Dashboard's header and tabs for the ledger readers, Home's tiles
- * for everyone else (DashboardScreen decides). Each tab is its own address;
- * the money tabs share the range picker, this month being the bare address.
+ * Home and the pages under it: To do, profit by vehicle and by branch, and
+ * the dashboards people arranged (DashboardScreen decides who gets which).
+ * The money pages share the period, this month being the bare address.
  */
 const homeRoute = createRoute({
   getParentRoute: () => appRoute,
   id: "home",
   validateSearch: z.object({
     range: z.enum(OVERVIEW_RANGE_PARAMS).optional().catch(undefined),
-    // The Overview's dashboard (#770): a ready-made one as `DASHBOARD_PARAMS` spells it, or one of the viewer's own by id.
-    dashboard: z.union([z.enum(["money", "fleet"]), z.uuid()]).optional().catch(undefined),
+    // One of the viewer's own dashboards (#770). An older link's `money` or `fleet` opens the Dashboard.
+    dashboard: z.uuid().optional().catch(undefined),
   }),
   loader: (args) => startReads(args, () => LOADERS.home().then((load) => load.home(args))),
   pendingComponent: HomeSkeleton,
@@ -255,9 +257,9 @@ const homeRoute = createRoute({
 const indexRoute = createRoute({
   getParentRoute: () => homeRoute,
   path: "/",
-  loaderDeps: ({ search }) => ({ range: search.range }),
+  loaderDeps: ({ search }) => ({ range: search.range, dashboard: search.dashboard }),
   loader: (args) => startReads(args, () => LOADERS.home().then((load) => load.dashboardOverview(args))),
-  component: DashboardOverviewTab,
+  component: DashboardHome,
   pendingComponent: TabSkeleton,
   errorComponent: SectionError,
 });
@@ -266,7 +268,7 @@ const dashboardTodoRoute = createRoute({
   getParentRoute: () => homeRoute,
   path: "/to-do",
   loader: (args) => startReads(args, () => LOADERS.home().then((load) => load.dashboardTodo(args))),
-  component: DashboardTodoTab,
+  component: DashboardTodoPage,
   pendingComponent: TabSkeleton,
   errorComponent: SectionError,
 });
@@ -276,7 +278,7 @@ const dashboardVehiclesRoute = createRoute({
   path: "/profit-by-vehicle",
   loaderDeps: ({ search }) => ({ range: search.range }),
   loader: (args) => startReads(args, () => LOADERS.home().then((load) => load.dashboardMoney(args))),
-  component: DashboardVehiclesTab,
+  component: ProfitByVehiclePage,
   pendingComponent: TabSkeleton,
   errorComponent: SectionError,
 });
@@ -286,7 +288,16 @@ const dashboardBranchesRoute = createRoute({
   path: "/profit-by-branch",
   loaderDeps: ({ search }) => ({ range: search.range }),
   loader: (args) => startReads(args, () => LOADERS.home().then((load) => load.dashboardMoney(args))),
-  component: DashboardBranchesTab,
+  component: ProfitByBranchPage,
+  pendingComponent: TabSkeleton,
+  errorComponent: SectionError,
+});
+
+const myDashboardsRoute = createRoute({
+  getParentRoute: () => homeRoute,
+  path: "/dashboards",
+  loader: (args) => startReads(args, () => LOADERS.home().then((load) => load.myDashboards(args))),
+  component: MyDashboardsScreen,
   pendingComponent: TabSkeleton,
   errorComponent: SectionError,
 });
@@ -477,6 +488,8 @@ const financeOverviewRoute = createRoute({
   validateSearch: z.object({
     range: z.enum(OVERVIEW_RANGE_PARAMS).optional().catch(undefined),
   }),
+  loaderDeps: ({ search }) => ({ range: search.range }),
+  loader: (args) => startReads(args, () => LOADERS.home().then((load) => load.moneyOverview(args))),
   component: FinanceOverviewScreen,
   pendingComponent: TabSkeleton,
   errorComponent: SectionError,
@@ -623,7 +636,10 @@ const maintenanceOverviewRoute = createRoute({
 const maintenanceProblemsRoute = createRoute({
   getParentRoute: () => maintenanceRoute,
   path: "problems",
-  validateSearch: z.object({ status: issueStatus.optional().catch(undefined) }),
+  validateSearch: z.object({
+    status: issueStatus.optional().catch(undefined),
+    only: z.enum(["to-plan"]).optional().catch(undefined),
+  }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.maintenance().then((load) => load.maintenanceProblems(args))),
 });
@@ -634,7 +650,7 @@ const maintenanceWorkOrdersRoute = createRoute({
   validateSearch: z.object({
     status: workOrderStatus.optional().catch(undefined),
     // A word, not `true`: the router reads a bare `true` as a boolean.
-    only: z.literal("open").optional().catch(undefined),
+    only: z.enum(["open", "to-approve"]).optional().catch(undefined),
   }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.maintenance().then((load) => load.maintenanceWorkOrders(args))),
@@ -667,12 +683,15 @@ const stockPartsRoute = createRoute({
   loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockParts(args))),
 });
 
-/** Stock › Counts (#759): counts waiting by default; `status` shows the decided ones. */
+/** Stock › Counts (#759): counts waiting by default; `status` shows the decided ones, `decide` opens one waiting count. */
 const stockCountsRoute = createRoute({
   getParentRoute: () => stockRoute,
   path: "counts",
-  validateSearch: z.object({ status: z.enum(["APPROVED", "REJECTED"]).optional().catch(undefined) }),
-  loaderDeps: ({ search }) => search,
+  validateSearch: z.object({
+    status: z.enum(["APPROVED", "REJECTED"]).optional().catch(undefined),
+    decide: z.uuid().optional().catch(undefined),
+  }),
+  loaderDeps: ({ search: { status } }) => ({ status }),
   loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockCounts(args))),
 });
 
@@ -833,7 +852,7 @@ const routeTree = rootRoute.addChildren([
   loginRoute,
   choosePinRoute,
   appRoute.addChildren([
-    homeRoute.addChildren([indexRoute, dashboardTodoRoute, dashboardVehiclesRoute, dashboardBranchesRoute]),
+    homeRoute.addChildren([indexRoute, dashboardTodoRoute, dashboardVehiclesRoute, dashboardBranchesRoute, myDashboardsRoute]),
     assetsRoute.addChildren([assetsOverviewRoute, assetsListRoute, assetsDocumentsRoute]),
     // Before the $assetId route, or "new" and "import" read as an asset id.
     assetsNewRoute,
@@ -896,6 +915,8 @@ export const router = createRouter({
   defaultPendingMinMs: 0,
 });
 
+connectBackButton(router.history);
+
 // Every navigation is a fresh chance to fetch a screen whose code failed before.
 router.subscribe("onBeforeLoad", () => {
   retryFailedScreens();
@@ -905,7 +926,7 @@ router.subscribe("onBeforeLoad", () => {
  * While someone types their PIN, fetch the shell and Home, so signing in does
  * not wait on another download over a slow network.
  */
-export const AFTER_SIGN_IN = [AppShell, DashboardScreen, DashboardOverviewTab];
+export const AFTER_SIGN_IN = [AppShell, DashboardScreen, DashboardHome];
 
 export function preloadAfterSignIn(): void {
   for (const screen of AFTER_SIGN_IN) void screen.preload();
@@ -917,9 +938,9 @@ export function preloadAfterSignIn(): void {
 
 /** Most-visited first, so a slow connection fetches the likely next screen before the rest. */
 export const SCREENS_BY_USE = [
-  DashboardTodoTab,
-  DashboardVehiclesTab,
-  DashboardBranchesTab,
+  DashboardTodoPage,
+  ProfitByVehiclePage,
+  ProfitByBranchPage,
   TrucksFrame,
   TrucksOverview,
   AssetsStub,
@@ -957,6 +978,7 @@ export const SCREENS_BY_USE = [
   // Opened once per new login or PIN reset, so last among what a member may meet.
   ChoosePinScreen,
   FinancePeriodsScreen,
+  MyDashboardsScreen,
   PersonsScreen,
   SuppliersScreen,
   UsersScreen,
@@ -976,6 +998,11 @@ export async function preloadScreens(busy: () => boolean = () => false): Promise
   for (const screen of [...AFTER_SIGN_IN, ...SCREENS_BY_USE]) {
     while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));
     await screen.preload();
+  }
+  const { actionForms } = await import("./modules/app-shell.js").catch(() => ({ actionForms: [] }));
+  for (const form of actionForms) {
+    while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));
+    await form.preload();
   }
   for (const loader of Object.values(LOADERS)) {
     while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));

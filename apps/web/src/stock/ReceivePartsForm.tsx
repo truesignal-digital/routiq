@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useController } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -15,6 +16,7 @@ import { ChoiceField, FileField, MoneyField, QuantityField, TextField } from "@/
 import { FormGroup, FormLayout, FormOptional, FormPair } from "@/components/form/form-layout.js";
 import { useCommandForm, type CommandFormSent } from "@/components/use-command-form.js";
 import { formatMoney } from "@/lib/format.js";
+import { recordNumberText } from "@/lib/record-number.js";
 import { useMeContext } from "../auth/me.js";
 import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
@@ -25,9 +27,15 @@ import { SupplierField } from "../suppliers/SupplierField.js";
 import type { PartChoice } from "./PartForms.js";
 import { PartPicker } from "./PartPicker.js";
 import { canCreateParts } from "./permissions.js";
+import { unitWord } from "./unit-word.js";
 import { stockQueryKey } from "./useInventoryItems.js";
+import { useStockOpenWork } from "./useStockOpenWork.js";
+import { Note } from "../vehicle/parts.js";
 
 const isoDay = z.iso.date();
+
+/** The category receive-stock books its invoice under. */
+const STOCK_PURCHASE_CATEGORY = "STOCK_PURCHASE";
 
 /** The receipt as the form holds it; `send` turns it into receive-stock's payload. */
 const receivePartsValues = z
@@ -86,10 +94,37 @@ export interface ReceivePartsFormProps {
   part?: PartChoice | undefined;
   /** The receiving branch, when the host knows it; otherwise the shell's. */
   branchCode?: string | undefined;
-  surface?: "sheet" | "panel" | undefined;
+  surface?: "dialog" | "panel" | undefined;
   client?: CommandClient | undefined;
   onDone?: (() => void) | undefined;
   onDismiss: () => void;
+}
+
+/** More than these are a list to open, not one to read in a form. */
+const ORDERS_NAMED = 3;
+
+/** Goods that answer an order are received there, or the order would wait for them for ever. */
+function WaitingOrders() {
+  const { t } = useTranslation();
+  const orders = (useStockOpenWork().data?.items ?? []).filter((item) => item.step === "RECEIVE_ORDER" && item.canAct);
+  if (orders.length === 0) return null;
+  const links =
+    orders.length > ORDERS_NAMED
+      ? [{ to: "/stock/orders", text: t("stock.page.tabs.orders") }]
+      : orders.map((order) => ({
+          to: `/stock/orders/${order.id}`,
+          text: [recordNumberText(t, "purchase_order", order.number), order.order?.supplierName].filter(Boolean).join(" · "),
+        }));
+  return (
+    <Note>
+      {t("stock.receive.orderWaits", { count: orders.length })}
+      {links.map(({ to, text }) => (
+        <Link key={to} to={to} className="flex min-h-11 items-center font-medium text-foreground underline underline-offset-4">
+          {text}
+        </Link>
+      ))}
+    </Note>
+  );
 }
 
 /**
@@ -141,11 +176,21 @@ export function ReceivePartsForm({
     }),
     // Above the band the invoice waits in Money: the toast says so instead
     // of claiming the money was booked.
-    success: (outcome) => ({
+    success: (outcome, { quantity: received }) => ({
       namespace: "stock",
       message: outcome.children?.some((child) => child.status === "SUBMITTED") ? "receivedInvoiceWaits" : "received",
+      values: {
+        quantity: received,
+        unit: chosen === null ? "" : unitWord(t, chosen.unit, received),
+        item: chosen?.name ?? "",
+      },
     }),
     send,
+    // The invoice is judged by the rules of an expense for stock.
+    next: ({ quantity: count, unitPriceMinor: price, branchCode: store }) =>
+      typeof count !== "number" || typeof price !== "number" || !store
+        ? undefined
+        : { after: "record-expense", amountMinor: count * price, branchCode: store, categoryCode: STOCK_PURCHASE_CATEGORY },
     onDone,
     onDismiss,
     client,
@@ -163,7 +208,7 @@ export function ReceivePartsForm({
     typeof quantity === "number" && typeof unitPrice === "number" && quantity > 0 && unitPrice > 0
       ? quantity * unitPrice
       : undefined;
-  const unit = chosen === null ? "" : t(`stock.units.${chosen.unit}`);
+  const unit = chosen === null ? "" : unitWord(t, chosen.unit, typeof quantity === "number" ? quantity : undefined);
 
   return (
     <FormLayout
@@ -174,6 +219,7 @@ export function ReceivePartsForm({
       description={t("stock.receive.description")}
     >
       <FormGroup title={t("stock.receive.groups.what")}>
+        <WaitingOrders />
         <PartPicker
           label={t("stock.receive.part")}
           value={chosen}
@@ -183,6 +229,7 @@ export function ReceivePartsForm({
           }}
           canCreate={canCreateParts(me?.role)}
           client={client}
+          name={itemField.name}
           inputRef={itemField.ref}
           required
           error={itemState.error === undefined ? undefined : t("stock.receive.partRequired")}
@@ -219,7 +266,7 @@ export function ReceivePartsForm({
       <FormOptional>
         <FormPair pair="issued-expires">
           <DateField name="warrantyStartDate" label={t("stock.receive.warrantyStart")} />
-          <DateField name="warrantyEndDate" label={t("stock.receive.warrantyEnd")} />
+          <DateField name="warrantyEndDate" label={t("stock.receive.warrantyEnd")} quickDays={false} />
         </FormPair>
         <QuantityField name="warrantyKmLimit" label={t("stock.receive.warrantyKm")} unit={t("stock.receive.kmUnit")} />
         <TextField name="paymentReference" label={t("stock.receive.paymentReference")} maxLength={160} />

@@ -29,13 +29,16 @@ const receiptImage = async (page: Page) => {
 
 const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
-  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Camions", "Trucks") }).click();
+  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
   await page.getByRole("button", { name: /VH003/ }).first().click();
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor();
   await quiet();
 
   const missing = await apiGet("/v1/finance/entries?evidence=MISSING");
   const before = (missing.body as { entries?: Array<{ id: string; entryNumber: string }> }).entries ?? [];
+  // The first view holds three to-dos; the missing receipts are one row, on the most urgent entry.
+  const all = page.getByRole("button", { name: new RegExp(`^${t("Voir les", "See all")} \\d+`) });
+  if ((await all.count()) > 0) await all.click();
   const attachLabel = t("Joindre un reçu", "Attach receipt");
   let entry: { id: string; entryNumber: string } | undefined;
   let attach = page.getByRole("button", { name: attachLabel }).first();
@@ -55,7 +58,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await attach.click();
   const dialog = page.getByRole("dialog", { name: t("Joindre un reçu", "Attach receipt") });
   await dialog.waitFor();
-  await dialog.getByLabel(t("Déposez les fichiers ici ou cliquez pour choisir", "Drop files here or click to choose")).setInputFiles({
+  await dialog.getByLabel(t("Ajouter une photo ou un fichier", "Add a photo or a file")).setInputFiles({
     name: "receipt.png",
     mimeType: "image/png",
     buffer: receipt,

@@ -1,4 +1,6 @@
 import type { DriveScript } from "../browser.js";
+import { leaveConfirmation } from "../report-problem.js";
+import { waitForRecordPage } from "../list-row.js";
 
 /**
  * Cancel entry (#426): entry detail → Cancel entry → reason "Wrong details" →
@@ -9,14 +11,14 @@ import type { DriveScript } from "../browser.js";
  */
 const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => {
   const list = await apiGet("/v1/finance/entries?status=POSTED");
-  const entries = (list.body as { entries?: Array<{ id: string; entryNumber: string; reversesEntryId: string | null }> }).entries ?? [];
-  const entry = entries.find((e) => e.reversesEntryId === null);
+  const entries = (list.body as { entries?: Array<{ id: string; entryNumber: string; direction: string; reversesEntryId: string | null; links: { workOrderId: string | null } }> }).entries ?? [];
+  // Not a work-order cost: Finance cannot record one again (#410).
+  const entry = entries.find((e) => e.direction === "EXPENSE" && e.reversesEntryId === null && e.links.workOrderId === null);
   if (entry === undefined) throw new Error(`GET /v1/finance/entries?status=POSTED → ${list.status}, nothing to cancel`);
   log(`cancelling ${entry.entryNumber}`);
 
   await nav(`/finance/entries/${entry.id}`);
-  // The record page is titled with the entry's own number (#662).
-  await page.getByRole("heading", { level: 1, name: entry.entryNumber }).waitFor();
+  await waitForRecordPage(page, entry.entryNumber);
   await quiet();
   const cancel = t("Annuler l'écriture", "Cancel entry");
   await page.getByRole("button", { name: cancel, exact: true }).click();
@@ -32,11 +34,13 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await shot("record-again-offered", { caption: "Wrong details offers to record the entry again" });
   await recordAgain.click();
 
-  const form = page.getByRole("dialog", { name: t("Enregistrer une dépense", "Record expense") });
+  const form = page.getByRole("dialog", { name: t("Saisir une dépense", "Record expense") });
   await form.waitFor();
   await page.waitForTimeout(300);
   await shot("record-again-form", { caption: "The form opens pre-filled from the cancelled entry" });
   await form.getByRole("button", { name: t("Enregistrer la dépense", "Record the expense"), exact: true }).click();
+  // A large copy waits for an approval, and the form stays open to say whose.
+  await leaveConfirmation({ page, t }, /^((Écriture|Dépense) (envoyée|enregistrée)|(Entry|Expense) (sent|recorded))/);
   await page.waitForURL((url) => url.pathname.startsWith("/finance/entries/") && !url.pathname.endsWith(entry.id), { timeout: 15_000 });
   await quiet();
   await shot("new-entry", { caption: "The corrected entry is a new recording; the original reads Reversed with its reason" });

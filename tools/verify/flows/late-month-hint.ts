@@ -36,22 +36,29 @@ const flow: DriveScript = async ({ page, account, t, nav, shot, log, apiGet, sta
   }
 
   const [curYear, curMonth] = current.split("-");
-  const monthWords = new Date(Date.UTC(Number(curYear), Number(curMonth) - 1, 1)).toLocaleDateString(
-    lang === "fr" ? "fr-FR" : "en-GB",
-    { month: "long", year: "numeric", timeZone: "UTC" },
-  );
+  const inWords = (periodCode: string): string => {
+    const [y, m] = periodCode.split("-");
+    return new Date(Date.UTC(Number(y), Number(m) - 1, 1)).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  };
+  const monthWords = inWords(current);
+  const lastWords = inWords(last);
   const lateText = t(
-    `Le mois de cette date est verrouillé : l'écriture sera passée en ${monthWords}, en comptabilisation tardive.`,
-    `The month of this date is locked: the entry will be posted in ${monthWords}, as a late posting.`,
+    `Mois clôturé : ${lastWords}. L'écriture comptera en ${monthWords}. Pour la compter en ${lastWords}, la Direction doit d'abord rouvrir ce mois dans « Mois comptables ».`,
+    `${lastWords} is closed. The entry will count in ${monthWords}. To count it in ${lastWords}, the Director must first open that month again in Accounting months.`,
   );
   const waitText = t(
-    "Le mois de cette date est verrouillé : l'écriture attendra sa réouverture dans « Mois comptables » (Direction).",
-    "The month of this date is locked: the entry will wait until it is reopened in Accounting months (Director).",
+    `Mois clôturé : ${lastWords}. L'écriture attendra que la Direction rouvre ce mois dans « Mois comptables ».`,
+    `${lastWords} is closed. The entry will wait until the Director opens it again in Accounting months.`,
   );
 
   await nav("/finance/record");
   const form = page.getByRole("dialog", { name: t("Saisir une écriture", "Record an entry") });
   await form.waitFor();
+  await form.getByText(t("Plus de détails (facultatif)", "More details (optional)")).click();
   const date = form.getByLabel("Date", { exact: true });
 
   const [year, month] = last.split("-");
@@ -60,7 +67,7 @@ const flow: DriveScript = async ({ page, account, t, nav, shot, log, apiGet, sta
   const late = form.getByText(lateText, { exact: true });
   const lateShown = await late.waitFor({ timeout: 5_000 }).then(() => true, () => false);
   await shot("late-month-hint", {
-    caption: `${account.displayName} dates an entry 10/${month}/${year} while only that month is locked: the form says it will post in ${monthWords} as a late posting`,
+    caption: `${account.displayName} dates an entry 10/${month}/${year} while only that month is locked: the form says it will count in ${monthWords}`,
     ...(lateShown ? { highlight: late } : {}),
   });
   log(`date 10/${month}/${year}: late-posting hint shown ${lateShown}`);

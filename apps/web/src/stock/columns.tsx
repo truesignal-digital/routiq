@@ -9,18 +9,11 @@ import { useCurrentBranch } from "@/shell/branch-context.js";
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 
-/**
- * What the list is for. "record" manages the items, so an item without a
- * warning says whether it is in use. "quantity" answers what the stores hold,
- * so it says whether that is enough, and the quantity leads on a phone.
- */
+/** What the list is for: with "quantity" the quantity leads on a phone, before the value. */
 type PartListAbout = "record" | "quantity";
 
-/** A part's state: below zero first (it wants a count), then below its minimum, then what `about` asks for. */
-function PartStatus({ part, about }: {
-  part: Pick<StockLevel, "active" | "quantity" | "negativeBalance" | "minimumCheck" | "minimumQuantity">;
-  about: PartListAbout;
-}) {
+/** What is out of the ordinary: below zero (it wants a count), below its minimum, or no longer in use. */
+function PartStatus({ part }: { part: Pick<StockLevel, "active" | "negativeBalance" | "minimumCheck"> }) {
   const { t } = useTranslation();
   const low = part.minimumCheck?.below === true;
   if (part.negativeBalance || low) {
@@ -39,20 +32,7 @@ function PartStatus({ part, about }: {
       </span>
     );
   }
-  if (part.active && about === "quantity") {
-    if (part.quantity === 0) return <StatusBadge tone="neutral">{t("stock.levels.noneOnHand")}</StatusBadge>;
-    if (part.minimumCheck !== null) return <StatusBadge tone="success">{t("stock.levels.enough")}</StatusBadge>;
-    return (
-      <span className="text-xs text-muted-foreground">
-        {t(part.minimumQuantity === null ? "stock.levels.noMinimum" : "stock.levels.minimumNotChecked")}
-      </span>
-    );
-  }
-  return part.active ? (
-    <StatusBadge tone="success">{t("stock.parts.status.active")}</StatusBadge>
-  ) : (
-    <StatusBadge tone="neutral">{t("stock.parts.status.inactive")}</StatusBadge>
-  );
+  return part.active ? null : <StatusBadge tone="neutral">{t("stock.parts.status.inactive")}</StatusBadge>;
 }
 
 /**
@@ -71,17 +51,24 @@ function transitText({ inTransit }: Pick<StockLevel, "inTransit">, everyBranch: 
 
 /**
  * The Parts tab's columns (#753, #760): one list row per part on a phone. The
- * quantity is for every reader; average price and value only when the read
- * shows value (Direction, the Administrateur, Finance; Proposed 2). The
- * average is the server's rounded display figure, never added up. "Where"
- * splits the quantity by branch, while more than one branch is in view.
+ * quantity is for every reader; value only when the read shows it (Direction,
+ * the Administrateur, Finance; Proposed 2). "Where" splits the quantity by
+ * branch, while more than one branch is in view. Category and average price
+ * are in the item panel. With `items`, a minimum or a status no row has gets
+ * no column.
  */
-export function usePartColumns(valueShown: boolean, about: PartListAbout = "record"): DataTableColumn<StockLevel>[] {
-  const { t, i18n } = useTranslation();
-  const english = i18n.language.startsWith("en");
+export function usePartColumns(
+  valueShown: boolean,
+  about: PartListAbout = "record",
+  items?: readonly StockLevel[],
+): DataTableColumn<StockLevel>[] {
+  const { t } = useTranslation();
   const { currentBranch, options } = useCurrentBranch();
   const everyBranch = currentBranch === undefined;
   const splitByBranch = everyBranch && options.length > 1;
+  const minimumShown = items === undefined || items.some((item) => item.minimumQuantity !== null);
+  const statusShown =
+    items === undefined || items.some((item) => !item.active || item.negativeBalance || item.minimumCheck?.below === true);
 
   return useMemo<DataTableColumn<StockLevel>[]>(() => {
     const whereLine = (part: StockLevel) =>
@@ -99,21 +86,6 @@ export function usePartColumns(valueShown: boolean, about: PartListAbout = "reco
         header: t("stock.parts.columns.name"),
         meta: { phone: "title", label: t("stock.parts.columns.name") },
         cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
-      },
-      {
-        id: "category",
-        header: t("stock.parts.columns.category"),
-        meta: {
-          phone: "meta",
-          phoneOrder: 2,
-          label: t("stock.parts.columns.category"),
-          phoneText: (item) => (item.category === null ? null : english ? item.category.labelEn : item.category.labelFr),
-        },
-        cell: ({ row }) => {
-          const category = row.original.category;
-          if (category === null) return <NotRecorded />;
-          return english ? category.labelEn : category.labelFr;
-        },
       },
       {
         id: "quantity",
@@ -163,17 +135,6 @@ export function usePartColumns(valueShown: boolean, about: PartListAbout = "reco
     if (valueShown) {
       columns.push(
         {
-          id: "average",
-          header: t("stock.levels.columns.average"),
-          meta: { phone: "hidden", label: t("stock.levels.columns.average") },
-          cell: ({ row }) =>
-            row.original.averageUnitCostMinor === null ? (
-              <span className="text-muted-foreground">{t("stock.levels.noneOnHand")}</span>
-            ) : (
-              <span className="tabular-nums">{formatMoney(row.original.averageUnitCostMinor)}</span>
-            ),
-        },
-        {
           id: "value",
           header: t("stock.levels.columns.value"),
           meta: {
@@ -188,8 +149,8 @@ export function usePartColumns(valueShown: boolean, about: PartListAbout = "reco
         },
       );
     }
-    columns.push(
-      {
+    if (minimumShown) {
+      columns.push({
         id: "minimum",
         header: t("stock.parts.columns.minimum"),
         meta:
@@ -221,14 +182,16 @@ export function usePartColumns(valueShown: boolean, about: PartListAbout = "reco
               )}
             </span>
           ),
-      },
-      {
+      });
+    }
+    if (statusShown) {
+      columns.push({
         id: "status",
         header: t("stock.parts.columns.status"),
         meta: { phone: "status", label: t("stock.parts.columns.status") },
-        cell: ({ row }) => <PartStatus part={row.original} about={about} />,
-      },
-    );
+        cell: ({ row }) => <PartStatus part={row.original} />,
+      });
+    }
     return columns;
-  }, [t, english, valueShown, everyBranch, splitByBranch, about]);
+  }, [t, valueShown, everyBranch, splitByBranch, about, minimumShown, statusShown]);
 }

@@ -5,7 +5,7 @@ import { z } from "zod";
 import type {
   ApprovePurchaseOrderPayload,
   CancelPurchaseOrderPayload,
-  PurchaseOrderListItem,
+  PurchaseOrderDetail,
   RejectPurchaseOrderPayload,
   SelfApprovePurchaseOrderPayload,
 } from "@routiq/contracts";
@@ -42,7 +42,7 @@ const noteValues = z.object({ text: words.optional() });
 type DecisionValues = { text?: string | undefined };
 
 export interface PurchaseOrderDecisionFormProps {
-  order: PurchaseOrderListItem;
+  order: PurchaseOrderDetail;
   /** The host keys the form by order and decision, so each opens with a fresh intent. */
   decision: PurchaseOrderDecision;
   client?: CommandClient | undefined;
@@ -51,8 +51,8 @@ export interface PurchaseOrderDecisionFormProps {
 
 /**
  * Approve, reject or cancel one purchase order, or a Director's approval of
- * their own. It names the supplier, the store and the total, so nobody decides
- * a number.
+ * their own. It names the items, the supplier, the total and the store, so
+ * nobody decides a number.
  */
 export function PurchaseOrderDecisionForm({
   order,
@@ -88,6 +88,10 @@ export function PurchaseOrderDecisionForm({
     defaults: () => ({}),
     success: { namespace: "stock", message: SUCCESS[decision] },
     send,
+    next: () =>
+      decision === "approve" || decision === "self-approve"
+        ? { after: "approve-purchase-order", branchCode: order.branch.code }
+        : undefined,
     onDismiss,
     client,
   });
@@ -112,14 +116,22 @@ export function PurchaseOrderDecisionForm({
       }}
       pinned={
         <dl data-slot="order-decision-facts" className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className="text-muted-foreground">{t("stock.orders.columns.number")}</dt>
-          <dd className="tabular-nums">{recordNumber("purchase_order", order.orderNumber)}</dd>
+          <dt className="text-muted-foreground">{t("stock.orders.tabs.lines")}</dt>
+          <dd>
+            {t("stock.orders.facts.items", {
+              quantity: order.lines[0]?.quantity ?? 0,
+              item: order.lines[0]?.item.name ?? "",
+              more: order.lines.length - 1,
+            })}
+          </dd>
           <dt className="text-muted-foreground">{t("stock.orders.columns.supplier")}</dt>
           <dd>{order.supplier.name}</dd>
-          <dt className="text-muted-foreground">{t("stock.orders.columns.store")}</dt>
-          <dd>{t("stock.orders.storeLine", { store: order.store.name, branch: order.branch.name })}</dd>
           <dt className="text-muted-foreground">{t("stock.orders.columns.total")}</dt>
           <dd className="font-medium tabular-nums">{formatMoney(order.totalMinor, { currency: order.currency })}</dd>
+          <dt className="text-muted-foreground">{t("stock.orders.columns.store")}</dt>
+          <dd>{t("stock.orders.storeLine", { store: order.store.name, branch: order.branch.name })}</dd>
+          <dt className="text-muted-foreground">{t("stock.orders.columns.number")}</dt>
+          <dd className="tabular-nums">{recordNumber("purchase_order", order.orderNumber)}</dd>
         </dl>
       }
     >

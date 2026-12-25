@@ -88,6 +88,16 @@ afterEach(() => {
 });
 
 describe("header wordings", () => {
+  it("still reads a template downloaded under the former labels", () => {
+    const labels = headerLabels(i18n);
+    const fieldOf = (header: string) => labels.get(normalizeLabel(header));
+    expect(["Classe d'actif", "Asset class", "Type"].map(fieldOf)).toEqual(["assetClass", "assetClass", "assetClass"]);
+    expect(["Date d'acquisition", "Acquisition date", "Date bought"].map(fieldOf)).toEqual(Array(3).fill("acquisitionDate"));
+    expect(["Montant d'acquisition (FCFA)", "Acquisition amount (FCFA)", "Price paid (FCFA)"].map(fieldOf)).toEqual(
+      Array(3).fill("acquisitionAmount"),
+    );
+  });
+
   it("each French and English label names exactly one field", () => {
     const labels = headerLabels(i18n);
     for (const field of allImportFields()) {
@@ -109,7 +119,7 @@ describe("ImportVehiclesScreen", () => {
     );
 
     expect(await screen.findByText("2 rows ready, 2 rows to fix")).toBeTruthy();
-    expect(screen.getAllByText("Branch: not found in your workspace").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Branch: not found in your company").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Asset code: already registered").length).toBeGreaterThan(0);
     // A row to fix still names its code, so the user can find it in the file (#774).
     expect(screen.getAllByText("VH3").length).toBeGreaterThan(0);
@@ -117,7 +127,7 @@ describe("ImportVehiclesScreen", () => {
 
     await user.click(screen.getByRole("button", { name: "Import 2 vehicles" }));
 
-    expect(await screen.findByText("2 registered, 0 awaiting approval, 0 failed, 2 rows not sent")).toBeTruthy();
+    expect(await screen.findByText("2 registered, 0 to approve, 0 failed, 2 rows not sent")).toBeTruthy();
     expect(mocks.submit).toHaveBeenCalledTimes(2);
     for (const [submission] of mocks.submit.mock.calls) {
       expect(submission).toMatchObject({ name: "register-asset", version: 2, envelope: { origin: "CSV_IMPORT" } });
@@ -136,7 +146,7 @@ describe("ImportVehiclesScreen", () => {
     await user.upload(screen.getByLabelText("Choose a CSV file"), csv("Asset code,Asset class,Branch\nVH1,TRUCK,DLA\nVH2,TRUCK,DLA\n"));
     await user.click(await screen.findByRole("button", { name: "Import 2 vehicles" }));
 
-    expect(await screen.findByText("0 registered, 1 awaiting approval, 1 failed, 0 rows not sent")).toBeTruthy();
+    expect(await screen.findByText("0 registered, 1 to approve, 1 failed, 0 rows not sent")).toBeTruthy();
     expect(screen.getAllByText(/\(DUPLICATE_REGISTRATION_NUMBER\)/).length).toBeGreaterThan(0);
   });
 

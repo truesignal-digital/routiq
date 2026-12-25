@@ -14,9 +14,11 @@ import type {
   IssueDetail,
   IssueListItem,
   ModuleCode,
+  NextStep,
   NoteDetail,
   PrincipalType,
   Role,
+  StockIssueListItem,
   VehicleHistoryItem,
   WorkOrderDetail,
   WorkOrderListItem,
@@ -61,11 +63,17 @@ export interface VehicleScenario {
   attentionStatus?: number;
   /** The attention read answers only once this settles, to see the page while it loads. */
   attentionHeld?: Promise<unknown>;
+  /** HTTP status for the list of possible assigned drivers, when it should fail. */
+  candidatesStatus?: number;
+  /** The list of possible assigned drivers answers only once this settles. */
+  candidatesHeld?: Promise<unknown>;
   finance?: (periodCode: string | null) => AssetFinanceResponse;
   history?: VehicleHistoryItem[];
   historyNextCursor?: string | null;
   workOrders?: WorkOrderListItem[];
   workOrderDetails?: WorkOrderDetail[];
+  /** The parts the store gave to any work order. */
+  storeParts?: StockIssueListItem[];
   issues?: IssueListItem[];
   issueDetails?: IssueDetail[];
   entries?: FinancialEntryListItem[];
@@ -74,6 +82,8 @@ export interface VehicleScenario {
   tripDetails?: ActivityDetail[];
   documents?: AssetDocumentRead[];
   notes?: NoteDetail[];
+  /** Who acts next on whatever is asked about; unanswered, the page names the job instead. */
+  nextSteps?: NextStep[];
   /** What a command answers; defaults to a committed result. */
   command?: (name: string, body: CommandBody) => { status: number; body: unknown };
 }
@@ -195,6 +205,8 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
     }
     if (p === `/v1/assets/${ASSET_ID}/readings`) return json({ items: [], nextCursor: null });
     if (p === `/v1/assets/${ASSET_ID}/custodian-candidates`) {
+      await scenario.candidatesHeld;
+      if (scenario.candidatesStatus !== undefined) return json({}, scenario.candidatesStatus);
       return json({ items: [{ membershipId: "00000000-0000-4000-8000-000000000091", displayName: "Boris", role: "ADMIN" }] });
     }
     if (p === `/v1/assets/${ASSET_ID}/documents`) {
@@ -205,6 +217,7 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       const detail = byId(scenario.workOrderDetails, last);
       return detail === undefined ? json({ error: { code: "REFERENCE_NOT_FOUND" } }, 404) : json(detail);
     }
+    if (p === "/v1/stock/issues") return json({ items: scenario.storeParts ?? [] });
     if (p === "/v1/issues") return json({ items: scenario.issues ?? [], nextCursor: null });
     if (p.startsWith("/v1/issues/")) {
       const detail = byId(scenario.issueDetails, last);
@@ -244,6 +257,7 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
     }
     if (p.startsWith("/v1/history/")) return json({ items: [], nextCursor: null });
     if (p === "/v1/dashboard") return json({});
+    if (p === "/v1/next-step" && scenario.nextSteps !== undefined) return json({ steps: scenario.nextSteps });
     throw new Error(`Unexpected request: ${method} ${p}`);
   });
 

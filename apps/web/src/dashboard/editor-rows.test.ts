@@ -9,9 +9,15 @@ import {
   setPair,
   type EditorRow,
 } from "./editor-rows.js";
-import { READY_DASHBOARD_LAYOUTS } from "./widgets.js";
+import type { DashboardRow } from "./widgets.js";
 
-const company = () => editorRows(READY_DASHBOARD_LAYOUTS.company);
+const COMPANY: readonly DashboardRow[] = [
+  { layout: "full", widgets: [{ widget: "summary" }] },
+  { layout: "lead", widgets: [{ widget: "why" }, { widget: "todo" }] },
+  { layout: "full", widgets: [{ widget: "vehicles" }] },
+  { layout: "thirds", widgets: [{ widget: "months" }, { widget: "branches" }, { widget: "comingUp" }] },
+];
+const company = () => editorRows(COMPANY);
 const shape = (rows: readonly EditorRow[]) => rowsToSave(rows).map((row) => [row.layout, ...row.widgets]);
 
 describe("the dashboard editor's rows (#770 slice 2)", () => {

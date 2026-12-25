@@ -27,6 +27,8 @@ export interface UseWorkOrdersParams {
   status?: WorkOrderStatus;
   /** Only the orders still open (submitted, approved, completion submitted). */
   open?: boolean;
+  /** Only the orders waiting for a yes, before or after the work. */
+  toApprove?: boolean;
   branchId?: string;
   assetId?: string;
 }
@@ -46,9 +48,10 @@ export async function fetchWorkOrders(
 }
 
 /** Branch-scoped: the shell's current agency narrows it (`branch-scope.ts`). */
-export function useWorkOrders(callerParams: UseWorkOrdersParams = {}) {
+export function useWorkOrders(callerParams: UseWorkOrdersParams = {}, { enabled = true }: { enabled?: boolean } = {}) {
   const session = useActiveSession();
-  return useInfiniteQuery(workOrdersQueryOptions(session?.workspaceSlug, useBranchScopedParams(callerParams)));
+  const options = workOrdersQueryOptions(session?.workspaceSlug, useBranchScopedParams(callerParams));
+  return useInfiniteQuery({ ...options, enabled: enabled && options.enabled === true });
 }
 
 /** `params` already carries the branch: `useBranchScopedParams` in a hook, `scopedParams` in a loader. */
@@ -100,6 +103,7 @@ export interface UseIssuesParams {
   assetId?: string;
   safetyCritical?: boolean;
   status?: IssueStatus;
+  unplanned?: boolean;
 }
 
 export async function fetchIssues(
@@ -109,6 +113,7 @@ export async function fetchIssues(
     assetId?: string;
     safetyCritical?: string;
     status?: IssueStatus;
+    unplanned?: boolean;
     cursor?: string;
   } = {},
   signal?: AbortSignal,
@@ -123,9 +128,10 @@ export async function fetchIssues(
 }
 
 /** Branch-scoped, like the work-order queue: both resolve branch through the asset. */
-export function useIssues(callerParams: UseIssuesParams = {}) {
+export function useIssues(callerParams: UseIssuesParams = {}, { enabled = true }: { enabled?: boolean } = {}) {
   const session = useActiveSession();
-  return useInfiniteQuery(issuesQueryOptions(session?.workspaceSlug, useBranchScopedParams(issueListParams(callerParams))));
+  const options = issuesQueryOptions(session?.workspaceSlug, useBranchScopedParams(issueListParams(callerParams)));
+  return useInfiniteQuery({ ...options, enabled: enabled && options.enabled === true });
 }
 
 /** The read takes `safetyCritical` as a string. */
@@ -147,7 +153,8 @@ function isMaintenanceSummary(value: unknown): value is MaintenanceSummary {
   return (
     [
       "openIssues",
-      "openSafetyCritical",
+      "unplannedIssues",
+      "unplannedSafetyCritical",
       "grounded",
       "approvedWorkOrders",
       "openWorkOrders",

@@ -143,7 +143,7 @@ export function FleetBoard({ rows, days }: { rows: readonly FleetBoardRow[]; day
             </div>
           </div>
           <p data-slot="fleet-board-pointed" aria-live="polite" className="min-h-5 text-sm text-muted-foreground">
-            {pointed ?? t("overview.fleetBoard.hint")}
+            {pointed}
           </p>
         </>
       )}
@@ -226,5 +226,5 @@ function BoardTable({ rows }: { rows: readonly FleetBoardRow[] }) {
         row.original.onTheRoad === null ? <NotRecorded /> : <span className="tabular-nums">{onTheRoad(row.original)}</span>,
     },
   ];
-  return <DataTable columns={columns} data={rows.map(tally)} getRowId={(row) => row.row.key} showRowCount={false} />;
+  return <DataTable columns={columns} data={rows.map(tally)} getRowId={(row) => row.row.key} />;
 }

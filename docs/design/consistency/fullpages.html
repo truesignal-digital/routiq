@@ -106,7 +106,7 @@
     <a href="#frame">One frame, one width</a>
     <a href="#entry">A money entry</a>
     <a href="#trip">A trip</a>
-    <a href="#form">A long form: Record a sheet</a>
+    <a href="#form">A long form: Record a trip</a>
     <a href="#phone">On phone</a>
     <a href="#map">Every full page</a>
     <a href="#parts">Parts and code</a>
@@ -165,8 +165,8 @@
           <li>Tables use the main column (record) or the whole frame (list) and scroll sideways inside it if they must.</li>
         </ul></div>
         <div class="spec-card"><h4>Top to bottom, every full page</h4><ol>
-          <li>Breadcrumb ending with the record's own name, never "Detail".</li>
-          <li>Header: the record's number or name as title, its status badge beside it, one line of facts, buttons top right (one filled).</li>
+          <li>Breadcrumb ending with the record's own number or name, never "Detail".</li>
+          <li>Header: what the record is, in words, as title (what was paid for; the route and the day), its status badge beside it, one line of facts that starts with its number, buttons top right (one filled). A truck is known by its code, so its code is the title.</li>
           <li>Status block, only when something blocks or waits: what, who acts, the button.</li>
           <li>Tabs: Overview first, History last (the truck moves Details before History).</li>
           <li>Sections with titles, the same groups as the form that created the record.</li>
@@ -183,7 +183,7 @@
         <div class="main">
           <div class="topbar"><span class="crumbs">Money <span class="sep">›</span> Entries <span class="sep">›</span> <b>DLA-2026-00005</b></span><div class="right"><span class="chip set">All branches</span></div></div>
           <div class="page">
-            <div class="rh"><div><h1>DLA-2026-00005 <span class="badge b-warn">Waiting for approval</span></h1><div class="sub">Expense · Repairs · VH003 · recorded by Hervé Nkou, 3 days ago</div></div>
+            <div class="rh"><div><h1>Repairs <span class="badge b-warn">Waiting for approval</span></h1><div class="sub">DLA-2026-00005 · Expense · VH003 · recorded by Hervé Nkou, 3 days ago</div></div>
               <div class="acts"><span class="btn"><i data-i="camera"></i>Attach receipt</span><span class="btn">⋯</span></div></div>
             <div class="status warn"><i data-i="alert"></i><div><div class="t">Waiting for your approval</div><div class="s">450 000 XAF is above 150 000, so Finance approves. The approval rules changed on October 6 (Émilienne). <a style="font-weight:600;color:inherit">See the rules</a></div></div>
               <div class="acts"><span class="btn">Reject</span><span class="btn primary">Approve</span></div></div>
@@ -234,16 +234,18 @@
         <div class="main">
           <div class="topbar"><span class="crumbs">Trips <span class="sep">›</span> <b>DLA-2026-00002</b></span><div class="right"><span class="chip set">All branches</span></div></div>
           <div class="page">
-            <div class="rh"><div><h1>DLA-2026-00002 <span class="badge b-warn">Closed, 5 things missing</span></h1><div class="sub">Haulage job · Marché de Bafoussam · Douala → Bafoussam · July 21, 2026</div></div>
+            <div class="rh"><div><h1>Douala → Bafoussam, 21 July <span class="badge b-warn">Closed, 5 things missing</span></h1><div class="sub">DLA-2026-00002 · Haulage job · Marché de Bafoussam</div></div>
               <div class="acts"><span class="btn">Reopen the trip</span><span class="btn">⋯</span></div></div>
             <div class="status warn"><i data-i="alert"></i><div><div class="t">The trip is closed, but 5 things are missing</div><div class="s">No crew · no revenue · no start km · no end km · an open leg was closed automatically. Its profit can't be trusted until they're added.</div></div>
               <div class="acts"><span class="btn primary">Complete the trip</span></div></div>
             <div class="tabs"><div class="on">Overview</div><div>Legs <span class="count">1</span></div><div>Money</div><div>History</div></div>
             <div class="rp">
               <div style="display:flex;flex-direction:column;gap:14px">
-                <div class="mini"><div><div class="k">Started</div><div class="v">21 Jul, 07:00</div></div><div><div class="k">Ended</div><div class="v">21 Jul, 13:15</div></div><div><div class="k">Distance</div><div class="v">295 km</div></div><div><div class="k">Legs</div><div class="v">1 · laden</div></div></div>
                 <div class="sec"><div class="sec-h"><h2>Truck and crew</h2></div><div class="sec-b kv">
                   <div><div class="k">Truck</div><div class="v">VH001 · carrier</div></div>
+                  <div><div class="k">Started</div><div class="v">21 July 2026, 07:00</div></div>
+                  <div><div class="k">Ended</div><div class="v">21 July 2026, 13:15</div></div>
+                  <div><div class="k">Distance</div><div class="v">295 km</div></div>
                   <div><div class="k">Crew</div><div class="v none">Not recorded<a>Add</a></div></div>
                   <div><div class="k">Start km</div><div class="v none">Not recorded<a>Add</a></div></div>
                   <div><div class="k">End km</div><div class="v none">Not recorded<a>Add</a></div></div>
@@ -276,27 +278,27 @@
 
     <section class="section" id="form">
       <div class="kicker">Form page</div>
-      <h3>A long form: Record a sheet</h3>
-      <p class="rule">Same frame. The form keeps the 760 px column decided in <a href="form-layouts.html">Form layouts</a> (Long capture); the context column becomes "So far": a live summary that doubles as the check before saving. Buttons sit in one sticky bar, main button last. Register a truck uses the same frame.</p>
+      <h3>A long form: Record a trip</h3>
+      <p class="rule">Same frame. The form keeps the 760 px column decided in <a href="form-layouts.html">Form layouts</a> (Long capture); the context column becomes "So far": a live summary that doubles as the check before saving. Buttons sit in one sticky bar, main button last. What is missing is said in two places only: the count beside the buttons, and a link to each field in the context column. The section cards carry no status. Register a truck uses the same frame, but it is one section, so it has no context column and no steps on a phone.</p>
       <div class="frame desktop" style="min-height:1040px;position:relative">
         <div data-sidebar="trips" data-role="admin"></div>
         <div class="main">
-          <div class="topbar"><span class="crumbs">Trips <span class="sep">›</span> <b>Record a sheet</b></span></div>
+          <div class="topbar"><span class="crumbs">Trips <span class="sep">›</span> <b>Record a trip</b></span></div>
           <div class="page" style="padding-bottom:80px">
-            <div class="rh"><div><h1>Record a sheet</h1><div class="sub">Work down the paper sheet from top to bottom. Anything it doesn't say can stay empty.</div></div></div>
+            <div class="rh"><div><h1>Record a trip</h1><div class="sub">Work down the paper sheet from top to bottom. Anything it doesn't say can stay empty.</div></div></div>
             <div class="rp">
               <div style="display:flex;flex-direction:column;gap:14px">
-                <div class="sec"><div class="sec-h"><h2>References</h2><span class="chipst done">Done</span></div><div class="sec-b fs">
-                  <div class="two"><div class="field"><label>Branch</label><div class="input filled">Douala</div></div><div class="field"><label>Trip type</label><div class="input filled">Haulage job</div></div></div>
-                  <div class="two"><div class="field"><label>Customer <span class="optl">optional</span></label><div class="input filled">Marché de Bafoussam</div></div><div class="field"><label>Customer reference <span class="optl">optional</span></label><div class="input">Order or docket number</div></div></div>
-                </div></div>
-                <div class="sec"><div class="sec-h"><h2>Truck and meters</h2><span class="chipst miss">1 missing</span></div><div class="sec-b fs">
+                <div class="sec"><div class="sec-h"><h2>Truck, driver and times</h2></div><div class="sec-b fs">
                   <div class="three"><div class="field"><label>Truck</label><div class="input filled">VH001</div></div><div class="field"><label>Departure</label><div class="input filled">21/07/2026 07:00</div></div><div class="field"><label>Arrival</label><div class="input focus">dd/mm/yyyy hh:mm</div></div></div>
+                  <div class="field"><label>Driver and crew</label><span class="btn sm"><i data-i="plus"></i>Add a person</span></div>
                   <div class="two"><div class="field"><label>Start km <span class="optl">optional</span></label><div class="input filled">412 300<span class="suffix">km</span></div></div><div class="field"><label>End km <span class="optl">optional</span></label><div class="input">km at arrival<span class="suffix">km</span></div></div></div>
                 </div></div>
-                <div class="sec"><div class="sec-h"><h2>Crew</h2><span class="chipst todo">Not started</span></div><div class="sec-b"><span class="btn sm"><i data-i="plus"></i>Add a person</span></div></div>
-                <div class="sec"><div class="sec-h"><h2>Legs</h2><span class="chipst done">1 leg</span></div><div class="sec-b"><div class="line"><span>Douala → Bafoussam · laden</span><span class="num">295 km</span></div></div></div>
-                <div class="sec"><div class="sec-h"><h2>Revenue and expenses</h2><span class="chipst done">2 lines</span></div><div class="sec-b"><div class="line"><span>Freight</span><span class="num">+450 000</span></div><div class="line"><span>Fuel</span><span class="num">−86 000</span></div></div></div>
+                <div class="sec"><div class="sec-h"><h2>Route</h2></div><div class="sec-b"><div class="line"><span>Douala → Bafoussam · laden</span><span class="num">295 km</span></div></div></div>
+                <div class="sec"><div class="sec-h"><h2>Customer and cargo</h2></div><div class="sec-b fs">
+                  <div class="two"><div class="field"><label>Branch</label><div class="input filled">Douala</div></div><div class="field"><label>Trip type</label><div class="input filled">Haulage job</div></div></div>
+                  <div class="two"><div class="field"><label>Customer <span class="optl">optional</span></label><div class="input filled">Marché de Bafoussam</div></div><div class="field"><label>Cargo <span class="optl">optional</span></label><div class="input">What is on the truck</div></div></div>
+                </div></div>
+                <div class="sec"><div class="sec-h"><h2>Revenue and expenses</h2></div><div class="sec-b"><div class="line"><span>Freight</span><span class="num">+450 000</span></div><div class="line"><span>Fuel</span><span class="num">−86 000</span></div></div></div>
               </div>
               <div class="rail">
                 <div class="box"><h3>So far</h3>
@@ -308,14 +310,14 @@
                   <div class="line"><span><b>Profit</b></span><span class="num">364 000 XAF</span></div>
                 </div>
                 <div class="box"><h3>Still missing</h3>
-                  <div class="link-row"><i data-i="alert" data-c=""></i><div>Arrival time<div class="s">Truck and meters</div></div><a style="font-weight:600;font-size:12.5px">Go</a></div>
+                  <div class="link-row"><i data-i="alert" data-c=""></i><div>Arrival time<div class="s">Truck, driver and times</div></div><a style="font-weight:600;font-size:12.5px">Go</a></div>
                   <div class="link-row"><i data-i="user"></i><div>Crew (optional)<div class="s">Can be added later</div></div><a style="font-weight:600;font-size:12.5px">Go</a></div>
                 </div>
                 <div class="prov">Draft saved on this phone at 12:31. It's sent when you record it.</div>
               </div>
             </div>
           </div>
-          <div class="sticky-foot"><span class="hint">1 missing · draft saved 12:31</span><span class="btn">Save draft</span><span class="btn">Record and close the trip</span><span class="btn primary">Record sheet</span></div>
+          <div class="sticky-foot"><span class="hint">1 missing · draft saved 12:31</span><span class="btn">Save draft</span><span class="btn">Record and close the trip</span><span class="btn primary">Record trip</span></div>
         </div>
       </div>
     </section>
@@ -360,8 +362,8 @@
           <tr><td>Money entry <code>/finance/entries/$id</code></td><td>Record</td><td>Overview · Receipt · History</td><td>Waiting approval, rejected, missing receipt, cancelled</td><td>Attach receipt · ⋯ (Edit, Cancel); Approve in the status block</td><td>Amount, linked truck / trip / work order, latest</td></tr>
           <tr><td>Trip <code>/activities/$id</code></td><td>Record</td><td>Overview · Legs · Money · History</td><td>Open, closed with things missing</td><td>Reopen · ⋯; Complete in the status block</td><td>Money (profit or loss), truck, latest</td></tr>
           <tr><td>Truck <code>/assets/$id</code></td><td>Record (the model)</td><td>Overview · Trips · Money · Maintenance · Documents · Details · History (History moves last)</td><td>Grounded, papers expired</td><td>Record expense · More actions</td><td>This month's money, latest (already there)</td></tr>
-          <tr><td>Record a sheet <code>/activities/record</code></td><td>Form</td><td>—</td><td>—</td><td>Save draft · Record and close · Record sheet</td><td>So far, still missing, draft saved</td></tr>
-          <tr><td>Register a truck <code>/assets/new</code></td><td>Form</td><td>—</td><td>—</td><td>Cancel · Register</td><td>So far, still missing</td></tr>
+          <tr><td>Record a trip <code>/activities/record</code></td><td>Form</td><td>—</td><td>—</td><td>Save draft · Record and close · Record trip</td><td>So far, still missing, draft saved</td></tr>
+          <tr><td>Register a truck <code>/assets/new</code></td><td>Form</td><td>—</td><td>—</td><td>Cancel · Register</td><td>None: one section</td></tr>
           <tr><td>Company settings <code>/more/company</code></td><td>Settings</td><td>—</td><td>—</td><td>Per section</td><td>The list of sections</td></tr>
           <tr><td>My settings <code>/my-settings</code></td><td>Settings</td><td>—</td><td>—</td><td>Per section</td><td>The list of sections</td></tr>
         </tbody>

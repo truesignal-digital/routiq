@@ -22,6 +22,7 @@ import { storeBalance } from "./IssuePartsForm.js";
 import type { PartChoice } from "./PartForms.js";
 import { PartPicker } from "./PartPicker.js";
 import { canCreateParts } from "./permissions.js";
+import { unitWord } from "./unit-word.js";
 import { stockQueryKey, useInventoryItem } from "./useInventoryItems.js";
 
 /**
@@ -52,6 +53,9 @@ const countPartsValues = z
   });
 type CountPartsValues = z.infer<typeof countPartsValues>;
 
+const OTHER_REASON = ["reasonText"];
+const BOTH_REASONS = ["reasonCode", "reasonText"];
+
 export function toCountStockPayload(countId: string, values: CountPartsValues): CountStockPayload {
   const differs = values.systemQuantity === undefined || values.countedQuantity !== values.systemQuantity;
   return {
@@ -75,16 +79,17 @@ export interface CountStockFormProps {
   part?: PartChoice | undefined;
   /** The counted store's branch, when the host knows it; otherwise the shell's. */
   branchCode?: string | undefined;
-  surface?: "sheet" | "panel" | undefined;
+  surface?: "dialog" | "panel" | undefined;
   client?: CommandClient | undefined;
   onDone?: (() => void) | undefined;
   onDismiss: () => void;
 }
 
 /**
- * Count a part (#759, docs/specs/stock.md "Forms"): the part, what the system
- * says the store holds, what is on the shelf, the difference, and why it
- * differs. A count that differs waits for an Administrateur; the balance
+ * Count a part (#759, docs/specs/stock.md "Forms"): the part and what is on
+ * the shelf; once a number is typed, what the system says and, when they
+ * differ, why. The system's number stays hidden until then, so nobody copies
+ * it instead of counting. A count that differs waits for an Administrateur; the balance
  * changes only when it is approved. A count equal to the system is recorded
  * as checked.
  */
@@ -117,6 +122,10 @@ export function CountStockForm({ part, branchCode, surface, client = commandClie
     }),
     success: (outcome) => ({ namespace: "stock", message: outcome.recordStatus === "APPROVED" ? "countMatched" : "counted" }),
     send,
+    next: ({ branchCode: store, countedQuantity: shelf, systemQuantity }) =>
+      store === "" || typeof shelf !== "number" || systemQuantity === undefined
+        ? undefined
+        : { after: "count-stock", branchCode: store, countMatches: shelf === systemQuantity },
     onDone,
     onDismiss,
     client,
@@ -132,8 +141,10 @@ export function CountStockForm({ part, branchCode, surface, client = commandClie
   const reasonCode = state.form.watch("reasonCode");
   // Unknown until both the part and the store's branch are chosen.
   const system = chosen === null || branchField === "" ? undefined : storeBalance(item.data?.onHand, branchField);
-  const unit = chosen === null ? "" : t(`stock.units.${chosen.unit}`);
-  const difference = system !== undefined && typeof counted === "number" ? counted - system : undefined;
+  const typed = typeof counted === "number" ? counted : undefined;
+  const difference = system === undefined || typed === undefined ? undefined : typed - system;
+  // With the system's number unread the server decides, and may ask for the reason.
+  const asksReason = typed !== undefined && difference !== 0;
 
   const { setValue } = state.form;
   useEffect(() => {
@@ -146,7 +157,7 @@ export function CountStockForm({ part, branchCode, surface, client = commandClie
       form={state}
       surface={surface}
       title={label("count-stock")}
-      description={t("stock.count.description")}
+      alsoRequired={difference === undefined ? OTHER_REASON : BOTH_REASONS}
     >
       <PartPicker
         label={t("stock.receive.part")}
@@ -157,6 +168,7 @@ export function CountStockForm({ part, branchCode, surface, client = commandClie
         }}
         canCreate={canCreateParts(me?.role)}
         client={client}
+        name={itemField.name}
         inputRef={itemField.ref}
         required
         error={itemState.error === undefined ? undefined : t("stock.count.partRequired")}
@@ -168,21 +180,26 @@ export function CountStockForm({ part, branchCode, surface, client = commandClie
           options={branches.map((branch) => ({ value: branch.code, label: branch.name }))}
         />
       )}
-      {system !== undefined && (
-        <p data-slot="count-system" className="text-sm">
-          <span className="text-muted-foreground">{t("stock.count.system")}</span>{" "}
-          <span className="font-semibold tabular-nums">{t("stock.count.quantityUnit", { quantity: system, unit })}</span>
-        </p>
+      <QuantityField
+        name="countedQuantity"
+        label={t("stock.count.counted")}
+        unit={chosen === null ? "" : unitWord(t, chosen.unit, typed)}
+      />
+      {chosen !== null && system !== undefined && difference !== undefined && (
+        <div className="flex flex-col gap-1 text-sm">
+          <p data-slot="count-system">
+            <span className="text-muted-foreground">{t("stock.count.system")}</span>{" "}
+            <span className="font-semibold tabular-nums">
+              {t("stock.count.quantityUnit", { quantity: system, unit: unitWord(t, chosen.unit, system) })}
+            </span>
+          </p>
+          <p data-slot="count-difference">
+            <span className="text-muted-foreground">{t("stock.count.difference")}</span>{" "}
+            <span className="font-semibold tabular-nums">{signedQuantity(difference)}</span>
+          </p>
+        </div>
       )}
-      <QuantityField name="countedQuantity" label={t("stock.count.counted")} unit={unit} />
-      {difference !== undefined && (
-        <p data-slot="count-difference" className="text-sm">
-          <span className="text-muted-foreground">{t("stock.count.difference")}</span>{" "}
-          <span className="font-semibold tabular-nums">{signedQuantity(difference)}</span>
-          {difference !== 0 && <span className="text-muted-foreground"> · {t("stock.count.waitsForApproval")}</span>}
-        </p>
-      )}
-      {difference !== 0 && (
+      {asksReason && (
         <ChoiceField
           name="reasonCode"
           label={t("stock.count.reason")}
@@ -190,7 +207,7 @@ export function CountStockForm({ part, branchCode, surface, client = commandClie
           options={STOCK_COUNT_REASON_CODES.map((code) => ({ value: code, label: t(`stock.count.reasons.${code}`) }))}
         />
       )}
-      {difference !== 0 && reasonCode === "OTHER" && (
+      {asksReason && reasonCode === "OTHER" && (
         <TextField name="reasonText" label={t("stock.count.reasonText")} maxLength={500} autoComplete="off" />
       )}
     </FormLayout>

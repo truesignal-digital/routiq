@@ -34,9 +34,9 @@ const OWNS: Record<Module, { pages: string[]; tabs: string[]; reads: RegExp; pro
   },
   DOCUMENTS: { pages: [], tabs: ["documents"], reads: /^\/v1\/assets\/[^/]+\/documents$/, probe: "" },
   FINANCE: {
-    pages: ["/finance/entries", "/finance/periods", "/more/company"],
+    pages: ["/finance/entries", "/finance/periods"],
     tabs: ["money"],
-    reads: /^\/v1\/(finance\/|approval-thresholds$|assets\/[^/]+\/finance$)/,
+    reads: /^\/v1\/(finance\/|assets\/[^/]+\/finance$)/,
     probe: "/v1/finance/entries",
   },
   ACTIVITIES: {

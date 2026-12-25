@@ -110,11 +110,11 @@ describe("navigation counts (#322)", () => {
     expect(document.querySelectorAll("[data-nav-count]")).toHaveLength(1);
   });
 
-  it("shows Maintenance's new problems as a link into the Problems tab", async () => {
+  it("shows Maintenance's repairs to plan as a link into the Problems tab", async () => {
     serverSays({ moneyWaiting: null, maintenanceNew: 1 });
     await renderSidebar(membership("TECHNICIAN"));
 
-    const count = await nav().findByRole("link", { name: "1 new problem to handle" });
+    const count = await nav().findByRole("link", { name: "1 repair to plan" });
     expect(count.getAttribute("href")).toBe("/maintenance/problems?status=OPEN");
     expect(document.querySelectorAll("[data-nav-count]")).toHaveLength(1);
   });
@@ -124,7 +124,7 @@ describe("navigation counts (#322)", () => {
     await renderSidebar(membership("DIRECTOR"));
 
     await nav().findByRole("link", { name: "2 entries waiting for your approval" });
-    await nav().findByRole("link", { name: "4 new problems to handle" });
+    await nav().findByRole("link", { name: "4 repairs to plan" });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -171,6 +171,6 @@ describe("navigation counts (#322)", () => {
     await renderSidebar(membership("DIRECTOR"));
 
     await nav().findByRole("link", { name: "1 écriture attend votre approbation" });
-    await nav().findByRole("link", { name: "2 nouveaux problèmes à traiter" });
+    await nav().findByRole("link", { name: "2 réparations à planifier" });
   });
 });

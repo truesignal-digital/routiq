@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InventoryItemDetail } from "@routiq/contracts";
@@ -77,11 +77,11 @@ describe("CountStockForm (#759)", () => {
 
   it("enter 7 where the system says 9: shows a difference of −2, asks for a reason, then sends it", async () => {
     const client = open();
-    await waitFor(() => expect(document.querySelector("[data-slot=count-system]")?.textContent).toMatch(/9 Piece/));
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/^Counted on the shelf/), "7");
+    await waitFor(() => expect(document.querySelector("[data-slot=count-system]")?.textContent).toMatch(/9 pieces/));
     await waitFor(() =>
-      expect(document.querySelector("[data-slot=count-difference]")?.textContent).toMatch(/Difference: −2.*waits for approval/),
+      expect(document.querySelector("[data-slot=count-difference]")?.textContent).toMatch(/Difference: −2/),
     );
 
     await user.click(screen.getByRole("button", { name: "Save the count" }));
@@ -103,10 +103,23 @@ describe("CountStockForm (#759)", () => {
 
   it("asks no reason when the count matches the system", async () => {
     open();
-    await waitFor(() => expect(document.querySelector("[data-slot=count-system]")).not.toBeNull());
     await userEvent.setup().type(screen.getByLabelText(/^Counted on the shelf/), "9");
     await waitFor(() => expect(document.querySelector("[data-slot=count-difference]")?.textContent).toMatch(/Difference: 0/));
     expect(screen.queryByRole("combobox", { name: /Reason for the difference/ })).toBeNull();
+  });
+
+  it("keeps the system's number back until a count is typed, so the shelf is counted and not copied", async () => {
+    open();
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining(ITEM_ID), expect.anything()));
+    await act(async () => {});
+    const shown = () => document.querySelectorAll("[data-slot=count-system], [data-slot=count-difference]").length;
+    expect(shown()).toBe(0);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/^Counted on the shelf/), "7");
+    await waitFor(() => expect(shown()).toBe(2));
+    expect(screen.getByRole("combobox", { name: /Reason for the difference/ }).closest("[data-required]")).not.toBeNull();
+    await user.clear(screen.getByLabelText(/^Counted on the shelf/));
+    await waitFor(() => expect(shown()).toBe(0));
   });
 
   it("sends words only for OTHER, and no reason for a matching count", () => {

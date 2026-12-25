@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, CircleDollarSign, Receipt } from "lucide-react";
 import type { AssetFinanceResponse, FinancialEntryListItem } from "@routiq/contracts";
 import { useWorkspaceMonth } from "@/auth/workspace-day.js";
-import { FilterChips } from "@/components/filter-chips";
+import { InfoButton } from "@/components/info-button.js";
 import { MetricStrip, moneyMetric, type MetricTile, type MetricTiles } from "@/components/metric-strip.js";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { PermissionDenied } from "@/components/permission-denied.js";
@@ -18,7 +18,7 @@ import { contributes } from "@/modules/manifest.js";
 import { useVehicle } from "../context.js";
 import { entrySteps } from "../flow.js";
 import { recordNumberText } from "@/lib/record-number.js";
-import { CardHead, LinkButton, RecordRow, RowIcon, RowMenu, Sep, SubHead, TabAction, TabHeader } from "../parts.js";
+import { CardHead, LinkButton, RecordRow, RowIcon, RowMenu, Sep, SubHead, TabAction, TabEmpty, TabFilters, TabHeader } from "../parts.js";
 import { EntryEventStatus, foldedAmountClass } from "@/finance/EntryCancellation.js";
 import { ExportEntriesButton } from "@/finance/ExportEntriesButton.js";
 import { EvidenceMark } from "../panel/shared.js";
@@ -132,14 +132,24 @@ function MoneySection() {
 
   const entries = entriesQuery.data?.pages.flatMap((page) => page.entries) ?? [];
   const lifetime = asset.finance;
+  // Nothing this month and nothing in the months the chart covers: tiles of
+  // zeros and an empty chart would say it four more times.
+  const emptyMonth =
+    chip === "posted" &&
+    finance !== undefined &&
+    finance.posted.eventCount + finance.pending.entryCount + finance.rejected.entryCount === 0 &&
+    finance.evidenceMissing.postedCount + finance.evidenceMissing.pendingCount === 0 &&
+    finance.series.every((month) => month.expenseMinor === 0 && month.revenueMinor === 0) &&
+    !entriesQuery.isError &&
+    entries.length === 0;
 
   return (
     <div className="space-y-7">
       <TabHeader
         title={t("vehicle.money.titleFor", { period: periodLabel(period, locale) })}
-        description={t("vehicle.money.description")}
+        info={t("vehicle.money.info")}
         action={
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="flex items-center gap-2">
             <div className="flex items-center" role="group" aria-label={t("vehicle.money.periodLabel")}>
               <Button
                 variant="ghost"
@@ -159,7 +169,7 @@ function MoneySection() {
                 <ChevronRight aria-hidden />
               </Button>
             </div>
-            <TabAction actionKey="record-expense" />
+            {!emptyMonth && <TabAction actionKey="record-expense" />}
           </div>
         }
       />
@@ -172,6 +182,12 @@ function MoneySection() {
           retryLabel={t("vehicle.panel.retry")}
           onRetry={() => void financeQuery.refetch()}
         />
+      ) : emptyMonth ? (
+        <TabEmpty
+          icon={<Receipt className="size-6" aria-hidden />}
+          message={t("vehicle.money.emptyMonth")}
+          actionKey="record-expense"
+        />
       ) : (
         <>
           <PeriodTiles
@@ -179,82 +195,99 @@ function MoneySection() {
             currency={asset.currency}
             showRevenue={(revenueTypes.data?.length ?? 0) > 0}
           />
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className={cn("grid gap-6", finance.byCategory.length > 0 && "lg:grid-cols-2")}>
+            {finance.byCategory.length > 0 && (
+              <Card className="gap-0 py-0">
+                <CardHead title={t("vehicle.money.byCategory")} />
+                <CategoryBars finance={finance} money={money} />
+              </Card>
+            )}
             <Card className="gap-0 py-0">
               <CardHead
-                title={t("vehicle.money.byCategory")}
-                description={t("vehicle.money.byCategoryHint", { period: periodLabel(period, locale) })}
+                title={
+                  period === thisMonth
+                    ? t("vehicle.money.lastSixMonths")
+                    : t("vehicle.money.sixMonthsTo", { month: periodLabel(period, locale) })
+                }
               />
-              <CategoryBars finance={finance} money={money} />
-            </Card>
-            <Card className="gap-0 py-0">
-              <CardHead title={t("vehicle.money.lastSixMonths")} description={t("vehicle.money.lastSixMonthsHint")} />
-              <MonthlyBars finance={finance} money={money} />
+              <MonthlyBars
+                key={period}
+                finance={finance}
+                money={money}
+                onOpen={(month) => {
+                  if (month !== period) go({ ...searchOf(chip), period: month });
+                }}
+              />
             </Card>
           </div>
         </>
       )}
 
-      <section>
-        <SubHead title={t("vehicle.money.entries")} description={t("vehicle.money.entriesHint")} />
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <FilterChips
-            label={t("vehicle.money.filterLabel")}
-            options={[
-              { key: "posted", label: t("vehicle.money.filters.posted"), count: finance?.posted.eventCount },
-              { key: "expenses", label: t("vehicle.money.filters.expenses") },
-              { key: "revenue", label: t("vehicle.money.filters.revenue") },
-              { key: "review", label: t("vehicle.money.filters.review"), count: finance?.pending.entryCount },
-              { key: "rejected", label: t("vehicle.money.filters.rejected"), count: finance?.rejected.entryCount },
-              { key: "missing", label: t("vehicle.money.filters.missing") },
-            ]}
-            value={chip}
-            onChange={(next) => go(searchOf(next))}
-          />
-          <ExportEntriesButton params={{ assetId: asset.id, ...entriesFilter(chip, period) }} />
-        </div>
-        {entriesQuery.isPending ? (
-          <LoadingState label={t("vehicle.money.loading")} />
-        ) : entriesQuery.isError ? (
-          <ErrorState
-            message={t("vehicle.money.loadFailed")}
-            retryLabel={t("vehicle.panel.retry")}
-            onRetry={() => void entriesQuery.refetch()}
-          />
-        ) : entries.length === 0 ? (
-          <EmptyState icon={<Receipt className="size-6" aria-hidden />} message={t("vehicle.money.noEntries")} />
-        ) : (
-          <>
-            <Card className="gap-0 py-0">
-              <ul className="divide-y">
-                {entries.map((entry) => (
-                  <EntryRow key={entry.id} entry={entry} />
-                ))}
-              </ul>
-            </Card>
-            {entriesQuery.hasNextPage && (
-              <Button
-                variant="outline"
-                className="mt-3 desktop:h-9"
-                disabled={entriesQuery.isFetchingNextPage}
-                onClick={() => void entriesQuery.fetchNextPage()}
-              >
-                {t("vehicle.history.loadMore")}
-              </Button>
-            )}
-          </>
-        )}
-      </section>
+      {!emptyMonth && (
+        <section>
+          <SubHead title={t("vehicle.money.entries")} info={t("vehicle.money.entriesHint")} />
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <TabFilters
+              label={t("vehicle.money.filterLabel")}
+              options={[
+                { key: "posted", label: t("vehicle.money.filters.posted"), count: finance?.posted.eventCount },
+                { key: "review", label: t("vehicle.money.filters.review"), count: finance?.pending.entryCount },
+                { key: "rejected", label: t("vehicle.money.filters.rejected"), count: finance?.rejected.entryCount },
+                { key: "missing", label: t("vehicle.money.filters.missing") },
+                { key: "expenses", label: t("vehicle.money.filters.expenses") },
+                { key: "revenue", label: t("vehicle.money.filters.revenue") },
+              ]}
+              value={chip}
+              onChange={(next) => go(searchOf(next))}
+            />
+            <ExportEntriesButton params={{ assetId: asset.id, ...entriesFilter(chip, period) }} />
+          </div>
+          {entriesQuery.isPending ? (
+            <LoadingState label={t("vehicle.money.loading")} />
+          ) : entriesQuery.isError ? (
+            <ErrorState
+              message={t("vehicle.money.loadFailed")}
+              retryLabel={t("vehicle.panel.retry")}
+              onRetry={() => void entriesQuery.refetch()}
+            />
+          ) : entries.length === 0 ? (
+            <EmptyState icon={<Receipt className="size-6" aria-hidden />} message={t("vehicle.money.noEntries")} />
+          ) : (
+            <>
+              <Card className="gap-0 py-0">
+                <ul className="divide-y">
+                  {entries.map((entry) => (
+                    <EntryRow key={entry.id} entry={entry} />
+                  ))}
+                </ul>
+              </Card>
+              {entriesQuery.hasNextPage && (
+                <Button
+                  variant="outline"
+                  className="mt-3 desktop:h-9"
+                  disabled={entriesQuery.isFetchingNextPage}
+                  onClick={() => void entriesQuery.fetchNextPage()}
+                >
+                  {t("vehicle.history.loadMore")}
+                </Button>
+              )}
+            </>
+          )}
+        </section>
+      )}
 
       {/* The detail carries it only for ledger readers; this section is theirs anyway. */}
-      {lifetime !== undefined && (
-        <p className="border-t pt-4 text-xs text-muted-foreground">
-          {t("vehicle.money.lifetime", {
-            revenue: money(lifetime.revenueMinor),
-            expenses: money(lifetime.expenseMinor),
-            result: profitOrLoss(lifetime.netMinor, { currency: asset.currency, locale }).text,
-          })}
-        </p>
+      {lifetime !== undefined && !emptyMonth && (
+        <div className="flex items-center border-t pt-4 text-xs text-muted-foreground">
+          <p>
+            {t("vehicle.money.lifetime", {
+              revenue: money(lifetime.revenueMinor),
+              expenses: money(lifetime.expenseMinor),
+              result: profitOrLoss(lifetime.netMinor, { currency: asset.currency, locale }).text,
+            })}
+          </p>
+          <InfoButton className="ms-0">{t("vehicle.money.lifetimeInfo")}</InfoButton>
+        </div>
       )}
     </div>
   );
@@ -276,7 +309,6 @@ function PeriodTiles({
     id: "posted",
     label: t("vehicle.money.posted"),
     ...moneyMetric(finance.posted.expenseMinor, currency),
-    hint: t("vehicle.money.postedHint"),
     info: t("vehicle.money.postedBasis"),
   };
   const review: MetricTile = {
@@ -291,7 +323,6 @@ function PeriodTiles({
     id: "missing",
     label: t("vehicle.money.missing"),
     value: t("vehicle.money.entryCount", { count: missing }),
-    hint: t("vehicle.money.missingHint"),
     tone: missing > 0 ? "warning" : "neutral",
   };
   const tiles: MetricTiles = showRevenue
@@ -303,7 +334,6 @@ function PeriodTiles({
           id: "revenue",
           label: t("vehicle.money.revenue"),
           ...moneyMetric(finance.posted.revenueMinor, currency),
-          hint: t("vehicle.money.revenueHint"),
           info: t("vehicle.money.postedBasis"),
         },
       ]
@@ -327,9 +357,6 @@ function CategoryBars({
   const categories = finance.byCategory;
   const total = categories.reduce((sum, category) => sum + category.expenseMinor, 0);
   const max = Math.max(1, ...categories.map((category) => category.expenseMinor));
-  if (categories.length === 0) {
-    return <p className="px-4 py-6 text-sm text-muted-foreground">{t("vehicle.money.noPostedExpenses")}</p>;
-  }
   return (
     <div className="space-y-4 p-4">
       <ul className="space-y-3.5">
@@ -367,12 +394,15 @@ function CategoryBars({
   );
 }
 
+/** Hovering or focusing a month reads its figures; pressing it opens that month in the whole tab. */
 function MonthlyBars({
   finance,
   money,
+  onOpen,
 }: {
   finance: AssetFinanceResponse;
   money: (minor: number) => string;
+  onOpen: (periodCode: string) => void;
 }) {
   const { t, i18n } = useTranslation();
   const months = finance.series;
@@ -385,15 +415,14 @@ function MonthlyBars({
 
   return (
     <div className="p-4">
-      <div className="flex h-44 items-end gap-1.5 sm:gap-2" role="list">
+      <div className="flex h-44 items-end gap-1.5 sm:gap-2">
         {months.map((month, index) => (
           <button
             key={month.periodCode}
             type="button"
-            role="listitem"
             onMouseEnter={() => setSelected(index)}
             onFocus={() => setSelected(index)}
-            onClick={() => setSelected(index)}
+            onClick={() => onOpen(month.periodCode)}
             aria-label={t("vehicle.money.monthBar", {
               month: periodLabel(month.periodCode, i18n.language),
               expenses: money(month.expenseMinor),

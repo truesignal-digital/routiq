@@ -1,5 +1,6 @@
 import type { Locator, Page } from "playwright-core";
 import type { DriveScript } from "../browser.js";
+import { listRow } from "../list-row.js";
 
 /**
  * Figures and labels on Home, the Money list, an entry's detail and the Trucks
@@ -55,17 +56,17 @@ const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => 
   await quiet();
   const home = await check("home");
   await shot("home-figures", {
-    caption: `Home: tile labels in sentence case, figures in the sans face (${home.mono.length} monospace, ${home.uppercase.length} uppercase)`,
-    ...(await visible(page.locator('[data-slot="metric-value"], [data-slot="kpi-value"]').first())),
+    caption: `Home: labels in sentence case, figures in the sans face (${home.mono.length} monospace, ${home.uppercase.length} uppercase)`,
+    ...(await visible(page.locator('[data-slot="money-result-amount"]').first())),
   });
 
   await nav("/finance/entries");
-  await page.getByRole("button", { name: entry.entryNumber, exact: true }).first().waitFor();
+  await listRow(page, entry.entryNumber).waitFor();
   await quiet();
   const money = await check("money");
   await shot("money-amounts", {
     caption: `Money: entry numbers and amounts in the sans face, digits aligned (${money.mono.length} monospace, ${money.uppercase.length} uppercase)`,
-    ...(await visible(page.getByRole("button", { name: entry.entryNumber, exact: true }).first())),
+    ...(await visible(listRow(page, entry.entryNumber))),
   });
 
   await nav(`/finance/entries/${entry.id}`);

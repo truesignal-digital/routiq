@@ -2,7 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { meQueryOptions } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { installAppModules } from "./index.js";
-import { pageOwner } from "./manifest.js";
+import { moduleActionForms, pageOwner } from "./manifest.js";
 
 /**
  * The shell, with every module's manifest installed before it first renders.
@@ -12,6 +12,9 @@ import { pageOwner } from "./manifest.js";
 installAppModules();
 
 export { AppShell } from "../shell/AppShell.js";
+
+/** The Action forms' code, for the router's background fetch: they are not screens, so no route names them. */
+export const actionForms = moduleActionForms();
 
 /**
  * Whether a page's module is on, judged as ModulePageGate judges it; an

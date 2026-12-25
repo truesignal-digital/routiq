@@ -55,12 +55,12 @@ const scenario = {
 
 /** Workshop, decision and document labels: none is the counter's. */
 const ACTION_LABELS =
-  /^(Report a problem|Complete work|Sign off|Send back|Authorize|Refuse|Release to service|Reverse|Approve|Reject|Renew|Add a cost|Create work order|Cancel work order|Start a trip|Add document)$/;
+  /^(Report a problem|Complete work|Send back|Refuse|Put back on the road|Reverse|Approve|Reject|Renew|Add a cost|Create work order|Plan the repair|Cancel work order|Start a trip|Add document)$/;
 
 it.each([1280, 390])("the counter reads the vehicle without a workshop, decision or document control (%i px)", async (width) => {
   const { requests } = await openVehicle(`/assets/${ASSET_ID}`, { ...scenario, width });
   const user = userEvent.setup();
-  await screen.findByText(/Grounded for/);
+  await screen.findByText(/Off the road for/);
 
   const tabs = ["Maintenance", "Money", "Trips", "Documents", "History", "Details"].filter(
     (tab) => screen.queryByRole("tab", { name: new RegExp(tab) }) !== null,
@@ -76,10 +76,10 @@ it.each([1280, 390])("the counter reads the vehicle without a workshop, decision
   expect(requests.every(({ method }) => method === "GET")).toBe(true);
 });
 
-it("shows Finance a sign-off footer that only says who the record waits on", async () => {
+it("shows Finance an approval footer that only says who the record waits on", async () => {
   await openVehicle(`/assets/${ASSET_ID}/maintenance?panel=work_order:${WORK_ORDER_ID}`, { ...scenario, role: "FINANCE" });
   const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
-  expect(within(panel).getByText("Waiting on a manager to sign off the work and its cost.")).toBeTruthy();
+  expect(within(panel).getByText("Waiting on a manager to approve the finished repair and its cost.")).toBeTruthy();
   expect(within(panel).queryAllByRole("button", { name: ACTION_LABELS })).toEqual([]);
 });
 

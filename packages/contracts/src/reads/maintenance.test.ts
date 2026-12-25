@@ -188,7 +188,8 @@ describe("work order list query contract", () => {
 describe("maintenance summary contract", () => {
   const summary = {
     openIssues: 2,
-    openSafetyCritical: 1,
+    unplannedIssues: 1,
+    unplannedSafetyCritical: 1,
     grounded: 1,
     firstGrounded: { assetId: asset.id, assetCode: "VH002", since: "2026-10-01T08:00:00.000Z" },
     approvedWorkOrders: 1,
@@ -276,6 +277,25 @@ describe("work order detail contract", () => {
         entryStatus: "SUBMITTED",
       },
     ],
+    refusedCostLines: [
+      {
+        postingId: "88889999-0000-4111-8222-333344445555",
+        entryId: "99990000-1111-4222-8333-444455556666",
+        entryNumber: "EXP-DLA-2026-0008",
+        description: "Embrayage complet",
+        amountMinor: 140_000,
+        currency: "XAF",
+        economicDate: "2026-08-13",
+        entryStatus: "REJECTED",
+        reason: "Facture illisible",
+        rejectedBy: {
+          principalId: "22223333-4444-4555-8666-777788889999",
+          displayName: "Awa Njoya",
+          scope: "WORKSPACE",
+        },
+        rejectedAt: "2026-08-14T08:00:00.000Z",
+      },
+    ],
     otherBranchesCostMinor: 0,
   };
 
@@ -342,12 +362,12 @@ describe("work order detail contract", () => {
     ).toBe(false);
   });
 
-  it("carries no REJECTED line anywhere — a refused spend is not a cost", () => {
+  it("keeps a refused spend apart from the costs, and only a refused one", () => {
+    const refused = detail.refusedCostLines[0]!;
+    expect(workOrderDetail.safeParse({ ...detail, costLines: [refused] }).success).toBe(false);
+    expect(workOrderDetail.safeParse({ ...detail, pendingCostLines: [refused] }).success).toBe(false);
     expect(
-      workOrderDetail.safeParse({
-        ...detail,
-        costLines: [{ ...detail.costLines[0]!, entryStatus: "REJECTED" }],
-      }).success,
+      workOrderDetail.safeParse({ ...detail, refusedCostLines: [{ ...refused, entryStatus: "POSTED" }] }).success,
     ).toBe(false);
   });
 
@@ -359,6 +379,7 @@ describe("work order detail contract", () => {
       declaredCostMinor: null,
       costLines: null,
       pendingCostLines: null,
+      refusedCostLines: null,
       otherBranchesCostMinor: null,
     };
     expect(workOrderDetail.parse(withheld)).toEqual(withheld);

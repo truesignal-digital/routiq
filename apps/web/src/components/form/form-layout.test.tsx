@@ -3,8 +3,10 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { Role } from "@routiq/contracts";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { MeCtx, type MeContext } from "../../auth/me.js";
 import { i18n } from "../../i18n/index.js";
 import { fakeClient } from "../../test/form-harness.js";
 import { useCommandForm } from "../use-command-form.js";
@@ -24,9 +26,13 @@ import { PersonField, VehicleField } from "./search-field.js";
 vi.mock("../../activities/usePersons.js", () => ({
   usePersons: () => ({ data: { items: [{ id: "p1", displayName: "Sali Ahmadou", defaultRole: null }] } }),
 }));
-vi.mock("../../assets/useAssetOptions.js", () => ({
-  useAssetOptions: () => [{ value: "a1", label: "VH003 · Mercedes Actros" }],
-}));
+const actros = { value: "00000000-0000-4000-8000-0000000000a1", label: "VH003 · Mercedes Actros", detail: "LT 482 AB", mine: true };
+const atego = { value: "00000000-0000-4000-8000-0000000000a2", label: "VH004 · Mercedes Atego", detail: undefined, mine: false };
+const fleet = vi.hoisted(() => ({ options: [] as unknown[] }));
+vi.mock("../../assets/useAssetOptions.js", () => ({ useAssetOptions: () => fleet.options }));
+beforeEach(() => {
+  fleet.options = [actros, atego];
+});
 
 beforeAll(async () => {
   await i18n.changeLanguage("en");
@@ -75,6 +81,22 @@ const classOf = (element: Element | null | undefined) => element?.getAttribute("
 const texts = (count: number) => Array.from({ length: count }, (_, index) => `f${index}`);
 const textSchema = (names: string[]) => z.object(Object.fromEntries(names.map((name) => [name, z.string().optional()])));
 
+describe("FormLayout before it closes", () => {
+  it("asks about a value picked in a list, which no key typed", async () => {
+    const user = userEvent.setup();
+    const options = ["a", "b", "c", "d", "e"].map((value) => ({ value, label: value.toUpperCase() }));
+    renderKit({
+      schema: z.object({ v: z.string().optional() }),
+      children: <ChoiceField name="v" label="Reason" options={options} />,
+    });
+    await user.click(screen.getByRole("combobox", { name: "Reason" }));
+    await user.click(await screen.findByRole("option", { name: "C" }));
+    await waitFor(() => expect(screen.queryByRole("option")).toBeNull());
+    await user.keyboard("{Escape}");
+    expect(await screen.findByRole("button", { name: "Discard" })).toBeTruthy();
+  });
+});
+
 describe("FormLayout measures", () => {
   const groups = (
     <>
@@ -91,11 +113,12 @@ describe("FormLayout measures", () => {
   const schema = textSchema(["a", "b", "c", "d"]);
 
   it.each(["quick-entry", "record", "line-items"] as const)(
-    "%s: a side panel with the 16/18 header, 18 px title, 16/24 px gaps and the sticky 64 px footer",
+    "%s: a dialog with the 16/18 header, 18 px title, 16/24 px gaps and the 64 px footer below the scrolling fields",
     (kind) => {
       renderKit({ kind, schema, children: groups });
       const panel = screen.getByRole("dialog", { name: "Log fuel" });
-      expect(classOf(panel)).toContain(kind === "line-items" ? "sm:max-w-[560px]" : "sm:max-w-[440px]");
+      expect(panel.dataset.side).toBe("center");
+      expect(classOf(panel)).toContain(kind === "line-items" ? "max-w-[640px]" : "max-w-[480px]");
       const title = within(panel).getByText("Log fuel");
       expect(classOf(title)).toContain("text-lg");
       expect(classOf(title.parentElement)).toContain("py-4");
@@ -104,7 +127,9 @@ describe("FormLayout measures", () => {
       expect(classOf(panel.querySelector("[data-slot=form-group] > div"))).toContain("gap-4");
       const footer = panel.querySelector("[data-slot=form-footer]");
       expect(classOf(footer)).toContain("min-h-16");
-      expect(classOf(footer)).toContain("sticky");
+      const fields = panel.querySelector("[data-slot=command-form-body]");
+      expect(classOf(fields)).toContain("overflow-y-auto");
+      expect(fields?.contains(footer)).toBe(false);
       expect(footer?.firstElementChild?.textContent).toBe("Goes to approval.");
       const buttons = within(footer as HTMLElement).getAllByRole("button");
       expect(buttons.map((button) => button.textContent)).toEqual(["Cancel", "Add the note"]);
@@ -114,8 +139,8 @@ describe("FormLayout measures", () => {
   it("decision: a 440 px dialog whose buttons stack on a phone, the verb last", () => {
     renderKit({ kind: "decision", schema: textSchema(["reason"]), children: <NoteField name="reason" label="Reason" /> });
     const dialog = screen.getByRole("dialog", { name: "Log fuel" });
-    expect(classOf(dialog)).toContain("sm:max-w-[440px]");
-    const footer = dialog.querySelector("[data-slot=dialog-footer]");
+    expect(classOf(dialog)).toContain("max-w-[440px]");
+    const footer = dialog.querySelector("[data-slot=form-footer]");
     expect(classOf(footer)).toContain("min-h-16");
     const row = within(footer as HTMLElement).getByRole("button", { name: "Add the note" }).parentElement;
     expect(classOf(row)).toContain("grid");
@@ -280,7 +305,7 @@ describe("FormOptional", () => {
     // A filled field opens the fold from the start.
     expect(fold.getAttribute("aria-expanded")).toBe("true");
     expect(fold.textContent).toContain("Station, Note");
-    expect(fold.textContent).toContain("1 of 2");
+    expect(fold.textContent).toContain("1 filled in");
     await user.click(fold);
     expect(fold.getAttribute("aria-expanded")).toBe("false");
     expect(screen.getByLabelText("Station").closest("[hidden]")).toBeTruthy();
@@ -291,7 +316,7 @@ describe("FormOptional", () => {
     expect(fold.getAttribute("aria-expanded")).toBe("false");
     await user.click(submit());
     await waitFor(() => expect(fold.getAttribute("aria-expanded")).toBe("true"));
-    expect(fold.textContent).toContain("2 of 2");
+    expect(fold.textContent).toContain("2 filled in");
   });
 });
 
@@ -497,6 +522,58 @@ const FIELDS: FieldCase[] = [
   { name: "QuantityField", required: z.number().int(), optional: z.number().int().optional(), element: <QuantityField name="v" label="Field" unit="L" help="Help" />, control: byLabel },
 ];
 
+describe("VehicleField", () => {
+  const picker = () => screen.getByRole("combobox", { name: /^Truck/ });
+  function openAs(role: Role, vehicle: z.ZodType, defaults = {}) {
+    renderKit({
+      schema: z.object({ v: vehicle }) as never,
+      defaults,
+      children: (
+        <MeCtx.Provider value={{ role } as MeContext}>
+          <VehicleField name="v" label="Truck" />
+        </MeCtx.Provider>
+      ),
+    });
+  }
+
+  it("starts a driver on the truck assigned to them, and lets them pick another", async () => {
+    openAs("DRIVER", z.uuid());
+    await waitFor(() => expect(picker().textContent).toContain("VH003"));
+    const user = userEvent.setup();
+    await user.click(picker());
+    await user.click(await screen.findByRole("option", { name: /VH004/ }));
+    await waitFor(() => expect(picker().textContent).toContain("VH004"));
+  });
+
+  it.each([
+    ["another role", "TECHNICIAN", z.uuid(), {}, "Type to search"],
+    ["a field that may stay empty", "DRIVER", z.uuid().optional(), {}, "Type to search"],
+    ["a truck already chosen", "DRIVER", z.uuid(), { v: atego.value }, "VH004"],
+  ] as const)("guesses nothing for %s", async (_case, role, vehicle, defaults, shown) => {
+    openAs(role, vehicle, defaults);
+    await act(async () => {});
+    expect(picker().textContent).toContain(shown);
+    expect(picker().textContent).not.toContain("VH003");
+  });
+
+  it("guesses nothing between two trucks of the same driver", async () => {
+    fleet.options = [actros, { ...atego, mine: true }];
+    openAs("DRIVER", z.uuid());
+    await act(async () => {});
+    expect(picker().textContent).not.toMatch(/VH00/);
+  });
+
+  it("lists the number plate, and finds a truck by it", async () => {
+    openAs("ADMIN", z.uuid());
+    const user = userEvent.setup();
+    await user.click(picker());
+    expect((await screen.findByRole("option", { name: /VH003/ })).textContent).toContain("LT 482 AB");
+    await user.type(screen.getByRole("searchbox"), "482");
+    await waitFor(() => expect(screen.queryByRole("option", { name: /VH004/ })).toBeNull());
+    expect(screen.getByRole("option", { name: /VH003/ })).toBeTruthy();
+  });
+});
+
 describe.each(FIELDS)("$name", ({ required, optional, element, control, height }) => {
   it("is at least 44 px tall", () => {
     renderKit({ schema: z.object({ v: optional }), children: element });
@@ -577,5 +654,46 @@ describe("ChoiceField", () => {
     });
     await user.click(screen.getByText("Petrol"));
     expect((screen.getByRole("radio", { name: "Petrol" }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("reads as text once its only option is chosen, and stays a choice while it is not", () => {
+    const only = [{ value: "DIESEL", label: "Diesel" }];
+    const { unmount } = renderKit({
+      schema: z.object({ v: z.string().optional() }),
+      defaults: { v: "DIESEL" },
+      children: <ChoiceField name="v" label="Fuel" options={only} />,
+    });
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.getByRole("group", { name: "Fuel" }).textContent).toContain("Diesel");
+    unmount();
+
+    renderKit({
+      schema: z.object({ v: z.string().optional() }),
+      children: <ChoiceField name="v" label="Fuel" options={only} />,
+    });
+    expect(screen.getByRole("radio", { name: "Diesel" })).toBeTruthy();
+  });
+});
+
+describe("a file that did not upload", () => {
+  it("says so beside the submit, which stays usable, until the file is removed", async () => {
+    const user = userEvent.setup();
+    renderKit({
+      schema: z.object({ v: z.array(z.string()).optional() }),
+      children: <FileField name="v" label="Receipt" />,
+    });
+    expect(screen.queryByText("A file was not added. You can save without it.")).toBeNull();
+
+    // Nobody is signed in here, so the server is never asked and the upload fails.
+    await user.upload(
+      screen.getByLabelText("Add a photo or a file"),
+      new File(["receipt"], "receipt.pdf", { type: "application/pdf" }),
+    );
+    const footer = document.querySelector<HTMLElement>('[data-slot="form-footer"]');
+    expect(await within(footer as HTMLElement).findByText("A file was not added. You can save without it.")).toBeTruthy();
+    expect((submit() as HTMLButtonElement).disabled).toBe(false);
+
+    await user.click(screen.getByRole("button", { name: "Remove receipt.pdf" }));
+    expect(screen.queryByText("A file was not added. You can save without it.")).toBeNull();
   });
 });

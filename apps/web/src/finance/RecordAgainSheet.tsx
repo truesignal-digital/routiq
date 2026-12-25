@@ -14,7 +14,7 @@ export function RecordAgainSheet({ entryId, onClose }: { entryId: string; onClos
   if (entryQuery.data === undefined) return null;
   return (
     <RecordEntryForm
-      surface="sheet"
+      surface="dialog"
       recordAgainFrom={entryQuery.data}
       onRecorded={() => void refreshMoney().finally(onClose)}
       onDismiss={onClose}

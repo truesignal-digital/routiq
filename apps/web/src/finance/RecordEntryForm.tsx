@@ -1,64 +1,47 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DateField } from "@/components/date-field";
-import { zodResolver } from "@hookform/resolvers/zod";
-import type { CommandResult, FinancialEntryDetail } from "@routiq/contracts";
-import { useForm } from "react-hook-form";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  recordExpensePayload,
+  type CommandResult,
+  type FinancialEntryDetail,
+} from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
-import { useCommandLabel } from "@/commands/labels.js";
 import { z } from "zod";
-import {
-  CommandForm,
-  type CommandFormBack,
-  type CommandSurface,
-} from "@/components/command-form.js";
-import { MoneyInput } from "@/components/money-input.js";
-import { RuleHint } from "../approval-rules/RuleHint.js";
-import { useMeContext } from "../auth/me.js";
-import { Note } from "../vehicle/parts.js";
+import { useCommandLabel } from "@/commands/labels.js";
+import type { CommandFormBack } from "@/components/command-form.js";
+import { DateField } from "@/components/form/date-fields.js";
+import { ChoiceField, FileField, MoneyField, NoteField, TextField } from "@/components/form/fields.js";
+import { FormLayout, FormOptional } from "@/components/form/form-layout.js";
+import { VehicleField } from "@/components/form/search-field.js";
 import { RecordText } from "@/components/record-number";
-import { FileUpload } from "@/components/ui/file-upload";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
+import { useCommandForm, type CommandFormSent } from "@/components/use-command-form.js";
+import { todayLocal } from "../lib/local-time.js";
 import { PinnedAssetField } from "../assets/PinnedAssetField.js";
-import { SupplierPicker } from "../suppliers/SupplierPicker.js";
-import { useAssetRegistrationReference } from "../reference/asset-registration.js";
-import { useAssetOptions } from "../assets/useAssetOptions.js";
-import { commandClient, type CommandClient } from "../commands/instance.js";
-import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
+import { useChosenAsset } from "../assets/useChosenAsset.js";
+import { canViewActivities } from "../activities/permissions.js";
+import { useMeContext } from "../auth/me.js";
+import { useActiveSession } from "../auth/store.js";
 import { manualCategories } from "../categories/manual.js";
 import { useCategories } from "../categories/useCategories.js";
-import { formatMonth, localizedLabel } from "../lib/format.js";
-import { notifyCommandSuccess } from "../lib/notify.js";
-import { ALL_BRANCHES } from "../shell/branch-context.js";
+import { commandClient, type CommandClient } from "../commands/instance.js";
+import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
+import { showsDashboardOverview } from "../dashboard/cards.js";
+import { formatDate, formatMonth, localizedLabel } from "../lib/format.js";
+import { useMoneyRefresh } from "../lib/useMoneyRefresh.js";
+import { useAssetRegistrationReference } from "../reference/asset-registration.js";
+import { useCurrentBranchCode } from "../shell/branch-context.js";
+import { useCreatedElsewhereNotice } from "../shell/branch-scope.js";
+import { SupplierField } from "../suppliers/SupplierField.js";
+import { Note } from "../vehicle/parts.js";
 import {
-  useCreatedElsewhereNotice,
-  useFollowShellBranch,
-} from "../shell/branch-scope.js";
-import {
-  parseMoneyXaf,
   toRecordExpensePayload,
   toRecordRevenuePayload,
   toUpdatePendingEntryPayload,
   type FinanceFormState,
 } from "./model.js";
 import { canReadFinance } from "./permissions.js";
+import { NO_LISTED_TRIP, TripField } from "./TripField.js";
 import { latePostingPeriod, postingWaitsForReopen, usePeriods } from "./usePeriods.js";
 
 export type EntryDirection = "EXPENSE" | "REVENUE";
@@ -67,7 +50,7 @@ export type EntryDirection = "EXPENSE" | "REVENUE";
 export type EntryLink = { workOrderId: string } | { activityId: string };
 
 export interface RecordEntryFormProps {
-  surface: CommandSurface;
+  surface: "dialog" | "panel";
   initialDirection?: EntryDirection | undefined;
   /** A form opened as "record an expense" does not offer revenue. */
   lockDirection?: boolean | undefined;
@@ -78,14 +61,15 @@ export interface RecordEntryFormProps {
   defaultCategoryCode?: string | undefined;
   /**
    * The branch the entry is booked to when the host knows it — a vehicle's
-   * home branch. Without one the field follows the shell's agency.
+   * home branch. Without one it is the shell's agency, or the picked vehicle's.
    */
   defaultBranchCode?: string | undefined;
   client?: CommandClient | undefined;
   back?: CommandFormBack | undefined;
   /**
-   * After the entry committed and its toast was shown. The form reads nothing
-   * back, so the host refreshes whatever it displays.
+   * The entry committed and its confirmation is over: at once when a toast says
+   * it, or when the person closes the message naming who acts next. The host
+   * closes the form here; the form has already refreshed the money reads.
    */
   onRecorded: (outcome: CommandResult, branchCode: string) => void;
   onDismiss?: (() => void) | undefined;
@@ -127,34 +111,61 @@ function editErrorCode(code: string): string {
   return code === "INVALID_STATE_TRANSITION" ? "VERSION_CONFLICT" : code;
 }
 
-const PAYMENT_METHODS = ["CASH", "MOMO", "OM", "BANK", "OTHER"] as const;
+const contract = recordExpensePayload.shape;
+const PAYMENT_METHODS = contract.paymentMethod.options;
+const DEFAULT_PAYMENT_METHOD = "CASH";
 
-interface RecordFormValues {
-  direction: EntryDirection;
-  branchCode: string;
-  categoryCode: string;
-  amountInput: string;
-  paymentMethod: (typeof PAYMENT_METHODS)[number];
-  economicDate: string;
-  counterpartyName: string;
-  /** The supplier picked from the list, on a new expense only (record-expense v2). */
-  supplierId: string;
-  description: string;
-  paymentReference: string;
-  assetId: string;
+/**
+ * The entry as a person tells it, checked by the contract's own rules. The day
+ * and the payment method may stay empty: the form sends today and cash, and
+ * says so under each field.
+ */
+function entryValues({ askBranch, askReason }: { askBranch: boolean; askReason: boolean }) {
+  return z.object({
+    direction: z.enum(["EXPENSE", "REVENUE"]),
+    categoryCode: contract.categoryCode,
+    amountMinor: contract.amountMinor,
+    assetId: z.uuid().optional(),
+    /** Asked for revenue only. */
+    activityId: z.union([z.uuid(), z.literal(NO_LISTED_TRIP)]).optional(),
+    branchCode: askBranch ? contract.branchCode : contract.branchCode.optional(),
+    /** Stored receipt photos; they travel on the entry's envelope. */
+    receipt: z.array(z.uuid()),
+    supplierId: contract.supplierId,
+    counterpartyName: contract.counterpartyName,
+    description: askReason ? z.string().trim().min(1).max(500) : contract.description,
+    paymentMethod: contract.paymentMethod.optional(),
+    paymentReference: contract.paymentReference,
+    economicDate: contract.economicDate.optional(),
+  });
+}
+type EntryValues = z.infer<ReturnType<typeof entryValues>>;
+
+/** The trip the person named as the one that earned the money. */
+function namedTrip({ direction, activityId }: EntryValues): string | undefined {
+  return direction === "REVENUE" && activityId !== NO_LISTED_TRIP ? activityId : undefined;
 }
 
-/** The recorded entry's server status decides which success line the toast carries. */
-function successKey(outcome: CommandResult): string {
+/** The recorded entry's server status decides which success line is shown. */
+function successMessage(outcome: CommandResult, editing: boolean): string {
+  if (editing) return outcome.recordStatus === "POSTED" ? "updatedPosted" : "updated";
   if (outcome.recordStatus === "POSTED") return "posted";
   if (outcome.recordStatus === "SUBMITTED") return "submitted";
   return "recorded";
 }
 
+/** The filled keys only: an absent optional field is left out of the payload. */
+function filled<T extends object>(values: T): { [Key in keyof T]?: NonNullable<T[Key]> } {
+  return Object.fromEntries(
+    Object.entries(values).filter(([, value]) => value !== undefined && value !== null && value !== ""),
+  ) as { [Key in keyof T]?: NonNullable<T[Key]> };
+}
+
 /**
- * One expense or revenue entry, from the finance record page or from a
- * vehicle. The entry is a single line equal to its amount; the vehicle, trip
- * and work order it names are dimensions on that line.
+ * One expense or revenue entry, from the money pages or from a vehicle, asked
+ * in the order a person tells it: what for, how much, which truck, the receipt.
+ * The entry is a single line equal to its amount; the vehicle, trip and work
+ * order it names are dimensions on that line.
  */
 export function RecordEntryForm({
   surface,
@@ -175,594 +186,397 @@ export function RecordEntryForm({
 }: RecordEntryFormProps) {
   const { t, i18n } = useTranslation();
   const label = useCommandLabel();
-  const [entryId] = useState(() => editing?.id ?? crypto.randomUUID());
-  // Created on first submit, not on render: cancelling opens no intent.
-  const intentExpenseRef = useRef<CommandIntent<RecordPayload> | undefined>(undefined);
-  const intentRevenueRef = useRef<CommandIntent<RecordPayload> | undefined>(undefined);
-  const intentUpdateRef = useRef<CommandIntent<UpdatePayload> | undefined>(undefined);
+  const queryClient = useQueryClient();
+  const slug = useActiveSession()?.workspaceSlug;
+  const refreshMoney = useMoneyRefresh();
+  const me = useMeContext();
+  const createdElsewhereNotice = useCreatedElsewhereNotice();
   const prefill = editing ?? recordAgainFrom;
   // Recorded again or edited on a completed work order, it is a late invoice too (#613).
   const lateCost = lateCostProp || prefill?.lateWorkOrderCost === true;
   const entryLink = prefill === undefined ? link : lineLink(prefill);
-  const directionLocked = lockDirection || prefill !== undefined;
+
   const reference = useAssetRegistrationReference();
   const branches = reference.data?.branches ?? [];
-  const createdElsewhereNotice = useCreatedElsewhereNotice();
+  const shellBranchCode = useCurrentBranchCode();
+  const recordedBranch = branches.find((branch) => branch.id === prefill?.branchId);
+  const knownBranchCode =
+    defaultBranchCode ??
+    (prefill === undefined
+      ? (shellBranchCode ?? (branches.length === 1 ? branches[0]?.code : undefined))
+      : recordedBranch?.code);
+  const askBranch = editing === undefined && knownBranchCode === undefined;
 
-  const formSchema = useMemo(
-    () =>
-      z.object({
-        direction: z.enum(["EXPENSE", "REVENUE"]),
-        // An edit keeps the branch it was recorded in and never sends one.
-        branchCode: editing === undefined ? z.string().min(1, t("form.errors.required")) : z.string(),
-        categoryCode: z.string().min(1, t("form.errors.required")),
-        amountInput: z.string().refine(
-          (value) => {
-            const amount = parseMoneyXaf(value);
-            return amount !== null && amount > 0;
-          },
-          t("form.errors.number"),
-        ),
-        paymentMethod: z.enum(PAYMENT_METHODS),
-        economicDate: z.string().min(1, t("form.errors.required")),
-        counterpartyName: z.string(),
-        supplierId: z.string(),
-        description: lateCost
-          ? z.string().trim().min(1, t("form.errors.required"))
-          : z.string(),
-        paymentReference: z.string(),
-        assetId: z.string(),
-      }),
-    [t, editing, lateCost],
-  );
-  const form = useForm<RecordFormValues>({
-    resolver: zodResolver(formSchema),
-    // Validate as the user edits, matching the eager `shouldValidate` the
-    // hand-wired setValue calls used to pass.
-    mode: "onChange",
-    defaultValues:
-      prefill === undefined
-        ? {
-            direction: initialDirection,
-            branchCode: defaultBranchCode ?? "",
-            categoryCode: defaultCategoryCode ?? "",
-            amountInput: "",
-            paymentMethod: "CASH",
-            economicDate: new Date().toISOString().split("T")[0]!,
-            counterpartyName: "",
-            supplierId: "",
-            description: "",
-            paymentReference: "",
-            assetId: pinnedAssetId ?? "",
-          }
-        : {
-            direction: prefill.direction,
-            branchCode: "",
-            categoryCode: prefill.category.code,
-            amountInput: String(prefill.amountMinor),
-            paymentMethod: prefill.paymentMethod,
-            economicDate: prefill.economicDate,
-            counterpartyName: prefill.counterpartyName ?? "",
-            // Never matched by name (ADR-0016): a copied entry picks its supplier again.
-            supplierId: "",
-            description: prefill.description ?? "",
-            paymentReference: prefill.paymentReference ?? "",
-            assetId: prefill.postings[0]?.assetId ?? pinnedAssetId ?? "",
-          },
-  });
-  const direction = form.watch("direction");
-  const branchCode = form.watch("branchCode");
-  const categoryCode = form.watch("categoryCode");
-  const amountInput = form.watch("amountInput");
-  const paymentMethod = form.watch("paymentMethod");
-  const economicDate = form.watch("economicDate");
-  const me = useMeContext();
-  // role-config: only the ledger readers may read the months; for the others the form stays silent.
-  const periods = usePeriods(editing === undefined && canReadFinance(me?.role, me?.enabledModules));
-  const monthLocked = editing === undefined && postingWaitsForReopen(periods.data, economicDate);
-  const lateMonth = editing === undefined && !monthLocked ? latePostingPeriod(periods.data, economicDate) : undefined;
-  const description = form.watch("description");
-  const categoriesQuery = useCategories(
-    direction === "EXPENSE" ? "EXPENSE_CATEGORY" : "REVENUE_CATEGORY",
-  );
-  // Every asset in scope, not the shell's current agency: an entry may charge a
-  // cost to a truck the operator is not currently looking at, and the server
-  // does not require the entry's branch to match the asset's.
-  const assetOptions = useAssetOptions(ALL_BRANCHES);
+  const [entryId] = useState(() => editing?.id ?? crypto.randomUUID());
+  // Created on first submit, not on render: cancelling opens no intent.
+  const expenseIntent = useRef<CommandIntent<RecordPayload> | undefined>(undefined);
+  const revenueIntent = useRef<CommandIntent<RecordPayload> | undefined>(undefined);
+  const updateIntent = useRef<CommandIntent<UpdatePayload> | undefined>(undefined);
+  const committed = useRef<{ outcome: CommandResult; branchCode: string } | undefined>(undefined);
 
-  const [errorCode, setErrorCode] = useState<string>();
-  const [artifactIds, setArtifactIds] = useState<string[]>([]);
-  const [attachmentsUploading, setAttachmentsUploading] = useState(false);
-
-  // A branch the host named stands; only an open form follows the shell.
-  const followsShell = defaultBranchCode === undefined && prefill === undefined;
-  useFollowShellBranch(
-    followsShell ? branches : [],
-    branchCode,
-    (code) => {
-      if (followsShell) {
-        form.setValue("branchCode", code, { shouldValidate: true });
-      }
-    },
-  );
-  const editedBranch =
-    editing === undefined ? undefined : branches.find((branch) => branch.id === editing.branchId);
-  // Recording again books to the branch the cancelled entry was in.
-  const againBranchCode =
-    recordAgainFrom === undefined
-      ? undefined
-      : branches.find((branch) => branch.id === recordAgainFrom.branchId)?.code;
-  useEffect(() => {
-    if (againBranchCode !== undefined && form.getValues("branchCode") === "") {
-      form.setValue("branchCode", againBranchCode, { shouldValidate: true });
-    }
-  }, [againBranchCode, form]);
-
-  const amountMinor = parseMoneyXaf(amountInput);
-  const isValid = Boolean(
-    (branchCode || editing !== undefined) &&
-      categoryCode &&
-      amountMinor !== null &&
-      amountMinor > 0 &&
-      economicDate &&
-      paymentMethod &&
-      (!lateCost || description.trim() !== ""),
-  );
-
-  async function onValid(values: RecordFormValues) {
-    if (!isValid || amountMinor === null) return;
-
-    setErrorCode(undefined);
-
-    const financeForm: FinanceFormState = {
+  async function send(values: EntryValues): Promise<CommandFormSent> {
+    const branchCode = values.branchCode ?? knownBranchCode ?? "";
+    const entry: FinanceFormState = {
       entryId,
-      branchCode: values.branchCode,
-      economicDate: values.economicDate,
+      branchCode,
+      economicDate: values.economicDate ?? todayLocal(),
       categoryCode: values.categoryCode,
-      amountMinor,
-      paymentMethod: values.paymentMethod,
-      ...(values.counterpartyName ? { counterpartyName: values.counterpartyName } : {}),
-      ...(values.direction === "EXPENSE" && editing === undefined && values.supplierId
-        ? { supplierId: values.supplierId }
-        : {}),
-      ...(values.description ? { description: values.description } : {}),
-      ...(values.paymentReference ? { paymentReference: values.paymentReference } : {}),
-      ...(values.assetId ? { assetId: values.assetId } : {}),
+      amountMinor: values.amountMinor,
+      paymentMethod: values.paymentMethod ?? DEFAULT_PAYMENT_METHOD,
+      ...filled({
+        counterpartyName: values.counterpartyName,
+        supplierId: values.direction === "EXPENSE" && editing === undefined ? values.supplierId : undefined,
+        description: values.description,
+        paymentReference: values.paymentReference,
+        assetId: values.assetId,
+        activityId: namedTrip(values),
+      }),
       ...entryLink,
     };
 
     if (editing !== undefined) {
-      intentUpdateRef.current ??= createCommandIntent<UpdatePayload>(
-        client,
-        "update-pending-entry",
-        1,
-      );
-      const result = await intentUpdateRef.current.submit(
-        toUpdatePendingEntryPayload(financeForm),
-        { expectedVersion: editing.rowVersion },
-      );
-      if (!result.ok) {
-        setErrorCode(editErrorCode(result.code));
-        return;
-      }
-      notifyCommandSuccess(
-        "finance",
-        result.outcome.recordStatus === "POSTED" ? "updatedPosted" : "updated",
-        result.outcome.warnings,
-      );
-      onRecorded(result.outcome, editedBranch?.code ?? "");
-      return;
+      updateIntent.current ??= createCommandIntent<UpdatePayload>(client, "update-pending-entry", 1);
+      const result = await updateIntent.current.submit(toUpdatePendingEntryPayload(entry), {
+        expectedVersion: editing.rowVersion,
+      });
+      if (!result.ok) return { ok: false, code: editErrorCode(result.code) };
+      committed.current = { outcome: result.outcome, branchCode };
+      return result;
     }
 
-    const payload =
-      values.direction === "EXPENSE"
-        ? toRecordExpensePayload(financeForm)
-        : toRecordRevenuePayload(financeForm);
-
-    const intentRef =
-      values.direction === "EXPENSE" ? intentExpenseRef : intentRevenueRef;
-    // record-expense v2 names the supplier by id (ADR-0016); revenue keeps v1.
-    intentRef.current ??= values.direction === "EXPENSE"
-      ? createCommandIntent<RecordPayload>(client, "record-expense", 2)
-      : createCommandIntent<RecordPayload>(client, "record-revenue", 1);
-
-    const result = await intentRef.current.submit(
-      payload,
-      artifactIds.length > 0 ? { sourceArtifactIds: artifactIds } : {},
-    );
-
-    if (!result.ok) {
-      setErrorCode(result.code);
-      return;
+    const proof = values.receipt.length > 0 ? { sourceArtifactIds: values.receipt } : {};
+    let result;
+    if (values.direction === "EXPENSE") {
+      expenseIntent.current ??= createCommandIntent<RecordPayload>(client, "record-expense", 2);
+      result = await expenseIntent.current.submit(toRecordExpensePayload(entry), proof);
+    } else {
+      revenueIntent.current ??= createCommandIntent<RecordPayload>(client, "record-revenue", 1);
+      result = await revenueIntent.current.submit(toRecordRevenuePayload(entry), proof);
     }
-
-    // An entry recorded into another agency would land off the list the
-    // shell is showing, with nothing said about it.
-    notifyCommandSuccess(
-      "finance",
-      successKey(result.outcome),
-      result.outcome.warnings,
-      createdElsewhereNotice({ branchCode: values.branchCode }) ?? {},
-    );
-    onRecorded(result.outcome, values.branchCode);
+    if (!result.ok) return result;
+    committed.current = { outcome: result.outcome, branchCode };
+    const extraLines = [...(createdElsewhereNotice({ branchCode })?.extraLines ?? [])];
+    // Their Home is their own work, with the entries that still need a receipt.
+    const homeIsTheirWork = me !== undefined && !showsDashboardOverview(me.role, me.enabledModules);
+    if (homeIsTheirWork && result.outcome.warnings.includes("EVIDENCE_MISSING")) {
+      extraLines.push(t("finance.record.receiptOnHome", { list: t("dashboard.mine.missingReceipts") }));
+      const warnings = result.outcome.warnings.filter((code) => code !== "EVIDENCE_MISSING");
+      return { ...result, outcome: { ...result.outcome, warnings }, extraLines };
+    }
+    return { ...result, extraLines };
   }
 
-  const title = editing !== undefined
-    ? <RecordText text={t("finance.edit.title", { number: editing.entryNumber })} numbers={[editing.entryNumber]} />
-    : !directionLocked
-    ? t("finance.record.title")
-    : label(direction === "EXPENSE" ? "record-expense" : "record-revenue");
-  const descriptionField = (
-    <FormField
-      control={form.control}
-      name="description"
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>
-            {t(lateCost ? "finance.record.lateCostReasonLabel" : "finance.record.descriptionLabel")}
-          </FormLabel>
-          <FormControl>
-            <Textarea
-              placeholder={t(
-                lateCost
-                  ? "finance.record.lateCostReasonPlaceholder"
-                  : "finance.record.descriptionPlaceholder",
-              )}
-              className="min-h-24"
-              {...field}
-            />
-          </FormControl>
-          <FormMessage />
-        </FormItem>
-      )}
+  const schema = useMemo(() => entryValues({ askBranch, askReason: lateCost }), [askBranch, lateCost]);
+  const [command, version] =
+    editing !== undefined
+      ? (["update-pending-entry", 1] as const)
+      : initialDirection === "EXPENSE"
+        ? (["record-expense", 2] as const)
+        : (["record-revenue", 1] as const);
+  const entryForm = useCommandForm(schema, command, version, {
+    defaults: () => ({
+      receipt: [],
+      ...(prefill === undefined
+        ? {
+            direction: initialDirection,
+            ...filled({ categoryCode: defaultCategoryCode, assetId: pinnedAssetId }),
+          }
+        : {
+            direction: prefill.direction,
+            categoryCode: prefill.category.code,
+            amountMinor: prefill.amountMinor,
+            paymentMethod: prefill.paymentMethod,
+            economicDate: prefill.economicDate,
+            // Never matched to a supplier by name (ADR-0016): a copied entry picks its supplier again.
+            ...filled({
+              counterpartyName: prefill.counterpartyName,
+              description: prefill.description,
+              paymentReference: prefill.paymentReference,
+              assetId: prefill.postings[0]?.assetId ?? pinnedAssetId,
+            }),
+          }),
+    }),
+    success: (outcome, { direction }) => ({
+      namespace: "finance",
+      message: successMessage(outcome, editing !== undefined),
+      values: { direction },
+    }),
+    send,
+    // An edit keeps the approver it already waits for.
+    next: ({ direction, amountMinor, categoryCode, branchCode: typedBranch }) => {
+      const branchCode = typedBranch ?? knownBranchCode;
+      if (editing !== undefined || !(amountMinor > 0) || branchCode === undefined) return undefined;
+      return {
+        after: direction === "EXPENSE" ? "record-expense" : "record-revenue",
+        amountMinor,
+        categoryCode,
+        branchCode,
+        // A late invoice is held for review whatever its amount.
+        ...(lateCost ? { waiting: true, makerId: me?.principalId } : {}),
+      };
+    },
+    onDone: () => {
+      const values = entryForm.form.getValues();
+      const { assetId } = values;
+      void refreshMoney();
+      for (const read of [
+        ...(assetId === undefined ? [] : [["asset", assetId]]),
+        ...(entryLink === undefined && namedTrip(values) === undefined ? [] : [["activities"], ["maintenance"]]),
+      ]) {
+        void queryClient.invalidateQueries({ queryKey: ["ws", slug, ...read] });
+      }
+    },
+    onDismiss: () => {
+      if (committed.current === undefined) onDismiss?.();
+      else onRecorded(committed.current.outcome, committed.current.branchCode);
+    },
+    client,
+  });
+
+  const { form } = entryForm;
+  const direction = form.watch("direction");
+  const pickedAssetId = form.watch("assetId");
+  /** The vehicle the chosen trip filled in, as opposed to one the person chose. */
+  const [tripVehicle, setTripVehicle] = useState<string | undefined>(undefined);
+  // A trip belongs to one vehicle: another vehicle asks again.
+  useEffect(() => {
+    if (pickedAssetId === tripVehicle) return;
+    form.resetField("activityId");
+    setTripVehicle(undefined);
+  }, [pickedAssetId, tripVehicle, form]);
+  const askTrip =
+    direction === "REVENUE" &&
+    editing === undefined &&
+    entryLink === undefined &&
+    canViewActivities(me?.enabledModules);
+  const sentDate = form.watch("economicDate");
+  const day = sentDate ?? todayLocal();
+  const picked = useChosenAsset(askBranch ? pickedAssetId : undefined);
+  const pickedBranchCode = branches.find((branch) => branch.code === picked.branchCode)?.code;
+  // The money belongs where the truck does; the person can still say otherwise.
+  useEffect(() => {
+    if (askBranch && pickedBranchCode !== undefined) form.setValue("branchCode", pickedBranchCode);
+  }, [askBranch, pickedBranchCode, form]);
+
+  const categories = useCategories(direction === "EXPENSE" ? "EXPENSE_CATEGORY" : "REVENUE_CATEGORY");
+  const choices = manualCategories(categories.data ?? [], editing?.category.code);
+  const onlyCategory = choices.length === 1 ? choices[0]?.code : undefined;
+  useEffect(() => {
+    if (onlyCategory !== undefined && form.getValues("categoryCode") === undefined) {
+      form.setValue("categoryCode", onlyCategory);
+    }
+  }, [onlyCategory, form]);
+  // role-config: only the ledger readers may read the months; for the others the form stays silent.
+  const periods = usePeriods(editing === undefined && canReadFinance(me?.role, me?.enabledModules));
+  const waitsForReopen = editing === undefined && postingWaitsForReopen(periods.data, day);
+  const lateMonth = editing === undefined ? latePostingPeriod(periods.data, day) : undefined;
+
+  const loadFailure = (key: string) => (
+    <span role="alert" className="text-destructive">
+      {t(key)}
+    </span>
+  );
+  const whenEmpty = (value: string) => t("finance.record.whenEmpty", { value });
+  const knownBranch = branches.find((branch) => branch.code === knownBranchCode);
+  const branchField = (
+    <ChoiceField
+      name="branchCode"
+      label={t("finance.record.branchLabel")}
+      placeholder={t("finance.record.chooseBranch")}
+      disabled={reference.isPending || reference.isError}
+      options={branches.map((branch) => ({ value: branch.code, label: branch.name }))}
+      help={
+        reference.isError
+          ? loadFailure("finance.record.branchesFailed")
+          : knownBranch === undefined
+            ? undefined
+            : whenEmpty(knownBranch.name)
+      }
     />
   );
-  const chrome =
-    surface === "page"
-      ? { surface, hideCancel: true, className: "mt-6" }
-      : { surface, title, back };
 
   return (
-    <Form {...form}>
-      <CommandForm
-        {...chrome}
-        error={errorCode}
-        {...(editing === undefined
-          ? {}
-          : {
-              description: t("finance.edit.description"),
-              conflict: {
-                title: t("finance.edit.decidedTitle"),
-                body: t("finance.edit.decidedBody"),
-              },
-            })}
-        command={
-          editing !== undefined
-            ? "update-pending-entry"
-            : direction === "EXPENSE"
-              ? "record-expense"
-              : "record-revenue"
-        }
-        ready={isValid && !attachmentsUploading}
-        submitting={form.formState.isSubmitting}
-        onSubmit={() => void form.handleSubmit(onValid)()}
-        onDismiss={onDismiss ?? (() => {})}
-      >
-        {!directionLocked && (
-          <FormField
-            control={form.control}
-            name="direction"
-            render={({ field }) => (
-              <FormItem>
-                <Tabs
-                  value={field.value}
-                  onValueChange={(value) => {
-                    if (value !== "EXPENSE" && value !== "REVENUE") return;
-                    field.onChange(value);
-                    // Expense and revenue draw from different category lists, so
-                    // the old pick cannot survive the flip. Clearing is not the
-                    // user leaving the field empty, so it raises no error (#449).
-                    form.setValue("categoryCode", "", { shouldDirty: true });
-                  }}
-                >
-                  <TabsList className="w-full">
-                    <TabsTrigger value="EXPENSE">
-                      {t("finance.record.expenseLabel")}
-                    </TabsTrigger>
-                    <TabsTrigger value="REVENUE">
-                      {t("finance.record.revenueLabel")}
-                    </TabsTrigger>
-                  </TabsList>
-                </Tabs>
-                <FormMessage />
-              </FormItem>
-            )}
+    <FormLayout
+      kind="record"
+      form={entryForm}
+      surface={surface}
+      back={back}
+      command={editing !== undefined ? command : direction === "EXPENSE" ? "record-expense" : "record-revenue"}
+      title={
+        editing !== undefined ? (
+          <RecordText
+            text={t("finance.edit.title", { number: editing.entryNumber })}
+            numbers={[editing.entryNumber]}
           />
-        )}
-
-        {pinnedAssetId !== undefined && (
-          <PinnedAssetField assetId={pinnedAssetId} label={pinnedAssetLabel} />
-        )}
-
-        {editing !== undefined ? (
-          <div className="flex flex-col gap-1">
-            <span className="text-sm font-medium">{t("finance.record.branchLabel")}</span>
-            <p className="text-sm text-muted-foreground">
-              {editedBranch === undefined
-                ? t("finance.edit.branchUnknown")
-                : `${editedBranch.name} (${editedBranch.code})`}
-            </p>
-          </div>
+        ) : lockDirection || prefill !== undefined ? (
+          label(direction === "EXPENSE" ? "record-expense" : "record-revenue")
         ) : (
-        <FormField
-          control={form.control}
-          name="branchCode"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("finance.record.branchLabel")}</FormLabel>
-              {reference.isError && (
-                <FormDescription role="alert" className="text-destructive">
-                  {t("finance.record.branchesFailed")}
-                </FormDescription>
-              )}
-              <Select
-                value={field.value || null}
-                onValueChange={(value) => field.onChange(value ?? "")}
-                disabled={reference.isPending || reference.isError}
-              >
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder={t("finance.record.chooseBranch")} />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {branches.map((branch) => (
-                    <SelectItem key={branch.code} value={branch.code}>
-                      {branch.name} ({branch.code})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
+          t("finance.record.title")
+        )
+      }
+      description={editing === undefined ? undefined : t("finance.edit.description")}
+      conflict={
+        editing === undefined
+          ? undefined
+          : { title: t("finance.edit.decidedTitle"), body: t("finance.edit.decidedBody") }
+      }
+      pinned={
+        pinnedAssetId === undefined ? undefined : <PinnedAssetField assetId={pinnedAssetId} label={pinnedAssetLabel} />
+      }
+    >
+      {!lockDirection && prefill === undefined && (
+        <Tabs
+          value={direction}
+          onValueChange={(value) => {
+            if (value !== "EXPENSE" && value !== "REVENUE") return;
+            form.setValue("direction", value);
+            // Expense and revenue draw from different category lists, so the old
+            // pick cannot survive the flip. Clearing it is not the person leaving
+            // the field empty, so it raises no error (#449).
+            form.resetField("categoryCode", { defaultValue: undefined as never });
+          }}
+        >
+          <TabsList className="w-full">
+            <TabsTrigger value="EXPENSE">{t("finance.record.expenseLabel")}</TabsTrigger>
+            <TabsTrigger value="REVENUE">{t("finance.record.revenueLabel")}</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      )}
+      <ChoiceField
+        name="categoryCode"
+        label={t("finance.record.categoryLabel")}
+        placeholder={t("finance.record.chooseCategory")}
+        disabled={categories.isPending || categories.isError}
+        options={choices.map((category) => ({
+          value: category.code,
+          label: localizedLabel(category),
+        }))}
+        help={categories.isError ? loadFailure("finance.record.categoriesFailed") : undefined}
+      />
+      <MoneyField
+        name="amountMinor"
+        label={t("finance.record.amountLabel")}
+        help={lateCost ? t("finance.record.lateCostHint") : undefined}
+        main
+      />
+      {lateCost ? (
+        <NoteField
+          name="description"
+          label={t("finance.record.lateCostReasonLabel")}
+          placeholder={t("finance.record.lateCostReasonPlaceholder")}
         />
-        )}
-
-        <FormField
-          control={form.control}
-          name="categoryCode"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("finance.record.categoryLabel")}</FormLabel>
-              {categoriesQuery.isError && (
-                <FormDescription role="alert" className="text-destructive">
-                  {t("finance.record.categoriesFailed")}
-                </FormDescription>
-              )}
-              <Select
-                value={field.value || null}
-                onValueChange={(value) => field.onChange(value ?? "")}
-                disabled={categoriesQuery.isPending || categoriesQuery.isError}
-              >
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder={t("finance.record.chooseCategory")} />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {manualCategories(categoriesQuery.data ?? [], editing?.category.code).map((category) => (
-                    <SelectItem key={category.code} value={category.code}>
-                      {localizedLabel(category)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
+      ) : (
+        <TextField
+          name="description"
+          label={t("finance.record.descriptionLabel")}
+          placeholder={t("finance.record.descriptionPlaceholder", { direction })}
+          maxLength={500}
         />
-
-        <FormField
-          control={form.control}
-          name="amountInput"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("finance.record.amountLabel")}</FormLabel>
-              <FormControl>
-                <MoneyInput
-                  name={field.name}
-                  ref={field.ref}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  onBlur={field.onBlur}
-                  placeholder={t("finance.record.amountPlaceholder")}
-                />
-              </FormControl>
-              {monthLocked ? (
-                <Note tone="warning">{t("finance.record.lockedMonthHint")}</Note>
-              ) : lateMonth !== undefined ? (
-                <Note tone="warning">
-                  {t("finance.record.lateMonthHint", { month: formatMonth(lateMonth, i18n.language) })}
-                </Note>
-              ) : lateCost ? (
-                <FormDescription>{t("finance.record.lateCostHint")}</FormDescription>
-              ) : (
-                editing === undefined && (
-                  <RuleHint commandType={direction === "EXPENSE" ? "record-expense" : "record-revenue"} />
-                )
-              )}
-              <FormMessage />
-            </FormItem>
-          )}
+      )}
+      {/* Before the vehicle: people know the trip that was paid, and it names its vehicle. */}
+      {askTrip && (
+        <TripField
+          name="activityId"
+          label={t("finance.record.tripLabel")}
+          assetId={pickedAssetId === tripVehicle ? undefined : pickedAssetId}
+          onVehicle={(assetId) => {
+            setTripVehicle(assetId);
+            form.setValue("assetId", assetId);
+          }}
         />
-
-        {/* The reason a late invoice needs sits with the amount it explains. */}
-        {lateCost && descriptionField}
-
-        <FormField
-          control={form.control}
-          name="paymentMethod"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("finance.record.paymentMethodLabel")}</FormLabel>
-              <Select
-                value={field.value}
-                onValueChange={(value) => {
-                  if (value) {
-                    field.onChange(value);
-                  }
-                }}
-              >
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {PAYMENT_METHODS.map((method) => (
-                    <SelectItem key={method} value={method}>
-                      {t(`finance.record.paymentMethods.${method.toLowerCase()}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
+      )}
+      {pinnedAssetId === undefined && (
+        <VehicleField
+          name="assetId"
+          label={t("finance.record.assetLabel")}
+          help={
+            direction === "EXPENSE" && pickedAssetId === undefined ? t("finance.record.noAssetHint") : undefined
+          }
         />
-
-        <FormField
-          control={form.control}
-          name="economicDate"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("finance.record.economicDateLabel")}</FormLabel>
-              <FormControl>
-                <DateField {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        {editing !== undefined && editing.supplierId !== null ? (
+      )}
+      {askBranch && branchField}
+      {editing === undefined && <FileField name="receipt" label={t("finance.record.receiptLabel", { direction })} camera />}
+      {waitsForReopen ? (
+        <Note tone="warning">{t("finance.record.lockedMonthHint", { month: formatMonth(day.slice(0, 7), i18n.language) })}</Note>
+      ) : (
+        lateMonth !== undefined && (
+          <Note tone="warning">
+            {t("finance.record.lateMonthHint", {
+              month: formatMonth(day.slice(0, 7), i18n.language),
+              postedIn: formatMonth(lateMonth, i18n.language),
+            })}
+          </Note>
+        )
+      )}
+      <FormOptional
+        summary={t("finance.record.foldSummary", {
+          date: sentDate === undefined ? t("dateField.today") : formatDate(sentDate, i18n.language),
+          method: t(`finance.record.paymentMethods.${(form.watch("paymentMethod") ?? DEFAULT_PAYMENT_METHOD).toLowerCase()}`),
+        })}
+      >
+        {direction === "EXPENSE" && editing === undefined ? (
+          <SupplierField
+            name="supplierId"
+            label={t("finance.record.supplierLabel")}
+            defaultKind={form.watch("categoryCode") === "FUEL" ? "FUEL_STATION" : "GARAGE"}
+            client={client}
+            help={
+              prefill?.counterpartyName
+                ? t("finance.record.typedBefore", { name: prefill.counterpartyName })
+                : undefined
+            }
+          />
+        ) : (
           // The supplier an entry names stays as recorded: an edit changes the
           // amount and its details, not who was paid (ADR-0016).
-          <div className="flex flex-col gap-1" data-slot="entry-supplier">
-            <span className="text-sm font-medium">{t("finance.record.supplierLabel")}</span>
-            <p className="text-sm text-muted-foreground">{editing.counterpartyName ?? t("common.notRecorded")}</p>
-          </div>
-        ) : direction === "EXPENSE" && editing === undefined ? (
-          <FormField
-            control={form.control}
-            name="supplierId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t("finance.record.supplierLabel")}</FormLabel>
-                <FormControl>
-                  <SupplierPicker
-                    triggerRef={field.ref}
-                    value={field.value || undefined}
-                    onChange={(supplier) => field.onChange(supplier?.id ?? "")}
-                    onBlur={field.onBlur}
-                    defaultKind={categoryCode === "FUEL" ? "FUEL_STATION" : "GARAGE"}
-                    client={client}
-                  />
-                </FormControl>
-                {prefill?.counterpartyName && (
-                  <FormDescription>
-                    {t("finance.record.typedBefore", { name: prefill.counterpartyName })}
-                  </FormDescription>
-                )}
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        ) : (
-        <FormField
-          control={form.control}
-          name="counterpartyName"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("finance.record.counterpartyLabel")}</FormLabel>
-              <FormControl>
-                <Input
-                  type="text"
-                  placeholder={t("finance.record.counterpartyPlaceholder")}
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        )}
-
-        {!lateCost && descriptionField}
-
-        <FormField
-          control={form.control}
-          name="paymentReference"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("finance.record.paymentRefLabel")}</FormLabel>
-              <FormControl>
-                <Input
-                  type="text"
-                  placeholder={t("finance.record.paymentRefPlaceholder")}
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        {pinnedAssetId === undefined && (
-          <FormField
-            control={form.control}
-            name="assetId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t("finance.record.assetLabel")}</FormLabel>
-                <Select
-                  value={field.value || null}
-                  onValueChange={(value) => field.onChange(value ?? "")}
-                  disabled={assetOptions.length === 0}
-                >
-                  <FormControl>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder={t("finance.record.assetPlaceholder")} />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {assetOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        )}
-
-        {editing === undefined && (
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium">
-              {t("finance.record.evidenceLabel")}
-            </span>
-            <FileUpload
-              accept="image/*"
-              onChange={setArtifactIds}
-              onUploadingChange={setAttachmentsUploading}
+          (editing === undefined || editing.supplierId === null) && (
+            <TextField
+              name="counterpartyName"
+              label={t(direction === "EXPENSE" ? "finance.record.paidToLabel" : "finance.record.receivedFromLabel")}
+              maxLength={160}
             />
-          </div>
+          )
         )}
-      </CommandForm>
-    </Form>
+        <DateField
+          name="economicDate"
+          label={t("finance.record.economicDateLabel")}
+          help={prefill === undefined ? whenEmpty(t("dateField.today")) : undefined}
+        />
+        <ChoiceField
+          name="paymentMethod"
+          label={t("finance.record.paymentMethodLabel")}
+          help={prefill === undefined ? whenEmpty(t("finance.record.paymentMethods.cash")) : undefined}
+          options={PAYMENT_METHODS.map((method) => ({
+            value: method,
+            label: t(`finance.record.paymentMethods.${method.toLowerCase()}`),
+          }))}
+        />
+        <TextField
+          name="paymentReference"
+          label={t("finance.record.paymentRefLabel")}
+          placeholder={t("finance.record.paymentRefPlaceholder")}
+          maxLength={160}
+        />
+        {!askBranch && editing === undefined && branches.length > 1 && branchField}
+      </FormOptional>
+      {editing !== undefined && (
+        <dl className="flex flex-col gap-3 text-sm">
+          {editing.supplierId !== null && (
+            <div data-slot="entry-supplier">
+              <dt className="font-medium">{t("finance.record.supplierLabel")}</dt>
+              <dd className="text-muted-foreground">{editing.counterpartyName ?? t("common.notRecorded")}</dd>
+            </div>
+          )}
+          <div>
+            <dt className="font-medium">{t("finance.record.branchLabel")}</dt>
+            <dd className="text-muted-foreground">
+              {recordedBranch === undefined
+                ? t("finance.edit.branchUnknown")
+                : `${recordedBranch.name} (${recordedBranch.code})`}
+            </dd>
+          </div>
+        </dl>
+      )}
+    </FormLayout>
   );
 }

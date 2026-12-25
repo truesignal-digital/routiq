@@ -9,6 +9,7 @@ import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
 import { router as applicationRouter } from "../router.js";
 import { entryVehicleFields } from "../test-entry-fields.js";
+import { openSelect } from "../test-select.js";
 import { QUERY_DEFAULTS } from "../lib/query-defaults.js";
 
 const entry: FinancialEntryDetail = {
@@ -29,10 +30,10 @@ const entry: FinancialEntryDetail = {
   estimateStatus: "ACTUAL",
   postedAt: "2026-01-01T00:30:00.000Z",
   rowVersion: 1,
-  description: null,
   paymentReference: null,
   sourceReference: null,
   rejectedReason: null,
+  rejection: null,
   reversesEntryId: null,
   reversedByEntryId: null,
   cancellation: null,
@@ -52,6 +53,7 @@ afterEach(async () => {
   sessionStore.logout(identity);
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+  vi.useRealTimers();
   localStorage.clear();
   await i18n.changeLanguage("fr-CM");
 });
@@ -115,11 +117,12 @@ const languages = [
     // The ledger is a dense table: the short month (#712).
     tableDate: "1 janv. 2026",
     chicagoTablePostingDate: "31 déc. 2025",
-    economicLabel: "Date comptable",
-    postingLabel: "Date de comptabilisation",
+    economicLabel: "Date",
+    postingLabel: "Comptée le",
     fullScreen: "Ouvrir en plein écran",
-    detailHeading: "FIN-001",
-    periodPlaceholder: "Période (AAAA-MM)",
+    name: "Carburant",
+    listActions: "Plus d'options",
+    lastMonth: "Le mois dernier",
   },
   {
     locale: "en",
@@ -127,11 +130,12 @@ const languages = [
     chicagoPostingDate: "31 December 2025",
     tableDate: "1 Jan 2026",
     chicagoTablePostingDate: "31 Dec 2025",
-    economicLabel: "Economic date",
-    postingLabel: "Posting date",
+    economicLabel: "Date",
+    postingLabel: "Counted on",
     fullScreen: "Open full screen",
-    detailHeading: "FIN-001",
-    periodPlaceholder: "Period (YYYY-MM)",
+    name: "Fuel",
+    listActions: "More options",
+    lastMonth: "Last month",
   },
 ];
 
@@ -146,6 +150,7 @@ const viewers = languages.flatMap((language) =>
 
 it.each(viewers)("preserves financial dates through list, drawer, detail and filter in $locale / $zone", async (viewer) => {
   vi.stubEnv("TZ", viewer.zone);
+  vi.setSystemTime("2026-02-15T12:00:00Z");
   expect(new Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(viewer.zone);
   // jsdom does not implement the browser scrolling used by route navigation.
   vi.stubGlobal("scrollTo", vi.fn());
@@ -165,6 +170,13 @@ it.each(viewers)("preserves financial dates through list, drawer, detail and fil
   );
   const user = userEvent.setup();
 
+  await screen.findByRole("row", { name: /FIN-001/ });
+  // The list starts with one date; the columns menu brings back the day it was counted.
+  expect(screen.queryByRole("columnheader", { name: viewer.postingLabel })).toBeNull();
+  await user.click(screen.getByRole("button", { name: viewer.listActions }));
+  await user.click(await screen.findByRole("menuitemcheckbox", { name: viewer.postingLabel }));
+  await user.keyboard("{Escape}");
+
   const row = await screen.findByRole("row", { name: /FIN-001/ });
   const headers = screen.getAllByRole("columnheader");
   const cells = within(row).getAllByRole("cell");
@@ -177,14 +189,19 @@ it.each(viewers)("preserves financial dates through list, drawer, detail and fil
   expect(cells[economicColumn]?.textContent).toBe(viewer.tableDate);
   expect(cells[postingColumn]?.textContent).toBe(viewer.tablePostingDate);
 
-  await user.type(screen.getByPlaceholderText(viewer.periodPlaceholder), "2026-01");
+  await openSelect(user, screen.getByRole("combobox", { name: "Date" }));
+  await user.click(await screen.findByRole("option", { name: viewer.lastMonth }));
   await waitFor(() => {
-    expect(ledgerRequests.at(-1)?.searchParams.get("periodCode")).toBe("2026-01");
+    expect(ledgerRequests.at(-1)?.searchParams.get("economicFrom")).toBe("2026-01-01");
+    expect(ledgerRequests.at(-1)?.searchParams.get("economicTo")).toBe("2026-01-31");
   });
 
-  await user.click(await screen.findByRole("button", { name: "FIN-001" }));
-  const drawer = await screen.findByRole("dialog", { name: "FIN-001" });
-  expect(within(drawer).getByText(`${viewer.economicLabel} ${viewer.date}`)).toBeTruthy();
+  await user.click(await screen.findByRole("button", { name: new RegExp(`^${viewer.name}`) }));
+  const drawer = await screen.findByRole("dialog", { name: viewer.name });
+  expect(drawer.querySelector("[data-slot='sheet-description']")?.textContent).toBe("FIN-001");
+  expect(
+    await within(drawer).findByText(viewer.economicLabel, { selector: "dt" }),
+  ).toBeTruthy();
   expect(
     within(drawer).getByText(viewer.economicLabel, { selector: "dt" }).nextElementSibling?.textContent,
   ).toBe(viewer.date);
@@ -193,7 +210,7 @@ it.each(viewers)("preserves financial dates through list, drawer, detail and fil
   ).toBe(viewer.postingDate);
 
   await user.click(within(drawer).getByRole("button", { name: viewer.fullScreen }));
-  await screen.findByRole("heading", { name: viewer.detailHeading });
+  await screen.findByRole("heading", { level: 1, name: viewer.name });
   expect(
     screen.getByText(viewer.economicLabel, { selector: "dt" }).nextElementSibling?.textContent,
   ).toBe(viewer.date);

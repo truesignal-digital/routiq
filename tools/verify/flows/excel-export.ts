@@ -1,8 +1,10 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { francs, readAs } from "../arrange.js";
+import { readAs } from "../arrange.js";
 import type { DriveScript } from "../browser.js";
 import { apiEntries, listedEntryNumbers, type ListedEntry } from "../entries.js";
+import { openListActions } from "../list-toolbar.js";
+import { readResult } from "../money.js";
 import { REPO_ROOT } from "../slot.js";
 import { checkXlsx, downloadExport, exportDir } from "../xlsx.js";
 
@@ -15,9 +17,9 @@ import { checkXlsx, downloadExport, exportDir } from "../xlsx.js";
  * API's books view, the file name.
  * Totals: where the role has the Money Overview (MONEY_OVERVIEW_READER_ROLES),
  * GET /v1/finance/overview, read through the web app's /v1 proxy like the
- * screen's own read, must answer 200; the expenses and revenue tiles are read
- * off the screen, must equal it, and the month file's Check B11/B12 must equal
- * the tiles. A tile that never shows fails.
+ * screen's own read, must answer 200; the expenses and revenue are read off the
+ * Result card, must equal it, and the month file's Check B11/B12 must equal
+ * them. A card that never shows fails.
  * Every other file's B11/B12 must equal the posted rows of the API's books view
  * for the same query. A cashier's file must name the cashier's branch in Check B5
  * and hold only entries the director's list places in that branch.
@@ -64,24 +66,17 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
   let tiles: Totals | undefined;
   if (overview !== undefined) {
     await nav("/finance");
-    const tile = (metric: string) => page.locator(`[data-metric='${metric}'] [data-slot='metric-value']`).first();
-    const shown = await tile("expenses").waitFor({ timeout: 10_000 }).then(
-      () => true,
-      () => false,
-    );
-    if (!shown) {
-      wrong.push(`the Money Overview expenses tile never showed at ${width}px, though GET /v1/finance/overview answered 200`);
-    } else {
-      await quiet();
-      const expenseText = (await tile("expenses").textContent()) ?? "";
-      const revenueText = (await tile("revenue").textContent()) ?? "";
-      tiles = { expense: francs(expenseText), revenue: francs(revenueText) };
-      log(`Money Overview tiles read "${expenseText}" / "${revenueText}" → expenses ${tiles.expense}, revenue ${tiles.revenue}`);
-      if (tiles.expense !== overview.period.expenseMinor || tiles.revenue !== overview.period.revenueMinor) {
-        wrong.push(`Overview tiles show ${tiles.expense}/${tiles.revenue}, GET /v1/finance/overview says ${overview.period.expenseMinor}/${overview.period.revenueMinor}`);
-      }
-      await shot("overview-tiles", { caption: `Money Overview this month: ${fcfa(tiles.expense)} expenses, ${fcfa(tiles.revenue)} revenue`, highlight: tile("expenses") });
+    await quiet();
+    const shown = await readResult(page, t);
+    tiles = { expense: shown.expenseMinor, revenue: shown.revenueMinor };
+    log(`the Result card on Money says expenses ${tiles.expense}, revenue ${tiles.revenue}`);
+    if (tiles.expense !== overview.period.expenseMinor || tiles.revenue !== overview.period.revenueMinor) {
+      wrong.push(`the Result card shows ${tiles.expense}/${tiles.revenue}, GET /v1/finance/overview says ${overview.period.expenseMinor}/${overview.period.revenueMinor}`);
     }
+    await shot("money-result", {
+      caption: `Money this month: ${fcfa(tiles.expense)} expenses, ${fcfa(tiles.revenue)} revenue`,
+      highlight: page.locator("[data-slot='money-result']"),
+    });
   }
 
   const ledgerTotals = (entries: Entry[]): Totals => {
@@ -92,7 +87,7 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
 
   const exportList = async (search: string, suffix: string, screenTotals: Totals | undefined) => {
     await nav(`/finance/entries${search}`);
-    await page.locator("[data-slot='entries-export'], button:has-text('Filters'), button:has-text('Filtres')").first().waitFor();
+    await page.locator("[data-slot='list-actions']").filter({ visible: true }).first().waitFor();
     await quiet();
     // An empty month shows the empty state instead of the table: zero rows on screen.
     const hasTable = (await page.locator("[data-slot='data-table']").count()) > 0;
@@ -105,16 +100,8 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
     const bookRows = books.length;
     const fromApi = ledgerTotals(books);
     const totals = screenTotals ?? fromApi;
-    const button = page.locator("[data-slot='entries-export']").first();
-    // On a phone the button sits in the filter sheet. The sheet stays open after an
-    // export and through the next list's address, covering the Filters button (#783),
-    // so open it only when it is closed.
-    const sheetOpen = phone && (await page.locator("[data-slot='data-table-filters']").isVisible());
-    if (phone && !sheetOpen) await page.getByRole("button", { name: new RegExp(`^${t("Filtres", "Filters")}`) }).first().click();
-    if (phone) log(`filter sheet ${sheetOpen ? "already open" : "opened"} for ${search === "" ? "the whole list" : search}`);
+    const button = (await openListActions(page)).getByRole("menuitem", { name: t("Exporter vers Excel", "Export to Excel") });
     await button.waitFor();
-    const label = (await button.textContent())?.trim() ?? "";
-    if (label !== t("Exporter vers Excel", "Export to Excel")) wrong.push(`the button reads "${label}"`);
     const listName = search === "" ? "the whole entries list" : `the entries of ${monthName}`;
     await shot(`export-${suffix}`, { caption: `${account.displayName} exports ${listName} to Excel`, highlight: button });
     const got = await downloadExport(page, button, t("Préparation du fichier…", "Preparing the file…"), (suggested) =>
@@ -136,7 +123,7 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
       `file: ${report.entriesRows} entries rows (screen ${screenRows ?? "n/a on phone"}, API ${listed.length}), ${report.booksRows} books rows (API ${bookRows}); ` +
         `Check B5 ${report.check.B5?.value} B11 ${report.check.B11?.value} B12 ${report.check.B12?.value} B13 ${report.check.B13?.value}; recomputed ${JSON.stringify(report.recomputed)}`,
     );
-    log(`expected B11/B12 ${totals.expense}/${totals.revenue} from ${screenTotals === undefined ? "the API books view's posted rows" : "the Overview tiles"}; API books view's posted rows ${fromApi.expense}/${fromApi.revenue}`);
+    log(`expected B11/B12 ${totals.expense}/${totals.revenue} from ${screenTotals === undefined ? "the API books view's posted rows" : "the Result card"}; API books view's posted rows ${fromApi.expense}/${fromApi.revenue}`);
     if (report.entriesRows !== listed.length) wrong.push(`${got.suggested}: ${report.entriesRows} entries rows, API ${listed.length}`);
     for (const failure of report.failures) wrong.push(`${got.suggested}: ${failure}`);
     const fileOk = report.failures.length === 0 && report.entriesRows === listed.length;

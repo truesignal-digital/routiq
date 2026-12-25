@@ -432,12 +432,14 @@ export function registerAssetReadRoutes(
               manufacturer: assets.manufacturer,
               model: assets.model,
               lifecycleStatus: assets.lifecycleStatus,
+              grounded: sql<boolean>`${availabilitySql("GROUNDED", modules)}`,
               rowVersion: assets.rowVersion,
               categoryCode: assets.assetClassCode,
               categoryLabelFr: categories.labelFr,
               categoryLabelEn: categories.labelEn,
               branchCode: branches.code,
               branchName: branches.name,
+              custodianMembershipId: assets.custodianMembershipId,
             })
             .from(assets)
             .innerJoin(
@@ -469,6 +471,7 @@ export function registerAssetReadRoutes(
           manufacturer: row.manufacturer,
           model: row.model,
           lifecycleStatus: row.lifecycleStatus,
+          grounded: row.grounded,
           rowVersion: row.rowVersion,
           category: {
             code: row.categoryCode,
@@ -479,6 +482,7 @@ export function registerAssetReadRoutes(
             code: row.branchCode,
             name: row.branchName,
           },
+          ...(row.custodianMembershipId === auth.membershipId ? { mine: true as const } : {}),
         }));
 
         let nextCursor: string | null = null;

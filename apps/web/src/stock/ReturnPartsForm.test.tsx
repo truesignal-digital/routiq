@@ -18,7 +18,7 @@ describeCommandForm("ReturnPartsForm", {
   render: ({ client, onDismiss }) => <ReturnPartsForm issue={issue} client={client} onDismiss={onDismiss} />,
   opened: () => {
     expect(screen.getByText(/Filtre à huile back to the store from WO-0007/)).toBeTruthy();
-    expect(screen.getByText("Still out: 2 Piece")).toBeTruthy();
+    expect(screen.getByText("Still out: 2 pieces")).toBeTruthy();
   },
   fill: async (user) => {
     await user.type(screen.getByLabelText(/^Quantity/), "2");

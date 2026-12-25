@@ -1,7 +1,7 @@
-import { Banknote, Calendar, SlidersHorizontal } from "lucide-react";
+import { Banknote, Calendar } from "lucide-react";
 import { moneyReadScope } from "@routiq/contracts";
 import { canManagePeriods, canReadFinanceEntries } from "../../finance/permissions.js";
-import { canManageCompanySettings } from "../../settings/permissions.js";
+import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
 
 /**
@@ -43,23 +43,18 @@ export const financeManifest: WebModuleManifest = {
       // The roles that lock a month; the page is theirs alone (#314).
       reads: canManagePeriods,
     },
-    {
-      key: "companySettings",
-      group: "company",
-      place: { after: "accountingMonths" },
-      labelKey: "settings.title",
-      to: "/more/company",
-      icon: SlidersHorizontal,
-      // The approval chain (#354) and the Dashboard summary schedule (#669).
-      reads: canManageCompanySettings,
-    },
   ],
   navCounts: [{ key: "moneyWaiting", listKey: (slug) => ["ws", slug, "finance", "approvals"] }],
-  homeCards: ["pendingApprovals", "openPeriodExpense", "openPeriodRevenue", "moneyChart", "recentEntries", "overview"],
+  homeCards: ["overview"],
   vehicleTabs: ["money"],
   vehicleActions: ["log-fuel", "record-expense", "attach-evidence", "record-revenue", "review-entry", "reverse-entry"],
   recordPanels: ["entry"],
   historyKinds: ["MONEY"],
   fields: ["trip.money"],
   pageTabs: [],
+  actions: {
+    fuel: { form: lazyScreen(() => import("../../vehicle/forms/LogFuelForm.js"), "LogFuelForm"), needs: ["ASSETS"] },
+    expense: { form: lazyScreen(() => import("../../finance/RecordFromAction.js"), "RecordExpenseFromAction") },
+    revenue: { form: lazyScreen(() => import("../../finance/RecordFromAction.js"), "RecordRevenueFromAction") },
+  },
 };

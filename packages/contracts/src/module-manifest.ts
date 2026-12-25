@@ -114,7 +114,6 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "update-pending-entry",
     ],
     reads: [
-      "/v1/approval-thresholds",
       "/v1/assets/:assetId/finance",
       "/v1/dashboards/mine",
       "/v1/finance/approvals",
@@ -125,6 +124,7 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "/v1/finance/periods",
       "/v1/finance/summary",
       "/v1/finance/supplier-spend",
+      "/v1/finance/trace",
     ],
     roles: ALL_ROLES,
     whenOff: /* @__PURE__ */ offState("No money pages, totals or costs anywhere; trips keep their other facts, and work orders keep their estimate but show no actual cost or cost lines."),

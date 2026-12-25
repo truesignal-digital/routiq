@@ -5,6 +5,7 @@ import { RecordHistorySheet } from "@/components/record-history-sheet.js";
 import { useMeContext } from "@/auth/me.js";
 import { EntryLinks, visibleEntryLinks } from "@/finance/EntryLinks.js";
 import { EntryStatusBadge } from "@/finance/EntryStatusBadge.js";
+import { entryName } from "@/finance/entry-name.js";
 import { useEntry } from "@/finance/useEntry.js";
 import { RecordFileRow } from "@/components/record-file-row.js";
 import {
@@ -15,7 +16,8 @@ import {
   localizedLabel,
 } from "@/lib/format.js";
 import { FileText } from "lucide-react";
-import { amountKind } from "@/finance/model.js";
+import { amountKind, entryAssets } from "@/finance/model.js";
+import { cn } from "@/lib/utils.js";
 
 /**
  * The entry as a reader needs it before deciding on it: fields, postings,
@@ -25,7 +27,7 @@ import { amountKind } from "@/finance/model.js";
  * onto one request.
  */
 export function EntrySummary({ entryId }: { entryId: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const entryQuery = useEntry(entryId);
   const me = useMeContext();
 
@@ -54,15 +56,11 @@ export function EntrySummary({ entryId }: { entryId: string }) {
     );
   }
 
+  const assets = entryAssets(entry);
+
   return (
     <div className="flex flex-col gap-6">
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <dt className="text-xs font-semibold text-muted-foreground">
-            {t("finance.entries.detail.entryNumber")}
-          </dt>
-          <dd className="mt-1 tabular-nums">{entry.entryNumber}</dd>
-        </div>
         <div>
           <dt className="text-xs font-semibold text-muted-foreground">
             {t("finance.entries.detail.status")}
@@ -90,6 +88,20 @@ export function EntrySummary({ entryId }: { entryId: string }) {
             </span>
           </dd>
         </div>
+        <div>
+          <dt className="text-xs font-semibold text-muted-foreground">
+            {t("finance.entries.detail.recordedByLabel")}
+          </dt>
+          <dd className="mt-1">{entry.recordedBy.displayName ?? t("history.actor.unknown")}</dd>
+        </div>
+        {entry.postings.length === 1 && assets.length > 0 && (
+          <div>
+            <dt className="text-xs font-semibold text-muted-foreground">
+              {t("finance.entries.detail.truck")}
+            </dt>
+            <dd className="mt-1 tabular-nums">{assets.map((asset) => asset.code).join(", ")}</dd>
+          </div>
+        )}
         <div>
           <dt className="text-xs font-semibold text-muted-foreground">
             {t("finance.entries.detail.date")}
@@ -128,7 +140,8 @@ export function EntrySummary({ entryId }: { entryId: string }) {
           </dt>
           <dd className="mt-1">{formatPaymentMethod(entry.paymentMethod, t)}</dd>
         </div>
-        {entry.description && (
+        {/* The panel is titled with these words already, unless parts from the store name the entry. */}
+        {entry.description && entry.description !== entryName(entry, i18n.language) && (
           <div className="sm:col-span-2">
             <dt className="text-xs font-semibold text-muted-foreground">
               {t("finance.entries.detail.description")}
@@ -161,7 +174,8 @@ export function EntrySummary({ entryId }: { entryId: string }) {
           </div>
         )}
       </dl>
-      <EntryPostings entry={entry} />
+      {/* One line only repeats the amount and the truck above. */}
+      {entry.postings.length > 1 && <EntryPostings entry={entry} />}
       {/* A reversal carries no receipt of its own; the original does. */}
       {entry.reversesEntryId === null && <EntryReceipt entry={entry} />}
       <div>
@@ -203,19 +217,22 @@ export function EntryPostings({ entry, heading = true }: { entry: FinancialEntry
 
 export function EntryReceipt({ entry }: { entry: FinancialEntryDetail }) {
   const { t } = useTranslation();
+  const missing = entry.evidence.state === "NOT_SUPPLIED";
   return (
     <section>
       <div className="mb-2 flex items-baseline justify-between gap-3">
         <h3 className="text-xs font-semibold text-muted-foreground">
           {t("finance.entries.detail.receipt")}
         </h3>
-        <span className="text-xs text-muted-foreground">
-          {t(`finance.entries.detail.evidence.${entry.evidence.state}`)}
-        </span>
+        {!missing && (
+          <span className="text-xs text-muted-foreground">
+            {t(`finance.entries.detail.evidence.${entry.evidence.state}`)}
+          </span>
+        )}
       </div>
       {entry.evidenceFiles.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {t("finance.entries.detail.noReceiptFile")}
+        <p className={cn("text-sm", missing ? "text-destructive" : "text-muted-foreground")}>
+          {t(missing ? "finance.entries.detail.evidence.NOT_SUPPLIED" : "finance.entries.detail.noReceiptFile")}
         </p>
       ) : (
         <ul className="divide-y rounded-lg border">

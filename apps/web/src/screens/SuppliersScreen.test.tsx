@@ -24,6 +24,7 @@ const ACTIVE = [
 const RETIRED = { id: "33333333-3333-4333-8333-333333333333", displayName: "Pièces Mboppi", kind: "PARTS_SELLER", phone: null, active: false, rowVersion: 2 };
 
 const asked: string[] = [];
+let company = { active: ACTIVE, retired: [RETIRED] };
 
 function me(role: Role): MeContext {
   return {
@@ -63,6 +64,7 @@ afterAll(() => i18n.changeLanguage("fr-CM"));
 
 beforeEach(() => {
   asked.length = 0;
+  company = { active: ACTIVE, retired: [RETIRED] };
   vi.clearAllMocks();
   sessionStore.save({ ...sessionIdentity, token: "token", expiresAt: new Date(Date.now() + 60_000).toISOString() });
   vi.stubGlobal(
@@ -70,7 +72,7 @@ beforeEach(() => {
     vi.fn(async (url: string) => {
       asked.push(url);
       const params = new URL(url, "http://x").searchParams;
-      const items = [...ACTIVE, ...(params.get("includeInactive") === "true" ? [RETIRED] : [])].filter(
+      const items = [...company.active, ...(params.get("includeInactive") === "true" ? company.retired : [])].filter(
         (supplier) =>
           (params.get("kind") === null || supplier.kind === params.get("kind")) &&
           (params.get("q") === null || supplier.displayName.toLowerCase().includes(params.get("q")!.toLowerCase())),
@@ -87,13 +89,13 @@ afterEach(() => {
 });
 
 describe("Suppliers list (#754)", () => {
-  it("lists each supplier with its name, kind, phone and status", async () => {
+  it("lists each supplier with its name, kind and phone, and no word on a normal one", async () => {
     renderAs("FINANCE");
     expect(screen.getByRole("heading", { name: "Suppliers" })).toBeTruthy();
     const row = (await screen.findByText("Garage Tchinda")).closest("tr")!;
     expect(within(row).getByText("Garage")).toBeTruthy();
     expect(within(row).getByText("677 00 11 22")).toBeTruthy();
-    expect(within(row).getByText("Active")).toBeTruthy();
+    expect(screen.queryByText("Active")).toBeNull();
     const station = screen.getByText("Total Bonabéri").closest("tr")!;
     expect(within(station).getByText("Fuel station")).toBeTruthy();
     expect(within(station).getByText("Not recorded")).toBeTruthy();
@@ -106,7 +108,8 @@ describe("Suppliers list (#754)", () => {
     expect(screen.queryByText("Pièces Mboppi")).toBeNull();
 
     await user.click(screen.getByRole("checkbox", { name: "Show inactive suppliers" }));
-    expect(await screen.findByText("Pièces Mboppi")).toBeTruthy();
+    const retired = (await screen.findByText("Pièces Mboppi")).closest("tr")!;
+    expect(within(retired).getByText("Inactive")).toBeTruthy();
     expect(asked).toContain("/v1/suppliers?includeInactive=true");
 
     await user.type(screen.getByRole("searchbox", { name: "Search a name" }), "total");
@@ -114,7 +117,24 @@ describe("Suppliers list (#754)", () => {
     await waitFor(() => expect(screen.queryByText("Garage Tchinda")).toBeNull());
   });
 
-  it("opens New supplier in the side panel", async () => {
+  it("says a search found nobody, without calling the list empty", async () => {
+    const { user } = renderAs("FINANCE");
+    await screen.findByText("Garage Tchinda");
+    await user.type(screen.getByRole("searchbox", { name: "Search a name" }), "zzz");
+    expect(await screen.findByText("No supplier matches.")).toBeTruthy();
+  });
+
+  it("keeps the one button of the header on an empty list, with nothing to filter", async () => {
+    company = { active: [], retired: [] };
+    const { user } = renderAs("FINANCE");
+    expect(await screen.findByText(/No supplier yet/)).toBeTruthy();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "New supplier" }));
+    expect(await screen.findByRole("dialog", { name: "New supplier" })).toBeTruthy();
+  });
+
+  it("opens New supplier in a dialog", async () => {
     const { user } = renderAs("CASHIER");
     await user.click(screen.getByRole("button", { name: "New supplier" }));
     expect(await screen.findByRole("dialog", { name: "New supplier" })).toBeTruthy();

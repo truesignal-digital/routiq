@@ -5,13 +5,14 @@ import type { IssueListItem, WorkOrderListItem } from "@routiq/contracts";
 import { ShieldAlert, TriangleAlert } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge.js";
 import { IssueStatusBadge } from "./IssueStatusBadge.js";
-import { WorkOrderStatusBadge, workOrderStatusTone } from "./WorkOrderStatusBadge.js";
+import { WorkOrderStatusBadge } from "./WorkOrderStatusBadge.js";
 import { RefusalReasonLine } from "./WorkOrderRefusal.js";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
 import { useIssueCategoryLabel } from "./issue-category.js";
 import { NotRecorded } from "@/components/not-recorded.js";
 import type { WorkOrderMoneyShown } from "./permissions.js";
+import { isActiveWorkOrder } from "./status.js";
 
 function AssetCell({
   asset,
@@ -45,7 +46,7 @@ export function useWorkOrderColumns(money: WorkOrderMoneyShown): DataTableColumn
         id: "reference",
         header: t("maintenance.workOrders.columns.reference"),
         meta: {
-          phone: "title",
+          phone: "meta",
           label: t("maintenance.workOrders.columns.reference"),
         },
         cell: ({ row }) => (
@@ -74,18 +75,18 @@ export function useWorkOrderColumns(money: WorkOrderMoneyShown): DataTableColumn
         id: "description",
         header: t("maintenance.workOrders.columns.description"),
         meta: {
-          phone: "meta",
+          phone: "title",
           label: t("maintenance.workOrders.columns.description"),
         },
         cell: ({ row }) => (
-          <span className="flex items-center gap-1.5">
-            {row.original.issue?.safetyCritical === true && (
+          <span className="flex items-center gap-1.5 whitespace-normal">
+            {row.original.issue?.safetyCritical === true && isActiveWorkOrder(row.original.status) && (
               <ShieldAlert
                 className="size-3.5 shrink-0 text-destructive"
                 aria-label={t("maintenance.issues.safetyCritical")}
               />
             )}
-            <span>{row.original.description}</span>
+            <span className="line-clamp-2">{row.original.description}</span>
           </span>
         ),
       },
@@ -151,6 +152,26 @@ export function useWorkOrderColumns(money: WorkOrderMoneyShown): DataTableColumn
   );
 }
 
+/** What an open problem means for the vehicle now; a settled one says nothing. */
+function IssueMarks({ issue }: { issue: IssueListItem }) {
+  const { t } = useTranslation();
+  if (issue.status !== "OPEN") return null;
+  return (
+    <>
+      {issue.safetyCritical && (
+        <StatusBadge tone="danger" icon={ShieldAlert}>
+          {t("maintenance.issues.safetyCritical")}
+        </StatusBadge>
+      )}
+      {issue.assetUnavailable && (
+        <StatusBadge tone="warning" icon={TriangleAlert}>
+          {t("maintenance.issues.unavailable")}
+        </StatusBadge>
+      )}
+    </>
+  );
+}
+
 export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
@@ -161,7 +182,7 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
       {
         id: "reference",
         header: t("maintenance.issues.columns.reference"),
-        meta: { phone: "meta", label: t("maintenance.issues.columns.reference") },
+        meta: { phone: "hidden", label: t("maintenance.issues.columns.reference") },
         cell: ({ row }) => (
           <span className="tabular-nums whitespace-nowrap">
             {recordNumberText(t, "issue", row.original.number)}
@@ -172,7 +193,7 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
         id: "asset",
         header: t("maintenance.issues.columns.asset"),
         meta: {
-          phone: "title",
+          phone: "meta",
           label: t("maintenance.issues.columns.asset"),
           phoneText: (issue) => issue.asset.assetCode,
         },
@@ -181,30 +202,15 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
       {
         id: "description",
         header: t("maintenance.issues.columns.description"),
-        meta: { phone: "meta", label: t("maintenance.issues.columns.description") },
-        cell: ({ row }) => row.original.description,
-      },
-      {
-        id: "safetyCritical",
-        // Blank when neither badge applies, so the phone row drops the "—".
-        accessorFn: (issue) =>
-          issue.safetyCritical || issue.assetUnavailable ? true : null,
-        header: t("maintenance.issues.columns.safety"),
-        meta: { phone: "status", label: t("maintenance.issues.columns.safety") },
+        meta: {
+          phone: "title",
+          label: t("maintenance.issues.columns.description"),
+          phoneText: (issue) => issue.description,
+        },
         cell: ({ row }) => (
-          <span className="flex flex-wrap items-center gap-1.5">
-            {row.original.safetyCritical && (
-              <StatusBadge tone="danger" icon={ShieldAlert}>
-                {t("maintenance.issues.safetyCritical")}
-              </StatusBadge>
-            )}
-            {/* Availability, not lifecycle: a grounded truck can still be
-                IN_SERVICE, and only a release re-opens it (§3.4). */}
-            {row.original.assetUnavailable && (
-              <StatusBadge tone="warning" icon={TriangleAlert}>
-                {t("maintenance.issues.unavailable")}
-              </StatusBadge>
-            )}
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-normal">
+            <span className="line-clamp-2">{row.original.description}</span>
+            <IssueMarks issue={row.original} />
           </span>
         ),
       },
@@ -220,6 +226,10 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
           return (
             <span className="flex flex-col items-start gap-1">
               <IssueStatusBadge issue={row.original} />
+              {/* A phone row's title is one cut line, so the marks go here. */}
+              <span className="flex flex-col items-start gap-1 empty:hidden sm:hidden">
+                <IssueMarks issue={row.original} />
+              </span>
               {row.original.status !== "OPEN" && closingWords !== null && (
                 <span className="text-xs text-muted-foreground">{closingWords}</span>
               )}
@@ -231,9 +241,8 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
         id: "category",
         header: t("maintenance.issues.columns.category"),
         meta: {
-          phone: "meta",
+          phone: "hidden",
           label: t("maintenance.issues.columns.category"),
-          phoneText: (issue) => categoryLabel(issue.category) ?? null,
         },
         cell: ({ row }) => categoryLabel(row.original.category) ?? <NotRecorded />,
       },
@@ -257,12 +266,8 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
               {t("maintenance.issues.noWorkOrder")}
             </span>
           ) : (
-            <span className="flex flex-wrap gap-1">
-              {row.original.workOrders.map((workOrder) => (
-                <StatusBadge key={workOrder.id} tone={workOrderStatusTone(workOrder.status)}>
-                  {recordNumberText(t, "work_order", workOrder.number)}
-                </StatusBadge>
-              ))}
+            <span className="tabular-nums">
+              {row.original.workOrders.map((workOrder) => recordNumberText(t, "work_order", workOrder.number)).join(", ")}
             </span>
           ),
       },

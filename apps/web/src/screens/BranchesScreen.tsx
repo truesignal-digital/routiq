@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { SortingState, VisibilityState } from "@tanstack/react-table";
+import type { SortingState } from "@tanstack/react-table";
 import { Building2, Pencil, Plus, PowerOff, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
@@ -7,7 +7,6 @@ import type { BranchListItem } from "@routiq/contracts";
 import { Button } from "@/components/ui/button";
 import {
   DataTable,
-  DataTableViewOptions,
   type DataTableRowAction,
   type DataTableColumn,
 } from "@/components/data-table";
@@ -27,7 +26,7 @@ import { CreateBranchDialog } from "@/branches/CreateBranchDialog.js";
 import { canAdministerBranches } from "@/branches/permissions.js";
 import { useBranches } from "@/branches/useBranches.js";
 
-const PRIMARY_COLUMN = { columnId: "code" } as const;
+const PRIMARY_COLUMN = { columnId: "name" } as const;
 const DEFAULT_SORTING: SortingState = [{ id: "code", desc: false }];
 
 const ACTION_ICONS: Record<BranchActionKey, typeof Pencil> = {
@@ -49,7 +48,6 @@ export function BranchesScreen() {
   const me = useMeContext();
   const canAdminister = canAdministerBranches(me?.role);
 
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING);
   const [adding, setAdding] = useState(false);
   const [acting, setActing] = useState<{
@@ -64,21 +62,15 @@ export function BranchesScreen() {
     [branchesQuery.data],
   );
 
+  // Every branch keeps the company's time unless one says otherwise.
+  const timezonesDiffer = branches.some((branch) => branch.timezone !== me?.timezone);
+
   const columns = useMemo<DataTableColumn<BranchListItem>[]>(
     () => [
       {
-        accessorKey: "code",
-        header: t("branches.columns.code"),
-        enableSorting: true,
-        meta: { phone: "title", label: t("branches.columns.code") },
-        cell: ({ row }) => (
-          <span className="tabular-nums whitespace-nowrap">{row.original.code}</span>
-        ),
-      },
-      {
         accessorKey: "name",
         header: t("branches.columns.name"),
-        meta: { phone: "meta", label: t("branches.columns.name") },
+        meta: { phone: "title", label: t("branches.columns.name") },
         cell: ({ row }) => (
           <span className={row.original.active ? "" : "text-muted-foreground"}>
             {row.original.name}
@@ -86,25 +78,33 @@ export function BranchesScreen() {
         ),
       },
       {
-        accessorKey: "timezone",
-        header: t("branches.columns.timezone"),
-        meta: { phone: "meta", label: t("branches.columns.timezone") },
+        accessorKey: "code",
+        header: t("branches.columns.code"),
+        enableSorting: true,
+        meta: { phone: "meta", label: t("branches.columns.code") },
         cell: ({ row }) => (
-          <span className="whitespace-nowrap">{row.original.timezone}</span>
+          <span className="tabular-nums whitespace-nowrap">{row.original.code}</span>
         ),
       },
+      ...(timezonesDiffer
+        ? [
+            {
+              accessorKey: "timezone",
+              header: t("branches.columns.timezone"),
+              meta: { phone: "meta", label: t("branches.columns.timezone") },
+              cell: ({ row }) => <span className="whitespace-nowrap">{row.original.timezone}</span>,
+            } satisfies DataTableColumn<BranchListItem>,
+          ]
+        : []),
       {
         accessorKey: "active",
         header: t("branches.columns.status"),
         meta: { phone: "status", label: t("branches.columns.status") },
-        cell: ({ row }) => (
-          <StatusBadge tone={row.original.active ? "success" : "neutral"}>
-            {t(row.original.active ? "branches.status.active" : "branches.status.inactive")}
-          </StatusBadge>
-        ),
+        cell: ({ row }) =>
+          row.original.active ? null : <StatusBadge tone="neutral">{t("branches.status.inactive")}</StatusBadge>,
       },
     ],
-    [t],
+    [t, timezonesDiffer],
   );
 
   // A non-admin is never routed here by the shell; reaching the URL directly
@@ -123,7 +123,6 @@ export function BranchesScreen() {
     <PageContainer>
       <PageHeader
         title={t("branches.title")}
-        description={t("branches.lead")}
         actions={
           <Button type="button" onClick={() => setAdding(true)}>
             <Plus className="size-4" aria-hidden />
@@ -131,15 +130,6 @@ export function BranchesScreen() {
           </Button>
         }
       />
-
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-        <DataTableViewOptions
-          columns={columns}
-          value={columnVisibility}
-          onChange={setColumnVisibility}
-          primaryColumn={PRIMARY_COLUMN}
-        />
-      </div>
 
       {branchesQuery.isError ? (
         <ErrorState
@@ -154,8 +144,6 @@ export function BranchesScreen() {
             columns={columns}
             data={branches}
             getRowId={(branch) => branch.id}
-            columnVisibility={columnVisibility}
-            onColumnVisibilityChange={setColumnVisibility}
             sorting={sorting}
             defaultSorting={DEFAULT_SORTING}
             onSortingChange={setSorting}

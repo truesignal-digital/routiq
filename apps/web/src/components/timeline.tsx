@@ -166,8 +166,8 @@ function TimelineRow({
         <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
           <span className={cn(event.actor.scope === "PLATFORM" && "font-medium text-primary")}>
             {timelineActor(event.actor, t)}
+            <span aria-hidden> ·</span>
           </span>
-          <span aria-hidden>·</span>
           <time dateTime={event.occurredAt} className="tabular-nums">
             {timeLabel === undefined ? time : timeLabel(time)}
           </time>

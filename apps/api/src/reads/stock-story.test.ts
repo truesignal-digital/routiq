@@ -43,8 +43,6 @@ describe("a store month, on the Dashboard and in Stock", () => {
   const today = currentBusinessDate(new Date(), "Africa/Douala");
   const month = today.slice(0, 7);
   const lastMonth = shiftMonth(month, -1);
-  // On the 1st and 2nd the summary sentence talks about last month instead.
-  const summaryIsThisMonth = Number(today.slice(8, 10)) >= 3;
 
   beforeAll(async () => {
     ctx = await createTestApp();
@@ -167,9 +165,7 @@ describe("a store month, on the Dashboard and in Stock", () => {
   it("says nothing is posted yet instead of a profit of zero", async () => {
     const body = await overview();
     expect(body.counted).toMatchObject({ postedEntries: 0, comparisonPostedEntries: 1 });
-    if (summaryIsThisMonth) {
-      expect(body.summary).toMatchObject({ template: "NOT_ENOUGH_DATA", shortOf: "ENTRIES", reason: null });
-    }
+    expect(body.summary).toMatchObject({ template: "NOT_ENOUGH_DATA", shortOf: "ENTRIES", reason: null });
   });
 
   it("dates the figures it returns", async () => {
@@ -370,6 +366,9 @@ describe("a store month, on the Dashboard and in Stock", () => {
         companyProfitMinor: 0,
       });
       expectReasonsToAddUp(body);
+      // The first tyre and the receipts are on the books, and the largest expenses still add up to none.
+      expect(body.period.expenseMinor).toBe(0);
+      expect(body.topExpenses).toEqual({ categories: [], rest: null });
     });
   });
 

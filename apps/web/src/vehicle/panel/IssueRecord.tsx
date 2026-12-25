@@ -8,6 +8,7 @@ import {
   ReleaseForm,
 } from "@/maintenance/MaintenanceDialogs.js";
 import { IssueStatusBadge } from "@/maintenance/IssueStatusBadge.js";
+import { useRepairStepText } from "@/next-step/useRepairStep.js";
 import { Chronologie } from "@/maintenance/WorkOrderSheet.js";
 import { useVehicle, type PanelForm } from "../context.js";
 import { groundingFacts, isActiveWorkOrder, issueSteps } from "../flow.js";
@@ -28,6 +29,9 @@ export function IssueRecord({ id, form }: { id: string; form: PanelForm | undefi
   const categoryLabel = useIssueCategoryLabel();
   const host = useFormHost(t("vehicle.panel.issueTitle", { ref: recordNumberText(t, "issue", query.data?.number) }));
   const locale = i18n.language;
+  const unplanned =
+    query.data?.status === "OPEN" && !query.data.workOrders.some((wo) => isActiveWorkOrder(wo.status));
+  const whoPlans = useRepairStepText(unplanned ? "planning" : null, { assetId: asset.id });
 
   if (query.isPending) return <PanelLoading />;
   if (query.isError || query.data === undefined) return <PanelMissing onRetry={() => void query.refetch()} />;
@@ -77,7 +81,6 @@ export function IssueRecord({ id, form }: { id: string; form: PanelForm | undefi
       ? `${issue.description.slice(0, TITLE_MAX - 1).trimEnd()}…`
       : issue.description;
   const category = categoryLabel(issue.category);
-  const unplanned = issue.status === "OPEN" && !planned;
 
   return (
     <>
@@ -87,7 +90,7 @@ export function IssueRecord({ id, form }: { id: string; form: PanelForm | undefi
         meta={
           <>
             <IssueStatusBadge issue={issue} />
-            {issue.safetyCritical && <SafetyMark />}
+            {issue.safetyCritical && issue.status === "OPEN" && <SafetyMark />}
           </>
         }
       />
@@ -142,7 +145,7 @@ export function IssueRecord({ id, form }: { id: string; form: PanelForm | undefi
             <p className="text-sm">{issue.dismissReason}</p>
           </DetailSection>
         )}
-        {issue.safetyCritical && <Note>{t("vehicle.panel.safetyCriticalNote")}</Note>}
+        {issue.safetyCritical && issue.status === "OPEN" && <Note>{t("vehicle.panel.safetyCriticalNote")}</Note>}
         <DetailSection title={t("maintenance.detail.chronologie")}>
           <Chronologie events={issue.chronologie} />
         </DetailSection>
@@ -152,7 +155,7 @@ export function IssueRecord({ id, form }: { id: string; form: PanelForm | undefi
       </div>
       <PanelFooter
         steps={steps}
-        waiting={unplanned ? t("vehicle.panel.waitingOn.planning") : null}
+        waiting={unplanned ? (whoPlans ?? t("vehicle.panel.waitingOn.planning")) : null}
         onStep={panel.openStep}
       />
     </>

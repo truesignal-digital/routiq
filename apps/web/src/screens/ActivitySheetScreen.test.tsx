@@ -126,9 +126,9 @@ function setDateTime(label: string, value: string): void {
 async function fillMinimalSheet(
   user: ReturnType<typeof userEvent.setup>,
 ): Promise<void> {
-  await pickFirstOption(user, "Activity type");
-  await pickFirstOption(user, "Primary asset");
-  setDateTime("Departure", "2026-07-28T06:00");
+  // The only activity type of this workspace is already chosen.
+  await pickFirstOption(user, "Vehicle");
+  setDateTime("Departure time", "2026-07-28T06:00");
   setDateTime("Arrival", "2026-07-28T14:30");
 }
 
@@ -182,6 +182,7 @@ beforeEach(() => {
               manufacturer: "Toyota",
               model: "Coaster",
               lifecycleStatus: "IN_SERVICE",
+              grounded: false,
               rowVersion: 1,
               category: { code: "BUS", labelFr: "Bus", labelEn: "Bus" },
               branch: { code: "DLA", name: "Douala" },
@@ -267,7 +268,7 @@ describe("activity sheet capture", () => {
     await pickFirstOption(user, "Category of line 1");
     await user.type(screen.getByLabelText("Amount of line 1"), "480000");
 
-    await user.click(screen.getByRole("button", { name: "Record sheet" }));
+    await user.click(screen.getByRole("button", { name: "Record activity" }));
 
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledOnce());
     expect(mocks.submit.mock.calls[0]?.[0]?.name).toBe("record-journey-sheet");
@@ -302,7 +303,7 @@ describe("activity sheet capture", () => {
     await user.type(screen.getByLabelText("Cargo"), "Bagged cement");
     await user.type(screen.getByLabelText("Weight (kg)"), "28000");
 
-    await user.click(screen.getByRole("button", { name: "Record sheet" }));
+    await user.click(screen.getByRole("button", { name: "Record activity" }));
 
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledOnce());
     expect(mocks.submit.mock.calls[0]?.[0]?.name).toBe("record-haulage-job-sheet");
@@ -313,7 +314,7 @@ describe("activity sheet capture", () => {
     expect(parsed.data?.cargoDescription).toBe("Bagged cement");
     expect(parsed.data?.cargoWeightKg).toBe(28_000);
     expect(parsed.data?.close).toBe(false);
-    // The untouched trailer row and the untouched leg never reach the payload.
+    // The untouched leg never reaches the payload.
     expect(parsed.data?.extraSegments).toEqual([]);
     expect(parsed.data?.legs).toEqual([]);
   }, FULL_SHEET_TIMEOUT_MS);
@@ -324,15 +325,15 @@ describe("activity sheet capture", () => {
     const user = userEvent.setup({ delay: 1 });
     // A driver's sheet opens with no money line at all (#570).
     renderScreen();
-    expect(await screen.findByText("No expense on this sheet yet.")).toBeTruthy();
+    expect(await screen.findByText("No expense entered yet.")).toBeTruthy();
     expect(screen.queryByText(/revenue or expense/)).toBeNull();
     cleanup();
 
     // A manager's passenger sheet opens with one revenue line; removing it empties the section.
     renderScreen(manager);
     await user.click(await screen.findByRole("button", { name: "Remove line 1" }));
-    expect(await screen.findByText("No revenue or expense on this sheet.")).toBeTruthy();
-    expect(screen.queryByText("No expense on this sheet yet.")).toBeNull();
+    expect(await screen.findByText("No revenue or expense entered yet.")).toBeTruthy();
+    expect(screen.queryByText("No expense entered yet.")).toBeNull();
   });
 
   it("names the money lines still waiting for an approver", async () => {
@@ -357,13 +358,13 @@ describe("activity sheet capture", () => {
     await pickFirstOption(user, "Category of line 1");
     await user.type(screen.getByLabelText("Amount of line 1"), "480000");
 
-    await user.click(screen.getByRole("button", { name: "Record sheet" }));
+    await user.click(screen.getByRole("button", { name: "Record activity" }));
 
     await waitFor(() =>
       expect(mocks.toastAdd).toHaveBeenCalledWith({
         type: "success",
-        title: "Sheet recorded",
-        description: "1 line awaiting approval",
+        title: "Activity recorded",
+        description: "1 entry has to be approved before it counts. Open it on this page to see who approves.",
       }),
     );
     expect(mocks.navigate).toHaveBeenCalledWith({
@@ -389,7 +390,7 @@ describe("activity sheet capture", () => {
     await waitFor(() =>
       expect(mocks.toastAdd).toHaveBeenCalledWith({
         type: "success",
-        title: "Sheet recorded and activity closed",
+        title: "Activity recorded and closed",
       }),
     );
     expect(mocks.navigate).toHaveBeenCalledWith({
@@ -428,7 +429,7 @@ describe("activity sheet capture", () => {
       await fillMinimalSheet(user);
       await pickFirstOption(user, "Category of line 1");
       await user.type(screen.getByLabelText("Amount of line 1"), "25000");
-      await user.click(screen.getByRole("button", { name: "Record sheet" }));
+      await user.click(screen.getByRole("button", { name: "Record activity" }));
 
       await waitFor(() => expect(mocks.submit).toHaveBeenCalledOnce());
       const parsed = recordJourneySheetPayload.safeParse(submittedPayload());
@@ -452,7 +453,7 @@ describe("activity sheet capture", () => {
   it("offers no capture surface to a viewer", () => {
     renderScreen({ ...clerk, role: "CASHIER" });
 
-    expect(screen.queryByRole("button", { name: "Record sheet" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Record activity" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Record and close" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Passenger transport" })).toBeNull();
   });
@@ -476,7 +477,7 @@ describe("activity sheet capture", () => {
       expect(screen.queryByLabelText("Seats sold")).toBeNull();
 
       await fillMinimalSheet(user);
-      await user.click(screen.getByRole("button", { name: "Record sheet" }));
+      await user.click(screen.getByRole("button", { name: "Record activity" }));
 
       await waitFor(() => expect(mocks.submit).toHaveBeenCalled());
       expect(mocks.submit.mock.calls[0]?.[0]?.name).toBe("record-haulage-job-sheet");
@@ -569,7 +570,7 @@ describe("activity sheet capture", () => {
 
     // The vehicle and its times came off the same paper sheet either way.
     await waitFor(() =>
-      expect((screen.getByLabelText("Departure") as HTMLInputElement).value).toBe(
+      expect((screen.getByLabelText("Departure time") as HTMLInputElement).value).toBe(
         "2026-07-28T06:00",
       ),
     );
@@ -586,7 +587,7 @@ describe("activity sheet capture", () => {
   });
 });
 
-describe("Record a sheet in the form page frame (#663)", () => {
+describe("Record a trip in the form page frame (#663)", () => {
   const soFar = () => screen.getByRole("complementary", { name: "So far" });
   const footer = () => {
     const element = document.querySelector<HTMLElement>("[data-slot=form-page-footer]");
@@ -597,37 +598,117 @@ describe("Record a sheet in the form page frame (#663)", () => {
   const line = (label: string) =>
     within(soFar()).getByText(label).closest("div") as HTMLElement;
 
-  it("keeps the footer's count and the section states up with the clerk", async () => {
+  it("keeps the footer's count up with the clerk, and says it nowhere else", async () => {
     const user = userEvent.setup({ delay: 1 });
     renderScreen(manager);
 
-    // The branch comes from the shell; the type, the vehicle and both times are the clerk's.
-    expect(within(footer()).getByText("4 missing")).toBeTruthy();
-    const vehicle = screen
-      .getByRole("heading", { level: 2, name: "Vehicle and meters" })
-      .closest("[data-section]") as HTMLElement;
-    expect(within(vehicle).getByText("3 missing")).toBeTruthy();
+    // The branch comes from the shell and there is one type; the vehicle and both times are the clerk's.
+    expect(within(footer()).getByText("3 missing")).toBeTruthy();
+    expect(screen.getAllByText(/\d+ missing/)).toHaveLength(1);
 
     await fillMinimalSheet(user);
 
-    await waitFor(() => expect(within(footer()).getByText("Nothing missing")).toBeTruthy());
-    expect(within(vehicle).getByText("Done")).toBeTruthy();
-    const crew = screen.getByRole("heading", { level: 2, name: "Crew" }).closest("[data-section]") as HTMLElement;
-    expect(within(crew).getByText("Not started")).toBeTruthy();
+    // "Nothing missing" would hide what makes a trip close with gaps.
+    await waitFor(() =>
+      expect(
+        within(footer()).getByText("You can save now. Not filled in: Driver, Km, Route, Customer, Revenue."),
+      ).toBeTruthy(),
+    );
+    expect(screen.queryByText("Still missing")).toBeNull();
     expect(within(footer()).getAllByRole("button").map((button) => button.textContent)).toEqual([
       "Record and close",
-      "Record sheet",
+      "Record activity",
     ]);
   }, FULL_SHEET_TIMEOUT_MS);
+
+  it("says when the departure is still to come, and offers no closing until the trip can be over", async () => {
+    const user = userEvent.setup({ delay: 1 });
+    renderScreen(manager);
+    await fillMinimalSheet(user);
+    expect(screen.queryByText(/This date is still to come/)).toBeNull();
+    expect(within(footer()).getByText(/is for when nothing is left to add/)).toBeTruthy();
+
+    setDateTime("Departure time", "2099-01-04T06:00");
+    setDateTime("Arrival", "2099-01-04T14:00");
+
+    expect(await screen.findByText(/This date is still to come/)).toBeTruthy();
+    expect(within(footer()).queryByRole("button", { name: "Record and close" })).toBeNull();
+    expect(within(footer()).queryByText(/is for when nothing is left to add/)).toBeNull();
+    expect(within(footer()).getByRole("button", { name: "Record activity" })).toBeTruthy();
+  }, FULL_SHEET_TIMEOUT_MS);
+
+  it("opens with a driver at the wheel of their own trip, once", async () => {
+    const assets = mocks.useAssets();
+    const [first] = assets.data.pages[0].items;
+    mocks.useAssets.mockReturnValue({ ...assets, data: { pages: [{ items: [{ ...first, mine: true }], nextCursor: null }] } });
+    mocks.usePersons.mockReturnValue({
+      data: {
+        items: [
+          {
+            id: PERSON_ID,
+            displayName: "Sali Ahmadou",
+            personCode: "D-014",
+            defaultRole: "DRIVER",
+            branchId: "b-1",
+            active: true,
+            loginPrincipalId: clerk.principalId,
+          },
+        ],
+      },
+      isPending: false,
+      isError: false,
+    });
+    renderScreen(clerk);
+    expect(within(line("Driver")).getByText(/Sali Ahmadou/)).toBeTruthy();
+    expect(within(line("Vehicle")).getByText(/BUS-001/)).toBeTruthy();
+    cleanup();
+
+    renderScreen({ ...manager, principalId: clerk.principalId });
+    expect(within(soFar()).queryByText(/Sali Ahmadou/)).toBeNull();
+    expect(within(soFar()).queryByText(/BUS-001/)).toBeNull();
+  });
+
+  it("names a truck that is off the road in the list, warns once it is chosen, and never fills it in", async () => {
+    const assets = mocks.useAssets();
+    const [first] = assets.data.pages[0].items;
+    mocks.useAssets.mockReturnValue({
+      ...assets,
+      data: { pages: [{ items: [{ ...first, mine: true, grounded: true }], nextCursor: null }] },
+    });
+    const user = userEvent.setup({ delay: 1 });
+    renderScreen(clerk);
+    const warning = i18n.t("warnings.VEHICLE_GROUNDED");
+    expect(within(soFar()).queryByText(/BUS-001/)).toBeNull();
+    expect(screen.queryByText(warning)).toBeNull();
+    await openSelect(user, screen.getByLabelText("Vehicle"));
+    await user.click(screen.getByRole("option", { name: /BUS-001.*\(off the road\)/ }));
+    expect(await screen.findByText(warning)).toBeTruthy();
+  });
+
+  it.each(["Passenger transport", "Trucking"])("shows one button for another vehicle, and a row only once it is added (%s)", async (preset) => {
+    const user = userEvent.setup();
+    renderScreen();
+    await user.click(screen.getByRole("tab", { name: preset }));
+
+    const add = screen.getByRole("button", { name: "Add another vehicle" });
+    expect(screen.queryByLabelText("Added vehicle 1")).toBeNull();
+
+    await user.click(add);
+    expect(screen.getByLabelText("Added vehicle 1")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Add another vehicle" })).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "Remove vehicle 1" }));
+    expect(screen.queryByLabelText("Added vehicle 1")).toBeNull();
+  });
 
   it("sums up the truck, route, distance and money as they are typed", async () => {
     const user = userEvent.setup({ delay: 1 });
     renderScreen(manager);
 
-    expect(within(line("Revenue")).getByText("Not recorded")).toBeTruthy();
-    expect(within(line("Profit")).getByText("Not recorded")).toBeTruthy();
+    expect(within(soFar()).getByText("Nothing entered yet.")).toBeTruthy();
+    expect(within(soFar()).queryByText("Not recorded")).toBeNull();
 
-    await pickFirstOption(user, "Primary asset");
+    await pickFirstOption(user, "Vehicle");
     await user.type(screen.getByLabelText("Origin of leg 1"), "Douala");
     await user.type(screen.getByLabelText("Destination of leg 1"), "Edea");
     await user.type(screen.getByLabelText("Distance of leg 1"), "240");
@@ -637,7 +718,7 @@ describe("Record a sheet in the form page frame (#663)", () => {
     await pickFirstOption(user, "Category of line 2");
     await user.type(screen.getByLabelText("Amount of line 2"), "500000");
 
-    expect(within(line("Asset")).getByText(/BUS-001/)).toBeTruthy();
+    expect(within(line("Vehicle")).getByText(/BUS-001/)).toBeTruthy();
     expect(within(line("Route")).getByText("Douala → Edea")).toBeTruthy();
     expect(within(line("Distance")).getByText("240 km")).toBeTruthy();
     expect(within(line("Revenue")).getByText(money(450_000))).toBeTruthy();
@@ -647,10 +728,13 @@ describe("Record a sheet in the form page frame (#663)", () => {
   }, FULL_SHEET_TIMEOUT_MS);
 
   it("shows a driver the expenses and no revenue or profit", async () => {
+    const user = userEvent.setup({ delay: 1 });
     renderScreen(clerk);
 
-    await screen.findByRole("button", { name: "Add expense" });
-    expect(within(soFar()).getByText("Expenses")).toBeTruthy();
+    await user.click(await screen.findByRole("button", { name: "Add expense" }));
+    await user.type(screen.getByLabelText("Amount of line 1"), "25000");
+    const expenses = within(soFar()).getByText("Expenses", { selector: "dt" }).closest("div") as HTMLElement;
+    expect(within(expenses).getByText(money(25_000))).toBeTruthy();
     expect(within(soFar()).queryByText("Revenue")).toBeNull();
     expect(within(soFar()).queryByText("Profit")).toBeNull();
   });

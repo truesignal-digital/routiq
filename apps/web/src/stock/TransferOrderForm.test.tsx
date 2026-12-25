@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
@@ -67,7 +68,7 @@ async function pickFilter(user: UserEvent) {
 async function fill(user: UserEvent) {
   await user.click(await end("From", "Douala"));
   // With one branch left, the sender names the receiver.
-  await waitFor(async () => expect((await end("To", "Yaoundé")).checked).toBe(true));
+  await waitFor(() => expect(screen.getByRole("group", { name: "To" }).textContent).toBe("ToYaoundé"));
   await pickFilter(user);
   await user.type(screen.getByLabelText("Quantity"), "10");
 }
@@ -123,7 +124,8 @@ describe("TransferOrderForm", () => {
 
     // Bafoussam is not theirs either, so it cannot stay the other end.
     await user.click(await end("From", "Douala"));
-    await waitFor(() => expect(offered("To")).toEqual(["YDE chosen"]));
+    await waitFor(() => expect(within(screen.getByRole("group", { name: "To" })).queryByRole("radio")).toBeNull());
+    expect(screen.getByRole("group", { name: "To" }).textContent).toContain("Yaoundé");
     expect(screen.getByText(/You are asking another branch for stock/)).toBeTruthy();
   });
 
@@ -201,5 +203,21 @@ describe("TransferOrderForm", () => {
     expect(await screen.findByText(/does not have enough of one of these items/)).toBeTruthy();
     expect(await screen.findByText("Available in Douala: 4")).toBeTruthy();
     expect((await screen.findAllByText(/can give 4 at most/)).length).toBeGreaterThan(0);
+  });
+
+  it("opens no dialog of its own inside one the host already holds", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MeCtx.Provider value={technician}>
+          <Dialog open>
+            <DialogContent>
+              <TransferOrderForm branches={branches} surface="panel" client={fakeClient()} onDismiss={vi.fn()} />
+            </DialogContent>
+          </Dialog>
+        </MeCtx.Provider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getAllByRole("dialog", { hidden: true })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Send for approval" })).toBeTruthy();
   });
 });

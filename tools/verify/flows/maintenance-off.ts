@@ -45,6 +45,8 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
 
   await (await openSidebar(page)).getByRole("link", { name: t("Tableau de bord", "Dashboard"), exact: true }).click();
   await page.waitForURL((url) => url.pathname === "/");
+  // The phone menu slides away after a tap; opened again too soon, it is the one leaving.
+  if (phone) await page.getByRole("navigation", { name: "Navigation" }).waitFor({ state: "hidden" });
   await quiet();
   const sidebar = await openSidebar(page);
   check((await sidebar.getByRole("link", { name: "Maintenance", exact: true }).count()) === 0, "no Maintenance row in the sidebar");
@@ -66,7 +68,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
     : await openSidebar(page);
   await places.getByRole("link", { name: t("Camions", "Trucks") }).click();
   await page.getByRole("heading", { name: t("Camions", "Trucks"), level: 1 }).waitFor();
-  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Camions", "Trucks") }).click();
+  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
   await page.getByRole("button", { name: /VH001/ }).first().click();
   await page.getByRole("heading", { level: 1, name: "VH001" }).waitFor();
   await quiet();

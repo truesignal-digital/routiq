@@ -38,7 +38,7 @@ describeCommandForm("PurchaseReceiptForm", {
   command: "receive-purchase-order",
   render: ({ client, onDismiss }) => <PurchaseReceiptForm order={order} client={client} onDismiss={onDismiss} />,
   opened: () => {
-    expect(document.querySelector("[data-slot=receipt-order]")?.textContent).toMatch(/PO-0004.*Garage Akwa/);
+    expect(document.querySelector("[data-slot=receipt-order]")?.textContent).toMatch(/Garage Akwa.*PO-0004/);
     expect(line("Filtre à huile").getByLabelText<HTMLInputElement>("Put in the store").value).toBe("8");
     expect(line("Plaquettes de frein").getByLabelText<HTMLInputElement>("Put in the store").value).toBe("2");
     expect(screen.queryByRole("group", { name: "Pneu 315/80" })).toBeNull();
@@ -101,6 +101,19 @@ describe("PurchaseReceiptForm", () => {
       ],
       refusals: [],
     });
+  });
+
+  it.each([
+    ["8", "Delivery received. Everything ordered has arrived."],
+    ["7", "Delivery received. 1 unit is still expected."],
+  ])("says what is still to come after %s of 8 filters", async (accepted, title) => {
+    const { toast } = await import("../components/ui/toast.js");
+    const toasts = vi.spyOn(toast, "add");
+    const { user, submit } = open();
+    await retype(user, line("Filtre à huile").getByLabelText("Put in the store"), accepted);
+    await user.click(submit());
+    await waitFor(() => expect(toasts).toHaveBeenCalledWith(expect.objectContaining({ title })));
+    toasts.mockRestore();
   });
 
   it("refreshes Money too: the delivery is received and not invoiced there", async () => {

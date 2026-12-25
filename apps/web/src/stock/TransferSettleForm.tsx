@@ -19,6 +19,7 @@ import { createCommandIntent } from "../commands/intent.js";
 import { today } from "./transfer-count.js";
 import { TransferFacts } from "./TransferFacts.js";
 import { stockQueryKey } from "./useInventoryItems.js";
+import { unitWord } from "./unit-word.js";
 
 const settleValues = z.object({
   lineKey: z.uuid(),
@@ -121,7 +122,7 @@ export function TransferSettleForm({ transfer, client = commandClient, onDismiss
       <QuantityField
         name="quantity"
         label={t("stock.transfers.form.quantity")}
-        unit={line === undefined ? "" : t(`stock.units.${line.item.unit}`)}
+        unit={line === undefined ? "" : unitWord(t, line.item.unit, state.form.watch("quantity"))}
         help={line === undefined ? undefined : t("stock.transfers.count.inTransit", { quantity: line.inTransitQuantity })}
       />
       <NoteField name="reason" label={t("stock.transfers.settle.reason")} maxLength={500} />

@@ -500,12 +500,12 @@ describe("AppShell (sidebar frame)", () => {
       await waitFor(() => expect(screen.queryByRole("navigation", { name: "Shortcuts" })).toBeNull());
     });
 
-    it("keeps the nav behind the trigger until it is opened", async () => {
+    it("keeps the nav behind the bar's Menu until it is opened", async () => {
       await renderShell("/assets");
 
       expect(screen.queryByRole("navigation", { name: "Navigation" })).toBeNull();
 
-      await userEvent.click(screen.getByRole("button", { name: "Show or hide the menu" }));
+      await userEvent.click(screen.getByRole("button", { name: "Menu" }));
 
       expect(navLinkNames()).toEqual(["Dashboard", "Assets", "Money", "Suppliers", "Users", "Company settings"]);
     });
@@ -513,7 +513,7 @@ describe("AppShell (sidebar frame)", () => {
     it("closes the sheet after navigating", async () => {
       const router = await renderShell("/assets");
 
-      await userEvent.click(screen.getByRole("button", { name: "Show or hide the menu" }));
+      await userEvent.click(screen.getByRole("button", { name: "Menu" }));
       await userEvent.click(screen.getByRole("link", { name: "Money" }));
 
       expect(router.state.location.pathname).toBe("/finance");
@@ -522,23 +522,23 @@ describe("AppShell (sidebar frame)", () => {
 
     it("labels the sheet in the active language", async () => {
       await renderShell("/assets");
-      await userEvent.click(screen.getByRole("button", { name: "Show or hide the menu" }));
+      await userEvent.click(screen.getByRole("button", { name: "Menu" }));
       expect(screen.getByRole("dialog", { name: "Navigation menu" })).toBeTruthy();
 
       cleanup();
       await i18n.changeLanguage("fr-CM");
       await renderShell("/assets");
       await userEvent.click(
-        screen.getByRole("button", { name: "Afficher ou masquer le menu" }),
+        screen.getByRole("button", { name: "Menu" }),
       );
       expect(screen.getByRole("dialog", { name: "Menu de navigation" })).toBeTruthy();
     });
 
-    it("gives nav items and the trigger a 44px touch target", async () => {
+    it("gives nav items and the bar's Menu a 44px touch target", async () => {
       await renderShell("/assets");
 
-      const trigger = screen.getByRole("button", { name: "Show or hide the menu" });
-      expect(trigger.className).toContain("size-11");
+      const trigger = screen.getByRole("button", { name: "Menu" });
+      expect(trigger.className).toContain("h-16");
 
       await userEvent.click(trigger);
       for (const link of within(

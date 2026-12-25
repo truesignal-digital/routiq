@@ -1,17 +1,23 @@
 # Home dashboard
 
-Home (`/`) is the Dashboard ("Tableau de bord" / "Dashboard"). Direction, Finance and the Administrator get its tabs: Overview (`/`), To do (`/to-do`), Profit by truck (`/profit-by-vehicle`) and Profit by branch (`/profit-by-branch`), the range in `?range=3-months|12-months` (#666). Drive it with `pnpm verify drive flow:dashboard --role director --lang en` (add `--viewport 390x844` for the phone layout, `--role admin-yde` for the costs view of a branch with no revenue). On a fresh seed this month holds almost no posted money; the 12-month range has the July trips.
+Home (`/`) is the Dashboard ("Tableau de bord" / "Dashboard"). What it holds depends on the role, and it has no tabs.
 
-Every Overview (the Dashboard, Money, Trucks, Trips, Maintenance) starts with the summary notice when it is due: Mondays, the 1st, or a big change (a vehicle grounded in the last 7 days, expenses 20% above the comparison) (#667). Otherwise the tiles come first and the counted line under them has "Show summary" / "Afficher le résumé". Closing it is stored on the device per person, workspace and Overview (`localStorage` keys `routiq-summary-closed:*`), so a fresh browser context sees it again. Drive it with `pnpm verify drive flow:summary-notice --role director --lang en` (add `--viewport 390x844`). The Director or an Administrator picks the schedule in Company settings › Dashboard summary (#669, #711): every Monday and on the 1st (default), Mondays only, the 1st only, or "Never: tiles only", which also silences the big-change notice; each read's `notice.schedule` says which. Drive it with `pnpm verify drive flow:summary-schedule --role director --lang en` (it puts the default back at the end).
+- **Director and Administrator:** the result, To do, where the money went, trucks, and month by month (a computer only). An Administrator reads their own branches; a branch or company with no revenue reads expenses, and no profit.
+- **Finance:** To do first, then the result, the latest expenses and where the money went.
+- **Cashier and driver:** their own work: missing receipts to add, their entries with their state, and the driver's trips. No company result.
+- **Technician:** Home opens Maintenance.
 
-The cashier, the technician and the driver keep the older Home below: KPI cards for the role, a spending and revenue chart, and recent entries. Finance cards and the chart need a finance reader; the pending-approvals card needs FINANCE or DIRECTOR.
+The period is one line of choices: This month (no `?range`), Last month (`?range=last-month`), Last 12 months (`?range=12-months`). On a fresh seed this month has nothing counted and offers last month's result as a link; the 12 months hold the July trips.
 
 ## Sub-features
 
-- `home-kpis` shows the cards `pendingApprovals`, `assets`, `openPeriodExpense`, `openPeriodRevenue` as the role allows.
-- `home-approvals-link` opens the approvals queue from the pending-approvals card.
-- `home-chart` shows the expense and revenue chart with a range picker ("Période affichée").
-- `home-recent` lists recent entries with "Voir toutes les écritures" / "See all entries".
+- `money-result`: Profit or Loss, "Revenue … − Expenses …", a comparison when the books reach back that far, and "See how we got this".
+- `money-left-out`: what the result leaves out. "Not counted in this result yet: … to approve." opens exactly those entries.
+- The trace (`trace-link`, `trace-row`, `trace-sum`, `trace-not-counted`): one dialog, one level at a time, down to the entry. Its read is `GET /v1/finance/trace`.
+- `money-todo`: five rows on a computer, three on a phone, one per truck. "See all" opens `/to-do`, which lists them all.
+- `money-categories`, `money-vehicles`, `money-months`, `money-latest`.
+- `/profit-by-vehicle` and `/profit-by-branch`: the page Profit, with the second tab only when there is more than one branch.
+- `/dashboards` ("Mes tableaux de bord" / "My dashboards"): dashboards people keep for themselves. One opens on Home at `/?dashboard=<id>`; the link to the list is at the foot of Home for whoever has one.
 
 ## How to get to it (user POV)
 
@@ -20,17 +26,13 @@ The cashier, the technician and the driver keep the older Home below: KPI cards 
 
 ## Driving it with pnpm verify
 
-Preconditions:
-
-- Fresh seed: 2 pending approvals (VH003 repair 450,000 XAF by sali, VH003 brake parts 310,000 XAF by herve); 2 trucks in service.
-
-- **Cards for a finance approver.** Run `pnpm verify drive flow:home --role finance --lang en`. It logs `kpi cards shown: pendingApprovals, assets, openPeriodExpense, openPeriodRevenue` and checks the `[data-kpi="pendingApprovals"] [data-slot="kpi-value"]` text equals `pendingApprovals.count` from `GET /v1/dashboard?days=90` (2 on a fresh seed).
-- **Cards for the technician.** Run `pnpm verify drive flow:home --role technician`. Only the `assets` card shows; the flow logs that the dashboard read has no approvals.
-- **Cards for an administrator.** Run `pnpm verify drive flow:home --role admin`. No approvals card (ADMIN approves no money); finance cards show.
-- **Approvals link.** In a DriveScript, click `page.getByRole("link", { name: "Approbations en attente" })`. The URL becomes `/finance/approvals`.
-- **Proof.** `01-home.png` and the cross-check line on stdout.
+- **The company's Home.** `pnpm verify drive flow:dashboard --role director --lang en` (add `--viewport 390x844`, or `--role finance`, `--role admin-yde`). It logs each sum it checked against `GET /v1/finance/overview` and every level of the trace.
+- **A person's own work.** `pnpm verify drive flow:dashboard --role cashier` (or `driver`). It compares the two lists with `GET /v1/finance/entries?recordedBy=ME`.
+- **My dashboards.** `pnpm verify drive flow:dashboard-builder --role director --lang en`. It removes the dashboard it makes.
+- **The summary schedule.** `pnpm verify drive flow:summary-schedule --role director --lang en` proves the setting in Company settings and `notice.schedule` on each Overview read. No page shows the notice any more.
 
 ## Gotchas
 
-- Each card is a link whose accessible name is its title; the number is inside `[data-slot="kpi-value"]`.
-- The open period is the current month in the workspace time zone (Africa/Douala). Seeded trips are in July 2026, so the period cards can show small numbers even though the ledger has more.
+- The figures' slots repeat on `/finance`: name the page before the slot.
+- A loss is written "Perte 120 000 FCFA" / "Loss 120 000 FCFA", with no minus sign. `signedFrancs` in `tools/verify/money.ts` reads it.
+- To do on Home reads `GET /v1/todo?oneRowPerVehicle=true`; without the parameter the read has one row per problem.

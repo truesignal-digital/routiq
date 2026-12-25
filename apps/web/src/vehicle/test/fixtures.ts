@@ -265,6 +265,7 @@ export function workOrderDetail(status: WorkOrderStatus, overrides: Partial<Work
     ],
     costLines: [],
     pendingCostLines: [],
+    refusedCostLines: [],
     otherBranchesCostMinor: 0,
     ...overrides,
   };
@@ -322,6 +323,8 @@ export function entryRow(overrides: Partial<FinancialEntryListItem> = {}): Finan
     direction: "EXPENSE",
     status: "SUBMITTED",
     category: { code: "REPAIRS", labelFr: "Réparations", labelEn: "Repairs", layer: "MAINTENANCE" },
+    description: null,
+    assetCodes: [],
     amountMinor: 310_000,
     currency: "XAF",
     economicDate: "2026-09-23",
@@ -362,11 +365,13 @@ export function entryDetail(overrides: Partial<FinancialEntryDetail> = {}): Fina
   return {
     ...entryRow(),
     assetShareMinor: null,
+    approval: null,
     assetLinks: null,
     description: null,
     paymentReference: null,
     sourceReference: null,
     rejectedReason: null,
+    rejection: null,
     reversedByEntryId: null,
     cancellation: null,
     postings: [
@@ -403,6 +408,7 @@ export function tripRow(overrides: Partial<ActivityListItem> = {}): ActivityList
     customerName: "Client Yaoundé",
     clientReference: null,
     branchId: BRANCH_ID,
+    primaryAssetId: ASSET_ID,
     primaryAssetCode: "VH003",
     legCount: 1,
     crewCount: 1,

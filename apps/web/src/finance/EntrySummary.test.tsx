@@ -93,14 +93,15 @@ const entry: FinancialEntryDetail = {
   estimateStatus: "ACTUAL",
   postedAt: "2026-07-01T10:00:00.000Z",
   rowVersion: 1,
-  description: "Plein du camion",
   paymentReference: null,
   sourceReference: null,
   rejectedReason: null,
+  rejection: null,
   reversesEntryId: null,
   reversedByEntryId: null,
   cancellation: null,
   ...entryVehicleFields,
+  description: "Plein du camion",
   evidenceFiles: [],
   directionDecides: false,
   approver: null,
@@ -143,11 +144,9 @@ describe("EntrySummary", () => {
 
     const { container } = render(<EntrySummary entryId={entry.id} />);
 
-    expect(screen.getByText("FIN-001")).toBeTruthy();
     // fr-CM is the default locale, so the French category label wins.
     expect(screen.getByText("Carburant")).toBeTruthy();
     expect(screen.getByText("Total Douala")).toBeTruthy();
-    expect(screen.getByText("Plein du camion")).toBeTruthy();
     // XAF has exponent 0 — 25 000 minor units are 25 000 francs, not 250.
     // The record's own amount is unsigned; its direction is said in words (E2.8).
     expect(screen.getByText(/^25\s000\sFCFA$/)).toBeTruthy();
@@ -211,7 +210,25 @@ describe("EntrySummary", () => {
     expect(screen.queryByText("finance.entries.detail.counterparty")).toBeNull();
     expect(screen.queryByText("finance.entries.detail.description")).toBeNull();
     expect(screen.queryByText("finance.entries.detail.linkedTo")).toBeNull();
-    expect(screen.getByText("finance.entries.detail.entryNumber")).toBeTruthy();
+  });
+
+  it("leaves out a description the panel is titled with, and keeps one it is not", () => {
+    entryQuery = { isPending: false, isError: false, data: entry, refetch: vi.fn() };
+    const { unmount } = render(<EntrySummary entryId={entry.id} />);
+    expect(screen.queryByText("Plein du camion")).toBeNull();
+    unmount();
+
+    entryQuery = {
+      isPending: false,
+      isError: false,
+      data: {
+        ...entry,
+        stockMovement: { id: "00000000-0000-4000-8000-0000000000d1", kind: "ISSUE", itemName: "Filtre", quantity: 2 },
+      },
+      refetch: vi.fn(),
+    };
+    render(<EntrySummary entryId={entry.id} />);
+    expect(screen.getByText("Plein du camion")).toBeTruthy();
   });
 
   it("shows the postings, the receipt and a way into the history", () => {
@@ -255,7 +272,11 @@ describe("EntrySummary", () => {
 
     render(<EntrySummary entryId={entry.id} />);
 
-    expect(screen.getByText("finance.entries.detail.postings")).toBeTruthy();
+    // One line needs no table: the vehicle is a fact like the others.
+    expect(screen.queryByText("finance.entries.detail.postings")).toBeNull();
+    expect(screen.getByText("finance.entries.detail.truck")).toBeTruthy();
+    expect(screen.getByText("finance.entries.detail.recordedByLabel")).toBeTruthy();
+    expect(screen.getByText("history.actor.unknown")).toBeTruthy();
     expect(screen.getByText("VH003")).toBeTruthy();
     expect(screen.getByText("finance.entries.detail.receipt")).toBeTruthy();
     expect(screen.getByText("finance.entries.detail.evidence.SUPPLIED")).toBeTruthy();
@@ -271,6 +292,6 @@ describe("EntrySummary", () => {
     render(<EntrySummary entryId={entry.id} />);
 
     expect(screen.getByText("finance.entries.detail.evidence.NOT_SUPPLIED")).toBeTruthy();
-    expect(screen.getByText("finance.entries.detail.noReceiptFile")).toBeTruthy();
+    expect(screen.queryByText("finance.entries.detail.noReceiptFile")).toBeNull();
   });
 });

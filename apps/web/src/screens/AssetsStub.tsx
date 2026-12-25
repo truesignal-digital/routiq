@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import type { SortingState, VisibilityState } from "@tanstack/react-table";
 import {
   ArrowLeftRight,
-  ArrowRight,
   FileText,
+  FileUp,
   Maximize2,
   PlayCircle,
   Search,
@@ -15,12 +15,12 @@ import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import {
   DataTable,
-  DataTableViewOptions,
   type DataTableFilter,
   type DataTableFilterValues,
   type DataTableRowAction,
 } from "@/components/data-table";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
+import { buttonVariants } from "@/components/ui/button";
 import { useMeContext } from "@/auth/me.js";
 import {
   AssetActionDialog,
@@ -193,19 +193,11 @@ export function AssetsStub() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <BranchScopeLine
-          count={assetsQuery.isPending ? undefined : assets.length}
-          hasMore={assetsQuery.hasNextPage ?? false}
-        />
-        <DataTableViewOptions
-          className="ms-auto"
-          columns={columns}
-          value={columnVisibility}
-          onChange={setColumnVisibility}
-          primaryColumn={PRIMARY_COLUMN}
-        />
-      </div>
+      <BranchScopeLine
+        className="mb-3"
+        count={assetsQuery.isPending ? undefined : assets.length}
+        hasMore={assetsQuery.hasNextPage ?? false}
+      />
 
       {assetsQuery.isError ? (
         <ErrorState
@@ -222,11 +214,22 @@ export function AssetsStub() {
           onRetry={() => void assetsQuery.refetch()}
         />
       ) : (
-        <div className="mt-6">
+        <div>
           <DataTable
             columns={columns}
             data={assets}
             getRowId={(asset) => asset.id}
+            {...(canManage && {
+              listActions: [
+                {
+                  key: "import",
+                  label: t("assets.import.action"),
+                  icon: FileUp,
+                  onSelect: () => void navigate({ to: "/assets/import" }),
+                },
+              ],
+            })}
+            enableColumnVisibility
             filters={filters}
             filterValues={filterValues}
             onFilterChange={setFilterValues}
@@ -320,22 +323,10 @@ export function AssetsStub() {
                         <Truck className="size-8" strokeWidth={1.55} aria-hidden />
                       </span>
                     ),
-                    message: (
-                      <span className="flex flex-col items-center">
-                        <strong className="text-lg font-semibold text-foreground">
-                          {t("assets.emptyTitle")}
-                        </strong>
-                        <span className="mt-2">{t("assets.emptyHint")}</span>
-                      </span>
-                    ),
+                    message: t("assets.emptyTitle"),
                     action: canManage
                       ? {
-                          label: (
-                            <span className="flex items-center gap-2">
-                              {label("register-asset")}
-                              <ArrowRight className="size-4" aria-hidden />
-                            </span>
-                          ),
+                          label: label("register-asset"),
                           onClick: () => void navigate({ to: "/assets/new" }),
                         }
                       : undefined,

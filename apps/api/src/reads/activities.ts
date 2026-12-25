@@ -115,9 +115,10 @@ function serializeReadingValue(value: bigint): number {
   return serialized;
 }
 
-function primaryAssetCodeSql(): SQL<string | null> {
+/** One column of the vehicle a trip left with. */
+function primaryAssetSql(column: typeof assets.id | typeof assets.assetCode): SQL<string | null> {
   return sql<string | null>`(
-    select ${assets.assetCode}
+    select ${column}
     from ${activityAssetSegments}
     inner join ${assets}
       on ${assets.workspaceId} = ${activityAssetSegments.workspaceId}
@@ -380,7 +381,8 @@ export function registerActivityReadRoutes(
               customerName: activities.customerName,
               clientReference: activities.clientReference,
               branchId: activities.branchId,
-              primaryAssetCode: primaryAssetCodeSql(),
+              primaryAssetId: primaryAssetSql(assets.id),
+              primaryAssetCode: primaryAssetSql(assets.assetCode),
               legCount: legCountSql(),
               crewCount: crewCountSql(),
               originName: legEndSql("origin"),
@@ -428,6 +430,7 @@ export function registerActivityReadRoutes(
           customerName: row.customerName,
           clientReference: row.clientReference,
           branchId: row.branchId,
+          primaryAssetId: row.primaryAssetId,
           primaryAssetCode: row.primaryAssetCode,
           legCount: row.legCount,
           crewCount: row.crewCount,
@@ -521,7 +524,7 @@ export function registerActivityReadRoutes(
               id: activities.id,
               activityNumber: activities.activityNumber,
               startedAt: activities.startedAt,
-              assetCode: primaryAssetCodeSql(),
+              assetCode: primaryAssetSql(assets.assetCode),
             })
             .from(activities)
             .innerJoin(categories, activityTypeJoin())
@@ -840,9 +843,7 @@ export function registerActivityReadRoutes(
           readingRows,
           financialRows,
         } = result;
-        const primaryAssetCode =
-          segmentRows.find((segment) => segment.role === "PRIMARY")?.assetCode ??
-          null;
+        const primary = segmentRows.find((segment) => segment.role === "PRIMARY");
 
         return activityDetail.parse({
           id: header.id,
@@ -871,7 +872,8 @@ export function registerActivityReadRoutes(
           recordedByPrincipalId: header.recordedByPrincipalId,
           branchId: header.branchId,
           branchCode: header.branchCode,
-          primaryAssetCode,
+          primaryAssetId: primary?.assetId ?? null,
+          primaryAssetCode: primary?.assetCode ?? null,
           legCount: legRows.length,
           crewCount: crewRows.length,
           originName: header.originName,

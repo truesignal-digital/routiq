@@ -1,13 +1,14 @@
+import { useState } from "react";
 import { Truck } from "lucide-react";
-import { useNavigate } from "@tanstack/react-router";
 import type { FinanceOverviewResponse, OverviewVehicleRow } from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { EmptyState } from "@/components/page";
 import { NotRecorded } from "@/components/not-recorded.js";
-import { formatCount, profitOrLoss } from "@/lib/format.js";
+import { MoneyTrace } from "@/finance/money-trace/MoneyTrace.js";
+import { formatCount } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
-import { companyLines, notPosted, type DashboardMode } from "./money-view.js";
+import { companyLines, type DashboardMode } from "./money-view.js";
 import { useAmounts } from "./useAmounts.js";
 
 const PRIMARY = { columnId: "vehicle" } as const;
@@ -15,36 +16,45 @@ const PRIMARY = { columnId: "vehicle" } as const;
 /**
  * One row per vehicle: trips, km, revenue, expenses and its profit, losses
  * first as the read orders them (dashboards.html, TruckProfitTable). An
- * internal fleet sees what each vehicle cost, the costliest first. The vehicle
- * opens its Money tab.
+ * internal fleet sees what each vehicle cost, the costliest first. A vehicle
+ * opens the sum behind its figure.
  */
 export function VehicleProfitTable({
   overview,
   rows,
   mode,
-  limit,
 }: {
   overview: FinanceOverviewResponse;
   rows: readonly OverviewVehicleRow[];
   mode: DashboardMode;
-  /** The Overview's card shows the first rows; the tab shows every one. */
-  limit?: number;
 }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const [traced, setTraced] = useState<OverviewVehicleRow>();
   const columns = useVehicleColumns(overview, mode);
-  const shown = limit === undefined ? [...rows] : rows.slice(0, limit);
   return (
-    <DataTable
-      columns={columns}
-      data={shown}
-      getRowId={(row) => row.assetId}
-      primaryColumn={PRIMARY}
-      onRowClick={(row) => void navigate({ to: `/assets/${row.assetId}/money` })}
-      showRowCount={false}
-      {...(limit === undefined ? { pagination: { defaultPageSize: 25 } } : {})}
-      emptyState={<EmptyState icon={<Truck className="size-7" aria-hidden />} message={t("dashboard.vehicles.empty")} />}
-    />
+    <>
+      <DataTable
+        columns={columns}
+        data={[...rows]}
+        getRowId={(row) => row.assetId}
+        primaryColumn={PRIMARY}
+        onRowClick={setTraced}
+        pagination={{ defaultPageSize: 25 }}
+        emptyState={<EmptyState icon={<Truck className="size-7" aria-hidden />} message={t("dashboard.vehicles.empty")} />}
+      />
+      {traced !== undefined && (
+        <MoneyTrace
+          name={traced.assetCode}
+          figure={{
+            of: mode === "profit" ? "PROFIT" : "EXPENSE",
+            assetId: traced.assetId,
+            from: overview.period.from,
+            to: overview.period.to,
+          }}
+          onClose={() => setTraced(undefined)}
+        />
+      )}
+    </>
   );
 }
 
@@ -182,7 +192,6 @@ export function CompanyLinesList({
   const lines = companyLines(overview, rows);
   if (lines === undefined) return null;
   const { money, signed, result } = useAmounts(overview);
-  const nothingPosted = notPosted(overview);
   const partsFromStore = (minor: number) =>
     minor === 0 ? [] : [{ key: "partsFromStore", label: t("dashboard.vehicles.lines.partsFromStore"), value: signed(minor) }];
 
@@ -213,9 +222,7 @@ export function CompanyLinesList({
           {
             key: "companyProfit",
             label: t(lines.companyProfitMinor < 0 ? "dashboard.vehicles.lines.companyLoss" : "dashboard.vehicles.lines.companyProfit"),
-            value: nothingPosted
-              ? t("finance.overview.change.nothingPosted")
-              : profitOrLoss(lines.companyProfitMinor, { currency: overview.currency }).amount,
+            value: money(Math.abs(lines.companyProfitMinor)),
             total: true,
           },
         ]
@@ -235,7 +242,7 @@ export function CompanyLinesList({
           {
             key: "expenses",
             label: t("dashboard.vehicles.lines.allExpenses"),
-            value: nothingPosted ? t("finance.overview.change.nothingPosted") : money(lines.expenseMinor),
+            value: money(lines.expenseMinor),
             total: true,
           },
         ];
@@ -259,52 +266,3 @@ export function CompanyLinesList({
     </dl>
   );
 }
-
-/** The phone's "Vehicles at a loss": the worst three, with what they did. */
-export function VehiclesAtALoss({
-  rows,
-  overview,
-}: {
-  rows: readonly OverviewVehicleRow[];
-  overview: FinanceOverviewResponse;
-}) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const { money, result } = useAmounts(overview);
-  if (rows.length === 0) {
-    return (
-      <p className="py-2 text-sm text-muted-foreground">
-        {t(notPosted(overview) ? "finance.overview.change.nothingPosted" : "dashboard.vehicles.noneAtALoss")}
-      </p>
-    );
-  }
-  return (
-    <ul data-slot="vehicles-at-a-loss" className="flex flex-col">
-      {rows.map((row) => (
-        <li key={row.assetId} className="border-b last:border-b-0">
-          <button
-            type="button"
-            onClick={() => void navigate({ to: `/assets/${row.assetId}/money` })}
-            className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left"
-          >
-            <span className="flex min-w-0 flex-col">
-              <span className="font-semibold tabular-nums">{row.assetCode}</span>
-              <span className="text-xs text-muted-foreground">
-                {row.tripsClosed === null
-                  ? t("dashboard.vehicles.expensesOnly", { amount: money(row.expenseMinor) })
-                  : t("dashboard.vehicles.lossDetail", {
-                      count: row.tripsClosed,
-                      amount: money(row.expenseMinor),
-                    })}
-              </span>
-            </span>
-            <span className="shrink-0 font-semibold tabular-nums">
-              {result(row.profitMinor)}
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-

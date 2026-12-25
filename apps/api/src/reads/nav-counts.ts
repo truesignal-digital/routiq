@@ -1,40 +1,23 @@
 import { navCountsResponse, waitsOn } from "@routiq/contracts";
-import { and, eq, inArray, notExists, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { AuthContext } from "../auth/types.js";
 import type { Db } from "../db/client.js";
-import { assets, operationalIssues, workOrders } from "../db/schema.js";
+import { assets, operationalIssues } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import { decidablePendingEntries } from "./approvals-queue.js";
 import { ANY_ROLE, defineRead } from "./define-read.js";
-
-/** A work order still moving: the problem behind it is already in hand. */
-const ACTIVE_WORK_ORDER_STATUSES = ["SUBMITTED", "APPROVED", "COMPLETION_SUBMITTED"] as const;
+import { issueUnplannedSql } from "./unplanned-issues.js";
 
 /** The Money page's waiting tile, counted the same way (#542). */
 async function countMoneyWaiting(tx: TenantTx, auth: AuthContext): Promise<number> {
   return (await decidablePendingEntries(tx, auth)).length;
 }
 
-/** OPEN problems on trucks in the caller's branches that no live work order covers. */
+/** The problems with no repair planned, on trucks in the caller's branches. */
 async function countMaintenanceNew(tx: TenantTx, auth: AuthContext): Promise<number> {
-  const conditions: SQL[] = [
-    eq(operationalIssues.workspaceId, auth.workspaceId),
-    eq(operationalIssues.status, "OPEN"),
-    notExists(
-      tx
-        .select({ one: sql`1` })
-        .from(workOrders)
-        .where(
-          and(
-            eq(workOrders.workspaceId, operationalIssues.workspaceId),
-            eq(workOrders.issueId, operationalIssues.id),
-            inArray(workOrders.status, [...ACTIVE_WORK_ORDER_STATUSES]),
-          ),
-        ),
-    ),
-  ];
+  const conditions: SQL[] = [eq(operationalIssues.workspaceId, auth.workspaceId), issueUnplannedSql];
   if (auth.branchScope !== "ALL") {
     conditions.push(inArray(assets.branchId, auth.branchScope));
   }

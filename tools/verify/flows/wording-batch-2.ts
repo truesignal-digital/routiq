@@ -1,21 +1,22 @@
 import type { Locator, Page } from "playwright-core";
 import { openSidebar, signOutThroughNameMenu, type DriveContext, type DriveScript } from "../browser.js";
 import { resolveAccount } from "../accounts.js";
+import { leaveConfirmation, REPAIRED, reportProblem } from "../report-problem.js";
+import { waitForRecordPage } from "../list-row.js";
 
 /**
  * Wording batch 2 (#562, #563, #564, #573, #585).
  *
  * As the technician (start here): complete VH003's brake work order, then
  * report a second, safety-critical problem; the header names that problem
- * instead of "waiting on a manager to release it" (#562). As Direction: the
- * Money tiles read "Expenses in {month}" and "Revenue in
- * {month}" (#563); locking a past month says late entries post in the current
+ * instead of "a manager must put it back on the road" (#562). As Direction:
+ * closing a past month says late entries post in the current
  * month and keep their date, and locking the current month says posting stops
  * (#585), both cancelled; a closed trip's History says "Trip closed" (#564).
  * As the passenger company's Administrateur: the same in its own word, and
  * emptying the trip sheet's revenue line leaves "No revenue or expense on this
  * sheet." As the driver: the trip sheet opens with no money line (#570) and
- * says "No expense on this sheet yet." (#573).
+ * says "No expense entered yet." (#573).
  * Mutates the slot (VH003); reset with `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:wording-batch-2 --role technician --lang en --reel
  */
@@ -33,8 +34,8 @@ async function closeDialogs(page: Page) {
 async function signInAs(page: Page, role: string) {
   const account = resolveAccount(role);
   await signOutThroughNameMenu(page);
-  await page.getByLabel(/^(Espace de travail|Workspace)$/).fill(account.workspace);
-  await page.getByLabel(/^(Nom d'utilisateur|Username)$/).fill(account.username);
+  await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(account.workspace);
+  await page.getByLabel(/^(Identifiant|Username)$/).fill(account.username);
   await page.getByLabel(/^(Code PIN|PIN code)$/).fill(account.pin);
   await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
   await page.waitForURL((url) => url.pathname === "/");
@@ -43,7 +44,7 @@ async function signInAs(page: Page, role: string) {
 function statusBlock(ctx: DriveContext): Locator {
   return ctx.page
     .locator("[role=status][data-tone]")
-    .filter({ hasText: /^(Grounded|Repair done|Available|Immobilisé|Réparation terminée|Disponible)/ })
+    .filter({ hasText: /^(Off the road|Repair done|Available|À l'arrêt|Réparation terminée|Disponible)/ })
     .first();
 }
 
@@ -51,7 +52,7 @@ function statusBlock(ctx: DriveContext): Locator {
 async function groundedNamesTheOtherProblem(ctx: DriveContext) {
   const { page, t, shot, quiet, apiGet, log } = ctx;
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
-  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Camions", "Trucks") }).click();
+  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
   await page.getByRole("button", { name: /VH003/ }).first().click();
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor({ timeout: 90_000 });
   await quiet();
@@ -61,16 +62,18 @@ async function groundedNamesTheOtherProblem(ctx: DriveContext) {
   await status.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
   const form = page.getByRole("dialog").last();
   await form.waitFor();
-  await form.getByLabel(t("Compte rendu", "Work summary")).fill("Brake lines bled, pressure sensor replaced");
+  await form.getByLabel(t("Ce qui a été fait", "What was done")).fill("Brake lines bled, pressure sensor replaced");
+  await form.getByRole("group", { name: t("Le problème est-il réglé ?", "Is the problem fixed?") }).getByText(t("Oui", "Yes"), { exact: true }).click();
   const noCost = form.getByRole("button", { name: t("Aucun coût", "No cost"), exact: true });
   if ((await noCost.count()) > 0) await noCost.first().click();
   await form.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
+  await leaveConfirmation({ page, t }, new RegExp(`^${t("Travaux terminés", "Work completed")}`));
   await quiet();
   await closeDialogs(page);
-  await status.getByText(t("en attente d'un responsable", "waiting on a manager to release it")).waitFor();
+  await status.getByText(REPAIRED[ctx.lang]).waitFor();
   await settle(ctx);
   await shot("grounded-before", {
-    caption: "Repair completed and nothing else open: the vehicle waits on a manager's release",
+    caption: "Repair completed and nothing else open: the vehicle names who puts it back on the road",
     highlight: status,
   });
 
@@ -80,26 +83,22 @@ async function groundedNamesTheOtherProblem(ctx: DriveContext) {
     .click();
   const dialog = page.getByRole("dialog", { name: t("Signaler un problème", "Report a problem") });
   await dialog.waitFor();
-  await dialog.getByLabel("Description").fill(STEERING);
-  await dialog.getByRole("checkbox", { name: t("Critique pour la sécurité", "Safety-critical") }).check();
-  await dialog.getByRole("button", { name: t("Signaler le problème", "Report the problem") }).click();
-  await page.getByText(t("Problème signalé", "Problem reported")).first().waitFor();
-  await quiet();
+  await reportProblem(ctx, dialog, { what: STEERING, canDrive: false });
   await closeDialogs(page);
 
   const sentence = status.getByText(
-    t("un autre problème critique est encore ouvert", "another safety-critical problem is still open"),
+    t("un autre problème l'empêche encore de rouler", "another problem still makes it not safe to drive"),
     { exact: false },
   );
   await sentence.waitFor({ timeout: 15_000 });
   const text = (await status.textContent()) ?? "";
   if (!text.includes(STEERING)) throw new Error(`the sentence does not name the open problem: ${text}`);
-  if (/waiting on a manager to release|en attente d'un responsable pour la remise/.test(text)) {
-    throw new Error(`the sentence still waits on a manager: ${text}`);
+  if (REPAIRED[ctx.lang].test(text)) {
+    throw new Error(`the sentence still waits on somebody to put it back: ${text}`);
   }
   await settle(ctx);
   await shot("grounded-other-open", {
-    caption: "Another safety-critical problem is open: the sentence names it, not a manager",
+    caption: "Another problem still makes it not safe to drive: the sentence names it, not a manager",
     highlight: status,
   });
 
@@ -108,28 +107,6 @@ async function groundedNamesTheOtherProblem(ctx: DriveContext) {
     .availability?.otherOpenSafetyIssues;
   if (others?.[0]?.description !== STEERING) throw new Error(`otherOpenSafetyIssues ${JSON.stringify(others)}`);
   log(`api cross-check: availability.otherOpenSafetyIssues = [${others.map((o) => o.description).join(", ")}]`);
-}
-
-/** #563: the Money tiles read naturally. */
-async function moneyTiles(ctx: DriveContext) {
-  const { page, t, shot, quiet, apiGet, log } = ctx;
-  await (await openSidebar(page)).getByRole("link", { name: t("Argent", "Money") }).click();
-  await page.getByRole("heading", { level: 1, name: t("Argent", "Money") }).waitFor();
-  await quiet();
-  // The Overview tiles (#664) say Expenses and Revenue; the month is in the range chips.
-  const out = page.locator("main").getByText(t("Dépenses", "Expenses"), { exact: true }).first();
-  const incoming = page.locator("main").getByText(t("Recettes", "Revenue"), { exact: true }).first();
-  await out.waitFor();
-  await incoming.waitFor();
-  const body = (await page.locator("main").textContent()) ?? "";
-  if (/\bIn in\b/.test(body)) throw new Error('the page still reads "In in"');
-  await settle(ctx);
-  await shot("money-tiles", {
-    caption: "The Money tiles read Expenses and Revenue",
-    highlight: out.locator("xpath=.."),
-  });
-  const summary = await apiGet("/v1/finance/summary");
-  log(`api cross-check: GET /v1/finance/summary → ${summary.status}, month ${(summary.body as { month?: string }).month}`);
 }
 
 /** #585: what the lock dialog says, for a past month and for the current one. */
@@ -145,13 +122,18 @@ async function lockDialogs(ctx: DriveContext) {
   const actions = page.getByRole("button", { name: t("Actions", "Actions"), exact: true });
   await actions.first().waitFor();
 
-  // Newest first: the current month, then the open past month.
-  for (const [index, label, expected] of [
-    [1, "lock-past", t("sera comptabilisée dans le mois en cours et gardera sa date", "posts in the current month and keeps its date")],
-    [0, "lock-current", t("les écritures datées de ce mois ne pourront pas être comptabilisées avant sa réouverture", "entries dated this month can't post until it is reopened")],
+  const closeLabel = t("Clôturer le mois", "Close the month");
+  // The past month has its button on the row; the current one keeps it in the menu.
+  for (const [label, expected] of [
+    ["lock-past", t("Une dépense oubliée comptera quand même, mais dans le mois en cours", "An expense you forgot still counts, but in the current month")],
+    ["lock-current", t("les écritures datées de ce mois ne pourront pas compter avant sa réouverture", "entries dated this month can't count until it is opened again")],
   ] as const) {
-    await actions.nth(index).click();
-    await page.getByRole("menuitem", { name: t("Verrouiller la période", "Lock period") }).click();
+    if (label === "lock-past") {
+      await page.getByRole("row").getByRole("button", { name: closeLabel, exact: true }).first().click();
+    } else {
+      await actions.first().click();
+      await page.getByRole("menuitem", { name: closeLabel }).click();
+    }
     const dialog = page.getByRole("alertdialog");
     await dialog.waitFor();
     const description = dialog.getByText(expected, { exact: false });
@@ -162,8 +144,8 @@ async function lockDialogs(ctx: DriveContext) {
     await shot(label, {
       caption:
         label === "lock-past"
-          ? "Locking a past month: late entries post in the current month and keep their date"
-          : "Locking the current month: posting stops until it is reopened",
+          ? "Closing a past month: an expense found later still counts, in the current month"
+          : "Closing the current month: nothing more counts until it is opened again",
       highlight: description,
     });
     await dialog.getByRole("button", { name: t("Annuler", "Cancel"), exact: true }).click();
@@ -182,7 +164,7 @@ async function tripHistory(ctx: DriveContext, label: string, word: string) {
   const trip = items.find((item) => item.status === "CLOSED");
   if (trip === undefined) throw new Error("no closed trip");
   await nav(`/activities/${trip.id}`);
-  await page.getByRole("heading", { level: 1, name: trip.activityNumber }).waitFor();
+  await waitForRecordPage(page, trip.activityNumber);
   await quiet();
 // History is the record page's last tab (#662).
   await page.getByRole("tab", { name: t("Historique", "History"), exact: true }).click();
@@ -211,7 +193,7 @@ async function tripHistory(ctx: DriveContext, label: string, word: string) {
 async function openSheet(ctx: DriveContext) {
   const { page, t, quiet, nav } = ctx;
   await nav("/activities/record");
-  await page.getByRole("heading", { level: 1, name: t("Saisir une fiche", "Record a sheet") }).waitFor();
+  await page.getByRole("heading", { level: 1, name: new RegExp(t("^Saisir un (trajet|voyage)$", "^Record a trip$")) }).waitFor();
   await quiet();
   return page.getByRole("button", { name: t("Retirer la ligne 1", "Remove line 1"), exact: true });
 }
@@ -222,12 +204,12 @@ async function managerEmptySheet(ctx: DriveContext) {
   const remove = await openSheet(ctx);
   // The manager's passenger sheet opens with one revenue line; removing it empties the section.
   await remove.click();
-  const empty = page.getByText(t("Aucune recette ni dépense sur cette fiche.", "No revenue or expense on this sheet."), {
+  const empty = page.getByText(t("Aucune recette ni dépense saisie pour l'instant.", "No revenue or expense entered yet."), {
     exact: true,
   });
   await empty.waitFor({ timeout: 10_000 });
   await empty.scrollIntoViewIfNeeded();
-  const driverWords = t("Aucune dépense sur cette fiche pour l'instant.", "No expense on this sheet yet.");
+  const driverWords = t("Aucune dépense saisie pour l'instant.", "No expense entered yet.");
   if ((await page.getByText(driverWords).count()) > 0) {
     throw new Error("the manager's empty sheet uses the driver's wording");
   }
@@ -244,7 +226,7 @@ async function driverEmptySheet(ctx: DriveContext) {
   const remove = await openSheet(ctx);
   // #570: the driver's sheet opens with no money line at all.
   if ((await remove.count()) > 0) throw new Error("the driver's sheet opened with a money line");
-  const empty = page.getByText(t("Aucune dépense sur cette fiche pour l'instant.", "No expense on this sheet yet."), {
+  const empty = page.getByText(t("Aucune dépense saisie pour l'instant.", "No expense entered yet."), {
     exact: true,
   });
   await empty.waitFor({ timeout: 10_000 });
@@ -265,7 +247,6 @@ const flow: DriveScript = async (ctx) => {
 
   // Direction: only Direction and Finance manage accounting months.
   await signInAs(page, "director");
-  await moneyTiles(ctx);
   await lockDialogs(ctx);
   await tripHistory(ctx, "trucking-history", t("Trajet clôturé", "Trip closed"));
 

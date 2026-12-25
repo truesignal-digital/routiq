@@ -119,7 +119,14 @@ export const financeOverviewResponse = /* @__PURE__ */ (() => {
       comparison: windowTotals,
       /** The 12 closed months before the current one, oldest first, zero-filled. */
       series: z
-        .array(z.object({ periodCode: monthCode, revenueMinor: moneyMinor, expenseMinor: moneyMinor }))
+        .array(
+          z.object({
+            periodCode: monthCode,
+            revenueMinor: moneyMinor,
+            expenseMinor: moneyMinor,
+            profitMinor: moneyMinor.nullable(),
+          }),
+        )
         .length(OVERVIEW_SERIES_MONTHS),
       /**
        * What changed between the windows, biggest change first: revenue and each
@@ -187,7 +194,7 @@ export const financeOverviewResponse = /* @__PURE__ */ (() => {
             assetCode: z.string(),
             registrationNumber: z.string().nullable(),
             branchId: z.uuid(),
-            /** Trips closed in the period that it carried (a substitution counts for both). Null when Trips is off. */
+            /** Closed trips that ended in the period and that it carried (a substitution counts for both). Null when Trips is off. */
             tripsClosed: count.nullable(),
             /** Km from the legs of those trips that record it; null when none does, or Trips is off. */
             distanceKm: count.nullable(),
@@ -198,6 +205,38 @@ export const financeOverviewResponse = /* @__PURE__ */ (() => {
             profitMinor: moneyMinor,
           }),
         )
+        .nullable(),
+      /**
+       * The short lists a first page shows, each with the rest in one line, so
+       * the lines add up to `period` without the reader adding anything. Only
+       * money that moved: what the store did with its parts is in `stockMoves`.
+       */
+      topExpenses: z.object({
+        categories: z.array(
+          z.object({ code: z.string(), labelFr: z.string(), labelEn: z.string(), expenseMinor: moneyMinor }),
+        ),
+        /** Null when every category is named. */
+        rest: z.object({ categoryCount: count, expenseMinor: moneyMinor }).nullable(),
+      }),
+      /**
+       * Vehicles with money in the period: the worst losses, then the best.
+       * With `others` they add up to `companyProfit.period.vehicleProfitMinor`.
+       * Null whenever `vehicles` is.
+       */
+      topVehicles: z
+        .object({
+          vehicles: z.array(
+            z.object({
+              assetId: z.uuid(),
+              assetCode: z.string(),
+              registrationNumber: z.string().nullable(),
+              expenseMinor: moneyMinor,
+              profitMinor: moneyMinor,
+            }),
+          ),
+          /** Null when every vehicle with money is named. */
+          others: z.object({ vehicleCount: count, expenseMinor: moneyMinor, profitMinor: moneyMinor }).nullable(),
+        })
         .nullable(),
       /**
        * Vehicle profit by the vehicle's branch; company costs are not split by
@@ -229,7 +268,10 @@ export const financeOverviewResponse = /* @__PURE__ */ (() => {
       /** What the period's figures leave out or can't vouch for. */
       notCounted: z.object({
         /** Entries in the period still waiting for approval: not in any total. */
-        waitingApproval: entryCount,
+        waitingApproval: entryCount.extend({
+          revenueMinor: moneyMinor.nonnegative(),
+          expenseMinor: moneyMinor.nonnegative(),
+        }),
         /** Entries in the period, posted or waiting, with no receipt. */
         missingReceipt: entryCount,
         /** Trips open now: their costs and revenue may still come. Null when the Trips module is off. */
@@ -238,9 +280,8 @@ export const financeOverviewResponse = /* @__PURE__ */ (() => {
         otherCurrencyEntries: count,
       }),
       /**
-       * The summary sentence's template and values (#667). It reads its own
-       * month windows whatever the range: the month so far, or last month
-       * from the 1st to the 2nd.
+       * The result and its fair comparison (#667), over `period` and
+       * `comparison`: the server says when the two may be compared.
        */
       summary: moneySummarySchema(),
       /** When the summary notice shows; big changes include expenses up. */
@@ -249,11 +290,17 @@ export const financeOverviewResponse = /* @__PURE__ */ (() => {
     .superRefine((body, ctx) => {
       // The view decides profit for the whole body, so no section can leak it
       // to the cashier, and no section can drop it for a ledger reader.
-      const profitFields = [body.period.profitMinor, body.comparison.profitMinor, body.companyProfit];
+      const profitFields = [
+        body.period.profitMinor,
+        body.comparison.profitMinor,
+        body.companyProfit,
+        ...body.series.map((month) => month.profitMinor),
+      ];
       if (body.view === "REVENUE_AND_EXPENSES") {
         if (
           profitFields.some((field) => field !== null) ||
           body.vehicles !== null ||
+          body.topVehicles !== null ||
           body.branches !== null ||
           body.stockMoves !== null ||
           body.summary.measure === "PROFIT"
@@ -275,3 +322,4 @@ export type OverviewStockMoves = NonNullable<FinanceOverviewResponse["stockMoves
 export type OverviewVehicleRow = NonNullable<FinanceOverviewResponse["vehicles"]>[number];
 export type OverviewBranchRow = NonNullable<FinanceOverviewResponse["branches"]>[number];
 export type OverviewCompanyProfit = NonNullable<FinanceOverviewResponse["companyProfit"]>["period"];
+export type OverviewTopVehicles = NonNullable<FinanceOverviewResponse["topVehicles"]>;

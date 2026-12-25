@@ -20,7 +20,7 @@ vi.mock("@tanstack/react-router", () => ({
   ),
 }));
 
-const { FinanceSuppliersScreen, shiftReportMonth } = await import("./FinanceSuppliersScreen.js");
+const { FinanceSuppliersScreen } = await import("./FinanceSuppliersScreen.js");
 
 const sessionIdentity = { username: "awa", workspaceSlug: "sotrafret" };
 const GARAGE = "11111111-1111-4111-8111-111111111111";
@@ -93,14 +93,14 @@ describe("Money › By supplier (#754)", () => {
     expect(garage.textContent).toMatch(/1\s250\s000\sFCFA/);
     expect(within(garage).getByText("4 entries")).toBeTruthy();
     const names = screen.getAllByRole("link").map((link) => link.textContent);
-    expect(names).toEqual(["Garage Tchinda", "Not linked to a supplier"]);
+    expect(names).toEqual(["Garage Tchinda", "Not on the supplier list"]);
   });
 
   it("labels the row of entries naming no supplier, and opens it with supplier=NONE", async () => {
     renderScreen();
-    const none = await screen.findByRole("link", { name: "Not linked to a supplier" });
+    const none = await screen.findByRole("link", { name: "Not on the supplier list" });
     expect(none.getAttribute("href")).toBe(
-      "/finance/entries?supplier=NONE&economicMonth=2026-11&status=LEDGER&direction=EXPENSE",
+      "/finance/entries?supplier=NONE&economicFrom=2026-11-01&economicTo=2026-11-30&status=LEDGER&direction=EXPENSE",
     );
     expect(none.closest("tr")!.textContent).toMatch(/85\s000\sFCFA/);
   });
@@ -109,7 +109,7 @@ describe("Money › By supplier (#754)", () => {
     renderScreen();
     const garage = await screen.findByRole("link", { name: "Garage Tchinda" });
     expect(garage.getAttribute("href")).toBe(
-      `/finance/entries?supplier=${GARAGE}&economicMonth=2026-11&status=LEDGER&direction=EXPENSE`,
+      `/finance/entries?supplier=${GARAGE}&economicFrom=2026-11-01&economicTo=2026-11-30&status=LEDGER&direction=EXPENSE`,
     );
   });
 
@@ -128,6 +128,5 @@ describe("Money › By supplier (#754)", () => {
     await waitFor(() =>
       expect(router.navigate).toHaveBeenCalledWith(expect.objectContaining({ search: { month: "2026-10" } })),
     );
-    expect(shiftReportMonth("2026-01", -1)).toBe("2025-12");
   });
 });

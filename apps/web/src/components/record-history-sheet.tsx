@@ -204,11 +204,11 @@ export function LatestHistory({
       ) : items.length === 0 ? (
         <p className="text-muted-foreground">{t("history.empty")}</p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-3">
           {items.map((item) => (
-            <li key={item.eventId} className="flex items-baseline justify-between gap-3">
-              <span className="min-w-0">{timelineAct(item.eventType, t)}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">
+            <li key={item.eventId} className="flex flex-col">
+              <span>{timelineAct(item.eventType, t)}</span>
+              <span className="text-xs text-muted-foreground">
                 {[timelineActor(item.actor, t), formatDate(item.occurredAt, i18n.language)].join(" · ")}
               </span>
             </li>

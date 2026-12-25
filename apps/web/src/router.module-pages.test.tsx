@@ -54,6 +54,7 @@ describe("module pages open on Overview, and old filtered links keep working", (
     ["/assets/documents?expiry=DUE_30", { expiry: "DUE_30" }],
     ["/activities/list?missing=fuel", { missing: "fuel" }],
     ["/maintenance/work-orders?only=open", { only: "open" }],
+    ["/maintenance/work-orders?only=to-approve", { only: "to-approve" }],
   ] as const)("keeps a tile's filter on %s", async (path, search) => {
     const location = await land(path);
     expect(location.pathname).toBe(path.split("?")[0]);
@@ -73,6 +74,9 @@ describe("module pages open on Overview, and old filtered links keep working", (
     expect(await land("/stock/counts")).toEqual({ pathname: "/stock/counts", search: {} });
     expect(await land("/stock/counts?status=REJECTED")).toEqual({ pathname: "/stock/counts", search: { status: "REJECTED" } });
     expect(await land("/stock/counts?status=WAITING")).toEqual({ pathname: "/stock/counts", search: {} });
+    const decide = "77777777-7777-4777-8777-777777777777";
+    expect(await land(`/stock/counts?decide=${decide}`)).toEqual({ pathname: "/stock/counts", search: { decide } });
+    expect(await land("/stock/counts?decide=first")).toEqual({ pathname: "/stock/counts", search: {} });
   });
 
   it("drops a filter value no list knows rather than failing the page", async () => {

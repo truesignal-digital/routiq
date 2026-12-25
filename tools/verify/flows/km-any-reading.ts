@@ -1,4 +1,5 @@
 import { openSidebar, type DriveScript } from "../browser.js";
+import { fillProblem, leaveConfirmation, reportProblem } from "../report-problem.js";
 
 /**
  * Km from any odometer reading (#755), with Trips off: the workshop opens a
@@ -21,7 +22,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   log(`modules on: ${me.enabledModules.join(", ")}`);
 
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
-  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Camions", "Trucks") }).click();
+  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
   await page.getByRole("button", { name: /VH003/ }).first().click();
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor();
   const assetId = /\/assets\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? "";
@@ -50,18 +51,20 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   };
 
   // A work order with the odometer, Trips off.
-  await openAction(t("Créer un ordre de travail", "Create work order"));
-  const order = page.getByRole("dialog", { name: t("Créer un ordre de travail", "Create work order") });
+  await openAction(t("Planifier la réparation", "Plan the repair"));
+  const order = page.getByRole("dialog", { name: t("Planifier la réparation", "Plan the repair") });
+  await order.getByRole("button", { name: t("Plus de détails", "More details") }).click();
   const lastLine = order.getByText(t(`Dernier relevé`, `Last reading`));
   await lastLine.waitFor();
-  await order.getByLabel("Description", { exact: true }).fill("Vidange et filtres");
+  await order.getByLabel(t("Qu'est-ce qu'il faut réparer ?", "What has to be repaired?"), { exact: true }).fill("Vidange et filtres");
   await order.getByLabel(t("Coût prévu", "Expected cost"), { exact: true }).fill("0");
-  await order.getByLabel(t("Compteur", "Odometer"), { exact: true }).fill(String(higher));
+  await order.getByLabel(t("Compteur", "Km reading"), { exact: true }).fill(String(higher));
   await shot("work-order-odometer", {
     caption: "Trips off: opening a work order asks for the odometer, with the last reading under it",
     highlight: order,
   });
   await order.getByRole("button", { name: t("Créer l'ordre de travail", "Create the work order"), exact: true }).click();
+  await leaveConfirmation({ page, t }, new RegExp(t("Ordre de travail ouvert", "Work order opened")));
   await order.waitFor({ state: "detached" });
   await quiet();
   await shot("work-order-saved", { caption: "Saved: the work order and its odometer reading" });
@@ -77,18 +80,16 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   // A problem report with a lower reading: warned, saved.
   await openAction(t("Signaler un problème", "Report a problem"));
   const report = page.getByRole("dialog", { name: t("Signaler un problème", "Report a problem") });
-  await report.getByLabel(t("Compteur", "Odometer"), { exact: true }).fill(String(lower));
+  await report.getByRole("button", { name: t("Plus de détails", "More details") }).click();
+  await report.getByLabel(t("Compteur", "Km reading"), { exact: true }).fill(String(lower));
   const warning = report.getByText(t("Le relevé est inférieur au précédent", "The reading is lower than the previous one"));
   await warning.waitFor();
-  await report.getByLabel("Description", { exact: true }).fill("Pneu avant usé");
+  await fillProblem({ t }, report, { what: "Pneu avant usé", canDrive: true });
   await shot("report-lower", {
     caption: "A reading below the last one: the form warns, and will save it flagged",
     highlight: report,
   });
-  await report.getByRole("button", { name: t("Signaler le problème", "Report the problem"), exact: true }).click();
-  await report.waitFor({ state: "detached" });
-  await quiet();
-  await shot("report-saved", { caption: "Saved, with the warning in the toast" });
+  await reportProblem({ page, t, quiet }, report, { what: "Pneu avant usé", canDrive: true });
 
   const usage = (await apiGet("/v1/assets/usage")).body as {
     vehicles: { assetCode: string; period: { known: boolean; readingDecreased: boolean; source: string | null } | null }[];

@@ -17,11 +17,20 @@ import { i18n } from "../../i18n/index.js";
 import { describeCommandForm } from "../../test/form-harness.js";
 import { LogFuelForm } from "./LogFuelForm.js";
 
-const mocks = vi.hoisted(() => ({ toastAdd: vi.fn() }));
+const mocks = vi.hoisted(() => ({ toastAdd: vi.fn(), useAssets: vi.fn() }));
 
 vi.mock("@/components/ui/toast.js", () => ({ toast: { add: mocks.toastAdd } }));
+vi.mock("../../assets/useAssets.js", () => ({ useAssets: mocks.useAssets }));
 
 const ASSET_ID = "00000000-0000-4000-8000-000000000004";
+const LISTED_ASSET = {
+  id: ASSET_ID,
+  assetCode: "DLA-T-001",
+  registrationNumber: "LT 123 AB",
+  manufacturer: "Mercedes",
+  model: "Actros",
+  branch: { code: "DLA", name: "Douala" },
+};
 const sessionIdentity = { username: "moussa", workspaceSlug: "sotrafret" };
 
 type Seen = { name: string; payload: unknown; envelope: { expectedVersion?: number } };
@@ -127,6 +136,12 @@ afterAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.useAssets.mockReturnValue({
+    data: { pages: [{ items: [LISTED_ASSET], nextCursor: null }] },
+    hasNextPage: false,
+    isFetchingNextPage: false,
+    fetchNextPage: vi.fn(),
+  });
   sessionStore.save({
     ...sessionIdentity,
     token: "token",
@@ -146,7 +161,7 @@ describeCommandForm("LogFuelForm", {
   render: ({ client, onDismiss }) => (
     <MeCtx.Provider value={membership("DRIVER")}>
       <LogFuelForm
-        surface="sheet"
+        surface="dialog"
         assetId={ASSET_ID}
         assetLabel="DLA-T-001 · Mercedes Actros"
         branchCode="DLA"
@@ -165,6 +180,38 @@ describeCommandForm("LogFuelForm", {
   fill: (user) => fill({ amount: "45000" }, user),
   payload: {
     entryId: expect.any(String),
+    branchCode: "DLA",
+    economicDate: "2026-09-25",
+    categoryCode: "FUEL",
+    amountMinor: 45_000,
+    currency: "XAF",
+    paymentMethod: "CASH",
+    estimateStatus: "ACTUAL",
+    postings: [{ assetId: ASSET_ID, amountMinor: 45_000, assetAttribution: "DIRECT" }],
+  },
+  refusal: "PERIOD_LOCKED",
+});
+
+describeCommandForm("LogFuelForm with no vehicle given", {
+  command: { command: "record-expense", intent: "fuel" },
+  version: 2,
+  render: ({ client, onDismiss }) => (
+    <MeCtx.Provider value={membership("DRIVER")}>
+      <LogFuelForm surface="dialog" client={client} onDismiss={onDismiss} />
+    </MeCtx.Provider>
+  ),
+  opened: () => {
+    const [first] = document.querySelectorAll('[data-slot="kit-label"]');
+    expect(first?.textContent).toBe("Vehicle");
+  },
+  fill: async (user) => {
+    await user.click(screen.getByRole("combobox", { name: "Vehicle" }));
+    await user.click(await screen.findByRole("option", { name: /^DLA-T-001/ }));
+    await fill({ amount: "45000" }, user);
+  },
+  payload: {
+    entryId: expect.any(String),
+    // The picked vehicle's own branch, from the list it was picked in.
     branchCode: "DLA",
     economicDate: "2026-09-25",
     categoryCode: "FUEL",
@@ -224,8 +271,8 @@ describe("LogFuelForm", () => {
     expect(mocks.toastAdd).toHaveBeenCalledOnce();
     expect(mocks.toastAdd).toHaveBeenCalledWith({
       type: "success",
-      title: "Expense recorded",
-      description: "Odometer reading saved",
+      title: "Expense recorded and counted",
+      description: "Km reading saved",
     });
     expect(onDone).toHaveBeenCalledOnce();
   });
@@ -262,7 +309,7 @@ describe("LogFuelForm", () => {
     await waitFor(() =>
       expect(
         screen.getByText(
-          "The fuel expense is recorded. The odometer reading was not saved.",
+          "The fuel expense is recorded. The km reading was not saved.",
         ),
       ).toBeTruthy(),
     );
@@ -293,8 +340,8 @@ describe("LogFuelForm", () => {
     );
     expect(mocks.toastAdd).toHaveBeenCalledWith({
       type: "success",
-      title: "Expense recorded",
-      description: "The reading is lower than the previous one\nOdometer reading saved",
+      title: "Expense recorded and counted",
+      description: "The reading is lower than the previous one\nKm reading saved",
     });
     expect(onDone).toHaveBeenCalledOnce();
   });
@@ -309,7 +356,7 @@ describe("LogFuelForm", () => {
     await fill({ amount: "45000", odometer: "412850" });
     await userEvent.click(screen.getByRole("button", { name: "Save fuel" }));
     await screen.findByText(
-      "The fuel expense is recorded. The odometer reading was not saved.",
+      "The fuel expense is recorded. The km reading was not saved.",
     );
 
     const close = screen
@@ -328,7 +375,6 @@ describe("LogFuelForm", () => {
 
     await screen.findByLabelText("Amount paid");
     expect(screen.queryByLabelText("Reading")).toBeNull();
-    expect(screen.getByText("Records the fuel expense.")).toBeTruthy();
     expect(screen.queryByText(/odometer/i)).toBeNull();
 
     await fill({ amount: "45000" });
@@ -344,14 +390,14 @@ describe("LogFuelForm", () => {
     expect(screen.queryByLabelText("Reading")).toBeNull();
   });
 
-  it("shows the receipt photo without opening the optional details, last before the buttons", async () => {
+  it("shows the receipt photo before the optional details, without opening them", async () => {
     renderForm(scriptedClient({}));
 
     const receipt = await screen.findByText("Receipt photo");
     expect(receipt.closest("[hidden]")).toBeNull();
     const optional = document.querySelector('[data-slot="form-optional"]')!;
     expect(optional.contains(receipt)).toBe(false);
-    expect(optional.compareDocumentPosition(receipt) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(optional.compareDocumentPosition(receipt) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
   it("sends no reading when the expense itself is refused", async () => {
@@ -450,5 +496,41 @@ describe("LogFuelForm: the station from the supplier list (#754)", () => {
     await user.click(screen.getByRole("button", { name: "Save fuel" }));
     await waitFor(() => expect(onDismiss).toHaveBeenCalledOnce());
     expect((client.seen[1]?.payload as Record<string, unknown>)["supplierId"]).toBe(created.payload.supplierId);
+  });
+});
+
+describe("LogFuelForm: who acts next", () => {
+  const asked: string[] = [];
+
+  beforeAll(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  beforeEach(() => {
+    asked.length = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (!url.startsWith("/v1/next-step?")) return new Response("{}", { status: 404 });
+      asked.push(url);
+      return Response.json({
+        steps: [{ kind: "DECIDE_ENTRY", people: [{ name: "Boris T.", role: "ADMIN", isYou: false }], others: 0 }],
+      });
+    });
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("names who approves this amount, and says it again once the fuel is saved", async () => {
+    const { onDone, onDismiss } = renderForm(scriptedClient({ "record-expense": [committed("SUBMITTED")] }));
+    const user = userEvent.setup();
+    await fill({ amount: "250000" }, user);
+    expect(await screen.findByText(/Boris T\./)).toBeTruthy();
+    expect(asked.at(-1)).toContain("after=record-expense");
+    expect(asked.at(-1)).toContain("amountMinor=250000");
+
+    await user.click(screen.getByRole("button", { name: "Save fuel" }));
+    expect(await screen.findByText("What happens next")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save fuel" })).toBeNull();
+    expect(onDone).toHaveBeenCalledOnce();
+    expect(onDismiss).not.toHaveBeenCalled();
   });
 });

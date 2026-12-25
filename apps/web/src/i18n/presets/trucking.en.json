@@ -15,23 +15,20 @@
     "notify": {
       "success": {
         "registered": "Truck registered",
-        "commissioned": "Truck commissioned",
+        "commissioned": "Truck put into service",
         "assigned": "Truck assigned"
       }
     },
     "title": "Trucks",
-    "subtitle": "Track every truck from registration through retirement.",
-    "searchLabel": "Search trucks",
     "filterLabel": "Filter trucks",
-    "emptyTitle": "Register your first truck",
-    "emptyHint": "Add a truck or a trailer. Its trustworthy history starts building from day one.",
+    "emptyTitle": "Your trucks will be listed here.",
     "loading": "Loading trucks…",
     "noResultsTitle": "No trucks found",
     "branchEmptyHint": "No truck is attached to this branch.",
     "detail": {
       "breadcrumb": "Truck record",
       "money": {
-        "nothingPosted": "Nothing posted against this truck yet."
+        "nothingPosted": "Nothing counted for this truck yet."
       },
       "activities": {
         "title": "Recent trips",
@@ -39,42 +36,68 @@
       }
     },
     "form": {
-      "assetCode": "Truck code"
+      "assetCode": "Truck code",
+      "sections": {
+        "vehicle": "The truck"
+      }
     },
     "actions": {
       "commissionHint": "Puts the truck into service. Its operating history starts counting from here.",
-      "assignHint": "Moves the truck to another branch. Records already booked stay with the branch that made them."
+      "assignHint": "Moves the truck to another branch. Records already booked stay with the branch that made them.",
+      "custodianHint": "Names the person who usually drives the truck."
     },
     "columns": {
       "asset": "Truck"
     },
     "overview": {
       "profit": {
-        "title": "Profit by truck"
+        "title": "Profit by truck",
+        "trips": "{count, plural, one {# trip closed} other {# trips closed}}",
+        "tripsKm": "{count, plural, one {# trip closed} other {# trips closed}} · {km, number} km",
+        "empty": "No truck has money recorded this month.",
+        "more": "{count, plural, one {# more truck} other {# more trucks}}",
+        "basis": "Revenue minus expenses recorded on the truck. A truck with nothing recorded this month is not listed.",
+        "seeAll": "See every truck"
       },
       "tiles": {
         "idle": "No trip for {days}+ days",
-        "onTheRoadInfo": "Truck-days on a trip ÷ truck-days recorded, last {days} days. Days nobody could record are left out."
+        "onTheRoadInfo": "Of all the days recorded for your trucks over the last {days} days, the share spent on a trip.{missing, plural, =0 {} one { # day is not recorded, so it is left out.} other { # days are not recorded, so they are left out.}}",
+        "idleFirst": "{code} · last trip {date}"
       },
       "km": {
-        "all": "This month, km are known for every truck ({count, number}).",
-        "some": "This month, km are known for {known, number} of {total, number} trucks: {missing, plural, =0 {the others have no finished trip} one {# trip has no km} other {# trips have no km}}."
+        "some": "This month, km are known for {known, number} of {total, number} trucks: {missing, plural, =0 {the others have no finished trip} one {# trip has no km} other {# trips have no km}}.",
+        "costInfo": "The money spent on trucks divided by their km. It counts the {count, plural, one {# truck} other {# trucks}} whose km and expenses are both known. The km come from the km readings, or from the trips when there are none."
       },
       "board": {
-        "question": "What did each truck do, day by day? Last {days} days.",
         "basis": {
-          "all": "Status from trips, work orders and grounding.",
-          "noMaintenance": "Status from trips. Work orders and grounding are not counted: Maintenance is off."
+          "all": "Status from trips, work orders and problems.",
+          "noMaintenance": "Status from trips. Work orders and days off the road are not counted: Maintenance is off."
         },
         "empty": "No truck to show."
       },
-      "summary": {
-        "sentence": "{total, plural, =0 {No truck is in the fleet yet.} one {Can drive today: {canDrive, number} of # truck.} other {Can drive today: {canDrive, number} of # trucks.}}"
+      "due": {
+        "serviceNotCounted": "Services by km are not counted: no service interval is recorded per truck yet."
+      },
+      "forgotten": {
+        "text": "{code} has a trip open since {date}: is it finished? Those days are not counted as on the road.{others, plural, =0 {} one { # other trip is in the same case.} other { # other trips are in the same case.}}",
+        "open": "Open the trip"
       }
     },
     "filters": {
       "availabilityOptions": {
         "IDLE": "No trip for 5+ days"
+      }
+    },
+    "import": {
+      "title": "Import trucks",
+      "template": {
+        "hint": "Fill in one row per truck. Write dates like 29/07/2026."
+      },
+      "confirm": "{count, plural, =0 {No rows to import} one {Import # truck} other {Import # trucks}}"
+    },
+    "documents": {
+      "columns": {
+        "asset": "Truck"
       }
     }
   },
@@ -84,7 +107,11 @@
   },
   "finance": {
     "record": {
-      "assetLabel": "Truck (optional)"
+      "assetLabel": "Truck",
+      "noAssetHint": "Without a truck, this cost counts for the company and not for a truck.",
+      "tripLabel": "Which trip earned it?",
+      "chooseTrip": "Choose a trip…",
+      "noListedTrip": "Another trip, or none"
     },
     "entries": {
       "detail": {
@@ -97,38 +124,23 @@
       }
     },
     "overview": {
-      "counted": {
-        "openTrips": "{count, plural, one {# trip is still open} other {# trips are still open}}: their money may still come."
-      },
       "fuel": {
-        "title": "Fuel per km by truck",
-        "question": "Is any truck spending more on fuel than it should? {period}, {currency} per km. Line = fleet median.",
-        "questionShort": "Is any truck spending more on fuel than it should?",
-        "more": "{count, plural, one {# more truck} other {# more trucks}}",
         "notCounted": {
-          "kmUnknown": "Not counted: {count, plural, one {# truck whose km are not known} other {# trucks whose km are not known}}.",
-          "noKm": "Not counted: {count, plural, one {# truck with no km in this period} other {# trucks with no km in this period}}.",
-          "noFuel": "Not counted: {count, plural, one {# truck with no fuel recorded} other {# trucks with no fuel recorded}}."
-        },
-        "empty": "No truck has both km and fuel recorded in this period.",
-        "open": "See all trucks"
+          "kmUnknown": "Not counted: {count, plural, one {# truck whose km are not known} other {# trucks whose km are not known}}."
+        }
       }
     }
   },
   "activities": {
     "title": "Trips",
     "loading": "Loading trips…",
-    "emptyHint": "No trips yet. Recorded trip sheets will appear here.",
+    "emptyHint": "No trips yet. The ones you record will appear here.",
     "branchEmptyHint": "No trip for this branch.",
-    "completeness": {
-      "exceptionsHint": "The trip is closed, but the following are missing:"
-    },
     "columns": {
       "activityNumber": "Trip no.",
-      "primaryAsset": "Primary truck"
+      "primaryAsset": "Truck"
     },
     "filters": {
-      "activityType": "Trip type",
       "asset": "Truck"
     },
     "viewer": {
@@ -137,9 +149,6 @@
     "detail": {
       "breadcrumb": "Trip",
       "loading": "Loading trip…",
-      "readings": {
-        "allSuperseded": "Every reading on this trip has been corrected."
-      },
       "moneySummary": {
         "ownOnly": "Only the entries you recorded on this trip.",
         "branchOnly": "Only the entries of your branches on this trip."
@@ -156,91 +165,126 @@
     "actions": {
       "reasonPlaceholder": "Why reopen this trip?",
       "addLegHint": "Leg no. {legNo} of this trip.",
-      "addExpenseHint": "The expense is attributed to this trip and to the chosen truck."
+      "substituteHint": "The first truck stops at the handover; the replacement carries on from there.",
+      "outgoing": "Truck to replace",
+      "incoming": "Replacement truck",
+      "outgoingReading": "Km reading of the truck leaving (optional)",
+      "legSegment": "Truck on this leg (optional)",
+      "readingAsset": "Truck",
+      "closeWithoutKm": "Without the km, the distance of this trip is not counted."
     },
     "notify": {
       "success": {
-        "sheetRecordedAndClosed": "Sheet recorded and trip closed",
+        "sheetRecordedAndClosed": "Trip recorded and closed",
         "closed": "Trip closed",
-        "reopened": "Trip reopened"
+        "reopened": "Trip reopened",
+        "sheetRecorded": "Trip recorded",
+        "substituted": "Truck replaced",
+        "started": "Trip started",
+        "startedOffRoad": "Trip started, but the truck is off the road"
+      },
+      "warnings": {
+        "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "The truck's end time is the arrival time"
       }
     },
     "record": {
       "activityTypeLabel": "Trip type",
-      "primaryAssetLabel": "Primary truck",
+      "primaryAssetLabel": "Truck",
       "chooseAsset": "Choose a truck",
       "entries": {
-        "attributeLabel": "Charge to this trip",
-        "rowAttribute": "Charge line {position} to this trip",
-        "attributeHint": "Clear this when the money belongs to the asset rather than the trip: a repair stays off the sheet."
+        "attributeLabel": "Count in this trip",
+        "rowAttribute": "Count line {position} in this trip",
+        "attributeHint": "Clear this when the money belongs to the truck rather than the trip: a repair does not count in the trip.",
+        "assetLabel": "Truck or trailer (optional)",
+        "chooseAsset": "None"
       },
       "activityTypesFailed": "Could not load trip types.",
       "soFar": {
         "asset": "Truck"
+      },
+      "sections": {
+        "vehicle": "Truck, driver and times"
+      },
+      "segments": {
+        "add": "Add a trailer or second truck",
+        "assetLabel": "Truck or trailer",
+        "chooseAsset": "Choose a truck or trailer",
+        "remove": "Remove truck or trailer {position}",
+        "rowAsset": "Added truck or trailer {position}",
+        "rowRole": "Role of truck or trailer {position}",
+        "rowStartedAt": "Coupling time of truck or trailer {position}",
+        "rowEndedAt": "Uncoupling time of truck or trailer {position}"
       }
     },
-    "subtitle": "Every trip your trucks run, from start to close.",
     "loadFailed": "We couldn't load trips. Please retry.",
     "overview": {
       "weeks": {
-        "title": "Trips per week"
+        "title": "Trips per week",
+        "none": "No trip started in the last {count, plural, one {# week} other {# weeks}}."
       },
       "routes": {
         "withoutRoute": "{count, plural, one {# closed trip has} other {# closed trips have}} no leg, so no route."
-      },
-      "summary": {
-        "sentence": "{started, plural, =0 {No trip has started this week yet.} one {# trip started this week; {closed, number} of them closed.} other {# trips started this week; {closed, number} of them closed.}}",
-        "open": "{open, plural, =0 {Nothing is still open.} one {# trip is still open.} other {# trips are still open.}}",
-        "counted": "{fuelCounted, select, yes {Closed trips missing data: {fuel, number} without fuel and {km, number} without km.} other {Closed trips missing data: {km, number} without km. Fuel is not counted: Money is off.}}"
       }
     }
   },
   "maintenance": {
     "workOrders": {
-      "newHint": "Open a work order on a truck, with or without a problem behind it.",
       "columns": {
         "asset": "Truck"
       }
     },
     "issues": {
-      "newHint": "Describe the fault found on the truck. A safety-critical problem grounds the truck immediately.",
       "columns": {
         "asset": "Truck"
-      }
+      },
+      "unavailable": "Truck off the road"
     },
     "fields": {
-      "asset": "Truck",
-      "safetyCriticalHint": "The truck is grounded from the moment this is filed until it is returned to service."
+      "asset": "Truck"
     },
     "actions": {
-      "releaseHint": "The truck becomes available again. This decision needs someone other than whoever declared the work complete or closed the problem."
+      "releaseHint": "The truck becomes available again. Whoever did the repair or closed the problem cannot put it back on the road.",
+      "resolveIssueHint": "The problem has been dealt with, for example fixed on the spot. If the truck is off the road, a manager still has to put it back on the road.",
+      "raiseSeverityHint": "The truck is off the road as soon as you save, until a manager puts it back on the road.",
+      "lowerSeverityHint": "The truck stays off the road: a manager still has to put it back on the road. The reason stays in the history.",
+      "releaseExpired": "{document} expired on {date}. Renew it before the truck leaves."
     },
     "detail": {
-      "unavailableTitle": "Truck grounded"
+      "unavailableTitle": "Truck off the road"
     },
     "notify": {
       "success": {
-        "assetReleased": "Truck returned to service"
+        "assetReleased": "Truck back on the road",
+        "severityRaised": "Marked as not safe to drive. The truck is off the road."
       }
     },
     "overview": {
       "offRoad": {
-        "question": "Are repairs keeping trucks off the road longer? Truck-days in the workshop or grounded.",
         "column": "{month}: {days, plural, one {# truck-day} other {# truck-days}} off the road",
-        "columnPartial": "{month} (so far): {days, plural, one {# truck-day} other {# truck-days}} off the road"
-      },
-      "summary": {
-        "grounded": "{grounded, plural, =0 {No truck is off the road.} one {# truck is off the road.} other {# trucks are off the road.}}"
+        "columnPartial": "{month} (so far): {days, plural, one {# truck-day} other {# truck-days}} off the road",
+        "none": "No truck was off the road in the last {count, plural, one {# month} other {# months}}."
       }
+    },
+    "report": {
+      "canDrive": "Can the truck drive safely?",
+      "canDriveHint": "If you answer No, the truck goes off the road at once, until the Director or an Administrator puts it back."
+    },
+    "create": {
+      "alreadyOpen": "Already open on this truck: {orders}. Create another only for different work."
+    },
+    "close": {
+      "stillOpen": "Still open on this truck: {orders}."
     }
   },
   "history": {
     "event": {
-      "work_order-asset_released": "Truck returned to service",
-      "asset_availability-opened": "Truck grounded",
+      "work_order-asset_released": "Truck back on the road",
+      "asset_availability-opened": "Truck off the road",
+      "asset_availability-closed": "Truck back on the road",
       "activity-created": "Trip created",
       "activity-closed": "Trip closed",
-      "activity-reopened": "Trip reopened"
+      "activity-reopened": "Trip reopened",
+      "activity-sheet_recorded": "Trip recorded"
     },
     "field": {
       "activityTypeId": "trip type",
@@ -259,15 +303,20 @@
   },
   "vehicle": {
     "forms": {
-      "pinnedVehicle": "Truck"
+      "pinnedVehicle": "Truck",
+      "note": {
+        "description": "A remark on the truck's history. Notes are never edited; a correction is another note.",
+        "placeholder": "What should others know about this truck?"
+      },
+      "custodian": {
+        "hint": "Only users whose branches cover this truck can be its assigned driver. A driver without a login is not offered."
+      }
     },
     "tabs": {
       "trips": "Trips"
     },
     "trips": {
       "title": "Trips",
-      "description": "Trips with this truck",
-      "descriptionWithKm": "Trips with this truck · {km, number} km recorded",
       "empty": "No trips yet. Start one when the truck leaves the depot.",
       "tripNumber": "Trip {number}",
       "wholeTrip": "Whole-trip amounts",
@@ -278,7 +327,7 @@
       "loadFailed": "We couldn't load the trips."
     },
     "locked": {
-      "notGrounded": "The truck is not grounded."
+      "notGrounded": "The truck is not off the road."
     },
     "history": {
       "filters": {
@@ -289,19 +338,15 @@
         "activity-closed": "Trip {number} closed",
         "activity-reopened": "Trip {number} reopened",
         "activity-asset_substituted": "Vehicle substituted on trip {number}",
-        "movement_leg-recorded": "Leg recorded on trip {number}"
-      }
-    },
-    "status": {
-      "available": {
-        "sinceAndTrip": "In service since {since}; last trip {lastTrip}.",
-        "sinceNoTrips": "In service since {since}; no trips yet.",
-        "lastTripOnly": "Last trip {lastTrip}.",
-        "noTrips": "No trips yet."
+        "movement_leg-recorded": "Leg recorded on trip {number}",
+        "activity-sheet_recorded": "Trip {number} recorded"
       }
     },
     "money": {
-      "forTrip": "for trip {number}"
+      "forTrip": "for trip {number}",
+      "info": "This truck's share of each entry. What waits for approval is never added to it.",
+      "emptyMonth": "No money recorded this month. This truck's expenses and revenue will show here.",
+      "lifetimeInfo": "Everything recorded in ROUTIQ since this truck was registered. It is not cash paid, and taxes and loan repayments are not in it."
     },
     "readings": {
       "source": {
@@ -312,11 +357,44 @@
     "panel": {
       "backTo": "{kind, select, work_order {Back to work order {ref}} issue {Back to problem {ref}} entry {Back to the entry} trip {Back to the trip} document {Back to the document} note {Back to the note} other {Back to the readings}}",
       "tripTitle": "Trip",
-      "tripEyebrow": "Trip {number} · {type}"
+      "tripEyebrow": "Trip {number} · {type}",
+      "keepsGrounded": "This work order keeps the truck off the road. Once it is completed, a manager puts it back on the road.",
+      "keepsGroundedUntilRelease": "The work is done, but the truck stays off the road until a manager puts it back.",
+      "keepsGroundedOtherIssueOpen": "The work is done, but the truck stays off the road: {count, plural, one {another problem still makes it not safe to drive: “{description}”.} other {# other problems still make it not safe to drive, including “{description}”.}}",
+      "safetyCriticalNote": "A problem that makes it not safe to drive takes the truck off the road as soon as it is recorded. Only a manager can put it back.",
+      "thisVehicle": "This truck",
+      "sharedWith": "{amount}, shared with other trucks",
+      "waitingOn": {
+        "release": "Waiting on a manager to put the truck back on the road."
+      },
+      "notSeenYet": "Nobody has marked it as seen yet. It stays in the truck's To do list until someone does."
     },
     "actions": {
       "change-custodian": {
-        "description": "The person who regularly drives the vehicle. Each trip can still name another driver."
+        "description": "The person who usually drives the truck."
+      },
+      "log-fuel": {
+        "description": "Fuel paid for this truck, with the km.",
+        "descriptionWithoutReading": "Fuel paid for this truck."
+      },
+      "record-expense": {
+        "description": "Any cost for this truck."
+      },
+      "add-note": {},
+      "report-issue": {
+        "description": "Something is wrong with the truck."
+      },
+      "release": {
+        "description": "Says the truck can drive again."
+      },
+      "start-trip": {
+        "description": "Opens the form with this truck already chosen."
+      },
+      "record-revenue": {
+        "description": "Freight or fares earned with this truck."
+      },
+      "issue-stock": {
+        "description": "Items from the store go on this truck."
       }
     },
     "attention": {
@@ -324,6 +402,23 @@
         "title": "Trip {ref} overlaps another open trip",
         "detail": "This truck is also on {numbers}. Close whichever trip has ended.",
         "detailUnnamed": "This truck is also on another open trip. Close the one that has ended."
+      }
+    },
+    "status": {
+      "available": {
+        "lastTrip": "Last trip {lastTrip}."
+      }
+    },
+    "details": {
+      "vehicle": "Truck"
+    },
+    "now": {
+      "todo": {
+        "emptyTitleBesides": "Nothing else needs you on this truck.",
+        "loadFailed": "We couldn't load what needs you on this truck."
+      },
+      "month": {
+        "info": "This truck's share of what was recorded this month. What waits for approval is not counted."
       }
     }
   },
@@ -341,11 +436,9 @@
       "submit": "Reopen the trip"
     },
     "record-journey-sheet": {
-      "short": "Trip"
-    },
-    "create-activity": {
-      "label": "Create a trip",
-      "submit": "Create trip"
+      "short": "Trip",
+      "label": "Record a trip",
+      "submit": "Record trip"
     },
     "plan-trip": {
       "label": "Plan a trip",
@@ -359,6 +452,17 @@
     "start-planned-trip": {
       "label": "Start the trip",
       "submit": "Start trip"
+    },
+    "record-haulage-job-sheet": {
+      "label": "Record a trip",
+      "submit": "Record trip"
+    },
+    "assign-trip": {
+      "label": "Assign truck and driver"
+    },
+    "substitute-asset": {
+      "label": "Replace the truck",
+      "submit": "Replace the truck"
     }
   },
   "errors": {
@@ -366,14 +470,14 @@
   },
   "warnings": {
     "VEHICLE_DOUBLE_BOOKED": "This truck is already booked on another trip at the same time.",
-    "VEHICLE_GROUNDED": "This truck is grounded right now. It must be released to service before it leaves.",
+    "VEHICLE_GROUNDED": "This truck is off the road right now. It must be put back on the road before it leaves.",
     "DRIVER_DOUBLE_BOOKED": "This driver is already booked on another trip at the same time.",
-    "TRIP_STARTED_AFTER_CANCELLATION": "This trip had been cancelled, but it was started offline. It is running again."
+    "TRIP_STARTED_AFTER_CANCELLATION": "This trip had been cancelled, but it was started offline. It is running again.",
+    "GROUNDING_ISSUE_STILL_OPEN": "The truck is back on the road, but the problem that stopped it is still open.",
+    "TRIP_STARTED_OFF_PLAN": "Started with a truck or driver other than the one planned.",
+    "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "The truck's end time is the arrival time"
   },
   "dashboard": {
-    "counted": {
-      "postedAndTrips": "Counted ({period}): {count, plural, one {# posted entry} other {# posted entries}} and {closed, plural, one {# closed trip} other {# closed trips}}."
-    },
     "vehicles": {
       "columns": {
         "trips": "Trips",
@@ -381,17 +485,6 @@
       },
       "tripsCount": "{count, plural, one {# trip} other {# trips}}",
       "tripsWithoutKm": "{count, plural, one {# trip without km} other {# trips without km}}",
-      "lossDetail": "{count, plural, =0 {No trip} one {# trip} other {# trips}} · {amount} spent",
-      "title": {
-        "profit": "Profit by truck",
-        "costs": "Cost by truck"
-      },
-      "description": {
-        "profit": "{period} · revenue and expenses recorded on each truck · losses first",
-        "costs": "{period} · expenses recorded on each truck · costliest first"
-      },
-      "atALossTitle": "Trucks at a loss",
-      "noneAtALoss": "No truck made a loss in this period.",
       "empty": "No truck in this period.",
       "lines": {
         "allVehicles": "Profit of all trucks ({count})",
@@ -414,36 +507,39 @@
     "tabs": {
       "vehicles": "Profit by truck"
     },
-    "tiles": {
-      "vehicleCosts": "Truck costs",
-      "canDrive": "Trucks that can drive",
-      "allCanDrive": "Every truck in the fleet can drive",
-      "noneInFleet": "No truck is in the fleet yet",
-      "costPerKmInfo": "Expenses recorded on trucks ÷ their km, over the {count, plural, one {# truck} other {# trucks}} whose km and expenses are known."
-    },
     "branches": {
       "title": {
         "profit": "Truck profit by branch",
         "costs": "Truck costs by branch"
       },
-      "description": {
-        "profit": "Which branch's trucks earn the most? {period}, {currency}.",
-        "costs": "Which branch's trucks cost the most? {period}, {currency}."
-      },
       "empty": "No branch has trucks in this period.",
-      "hover": "{count, plural, one {# truck} other {# trucks}} · revenue {revenue} · expenses {expenses}",
-      "hoverCosts": "{count, plural, one {# truck} other {# trucks}} · expenses {expenses}",
       "vehicleCount": "{count, plural, one {# truck} other {# trucks}}",
       "columns": {
         "vehicles": "Trucks",
         "profit": "Truck profit"
       }
     },
-    "todo": {
-      "rows": {
-        "FUEL_PER_KM_HIGH": {
-          "action": "Open the truck"
-        }
+    "result": {
+      "costParts": "Trucks {vehicles} + Company costs {company}",
+      "openTrips": "{count, plural, one {# trip still open.} other {# trips still open.}}"
+    },
+    "trucks": {
+      "title": "Trucks",
+      "empty": "Nothing counted on a truck in this period.",
+      "others": "{count, plural, one {# other truck} other {# other trucks}}"
+    },
+    "mine": {
+      "trips": "My trips",
+      "tripsFailed": "We couldn't load your trips. Try again.",
+      "noTrips": "No trip yet."
+    },
+    "profitPage": {
+      "byVehicle": "By truck"
+    },
+    "widgets": {
+      "vehicles": {
+        "title": "Profit by truck",
+        "description": "The trucks that earned or lost the most."
       }
     }
   },
@@ -459,14 +555,44 @@
     },
     "usage": {
       "kmKnown": "Km known for {known, number} of {total, plural, one {# truck} other {# trucks}}"
+    }
+  },
+  "nextStep": {
+    "release": {
+      "other": "The truck cannot drive until {who} {count, plural, one {puts} other {put}} it back on the road.",
+      "you": "The truck cannot drive until you put it back on the road.",
+      "nobody": "The truck cannot drive, and nobody can put it back on the road yet."
+    }
+  },
+  "trace": {
+    "revenueNoVehicle": "Revenue with no truck",
+    "entry": {
+      "vehicle": "Truck"
+    }
+  },
+  "action": {
+    "choices": {
+      "problem": "A truck has a problem",
+      "trip": "A trip is already over, and nobody recorded it",
+      "document": "A truck has new insurance or a new document",
+      "revenue": "A trip earned money",
+      "trips": "A truck is leaving or came back",
+      "leave": "A truck is leaving",
+      "arrive": "A truck arrived"
     },
-    "summary": {
-      "change": {
-        "groundedMany": "{count, plural, one {# truck was grounded in the last 7 days and is still off the road: {codes}.} other {# trucks were grounded in the last 7 days and are still off the road: {codes}.}}"
-      },
-      "money": {
-        "notEnoughTrips": "{window, select, lastMonth {In {month}, only {closed, number} of {total, plural, one {# trip was} other {# trips were}} closed, so it is too early to give a profit.} other {So far in {month}, only {closed, number} of {total, plural, one {# trip is} other {# trips are}} closed, so it is too early to give a profit.}}"
-      }
+    "driver": {
+      "problem": "My truck has a problem"
+    },
+    "arrivals": {
+      "title": "Which truck arrived?"
+    }
+  },
+  "stock": {
+    "issue": {
+      "description": "The cost goes on the truck, at the store's average price.",
+      "vehicle": "Truck",
+      "vehicleOnly": "The truck, no repair",
+      "repairsUnread": "The repairs in progress on this truck could not be read. The cost will go on the truck only."
     }
   }
 }

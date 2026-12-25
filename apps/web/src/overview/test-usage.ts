@@ -64,6 +64,7 @@ export function testUsage(): FleetUsageResponse {
       last: { tripDays: 63, recordedDays: 110, notRecordedDays: 10 },
       previous: { tripDays: 74, recordedDays: 110, notRecordedDays: 10 },
     },
+    forgottenTrips: { count: 0, first: null },
     offRoadByMonth: Array.from({ length: 12 }, (_unused, index) => {
       const month = index + 11;
       const periodCode = month > 12 ? `2026-${String(month - 12).padStart(2, "0")}` : `2025-${String(month).padStart(2, "0")}`;

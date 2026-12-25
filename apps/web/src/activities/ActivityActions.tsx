@@ -6,7 +6,6 @@ import { useCommandLabel } from "@/commands/labels.js";
 import type { z } from "zod";
 import type {
   ActivityDetail,
-  closeActivityPayload,
   LegEndpoint,
   recordMovementLegPayload,
   reopenActivityPayload,
@@ -38,15 +37,16 @@ import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import { notifyCommandSuccess } from "../lib/notify.js";
 import { ALL_BRANCHES } from "../shell/branch-context.js";
 import { canCloseActivity, canRecordActivities, canReopenActivity } from "./permissions.js";
-import { localToIso, wholeNumber } from "./local-time.js";
+import { localToIso, wholeNumber } from "../lib/local-time.js";
+import { CloseTripForm } from "./CloseTripForm.js";
 import { PlaceEndpointField } from "./PlaceEndpointField.js";
-import { ReadingForm, type ReadingAssetChoice } from "./ReadingForm.js";
-import { RecordEntryForm } from "../finance/RecordEntryForm.js";
+import { ReadingForm, type ReadingAssetChoice } from "../assets/ReadingForm.js";
+import { canRecordRevenue } from "../finance/permissions.js";
+import { RecordEntryForm, type EntryDirection } from "../finance/RecordEntryForm.js";
 import { LOAD_STATES } from "./sheet/form.js";
 
-export { localOffsetMinutes, toOffsetIso } from "./local-time.js";
+export { localOffsetMinutes, toOffsetIso } from "../lib/local-time.js";
 
-type ClosePayload = z.infer<typeof closeActivityPayload>;
 type ReopenPayload = z.infer<typeof reopenActivityPayload>;
 type SubstitutePayload = z.infer<typeof substituteAssetPayload>;
 type LegPayload = z.infer<typeof recordMovementLegPayload>;
@@ -72,11 +72,9 @@ function useActivityCommit() {
 
 /**
  * The trip's own forms: the activities wording on the shared form shell,
- * with a conflict refreshing the trip before the form closes. Facts (a leg, a
- * substitute) open in the side panel; decisions (close, reopen) in a dialog.
+ * with a conflict refreshing the trip before the form closes.
  */
 function ActivityForm({
-  surface,
   onDismiss,
   onReload,
   ...props
@@ -84,7 +82,6 @@ function ActivityForm({
   CommandFormProps,
   "surface" | "title" | "onReload"
 > & {
-  surface: "sheet" | "dialog";
   title: string;
   onReload: () => Promise<unknown>;
   children: ReactNode;
@@ -92,7 +89,7 @@ function ActivityForm({
   return (
     <CommandForm
       {...props}
-      surface={surface}
+      surface="dialog"
       onReload={async () => {
         await onReload();
         onDismiss();
@@ -109,7 +106,8 @@ type Panel =
   | "substitute"
   | "leg"
   | "reading"
-  | "expense";
+  | "expense"
+  | "revenue";
 
 type AssetChoice = ReadingAssetChoice;
 
@@ -162,6 +160,10 @@ export function useActivityActions(activity: ActivityDetail, client: CommandClie
   // and where it happens rather than making the clerk hoard it until the sheet.
   const showCapture = activity.status === "OPEN" && canRecord;
   const assets = assetChoices(activity);
+  const showRevenue =
+    (activity.status === "OPEN" || activity.status === "CLOSED") &&
+    assets.length > 0 &&
+    canRecordRevenue(me?.role, me?.enabledModules);
 
   const dismiss = () => setPanel("none");
   const outline = (key: ActivityPanel, command: Parameters<typeof label>[0]) => (
@@ -179,6 +181,8 @@ export function useActivityActions(activity: ActivityDetail, client: CommandClie
     leg: showCapture ? outline("leg", "record-movement-leg") : null,
     reading: showCapture && assets.length > 0 ? outline("reading", "record-meter-reading") : null,
     expense: showCapture && assets.length > 0 ? outline("expense", "record-expense") : null,
+    // A customer often pays after the trip is closed.
+    revenue: showRevenue ? outline("revenue", "record-revenue") : null,
     substitute: showSubstitute ? outline("substitute", "substitute-asset") : null,
     reopen: showReopen ? outline("reopen", "reopen-activity") : null,
   };
@@ -186,7 +190,7 @@ export function useActivityActions(activity: ActivityDetail, client: CommandClie
   const forms = (
     <>
       {panel === "close" && (
-        <CloseTripDialog activity={activity} client={client} onDismiss={dismiss} />
+        <CloseTripForm activity={activity} client={client} onDismiss={dismiss} />
       )}
       {panel === "reopen" && (
         <ReopenTripDialog activity={activity} client={client} onDismiss={dismiss} />
@@ -209,15 +213,16 @@ export function useActivityActions(activity: ActivityDetail, client: CommandClie
       )}
       {panel === "reading" && (
         <ReadingForm
-          surface="sheet"
+          surface="dialog"
           assets={assets}
           activityId={activity.id}
           client={client}
           onDismiss={dismiss}
         />
       )}
-      {panel === "expense" && (
-        <TripExpenseForm
+      {(panel === "expense" || panel === "revenue") && (
+        <TripEntryForm
+          direction={panel === "expense" ? "EXPENSE" : "REVENUE"}
           activity={activity}
           assets={assets}
           running={openSegments}
@@ -252,96 +257,6 @@ export function ActivityActions({
       <div className="flex flex-wrap gap-2">{shown}</div>
       {forms}
     </>
-  );
-}
-
-function CloseTripDialog({
-  activity,
-  client,
-  onDismiss,
-}: {
-  activity: ActivityDetail;
-  client: CommandClient;
-  onDismiss: () => void;
-}) {
-  const { t } = useTranslation();
-  const label = useCommandLabel();
-  const { commit, invalidate } = useActivityCommit();
-  const submission = useCommandSubmission();
-  const [endedAt, setEndedAt] = useState("");
-  const [note, setNote] = useState("");
-  const intent = useRef<CommandIntent<ClosePayload> | undefined>(undefined);
-
-  // MISSING_ACTUAL_DATES is one of the two hard blocks; asking here beats a
-  // round trip that comes back ACTIVITY_CLOSE_BLOCKED.
-  const endedAtRequired = activity.endedAt === null;
-  const ready = !endedAtRequired || endedAt !== "";
-
-  async function submit() {
-    if (!ready) return;
-
-    const trimmedNote = note.trim();
-    const payload: ClosePayload = {
-      activityId: activity.id,
-      ...(endedAt === "" ? {} : { endedAt: localToIso(endedAt) }),
-      ...(trimmedNote === "" ? {} : { note: trimmedNote }),
-    };
-
-    intent.current ??= createCommandIntent<ClosePayload>(
-      client,
-      "close-activity",
-      1,
-    );
-    const current = intent.current;
-    const result = await submission.run(() =>
-      current.submit(payload, {
-        expectedVersion: activity.rowVersion,
-      }),
-    );
-    if (!result.ok) return;
-    await commit("closed", result.outcome.warnings);
-    onDismiss();
-  }
-
-  return (
-    <ActivityForm
-      surface="dialog"
-      title={label("close-activity")}
-      description={t("activities.actions.closeHint")}
-      error={submission.error}
-      command="close-activity"
-      ready={ready}
-      submitting={submission.submitting}
-      onSubmit={() => void submit()}
-      onReload={invalidate}
-      onDismiss={onDismiss}
-    >
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="activity-close-ended-at">
-          {endedAtRequired
-            ? t("activities.actions.endedAt")
-            : t("activities.actions.endedAtOptional")}
-        </Label>
-        <DateTimeField
-          id="activity-close-ended-at"
-          value={endedAt}
-          onChange={setEndedAt}
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="activity-close-note">
-          {t("activities.actions.note")}
-        </Label>
-        <Textarea
-          id="activity-close-note"
-          maxLength={500}
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-        />
-      </div>
-
-    </ActivityForm>
   );
 }
 
@@ -389,7 +304,6 @@ function ReopenTripDialog({
 
   return (
     <ActivityForm
-      surface="dialog"
       title={label("reopen-activity")}
       description={t("activities.actions.reopenHint")}
       error={submission.error}
@@ -558,8 +472,8 @@ function SubstituteForm({
 
   return (
     <ActivityForm
-      surface="sheet"
       title={label("substitute-asset")}
+      changed={outgoingSegmentId !== (segments[0]?.id ?? "") || substituteAssetId !== "" || handoverAt !== ""}
       description={t("activities.actions.substituteHint")}
       error={submission.error}
       command="substitute-asset"
@@ -751,8 +665,15 @@ function LegForm({
 
   return (
     <ActivityForm
-      surface="sheet"
       title={label("record-movement-leg")}
+      changed={
+        origin !== undefined ||
+        destination !== undefined ||
+        segmentId !== (segments[0]?.id ?? "") ||
+        departedAt !== "" ||
+        arrivedAt !== "" ||
+        loadState !== ""
+      }
       description={t("activities.actions.addLegHint", { legNo: nextLegNo })}
       error={submission.error}
       command="record-movement-leg"
@@ -882,16 +803,18 @@ function LegForm({
 }
 
 /**
- * A mid-trip expense is the same form as every other expense: RecordEntryForm
- * in the side panel, its line charged to the truck and to this trip.
+ * Money spent on a trip or earned by it is the same form as anywhere else:
+ * RecordEntryForm in a dialog, its line on the truck and on this trip.
  */
-function TripExpenseForm({
+function TripEntryForm({
+  direction,
   activity,
   assets,
   running,
   client,
   onDismiss,
 }: {
+  direction: EntryDirection;
   activity: ActivityDetail;
   assets: readonly AssetChoice[];
   running: readonly Segment[];
@@ -900,8 +823,8 @@ function TripExpenseForm({
 }) {
   const { invalidate } = useActivityCommit();
   const refreshMoney = useMoneyRefresh();
-  // The truck on the road spends the money: the one running segment's, or the
-  // trip's only truck. Otherwise the operator picks it.
+  // The truck on the road is the one the money is for: the one running
+  // segment's, or the trip's only truck. Otherwise the operator picks it.
   const runningAssetId = running.length === 1 ? running[0]?.assetId : undefined;
   const only =
     assets.find((choice) => choice.assetId === runningAssetId) ??
@@ -909,8 +832,8 @@ function TripExpenseForm({
 
   return (
     <RecordEntryForm
-      surface="sheet"
-      initialDirection="EXPENSE"
+      surface="dialog"
+      initialDirection={direction}
       lockDirection
       {...(only === undefined ? {} : { pinnedAssetId: only.assetId, pinnedAssetLabel: only.assetCode })}
       link={{ activityId: activity.id }}

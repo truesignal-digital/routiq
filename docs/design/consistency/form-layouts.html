@@ -101,10 +101,10 @@
         <table class="spec-table">
           <thead><tr><th>Layout</th><th>Surface</th><th>Width</th><th>Columns</th><th>Phone</th></tr></thead>
           <tbody>
-            <tr><td><span class="ltag">Quick entry</span></td><td>Panel</td><td>440 px</td><td>1 (one allowed pair)</td><td>Full-height sheet</td></tr>
-            <tr><td><span class="ltag">Record</span></td><td>Panel</td><td>440 px</td><td>1, grouped (pairs allowed)</td><td>Full-height sheet</td></tr>
-            <tr><td><span class="ltag">Line items</span></td><td>Panel (wide)</td><td>560 px</td><td>Header fields + row table</td><td>Rows become cards</td></tr>
-            <tr><td><span class="ltag">Decision</span></td><td>Dialog</td><td>440 px</td><td>1</td><td>Dialog, stacked buttons</td></tr>
+            <tr><td><span class="ltag">Quick entry</span></td><td>Dialog</td><td>480 px</td><td>1 (one allowed pair)</td><td>Bottom sheet</td></tr>
+            <tr><td><span class="ltag">Record</span></td><td>Dialog</td><td>480 px</td><td>1, grouped (pairs allowed)</td><td>Bottom sheet</td></tr>
+            <tr><td><span class="ltag">Line items</span></td><td>Dialog (wide)</td><td>640 px</td><td>Header fields + row table</td><td>Rows become cards</td></tr>
+            <tr><td><span class="ltag">Decision</span></td><td>Dialog</td><td>440 px</td><td>1</td><td>Bottom sheet</td></tr>
             <tr><td><span class="ltag">Long capture</span></td><td>Page</td><td>760 px column</td><td>2 inside each section</td><td>One section per step + review</td></tr>
             <tr><td><span class="ltag">Edit in place</span></td><td>Card in a tab</td><td>The card</td><td>2 (display grid of 3 folds to 2)</td><td>1 column</td></tr>
           </tbody>
@@ -148,7 +148,7 @@
             <tr><td><span class="p">E</span></td><td>Field</td><td>label 13 px semibold, 6 px to input; input 44 px (48 px for the main amount on phone); help 12 px; error 12 px under help; <b>16 px between fields</b></td><td>Label above, sentence case. Required = red asterisk. Error replaces nothing; it adds a line.</td></tr>
             <tr><td><span class="p">F</span></td><td>Optional fold</td><td>44 px row, filled count on the right</td><td>All optional fields of the form, in one fold, last. Opens by itself if any is filled or has an error.</td></tr>
             <tr><td><span class="p">G</span></td><td>Footer</td><td>sticky, 64 px, top border; hint left (12 px, max 2 lines); buttons right</td><td>Cancel, then submit (last). Submit repeats the title's verb. On phone: hint above, two equal buttons.</td></tr>
-            <tr><td></td><td>Error summary</td><td>top of the body, above B</td><td>Appears only after a submit attempt; links focus the field.</td></tr>
+            <tr><td></td><td>Error summary</td><td>top of the body, above B</td><td>Appears only after a submit attempt with two or more things to fix; links focus the field. A single one is said under its field alone, with the cursor there.</td></tr>
             <tr><td></td><td>Focus</td><td>—</td><td>On open, focus the first empty required field. Enter in a single-line field moves to the next; it submits only from the last.</td></tr>
           </tbody>
         </table>
@@ -278,7 +278,7 @@
     <section class="section" id="long">
       <div class="kicker">Layout 5</div>
       <h3>Long capture</h3>
-      <p class="rule">Its own page. A 760 px column under the breadcrumb, each group a card with a status ("Done", "1 missing"), two columns inside cards on desktop, a sticky footer with progress and "Save draft". On phone, each card is a step, and the last step is a review with a "Change" link per answer. See the drawing on the <a href="forms.html#page">form system page</a>.</p>
+      <p class="rule">Its own page. A 760 px column under the breadcrumb, each group a card with a title, two columns inside cards on desktop, a sticky footer with progress and "Save draft". On phone, each card is a step, and the last step is a review with a "Change" link per answer. See the drawing on the <a href="forms.html#page">form system page</a>.</p>
       <div class="cols even">
         <div class="spec-card"><h4>Rules</h4><ul>
           <li>Sections in task order (vehicle and driver → route → departure → load → money).</li>
@@ -325,29 +325,29 @@
     <section class="section" id="map">
       <div class="kicker">Inventory</div>
       <h3>Every form today, mapped to a layout</h3>
-      <p class="rule">From the forms audit of develop at <code>6399529</code>. "Today" is how it opens now.</p>
+      <p class="rule">From the forms audit of develop at <code>6399529</code>. "Before" is how it opened then. Since ADR-0018 every one of them opens in a dialog, except the long captures, which keep their page.</p>
       <table class="spec-table">
-        <thead><tr><th>Form</th><th>File</th><th>Today</th><th>Layout</th><th>Change</th></tr></thead>
+        <thead><tr><th>Form</th><th>File</th><th>Before</th><th>Layout</th><th>Change</th></tr></thead>
         <tbody>
           <tr><td>Log fuel</td><td><code>vehicle/forms/LogFuelForm.tsx</code></td><td>Panel</td><td><span class="ltag">Quick entry</span></td><td>Native datetime → chips + picker</td></tr>
           <tr><td>Add note</td><td><code>vehicle/forms/AddNoteForm.tsx</code></td><td>Panel</td><td><span class="ltag">Quick entry</span></td><td>—</td></tr>
-          <tr><td>Record a reading</td><td><code>activities/ReadingForm.tsx</code></td><td>Panel / dialog</td><td><span class="ltag">Quick entry</span></td><td>Always panel; native datetime</td></tr>
-          <tr><td>Attach a receipt</td><td><code>finance/AttachEvidenceForm.tsx</code></td><td>Panel / dialog</td><td><span class="ltag">Quick entry</span></td><td>Always panel</td></tr>
-          <tr><td>Record expense / revenue</td><td><code>finance/RecordEntryForm.tsx</code></td><td>Page (Finance), panel (vehicle)</td><td><span class="ltag">Quick entry</span></td><td>Panel everywhere; native date</td></tr>
-          <tr><td>Trip expense</td><td><code>activities/ActivityActions.tsx</code> ExpenseDialog</td><td>Dialog</td><td><span class="ltag">Quick entry</span></td><td>Reuse RecordEntryForm in a panel</td></tr>
-          <tr><td>Report a problem</td><td><code>maintenance/MaintenanceDialogs.tsx</code></td><td>Dialog (Maintenance), panel (vehicle)</td><td><span class="ltag">Record</span></td><td>Panel everywhere; one title</td></tr>
-          <tr><td>Open a work order</td><td><code>maintenance/MaintenanceDialogs.tsx</code></td><td>Dialog / panel</td><td><span class="ltag">Record</span></td><td>Panel everywhere; XAF suffix on cost</td></tr>
-          <tr><td>Complete a work order</td><td><code>maintenance/MaintenanceDialogs.tsx</code></td><td>Dialog / panel</td><td><span class="ltag">Line items</span></td><td>Wide panel, running total</td></tr>
+          <tr><td>Record a reading</td><td><code>assets/ReadingForm.tsx</code></td><td>Panel / dialog</td><td><span class="ltag">Quick entry</span></td><td>Always a dialog; native datetime</td></tr>
+          <tr><td>Attach a receipt</td><td><code>finance/AttachEvidenceForm.tsx</code></td><td>Panel / dialog</td><td><span class="ltag">Quick entry</span></td><td>Always a dialog</td></tr>
+          <tr><td>Record expense / revenue</td><td><code>finance/RecordEntryForm.tsx</code></td><td>Page (Finance), panel (vehicle)</td><td><span class="ltag">Quick entry</span></td><td>Dialog everywhere; native date</td></tr>
+          <tr><td>Trip expense</td><td><code>activities/ActivityActions.tsx</code> ExpenseDialog</td><td>Dialog</td><td><span class="ltag">Quick entry</span></td><td>Reuse RecordEntryForm in a dialog</td></tr>
+          <tr><td>Report a problem</td><td><code>maintenance/MaintenanceDialogs.tsx</code></td><td>Dialog (Maintenance), panel (vehicle)</td><td><span class="ltag">Record</span></td><td>Dialog everywhere; one title</td></tr>
+          <tr><td>Open a work order</td><td><code>maintenance/MaintenanceDialogs.tsx</code></td><td>Dialog / panel</td><td><span class="ltag">Record</span></td><td>Dialog everywhere; XAF suffix on cost</td></tr>
+          <tr><td>Complete a work order</td><td><code>maintenance/MaintenanceDialogs.tsx</code></td><td>Dialog / panel</td><td><span class="ltag">Line items</span></td><td>Wide dialog, running total</td></tr>
           <tr><td>Add / renew a document</td><td><code>documents/DocumentForm.tsx</code></td><td>Panel / dialog</td><td><span class="ltag">Record</span></td><td>Native dates → DateField; issued + expires pair</td></tr>
-          <tr><td>Register a person</td><td><code>activities/RegisterPersonDialog.tsx</code></td><td>Dialog</td><td><span class="ltag">Record</span></td><td>Onto CommandForm, panel</td></tr>
-          <tr><td>Add a user</td><td><code>members/AddMemberDialog.tsx</code></td><td>Dialog</td><td><span class="ltag">Record</span></td><td>Onto CommandForm, panel</td></tr>
-          <tr><td>Add a branch</td><td><code>branches/CreateBranchDialog.tsx</code></td><td>Dialog</td><td><span class="ltag">Record</span></td><td>Onto CommandForm, panel; code + name pair</td></tr>
-          <tr><td>Assign / commission vehicle</td><td><code>assets/AssetActions.tsx</code></td><td>Panel / dialog</td><td><span class="ltag">Record</span></td><td>Always panel</td></tr>
-          <tr><td>Substitute vehicle, add a leg</td><td><code>activities/ActivityActions.tsx</code></td><td>Dialog</td><td><span class="ltag">Record</span></td><td>Panel; native datetimes</td></tr>
+          <tr><td>Register a person</td><td><code>activities/RegisterPersonDialog.tsx</code></td><td>Dialog</td><td><span class="ltag">Record</span></td><td>Onto CommandForm, dialog</td></tr>
+          <tr><td>Add a user</td><td><code>members/AddMemberDialog.tsx</code></td><td>Dialog</td><td><span class="ltag">Record</span></td><td>Onto CommandForm, dialog</td></tr>
+          <tr><td>Add a branch</td><td><code>branches/CreateBranchDialog.tsx</code></td><td>Dialog</td><td><span class="ltag">Record</span></td><td>Onto CommandForm, dialog; code + name pair</td></tr>
+          <tr><td>Assign / commission vehicle</td><td><code>assets/AssetActions.tsx</code></td><td>Panel / dialog</td><td><span class="ltag">Record</span></td><td>Always a dialog</td></tr>
+          <tr><td>Substitute vehicle, add a leg</td><td><code>activities/ActivityActions.tsx</code></td><td>Dialog</td><td><span class="ltag">Record</span></td><td>Dialog; native datetimes</td></tr>
           <tr><td>Approve / reject / reverse entry</td><td><code>finance/EntryDecisionForms.tsx</code></td><td>Dialog / panel</td><td><span class="ltag">Decision</span></td><td>Summary block, destructive tone</td></tr>
           <tr><td>Approve / reject / cancel / release WO, dismiss problem</td><td><code>maintenance/MaintenanceDialogs.tsx</code></td><td>Dialog / panel</td><td><span class="ltag">Decision</span></td><td>Same</td></tr>
           <tr><td>Close / reopen trip</td><td><code>activities/ActivityActions.tsx</code></td><td>Dialog</td><td><span class="ltag">Decision</span></td><td>Close has a date: Decision with one date field</td></tr>
-          <tr><td>Rename / deactivate branch, member actions, reset PIN</td><td><code>branches/BranchActionDialog.tsx</code>, <code>members/MemberActionDialog.tsx</code></td><td>Hand-written dialogs</td><td><span class="ltag">Decision</span> / <span class="ltag">Record</span></td><td>Rename = Record panel; the rest Decision; drop PIN success panel</td></tr>
+          <tr><td>Rename / deactivate branch, member actions, reset PIN</td><td><code>branches/BranchActionDialog.tsx</code>, <code>members/MemberActionDialog.tsx</code></td><td>Hand-written dialogs</td><td><span class="ltag">Decision</span> / <span class="ltag">Record</span></td><td>Rename = Record dialog; the rest Decision; drop PIN success panel</td></tr>
           <tr><td>Lock / reopen period</td><td><code>screens/FinancePeriodsScreen.tsx</code></td><td>AlertDialog / hand dialog</td><td><span class="ltag">Decision</span></td><td>Onto CommandForm</td></tr>
           <tr><td>Record a trip</td><td><code>screens/ActivitySheetScreen.tsx</code></td><td>Page</td><td><span class="ltag">Long capture</span></td><td>Phone steps + review; drafts (#45)</td></tr>
           <tr><td>Register a truck</td><td><code>screens/AssetRegisterScreen.tsx</code></td><td>Page</td><td><span class="ltag">Long capture</span></td><td>Same frame as Record a trip</td></tr>
@@ -359,7 +359,7 @@
     <section class="section" id="code">
       <div class="kicker">Build</div>
       <h3>In code: a form is fields + a layout name</h3>
-      <p class="rule">The layout lives in one component. A form file declares its layout and its groups; it contains no spacing, widths or footer markup. The same definition renders as a panel on desktop, a sheet on phone, or steps for a Long capture.</p>
+      <p class="rule">The layout lives in one component. A form file declares its layout and its groups; it contains no spacing, widths or footer markup. The same definition renders as a dialog on a computer, a bottom sheet on a phone, or steps for a Long capture (<a href="../../adr/0018-you-read-in-the-side-panel-and-type-in-a-dialog.md">ADR-0018</a>, 2026-12-24).</p>
       <div class="cols even">
 <pre class="code">// apps/web/src/vehicle/forms/LogFuelForm.tsx  (proposed shape)
 export function LogFuelForm(props: LogFuelProps) {

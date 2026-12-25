@@ -25,6 +25,8 @@ import { expectedOf, PurchaseReceiptForm } from "@/purchasing/PurchaseReceiptFor
 import { usePurchaseOrder } from "@/purchasing/usePurchaseOrders.js";
 import { OtherBranchNotice } from "@/shell/BranchScopeNotices.js";
 import { canReadPurchaseOrders } from "@/stock/permissions.js";
+import { useWhoActs } from "../stock/useWhoActs.js";
+import { unitWord } from "../stock/unit-word.js";
 
 /** One purchase order: what it asks for, who decides it, and every version sent. */
 export function PurchaseOrderDetailScreen() {
@@ -81,19 +83,27 @@ function OrderPage({ order }: { order: PurchaseOrderDetail }) {
   const status = useOrderStatusBlock(order, setOpen);
   const [current] = order.revisions;
   const place = { store: order.store.name, branch: order.branch.name };
+  const itemsText = t("stock.orders.facts.items", {
+    quantity: order.lines[0]?.quantity ?? 0,
+    item: order.lines[0]?.item.name ?? "",
+    more: order.lines.length - 1,
+  });
 
   return (
     <PageContainer className="pb-28 md:pb-6">
       <RecordHeader
         name={recordNumber("purchase_order", order.orderNumber)}
+        title={order.supplier.name}
         status={<PurchaseOrderStatusBadge order={order} />}
         facts={[
-          order.supplier.name,
+          itemsText,
+          formatMoney(order.totalMinor, { currency: order.currency }),
           t("stock.orders.facts.to", place),
           t("stock.orders.facts.requestedBy", {
             name: nameOf(order.requester),
             date: formatDate(order.createdAt.slice(0, 10), undefined, "short"),
           }),
+          recordNumber("purchase_order", order.orderNumber),
         ]}
         actions={
           canCancelOrder(me, order) ? (
@@ -135,27 +145,29 @@ function OrderPage({ order }: { order: PurchaseOrderDetail }) {
           />
         }
         lead={
-          <ContextBox title={t("stock.orders.facts.order")}>
-            <ContextRow
-              label={t("stock.orders.facts.total")}
-              value={formatMoney(order.totalMinor, { currency: order.currency })}
-              strong
-            />
-            {order.deliveries.length > 0 && (
-              <ContextRow
-                label={t("stock.orders.facts.received")}
-                value={formatMoney(
-                  order.deliveries.reduce((sum, delivery) => sum + delivery.valueMinor, 0),
-                  { currency: order.currency },
-                )}
-              />
-            )}
-            <ContextRow label={t("stock.orders.facts.supplier")} value={order.supplier.name} />
-            <ContextRow label={t("stock.orders.facts.version")} value={order.revisionNo} />
-            {current?.decisionNote != null && (
-              <ContextRow label={t("stock.orders.facts.note")} value={current.decisionNote} />
-            )}
-          </ContextBox>
+          order.deliveries.length === 0 && current?.decisionNote == null ? undefined : (
+            <ContextBox title={t("stock.orders.facts.order")}>
+              {order.deliveries.length > 0 && (
+                <>
+                  <ContextRow
+                    label={t("stock.orders.facts.total")}
+                    value={formatMoney(order.totalMinor, { currency: order.currency })}
+                    strong
+                  />
+                  <ContextRow
+                    label={t("stock.orders.facts.received")}
+                    value={formatMoney(
+                      order.deliveries.reduce((sum, delivery) => sum + delivery.valueMinor, 0),
+                      { currency: order.currency },
+                    )}
+                  />
+                </>
+              )}
+              {current?.decisionNote != null && (
+                <ContextRow label={t("stock.orders.facts.note")} value={current.decisionNote} />
+              )}
+            </ContextBox>
+          )
         }
       >
         {tab === "overview" && <OrderLines order={order} />}
@@ -189,6 +201,21 @@ function useOrderStatusBlock(order: PurchaseOrderDetail, onOpen: (form: OpenForm
   const me = useMeContext();
   const nameOf = useActorName();
   const [current] = order.revisions;
+  const waiting = order.status === "WAITING_APPROVAL";
+  const receiving = order.status === "APPROVED" && order.delivery !== "COMPLETE" && !canReceiveOrder(me, order);
+  const who = useWhoActs(
+    waiting
+      ? {
+          after: "submit-purchase-order",
+          branchCode: order.branch.code,
+          amountMinor: order.totalMinor,
+          makerId: order.submittedBy.principalId ?? undefined,
+        }
+      : receiving
+        ? { after: "approve-purchase-order", branchCode: order.branch.code }
+        : undefined,
+  );
+  const withWho = (sentence: string) => (who === undefined ? sentence : `${sentence} ${who}`);
 
   if (order.status === "CANCELLED") {
     return {
@@ -226,10 +253,12 @@ function useOrderStatusBlock(order: PurchaseOrderDetail, onOpen: (form: OpenForm
         tone: "waiting",
         icon: PackageCheck,
         lead: t("stock.orders.block.partial"),
-        follow: t("stock.orders.block.expectedFollow", {
-          count: order.lines.reduce((sum, line) => sum + expectedOf(line), 0),
-          supplier: order.supplier.name,
-        }),
+        follow: withWho(
+          t("stock.orders.block.expectedFollow", {
+            count: order.lines.reduce((sum, line) => sum + expectedOf(line), 0),
+            supplier: order.supplier.name,
+          }),
+        ),
         ...receive,
       };
     }
@@ -237,11 +266,13 @@ function useOrderStatusBlock(order: PurchaseOrderDetail, onOpen: (form: OpenForm
       tone: "neutral",
       icon: Check,
       lead: t("stock.orders.block.ordered"),
-      follow: t(
-        current?.decisionKind === "SELF_APPROVED"
-          ? "stock.orders.block.selfApprovedFollow"
-          : "stock.orders.block.orderedFollow",
-        { name: nameOf(current?.decidedBy) },
+      follow: withWho(
+        t(
+          current?.decisionKind === "SELF_APPROVED"
+            ? "stock.orders.block.selfApprovedFollow"
+            : "stock.orders.block.orderedFollow",
+          { name: nameOf(current?.decidedBy) },
+        ),
       ),
       ...receive,
     };
@@ -270,7 +301,7 @@ function useOrderStatusBlock(order: PurchaseOrderDetail, onOpen: (form: OpenForm
       tone: "waiting",
       icon: Clock,
       lead: t("stock.orders.block.waiting"),
-      follow: t("stock.orders.block.selfFollow"),
+      follow: who === undefined ? t("stock.orders.block.selfFollow") : `${who} ${t("stock.orders.block.selfMay")}`,
       action: (
         <Button variant="outline" onClick={() => onOpen("self-approve")}>
           {label("self-approve-purchase-order", "short")}
@@ -282,7 +313,7 @@ function useOrderStatusBlock(order: PurchaseOrderDetail, onOpen: (form: OpenForm
     tone: "waiting",
     icon: Clock,
     lead: t("stock.orders.block.waiting"),
-    follow: t("stock.orders.block.waitingFollow"),
+    follow: who ?? t("stock.orders.block.waitingFollow"),
   };
 }
 
@@ -294,7 +325,7 @@ function OrderLines({ order }: { order: PurchaseOrderDetail }) {
       return { id, header, meta: { ...meta, label: header } };
     };
     const quantity = (line: PurchaseOrderLineView) =>
-      t("stock.count.quantityUnit", { quantity: line.quantity, unit: t(`stock.units.${line.item.unit}`) });
+      t("stock.count.quantityUnit", { quantity: line.quantity, unit: unitWord(t, line.item.unit, line.quantity) });
     const received = (line: PurchaseOrderLineView) =>
       t("stock.orders.lines.receivedOf", { received: line.receivedQuantity, ordered: line.quantity });
     const money = (amount: number) => formatMoney(amount, { currency: order.currency });

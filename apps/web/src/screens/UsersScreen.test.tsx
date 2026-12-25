@@ -211,13 +211,13 @@ describe("UsersScreen", () => {
   });
   afterEach(cleanup);
 
-  it("lists members with their login, role, branch scope and standing", async () => {
+  it("lists members with their login, role and branches, and marks only who cannot sign in", async () => {
     render(<UsersScreen />);
 
     expect(await screen.findByText("Amina Fotso")).toBeTruthy();
     expect(screen.getByText("amina")).toBeTruthy();
     expect(screen.getByText("users.roles.DIRECTOR")).toBeTruthy();
-    expect(screen.getAllByText("users.status.ACTIVE").length).toBeGreaterThan(0);
+    expect(screen.queryByText("users.status.ACTIVE")).toBeNull();
     // A scoped membership prints branch names, not the ids it stores.
     expect(screen.getAllByText("Yaoundé").length).toBeGreaterThan(0);
     expect(screen.getByText("users.status.DEACTIVATED")).toBeTruthy();
@@ -271,10 +271,7 @@ describe("UsersScreen", () => {
 
     expect(issuedQueries[0]).toEqual({ sort: "displayName:asc" });
 
-    await userEvent.click(screen.getByRole("combobox", { name: "users.filters.status" }));
-    await userEvent.click(
-      await screen.findByRole("option", { name: "users.filters.includeDeactivated" }),
-    );
+    await userEvent.click(screen.getByRole("checkbox", { name: "users.showFormer" }));
 
     await waitFor(() => {
       expect(issuedQueries.some((query) => query.includeDeactivated === true)).toBe(true);

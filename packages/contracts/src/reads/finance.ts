@@ -55,6 +55,12 @@ export const financialEntryFilters = z.object({
   periodCode: z.string().optional(),
   /** Month of the ECONOMIC date — the basis for pending and rejected money. */
   economicMonth: monthCode.optional(),
+  /**
+   * A window of ECONOMIC dates, both inclusive, either end alone allowed: how a
+   * figure over any range opens exactly the entries it counts (#829).
+   */
+  economicFrom: z.iso.date().optional(),
+  economicTo: z.iso.date().optional(),
   /** Entries still waiting for paperwork: NOT_SUPPLIED, reversals excluded. */
   evidence: z.enum(["MISSING"]).optional(),
   assetId: z.uuid().optional(),
@@ -67,6 +73,13 @@ export const financialEntryFilters = z.object({
   supplier: z.union([z.uuid(), z.literal("NONE")]).optional(),
   /** A category's code: how a reason on the Dashboard opens the entries behind it. */
   category: z.string().min(1).max(64).optional(),
+  /** `ME`: only what the caller recorded, for the first page of someone who captures. */
+  recordedBy: z.enum(["ME"]).optional(),
+  /**
+   * `OPEN`: entries refused in the last 14 days whose maker has not recorded
+   * the same amount again since. What someone who records still has to answer.
+   */
+  refused: z.enum(["OPEN"]).optional(),
   /**
    * `events` (default): one line per real event (#427). A cancellation whose
    * original falls in the same filtered window is left out and named on the
@@ -124,6 +137,10 @@ export const financialEntryListItem = z.object({
   postingPeriodCode: z.string().nullable(),
   isLatePosting: z.boolean(),
   branchId: z.uuid(),
+  /** What the money was for, as the person wrote it. */
+  description: z.string().nullable(),
+  /** Every vehicle the entry names, by code. */
+  assetCodes: z.array(z.string()),
   counterpartyName: z.string().nullable(),
   /** The supplier the entry was paid to, when picked from the list (ADR-0016). */
   supplierId: z.uuid().nullable(),
@@ -228,7 +245,6 @@ export const entryEvidenceFile = z.object({
 const entryRecord = financialEntryListItem.omit({ cancelledBy: true, cancels: true });
 
 export const financialEntryDetail = entryRecord.extend({
-  description: z.string().nullable(),
   paymentReference: z.string().nullable(),
   sourceReference: z.string().nullable(),
   rejectedReason: z.string().nullable(),
@@ -252,6 +268,21 @@ export const financialEntryDetail = entryRecord.extend({
   directionDecides: z.boolean().default(false),
   /** Who decides it while it waits, the same for every viewer (#542); null once it no longer waits. */
   approver: entryApprover.nullable().default(null),
+  /** Who approved it, and when. Null while it waits, and for an entry that posted on recording. */
+  approval: z.object({ by: historyActor, at: z.iso.datetime() }).nullable().default(null),
+  /**
+   * Who refused it, and when. `recordedAgain` is the first entry its maker
+   * recorded after that for the same amount and direction, when the reader may
+   * read it: so nobody records the same money twice.
+   */
+  rejection: z
+    .object({
+      by: historyActor,
+      at: z.iso.datetime(),
+      recordedAgain: z.object({ entryId: z.uuid(), entryNumber: z.string() }).nullable(),
+    })
+    .nullable()
+    .default(null),
   /**
    * A line names a COMPLETED work order, so a cost recorded on it now, again
    * or by an edit, is a late invoice (#82): it waits for review whatever its
@@ -305,6 +336,12 @@ export const periodRead = z.object({
   status: z.enum(["OPEN", "LOCKED"]),
   lockedAt: z.iso.datetime().nullable(),
   entryCount: z.number(),
+  /**
+   * What the month still needs before it is closed: its entries to approve and
+   * its receipts to add. An older server sends neither, which is not a zero.
+   */
+  waitingCount: z.number().int().nonnegative().optional(),
+  receiptsMissingCount: z.number().int().nonnegative().optional(),
   rowVersion: z.number(),
 });
 

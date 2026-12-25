@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ShieldAlert, TriangleAlert } from "lucide-react";
+import { ShieldAlert, TriangleAlert, UserRound } from "lucide-react";
 import type {
   IssueListItem,
   WorkOrderChronologieEvent,
@@ -8,6 +8,7 @@ import type {
   WorkOrderDetail,
   WorkOrderListItem,
   WorkOrderPendingCostLine,
+  WorkOrderRefusedCostLine,
 } from "@routiq/contracts";
 import { ErrorState, LoadingState } from "@/components/page";
 import { historyNote, Timeline, timelineAct } from "@/components/timeline.js";
@@ -15,6 +16,7 @@ import { StatusBadge } from "@/components/status-badge.js";
 import { EntryStatusBadge } from "@/finance/EntryStatusBadge.js";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format.js";
+import { cn } from "@/lib/utils";
 import type {
   MaintenanceDialog,
   WorkOrderDecision,
@@ -22,11 +24,20 @@ import type {
 } from "./MaintenanceDialogs.js";
 import { IssueStatusBadge } from "./IssueStatusBadge.js";
 import type { WorkOrderMoneyShown } from "./permissions.js";
+import { useMeContext } from "../auth/me.js";
 import { useWorkOrder } from "./useMaintenance.js";
+import { useRepairStepText, type RepairStage } from "../next-step/useRepairStep.js";
 import { WorkOrderRefusal } from "./WorkOrderRefusal.js";
 import { WorkOrderStatusBadge } from "./WorkOrderStatusBadge.js";
+import { isActiveWorkOrder } from "./status.js";
 import { useCommandLabel } from "../commands/labels.js";
 import { NotRecorded } from "@/components/not-recorded.js";
+
+const STAGE_OF: Partial<Record<WorkOrderListItem["status"], RepairStage>> = {
+  SUBMITTED: "authorization",
+  APPROVED: "completion",
+  COMPLETION_SUBMITTED: "signOff",
+};
 
 export interface WorkOrderSheetPermissions {
   manage: boolean;
@@ -86,7 +97,8 @@ export function Chronologie({
  * Labour and parts booked against this repair, each line with its entry's
  * status, so a line awaiting review reads as such. `otherBranchesMinor` adds
  * one line for what was booked in branches the reader cannot see (#643): an
- * amount, never those lines' details.
+ * amount, never those lines' details. A refused line says who refused it and
+ * why: a technician can read that nowhere else.
  */
 export function CostLines({
   lines,
@@ -94,7 +106,7 @@ export function CostLines({
   currency,
   locale,
 }: {
-  lines: readonly (WorkOrderCostLine | WorkOrderPendingCostLine)[];
+  lines: readonly (WorkOrderCostLine | WorkOrderPendingCostLine | WorkOrderRefusedCostLine)[];
   otherBranchesMinor?: number;
   currency: string;
   locale: string;
@@ -115,10 +127,23 @@ export function CostLines({
             <span className="text-xs text-muted-foreground">
               {line.description ?? formatDate(line.economicDate, locale)}
             </span>
+            {line.entryStatus === "REJECTED" && (
+              <span className="text-xs">
+                {t(line.reason === null ? "maintenance.detail.costRejected" : "maintenance.detail.costRejectedBy", {
+                  who: line.rejectedBy.displayName ?? t("history.actor.unknown"),
+                  reason: line.reason ?? "",
+                })}
+              </span>
+            )}
           </span>
           {/* SIGNED minor units — a reversal's line subtracts, and the sign is
               the only thing that says so. */}
-          <span className="tabular-nums whitespace-nowrap">
+          <span
+            className={cn(
+              "tabular-nums whitespace-nowrap",
+              line.entryStatus === "REJECTED" && "text-muted-foreground line-through",
+            )}
+          >
             {formatMoney(line.amountMinor, { currency: line.currency, locale })}
           </span>
         </li>
@@ -138,12 +163,17 @@ export function CostLines({
 /**
  * A work order's costs as one list that adds up to its actual cost: the posted
  * lines, those awaiting review (the actual cost counts them, #81, #612), and
- * the sum booked in other branches (#643). Render only when the read sent the
+ * the sum booked in other branches (#643). Refused ones close the list, struck
+ * through: they count for nothing. Render only when the read sent the
  * lines (`costLines` is null for a reader who may not see them).
  */
 export function WorkOrderCosts({ detail, locale }: { detail: WorkOrderDetail; locale: string }) {
   const { t } = useTranslation();
-  const lines = [...(detail.costLines ?? []), ...(detail.pendingCostLines ?? [])];
+  const lines = [
+    ...(detail.costLines ?? []),
+    ...(detail.pendingCostLines ?? []),
+    ...(detail.refusedCostLines ?? []),
+  ];
   const otherBranchesMinor = detail.otherBranchesCostMinor ?? 0;
   if (lines.length === 0 && otherBranchesMinor === 0) {
     return <p className="text-sm text-muted-foreground">{t("maintenance.detail.costLinesEmpty")}</p>;
@@ -151,6 +181,29 @@ export function WorkOrderCosts({ detail, locale }: { detail: WorkOrderDetail; lo
   return (
     <CostLines lines={lines} otherBranchesMinor={otherBranchesMinor} currency={detail.currency} locale={locale} />
   );
+}
+
+/** The actual cost before the repair is finished: what is recorded so far, and whether it still waits for a yes. */
+export function CostSoFar({
+  detail,
+  locale,
+  none,
+}: {
+  detail: WorkOrderDetail | undefined;
+  locale: string;
+  /** What reads when nothing is recorded. */
+  none: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const counted = detail?.costLines ?? [];
+  const waiting = detail?.pendingCostLines ?? [];
+  const otherBranchesMinor = detail?.otherBranchesCostMinor ?? 0;
+  if (detail === undefined || (counted.length === 0 && waiting.length === 0 && otherBranchesMinor === 0)) return none;
+  const minor = [...counted, ...waiting].reduce((sum, line) => sum + line.amountMinor, otherBranchesMinor);
+  const allWaiting = counted.length === 0 && otherBranchesMinor === 0;
+  return t(allWaiting ? "maintenance.detail.costToApprove" : "maintenance.detail.costSoFar", {
+    amount: formatMoney(minor, { currency: detail.currency, locale }),
+  });
 }
 
 /** The actions the work order's own status allows, filtered by what the role may do. */
@@ -167,6 +220,7 @@ function SheetActions({
   onAction: (dialog: MaintenanceDialog) => void;
 }) {
   const label = useCommandLabel();
+  const me = useMeContext();
   const workOrder: WorkOrderRef = {
     id: detail.id,
     number: detail.number,
@@ -199,9 +253,14 @@ function SheetActions({
     variant: "default" | "outline" | "destructive" = "default",
   ) => action(decision, label, { kind: "decide-work-order", decision, workOrder }, variant);
 
+  // Nobody decides what they sent (MAKER_CANNOT_APPROVE): the line above names who does.
+  const maker =
+    detail.status === "SUBMITTED" ? detail.createdBy : detail.status === "COMPLETION_SUBMITTED" ? detail.completedBy : null;
+  const decides = permissions.approve && maker?.principalId !== me?.principalId;
+
   switch (detail.status) {
     case "SUBMITTED":
-      if (permissions.approve) {
+      if (decides) {
         decide("approve", label("approve-work-order"));
         decide("reject", label("reject-work-order"), "destructive");
       }
@@ -212,7 +271,7 @@ function SheetActions({
       }
       break;
     case "COMPLETION_SUBMITTED":
-      if (permissions.approve) {
+      if (decides) {
         decide("approve-completion", label("approve-work-order-closure"));
         decide("reject-completion", label("reject-work-order-completion"), "destructive");
       }
@@ -227,11 +286,14 @@ function SheetActions({
       break;
   }
 
+  // Whoever can refuse it has no use for a second way to stop it; its maker can still withdraw it.
+  const refuses = decides && maker !== null;
   if (
     (detail.status === "SUBMITTED" ||
       detail.status === "APPROVED" ||
       detail.status === "COMPLETION_SUBMITTED") &&
-    permissions.manage
+    permissions.manage &&
+    !refuses
   ) {
     action(
       "cancel",
@@ -295,7 +357,20 @@ export function WorkOrderSheet({
     header.issue === null
       ? undefined
       : issues.find((issue) => issue.id === header.issue?.id);
-  const safetyCritical = header.issue?.safetyCritical ?? false;
+  const problemOpen =
+    linkedIssue === undefined ? isActiveWorkOrder(header.status) : linkedIssue.status === "OPEN";
+  const safetyCritical = header.issue?.safetyCritical === true && problemOpen;
+  const offTheRoad = linkedIssue?.assetUnavailable === true;
+  // While the vehicle stands, say who puts it back: never whoever did the repair.
+  const whoReleases = useRepairStepText(offTheRoad ? "release" : null, {
+    assetId: header.asset.id,
+    makerId: header.completedBy?.principalId,
+  });
+  const stage = STAGE_OF[header.status] ?? null;
+  const whoActs = useRepairStepText(stage, {
+    assetId: header.asset.id,
+    makerId: stage === "authorization" ? header.createdBy.principalId : header.completedBy?.principalId,
+  });
 
   return (
     <div className="flex flex-col gap-5">
@@ -303,7 +378,7 @@ export function WorkOrderSheet({
 
       {/* Availability, not lifecycle status: a grounded truck stays IN_SERVICE
           and only a release re-opens the interval (§3.4). */}
-      {linkedIssue?.assetUnavailable === true && (
+      {offTheRoad && (
         <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">
           <TriangleAlert
             className="mt-0.5 size-4 shrink-0 text-destructive"
@@ -313,9 +388,7 @@ export function WorkOrderSheet({
             <span className="block font-semibold text-destructive">
               {t("maintenance.detail.unavailableTitle")}
             </span>
-            <span className="block text-muted-foreground">
-              {t("maintenance.detail.unavailableHint")}
-            </span>
+            {whoReleases !== undefined && <span className="block text-muted-foreground">{whoReleases}</span>}
           </span>
         </div>
       )}
@@ -352,7 +425,7 @@ export function WorkOrderSheet({
                 [
                   t("maintenance.workOrders.columns.actualCost"),
                   header.actualCostMinor === null ? (
-                    <NotRecorded />
+                    <CostSoFar detail={detail} locale={locale} none={<NotRecorded />} />
                   ) : (
                     formatMoney(header.actualCostMinor, { currency: header.currency, locale })
                   ),
@@ -361,7 +434,7 @@ export function WorkOrderSheet({
           [
             t("maintenance.fields.issue"),
             header.issue === null ? (
-              t("maintenance.detail.preventive")
+              t("maintenance.create.noProblem")
             ) : (
               <span key="issue" className="flex flex-wrap items-center gap-1.5">
                 <span>{linkedIssue?.description ?? t("maintenance.detail.linkedIssue")}</span>
@@ -379,13 +452,6 @@ export function WorkOrderSheet({
         ]}
       />
 
-      <div>
-        <h3 className="text-xs text-muted-foreground">
-          {t("maintenance.fields.description")}
-        </h3>
-        <p className="mt-1 text-sm">{header.description}</p>
-      </div>
-
       <LabelledText label={t("maintenance.fields.summary")} text={detail?.summary} />
       <LabelledText label={t("maintenance.fields.cancelReason")} text={detail?.cancelReason} />
       {/* Kept on the row while the order is open again, so the workshop sees
@@ -397,11 +463,18 @@ export function WorkOrderSheet({
         />
       )}
 
+      {whoActs !== undefined && (
+        <p className="flex items-start gap-2 text-sm">
+          <UserRound className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+          {whoActs}
+        </p>
+      )}
+
       {detail !== undefined && (
         <SheetActions
           detail={detail}
           permissions={permissions}
-          assetUnavailable={linkedIssue?.assetUnavailable === true}
+          assetUnavailable={offTheRoad}
           onAction={onAction}
         />
       )}

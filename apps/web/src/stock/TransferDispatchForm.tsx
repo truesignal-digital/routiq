@@ -13,6 +13,7 @@ import { createCommandIntent } from "../commands/intent.js";
 import { movedLines, today, transferCountValues, type CountLimit, type TransferCountValues } from "./transfer-count.js";
 import { TransferFacts } from "./TransferFacts.js";
 import { TransferShortage } from "./TransferShortage.js";
+import { unitWord } from "./unit-word.js";
 import { stockQueryKey } from "./useInventoryItems.js";
 
 export interface TransferDispatchFormProps {
@@ -60,8 +61,13 @@ export function TransferDispatchForm({ transfer, client = commandClient, onDismi
         quantity: limitOf(line).most,
       })),
     }),
-    success: { namespace: "stock", message: "transferDispatched" },
+    success: (_outcome, { lines }) => ({
+      namespace: "stock",
+      message: "transferDispatched",
+      values: { branch: transfer.destination.branch.name, units: lines.reduce((sum, { quantity }) => sum + (quantity ?? 0), 0) },
+    }),
     send,
+    next: () => ({ after: "dispatch-transfer", branchCode: transfer.destination.branch.code }),
     onDismiss,
     client,
   });
@@ -92,7 +98,7 @@ export function TransferDispatchForm({ transfer, client = commandClient, onDismi
           key={line.lineKey}
           name={`lines.${index}.quantity`}
           label={line.item.name}
-          unit={t(`stock.units.${line.item.unit}`)}
+          unit={unitWord(t, line.item.unit, counted[index]?.quantity)}
           help={
             line.sourceOnHand === null
               ? t("stock.transfers.count.approved", { quantity: line.requestedQuantity })

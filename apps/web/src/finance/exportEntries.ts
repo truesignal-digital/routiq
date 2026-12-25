@@ -6,7 +6,8 @@ export interface EntriesExportParams {
   status?: string | undefined;
   direction?: string | undefined;
   periodCode?: string | undefined;
-  economicMonth?: string | undefined;
+  economicFrom?: string | undefined;
+  economicTo?: string | undefined;
   evidence?: string | undefined;
   assetId?: string | undefined;
   branchId?: string | undefined;

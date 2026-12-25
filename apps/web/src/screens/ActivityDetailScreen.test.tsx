@@ -70,6 +70,7 @@ vi.mock("../activities/ActivityActions.js", async () => {
         leg: activity.status === "OPEN" ? <Button variant="outline">Record a leg</Button> : null,
         reading: null,
         expense: null,
+        revenue: <Button variant="outline">Record revenue</Button>,
         substitute: null,
         reopen: activity.status === "CLOSED" ? <Button variant="outline">Reopen the activity</Button> : null,
       },
@@ -121,6 +122,7 @@ function fullHaulage(): ActivityDetail {
     clientReference: "BC-8842",
     branchId: "00000000-0000-4000-8000-000000000004",
     branchCode: "DLA",
+    primaryAssetId: "00000000-0000-4000-8000-0000000000a3",
     primaryAssetCode: "CAMION-03",
     legCount: 2,
     crewCount: 2,
@@ -258,7 +260,7 @@ function fullHaulage(): ActivityDetail {
  * but a number and a vehicle. §3.4 warn-don't-block means this is a legitimate
  * record, not a broken one.
  */
-function sparseJourney(): ActivityDetail {
+function sparseJourney(overrides: Partial<ActivityDetail> = {}): ActivityDetail {
   return {
     ...fullHaulage(),
     activityNumber: "YDE-2026-00007",
@@ -274,6 +276,7 @@ function sparseJourney(): ActivityDetail {
     endedAt: null,
     customerName: null,
     clientReference: null,
+    primaryAssetId: null,
     primaryAssetCode: null,
     legCount: 0,
     crewCount: 0,
@@ -290,6 +293,7 @@ function sparseJourney(): ActivityDetail {
     legs: [],
     readings: [],
     financialEntries: [],
+    ...overrides,
   };
 }
 
@@ -353,6 +357,15 @@ describe("the trip's record header (#662)", () => {
     expect(facts).toContain("Closed ");
   });
 
+  it("titles a trip whose route is known with its route and day, the number among the facts", () => {
+    showing({ ...fullHaulage(), originName: "Douala", destinationName: "Yaoundé" });
+    renderScreen();
+
+    const header = recordHeader();
+    expect(within(header).getByRole("heading", { level: 1 }).textContent).toBe("Douala → Yaoundé, 18 July");
+    expect(header.querySelector('[data-slot="record-facts"]')?.textContent).toContain("DLA-2026-00042");
+  });
+
   it("holds at most one filled button, and History is a tab, never a button", () => {
     showing(sparseJourney());
     renderScreen();
@@ -363,11 +376,10 @@ describe("the trip's record header (#662)", () => {
     expect(screen.getByRole("tab", { name: "History" })).toBeTruthy();
   });
 
-  it("stamps where the record came from", () => {
+  it("shows no technical stamp", () => {
     renderScreen();
 
-    const stamp = screen.getByText(/TRUCKING v2/);
-    expect(stamp.textContent).toContain("command 3f1a9c40");
+    expect(screen.queryByText(/TRUCKING|3f1a9c40/)).toBeNull();
   });
 });
 
@@ -379,12 +391,32 @@ describe("the trip's status block (#662)", () => {
     expect(within(recordHeader()).getByRole("button", { name: "Reopen the activity" })).toBeTruthy();
   });
 
-  it("holds the close while the trip is on the road", () => {
+  it("asks nobody to close a trip that has not left yet", () => {
+    showing(sparseJourney({ startedAt: "2099-01-04T12:00:00.000Z", endedAt: null }));
+    renderScreen();
+
+    const block = statusBlock();
+    expect(block?.textContent).toContain("Starts later");
+    expect(block?.textContent).toContain("The departure is on 4 January 2099");
+    expect(within(block as HTMLElement).queryByRole("button", { name: "Close the activity" })).toBeNull();
+  });
+
+  it("says a trip whose arrival has passed is waiting to be closed", () => {
+    showing(sparseJourney({ endedAt: "2026-07-15T17:20:00.000Z" }));
+    renderScreen();
+
+    const block = statusBlock();
+    expect(block?.textContent).toContain("To close");
+    expect(block?.textContent).toContain("The arrival date has passed.");
+    expect(within(block as HTMLElement).getByRole("button", { name: "Close the activity" })).toBeTruthy();
+  });
+
+  it("holds the close while the trip is in progress", () => {
     showing(sparseJourney());
     renderScreen();
 
     const block = statusBlock();
-    expect(block?.textContent).toContain("On the road");
+    expect(block?.textContent).toContain("In progress");
     expect(within(block as HTMLElement).getByRole("button", { name: "Close the activity" })).toBeTruthy();
     expect(within(recordHeader()).queryByRole("button", { name: "Close the activity" })).toBeNull();
   });
@@ -398,7 +430,7 @@ describe("the trip's status block (#662)", () => {
     renderScreen();
 
     const block = statusBlock() as HTMLElement;
-    expect(block.textContent).toContain("Closed, but 2 things are missing");
+    expect(block.textContent).toContain("2 things are missing");
     expect(within(block).getByText("No crew recorded")).toBeTruthy();
     expect(within(block).getByText("No revenue attributed")).toBeTruthy();
     await userEvent.click(within(block).getByRole("button", { name: "Complete the activity" }));
@@ -457,10 +489,34 @@ describe("the trip's Overview (#662)", () => {
 
     expect(sectionTitles()).toEqual(["Vehicle and crew", "Job", "Planned vs actual"]);
     expect(screen.getByText("Amadou Bello")).toBeTruthy();
-    expect(screen.getByText("Meter at departure").nextElementSibling?.textContent).toMatch(/^128,400 km$/);
-    expect(screen.getByText("Meter at arrival").nextElementSibling?.textContent).toMatch(/^128,880 km$/);
+    expect(screen.getByText("Km at departure").nextElementSibling?.textContent).toMatch(/^128,400 km$/);
+    expect(screen.getByText("Km at arrival").nextElementSibling?.textContent).toMatch(/^128,880 km$/);
     expect(screen.getByText("Ciment en sacs, chargement à l'usine.")).toBeTruthy();
     expect(screen.getByText("Customer reference").nextElementSibling?.textContent).toBe("BC-8842");
+  });
+
+  it("shows the newest km reading taken on the way, until the arrival is read", () => {
+    const [departure, arrival] = fullHaulage().readings;
+    const along = (id: string, value: number, observedAt: string) => ({
+      ...departure!,
+      id,
+      value,
+      observedAt,
+      source: "MANUAL" as const,
+    });
+    const onTheWay = [
+      along("00000000-0000-4000-8000-000000000093", 128_700, "2026-07-18T12:00:00.000Z"),
+      along("00000000-0000-4000-8000-000000000094", 128_550, "2026-07-18T09:00:00.000Z"),
+    ];
+    showing({ ...fullHaulage(), readings: [departure!, ...onTheWay] });
+    const view = renderScreen();
+    expect(screen.getByText("Last km reading").nextElementSibling?.textContent).toMatch(/^128,700 km · 18 July 2026/);
+    expect(screen.getByText("Km at arrival").nextElementSibling?.textContent).toBe("Not recorded");
+
+    view.unmount();
+    showing({ ...fullHaulage(), readings: [departure!, ...onTheWay, arrival!] });
+    renderScreen();
+    expect(screen.queryByText("Last km reading")).toBeNull();
   });
 
   it("says Not recorded for what a bare open journey lacks", () => {
@@ -468,15 +524,14 @@ describe("the trip's Overview (#662)", () => {
     renderScreen();
 
     expect(screen.getByText("Ended").nextElementSibling?.textContent).toBe("Not recorded");
-    for (const label of ["Crew", "Meter at departure", "Customer", "Notes"]) {
+    for (const label of ["Crew", "Km at departure", "Customer", "Notes"]) {
       expect(screen.getByText(label).nextElementSibling?.textContent, label).toBe("Not recorded");
     }
-    expect(screen.getByText(/PASSENGER_TRANSPORT v1/)).toBeTruthy();
   });
 });
 
 describe("the trip's context column (#662)", () => {
-  it("holds the money box, the linked vehicle and the latest history", () => {
+  it("holds the money box and the latest history; the vehicle opens from the facts", () => {
     renderScreen();
 
     const aside = screen.getByRole("complementary", { name: "About this record" });
@@ -486,7 +541,8 @@ describe("the trip's context column (#662)", () => {
     expect(digits("Profit")).toBe("500000");
     expect(digits("Revenue")).toBe("900000");
     expect(digits("Expenses")).toBe("400000");
-    expect(within(aside).getByRole("link", { name: /CAMION-03/ }).getAttribute("href")).toBe(
+    expect(within(aside).queryByRole("heading", { name: "Linked" })).toBeNull();
+    expect(screen.getByRole("link", { name: /CAMION-03/ }).getAttribute("href")).toBe(
       "/assets/00000000-0000-4000-8000-000000000051",
     );
     expect(within(aside).getByTestId("latest-history")).toBeTruthy();
@@ -502,6 +558,19 @@ describe("the trip's context column (#662)", () => {
     const aside = screen.getByRole("complementary", { name: "About this record" });
     expect(within(aside).getByText("Loss").nextElementSibling?.textContent?.replace(/[^\d-]/g, "")).toBe("400000");
     expect(within(aside).getByText("Revenue").nextElementSibling?.textContent).toBe("Not recorded");
+  });
+});
+
+describe("recording what the trip earned, from its Money tab", () => {
+  it("offers it under the entries, and when there are none yet", () => {
+    mocks.search.current = { tab: "money" };
+    renderScreen();
+    expect(screen.getByRole("button", { name: "Record revenue" })).toBeTruthy();
+    cleanup();
+
+    showing({ ...fullHaulage(), financialEntries: [] });
+    renderScreen();
+    expect(screen.getByRole("button", { name: "Record revenue" })).toBeTruthy();
   });
 });
 

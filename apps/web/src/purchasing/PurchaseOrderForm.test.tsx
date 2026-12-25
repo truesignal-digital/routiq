@@ -4,6 +4,7 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PurchaseLastPrice, PurchaseOrderDetail } from "@routiq/contracts";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
@@ -137,17 +138,17 @@ describe("PurchaseOrderForm", () => {
   const total = () => document.querySelector("[data-slot=order-total]")?.textContent;
   const submit = (user: UserEvent) => user.click(screen.getByRole("button", { name: "Send for approval" }));
 
-  it("adds lines, totals them, and sends the ones left", async () => {
+  it("adds items, totals them, and sends the ones left", async () => {
     const { client, onDone, user } = open();
     await fill(user);
-    await user.click(screen.getByRole("button", { name: "Add a line" }));
+    await user.click(screen.getByRole("button", { name: "Add an item" }));
     // A line nobody filled has no total, so the order has none yet.
     expect(total()).not.toMatch(/50/);
     await pickItem(user, 1, "Pneu 315/80");
     await user.type(screen.getAllByLabelText("Quantity")[1]!, "8");
     await user.type(screen.getAllByLabelText("Unit price")[1]!, "150000");
     await waitFor(() => expect(total()).toMatch(/1\D250\D000/));
-    await user.click(screen.getByRole("button", { name: /Remove line 1/ }));
+    await user.click(screen.getByRole("button", { name: /Remove item 1/ }));
     await waitFor(() => expect(total()).toMatch(/1\D200\D000/));
     await submit(user);
     await waitFor(() => expect(client.seen).toHaveLength(1));
@@ -200,7 +201,7 @@ describe("PurchaseOrderForm", () => {
       expect(lastPriceLine()).toBe("Last price: 125 000 FCFA, 3 Jun");
       await user.type(screen.getByLabelText("Quantity"), "2");
       await waitFor(() => expect(total()).toMatch(/250\D000/));
-      await user.click(screen.getByRole("button", { name: "Add a line" }));
+      await user.click(screen.getByRole("button", { name: "Add an item" }));
       await pickItem(user, 1, "Filtre à huile");
       await waitFor(() => expect(shownPrice(1)).toBe("5500"));
       expect(document.querySelectorAll("[data-slot=last-price]")[1]?.textContent).toContain("14 Nov 2025");
@@ -303,5 +304,21 @@ describe("PurchaseOrderForm", () => {
       await waitFor(() => expect(client.seen).toHaveLength(1));
       expect(client.seen[0]!.payload).toMatchObject({ lines: [{ itemId: FILTER_ID, unitPriceMinor: 5000 }] });
     });
+  });
+
+  it("opens no dialog of its own inside one the host already holds", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MeCtx.Provider value={technician}>
+          <Dialog open>
+            <DialogContent>
+              <PurchaseOrderForm surface="panel" client={fakeClient()} onDismiss={vi.fn()} />
+            </DialogContent>
+          </Dialog>
+        </MeCtx.Provider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getAllByRole("dialog", { hidden: true })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Send for approval" })).toBeTruthy();
   });
 });

@@ -9,12 +9,12 @@ import { PageContainer } from "@/components/page-container";
 import { PermissionDenied } from "@/components/permission-denied.js";
 import { LatestHistory, RecordHistory } from "@/components/record-history-sheet.js";
 import { RecordBody, RecordHeader, RecordTabs, TabCount } from "@/components/record-page.js";
+import { RecordNumber } from "@/components/record-number.js";
 import { StatusBlock } from "@/components/status-block.js";
 import { Button } from "@/components/ui/button";
 import { useMeContext } from "@/auth/me.js";
 import { AttachEvidenceForm } from "@/finance/AttachEvidenceForm.js";
 import {
-  entryAssets,
   EntryLinked,
   EntryMoneyBox,
   EntryOverview,
@@ -24,12 +24,15 @@ import {
   type EntryTab,
 } from "@/finance/EntryPage.js";
 import { EntryStatusBadge } from "@/finance/EntryStatusBadge.js";
+import { entryName } from "@/finance/entry-name.js";
 import { useEntry } from "@/finance/useEntry.js";
-import { amountKind, isOwnSubmission } from "@/finance/model.js";
+import { amountKind, entryAssets, isOwnSubmission } from "@/finance/model.js";
 import {
   canApproveEntries,
   canEditPendingEntry,
   canReadFinanceEntries,
+  canRecordAgain,
+  canRecordRevenue,
   canReverseEntry,
   recordAgainStep,
 } from "@/finance/permissions.js";
@@ -43,7 +46,7 @@ import { localizedLabel } from "@/lib/format.js";
 import { isNotFound } from "@/lib/query-retry.js";
 import { useMoneyRefresh } from "@/lib/useMoneyRefresh.js";
 import { OtherBranchNotice } from "@/shell/BranchScopeNotices.js";
-import { entrySteps } from "@/vehicle/flow.js";
+import { entrySteps, mayAddReceipt } from "@/vehicle/flow.js";
 import { viewerOf } from "@/vehicle/model.js";
 
 export function FinanceEntryDetailScreen() {
@@ -101,6 +104,17 @@ function FinanceEntryDetailContent() {
     entryQuery.data !== undefined &&
     me !== undefined &&
     entrySteps(entryQuery.data, viewerOf(me)).offered.some((offer) => offer.step.key === "attach-evidence");
+  const mayAttach = entryQuery.data !== undefined && me !== undefined && mayAddReceipt(entryQuery.data, viewerOf(me));
+
+  // role-config: whoever recorded a refused entry records it again, until they
+  // have; the form writes one line, and only for a role that records its kind.
+  const mayRecordAgain =
+    entryQuery.data?.status === "REJECTED" &&
+    entryQuery.data.rejection?.recordedAgain == null &&
+    entryQuery.data.postings.length === 1 &&
+    isOwnSubmission(entryQuery.data.recordedBy.principalId ?? "", me?.principalId) &&
+    canRecordAgain(me?.role, me?.enabledModules, entryQuery.data) &&
+    (entryQuery.data.direction === "EXPENSE" || canRecordRevenue(me?.role, me?.enabledModules));
 
   /** ADR-0001: server truth after the save or the conflict, never a local patch. */
   const refreshFinance = useMoneyRefresh();
@@ -136,7 +150,14 @@ function FinanceEntryDetailContent() {
   return (
     <EntryPage
       entry={entry}
-      can={{ decide: canDecide, aboveBand: decidesAboveBand, attach: canAttach, edit: canEdit }}
+      can={{
+        decide: canDecide,
+        aboveBand: decidesAboveBand,
+        attach: canAttach,
+        addReceipt: mayAttach,
+        edit: canEdit,
+        recordAgain: mayRecordAgain,
+      }}
       canReverse={canReverse}
       tab={tab ?? "overview"}
       onTab={(next) =>
@@ -154,10 +175,11 @@ function FinanceEntryDetailContent() {
       onReject={() => setRejectOpen(true)}
       onReverse={() => setReverseOpen(true)}
       onAttach={() => setAttachOpen(true)}
+      onRecordAgain={() => setRecordAgainOpen(true)}
     >
       {canEdit && editOpen && (
         <RecordEntryForm
-          surface="sheet"
+          surface="dialog"
           editing={entry}
           onRecorded={() => {
             setEditOpen(false);
@@ -170,9 +192,9 @@ function FinanceEntryDetailContent() {
         />
       )}
 
-      {canAttach && attachOpen && (
+      {mayAttach && attachOpen && (
         <AttachEvidenceForm
-          surface="sheet"
+          surface="dialog"
           entry={{ id: entry.id, entryNumber: entry.entryNumber }}
           onDone={() => void refreshFinance()}
           onDismiss={() => setAttachOpen(false)}
@@ -217,7 +239,7 @@ function FinanceEntryDetailContent() {
 
       {recordAgainOpen && (
         <RecordEntryForm
-          surface="sheet"
+          surface="dialog"
           recordAgainFrom={entry}
           onRecorded={(outcome) => {
             setRecordAgainOpen(false);
@@ -235,8 +257,8 @@ function FinanceEntryDetailContent() {
 }
 
 /**
- * The money entry as a record page (#662): header with its number and status,
- * the status block holding the decision it waits for, Overview · Receipt ·
+ * The money entry as a record page (#662): titled by what the money was for,
+ * with its status, its number in the facts, the status block holding the decision it waits for, Overview · Receipt ·
  * History, and the context column with its amount, links and latest history.
  */
 function EntryPage({
@@ -249,6 +271,7 @@ function EntryPage({
   onReject,
   onReverse,
   onAttach,
+  onRecordAgain,
   children,
 }: {
   entry: FinancialEntryDetail;
@@ -260,6 +283,7 @@ function EntryPage({
   onReject: () => void;
   onReverse: () => void;
   onAttach: () => void;
+  onRecordAgain: () => void;
   /** The forms and dialogs the page opens. */
   children: ReactNode;
 }) {
@@ -271,22 +295,31 @@ function EntryPage({
   );
   const status = useEntryStatus(entry, can, {
     decision: (
-      <EntryDecisionButtons entry={{ id: entry.id, rowVersion: entry.rowVersion }} onReject={onReject} />
+      <EntryDecisionButtons
+        entry={{ id: entry.id, rowVersion: entry.rowVersion }}
+        receiptMissing={entry.evidence?.state === "NOT_SUPPLIED" && entry.reversesEntryId === null}
+        onReject={onReject}
+      />
     ),
     attach: attachButton,
+    recordAgain: <Button onClick={onRecordAgain}>{t("finance.entries.reversal.recordAgain")}</Button>,
   });
   // The status block holds Attach receipt when the missing receipt is the news.
   const attachInHeader = can.attach && status?.action !== attachButton;
   const assets = entryAssets(entry);
+  const name = entryName(entry, locale);
+  const category = localizedLabel(entry.category, locale);
 
   return (
     <PageContainer className="pb-28 md:pb-6">
       <RecordHeader
         name={entry.entryNumber}
+        title={name}
         status={<EntryStatusBadge status={entry.status} />}
         facts={[
+          <RecordNumber key="number">{entry.entryNumber}</RecordNumber>,
           t("finance.entries.detail.amountKind", { kind: amountKind(entry) }),
-          localizedLabel(entry.category, locale),
+          name === category ? null : category,
           assets.length === 0 ? null : <span className="tabular-nums">{assets.map((asset) => asset.code).join(", ")}</span>,
           t("finance.entries.detail.recordedBy", { name: entry.recordedBy.displayName ?? t("history.actor.unknown") }),
         ]}
@@ -350,7 +383,7 @@ function EntryPage({
         }
       >
         {tab === "overview" && <EntryOverview entry={entry} can={can} onEdit={onEdit} onAttach={onAttach} />}
-        {tab === "receipt" && <EntryReceiptTab entry={entry} />}
+        {tab === "receipt" && <EntryReceiptTab entry={entry} onAttach={can.addReceipt ? onAttach : undefined} />}
         {tab === "history" && <RecordHistory entityType="financial_entry" entityId={entry.id} />}
       </RecordBody>
 

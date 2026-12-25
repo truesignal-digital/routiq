@@ -786,6 +786,15 @@ describe("work order and signalement reads", () => {
       expect(
         [...body.costLines!, ...body.pendingCostLines!].map((line) => line.description),
       ).not.toContain("Facture refusée");
+      expect(body.refusedCostLines).toMatchObject([
+        {
+          description: "Facture refusée",
+          amountMinor: 200_000,
+          entryStatus: "REJECTED",
+          reason: "Pas de justificatif",
+          rejectedBy: { displayName: expect.any(String), scope: "WORKSPACE" },
+        },
+      ]);
       // An all-branch reader sees every line: nothing sits elsewhere.
       expect(body.otherBranchesCostMinor).toBe(0);
     });
@@ -797,6 +806,38 @@ describe("work order and signalement reads", () => {
       );
       expect(scoped.costLines).toHaveLength(3);
       expect(scoped.pendingCostLines).toHaveLength(1);
+      expect(scoped.refusedCostLines).toHaveLength(1);
+    });
+
+    it("drops a refused line once the same person records the money again", async () => {
+      const workOrderId = randomUUID();
+      await command(managerToken, "create-work-order", {
+        workOrderId,
+        assetId: dlaAssetId,
+        description: "Alternateur",
+        expectedCostMinor: 0,
+      });
+      const record = async () => {
+        const entryId = randomUUID();
+        await command(managerToken, "record-expense", {
+          entryId,
+          branchCode: "DLA",
+          categoryCode: "REPAIRS",
+          economicDate: "2026-08-15",
+          amountMinor: 210_000,
+          paymentMethod: "CASH",
+          postings: [{ workOrderId, amountMinor: 210_000 }],
+        });
+        return entryId;
+      };
+      const refused = async () =>
+        workOrderDetail.parse((await detail(workOrderId, managerToken)).json()).refusedCostLines!.map((line) => line.entryId);
+
+      const entryId = await record();
+      await command(adminToken, "reject-entry", { entryId, reason: "Photo illisible" }, { expectedVersion: 1 });
+      expect(await refused()).toEqual([entryId]);
+      await record();
+      expect(await refused()).toEqual([]);
     });
 
     it("sums the lines in other branches into one figure, so the list still adds up (#643)", async () => {

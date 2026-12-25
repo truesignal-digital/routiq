@@ -18,10 +18,10 @@ type UpdateApprovalThresholdPayload = z.infer<
 type ApprovalRuleRow = typeof approvalRules.$inferSelect;
 
 /**
- * Command types whose catalog defaults carry no band at all: every maker role
- * auto-approves any amount until a tenant sets a threshold.
+ * Command types a workspace may hold with no band at all: complete-work-order
+ * by default, create-work-order where the rules were edited by hand.
  */
-const UNBANDED_BY_DEFAULT = new Set(["create-work-order", "complete-work-order"]);
+const MAY_BE_UNBANDED = new Set(["create-work-order", "complete-work-order"]);
 
 /**
  * The first threshold on a work-order command turns its unbounded defaults into
@@ -103,7 +103,7 @@ const updateApprovalThresholdCommand: CommandDefinition<
     const rulesToUpdate = wildcardRules.filter((r) => r.amountMaxMinor !== null);
     const newAmountMaxMinor = BigInt(payload.amountMaxMinor);
 
-    if (rulesToUpdate.length === 0 && UNBANDED_BY_DEFAULT.has(payload.commandType)) {
+    if (rulesToUpdate.length === 0 && MAY_BE_UNBANDED.has(payload.commandType)) {
       const banded = await bandUnboundedDefaults(
         tx,
         ctx,

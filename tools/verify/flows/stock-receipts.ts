@@ -5,12 +5,12 @@ import { openSidebar, type DriveScript } from "../browser.js";
  * Stock on for transports-ngwa (`entitlement --enable-module INVENTORY`,
  * features/settings.md) and a part named "Filtre à huile", created with
  * `create-inventory-item` through `pnpm verify api`. As the Administrateur
- * (or Direction): pick "Filtre à huile" with "fil", Receive parts from it, 10
+ * (or Direction): pick "Filtre à huile" with "fil", Receive from it, 10
  * at 5 000 with a supplier from the list (created there when missing) and a warranty end date; the receipt is in the
- * part's Receipts list and its invoice is a posted 50 000 expense in Money
+ * item's history and its invoice is a posted 50 000 expense in Money
  * (`GET /v1/stock/movements/:id`, `GET /v1/finance/entries/:id`). Then Cancel
- * receipt, reason Entered twice: the list keeps the receipt, marked
- * cancelled, with the cancellation under it, and the invoice is cancelled in
+ * receipt, reason Entered twice: the history keeps the receipt, marked
+ * cancelled, with the cancellation beside it, and the invoice is cancelled in
  * Money. Desktop or `--viewport 390x844`, fr or en.
  * Mutates the slot (one receipt and its cancellation a run); reset with
  * `pnpm verify up --reseed`.
@@ -24,26 +24,24 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   await page.getByRole("tab", { name: t("Articles", "Items"), exact: true }).click();
   await quiet();
 
-  const picker = page.getByLabel(t("Trouver un article", "Find an item"));
+  const picker = page.getByLabel(t("Trouver ou ajouter un article", "Find or add an item"));
   await picker.click();
   await picker.pressSequentially("fil", { delay: 120 });
   const oilFilter = page.getByRole("option", { name: /Filtre à huile/ }).first();
   await oilFilter.waitFor();
   await oilFilter.click();
-  const picked = page.locator("[data-slot='picked-part']");
-  await picked.getByText("Filtre à huile").first().waitFor();
-  const receipts = page.locator("[data-slot='part-receipts']");
-  // Table rows on a desktop, list rows on a phone.
-  const rows = receipts.locator("tr, [data-slot='data-table-row']");
-  await receipts.waitFor();
+  const picked = page.getByRole("dialog", { name: "Filtre à huile", exact: true });
+  const history = picked.locator("[data-slot='item-history']");
+  const rows = history.locator("li");
+  await history.waitFor();
   await quiet();
   await shot("part-picked", {
-    caption: "“fil” finds Filtre à huile; its page offers Receive items and lists its receipts",
+    caption: "“fil” finds Filtre à huile; it opens beside the list with what a person can do and its history",
     highlight: picked,
   });
 
-  await picked.getByRole("button", { name: t("Réceptionner des articles", "Receive items"), exact: true }).click();
-  const form = page.getByRole("dialog", { name: t("Réceptionner des articles", "Receive items") });
+  await picked.getByRole("button", { name: t("Recevoir", "Receive"), exact: true }).click();
+  const form = page.getByRole("dialog", { name: t("Recevoir des articles", "Receive items") });
   await form.waitFor();
   const part = form.getByLabel(t("Article", "Item"), { exact: false }).first();
   if ((await part.inputValue()) !== "Filtre à huile") throw new Error(`the form opened with item "${await part.inputValue()}"`);
@@ -88,13 +86,13 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   await warrantyEnd.blur();
   await shot("warranty", { caption: "The warranty end date folds under More details", highlight: warrantyEnd });
 
-  await form.getByRole("button", { name: t("Réceptionner les articles", "Receive the items"), exact: true }).click();
+  await form.getByRole("button", { name: t("Recevoir les articles", "Receive the items"), exact: true }).click();
   await form.waitFor({ state: "detached" });
   const row = rows.filter({ hasText: "Auto Pièces Akwa" }).first();
   await row.waitFor();
   await quiet();
   await shot("in-history", {
-    caption: "The receipt is in the item's Receipts: date, supplier, 10, 5 000, 50 000, warranty end",
+    caption: "The receipt is in the item's history: date, supplier, 10 at 5 000, warranty end",
     highlight: row,
   });
 
@@ -145,12 +143,12 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
 
   await page.keyboard.press("Escape");
   await page.getByRole("dialog", { name: t("Réception", "Receipt"), exact: true }).waitFor({ state: "detached" });
-  const cancellation = rows.filter({ hasText: t("Annulation", "Cancellation") }).first();
+  const cancellation = rows.filter({ hasText: t("Réception annulée", "Receipt cancelled") }).first();
   await cancellation.waitFor();
   await quiet();
   await shot("both-rows", {
-    caption: "Receipts keeps the original, marked cancelled, and lists the cancellation of −10 under it",
-    highlight: receipts,
+    caption: "The history keeps the original, marked cancelled, and lists the cancellation of −10",
+    highlight: history,
   });
 
   const after = await apiGet(`/v1/inventory-items/${item.id}/movements`);

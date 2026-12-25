@@ -39,6 +39,7 @@ const baseAsset: AssetListItem = {
   manufacturer: "Mercedes",
   model: "Actros",
   lifecycleStatus: "REGISTERED",
+  grounded: false,
   rowVersion: 4,
   category: { code: "TRUCK", labelFr: "Camion", labelEn: "Truck" },
   branch: { code: "DLA", name: "Douala" },
