@@ -6,6 +6,7 @@ import {
   FLEET_ATTENTION_ROW_LIMIT,
   TODO_CODES,
   TODO_DECISION_CODES,
+  TODO_PAYMENT_CODES,
   TODO_READER_ROLES,
   TODO_REPAIR_CODES,
   TODO_SAFETY_CODES,
@@ -497,8 +498,6 @@ async function loadToday(tx: TenantTx, auth: AuthContext): Promise<Today> {
   const timezone = await workspaceTimezone(tx, auth.workspaceId);
   return { timezone, businessDate: currentBusinessDate(new Date(), timezone) };
 }
-
-const TODO_PAYMENT_CODES = ["MONEY_TO_GIVE", "MONEY_TO_TAKE_BACK", "MONEY_TO_PAY"] as const;
 
 async function loadTodo(
   tx: TenantTx,

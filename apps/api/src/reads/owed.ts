@@ -1,4 +1,5 @@
 import {
+  OWED_KINDS,
   OWED_READER_ROLES,
   owedDetailResponse,
   owedQuery,
@@ -40,7 +41,7 @@ import {
 
 const SINCE = timestampKeyset(expenseSettlements.createdAt);
 
-interface Repair {
+export interface SettledRepair {
   entryId: string;
   asset: { id: string; assetCode: string } | null;
   workOrder: { id: string; number: number | null; description: string } | null;
@@ -51,7 +52,7 @@ export async function settledRepairs(
   tx: TenantTx,
   workspaceId: string,
   settlementIds: readonly string[],
-): Promise<Map<string, Repair>> {
+): Promise<Map<string, SettledRepair>> {
   if (settlementIds.length === 0) return new Map();
   const rows = await tx
     .selectDistinctOn([financialEntries.settlementId], {
@@ -181,7 +182,10 @@ async function loadOwed(tx: TenantTx, auth: AuthContext, query: OwedQuery) {
   return {
     items: shown.map((row) => ({ ...presentSettlement(auth, toFacts(row)), ...repairs.get(row.id)! })),
     nextCursor: rows.length > query.limit && last ? encodeKeysetCursor(sort, last.sinceKey, last.id) : null,
-    totals: [...totals.values()].map(({ amount, ...total }) => ({ ...total, amountMinor: serializeMinor(amount) })),
+    // In one fixed order: a payment must not make the cards change places.
+    totals: [...totals.values()]
+      .sort((a, b) => OWED_KINDS.indexOf(a.kind) - OWED_KINDS.indexOf(b.kind) || a.currency.localeCompare(b.currency))
+      .map(({ amount, ...total }) => ({ ...total, amountMinor: serializeMinor(amount) })),
   };
 }
 

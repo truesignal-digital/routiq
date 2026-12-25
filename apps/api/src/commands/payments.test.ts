@@ -735,14 +735,22 @@ describe("paying for a repair", () => {
         const [entry] = await db.select().from(financialEntries).where(eq(financialEntries.id, line.entryId));
         return entry!.settlementId!;
       };
-      const give = await close({ paidBy: "PERSON" });
-      const back = await close({ paidBy: "CASH_DESK", cashGivenMinor: 40_000 });
       const garage = await close({ paidBy: "NOT_PAID", payeeName: "Garage Akwa" });
+      const back = await close({ paidBy: "CASH_DESK", cashGivenMinor: 40_000 });
+      const give = await close({ paidBy: "PERSON" });
 
       expect(await todoFor(desk, give)).toMatchObject({
         code: "MONEY_TO_GIVE",
-        params: { paidTo: tech.displayName, amountMinor: 35_000, currency: "XAF", days: 0 },
+        params: {
+          paidTo: tech.displayName,
+          amountMinor: 35_000,
+          currency: "XAF",
+          days: 0,
+          assetCodes: [expect.any(String)],
+          description: "Vidange",
+        },
       });
+      expect((await owedList(books)).totals.map((total) => total.kind)).toEqual(["GIVE", "TAKE_BACK", "PAY"]);
       expect(await todoFor(desk, back)).toMatchObject({ code: "MONEY_TO_TAKE_BACK", params: { amountMinor: 5_000 } });
       expect(await todoFor(desk, garage)).toBeUndefined();
       expect(await todoFor(books, garage)).toMatchObject({ code: "MONEY_TO_PAY", params: { paidTo: "Garage Akwa" } });

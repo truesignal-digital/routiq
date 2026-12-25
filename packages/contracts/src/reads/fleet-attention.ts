@@ -81,13 +81,17 @@ export const TODO_REPAIR_CODES = [
   "COSTS_REFUSED",
 ] as const;
 
-export const TODO_MONEY_CODES = [
+export const TODO_PAYMENT_CODES = [
   /** Money to hand to one of the company's people: what they paid themselves, or the cash that fell short (ADR-0019). */
   "MONEY_TO_GIVE",
   /** Cash one of them was given and did not spend. */
   "MONEY_TO_TAKE_BACK",
   /** A repair no one has paid the garage or the shop for. */
   "MONEY_TO_PAY",
+] as const;
+
+export const TODO_MONEY_CODES = [
+  ...TODO_PAYMENT_CODES,
   /** Entries the caller may decide, revenue and expenses apart, per currency: count, amount, oldest. */
   "ENTRIES_AWAITING_APPROVAL",
   /** Entries waiting for somebody else's yes, summed the same way; `waitsFor` names who. */

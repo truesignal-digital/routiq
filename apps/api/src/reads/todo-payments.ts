@@ -3,9 +3,10 @@ import { and, asc, sql } from "drizzle-orm";
 import type { AuthContext } from "../auth/types.js";
 import { expenseSettlements } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
+import { settledRepairs, type SettledRepair } from "./owed.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { owedKind, readableSettlementSql, settlementFacts, toFacts, type SettlementFacts } from "./settlements.js";
-import { daysSince, type Today } from "./todo-facts.js";
+import { clip, daysSince, type Today } from "./todo-facts.js";
 
 type PaymentCode = Extract<(typeof TODO_MONEY_CODES)[number], `MONEY_TO_${string}`>;
 
@@ -16,10 +17,17 @@ const NAMED_ROWS = 5;
 
 const size = (facts: SettlementFacts) => (facts.owedMinor < 0n ? -facts.owedMinor : facts.owedMinor);
 
+function repairWords(repair: SettledRepair | undefined) {
+  return {
+    ...(repair?.asset ? { assetCodes: [repair.asset.assetCode] } : {}),
+    ...(repair?.workOrder ? { description: clip(repair.workOrder.description) } : {}),
+  };
+}
+
 /**
  * Who to give money to, take cash back from or pay (ADR-0019), never shown to
- * the person concerned. The rows name no vehicle: they are about a person, and
- * one row per vehicle must not hide a debt.
+ * the person concerned. The vehicle is only in the words, never in
+ * `asset`: one row per vehicle must not hide a debt.
  */
 export async function paymentRows(
   tx: TenantTx,
@@ -49,9 +57,14 @@ export async function paymentRows(
     groups.set(key, group);
   }
 
-  return [...groups.values()].flatMap(({ code, waiting }): TodoRow[] => {
+  const split = [...groups.values()].map(({ code, waiting }) => {
     const named = waiting.length <= NAMED_ROWS + 1 ? waiting : waiting.slice(0, NAMED_ROWS);
-    const others = waiting.slice(named.length);
+    return { code, named, others: waiting.slice(named.length) };
+  });
+  // Two repairs may owe one person the same amount: the vehicle and the repair tell them apart.
+  const repairs = await settledRepairs(tx, auth.workspaceId, split.flatMap(({ named }) => named.map(({ id }) => id)));
+
+  return split.flatMap(({ code, named, others }): TodoRow[] => {
     const shared = { code, severity: "INFO" as const, asset: null };
     return [
       ...named.map((facts) => ({
@@ -64,6 +77,7 @@ export async function paymentRows(
           amountMinor: serializeMinor(size(facts)),
           currency: facts.currency,
           days: daysSince(facts.since, today),
+          ...repairWords(repairs.get(facts.id)),
         },
       })),
       ...(others.length === 0
