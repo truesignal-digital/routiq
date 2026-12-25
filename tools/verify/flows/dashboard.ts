@@ -98,9 +98,9 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, account, n
   const read12 = { resultMinor: period.profitMinor, revenueMinor: period.revenueMinor, expenseMinor: period.expenseMinor };
   if (JSON.stringify(result) !== JSON.stringify(read12)) throw new Error(`the result shows ${JSON.stringify(result)}, the read says ${JSON.stringify(read12)}`);
   log(`result over 12 months: ${result.revenueMinor} − ${result.expenseMinor} = ${result.resultMinor}`);
-  await shot("12-months", { caption: "Last 12 full months: profit, and the revenue and expenses that make it", highlight: page.locator("[data-slot='money-result']") });
+  await shot("12-months", { caption: "12 months: profit, and the revenue and expenses that make it", highlight: page.locator("[data-slot='money-result']") });
 
-  // Under a profit, a row named expenses or company costs takes its amount off without a minus.
+  // Under a profit, the trace's expenses take their amount off without a minus.
   const takesOff = new RegExp(`^${t("(Dépenses|Frais généraux)", "(Expenses|Company costs)")}`);
   const categories = await lines(page.locator("[data-slot='money-categories'] li"));
   if (sum(categories.map(firstAmount)) !== result.expenseMinor) throw new Error(`categories ${categories.join(" | ")} do not make ${result.expenseMinor}`);
@@ -109,8 +109,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, account, n
     const card = page.locator("[data-slot='money-vehicles']");
     const trucks = await lines(card.locator("li"));
     const total = lastAmount(trucks.at(-1) ?? "");
-    const signed = trucks.slice(0, -1).map((line) => (takesOff.test(line) ? -lastAmount(line) : lastAmount(line)));
-    if (sum(signed) !== total || total !== result.resultMinor) {
+    if (sum(trucks.slice(0, -1).map(lastAmount)) !== total || total !== result.resultMinor) {
       throw new Error(`trucks ${trucks.join(" | ")} do not make ${result.resultMinor}`);
     }
     log(`trucks and company costs add up to the result: ${trucks.join(" | ")}`);

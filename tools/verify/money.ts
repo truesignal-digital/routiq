@@ -14,7 +14,7 @@ export type MoneyRange = "month" | "last-month" | "12-months";
 const RANGE_WORDS: Record<MoneyRange, readonly [string, string]> = {
   month: ["Ce mois", "This month"],
   "last-month": ["Le mois dernier", "Last month"],
-  "12-months": ["12 derniers mois complets", "Last 12 full months"],
+  "12-months": ["12 mois", "12 months"],
 };
 
 export async function chooseRange(page: Page, t: T, range: MoneyRange): Promise<void> {

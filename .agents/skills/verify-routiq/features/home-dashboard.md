@@ -2,12 +2,12 @@
 
 Home (`/`) is the Dashboard ("Tableau de bord" / "Dashboard"). It is made of cards; the role decides the default ones, each person arranges their own copy, and it has no tabs.
 
-- **Director:** the result, To do, the fleet, where the money went, trucks, month by month and, with several branches, the branches. An **Administrator** starts without the fleet and the branches, and reads their own branches; a branch or company with no revenue reads expenses, and no profit.
+- **Director:** the result, To do, the fleet, where the money went, trucks, month by month and, with trucks in several branches, the branches. An **Administrator** starts without the branches, and reads their own branches; a branch or company with no revenue reads expenses, and no profit.
 - **Finance:** To do first, then the result, the latest expenses and where the money went.
 - **Cashier and driver:** their own work: missing receipts to add, their entries with their state, and the driver's trips. No company result.
 - **Technician:** Home opens Maintenance.
 
-The period is one line of choices: This month (no `?range`), Last month (`?range=last-month`), Last 12 months (`?range=12-months`). On a fresh seed this month has nothing counted and offers last month's result as a link; the 12 months hold the July trips.
+The period is one line of choices: This month (no `?range`), Last month (`?range=last-month`), 12 months (`?range=12-months`). On a fresh seed this month has nothing counted and offers last month's result as a link; the 12 months hold the July trips.
 
 ## Sub-features
 

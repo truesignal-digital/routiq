@@ -5,11 +5,11 @@ What the Dashboard showed before it was made simpler (#877, compared at `3c4fe68
 | What it was | Who needed it | Back? | Why, and where it is now |
 |---|---|---|---|
 | **Why the profit changed**: a stepped chart from last period's result to this one | Director, Finance | Yes, Customize | It answers "what happened?". It is a list now, one change a line, because the steps could not be read on a phone. Each line opens its entries and the lines add up |
-| **Trucks that can drive**, a tile | Director, Administrator | Yes, default for the Director | On the Fleet card. The Trucks card keeps to money |
-| **Cost per km**, a tile | Director, Administrator, Finance | Yes, default for the Director | On the Fleet card, "Not known yet" when no km are recorded |
-| **Km driven**, which the cost per km rested on without showing it | Director, Administrator | Yes, default for the Director | On the Fleet card, with how many trucks have known km |
+| **Trucks that can drive**, a tile | Director, Administrator | Yes, default for the Director and the Administrator | On the Fleet card. The Trucks card keeps to money |
+| **Cost per km**, a tile | Director, Administrator, Finance | Yes, default for the Director and the Administrator | On the Fleet card, "Not known yet" when no km are recorded |
+| **Km driven**, which the cost per km rested on without showing it | Director, Administrator | Yes, default for the Director and the Administrator | On the Fleet card, with how many trucks have known km |
 | **Revenue, expenses and profit**, three tiles with their change | Everyone who reads the result | Never left, in another form | One card: the result large, "Revenue − Expenses" under it, one comparison. The change of each is on Why the result changed |
-| **Result by branch**, a chart with a tab of its own | Director of a company with several branches | Yes, default for the Director | On the Branches card. A company with one branch is not offered it. The page Profit keeps the full table |
+| **Result by branch**, a chart with a tab of its own | Director of a company with several branches | Yes, default for the Director | On the Branches card. It is offered only when more than one branch has trucks, since one result has nothing to compare with. The page Profit lists every open branch, also one without trucks |
 | **Coming up**: papers and maintenance due soon | Administrator, Director | Yes, Customize | To do already names what is due now; this one is for planning ahead |
 | **Month by month** as lines, with a table beside it | Director | Never left, in another form | Bars. It shows on a phone again, and each month opens its details |
 | **Truck profit**: every truck with trips, km, revenue, expenses and profit | Director, Finance | Partly | The card names the losses and the best. The page Profit keeps the full table |
@@ -28,7 +28,7 @@ A computer reads two columns, a phone one column in this order.
 | Role | Cards |
 |---|---|
 | Director | Result, To do, Fleet, Where the money went, Trucks, Month by month, Branches |
-| Administrator | Result, To do, Where the money went, Trucks, Month by month |
+| Administrator | Result, To do, Fleet, Where the money went, Trucks, Month by month |
 | Finance | To do, Result, Latest expenses, Where the money went |
 | Cashier, Driver | Their own work. Nothing to arrange |
 | Technician | Maintenance. Nothing to arrange |
