@@ -1205,6 +1205,7 @@
       "plannedTrips": "activites-prevues",
       "legs": "etapes",
       "parts": "articles",
+      "lowParts": "articles-sous-le-minimum",
       "movements": "mouvements-de-stock",
       "counts": "inventaires",
       "transfers": "transferts",
@@ -2105,7 +2106,8 @@
       "empty": "Aucun article ne correspond.",
       "create": "Créer l'article « {name} »",
       "loadFailed": "La recherche a échoué. Réessayez.",
-      "open": "Afficher les articles"
+      "open": "Afficher les articles",
+      "onHand": "{quantity} {unit} en stock"
     },
     "units": {
       "PIECE": "Pièce",
@@ -2159,8 +2161,8 @@
         "transferApproved": "Bon de transfert approuvé",
         "transferRejected": "Bon de transfert rejeté",
         "transferCancelled": "Bon de transfert annulé",
-        "transferDispatched": "Transfert expédié vers {branch} : {units, plural, one {# unité} other {# unités}}.",
-        "transferArrived": "Arrivée confirmée à {branch} : {units, plural, one {# unité} other {# unités}}. {missing, plural, =0 {Rien ne manque.} one {# unité n'est pas arrivée.} other {# unités ne sont pas arrivées.}}",
+        "transferDispatched": "Transfert expédié vers {branch} : {items, plural, one {# article} other {# articles}}.",
+        "transferArrived": "Arrivée confirmée à {branch}. {missing, plural, =0 {Rien ne manque.} one {# article n'est pas arrivé en entier.} other {# articles ne sont pas arrivés en entier.}}",
         "transferSettled": "Unités manquantes réglées"
       },
       "warnings": {
@@ -2382,9 +2384,9 @@
         "chooseItem": "Choisir un article"
       },
       "inTransit": {
-        "company": "{count} en route, {value}",
-        "outgoing": "{count, plural, one {# parti, pas encore arrivé, {value}} other {# partis, pas encore arrivés, {value}}}",
-        "incoming": "{count} en route vers ici"
+        "company": "{count, plural, one {# article} other {# articles}} en route, {value}",
+        "outgoing": "{count, plural, one {# article parti, pas encore arrivé, {value}} other {# articles partis, pas encore arrivés, {value}}}",
+        "incoming": "{count, plural, one {# article} other {# articles}} en route vers ici"
       }
     },
     "movements": {
@@ -2437,7 +2439,8 @@
       "onOrder": {
         "label": "En commande",
         "one": "En commande : {quantity}",
-        "several": "En commande : {quantity} ({orders} bons)"
+        "toApprove": "À approuver : {quantity}",
+        "several": "{parts} ({orders} bons)"
       },
       "filters": {
         "WAITING_APPROVAL": "À approuver",
@@ -2476,8 +2479,8 @@
         "quantity": "Quantité",
         "unitPrice": "Prix unitaire",
         "lastPrice": "Dernier prix : {amount}, {date}",
-        "alreadyOnOrder": "Déjà en commande : {quantity}, sur {number}. Ce bon s'y ajoute.",
-        "alreadyOnOrders": "Déjà en commande : {quantity}, sur {orders} bons. Ce bon s'y ajoute.",
+        "alreadyOnOrder": "{said}, sur {number}. Ce bon s'y ajoute.",
+        "alreadyOnOrders": "{said}, sur {orders} bons. Ce bon s'y ajoute.",
         "onOrderUnknown": "Impossible de vérifier si cet article est déjà en commande.",
         "addLine": "Ajouter un article",
         "removeLine": "Retirer l'article {position}",
@@ -2516,7 +2519,7 @@
         "cancelled": "Annulé par {name}.",
         "partial": "Reçu en partie.",
         "complete": "Tout est au magasin.",
-        "expectedFollow": "{count, plural, one {# article est encore attendu} other {# articles sont encore attendus}} de {supplier}.",
+        "expectedFollow": "Encore attendu de {supplier} : {items}.",
         "completeFollow": "La dernière livraison est arrivée le {date}.",
         "ordered": "Commandé.",
         "orderedFollow": "Approuvé par {name}.",
@@ -2585,7 +2588,8 @@
       "notFound": "Ce bon de transfert n'existe pas, ou il concerne des agences où vous ne travaillez pas.",
       "route": "{from} → {to}",
       "requestedLine": "{name}, {date}",
-      "itemsLine": "{count, plural, one {# article} other {# articles}}, {units, plural, one {# unité} other {# unités}}",
+      "itemsLine": "{count, plural, one {# article} other {# articles}}",
+      "itemsQuantity": "{item}, {quantity} {unit}",
       "itemsLineShort": "{count, plural, one {# article} other {# articles}}, {sent, plural, one {# unité expédiée} other {# unités expédiées}} sur {units}",
       "sentShort": "{status}, {sent, plural, one {# sur {requested} expédiée} other {# sur {requested} expédiées}}",
       "filters": {
@@ -2662,13 +2666,13 @@
         "reason": "Motif : « {reason} ».",
         "approved": "Approuvé, prêt à expédier.",
         "approvedFollow": "L'agence {from} charge les articles, puis enregistre ce qui est parti.",
-        "inTransit": "{count, plural, one {# unité} other {# unités}} en route vers {to}.",
+        "inTransit": "En route vers {to} : {items}.",
         "inTransitFollow": "L'agence {to} compte ce qui arrive et le confirme.",
         "inTransitOwnFollow": "Vous avez expédié ce transfert. Une autre personne confirme l'arrivée à {to}.",
         "complete": "Transfert terminé.",
         "completeFollow": "Tout ce qui a été expédié est arrivé à {to}.",
         "completeSettledFollow": "Plus rien n'est en route. L'historique dit ce que sont devenues les unités manquantes.",
-        "notSent": "{count, plural, one {# des {requested} unités demandées n'a pas été expédiée} other {# des {requested} unités demandées n'ont pas été expédiées}}. Faites un nouveau bon de transfert si besoin."
+        "notSent": "Pas expédié : {items}. Faites un nouveau bon de transfert si besoin."
       },
       "decision": {
         "approve": "L'agence {branch} pourra expédier les articles dès l'approbation.",
@@ -2731,6 +2735,7 @@
       "loading": "Chargement de ce qui attend…",
       "loadFailed": "Impossible de charger ce qui attend.",
       "empty": "Rien n’attend dans vos magasins.",
+      "show": "Voir",
       "showAll": "{count, plural, one {L’afficher} other {Afficher les #}}",
       "showFewer": "Afficher moins",
       "open": "Ouvrir",
@@ -2739,7 +2744,7 @@
       "about": {
         "count": "Compté : {counted} · système : {system}",
         "order": "{supplier} · {total}",
-        "transfer": "{from} vers {to} · {count, plural, one {# unité} other {# unités}}"
+        "transfer": "{from} vers {to} · {items}"
       },
       "status": {
         "DECIDE_COUNT": "À approuver",
@@ -2755,7 +2760,7 @@
       "next": {
         "RECOUNT": "Le stock a bougé depuis ce comptage.",
         "RECEIVE_ORDER": "Reçu : {received} sur {ordered}.",
-        "SETTLE_MISSING": "{count, plural, one {# unité manque.} other {# unités manquent.}}"
+        "SETTLE_MISSING": "Il manque : {items}."
       },
       "who": {
         "another": "En attente de quelqu’un d’autre ({roles}, {branch}) : vous avez fait l’étape d’avant.",

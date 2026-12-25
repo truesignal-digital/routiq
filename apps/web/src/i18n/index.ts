@@ -6,6 +6,7 @@ import { initReactI18next } from "react-i18next";
 import en from "./locales/en.json";
 import fr from "./locales/fr.json";
 import { readStoredLanguage } from "./language.js";
+import { numberSpaces } from "./number-spaces.js";
 
 export const i18n: I18n = i18next.createInstance();
 
@@ -22,6 +23,7 @@ i18n.on("languageChanged", (lng) => {
 void i18n
   .use(ICU)
   .use(initReactI18next)
+  .use(numberSpaces)
   .init({
     lng: readStoredLanguage(),
     fallbackLng: ["fr", "en"],
@@ -31,6 +33,7 @@ void i18n
       fr: { translation: structuredClone(fr) },
       en: { translation: structuredClone(en) },
     },
+    postProcess: [numberSpaces.name],
     interpolation: {
       // React already escapes rendered strings.
       escapeValue: false,

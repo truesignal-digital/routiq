@@ -8,8 +8,11 @@ import { ErrorState, LoadingState } from "@/components/page";
 import { StatusBadge, type StatusBadgeTone } from "@/components/status-badge.js";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { useCardRoom } from "@/dashboard/card-room.js";
 import { formatDateTime, formatMoney } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
+import { cn } from "@/lib/utils";
+import { itemsText } from "./items-text.js";
 import { canReadTransfers, mayApproveOwnOrder } from "./permissions.js";
 import { useStockOpenWork } from "./useStockOpenWork.js";
 
@@ -50,11 +53,11 @@ function aboutText(item: StockOpenWorkItem, t: Translate): string | null {
     });
   }
   if (item.transfer !== null) {
-    const { source, destination, requestedUnits, inTransitUnits } = item.transfer;
+    const { source, destination, itemCount, onlyItem } = item.transfer;
     return t("stock.openWork.about.transfer", {
       from: source.name,
       to: destination.name,
-      count: inTransitUnits > 0 ? inTransitUnits : requestedUnits,
+      items: itemsText(t, itemCount, onlyItem),
     });
   }
   return null;
@@ -69,7 +72,7 @@ function nextText(item: StockOpenWorkItem, t: Translate): string {
   return t(`stock.openWork.next.${item.step}`, {
     received: item.order?.receivedUnits ?? 0,
     ordered: item.order?.orderedUnits ?? 0,
-    count: item.transfer?.inTransitUnits ?? 0,
+    items: item.transfer === null ? "" : itemsText(t, item.transfer.itemCount, item.transfer.onlyItem),
     to: item.transfer?.destination.name ?? "",
   });
 }
@@ -146,6 +149,7 @@ export function openWorkRow(
             label: t(item.canAct ? `stock.openWork.action.${item.step}` : "stock.openWork.open"),
             to: page,
             ...(item.kind === "COUNT" && item.canAct ? { search: { status: item.step === "RECOUNT" ? "RECOUNT" : "SUBMITTED", decide: item.id } } : {}),
+            ...(item.step === "RECEIVE_ORDER" && item.canAct ? { search: { open: "receive" } } : {}),
           },
         }),
   };
@@ -155,14 +159,16 @@ export function openWorkRow(
  * What has to happen next in the stores: every count, purchase order and
  * transfer that waits for someone, with the role that takes the step and the
  * person who handed it over. The viewer's own come first, in the server's order.
- * `onlyMine` starts with the viewer's own rows, for a page that is about
- * something else; the others stay one tap away.
+ * `onlyMine` is for a page about something else: one line says how many wait,
+ * and opens the viewer's own rows, then the others.
  */
 export function OpenWork({ onlyMine = false }: { onlyMine?: boolean }) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
   const me = useMeContext();
   const query = useStockOpenWork();
+  const room = useCardRoom(query.data !== undefined);
+  const [opened, setOpened] = useState(!onlyMine);
   const [expanded, setExpanded] = useState(false);
   const work = query.data;
   const items = work?.items ?? [];
@@ -172,10 +178,28 @@ export function OpenWork({ onlyMine = false }: { onlyMine?: boolean }) {
   const first = (onlyMine ? mine : items).slice(0, TO_DO_LIMIT);
   const shown = expanded ? items : first;
 
-  if (onlyMine && work !== undefined && items.length === 0) return null;
+  // The line keeps its height from the first paint, so the list under it does not move.
+  if (!query.isError && (!opened || (onlyMine && items.length === 0))) {
+    return (
+      <div data-slot="stock-open-work" className="flex min-h-13.5 items-center justify-between gap-3 rounded-lg border px-3 py-1 text-sm desktop:min-h-11">
+        <p data-slot="open-work-summary">
+          {work === undefined
+            ? t("stock.openWork.loading")
+            : items.length === 0
+              ? t("stock.openWork.empty")
+              : t("stock.openWork.summary", { mine: mine.length, others: items.length - mine.length })}
+        </p>
+        {items.length > 0 && (
+          <Button type="button" variant="outline" size="desktop-sm" className="shrink-0" onClick={() => setOpened(true)}>
+            {t("stock.openWork.show")}
+          </Button>
+        )}
+      </div>
+    );
+  }
 
   return (
-    <Card data-slot="stock-open-work">
+    <Card ref={room.card} data-slot="stock-open-work" style={{ minHeight: room.minHeight }}>
       <CardHeader>
         <CardTitle>{t("stock.openWork.title")}</CardTitle>
         {work !== undefined && items.length > 0 && (
@@ -184,7 +208,7 @@ export function OpenWork({ onlyMine = false }: { onlyMine?: boolean }) {
           </CardDescription>
         )}
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+      <CardContent ref={room.content} className={cn("flex flex-col gap-3", room.spare && "flex-1 justify-center")}>
         {query.isError ? (
           <ErrorState
             message={t("stock.openWork.loadFailed")}

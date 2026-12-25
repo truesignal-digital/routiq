@@ -1,6 +1,8 @@
 import { closeMonth } from "../arrange.js";
+import { listRow } from "../list-row.js";
 import { monthInWords } from "../money.js";
 import { openAccountingMonths, type DriveScript } from "../browser.js";
+import { panelStep } from "../report-problem.js";
 
 /**
  * A truck's Money numbers after cancellations (#472, #473), on VH001 as Finance.
@@ -46,7 +48,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet, state
     await panel.waitFor();
     await quiet();
     const cancel = t("Annuler l'écriture", "Cancel entry");
-    await panel.getByRole("button", { name: cancel, exact: true }).click();
+    await (await panelStep({ page, t }, panel, cancel)).click();
     // The form takes the panel's place: same dialog, now titled by the command.
     const form = page.getByRole("dialog").filter({ has: page.getByRole("radio") });
     await form.getByRole("radio", { name: t("Saisie en double", "Entered twice") }).click();
@@ -80,7 +82,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet, state
   await nav(`/assets/${truck.id}/money?period=2026-07`);
   await page.getByRole("heading", { name: t("Argent · juillet 2026", "Money · July 2026") }).waitFor();
   await quiet();
-  const fuelRow = page.getByRole("listitem").filter({ hasText: fuel.entryNumber });
+  const fuelRow = listRow(page, fuel.entryNumber);
   const missingTile = page.locator('[data-slot="metric-tile"][data-metric="missing"]');
   await shot("july-before-cancel", {
     caption: `${fuel.entryNumber} has no receipt, so July asks for it`,

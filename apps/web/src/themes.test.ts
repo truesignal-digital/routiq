@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -136,16 +137,21 @@ const EDGE_RATIO = 3;
 
 /** What ROUTIQ's own theme, which nobody may restyle here, already writes too faintly. */
 const ROUTIQ_BELOW: Readonly<Record<Mode, readonly string[]>> = {
-  light: [
-    "muted-foreground on muted",
-    "muted-foreground on selected/5 on card",
-    "destructive on muted",
-    "destructive on destructive/10 on card",
-  ],
+  light: ["muted-foreground on muted", "muted-foreground on selected/5 on card"],
   dark: [],
 };
-/** Status colours are the same in every theme, so these two stay as faint as ROUTIQ's. */
-const STATUS_BELOW = ["destructive on muted", "destructive on destructive/10 on card"];
+
+/** Where a person types, and where the keyboard is: at 3:1 in every theme. */
+const CONTROL_EDGES = [
+  ["input", "background"],
+  ["input", "card"],
+  ["input", "popover"],
+  ["ring", "background"],
+  ["ring", "card"],
+  ["ring", "popover"],
+  ["ring", "muted"],
+  ["sidebar-ring", "sidebar"],
+] as const;
 
 const measure = (theme: CompanyTheme, mode: Mode, [text, ground]: readonly [string, string]) => {
   const paint = painter(theme, mode);
@@ -164,7 +170,20 @@ describe("the app's themes", () => {
     const known = ROUTIQ_BELOW[mode];
     const below = [...TEXT, ...STATUS_TEXT].filter((pair) => measure(theme, mode, pair) < TEXT_RATIO).map((pair) => pair.join(" on "));
     if (theme === "ROUTIQ") expect(below).toEqual(known);
-    else expect(below.filter((pair) => !STATUS_BELOW.includes(pair))).toEqual([]);
+    else expect(below).toEqual([]);
+  });
+
+  it.each(MODES.filter((mode) => mode === "dark").flatMap((mode) => COMPANY_THEMES.map((theme) => ({ theme, mode }))))(
+    "$theme $mode writes a red button at 4.5:1 on its deeper tint",
+    ({ theme, mode }) => {
+      expect(measure(theme, mode, ["destructive", "destructive/20 on card"])).toBeGreaterThanOrEqual(TEXT_RATIO);
+    },
+  );
+
+  it.each(VARIANTS)("$theme $mode draws an input's edge and the focus ring at 3:1", ({ theme, mode }) => {
+    for (const pair of CONTROL_EDGES) {
+      expect(measure(theme, mode, pair), pair.join(" on ")).toBeGreaterThanOrEqual(EDGE_RATIO);
+    }
   });
 
   it.each(CHOSEN)("$theme $mode reads a status at least as well as ROUTIQ's does", ({ theme, mode }) => {
@@ -174,13 +193,11 @@ describe("the app's themes", () => {
     }
   });
 
-  it.each(CHOSEN)("$theme $mode draws a control's edge and the focus ring at 3:1 wherever ROUTIQ does", ({ theme, mode }) => {
+  it.each(CHOSEN)("$theme $mode draws every other edge at 3:1 wherever ROUTIQ does", ({ theme, mode }) => {
     for (const pair of EDGES) {
       if (measure("ROUTIQ", mode, pair) < EDGE_RATIO) continue;
       expect(measure(theme, mode, pair), pair.join(" on ")).toBeGreaterThanOrEqual(EDGE_RATIO);
     }
-    expect(measure(theme, mode, ["ring", "background"])).toBeGreaterThanOrEqual(EDGE_RATIO);
-    expect(measure(theme, mode, ["sidebar-ring", "sidebar"])).toBeGreaterThanOrEqual(EDGE_RATIO);
   });
 
   it.each(VARIANTS)("$theme $mode keeps chart colours apart for every kind of sight, and its own colour apart from a status", ({ theme, mode }) => {
@@ -197,5 +214,18 @@ describe("the app's themes", () => {
 
   it.each(VARIANTS)("$theme $mode gives the browser's bar the page's colour", ({ theme, mode }) => {
     expect(BROWSER_CHROME_COLOR[theme][mode]).toBe(toHex(painter(theme, mode)("background")));
+  });
+
+  it("colours a link that is always underlined, never a title underlined only under the pointer", () => {
+    const themed = [...css.matchAll(/html\[data-theme\] ([^{]+) \{/g)].map(([, selector = ""]) => selector);
+    expect(themed).toHaveLength(2);
+    const takesThemeColour = (className: string) =>
+      themed.some((selector) => {
+        document.body.innerHTML = `<a class="${className}">VH001</a>`;
+        return document.querySelector(selector) !== null;
+      });
+    expect(takesThemeColour("text-left font-medium underline-offset-4 hover:underline focus-visible:underline")).toBe(false);
+    expect(takesThemeColour("inline-block font-medium underline underline-offset-[3px]")).toBe(true);
+    expect(takesThemeColour("text-sm text-foreground underline-offset-4 hover:underline")).toBe(true);
   });
 });

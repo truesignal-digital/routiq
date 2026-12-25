@@ -4,6 +4,15 @@
 @custom-variant dark (&:is(.dark *));
 /* Compact control sizes apply only on a wide screen driven by a mouse; phones and tablets keep 44 px targets. */
 @custom-variant desktop (@media (width >= 48rem) and (pointer: fine));
+/* The toast stands low on a wide screen, and over a phone's bottom sheet: at the top it would hide the sheet's title and close button. */
+@custom-variant toast-low {
+  @media (width >= 48rem) {
+    @slot;
+  }
+  body:has([data-slot="sheet-content"][data-side="bottom"]:not([data-ending-style])) & {
+    @slot;
+  }
+}
 
 @theme inline {
     --font-heading: system-ui, Helvetica, Arial, sans-serif;
@@ -26,6 +35,9 @@
     --color-bar: var(--bar);
     --color-ring: var(--ring);
     --color-input: var(--input);
+    /* The tint inside a control, apart from its edge, which has to reach 3:1. */
+    --background-color-input: var(--field);
+    --color-field: var(--field);
     --color-border: var(--border);
     --color-destructive: var(--destructive);
     --color-accent-foreground: var(--accent-foreground);
@@ -92,10 +104,11 @@
     --muted-foreground: oklch(0.556 0 0);
     --accent: oklch(0.97 0 0);
     --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
+    --destructive: oklch(0.54 0.23 27.325);
     --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
+    --input: oklch(0.655 0 0);
+    --field: oklch(0.922 0 0);
+    --ring: oklch(0.556 0 0);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
@@ -113,7 +126,7 @@
     --sidebar-accent: oklch(0.97 0 0);
     --sidebar-accent-foreground: oklch(0.205 0 0);
     --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --sidebar-ring: oklch(0.556 0 0);
     --success: oklch(0.71 0.12 160);
     --success-foreground: oklch(0.24 0.04 160);
     --warning: oklch(0.82 0.15 90);
@@ -147,9 +160,10 @@
     --muted-foreground: oklch(0.708 0 0);
     --accent: oklch(0.269 0 0);
     --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
+    --destructive: oklch(0.715 0.183 22.216);
     --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
+    --input: oklch(1 0 0 / 35%);
+    --field: oklch(1 0 0 / 15%);
     --ring: oklch(0.556 0 0);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
@@ -197,7 +211,8 @@
     --accent: oklch(0.94 0.032 256);
     --accent-foreground: oklch(0.3 0.08 256);
     --border: oklch(0.905 0.022 256);
-    --input: oklch(0.875 0.032 256);
+    --input: oklch(0.655 0.045 256);
+    --field: oklch(0.875 0.032 256);
     --ring: oklch(0.6 0.12 256);
     --chart-1: oklch(0.85 0.06 256);
     --chart-2: oklch(0.58 0.11 256);
@@ -238,7 +253,8 @@
     --accent: oklch(0.315 0.05 256);
     --accent-foreground: oklch(0.975 0.012 256);
     --border: oklch(0.85 0.06 256 / 0.14);
-    --input: oklch(0.85 0.06 256 / 0.2);
+    --input: oklch(0.85 0.06 256 / 0.43);
+    --field: oklch(0.85 0.06 256 / 0.2);
     --ring: oklch(0.62 0.11 256);
     --chart-1: oklch(0.86 0.06 256);
     --chart-2: oklch(0.6 0.11 256);
@@ -277,7 +293,8 @@
     --accent: oklch(0.94 0.02 165);
     --accent-foreground: oklch(0.3 0.05 165);
     --border: oklch(0.905 0.014 165);
-    --input: oklch(0.875 0.02 165);
+    --input: oklch(0.655 0.03 165);
+    --field: oklch(0.875 0.02 165);
     --ring: oklch(0.6 0.074 165);
     --chart-1: oklch(0.85 0.037 165);
     --chart-2: oklch(0.58 0.068 165);
@@ -318,7 +335,8 @@
     --accent: oklch(0.315 0.031 165);
     --accent-foreground: oklch(0.975 0.007 165);
     --border: oklch(0.85 0.037 165 / 0.14);
-    --input: oklch(0.85 0.037 165 / 0.2);
+    --input: oklch(0.85 0.037 165 / 0.43);
+    --field: oklch(0.85 0.037 165 / 0.2);
     --ring: oklch(0.62 0.068 165);
     --chart-1: oklch(0.88 0.045 165);
     --chart-2: oklch(0.6 0.068 165);
@@ -357,7 +375,8 @@
     --accent: oklch(0.94 0.034 308);
     --accent-foreground: oklch(0.3 0.084 308);
     --border: oklch(0.905 0.023 308);
-    --input: oklch(0.875 0.034 308);
+    --input: oklch(0.655 0.045 308);
+    --field: oklch(0.875 0.034 308);
     --ring: oklch(0.6 0.126 308);
     --chart-1: oklch(0.75 0.115 308);
     --chart-2: oklch(0.58 0.116 308);
@@ -398,7 +417,8 @@
     --accent: oklch(0.315 0.053 308);
     --accent-foreground: oklch(0.975 0.013 308);
     --border: oklch(0.85 0.063 308 / 0.14);
-    --input: oklch(0.85 0.063 308 / 0.2);
+    --input: oklch(0.85 0.063 308 / 0.44);
+    --field: oklch(0.85 0.063 308 / 0.2);
     --ring: oklch(0.62 0.116 308);
     --chart-1: oklch(0.86 0.063 308);
     --chart-2: oklch(0.6 0.116 308);
@@ -419,7 +439,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
     }
   body {
     @apply bg-background text-foreground;
@@ -441,8 +461,12 @@
   input {
     -webkit-tap-highlight-color: transparent;
   }
-  /* A link with no colour of its own takes the theme's; ROUTIQ's theme leaves it as it was. */
-  html[data-theme] :is(a, button)[class*="underline"] {
+  /*
+   * A link that is always underlined takes the theme's colour. One underlined
+   * only under the pointer is a record's title and stays in the text's colour:
+   * in Forest an expired document would read as "fine" in green.
+   */
+  html[data-theme] :is(a, button)[class~="underline"] {
     color: var(--selected);
   }
 }
@@ -490,6 +514,48 @@
     linear-gradient(transparent 49.5%, var(--texture-grid) 50%);
   background-size: 42px 42px;
   mask-image: radial-gradient(circle at center, black, transparent 70%);
+}
+
+/*
+ * A tab bar that scrolls sideways shows a fade and an arrow at its right edge
+ * while more tabs follow: a phone hides the scrollbar, and the edge can fall
+ * between two tabs. The scroll position drives it, so a bar that fits, or one
+ * scrolled to its end, shows nothing.
+ */
+@supports (animation-timeline: scroll()) {
+  :is([data-slot="record-tabs"], [data-slot="module-page-tabs"]) {
+    display: flex;
+  }
+  :is([data-slot="record-tabs"], [data-slot="module-page-tabs"]) > * {
+    flex: none;
+  }
+  :is([data-slot="record-tabs"], [data-slot="module-page-tabs"])::after {
+    content: "";
+    position: sticky;
+    right: -1rem;
+    z-index: 1;
+    flex: none;
+    width: 3rem;
+    margin: 0 -1rem 1px -2rem;
+    pointer-events: none;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E")
+        right 0.125rem center / 1rem no-repeat,
+      linear-gradient(to right, transparent, var(--background) 55%);
+    opacity: 0;
+    animation: more-tabs linear;
+    animation-timeline: scroll(nearest inline);
+  }
+}
+
+@keyframes more-tabs {
+  0%,
+  95% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

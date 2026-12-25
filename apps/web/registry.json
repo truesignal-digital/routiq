@@ -288,6 +288,7 @@
         "input",
         "label",
         "popover",
+        "record-panel-menu",
         "select"
       ],
       "dependencies": [
@@ -1100,6 +1101,19 @@
       ],
       "registryDependencies": [],
       "dependencies": []
+    },
+    {
+      "name": "record-panel-menu",
+      "type": "registry:component",
+      "files": [
+        {
+          "path": "src/components/record-panel-menu.tsx",
+          "type": "registry:file",
+          "target": "components/record-panel-menu.tsx"
+        }
+      ],
+      "registryDependencies": ["button", "dropdown-menu"],
+      "dependencies": ["lucide-react", "react-i18next"]
     },
     {
       "name": "record-history-sheet",

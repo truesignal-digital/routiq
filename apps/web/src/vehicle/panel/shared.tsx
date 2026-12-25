@@ -1,16 +1,11 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Ellipsis, Hourglass, Lock, Paperclip, TriangleAlert } from "lucide-react";
+import { Hourglass, Lock, Paperclip, TriangleAlert } from "lucide-react";
 import type { FinancialEntryListItem } from "@routiq/contracts";
 import type { CommandFormBack } from "@/components/command-form.js";
 import { LoadingState } from "@/components/page";
+import { RecordPanelMenu } from "@/components/record-panel-menu.js";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { SheetDescription, SheetFooter, SheetTitle } from "@/components/ui/sheet";
 import { useVehicle } from "../context.js";
 import type { RecordSteps } from "../flow.js";
@@ -81,7 +76,7 @@ function footerSteps(open: readonly Step[], nextKey: StepKey | null): { shown: S
   const answer = next && rest.find((step) => step.key === OTHER_ANSWER[next.key]);
   const shown = next === undefined ? safe.slice(0, 2) : [next, ...(answer ? [answer] : safe.slice(0, 1))];
   const more = [...safe, ...rest.filter((step) => DESTRUCTIVE_STEPS.has(step.key))].filter((step) => !shown.includes(step));
-  return shown.length === 0 && more.length === 1 ? { shown: more, more: [] } : { shown, more };
+  return { shown, more };
 }
 
 /**
@@ -101,7 +96,6 @@ export function PanelFooter({
   who?: string | undefined;
   onStep: (step: Step) => void;
 }) {
-  const { t } = useTranslation();
   const stepLabel = useStepLabel();
   const lockText = useLockText();
   const open = steps.offered.filter((offered) => offered.lock === undefined).map((o) => o.step);
@@ -156,31 +150,15 @@ export function PanelFooter({
               </Button>
             );
           })}
-          {more.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="outline" className="flex-1 sm:flex-none desktop:h-9" />}>
-                <Ellipsis aria-hidden />
-                {t("vehicle.panel.moreActions")}
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64">
-                {more.map((step) => {
-                  const Icon = STEP_ICONS[step.key];
-                  const destructive = DESTRUCTIVE_STEPS.has(step.key);
-                  return (
-                    <DropdownMenuItem
-                      key={step.key}
-                      className="py-1.5"
-                      variant={destructive ? "destructive" : "default"}
-                      onClick={() => onStep(step)}
-                    >
-                      <Icon className={destructive ? undefined : "text-muted-foreground"} aria-hidden />
-                      {stepLabel(step)}
-                    </DropdownMenuItem>
-                  );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+          <RecordPanelMenu
+            items={more.map((step) => ({
+              key: step.key,
+              label: stepLabel(step),
+              icon: STEP_ICONS[step.key],
+              destructive: DESTRUCTIVE_STEPS.has(step.key),
+              onSelect: () => onStep(step),
+            }))}
+          />
         </div>
       )}
     </SheetFooter>

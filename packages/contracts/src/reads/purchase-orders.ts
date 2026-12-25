@@ -133,6 +133,8 @@ export const purchaseExpectedItem = z.object({
   itemId: z.uuid(),
   /** Ordered minus received, over the orders below. */
   expectedQuantity: z.number().int().positive(),
+  /** The part of `expectedQuantity` on orders nobody has approved yet: asked for, not ordered. */
+  toApproveQuantity: z.number().int().nonnegative(),
   orderCount: z.number().int().positive(),
   /** The order, when only one still expects the item. */
   order: z.object({ id: z.uuid(), orderNumber: z.number().int().positive() }).nullable(),

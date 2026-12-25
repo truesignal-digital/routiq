@@ -156,7 +156,7 @@ describe("ReadingForm on a vehicle's record panel", () => {
     await waitFor(() =>
       expect(within(panel).getByText(/^DLA-T-001/)).toBeTruthy(),
     );
-    expect(within(panel).getByText("Last reading: 412,000 km")).toBeTruthy();
+    expect(within(panel).getByText("Last reading: 412 000 km")).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("Km on the dashboard"), { target: { value: "412850" } });
     const submit = screen.getByRole("button", { name: "Record the reading" });

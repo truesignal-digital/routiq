@@ -25,6 +25,7 @@ import { expectedOf, PurchaseReceiptForm } from "@/purchasing/PurchaseReceiptFor
 import { usePurchaseOrder } from "@/purchasing/usePurchaseOrders.js";
 import { OtherBranchNotice } from "@/shell/BranchScopeNotices.js";
 import { canReadPurchaseOrders } from "@/stock/permissions.js";
+import { linesText } from "../stock/items-text.js";
 import { useWhoActs } from "../stock/useWhoActs.js";
 import { unitWord } from "../stock/unit-word.js";
 
@@ -78,7 +79,10 @@ function OrderPage({ order }: { order: PurchaseOrderDetail }) {
   const navigate = useNavigate();
   const me = useMeContext();
   const tab = useSearch({ from: "/app/stock/orders/$orderId", select: (search) => search.tab }) ?? "overview";
-  const [open, setOpen] = useState<OpenForm | undefined>(undefined);
+  const asked = useSearch({ from: "/app/stock/orders/$orderId", select: (search) => search.open });
+  const [open, setOpen] = useState<OpenForm | undefined>(
+    asked === "receive" && canReceiveOrder(me, order) ? "receive" : undefined,
+  );
   const nameOf = useActorName();
   const status = useOrderStatusBlock(order, setOpen);
   const [current] = order.revisions;
@@ -176,7 +180,18 @@ function OrderPage({ order }: { order: PurchaseOrderDetail }) {
       </RecordBody>
 
       {open === "correct" && <PurchaseOrderForm order={order} onDismiss={() => setOpen(undefined)} />}
-      {open === "receive" && <PurchaseReceiptForm order={order} onDismiss={() => setOpen(undefined)} />}
+      {open === "receive" && (
+        <PurchaseReceiptForm
+          order={order}
+          onDismiss={() => {
+            setOpen(undefined);
+            // A reload or a shared link then shows the order, not a second delivery.
+            if (asked !== undefined) {
+              void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, open: undefined }) });
+            }
+          }}
+        />
+      )}
       {open !== undefined && open !== "correct" && open !== "receive" && (
         <PurchaseOrderDecisionForm
           key={open}
@@ -255,7 +270,7 @@ function useOrderStatusBlock(order: PurchaseOrderDetail, onOpen: (form: OpenForm
         lead: t("stock.orders.block.partial"),
         follow: withWho(
           t("stock.orders.block.expectedFollow", {
-            count: order.lines.reduce((sum, line) => sum + expectedOf(line), 0),
+            items: linesText(t, order.lines, expectedOf),
             supplier: order.supplier.name,
           }),
         ),

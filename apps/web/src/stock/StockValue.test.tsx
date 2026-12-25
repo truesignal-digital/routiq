@@ -36,7 +36,7 @@ const identity = { username: "stock-value-test", workspaceSlug: "stock-value-tes
 /** Nothing between stores, no minimum set. */
 const QUIET = {
   asOf: "2026-12-22T09:00:00.000Z",
-  inTransit: { outgoingUnits: 0, incomingUnits: 0, valueMinor: 0 },
+  inTransit: { outgoingUnits: 0, incomingUnits: 0, outgoingItems: 0, incomingItems: 0, valueMinor: 0 },
   belowMinimum: null,
 } satisfies Partial<StockSummary>;
 

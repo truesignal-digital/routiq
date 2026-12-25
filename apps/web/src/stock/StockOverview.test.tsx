@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
@@ -16,6 +17,7 @@ import type {
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
+import { exportedFile } from "../test/exported-file.js";
 import type { BranchOption } from "../shell/branch-context.js";
 import { DataTable } from "../components/data-table.js";
 import { usePartColumns } from "./columns.js";
@@ -80,7 +82,7 @@ const SUMMARY: StockSummary = {
   partsInStock: 5,
   negativeBalanceCount: 0,
   countsWaiting: 0,
-  inTransit: { outgoingUnits: 0, incomingUnits: 0, valueMinor: 0 },
+  inTransit: { outgoingUnits: 0, incomingUnits: 0, outgoingItems: 0, incomingItems: 0, valueMinor: 0 },
   belowMinimum: { below: 0, withMinimum: 3, withoutMinimum: 2 },
 };
 
@@ -156,6 +158,8 @@ function work(overrides: Partial<StockOpenWorkItem>): StockOpenWorkItem {
       destination: { id: YDE.id, name: "Yaoundé" },
       requestedUnits: 2,
       inTransitUnits: 2,
+      itemCount: 1,
+      onlyItem: { name: "Brake pads", unit: "SET", quantity: 2 },
     },
     ...overrides,
   };
@@ -291,6 +295,7 @@ describe("Stock Overview", () => {
     const coming = (over: Partial<PurchaseExpectedItem> = {}): PurchaseExpectedItem => ({
       itemId: FILTER.id,
       expectedQuantity: 4,
+      toApproveQuantity: 0,
       orderCount: 1,
       order: ORDER,
       ...over,
@@ -303,7 +308,7 @@ describe("Stock Overview", () => {
       expect(screen.queryByRole("button", { name: "Order Filtre à huile" })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Order more Filtre à huile" }));
       const form = await screen.findByRole("dialog", { name: "New purchase order" });
-      expect(await within(form).findByText(/^Already on order: 4, on PO-0042/)).toBeTruthy();
+      expect(await within(form).findByText(/^On order: 4, on PO-0042/)).toBeTruthy();
     });
 
     it("names no order when several expect the item, and leaves the other items alone", async () => {
@@ -314,6 +319,26 @@ describe("Stock Overview", () => {
       open({ ...oneLow, expected: [coming({ itemId: TYRE.id })] });
       expect(await screen.findByRole("button", { name: "Order Filtre à huile" })).toBeTruthy();
       expect(screen.queryByText(/On order: /)).toBeNull();
+    });
+
+    it("tells what is ordered from what nobody approved yet, on screen and in the file", async () => {
+      open({ ...oneLow, expected: [coming({ expectedQuantity: 10, toApproveQuantity: 6, orderCount: 2, order: null })] });
+      await waitFor(() => expect(text(slot("stock-running-out"))).toContain("On order: 4 · To approve: 6 (2 orders)"));
+      const file = await exportedFile(userEvent.setup());
+      expect(file.name).toMatch(/^items-below-minimum-/);
+      const row = Object.fromEntries(file.headings.map((heading, index) => [heading, file.rows[0]?.[index]]));
+      expect(row).toMatchObject({ "On order": 4, "To approve": 6 });
+      cleanup();
+      open({ ...oneLow, expected: [coming({ toApproveQuantity: 4 })] });
+      expect((await screen.findByRole("link", { name: "To approve: 4" })).getAttribute("href")).toBe(`/stock/orders/${ORDER.id}`);
+      expect(text(slot("stock-running-out"))).not.toContain("On order: ");
+    });
+
+    it("exports every item below its minimum, not only the eight shown", async () => {
+      const many = Array.from({ length: 9 }, (_, index) => level({ id: `i${index}`, name: `Item ${index}` }));
+      open({ summary: { belowMinimum: { below: 9, withMinimum: 9, withoutMinimum: 0 } }, low: levels(...many) });
+      await screen.findByText("Item 0");
+      expect((await exportedFile(userEvent.setup())).rows).toHaveLength(9);
     });
 
     it("asks for nothing on order while nothing runs low", async () => {
@@ -393,24 +418,24 @@ describe("Stock Overview", () => {
   });
 
   describe("in transit", () => {
-    const moving = { inTransit: { outgoingUnits: 2, incomingUnits: 2, valueMinor: 260_000 } };
+    const moving = { inTransit: { outgoingUnits: 48, incomingUnits: 48, outgoingItems: 3, incomingItems: 3, valueMinor: 260_000 } };
 
     it("says what left the shelves under the store value, for the whole company", async () => {
       open({ summary: moving });
-      const link = await screen.findByRole("link", { name: /^2 in transit, 260.000.FCFA$/ });
+      const link = await screen.findByRole("link", { name: /^3 items in transit, 260.000.FCFA$/ });
       expect(link.getAttribute("href")).toBe("/stock/transfers?status=IN_TRANSIT");
       expect(tile("store-value")?.contains(link)).toBe(true);
     });
 
     it("tells one branch what it sent from what it expects", async () => {
       branches.current = YDE;
-      open({ summary: { inTransit: { outgoingUnits: 0, incomingUnits: 2, valueMinor: 0 } } });
-      expect(await screen.findByRole("link", { name: "2 on the way here" })).toBeTruthy();
+      open({ summary: { inTransit: { outgoingUnits: 0, incomingUnits: 40, outgoingItems: 0, incomingItems: 1, valueMinor: 0 } } });
+      expect(await screen.findByRole("link", { name: "1 item on the way here" })).toBeTruthy();
     });
 
     it("tells Finance without a page they cannot open", async () => {
       open({ summary: moving }, "FINANCE");
-      await waitFor(() => expect(text(tile("store-value"))).toContain("2 in transit, 260 000 FCFA"));
+      await waitFor(() => expect(text(tile("store-value"))).toContain("3 items in transit, 260 000 FCFA"));
       expect(screen.queryByRole("link", { name: /in transit/ })).toBeNull();
     });
 
@@ -447,6 +472,11 @@ describe("Stock Overview", () => {
   });
 
   describe("to do next", () => {
+    it("keeps room for what waits before it is read, so the list under it does not jump", () => {
+      open();
+      expect((slot("stock-open-work") as HTMLElement).style.minHeight).toMatch(/^\d+px$/);
+    });
+
     const rows = () => [...document.querySelectorAll('[data-slot="to-do-row"]')] as HTMLElement[];
 
     it("names the step, who takes it and who handed it over", async () => {
@@ -475,9 +505,20 @@ describe("Stock Overview", () => {
       expect(text(order)).toContain("Sent by Hervé");
       expect(within(order).getByRole("link", { name: "Approve or reject" }).getAttribute("href")).toBe("/stock/orders/order");
       // The director has the role and sees the branch, so the row says why it is not theirs.
-      expect(text(transfer)).toContain("Douala to Yaoundé · 2 units");
+      expect(text(transfer)).toContain("Douala to Yaoundé · Brake pads, 2 sets");
       expect(text(transfer)).toContain("Waiting for someone else");
       expect(within(transfer).getByRole("link", { name: "Open" })).toBeTruthy();
+    });
+
+    it("goes straight to the delivery form when an order can be received", async () => {
+      const order = { supplierName: "Pneus Akwa", totalMinor: 1_200_000, currency: "XAF", orderedUnits: 12, receivedUnits: 0 } as const;
+      const receive = { kind: "PURCHASE_ORDER", id: "order", step: "RECEIVE_ORDER", transfer: null, order } as const;
+      open({ work: openWork(work({ ...receive, canAct: true })) });
+      const link = await screen.findByRole("link", { name: "Receive" });
+      expect(link.getAttribute("href")).toBe("/stock/orders/order?open=receive");
+      cleanup();
+      open({ work: openWork(work(receive)) });
+      expect((await screen.findByRole("link", { name: "Open" })).getAttribute("href")).toBe("/stock/orders/order");
     });
 
     it("says the Director's own order waits for someone else, and that they may still decide it", async () => {
@@ -536,9 +577,12 @@ describe("Stock Overview", () => {
       );
     });
 
-    it("starts with the viewer's own steps where the page is about something else", async () => {
+    it("is one line that opens the viewer's own steps where the page is about something else", async () => {
       open({ work: openWork(work({ id: "mine", number: 2, canAct: true }), work({})) }, "TECHNICIAN", <OpenWork onlyMine />);
-      await waitFor(() => expect(rows()).toHaveLength(1));
+      await waitFor(() => expect(text(slot("open-work-summary"))).toBe("1 waits for you, 1 for someone else."));
+      expect(rows()).toHaveLength(0);
+      fireEvent.click(screen.getByRole("button", { name: "Show" }));
+      expect(rows()).toHaveLength(1);
       expect(text(rows()[0])).toContain("TO-0002");
       expect(text(slot("open-work-summary"))).toBe("1 waits for you, 1 for someone else.");
       fireEvent.click(screen.getByRole("button", { name: "Show all 2" }));
@@ -550,6 +594,8 @@ describe("Stock Overview", () => {
       await waitFor(() => expect(text(slot("open-work-summary"))).toBe("Nothing waits for you, 1 for someone else."));
       expect(rows()).toHaveLength(0);
       expect(screen.queryByText("Nothing is waiting in your stores.")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Show" }));
+      expect(rows()).toHaveLength(0);
       expect(screen.getByRole("button", { name: "Show it" })).toBeTruthy();
     });
 

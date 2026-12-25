@@ -63,9 +63,9 @@ export function PartsTab() {
 
   return (
     <>
-      {/* The Technicien has no Overview, and dispatches, receives and confirms: their work is here. */}
+      {/* The Technicien has no Overview, and dispatches, receives and confirms: one line opens their work, above the items they came for. */}
       {me !== undefined && !canSeeStockValue(me.role) && (
-        <div className="mb-6 empty:hidden">
+        <div className="mb-4">
           <OpenWork onlyMine />
         </div>
       )}

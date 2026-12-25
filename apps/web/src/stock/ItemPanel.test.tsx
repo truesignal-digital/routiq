@@ -190,7 +190,7 @@ describe("ItemPanel", () => {
 
   it("says the item is already on order, opens that order, and offers to order more instead", async () => {
     const order = { id: "5a000000-0000-4000-8000-000000000001", orderNumber: 42 };
-    const coming = [{ itemId: ITEM.id, expectedQuantity: 4, orderCount: 1, order }];
+    const coming = [{ itemId: ITEM.id, expectedQuantity: 4, toApproveQuantity: 0, orderCount: 1, order }];
     show("TECHNICIAN", {}, [], ["PURCHASING"], coming);
     const link = await screen.findByRole("link", { name: "On order: 4" });
     expect(link.getAttribute("href")).toBe(`/stock/orders/${order.id}`);

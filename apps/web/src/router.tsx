@@ -783,8 +783,11 @@ const stockOrdersRoute = createRoute({
 const purchaseOrderDetailRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/stock/orders/$orderId",
-  // `tab` is the record page's open tab; Lines has none.
-  validateSearch: z.object({ tab: z.enum(["deliveries", "history"]).optional().catch(undefined) }),
+  // `tab` is the record page's open tab; Lines has none. `open` starts on the delivery form.
+  validateSearch: z.object({
+    tab: z.enum(["deliveries", "history"]).optional().catch(undefined),
+    open: z.enum(["receive"]).optional().catch(undefined),
+  }),
   loader: (args) => startReads(args, () => LOADERS.purchasing().then((load) => load.purchaseOrder(args))),
   pendingComponent: RecordSkeleton,
   component: PurchaseOrderDetailScreen,

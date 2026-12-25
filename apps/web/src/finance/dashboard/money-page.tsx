@@ -51,6 +51,10 @@ export function useMoneyPage(): MoneyPage {
   };
 }
 
+/** A card with room to spare: its rows share the room, and a line alone stands in the middle of it. */
+const SPREAD =
+  "flex flex-1 flex-col justify-center [&>ul]:flex [&>ul]:flex-1 [&>ul]:flex-col [&>ul>li]:flex-1 [&>ul>li]:content-center";
+
 /** One block of a money page: its name, at most one link, and what it says once read. */
 export function MoneyCard({
   slot,
@@ -86,7 +90,9 @@ export function MoneyCard({
         </CardHeader>
       )}
       {ready ? (
-        <CardContent ref={room.content}>{children}</CardContent>
+        <CardContent ref={room.content} className={cn(room.spare && SPREAD)}>
+          {children}
+        </CardContent>
       ) : (
         <CardContent className="flex flex-1 flex-col">
           <Skeleton className={cn("w-full flex-1", room.minHeight === undefined && "min-h-40")} />

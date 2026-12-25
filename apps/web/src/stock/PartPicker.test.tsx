@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { InventoryItem } from "@routiq/contracts";
+import type { InventoryListItem } from "@routiq/contracts";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
 import { fakeClient } from "../test/form-harness.js";
@@ -13,9 +13,9 @@ import { PartPicker } from "./PartPicker.js";
 
 const identity = { username: "picker-test", workspaceSlug: "picker-test" };
 
-const parts: InventoryItem[] = [
-  { id: "11111111-1111-4111-8111-111111111111", name: "Filtre à huile", unit: "PIECE", category: null, minimumQuantity: null, active: true, rowVersion: 1 },
-  { id: "22222222-2222-4222-8222-222222222222", name: "Câble d'embrayage", unit: "PIECE", category: null, minimumQuantity: null, active: true, rowVersion: 1 },
+const parts: InventoryListItem[] = [
+  { id: "11111111-1111-4111-8111-111111111111", name: "Filtre à huile", unit: "PIECE", category: null, minimumQuantity: null, active: true, rowVersion: 1, onHand: [{ branchCode: "DLA", quantity: 9 }, { branchCode: "YDE", quantity: 2 }] },
+  { id: "22222222-2222-4222-8222-222222222222", name: "Câble d'embrayage", unit: "PIECE", category: null, minimumQuantity: null, active: true, rowVersion: 1, onHand: [{ branchCode: "YDE", quantity: 1 }] },
 ];
 
 /** Stands in for GET /v1/inventory-items: start of the name or of a word, no case or accents. */
@@ -31,20 +31,20 @@ function serve(input: RequestInfo | URL) {
   return Promise.resolve(new Response(JSON.stringify({ items, nextCursor: null }), { status: 200 }));
 }
 
-function Host({ canCreate, client }: { canCreate: boolean; client?: ReturnType<typeof fakeClient> }) {
+function Host({ canCreate, client, branchCode }: { canCreate: boolean; client?: ReturnType<typeof fakeClient>; branchCode?: string | undefined }) {
   const [value, setValue] = useState<PartChoice | null>(null);
   return (
     <>
-      <PartPicker label="Item" value={value} onChange={setValue} canCreate={canCreate} client={client} />
+      <PartPicker label="Item" value={value} onChange={setValue} canCreate={canCreate} client={client} branchCode={branchCode} />
       <output data-testid="chosen">{value === null ? "" : `${value.name} (${value.unit})`}</output>
     </>
   );
 }
 
-function open(canCreate: boolean, client = fakeClient()) {
+function open(canCreate: boolean, client = fakeClient(), branchCode?: string) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <Host canCreate={canCreate} client={client} />
+      <Host canCreate={canCreate} client={client} branchCode={branchCode} />
     </QueryClientProvider>,
   );
   return { user: userEvent.setup(), client };
@@ -72,6 +72,20 @@ describe("PartPicker (#753)", () => {
     const option = screen.getByRole("option", { name: /Filtre à huile/ });
     await user.click(option);
     expect(screen.getByTestId("chosen").textContent).toBe("Filtre à huile (PIECE)");
+  });
+
+  it("says on each row what the store holds, before anything is chosen", async () => {
+    const { user } = open(false, undefined, "DLA");
+    await user.click(screen.getByLabelText("Item"));
+    expect((await screen.findByRole("option", { name: /Filtre à huile/ })).textContent).toContain("9 pieces in stock");
+    expect(screen.getByRole("option", { name: /Câble/ }).textContent).toContain("None on hand");
+  });
+
+  it("adds the stores together where the form is not about one branch", async () => {
+    const { user } = open(false);
+    await user.click(screen.getByLabelText("Item"));
+    expect((await screen.findByRole("option", { name: /Filtre à huile/ })).textContent).toContain("11 pieces in stock");
+    expect(screen.getByRole("option", { name: /Câble/ }).textContent).toContain("1 piece in stock");
   });
 
   it("never offers to create a name an item already has, whatever its case or accents", async () => {
