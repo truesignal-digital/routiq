@@ -60,7 +60,9 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await dialog.getByLabel(t("Ce qui a été fait", "What was done")).fill("Bracket replaced, mudguard refitted");
   await dialog.getByRole("group", { name: t("Le problème est-il réglé ?", "Is the problem fixed?") }).getByText(t("Oui", "Yes"), { exact: true }).click();
   await dialog.getByLabel(t("Combien a coûté la réparation ?", "How much did the repair cost?")).fill("55000");
-  await shot("complete-with-cost", { caption: "Completing asks for the cost: 55 000 FCFA" });
+  const whoPaid = dialog.getByRole("group", { name: t("Qui a payé ?", "Who paid?") });
+  await whoPaid.getByText(t("Pas encore payé", "Not paid yet"), { exact: true }).click();
+  await shot("complete-with-cost", { caption: "Completing asks for the cost and who paid it: 55 000 FCFA, the garage waits" });
   await dialog.getByRole("button", { name: t("Terminer la réparation", "Finish the repair") }).click();
   await page.getByText(new RegExp(`^${t("Réparation terminée", "Repair finished")}`)).first().waitFor();
   await quiet();

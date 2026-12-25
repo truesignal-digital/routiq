@@ -111,6 +111,8 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await form.getByRole("combobox", { name: t("Pour quoi", "What for") }).click();
   await page.getByRole("option", { name: t("Réparations", "Repairs") }).click();
   await form.getByLabel(t("Montant", "Amount")).fill("62000");
+  const whoPaid = form.getByRole("group", { name: t("Qui a payé ?", "Who paid?") });
+  await whoPaid.getByText(t("Pas encore payé", "Not paid yet"), { exact: true }).click();
   const reason = form.getByLabel(t("Raison", "Reason"), { exact: true });
   await reason.fill(t("Facture reçue après clôture", "Invoice received after the close"));
   await reason.scrollIntoViewIfNeeded();

@@ -128,7 +128,6 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "/v1/finance/overview",
       "/v1/finance/owed",
       "/v1/finance/owed/:settlementId",
-      "/v1/finance/payments/:paymentId/files/:artifactId/download-url",
       "/v1/finance/periods",
       "/v1/finance/periods/:periodCode",
       "/v1/finance/settlement-people",
@@ -274,7 +273,12 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "cancel-purchase-order",
       "receive-purchase-order",
     ],
-    reads: ["/v1/purchase-orders", "/v1/purchase-orders/last-prices", "/v1/purchase-orders/:orderId"],
+    reads: [
+      "/v1/purchase-orders",
+      "/v1/purchase-orders/expected",
+      "/v1/purchase-orders/last-prices",
+      "/v1/purchase-orders/:orderId",
+    ],
     // Finance joins with supplier invoices; the counter with payments.
     roles: ["DIRECTOR", "ADMIN", "TECHNICIAN"],
     whenOff: /* @__PURE__ */ offState("No purchase orders on the Stock page; parts are still received without an order."),

@@ -282,16 +282,25 @@ describe("GET /v1/finance/entries/export (#429)", () => {
     return financeSummaryResponse.parse(response.body);
   }
 
-  it("matches the Money page's totals for one month, to the franc, with rejected entries left out", async () => {
+  it("matches the Money page's totals for its accounting month, a cancellation of a closed month's entry included", async () => {
+    const { file } = await exported(director.token, `status=LEDGER&periodCode=${current}&lang=fr`);
+    const figures = checkFigures(file, FR);
+    const money = await summary(director.token);
+    expect(money.month).toBe(current);
+    expect(figures.routiq).toEqual({ expense: money.outMinor, revenue: money.inMinor });
+    expect(figures.entries).toEqual(figures.routiq);
+    expect(figures.books).toEqual(figures.routiq);
+    // 30 000 + 4 000 + 6 000, less the 80 000 of May cancelled after May was closed.
+    expect(figures.routiq).toEqual({ expense: -40_000, revenue: 250_000 });
+  });
+
+  it("adds up the entries dated in one month, to the franc, with rejected entries left out", async () => {
     const { file, disposition } = await exported(director.token, `economicMonth=${current}&lang=fr`);
     expect(file.names).toEqual(["Écritures", "Grand livre", "Contrôle"]);
     expect(disposition).toContain(`-ecritures-${current}.xlsx`);
     expect(file.workbook).toContain('<calcPr fullCalcOnLoad="1"/>');
 
     const figures = checkFigures(file, FR);
-    const money = await summary(director.token);
-    expect(money.month).toBe(current);
-    expect(figures.routiq).toEqual({ expense: money.outMinor, revenue: money.inMinor });
     expect(figures.entries).toEqual(figures.routiq);
     expect(figures.books).toEqual(figures.routiq);
     // 30 000 + 4 000 + 6 000; the cancelled pair nets 0, the rejected 300 000 never counts.
