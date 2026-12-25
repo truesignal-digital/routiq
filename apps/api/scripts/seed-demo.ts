@@ -12,6 +12,7 @@ import {
   type DemoUser,
 } from "./seed-demo-kit.js";
 import { seedLittoralVoyages } from "./seed-demo-passenger.js";
+import { seedStock } from "./seed-demo-stock.js";
 import { assertResettable, DEMO_WORKSPACE_SLUGS } from "./seed-demo-slugs.js";
 
 const demoWorkspaceSlug = "transports-ngwa";
@@ -292,9 +293,25 @@ async function resetDemoWorkspace(slug: string): Promise<boolean> {
     await tx
       .delete(schema.stockBuckets)
       .where(eq(schema.stockBuckets.workspaceId, workspace.id));
-    await tx
-      .delete(schema.stockMovements)
-      .where(eq(schema.stockMovements.workspaceId, workspace.id));
+    // A transfer's lines cite its movements, and a movement cites the order or
+    // receipt line it answers, so each side goes in turn.
+    for (const table of [
+      schema.transferSettlements,
+      schema.transferConfirmationLines,
+      schema.transferConfirmations,
+      schema.transferDispatchLines,
+      schema.stockMovements,
+      schema.transferOrderLines,
+      schema.transferOrders,
+      schema.purchaseReceiptRefusals,
+      schema.purchaseReceiptLines,
+      schema.purchaseReceipts,
+      schema.purchaseOrderLines,
+      schema.purchaseOrderRevisions,
+      schema.purchaseOrders,
+    ]) {
+      await tx.delete(table).where(eq(table.workspaceId, workspace.id));
+    }
     await tx
       .delete(schema.stockLocations)
       .where(eq(schema.stockLocations.workspaceId, workspace.id));
@@ -1149,6 +1166,17 @@ async function seedTransportsNgwa() {
     paymentMethod: "BANK",
     paymentReference: "TRF-NGWA-INS-0926",
     postings: [{ assetId: ids.vh001, amountMinor: 1_650_000 }],
+  });
+
+  // Last, so the numbers of the records above stay the ones the testing guide names.
+  await seedStock({
+    slug: workspaceSlug,
+    workspaceId: ids.workspace,
+    kit,
+    people: { emilienne, boris, herve, nadege, amadou: await actor(ids.amadou) },
+    trailerId: ids.tr001,
+    day,
+    at,
   });
 
   return {

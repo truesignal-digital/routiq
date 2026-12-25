@@ -143,9 +143,12 @@ const flow: DriveScript = async (ctx) => {
   await quiet();
   await shot("sent-back-problem", { caption: "The picture is on the problem" });
   await nav(`/assets/${truck.id}/history`);
-  await page.getByText(still).first().waitFor();
+  const story = page.getByTestId("history-story").filter({ hasText: what }).first();
+  await story.waitFor();
+  await story.getByRole("button", { expanded: false }).first().click();
+  await story.getByText(still).first().waitFor();
   await quiet();
-  await shot("history", { caption: "History keeps every hand-over" });
+  await shot("history", { caption: "History keeps every hand-over", highlight: story });
 };
 
 export default flow;

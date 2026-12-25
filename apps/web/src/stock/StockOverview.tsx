@@ -1,15 +1,19 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { Plus, ShoppingCart } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { StockLevel, StockSummary } from "@routiq/contracts";
+import type { PurchaseExpectedItem, StockLevel, StockSummary } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
-import { DataTable } from "@/components/data-table.js";
+import { DataTable, type DataTableColumn } from "@/components/data-table.js";
 import { metricTiles, MetricStrip, moneyMetric, type MetricTile } from "@/components/metric-strip.js";
 import { ErrorState, LoadingState } from "@/components/page";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { formatCount, formatMoney } from "@/lib/format.js";
 import { useBranchScope } from "@/shell/branch-scope.js";
+import { OnOrder } from "../purchasing/OnOrder.js";
+import { useExpectedItems } from "../purchasing/usePurchaseOrders.js";
+import { useStartOrder } from "../purchasing/useStartOrder.js";
 import { usePartColumns } from "./columns.js";
 import { ItemPanel } from "./ItemPanel.js";
 import { OpenWork } from "./OpenWork.js";
@@ -102,12 +106,73 @@ function stockTiles(
   ];
 }
 
+type Expected = (item: StockLevel) => PurchaseExpectedItem | undefined;
+
+/** What is already coming, so that nobody orders it a second time. */
+function onOrderColumn(t: Translate, expected: Expected): DataTableColumn<StockLevel> {
+  return {
+    id: "on-order",
+    header: () => <span className="sr-only">{t("stock.orders.onOrder.label")}</span>,
+    meta: {
+      phone: "meta",
+      phoneOrder: 1,
+      label: t("stock.orders.onOrder.label"),
+      phoneText: (item) => {
+        const coming = expected(item);
+        return coming === undefined ? null : <OnOrder expected={coming} asText />;
+      },
+    },
+    cell: ({ row }) => {
+      const coming = expected(row.original);
+      return coming === undefined ? null : <OnOrder expected={coming} />;
+    },
+  };
+}
+
+/** One button per row: the list is there so that somebody orders. It steps back once an order is on its way. */
+function orderColumn(t: Translate, order: (item: StockLevel) => void, expected: Expected): DataTableColumn<StockLevel> {
+  return {
+    id: "order",
+    header: () => <span className="sr-only">{t("stock.orders.orderItem")}</span>,
+    meta: { phone: "status", label: t("stock.orders.orderItem") },
+    cell: ({ row }) => {
+      const again = expected(row.original) !== undefined;
+      const Icon = again ? Plus : ShoppingCart;
+      return (
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant={again ? "ghost" : "outline"}
+            size="desktop-sm"
+            aria-label={t(again ? "stock.orders.orderMoreNamedItem" : "stock.orders.orderNamedItem", { item: row.original.name })}
+            onClick={() => order(row.original)}
+          >
+            <Icon className="size-4" aria-hidden />
+            {t(again ? "stock.orders.orderMore" : "stock.orders.orderItem")}
+          </Button>
+        </div>
+      );
+    },
+  };
+}
+
 /** The items below their minimum, by name, so that somebody orders them. */
 function RunningOut({ check }: { check: StockSummary["belowMinimum"] }) {
   const { t } = useTranslation();
   const below = check?.below ?? 0;
   const low = useStockLevels({ only: "below_minimum" }, below > 0);
-  const columns = usePartColumns(false, "quantity").filter((column) => SHOWN.has(column.id));
+  const { mayOrder, order, form: orderForm } = useStartOrder();
+  const parts = usePartColumns(false, "quantity");
+  const { data: coming } = useExpectedItems(below > 0);
+  const columns = useMemo<DataTableColumn<StockLevel>[]>(() => {
+    const byItem = new Map(coming?.map((item) => [item.itemId, item]));
+    const expected: Expected = ({ id }) => byItem.get(id);
+    return [
+      ...parts.filter((column) => SHOWN.has(column.id)),
+      ...(byItem.size > 0 ? [onOrderColumn(t, expected)] : []),
+      ...(mayOrder ? [orderColumn(t, (item) => order(item, item.branches.map(({ id }) => id)), expected)] : []),
+    ];
+  }, [parts, coming, mayOrder, order, t]);
   const items: StockLevel[] = low.data?.pages[0]?.items ?? [];
   const [open, setOpen] = useState<StockLevel | undefined>(undefined);
 
@@ -136,6 +201,7 @@ function RunningOut({ check }: { check: StockSummary["belowMinimum"] }) {
             getRowId={(row) => row.id}
             primaryColumn={{ columnId: "name" }}
             onRowClick={setOpen}
+            exportAs="not-a-list"
             emptyState={<LoadingState label={t("stock.parts.loading")} />}
           />
         )}
@@ -154,6 +220,7 @@ function RunningOut({ check }: { check: StockSummary["belowMinimum"] }) {
           </Link>
         )}
       </CardContent>
+      {orderForm}
       {open !== undefined && <ItemPanel key={open.id} part={open} level={open} onClose={() => setOpen(undefined)} />}
     </Card>
   );

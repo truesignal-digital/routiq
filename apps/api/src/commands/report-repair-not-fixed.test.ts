@@ -4,6 +4,7 @@ import {
   assetDetail,
   issueDetail,
   issueListItem,
+  vehicleHistoryResponse,
   workOrderDetail,
 } from "@routiq/contracts";
 import { and, eq, isNull } from "drizzle-orm";
@@ -295,7 +296,7 @@ describe("a repair sent back", () => {
   });
 
   it("covers a repair still waiting for a yes, and leaves the yes to those who give it", async () => {
-    const { issueId, workOrderId } = await finished({ costMinor: 250_000 });
+    const { assetId, issueId, workOrderId } = await finished({ costMinor: 250_000 });
     expect((await order(workOrderId)).status).toBe("COMPLETION_SUBMITTED");
     expect(await notFixed(admin, workOrderId)).toMatchObject({
       status: 409,
@@ -307,6 +308,13 @@ describe("a repair sent back", () => {
     });
     expect(await order(workOrderId)).toMatchObject({ completedAt: null, sentBack: { open: true } });
     expect(await problem(issueId)).toMatchObject({ status: "OPEN", sentBack: { open: true } });
+    // The problem and the repair both log it; the story says it once.
+    const { items } = vehicleHistoryResponse.parse(
+      (await api.get(admin.token, `/v1/assets/${assetId}/history?story=operational_issue:${issueId}`)).body,
+    );
+    expect(items.filter((line) => /sent_back|completion_rejected/.test(line.eventType))).toMatchObject([
+      { eventType: "operational_issue.sent_back", note: "Ça grince toujours", changes: [], actor: { displayName: driver.displayName } },
+    ]);
     expect(
       await api.send(driver.token, "approve-work-order-closure", { workOrderId }, { expectedVersion: 3 }),
     ).toMatchObject({ status: 403 });

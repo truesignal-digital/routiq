@@ -220,6 +220,21 @@ describe("GET /v1/todo, the decisions and the work outside Money", () => {
       { link: { kind: "stock_counts", id: null }, params: { count: 1, itemName: "Pneu 315/80 R22.5" } },
     ]);
     expect(await rowsOf(director, "COUNTS_TO_APPROVE")).toEqual([]);
+
+    // The stock moves: that count can no longer be approved, and the row says so.
+    await api.ok(technician.token, "issue-stock", {
+      movementId: randomUUID(),
+      entryId: randomUUID(),
+      itemId: tyre,
+      quantity: 1,
+      economicDate: today,
+      assetId: truck,
+    });
+    expect(await rowsOf(admin, "COUNTS_TO_APPROVE")).toEqual([]);
+    expect(await rowsOf(admin, "COUNTS_TO_REDO")).toMatchObject([
+      { link: { kind: "stock_counts", id: null }, params: { count: 1, itemName: "Pneu 315/80 R22.5" } },
+    ]);
+    for (const actor of [director, technician]) expect(await rowsOf(actor, "COUNTS_TO_REDO")).toEqual([]);
   });
 
   it("asks the workshop for an approved repair, and again when the finished one is sent back", async () => {

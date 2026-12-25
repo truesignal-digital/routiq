@@ -11,7 +11,7 @@ import type {
   WorkOrderRefusedCostLine,
 } from "@routiq/contracts";
 import { ErrorState, LoadingState } from "@/components/page";
-import { historyNote, Timeline, timelineAct } from "@/components/timeline.js";
+import { HistoryLines } from "@/history/HistoryLines.js";
 import { StatusBadge } from "@/components/status-badge.js";
 import { EntryStatusBadge } from "@/finance/EntryStatusBadge.js";
 import { Button } from "@/components/ui/button";
@@ -82,16 +82,11 @@ export function Chronologie({
   }
 
   return (
-    <Timeline
+    <HistoryLines
+      headings="never"
       // Recorded, not happened: a problem's report time can be earlier (#396).
       timeLabel={(date) => t("maintenance.detail.recordedAt", { date })}
-      events={events.map((event) => ({
-        id: event.eventId,
-        occurredAt: event.occurredAt,
-        actor: event.actor,
-        act: timelineAct(event.kind, t),
-        note: historyNote(event, t),
-      }))}
+      lines={events.map((event) => ({ ...event, eventType: event.kind }))}
     />
   );
 }

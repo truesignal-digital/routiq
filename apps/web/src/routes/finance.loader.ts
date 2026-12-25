@@ -1,9 +1,10 @@
 import { assetsQueryOptions } from "../assets/useAssets.js";
-import { canApproveEntries, canReadFinance, canReadFinanceEntries } from "../finance/permissions.js";
+import { canApproveEntries, canManagePeriods, canReadFinance, canReadFinanceEntries } from "../finance/permissions.js";
 import { searchWindow } from "../finance/entriesWindow.js";
 import { approvalsQueryOptions } from "../finance/useApprovals.js";
 import { entriesQueryOptions, type UseEntriesParams } from "../finance/useEntries.js";
 import { financeSummaryQueryOptions } from "../finance/useFinanceSummary.js";
+import { periodQueryOptions } from "../finance/usePeriod.js";
 import { supplierSpendQueryOptions } from "../finance/useSupplierSpend.js";
 import { workspaceMonth } from "../lib/workspace-day.js";
 import { ambientBranchId } from "../shell/branch-context.js";
@@ -19,6 +20,8 @@ interface MoneySearch {
   economicTo?: string | undefined;
   evidence?: string | undefined;
   assetId?: string | undefined;
+  vehicle?: string | undefined;
+  search?: string | undefined;
   supplier?: string | undefined;
   category?: string | undefined;
   recordedBy?: string | undefined;
@@ -35,8 +38,7 @@ export async function financeEntries(args: LoaderArgs & { deps: MoneySearch }): 
   const s = await scope(args);
   // The screen reads nothing before this check; a direct link must not either.
   if (!canReadFinanceEntries(s.me?.role, s.me?.enabledModules)) return;
-  const { status, direction, assetId, supplier, category, recordedBy, view } = args.deps;
-  const window = searchWindow(args.deps);
+  const { status, direction, assetId, vehicle, search, supplier, category, recordedBy, view } = args.deps;
   const periodCode = args.deps.periodCode?.trim() ?? "";
   const evidence = args.deps.evidence === "MISSING" ? "MISSING" : undefined;
   const books = view === "books" && canReadFinance(s.me?.role, s.me?.enabledModules);
@@ -53,9 +55,10 @@ export async function financeEntries(args: LoaderArgs & { deps: MoneySearch }): 
             ...(status ? { status } : {}),
             ...(direction ? { direction } : {}),
             ...(periodCode ? { periodCode } : {}),
-            ...(window ? { economicFrom: window.from, economicTo: window.to } : {}),
+            ...searchWindow(args.deps),
             ...(evidence ? { evidence } : {}),
-            ...(assetId ? { assetId } : {}),
+            ...(vehicle === "NONE" ? { vehicle: "NONE" as const } : assetId ? { assetId } : {}),
+            ...(search ? { search } : {}),
             ...(supplier ? { supplier } : {}),
             ...(category ? { category } : {}),
             ...(recordedBy === "ME" ? { recordedBy: "ME" as const } : {}),
@@ -80,4 +83,11 @@ export async function financeSupplierSpend(args: LoaderArgs & { deps: { month?: 
   if (!canReadFinanceEntries(s.me?.role, s.me?.enabledModules)) return;
   const month = args.deps.month ?? workspaceMonth(s.me?.timezone ?? "Africa/Douala");
   await settle(ensure(s.client, supplierSpendQueryOptions(s.slug, month)));
+}
+
+/** Money › one accounting month (#890). */
+export async function financePeriod(args: LoaderArgs & { params: { periodCode: string } }): Promise<void> {
+  const s = await scope(args);
+  if (!canManagePeriods(s.me?.role, s.me?.enabledModules)) return;
+  await settle(ensure(s.client, periodQueryOptions(s.slug, args.params.periodCode)));
 }

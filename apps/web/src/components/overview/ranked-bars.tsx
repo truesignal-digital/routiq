@@ -175,5 +175,5 @@ function RankedTable({
       ),
     },
   ];
-  return <DataTable columns={columns} data={[...rows]} getRowId={(row) => row.key} />;
+  return <DataTable columns={columns} data={[...rows]} getRowId={(row) => row.key} exportAs="not-a-list" />;
 }

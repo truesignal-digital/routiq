@@ -79,6 +79,37 @@ describe("branch administration", () => {
       expect(audit?.afterState).toMatchObject({ name: "Douala — Bonabéri", rowVersion: 2 });
     });
 
+    it("v2 changes the time zone alone, and never the code", async () => {
+      const branchId = await createBranch("RN8", "Tiko");
+      const v2 = (payload: Record<string, unknown>) =>
+        ctx.app.inject({
+          method: "POST",
+          url: "/v1/commands/rename-branch",
+          headers: { authorization: `Bearer ${token}` },
+          payload: {
+            version: 2,
+            envelope: {
+              commandId: randomUUID(),
+              idempotencyKey: `idem-${randomUUID()}`,
+              origin: "HUMAN_UI",
+              expectedVersion: 1,
+            },
+            payload: { branchId, ...payload },
+          },
+        });
+
+      expect((await v2({ code: "LIM" })).statusCode).toBe(400);
+      expect((await v2({})).statusCode).toBe(400);
+      expect((await v2({ timezone: "Africa/Ndjamena" })).statusCode).toBe(200);
+      const [row] = await ctx.db.select().from(branches).where(eq(branches.id, branchId));
+      expect(row).toMatchObject({ code: "RN8", name: "Tiko", timezone: "Africa/Ndjamena", rowVersion: 2 });
+      const [audit] = await ctx.db
+        .select()
+        .from(auditEvents)
+        .where(and(eq(auditEvents.entityId, branchId), eq(auditEvents.eventType, "branch.updated")));
+      expect(audit?.changedFields).toEqual(["timezone", "rowVersion"]);
+    });
+
     it("rejects a rename at a stale expected version", async () => {
       const branchId = await createBranch("RN2", "Kribi");
       expect(

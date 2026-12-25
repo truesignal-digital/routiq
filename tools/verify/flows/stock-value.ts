@@ -7,17 +7,15 @@ type Ledger = { items: Array<{ kind: string; quantity: number; valueMinor: numbe
 
 /**
  * The value of the parts in the store (#760) and the Movements tab. Preconditions after
- * `pnpm verify up --reseed`, all through real commands: Stock on for transports-ngwa
- * (`pnpm --filter @routiq/api entitlement --workspace transports-ngwa --enable-module INVENTORY`
- * against the slot's database), parts "Filtre à huile" and "Balais d'essuie-glace"
- * (`create-inventory-item`), a supplier "Garage Akwa" (`register-supplier`), and 2 Balais taken out straight to VH003 with none in the
- * store (`issue-stock`), so that part is below zero and worth 0.
+ * `pnpm verify up --reseed`: the seeded store, and 2 of its "Balais d'essuie-glace", of
+ * which it holds none, taken out straight to VH003 (`issue-stock` through
+ * `pnpm verify api`), so that part is below zero and worth 0.
  *
- * Direction, the Administrateur or Finance: Stock opens on its Overview (store value 0,
+ * Direction, the Administrateur or Finance: Stock opens on its Overview (the seeded value,
  * 1 part below zero) → Receive parts, Filtre à huile, 10 at 5 000 into Douala's store →
- * the store value is 50 000 → VH003 → Take parts out, Filtre à huile 4 → the store value
- * is 30 000 (`GET /v1/stock/summary`) → Parts: Filtre à huile 6, value
- * 30 000; Balais −2 flagged Below zero; the total is the sum of the rows and says it
+ * the store value is up by 50 000 → VH003 → Take parts out, Filtre à huile 4 → the store value
+ * is down by what they cost (`GET /v1/stock/summary`) → Parts: Filtre à huile up by 6;
+ * Balais −2 flagged Below zero; the total is the sum of the rows and says it
  * includes 1 part below zero (`GET /v1/stock/levels`) → Below zero keeps only Balais →
  * Movements: the receipt and both issues newest first, Taken out keeps the issues
  * (`GET /v1/stock/movements`). Run it with an account that may receive (not Finance).
@@ -42,7 +40,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     await filters.waitFor();
     await quiet();
     if ((await tabs.getByText(t("Vue d’ensemble", "Overview")).count()) > 0) throw new Error("the Technicien sees the Overview tab");
-    if ((await page.getByText(/FCFA/).count()) > 0) throw new Error("the Technicien's items list shows an amount");
+    if ((await rowsOf(page.locator("body")).filter({ hasText: /FCFA/ }).count()) > 0) throw new Error("the Technicien's items list shows an amount");
     await shot("technician-parts", {
       caption: "The Technicien opens Stock on Items: no Overview, quantities and the below-zero flag, no price or value",
       highlight: filters,
@@ -73,15 +71,17 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await overview.locator("[data-metric='negative'][data-tone='warning']").waitFor();
   await quiet();
   const start = await summary();
-  if (start.storeValueMinor !== 0 || start.negativeBalanceCount !== 1) {
-    throw new Error(`the store starts at ${start.storeValueMinor} with ${start.negativeBalanceCount} below zero (see the preconditions)`);
+  const startFilter = (await levels()).items.find((row) => row.name === "Filtre à huile");
+  if (startFilter === undefined || startFilter.valueMinor === null || start.negativeBalanceCount !== 1) {
+    throw new Error(`the store starts with ${start.negativeBalanceCount} below zero (see the preconditions)`);
   }
-  await shot("overview-empty", {
-    caption: "Stock opens on its Overview: the store is worth 0 and one item, Balais, is below zero",
+  const shown = (minor: number) => new RegExp(`^${minor.toLocaleString("en-US").replaceAll(",", "\\s")}$`);
+  await shot("overview-start", {
+    caption: "Stock opens on its Overview: what the store is worth, and one item, Balais, below zero",
     highlight: overview,
   });
 
-  // 2. Receive 10 filters at 5 000: 50 000.
+  // 2. Receive 10 filters at 5 000: 50 000 more.
   await page.getByRole("button", { name: t("Recevoir des articles", "Receive items"), exact: true }).first().click();
   const form = page.getByRole("dialog", { name: t("Recevoir des articles", "Receive items") });
   await form.waitFor();
@@ -93,20 +93,21 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await form.getByLabel(t("Prix unitaire", "Unit price"), { exact: true }).fill("5000");
   if ((await form.getByRole("radio", { name: "Douala", exact: true }).count()) > 0) await form.getByText("Douala", { exact: true }).click();
   await form.getByRole("combobox", { name: /Fournisseur|Supplier/ }).click();
-  await page.getByPlaceholder(t("Rechercher un fournisseur", "Search a supplier")).fill("Garage Akwa");
-  await page.getByRole("option", { name: /Garage Akwa/ }).click();
+  await page.getByPlaceholder(t("Rechercher un fournisseur", "Search a supplier")).fill("Auto Pièces Akwa");
+  await page.getByRole("option", { name: /Auto Pièces Akwa/ }).click();
   await form.locator("[data-slot='receipt-total']").getByText(/50\s?000/).waitFor();
   await shot("receive", { caption: "Receive items: 10 Filtre à huile at 5 000 into Douala's store", highlight: form });
   await form.getByRole("button", { name: t("Recevoir les articles", "Receive the items"), exact: true }).click();
   await form.waitFor({ state: "detached" });
-  await valueTile.getByText(/^50\s000$/).waitFor();
+  const withReceipt = start.storeValueMinor + 50_000;
+  await valueTile.getByText(shown(withReceipt)).waitFor();
   await quiet();
-  await shot("overview-50000", { caption: "The store value is 50 000 XAF: 10 filters at 5 000", highlight: valueTile });
+  await shot("overview-received", { caption: "The store is worth 50 000 FCFA more: 10 filters at 5 000", highlight: valueTile });
   const received = await summary();
-  if (received.storeValueMinor !== 50_000) throw new Error(`GET /v1/stock/summary says ${received.storeValueMinor}, not 50 000`);
-  log("api cross-check: after receiving 10 at 5 000 the store value is 50 000");
+  if (received.storeValueMinor !== withReceipt) throw new Error(`GET /v1/stock/summary says ${received.storeValueMinor}, not ${withReceipt}`);
+  log("api cross-check: after receiving 10 at 5 000 the store value is up by 50 000");
 
-  // 3. Take 4 out to VH003: 30 000.
+  // 3. Take 4 out to VH003, at the average price of Douala's store.
   const assets = await apiGet("/v1/assets?search=VH003");
   const vehicle = ((assets.body as { items?: Array<{ id: string; assetCode: string }> }).items ?? []).find((a) => a.assetCode === "VH003");
   if (vehicle === undefined) throw new Error(`GET /v1/assets?search=VH003 → ${assets.status}, no VH003`);
@@ -131,12 +132,17 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await quiet();
 
   await (await openSidebar(page)).getByRole("link", { name: "Stock", exact: true }).click();
-  await valueTile.getByText(/^30\s000$/).waitFor();
+  const taken = ((await apiGet("/v1/stock/movements?kind=ISSUE")).body as Ledger).items.find(
+    (row) => row.item.name === "Filtre à huile" && row.quantity === -4,
+  );
+  if (taken === undefined || taken.valueMinor === null) throw new Error("GET /v1/stock/movements?kind=ISSUE has no issue of 4 Filtre à huile");
+  const withIssue = withReceipt + taken.valueMinor;
+  await valueTile.getByText(shown(withIssue)).waitFor();
   await quiet();
-  await shot("overview-30000", { caption: "Back on Stock: 4 taken out, the store value is 30 000 XAF", highlight: valueTile });
+  await shot("overview-issued", { caption: "Back on Stock: 4 taken out, and the store is worth that much less", highlight: valueTile });
   const issued = await summary();
-  if (issued.storeValueMinor !== 30_000) throw new Error(`GET /v1/stock/summary says ${issued.storeValueMinor}, not 30 000`);
-  log("api cross-check: after taking 4 out the store value is 30 000");
+  if (issued.storeValueMinor !== withIssue) throw new Error(`GET /v1/stock/summary says ${issued.storeValueMinor}, not ${withIssue}`);
+  log(`api cross-check: taking 4 out changed the store value by ${taken.valueMinor}`);
 
   // 4. The parts list: quantity, average, value; the total to the franc; the flag.
   await tabs.getByRole("tab", { name: t("Articles", "Items") }).click();
@@ -147,26 +153,27 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await total.locator("[data-slot='stock-levels-total-flagged']").waitFor();
   await quiet();
   await shot("parts-value", {
-    caption: "Items: Filtre à huile 6 on hand, worth 30 000; Balais −2 flagged Below zero",
+    caption: "Items: Filtre à huile up by 6, with its value; Balais −2 flagged Below zero",
     highlight: filters,
   });
   await total.scrollIntoViewIfNeeded();
   await shot("parts-total", {
-    caption: "The total is the sum of the rows, 30 000 XAF, and says it includes 1 item below zero",
+    caption: "The total is the sum of the rows, and says it includes 1 item below zero",
     highlight: total,
   });
   const read = await levels();
   const filterRow = read.items.find((row) => row.name === "Filtre à huile");
   const wipers = read.items.find((row) => row.name === "Balais d'essuie-glace");
   const sum = read.items.reduce((acc, row) => acc + (row.valueMinor ?? 0), 0);
-  if (filterRow?.quantity !== 6 || filterRow.averageUnitCostMinor !== 5_000 || filterRow.valueMinor !== 30_000) {
-    throw new Error(`Filtre à huile reads ${JSON.stringify(filterRow)}, not 6 at 5 000 for 30 000`);
+  const expected = { quantity: startFilter.quantity + 6, valueMinor: startFilter.valueMinor + 50_000 + taken.valueMinor };
+  if (filterRow?.quantity !== expected.quantity || filterRow.valueMinor !== expected.valueMinor) {
+    throw new Error(`Filtre à huile reads ${JSON.stringify(filterRow)}, not ${JSON.stringify(expected)}`);
   }
   if (wipers?.negativeBalance !== true || wipers.quantity !== -2) throw new Error(`Balais reads ${JSON.stringify(wipers)}, not −2 flagged`);
   if (read.total?.valueMinor !== sum || read.total.includesFlagged !== true || read.total.flaggedParts !== 1) {
     throw new Error(`the total ${JSON.stringify(read.total)} is not the rows' sum ${sum} with 1 flagged item`);
   }
-  log(`api cross-check: levels total ${sum} = sum of rows; Filtre à huile 6 × 5 000 = 30 000; Balais −2 flagged`);
+  log(`api cross-check: levels total ${sum} = sum of rows; Filtre à huile ${expected.quantity} for ${expected.valueMinor}; Balais −2 flagged`);
 
   await page.getByRole("radio", { name: t("Sous zéro", "Below zero"), exact: true }).click();
   await page.waitForURL(/show=negative/);
@@ -178,15 +185,15 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   // 5. Movements: every movement of the store, newest first, by kind.
   await tabs.getByRole("tab", { name: t("Mouvements", "Movements") }).click();
   const moves = page.locator("[data-slot='stock-movements']");
-  await rowsOf(moves).filter({ hasText: "Garage Akwa" }).first().waitFor();
+  await rowsOf(moves).filter({ hasText: "Auto Pièces Akwa" }).first().waitFor();
   await quiet();
   await shot("movements", {
-    caption: "Movements: the receipt of 10 from Garage Akwa and the items taken out to VH003, newest first, with their value",
+    caption: "Movements: the receipt of 10 from Auto Pièces Akwa and the items taken out to VH003, newest first, with their value",
     highlight: moves,
   });
   await moves.getByRole("radio", { name: t("Sortis", "Taken out"), exact: true }).click();
   await page.waitForURL(/kind=ISSUE/);
-  await rowsOf(moves).filter({ hasText: "Garage Akwa" }).first().waitFor({ state: "detached" });
+  await rowsOf(moves).filter({ hasText: "Auto Pièces Akwa" }).first().waitFor({ state: "detached" });
   await quiet();
   await shot("movements-issues", { caption: "Taken out keeps only the issues: 4 Filtre à huile and 2 Balais to VH003", highlight: moves });
   const ledger = (await apiGet("/v1/stock/movements?kind=ISSUE")).body as Ledger;

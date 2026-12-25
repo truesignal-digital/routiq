@@ -128,6 +128,25 @@ export const purchaseLastPrice = z.object({
 export const purchaseLastPriceListQuery = listQuery({ supplierId: z.uuid() }, { defaultLimit: 100 });
 export const purchaseLastPriceListResponse = listResponse(purchaseLastPrice);
 
+/** How much of an item is ordered and not in the store yet. */
+export const purchaseExpectedItem = z.object({
+  itemId: z.uuid(),
+  /** Ordered minus received, over the orders below. */
+  expectedQuantity: z.number().int().positive(),
+  orderCount: z.number().int().positive(),
+  /** The order, when only one still expects the item. */
+  order: z.object({ id: z.uuid(), orderNumber: z.number().int().positive() }).nullable(),
+});
+
+/**
+ * `GET /v1/purchase-orders/expected?branchId=`: one row per item still
+ * expected on the orders the caller may read, keyset paged by item. An order
+ * counts while it waits for approval, or is approved and not fully received;
+ * rejected and cancelled orders do not.
+ */
+export const purchaseExpectedListQuery = listQuery({ branchId: z.uuid().optional() }, { defaultLimit: 100 });
+export const purchaseExpectedListResponse = listResponse(purchaseExpectedItem);
+
 export type PurchaseOrderListItem = z.infer<typeof purchaseOrderListItem>;
 export type PurchaseOrderLineView = z.infer<typeof purchaseOrderLineView>;
 export type PurchaseDeliveryView = z.infer<typeof purchaseDeliveryView>;
@@ -137,3 +156,5 @@ export type PurchaseOrderListQuery = z.input<typeof purchaseOrderListQuery>;
 export type PurchaseOrderListResponse = z.infer<typeof purchaseOrderListResponse>;
 export type PurchaseLastPrice = z.infer<typeof purchaseLastPrice>;
 export type PurchaseLastPriceListResponse = z.infer<typeof purchaseLastPriceListResponse>;
+export type PurchaseExpectedItem = z.infer<typeof purchaseExpectedItem>;
+export type PurchaseExpectedListResponse = z.infer<typeof purchaseExpectedListResponse>;

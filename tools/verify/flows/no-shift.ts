@@ -20,6 +20,9 @@ const VIEWPORTS = [
   { width: 1280, height: 800 },
 ] as const;
 
+/** A row whose address opens the first tab the person may see. */
+const LANDS_ON: Readonly<Record<string, string>> = { "/more/people": "/more/people/staff" };
+
 const flow: DriveScript = async ({ page, shot, quiet, log, apiGet }) => {
   let holding = false;
   await page.route("**/v1/**", async (route) => {
@@ -65,7 +68,7 @@ const flow: DriveScript = async ({ page, shot, quiet, log, apiGet }) => {
     await measure(`${at} reload Home`, 0, () => page.reload().then(() => undefined));
 
     for (const path of await sidebarPaths(page)) {
-      await measure(`${at} tap ${path}`, await pageNow(page), () => tapTo(page, path));
+      await measure(`${at} tap ${path}`, await pageNow(page), () => tapTo(page, path, LANDS_ON[path]));
     }
 
     if (firstCode === undefined) {

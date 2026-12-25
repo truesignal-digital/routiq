@@ -11,6 +11,7 @@ export const entryVehicleFields = {
   assetLinks: null,
   description: null,
   assetCodes: [] as string[],
+  vehicles: [] as { assetCode: string; registrationNumber: string | null }[],
   links: {
     activityId: null,
     activityNumber: null,

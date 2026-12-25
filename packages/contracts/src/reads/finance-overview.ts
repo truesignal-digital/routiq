@@ -240,7 +240,7 @@ export const financeOverviewResponse = /* @__PURE__ */ (() => {
         .nullable(),
       /**
        * Vehicle profit by the vehicle's branch; company costs are not split by
-       * branch. Null whenever `vehicles` is.
+       * branch. A branch without a vehicle is listed too. Null whenever `vehicles` is.
        */
       branches: z
         .array(

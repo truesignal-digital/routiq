@@ -1,15 +1,17 @@
 import { queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type {
+  PurchaseExpectedItem,
   PurchaseLastPrice,
-  PurchaseLastPriceListResponse,
   PurchaseOrderDetail,
   PurchaseOrderListResponse,
   PurchaseOrderStatus,
 } from "@routiq/contracts";
+import { useMeContext } from "../auth/me.js";
 import { useActiveSession } from "../auth/store.js";
 import { authed, listQueryOptions } from "../lib/list-query.js";
 import { retryUnlessNotFound } from "../lib/query-retry.js";
 import { useBranchScopedParams, type BranchScopedParams } from "../shell/branch-scope.js";
+import { canReadPurchaseOrders } from "../stock/permissions.js";
 import { getJson, withSearch } from "../stock/stock-read.js";
 import { stockQueryKey } from "../stock/useInventoryItems.js";
 
@@ -77,29 +79,27 @@ export function usePurchaseOrder(orderId: string) {
   return useQuery(purchaseOrderQueryOptions(session?.workspaceSlug, orderId));
 }
 
-function isLastPriceList(value: unknown): value is PurchaseLastPriceListResponse {
-  return (
+/** Every page of a list that is only useful whole. */
+async function fetchEvery<T>(
+  token: string,
+  path: string,
+  search: Record<string, string | undefined>,
+  code: string,
+  signal: AbortSignal | undefined,
+): Promise<T[]> {
+  const isPage = (value: unknown): value is { items: T[]; nextCursor: string | null } =>
     typeof value === "object" &&
     value !== null &&
     Array.isArray((value as { items?: unknown }).items) &&
-    "nextCursor" in value
-  );
-}
-
-async function fetchLastPurchasePrices(
-  token: string,
-  supplierId: string,
-  signal: AbortSignal | undefined,
-): Promise<PurchaseLastPrice[]> {
-  const prices: PurchaseLastPrice[] = [];
+    "nextCursor" in value;
+  const all: T[] = [];
   let cursor: string | undefined;
   do {
-    const url = withSearch("/v1/purchase-orders/last-prices", { supplierId, cursor });
-    const page = await getJson(token, url, isLastPriceList, "PURCHASE_LAST_PRICES", signal, fetch);
-    prices.push(...page.items);
+    const page = await getJson(token, withSearch(path, { ...search, cursor }), isPage, code, signal, fetch);
+    all.push(...page.items);
     cursor = page.nextCursor ?? undefined;
   } while (cursor !== undefined);
-  return prices;
+  return all;
 }
 
 /**
@@ -115,6 +115,32 @@ export function useLastPurchasePrices(supplierId: string | undefined) {
     enabled: slug !== undefined && supplierId !== undefined,
     staleTime: "static",
     gcTime: 0,
-    queryFn: authed((token, signal) => fetchLastPurchasePrices(token, supplierId!, signal)),
+    queryFn: authed((token, signal) =>
+      fetchEvery<PurchaseLastPrice>(token, "/v1/purchase-orders/last-prices", { supplierId }, "PURCHASE_LAST_PRICES", signal),
+    ),
   });
+}
+
+/** Nothing is asked for a role that reads no order, or while Purchasing is off. */
+function useExpectedQuery(params: BranchScopedParams, use: "page" | "form", wanted = true) {
+  const slug = useActiveSession()?.workspaceSlug;
+  const me = useMeContext();
+  const { branchId } = useBranchScopedParams(params);
+  return {
+    queryKey: [...stockQueryKey(slug), "expected", use, branchId ?? "ALL"],
+    enabled: wanted && slug !== undefined && canReadPurchaseOrders(me?.role, me?.enabledModules),
+    queryFn: authed((token: string, signal: AbortSignal | undefined) =>
+      fetchEvery<PurchaseExpectedItem>(token, "/v1/purchase-orders/expected", { branchId }, "PURCHASE_EXPECTED", signal),
+    ),
+  };
+}
+
+/** What is ordered and not in the store yet, item by item, for the branch in view. */
+export function useExpectedItems(wanted = true) {
+  return useQuery(useExpectedQuery({}, "page", wanted));
+}
+
+/** The same for the branch an order form delivers to, asked once per opening like the last prices. */
+export function useExpectedOnOpening(branchId: string) {
+  return useQuery({ ...useExpectedQuery({ branchId }, "form"), staleTime: "static", gcTime: 0 });
 }

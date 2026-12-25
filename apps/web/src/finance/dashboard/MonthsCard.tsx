@@ -17,15 +17,20 @@ export function MonthsCard({ page: { overview, mode } }: { page: Pick<MoneyPage,
   const from = months[0];
   const to = months.at(-1);
   // The months drawn, not the twelve asked for: a new company has fewer.
-  const title =
+  const drawn =
     from === undefined || to === undefined
-      ? t("dashboard.months.title")
+      ? undefined
       : startOfSentence(
           formatDateRange(`${from.periodCode}-01`, `${to.periodCode}-01`, i18n.resolvedLanguage, { unit: "months" }),
           i18n.resolvedLanguage,
         );
   return (
-    <MoneyCard slot="money-months" title={title} ready={overview !== undefined}>
+    <MoneyCard
+      slot="money-months"
+      title={t("dashboard.cards.months.title")}
+      detail={overview === undefined ? "" : drawn}
+      ready={overview !== undefined}
+    >
       {months.length === 0 ? (
         <p className="text-muted-foreground">{t("dashboard.months.empty")}</p>
       ) : (
@@ -61,16 +66,18 @@ function Columns({
           <Key colour="bg-chart-1">{t("trace.expenses")}</Key>
         </p>
       )}
-      <ol ref={showLatest} className="flex gap-1 overflow-x-auto">
+      <ol ref={showLatest} className="relative flex gap-1 overflow-x-auto">
         {months.map((month) => {
           const minor = mode === "profit" ? (month.profitMinor ?? 0) : month.expenseMinor;
           const loss = mode === "profit" && minor < 0;
           const result = mode === "profit" ? profitOrLoss(minor, { currency }).text : formatMoney(minor, { currency });
           const name = formatMonth(month.periodCode, language);
           return (
-            <li key={month.periodCode} className="min-w-14 flex-1">
+            <li key={month.periodCode} className="min-w-11 flex-1 sm:min-w-8">
               <TraceLink
-                name={name}
+                name={startOfSentence(name, language)}
+                month
+                className="group/month rounded-md hover:bg-muted/50"
                 figure={{ of: mode === "profit" ? "PROFIT" : "EXPENSE", ...monthsWindow(month.periodCode) }}
               >
                 <span className="sr-only">{`${name}: ${result}`}</span>
@@ -84,10 +91,10 @@ function Columns({
                       style={height(month.expenseMinor)}
                     />
                   </span>
-                  <span className="text-muted-foreground">
+                  <span className="underline decoration-foreground/40 underline-offset-4 group-hover/month:decoration-foreground">
                     {formatMonth(month.periodCode, language, { month: "short", year: false })}
                   </span>
-                  <span className={cn("text-center font-medium tabular-nums", loss && "text-destructive")}>
+                  <span className={cn("text-center font-medium whitespace-nowrap tabular-nums", loss && "text-destructive")}>
                     {loss && <span className="block">{t("common.loss")}</span>}
                     {formatCompact(loss ? -minor : minor, language)}
                   </span>

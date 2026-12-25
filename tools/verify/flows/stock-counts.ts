@@ -23,11 +23,8 @@ type Movement = {
 
 /**
  * Count the store and adjust it with an Administrateur's approval (#759).
- * Preconditions after `pnpm verify up --reseed`: Stock on for transports-ngwa
- * (`pnpm --filter @routiq/api entitlement --workspace transports-ngwa
- * --enable-module INVENTORY` against the slot's database) and a part
- * "Filtre à huile" with 9 in Douala's store (`create-inventory-item`, then
- * `receive-stock` 9 at 5 000, through `pnpm verify api`).
+ * Precondition: `pnpm verify up --reseed`; the seeded store holds 9
+ * "Filtre à huile" in Douala.
  *
  * As the counter (`--role admin`, or `technician`): Stock › Counts → Count an item →
  * "fil" picks Filtre à huile; the form shows the system's 9 → 7 → the

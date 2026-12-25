@@ -78,11 +78,11 @@ function addSuccessToast(
   title: string,
   lines: readonly (string | undefined)[],
   action: NotifySuccessOptions["action"],
-): void {
+): string {
   const description = lines
     .filter((line): line is string => line !== undefined && line !== "")
     .join("\n");
-  toast.add({
+  return toast.add({
     type: "success",
     title,
     ...(description === "" ? {} : { description }),
@@ -109,18 +109,35 @@ export function commandSuccessText(
 /**
  * The single success surface for a committed command. Warnings ride in the same
  * toast rather than stacking their own, so one action produces one notification.
+ * Returns its id, for `closeToast` once a later one makes it out of date.
  */
 export function notifyCommandSuccess(
   namespace: NotifyNamespace,
   messageKey: string,
   warnings: readonly string[] = [],
   options: NotifySuccessOptions = {},
-): void {
-  addSuccessToast(
+): string {
+  return addSuccessToast(
     localizedNotifyMessage(namespace, "success", messageKey, options.values),
     [warningLines(namespace, warnings), ...(options.extraLines ?? [])],
     options.action,
   );
+}
+
+/** What became of the file a list was exported to (#884). */
+export function notifyExport(outcome: { fileName: string } | "tooLarge" | "failed"): void {
+  if (typeof outcome === "object") {
+    toast.add({ type: "success", title: i18n.t("dataTable.exported", outcome) });
+    return;
+  }
+  toast.add({
+    type: "error",
+    title: i18n.t(outcome === "tooLarge" ? "dataTable.exportTooLarge" : "dataTable.exportFailed"),
+  });
+}
+
+export function closeToast(id: string): void {
+  toast.close(id);
 }
 
 export function notifyCommandError(

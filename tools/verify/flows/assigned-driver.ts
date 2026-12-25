@@ -81,7 +81,11 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
     .click();
   await page.waitForURL((url) => url.pathname.endsWith("/history"));
   await quiet();
-  const event = page.getByText(t(`Nouveau chauffeur attitré : ${pick.trim()}`, `Assigned driver changed to ${pick.trim()}`)).first();
+  const event = page
+    .getByTestId("history-story")
+    .filter({ hasText: t("chauffeur attitré", "assigned driver") })
+    .filter({ hasText: pick.trim() })
+    .first();
   await event.waitFor();
   await noOldWord("History");
   await shot("history", { caption: "History records the change as an assigned driver change", highlight: event });

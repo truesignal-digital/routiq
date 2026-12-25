@@ -17,7 +17,7 @@ type PersonItem = { id: string; displayName: string; loginPrincipalId: string | 
 
 const flow: DriveScript = async (ctx) => {
   const { page, t, shot, quiet, nav, log, apiGet } = ctx;
-  await nav("/more/persons");
+  await nav("/more/people/staff");
   await page.getByRole("heading", { level: 1, name: t("Personnel", "People") }).waitFor();
   await quiet();
   const row = page.getByRole("row").filter({ hasText: PERSON });

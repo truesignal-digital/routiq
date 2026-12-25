@@ -9,7 +9,7 @@ import { and, eq, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 import { fileTypeFromBuffer } from "file-type";
 import sharp from "sharp";
-import { DOCUMENT_READER_ROLES } from "@routiq/contracts";
+import { DOCUMENT_READER_ROLES, HISTORY_ENTITY_MODULE, historyEntityType } from "@routiq/contracts";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { AuthContext } from "../auth/types.js";
 import type { Db } from "../db/client.js";
@@ -25,6 +25,8 @@ import {
 } from "../db/schema.js";
 import { requireScopedAsset } from "../reads/asset-scope.js";
 import { entryEvidenceFiles } from "../reads/entry-evidence.js";
+import { canReadHistory } from "../reads/history.js";
+import { eventFiles } from "../reads/history-lines.js";
 import { canReadEntry } from "../reads/money-scope.js";
 import { ANY_ROLE, defineRead, type ReadTx } from "../reads/define-read.js";
 import { invalidRequest, notFound, ReadRefusal } from "../reads/read-gate.js";
@@ -499,6 +501,49 @@ export function registerArtifactRoutes(
         if (!params.success) throw invalidRequest();
         const commandId = await scopedMovementCommand(tx, auth, params.data.movementId);
         return linkedArtifact(tx, auth.workspaceId, [commandId], params.data.artifactId);
+      }),
+  );
+
+  /**
+   * A picture or scan sent with one event of a record's history, for a caller
+   * who may read that history (`canReadHistory`), among the files its line lists.
+   */
+  defineRead(
+    app,
+    { db, requireAuth },
+    {
+      path: "/v1/history/:entityType/:entityId/:eventId/artifacts/:artifactId/download-url",
+      module: "CORE",
+      roles: ANY_ROLE,
+      branchScope: "per-record",
+    },
+    async ({ req, reply, auth, modules, read }) =>
+      sendDownloadUrl(req, reply, auth, read, "history_download_url.failed", async (tx, auth) => {
+        const params = z
+          .object({ entityType: historyEntityType, entityId: z.uuid(), eventId: z.uuid(), artifactId: z.uuid() })
+          .safeParse(req.params);
+        if (!params.success) throw invalidRequest();
+        const { entityType, entityId, eventId, artifactId } = params.data;
+        if (!modules.has(HISTORY_ENTITY_MODULE[entityType])) throw notFound();
+        if (!(await canReadHistory(tx, auth, entityType, entityId))) throw notFound();
+        const [event] = await tx
+          .select({ commandId: auditEvents.commandId })
+          .from(auditEvents)
+          .where(
+            and(
+              eq(auditEvents.workspaceId, auth.workspaceId),
+              eq(auditEvents.entityType, entityType),
+              eq(auditEvents.entityId, entityId),
+              eq(auditEvents.id, eventId),
+            ),
+          )
+          .limit(1);
+        if (!event) throw notFound();
+        const files = await eventFiles(tx, auth.workspaceId, [
+          { event_id: eventId, command_id: event.commandId, entity_type: entityType },
+        ]);
+        if (!files.get(eventId)?.some((file) => file.artifactId === artifactId)) throw notFound();
+        return linkedArtifact(tx, auth.workspaceId, [event.commandId], artifactId);
       }),
   );
 

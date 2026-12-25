@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { HISTORY_EVENT_TYPES } from "./history-events.js";
+import { historyItem, historyListResponse } from "./history-lines.js";
 import { MODULE_CODES } from "../modules.js";
 import {
   HISTORY_ENTITY_MODULE,
   HISTORY_ENTITY_TYPES,
   HISTORY_MONEY_STATE_KEYS,
   HISTORY_STATE_KEYS,
-  historyItem,
   historyListQuery,
-  historyListResponse,
 } from "./history.js";
 import {
   HISTORY_CODE_SETS,
@@ -18,6 +18,14 @@ import {
 const item = {
   eventId: "8c9a1f5e-2b74-4d16-93a0-1e7c5d8b4f30",
   eventType: "activity.reopened",
+  kind: "TRIPS",
+  origin: "HUMAN_UI",
+  subject: { entityType: "activity", id: "0b8a4c1e-6f2d-4e3a-9c5b-7d1e2f3a4b5c", number: "TRJ-0007" },
+  amountMinor: null,
+  currency: null,
+  params: { activityNumber: "TRJ-0007" },
+  changes: [{ field: "status", kind: "CODE", codeSet: "activityStatus", before: "CLOSED", after: "OPEN" }],
+  files: [],
   occurredAt: "2026-07-30T09:15:00.000Z",
   actor: {
     principalId: "1d2e3f40-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
@@ -46,6 +54,7 @@ describe("history item contract", () => {
     const platformItem = {
       ...item,
       eventType: "workspace.provisioned",
+      kind: null,
       actor: { principalId: null, displayName: null, scope: "PLATFORM" },
       changedFields: [],
       note: null,
@@ -70,15 +79,15 @@ describe("history item contract", () => {
   });
 
   it("wraps rows under `items` per ADR-0003", () => {
-    expect(historyListResponse.parse({ items: [item], nextCursor: null })).toEqual(
-      { items: [item], nextCursor: null },
+    expect(historyListResponse.parse({ items: [item], nextCursor: null, people: [] })).toEqual(
+      { items: [item], nextCursor: null, people: [] },
     );
   });
 });
 
 describe("history query contract", () => {
   it("defaults the page size and leaves the cursor unset", () => {
-    expect(historyListQuery.parse({})).toEqual({ limit: 50 });
+    expect(historyListQuery.parse({})).toEqual({ limit: 50, story: false });
   });
 
   it("refuses a client-chosen sort — the timeline order is fixed", () => {
@@ -208,6 +217,12 @@ describe("state key allowlist", () => {
     for (const key of HISTORY_MONEY_STATE_KEYS) {
       expect(allowed.has(key), key).toBe(true);
     }
+  });
+});
+
+describe("event vocabulary", () => {
+  it("names each event once", () => {
+    expect(new Set(HISTORY_EVENT_TYPES).size).toBe(HISTORY_EVENT_TYPES.length);
   });
 });
 

@@ -213,18 +213,26 @@ describe("ActivitiesScreen", () => {
     await screen.findByText("DLA-2026-00042");
     expect(issuedQueries.at(-1)?.missing).toBe("km");
     expect(document.querySelector("[data-slot='filter-chip']")!.textContent).toBe(
-      "activities.filters.gapOptions.km",
+      "dataTable.filterIs",
     );
   });
 
-  it("shows the dates, and keeps the other filters behind one button", async () => {
+  it("shows the dates and the status, and keeps the other filters behind one button", async () => {
     render(<ActivitiesScreen />);
     await screen.findByText("DLA-2026-00042");
-    expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+    expect(screen.getAllByRole("combobox").map((box) => box.getAttribute("aria-label"))).toEqual(["activities.filters.status"]);
     expect(screen.getByRole("button", { name: "activities.filters.from – activities.filters.to" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "dataTable.filters" }));
     await screen.findByRole("combobox", { name: "activities.filters.gaps" });
     expect(screen.getAllByRole("combobox")).toHaveLength(3);
+  });
+
+  it("says nothing matches, not that there is no trip, when a filter empties the list", async () => {
+    shownRows = [];
+    resetSearch({ status: "CLOSED" });
+    render(<ActivitiesScreen />);
+    expect(await screen.findByText("dataTable.noMatch")).toBeTruthy();
+    expect(screen.queryByText("activities.emptyHint")).toBeNull();
   });
 
   it("offers the first sheet from an empty list, only to those who may record one", async () => {
@@ -319,7 +327,7 @@ describe("ActivitiesScreen", () => {
     ).toBeNull();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "dataTable.view" }),
+      screen.getByRole("button", { name: "dataTable.listActions" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitemcheckbox", {

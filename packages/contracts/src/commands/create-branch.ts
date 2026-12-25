@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { commandEnvelope } from "../envelope.js";
-import { branchCode, branchName } from "./branch-fields.js";
+import { branchCode, branchName, branchTimezone } from "./branch-fields.js";
 
 export const createBranchPayload = z.strictObject({
   branchId: z.uuid(),
   code: branchCode,
   name: branchName,
-  timezone: z.string().min(1).max(100).optional(),
+  timezone: branchTimezone.optional(),
 });
 
 export const createBranchCommand = z.strictObject({

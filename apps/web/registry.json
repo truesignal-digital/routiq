@@ -272,6 +272,11 @@
           "path": "src/components/data-table.tsx",
           "type": "registry:file",
           "target": "components/data-table.tsx"
+        },
+        {
+          "path": "src/components/table-export.ts",
+          "type": "registry:lib",
+          "target": "components/table-export.ts"
         }
       ],
       "registryDependencies": [
@@ -762,6 +767,38 @@
       "dependencies": []
     },
     {
+      "name": "active-badge",
+      "type": "registry:component",
+      "files": [
+        {
+          "path": "src/components/active-badge.tsx",
+          "type": "registry:file",
+          "target": "components/active-badge.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "status-badge"
+      ],
+      "dependencies": [
+        "lucide-react"
+      ]
+    },
+    {
+      "name": "segmented-choice",
+      "type": "registry:component",
+      "files": [
+        {
+          "path": "src/components/segmented-choice.tsx",
+          "type": "registry:file",
+          "target": "components/segmented-choice.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "dependencies": []
+    },
+    {
       "name": "theme-toggle",
       "type": "registry:component",
       "files": [
@@ -772,8 +809,7 @@
         }
       ],
       "registryDependencies": [
-        "button",
-        "dropdown-menu",
+        "segmented-choice",
         "theme",
         "use-theme",
         "utils"
@@ -1075,40 +1111,77 @@
           "target": "components/record-history-sheet.tsx"
         },
         {
+          "path": "src/history/HistoryChanges.tsx",
+          "type": "registry:file",
+          "target": "history/HistoryChanges.tsx"
+        },
+        {
+          "path": "src/history/HistoryFilters.tsx",
+          "type": "registry:file",
+          "target": "history/HistoryFilters.tsx"
+        },
+        {
+          "path": "src/history/HistoryLines.tsx",
+          "type": "registry:file",
+          "target": "history/HistoryLines.tsx"
+        },
+        {
+          "path": "src/history/HistoryStories.tsx",
+          "type": "registry:file",
+          "target": "history/HistoryStories.tsx"
+        },
+        {
+          "path": "src/history/StoryStatusBadge.tsx",
+          "type": "registry:file",
+          "target": "history/StoryStatusBadge.tsx"
+        },
+        {
+          "path": "src/history/code-labels.ts",
+          "type": "registry:file",
+          "target": "history/code-labels.ts"
+        },
+        {
+          "path": "src/history/days.tsx",
+          "type": "registry:file",
+          "target": "history/days.tsx"
+        },
+        {
+          "path": "src/history/event-words.ts",
+          "type": "registry:file",
+          "target": "history/event-words.ts"
+        },
+        {
+          "path": "src/history/line.ts",
+          "type": "registry:file",
+          "target": "history/line.ts"
+        },
+        {
           "path": "src/history/useHistory.ts",
           "type": "registry:file",
           "target": "history/useHistory.ts"
+        },
+        {
+          "path": "src/lib/with-nodes.tsx",
+          "type": "registry:file",
+          "target": "lib/with-nodes.tsx"
         }
       ],
       "registryDependencies": [
         "button",
+        "data-table",
+        "date-range-picker",
+        "label",
         "page",
+        "record-file-row",
+        "record-page",
         "sheet",
-        "status-badge",
-        "timeline",
         "use-mobile",
         "utils"
       ],
       "dependencies": [
         "@tanstack/react-query",
+        "i18next",
         "lucide-react",
-        "react-i18next"
-      ]
-    },
-    {
-      "name": "timeline",
-      "type": "registry:component",
-      "files": [
-        {
-          "path": "src/components/timeline.tsx",
-          "type": "registry:file",
-          "target": "components/timeline.tsx"
-        }
-      ],
-      "registryDependencies": [
-        "utils"
-      ],
-      "dependencies": [
         "react-i18next"
       ]
     },
@@ -1268,6 +1341,7 @@
         "money-input",
         "file-upload",
         "input",
+        "segmented-choice",
         "select",
         "textarea",
         "popover",

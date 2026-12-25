@@ -1,6 +1,6 @@
 import { closeMonth } from "../arrange.js";
 import { monthInWords } from "../money.js";
-import { openSidebar, type DriveScript } from "../browser.js";
+import { openAccountingMonths, type DriveScript } from "../browser.js";
 
 /**
  * A truck's Money numbers after cancellations (#472, #473), on VH001 as Finance.
@@ -33,8 +33,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet, state
 
   await closeMonth(state, repairMonth);
 
-  await (await openSidebar(page)).getByRole("link", { name: t("Mois comptables", "Accounting months") }).click();
-  await page.getByRole("heading", { level: 1, name: t("Mois comptables", "Accounting months") }).waitFor();
+  await openAccountingMonths(page, t);
   await quiet();
   await shot("repair-month-locked", {
     caption: `${monthName(repairMonth)} is locked: cancelling an entry dated then posts in ${monthName(nextMonth)}`,

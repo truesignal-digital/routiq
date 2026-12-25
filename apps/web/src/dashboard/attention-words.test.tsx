@@ -59,6 +59,7 @@ describe("To do words", () => {
     const item = todoItem(row, i18n.t.bind(i18n), "en");
     expect(item.title).toBe("Close November 2026");
     expect(item.detail).toBe("Nothing to approve · every receipt in");
+    expect(item.action?.to).toBe("/finance/periods/2026-11");
     await i18n.changeLanguage("fr-CM");
     expect(plain(String(todoItem(row, i18n.t.bind(i18n), "fr-CM").title))).toBe("Clôturer novembre 2026");
     await i18n.changeLanguage("en");
@@ -216,6 +217,7 @@ describe("To do words", () => {
     ["TRANSFERS_TO_SEND", "transfer_orders", "3 transfers to send", { status: "APPROVED" }],
     ["TRANSFERS_TO_RECEIVE", "transfer_orders", "3 transfers to receive", { status: "IN_TRANSIT" }],
     ["TRANSFERS_TO_SETTLE", "transfer_orders", "3 transfers with something missing", { status: "IN_TRANSIT" }],
+    ["COUNTS_TO_REDO", "stock_counts", "3 items to count again", { status: "RECOUNT" }],
   ] as const)("counts several %s and opens the list on them", (code, kind, title, filter) => {
     const row: TodoRow = {
       code,

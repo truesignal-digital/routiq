@@ -237,7 +237,7 @@ describe("touch targets: 44 px on phone by default", () => {
   })
 
   it("date-range trigger", () => {
-    render(<DateRangePicker onFromChange={() => {}} onToChange={() => {}} />)
+    render(<DateRangePicker onChange={() => {}} />)
     expectTouchTarget(screen.getAllByRole("button")[0]!)
   })
 

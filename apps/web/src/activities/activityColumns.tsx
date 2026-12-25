@@ -3,7 +3,8 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { DataTableColumn } from "@/components/data-table.js";
 import type { ActivityListItem } from "@routiq/contracts";
-import { TripStatusBadge } from "@/activities/TripStatusBadge.js";
+import { tripStatusText, TripStatusBadge } from "@/activities/TripStatusBadge.js";
+import { exportDay } from "@/components/table-export";
 import { formatDate, localizedLabel } from "@/lib/format.js";
 import { NotRecorded } from "@/components/not-recorded.js";
 
@@ -49,7 +50,11 @@ function buildColumns(
     status: {
       accessorKey: "status",
       header: t("activities.columns.status"),
-      meta: { phone: "status", label: t("activities.columns.status") },
+      meta: {
+        phone: "status",
+        label: t("activities.columns.status"),
+        exportValue: (trip) => tripStatusText(trip, t),
+      },
       cell: ({ row }) => <TripStatusBadge trip={row.original} />,
     },
     activityType: {
@@ -61,6 +66,10 @@ function buildColumns(
         label: t("activities.detail.route"),
         // A trip is where it went; its type leads only when no leg says.
         phoneText: (trip) => tripRoute(trip, t) ?? localizedLabel(trip.activityType, locale),
+        exportValue: [
+          { label: t("activities.detail.route"), value: (trip) => tripRoute(trip, t) ?? null },
+          { label: t("activities.detail.type"), value: (trip) => localizedLabel(trip.activityType, locale) },
+        ],
       },
       cell: ({ row }) => {
         const route = tripRoute(row.original, t);
@@ -79,7 +88,7 @@ function buildColumns(
       accessorKey: "startedAt",
       header: t("activities.columns.startedAt"),
       enableSorting: true,
-      meta: { phone: "meta", phoneOrder: 2, label: t("activities.columns.startedAt") },
+      meta: { phone: "meta", phoneOrder: 2, label: t("activities.columns.startedAt"), exportValue: (trip) => exportDay(trip.startedAt) },
       cell: ({ row }) =>
         row.original.startedAt === null ? <NotRecorded /> : formatDate(row.original.startedAt, locale, "short"),
     },
@@ -87,7 +96,7 @@ function buildColumns(
       accessorKey: "endedAt",
       header: t("activities.columns.endedAt"),
       enableSorting: false,
-      meta: { phone: "hidden", label: t("activities.columns.endedAt") },
+      meta: { phone: "hidden", label: t("activities.columns.endedAt"), exportValue: (trip) => exportDay(trip.endedAt) },
       cell: ({ row }) =>
         row.original.endedAt === null ? <NotRecorded /> : formatDate(row.original.endedAt, locale, "short"),
     },
