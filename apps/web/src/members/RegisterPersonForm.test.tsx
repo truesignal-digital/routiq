@@ -85,4 +85,29 @@ describe("RegisterPersonForm", () => {
     expect(client.seen[0]?.payload).toMatchObject({ displayName: "Sali Ahmadou", branchCode: "YDE" });
     expect(onDone).toHaveBeenCalledWith(expect.any(String));
   });
+
+  it("says the person cannot sign in yet, and offers whoever may give a login to create it", async () => {
+    const client = fakeClient();
+    const onCreateLogin = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RegisterPersonForm client={client} onCreateLogin={onCreateLogin} onDismiss={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Full name"), "Paul Eto");
+    await user.click(screen.getByRole("button", { name: "Register person" }));
+
+    expect(await screen.findByText("Person registered: Paul Eto")).toBeTruthy();
+    expect(screen.getByText("They have no login yet, so they cannot sign in to the app.")).toBeTruthy();
+    expect(screen.queryByText("What happens next")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Create their login" }));
+    expect(onCreateLogin).toHaveBeenCalledWith({
+      id: expect.any(String),
+      displayName: "Paul Eto",
+      defaultRole: null,
+      branchId: "b-dla",
+      rowVersion: expect.any(Number),
+    });
+  });
 });

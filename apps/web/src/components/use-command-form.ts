@@ -51,7 +51,7 @@ export interface UseCommandFormOptions<Values extends FieldValues, Payload> {
    */
   next?: ((values: Values) => NextStepAsk | undefined) | undefined;
   /** The reader's own next act, as a button on the confirmation. */
-  followUp?: ((steps: readonly NextStep[], values: Values) => CommandFormDone["action"]) | undefined;
+  followUp?: ((steps: readonly NextStep[], values: Values, outcome: CommandResult) => CommandFormDone["action"]) | undefined;
   /** After the command committed, before the surface closes. */
   onDone?: ((outcome: CommandResult) => void) | undefined;
   onDismiss: () => void;
@@ -120,7 +120,7 @@ export function useCommandForm<Values extends FieldValues, Payload>(
       outcome,
       extraLines,
       next: options.next?.(values),
-      followUp: (steps) => options.followUp?.(steps, values),
+      followUp: (steps) => options.followUp?.(steps, values, outcome),
     });
     options.onDone?.(outcome);
     if (!stays) onDismiss();

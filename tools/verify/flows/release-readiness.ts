@@ -187,7 +187,7 @@ async function rejectDialog(ctx: DriveContext) {
     caption: `Reject names ${entry.entryNumber}, who reads the reason, and that it is not counted`,
     highlight: description,
   });
-  await dialog.getByRole("button", { name: t("Garder l'écriture", "Keep entry"), exact: true }).click();
+  await dialog.getByRole("button", { name: t("Annuler", "Cancel"), exact: true }).click();
   await dialog.waitFor({ state: "hidden" });
 }
 

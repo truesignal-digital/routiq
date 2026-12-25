@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import { z } from "zod";
-import type { AddMemberPayload, MemberBranchScope } from "@routiq/contracts";
+import type { AddMemberPayload, LinkPersonLoginPayload, MemberBranchScope } from "@routiq/contracts";
 import { Button } from "@/components/ui/button";
 import {
   FormDialog,
@@ -17,6 +17,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -31,12 +32,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ErrorBanner } from "@/components/error-banner.js";
+import { useCurrentBranch } from "../shell/branch-context.js";
 import { scopedByBranch } from "../auth/me.js";
 import { notifyCommandSuccess } from "@/lib/notify.js";
 import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import { BranchScopeField, isBranchScopeChosen, type BranchOption } from "./BranchScopeField.js";
+import { suggestedRole, type LoginPerson } from "./login-person.js";
 import {
   pickableRoles,
   type MemberActor,
@@ -63,12 +66,16 @@ const EMPTY: AddMemberValues = {
  * Hiring, as one command. The PIN is typed here and never read back: the admin
  * reads it to the new member, and after this dialog closes it exists only as a
  * hash — there is no email flow to fall back on (§6a guard 1).
+ *
+ * Opened on a `person`, it starts from what is known of them and links the new
+ * login to them, so their planned work shows as theirs without a second form.
  */
 export function AddMemberDialog({
   open,
   onOpenChange,
   branches,
   actor,
+  person,
   onAdded,
   client = commandClient,
 }: {
@@ -77,6 +84,8 @@ export function AddMemberDialog({
   branches: readonly BranchOption[];
   /** Who is hiring: decides the roles offered and the branches they may give. */
   actor: MemberActor | undefined;
+  /** The person this login is for; read when the dialog opens. */
+  person?: LoginPerson | undefined;
   onAdded: () => void;
   client?: CommandClient;
 }) {
@@ -84,6 +93,7 @@ export function AddMemberDialog({
   const label = useCommandLabel();
   const queryClient = useQueryClient();
   const session = useActiveSession();
+  const ref = person === undefined ? "add-member" : ({ command: "add-member", intent: "person" } as const);
   const [principalId, setPrincipalId] = useState(() => crypto.randomUUID());
   // role-config: an actor gives only the roles and branches they hold (ADR-0009).
   const actorScope: MemberBranchScope = actor?.branchScope ?? "ALL";
@@ -92,7 +102,16 @@ export function AddMemberDialog({
     () => scopedByBranch(actorScope, [...branches], (branch) => branch.id),
     [actorScope, branches],
   );
-  const [branchScope, setBranchScope] = useState<MemberBranchScope>(actorScope);
+  const { currentBranch } = useCurrentBranch();
+  const homeBranchId = person === undefined ? currentBranch?.id : person.branchId;
+  const startScope: MemberBranchScope =
+    homeBranchId !== undefined && (actorScope === "ALL" || actorScope.includes(homeBranchId)) ? [homeBranchId] : actorScope;
+  const start: AddMemberValues = {
+    ...EMPTY,
+    displayName: person?.displayName ?? "",
+    role: (person === undefined ? undefined : suggestedRole(person, roleOptions)) ?? "",
+  };
+  const [branchScope, setBranchScope] = useState<MemberBranchScope>(startScope);
   const [errorCode, setErrorCode] = useState<string>();
   const intent = useRef<CommandIntent<AddMemberPayload> | undefined>(undefined);
 
@@ -119,7 +138,7 @@ export function AddMemberDialog({
   const form = useForm<AddMemberValues>({
     resolver: zodResolver(formSchema),
     mode: "onChange",
-    defaultValues: EMPTY,
+    defaultValues: start,
   });
 
   // Each opening hires a different person: fresh id, and no PIN left in the
@@ -127,9 +146,9 @@ export function AddMemberDialog({
   useEffect(() => {
     if (!open) return;
     setPrincipalId(crypto.randomUUID());
-    setBranchScope(actorScope);
+    setBranchScope(startScope);
     setErrorCode(undefined);
-    form.reset(EMPTY);
+    form.reset(start);
     // Per opening only: actorScope is a fresh array on every /v1/me read.
   }, [open, form]);
 
@@ -159,8 +178,17 @@ export function AddMemberDialog({
       return;
     }
 
-    notifyCommandSuccess("users", "added", result.outcome.warnings, {
-      values: { name: values.displayName.trim() },
+    const linked =
+      person === undefined ||
+      (
+        await createCommandIntent<LinkPersonLoginPayload>(client, "link-person-login", 1).submit(
+          { personId: person.id, principalId },
+          { expectedVersion: person.rowVersion },
+        )
+      ).ok;
+    notifyCommandSuccess("users", person === undefined ? "added" : "loginCreated", result.outcome.warnings, {
+      values: { name: values.displayName.trim(), username: values.username.trim() },
+      ...(linked ? {} : { extraLines: [t("persons.login.notLinked", { name: person.displayName })] }),
     });
     // Nothing carries the PIN out of this function: the form is emptied before
     // the dialog closes, so no later render can hold it.
@@ -175,7 +203,7 @@ export function AddMemberDialog({
   return (
     <FormDialog open={open} onClose={() => onOpenChange(false)}>
         <FormDialogHeader
-          title={label("add-member")}
+          title={label(ref)}
           description={t("users.add.description")}
         />
 
@@ -224,6 +252,9 @@ export function AddMemberDialog({
                       ))}
                     </SelectContent>
                   </Select>
+                  {person === undefined && field.value === "DRIVER" && (
+                    <FormDescription>{t("users.form.driverHint")}</FormDescription>
+                  )}
                   <FormMessage />
                 </FormItem>
               )}
@@ -269,6 +300,7 @@ export function AddMemberDialog({
                       {...field}
                     />
                   </FormControl>
+                  <FormDescription>{t("users.form.pinHint", { min: MIN_PIN_LENGTH })}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -305,8 +337,8 @@ export function AddMemberDialog({
                 disabled={form.formState.isSubmitting || !isBranchScopeChosen(branchScope)}
               >
                 {form.formState.isSubmitting
-                  ? label("add-member", "submitting")
-                  : label("add-member", "submit")}
+                  ? label(ref, "submitting")
+                  : label(ref, "submit")}
               </Button>
             </FormDialogFooter>
           </form>

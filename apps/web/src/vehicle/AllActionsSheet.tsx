@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { actionDef, actionPermitted, groupedActions, type VehicleActionDef } from "./actions.js";
+import { actionDef, actionPermitted, actionTarget, groupedActions, type VehicleActionDef } from "./actions.js";
 import { useVehicle } from "./context.js";
 import { useLockText, useStepLabel } from "./parts.js";
 
@@ -39,6 +39,8 @@ export function AllActionsSheet({
       ? t("vehicle.actions.log-fuel.descriptionWithoutReading")
       : t(`vehicle.actions.${action.key}.description`);
 
+  const actionLabel = ({ key }: VehicleActionDef) => stepLabel({ key, record: actionTarget(availability(key)) });
+
   const needle = query.trim().toLocaleLowerCase();
   const groups = groupedActions(viewer)
     .map(({ group, actions }) => ({
@@ -46,7 +48,7 @@ export function AllActionsSheet({
       actions: actions.filter((action) => {
         if (needle === "") return true;
         const haystack = [
-          stepLabel(action),
+          actionLabel(action),
           describe(action),
           t(`vehicle.actions.groups.${group}`),
         ]
@@ -126,7 +128,7 @@ export function AllActionsSheet({
                                 lock && "text-muted-foreground",
                               )}
                             >
-                              {stepLabel(action)}
+                              {actionLabel(action)}
                               {lock && <Lock className="size-3" aria-hidden />}
                             </span>
                             <span className="block text-xs leading-snug text-muted-foreground">

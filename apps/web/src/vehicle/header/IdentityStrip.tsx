@@ -6,7 +6,7 @@ import { RecordHeader } from "@/components/record-page.js";
 import { Button } from "@/components/ui/button";
 import { formatRelativeTime } from "@/lib/format.js";
 import { OtherBranchNotice } from "@/shell/BranchScopeNotices.js";
-import { actionDef, headerActions } from "../actions.js";
+import { actionDef, actionTarget, headerActions } from "../actions.js";
 import { useVehicle } from "../context.js";
 import { LinkButton, useStepLabel, withNodes } from "../parts.js";
 
@@ -101,7 +101,7 @@ function HeaderActions() {
         return (
           <Button key={key} variant="outline" className="desktop:h-9" onClick={() => runAction(key)}>
             <Icon aria-hidden />
-            {stepLabel({ key })}
+            {stepLabel({ key, record: actionTarget(availability(key)) })}
           </Button>
         );
       })}

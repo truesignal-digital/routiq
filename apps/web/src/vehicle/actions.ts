@@ -166,6 +166,11 @@ export interface VehicleFacts {
   revenueCategoryCount?: number | undefined;
 }
 
+/** The record an action opens on, so its button can name what it does there. */
+export function actionTarget(state: ActionAvailability): PanelRef | undefined {
+  return state.state === "enabled" ? state.target : undefined;
+}
+
 const enabled = (target?: PanelRef): ActionAvailability => ({ state: "enabled", target });
 const locked = (lock: Lock): ActionAvailability => ({ state: "locked", lock });
 

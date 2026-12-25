@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { LayoutGrid } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { actionDef, quickActions } from "./actions.js";
+import { actionDef, actionTarget, quickActions } from "./actions.js";
 import { useVehicle } from "./context.js";
 import { useStepLabel } from "./parts.js";
 
@@ -14,7 +14,7 @@ export function QuickActions() {
   const { t } = useTranslation();
   const stepLabel = useStepLabel();
   const isMobile = useIsMobile();
-  const { viewer, facts, runAction, openAllActions } = useVehicle();
+  const { viewer, facts, availability, runAction, openAllActions } = useVehicle();
   if (!isMobile) return null;
 
   return (
@@ -29,7 +29,7 @@ export function QuickActions() {
             onClick={() => runAction(key)}
           >
             <Icon aria-hidden />
-            {stepLabel({ key })}
+            {stepLabel({ key, record: actionTarget(availability(key)) })}
           </Button>
         );
       })}

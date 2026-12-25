@@ -10,6 +10,7 @@ import { useCommandForm } from "@/components/use-command-form.js";
 import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent } from "../commands/intent.js";
+import type { LoginPerson } from "./login-person.js";
 import { useAssetRegistrationReference } from "../reference/asset-registration.js";
 import { useCreatedElsewhereNotice, useFollowShellBranch } from "../shell/branch-scope.js";
 
@@ -21,16 +22,20 @@ const PERSON_ROLES = registerPersonPayload.shape.defaultRole.unwrap().options;
  * Add a person: the name, then the phone. The branch is asked only of someone
  * who holds more than one, and starts on the one in the shell. A form that
  * opens this one to name a driver passes its own branch, which is then not asked.
+ * A person alone cannot sign in: whoever may give a login is offered it once
+ * the person is saved.
  */
 export function RegisterPersonForm({
   branchCode,
   client = commandClient,
   onDone,
+  onCreateLogin,
   onDismiss,
 }: {
   branchCode?: string | undefined;
   client?: CommandClient | undefined;
   onDone?: ((personId: string) => void) | undefined;
+  onCreateLogin?: ((person: LoginPerson) => void) | undefined;
   onDismiss: () => void;
 }) {
   const { t } = useTranslation();
@@ -49,9 +54,30 @@ export function RegisterPersonForm({
     defaults: () => ({ personId: crypto.randomUUID(), branchCode: branchCode ?? "" }),
     send: async (values: RegisterPersonPayload) => {
       const result = await intent.submit(values);
-      return result.ok && branchCode === undefined ? { ...result, extraLines: elsewhere({ branchCode: values.branchCode })?.extraLines } : result;
+      if (!result.ok) return result;
+      return {
+        ...result,
+        extraLines: [
+          ...(branchCode === undefined ? (elsewhere({ branchCode: values.branchCode })?.extraLines ?? []) : []),
+          ...(onCreateLogin === undefined ? [] : [t("persons.login.noneYet")]),
+        ],
+      };
     },
-    success: { namespace: "activities", message: "personRegistered" },
+    success: (_outcome, values) => ({ namespace: "activities", message: "personRegistered", values: { name: values.displayName } }),
+    followUp: (_steps, values, { recordId, rowVersion }) =>
+      onCreateLogin === undefined
+        ? undefined
+        : {
+            label: label({ command: "add-member", intent: "person" }),
+            onClick: () =>
+              onCreateLogin({
+                id: recordId,
+                displayName: values.displayName,
+                defaultRole: values.defaultRole ?? null,
+                branchId: branches.find((branch) => branch.code === values.branchCode)?.id,
+                rowVersion,
+              }),
+          },
     onDone: ({ recordId }) => {
       void queryClient.invalidateQueries({ queryKey: ["ws", session?.workspaceSlug, "persons"] });
       onDone?.(recordId);

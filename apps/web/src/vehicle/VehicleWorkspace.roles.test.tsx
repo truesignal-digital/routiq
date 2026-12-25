@@ -349,6 +349,17 @@ describe("header, phone actions and all-actions sheet, per role", () => {
     expect(toolbar.className).not.toMatch(/fixed|sticky/);
   });
 
+  it("names the repair to plan, not a new work order, when a problem has none yet", async () => {
+    await openVehicle(`/assets/${ASSET_ID}`, { role: "TECHNICIAN", width: 390, attention: [attention("ISSUE_UNPLANNED")] });
+    const user = userEvent.setup();
+    const toolbar = await screen.findByRole("toolbar", { name: "Quick actions" });
+    expect(await within(toolbar).findByRole("button", { name: "Plan the repair" })).toBeTruthy();
+    await user.click(within(toolbar).getByRole("button", { name: "More" }));
+    const sheet = await screen.findByRole("dialog", { name: "All actions" });
+    expect(within(sheet).getByRole("button", { name: /^Plan the repair/ })).toBeTruthy();
+    expect(within(sheet).queryByRole("button", { name: /^Create work order/ })).toBeNull();
+  });
+
   it("lists Finance's own area first, locks what waits, and searches", async () => {
     await openVehicle(`/assets/${ASSET_ID}`, { role: "FINANCE" });
     const user = userEvent.setup();

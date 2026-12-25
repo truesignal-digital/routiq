@@ -119,6 +119,15 @@ vi.mock("../reference/asset-registration.js", () => ({
   }),
 }));
 
+/** The dialog owns the commands (AddMemberDialog.test.tsx). */
+vi.mock("../members/AddMemberDialog.js", () => ({
+  AddMemberDialog: ({ person }: { person: { displayName: string; defaultRole: string; rowVersion: number } }) => (
+    <div role="dialog" aria-label="add-member">
+      {person.displayName} · {person.defaultRole} · {person.rowVersion}
+    </div>
+  ),
+}));
+
 /** The form owns the command (RegisterPersonForm.test.tsx); this screen only opens it. */
 vi.mock("../members/RegisterPersonForm.js", () => ({
   RegisterPersonForm: ({ onDone }: { onDone: () => void }) => (
@@ -236,6 +245,17 @@ describe("PersonsScreen", () => {
     const dialog = await screen.findByRole("dialog", { name: "link-person-login" });
     // Sali's login is held by Sali's person, so nothing is free for Amadou.
     expect(dialog.textContent).toBe("Amadou Bello · 0");
+  });
+
+  it("starts a person's own login from their line", async () => {
+    render(<PersonsScreen />);
+    await screen.findByText("Amadou Bello");
+    await userEvent.click(rowMenuOrNull("Amadou Bello")!);
+    const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
+    expect(items.slice(0, 2)).toEqual(["commands.add-member.person.label", "commands.link-person-login.label"]);
+    await userEvent.click(screen.getByRole("menuitem", { name: "commands.add-member.person.label" }));
+
+    expect((await screen.findByRole("dialog", { name: "add-member" })).textContent).toBe("Amadou Bello · DRIVER · 1");
   });
 
   it("shows a linked person's login, and offers to change or unlink it", async () => {

@@ -5,7 +5,7 @@ import { LinkPersonLoginForm, loginChoices, UnlinkPersonLoginForm } from "./Pers
 import type { MemberActor } from "./permissions.js";
 import { useMembers } from "./useMembers.js";
 
-export type PersonLoginAction = "link" | "relink" | "unlink";
+export type PersonLoginAction = "create" | "link" | "relink" | "unlink";
 
 /**
  * The login actions a person's row offers. Only member administrators call
@@ -14,7 +14,7 @@ export type PersonLoginAction = "link" | "relink" | "unlink";
  */
 export function personLoginActions(person: PersonListItem): PersonLoginAction[] {
   if (person.loginPrincipalId !== null) return person.active ? ["relink", "unlink"] : ["unlink"];
-  return person.active ? ["link"] : [];
+  return person.active ? ["create", "link"] : [];
 }
 
 /** The workspace's logins by principal id, from the members read the admin may load. */
@@ -59,7 +59,7 @@ export function PersonLoginActionHost({
   onDismiss,
 }: {
   person: PersonListItem;
-  action: PersonLoginAction;
+  action: Exclude<PersonLoginAction, "create">;
   /** The people on screen: a login one of them holds is not offered again. */
   persons: readonly PersonListItem[];
   actor: MemberActor | undefined;

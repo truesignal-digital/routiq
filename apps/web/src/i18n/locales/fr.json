@@ -1234,7 +1234,7 @@
         "readingRecorded": "Relevé enregistré",
         "expenseRecorded": "Dépense enregistrée",
         "expenseSubmitted": "Dépense envoyée pour approbation",
-        "personRegistered": "Personne enregistrée"
+        "personRegistered": "Personne enregistrée : {name}"
       },
       "warnings": {
         "ACTIVITY_MISSING_START_READING": "Relevé compteur de départ manquant",
@@ -2465,7 +2465,9 @@
       "linkHint": "Cette personne se connecte avec l'identifiant choisi. Le travail prévu pour elle, ou avec elle dans l'équipage, s'affiche alors comme le sien.",
       "relinkHint": "Choisissez l'identifiant avec lequel cette personne se connecte désormais. L'ancien lien reste dans l'historique.",
       "unlinkHint": "{name} garde ses enregistrements, et l'identifiant reste. Le travail prévu pour {name} ne s'affiche plus pour cet identifiant. Le lien reste dans l'historique.",
-      "noneFree": "Aucun identifiant n'est libre. Ajoutez d'abord l'utilisateur, dans Utilisateurs."
+      "noneFree": "Aucun identifiant n'est libre. Sur sa ligne, choisissez plutôt « Créer son identifiant ».",
+      "noneYet": "Cette personne n'a pas encore d'identifiant : elle ne peut pas se connecter à l'application.",
+      "notLinked": "L'identifiant fonctionne, mais il n'est pas encore lié à {name}. Sur sa ligne, choisissez « Lier un identifiant existant »."
     },
     "noMatch": "Aucune personne ne correspond."
   },
@@ -2510,7 +2512,9 @@
       "confirmPin": "Confirmer le code PIN",
       "pinMismatch": "Les deux codes ne correspondent pas.",
       "pinTooShort": "Le code doit contenir au moins {min} chiffres.",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "pinHint": "Au moins {min} chiffres. La personne choisit le sien à sa première connexion.",
+      "driverHint": "Déjà dans le Personnel ? Créez l'identifiant depuis sa ligne : son travail s'affiche alors comme le sien."
     },
     "actions": {
       "roleHint": "Ce que {name} peut faire, et dans quelles agences.",
@@ -2531,7 +2535,8 @@
         "loginLinked": "Identifiant lié",
         "loginRelinked": "Identifiant changé",
         "loginUnlinked": "Identifiant délié",
-        "pinChanged": "Code PIN changé"
+        "pinChanged": "Code PIN changé",
+        "loginCreated": "{name} peut maintenant se connecter avec « {username} »"
       },
       "pinResetBody": "Remettez le nouveau code à {name}. Cette personne choisira le sien à la connexion."
     },
@@ -3212,7 +3217,12 @@
     "add-member": {
       "label": "Ajouter un utilisateur",
       "submit": "Ajouter l'utilisateur",
-      "submitting": "Ajout…"
+      "submitting": "Ajout…",
+      "person": {
+        "label": "Créer son identifiant",
+        "submit": "Créer l'identifiant",
+        "submitting": "Création…"
+      }
     },
     "update-member-role": {
       "label": "Modifier le rôle et les agences",
@@ -3235,7 +3245,7 @@
       "submitting": "Réinitialisation…"
     },
     "link-person-login": {
-      "label": "Lier un identifiant",
+      "label": "Lier un identifiant existant",
       "submit": "Lier l'identifiant",
       "submitting": "Liaison…",
       "relink": {

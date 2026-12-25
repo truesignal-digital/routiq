@@ -1234,7 +1234,7 @@
         "readingRecorded": "Reading recorded",
         "expenseRecorded": "Expense recorded",
         "expenseSubmitted": "Expense sent for approval",
-        "personRegistered": "Person registered"
+        "personRegistered": "Person registered: {name}"
       },
       "warnings": {
         "ACTIVITY_MISSING_START_READING": "Start meter reading missing",
@@ -2465,7 +2465,9 @@
       "linkHint": "This person signs in with the login you choose. Work planned for them, or with them on the crew, then shows as theirs.",
       "relinkHint": "Choose the login this person signs in with from now on. The old link stays in the history.",
       "unlinkHint": "{name} keeps their records, and the login stays. Work planned for {name} stops showing for that login. The link stays in the history.",
-      "noneFree": "No login is free to link. Add the user first, under Users."
+      "noneFree": "No login is free to link. Choose “Create their login” on their line instead.",
+      "noneYet": "They have no login yet, so they cannot sign in to the app.",
+      "notLinked": "The login works, but it is not linked to {name} yet. On their line, choose “Link an existing login”."
     },
     "noMatch": "No one matches."
   },
@@ -2510,7 +2512,9 @@
       "confirmPin": "Confirm PIN",
       "pinMismatch": "The two PINs do not match.",
       "pinTooShort": "The PIN must be at least {min} digits.",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "pinHint": "At least {min} digits. They choose their own the first time they sign in.",
+      "driverHint": "Already in People? Create the login from their line there: their work then shows as theirs."
     },
     "actions": {
       "roleHint": "What {name} can do, and in which branches.",
@@ -2531,7 +2535,8 @@
         "loginLinked": "Login linked",
         "loginRelinked": "Login changed",
         "loginUnlinked": "Login unlinked",
-        "pinChanged": "PIN changed"
+        "pinChanged": "PIN changed",
+        "loginCreated": "{name} can now sign in as {username}"
       },
       "pinResetBody": "Give the new PIN to {name}. They will choose their own when they sign in."
     },
@@ -3212,7 +3217,12 @@
     "add-member": {
       "label": "Add a user",
       "submit": "Add user",
-      "submitting": "Adding…"
+      "submitting": "Adding…",
+      "person": {
+        "label": "Create their login",
+        "submit": "Create the login",
+        "submitting": "Creating…"
+      }
     },
     "update-member-role": {
       "label": "Change role and branches",
@@ -3235,7 +3245,7 @@
       "submitting": "Resetting…"
     },
     "link-person-login": {
-      "label": "Link login",
+      "label": "Link an existing login",
       "submit": "Link login",
       "submitting": "Linking…",
       "relink": {

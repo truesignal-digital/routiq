@@ -51,7 +51,7 @@ export function useAnnounce() {
           {lines.map((line) => (
             <p key={line}>{line}</p>
           ))}
-          <p className="mt-3 font-semibold">{t("nextStep.title")}</p>
+          {sentences.length > 0 && <p className="mt-3 font-semibold">{t("nextStep.title")}</p>}
           {sentences.map((sentence) => (
             <p key={sentence}>{sentence}</p>
           ))}

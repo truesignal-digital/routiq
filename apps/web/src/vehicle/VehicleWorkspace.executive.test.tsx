@@ -55,7 +55,7 @@ const scenario = {
 
 /** Workshop, decision and document labels: none is the counter's. */
 const ACTION_LABELS =
-  /^(Report a problem|Complete work|Send back|Refuse|Put back on the road|Reverse|Approve|Reject|Renew|Add a cost|Create work order|Cancel work order|Start a trip|Add document)$/;
+  /^(Report a problem|Complete work|Send back|Refuse|Put back on the road|Reverse|Approve|Reject|Renew|Add a cost|Create work order|Plan the repair|Cancel work order|Start a trip|Add document)$/;
 
 it.each([1280, 390])("the counter reads the vehicle without a workshop, decision or document control (%i px)", async (width) => {
   const { requests } = await openVehicle(`/assets/${ASSET_ID}`, { ...scenario, width });

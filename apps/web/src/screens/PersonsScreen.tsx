@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { KeyRound, Unlink, UserPlus, Users } from "lucide-react";
+import { KeyRound, Link2, Unlink, UserPlus, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import type { PersonListItem } from "@routiq/contracts";
@@ -18,7 +18,10 @@ import { useMeContext } from "@/auth/me.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 import { canRegisterPersons } from "@/activities/permissions.js";
 import { usePersons } from "@/activities/usePersons.js";
+import { useAssetRegistrationReference } from "@/reference/asset-registration.js";
 import { NotRecorded } from "@/components/not-recorded.js";
+import { AddMemberDialog } from "@/members/AddMemberDialog.js";
+import type { LoginPerson } from "@/members/login-person.js";
 import { canAdministerMembers, type MemberActor } from "@/members/permissions.js";
 import {
   PersonLoginActionHost,
@@ -31,7 +34,13 @@ import { RegisterPersonForm } from "@/members/RegisterPersonForm.js";
 const PRIMARY_COLUMN = { columnId: "displayName" } as const;
 const SEARCH_FILTER_ID = "search";
 
-const LOGIN_ACTION_ICONS = { link: KeyRound, relink: KeyRound, unlink: Unlink } as const;
+const LOGIN_ACTION_ICONS = { create: KeyRound, link: Link2, relink: KeyRound, unlink: Unlink } as const;
+const LOGIN_ACTION_COMMANDS = {
+  create: { command: "add-member", intent: "person" },
+  link: "link-person-login",
+  relink: { command: "link-person-login", intent: "relink" },
+  unlink: "unlink-person-login",
+} as const;
 
 export function PersonsScreen() {
   const { t } = useTranslation();
@@ -46,7 +55,9 @@ export function PersonsScreen() {
 
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>({});
   const [registering, setRegistering] = useState(false);
-  const [acting, setActing] = useState<{ person: PersonListItem; action: PersonLoginAction }>();
+  const [acting, setActing] = useState<{ person: PersonListItem; action: Exclude<PersonLoginAction, "create"> }>();
+  const [signingUp, setSigningUp] = useState<LoginPerson>();
+  const reference = useAssetRegistrationReference();
 
   const search = filterValues[SEARCH_FILTER_ID] ?? "";
   // `/v1/persons` does the matching; narrowing the loaded rows here would
@@ -162,15 +173,10 @@ export function PersonsScreen() {
                     personLoginActions(person).map(
                       (action): DataTableRowAction<PersonListItem> => ({
                         key: action,
-                        label:
-                          action === "unlink"
-                            ? label("unlink-person-login")
-                            : action === "relink"
-                              ? label({ command: "link-person-login", intent: "relink" })
-                              : label("link-person-login"),
+                        label: label(LOGIN_ACTION_COMMANDS[action]),
                         icon: LOGIN_ACTION_ICONS[action],
                         ...(action === "unlink" ? { destructive: true } : {}),
-                        onSelect: (row) => setActing({ person: row, action }),
+                        onSelect: (row) => (action === "create" ? setSigningUp(row) : setActing({ person: row, action })),
                       }),
                     ),
                 }
@@ -209,7 +215,29 @@ export function PersonsScreen() {
       )}
 
       {registering && (
-        <RegisterPersonForm onDone={() => void personsQuery.refetch()} onDismiss={() => setRegistering(false)} />
+        <RegisterPersonForm
+          onDone={() => void personsQuery.refetch()}
+          {...(canLink
+            ? {
+                onCreateLogin: (person: LoginPerson) => {
+                  setRegistering(false);
+                  setSigningUp(person);
+                },
+              }
+            : {})}
+          onDismiss={() => setRegistering(false)}
+        />
+      )}
+
+      {canLink && signingUp !== undefined && (
+        <AddMemberDialog
+          open
+          person={signingUp}
+          branches={reference.data?.branches ?? []}
+          actor={actor}
+          onAdded={() => void personsQuery.refetch()}
+          onOpenChange={() => setSigningUp(undefined)}
+        />
       )}
     </PageContainer>
   );

@@ -51,8 +51,8 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   };
 
   // A work order with the odometer, Trips off.
-  await openAction(t("Créer un ordre de travail", "Create work order"));
-  const order = page.getByRole("dialog", { name: t("Créer un ordre de travail", "Create work order") });
+  await openAction(t("Planifier la réparation", "Plan the repair"));
+  const order = page.getByRole("dialog", { name: t("Planifier la réparation", "Plan the repair") });
   await order.getByRole("button", { name: t("Plus de détails", "More details") }).click();
   const lastLine = order.getByText(t(`Dernier relevé`, `Last reading`));
   await lastLine.waitFor();
