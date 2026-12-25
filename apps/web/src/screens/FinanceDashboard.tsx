@@ -29,8 +29,9 @@ import { TrucksCard } from "@/finance/dashboard/TrucksCard.js";
 import { CompanyLinesList, VehicleProfitTable } from "@/finance/dashboard/VehicleProfit.js";
 import { WhereMoneyWent } from "@/finance/dashboard/WhereMoneyWent.js";
 import { WhyCard } from "@/finance/dashboard/WhyCard.js";
-import { formatMoney } from "@/lib/format.js";
+import { formatMoney, startOfSentence } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
+import { useWindowLabels } from "@/overview/RangeBar.js";
 import { useAmbientBranchId } from "@/shell/branch-context.js";
 
 /** The first page of everyone who reads money: the company's, or their own work. */
@@ -235,7 +236,8 @@ function ProfitPage({
   active: "vehicles" | "branches";
   children: ReactNode;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const windows = useWindowLabels(page.overview);
   const search = { range: page.range };
   const byBranch = active === "branches" || (page.overview?.branches?.length ?? 0) > 1;
   const title = t(`dashboard.profitPage.${page.mode}`);
@@ -253,7 +255,17 @@ function ProfitPage({
     >
       <div data-slot={`dashboard-${active}`} data-mode={page.mode} className="flex flex-col gap-4">
         <PeriodChoice range={page.range} onChange={page.choose} underTabs={byBranch} />
-        {page.failed ?? (page.overview === undefined ? <Skeleton className="h-64 w-full" /> : children)}
+        {page.failed ??
+          (page.overview === undefined || windows === undefined ? (
+            <Skeleton className="h-64 w-full" />
+          ) : (
+            <>
+              <p data-slot="profit-period" className="text-sm text-muted-foreground">
+                {startOfSentence(windows.period, i18n.resolvedLanguage)}
+              </p>
+              {children}
+            </>
+          ))}
       </div>
     </ModulePage>
   );

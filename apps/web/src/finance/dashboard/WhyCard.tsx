@@ -17,7 +17,12 @@ const CHANGES_SHOWN = 4;
 export function WhyCard({ page: { overview, mode } }: { page: Pick<MoneyPage, "overview" | "mode"> }) {
   const { t } = useTranslation();
   return (
-    <MoneyCard slot="money-why" title={t(`dashboard.why.title.${mode}`)} ready={overview !== undefined}>
+    <MoneyCard
+      slot="money-why"
+      title={t("dashboard.cards.why.title")}
+      detail={mode === "costs" ? t("trace.expenses") : undefined}
+      ready={overview !== undefined}
+    >
       {overview !== undefined &&
         (comparable(overview) ? (
           <Changes overview={overview} mode={mode} />

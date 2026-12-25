@@ -523,9 +523,9 @@
       "vehicles": "Bénéfice par camion"
     },
     "branches": {
-      "title": {
-        "profit": "Bénéfice des camions par agence",
-        "costs": "Coûts des camions par agence"
+      "measure": {
+        "profit": "Bénéfice des camions",
+        "costs": "Coûts des camions"
       },
       "empty": "Aucune agence n’a de camion sur cette période.",
       "vehicleCount": "{count, plural, one {# camion} other {# camions}}",

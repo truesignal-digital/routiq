@@ -3,17 +3,20 @@ import { useTranslation } from "react-i18next";
 import { TraceLink } from "@/finance/money-trace/TraceLink.js";
 import { formatMoney, profitOrLoss } from "@/lib/format.js";
 import { useAmbientBranchId } from "@/shell/branch-context.js";
-import { branchRows, byBranchValue } from "./BranchProfit.js";
+import { branchRows, byBranchValue, hasVehicles } from "./BranchProfit.js";
 import { MONEY_ROWS, MoneyRow } from "./MoneyRow.js";
 import { CARD_LINK, MoneyCard, type MoneyPage } from "./money-page.js";
 
-/** Each branch's result, the best first; a branch opens its vehicles, "See all" its revenue and expenses. */
+/**
+ * The result of each branch with vehicles, the best first; a branch opens its
+ * vehicles, "See all" every branch with its revenue and expenses.
+ */
 export function BranchesCard({ page: { overview, mode, range } }: { page: MoneyPage }) {
   const { t } = useTranslation();
   const branchId = useAmbientBranchId();
   if (overview?.branches === null) return null;
   const currency = overview?.currency ?? "XAF";
-  const rows = overview === undefined ? [] : byBranchValue(branchRows(overview, branchId), mode);
+  const rows = overview === undefined ? [] : byBranchValue(branchRows(overview, branchId).filter(hasVehicles), mode);
   const result = (row: (typeof rows)[number]) => {
     if (mode === "costs") return { amount: formatMoney(row.expenseMinor, { currency }) };
     const { text, amount, kind } = profitOrLoss(row.vehicleProfitMinor, { currency });
@@ -22,7 +25,8 @@ export function BranchesCard({ page: { overview, mode, range } }: { page: MoneyP
   return (
     <MoneyCard
       slot="money-branches"
-      title={t(`dashboard.branches.title.${mode}`)}
+      title={t("dashboard.cards.branches.title")}
+      detail={t(`dashboard.branches.measure.${mode}`)}
       ready={overview !== undefined}
       action={
         <Link to="/profit-by-branch" search={{ range }} className={CARD_LINK}>

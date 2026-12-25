@@ -30,7 +30,8 @@ export function ResultCard({
   return (
     <MoneyCard
       slot="money-result"
-      title={windows === undefined ? t("dashboard.result.title") : startOfSentence(windows.period, i18n.resolvedLanguage)}
+      title={t("dashboard.cards.result.title")}
+      detail={windows === undefined ? "" : startOfSentence(windows.period, i18n.resolvedLanguage)}
       ready={overview !== undefined}
     >
       {overview !== undefined && (

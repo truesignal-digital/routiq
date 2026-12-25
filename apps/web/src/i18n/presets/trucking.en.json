@@ -508,9 +508,9 @@
       "vehicles": "Profit by truck"
     },
     "branches": {
-      "title": {
-        "profit": "Truck profit by branch",
-        "costs": "Truck costs by branch"
+      "measure": {
+        "profit": "Truck profit",
+        "costs": "Truck costs"
       },
       "empty": "No branch has trucks in this period.",
       "vehicleCount": "{count, plural, one {# truck} other {# trucks}}",

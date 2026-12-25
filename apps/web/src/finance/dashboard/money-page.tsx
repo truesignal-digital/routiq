@@ -3,7 +3,7 @@ import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
 import type { FinanceOverviewResponse } from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/components/page";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CardGrip } from "@/dashboard/card-grip-context.js";
 import { rangeFromParam, type OverviewRangeParam } from "@/overview/range-params.js";
@@ -53,12 +53,15 @@ export function useMoneyPage(): MoneyPage {
 export function MoneyCard({
   slot,
   title,
+  detail,
   action,
   ready,
   children,
 }: {
   slot: string;
   title?: ReactNode;
+  /** What the figures are over. Empty until read: the line keeps its place. */
+  detail?: string | undefined;
   action?: ReactNode;
   ready: boolean;
   children: ReactNode;
@@ -73,6 +76,7 @@ export function MoneyCard({
           <CardTitle>
             <h2>{title}</h2>
           </CardTitle>
+          {detail !== undefined && <CardDescription className="min-h-5">{detail}</CardDescription>}
           {(linked || grip !== null) && (
             <CardAction className="flex items-center gap-2">
               {action}

@@ -16,6 +16,8 @@ export function branchRows(overview: FinanceOverviewResponse, branchId: string |
   return branchId === undefined ? rows : rows.filter((row) => row.branchId === branchId);
 }
 
+export const hasVehicles = (row: OverviewBranchRow) => row.vehicleCount > 0;
+
 const valueOf = (row: OverviewBranchRow, mode: DashboardMode) =>
   mode === "profit" ? row.vehicleProfitMinor : row.expenseMinor;
 

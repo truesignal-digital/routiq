@@ -925,6 +925,10 @@
         "3-months": "3 derniers mois complets",
         "12-months": "12 derniers mois complets"
       },
+      "rangeShort": {
+        "3-months": "3 mois",
+        "12-months": "12 mois"
+      },
       "period": "{period}, comparé à {comparison}.",
       "partial": {
         "both": "Ce sont deux mois partiels.",
@@ -4573,9 +4577,9 @@
       }
     },
     "branches": {
-      "title": {
-        "profit": "Bénéfice des véhicules par agence",
-        "costs": "Coûts des véhicules par agence"
+      "measure": {
+        "profit": "Bénéfice des véhicules",
+        "costs": "Coûts des véhicules"
       },
       "empty": "Aucune agence n’a de véhicule sur cette période.",
       "companyCostsNote": "Les frais généraux ({amount}) ne sont pas répartis par agence.",
@@ -4670,7 +4674,6 @@
     },
     "seeAll": "Tout voir",
     "result": {
-      "title": "Résultat",
       "noEntries": "Rien de compté sur cette période.",
       "profitParts": "Recettes {revenue} − Dépenses {expenses}",
       "costParts": "Véhicules {vehicles} + Frais généraux {company}",
@@ -4703,7 +4706,6 @@
       "partsFromStore": "Avec {amount} de pièces du magasin. L'entreprise les compte quand le magasin les achète."
     },
     "months": {
-      "title": "12 derniers mois complets",
       "empty": "Aucun mois terminé avec des écritures."
     },
     "latest": {
@@ -4789,7 +4791,7 @@
       },
       "why": {
         "title": "Pourquoi le résultat a changé",
-        "description": "Ce qui a monté ou baissé depuis la période d’avant."
+        "description": "Ce qui a changé depuis la période d’avant, si elle est connue."
       },
       "branches": {
         "title": "Agences",
@@ -4805,10 +4807,6 @@
       }
     },
     "why": {
-      "title": {
-        "profit": "Pourquoi le résultat a changé",
-        "costs": "Pourquoi les dépenses ont changé"
-      },
       "nothingBefore": "Rien à comparer avant cette période.",
       "same": "Rien n’a changé.",
       "earnedMore": "Plus de recettes",

@@ -15,17 +15,16 @@ export type DashboardLayout = readonly PlacedCard[];
 const left = (card: DashboardCard): PlacedCard => ({ card, side: "LEFT" });
 const right = (card: DashboardCard): PlacedCard => ({ card, side: "RIGHT" });
 
-/** The whole company at a glance; the branches show only where there are several. */
-const DIRECTOR_STANDARD: DashboardLayout = [
+const STANDARD: DashboardLayout = [
   left("result"),
   right("todo"),
   right("fleet"),
   left("spending"),
   right("trucks"),
   left("months"),
-  right("branches"),
 ];
-const STANDARD: DashboardLayout = [left("result"), right("todo"), left("spending"), right("trucks"), left("months")];
+/** The branches show only where several have vehicles. */
+const DIRECTOR_STANDARD: DashboardLayout = [...STANDARD, right("branches")];
 const FINANCE_STANDARD: DashboardLayout = [left("todo"), right("result"), left("latest"), right("spending")];
 
 /** role-config: a director follows the whole company; Finance keeps the books, so what waits comes before the result. */
@@ -62,7 +61,7 @@ export function offeredCards({ role, enabledModules, overview }: CardViewer): Da
       case "fleet":
         return fleet;
       case "branches":
-        return fleet && (overview === undefined || (overview.branches?.length ?? 0) > 1);
+        return fleet && (overview === undefined || (overview.branches ?? []).filter((branch) => branch.vehicleCount > 0).length > 1);
       default:
         return true;
     }

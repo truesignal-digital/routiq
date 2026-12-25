@@ -4,8 +4,8 @@ import { cn } from "@/lib/utils.js";
 import { OVERVIEW_RANGE_KEYS, paramOfRangeKey, type OverviewRangeParam } from "@/overview/range-params.js";
 
 /**
- * This month, last month or 12 months. Three months shows only when an older
- * link asks for it. The first row of tabs on a page is underlined; under a
+ * This month, last month or 12 months, in words short enough for a phone: the
+ * page says the exact dates. Three months shows only when an older link asks for it. The first row of tabs on a page is underlined; under a
  * page's own tabs it is boxed.
  */
 export function PeriodChoice({
@@ -44,7 +44,7 @@ export function PeriodChoice({
               value={key}
               className={cn("flex-none", underTabs ? "px-3" : "h-full px-0.5 group-data-horizontal/tabs:after:bottom-0")}
             >
-              {t(`finance.overview.range.${key}`)}
+              {t(key === "3-months" || key === "12-months" ? `finance.overview.rangeShort.${key}` : `finance.overview.range.${key}`)}
             </TabsTrigger>
           ))}
         </TabsList>

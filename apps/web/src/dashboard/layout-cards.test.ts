@@ -40,10 +40,16 @@ describe("the cards a person may have", () => {
     expect(offeredCards({ role: "ADMIN", enabledModules: ALL, overview: { ...overview, branches: one } })).not.toContain("branches");
   });
 
-  it("opens a director on the whole company, and Finance on what waits", () => {
-    expect(standardLayout("DIRECTOR").map(({ card }) => card)).toEqual(
-      expect.arrayContaining(["result", "todo", "fleet", "spending", "trucks", "months", "branches"]),
-    );
+  it("leaves branches out where only one of them has vehicles", () => {
+    const branches = (overview.branches ?? []).map((branch, index) => (index === 0 ? branch : { ...branch, vehicleCount: 0 }));
+    expect(branches.length).toBeGreaterThan(1);
+    expect(offeredCards({ role: "DIRECTOR", enabledModules: ALL, overview: { ...overview, branches } })).not.toContain("branches");
+  });
+
+  it("opens a director on the whole company, an administrator on the same without the branches, and Finance on what waits", () => {
+    const administrator = ["result", "todo", "fleet", "spending", "trucks", "months"];
+    expect(standardLayout("DIRECTOR").map(({ card }) => card)).toEqual([...administrator, "branches"]);
+    expect(standardLayout("ADMIN").map(({ card }) => card)).toEqual(administrator);
     expect(standardLayout("FINANCE")[0]?.card).toBe("todo");
   });
 });

@@ -17,15 +17,20 @@ export function MonthsCard({ page: { overview, mode } }: { page: Pick<MoneyPage,
   const from = months[0];
   const to = months.at(-1);
   // The months drawn, not the twelve asked for: a new company has fewer.
-  const title =
+  const drawn =
     from === undefined || to === undefined
-      ? t("dashboard.months.title")
+      ? undefined
       : startOfSentence(
           formatDateRange(`${from.periodCode}-01`, `${to.periodCode}-01`, i18n.resolvedLanguage, { unit: "months" }),
           i18n.resolvedLanguage,
         );
   return (
-    <MoneyCard slot="money-months" title={title} ready={overview !== undefined}>
+    <MoneyCard
+      slot="money-months"
+      title={t("dashboard.cards.months.title")}
+      detail={overview === undefined ? "" : drawn}
+      ready={overview !== undefined}
+    >
       {months.length === 0 ? (
         <p className="text-muted-foreground">{t("dashboard.months.empty")}</p>
       ) : (

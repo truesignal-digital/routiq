@@ -19,6 +19,7 @@ import { MeCtx, type MeContext } from "../auth/me.js";
 import { DLA, internalFleetOverview, testOverview } from "../finance/dashboard/test-overview.js";
 import type { MoneyFigure } from "../finance/money-trace/useMoneyTrace.js";
 import { i18n } from "../i18n/index.js";
+import { applyPresetVocabulary } from "../i18n/preset-overlay.js";
 import { entryVehicleFields } from "../test-entry-fields.js";
 
 const navigate = vi.fn();
@@ -297,11 +298,11 @@ beforeEach(() => screenIs("narrow"));
 describe("first page of a director and an administrator", () => {
   it.each(["DIRECTOR", "ADMIN"] as const)("shows %s the result, what waits, where the money went, the vehicles, the months", (role) => {
     renderAs(role, <DashboardHome />);
-    // role-config: a director also gets what tells one branch and the whole fleet from another.
+    // role-config: a director also gets what tells one branch from another.
     expect(blocks()).toEqual(
       role === "DIRECTOR"
         ? ["money-result", "money-todo", "money-fleet", "money-categories", "money-vehicles", "money-months", "money-branches"]
-        : ["money-result", "money-todo", "money-categories", "money-vehicles", "money-months"],
+        : ["money-result", "money-todo", "money-fleet", "money-categories", "money-vehicles", "money-months"],
     );
     expect(screen.queryByRole("link", { name: "My dashboards" })).toBeNull();
   });
@@ -449,8 +450,10 @@ describe("first page of a director and an administrator", () => {
   });
 
   it("lists vehicles at a loss first, and with company costs they add up to the profit above", () => {
+    state.layout = [{ card: "trucks", side: "LEFT" }];
     renderAs("ADMIN", <DashboardHome />);
     const vehicles = within(card("money-vehicles"));
+    // With no Fleet card on the page, this one says how many can drive.
     expect(vehicles.getByRole("link", { name: "8 of 12 can drive" }).getAttribute("href")).toBe("/assets");
     const rows = vehicles.getAllByRole("listitem");
     expect(rows.map((row) => row.querySelector(".truncate")?.textContent)).toEqual([
@@ -461,11 +464,11 @@ describe("first page of a director and an administrator", () => {
       "Profit",
     ]);
     expect(text(rows[0])).toContain("Loss 420 000 FCFA");
+    expect(text(rows[3])).toContain("−640 000 FCFA");
+    // The rows as a person reads them, signs included, add up to the last one.
     const amounts = rows.map(amount);
-    // Company costs are named as a cost, so the amount needs no minus.
-    expect(text(rows[3])).not.toMatch(/[−-]/);
-    expect(amounts.slice(0, 3).reduce((sum, value) => sum + value, 0) - amounts[3]!).toBe(1_870_000);
-    expect(amounts.at(-1)).toBe(1_870_000);
+    expect(amounts).toEqual([-420_000, 1_500_000, 1_430_000, -640_000, 1_870_000]);
+    expect(amounts.slice(0, -1).reduce((sum, value) => sum + value, 0)).toBe(amounts.at(-1));
     expect(figureOf(rows[3])).toMatchObject({ of: "EXPENSE", assetId: "NONE" });
   });
 
@@ -475,6 +478,7 @@ describe("first page of a director and an administrator", () => {
       counted: { ...base.counted, postedEntries: 0 },
       topExpenses: { categories: [], rest: null },
     });
+    state.layout = [{ card: "spending", side: "LEFT" }, { card: "trucks", side: "RIGHT" }];
     renderAs("ADMIN", <DashboardHome />);
     expect(text(card("money-categories"))).toContain("No expense counted in this period.");
     expect(within(card("money-categories")).queryAllByRole("listitem")).toHaveLength(0);
@@ -525,8 +529,8 @@ describe("first page of a director and an administrator", () => {
     const months = within(card("money-months")).getAllByRole("listitem");
     expect(months).toHaveLength(2);
     expect(figureOf(months[1])).toEqual({ of: "PROFIT", from: "2026-09-01", to: "2026-09-30" });
-    // Its title names those two months, not the twelve asked for.
-    expect(text(card("money-months").querySelector("[data-slot='card-title']"))).toBe("August – September 2026");
+    // It names those two months, not the twelve asked for.
+    expect(text(card("money-months").querySelector("[data-slot='card-description']"))).toBe("August – September 2026");
   });
 
   it("says Loss under a losing month instead of a minus sign", () => {
@@ -556,9 +560,9 @@ describe("first page of a director and an administrator", () => {
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
       "This month",
       "Last month",
-      "Last 12 full months",
+      "12 months",
     ]);
-    await userEvent.click(screen.getByRole("tab", { name: "Last 12 full months" }));
+    await userEvent.click(screen.getByRole("tab", { name: "12 months" }));
     const call = navigate.mock.lastCall?.[0] as { to: string; search: (previous: object) => object };
     expect(call.to).toBe("/");
     expect(call.search(state.search)).toEqual({ ...state.search, range: "12-months" });
@@ -576,6 +580,39 @@ describe("the cards a person can add", () => {
   const only = (...cards: PlacedCard["card"][]) => {
     state.layout = cards.map((name) => ({ card: name, side: "LEFT" }));
   };
+
+  const EVERY = ["result", "todo", "spending", "trucks", "months", "latest", "why", "branches", "comingUp", "fleet"] as const;
+
+  it.each([
+    ["fr", "profit", undefined],
+    ["fr", "costs", "TRUCKING"],
+    ["en", "profit", "TRUCKING"],
+    ["en", "costs", undefined],
+  ] as const)("heads every card with the name Customize gives it (%s, %s, %s)", async (language, mode, preset) => {
+    await i18n.changeLanguage(language);
+    applyPresetVocabulary(i18n, preset);
+    try {
+      state.overview = mode === "costs" ? internalFleetOverview() : testOverview();
+      only(...EVERY);
+      renderAs("DIRECTOR", <DashboardHome />);
+      const named = EVERY.map((name) => [name, i18n.t(`dashboard.cards.${name}.title`)]);
+      const headed = EVERY.map((name) => [
+        name,
+        text(document.querySelector(`[data-card='${name}']`)?.querySelector("h2")),
+      ]);
+      expect(headed).toEqual(named);
+    } finally {
+      applyPresetVocabulary(i18n, undefined);
+    }
+  });
+
+  it("puts the dates each card counts under its name", () => {
+    only("result", "months");
+    renderAs("DIRECTOR", <DashboardHome />);
+    const dates = (name: string) => text(card(name).querySelector("[data-slot='card-description']"));
+    expect(dates("money-result")).toBe("1–9 October");
+    expect(dates("money-months")).toBe("October 2025 – September 2026");
+  });
 
   it("shows each category's share of the expenses and what it was before", () => {
     const base = testOverview();
@@ -638,6 +675,27 @@ describe("the cards a person can add", () => {
     expect(amounts).toEqual([...amounts].sort((a, b) => b - a));
     expect(figureOf(branches.getAllByRole("listitem")[0])).toMatchObject({ of: "PROFIT", by: "VEHICLE", from: "2026-10-01" });
     expect(branches.getByRole("link", { name: "See all" }).getAttribute("href")).toBe("/profit-by-branch?range=12-months");
+  });
+
+  it("keeps a branch without vehicles off the card, and lists it on the page behind it", () => {
+    const base = testOverview().branches ?? [];
+    const empty = { branchId: "cccccccc-0000-4000-8000-00000000000c", code: "KRI", name: "Kribi", vehicleCount: 0, revenueMinor: 0, expenseMinor: 0, vehicleProfitMinor: 0 };
+    state.overview = testOverview({ branches: [...base, empty] });
+    renderAs("DIRECTOR", <DashboardHome />);
+    expect(text(card("money-branches"))).not.toContain("Kribi");
+    expect(within(card("money-branches")).getAllByRole("listitem")).toHaveLength(base.length);
+    cleanup();
+
+    // Vehicles in one branch only: no card to compare them, still the page and its tab.
+    state.overview = testOverview({ branches: [base[0]!, empty] });
+    renderAs("DIRECTOR", <DashboardHome />);
+    expect(slot("money-branches")).toBeNull();
+    cleanup();
+    screenIs("wide");
+    renderAs("DIRECTOR", <ProfitByBranchPage />);
+    expect(screen.getByRole("tab", { name: "By branch" })).toBeTruthy();
+    const rows = [...document.querySelectorAll("tbody tr")].map((row) => row.querySelector("td")?.textContent);
+    expect([...rows].sort()).toEqual(["Douala", "Kribi"]);
   });
 
   it("says nothing was counted in place of a zero for each branch", () => {
@@ -830,6 +888,11 @@ describe("the pages behind the dashboard", () => {
     const codes = [...document.querySelectorAll("tbody tr")].map((row) => row.textContent?.match(/VH\d+/)?.[0]);
     expect(codes).toEqual(["VH003", "VH001"]);
     expect(document.querySelector("[data-line='other']")).not.toBeNull();
+  });
+
+  it("says which days its period covers", () => {
+    renderAs("DIRECTOR", <ProfitByVehiclePage />);
+    expect(text(slot("profit-period"))).toBe("1–9 October");
   });
 
   it("lists every branch and says company costs are not split", () => {

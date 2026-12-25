@@ -925,6 +925,10 @@
         "3-months": "Last 3 full months",
         "12-months": "Last 12 full months"
       },
+      "rangeShort": {
+        "3-months": "3 months",
+        "12-months": "12 months"
+      },
       "period": "{period}, compared with {comparison}.",
       "partial": {
         "both": "Both are partial months.",
@@ -4573,9 +4577,9 @@
       }
     },
     "branches": {
-      "title": {
-        "profit": "Vehicle profit by branch",
-        "costs": "Vehicle costs by branch"
+      "measure": {
+        "profit": "Vehicle profit",
+        "costs": "Vehicle costs"
       },
       "empty": "No branch has vehicles in this period.",
       "companyCostsNote": "Company costs ({amount}) are not split by branch.",
@@ -4670,7 +4674,6 @@
     },
     "seeAll": "See all",
     "result": {
-      "title": "Result",
       "noEntries": "Nothing counted in this period.",
       "profitParts": "Revenue {revenue} − Expenses {expenses}",
       "costParts": "Vehicles {vehicles} + Company costs {company}",
@@ -4703,7 +4706,6 @@
       "partsFromStore": "Includes {amount} of parts from the store. The company counts them when the store buys them."
     },
     "months": {
-      "title": "Last 12 full months",
       "empty": "No finished month has entries yet."
     },
     "latest": {
@@ -4789,7 +4791,7 @@
       },
       "why": {
         "title": "Why the result changed",
-        "description": "What went up or down since the period before."
+        "description": "What changed since the period before, when there is one."
       },
       "branches": {
         "title": "Branches",
@@ -4805,10 +4807,6 @@
       }
     },
     "why": {
-      "title": {
-        "profit": "Why the result changed",
-        "costs": "Why the expenses changed"
-      },
       "nothingBefore": "Nothing to compare with before this period.",
       "same": "Nothing changed.",
       "earnedMore": "More revenue",

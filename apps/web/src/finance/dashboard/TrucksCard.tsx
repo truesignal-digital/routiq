@@ -75,6 +75,11 @@ function VehicleRows({ overview, mode }: { overview: FinanceOverviewResponse; mo
     return { amount: kind === "loss" ? text : amount, loss: kind === "loss" };
   };
   const total = profitOrLoss(company.companyProfitMinor, { currency });
+  /** Taken off the trucks' results, so signed; among expenses it is one more amount. */
+  const companyCosts =
+    mode === "profit"
+      ? formatMoney(-company.ordinaryCompanyCostsMinor, { currency, sign: { context: "net" } })
+      : cost(company.ordinaryCompanyCostsMinor);
   return (
     <>
       <ul className={MONEY_ROWS}>
@@ -103,7 +108,7 @@ function VehicleRows({ overview, mode }: { overview: FinanceOverviewResponse; mo
         {company.ordinaryCompanyCostsMinor !== 0 && (
           <li>
             <TraceLink name={t("trace.companyCosts")} figure={figure({ of: "EXPENSE", assetId: "NONE" })}>
-              <MoneyRow name={t("trace.companyCosts")} amount={cost(company.ordinaryCompanyCostsMinor)} />
+              <MoneyRow name={t("trace.companyCosts")} amount={companyCosts} />
             </TraceLink>
           </li>
         )}
