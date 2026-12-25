@@ -36,7 +36,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
 
   await openAccountingMonths(page, t);
   await quiet();
-  const row = page.getByRole("row").filter({ hasText: new RegExp(month, "i") });
+  const row = page.getByRole("row").filter({ has: page.getByRole("button", { name: new RegExp(`^${month}`, "i") }) });
   await shot("months", { caption: `Accounting months: ${target.periodCode} is open`, highlight: row });
 
   const lockLabel = t("Clôturer le mois", "Close the month");
