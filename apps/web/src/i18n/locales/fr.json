@@ -1874,7 +1874,7 @@
         "overview": "Vue d’ensemble",
         "movements": "Mouvements",
         "orders": "Bons de commande",
-        "transfers": "Ordres de transfert"
+        "transfers": "Bons de transfert"
       }
     },
     "parts": {
@@ -1954,10 +1954,10 @@
         "orderRejected": "Bon de commande rejeté",
         "orderCancelled": "Bon de commande annulé",
         "orderReceived": "Livraison réceptionnée",
-        "transferSubmitted": "Ordre de transfert envoyé. Il attend une approbation.",
-        "transferApproved": "Ordre de transfert approuvé",
-        "transferRejected": "Ordre de transfert rejeté",
-        "transferCancelled": "Ordre de transfert annulé",
+        "transferSubmitted": "Bon de transfert envoyé. Il attend une approbation.",
+        "transferApproved": "Bon de transfert approuvé",
+        "transferRejected": "Bon de transfert rejeté",
+        "transferCancelled": "Bon de transfert annulé",
         "transferDispatched": "Transfert expédié",
         "transferArrived": "Arrivée confirmée",
         "transferSettled": "Unités manquantes réglées"
@@ -2296,7 +2296,7 @@
       "form": {
         "description": "Une deuxième personne approuve la commande avant tout achat. Rien n'entre au magasin avant l'arrivée des articles.",
         "correctTitle": "Corriger {number}",
-        "correctDescription": "Une nouvelle version part en approbation. La version rejetée reste dans l'historique.",
+        "correctDescription": "Une nouvelle révision part en approbation. La révision rejetée reste dans l'historique.",
         "who": "De qui, vers où",
         "supplier": "Fournisseur",
         "branch": "Livrer à",
@@ -2318,7 +2318,7 @@
         "total": "Commandé",
         "lines": "Lignes",
         "received": "Au magasin",
-        "version": "Version",
+        "version": "Révision",
         "note": "Note"
       },
       "lines": {
@@ -2364,10 +2364,10 @@
         "receivedLine": "{item} × {quantity}",
         "refusedLine": "{line} non accepté",
         "received": "Livraison réceptionnée par {name}",
-        "submitted": "Version {version} envoyée par {name}",
-        "approved": "Version {version} approuvée par {name}",
-        "selfApproved": "Version {version} approuvée par {name} (Direction) pour sa propre demande",
-        "rejected": "Version {version} rejetée par {name}",
+        "submitted": "Révision {version} envoyée par {name}",
+        "approved": "Révision {version} approuvée par {name}",
+        "selfApproved": "Révision {version} approuvée par {name} (Direction) pour sa propre demande",
+        "rejected": "Révision {version} rejetée par {name}",
         "cancelled": "Commande annulée par {name}"
       },
       "delivery": {
@@ -2404,11 +2404,11 @@
       }
     },
     "transfers": {
-      "loading": "Chargement des ordres de transfert…",
-      "loadFailed": "Impossible de charger les ordres de transfert.",
-      "empty": "Aucun ordre de transfert ici pour l'instant.",
+      "loading": "Chargement des bons de transfert…",
+      "loadFailed": "Impossible de charger les bons de transfert.",
+      "empty": "Aucun bon de transfert ici pour l'instant.",
       "oneBranch": "Un transfert se fait entre deux agences, et votre entreprise n'en a qu'une.",
-      "notFound": "Cet ordre de transfert n'existe pas, ou il concerne des agences où vous ne travaillez pas.",
+      "notFound": "Ce bon de transfert n'existe pas, ou il concerne des agences où vous ne travaillez pas.",
       "route": "{from} → {to}",
       "storeLine": "{store}, {branch}",
       "requestedLine": "{name}, {date}",
@@ -2490,7 +2490,7 @@
       },
       "decision": {
         "approve": "L'agence {branch} pourra expédier les articles dès l'approbation.",
-        "reject": "{name} verra votre motif. Pour redemander, il faudra un nouvel ordre de transfert.",
+        "reject": "{name} verra votre motif. Pour redemander, il faudra un nouveau bon de transfert.",
         "cancelling": "Rien n'a quitté le magasin. Ce transfert ne pourra pas être rouvert.",
         "rejectReason": "Motif du rejet",
         "cancelReason": "Motif de l'annulation",
@@ -3614,7 +3614,7 @@
       "submitting": "Réception…"
     },
     "submit-transfer-order": {
-      "label": "Nouvel ordre de transfert",
+      "label": "Nouveau bon de transfert",
       "short": "Nouveau transfert",
       "submit": "Envoyer pour approbation",
       "submitting": "Envoi…"
@@ -4802,7 +4802,7 @@
         "countDifferences": {
           "label": "{direction, select, in {Pièces trouvées, moins pièces manquantes} other {Pièces manquantes, moins pièces trouvées}}",
           "detail": "{direction, select, in {Le magasin contient plus que ce qui était enregistré. Aucune recette n’est comptée.} other {Le magasin contient moins que ce qui était enregistré. Aucune nouvelle dépense n’est comptée.}}",
-          "open": "Tous les ajustements. Les pertes de transfert sont sur l’ordre de transfert."
+          "open": "Tous les ajustements. Les pertes de transfert sont sur le bon de transfert."
         },
         "receivedNotInvoiced": {
           "label": "Reçu sur commande, sans facture enregistrée",
