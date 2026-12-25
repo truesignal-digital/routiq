@@ -81,6 +81,15 @@ export const TODO_REPAIR_CODES = [
   "COSTS_REFUSED",
 ] as const;
 
+/** Of those, the ones the Maintenance inbox shows itself (#885). */
+export const TODO_INBOX_CODES = [
+  "VEHICLE_GROUNDED",
+  "ISSUE_UNPLANNED",
+  "WORK_ORDERS_TO_APPROVE",
+  "REPAIRS_TO_APPROVE",
+  "REPAIRS_TO_FINISH",
+] as const;
+
 export const TODO_MONEY_CODES = [
   /** Entries the caller may decide, revenue and expenses apart, per currency: count, amount, oldest. */
   "ENTRIES_AWAITING_APPROVAL",
@@ -243,7 +252,9 @@ export const fleetAttentionScope = /* @__PURE__ */ (() =>
  * problem nobody planned. Without it, every record has its own row: how the
  * fleet's document list reads them.
  * `about=repairs` leaves the other rows out before a vehicle's rows are folded,
- * so an expired document never hides its problem.
+ * so an expired document never hides its problem. `about=besides-inbox` is the
+ * reverse, for whoever reads the repairs in the Maintenance inbox: what the
+ * inbox does not hold.
  */
 export const todoQuery = /* @__PURE__ */ (() =>
   z.object({
@@ -251,7 +262,7 @@ export const todoQuery = /* @__PURE__ */ (() =>
       .enum(["true", "false"])
       .transform((value) => value === "true")
       .default(false),
-    about: z.enum(["repairs"]).optional(),
+    about: z.enum(["repairs", "besides-inbox"]).optional(),
   }))();
 export type TodoQuery = z.output<typeof todoQuery>;
 

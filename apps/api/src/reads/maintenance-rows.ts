@@ -419,6 +419,7 @@ export async function workOrderItems(
             number: row.issueNumber,
             safetyCritical: row.safetyCritical ?? false,
             offRoad: offRoad.get(row.issueId) ?? null,
+            taken: row.takenByPrincipalId !== null,
           },
     createdAt: row.createdAt.toISOString(),
     completedAt: row.completedAt?.toISOString() ?? null,

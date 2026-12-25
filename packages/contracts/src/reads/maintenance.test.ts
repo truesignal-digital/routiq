@@ -40,6 +40,7 @@ const listItem = {
     number: 3,
     safetyCritical: true,
     offRoad: { since: "2026-08-12T08:15:00.000Z", until: null },
+    taken: true,
   },
   createdAt: "2026-08-12T09:00:00.000Z",
   completedAt: null,

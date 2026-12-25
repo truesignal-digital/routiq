@@ -623,6 +623,16 @@ describe("seed-demo --reset on a populated database (#128)", () => {
        select $1, change.id, member.id, cmd.id from change, member, cmd`,
       [id],
     );
+    // A problem whose repair was sent back (#885) and that repair name each other.
+    const sentBack = await owner.query(
+      `update operational_issues i
+          set sent_back_at = now(), sent_back_reason = 'Still leaks', sent_back_work_order_id = w.id,
+              sent_back_by_command_id = (select id from commands where workspace_id = $1 limit 1)
+         from work_orders w
+        where i.workspace_id = $1 and w.workspace_id = $1 and w.issue_id = i.id`,
+      [id],
+    );
+    expect(sentBack.rowCount).toBeGreaterThan(0);
     countsBefore = await counts(id);
     littoralBefore = await counts(await workspaceId("littoral-voyages"));
     reset = await runSeed("--reset");

@@ -78,6 +78,8 @@ export const workOrderIssueRef = z.object({
   number: maintenanceRecordNumber,
   safetyCritical: z.boolean(),
   offRoad: issueOffRoad.nullable(),
+  /** Somebody is on the problem; false from a send-back until a person takes it again. */
+  taken: z.boolean(),
 });
 
 export const WORK_ORDER_COST_TO_COME_REASONS = ["INVOICE_PENDING", "DECLARED_NOT_RECORDED"] as const;

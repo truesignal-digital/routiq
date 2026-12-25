@@ -308,6 +308,11 @@ async function resetDemoWorkspace(slug: string): Promise<boolean> {
     await tx
       .delete(schema.parties)
       .where(eq(schema.parties.workspaceId, workspace.id));
+    // A problem sent back names its repair, and that repair names the problem.
+    await tx
+      .update(schema.operationalIssues)
+      .set({ sentBackAt: null, sentBackReason: null, sentBackWorkOrderId: null, sentBackByCommandId: null })
+      .where(eq(schema.operationalIssues.workspaceId, workspace.id));
     // After postings (which cite work orders) and availability intervals
     // (which cite the signalement that opened them).
     await tx
