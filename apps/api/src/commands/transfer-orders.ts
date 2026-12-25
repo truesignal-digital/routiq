@@ -609,6 +609,9 @@ const dispatchTransferCommand: CommandDefinition<DispatchTransferPayload> = {
     const transfer = await requireTransfer(tx, ctx, payload.transferId);
     requireStage(transfer, ["APPROVED"], "IN_TRANSIT");
     const lineOf = await linesByKey(tx, ctx, transfer.id);
+    // Every bucket is locked here, in item order and before any number is
+    // drawn, as an issue or a delivery does, so a dispatch never holds a number
+    // that whoever holds one of these buckets waits for.
     const loaded: (DispatchTransferPayload["lines"][number] & {
       line: LineRow;
       bucketRow: Awaited<ReturnType<typeof lockBucket>>;
@@ -739,13 +742,21 @@ const confirmTransferArrivalCommand: CommandDefinition<ConfirmTransferArrivalPay
           ],
         });
         for (const warning of entry.warnings) warnings.add(warning);
-        children.push({ entityType: "financial_entry", id: entry.entryId, status: "POSTED", warnings: entry.warnings });
-        return entry.entryId;
+        return entry;
       };
-      entries = {
-        source: await post(payload.sourceEntryId, transfer.sourceBranchId, -totalMinor),
-        destination: await post(payload.destinationEntryId, transfer.destinationBranchId, totalMinor),
-      };
+      const atSource = () => post(payload.sourceEntryId, transfer.sourceBranchId, -totalMinor);
+      const atDestination = () => post(payload.destinationEntryId, transfer.destinationBranchId, totalMinor);
+      // Each entry holds its branch's number, so the two branches are taken in
+      // one order whichever way the goods go: arrivals of two transfers in
+      // opposite directions would otherwise wait for each other.
+      const sourceFirst = transfer.sourceBranchId < transfer.destinationBranchId;
+      const first = await (sourceFirst ? atSource : atDestination)();
+      const second = await (sourceFirst ? atDestination : atSource)();
+      const [source, destination] = sourceFirst ? [first, second] : [second, first];
+      entries = { source: source.entryId, destination: destination.entryId };
+      for (const { entryId, warnings: raised } of [source, destination]) {
+        children.push({ entityType: "financial_entry", id: entryId, status: "POSTED", warnings: raised });
+      }
     }
 
     await tx.insert(transferConfirmations).values({

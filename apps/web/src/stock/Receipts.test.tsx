@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Role, StockMovementListItem } from "@routiq/contracts";
+import type { ModuleCode, Role, StockMovementDetail, StockMovementListItem } from "@routiq/contracts";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
@@ -17,6 +17,7 @@ vi.mock("@tanstack/react-router", () => ({
   ),
   useNavigate: () => vi.fn(),
 }));
+
 
 const identity = { username: "receipts-test", workspaceSlug: "receipts-test" };
 const ITEM_ID = "11111111-1111-4111-8111-111111111111";
@@ -67,7 +68,7 @@ const reversal: StockMovementListItem = {
 
 let served: StockMovementListItem[] = [];
 
-function me(role: Role): MeContext {
+function me(role: Role, enabledModules: ModuleCode[]): MeContext {
   return {
     workspaceId: "ws",
     principalId: "p",
@@ -77,15 +78,15 @@ function me(role: Role): MeContext {
     workspaceName: "Transports Ngwa",
     role,
     branchScope: "ALL",
-    enabledModules: ["CORE", "INVENTORY"],
+    enabledModules,
     enabledPresets: ["TRUCKING"],
     timezone: "Africa/Douala",
   };
 }
 
-function show(role: Role = "DIRECTOR") {
+function show(role: Role = "DIRECTOR", modules: ModuleCode[] = ["CORE", "INVENTORY"]) {
   return render(
-    <MeCtx.Provider value={me(role)}>
+    <MeCtx.Provider value={me(role, modules)}>
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <ItemHistory item={{ id: ITEM_ID, name: "Filtre à huile", unit: "PIECE" }} />
       </QueryClientProvider>
@@ -154,6 +155,48 @@ describe("receipts in an item's history (#757, #828 review)", () => {
       const [line] = await lines();
       expect(line).toContain("Opening stock");
       expect(line).not.toContain("Not recorded");
+    });
+
+    describe("a receipt that came with a purchase order", () => {
+      const ordered: StockMovementListItem = {
+        ...receipt,
+        purchaseOrder: { id: "66666666-6666-4666-8666-666666666666", orderNumber: 14 },
+      };
+      const detail: StockMovementDetail = {
+        ...ordered,
+        item: { id: ITEM_ID, name: "Filtre à huile", unit: "PIECE" },
+        warrantyStartDate: null,
+        warrantyKmLimit: null,
+        reasonCode: null,
+        reasonText: null,
+        entry: null,
+        evidence: [],
+        createdAt: "2026-12-10T08:00:00Z",
+      };
+      const openReceipt = async (role: Role, modules: ModuleCode[]) => {
+        served = [ordered];
+        vi.stubGlobal(
+          "fetch",
+          vi.fn(async (input: string) =>
+            Response.json(String(input).includes(RECEIPT_ID) ? detail : { items: served, nextCursor: null }),
+          ),
+        );
+        show(role, modules);
+        await lines();
+        fireEvent.click(document.querySelector('[data-slot="item-history"] li button')!);
+        return screen.findByText("PO-0014");
+      };
+
+      it("opens its order while Purchasing is on", async () => {
+        const order = await openReceipt("DIRECTOR", ["CORE", "INVENTORY", "PURCHASING"]);
+        expect(order.closest("a")?.getAttribute("href")).toBe("/stock/orders/$orderId");
+      });
+
+      it("names its order without a link while Purchasing is off, or for a role that reads none", async () => {
+        expect((await openReceipt("DIRECTOR", ["CORE", "INVENTORY"])).closest("a")).toBeNull();
+        cleanup();
+        expect((await openReceipt("FINANCE", ["CORE", "INVENTORY", "PURCHASING"])).closest("a")).toBeNull();
+      });
     });
 
     it("says nothing came in or went out yet", async () => {
