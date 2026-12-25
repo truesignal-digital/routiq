@@ -3,9 +3,9 @@ import type { FinanceOverviewResponse, OverviewBranchRow } from "@routiq/contrac
 import { useTranslation } from "react-i18next";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { EmptyState } from "@/components/page";
-import { formatMoney, profitOrLoss } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
-import type { DashboardMode } from "./money-view.js";
+import { notPosted, type DashboardMode } from "./money-view.js";
+import { useAmounts } from "./useAmounts.js";
 
 /** With a branch chosen, that branch's row alone. */
 export function branchRows(overview: FinanceOverviewResponse, branchId: string | undefined): OverviewBranchRow[] {
@@ -24,15 +24,16 @@ const valueOf = (row: OverviewBranchRow, mode: DashboardMode) =>
  * internal fleet sees each branch's vehicle costs instead.
  */
 export function BranchProfitBars({
+  overview,
   rows,
-  currency,
   mode,
 }: {
+  overview: FinanceOverviewResponse;
   rows: readonly OverviewBranchRow[];
-  currency: string;
   mode: DashboardMode;
 }) {
   const { t } = useTranslation();
+  const { money, result } = useAmounts(overview);
   if (rows.length === 0) return <p className="py-2 text-sm text-muted-foreground">{t("dashboard.branches.empty")}</p>;
   const sorted = [...rows].sort((a, b) => valueOf(b, mode) - valueOf(a, mode));
   const values = sorted.map((row) => valueOf(row, mode));
@@ -45,18 +46,19 @@ export function BranchProfitBars({
       {sorted.map((row) => {
         const value = valueOf(row, mode);
         const width = (Math.abs(value) / span) * 100;
-        const text =
-          mode === "profit" ? profitOrLoss(value, { currency }).text : formatMoney(value, { currency });
+        const unknown = notPosted(overview, value);
         const hover = t(mode === "profit" ? "dashboard.branches.hover" : "dashboard.branches.hoverCosts", {
           count: row.vehicleCount,
-          revenue: formatMoney(row.revenueMinor, { currency }),
-          expenses: formatMoney(row.expenseMinor, { currency }),
+          revenue: money(row.revenueMinor),
+          expenses: money(row.expenseMinor),
         });
         return (
-          <li key={row.branchId} data-slot="branch-bar" title={hover} className="flex flex-col gap-1.5">
+          <li key={row.branchId} data-slot="branch-bar" title={unknown ? undefined : hover} className="flex flex-col gap-1.5">
             <div className="flex items-baseline justify-between gap-3 text-sm">
               <span className="min-w-0 truncate">{row.name}</span>
-              <span className="shrink-0 font-semibold tabular-nums">{text}</span>
+              <span className={cn("shrink-0 tabular-nums", unknown ? "text-muted-foreground" : "font-semibold")}>
+                {mode === "profit" ? result(value) : money(value)}
+              </span>
             </div>
             <div className="relative h-2.5" aria-hidden>
               {low < 0 && <div className="absolute -inset-y-1 w-px bg-border" style={{ left: `${zero}%` }} />}
@@ -74,16 +76,16 @@ export function BranchProfitBars({
 
 /** The Profit by branch tab: every branch with its vehicles, revenue, expenses and vehicle profit. */
 export function BranchProfitTable({
+  overview,
   rows,
-  currency,
   mode,
 }: {
+  overview: FinanceOverviewResponse;
   rows: readonly OverviewBranchRow[];
-  currency: string;
   mode: DashboardMode;
 }) {
   const { t } = useTranslation();
-  const money = (minor: number) => formatMoney(minor, { currency });
+  const { money, result, underProfit } = useAmounts(overview);
   const label = (key: string) => t(`dashboard.branches.columns.${key}`);
   const right = (text: string) => () => <span className="block text-right">{text}</span>;
   const columns: DataTableColumn<OverviewBranchRow>[] = [
@@ -130,16 +132,13 @@ export function BranchProfitTable({
             meta: {
               phone: "value",
               label: label("profit"),
-              phoneText: (row: OverviewBranchRow) => profitOrLoss(row.vehicleProfitMinor, { currency }).text,
+              phoneText: (row: OverviewBranchRow) => result(row.vehicleProfitMinor),
             },
-            cell: ({ row }) => {
-              const result = profitOrLoss(row.original.vehicleProfitMinor, { currency });
-              return (
-                <span className="block text-right font-semibold tabular-nums">
-                  {result.kind === "loss" ? result.text : result.amount}
-                </span>
-              );
-            },
+            cell: ({ row }) => (
+              <span className="block text-right font-semibold tabular-nums">
+                {underProfit(row.original.vehicleProfitMinor)}
+              </span>
+            ),
           } satisfies DataTableColumn<OverviewBranchRow>,
         ]
       : []),

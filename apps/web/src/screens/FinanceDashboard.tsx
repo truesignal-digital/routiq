@@ -36,7 +36,7 @@ const DashboardEditor = lazy(() =>
 import { useComingUp, useTodo } from "@/dashboard/useFleetAttention.js";
 import { BranchProfitBars, BranchProfitTable, branchRows } from "@/finance/dashboard/BranchProfit.js";
 import { MoneyMonthsChart } from "@/finance/dashboard/MoneyMonthsChart.js";
-import { dashboardMode, vehicleRows, vehiclesAtALoss, type DashboardMode } from "@/finance/dashboard/money-view.js";
+import { dashboardMode, notPosted, vehicleRows, vehiclesAtALoss, type DashboardMode } from "@/finance/dashboard/money-view.js";
 import { NotCountedYet } from "@/finance/NotCountedYet.js";
 import { ResultStory } from "@/finance/dashboard/ResultStory.js";
 import { CompanyLinesList, VehicleProfitTable, VehiclesAtALoss } from "@/finance/dashboard/VehicleProfit.js";
@@ -388,7 +388,7 @@ function VehiclesWidget({ money, windows }: { money: DashboardMoney; windows: Wi
           <p className="py-2 text-sm text-muted-foreground">{t("dashboard.vehicles.unavailable")}</p>
         ) : isMobile && mode === "profit" ? (
           <>
-            <VehiclesAtALoss rows={vehiclesAtALoss(rows)} currency={overview.currency} />
+            <VehiclesAtALoss rows={vehiclesAtALoss(rows)} overview={overview} />
             <StorePartsNote overview={overview} withCompanyLines={false} />
           </>
         ) : (
@@ -460,7 +460,7 @@ function BranchesWidget({ money, windows }: { money: DashboardMoney; windows: Wi
           <p className="py-2 text-sm text-muted-foreground">{t("dashboard.vehicles.unavailable")}</p>
         ) : (
           <>
-            <BranchProfitBars rows={branchRows(overview, branchId)} currency={overview.currency} mode={mode} />
+            <BranchProfitBars overview={overview} rows={branchRows(overview, branchId)} mode={mode} />
             <CompanyCostsNote overview={overview} />
           </>
         )}
@@ -730,10 +730,18 @@ function CompanyCostsNote({ overview }: { overview: FinanceOverviewResponse }) {
   const company = overview.companyProfit?.period;
   if (company === undefined) return null;
   const money = (minor: number) => formatMoney(minor, { currency: overview.currency });
+  const sentences = [
+    ...(notPosted(overview, company.ordinaryCompanyCostsMinor)
+      ? []
+      : [t("dashboard.branches.companyCostsNote", { amount: money(company.ordinaryCompanyCostsMinor) })]),
+    ...(company.partsFromStoreMinor > 0
+      ? [t("dashboard.branches.partsNote", { amount: money(company.partsFromStoreMinor) })]
+      : []),
+  ];
+  if (sentences.length === 0) return null;
   return (
     <p data-slot="company-costs-note" className="text-xs text-muted-foreground">
-      {t("dashboard.branches.companyCostsNote", { amount: money(company.ordinaryCompanyCostsMinor) })}
-      {company.partsFromStoreMinor > 0 && ` ${t("dashboard.branches.partsNote", { amount: money(company.partsFromStoreMinor) })}`}
+      {sentences.join(" ")}
     </p>
   );
 }
@@ -746,7 +754,7 @@ function CompanyCostsNote({ overview }: { overview: FinanceOverviewResponse }) {
 function StorePartsNote({ overview, withCompanyLines }: { overview: FinanceOverviewResponse; withCompanyLines: boolean }) {
   const { t } = useTranslation();
   const minor = overview.companyProfit?.period.partsFromStoreMinor ?? 0;
-  const nothingPosted = overview.counted.postedEntries === 0;
+  const nothingPosted = notPosted(overview);
   if (minor <= 0 || (withCompanyLines && !nothingPosted)) return null;
   return (
     <p data-slot="store-parts-note" className="text-xs text-muted-foreground">
@@ -872,7 +880,7 @@ export function DashboardBranchesTab() {
             <p className="py-2 text-sm text-muted-foreground">{t("dashboard.vehicles.unavailable")}</p>
           ) : (
             <>
-              <BranchProfitTable rows={branchRows(overview, branchId)} currency={overview.currency} mode={mode} />
+              <BranchProfitTable overview={overview} rows={branchRows(overview, branchId)} mode={mode} />
               <CompanyCostsNote overview={overview} />
             </>
           )}

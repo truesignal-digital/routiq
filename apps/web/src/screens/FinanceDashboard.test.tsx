@@ -468,6 +468,67 @@ describe("Dashboard › Profit by vehicle and Profit by branch", () => {
   });
 });
 
+describe("Dashboard in a period with nothing posted", () => {
+  const emptied = (base: FinanceOverviewResponse, partsMinor = 0): FinanceOverviewResponse => {
+    const zero = <T extends object>(row: T): T =>
+      Object.fromEntries(Object.entries(row).map(([key, value]) => [key, key.endsWith("Minor") ? 0 : value])) as T;
+    const [firstVehicle, ...otherVehicles] = base.vehicles!.map(zero);
+    const [firstBranch, ...otherBranches] = base.branches!.map(zero);
+    return {
+      ...base,
+      counted: { ...base.counted, postedEntries: 0 },
+      period: zero(base.period),
+      changes: base.changes.map((change) => ({ ...change, currentMinor: 0 })),
+      companyProfit: {
+        ...base.companyProfit!,
+        period: { ...zero(base.companyProfit!.period), partsFromStoreMinor: partsMinor },
+      },
+      vehicles: [{ ...firstVehicle!, expenseMinor: partsMinor, profitMinor: -partsMinor }, ...otherVehicles],
+      branches: [{ ...firstBranch!, expenseMinor: partsMinor, vehicleProfitMinor: -partsMinor }, ...otherBranches],
+    };
+  };
+  const text = (slot: string) => document.querySelector(`[data-slot='${slot}']`)?.textContent?.replace(/\s/g, " ") ?? null;
+  const zeroAmount = /(^|[^\d\s])\s*0\s(FCFA|XAF)/;
+
+  it.each([
+    ["the Overview", () => <DashboardOverviewTab />],
+    ["Profit by vehicle", () => <DashboardVehiclesTab />],
+    ["Profit by branch", () => <DashboardBranchesTab />],
+  ])("prints no amount of 0 on %s, on a computer or a phone, for a transporter or an internal fleet", (_, tab) => {
+    for (const overview of [emptied(testOverview()), emptied(internalFleetOverview())]) {
+      for (const mobile of [false, true]) {
+        state.overview = overview;
+        state.mobile = mobile;
+        const { container } = renderTab(tab());
+        const cards = [...container.querySelectorAll("[data-slot='card'], [data-slot^='dashboard-'], table, dl")];
+        expect(cards.length).toBeGreaterThan(0);
+        for (const card of cards) expect(card.textContent ?? "").not.toMatch(zeroAmount);
+        expect(text("company-costs-note")).toBeNull();
+        cleanup();
+      }
+    }
+  });
+
+  it("says nothing is posted for a branch and for the vehicles, instead of a profit of 0 and no loss", () => {
+    state.overview = emptied(testOverview());
+    state.mobile = true;
+    renderTab(<DashboardOverviewTab />);
+    const bars = [...document.querySelectorAll("[data-slot='branch-bar']")];
+    expect(bars.map((bar) => bar.textContent)).toEqual(expect.arrayContaining(["DoualaNothing posted yet", "YaoundéNothing posted yet"]));
+    expect(text("dashboard-vehicles-card")).toContain("Nothing posted yet");
+    expect(text("dashboard-vehicles-card")).not.toContain("No vehicle made a loss");
+  });
+
+  it("still shows the parts a vehicle took from the store", () => {
+    state.overview = emptied(testOverview(), 150_000);
+    renderTab(<DashboardOverviewTab />);
+    const bars = [...document.querySelectorAll("[data-slot='branch-bar']")].map((bar) => bar.textContent?.replace(/\s/g, " "));
+    expect(bars.filter((bar) => bar?.includes("Loss 150 000 FCFA"))).toHaveLength(1);
+    expect(bars.filter((bar) => bar?.includes("Nothing posted yet"))).toHaveLength(bars.length - 1);
+    expect(text("company-costs-note")).toBe("150 000 FCFA of parts came from the store and are counted on the vehicles.");
+  });
+});
+
 describe("Dashboard › Overview › ready-made dashboards (#770)", () => {
   const widgetSlots = () =>
     [...document.querySelectorAll("[data-slot^='dashboard-'], [data-slot='overview-summary']")]
