@@ -22,6 +22,7 @@ import {
   ilike,
   inArray,
   isNotNull,
+  isNull,
   lt,
   ne,
   or,
@@ -937,7 +938,7 @@ export function registerActivityReadRoutes(
         if (!parsedQuery.success) {
           return reply.status(400).send({ error: { code: "VALIDATION_FAILED" } });
         }
-        const { branchId, active, defaultRole, search } = parsedQuery.data;
+        const { branchId, active, defaultRole, hasLogin, search } = parsedQuery.data;
         const administers = ADMINISTRATORS.includes(auth.role);
 
         const conditions: SQL[] = [
@@ -949,6 +950,9 @@ export function registerActivityReadRoutes(
         if (branchId) conditions.push(eq(persons.branchId, branchId));
         if (active !== undefined) conditions.push(eq(persons.active, active));
         if (defaultRole) conditions.push(eq(persons.defaultRole, defaultRole));
+        if (hasLogin !== undefined) {
+          conditions.push(hasLogin ? isNotNull(persons.membershipId) : isNull(persons.membershipId));
+        }
         if (search) {
           const pattern = likePattern(search);
           conditions.push(or(ilike(persons.displayName, pattern), ilike(persons.personCode, pattern))!);

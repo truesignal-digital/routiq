@@ -131,6 +131,23 @@ describe("link-person-login.v1 and unlink-person-login.v1 (#569)", () => {
     expect(await loginOf()).toMatchObject({ loginPrincipalId: login.principalId, rowVersion: 2 });
   });
 
+  it("filters the people list by who has a login", async () => {
+    const without = await person("Sans Connexion");
+    const withLogin = await person("Avec Connexion");
+    const login = await driverLogin();
+    await api.ok(admin.token, "link-person-login", { personId: withLogin, principalId: login.principalId }, { expectedVersion: 1 });
+    const ids = async (hasLogin: boolean) => {
+      const response = await api.get(admin.token, `/v1/persons?hasLogin=${hasLogin}`);
+      expect(response.status).toBe(200);
+      return (response.body as { items: Array<{ id: string }> }).items.map((item) => item.id);
+    };
+
+    expect(await ids(true)).toContain(withLogin);
+    expect(await ids(true)).not.toContain(without);
+    expect(await ids(false)).toContain(without);
+    expect(await ids(false)).not.toContain(withLogin);
+  });
+
   it("names the login only to an administrator who reaches it", async () => {
     const personId = await person("Clarisse Ewane");
     const login = await driverLogin();

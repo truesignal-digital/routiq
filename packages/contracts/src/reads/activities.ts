@@ -235,6 +235,8 @@ export const personListQuery = z.object({
   branchId: z.uuid().optional(),
   active: queryBoolean.optional(),
   defaultRole: personRole.optional(),
+  /** Whether a login is linked, so the person can open the app. */
+  hasLogin: queryBoolean.optional(),
   /** Matches the name or the staff number. */
   search: z.string().min(1).optional(),
 });
