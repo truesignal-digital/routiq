@@ -4,6 +4,15 @@
 @custom-variant dark (&:is(.dark *));
 /* Compact control sizes apply only on a wide screen driven by a mouse; phones and tablets keep 44 px targets. */
 @custom-variant desktop (@media (width >= 48rem) and (pointer: fine));
+/* The toast stands low on a wide screen, and over a phone's bottom sheet: at the top it would hide the sheet's title and close button. */
+@custom-variant toast-low {
+  @media (width >= 48rem) {
+    @slot;
+  }
+  body:has([data-slot="sheet-content"][data-side="bottom"]:not([data-ending-style])) & {
+    @slot;
+  }
+}
 
 @theme inline {
     --font-heading: system-ui, Helvetica, Arial, sans-serif;

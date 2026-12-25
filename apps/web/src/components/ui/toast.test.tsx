@@ -70,8 +70,8 @@ describe("toast surface", () => {
     // A phone's bottom edge belongs to the bottom bar and the floating action bars.
     expect(viewport!.className).toContain("top-[calc(0.5rem+env(safe-area-inset-top))]");
     expect(viewport!.className).not.toMatch(/(^|\s)bottom-/);
-    expect(viewport!.className).toContain("md:top-auto");
-    expect(viewport!.className).toContain("md:bottom-4");
+    expect(viewport!.className).toContain("toast-low:top-auto");
+    expect(viewport!.className).toContain("md:toast-low:bottom-4");
     expect(viewport!.className).toContain("sm:right-4");
     expect(viewport!.className).toContain("sm:left-auto");
   });
@@ -93,7 +93,7 @@ describe("toast surface", () => {
     expect(layer("toast-viewport")).toBeGreaterThan(layer("sheet-content"));
     expect(layer("toast-viewport")).toBeGreaterThan(layer("sheet-overlay"));
     expect(document.querySelector('[data-slot="toast-viewport"]')!.className).toContain(
-      "md:in-[body:has([data-slot=sheet-content][data-side=right])]:right-[calc(440px+1rem)]",
+      "md:in-[body:has([data-slot=sheet-content][data-side=right]:not([data-ending-style]))]:right-[calc(440px+1rem)]",
     );
   });
 });

@@ -23,9 +23,10 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
       data-slot="toast-viewport"
       className={cn(
         // Top on a phone: the bottom bar and the floating action bars own the bottom edge.
-        "pointer-events-none fixed inset-x-4 top-[calc(0.5rem+env(safe-area-inset-top))] z-60 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full md:top-auto md:bottom-4",
+        // Over a bottom sheet it stands above the footer, clear of the sheet's close and main buttons.
+        "pointer-events-none fixed inset-x-4 top-[calc(0.5rem+env(safe-area-inset-top))] z-60 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full toast-low:top-auto toast-low:bottom-36 md:toast-low:bottom-4",
         // Beside an open 440 px side panel, whose main button is at the bottom right.
-        "md:in-[body:has([data-slot=sheet-content][data-side=right])]:right-[calc(440px+1rem)] md:in-[body:has([data-slot=sheet-content][data-side=right])]:w-[calc(100%-440px-2rem)]",
+        "md:in-[body:has([data-slot=sheet-content][data-side=right]:not([data-ending-style]))]:right-[calc(440px+1rem)] md:in-[body:has([data-slot=sheet-content][data-side=right]:not([data-ending-style]))]:w-[calc(100%-440px-2rem)]",
         className
       )}
       {...props}
@@ -38,10 +39,10 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
     <ToastPrimitive.Root
       data-slot="toast"
       className={cn(
-        "group/toast pointer-events-auto absolute top-0 right-0 z-[calc(1000-var(--toast-index))] w-full origin-top md:top-auto md:bottom-0 md:origin-bottom rounded-2xl border bg-popover text-popover-foreground shadow-lg will-change-transform outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
-        "[--stack:1] md:[--stack:-1] [--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--stack)*(var(--toast-offset-y)+var(--toast-index)*var(--gap))+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
+        "group/toast pointer-events-auto absolute top-0 right-0 z-[calc(1000-var(--toast-index))] w-full origin-top toast-low:top-auto toast-low:bottom-0 toast-low:origin-bottom rounded-2xl border bg-popover text-popover-foreground shadow-lg will-change-transform outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        "[--stack:1] toast-low:[--stack:-1] [--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--stack)*(var(--toast-offset-y)+var(--toast-index)*var(--gap))+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
         "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)+var(--stack)*(var(--toast-index)*var(--peek)+var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_500ms_cubic-bezier(0.22,1,0.36,1),opacity_500ms,height_150ms]",
-        "after:absolute after:bottom-full after:left-0 md:after:top-full md:after:bottom-auto after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
+        "after:absolute after:bottom-full after:left-0 toast-low:after:top-full toast-low:after:bottom-auto after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
         "data-expanded:h-(--toast-height) data-expanded:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))]",
         "data-limited:opacity-0 data-starting-style:[transform:translateY(calc(var(--stack)*-150%))]",
         "[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(calc(var(--stack)*-150%))]",
