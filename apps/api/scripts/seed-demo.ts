@@ -13,6 +13,7 @@ import {
 } from "./seed-demo-kit.js";
 import { seedLittoralVoyages } from "./seed-demo-passenger.js";
 import { seedStock } from "./seed-demo-stock.js";
+import { seedRepairPayments } from "./seed-demo-payments.js";
 import { assertResettable, DEMO_WORKSPACE_SLUGS } from "./seed-demo-slugs.js";
 
 const demoWorkspaceSlug = "transports-ngwa";
@@ -319,8 +320,15 @@ async function resetDemoWorkspace(slug: string): Promise<boolean> {
       .delete(schema.inventoryItems)
       .where(eq(schema.inventoryItems.workspaceId, workspace.id));
     await tx
+      .delete(schema.payments)
+      .where(eq(schema.payments.workspaceId, workspace.id));
+    await tx
       .delete(schema.financialEntries)
       .where(eq(schema.financialEntries.workspaceId, workspace.id));
+    // After the entries that name them, before the parties they name (ADR-0019).
+    await tx
+      .delete(schema.expenseSettlements)
+      .where(eq(schema.expenseSettlements.workspaceId, workspace.id));
     // After the entries that name them (ADR-0016).
     await tx
       .delete(schema.parties)
@@ -1173,6 +1181,7 @@ async function seedTransportsNgwa() {
     day,
     at,
   });
+  await seedRepairPayments({ kit, people: { boris, herve, nadege }, trailerId: ids.tr001, day, at });
 
   return {
     workspace: {
