@@ -2181,3 +2181,43 @@ export const transferSettlements = pgTable(
     index("transfer_settlements_ws_transfer_idx").on(t.workspaceId, t.transferId, t.createdAt),
   ],
 );
+
+/**
+ * Work the server does outside a request (ADR-0022). Holds ids only, never a
+ * name, an amount or a message. Written by jobs/queue.ts alone.
+ */
+export const backgroundJobs = pgTable(
+  "background_jobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    kind: text("kind").notNull(),
+    /** The record the job is about; its table follows from the kind. */
+    subjectId: uuid("subject_id").notNull(),
+    onceKey: text("once_key"),
+    exclusiveKey: text("exclusive_key"),
+    runAfter: timestamp("run_after", { withTimezone: true }).notNull().defaultNow(),
+    attempts: integer("attempts").notNull().default(0),
+    leaseToken: uuid("lease_token"),
+    leaseUntil: timestamp("lease_until", { withTimezone: true }),
+    lastErrorCode: text("last_error_code"),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    failedAt: timestamp("failed_at", { withTimezone: true }),
+    /** NULL for scheduled work, which no command caused. */
+    createdByCommandId: uuid("created_by_command_id").references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    rowVersion: integer("row_version").notNull().default(1),
+  },
+  (t) => [
+    uniqueIndex("background_jobs_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("background_jobs_once_uq").on(t.workspaceId, t.kind, t.onceKey),
+    uniqueIndex("background_jobs_exclusive_uq")
+      .on(t.workspaceId, t.exclusiveKey)
+      .where(sql`finished_at is null and failed_at is null`),
+    index("background_jobs_due_idx")
+      .on(t.kind, t.runAfter)
+      .where(sql`finished_at is null and failed_at is null`),
+  ],
+);

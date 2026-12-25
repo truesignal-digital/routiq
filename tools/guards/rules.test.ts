@@ -99,6 +99,7 @@ const CASES: { id: string; bad: SourceFile[]; good: SourceFile[] }[] = [
     bad: [SCHEMA, file("apps/api/src/reads/x.ts", "await tx.insert(assets).values(row);")],
     good: [
       SCHEMA,
+      file("apps/api/src/jobs/queue.ts", "await tx.insert(sessions).values(row);"),
       file("apps/api/src/commands/x.ts", "await tx.insert(assets).values(row);"),
       file("apps/api/src/auth/local.ts", "await executor.insert(sessions).values(row);"),
       file("apps/api/src/reads/x.ts", "seen.delete(id);"),

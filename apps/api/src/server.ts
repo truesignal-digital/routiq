@@ -254,7 +254,10 @@ if (isMain) {
   const { initSentry } = await import("./observability/sentry.js");
   initSentry();
   const { authDb, db } = await import("./db/client.js");
+  const { JOB_DEFINITIONS } = await import("./jobs/definitions.js");
+  const { startJobsWithServer } = await import("./jobs/runner.js");
   const app = buildServer({ db, authDb });
+  startJobsWithServer(app, { db, authDb }, JOB_DEFINITIONS);
   const port = Number(process.env["PORT"] ?? 3001);
   app.listen({ port, host: "0.0.0.0" }).catch((err) => {
     app.log.error(err);

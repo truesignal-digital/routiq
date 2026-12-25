@@ -14,8 +14,9 @@ notifications share it, #918.)
 - **A job holds ids, never content.** No name, amount, address or message text.
   The handler reads what it needs when it runs.
 - **It belongs to one company** and has the same row rules as other company
-  tables. The runner's owner connection answers one question: which companies
-  have work due. Taking the job and doing the work happen inside that company.
+  tables. The runner's owner connection only lists companies: those with work
+  due, and all of them once a minute for the daily jobs. Taking the job and
+  doing the work happen inside that company.
 - **At least once, never exactly once.** A handler can run twice for one job and
   must be safe when it does. An import skips rows that already have a receipt.
   An email gives the provider the job id as its idempotency key.
@@ -56,8 +57,9 @@ local day, from its time zone, not the server's.
 
 ## Built, and still to build
 
-Nothing is built when this record merges. The table and the runner come first, in
-a pull request of their own, so imports and notifications can both start from it.
+The table and the runner are built (#918), in `apps/api/src/jobs/`. No kind of
+job is registered yet: imports and notifications each add their own to
+`definitions.ts`.
 
 ## Alternatives
 
@@ -76,5 +78,7 @@ a pull request of their own, so imports and notifications can both start from it
 - The runner starts with the server, not in tests, which call one step directly.
 - A job starts within a few seconds, not at once.
 - Finished jobs are kept. Nothing deletes them yet.
-- The change that builds the queue adds its one file to the allowlist of guard
-  `A16`.
+- Guard `A16` allows direct writes in `jobs/queue.ts` and nowhere else in the
+  runner.
+- A step that fails is tried again after 10 seconds, 1 minute, 5 minutes, 30
+  minutes and 2 hours, then stops.

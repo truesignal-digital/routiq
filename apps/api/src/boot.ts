@@ -7,6 +7,8 @@ import "dotenv/config";
 import { fileURLToPath } from "node:url";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { authDb, db } from "./db/client.js";
+import { JOB_DEFINITIONS } from "./jobs/definitions.js";
+import { startJobsWithServer } from "./jobs/runner.js";
 import { initSentry } from "./observability/sentry.js";
 import { buildServer } from "./server.js";
 import { createS3Storage, ensureBucket, type S3StorageConfig } from "./storage/s3.js";
@@ -35,6 +37,8 @@ const app = buildServer({
   authDb,
   ...(s3Config ? { storage: createS3Storage(s3Config) } : {}),
 });
+
+startJobsWithServer(app, { db, authDb }, JOB_DEFINITIONS);
 
 if (s3Config) {
   // Storage trouble must not keep the rest of the API down: log it and serve;

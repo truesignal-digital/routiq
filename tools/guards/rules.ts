@@ -54,6 +54,8 @@ const WRITE_OWNERS = [
   "apps/api/src/test/",
   // Sessions and credentials are authentication state, not business records.
   "apps/api/src/auth/local.ts",
+  // Job rows hold ids and run state only; the work itself goes through commands (ADR-0022).
+  "apps/api/src/jobs/queue.ts",
 ];
 
 function schemaTables(files: readonly SourceFile[]): string[] {
