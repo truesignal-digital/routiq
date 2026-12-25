@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import {
   financeOverviewResponse,
+  financeTraceResponse,
   financialEntryListResponse,
   periodDetailResponse,
+  periodsResponse,
   type FinancialEntryListItem,
   type PeriodDetailResponse,
   type Role,
@@ -19,8 +21,8 @@ import { currentBusinessDate } from "./business-date.js";
 /**
  * One month opened (#890): last month with revenue, two kinds of expense, a
  * cancelled one, one waiting, then closed, then one late entry and one late
- * cancellation. Its figures are checked against Money's own reads, and each
- * count against the rows its link lists.
+ * cancellation. Its money counts by the month an entry was posted in, so each
+ * reading is checked against the rows and the sums its links open.
  */
 describe("GET /v1/finance/periods/:periodCode", () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -30,7 +32,6 @@ describe("GET /v1/finance/periods/:periodCode", () => {
   let yaoundeFinance: Actor;
   const current = currentBusinessDate(new Date(), "Africa/Douala").slice(0, 7);
   const last = shiftMonth(current, -1);
-  const days = `economicMonth=${last}`;
   const names = { closer: "Nadège Finance", opener: "Émilienne Direction" };
 
   async function record(
@@ -78,27 +79,61 @@ describe("GET /v1/finance/periods/:periodCode", () => {
     return financialEntryListResponse.parse(reply.body).entries;
   }
 
-  /** Money › Overview on the same month, and the entries the page links to. */
-  async function matchesMoney(actor = actors.DIRECTOR): Promise<PeriodDetailResponse> {
-    const opened = await month(last, actor);
+  /** Money › Overview on last month, by date. */
+  async function byDate(actor = actors.DIRECTOR) {
     const reply = await api.get(actor.token, "/v1/finance/overview?range=LAST_MONTH");
-    const { period, currency } = financeOverviewResponse.parse(reply.body);
-    expect(opened).toMatchObject({
-      from: period.from,
-      to: period.to,
-      currency,
-      revenueMinor: period.revenueMinor,
-      expenseMinor: period.expenseMinor,
-      profitMinor: period.profitMinor,
+    const { revenueMinor, expenseMinor, profitMinor } = financeOverviewResponse.parse(reply.body).period;
+    return { revenueMinor, expenseMinor, profitMinor };
+  }
+
+  /** The month, with every count and figure equal to what its link opens, and to the months list. */
+  async function checked(code = last, actor = actors.DIRECTOR): Promise<PeriodDetailResponse> {
+    const opened = await month(code, actor);
+    const { elsewhere } = opened;
+    const days = `economicMonth=${code}`;
+    expect(await rows(`periodCode=${code}&status=LEDGER`, actor)).toHaveLength(opened.readableEntryCount);
+    expect(await rows(`${days}&status=SUBMITTED`, actor)).toHaveLength(opened.waitingCount - elsewhere.waitingCount);
+    if (opened.status === "OPEN") {
+      expect(await rows(`${days}&evidence=MISSING`, actor)).toHaveLength(
+        opened.receiptsMissingCount - elsewhere.receiptsMissingCount,
+      );
+    }
+    const figures: Array<[string, number]> = [
+      ["of=PROFIT", opened.profitMinor],
+      ["of=REVENUE", opened.revenueMinor],
+      ["of=EXPENSE", opened.expenseMinor],
+      ...opened.categories.map((line): [string, number] => [`of=EXPENSE&category=${line.code}`, line.expenseMinor]),
+    ];
+    for (const [figure, amountMinor] of figures) {
+      const reply = await api.get(
+        actor.token,
+        `/v1/finance/trace?${figure}&from=${code}-01&to=${code}-28&periodCode=${code}`,
+      );
+      expect(reply.status, JSON.stringify(reply.body)).toBe(200);
+      expect(financeTraceResponse.parse(reply.body).amountMinor, figure).toBe(amountMinor);
+    }
+    const list = periodsResponse.parse((await api.get(actor.token, "/v1/finance/periods")).body);
+    const listed = list.periods.find((period) => period.periodCode === code);
+    expect(listed).toEqual({
+      periodCode: code,
+      status: opened.status,
+      lockedAt: opened.lockedAt,
+      entryCount: opened.entryCount,
+      waitingCount: opened.waitingCount,
+      receiptsMissingCount: opened.receiptsMissingCount,
+      rowVersion: opened.rowVersion,
     });
-    expect(await rows(`${days}&status=LEDGER`, actor)).toHaveLength(opened.datedEntryCount);
-    expect(await rows(`${days}&status=SUBMITTED`, actor)).toHaveLength(opened.waitingCount);
-    expect(await rows(`${days}&evidence=MISSING`, actor)).toHaveLength(opened.receiptsMissingCount);
     for (const { datedMonth, postedMonth, entryCount } of opened.late) {
       expect(await rows(`economicMonth=${datedMonth}&periodCode=${postedMonth}`, actor)).toHaveLength(entryCount);
     }
     return opened;
   }
+
+  const figures = ({ revenueMinor, expenseMinor, profitMinor }: PeriodDetailResponse) => ({
+    revenueMinor,
+    expenseMinor,
+    profitMinor,
+  });
 
   let rent: { entryId: string; rowVersion: number };
 
@@ -129,8 +164,9 @@ describe("GET /v1/finance/periods/:periodCode", () => {
     await ctx.close();
   });
 
-  it("shows an open month as Money does, with what still blocks closing", async () => {
-    const opened = await matchesMoney();
+  it("shows an open month, equal to Money while nothing came late, with what still blocks closing", async () => {
+    const opened = await checked();
+    expect(await byDate()).toEqual(figures(opened));
     expect(opened).toMatchObject({
       periodCode: last,
       currentPeriodCode: current,
@@ -140,8 +176,9 @@ describe("GET /v1/finance/periods/:periodCode", () => {
       expenseMinor: 240_000,
       profitMinor: 260_000,
       // The cancelled repair is one line with its cancellation; the waiting fuel is in no total.
-      datedEntryCount: 5,
+      readableEntryCount: 5,
       waitingCount: 1,
+      elsewhere: { waitingCount: 0, receiptsMissingCount: 0 },
       late: [],
       events: [],
     });
@@ -150,43 +187,42 @@ describe("GET /v1/finance/periods/:periodCode", () => {
       ["REPAIRS", 90_000],
     ]);
     expect(opened.receiptsMissingCount).toBeGreaterThan(0);
-    // The months list says the same for a reader of every branch.
-    const list = (await api.get(actors.DIRECTOR.token, "/v1/finance/periods")).body as {
-      periods: Array<Record<string, unknown>>;
-    };
-    expect(list.periods.find((period) => period.periodCode === last)).toMatchObject({
-      entryCount: opened.entryCount,
-      waitingCount: opened.waitingCount,
-      receiptsMissingCount: opened.receiptsMissingCount,
-      rowVersion: opened.rowVersion,
-    });
   });
 
-  it("keeps equal to Money after closing, with a late entry and a late cancellation", async () => {
-    const before = await month();
+  it("never moves a closed month: the current one takes a late entry and a late cancellation", async () => {
+    const before = await checked();
     await api.ok(actors.FINANCE.token, "lock-period", { periodCode: last }, { expectedVersion: before.rowVersion });
     await record(actors.DIRECTOR, "EXPENSE", "TOLLS", 11_000);
     await cancel(rent);
 
-    const closed = await matchesMoney();
+    const closed = await checked();
+    expect(closed.lockedAt).not.toBeNull();
+    const { revenueMinor, expenseMinor, profitMinor, categories, readableEntryCount, entryCount } = before;
     expect(closed).toMatchObject({
       status: "LOCKED",
-      revenueMinor: 500_000,
-      expenseMinor: 161_000,
+      revenueMinor,
+      expenseMinor,
+      profitMinor,
+      categories,
+      readableEntryCount,
+      entryCount,
       late: [{ datedMonth: last, postedMonth: current, entryCount: 2 }],
-      // The closed book itself took neither.
-      entryCount: before.entryCount,
-      datedEntryCount: 6,
     });
-    expect(closed.lockedAt).not.toBeNull();
-    expect(closed.categories.map(({ code, expenseMinor }) => [code, expenseMinor])).toEqual([
-      ["FUEL", 150_000],
-      ["TOLLS", 11_000],
-    ]);
+    // Money, by date, moved: the late line on the page is what explains it.
+    expect(await byDate()).toEqual({ revenueMinor: 500_000, expenseMinor: 161_000, profitMinor: 339_000 });
 
-    // The month that took them in says so too; its own money does not count them.
-    const running = await month(current);
-    expect(running).toMatchObject({ late: closed.late, expenseMinor: 0, datedEntryCount: 0, entryCount: 2 });
+    const running = await checked(current);
+    expect(running).toMatchObject({
+      late: closed.late,
+      revenueMinor: 0,
+      expenseMinor: 11_000 - 90_000,
+      readableEntryCount: 2,
+      entryCount: 2,
+    });
+    expect(running.categories.map(({ code, expenseMinor: spent }) => [code, spent])).toEqual([
+      ["TOLLS", 11_000],
+      ["REPAIRS", -90_000],
+    ]);
   });
 
   it("says who closed and who reopened it, newest first, with the reason", async () => {
@@ -204,9 +240,37 @@ describe("GET /v1/finance/periods/:periodCode", () => {
     ]);
   });
 
-  it("reads inside a Finance member's own branches", async () => {
-    const elsewhere = await matchesMoney(yaoundeFinance);
-    expect(elsewhere).toMatchObject({ revenueMinor: 0, expenseMinor: 0, datedEntryCount: 0, waitingCount: 0, categories: [] });
+  it("counts what blocks closing over the whole company, and shows a Finance member only their branches' money", async () => {
+    const whole = await checked();
+    expect(whole.waitingCount).toBe(1);
+    expect(whole.receiptsMissingCount).toBeGreaterThan(0);
+    const blockers = { waitingCount: whole.waitingCount, receiptsMissingCount: whole.receiptsMissingCount };
+
+    const none = await checked(last, yaoundeFinance);
+    expect(none).toMatchObject({
+      ...blockers,
+      elsewhere: blockers,
+      revenueMinor: 0,
+      expenseMinor: 0,
+      profitMinor: 0,
+      categories: [],
+      readableEntryCount: 0,
+      otherCurrencyEntries: 0,
+      late: [],
+    });
+
+    await record(actors.DIRECTOR, "EXPENSE", "FUEL", 7_000, { branchCode: "YDE" });
+    const own = await checked(last, yaoundeFinance);
+    expect(own).toMatchObject({
+      waitingCount: blockers.waitingCount,
+      receiptsMissingCount: blockers.receiptsMissingCount + 1,
+      elsewhere: blockers,
+      expenseMinor: 7_000,
+      readableEntryCount: 1,
+      late: [],
+    });
+    expect(own.categories.map(({ code, expenseMinor }) => [code, expenseMinor])).toEqual([["FUEL", 7_000]]);
+    expect((await checked()).elsewhere).toEqual({ waitingCount: 0, receiptsMissingCount: 0 });
   });
 
   it("refuses everyone who may not close a month", async () => {
@@ -226,7 +290,7 @@ describe("GET /v1/finance/periods/:periodCode", () => {
   it("opens the running month before its first entry, and nothing of another company", async () => {
     const other = await seedWorkspace(ctx.db);
     const stranger = await seedActor(ctx.db, { workspaceId: other.workspace.id, role: "DIRECTOR" });
-    expect(await month(current, stranger)).toMatchObject({ status: "OPEN", rowVersion: 0, entryCount: 0, datedEntryCount: 0 });
+    expect(await month(current, stranger)).toMatchObject({ status: "OPEN", rowVersion: 0, entryCount: 0, readableEntryCount: 0 });
     expect((await api.get(stranger.token, `/v1/finance/periods/${last}`)).status).toBe(404);
   });
 

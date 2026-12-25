@@ -860,7 +860,7 @@
       "moneyDate": "Dated {date}"
     },
     "periods": {
-      "intro": "Money holds every entry. A month is the book you close.",
+      "intro": "Close a month when it is complete: its figures stop changing.",
       "columns": {
         "period": "Month",
         "status": "Status",
@@ -907,12 +907,16 @@
         "closedPast": "A late entry counts in the current month, marked late.",
         "closedCurrent": "No entry can count in it until it is opened again.",
         "left": "To finish before closing",
+        "toApproveElsewhere": "{count, plural, one {# to approve in other branches} other {# to approve in other branches}}",
+        "receiptsMissingElsewhere": "{count, plural, one {# receipt missing in other branches} other {# receipts missing in other branches}}",
         "result": "Result",
-        "nothing": "No entry is dated in this month.",
+        "resultOwn": "Result of your branches",
+        "nothing": "No entry is counted in this month.",
+        "nothingOwn": "No entry from your branches in this month.",
         "entries": "Entries",
         "open": "{count, plural, one {See the month's # entry} other {See the month's # entries}}",
-        "countedElsewhere": "{count, plural, one {# entry of this month, counted in {month}} other {# entries of this month, counted in {month}}}",
-        "countedHere": "{count, plural, one {# entry made in {month}, counted here} other {# entries made in {month}, counted here}}",
+        "countedElsewhere": "{count, plural, one {# late entry from this month counts in {month}} other {# late entries from this month count in {month}}}",
+        "countedHere": "{count, plural, one {# late entry from {month} counts here} other {# late entries from {month} count here}}",
         "history": "History",
         "didClose": "Closed the month",
         "didReopen": "Opened the month again"

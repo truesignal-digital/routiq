@@ -365,29 +365,32 @@ export const periodEvent = z.object({
 
 /**
  * `GET /v1/finance/periods/:periodCode` (#890): one month opened. The money is
- * by the day an entry is dated, as Money reads it, so the two show the same
- * figures; `late` names the entries whose month was closed and that count in
- * another month's books.
+ * by the month an entry was posted in, so a closed month never moves; `late`
+ * names the entries dated in one month and posted in another, which is where
+ * Money, by date, can differ. Money and the rows behind it stay inside the
+ * reader's branches; what blocks closing is the whole company's, as in the list.
  */
 export const periodDetailResponse = periodRead.extend({
   /** The month it is now: a month that is over can be closed. */
   currentPeriodCode: periodCode,
-  /** The days the money covers: the whole month, or up to today in the current one. */
-  from: z.iso.date(),
-  to: z.iso.date(),
   currency: z.string(),
   revenueMinor: z.number().int(),
   expenseMinor: z.number().int(),
   profitMinor: z.number().int(),
   /** Expenses only, largest first. They add up to `expenseMinor`. */
   categories: z.array(categoryType.extend({ expenseMinor: z.number().int() })),
-  /** Entries dated in those days, a cancelled one counted once with its cancellation: the rows Money lists. */
-  datedEntryCount: z.number().int().nonnegative(),
-  /** Dated in those days in another currency, so in no total. */
+  /** The rows the reader's list of the month shows: one for an entry cancelled in the same month. */
+  readableEntryCount: z.number().int().nonnegative(),
+  /** Those in another currency, so in no total. */
   otherCurrencyEntries: z.number().int().nonnegative(),
   waitingCount: z.number().int().nonnegative(),
   receiptsMissingCount: z.number().int().nonnegative(),
-  /** Entries dated in one month and counted in another's books; one side is always this month. */
+  /** Of those two, the ones in branches the reader cannot open. */
+  elsewhere: z.object({
+    waitingCount: z.number().int().nonnegative(),
+    receiptsMissingCount: z.number().int().nonnegative(),
+  }),
+  /** Entries dated in one month and posted in another; one side is always this month. */
   late: z.array(
     z.object({ datedMonth: periodCode, postedMonth: periodCode, entryCount: z.number().int().positive() }),
   ),

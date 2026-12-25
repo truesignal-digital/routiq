@@ -66,6 +66,7 @@ import {
   toEntryCancellation,
 } from "./entry-cancellation.js";
 import type { AuthContext } from "../auth/types.js";
+import type { TenantTx } from "../db/tenant.js";
 import { canReadEntry, readableEntrySql } from "./money-scope.js";
 import { ordinaryEntrySql } from "./entry-kind.js";
 import { sendReadFailure } from "./read-gate.js";
@@ -602,6 +603,38 @@ function toEntryItem(row: EntryItemRow, withAsset: boolean): FinancialEntryListI
     links: toEntryLinks(row),
     ...(row.stockMovement === null ? {} : { stockMovement: row.stockMovement }),
   };
+}
+
+/**
+ * What keeps a month from closing, over the whole company, because closing is:
+ * entries to approve and receipts missing, by month. `readable*` is the part in
+ * the caller's own branches. A waiting entry has no posting period yet, so its
+ * own date says the month, as in the Dashboard's row about the month to close.
+ */
+export async function unfinishedByMonth(tx: TenantTx, auth: AuthContext, only?: string) {
+  const month = sql<string>`to_char(${financialEntries.economicDate}, 'YYYY-MM')`;
+  const waiting = eq(financialEntries.status, "SUBMITTED");
+  const counted = (...conditions: SQL[]) => sql<number>`count(*) filter (where ${and(...conditions)})::integer`;
+  const readable = readableEntrySql(auth);
+  const bounds = only === undefined ? undefined : monthBounds(only);
+  return tx
+    .select({
+      month,
+      waiting: counted(waiting),
+      receiptsMissing: counted(evidenceStillDueSql()),
+      readableWaiting: counted(waiting, readable),
+      readableReceiptsMissing: counted(evidenceStillDueSql(), readable),
+    })
+    .from(financialEntries)
+    .where(
+      and(
+        eq(financialEntries.workspaceId, auth.workspaceId),
+        ordinaryEntrySql(),
+        or(waiting, evidenceStillDueSql()),
+        bounds && and(gte(financialEntries.economicDate, bounds.from), lt(financialEntries.economicDate, bounds.to)),
+      ),
+    )
+    .groupBy(month);
 }
 
 export function registerFinanceReadRoutes(
@@ -1200,24 +1233,7 @@ export function registerFinanceReadRoutes(
             .groupBy(postingPeriods.id, postingPeriods.periodCode, postingPeriods.status, postingPeriods.lockedAt, postingPeriods.rowVersion)
             .orderBy(desc(postingPeriods.periodCode));
 
-          // A waiting entry has no posting period yet, so its own date says the
-          // month, as in the Dashboard's row about the month to close.
-          const month = sql<string>`to_char(${financialEntries.economicDate}, 'YYYY-MM')`;
-          const unfinished = await tx
-            .select({
-              month,
-              waiting: sql<number>`count(*) filter (where ${financialEntries.status} = 'SUBMITTED')::integer`,
-              receiptsMissing: sql<number>`count(*) filter (where ${evidenceStillDueSql()})::integer`,
-            })
-            .from(financialEntries)
-            .where(
-              and(
-                eq(financialEntries.workspaceId, auth.workspaceId),
-                ordinaryEntrySql(),
-                or(eq(financialEntries.status, "SUBMITTED"), evidenceStillDueSql()),
-              ),
-            )
-            .groupBy(month);
+          const unfinished = await unfinishedByMonth(tx, auth);
 
           const current = currentPeriodCode(new Date(), await workspaceTimezone(tx, auth.workspaceId));
           return { rows, unfinished: new Map(unfinished.map((row) => [row.month, row])), current };

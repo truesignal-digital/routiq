@@ -27,9 +27,7 @@ export function isPeriodDetail(value: unknown): value is PeriodDetailResponse {
   if (typeof value !== "object" || value === null) return false;
   const month = value as Partial<Record<keyof PeriodDetailResponse, unknown>>;
   return (
-    [month.periodCode, month.currentPeriodCode, month.from, month.to, month.currency].every(
-      (text) => typeof text === "string",
-    ) &&
+    [month.periodCode, month.currentPeriodCode, month.currency].every((text) => typeof text === "string") &&
     (month.status === "OPEN" || month.status === "LOCKED") &&
     [
       month.rowVersion,
@@ -37,11 +35,15 @@ export function isPeriodDetail(value: unknown): value is PeriodDetailResponse {
       month.revenueMinor,
       month.expenseMinor,
       month.profitMinor,
-      month.datedEntryCount,
+      month.readableEntryCount,
       month.otherCurrencyEntries,
       month.waitingCount,
       month.receiptsMissingCount,
     ].every((number) => typeof number === "number") &&
+    rows(
+      [month.elsewhere],
+      (row) => typeof row["waitingCount"] === "number" && typeof row["receiptsMissingCount"] === "number",
+    ) &&
     rows(month.categories, (row) => typeof row["code"] === "string" && typeof row["expenseMinor"] === "number") &&
     rows(
       month.late,

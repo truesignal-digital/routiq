@@ -41,8 +41,6 @@ const september: PeriodDetailResponse = {
   entryCount: 5,
   rowVersion: 3,
   currentPeriodCode: "2026-12",
-  from: "2026-09-01",
-  to: "2026-09-30",
   currency: "XAF",
   revenueMinor: 500_000,
   expenseMinor: 180_000,
@@ -51,10 +49,11 @@ const september: PeriodDetailResponse = {
     { code: "FUEL", labelFr: "Carburant", labelEn: "Fuel", expenseMinor: 150_000 },
     { code: "TOLL", labelFr: "Péage", labelEn: "Toll", expenseMinor: 30_000 },
   ],
-  datedEntryCount: 6,
+  readableEntryCount: 6,
   otherCurrencyEntries: 0,
   waitingCount: 0,
   receiptsMissingCount: 0,
+  elsewhere: { waitingCount: 0, receiptsMissingCount: 0 },
   late: [],
   events: [],
 };
@@ -67,12 +66,16 @@ const closed: Partial<PeriodDetailResponse> = {
   ],
 };
 
-function show(month: Partial<PeriodDetailResponse> = {}, role: Role = "DIRECTOR") {
+function show(
+  month: Partial<PeriodDetailResponse> = {},
+  role: Role = "DIRECTOR",
+  branchScope: MeContext["branchScope"] = "ALL",
+) {
   mocks.usePeriod.mockReturnValue({ data: { ...september, ...month }, isPending: false, error: null, refetch: vi.fn() });
-  return renderAs(role);
+  return renderAs(role, branchScope);
 }
 
-function renderAs(role: Role) {
+function renderAs(role: Role, branchScope: MeContext["branchScope"] = "ALL") {
   const me: MeContext = {
     workspaceId: "00000000-0000-4000-8000-000000000001",
     principalId: "00000000-0000-4000-8000-000000000002",
@@ -81,7 +84,7 @@ function renderAs(role: Role) {
     displayName: "Sali Ahmadou",
     workspaceName: "Transports Ngwa",
     role,
-    branchScope: "ALL",
+    branchScope,
     enabledModules: ["CORE", "FINANCE"],
     enabledPresets: ["TRUCKING"],
     timezone: "Africa/Douala",
@@ -128,11 +131,12 @@ describe("one accounting month (#890)", () => {
 
   it("opens every figure over all branches: the month is the whole company's", () => {
     show();
+    const posted = { from: "2026-09-01", to: "2026-09-30", periodCode: "2026-09", branchId: "ALL" };
     expect(mocks.traced.mock.calls.map(([figure]) => figure as unknown)).toEqual(
       expect.arrayContaining([
-        { of: "REVENUE", from: "2026-09-01", to: "2026-09-30", branchId: "ALL" },
-        { of: "EXPENSE", from: "2026-09-01", to: "2026-09-30", branchId: "ALL" },
-        { of: "EXPENSE", from: "2026-09-01", to: "2026-09-30", branchId: "ALL", category: "FUEL" },
+        { of: "REVENUE", ...posted },
+        { of: "EXPENSE", ...posted },
+        { of: "EXPENSE", ...posted, category: "FUEL" },
       ]),
     );
   });
@@ -141,27 +145,73 @@ describe("one accounting month (#890)", () => {
     show({ waitingCount: 2, receiptsMissingCount: 1 });
 
     const days = { path: "/finance/entries", economicFrom: "2026-09-01", economicTo: "2026-09-30", branch: "all" };
-    expect(destination("See the month's 6 entries")).toEqual({ ...days, status: "LEDGER" });
+    expect(destination("See the month's 6 entries")).toEqual({
+      path: "/finance/entries",
+      periodCode: "2026-09",
+      status: "LEDGER",
+      branch: "all",
+    });
     expect(destination("2 to approve")).toEqual({ ...days, status: "SUBMITTED" });
     expect(destination("1 receipt missing")).toEqual({ ...days, evidence: "MISSING" });
     expect(screen.getByRole("status").textContent).toContain("Not ready to close yet.");
   });
 
-  it("names late entries by the month whose books count them", () => {
+  it("counts what other branches have left, without a link, and says whose money it shows", () => {
+    show(
+      { waitingCount: 3, receiptsMissingCount: 1, elsewhere: { waitingCount: 2, receiptsMissingCount: 1 } },
+      "FINANCE",
+      ["00000000-0000-4000-8000-0000000000b1"],
+    );
+    expect(screen.getByRole("status").textContent).toContain("Not ready to close yet.");
+    expect(destination("1 to approve")).toMatchObject({ status: "SUBMITTED" });
+    expect(screen.getByText("2 to approve in other branches").closest("a")).toBeNull();
+    expect(screen.getByText("1 receipt missing in other branches").closest("a")).toBeNull();
+    expect(screen.queryByRole("link", { name: /receipt/ })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Result of your branches" })).toBeTruthy();
+
+    cleanup();
+    show({ readableEntryCount: 0, categories: [] }, "FINANCE", ["00000000-0000-4000-8000-0000000000b1"]);
+    expect(screen.getByText("No entry from your branches in this month.")).toBeTruthy();
+  });
+
+  it("says nothing about late entries when there are none", () => {
+    const { container } = show();
+    expect(container.querySelector("[data-slot='month-entries']")?.textContent).toBe("EntriesSee the month's 6 entries");
+  });
+
+  it("writes the late line in French, before a vowel too", async () => {
+    await i18n.changeLanguage("fr-CM");
+    try {
+      show({
+        late: [
+          { datedMonth: "2026-07", postedMonth: "2026-09", entryCount: 2 },
+          { datedMonth: "2026-08", postedMonth: "2026-09", entryCount: 1 },
+          { datedMonth: "2026-09", postedMonth: "2026-10", entryCount: 1 },
+        ],
+      });
+      expect(screen.getByText("2 écritures tardives de juillet comptent ici")).toBeTruthy();
+      expect(screen.getByText("1 écriture tardive d'août compte ici")).toBeTruthy();
+      expect(screen.getByText("1 écriture tardive de ce mois compte en octobre")).toBeTruthy();
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  });
+
+  it("names late entries on both months, with the year only when it differs", () => {
     show({
       late: [
         { datedMonth: "2026-08", postedMonth: "2026-09", entryCount: 1 },
-        { datedMonth: "2026-09", postedMonth: "2026-10", entryCount: 2 },
+        { datedMonth: "2026-09", postedMonth: "2027-01", entryCount: 2 },
       ],
     });
-    expect(destination("1 entry made in August 2026, counted here")).toMatchObject({
+    expect(destination("1 late entry from August counts here")).toMatchObject({
       economicFrom: "2026-08-01",
       economicTo: "2026-08-31",
       periodCode: "2026-09",
     });
-    expect(destination("2 entries of this month, counted in October 2026")).toMatchObject({
+    expect(destination("2 late entries from this month count in January 2027")).toMatchObject({
       economicFrom: "2026-09-01",
-      periodCode: "2026-10",
+      periodCode: "2027-01",
     });
   });
 
@@ -206,14 +256,14 @@ describe("one accounting month (#890)", () => {
   });
 
   it("leaves closing the running month to the list's menu", () => {
-    show({ currentPeriodCode: "2026-09", to: "2026-09-12" });
+    show({ currentPeriodCode: "2026-09" });
     expect(screen.getByRole("status").textContent).toContain("Current month.");
     expect(screen.queryByRole("button", { name: "Close the month" })).toBeNull();
   });
 
   it("says a month without entries has none, instead of a zero result", () => {
-    show({ datedEntryCount: 0, revenueMinor: 0, expenseMinor: 0, profitMinor: 0, categories: [] });
-    expect(screen.getByText("No entry is dated in this month.")).toBeTruthy();
+    show({ entryCount: 0, readableEntryCount: 0, revenueMinor: 0, expenseMinor: 0, profitMinor: 0, categories: [] });
+    expect(screen.getByText("No entry is counted in this month.")).toBeTruthy();
     expect(screen.queryByText("Where the money went")).toBeNull();
   });
 
@@ -238,6 +288,7 @@ describe("one accounting month (#890)", () => {
   it("checks the answer's shape before showing money", () => {
     expect(isPeriodDetail(september)).toBe(true);
     expect(isPeriodDetail({ ...september, profitMinor: "320000" })).toBe(false);
+    expect(isPeriodDetail({ ...september, elsewhere: undefined })).toBe(false);
     expect(isPeriodDetail({ ...september, late: [{ datedMonth: "2026-09" }] })).toBe(false);
   });
 });

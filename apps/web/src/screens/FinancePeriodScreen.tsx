@@ -11,7 +11,7 @@ import { Timeline, timelineActor } from "@/components/timeline.js";
 import { Button } from "@/components/ui/button";
 import { MoneyCard } from "@/finance/dashboard/money-page.js";
 import { MONEY_ROWS, MoneyRow } from "@/finance/dashboard/MoneyRow.js";
-import { monthsWindow, windowSearch, type DayWindow } from "@/finance/entriesWindow.js";
+import { monthsWindow, windowSearch } from "@/finance/entriesWindow.js";
 import { TraceLink } from "@/finance/money-trace/TraceLink.js";
 import { MonthsDenied, monthTitle, PeriodStatusBadge, usePeriodActions } from "@/finance/PeriodActions.js";
 import { canManagePeriods, canReopenPeriod } from "@/finance/permissions.js";
@@ -161,41 +161,66 @@ function EntriesLine({ search, children }: { search: Record<string, string | und
   );
 }
 
-/** What still blocks closing; nothing when nothing does. */
+/**
+ * What still blocks closing; nothing when nothing does. Closing is for the
+ * whole company, so what other branches have left is counted, without a link
+ * or a detail: the reader cannot open it.
+ */
 function LeftToDo({ month }: { month: PeriodDetailResponse }) {
   const { t } = useTranslation();
+  const { elsewhere } = month;
+  const waiting = month.waitingCount - elsewhere.waitingCount;
+  const receiptsMissing = month.receiptsMissingCount - elsewhere.receiptsMissingCount;
   if (month.waitingCount === 0 && month.receiptsMissingCount === 0) return null;
   const days = windowSearch(monthsWindow(month.periodCode));
   return (
     <MoneyCard slot="month-left" title={t("finance.periods.month.left")} ready>
       <ul className={MONEY_ROWS}>
-        {month.waitingCount > 0 && (
+        {waiting > 0 && (
           <EntriesLine search={{ ...days, status: "SUBMITTED" }}>
-            {t("finance.periods.toApprove", { count: month.waitingCount })}
+            {t("finance.periods.toApprove", { count: waiting })}
           </EntriesLine>
         )}
-        {month.receiptsMissingCount > 0 && (
+        {receiptsMissing > 0 && (
           <EntriesLine search={{ ...days, evidence: "MISSING" }}>
-            {t("finance.periods.receiptsMissing", { count: month.receiptsMissingCount })}
+            {t("finance.periods.receiptsMissing", { count: receiptsMissing })}
           </EntriesLine>
+        )}
+        {elsewhere.waitingCount > 0 && (
+          <li className="flex min-h-11 items-center text-muted-foreground">
+            {t("finance.periods.month.toApproveElsewhere", { count: elsewhere.waitingCount })}
+          </li>
+        )}
+        {elsewhere.receiptsMissingCount > 0 && (
+          <li className="flex min-h-11 items-center text-muted-foreground">
+            {t("finance.periods.month.receiptsMissingElsewhere", { count: elsewhere.receiptsMissingCount })}
+          </li>
         )}
       </ul>
     </MoneyCard>
   );
 }
 
-/** Every branch, whatever the shell shows: a month is closed for the whole company. */
-const figureOf = ({ from, to }: DayWindow) => ({ from, to, branchId: ALL_BRANCHES });
+/** What was posted in the month, in every branch, whatever the shell shows: a month is the whole company's. */
+const figureOf = ({ periodCode }: PeriodDetailResponse) => ({
+  ...monthsWindow(periodCode),
+  periodCode,
+  branchId: ALL_BRANCHES,
+});
 
 function Result({ month }: { month: PeriodDetailResponse }) {
   const { t } = useTranslation();
+  const me = useMeContext();
+  const ownBranches = me !== undefined && me.branchScope !== "ALL";
   const { currency } = month;
   const money = (minor: number) => formatMoney(minor, { currency });
   const result = profitOrLoss(month.profitMinor, { currency });
   return (
-    <MoneyCard slot="month-result" title={t("finance.periods.month.result")} ready>
-      {month.datedEntryCount === 0 ? (
-        <p className="text-muted-foreground">{t("finance.periods.month.nothing")}</p>
+    <MoneyCard slot="month-result" title={t(ownBranches ? "finance.periods.month.resultOwn" : "finance.periods.month.result")} ready>
+      {month.readableEntryCount === 0 ? (
+        <p className="text-muted-foreground">
+          {t(month.entryCount > 0 ? "finance.periods.month.nothingOwn" : "finance.periods.month.nothing")}
+        </p>
       ) : (
         <div className="flex flex-col gap-2">
           <p className="flex flex-col">
@@ -245,20 +270,27 @@ function Categories({ month }: { month: PeriodDetailResponse }) {
   );
 }
 
-/** The month's entries, and those whose own month was already closed when they came. */
+/**
+ * The month's entries, and the late ones: their own month was closed when they
+ * came, so here and in Money, by date, they fall in different months.
+ */
 function Entries({ month }: { month: PeriodDetailResponse }) {
   const { t, i18n } = useTranslation();
-  if (month.datedEntryCount === 0 && month.late.length === 0) return null;
+  if (month.readableEntryCount === 0 && month.late.length === 0) return null;
   return (
     <MoneyCard slot="month-entries" title={t("finance.periods.month.entries")} ready>
       <ul className={MONEY_ROWS}>
-        {month.datedEntryCount > 0 && (
-          <EntriesLine search={{ ...windowSearch(month), status: "LEDGER" }}>
-            {t("finance.periods.month.open", { count: month.datedEntryCount })}
+        {month.readableEntryCount > 0 && (
+          <EntriesLine search={{ periodCode: month.periodCode, status: "LEDGER" }}>
+            {t("finance.periods.month.open", { count: month.readableEntryCount })}
           </EntriesLine>
         )}
         {month.late.map(({ datedMonth, postedMonth, entryCount }) => {
           const here = postedMonth === month.periodCode;
+          const other = here ? datedMonth : postedMonth;
+          const name = formatMonth(other, i18n.resolvedLanguage, {
+            year: other.slice(0, 4) !== month.periodCode.slice(0, 4),
+          });
           return (
             <EntriesLine
               key={`${datedMonth}:${postedMonth}`}
@@ -266,7 +298,8 @@ function Entries({ month }: { month: PeriodDetailResponse }) {
             >
               {t(here ? "finance.periods.month.countedHere" : "finance.periods.month.countedElsewhere", {
                 count: entryCount,
-                month: formatMonth(here ? datedMonth : postedMonth, i18n.resolvedLanguage),
+                month: name,
+                vowel: String(/^[aeiou]/i.test(name)),
               })}
             </EntriesLine>
           );

@@ -21,12 +21,10 @@ import {
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import { toActor } from "./actors.js";
-import { addDays, currentBusinessDate } from "./business-date.js";
 import { defineRead } from "./define-read.js";
-import { entryEvidenceMissingSql } from "./entry-evidence.js";
 import { ordinaryEntrySql } from "./entry-kind.js";
-import { monthBounds } from "./finance.js";
-import { entryJoin, postedLineConditions, within, type DateWindow } from "./finance-overview.js";
+import { unfinishedByMonth } from "./finance.js";
+import { entryJoin, postedLineConditions } from "./finance-overview.js";
 import { readableEntrySql } from "./money-scope.js";
 import { invalidRequest, notFound } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
@@ -39,9 +37,7 @@ const REOPENED = "posting_period.reopened";
 const eventCount = sql<number>`count(distinct coalesce(${financialEntries.reversesEntryId}, ${financialEntries.id}))::integer`;
 
 async function loadPeriod(tx: TenantTx, auth: AuthContext, month: string): Promise<PeriodDetailResponse> {
-  const now = new Date();
-  const timezone = await workspaceTimezone(tx, auth.workspaceId);
-  const current = currentPeriodCode(now, timezone);
+  const current = currentPeriodCode(new Date(), await workspaceTimezone(tx, auth.workspaceId));
   const [row] = await tx
     .select()
     .from(postingPeriods)
@@ -54,14 +50,10 @@ async function loadPeriod(tx: TenantTx, auth: AuthContext, month: string): Promi
     .from(workspaces)
     .where(eq(workspaces.id, auth.workspaceId));
   const currency = workspace?.currency ?? "XAF";
-  const bounds = monthBounds(month);
-  const whole: DateWindow = { from: bounds.from, to: addDays(bounds.to, -1) };
-  const window: DateWindow = month === current ? { from: whole.from, to: currentBusinessDate(now, timezone) } : whole;
-  const ledger: SQL[] = [
-    readableEntrySql(auth),
-    ordinaryEntrySql(),
-    inArray(financialEntries.status, [...ledgerEntryStatuses]),
-  ];
+  const ledger: SQL[] = [ordinaryEntrySql(), inArray(financialEntries.status, [...ledgerEntryStatuses])];
+  // The month an entry was posted in, never its date: a closed month takes no
+  // more postings, so its figures cannot move (ARCHITECTURE.md, period P&L).
+  const posted = row === undefined ? sql`false` : eq(financialEntries.postingPeriodId, row.id);
 
   const lines = await tx
     .select({
@@ -79,7 +71,7 @@ async function loadPeriod(tx: TenantTx, auth: AuthContext, month: string): Promi
     )
     // Allocations move a part's cost between places and sum to zero, so
     // leaving them out changes no total and lists only money that moved.
-    .where(and(...postedLineConditions(auth, undefined, currency).posted, ordinaryEntrySql(), within(window)))
+    .where(and(...postedLineConditions(auth, undefined, currency).posted, ordinaryEntrySql(), posted))
     .groupBy(financialEntries.direction, categories.code, categories.labelFr, categories.labelEn);
   let revenue = 0n;
   let expense = 0n;
@@ -88,29 +80,22 @@ async function loadPeriod(tx: TenantTx, auth: AuthContext, month: string): Promi
     else expense += BigInt(line.amountMinor);
   }
 
-  const [dated] = await tx
+  const [listed] = await tx
     .select({
       entries: eventCount,
       otherCurrency: sql<number>`count(distinct coalesce(${financialEntries.reversesEntryId}, ${financialEntries.id})) filter (where ${ne(financialEntries.currency, currency)})::integer`,
     })
     .from(financialEntries)
-    .where(and(...ledger, within(window)));
+    .where(and(readableEntrySql(auth), ...ledger, posted));
 
-  const [counted] =
-    row === undefined
-      ? []
-      : await tx
-          .select({ entries: sql<number>`count(*)::integer` })
-          .from(financialEntries)
-          .where(and(...ledger, eq(financialEntries.postingPeriodId, row.id)));
-
-  const [unfinished] = await tx
-    .select({
-      waiting: sql<number>`count(*) filter (where ${financialEntries.status} = 'SUBMITTED')::integer`,
-      receiptsMissing: sql<number>`count(*) filter (where ${entryEvidenceMissingSql()})::integer`,
-    })
+  const [company] = await tx
+    .select({ entries: sql<number>`count(*)::integer` })
     .from(financialEntries)
-    .where(and(readableEntrySql(auth), ordinaryEntrySql(), within(whole)));
+    .where(and(eq(financialEntries.workspaceId, auth.workspaceId), ...ledger, posted));
+
+  const [unfinished] = await unfinishedByMonth(tx, auth, month);
+  const waitingCount = unfinished?.waiting ?? 0;
+  const receiptsMissingCount = unfinished?.receiptsMissing ?? 0;
 
   const datedMonth = sql<string>`to_char(${financialEntries.economicDate}, 'YYYY-MM')`;
   const late = await tx
@@ -125,8 +110,9 @@ async function loadPeriod(tx: TenantTx, auth: AuthContext, month: string): Promi
     )
     .where(
       and(
+        readableEntrySql(auth),
         ...ledger,
-        or(eq(postingPeriods.periodCode, month), within(whole)),
+        or(eq(postingPeriods.periodCode, month), sql`to_char(${financialEntries.economicDate}, 'YYYY-MM') = ${month}`),
         sql`${postingPeriods.periodCode} <> to_char(${financialEntries.economicDate}, 'YYYY-MM')`,
       ),
     )
@@ -162,10 +148,9 @@ async function loadPeriod(tx: TenantTx, auth: AuthContext, month: string): Promi
     periodCode: month,
     status: row?.status ?? "OPEN",
     lockedAt: row?.lockedAt?.toISOString() ?? null,
-    entryCount: counted?.entries ?? 0,
+    entryCount: company?.entries ?? 0,
     rowVersion: row?.rowVersion ?? 0,
     currentPeriodCode: current,
-    ...window,
     currency,
     revenueMinor: serializeMinor(revenue),
     expenseMinor: serializeMinor(expense),
@@ -180,10 +165,14 @@ async function loadPeriod(tx: TenantTx, auth: AuthContext, month: string): Promi
       }))
       .filter((category) => category.expenseMinor !== 0)
       .sort((a, b) => b.expenseMinor - a.expenseMinor || a.code.localeCompare(b.code)),
-    datedEntryCount: dated?.entries ?? 0,
-    otherCurrencyEntries: dated?.otherCurrency ?? 0,
-    waitingCount: unfinished?.waiting ?? 0,
-    receiptsMissingCount: unfinished?.receiptsMissing ?? 0,
+    readableEntryCount: listed?.entries ?? 0,
+    otherCurrencyEntries: listed?.otherCurrency ?? 0,
+    waitingCount,
+    receiptsMissingCount,
+    elsewhere: {
+      waitingCount: waitingCount - (unfinished?.readableWaiting ?? 0),
+      receiptsMissingCount: receiptsMissingCount - (unfinished?.readableReceiptsMissing ?? 0),
+    },
     late,
     events: events.map((event) => ({
       id: event.id,

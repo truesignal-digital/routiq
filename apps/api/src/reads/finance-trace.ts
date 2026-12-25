@@ -19,6 +19,7 @@ import {
   financialEntries,
   financialPostings,
   inventoryItems,
+  postingPeriods,
   stockMovements,
   workspaces,
 } from "../db/schema.js";
@@ -116,6 +117,16 @@ async function loadVehicle(
   return { row, inScope: auth.branchScope === "ALL" || auth.branchScope.includes(branchId) };
 }
 
+function postedIn(tx: TenantTx, auth: AuthContext, periodCode: string): SQL {
+  return inArray(
+    financialEntries.postingPeriodId,
+    tx
+      .select({ id: postingPeriods.id })
+      .from(postingPeriods)
+      .where(and(eq(postingPeriods.workspaceId, auth.workspaceId), eq(postingPeriods.periodCode, periodCode))),
+  );
+}
+
 async function loadTrace(
   tx: TenantTx,
   auth: AuthContext,
@@ -134,10 +145,9 @@ async function loadTrace(
   // What a store part cost is news for the truck it went on; for the company it moved no money.
   const aboutVehicles =
     vehicle !== null || query.vehicleBranchId !== undefined || query.by === "VEHICLE";
-  const scope = [
-    within(query),
-    ...(query.of === "PROFIT" ? [] : [eq(financialEntries.direction, query.of)]),
-  ];
+  const direction = query.of === "PROFIT" ? [] : [eq(financialEntries.direction, query.of)];
+  const waitingScope = [within(query), ...direction];
+  const scope = query.periodCode === undefined ? waitingScope : [postedIn(tx, auth, query.periodCode), ...direction];
   const counted = and(...posted, ...scope, ...lines, ...(aboutVehicles ? [] : [ordinaryEntrySql()]))!;
 
   const level = levelOf(query);
@@ -146,7 +156,14 @@ async function loadTrace(
       ? await entryParts(tx, auth, counted, query.limit)
       : await groupedParts(tx, auth, counted, level, query);
 
-  const notCounted = await loadNotCounted(tx, auth, { readable, scope, lines, currency, limit: query.limit });
+  const notCounted = await loadNotCounted(tx, auth, {
+    readable,
+    scope,
+    waitingScope,
+    lines,
+    currency,
+    limit: query.limit,
+  });
   // Another branch's vehicle has no name here unless its money is already in reach.
   if (vehicle !== null && !vehicle.inScope && entryCount === 0 && notCounted.waiting.count === 0) throw notFound();
 
@@ -396,9 +413,9 @@ async function entryFacts(tx: TenantTx, auth: AuthContext, ids: readonly string[
 async function loadNotCounted(
   tx: TenantTx,
   auth: AuthContext,
-  input: { readable: SQL[]; scope: SQL[]; lines: SQL[]; currency: string; limit: number },
+  input: { readable: SQL[]; scope: SQL[]; waitingScope: SQL[]; lines: SQL[]; currency: string; limit: number },
 ): Promise<FinanceTraceResponse["notCounted"]> {
-  const { readable, scope, lines, currency, limit } = input;
+  const { readable, scope, waitingScope, lines, currency, limit } = input;
   const ofEntry = and(
     eq(financialPostings.workspaceId, financialEntries.workspaceId),
     eq(financialPostings.financialEntryId, financialEntries.id),
@@ -426,7 +443,7 @@ async function loadNotCounted(
     .where(
       and(
         ...readable,
-        ...scope,
+        ...waitingScope,
         ...matches,
         ordinaryEntrySql(),
         eq(financialEntries.status, "SUBMITTED"),

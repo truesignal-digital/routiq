@@ -860,7 +860,7 @@
       "moneyDate": "Datée du {date}"
     },
     "periods": {
-      "intro": "Argent contient chaque écriture. Un mois est le livre qu'on clôture.",
+      "intro": "Clôturez un mois quand il est complet : ses chiffres ne changent plus.",
       "columns": {
         "period": "Mois",
         "status": "Statut",
@@ -907,12 +907,16 @@
         "closedPast": "Une écriture tardive compte dans le mois en cours.",
         "closedCurrent": "Aucune écriture n'y compte avant sa réouverture.",
         "left": "À finir avant de clôturer",
+        "toApproveElsewhere": "{count, plural, one {# à approuver dans d''autres agences} other {# à approuver dans d''autres agences}}",
+        "receiptsMissingElsewhere": "{count, plural, one {# reçu manquant dans d''autres agences} other {# reçus manquants dans d''autres agences}}",
         "result": "Résultat",
-        "nothing": "Aucune écriture datée de ce mois.",
+        "resultOwn": "Résultat de vos agences",
+        "nothing": "Aucune écriture comptée dans ce mois.",
+        "nothingOwn": "Aucune écriture de vos agences dans ce mois.",
         "entries": "Écritures",
         "open": "{count, plural, one {Voir # écriture du mois} other {Voir les # écritures du mois}}",
-        "countedElsewhere": "{count, plural, one {# écriture de ce mois, comptée en {month}} other {# écritures de ce mois, comptées en {month}}}",
-        "countedHere": "{count, plural, one {# écriture faite en {month}, comptée ici} other {# écritures faites en {month}, comptées ici}}",
+        "countedElsewhere": "{count, plural, one {# écriture tardive de ce mois compte en {month}} other {# écritures tardives de ce mois comptent en {month}}}",
+        "countedHere": "{count, plural, one {# écriture tardive {vowel, select, true {d''} other {de }}{month} compte ici} other {# écritures tardives {vowel, select, true {d''} other {de }}{month} comptent ici}}",
         "history": "Historique",
         "didClose": "A clôturé le mois",
         "didReopen": "A rouvert le mois"
