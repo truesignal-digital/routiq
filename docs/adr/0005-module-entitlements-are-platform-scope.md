@@ -8,6 +8,9 @@ executed only by the Vendor Operator principal (the same workspace-free seam
 tenant admin sees a read-only "your modules" view; changing it is a
 conversation with the vendor, not a toggle. (Decided 2026-07-30.)
 
+[ADR-0020](0020-the-console-reads-setup-only.md) adds a second way for the Vendor
+Operator to run the module commands: our own Console. Presets stay on the CLI.
+
 Why:
 
 - §3.3a names these *entitlements*. They gate whole paid capability areas

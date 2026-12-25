@@ -232,8 +232,12 @@ The vendor-only act of creating a Workspace: workspace + its branches (one or ma
 _Avoid_: signup, self-service onboarding
 
 **Vendor Operator**:
-The software vendor's own principal — no workspace binding, accepted only by provisioning and platform commands, invoked via CLI. Never a tenant user; never used for tenant business commands.
+The software vendor's own principal — no workspace binding, accepted only by provisioning and platform commands, invoked via CLI today and through the **Console** once it is built (ADR-0020). In the Console each member of our team is one Vendor Operator with a named account, and the CLI then gets an identity of its own. Never a tenant user; never used for tenant business commands.
 _Avoid_: super admin (implies an in-app tenant role), root user
+
+**Console**:
+The vendor's own web app, on its own host, where a Vendor Operator lists every Workspace and changes its Module Entitlements. It reads a Workspace's setup (name, code, presets, branches, modules), never its trips, money, people or customers (ADR-0020). Decided, not built.
+_Avoid_: admin panel, back office, super admin console
 
 **Branch**:
 An operating location of a Workspace (fr: **Agence**); every operational record belongs to exactly one. Deactivated, never deleted; codes are immutable. Both code and name identify a Branch uniquely within its Workspace — codes never change, names may be renamed but never collide.
