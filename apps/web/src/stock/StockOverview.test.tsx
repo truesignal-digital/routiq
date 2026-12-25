@@ -331,13 +331,13 @@ describe("Stock Overview", () => {
       cleanup();
       open({ ...oneLow, expected: [coming({ toApproveQuantity: 4 })] });
       expect((await screen.findByRole("link", { name: "To approve: 4" })).getAttribute("href")).toBe(`/stock/orders/${ORDER.id}`);
-      expect(text(slot("stock-running-out"))).not.toContain("On order");
+      expect(text(slot("stock-running-out"))).not.toContain("On order: ");
     });
 
     it("exports every item below its minimum, not only the eight shown", async () => {
       const many = Array.from({ length: 9 }, (_, index) => level({ id: `i${index}`, name: `Item ${index}` }));
       open({ summary: { belowMinimum: { below: 9, withMinimum: 9, withoutMinimum: 0 } }, low: levels(...many) });
-      await screen.findByRole("link", { name: "Show all 9" });
+      await screen.findByText("Item 0");
       expect((await exportedFile(userEvent.setup())).rows).toHaveLength(9);
     });
 

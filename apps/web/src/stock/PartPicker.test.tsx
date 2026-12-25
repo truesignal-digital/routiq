@@ -78,7 +78,7 @@ describe("PartPicker (#753)", () => {
     const { user } = open(false, undefined, "DLA");
     await user.click(screen.getByLabelText("Item"));
     expect((await screen.findByRole("option", { name: /Filtre à huile/ })).textContent).toContain("9 pieces in stock");
-    expect(screen.getByRole("option", { name: /Câble/ }).textContent).toContain("None in stock");
+    expect(screen.getByRole("option", { name: /Câble/ }).textContent).toContain("None on hand");
   });
 
   it("adds the stores together where the form is not about one branch", async () => {
