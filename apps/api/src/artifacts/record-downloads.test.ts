@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   assetDocumentsReadResponse,
+  historyListResponse,
   issueDetail,
   type RecordArtifact,
 } from "@routiq/contracts";
@@ -288,6 +289,38 @@ describe("record-scoped downloads", () => {
         [admin, route(randomUUID(), photo)],
         [admin, route(issueId, await upload(admin))],
         [dlaOnly, generic(photo)],
+      ] as const) {
+        expect((await api.get(actor.token, url)).status, url).toBe(404);
+      }
+      expect(storage.presignGet).not.toHaveBeenCalled();
+    });
+
+    it("downloads from the record's history, for its readers and from its own event only", async () => {
+      const history = historyListResponse.parse(
+        (await api.get(dlaOnly.token, `/v1/history/operational_issue/${issueId}`)).body,
+      );
+      const [reported] = history.items;
+      expect(reported).toMatchObject({ eventType: "operational_issue.reported", files: [fileEntry(photo)] });
+      const fromHistory = (eventId: string, artifactId: string, issue = issueId) =>
+        `/v1/history/operational_issue/${issue}/${eventId}/artifacts/${artifactId}/download-url`;
+      for (const actor of [admin, dlaOnly]) {
+        const response = await api.get(actor.token, fromHistory(reported!.eventId, photo));
+        expect(response.body).toEqual({ url: expect.stringContaining(`finalized-artifacts/${photo}/`) });
+      }
+      storage.presignGet.mockClear();
+
+      const other = randomUUID();
+      await api.ok(admin.token, "report-issue", {
+        issueId: other,
+        assetId: dlaTruck,
+        description: "Phare cassé",
+        safetyCritical: false,
+      });
+      for (const [actor, url] of [
+        [ydeOnly, fromHistory(reported!.eventId, photo)],
+        [admin, fromHistory(randomUUID(), photo)],
+        [admin, fromHistory(reported!.eventId, await upload(admin))],
+        [admin, fromHistory(reported!.eventId, photo, other)],
       ] as const) {
         expect((await api.get(actor.token, url)).status, url).toBe(404);
       }

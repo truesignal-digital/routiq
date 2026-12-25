@@ -15,7 +15,7 @@ import { auditEvents, branches, categories, commands, principals } from "../db/s
 import { createTestApp } from "../test/fixture.js";
 import { setModule } from "../test/vendor.js";
 import { seedAsset, seedMember, seedWorkspace } from "../test/seed.js";
-import { diffStates } from "./history.js";
+import { diffStates } from "./history-state.js";
 
 describe("GET /v1/history/:entityType/:entityId", () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -427,7 +427,7 @@ describe("GET /v1/history/:entityType/:entityId", () => {
   it("shows another tenant nothing for the same record id", async () => {
     const response = await history("activity", activityId, "", otherToken);
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ items: [], nextCursor: null });
+    expect(response.json()).toEqual({ items: [], nextCursor: null, people: [] });
   });
 
   it("rejects an entity type outside our row vocabulary", async () => {
@@ -502,7 +502,7 @@ describe("GET /v1/history/:entityType/:entityId", () => {
     it("shows another tenant nothing for the same work order id", async () => {
       const response = await history("work_order", workOrderId, "", otherToken);
       expect(response.statusCode).toBe(200);
-      expect(response.json()).toEqual({ items: [], nextCursor: null });
+      expect(response.json()).toEqual({ items: [], nextCursor: null, people: [] });
     });
 
     it("diffs the completion as a status move and a declared cost", async () => {

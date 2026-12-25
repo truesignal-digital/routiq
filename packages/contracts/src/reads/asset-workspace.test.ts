@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { vehicleHistoryItem, vehicleHistoryQuery } from "./history-lines.js";
 import {
   assetAttentionItem,
   assetFinanceQuery,
   assetReadingsQuery,
-  vehicleHistoryItem,
-  vehicleHistoryQuery,
 } from "./asset-workspace.js";
 
 const item = {
@@ -70,6 +69,8 @@ describe("asset workspace read contracts", () => {
       params: { body: "Garé au dépôt" },
       note: null,
       noteCode: null,
+      changes: [],
+      files: [],
     };
     expect(vehicleHistoryItem.parse(history)).toEqual(history);
     expect(
@@ -92,6 +93,7 @@ describe("asset workspace read contracts", () => {
       note: null,
       noteCode: null,
       changes: [{ field: "registrationNumber", kind: "VALUE", before: "LT 123 AB", after: "LT 132 AB" }],
+      files: [],
     };
     expect(vehicleHistoryItem.parse(edit)).toEqual(edit);
   });

@@ -9,6 +9,7 @@ import {
   type Role,
   type TemplateCode,
   type ValidationErrorCode,
+  type HistoryEventType,
 } from "@routiq/contracts";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -271,7 +272,8 @@ export interface CommandLog {
 }
 
 export interface AuditEventInput {
-  eventType: string;
+  /** A new one is named in `HISTORY_EVENT_TYPES` first, which asks for its words in the history. */
+  eventType: HistoryEventType;
   entityType: string;
   entityId: string;
   beforeState?: Record<string, unknown>;
