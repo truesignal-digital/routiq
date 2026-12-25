@@ -410,13 +410,13 @@ describe("applyPresetVocabulary", () => {
     const instance = freshInstance();
 
     applyPresetVocabulary(instance, "TRUCKING");
-    expect(instance.t("history.event.work_order-asset_released")).toBe(
-      "Camion remis en route",
+    expect(instance.t("history.event.work_order-asset_released", { who: "Awa" })).toBe(
+      "Awa a remis le camion en route",
     );
 
     applyPresetVocabulary(instance, "PASSENGER_TRANSPORT");
-    expect(instance.t("history.event.asset_availability-opened")).toBe(
-      "Véhicule à l'arrêt",
+    expect(instance.t("history.event.asset_availability-opened", { who: "Awa" })).toBe(
+      "Awa a mis le véhicule à l'arrêt",
     );
   });
 
@@ -425,18 +425,18 @@ describe("applyPresetVocabulary", () => {
   it("names the trip in each fleet's own word in the record history", () => {
     const instance = freshInstance();
     const events = (lng: "fr" | "en") =>
-      ["created", "closed", "reopened"].map((event) => instance.t(`history.event.activity-${event}`, { lng }));
+      ["created", "closed", "reopened"].map((event) => instance.t(`history.event.activity-${event}`, { lng, who: "Awa" }));
 
-    expect(events("fr")).toEqual(["Activité créée", "Activité clôturée", "Activité rouverte"]);
-    expect(events("en")).toEqual(["Activity created", "Activity closed", "Activity reopened"]);
+    expect(events("fr")).toEqual(["Awa a créé l'activité", "Awa a clôturé l'activité", "Awa a rouvert l'activité"]);
+    expect(events("en")).toEqual(["Awa created the activity", "Awa closed the activity", "Awa reopened the activity"]);
 
     for (const [preset, noun] of [
-      ["TRUCKING", "Trajet"],
-      ["PASSENGER_TRANSPORT", "Voyage"],
+      ["TRUCKING", "trajet"],
+      ["PASSENGER_TRANSPORT", "voyage"],
     ] as const) {
       applyPresetVocabulary(instance, preset);
-      expect(events("fr"), preset).toEqual([`${noun} créé`, `${noun} clôturé`, `${noun} rouvert`]);
-      expect(events("en"), preset).toEqual(["Trip created", "Trip closed", "Trip reopened"]);
+      expect(events("fr"), preset).toEqual([`Awa a créé le ${noun}`, `Awa a clôturé le ${noun}`, `Awa a rouvert le ${noun}`]);
+      expect(events("en"), preset).toEqual(["Awa created the trip", "Awa closed the trip", "Awa reopened the trip"]);
     }
   });
 

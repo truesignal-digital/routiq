@@ -381,17 +381,18 @@ describe("History", () => {
           changes: [
             { field: "registrationNumber", kind: "VALUE", before: "LT 123 AB", after: "LT 132 AB" },
             { field: "acquisitionAmountMinor", kind: "MONEY", before: null, after: 45_000_000 },
-            { field: "customValues", kind: "VALUE", before: { axleCount: 3 }, after: { axleCount: 4 } },
+            { field: "customValues.axleCount", kind: "VALUE", before: 3, after: 4 },
           ],
         }),
       ],
     });
-    expect(await screen.findByText("Details edited")).toBeTruthy();
-    const detail = screen.getByText(/Plate: LT 123 AB → LT 132 AB/);
-    const text = detail.textContent?.replace(/[\u00a0\u202f]/g, " ");
-    expect(text).toContain("Price paid: Not recorded → 45 000 000 FCFA");
-    expect(text).toContain("Axle count: 3 → 4");
-    expect(screen.getByText("Boris")).toBeTruthy();
+    const line = await screen.findByTestId("history-story");
+    const text = line.textContent?.replace(/\s/g, " ");
+    expect(text).toContain("Boris changed the vehicle's details");
+    expect(text).toContain("registration: LT 123 ABbefore: LT 123 AB, LT 132 AB");
+    expect(text).toContain("acquisition price: 45 000 000 FCFA");
+    expect(text).toContain("Axle count: 3before: 3, 4");
+    expect([...line.querySelectorAll("del")].map((old) => old.textContent)).toEqual(["LT 123 AB", "3"]);
   });
 });
 
@@ -399,23 +400,25 @@ describe("History", () => {
 // driver on every surface; "custodian" stays an internal name.
 describe("the assigned driver", () => {
   it.each([
-    ["en", "Assigned driver", "Assigned driver changed to Awa", "Assigned driver removed"],
-    ["fr-CM", "Chauffeur attitré", "Nouveau chauffeur attitré : Awa", "Chauffeur attitré retiré"],
-  ] as const)("reads as the assigned driver in the header, Details and History (%s)", async (locale, label, changed, removed) => {
-    const assigned = (params: Record<string, string | null>, eventId: string) =>
+    ["en", "Assigned driver", "assigned driver: ", "none"],
+    ["fr-CM", "Chauffeur attitré", "chauffeur attitré : ", "aucun"],
+  ] as const)("reads as the assigned driver in the header, Details and History (%s)", async (locale, label, field, none) => {
+    const named = (name: string | null) => (name === null ? null : { fr: name, en: name });
+    const assigned = (before: string | null, after: string | null, eventId: string) =>
       historyItem({
         eventId,
         eventType: "asset.assigned",
         kind: "LIFECYCLE",
         subject: { entityType: "asset", id: ASSET_ID, number: null },
-        params,
+        params: { custodianDisplayName: after, previousCustodianDisplayName: before },
+        changes: [{ field: "custodianMembershipId", kind: "NAME", before: named(before), after: named(after) }],
       });
     await openVehicle(DETAILS, {
       role: "ADMIN",
       locale,
       history: [
-        assigned({ custodianDisplayName: "Awa", previousCustodianDisplayName: "Sali" }, "00000000-0000-4000-8000-0000000000e1"),
-        assigned({ custodianDisplayName: null, previousCustodianDisplayName: "Awa" }, "00000000-0000-4000-8000-0000000000e2"),
+        assigned("Sali", "Awa", "00000000-0000-4000-8000-0000000000e1"),
+        assigned("Awa", null, "00000000-0000-4000-8000-0000000000e2"),
       ],
     });
     expect(await screen.findByText(label, { selector: "dt" })).toBeTruthy();
@@ -428,11 +431,18 @@ describe("the assigned driver", () => {
       role: "ADMIN",
       locale,
       history: [
-        assigned({ custodianDisplayName: "Awa", previousCustodianDisplayName: "Sali" }, "00000000-0000-4000-8000-0000000000e1"),
-        assigned({ custodianDisplayName: null, previousCustodianDisplayName: "Awa" }, "00000000-0000-4000-8000-0000000000e2"),
+        assigned("Sali", "Awa", "00000000-0000-4000-8000-0000000000e1"),
+        assigned("Awa", null, "00000000-0000-4000-8000-0000000000e2"),
       ],
     });
-    expect(await screen.findByText(changed)).toBeTruthy();
-    expect(screen.getByText(removed)).toBeTruthy();
+    const [changed, removed] = await screen.findAllByTestId("history-story");
+    const value = (line: HTMLElement | undefined) => {
+      const change = within(line!).getAllByRole("listitem").at(-1);
+      return [change?.querySelector("del")?.textContent, change?.lastElementChild?.textContent];
+    };
+    expect(changed!.textContent).toContain(field.trim());
+    expect(value(changed)).toEqual(["Sali", "Awa"]);
+    expect(value(removed)).toEqual(["Awa", none]);
+    expect(document.body.textContent).not.toMatch(/custodian|gardien|responsable/i);
   });
 });

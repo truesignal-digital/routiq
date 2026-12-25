@@ -132,6 +132,14 @@ vi.mock("../members/AddMemberDialog.js", () => ({
     open ? <div role="dialog" aria-label="add-member" /> : null,
 }));
 
+vi.mock("../components/record-history-sheet.js", () => ({
+  RecordHistorySheet: ({ entityType, entityId }: { entityType: string; entityId: string }) => (
+    <div role="dialog" aria-label={`history-${entityType}`}>
+      {entityId}
+    </div>
+  ),
+}));
+
 vi.mock("../members/MemberActionDialog.js", async () => {
   const actual =
     await vi.importActual<typeof import("../members/MemberActionDialog.js")>(
@@ -189,16 +197,19 @@ function mockDesktop() {
 const { UsersScreen } = await import("./UsersScreen.js");
 
 /** The ⋯ menu on one member's row, or null when the row offers none. */
-function rowMenuOrNull(name: string): HTMLElement | null {
+function rowMenu(name: string): HTMLElement {
   const row = screen.getByText(name).closest("tr");
   if (row === null) throw new Error(`No row for ${name}`);
-  return within(row).queryByRole("button", { name: "dataTable.actions" });
+  return within(row).getByRole("button", { name: "dataTable.actions" });
 }
 
-function rowMenu(name: string): HTMLElement {
-  const menu = rowMenuOrNull(name);
-  if (menu === null) throw new Error(`No actions on ${name}`);
-  return menu;
+/** What a row's menu offers; the menu is closed again. */
+async function offered(name: string): Promise<Array<string | null>> {
+  await userEvent.click(rowMenu(name));
+  const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("menuitem")).toBeNull());
+  return items;
 }
 
 describe("UsersScreen", () => {
@@ -301,34 +312,41 @@ describe("UsersScreen", () => {
     expect(dialog.textContent).toContain("Brice Ekane");
   });
 
-  it("gives the Director every row but a Director's, their own included", async () => {
+  it("lets the Director manage every row but a Director's, their own included", async () => {
     render(<UsersScreen />);
     await screen.findByText("Amina Fotso");
 
     for (const name of ["Brice Ekane", "Carine Mbida", "Didier Talla", "Eric Fouda"]) {
-      expect(rowMenuOrNull(name)).not.toBeNull();
+      expect((await offered(name)).length).toBeGreaterThan(1);
     }
     // Direction is appointed by the vendor, never managed from Users (ADR-0009).
-    expect(rowMenuOrNull("Amina Fotso")).toBeNull();
+    expect(await offered("Amina Fotso")).toEqual(["history.action"]);
   });
 
-  it("gives an Administrateur only the field roles of their own branches", async () => {
+  it("lets an Administrateur manage only the field roles of their own branches", async () => {
     meValue = doualaAdmin;
     render(<UsersScreen />);
     await screen.findByText("Amina Fotso");
 
     // Director, Finance, another Administrateur (themselves), and a technician
     // of Yaoundé are beyond them; the Douala driver is theirs.
-    expect(rowMenuOrNull("Amina Fotso")).toBeNull();
-    expect(rowMenuOrNull("Brice Ekane")).toBeNull();
-    expect(rowMenuOrNull("Carine Mbida")).toBeNull();
-    expect(rowMenuOrNull("Eric Fouda")).toBeNull();
-    expect(rowMenuOrNull("Estelle Ngo")).toBeNull();
+    for (const name of ["Amina Fotso", "Brice Ekane", "Carine Mbida", "Eric Fouda", "Estelle Ngo"]) {
+      expect(await offered(name)).toEqual(["history.action"]);
+    }
+    expect(await offered("Didier Talla")).toEqual([
+      "commands.update-member-role.label",
+      "commands.reset-member-pin.label",
+      "commands.deactivate-member.label",
+      "history.action",
+    ]);
+  });
 
+  it("opens a person's history from their row", async () => {
+    render(<UsersScreen />);
+    await screen.findByText("Amina Fotso");
     await userEvent.click(rowMenu("Didier Talla"));
-    expect(await screen.findByRole("menuitem", { name: "commands.update-member-role.label" })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: "commands.reset-member-pin.label" })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: "commands.deactivate-member.label" })).toBeTruthy();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "history.action" }));
+    expect(await screen.findByRole("dialog", { name: "history-membership" })).toBeTruthy();
   });
 
   it("opens the add form from the header", async () => {

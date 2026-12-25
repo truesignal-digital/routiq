@@ -441,6 +441,9 @@ const vehicleHistoryRoute = createRoute({
   path: "history",
   validateSearch: z.object({
     kind: z.enum(VEHICLE_HISTORY_KINDS).optional().catch(undefined),
+    person: z.uuid().optional().catch(undefined),
+    from: z.iso.date().optional().catch(undefined),
+    to: z.iso.date().optional().catch(undefined),
   }),
   component: HistoryTab,
   pendingComponent: TabSkeleton,

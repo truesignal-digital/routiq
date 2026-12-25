@@ -7,6 +7,7 @@ import type {
   IssueDetail,
   IssueListItem,
   VehicleHistoryItem,
+  VehicleStory,
   WorkOrderDetail,
   WorkOrderListItem,
   AssetAttentionItem,
@@ -475,6 +476,27 @@ export function historyItem(overrides: Partial<VehicleHistoryItem> = {}): Vehicl
     params: { description: "Brake pressure warning on the Kekem descent", safetyCritical: true },
     note: null,
     noteCode: null,
+    changes: [],
+    files: [],
+    ...overrides,
+  };
+}
+
+/** The story of one line, as the server tells an event that belongs to nothing else. */
+export function vehicleStory(last: VehicleHistoryItem = historyItem(), overrides: Partial<VehicleStory> = {}): VehicleStory {
+  return {
+    id: `event:${last.eventId}`,
+    root: { entityType: last.subject.entityType, id: last.subject.id },
+    kind: last.kind,
+    params: last.params,
+    state: null,
+    offRoad: false,
+    firstAt: last.occurredAt,
+    last,
+    lineCount: 1,
+    spentMinor: null,
+    earnedMinor: null,
+    currency: null,
     ...overrides,
   };
 }

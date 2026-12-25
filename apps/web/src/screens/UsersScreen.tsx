@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { SortingState } from "@tanstack/react-table";
-import { KeyRound, ShieldCheck, UserMinus, UserPlus, UserRoundCheck, Users } from "lucide-react";
+import { History, KeyRound, ShieldCheck, UserMinus, UserPlus, UserRoundCheck, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import type { MemberListItem } from "@routiq/contracts";
@@ -15,6 +15,7 @@ import {
 } from "@/components/data-table";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/page";
 import { PageContainer } from "@/components/page-container";
+import { RecordHistorySheet } from "@/components/record-history-sheet.js";
 import { PermissionDenied } from "@/components/permission-denied.js";
 import { MemberStatusBadge } from "@/members/MemberStatusBadge.js";
 import { useMeContext } from "@/auth/me.js";
@@ -64,6 +65,7 @@ export function UsersScreen() {
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>({});
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING);
   const [adding, setAdding] = useState(false);
+  const [historyOf, setHistoryOf] = useState<string>();
   const [acting, setActing] = useState<{
     member: MemberListItem;
     action: MemberActionKey;
@@ -201,8 +203,8 @@ export function UsersScreen() {
             defaultSorting={DEFAULT_SORTING}
             onSortingChange={setSorting}
             primaryColumn={PRIMARY_COLUMN}
-            rowActions={(member) =>
-              memberActions(member, actor).map(
+            rowActions={(member) => [
+              ...memberActions(member, actor).map(
                 (action): DataTableRowAction<MemberListItem> => ({
                   key: action,
                   label: label(MEMBER_ACTION_COMMANDS[action]),
@@ -210,8 +212,14 @@ export function UsersScreen() {
                   ...(action === "deactivate" ? { destructive: true } : {}),
                   onSelect: (row) => setActing({ member: row, action }),
                 }),
-              )
-            }
+              ),
+              {
+                key: "history",
+                label: t("history.action"),
+                icon: History,
+                onSelect: (row) => setHistoryOf(row.principalId),
+              },
+            ]}
             loadMore={{
               hasNextPage: membersQuery.hasNextPage,
               isFetching: membersQuery.isFetchingNextPage,
@@ -229,6 +237,10 @@ export function UsersScreen() {
             }
           />
         </div>
+      )}
+
+      {historyOf !== undefined && (
+        <RecordHistorySheet entityType="membership" entityId={historyOf} onClose={() => setHistoryOf(undefined)} />
       )}
 
       <AddMemberDialog
