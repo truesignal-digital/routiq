@@ -2,6 +2,7 @@ import { z } from "zod";
 import { TRIP_CANCELLATION_REASONS } from "../commands/plan-trip.js";
 import { personRole } from "../commands/register-person.js";
 import { ACTIVITY_COMPLETENESS_CODES, TRIP_DISCREPANCY_CODES } from "../errors.js";
+import { ROLES } from "../roles.js";
 import { entryCancellation } from "./finance.js";
 import { listQuery, listResponse } from "./list.js";
 import { overviewNoticeSchema } from "./overview-notice.js";
@@ -254,9 +255,20 @@ export const personListItem = z.object({
   loginPrincipalId: z.uuid().nullable(),
   /**
    * That login by name, for the administrators who reach it; null when there is
-   * none or it is outside their branches, absent for everyone else.
+   * none or it is outside their branches, absent for everyone else. Its role,
+   * branches and version let a move of the person take the login along.
    */
-  login: z.object({ displayName: z.string(), username: z.string().nullable() }).nullable().optional(),
+  login: z
+    .object({
+      displayName: z.string(),
+      username: z.string().nullable(),
+      role: z.enum(ROLES),
+      branchScope: z.union([z.literal("ALL"), z.array(z.uuid())]),
+      active: z.boolean(),
+      rowVersion: z.number().int().positive(),
+    })
+    .nullable()
+    .optional(),
   /** The person's, so a row action can send it as expectedVersion. */
   rowVersion: z.number().int().positive(),
 });

@@ -10,6 +10,7 @@ import {
   type CommandDefinition,
   type Tx,
 } from "./dispatcher.js";
+import { applyMemberUpdate } from "./members.js";
 
 type PersonRow = typeof persons.$inferSelect;
 
@@ -37,7 +38,8 @@ function personState(row: PersonRow): Record<string, unknown> {
 /**
  * Corrects a person (#887). An ADMIN needs both ends of a move in their own
  * branches, as with a member's login: a person cannot be sent to, or taken
- * from, a branch the ADMIN does not run.
+ * from, a branch the ADMIN does not run. `login` changes the person's own login
+ * under the member rules, in this transaction: a refusal of either saves neither.
  */
 const updatePerson: CommandDefinition<UpdatePersonPayload> = {
   name: "update-person",
@@ -59,10 +61,21 @@ const updatePerson: CommandDefinition<UpdatePersonPayload> = {
     if (envelope.expectedVersion === undefined) {
       throw new CommandError(400, "EXPECTED_VERSION_REQUIRED");
     }
-    const { personId, branchCode, ...fields } = payload;
+    const { personId, branchCode, login, ...fields } = payload;
     const before = await findPerson(tx, ctx, personId);
     if (!before) {
       throw new CommandError(422, "REFERENCE_NOT_FOUND", { referenceType: "person", referenceCode: personId });
+    }
+    if (login !== undefined) {
+      const { expectedVersion, ...changes } = login;
+      const member = await applyMemberUpdate(tx, ctx, envelope, changes, expectedVersion);
+      if (member.id !== before.membershipId) {
+        throw new CommandError(422, "REFERENCE_NOT_FOUND", {
+          referenceType: "member",
+          referenceCode: login.principalId,
+          reason: "not-linked",
+        });
+      }
     }
     const target = branchCode === undefined ? undefined : await resolveTargetBranch(tx, ctx, envelope, branchCode);
 

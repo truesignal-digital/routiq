@@ -1,16 +1,18 @@
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { updatePersonPayload, type PersonListItem, type UpdatePersonPayload } from "@routiq/contracts";
+import { updatePersonPayload, type MemberBranchScope, type PersonListItem, type UpdatePersonPayload } from "@routiq/contracts";
 import { useCommandLabel } from "@/commands/labels.js";
 import { ChoiceField, TextField } from "@/components/form/fields.js";
 import { FormLayout } from "@/components/form/form-layout.js";
 import { useCommandForm } from "@/components/use-command-form.js";
-import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent } from "../commands/intent.js";
+import { AlsoMove } from "./AlsoMove.js";
 import { IdentityHeader } from "./IdentityHeader.js";
+import { scopeInWords } from "./member-changes.js";
+import { canEditMemberRole, scopeWithinActor, type MemberActor } from "./permissions.js";
+import { usePeopleRefresh } from "./usePeopleRefresh.js";
 import { WhatChanges } from "./WhatChanges.js";
 
 const PERSON_ROLES = updatePersonPayload.shape.defaultRole.unwrap().unwrap().options;
@@ -24,6 +26,7 @@ const editPersonValues = z.object({
   personCode: updatePersonPayload.shape.personCode.unwrap().unwrap().optional(),
   defaultRole: z.enum([...PERSON_ROLES, NO_ROLE]),
   active: z.enum(["ACTIVE", "INACTIVE"]),
+  alsoMove: z.boolean(),
 });
 type EditPersonValues = z.infer<typeof editPersonValues>;
 
@@ -36,7 +39,7 @@ export interface PersonBranch {
 /** Only what differs from the row: what the command is sent. An emptied phone or staff number is cleared. */
 function personChanges(
   person: PersonListItem,
-  values: Partial<Pick<EditPersonValues, "displayName">> & Omit<EditPersonValues, "displayName">,
+  values: Partial<Pick<EditPersonValues, "displayName">> & Omit<EditPersonValues, "displayName" | "alsoMove">,
   branches: readonly PersonBranch[],
 ): Omit<UpdatePersonPayload, "personId"> {
   // An emptied field is undefined while editing; the schema refuses it on save.
@@ -56,11 +59,37 @@ function personChanges(
   };
 }
 
-/** Correct one person, or move them to another branch (update-person), at the version on screen. */
+/**
+ * The branches their login would have after following them to `branchId`: the
+ * new branch in place of the one they leave, the others kept. Undefined when
+ * there is nothing to offer, or this actor may not change that login.
+ */
+function followingScope(
+  person: PersonListItem,
+  branchId: string,
+  actor: MemberActor | undefined,
+): Exclude<MemberBranchScope, "ALL"> | undefined {
+  const { login, loginPrincipalId } = person;
+  if (branchId === person.branchId || login == null || !login.active || loginPrincipalId === null) return undefined;
+  if (login.branchScope === "ALL" || login.branchScope.includes(branchId)) return undefined;
+  const scope = [...login.branchScope.filter((id) => id !== person.branchId), branchId];
+  const allowed =
+    actor !== undefined &&
+    canEditMemberRole(actor, { principalId: loginPrincipalId, role: login.role, branchScope: login.branchScope }) &&
+    scopeWithinActor(actor.branchScope, scope);
+  return allowed ? scope : undefined;
+}
+
+/**
+ * Correct one person, or move them to another branch (update-person), at the
+ * version on screen. A move their login does not cover offers to move the
+ * access too, in the same command: both are saved or neither.
+ */
 export function EditPersonForm({
   person,
   branches,
   homeName,
+  actor,
   client = commandClient,
   onDismiss,
 }: {
@@ -69,17 +98,24 @@ export function EditPersonForm({
   branches: readonly PersonBranch[] | undefined;
   /** The branch they are in now, which may have closed. */
   homeName: string;
+  /** Who is acting: decides whether their app access may move with them. */
+  actor?: MemberActor | undefined;
   client?: CommandClient | undefined;
   onDismiss: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const label = useCommandLabel();
-  const queryClient = useQueryClient();
-  const session = useActiveSession();
+  const refresh = usePeopleRefresh();
   const [intent] = useState(() => createCommandIntent<UpdatePersonPayload>(client, "update-person", 1));
   const home = branches?.find((branch) => branch.id === person.branchId);
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["ws", session?.workspaceSlug, "persons"] });
+  /** The login's side of the edit, when it was offered and is still ticked. */
+  function loginChanges(values: Pick<EditPersonValues, "branchId" | "alsoMove">): Pick<UpdatePersonPayload, "login"> {
+    const branchScope = values.alsoMove ? followingScope(person, values.branchId, actor) : undefined;
+    if (branchScope === undefined || person.login == null || person.loginPrincipalId === null) return {};
+    return { login: { principalId: person.loginPrincipalId, branchScope, expectedVersion: person.login.rowVersion } };
+  }
+
   const state = useCommandForm(editPersonValues, "update-person", 1, {
     defaults: (): EditPersonValues => ({
       displayName: person.displayName,
@@ -88,10 +124,11 @@ export function EditPersonForm({
       ...(person.personCode === null ? {} : { personCode: person.personCode }),
       defaultRole: person.defaultRole ?? NO_ROLE,
       active: person.active ? "ACTIVE" : "INACTIVE",
+      alsoMove: true,
     }),
     send: async (values: EditPersonValues) => {
       const result = await intent.submit(
-        { personId: person.id, ...personChanges(person, values, branches ?? []) },
+        { personId: person.id, ...personChanges(person, values, branches ?? []), ...loginChanges(values) },
         { expectedVersion: person.rowVersion },
       );
       if (!result.ok && result.code === "PERSON_CODE_TAKEN") {
@@ -104,7 +141,7 @@ export function EditPersonForm({
       message: "personUpdated",
       values: { name: values.displayName.trim() },
     }),
-    onDone: () => void invalidate(),
+    onDone: () => void refresh(),
     onDismiss,
     client,
   });
@@ -112,6 +149,9 @@ export function EditPersonForm({
   const values = state.form.watch();
   const changes = personChanges(person, values, branches ?? []);
   const name = person.displayName;
+  const wording = { t, language: i18n.language, branches: branches ?? [] };
+  const offeredScope = followingScope(person, values.branchId, actor);
+  const accessTo = loginChanges(values).login?.branchScope;
   const lines = [
     ...(changes.displayName ? [t("users.changes.name", { from: name, to: changes.displayName })] : []),
     ...(changes.branchCode === undefined
@@ -123,9 +163,22 @@ export function EditPersonForm({
             to: branches?.find((branch) => branch.code === changes.branchCode)?.name ?? "",
           }),
         ]),
+    ...(accessTo === undefined || person.login == null
+      ? []
+      : [
+          t("users.changes.accessMove", {
+            from: scopeInWords(person.login.branchScope, wording),
+            to: scopeInWords(accessTo, wording),
+          }),
+        ]),
     ...(changes.active === undefined ? [] : [t(changes.active ? "persons.changes.active" : "persons.changes.inactive", { name })]),
   ];
   const stillSignsIn = changes.active === false && person.loginPrincipalId !== null;
+  const effect = stillSignsIn
+    ? t("persons.changes.stillSignsIn")
+    : accessTo === undefined
+      ? undefined
+      : t("users.changes.effect");
 
   return (
     <FormLayout
@@ -143,7 +196,7 @@ export function EditPersonForm({
         />
       }
       conflict={{ title: t("users.actions.conflictTitle"), body: t("persons.conflictBody") }}
-      onReload={invalidate}
+      onReload={refresh}
       ready={branches !== undefined && Object.keys(changes).length > 0}
     >
       <TextField
@@ -169,6 +222,9 @@ export function EditPersonForm({
           ]}
         />
       )}
+      {offeredScope !== undefined && (
+        <AlsoMove label={t("users.alsoMove.access", { branches: scopeInWords(offeredScope, wording) })} />
+      )}
       <TextField name="personCode" label={t("persons.columns.personCode")} maxLength={40} autoComplete="off" />
       <ChoiceField
         name="defaultRole"
@@ -187,7 +243,7 @@ export function EditPersonForm({
         ]}
       />
       {(lines.length > 0 || Object.keys(changes).length === 0) && (
-        <WhatChanges lines={lines} effect={stillSignsIn ? t("persons.changes.stillSignsIn") : undefined} />
+        <WhatChanges lines={lines} effect={effect} />
       )}
     </FormLayout>
   );

@@ -2725,7 +2725,16 @@
       "move": "{name} moves from {from} to {to}.",
       "branches": "{name} will have access to {to} instead of {from}.",
       "everyBranch": "every branch",
-      "closedBranch": "a closed branch"
+      "closedBranch": "a closed branch",
+      "staffMove": "In Staff, {name} moves from {from} to {to}.",
+      "accessMove": "Their app access moves from {from} to {to}."
+    },
+    "alsoMove": {
+      "staff": "Also change their branch in Staff: {branch}",
+      "staffSeveral": "Also change their branch in Staff",
+      "staffPick": "Their branch in Staff",
+      "staffPickHint": "Choose a branch, or untick to leave it as it is.",
+      "access": "Also change their app access: {branches}"
     },
     "panel": {
       "LOCKED": "Too many wrong PINs. It unlocks by itself, or reset the PIN now.",

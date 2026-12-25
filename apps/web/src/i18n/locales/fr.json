@@ -2725,7 +2725,16 @@
       "move": "{name} passe de {from} à {to}.",
       "branches": "{name} aura accès à {to}, au lieu de {from}.",
       "everyBranch": "toutes les agences",
-      "closedBranch": "une agence fermée"
+      "closedBranch": "une agence fermée",
+      "staffMove": "Dans l'équipe, {name} passe de {from} à {to}.",
+      "accessMove": "Son accès à l'application passe de {from} à {to}."
+    },
+    "alsoMove": {
+      "staff": "Changer aussi son agence dans l'équipe : {branch}",
+      "staffSeveral": "Changer aussi son agence dans l'équipe",
+      "staffPick": "Son agence dans l'équipe",
+      "staffPickHint": "Choisissez une agence, ou décochez pour la laisser comme elle est.",
+      "access": "Changer aussi son accès à l'application : {branches}"
     },
     "panel": {
       "LOCKED": "Trop de codes erronés. Le compte se rouvre seul, ou réinitialisez le PIN.",

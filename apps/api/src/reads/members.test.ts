@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createSession } from "../auth/local.js";
 import { branches, credentials } from "../db/schema.js";
+import { apiClient } from "../test/client.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedMember, seedWorkspace } from "../test/seed.js";
 
@@ -77,6 +78,35 @@ describe("GET /v1/members", () => {
       },
     });
   }
+
+  it("names the linked staff record, null when there is none or it is outside the reader's branches", async () => {
+    const [elsewhere] = await ctx.db.insert(branches).values({ workspaceId, code: "KRI", name: "Kribi" }).returning();
+    const [home] = await ctx.db.select().from(branches).where(eq(branches.id, branchId));
+    const api = apiClient(ctx.app);
+    const driver = async (displayName: string, personBranch?: { code: string }) => {
+      const { principal } = await seedMember(ctx.db, { workspaceId, role: "DRIVER", allBranches: false, branchIds: [branchId] });
+      const personId = randomUUID();
+      if (personBranch !== undefined) {
+        await api.ok(adminToken, "register-person", { personId, displayName, branchCode: personBranch.code });
+        await api.ok(adminToken, "link-person-login", { personId, principalId: principal.id }, { expectedVersion: 1 });
+      }
+      return { principalId: principal.id, personId };
+    };
+    const here = await driver("Ici", home!);
+    const away = await driver("Ailleurs", elsewhere!);
+    const none = await driver("Personne");
+    const admin = await seedMember(ctx.db, { workspaceId, role: "ADMIN", allBranches: false, branchIds: [branchId] });
+    const { token } = await createSession(ctx.db, { workspaceId, principalId: admin.principal.id });
+    const personOf = async (principalId: string, as?: string) => {
+      const { items } = (await list("?limit=100", as)).json() as { items: Array<{ principalId: string; person: unknown }> };
+      return items.find((item) => item.principalId === principalId)!.person;
+    };
+
+    expect(await personOf(here.principalId, token)).toEqual({ id: here.personId, branchId, rowVersion: 2 });
+    expect(await personOf(away.principalId, token)).toBeNull();
+    expect(await personOf(away.principalId)).toEqual({ id: away.personId, branchId: elsewhere!.id, rowVersion: 2 });
+    expect(await personOf(none.principalId)).toBeNull();
+  });
 
   it("returns members with the fields the Users screen renders", async () => {
     const principalId = randomUUID();

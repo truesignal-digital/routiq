@@ -21,6 +21,14 @@ describe("update-person contract", () => {
     expect(updatePersonCommand.safeParse(command({ active: false })).success).toBe(true);
   });
 
+  it("carries the linked login's change at its own version, and refuses one that changes nothing", () => {
+    const login = { principalId: personId, branchScope: [personId], expectedVersion: 4 };
+    expect(updatePersonCommand.parse(command({ branchCode: "YDE", login })).payload.login).toEqual(login);
+    for (const refused of [{ principalId: personId, expectedVersion: 4 }, { principalId: personId, role: "CASHIER" }]) {
+      expect(updatePersonCommand.safeParse(command({ branchCode: "YDE", login: refused })).success).toBe(false);
+    }
+  });
+
   it("refuses a change of nothing, a blank or cleared name, and the login link", () => {
     for (const payload of [{}, { displayName: " " }, { displayName: null }, { membershipId: personId }]) {
       expect(updatePersonCommand.safeParse(command(payload)).success).toBe(false);

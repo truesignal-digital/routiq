@@ -31,6 +31,7 @@ import {
 } from "@/members/MemberActionDialog.js";
 import { MEMBER_ACTION_ICONS, MemberPanel, MemberPanelActions } from "@/members/MemberPanel.js";
 import { PeoplePage } from "@/members/PeoplePage.js";
+import { visiblePeopleTabs } from "@/members/peopleTabs.js";
 import { canAdministerMembers, type MemberActor } from "@/members/permissions.js";
 import { useMembers } from "@/members/useMembers.js";
 import { NotRecorded } from "@/components/not-recorded.js";
@@ -278,7 +279,13 @@ export function UsersScreen() {
       />
 
       {acting?.action === "edit" && (
-        <EditMemberForm member={acting.member} branches={branches} actor={actor} onDismiss={() => setActing(undefined)} />
+        <EditMemberForm
+          member={acting.member}
+          person={visiblePeopleTabs(me?.role, me?.enabledModules).includes("staff") ? acting.member.person : undefined}
+          branches={branches}
+          actor={actor}
+          onDismiss={() => setActing(undefined)}
+        />
       )}
       {acting !== undefined && acting.action !== "edit" && (
         <MemberActionDialog member={acting.member} action={acting.action} onDismiss={() => setActing(undefined)} />

@@ -161,10 +161,17 @@ describe("link-person-login.v1 and unlink-person-login.v1 (#569)", () => {
     };
 
     const members = (await api.get(director.token, "/v1/members?limit=100")).body as {
-      items: Array<{ principalId: string; displayName: string; username: string | null }>;
+      items: Array<{ principalId: string; displayName: string; username: string | null; rowVersion: number; branchScope: unknown }>;
     };
     const member = members.items.find((item) => item.principalId === login.principalId)!;
-    const named = { displayName: member.displayName, username: member.username };
+    const named = {
+      displayName: member.displayName,
+      username: member.username,
+      role: "DRIVER",
+      branchScope: member.branchScope,
+      active: true,
+      rowVersion: member.rowVersion,
+    };
     expect((await loginFor(admin))?.login).toEqual(named);
     expect(await loginFor(finance)).toMatchObject({ loginPrincipalId: login.principalId });
     expect(await loginFor(finance)).not.toHaveProperty("login");
@@ -175,7 +182,7 @@ describe("link-person-login.v1 and unlink-person-login.v1 (#569)", () => {
       .set({ allBranches: true, branchIds: [] })
       .where(eq(memberships.id, login.membershipId));
     expect(await loginFor(admin)).toMatchObject({ loginPrincipalId: login.principalId, login: null });
-    expect((await loginFor(director))?.login).toEqual(named);
+    expect((await loginFor(director))?.login).toEqual({ ...named, branchScope: "ALL" });
   });
 
   it("asks for the person's version, and refuses a stale one", async () => {

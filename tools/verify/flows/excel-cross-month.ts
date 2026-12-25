@@ -115,6 +115,7 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
     const books = (await apiEntries(apiGet, `${search}&view=books`)).length;
     const { report, command } = await checkXlsx(got.file, {
       lang,
+      presets: ["TRUCKING"],
       entriesRows: rows,
       booksRows: books,
       expense: totals.expenseMinor,

@@ -5,6 +5,7 @@ import {
   MEMBER_ADMIN_ROLES,
   updateMemberRoleV1Payload,
   type BranchScope,
+  type CommandEnvelope,
   type Role,
   deactivateMemberPayload,
   reactivateMemberPayload,
@@ -411,6 +412,87 @@ async function renamePrincipal(
   return { before: current.displayName, after: displayName };
 }
 
+/**
+ * One member's name, role and branches, every rule included. `update-person`
+ * runs it for the linked login, so both sides of a move commit together.
+ */
+export async function applyMemberUpdate(
+  tx: Tx,
+  ctx: CommandContext,
+  envelope: CommandEnvelope,
+  payload: UpdateMemberPayload,
+  expectedVersion: number | undefined,
+): Promise<MembershipRow> {
+  const actor = await beginMemberAdministration(tx, ctx);
+  if (expectedVersion === undefined) {
+    throw new CommandError(400, "EXPECTED_VERSION_REQUIRED");
+  }
+  // Branches too, not just the role: an ADMIN widening their own reach is
+  // the same escalation as promoting themselves.
+  if (payload.principalId === ctx.principalId) {
+    throw new CommandError(422, "SELF_ROLE_CHANGE", { principalId: payload.principalId });
+  }
+
+  const before = await loadMembership(tx, ctx, payload.principalId);
+  const nextRole = payload.role ?? before.role;
+  const nextScope = payload.branchScope ?? branchScopeOf(before);
+  assertMayManage(actor, { role: before.role, branchScope: branchScopeOf(before) });
+  assertMayManage(actor, { role: nextRole, branchScope: nextScope });
+
+  // Unreachable while `grantableRoles` refuses a DIRECTOR target; kept as the
+  // backstop for a caller that is not a tenant. Only a live demotion can
+  // strand the workspace: a deactivated membership is not counted.
+  if (before.role === "DIRECTOR" && nextRole !== "DIRECTOR" && before.deactivatedAt === null) {
+    await assertAnotherActiveDirectorRemains(tx, ctx, payload.principalId);
+  }
+
+  const scope =
+    payload.branchScope === undefined
+      ? undefined
+      : await resolveBranchScope(tx, ctx, payload.branchScope);
+
+  const after = await updateMembershipAtVersion(
+    tx,
+    ctx,
+    payload.principalId,
+    expectedVersion,
+    {
+      ...(payload.role === undefined ? {} : { role: payload.role }),
+      ...(scope === undefined
+        ? {}
+        : { allBranches: scope.allBranches, branchIds: scope.branchIds }),
+    },
+  );
+  const renamed =
+    payload.displayName === undefined
+      ? undefined
+      : await renamePrincipal(tx, payload.principalId, payload.displayName);
+
+  const accessChanged = payload.role !== undefined || payload.branchScope !== undefined;
+  await appendAuditEvent(tx, ctx, envelope, {
+    eventType: accessChanged ? "member.role-updated" : "member.renamed",
+    entityType: "membership",
+    entityId: payload.principalId,
+    beforeState: {
+      ...(renamed === undefined ? {} : { displayName: renamed.before }),
+      role: before.role,
+      branchScope: branchScopeOf(before),
+    },
+    afterState: {
+      ...(renamed === undefined ? {} : { displayName: renamed.after }),
+      role: after.role,
+      branchScope: branchScopeOf(after),
+    },
+    changedFields: [
+      ...(renamed === undefined ? [] : ["displayName"]),
+      ...(payload.role === undefined ? [] : ["role"]),
+      ...(payload.branchScope === undefined ? [] : ["branchScope"]),
+    ],
+  });
+
+  return after;
+}
+
 const updateMemberRole: Omit<
   CommandDefinition<UpdateMemberPayload>,
   "version" | "payloadSchema"
@@ -421,74 +503,7 @@ const updateMemberRole: Omit<
   branchAuthorization: { kind: "workspace" },
 
   async execute(tx, ctx, envelope, payload) {
-    const actor = await beginMemberAdministration(tx, ctx);
-    const expectedVersion = envelope.expectedVersion;
-    if (expectedVersion === undefined) {
-      throw new CommandError(400, "EXPECTED_VERSION_REQUIRED");
-    }
-    // Branches too, not just the role: an ADMIN widening their own reach is
-    // the same escalation as promoting themselves.
-    if (payload.principalId === ctx.principalId) {
-      throw new CommandError(422, "SELF_ROLE_CHANGE", { principalId: payload.principalId });
-    }
-
-    const before = await loadMembership(tx, ctx, payload.principalId);
-    const nextRole = payload.role ?? before.role;
-    const nextScope = payload.branchScope ?? branchScopeOf(before);
-    assertMayManage(actor, { role: before.role, branchScope: branchScopeOf(before) });
-    assertMayManage(actor, { role: nextRole, branchScope: nextScope });
-
-    // Unreachable while `grantableRoles` refuses a DIRECTOR target; kept as the
-    // backstop for a caller that is not a tenant. Only a live demotion can
-    // strand the workspace: a deactivated membership is not counted.
-    if (before.role === "DIRECTOR" && nextRole !== "DIRECTOR" && before.deactivatedAt === null) {
-      await assertAnotherActiveDirectorRemains(tx, ctx, payload.principalId);
-    }
-
-    const scope =
-      payload.branchScope === undefined
-        ? undefined
-        : await resolveBranchScope(tx, ctx, payload.branchScope);
-
-    const after = await updateMembershipAtVersion(
-      tx,
-      ctx,
-      payload.principalId,
-      expectedVersion,
-      {
-        ...(payload.role === undefined ? {} : { role: payload.role }),
-        ...(scope === undefined
-          ? {}
-          : { allBranches: scope.allBranches, branchIds: scope.branchIds }),
-      },
-    );
-    const renamed =
-      payload.displayName === undefined
-        ? undefined
-        : await renamePrincipal(tx, payload.principalId, payload.displayName);
-
-    const accessChanged = payload.role !== undefined || payload.branchScope !== undefined;
-    await appendAuditEvent(tx, ctx, envelope, {
-      eventType: accessChanged ? "member.role-updated" : "member.renamed",
-      entityType: "membership",
-      entityId: payload.principalId,
-      beforeState: {
-        ...(renamed === undefined ? {} : { displayName: renamed.before }),
-        role: before.role,
-        branchScope: branchScopeOf(before),
-      },
-      afterState: {
-        ...(renamed === undefined ? {} : { displayName: renamed.after }),
-        role: after.role,
-        branchScope: branchScopeOf(after),
-      },
-      changedFields: [
-        ...(renamed === undefined ? [] : ["displayName"]),
-        ...(payload.role === undefined ? [] : ["role"]),
-        ...(payload.branchScope === undefined ? [] : ["branchScope"]),
-      ],
-    });
-
+    const after = await applyMemberUpdate(tx, ctx, envelope, payload, envelope.expectedVersion);
     return { recordId: payload.principalId, rowVersion: after.rowVersion };
   },
 };

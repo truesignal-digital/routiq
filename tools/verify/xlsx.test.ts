@@ -19,7 +19,7 @@ const dir = mkdtempSync(path.join(tmpdir(), "xlsx-check-"));
 let build: Build;
 let write: Write;
 let recalculateOnOpen: Recalculate;
-let words: Record<"en" | "fr", Words>;
+let words: (lang: "en" | "fr", presets: string[]) => Words;
 
 const entry = (n: number, direction: "EXPENSE" | "REVENUE", status: "POSTED" | "SUBMITTED", amountMinor: bigint) => ({
   id: `00000000-0000-4000-8000-00000000000${n}`,
@@ -32,7 +32,7 @@ const entry = (n: number, direction: "EXPENSE" | "REVENUE", status: "POSTED" | "
   postingPeriodCode: status === "POSTED" ? "2026-12" : null,
   categoryLabel: "Fuel",
   description: null,
-  vehicle: "VH001",
+  vehicles: [{ assetCode: "TR001", registrationNumber: "LT 482 KA" }],
   trip: null,
   reversesEntryId: null,
   reversalReasonCode: null,
@@ -46,11 +46,13 @@ const ENTRIES = [entry(1, "EXPENSE", "POSTED", 30_000n), entry(2, "REVENUE", "PO
 const head = { company: "Transports Ngwa", list: "Entries", period: "December 2026", branch: "Douala", filters: "", exportedOn: "2026-12-14", currency: "XAF" };
 const totals = { expenseMinor: 30_000n, revenueMinor: 100_000n };
 
+const PRESETS = ["TRUCKING"];
+
 /** Writes the builder's workbook for ENTRIES, after `breakIt` changes it, and checks the file. */
-const AS_BUILT: XlsxExpect = { lang: "en", entriesRows: 3, booksRows: 3, expense: 30_000, revenue: 100_000 };
+const AS_BUILT: XlsxExpect = { lang: "en", presets: PRESETS, entriesRows: 3, booksRows: 3, expense: 30_000, revenue: 100_000 };
 
 async function checked(name: string, breakIt: (sheets: Sheet[]) => void = () => {}, want: XlsxExpect = AS_BUILT) {
-  const sheets = build(words.en, head, ENTRIES, totals);
+  const sheets = build(words("en", PRESETS), head, ENTRIES, totals);
   breakIt(sheets);
   const file = path.join(dir, `${name}.xlsx`);
   writeFileSync(file, recalculateOnOpen(await write(sheets).toBuffer()));
@@ -65,7 +67,7 @@ const sheet = (sheets: Sheet[], index: number): Sheet => {
 
 beforeAll(async () => {
   ({ buildWorkbook: build } = (await import(pathToFileURL(path.join(builderDir, "workbook.ts")).href)) as { buildWorkbook: Build });
-  ({ EXPORT_WORDS: words } = (await import(pathToFileURL(path.join(builderDir, "words.ts")).href)) as { EXPORT_WORDS: typeof words });
+  ({ exportWords: words } = (await import(pathToFileURL(path.join(builderDir, "words.ts")).href)) as { exportWords: typeof words });
   ({ recalculateOnOpen } = (await import(pathToFileURL(path.join(builderDir, "route.ts")).href)) as { recalculateOnOpen: Recalculate });
   const fromApi = createRequire(path.join(REPO_ROOT, "apps/api/package.json"));
   ({ default: write } = (await import(pathToFileURL(fromApi.resolve("write-excel-file/node").replace(/index\.cjs$/, "index.js")).href)) as { default: Write });
@@ -79,9 +81,9 @@ describe("xlsx-check.py on a workbook the export's builder wrote", () => {
   it("fails a blank amount", async () => {
     const failures = await checked("blank-amount", (sheets) => {
       const row = sheet(sheets, 0).data[1];
-      if (row !== undefined) row[7] = null;
+      if (row !== undefined) row[8] = null;
     });
-    expect(failures).toContain("Entries!H2 (amount) is blank");
+    expect(failures).toContain("Entries!I2 (amount) is blank");
   });
 
   it("fails a Check formula that is not the one the builder writes", async () => {
@@ -96,11 +98,11 @@ describe("xlsx-check.py on a workbook the export's builder wrote", () => {
     const failures = await checked("sums-amount", (sheets) => {
       for (const n of [10, 11]) {
         const cell = sheet(sheets, 2).data[n]?.[2];
-        if (cell !== undefined && cell !== null && typeof cell.value === "string") cell.value = cell.value.replaceAll("$J:$J", "$H:$H");
+        if (cell !== undefined && cell !== null && typeof cell.value === "string") cell.value = cell.value.replaceAll("$K:$K", "$I:$I");
       }
     });
     const c11 = failures.find((f) => f.startsWith("Check C11 formula is"));
-    expect(c11).toMatch(/^Check C11 formula is 'SUMIFS\(\\'Entries\\'!\$H:\$H,.*', expected 'SUMIFS\(\\'Entries\\'!\$J:\$J,/);
+    expect(c11).toMatch(/^Check C11 formula is 'SUMIFS\(\\'Entries\\'!\$I:\$I,.*', expected 'SUMIFS\(\\'Entries\\'!\$K:\$K,/);
     expect(failures.some((f) => f.startsWith("Check C12 formula is"))).toBe(true);
   });
 
@@ -108,7 +110,7 @@ describe("xlsx-check.py on a workbook the export's builder wrote", () => {
     const empty = (sheets: Sheet[]) => {
       for (const i of [0, 1]) sheet(sheets, i).data.splice(1);
     };
-    const failures = await checked("no-rows", empty, { lang: "en", expense: 30_000, revenue: 100_000 });
+    const failures = await checked("no-rows", empty, { lang: "en", presets: PRESETS, expense: 30_000, revenue: 100_000 });
     expect(failures).toContain("Entries has no data rows and the caller did not expect an empty list");
     expect(failures).toContain("Books has no data rows and the caller did not expect an empty list");
     const expected = await checked("no-rows-expected", (sheets) => {
@@ -117,25 +119,25 @@ describe("xlsx-check.py on a workbook the export's builder wrote", () => {
         const cells = sheet(sheets, 2).data[row];
         if (cells !== undefined) cells[1] = { ...cells[1], value: 0 };
       }
-    }, { lang: "en", entriesRows: 0, booksRows: 0, expense: 0, revenue: 0 });
+    }, { lang: "en", presets: PRESETS, entriesRows: 0, booksRows: 0, expense: 0, revenue: 0 });
     expect(expected).toEqual([]);
   });
 
   it("fails an amount one franc off its Books row", async () => {
     const failures = await checked("amount-plus-one", (sheets) => {
       const row = sheet(sheets, 0).data[1];
-      if (row !== undefined) row[7] = { ...row[7], value: 30_001 };
+      if (row !== undefined) row[8] = { ...row[8], value: 30_001 };
     });
-    expect(failures).toContain("Entries!H2 is 30001, the Books row for DLA-2026-00001 says 30000");
+    expect(failures).toContain("Entries!I2 is 30001, the Books row for DLA-2026-00001 says 30000");
   });
 
   it("fails French sheet names over English header rows", async () => {
     const failures = await checked("wrong-language", (sheets) => {
-      const fr = words.fr.sheets;
+      const fr = words("fr", PRESETS).sheets;
       [fr.entries, fr.books, fr.check].forEach((name, i) => (sheet(sheets, i).sheet = name));
     }, { ...AS_BUILT, lang: "fr" });
     expect(failures.some((f) => f.startsWith("sheets are"))).toBe(false);
-    expect(failures.some((f) => f.startsWith("Écritures row 1 header is ['Date', 'No.', 'Vehicle'"))).toBe(true);
+    expect(failures.some((f) => f.startsWith("Écritures row 1 header is ['Date', 'No.', 'Truck'"))).toBe(true);
     expect(failures.some((f) => f.startsWith("Grand livre row 1 header is"))).toBe(true);
   });
 });
