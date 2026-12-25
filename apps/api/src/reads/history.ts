@@ -29,6 +29,7 @@ import {
   memberships,
   notes,
   operationalIssues,
+  payments,
   persons,
   stockLocations,
   stockMovements,
@@ -41,11 +42,12 @@ import { diffCurrency, diffStates, showsHistoryMoney } from "./history-state.js"
 import { historySort, peopleIn, readLines, type HistoryContext, type HistoryScope } from "./history-lines.js";
 import { STOCK_READER_ROLES } from "./inventory-items.js";
 import { isModuleEnabled } from "../modules/registry.js";
-import { canReadEntry } from "./money-scope.js";
+import { canReadEntry, readableEntrySql } from "./money-scope.js";
 import { SUPPLIER_READER_ROLES } from "./suppliers.js";
 import { canReadTrip } from "./trip-scope.js";
 import { decodeTimestampCursor } from "./cursor.js";
 import { ADMINISTRATORS, ANY_ROLE, defineRead } from "./define-read.js";
+import { workspaceTimezone } from "./workspace-day.js";
 
 /**
  * The branch a record belongs to, for the types that have one — their own, or
@@ -150,6 +152,15 @@ const byFinancialEntry: BranchOf = (tx, workspaceId, entityId) =>
       .limit(1),
   );
 
+const byPayment: BranchOf = (tx, workspaceId, entityId) =>
+  first(
+    tx
+      .select({ branchId: payments.branchId })
+      .from(payments)
+      .where(and(eq(payments.workspaceId, workspaceId), eq(payments.id, entityId)))
+      .limit(1),
+  );
+
 /** A movement's branch is its store's. */
 const byStockMovement: BranchOf = (tx, workspaceId, entityId) =>
   first(
@@ -185,6 +196,7 @@ const HISTORY_BRANCH_SCOPE: Record<HistoryEntityType, BranchOf | "WORKSPACE"> = 
   movement_leg: viaActivity(movementLegs),
   note: viaAsset(notes),
   operational_issue: viaAsset(operationalIssues),
+  payment: byPayment,
   person: byPerson,
   posting_period: "WORKSPACE",
   stock_movement: byStockMovement,
@@ -257,6 +269,8 @@ export async function canReadHistory(
       return canReadEntry(tx, auth, entityId);
     }
   }
+  // Whoever may read an expense may read what was paid for it, and nobody else (ADR-0019).
+  if (entityType === "payment") return canReadPayment(tx, auth, entityId);
   if (entityType === "document") return canReadDocuments(auth.role);
   const tripOf = HISTORY_TRIP_OF[entityType];
   if (tripOf !== undefined && readsOwnTripsOnly(auth.role)) {
@@ -265,6 +279,22 @@ export async function canReadHistory(
     return tripId !== undefined && (await canReadTrip(tx, auth, tripId));
   }
   return true;
+}
+
+async function canReadPayment(tx: TenantTx, auth: AuthContext, paymentId: string): Promise<boolean> {
+  const [entry] = await tx
+    .select({ id: financialEntries.id })
+    .from(payments)
+    .innerJoin(
+      financialEntries,
+      and(
+        eq(financialEntries.workspaceId, payments.workspaceId),
+        eq(financialEntries.settlementId, payments.settlementId),
+      ),
+    )
+    .where(and(eq(payments.id, paymentId), readableEntrySql(auth)))
+    .limit(1);
+  return entry !== undefined;
 }
 
 /** The trip a trip-scoped record belongs to: itself, or its parent. */
@@ -376,6 +406,7 @@ export function registerHistoryReadRoutes(
             modules,
             scope: whole?.scope ?? { of: "record", entityType, entityId },
             told: whole !== undefined,
+            timezone: await workspaceTimezone(tx, auth.workspaceId),
           };
           const { lines, nextCursor } = await readLines(tx, context, {
             story: whole?.story,

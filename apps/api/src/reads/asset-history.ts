@@ -14,6 +14,7 @@ import { ANY_ROLE, defineRead } from "./define-read.js";
 import { historySort, peopleIn, readLines, toVehicleLine, type HistoryContext } from "./history-lines.js";
 import { readStories } from "./history-stories.js";
 import { invalidRequest, sendReadFailure } from "./read-gate.js";
+import { workspaceTimezone } from "./workspace-day.js";
 
 const assetParams = z.object({ assetId: z.uuid() });
 
@@ -51,6 +52,7 @@ export function registerAssetHistoryReadRoutes(
             modules,
             scope: { of: "vehicle", assetId },
             told: story !== undefined,
+            timezone: await workspaceTimezone(tx, auth.workspaceId),
           };
           return readLines(tx, context, {
             story,
@@ -91,7 +93,13 @@ export function registerAssetHistoryReadRoutes(
 
         const page = await read(async (tx) => {
           await requireScopedAsset(tx, auth, assetId);
-          const context: HistoryContext = { auth, modules, scope: { of: "vehicle", assetId }, told: true };
+          const context: HistoryContext = {
+            auth,
+            modules,
+            scope: { of: "vehicle", assetId },
+            told: true,
+            timezone: await workspaceTimezone(tx, auth.workspaceId),
+          };
           const { stories, nextCursor } = await readStories(tx, context, {
             filter: { kinds, person, from, to },
             cursor: position,

@@ -397,6 +397,7 @@
       "filters": {
         "TRIPS": "Trajets"
       },
+      "someMoneyHidden": "Votre rôle ne voit pas toutes les dépenses de ce camion.",
       "empty": "Tout ce qui arrive à ce camion sera ici."
     },
     "money": {

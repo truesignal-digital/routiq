@@ -1,8 +1,9 @@
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { RecordText } from "@/components/record-number.js";
 import { RecordFileRow } from "@/components/record-file-row.js";
-import { formatDateTime, formatTime } from "@/lib/format.js";
+import { formatDate, formatDateTime, formatTime } from "@/lib/format.js";
 import { withNodes } from "@/lib/with-nodes.js";
 import { byDay, HistoryDayHeading } from "./days.js";
 import { eventSentence } from "./event-words.js";
@@ -45,7 +46,7 @@ export function HistoryLines({
     );
   };
 
-  const days = byDay(lines, (line) => line.occurredAt);
+  const days = byDay(lines, (line) => line.happenedOn ?? line.occurredAt);
   if (headings === "never" || (headings === "days" && days.length < 2)) {
     return <ol className="flex flex-col gap-3">{lines.map((line) => row(line, headings === "never"))}</ol>;
   }
@@ -89,7 +90,18 @@ export function HistoryLineRow({
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
-  const time = dated ? formatDateTime(line.occurredAt, locale) : formatTime(line.occurredAt, locale);
+  // A line that only knows its day shows no hour: the recording hour would pass for it.
+  const moment = line.happenedOn === undefined ? line.occurredAt : (line.happenedAt ?? null);
+  const time =
+    moment !== null
+      ? dated
+        ? formatDateTime(moment, locale)
+        : formatTime(moment, locale)
+      : dated
+        ? formatDate(line.happenedOn, locale)
+        : null;
+  const recordedOn = line.recordedOn ?? null;
+  const waits = line.eventType === "financial_entry.submitted" && line.params?.["status"] === "SUBMITTED";
   const note = lineNote(line, t);
   const amount = lineAmount(line, locale);
   const record = showRecord ? recordName(line, t) : null;
@@ -97,8 +109,8 @@ export function HistoryLineRow({
   const open = showRecord ? (openRecord?.(line) ?? null) : null;
   const files = line.files ?? [];
   const subject = line.subject;
-  const stamp = (
-    <time dateTime={line.occurredAt} className="shrink-0 text-xs text-muted-foreground tabular-nums">
+  const stamp = time !== null && (
+    <time dateTime={moment ?? line.happenedOn} className="shrink-0 text-xs text-muted-foreground tabular-nums">
       {timeLabel === undefined ? time : timeLabel(time)}
     </time>
   );
@@ -110,6 +122,12 @@ export function HistoryLineRow({
         <div className="flex items-baseline justify-between gap-3">
           <p className="min-w-0 text-sm leading-snug break-words">
             <HistorySentence line={line} />
+            {waits && (
+              <span className="text-warning-foreground">
+                <span aria-hidden> · </span>
+                {t("history.waitsApproval")}
+              </span>
+            )}
           </p>
           {!dated && stamp}
         </div>
@@ -134,6 +152,7 @@ export function HistoryLineRow({
         )}
         <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground empty:hidden">
           {dated && stamp}
+          {recordedOn !== null && <span>{t("history.recordedOn", { date: formatDate(recordedOn, locale) })}</span>}
           {record !== null &&
             (open === null ? (
               <span className="tabular-nums">
@@ -144,9 +163,12 @@ export function HistoryLineRow({
                 type="button"
                 onClick={open}
                 aria-label={t("history.record.open", { name: record })}
-                className="relative rounded-sm underline decoration-foreground/25 underline-offset-[3px] tabular-nums after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-foreground hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                className="relative inline-flex items-center rounded-sm font-medium text-primary underline-offset-4 tabular-nums after:absolute after:-inset-x-2 after:-inset-y-3 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
               >
-                <RecordText text={record} numbers={[number]} />
+                <span>
+                  <RecordText text={record} numbers={[number]} />
+                </span>
+                <ChevronRight aria-hidden className="size-3.5" />
               </button>
             ))}
           {/* The web is the norm and needs no label; any other way in changes how far a line can be trusted. */}

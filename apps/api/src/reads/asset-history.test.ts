@@ -392,8 +392,8 @@ describe("GET /v1/assets/:assetId/history", () => {
           everything.map((item) => item.eventId),
         );
       }
-      expect(everything.map((item) => item.occurredAt)).toEqual(
-        [...everything.map((item) => item.occurredAt)].sort().reverse(),
+      expect(everything.map((item) => item.happenedOn)).toEqual(
+        [...everything.map((item) => item.happenedOn)].sort().reverse(),
       );
     });
 

@@ -27,6 +27,9 @@ const item = {
   changes: [{ field: "status", kind: "CODE", codeSet: "activityStatus", before: "CLOSED", after: "OPEN" }],
   files: [],
   occurredAt: "2026-07-30T09:15:00.000Z",
+  happenedOn: "2026-07-30",
+  happenedAt: "2026-07-30T09:15:00.000Z",
+  recordedOn: null,
   actor: {
     principalId: "1d2e3f40-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
     displayName: "Awa Nkeng",
