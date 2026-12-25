@@ -8,7 +8,7 @@ import { recordNumberText } from "@/lib/record-number.js";
  * read: the maintenance detail carries its own shorter events.
  */
 export type HistoryLineView = Pick<HistoryLine, "eventId" | "eventType" | "occurredAt" | "actor" | "note" | "noteCode"> &
-  Partial<Pick<HistoryLine, "origin" | "subject" | "amountMinor" | "currency" | "params" | "changes" | "files">>;
+  Partial<Pick<HistoryLine, "origin" | "subject" | "amountMinor" | "currency" | "params" | "changes" | "files" | "happenedOn" | "happenedAt" | "recordedOn">>;
 
 const text = (value: unknown): string | null => (typeof value === "string" && value !== "" ? value : null);
 const number = (value: unknown): number | null => (typeof value === "number" ? value : null);
@@ -56,10 +56,33 @@ export function recordTitle(entityType: string, p: HistoryParams, t: TFunction, 
   }
 }
 
+/** "Repairs" inside a sentence is "repairs"; an acronym stays as it is. */
+const midSentence = (label: string): string =>
+  /^\p{Lu}(?!\p{Lu})/u.test(label) ? label.charAt(0).toLocaleLowerCase() + label.slice(1) : label;
+
+/** Whose money it was, seen from the person the sentence is about. */
+function payerValue(p: HistoryParams, actor: HistoryActor): string {
+  const name = text(p["payerName"]);
+  switch (p["paidBy"]) {
+    case "CASH_DESK":
+      return "desk";
+    case "PERSON":
+      return name === null ? "none" : name === actor.displayName ? "self" : "person";
+    case "NOT_PAID":
+      return name === null ? "unpaid" : "owed";
+    default:
+      return "none";
+  }
+}
+
 /** The values an event's sentence may ask for; `who` stays a slot so the name can stand out. */
 export function sentenceValues(line: HistoryLineView, who: string, t: TFunction, locale: string): Record<string, unknown> {
   const p = line.params ?? {};
-  const what = line.subject === undefined ? null : recordTitle(line.subject.entityType, p, t, locale);
+  const title = line.subject === undefined ? null : recordTitle(line.subject.entityType, p, t, locale);
+  const what = title !== null && line.subject?.entityType === "financial_entry" ? midSentence(title) : title;
+  const money = { currency: line.currency ?? "XAF", locale, sign: { context: "record" } } as const;
+  const amount = line.amountMinor ?? null;
+  const left = number(p["leftMinor"]);
   return {
     who,
     has: what === null ? "no" : "yes",
@@ -70,38 +93,33 @@ export function sentenceValues(line: HistoryLineView, who: string, t: TFunction,
     value: number(p["value"]) ?? 0,
     critical: p["safetyCritical"] === true ? "yes" : "no",
     store: text(p["branchName"]) ?? "",
+    hasAmount: amount === null || amount === 0 ? "no" : "yes",
+    amount: formatMoney(Math.abs(amount ?? 0), money),
+    paid: payerValue(p, line.actor),
+    payer: text(p["payerName"]) ?? "",
+    way: text(p["paymentDirection"]) ?? "",
+    hasParty: text(p["partyName"]) === null ? "no" : "yes",
+    party: text(p["partyName"]) ?? "",
+    rest: left === null ? "unknown" : left === 0 ? "none" : "some",
+    left: formatMoney(left ?? 0, money),
   };
 }
-
-/** The steps of an entry that move money; the others name the same amount again. */
-const MONEY_STEPS = new Set([
-  "financial_entry.submitted",
-  "financial_entry.posted",
-  "financial_entry.reversed",
-  "financial_entry.reversal_posted",
-]);
 
 /** The movements a vehicle pays for; one given back arrives below zero and undoes the cost. */
 const STOCK_CHARGES = new Set(["stock_movement.issued", "stock_movement.returned"]);
 
-/** The line's amount in words. The server leaves it out for a role that may not see it. */
+/**
+ * What a stock movement was worth, under its sentence. An expense or a payment
+ * says its amount in the sentence itself. The server leaves it out for a role
+ * that may not see it.
+ */
 export function lineAmount(line: HistoryLineView, locale: string): string | null {
   const amount = line.amountMinor ?? null;
-  if (amount === null || amount === 0) return null;
-  const currency = line.currency ?? "XAF";
-  const direction = line.params?.["direction"];
-  if (line.subject?.entityType === "stock_movement") {
-    return formatMoney(amount, {
-      currency,
-      locale,
-      sign: STOCK_CHARGES.has(line.eventType) ? { context: "ledger", direction: "EXPENSE" } : { context: "record" },
-    });
-  }
-  if (!MONEY_STEPS.has(line.eventType)) return null;
+  if (amount === null || amount === 0 || line.subject?.entityType !== "stock_movement") return null;
   return formatMoney(amount, {
-    currency,
+    currency: line.currency ?? "XAF",
     locale,
-    sign: direction === "REVENUE" || direction === "EXPENSE" ? { context: "ledger", direction } : { context: "record" },
+    sign: STOCK_CHARGES.has(line.eventType) ? { context: "ledger", direction: "EXPENSE" } : { context: "record" },
   });
 }
 

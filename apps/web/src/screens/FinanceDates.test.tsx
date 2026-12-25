@@ -121,7 +121,7 @@ const languages = [
     fullScreen: "Ouvrir en plein écran",
     name: "Carburant",
     listActions: "Plus d'options",
-    dates: "Du – Au",
+    dates: "Du (date) – Au (date)",
     lastMonth: "Le mois dernier",
   },
   {
@@ -135,7 +135,7 @@ const languages = [
     fullScreen: "Open full screen",
     name: "Fuel",
     listActions: "More options",
-    dates: "From – To",
+    dates: "From date – To date",
     lastMonth: "Last month",
   },
 ];

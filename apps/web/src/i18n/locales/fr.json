@@ -1273,8 +1273,8 @@
     "filters": {
       "status": "Statut",
       "asset": "Véhicule",
-      "from": "Du",
-      "to": "Au",
+      "from": "Du (date)",
+      "to": "Au (date)",
       "gaps": "Données manquantes",
       "gapOptions": {
         "COMPLETE_WITH_EXCEPTIONS": "Il manque quelque chose",
@@ -3063,17 +3063,17 @@
       "member-director-appointed": "{who} a nommé cette personne à la direction",
       "document-added": "{who} a ajouté un document{has, select, yes { : {what}} other {}}",
       "document-renewed": "{who} a renouvelé un document{has, select, yes { : {what}} other {}}",
-      "financial_entry-submitted": "{who} {direction, select, REVENUE {a envoyé une recette pour approbation} other {a envoyé une dépense pour approbation}}{has, select, yes { : {what}} other {}}",
-      "financial_entry-posted": "{who} {direction, select, REVENUE {a enregistré une recette} other {a enregistré une dépense}}{has, select, yes { : {what}} other {}}",
-      "financial_entry-approved": "{who} {direction, select, REVENUE {a approuvé la recette} other {a approuvé la dépense}}",
-      "financial_entry-rejected": "{who} {direction, select, REVENUE {a rejeté la recette} other {a rejeté la dépense}}",
+      "financial_entry-submitted": "{who} {direction, select, REVENUE {a envoyé une recette pour approbation{hasAmount, select, yes { : {amount}} other {}}{has, select, yes { pour {what}} other {}}} other {{hasAmount, select, yes {a demandé {amount}} other {a demandé une dépense}}{has, select, yes { pour {what}} other {}}{paid, select, self {, déjà payés de son argent} person {, déjà payés par {payer}} owed {, à payer à {payer}} other {}}}}",
+      "financial_entry-posted": "{who} {direction, select, REVENUE {a enregistré une recette{hasAmount, select, yes { de {amount}} other {}}{has, select, yes { pour {what}} other {}}} other {a enregistré une dépense{hasAmount, select, yes { de {amount}} other {}}{has, select, yes { pour {what}} other {}}{paid, select, self {, payée de son argent} person {, payée par {payer}} desk {, payée par la caisse} owed {, à payer à {payer}} unpaid {, à payer} other {}}}}",
+      "financial_entry-approved": "{who} {direction, select, REVENUE {a approuvé la recette} other {a approuvé la dépense}}{hasAmount, select, yes { de {amount}} other {}}",
+      "financial_entry-rejected": "{who} {direction, select, REVENUE {a rejeté la recette} other {a rejeté la dépense}}{hasAmount, select, yes { de {amount}} other {}}",
       "financial_entry-updated": "{who} {direction, select, REVENUE {a modifié la recette} other {a modifié la dépense}}",
-      "financial_entry-reversed": "{who} {direction, select, REVENUE {a annulé la recette} other {a annulé la dépense}}",
-      "financial_entry-reversal_posted": "{who} {direction, select, REVENUE {a annulé la recette} other {a annulé la dépense}}",
+      "financial_entry-reversed": "{who} {direction, select, REVENUE {a annulé la recette} other {a annulé la dépense}}{hasAmount, select, yes { de {amount}} other {}}",
+      "financial_entry-reversal_posted": "{who} {direction, select, REVENUE {a annulé la recette} other {a annulé la dépense}}{hasAmount, select, yes { de {amount}} other {}}",
       "financial_entry-evidence_attached": "{who} {count, plural, one {a joint un reçu} other {a joint # fichiers}}",
       "expense_settlement-recorded": "{who} a indiqué qui a payé",
-      "payment-recorded": "{who} a enregistré un paiement",
-      "payment-cancelled": "{who} a annulé un paiement",
+      "payment-recorded": "{who} {way, select, IN {a reçu {amount}{hasParty, select, yes { de {party}} other {}}} other {a remis {amount}{hasParty, select, yes { à {party}} other {}}}}{rest, select, some {, reste {left}} none {, il ne reste rien} other {}}",
+      "payment-cancelled": "{who} {way, select, IN {a annulé le paiement de {amount}{hasParty, select, yes { reçu de {party}} other {}}} other {a annulé le paiement de {amount}{hasParty, select, yes { à {party}} other {}}}}",
       "posting_period-locked": "{who} a clôturé le mois",
       "posting_period-reopened": "{who} a rouvert le mois",
       "approval-threshold-updated": "{who} a changé un montant d'approbation",
@@ -3261,6 +3261,9 @@
       "estimateStatus": "statut d'estimation",
       "paymentMethod": "moyen de paiement",
       "paymentReference": "référence de paiement",
+      "method": "moyen de paiement",
+      "reference": "référence de paiement",
+      "paidOn": "date du paiement",
       "sourceReference": "référence source",
       "approvalNote": "note d'approbation",
       "reversesEntryId": "écriture annulée",
@@ -3398,6 +3401,24 @@
       "CLOSED": "Clôturé"
     },
     "offRoad": "À l'arrêt",
+    "waitsApproval": "à approuver",
+    "recordedOn": "enregistré le {date}",
+    "people": {
+      "began": "{began, select, reported {Signalé} planned {Planifié} other {Enregistré}} par {by}{how, select, repaired {{same, select, yes {, qui l'a réparé} other {, réparé par {handler}}}} inHand {{same, select, yes {, qui s'en occupe} other {, {handler} s'en occupe}}} refused {, rejeté par {handler}} cancelled {, annulé par {handler}} dismissed {, classé par {handler}} other {}}",
+      "handled": "{how, select, repaired {Réparé par {handler}} refused {Rejeté par {handler}} cancelled {Annulé par {handler}} dismissed {Classé par {handler}} other {{handler} s'en occupe}}",
+      "approvedBy": "Approuvé par {handler}",
+      "by": "par {handler}"
+    },
+    "payer": {
+      "CASH_DESK": "payés par la caisse",
+      "PERSON": "payés par {name}{left, select, some {, à rembourser} none {, remboursés} other {}}",
+      "NOT_PAID": "{left, select, none {payés à {name}} other {à payer à {name}}}",
+      "unpaid": "pas encore payés",
+      "now": {
+        "PERSON": "{settled, select, yes {Remboursé} other {À rembourser}}",
+        "NOT_PAID": "{settled, select, yes {Tout est payé} other {Pas encore payé}}"
+      }
+    },
     "ofWhichToApprove": "dont {amount} à approuver",
     "stock": {
       "pieces": "{quantity, number} × {item}",
@@ -4609,6 +4630,7 @@
       },
       "loading": "Chargement de l'historique…",
       "loadFailed": "Impossible de charger l'historique.",
+      "someMoneyHidden": "Votre rôle ne voit pas toutes les dépenses de ce véhicule.",
       "empty": "Tout ce qui arrive à ce véhicule sera ici.",
       "loadMore": "Charger plus"
     },

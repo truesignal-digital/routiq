@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Clock } from "lucide-react";
-import { VEHICLE_HISTORY_KINDS, type ModuleCode, type Role, type VehicleHistoryKind, type VehicleStory } from "@routiq/contracts";
+import { moneyReadScope, VEHICLE_HISTORY_KINDS, type ModuleCode, type Role, type VehicleHistoryKind, type VehicleStory } from "@routiq/contracts";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { HistoryFilters, type HistoryFilterValues } from "@/history/HistoryFilters.js";
@@ -32,6 +32,12 @@ export function historyKinds(
     const gate = KIND_GATE[kind];
     return gate === undefined || gates[gate];
   });
+}
+
+/** The roles that read only some of a vehicle's expenses (`docs/business-rules.md`). */
+function seesSomeMoney(role: Role, enabledModules: readonly ModuleCode[]): boolean {
+  const scope = moneyReadScope(role);
+  return enabledModules.includes("FINANCE") && (scope === "OWN_ENTRIES" || scope === "WORK_ORDER_COSTS");
 }
 
 /** Opens a line's record in the side panel, for the records this viewer may read. */
@@ -98,6 +104,9 @@ export function HistoryTab() {
             openRecord={openRecord}
             renderLines={(story) => <StoryLines story={story} openRecord={openRecord} />}
           />
+          {seesSomeMoney(viewer.role, viewer.enabledModules) && (
+            <p className="text-sm text-muted-foreground">{t("vehicle.history.someMoneyHidden")}</p>
+          )}
           {query.hasNextPage && (
             <Button
               variant="outline"

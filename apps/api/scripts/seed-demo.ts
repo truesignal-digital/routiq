@@ -830,7 +830,7 @@ async function seedTransportsNgwa() {
       runCommand(
         emilienne,
         `approve-entry:${entryId}`,
-        { entryId, note: "Approved during deterministic demo seed" },
+        { entryId, note: "Delivery note checked" },
         { expectedVersion: 1 },
       ),
     ),
@@ -871,7 +871,7 @@ async function seedTransportsNgwa() {
     {
       activityId: ids.bafoussamJourney,
       endedAt: "2026-07-21T12:15:00Z",
-      note: "Closed with intentionally incomplete demo data",
+      note: "Fuel receipt still to come",
     },
     { expectedVersion: 1 },
   );

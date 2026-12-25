@@ -382,6 +382,7 @@
       "filters": {
         "TRIPS": "Trips"
       },
+      "someMoneyHidden": "Your role doesn't see all the expenses of this truck.",
       "empty": "Everything that happens to this truck will be here."
     },
     "money": {

@@ -19,7 +19,7 @@ import {
   type VehicleHistoryKind,
 } from "@routiq/contracts";
 import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
-import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { alias, type AnyPgColumn, type PgTable } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import type { AuthContext } from "../auth/types.js";
 import {
@@ -40,6 +40,7 @@ import {
   movementLegs,
   notes,
   operationalIssues,
+  payments,
   places,
   principals,
   stockLocations,
@@ -53,13 +54,13 @@ import { readingBranchScope } from "./asset-readings.js";
 import { encodeKeysetCursor, microsecondKey } from "./cursor.js";
 import { presentChangesOf, shownChanges } from "./history-present.js";
 import { commandArtifacts } from "./record-artifacts.js";
+import { payersOfEntries, paymentParams } from "./history-payments.js";
 import { diffCurrency, diffStates, lineChanges, noteCodeSql, noteSql, showsHistoryMoney } from "./history-state.js";
 import { STOCK_READER_ROLES } from "./inventory-items.js";
 import { readableEntrySql } from "./money-scope.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { storeInScope } from "./stock-scope.js";
 import { readableTripSql } from "./trip-scope.js";
-import { dayStartSql, workspaceTimezone } from "./workspace-day.js";
 
 /**
  * One engine behind every history: a vehicle's, a trip's, and any single
@@ -118,12 +119,69 @@ interface HistorySource {
 }
 
 const SUBJECT_COLUMNS = sql.raw(
-  "entity_type, entity_id, kind, ref_number, amount_minor, currency, story, spent_minor, earned_minor, spent_to_approve_minor, earned_to_approve_minor",
+  "entity_type, entity_id, kind, ref_number, amount_minor, currency, story, spent_minor, earned_minor, spent_to_approve_minor, earned_to_approve_minor, began_at, ended_at, dated",
 );
 
 /** The money columns of a record that has none. */
 const NO_MONEY = sql.raw("null::bigint, null::text");
 const NO_SUMS = sql.raw("null::bigint, null::bigint, null::bigint, null::bigint");
+
+/**
+ * When the thing itself took place, from the record's own dates: from and to a
+ * moment, or on a day the record gives no hour for. `HAPPENED` says which steps
+ * they are the date of.
+ */
+const daysOf = ({ began, ended, dated }: { began?: SQL | AnyPgColumn; ended?: SQL | AnyPgColumn; dated?: SQL | AnyPgColumn } = {}): SQL =>
+  sql`${began ?? sql`null`}::timestamptz, ${ended ?? sql`null`}::timestamptz, ${dated ?? sql`null`}::date`;
+
+const TRIP_DAYS = daysOf({ began: activities.startedAt, ended: activities.endedAt });
+const LEG_DAYS = daysOf({ began: sql`coalesce(${movementLegs.departedAt}, ${movementLegs.arrivedAt})` });
+const READING_DAYS = daysOf({ began: meterReadings.observedAt });
+const ENTRY_DAYS = daysOf({ dated: financialEntries.economicDate });
+const MOVEMENT_DAYS = daysOf({ dated: stockMovements.economicDate });
+const ISSUE_DAYS = daysOf({ began: operationalIssues.reportedAt });
+const INTERVAL_DAYS = daysOf({ began: assetAvailabilityIntervals.openedAt });
+const PAYMENT_DAYS = daysOf({ dated: payments.paidOn });
+
+/**
+ * The steps a record's own dates speak for, by which date. Every other step
+ * took place when it was recorded: an approval, a correction, a note, a role
+ * given to somebody.
+ */
+const HAPPENED: Record<"began" | "ended" | "dated", readonly HistoryEventType[]> = {
+  began: [
+    "activity.created",
+    "activity.started",
+    "asset_availability.opened",
+    "meter_reading.recorded",
+    "movement_leg.recorded",
+    "operational_issue.reported",
+  ],
+  ended: ["activity.closed", "activity.sheet_recorded"],
+  dated: [
+    "financial_entry.posted",
+    "financial_entry.submitted",
+    "payment.recorded",
+    "stock_movement.issued",
+    "stock_movement.opening_recorded",
+    "stock_movement.received",
+    "stock_movement.returned",
+  ],
+};
+
+/**
+ * The steps that never move a story to another day: what the office does to a
+ * record afterwards. A July expense approved in December is still July's.
+ */
+const AFTERWARDS: readonly HistoryEventType[] = [
+  "activity.reopened",
+  "financial_entry.approved",
+  "financial_entry.evidence_attached",
+  "financial_entry.rejected",
+  "financial_entry.reversal_posted",
+  "financial_entry.reversed",
+  "financial_entry.updated",
+];
 
 /** The outer activity carries this vehicle on one of its segments. */
 const activityOnVehicle = (assetId: string): SQL => sql`exists (
@@ -172,6 +230,23 @@ function storyOfTrip({ auth, modules }: HistoryContext, activityId: AnyPgColumn)
   )`;
 }
 
+/** The story of the outer `financial_entries` row: its repair's, else its trip's, else its own. */
+function storyOfEntry(context: HistoryContext): SQL {
+  const oneOf = (column: AnyPgColumn, story: SQL) => sql`(
+    select found.story from (
+      select ${story} as story, ${financialPostings.id} as posting_id from ${financialPostings}
+      where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
+        and ${financialPostings.financialEntryId} = ${financialEntries.id}
+        and ${postingInScope(context.scope)} and ${column} is not null
+    ) found where found.story is not null order by found.posting_id limit 1
+  )`;
+  return sql`coalesce(
+    ${oneOf(financialPostings.workOrderId, storyOfRepair(context, financialPostings.workOrderId))},
+    ${oneOf(financialPostings.activityId, storyOfTrip(context, financialPostings.activityId))},
+    'financial_entry:' || coalesce(${financialEntries.reversesEntryId}, ${financialEntries.id})
+  )`;
+}
+
 /** The parts this caller may see go in and out of the vehicle's repairs. */
 function readableStockSql(auth: AuthContext): SQL {
   return sql`exists (
@@ -200,7 +275,7 @@ const SOURCES: readonly HistorySource[] = [
     kinds: ["ASSIGNMENTS", "LIFECYCLE"],
     subjects: ({ scope }) =>
       scope.of === "vehicle"
-        ? sql`select 'asset'::text, ${scope.assetId}::uuid, null::text, null::text, ${NO_MONEY}, null::text, ${NO_SUMS}`
+        ? sql`select 'asset'::text, ${scope.assetId}::uuid, null::text, null::text, ${NO_MONEY}, null::text, ${NO_SUMS}, ${daysOf()}`
         : undefined,
   },
   {
@@ -209,7 +284,7 @@ const SOURCES: readonly HistorySource[] = [
     kinds: ["TRIPS"],
     subjects: ({ auth, scope }) => sql`
       select 'activity'::text, ${activities.id}, 'TRIPS'::text, ${activities.activityNumber}, ${NO_MONEY},
-        'activity:' || ${activities.id}, ${NO_SUMS}
+        'activity:' || ${activities.id}, ${NO_SUMS}, ${TRIP_DAYS}
       from ${activities}
       where ${tripInScope(scope)}
         and ${readableTripSql(auth)}`,
@@ -220,7 +295,7 @@ const SOURCES: readonly HistorySource[] = [
     kinds: ["TRIPS"],
     subjects: ({ auth, scope }) => sql`
       select 'movement_leg'::text, ${movementLegs.id}, 'TRIPS'::text, ${activities.activityNumber}, ${NO_MONEY},
-        'activity:' || ${activities.id}, ${NO_SUMS}
+        'activity:' || ${activities.id}, ${NO_SUMS}, ${LEG_DAYS}
       from ${movementLegs}
       inner join ${activities}
         on ${activities.workspaceId} = ${movementLegs.workspaceId}
@@ -235,7 +310,7 @@ const SOURCES: readonly HistorySource[] = [
     kinds: ["TRIPS"],
     subjects: ({ auth, scope }) => sql`
       select 'activity_asset_segment'::text, ${activityAssetSegments.id}, 'TRIPS'::text, ${activities.activityNumber}, ${NO_MONEY},
-        'activity:' || ${activities.id}, ${NO_SUMS}
+        'activity:' || ${activities.id}, ${NO_SUMS}, ${daysOf({ began: activityAssetSegments.startedAt, ended: activityAssetSegments.endedAt })}
       from ${activityAssetSegments}
       inner join ${activities}
         on ${activities.workspaceId} = ${activityAssetSegments.workspaceId}
@@ -253,7 +328,7 @@ const SOURCES: readonly HistorySource[] = [
       const branches = readingBranchScope(auth);
       return sql`
         select 'meter_reading'::text, ${meterReadings.id}, 'READINGS'::text, null::text, ${NO_MONEY},
-          coalesce(${storyOfTrip(context, meterReadings.activityId)}, 'meter_reading:' || ${meterReadings.id}), ${NO_SUMS}
+          coalesce(${storyOfTrip(context, meterReadings.activityId)}, 'meter_reading:' || ${meterReadings.id}), ${NO_SUMS}, ${READING_DAYS}
         from ${meterReadings}
         where ${meterReadings.workspaceId} = ${auth.workspaceId}
           and ${scope.of === "vehicle" ? sql`${meterReadings.assetId} = ${scope.assetId}` : scope.of === "trip" ? sql`${meterReadings.activityId} = ${scope.tripId}` : sql`false`}
@@ -269,7 +344,7 @@ const SOURCES: readonly HistorySource[] = [
       scope.of === "vehicle"
         ? sql`
           select 'document'::text, ${documents.id}, 'DOCUMENTS'::text, ${documents.documentNumber}, ${NO_MONEY},
-            'document:' || ${documents.id}, ${NO_SUMS}
+            'document:' || ${documents.id}, ${NO_SUMS}, ${daysOf()}
           from ${documents}
           where ${documents.workspaceId} = ${auth.workspaceId}
             and ${documents.assetId} = ${scope.assetId}`
@@ -298,23 +373,11 @@ const SOURCES: readonly HistorySource[] = [
       const toApprove = (direction: "EXPENSE" | "REVENUE") => sql`case
         when ${financialEntries.status} = 'SUBMITTED' then ${ofDirection(direction)}
       end`;
-      const oneOf = (column: AnyPgColumn, story: SQL) => sql`(
-        select found.story from (
-          select ${story} as story, ${financialPostings.id} as posting_id from ${financialPostings}
-          where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
-            and ${financialPostings.financialEntryId} = ${financialEntries.id}
-            and ${inScope} and ${column} is not null
-        ) found where found.story is not null order by found.posting_id limit 1
-      )`;
       return sql`
         select 'financial_entry'::text, ${financialEntries.id}, 'MONEY'::text, ${financialEntries.entryNumber},
           ${share(sql``)}, ${financialEntries.currency}::text,
-          coalesce(
-            ${oneOf(financialPostings.workOrderId, storyOfRepair(context, financialPostings.workOrderId))},
-            ${oneOf(financialPostings.activityId, storyOfTrip(context, financialPostings.activityId))},
-            'financial_entry:' || coalesce(${financialEntries.reversesEntryId}, ${financialEntries.id})
-          ),
-          ${posted("EXPENSE")}, ${posted("REVENUE")}, ${toApprove("EXPENSE")}, ${toApprove("REVENUE")}
+          ${storyOfEntry(context)},
+          ${posted("EXPENSE")}, ${posted("REVENUE")}, ${toApprove("EXPENSE")}, ${toApprove("REVENUE")}, ${ENTRY_DAYS}
         from ${financialEntries}
         where ${financialEntries.workspaceId} = ${auth.workspaceId}
           and exists (
@@ -338,6 +401,32 @@ const SOURCES: readonly HistorySource[] = [
     },
   },
   {
+    entityType: "payment",
+    kind: "MONEY",
+    kinds: ["MONEY"],
+    visibleTo: canReadEntries,
+    // Whoever may read an expense may read what was paid for it (ADR-0019), so
+    // a payment comes in through an expense the caller reads, in that expense's story.
+    subjects: (context) => sql`
+      select 'payment'::text, ${payments.id}, 'MONEY'::text, null::text, ${payments.amountMinor}, ${payments.currency}::text,
+        paid_for.story, ${NO_SUMS}, ${PAYMENT_DAYS}
+      from ${payments}
+      inner join lateral (
+        select ${storyOfEntry(context)} as story from ${financialEntries}
+        where ${financialEntries.settlementId} = ${payments.settlementId}
+          and ${financialEntries.reversesEntryId} is null
+          and exists (
+            select 1 from ${financialPostings}
+            where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
+              and ${financialPostings.financialEntryId} = ${financialEntries.id}
+              and ${postingInScope(context.scope)}
+          )
+          and ${readableEntrySql(context.auth)}
+        order by ${financialEntries.id} limit 1
+      ) paid_for on true
+      where ${payments.workspaceId} = ${context.auth.workspaceId}`,
+  },
+  {
     entityType: "stock_movement",
     kind: "STOCK",
     kinds: ["STOCK"],
@@ -354,7 +443,7 @@ const SOURCES: readonly HistorySource[] = [
             ${storyOfRepair(context, stockMovements.workOrderId)},
             'stock_movement:' || coalesce(${stockMovements.reversesMovementId}, ${stockMovements.id})
           ),
-          ${cost}, null::bigint, null::bigint, null::bigint
+          ${cost}, null::bigint, null::bigint, null::bigint, ${MOVEMENT_DAYS}
         from ${stockMovements}
         where ${stockMovements.workspaceId} = ${auth.workspaceId}
           and ${stockMovements.assetId} = ${scope.assetId}
@@ -369,7 +458,7 @@ const SOURCES: readonly HistorySource[] = [
       scope.of === "vehicle"
         ? sql`
           select 'operational_issue'::text, ${operationalIssues.id}, 'MAINTENANCE'::text, null::text, ${NO_MONEY},
-            'operational_issue:' || ${operationalIssues.id}, ${NO_SUMS}
+            'operational_issue:' || ${operationalIssues.id}, ${NO_SUMS}, ${ISSUE_DAYS}
           from ${operationalIssues}
           where ${operationalIssues.workspaceId} = ${auth.workspaceId}
             and ${operationalIssues.assetId} = ${scope.assetId}`
@@ -383,7 +472,7 @@ const SOURCES: readonly HistorySource[] = [
       scope.of === "vehicle"
         ? sql`
           select 'work_order'::text, ${workOrders.id}, 'MAINTENANCE'::text, null::text, ${NO_MONEY},
-            ${repairStorySql}, ${NO_SUMS}
+            ${repairStorySql}, ${NO_SUMS}, ${daysOf()}
           from ${workOrders}
           where ${workOrders.workspaceId} = ${auth.workspaceId}
             and ${workOrders.assetId} = ${scope.assetId}`
@@ -397,7 +486,7 @@ const SOURCES: readonly HistorySource[] = [
       scope.of === "vehicle"
         ? sql`
           select 'asset_availability_interval'::text, ${assetAvailabilityIntervals.id}, 'MAINTENANCE'::text, null::text, ${NO_MONEY},
-            'operational_issue:' || ${assetAvailabilityIntervals.openedByIssueId}, ${NO_SUMS}
+            'operational_issue:' || ${assetAvailabilityIntervals.openedByIssueId}, ${NO_SUMS}, ${INTERVAL_DAYS}
           from ${assetAvailabilityIntervals}
           where ${assetAvailabilityIntervals.workspaceId} = ${auth.workspaceId}
             and ${assetAvailabilityIntervals.assetId} = ${scope.assetId}`
@@ -411,7 +500,7 @@ const SOURCES: readonly HistorySource[] = [
       scope.of === "vehicle"
         ? sql`
           select 'note'::text, ${notes.id}, 'NOTES'::text, null::text, ${NO_MONEY},
-            'note:' || ${notes.id}, ${NO_SUMS}
+            'note:' || ${notes.id}, ${NO_SUMS}, ${daysOf()}
           from ${notes}
           where ${notes.workspaceId} = ${auth.workspaceId}
             and ${notes.entityType} = 'asset'
@@ -435,49 +524,78 @@ export function activeSources(
 }
 
 /** A single record's own history: the caller has already been let in to it. */
-function recordSubject(auth: AuthContext, entityType: HistoryEntityType, entityId: string): SQL {
+function recordSubjects(auth: AuthContext, entityType: HistoryEntityType, entityId: string): SQL[] {
   const kind = SOURCES.find((source) => source.entityType === entityType)?.kind ?? null;
-  const own = (number: SQL, amount: SQL, currency: SQL, from: SQL) => sql`
-    select ${entityType}::text, ${entityId}::uuid, ${kind}::text, ${number}, ${amount}, ${currency}, null::text, ${NO_SUMS}
-    from (values (1)) one ${from}`;
   const none = sql`null::text`;
-  if (entityType === "financial_entry") {
-    return own(
-      sql`${financialEntries.entryNumber}`,
-      sql`(
-        select sum(${financialPostings.amountMinor}) from ${financialPostings}
-        where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
-          and ${financialPostings.financialEntryId} = ${financialEntries.id}
-      )::bigint`,
-      sql`${financialEntries.currency}::text`,
-      sql`left join ${financialEntries} on ${financialEntries.workspaceId} = ${auth.workspaceId} and ${financialEntries.id} = ${entityId}`,
-    );
+  const own = ({ number = none, amount = sql`null::bigint`, currency = none, days = daysOf(), from = sql`` }: {
+    number?: SQL;
+    amount?: SQL;
+    currency?: SQL;
+    days?: SQL;
+    from?: SQL;
+  }) => sql`
+    select ${entityType}::text, ${entityId}::uuid, ${kind}::text, ${number}, ${amount}, ${currency}, null::text, ${NO_SUMS}, ${days}
+    from (values (1)) one ${from}`;
+  const itself = (table: PgTable & { workspaceId: AnyPgColumn; id: AnyPgColumn }) =>
+    sql`left join ${table} on ${table.workspaceId} = ${auth.workspaceId} and ${table.id} = ${entityId}`;
+  switch (entityType) {
+    case "financial_entry":
+      return [
+        own({
+          number: sql`${financialEntries.entryNumber}`,
+          amount: sql`(
+            select sum(${financialPostings.amountMinor}) from ${financialPostings}
+            where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
+              and ${financialPostings.financialEntryId} = ${financialEntries.id}
+          )::bigint`,
+          currency: sql`${financialEntries.currency}::text`,
+          days: ENTRY_DAYS,
+          from: itself(financialEntries),
+        }),
+        // What was paid for it is part of what happened to it.
+        sql`
+          select 'payment'::text, ${payments.id}, 'MONEY'::text, null::text, ${payments.amountMinor}, ${payments.currency}::text,
+            null::text, ${NO_SUMS}, ${PAYMENT_DAYS}
+          from ${payments}
+          inner join ${financialEntries}
+            on ${financialEntries.workspaceId} = ${payments.workspaceId}
+            and ${financialEntries.settlementId} = ${payments.settlementId}
+          where ${payments.workspaceId} = ${auth.workspaceId} and ${financialEntries.id} = ${entityId}`,
+      ];
+    case "stock_movement":
+      return [
+        own({
+          number: sql`'#' || ${stockMovements.movementNumber}`,
+          ...(seesStockValue(auth.role) ? { amount: sql`-${stockMovements.valueMinor}` } : {}),
+          currency: sql`${stockMovements.currency}::text`,
+          days: MOVEMENT_DAYS,
+          from: itself(stockMovements),
+        }),
+      ];
+    case "payment":
+      return [
+        own({
+          amount: sql`${payments.amountMinor}`,
+          currency: sql`${payments.currency}::text`,
+          days: PAYMENT_DAYS,
+          from: itself(payments),
+        }),
+      ];
+    case "activity":
+      return [own({ number: sql`${activities.activityNumber}`, days: TRIP_DAYS, from: itself(activities) })];
+    case "movement_leg":
+      return [own({ days: LEG_DAYS, from: itself(movementLegs) })];
+    case "meter_reading":
+      return [own({ days: READING_DAYS, from: itself(meterReadings) })];
+    case "operational_issue":
+      return [own({ days: ISSUE_DAYS, from: itself(operationalIssues) })];
+    case "asset_availability_interval":
+      return [own({ days: INTERVAL_DAYS, from: itself(assetAvailabilityIntervals) })];
+    case "document":
+      return [own({ number: sql`${documents.documentNumber}`, from: itself(documents) })];
+    default:
+      return [own({})];
   }
-  if (entityType === "stock_movement") {
-    return own(
-      sql`'#' || ${stockMovements.movementNumber}`,
-      seesStockValue(auth.role) ? sql`-${stockMovements.valueMinor}` : sql`null::bigint`,
-      sql`${stockMovements.currency}::text`,
-      sql`left join ${stockMovements} on ${stockMovements.workspaceId} = ${auth.workspaceId} and ${stockMovements.id} = ${entityId}`,
-    );
-  }
-  if (entityType === "activity") {
-    return own(
-      sql`${activities.activityNumber}`,
-      sql`null::bigint`,
-      none,
-      sql`left join ${activities} on ${activities.workspaceId} = ${auth.workspaceId} and ${activities.id} = ${entityId}`,
-    );
-  }
-  if (entityType === "document") {
-    return own(
-      sql`${documents.documentNumber}`,
-      sql`null::bigint`,
-      none,
-      sql`left join ${documents} on ${documents.workspaceId} = ${auth.workspaceId} and ${documents.id} = ${entityId}`,
-    );
-  }
-  return own(none, sql`null::bigint`, none, sql``);
 }
 
 /**
@@ -490,8 +608,8 @@ const SAID_BY: ReadonlyArray<readonly [HistoryEventType, readonly HistoryEventTy
   ["asset_availability.opened", ["operational_issue.reported", "operational_issue.severity_raised"]],
   ["financial_entry.reversed", ["financial_entry.reversal_posted"]],
   ["operational_issue.resolved", ["work_order.completed", "work_order.completion_approved"]],
-  ["operational_issue.taken", ["work_order.created"]],
-  ["work_order.completion_rejected", ["operational_issue.sent_back"]],
+  ["operational_issue.taken", ["work_order.created", "work_order.submitted"]],
+  ["work_order.completion_rejected", ["operational_issue.sent_back", "operational_issue.reported"]],
 ];
 
 /**
@@ -505,11 +623,21 @@ export function visibleEventsSql(
   const { auth, modules, scope } = context;
   const branches =
     scope.of === "record"
-      ? [recordSubject(auth, scope.entityType, scope.entityId)]
+      ? recordSubjects(auth, scope.entityType, scope.entityId)
       : activeSources(modules, auth, kinds).flatMap((source) => source.subjects(context) ?? []);
   if (branches.length === 0) return undefined;
 
-  const events = sql`
+  const list = (types: readonly string[]) => sql.join(types.map((type) => sql`${type}`), sql`, `);
+  const earlier = alias(auditEvents, "earlier_event");
+  const reclosed = sql`(${auditEvents.eventType} = 'activity.closed' and exists (
+    select 1 from ${auditEvents} ${sql.identifier("earlier_event")}
+    where ${earlier.workspaceId} = ${auth.workspaceId}
+      and ${earlier.entityType} = 'activity'
+      and ${earlier.entityId} = s.entity_id
+      and ${earlier.eventType} = 'activity.reopened'
+      and ${earlier.occurredAt} < ${auditEvents.occurredAt}
+  ))`;
+  const recorded = sql`
     select
       ${auditEvents.id} as event_id,
       ${auditEvents.eventType} as event_type,
@@ -520,16 +648,45 @@ export function visibleEventsSql(
       case when s.entity_type <> 'asset' then s.kind
         when ${auditEvents.eventType} = 'asset.assigned' then 'ASSIGNMENTS'
         else 'LIFECYCLE' end as kind,
-      coalesce(s.story, 'event:' || ${auditEvents.id}) as story
+      coalesce(s.story, 'event:' || ${auditEvents.id}) as story,
+      case
+        when ${auditEvents.eventType} in (${list(HAPPENED.began)}) then s.began_at
+        when ${auditEvents.eventType} = 'activity.asset_substituted' then (
+          select min(${activityAssetSegments.startedAt}) from ${activityAssetSegments}
+          where ${activityAssetSegments.workspaceId} = ${auditEvents.workspaceId}
+            and ${activityAssetSegments.createdByCommandId} = ${auditEvents.commandId}
+        )
+        -- Closing a trip again, once reopened, is the office's work of that day.
+        when ${reclosed} then null
+        when ${auditEvents.eventType} in (${list(HAPPENED.ended)}) then coalesce(s.ended_at, s.began_at) end as moment,
+      case when ${auditEvents.eventType} in (${list(HAPPENED.dated)}) then s.dated end as dated,
+      ${auditEvents.eventType} in (${list(AFTERWARDS)}) or ${reclosed} or s.entity_type = 'payment'
+        or (s.entity_type = 'financial_entry' and coalesce(s.story, '') not like 'financial_entry:%') as afterwards,
+      (select ${workspaces.timezone} from ${workspaces} where ${workspaces.id} = ${auth.workspaceId}) as timezone
     from s
     inner join ${auditEvents}
       on ${auditEvents.workspaceId} = ${auth.workspaceId}
       and ${auditEvents.entityType} = s.entity_type
       and ${auditEvents.entityId} = s.entity_id`;
+  // Something recorded within the minute happened as it was recorded, and nothing
+  // happens after it was. A day with no hour takes the hour it was recorded at,
+  // which keeps the lines of one day in the order they were written.
+  const events = sql`
+    select happened.*, (happened.sort_at at time zone happened.timezone)::date as happened_on
+    from (
+      select recorded.*,
+        case
+          when recorded.moment < recorded.occurred_at - interval '1 minute' then recorded.moment
+          when recorded.dated < (recorded.occurred_at at time zone recorded.timezone)::date
+            then (recorded.dated + (recorded.occurred_at at time zone recorded.timezone)::time) at time zone recorded.timezone
+          else recorded.occurred_at
+        end as sort_at,
+        coalesce(recorded.dated < (recorded.occurred_at at time zone recorded.timezone)::date, false) as day_only
+      from (${recorded}) recorded
+    ) happened`;
   const subjects = sql`s(${SUBJECT_COLUMNS}) as (${sql.join(branches.map((branch) => sql`(${branch})`), sql` union all `)})`;
   if (!context.told) return sql`${subjects}, e as (${events})`;
 
-  const list = (types: readonly string[]) => sql.join(types.map((type) => sql`${type}`), sql`, `);
   const saidTwice = sql.join(
     SAID_BY.map(
       ([left, said]) => sql`(seen.event_type = ${left} and bool_or(seen.event_type in (${list(said)})) over (partition by seen.command_id))`,
@@ -541,6 +698,10 @@ export function visibleEventsSql(
     e as (select * from (select seen.*, (${saidTwice}) as said_twice from seen) told where not told.said_twice)`;
 }
 
+/** `microsecondKey` for a moment worked out in the statement. */
+export const momentKey = (moment: SQL): SQL =>
+  sql`to_char(${moment} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+
 /** Which lines a reader asked for. */
 export interface LineFilter {
   kinds?: readonly VehicleHistoryKind[] | undefined;
@@ -550,27 +711,21 @@ export interface LineFilter {
   to?: string | undefined;
 }
 
-/** The filter as a condition on `e`. */
-export async function lineFilterSql(
-  tx: TenantTx,
-  { auth, told }: HistoryContext,
-  { kinds, person, from, to }: LineFilter,
-): Promise<SQL> {
-  const conditions: SQL[] = [];
+/** The filter as conditions on `e`: what a line is about and who wrote it, and the days it happened on. */
+export function lineFilterSql({ told }: HistoryContext, { kinds, person, from, to }: LineFilter): { about: SQL; within: SQL } {
+  const about: SQL[] = [sql`true`];
   if (kinds !== undefined) {
     const asked = sql`e.kind in (${sql.join(kinds.map((kind) => sql`${kind}`), sql`, `)})`;
     // The part's line stands for its cost, so asking for money finds it.
-    conditions.push(
+    about.push(
       told && kinds.includes("MONEY") ? sql`(${asked} or (e.kind = 'STOCK' and e.amount_minor is not null))` : asked,
     );
   }
-  if (person !== undefined) conditions.push(sql`e.principal_id = ${person}::uuid`);
-  if (from !== undefined || to !== undefined) {
-    const timezone = await workspaceTimezone(tx, auth.workspaceId);
-    if (from !== undefined) conditions.push(sql`e.occurred_at >= ${dayStartSql(from, timezone)}`);
-    if (to !== undefined) conditions.push(sql`e.occurred_at < ${dayStartSql(sql`${to}::date + 1`, timezone)}`);
-  }
-  return conditions.length === 0 ? sql`true` : sql.join(conditions, sql` and `);
+  if (person !== undefined) about.push(sql`e.principal_id = ${person}::uuid`);
+  const within: SQL[] = [sql`true`];
+  if (from !== undefined) within.push(sql`e.happened_on >= ${from}::date`);
+  if (to !== undefined) within.push(sql`e.happened_on <= ${to}::date`);
+  return { about: sql.join(about, sql` and `), within: sql.join(within, sql` and `) };
 }
 
 /** Everybody who appears in the history, by name: the choices of its person filter. */
@@ -598,6 +753,11 @@ interface EventRow extends Subject {
   event_id: string;
   event_type: string;
   occurred_at_key: string;
+  /** Where the line stands: when it happened. */
+  sort_key: string;
+  day_only: boolean;
+  happened_on: string;
+  recorded_on: string;
   scope: "WORKSPACE" | "PLATFORM";
   principal_id: string | null;
   display_name: string | null;
@@ -637,22 +797,23 @@ export async function readLines(
   // A kind filter names its sources, so the others are not even read; a story spans kinds.
   const events = visibleEventsSql(context, context.told ? undefined : filter.kinds);
   if (events === undefined || eventIds?.length === 0) return { lines: [], nextCursor: null };
-  const conditions = [await lineFilterSql(tx, context, filter)];
+  const { about, within } = lineFilterSql(context, filter);
+  const conditions = [about, within];
   if (story !== undefined) conditions.push(sql`e.story = ${story}`);
   if (eventIds !== undefined) {
     conditions.push(sql`e.event_id in (${sql.join(eventIds.map((id) => sql`${id}::uuid`), sql`, `)})`);
   }
   if (cursor !== undefined) {
     conditions.push(sql`(
-      e.occurred_at < ${cursor.value}::timestamptz
-      or (e.occurred_at = ${cursor.value}::timestamptz and e.event_id > ${cursor.id}::uuid)
+      e.sort_at < ${cursor.value}::timestamptz
+      or (e.sort_at = ${cursor.value}::timestamptz and e.event_id > ${cursor.id}::uuid)
     )`);
   }
   const result = await tx.execute(sql`
     with ${events},
     page as (
       select * from e where ${sql.join(conditions, sql` and `)}
-      order by e.occurred_at desc, e.event_id asc
+      order by e.sort_at desc, e.event_id asc
       limit ${limit + 1}
     )
     select
@@ -660,6 +821,9 @@ export async function readLines(
       page.entity_type, page.entity_id, page.ref_number, page.amount_minor::text as amount_minor,
       page.currency, page.kind,
       ${microsecondKey(auditEvents.occurredAt)} as occurred_at_key,
+      ${momentKey(sql`page.sort_at`)} as sort_key,
+      page.day_only, page.happened_on::text as happened_on,
+      (page.occurred_at at time zone page.timezone)::date::text as recorded_on,
       ${auditEvents.scope} as scope,
       ${principals.displayName} as display_name,
       ${commands.origin} as origin,
@@ -683,7 +847,7 @@ export async function readLines(
     -- The masking column, not the actor's: NULL for PLATFORM events, so the
     -- vendor operator's identity never crosses the tenant line.
     left join ${principals} on ${principals.id} = page.principal_id
-    order by page.occurred_at desc, page.event_id asc
+    order by page.sort_at desc, page.event_id asc
   `);
   const rows = result.rows as unknown as EventRow[];
   const pageRows = rows.slice(0, limit);
@@ -691,7 +855,7 @@ export async function readLines(
   return {
     lines: await toLines(tx, context, pageRows),
     nextCursor:
-      rows.length > limit && last ? encodeKeysetCursor(historySort, last.occurred_at_key, last.event_id) : null,
+      rows.length > limit && last ? encodeKeysetCursor(historySort, last.sort_key, last.event_id) : null,
   };
 }
 
@@ -718,6 +882,9 @@ async function toLines(tx: TenantTx, { auth, modules }: HistoryContext, rows: re
       eventType: row.event_type,
       kind: row.kind,
       occurredAt: new Date(row.occurred_at_key).toISOString(),
+      happenedOn: row.happened_on,
+      happenedAt: row.day_only ? null : new Date(row.sort_key).toISOString(),
+      recordedOn: row.recorded_on === row.happened_on ? null : row.recorded_on,
       actor: toActor({ principalId: row.principal_id, displayName: row.display_name, scope: row.scope }),
       origin: row.origin,
       subject: { entityType: row.entity_type, id: row.entity_id, number: row.ref_number },
@@ -1146,6 +1313,10 @@ async function lineParams(
     rows.filter((row) => SEVERITY_EVENTS.has(row.event_type)).map((row) => row.event_id),
   );
 
+  const idsOf = (type: HistoryEntityType) => rows.filter((row) => row.entity_type === type).map((row) => row.entity_id);
+  const paid = await paymentParams(tx, workspaceId, idsOf("payment"));
+  const payers = await payersOfEntries(tx, workspaceId, idsOf("financial_entry"));
+
   for (const row of rows) {
     const params: Params = { ...(bySubject.get(row.entity_id) ?? {}) };
     if (row.event_type === "financial_entry.evidence_attached") {
@@ -1154,6 +1325,7 @@ async function lineParams(
     const severity = severities.get(row.event_id);
     if (severity !== undefined) params["safetyCritical"] = severity;
     Object.assign(params, assignments.get(row.event_id) ?? {});
+    Object.assign(params, paid.get(row.entity_id) ?? {}, payers.get(row.entity_id) ?? {});
     byEvent.set(row.event_id, params);
   }
   return byEvent;

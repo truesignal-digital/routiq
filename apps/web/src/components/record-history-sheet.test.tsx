@@ -24,6 +24,7 @@ import {
   vi,
 } from "vitest";
 import { i18n } from "../i18n/index.js";
+import { localDayKey } from "@/lib/format.js";
 import { openSelect } from "@/test-select.js";
 import type { RecordHistorySheetProps } from "./record-history-sheet.js";
 
@@ -43,10 +44,14 @@ vi.mock("../history/useHistory.js", () => ({
 const { LatestHistory, RecordHistorySheet } = await import("./record-history-sheet.js");
 
 function event(overrides: Partial<HistoryItem> = {}): HistoryItem {
+  const occurredAt = overrides.occurredAt ?? "2026-07-29T14:05:00.000Z";
   return {
     eventId: "00000000-0000-4000-8000-000000000021",
     eventType: "activity.closed",
-    occurredAt: "2026-07-29T14:05:00.000Z",
+    occurredAt,
+    happenedOn: localDayKey(occurredAt),
+    happenedAt: occurredAt,
+    recordedOn: null,
     actor: {
       principalId: "00000000-0000-4000-8000-000000000002",
       displayName: "Amadou Bello",
@@ -273,6 +278,66 @@ describe("the latest lines on a record's page", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "All history" }));
     expect(onShowAll).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("money in a record's history", () => {
+  const paid = (params: HistoryItem["params"], overrides: Partial<HistoryItem> = {}) =>
+    event({
+      eventType: "payment.recorded",
+      kind: "MONEY",
+      subject: { entityType: "payment", id: SECOND_EVENT_ID, number: null },
+      currency: "XAF",
+      params: { paymentDirection: "OUT", paidBy: "PERSON", partyName: "Hervé", ...params },
+      ...overrides,
+    });
+
+  it("tells each payment with who, how much and what is left after it", async () => {
+    stubHistory([
+      paid({ leftMinor: 0 }, { amountMinor: 15_000 }),
+      paid({ leftMinor: 15_000 }, { eventId: SECOND_EVENT_ID, amountMinor: 20_000 }),
+      paid({ paymentDirection: "IN", leftMinor: 0 }, { eventId: THIRD_EVENT_ID, amountMinor: 5_000 }),
+    ]);
+    await openSheet();
+    expect(lines().map((line) => flat(line.textContent))).toEqual([
+      expect.stringContaining("Amadou Bello gave Hervé 15 000 FCFA, nothing left"),
+      expect.stringContaining("Amadou Bello gave Hervé 20 000 FCFA, 15 000 FCFA left"),
+      expect.stringContaining("Amadou Bello received 5 000 FCFA from Hervé, nothing left"),
+    ]);
+  });
+
+  it.each([
+    ["the person themselves", { paidBy: "PERSON", payerName: "Amadou Bello" }, ", paid with their own money"],
+    ["somebody else", { paidBy: "PERSON", payerName: "Hervé" }, ", paid by Hervé"],
+    ["the cash desk", { paidBy: "CASH_DESK", payerName: null }, ", paid by the cash desk"],
+    ["nobody yet", { paidBy: "NOT_PAID", payerName: "Garage Akwa" }, ", to pay to Garage Akwa"],
+  ])("says who paid an expense: %s", async (_, payer, words) => {
+    stubHistory([
+      event({
+        eventType: "financial_entry.posted",
+        subject: { entityType: "financial_entry", id: ENTITY_ID, number: null },
+        amountMinor: 35_000,
+        currency: "XAF",
+        params: { direction: "EXPENSE", categoryLabelFr: "Réparations", categoryLabelEn: "Repairs", ...payer },
+      }),
+    ]);
+    await openSheet();
+    expect(flat(lines()[0]!.textContent)).toContain(`Amadou Bello recorded an expense of 35 000 FCFA for repairs${words}`);
+  });
+
+  it("says what a request still waits for, and only while it does", async () => {
+    const asked = (status: string, eventId: string) =>
+      event({
+        eventId,
+        eventType: "financial_entry.submitted",
+        subject: { entityType: "financial_entry", id: eventId, number: null },
+        amountMinor: 450_000,
+        currency: "XAF",
+        params: { direction: "EXPENSE", status },
+      });
+    stubHistory([asked("SUBMITTED", SECOND_EVENT_ID), asked("REJECTED", THIRD_EVENT_ID)]);
+    await openSheet();
+    expect(lines().map((line) => /to approve/.test(line.textContent ?? ""))).toEqual([true, false]);
   });
 });
 

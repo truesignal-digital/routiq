@@ -22,6 +22,7 @@ export const HISTORY_ENTITY_TYPES = [
   "movement_leg",
   "note",
   "operational_issue",
+  "payment",
   "person",
   "posting_period",
   "stock_movement",
@@ -69,6 +70,7 @@ export const HISTORY_ENTITY_MODULE = {
   /** `add-note` is a CORE command: every member may annotate what they can see. */
   note: "CORE",
   operational_issue: "MAINTENANCE",
+  payment: "FINANCE",
   person: "ACTIVITIES",
   posting_period: "FINANCE",
   stock_movement: "INVENTORY",
@@ -331,6 +333,7 @@ export const HISTORY_STATE_KEYS = {
     "sentBackReason",
     "sentBackWorkOrderId",
   ],
+  payment: ["amountMinor", "method", "reference", "paidOn"],
   person: [
     "displayName",
     "personCode",

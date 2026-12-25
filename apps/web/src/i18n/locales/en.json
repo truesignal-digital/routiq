@@ -1273,8 +1273,8 @@
     "filters": {
       "status": "Status",
       "asset": "Vehicle",
-      "from": "From",
-      "to": "To",
+      "from": "From date",
+      "to": "To date",
       "gaps": "Missing data",
       "gapOptions": {
         "COMPLETE_WITH_EXCEPTIONS": "Something missing",
@@ -3063,17 +3063,17 @@
       "member-director-appointed": "{who} made this person the director",
       "document-added": "{who} added a document{has, select, yes {: {what}} other {}}",
       "document-renewed": "{who} renewed a document{has, select, yes {: {what}} other {}}",
-      "financial_entry-submitted": "{who} {direction, select, REVENUE {sent revenue for approval} other {sent an expense for approval}}{has, select, yes {: {what}} other {}}",
-      "financial_entry-posted": "{who} {direction, select, REVENUE {recorded revenue} other {recorded an expense}}{has, select, yes {: {what}} other {}}",
-      "financial_entry-approved": "{who} {direction, select, REVENUE {approved the revenue} other {approved the expense}}",
-      "financial_entry-rejected": "{who} {direction, select, REVENUE {rejected the revenue} other {rejected the expense}}",
+      "financial_entry-submitted": "{who} {direction, select, REVENUE {sent revenue for approval{hasAmount, select, yes {: {amount}} other {}}{has, select, yes { for {what}} other {}}} other {{hasAmount, select, yes {asked for {amount}} other {asked for an expense}}{has, select, yes { for {what}} other {}}{paid, select, self {, already paid with their own money} person {, already paid by {payer}} owed {, to pay to {payer}} other {}}}}",
+      "financial_entry-posted": "{who} {direction, select, REVENUE {recorded revenue{hasAmount, select, yes { of {amount}} other {}}{has, select, yes { for {what}} other {}}} other {recorded an expense{hasAmount, select, yes { of {amount}} other {}}{has, select, yes { for {what}} other {}}{paid, select, self {, paid with their own money} person {, paid by {payer}} desk {, paid by the cash desk} owed {, to pay to {payer}} unpaid {, to pay} other {}}}}",
+      "financial_entry-approved": "{who} {direction, select, REVENUE {approved the revenue} other {approved the expense}}{hasAmount, select, yes { of {amount}} other {}}",
+      "financial_entry-rejected": "{who} {direction, select, REVENUE {rejected the revenue} other {rejected the expense}}{hasAmount, select, yes { of {amount}} other {}}",
       "financial_entry-updated": "{who} {direction, select, REVENUE {changed the revenue} other {changed the expense}}",
-      "financial_entry-reversed": "{who} {direction, select, REVENUE {cancelled the revenue} other {cancelled the expense}}",
-      "financial_entry-reversal_posted": "{who} {direction, select, REVENUE {cancelled the revenue} other {cancelled the expense}}",
+      "financial_entry-reversed": "{who} {direction, select, REVENUE {cancelled the revenue} other {cancelled the expense}}{hasAmount, select, yes { of {amount}} other {}}",
+      "financial_entry-reversal_posted": "{who} {direction, select, REVENUE {cancelled the revenue} other {cancelled the expense}}{hasAmount, select, yes { of {amount}} other {}}",
       "financial_entry-evidence_attached": "{who} {count, plural, one {attached a receipt} other {attached # files}}",
       "expense_settlement-recorded": "{who} said who paid",
-      "payment-recorded": "{who} recorded a payment",
-      "payment-cancelled": "{who} cancelled a payment",
+      "payment-recorded": "{who} {way, select, IN {received {amount}{hasParty, select, yes { from {party}} other {}}} other {gave {hasParty, select, yes {{party} } other {}}{amount}}}{rest, select, some {, {left} left} none {, nothing left} other {}}",
+      "payment-cancelled": "{who} {way, select, IN {cancelled the payment of {amount}{hasParty, select, yes { from {party}} other {}}} other {cancelled the payment of {amount}{hasParty, select, yes { to {party}} other {}}}}",
       "posting_period-locked": "{who} closed the month",
       "posting_period-reopened": "{who} opened the month again",
       "approval-threshold-updated": "{who} changed an approval amount",
@@ -3261,6 +3261,9 @@
       "estimateStatus": "estimate status",
       "paymentMethod": "payment method",
       "paymentReference": "payment reference",
+      "method": "payment method",
+      "reference": "payment reference",
+      "paidOn": "payment date",
       "sourceReference": "source reference",
       "approvalNote": "approval note",
       "reversesEntryId": "cancelled entry",
@@ -3398,6 +3401,24 @@
       "CLOSED": "Closed"
     },
     "offRoad": "Off the road",
+    "waitsApproval": "to approve",
+    "recordedOn": "recorded {date}",
+    "people": {
+      "began": "{began, select, reported {Reported} planned {Planned} other {Recorded}} by {by}{how, select, repaired {{same, select, yes {, who repaired it} other {, repaired by {handler}}}} inHand {{same, select, yes {, who is on it} other {, {handler} is on it}}} refused {, rejected by {handler}} cancelled {, cancelled by {handler}} dismissed {, dismissed by {handler}} other {}}",
+      "handled": "{how, select, repaired {Repaired by {handler}} refused {Rejected by {handler}} cancelled {Cancelled by {handler}} dismissed {Dismissed by {handler}} other {{handler} is on it}}",
+      "approvedBy": "Approved by {handler}",
+      "by": "by {handler}"
+    },
+    "payer": {
+      "CASH_DESK": "paid by the cash desk",
+      "PERSON": "paid by {name}{left, select, some {, to pay back} none {, paid back} other {}}",
+      "NOT_PAID": "{left, select, none {paid to {name}} other {to pay to {name}}}",
+      "unpaid": "not paid yet",
+      "now": {
+        "PERSON": "{settled, select, yes {Paid back} other {To pay back}}",
+        "NOT_PAID": "{settled, select, yes {All paid} other {Not paid yet}}"
+      }
+    },
     "ofWhichToApprove": "of which {amount} to approve",
     "stock": {
       "pieces": "{quantity, number} × {item}",
@@ -4609,6 +4630,7 @@
       },
       "loading": "Loading history…",
       "loadFailed": "We couldn't load the history.",
+      "someMoneyHidden": "Your role doesn't see all the expenses of this vehicle.",
       "empty": "Everything that happens to this vehicle will be here.",
       "loadMore": "Load more"
     },
