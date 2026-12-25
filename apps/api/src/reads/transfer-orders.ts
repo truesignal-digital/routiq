@@ -263,6 +263,7 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
       path: "/v1/transfer-orders/availability",
       module: "INVENTORY",
       roles: TRANSFER_REQUESTER_ROLES,
+      // Any branch on purpose: someone asking another branch for parts must know how many it can give. Quantity only.
       branchScope: "workspace",
     },
     async ({ req, auth, read }) => {

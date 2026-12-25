@@ -2251,7 +2251,7 @@
       "requestedLine": "{name}, {date}",
       "itemsLine": "{count, plural, one {# article} other {# articles}}, {units, plural, one {# unité} other {# unités}}",
       "itemsLineShort": "{count, plural, one {# article} other {# articles}}, {sent, plural, one {# unité expédiée} other {# unités expédiées}} sur {units}",
-      "sentShort": "{status}, {sent} sur {requested}",
+      "sentShort": "{status}, {sent, plural, one {# sur {requested} expédiée} other {# sur {requested} expédiées}}",
       "filters": {
         "show": "Afficher",
         "ALL": "Tous",
