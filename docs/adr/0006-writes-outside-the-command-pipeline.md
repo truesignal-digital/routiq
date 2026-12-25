@@ -31,3 +31,8 @@ accounts, sessions and sign-in log of our own staff are authentication state
 too, kept in the `platform` schema. Only `apps/api/src/auth/operators.ts` writes them. `A16` allows
 that file and knows the tables of the `platform` schema as well as those defined
 with `pgTable(`.
+
+Knowing tables of any Postgres schema, `A16` now also sees the writes of
+`telemetry.events` that [ADR-0011](0011-field-telemetry-outside-the-command-pipeline.md)
+already allows, so the allowlist names their one writer,
+`apps/api/src/observability/telemetry.ts`.

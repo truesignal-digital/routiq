@@ -155,6 +155,19 @@ more than this record allows.
 | `apps/api/src/reads/platform-health.test.ts`, `platform-audit.test.ts` | Health figures come from the listed measures only and never open a record; our own history shows no company data | #370 |
 | `apps/api/src/support/access.test.ts` | Support access needs the Director's consent for that person and company, expires, ends at once when stopped, cannot write, and is recorded on both sides | #372 |
 
+## Guards that hold this
+
+The change that builds sign-in (#364) edits the guard files. No rule is removed
+and no baseline goes up.
+
+| Guard | Change | Why |
+|---|---|---|
+| `B2` | New: the two web apps never import each other's screens, session or data, and the Console's server never opens the company server's database | They are two apps |
+| The screen rules (text, dates, amounts, colours, touch size) | They read `apps/console` as well as `apps/web` | The Console is held to the same design system. Its own `lib/format.ts` is its one place for dates, as `apps/web` has one |
+| `A16` | Knows the tables of any Postgres schema, and allows two more files to write: `auth/operators.ts` and `observability/telemetry.ts` | [ADR-0006](0006-writes-outside-the-command-pipeline.md), [ADR-0011](0011-field-telemetry-outside-the-command-pipeline.md) |
+| `tools/pr-evidence.ts` | A change to `apps/console` needs evidence too | Same rule for both apps |
+| `tools/merge-gate.ts` | `apps/api/src/console/` waits for the owner | It decides what our own staff may reach |
+
 ## Alternatives
 
 - **An admin page inside the company app.** One app fewer. But one sign-in page
