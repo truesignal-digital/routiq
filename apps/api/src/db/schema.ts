@@ -1,6 +1,8 @@
 import {
   CANCELLATION_REASON_CODES,
   CATEGORY_KINDS,
+  COMPANY_LOGO_GROUNDS,
+  COMPANY_LOGO_PURPOSE,
   EVIDENCE_POLICIES,
   INVENTORY_UNITS,
   MODULE_CODES,
@@ -506,6 +508,15 @@ export const sourceArtifacts = pgTable("source_artifacts", {
     .notNull()
     .references(() => principals.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /**
+   * Set on a file finalized as something other than evidence (#889): only a
+   * `COMPANY_LOGO` upload was checked, resized and measured as one, so only
+   * such a file may become the company's logo. The measures come with it.
+   */
+  purpose: text("purpose", { enum: [COMPANY_LOGO_PURPOSE] }),
+  imageWidth: integer("image_width"),
+  imageHeight: integer("image_height"),
+  logoGround: text("logo_ground", { enum: COMPANY_LOGO_GROUNDS }),
 });
 
 export const commandSourceArtifacts = pgTable(
@@ -1426,7 +1437,8 @@ export const approvalRuleAcknowledgements = pgTable(
 
 /**
  * Company-wide settings that belong to no module (#669), one row per
- * workspace, written by `set-summary-schedule`. No row means every default:
+ * workspace, written by `set-summary-schedule` and the company's name and
+ * logo commands (#889). No row means every default:
  * the first change inserts it. `updated_by_command_id` names the last change;
  * the audit trail keeps every one.
  */
@@ -1437,6 +1449,8 @@ export const companySettings = pgTable("company_settings", {
   summarySchedule: text("summary_schedule", { enum: SUMMARY_SCHEDULES })
     .notNull()
     .default("MONDAY_AND_MONTH_START"),
+  /** The company's current logo; null shows ROUTIQ's. */
+  logoArtifactId: uuid("logo_artifact_id").references(() => sourceArtifacts.id),
   createdByCommandId: uuid("created_by_command_id")
     .notNull()
     .references(() => commands.id),

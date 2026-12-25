@@ -9,7 +9,13 @@ import { and, eq, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 import { fileTypeFromBuffer } from "file-type";
 import sharp from "sharp";
-import { DOCUMENT_READER_ROLES } from "@routiq/contracts";
+import {
+  canManageCompanySettings,
+  COMPANY_LOGO_MAX_BYTES,
+  COMPANY_LOGO_MIME_TYPES,
+  COMPANY_LOGO_PURPOSE,
+  DOCUMENT_READER_ROLES,
+} from "@routiq/contracts";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { AuthContext } from "../auth/types.js";
 import type { Db } from "../db/client.js";
@@ -17,6 +23,7 @@ import { inWorkspace, type TenantTx } from "../db/tenant.js";
 import type { ObjectStorage } from "../storage/types.js";
 import {
   commandSourceArtifacts,
+  companySettings,
   documents,
   financialEntries,
   operationalIssues,
@@ -30,6 +37,7 @@ import { invalidRequest, notFound, ReadRefusal } from "../reads/read-gate.js";
 import { linkedArtifact } from "../reads/record-artifacts.js";
 import { STOCK_READER_ROLES } from "../reads/inventory-items.js";
 import { scopedMovementCommand } from "../reads/stock-movements.js";
+import { processCompanyLogo, type ProcessedLogo } from "./company-logo.js";
 
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
@@ -44,9 +52,13 @@ const presignRequestSchema = z.strictObject({
   sizeBytes: z.number().int().positive().max(25_000_000),
 });
 
+const LOGO_MIME_TYPES = new Set<string>(COMPANY_LOGO_MIME_TYPES);
+
 const finalizeRequestSchema = z.strictObject({
   artifactId: z.uuid(),
   fileName: z.string().max(200).optional(),
+  /** Absent for evidence. A logo has its own file rules and its own processing (#889). */
+  purpose: z.literal(COMPANY_LOGO_PURPOSE).optional(),
 });
 
 function getStorageKey(workspaceId: string, artifactId: string): string {
@@ -169,7 +181,10 @@ export function registerArtifactRoutes(
         });
       }
 
-      const { artifactId, fileName } = parsed.data;
+      const { artifactId, fileName, purpose } = parsed.data;
+      if (purpose === COMPANY_LOGO_PURPOSE && !canManageCompanySettings(auth.role)) {
+        return reply.status(403).send({ error: { code: "ROLE_FORBIDDEN" } });
+      }
       const storageKey = getStorageKey(auth.workspaceId, artifactId);
 
       try {
@@ -183,9 +198,15 @@ export function registerArtifactRoutes(
 
         // Step 2: Sniff MIME type
         const detectedType = await fileTypeFromBuffer(obj.body);
-        const mimeType = detectedType?.mime;
+        let mimeType = detectedType?.mime;
 
-        if (!mimeType || !ALLOWED_MIME_TYPES.has(mimeType)) {
+        if (purpose === COMPANY_LOGO_PURPOSE && obj.body.length > COMPANY_LOGO_MAX_BYTES) {
+          return reply.status(422).send({
+            error: { code: "COMPANY_LOGO_TOO_LARGE", metadata: { maxBytes: COMPANY_LOGO_MAX_BYTES } },
+          });
+        }
+        const allowed = purpose === COMPANY_LOGO_PURPOSE ? LOGO_MIME_TYPES : ALLOWED_MIME_TYPES;
+        if (!mimeType || !allowed.has(mimeType)) {
           return reply.status(422).send({
             error: {
               code: "UNSUPPORTED_MEDIA_TYPE",
@@ -196,21 +217,28 @@ export function registerArtifactRoutes(
 
         // Step 3: Process images (strip EXIF)
         let finalBytes = obj.body;
+        let logo: ProcessedLogo | undefined;
         if (mimeType.startsWith("image/")) {
           try {
-            const image = sharp(obj.body);
-            const metadata = await image.metadata();
-            const format = metadata.format as
-              | "jpeg"
-              | "png"
-              | "webp"
-              | undefined;
+            if (purpose === COMPANY_LOGO_PURPOSE) {
+              logo = await processCompanyLogo(obj.body);
+              finalBytes = logo.body;
+              mimeType = logo.mimeType;
+            } else {
+              const image = sharp(obj.body);
+              const metadata = await image.metadata();
+              const format = metadata.format as
+                | "jpeg"
+                | "png"
+                | "webp"
+                | undefined;
 
-            // Rotate first to bake orientation, then convert to buffer without EXIF
-            finalBytes = await image
-              .rotate()
-              .toFormat(format ?? "jpeg")
-              .toBuffer();
+              // Rotate first to bake orientation, then convert to buffer without EXIF
+              finalBytes = await image
+                .rotate()
+                .toFormat(format ?? "jpeg")
+                .toBuffer();
+            }
           } catch (error) {
             req.log.error({
               err: error,
@@ -246,6 +274,14 @@ export function registerArtifactRoutes(
                 sizeBytes: BigInt(finalBytes.length),
                 originalFileName: fileName ?? null,
                 uploadedByPrincipalId: auth.principalId,
+                ...(logo === undefined
+                  ? {}
+                  : {
+                      purpose: COMPANY_LOGO_PURPOSE,
+                      imageWidth: logo.width,
+                      imageHeight: logo.height,
+                      logoGround: logo.ground,
+                    }),
               });
 
               const [row] = await tx
@@ -382,6 +418,57 @@ export function registerArtifactRoutes(
         if (!row) throw notFound();
         return row;
       }),
+  );
+
+  /**
+   * The company's logo, for every signed-in member of that company (#889). The
+   * bytes come through the API, not a storage URL, so nothing but a session of
+   * this company ever opens them; an id that is not the current logo of the
+   * caller's own company is the same 404 as one that does not exist. The id
+   * changes with the logo, so a browser may keep the answer.
+   */
+  defineRead(
+    app,
+    { db, requireAuth },
+    { path: "/v1/company-logo/:artifactId", module: "CORE", roles: ANY_ROLE, branchScope: "workspace" },
+    async ({ req, reply, auth, read }) => {
+      const params = z.object({ artifactId: z.uuid() }).safeParse(req.params);
+      if (!params.success) throw invalidRequest();
+      const { artifactId } = params.data;
+      const artifact = await read(async (tx) => {
+        const [row] = await tx
+          .select({
+            storageKey: sourceArtifacts.storageKey,
+            sha256: sourceArtifacts.sha256,
+            mimeType: sourceArtifacts.mimeType,
+          })
+          .from(companySettings)
+          .innerJoin(
+            sourceArtifacts,
+            and(
+              eq(sourceArtifacts.workspaceId, companySettings.workspaceId),
+              eq(sourceArtifacts.id, companySettings.logoArtifactId),
+            ),
+          )
+          .where(
+            and(eq(companySettings.workspaceId, auth.workspaceId), eq(companySettings.logoArtifactId, artifactId)),
+          )
+          .limit(1);
+        return row;
+      });
+      if (artifact === undefined) throw notFound();
+      const stored = await storage.getObject(artifact.storageKey);
+      if (!stored || createHash("sha256").update(stored.body).digest("hex") !== artifact.sha256) {
+        req.log.error({ event: "artifact.integrity_mismatch", artifactId });
+        return reply.status(409).send({ error: { code: "ARTIFACT_INTEGRITY_MISMATCH" } });
+      }
+      return reply
+        .header("cache-control", "private, max-age=31536000, immutable")
+        .header("vary", "Authorization")
+        .header("x-content-type-options", "nosniff")
+        .type(artifact.mimeType)
+        .send(Buffer.from(stored.body));
+    },
   );
 
   /**

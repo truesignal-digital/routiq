@@ -86,7 +86,16 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // which the Administrators change too (ADR-0013, #711). Modules and
     // presets are platform-scope commands a vendor operator runs (ADR-0005),
     // so no tenant role has a rule for them.
-    ...wildcard(["update-approval-threshold", "set-summary-schedule"], COMPANY_SETTINGS_ROLES),
+    ...wildcard(
+      [
+        "update-approval-threshold",
+        "set-summary-schedule",
+        "update-company-details",
+        "set-company-logo",
+        "remove-company-logo",
+      ],
+      COMPANY_SETTINGS_ROLES,
+    ),
     ...wildcard(
       [
         "create-category",
