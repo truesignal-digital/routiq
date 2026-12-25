@@ -39,7 +39,7 @@ Every page, every tab and every record panel answers three questions in this ord
 
 | Archetype | Region order | Used by |
 |---|---|---|
-| Module page (was Module list, changed 2026-10-10, see `dashboards.html`) | Header (title, one-line purpose, one primary action) → tabs, Overview first → Overview: closable summary notice, `MetricStrip` (each tile opens its tab filtered), why chart(s), To do (max 5) · other tabs: toolbar → DataTable | `/assets`, `/activities`, `/maintenance`, `/finance` |
+| Module page (was Module list, changed 2026-10-10, see `dashboards.html`) | Header (title, one-line purpose, one primary action) → tabs, Overview first → Overview: `MetricStrip` (each tile opens its tab filtered), why chart(s), To do (max 5) · other tabs: toolbar → DataTable | `/assets`, `/activities`, `/maintenance`, `/finance` |
 | Record workspace | Breadcrumb → identity strip (code, name, status badge, who/where) → status block (the blocking thing, who acts) → facts line → tabs (first = Overview) → fixed action bar; sub-records open in the record panel | `/assets/$id` (reference), `/activities/$id`, `/finance/entries/$id` |
 | Tab inside a record | Tab summary strip → list → tab action; item click opens the record panel | Every vehicle tab |
 | Decision queue | Inside its module page (Money → To approve: a tab or a filter, open decision 8 in `dashboards.html`): strip: waiting / amount / oldest → rows showing what's missing, with inline decisions; negative decisions open a dialog | `/finance/approvals`, later issue triage |
