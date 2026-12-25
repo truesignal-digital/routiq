@@ -2,8 +2,8 @@ import type { Db } from "../db/client.js";
 
 /** What a handler gets: ids only. It reads what it needs when it runs (ADR-0022). */
 export interface JobRun {
+  /** The restricted connection: a job reads and writes inside its own company only. */
   db: Db;
-  authDb: Db;
   /** Also the idempotency key for an outside service: a job can run twice. */
   jobId: string;
   workspaceId: string;
@@ -12,6 +12,11 @@ export interface JobRun {
   onceKey: string | null;
   /** 1 on the first try. */
   attempt: number;
+  /**
+   * Aborted when the step ran too long or another runner has the job. Nobody
+   * waits for the step any more; pass it to outside calls so they end too.
+   */
+  signal: AbortSignal;
 }
 
 export type StepResult =
@@ -29,8 +34,9 @@ export interface JobDefinition {
   /** Add one job per company and local day. Its subject is the company itself. */
   daily?: true;
   /**
-   * One small step. A throw is a failed try and the step runs again later, so
-   * it must be safe to run twice.
+   * One small step. A throw is a failed try, and so is a step longer than
+   * STEP_LIMIT_MS. The step runs again later, perhaps while a step that ran too
+   * long is still going, so it must be safe to run twice, also at the same time.
    */
   step(run: JobRun): Promise<StepResult>;
 }

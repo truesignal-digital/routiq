@@ -74,9 +74,9 @@ export async function companiesWithWork(authDb: Db, kind: string): Promise<strin
   return rows.map((row) => row.workspaceId);
 }
 
-/** Every company, for the daily kinds. Owner connection: it reads across companies. */
-export async function allCompanies(authDb: Db): Promise<string[]> {
-  const rows = await authDb.select({ id: workspaces.id }).from(workspaces);
+/** Every company in use, for the daily kinds. Owner connection: it reads across companies. */
+export async function activeCompanies(authDb: Db): Promise<string[]> {
+  const rows = await authDb.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.status, "ACTIVE"));
   return rows.map((row) => row.id);
 }
 
@@ -177,8 +177,12 @@ export const finishJob = (db: Db, job: ClaimedJob) =>
 export const continueJob = (db: Db, job: ClaimedJob) =>
   settleJob(db, job, { attempts: 0, runAfter: sql`now()`, lastErrorCode: null });
 
+/** A time already past would run the job again and again without a pause. */
 export const postponeJob = (db: Db, job: ClaimedJob, at: Date) =>
-  settleJob(db, job, { attempts: job.attempts - 1, runAfter: at });
+  settleJob(db, job, {
+    attempts: job.attempts - 1,
+    runAfter: sql`greatest(${at.toISOString()}::timestamptz, now() + interval '3 seconds')`,
+  });
 
 export const stopJob = (db: Db, job: ClaimedJob, code: string) =>
   settleJob(db, job, { failedAt: sql`now()`, lastErrorCode: code });
