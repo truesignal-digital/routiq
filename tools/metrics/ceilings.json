@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 864273,
+    "ceiling": 864965,
     "raises": [
       {
         "date": "2026-10-06",
@@ -415,6 +415,12 @@
         "from": 933595,
         "to": 935982,
         "reason": "Transfer limits from the sending store's stock (#871): what is available under each quantity, in the approval and at dispatch, +2,387 B gzip, loaded only on Stock except for the strings. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 864273,
+        "to": 864965,
+        "reason": "#768: a scanned vehicle opens after sign-in: the check on the kept address, the company code it fills in and the sentence for another company, +402 B in the first load and +692 B in all, as CI measured them on e01e9377; about 2 ms on a pilot phone at about 5 ms per kB"
       }
     ]
   },
@@ -538,7 +544,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 316267,
+    "ceiling": 316669,
     "raises": [
       {
         "date": "2026-10-06",
@@ -899,6 +905,12 @@
         "from": 318896,
         "to": 320045,
         "reason": "Transfer limits from the sending store's stock (#871): the availability contract, three error texts and their fr/en strings load with the first screen, +1,149 B gzip, about 6 ms on a pilot phone at about 5 ms per kB. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 316267,
+        "to": 316669,
+        "reason": "#768: a scanned vehicle opens after sign-in: the check on the kept address, the company code it fills in and the sentence for another company, +402 B in the first load and +692 B in all, as CI measured them on e01e9377; about 2 ms on a pilot phone at about 5 ms per kB"
       }
     ]
   }
