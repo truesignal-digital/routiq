@@ -622,6 +622,13 @@
         "recorded": "{direction, select, REVENUE {Recette enregistrée} other {Dépense enregistrée}}",
         "updated": "Écriture modifiée, toujours à approuver",
         "updatedPosted": "Écriture modifiée et comptée",
+        "dashboardCards": {
+          "moved": "Carte déplacée : {name}",
+          "removed": "Carte retirée : {name}",
+          "added": "Carte ajoutée : {name}",
+          "standard": "Tableau standard remis",
+          "undone": "Changement annulé"
+        },
         "dashboardSaved": "Tableau « {name} » enregistré",
         "dashboardRemoved": "Tableau « {name} » supprimé",
         "exported": "Fichier Excel téléchargé : {fileName}"
@@ -4677,6 +4684,13 @@
       "waitingBoth": "À approuver sur cette période, pas encore compté : {revenue} de recettes et {expenses} de dépenses."
     },
     "spending": {
+      "total": "Total",
+      "comparedWith": "par rapport à {period}",
+      "more": "{amount} de plus",
+      "less": "{amount} de moins",
+      "same": "Comme avant",
+      "new": "Rien avant",
+      "underOne": "moins de 1 %",
       "title": "Où est allé l’argent",
       "empty": "Aucune dépense comptée sur cette période.",
       "notInvoiced": "Reçu au magasin sans facture pour l'instant : {amount}. Pas compté dans les dépenses."
@@ -4710,6 +4724,107 @@
     "saved": {
       "title": "Mes tableaux de bord",
       "empty": "Aucun tableau de bord enregistré."
+    },
+    "board": {
+      "customize": "Personnaliser",
+      "customizeHint": "Cochez les cartes que vous voulez voir.",
+      "done": "Terminé",
+      "standard": "Revenir au tableau standard",
+      "undo": "Revenir en arrière",
+      "empty": "Aucune carte ici. Touchez « Personnaliser » pour en ajouter.",
+      "grip": "Déplacer ou retirer : {name}",
+      "up": "Monter",
+      "down": "Descendre",
+      "otherColumn": "Mettre dans l’autre colonne",
+      "remove": "Retirer du tableau",
+      "dropHere": "Déposez une carte ici.",
+      "loadFailed": {
+        "title": "Impossible de charger votre disposition.",
+        "body": "Voici le tableau standard. Votre disposition n’est pas perdue."
+      },
+      "notSaved": {
+        "title": "Votre disposition n’est pas enregistrée.",
+        "body": "Elle reste sur cet écran. Vérifiez la connexion, puis réessayez."
+      },
+      "conflict": {
+        "title": "Votre tableau a changé sur un autre appareil.",
+        "body": "Choisissez la disposition à garder.",
+        "keepMine": "Garder celle-ci",
+        "takeOther": "Prendre l’autre"
+      },
+      "dnd": {
+        "instructions": "Appuyez sur Espace pour prendre la carte, sur les flèches pour la déplacer, puis sur Espace pour la poser. Échap annule. Entrée ouvre les autres choix.",
+        "instructionsWide": "Appuyez sur Espace pour prendre la carte, sur les quatre flèches pour la déplacer, puis sur Espace pour la poser. Échap annule. Entrée ouvre les autres choix.",
+        "picked": "Carte prise : {name}.",
+        "cancelled": "Déplacement annulé : {name}.",
+        "place": "{name} : place {position} sur {count}.",
+        "placeLeft": "{name} : colonne de gauche, place {position} sur {count}.",
+        "placeRight": "{name} : colonne de droite, place {position} sur {count}."
+      }
+    },
+    "cards": {
+      "result": {
+        "title": "Résultat",
+        "description": "Ce que l’entreprise a gagné ou perdu."
+      },
+      "todo": {
+        "title": "À faire",
+        "description": "Ce qui attend, le plus urgent d’abord."
+      },
+      "spending": {
+        "title": "Où est allé l’argent",
+        "description": "Les dépenses par catégorie."
+      },
+      "trucks": {
+        "title": "Véhicules",
+        "description": "Ce que chaque véhicule rapporte ou coûte."
+      },
+      "months": {
+        "title": "Mois par mois",
+        "description": "Chaque mois terminé. Touchez-en un pour le détail."
+      },
+      "latest": {
+        "title": "Dernières dépenses",
+        "description": "Les dépenses les plus récentes."
+      },
+      "why": {
+        "title": "Pourquoi le résultat a changé",
+        "description": "Ce qui a monté ou baissé depuis la période d’avant."
+      },
+      "branches": {
+        "title": "Agences",
+        "description": "Le résultat des véhicules de chaque agence."
+      },
+      "comingUp": {
+        "title": "14 prochains jours",
+        "description": "Les documents à renouveler et le travail prévu."
+      },
+      "fleet": {
+        "title": "Parc",
+        "description": "Véhicules prêts, km parcourus et coût par km."
+      }
+    },
+    "why": {
+      "title": {
+        "profit": "Pourquoi le résultat a changé",
+        "costs": "Pourquoi les dépenses ont changé"
+      },
+      "nothingBefore": "Rien à comparer avant cette période.",
+      "same": "Rien n’a changé.",
+      "earnedMore": "Plus de recettes",
+      "earnedLess": "Moins de recettes",
+      "spentMore": "Plus de dépenses",
+      "spentLess": "Moins de dépenses"
+    },
+    "fleet": {
+      "title": "Parc",
+      "loadFailed": "Impossible de charger le parc. Réessayez.",
+      "canDrive": "Peuvent rouler",
+      "of": "{count} sur {total}",
+      "distance": "Distance parcourue",
+      "km": "{km} km",
+      "costPerKm": "Coût par km",
+      "notKnown": "Pas encore connu"
     },
     "profitPage": {
       "profit": "Bénéfice",

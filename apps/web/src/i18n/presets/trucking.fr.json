@@ -538,6 +538,18 @@
       "costParts": "Camions {vehicles} + Frais généraux {company}",
       "openTrips": "{count, plural, one {# trajet encore ouvert.} other {# trajets encore ouverts.}}"
     },
+    "cards": {
+      "trucks": {
+        "title": "Camions",
+        "description": "Ce que chaque camion rapporte ou coûte."
+      },
+      "branches": {
+        "description": "Le résultat des camions de chaque agence."
+      },
+      "fleet": {
+        "description": "Camions prêts, km parcourus et coût par km."
+      }
+    },
     "trucks": {
       "title": "Camions",
       "empty": "Rien de compté sur un camion pour cette période.",

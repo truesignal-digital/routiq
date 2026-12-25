@@ -18,11 +18,18 @@ import type { DashboardMode } from "./money-view.js";
  * when the store bought them: then one sentence says so in place of a total
  * the rows would not add up to. Absent without the Vehicles module.
  */
-export function TrucksCard({ page: { overview, mode, range } }: { page: MoneyPage }) {
+export function TrucksCard({
+  page: { overview, mode, range },
+  withFleet = false,
+}: {
+  page: MoneyPage;
+  /** The fleet's card is on the same page and says how many can drive. */
+  withFleet?: boolean;
+}) {
   const { t } = useTranslation();
   const me = useMeContext();
   const showFleet = contributes("homeCards", "assets", me?.enabledModules);
-  const fleet = useAssetOverview(showFleet).data;
+  const fleet = useAssetOverview(showFleet && !withFleet).data;
   if (!showFleet || (overview !== undefined && overview.topVehicles === null)) return null;
   return (
     <MoneyCard
@@ -35,7 +42,7 @@ export function TrucksCard({ page: { overview, mode, range } }: { page: MoneyPag
         </Link>
       }
     >
-      {fleet !== undefined && fleet.total > 0 && (
+      {!withFleet && fleet !== undefined && fleet.total > 0 && (
         <Link to="/assets" className="inline-flex min-h-11 items-center underline underline-offset-4">
           {t("dashboard.trucks.canDrive", { count: fleet.canDrive, total: fleet.total })}
         </Link>

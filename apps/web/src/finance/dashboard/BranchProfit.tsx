@@ -19,6 +19,9 @@ export function branchRows(overview: FinanceOverviewResponse, branchId: string |
 const valueOf = (row: OverviewBranchRow, mode: DashboardMode) =>
   mode === "profit" ? row.vehicleProfitMinor : row.expenseMinor;
 
+export const byBranchValue = (rows: readonly OverviewBranchRow[], mode: DashboardMode) =>
+  [...rows].sort((a, b) => valueOf(b, mode) - valueOf(a, mode));
+
 /**
  * The Profit by branch tab: every branch with its vehicles, revenue, expenses
  * and vehicle profit. A branch opens the sum behind its figure, by vehicle.
@@ -95,7 +98,7 @@ export function BranchProfitTable({
         ]
       : []),
   ];
-  const sorted = [...rows].sort((a, b) => valueOf(b, mode) - valueOf(a, mode));
+  const sorted = byBranchValue(rows, mode);
   return (
     <>
       <DataTable

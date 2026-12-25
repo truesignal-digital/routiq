@@ -523,6 +523,18 @@
       "costParts": "Trucks {vehicles} + Company costs {company}",
       "openTrips": "{count, plural, one {# trip still open.} other {# trips still open.}}"
     },
+    "cards": {
+      "trucks": {
+        "title": "Trucks",
+        "description": "What each truck earns or costs."
+      },
+      "branches": {
+        "description": "The result of each branch's trucks."
+      },
+      "fleet": {
+        "description": "Trucks ready, km driven and cost per km."
+      }
+    },
     "trucks": {
       "title": "Trucks",
       "empty": "Nothing counted on a truck in this period.",

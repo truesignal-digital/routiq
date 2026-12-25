@@ -622,6 +622,13 @@
         "recorded": "{direction, select, REVENUE {Revenue recorded} other {Expense recorded}}",
         "updated": "Entry updated, still to approve",
         "updatedPosted": "Entry updated and counted",
+        "dashboardCards": {
+          "moved": "Card moved: {name}",
+          "removed": "Card removed: {name}",
+          "added": "Card added: {name}",
+          "standard": "Back to the default dashboard",
+          "undone": "Change undone"
+        },
         "dashboardSaved": "Dashboard “{name}” saved",
         "dashboardRemoved": "Dashboard “{name}” removed",
         "exported": "Excel file downloaded: {fileName}"
@@ -4677,6 +4684,13 @@
       "waitingBoth": "To approve in this period, not counted yet: {revenue} of revenue and {expenses} of expenses."
     },
     "spending": {
+      "total": "Total",
+      "comparedWith": "compared with {period}",
+      "more": "{amount} more",
+      "less": "{amount} less",
+      "same": "Same as before",
+      "new": "Nothing before",
+      "underOne": "under 1%",
       "title": "Where the money went",
       "empty": "No expense counted in this period.",
       "notInvoiced": "Received at the store with no invoice yet: {amount}. Not counted as an expense."
@@ -4710,6 +4724,107 @@
     "saved": {
       "title": "My dashboards",
       "empty": "No saved dashboard."
+    },
+    "board": {
+      "customize": "Customize",
+      "customizeHint": "Tick the cards you want to see.",
+      "done": "Done",
+      "standard": "Back to the default",
+      "undo": "Undo",
+      "empty": "No card here. Tap “Customize” to add some.",
+      "grip": "Move or remove: {name}",
+      "up": "Move up",
+      "down": "Move down",
+      "otherColumn": "Move to the other column",
+      "remove": "Remove from the dashboard",
+      "dropHere": "Drop a card here.",
+      "loadFailed": {
+        "title": "We couldn't load your layout.",
+        "body": "This is the default dashboard. Your layout is not lost."
+      },
+      "notSaved": {
+        "title": "Your layout is not saved.",
+        "body": "It stays on this screen. Check the connection, then try again."
+      },
+      "conflict": {
+        "title": "Your dashboard changed on another device.",
+        "body": "Choose the layout to keep.",
+        "keepMine": "Keep this one",
+        "takeOther": "Use the other"
+      },
+      "dnd": {
+        "instructions": "Press Space to pick up the card, the arrow keys to move it, then Space to put it down. Escape cancels. Enter opens the other choices.",
+        "instructionsWide": "Press Space to pick up the card, all four arrow keys to move it, then Space to put it down. Escape cancels. Enter opens the other choices.",
+        "picked": "Picked up: {name}.",
+        "cancelled": "Move cancelled: {name}.",
+        "place": "{name}: place {position} of {count}.",
+        "placeLeft": "{name}: left column, place {position} of {count}.",
+        "placeRight": "{name}: right column, place {position} of {count}."
+      }
+    },
+    "cards": {
+      "result": {
+        "title": "Result",
+        "description": "What the company made or lost."
+      },
+      "todo": {
+        "title": "To do",
+        "description": "What waits, most urgent first."
+      },
+      "spending": {
+        "title": "Where the money went",
+        "description": "Expenses by category."
+      },
+      "trucks": {
+        "title": "Vehicles",
+        "description": "What each vehicle earns or costs."
+      },
+      "months": {
+        "title": "Month by month",
+        "description": "Every finished month. Tap one for its details."
+      },
+      "latest": {
+        "title": "Latest expenses",
+        "description": "The most recent expenses."
+      },
+      "why": {
+        "title": "Why the result changed",
+        "description": "What went up or down since the period before."
+      },
+      "branches": {
+        "title": "Branches",
+        "description": "The result of each branch's vehicles."
+      },
+      "comingUp": {
+        "title": "Next 14 days",
+        "description": "Documents to renew and work planned."
+      },
+      "fleet": {
+        "title": "Fleet",
+        "description": "Vehicles ready, km driven and cost per km."
+      }
+    },
+    "why": {
+      "title": {
+        "profit": "Why the result changed",
+        "costs": "Why the expenses changed"
+      },
+      "nothingBefore": "Nothing to compare with before this period.",
+      "same": "Nothing changed.",
+      "earnedMore": "More revenue",
+      "earnedLess": "Less revenue",
+      "spentMore": "More spent",
+      "spentLess": "Less spent"
+    },
+    "fleet": {
+      "title": "Fleet",
+      "loadFailed": "We couldn't load the fleet. Try again.",
+      "canDrive": "Can drive",
+      "of": "{count} of {total}",
+      "distance": "Distance driven",
+      "km": "{km} km",
+      "costPerKm": "Cost per km",
+      "notKnown": "Not known yet"
     },
     "profitPage": {
       "profit": "Profit",
