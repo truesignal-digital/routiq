@@ -15,14 +15,13 @@ import { CompleteWorkOrderForm, CreateWorkOrderForm, ReleaseForm } from "./Maint
 import { assetAttentionQueryOptions } from "../vehicle/useVehicle.js";
 import { ReportIssueForm } from "./ReportProblemForm.js";
 
-const mocks = vi.hoisted(() => ({ toastAdd: vi.fn(), useIssues: vi.fn() }));
+const mocks = vi.hoisted(() => ({ toastAdd: vi.fn(), useIssues: vi.fn(), workOrder: undefined as unknown }));
 
 vi.mock("@/components/ui/toast.js", () => ({ toast: { add: mocks.toastAdd } }));
 vi.mock("./useMaintenance.js", () => ({
   maintenanceQueryKey: (slug: string | undefined) => ["ws", slug, "maintenance"],
   useIssues: mocks.useIssues,
-  // No order detail: the close form's cost section waits, the odometer does not.
-  useWorkOrder: () => ({ data: undefined, isError: false }),
+  useWorkOrder: () => ({ data: mocks.workOrder, isError: false }),
   useWorkOrders: () => ({ data: undefined }),
 }));
 
@@ -97,6 +96,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.workOrder = undefined;
   sessionStore.save({
     ...sessionIdentity,
     token: "token",
@@ -351,7 +351,19 @@ describe("the odometer on the workshop and problem forms", () => {
     expect(client.seen[0]!.name).toBe("report-issue");
   });
 
-  it("asks for the odometer when closing a work order", async () => {
+  it("asks for the odometer when closing a work order, once its costs are read", async () => {
+    mocks.workOrder = {
+      id: "wo-1",
+      number: 4,
+      description: "Brakes",
+      status: "APPROVED",
+      asset: openIssue.asset,
+      issue: null,
+      costLines: [],
+      pendingCostLines: [],
+      refusedCostLines: [],
+      otherBranchesCostMinor: 0,
+    };
     asVehicle(
       "TECHNICIAN",
       <CompleteWorkOrderForm
