@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useSearch } from "@tanstack/react-router";
-import { TODO_MONEY_CODES, type Role } from "@routiq/contracts";
+import { TODO_MONEY_CODES, type DashboardCard, type Role } from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
 import { ActionList } from "@/action/ActionList.js";
 import { useMeContext } from "@/auth/me.js";
@@ -9,12 +9,15 @@ import { PageContainer } from "@/components/page-container";
 import { ModulePage } from "@/components/module-page.js";
 import { Skeleton } from "@/components/ui/skeleton";
 import { showsDashboardOverview, showsOwnTrips } from "@/dashboard/cards.js";
+import { useMyDashboard } from "@/dashboard/MyDashboard.js";
 import { useMyDashboards } from "@/dashboard/useMyDashboards.js";
 import { ROW_CLASS, storedRows, type DashboardWidget } from "@/dashboard/widgets.js";
 import { BranchProfitTable, branchRows } from "@/finance/dashboard/BranchProfit.js";
+import { BranchesCard } from "@/finance/dashboard/BranchesCard.js";
 import { Columns } from "@/finance/dashboard/Columns.js";
 import { ComingUpCard } from "@/finance/dashboard/ComingUpCard.js";
 import { EntriesCard, LatestExpenses, MyEntries, MyRefused, MY_MISSING_RECEIPTS } from "@/finance/dashboard/EntriesCard.js";
+import { FleetCard } from "@/finance/dashboard/FleetCard.js";
 import { MoneyCard, useMoneyPage, type MoneyPage } from "@/finance/dashboard/money-page.js";
 import { vehicleRows } from "@/finance/dashboard/money-view.js";
 import { MonthsCard } from "@/finance/dashboard/MonthsCard.js";
@@ -25,6 +28,7 @@ import { MyTripsCard } from "@/finance/dashboard/TripsCard.js";
 import { TrucksCard } from "@/finance/dashboard/TrucksCard.js";
 import { CompanyLinesList, VehicleProfitTable } from "@/finance/dashboard/VehicleProfit.js";
 import { WhereMoneyWent } from "@/finance/dashboard/WhereMoneyWent.js";
+import { WhyCard } from "@/finance/dashboard/WhyCard.js";
 import { formatMoney } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
 import { useAmbientBranchId } from "@/shell/branch-context.js";
@@ -41,49 +45,28 @@ function CompanyHome({ role }: { role: Role | undefined }) {
   const page = useMoneyPage();
   const search: { dashboard?: string | undefined } = useSearch({ strict: false });
   const saved = useMyDashboards().data?.dashboards ?? [];
-  const board = saved.find((dashboard) => dashboard.id === search.dashboard);
+  const savedBoard = saved.find((dashboard) => dashboard.id === search.dashboard);
+  const { placed, action, board } = useMyDashboard(page);
   return (
     <PageContainer>
-      <PageHeader title={board?.name ?? t("home.title")} />
+      <PageHeader title={savedBoard?.name ?? t("home.title")} actions={savedBoard === undefined ? action : undefined} />
       <div data-slot="dashboard-home" data-mode={page.mode} className="mt-4 flex flex-col gap-5">
         <PeriodChoice range={page.range} onChange={page.choose} />
         {page.failed}
         {/* role-config: a director decides at any amount, so nobody refuses their entries. */}
         {role !== "DIRECTOR" && <MyRefused />}
-        {board !== undefined ? (
-          storedRows(board.rows).map((row) => (
-            <div
-              key={row.widgets.map(({ widget }) => widget).join("+")}
-              className={cn("grid grid-cols-1 items-start gap-5", ROW_CLASS[row.layout])}
-            >
-              {row.widgets.map(({ widget }) => (
-                <SavedBlock key={widget} widget={widget} page={page} />
-              ))}
-            </div>
-          ))
-        ) : role === "FINANCE" ? (
-          // role-config: Finance keeps the books, so what waits comes before the result.
-          <Columns>
-            <ToDoCard />
-            {!page.failed && <ResultCard page={page} withTodo />}
-            {!page.failed && <LatestExpenses page={page} />}
-            {!page.failed && <WhereMoneyWent page={page} />}
-          </Columns>
-        ) : (
-          <>
-            <Columns>
-              {!page.failed && <ResultCard page={page} withTodo />}
-              <ToDoCard />
-              {!page.failed && <WhereMoneyWent page={page} />}
-              {!page.failed && <TrucksCard page={page} />}
-            </Columns>
-            {!page.failed && (
-              <div className="hidden lg:block">
-                <MonthsCard page={page} />
+        {savedBoard !== undefined
+          ? storedRows(savedBoard.rows).map((row) => (
+              <div
+                key={row.widgets.map(({ widget }) => widget).join("+")}
+                className={cn("grid grid-cols-1 items-start gap-5", ROW_CLASS[row.layout])}
+              >
+                {row.widgets.map(({ widget }) => (
+                  <SavedBlock key={widget} widget={widget} page={page} />
+                ))}
               </div>
-            )}
-          </>
-        )}
+            ))
+          : board((card) => <BoardCard card={card} page={page} placed={placed} />)}
         {saved.length > 0 && (
           <Link
             to="/dashboards"
@@ -97,6 +80,40 @@ function CompanyHome({ role }: { role: Role | undefined }) {
   );
 }
 
+function BoardCard({
+  card,
+  page,
+  placed,
+}: {
+  card: DashboardCard;
+  page: MoneyPage;
+  /** Every card of the page: a fact another card already says is not said twice. */
+  placed: readonly DashboardCard[];
+}) {
+  switch (card) {
+    case "result":
+      return <ResultCard page={page} withTodo={placed.includes("todo")} />;
+    case "todo":
+      return <ToDoCard />;
+    case "spending":
+      return <WhereMoneyWent page={page} />;
+    case "trucks":
+      return <TrucksCard page={page} withFleet={placed.includes("fleet")} />;
+    case "months":
+      return <MonthsCard page={page} />;
+    case "latest":
+      return <LatestExpenses page={page} />;
+    case "why":
+      return <WhyCard page={page} />;
+    case "branches":
+      return <BranchesCard page={page} />;
+    case "comingUp":
+      return <ComingUpCard />;
+    case "fleet":
+      return <FleetCard page={page} />;
+  }
+}
+
 /** A saved dashboard's widget, drawn by the block that answers the same question. */
 function SavedBlock({ widget, page }: { widget: DashboardWidget; page: MoneyPage }) {
   if (widget === "todo") return <ToDoCard />;
@@ -106,7 +123,7 @@ function SavedBlock({ widget, page }: { widget: DashboardWidget; page: MoneyPage
     case "summary":
       return <ResultCard page={page} />;
     case "why":
-      return <WhereMoneyWent page={page} />;
+      return <WhyCard page={page} />;
     case "vehicles":
       return <TrucksCard page={page} />;
     case "months":
@@ -114,19 +131,6 @@ function SavedBlock({ widget, page }: { widget: DashboardWidget; page: MoneyPage
     case "branches":
       return <BranchesCard page={page} />;
   }
-}
-
-function BranchesCard({ page: { overview, mode } }: { page: MoneyPage }) {
-  const { t } = useTranslation();
-  const branchId = useAmbientBranchId();
-  if (overview?.branches === null) return null;
-  return (
-    <MoneyCard slot="money-branches" title={t(`dashboard.branches.title.${mode}`)} ready={overview !== undefined}>
-      {overview !== undefined && (
-        <BranchProfitTable overview={overview} rows={branchRows(overview, branchId)} mode={mode} />
-      )}
-    </MoneyCard>
-  );
 }
 
 /**
@@ -248,7 +252,7 @@ function ProfitPage({
       ]}
     >
       <div data-slot={`dashboard-${active}`} data-mode={page.mode} className="flex flex-col gap-4">
-        <PeriodChoice range={page.range} onChange={page.choose} />
+        <PeriodChoice range={page.range} onChange={page.choose} underTabs={byBranch} />
         {page.failed ?? (page.overview === undefined ? <Skeleton className="h-64 w-full" /> : children)}
       </div>
     </ModulePage>
@@ -264,7 +268,7 @@ export function MoneyOverviewBlocks() {
   const showTodo = role === "FINANCE" || role === "CASHIER";
   return (
     <div data-slot="money-overview" data-mode={page.mode} className="flex flex-col gap-5">
-      <PeriodChoice range={page.range} onChange={page.choose} />
+      <PeriodChoice range={page.range} onChange={page.choose} underTabs />
       {page.failed}
       <Columns>
         {!page.failed && <ResultCard page={page} withTodo={showTodo} />}

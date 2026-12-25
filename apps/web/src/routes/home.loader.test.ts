@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ModuleCode, Role } from "@routiq/contracts";
+import type { ModuleCode, PlacedCard, Role } from "@routiq/contracts";
+import { dashboardLayoutQueryOptions } from "../dashboard/useDashboardLayout.js";
 import { ALL_BRANCHES } from "../shell/branch-context.js";
 
 const member = vi.hoisted(() => ({ role: "DIRECTOR" as Role, enabledModules: ["CORE", "ASSETS", "FINANCE"] as ModuleCode[] }));
@@ -20,9 +21,15 @@ vi.mock("./scope.js", async (importOriginal) => {
 
 const { dashboardMoney, dashboardOverview, dashboardTodo, home } = await import("./home.loader.js");
 
-/** The query keys a loader asked the cache for; nothing is fetched. */
-async function keysOf(run: (args: { context: { queryClient: QueryClient } }) => Promise<void>): Promise<string[]> {
+/** The query keys a loader asked the cache for; nothing is fetched. `arranged` is the reader's own Dashboard. */
+async function keysOf(
+  run: (args: { context: { queryClient: QueryClient } }) => Promise<void>,
+  arranged?: PlacedCard[],
+): Promise<string[]> {
   const queryClient = new QueryClient();
+  if (arranged !== undefined) {
+    queryClient.setQueryData(dashboardLayoutQueryOptions("transports-ngwa", undefined).queryKey, { cards: arranged, version: 1 });
+  }
   const keys: string[] = [];
   vi.spyOn(queryClient, "ensureQueryData").mockImplementation(async (options) => {
     keys.push((options.queryKey as unknown[]).slice(2).map((part) => (typeof part === "object" ? JSON.stringify(part) : String(part))).join("/"));
@@ -44,12 +51,39 @@ afterEach(() => {
 describe("Home's loaders (#496, #666)", () => {
   it("start the Dashboard's reads for the range in the address, and not Home's own", async () => {
     expect(await keysOf((args) => dashboardOverview({ ...args, deps: { range: "3-months" } }))).toEqual([
+      "dashboards/layout/undefined",
       "finance/overview/THREE_MONTHS/ALL",
       "finance/todo/by-vehicle/all",
       "dashboards/mine",
       "assets/overview/{}",
+      "assets/usage/THREE_MONTHS/ALL",
     ]);
     expect(await keysOf(home)).toEqual([]);
+  });
+
+  it("read for a card only when the reader arranged it", async () => {
+    const read = (arranged: PlacedCard[]) => keysOf((args) => dashboardOverview({ ...args, deps: {} }), arranged);
+    const plain = await read([{ card: "result", side: "LEFT" }]);
+    expect(plain).not.toContain("assets/overview/{}");
+    expect(plain).not.toContain("coming-up/14");
+    expect(await read([{ card: "comingUp", side: "LEFT" }])).toContain("coming-up/14");
+  });
+
+  it("read nothing for a card the company's modules do not have, even one arranged before", async () => {
+    member.enabledModules = ["CORE", "FINANCE"];
+    const keys = await keysOf((args) => dashboardOverview({ ...args, deps: {} }), [
+      { card: "fleet", side: "LEFT" },
+      { card: "trucks", side: "RIGHT" },
+    ]);
+    expect(keys.filter((key) => key.startsWith("assets") || key.includes("usage"))).toEqual([]);
+  });
+
+  it("never ask for an arrangement from who has no company Dashboard", async () => {
+    for (const role of ["CASHIER", "DRIVER", "TECHNICIAN"] as const) {
+      member.role = role;
+      const keys = await keysOf((args) => dashboardOverview({ ...args, deps: {} }));
+      expect(keys.filter((key) => key.startsWith("dashboards"))).toEqual([]);
+    }
   });
 
   it("start what falls due next only for a dashboard the reader arranged", async () => {
