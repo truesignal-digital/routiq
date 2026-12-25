@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  assetFinanceResponse,
   historyListResponse,
   vehicleHistoryResponse,
   vehicleStoriesResponse,
@@ -362,6 +363,74 @@ describe("GET /v1/assets/:assetId/stories", () => {
     expect(historyListResponse.parse((await api.get(technician.token, part)).body).items[0]!.amountMinor).toBeNull();
     expect((await api.get(doualaDriver.token, part)).status).toBe(404);
     expect((await api.get(yaounde.token, part)).status).toBe(404);
+  });
+
+  it("keeps the money still to approve out of the posted sums, as the Money tab does", async () => {
+    const other = await seedAsset(ctx.app, director.token, { assetCode: "VH002" });
+    const repair = async (description: string) => {
+      const id = randomUUID();
+      await api.ok(director.token, "create-work-order", { workOrderId: id, assetId: other, description, expectedCostMinor: 0 });
+      return id;
+    };
+    const cost = async (by: Actor, workOrderId: string, amountMinor: number, recordStatus: "POSTED" | "SUBMITTED") => {
+      const entryId = randomUUID();
+      const result = await api.ok(by.token, "record-expense", {
+        entryId,
+        branchCode: "DLA",
+        categoryCode: "REPAIRS",
+        economicDate: "2026-08-10",
+        amountMinor,
+        paymentMethod: "CASH",
+        postings: [{ assetId: other, workOrderId, amountMinor }],
+      });
+      expect(result.recordStatus).toBe(recordStatus);
+      return { entryId, expectedVersion: result.rowVersion };
+    };
+    const [posted, part, waiting, rejected, cancelled] = [
+      await repair("Vidange"),
+      await repair("Embrayage"),
+      await repair("Pneus"),
+      await repair("Peinture"),
+      await repair("Phares"),
+    ];
+    await cost(director, posted, 40_000, "POSTED");
+    await cost(director, part, 25_000, "POSTED");
+    await cost(technician, part, 310_000, "SUBMITTED");
+    await cost(technician, waiting, 180_000, "SUBMITTED");
+    const refused = await cost(technician, rejected, 150_000, "SUBMITTED");
+    await api.ok(finance.token, "reject-entry", { entryId: refused.entryId, reason: "Facture absente" }, refused);
+    const doubled = await cost(director, cancelled, 70_000, "POSTED");
+    await api.ok(
+      finance.token,
+      "reverse-entry",
+      { reversalEntryId: randomUUID(), originalEntryId: doubled.entryId, reason: "Doublon" },
+      doubled,
+    );
+
+    const read = async (actor: Actor) => {
+      const response = await api.get(actor.token, `/v1/assets/${other}/stories?limit=50`);
+      const { items } = vehicleStoriesResponse.parse(response.body);
+      return [posted, part, waiting, rejected, cancelled].map((id) => {
+        const { spentMinor, spentToApproveMinor, earnedMinor, earnedToApproveMinor } = find(items, `work_order:${id}`)!;
+        expect([earnedMinor, earnedToApproveMinor]).toEqual([null, null]);
+        return [spentMinor, spentToApproveMinor];
+      });
+    };
+    const sums = await read(director);
+    expect(sums).toEqual([
+      [40_000, null],
+      [25_000, 310_000],
+      [null, 180_000],
+      [null, null],
+      [0, null],
+    ]);
+    expect(await read(driver)).toEqual(sums.map(() => [null, null]));
+
+    const money = await api.get(director.token, `/v1/assets/${other}/finance?periodCode=2026-08`);
+    const tab = assetFinanceResponse.parse(money.body);
+    const total = (index: 0 | 1) => sums.reduce((sum, pair) => sum + (pair[index] ?? 0), 0);
+    expect(tab.posted.expenseMinor).toBe(total(0));
+    expect(tab.pending.expenseMinor).toBe(total(1));
   });
 
   // Last: it moves the brake story on.

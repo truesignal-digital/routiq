@@ -118,12 +118,12 @@ interface HistorySource {
 }
 
 const SUBJECT_COLUMNS = sql.raw(
-  "entity_type, entity_id, kind, ref_number, amount_minor, currency, story, spent_minor, earned_minor",
+  "entity_type, entity_id, kind, ref_number, amount_minor, currency, story, spent_minor, earned_minor, spent_to_approve_minor, earned_to_approve_minor",
 );
 
 /** The money columns of a record that has none. */
 const NO_MONEY = sql.raw("null::bigint, null::text");
-const NO_SUMS = sql.raw("null::bigint, null::bigint");
+const NO_SUMS = sql.raw("null::bigint, null::bigint, null::bigint, null::bigint");
 
 /** The outer activity carries this vehicle on one of its segments. */
 const activityOnVehicle = (assetId: string): SQL => sql`exists (
@@ -289,11 +289,14 @@ const SOURCES: readonly HistorySource[] = [
           and ${financialPostings.financialEntryId} = ${financialEntries.id}
           and ${inScope} ${only}
       )::bigint`;
+      const ofDirection = (direction: "EXPENSE" | "REVENUE") => share(sql`and ${financialPostings.direction} = ${direction}`);
       // A cancelled entry and the one that cancels it add up to nothing: neither counts.
-      const counted = (direction: "EXPENSE" | "REVENUE") => sql`case
-        when ${financialEntries.status} in ('POSTED', 'SUBMITTED') and ${financialEntries.reversesEntryId} is null
-        then ${share(sql`and ${financialPostings.direction} = ${direction}`)}
-        when ${financialEntries.status} <> 'REJECTED' and ${financialEntries.direction} = ${direction} then 0::bigint
+      const posted = (direction: "EXPENSE" | "REVENUE") => sql`case
+        when ${financialEntries.status} = 'POSTED' and ${financialEntries.reversesEntryId} is null then ${ofDirection(direction)}
+        when ${financialEntries.status} in ('POSTED', 'REVERSED') and ${financialEntries.direction} = ${direction} then 0::bigint
+      end`;
+      const toApprove = (direction: "EXPENSE" | "REVENUE") => sql`case
+        when ${financialEntries.status} = 'SUBMITTED' then ${ofDirection(direction)}
       end`;
       const oneOf = (column: AnyPgColumn, story: SQL) => sql`(
         select found.story from (
@@ -311,7 +314,7 @@ const SOURCES: readonly HistorySource[] = [
             ${oneOf(financialPostings.activityId, storyOfTrip(context, financialPostings.activityId))},
             'financial_entry:' || coalesce(${financialEntries.reversesEntryId}, ${financialEntries.id})
           ),
-          ${counted("EXPENSE")}, ${counted("REVENUE")}
+          ${posted("EXPENSE")}, ${posted("REVENUE")}, ${toApprove("EXPENSE")}, ${toApprove("REVENUE")}
         from ${financialEntries}
         where ${financialEntries.workspaceId} = ${auth.workspaceId}
           and exists (
@@ -351,7 +354,7 @@ const SOURCES: readonly HistorySource[] = [
             ${storyOfRepair(context, stockMovements.workOrderId)},
             'stock_movement:' || coalesce(${stockMovements.reversesMovementId}, ${stockMovements.id})
           ),
-          ${cost}, null::bigint
+          ${cost}, null::bigint, null::bigint, null::bigint
         from ${stockMovements}
         where ${stockMovements.workspaceId} = ${auth.workspaceId}
           and ${stockMovements.assetId} = ${scope.assetId}

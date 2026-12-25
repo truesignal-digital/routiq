@@ -497,6 +497,8 @@ export function vehicleStory(last: VehicleHistoryItem = historyItem(), overrides
     lineCount: 1,
     spentMinor: null,
     earnedMinor: null,
+    spentToApproveMinor: null,
+    earnedToApproveMinor: null,
     currency: null,
     ...overrides,
   };

@@ -198,8 +198,8 @@
   "history": {
     "event": {
       "activity-created": "{who} a créé le voyage",
-      "activity-planned": "{who} a prévu le voyage",
-      "activity-plan_updated": "{who} a modifié le voyage prévu",
+      "activity-planned": "{who} a planifié le voyage",
+      "activity-plan_updated": "{who} a modifié le voyage planifié",
       "activity-rescheduled": "{who} a changé les dates du voyage",
       "activity-assigned": "{who} a changé l'affectation du voyage",
       "activity-started": "{who} a démarré le voyage",
@@ -207,10 +207,7 @@
       "activity-reopened": "{who} a rouvert le voyage",
       "activity-cancelled": "{who} a annulé le voyage",
       "activity-sheet_recorded": "{who} a saisi le voyage",
-      "activity-asset_substituted": "{who} a remplacé le véhicule du voyage",
-      "asset_availability-opened": "{who} a mis le véhicule à l'arrêt",
-      "asset_availability-closed": "{who} a remis le véhicule en route",
-      "work_order-asset_released": "{who} a remis le véhicule en route"
+      "activity-asset_substituted": "{who} a remplacé le véhicule du voyage"
     },
     "field": {
       "activityTypeId": "type de voyage",

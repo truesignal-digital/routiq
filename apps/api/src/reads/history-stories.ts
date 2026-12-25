@@ -41,6 +41,8 @@ interface StoryRow {
   root_visible: boolean;
   spent_minor: string | null;
   earned_minor: string | null;
+  spent_to_approve_minor: string | null;
+  earned_to_approve_minor: string | null;
   currency: string | null;
 }
 
@@ -75,9 +77,11 @@ export async function readStories(
     ),
     money as (
       select s.story, count(distinct s.currency) as currencies, min(s.currency) as currency,
-        sum(s.spent_minor)::bigint as spent_minor, sum(s.earned_minor)::bigint as earned_minor
+        sum(s.spent_minor)::bigint as spent_minor, sum(s.earned_minor)::bigint as earned_minor,
+        sum(s.spent_to_approve_minor)::bigint as spent_to_approve_minor,
+        sum(s.earned_to_approve_minor)::bigint as earned_to_approve_minor
       from s
-      where s.spent_minor is not null or s.earned_minor is not null
+      where coalesce(s.spent_minor, s.earned_minor, s.spent_to_approve_minor, s.earned_to_approve_minor) is not null
       group by s.story
     )
     select g.story, ${key(sql`g.first_at`)} as first_at, ${key(sql`g.last_at`)} as last_at_key,
@@ -86,6 +90,8 @@ export async function readStories(
       -- Two currencies do not add up.
       case when money.currencies = 1 then money.spent_minor::text end as spent_minor,
       case when money.currencies = 1 then money.earned_minor::text end as earned_minor,
+      case when money.currencies = 1 then money.spent_to_approve_minor::text end as spent_to_approve_minor,
+      case when money.currencies = 1 then money.earned_to_approve_minor::text end as earned_to_approve_minor,
       case when money.currencies = 1 then money.currency end as currency
     from g
     left join money on money.story = g.story
@@ -124,6 +130,8 @@ export async function readStories(
       lineCount: row.line_count,
       spentMinor: minorOrNull(row.spent_minor),
       earnedMinor: minorOrNull(row.earned_minor),
+      spentToApproveMinor: minorOrNull(row.spent_to_approve_minor),
+      earnedToApproveMinor: minorOrNull(row.earned_to_approve_minor),
       currency: row.currency,
     };
   });

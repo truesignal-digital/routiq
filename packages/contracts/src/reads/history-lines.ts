@@ -164,9 +164,12 @@ export const vehicleStory = z.object({
   /** The newest line: when and by whom the story last moved. */
   last: vehicleHistoryItem,
   lineCount: z.number().int().positive(),
-  /** Net of cancellations; null when the caller may see no money in it. */
+  /** Posted, net of cancellations; null when the caller may see none in it. */
   spentMinor: moneyMinor.nullable(),
   earnedMinor: moneyMinor.nullable(),
+  /** Still to approve, and in neither sum above; null when nothing the caller may see waits. */
+  spentToApproveMinor: moneyMinor.nullable(),
+  earnedToApproveMinor: moneyMinor.nullable(),
   currency: z.string().length(3).nullable(),
 });
 

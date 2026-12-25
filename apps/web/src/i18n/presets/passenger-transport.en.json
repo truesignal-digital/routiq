@@ -193,10 +193,7 @@
       "activity-reopened": "{who} reopened the trip",
       "activity-cancelled": "{who} cancelled the trip",
       "activity-sheet_recorded": "{who} recorded the trip",
-      "activity-asset_substituted": "{who} replaced the trip's vehicle",
-      "asset_availability-opened": "{who} took the vehicle off the road",
-      "asset_availability-closed": "{who} put the vehicle back on the road",
-      "work_order-asset_released": "{who} put the vehicle back on the road"
+      "activity-asset_substituted": "{who} replaced the trip's vehicle"
     },
     "field": {
       "activityTypeId": "trip type",

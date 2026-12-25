@@ -7,6 +7,7 @@ interface Story {
   kind: string;
   state: string | null;
   spentMinor: number | null;
+  spentToApproveMinor: number | null;
   lineCount: number;
   root: { entityType: string; entityId: string };
   params: Record<string, unknown>;
@@ -18,7 +19,8 @@ const PROBLEM = "Freins qui chauffent en descente";
  * A vehicle's History told as stories (#886, #852). VH001 gets one repair from
  * start to end, arranged by the roles that do each step: the driver reports,
  * the Administrateur opens it, the Technicien takes 2 × Filtre à huile and
- * finishes, the Administrateur records the cost and puts it back on the road.
+ * finishes, the Administrateur records the cost and puts it back on the road,
+ * and one more cost the Technicien records waits for approval.
  * The tab shows it as one closed block; it opens on its steps with the parts
  * and their store; the amount is there for the roles the server sends it to.
  * Then the filters, and the same lines in a record's own history.
@@ -41,7 +43,7 @@ const flow: DriveScript = async (ctx) => {
   const stories = (read.body as { items?: Story[] }).items ?? [];
   const story = stories.find((candidate) => candidate.params["description"] === PROBLEM);
   if (story === undefined) throw new Error(`GET /v1/assets/:id/stories → ${read.status}, no story "${PROBLEM}"`);
-  log(`api: ${stories.length} stories; "${PROBLEM}" ${story.state}, ${story.lineCount} lines, spent ${String(story.spentMinor)}`);
+  log(`api: ${stories.length} stories; "${PROBLEM}" ${story.state}, ${story.lineCount} lines, spent ${String(story.spentMinor)}, to approve ${String(story.spentToApproveMinor)}`);
 
   await nav(`/assets/${vehicle.id}/history`);
   const blocks = page.getByTestId("history-story");
@@ -50,7 +52,14 @@ const flow: DriveScript = async (ctx) => {
   const block = blocks.filter({ hasText: PROBLEM });
   if ((await block.count()) !== 1) throw new Error(`the repair is ${await block.count()} blocks, not 1`);
   if ((await block.getByTestId("history-line").count()) !== 0) throw new Error("the repair starts open");
-  await shot("closed", { caption: "The whole repair is one closed block: where it stands, who, when", highlight: block });
+  const waits = new RegExp(t("dont 310.000.FCFA à approuver", "of which 310.000.FCFA to approve"));
+  if (waits.test(await block.innerText()) !== (story.spentToApproveMinor !== null)) {
+    throw new Error("the block and the server disagree on the money still to approve");
+  }
+  await shot("closed", {
+    caption: "The whole repair is one closed block: where it stands, who, when, and how much of its cost waits",
+    highlight: block,
+  });
 
   await block.getByRole("button").first().click();
   await block.getByTestId("history-line").first().waitFor();
@@ -63,7 +72,7 @@ const flow: DriveScript = async (ctx) => {
     throw new Error(`${ctx.account.role} ${parts ? "sees" : "does not see"} the parts`);
   }
   // The expected cost is no secret on a repair; what was spent is.
-  if (story.spentMinor === null && /[−+][\d ]+FCFA|9 200/.test(text)) throw new Error("money spent shows to a role the server sends none");
+  if (story.spentMinor === null && /[−+][\d ]+FCFA|9 200|310 000/.test(text)) throw new Error("money spent shows to a role the server sends none");
   await shot("open", { caption: "It opens on its steps, parts and store included", highlight: block });
 
   const more = page.getByRole("button", { name: new RegExp(`^${t("Filtres", "Filters")}`) });
@@ -124,6 +133,15 @@ async function arrangeRepair({ state, log }: DriveContext, assetId: string): Pro
     amountMinor: 45_000,
     paymentMethod: "CASH",
     postings: [{ assetId, workOrderId, amountMinor: 45_000 }],
+  });
+  await mustCommand(state, "technician", "record-expense", {
+    entryId: randomUUID(),
+    branchCode: "DLA",
+    categoryCode: "REPAIRS",
+    economicDate: today,
+    amountMinor: 310_000,
+    paymentMethod: "CASH",
+    postings: [{ assetId, workOrderId, amountMinor: 310_000 }],
   });
   await mustCommand(
     state,

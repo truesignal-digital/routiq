@@ -52,20 +52,35 @@ function StoryMeta({
   );
 }
 
-/** What the story cost and brought in, for the roles the server sends it to. */
+/**
+ * What the story cost and brought in, for the roles the server sends it to,
+ * and how much of it is still to approve: the vehicle's Money tab counts that
+ * part apart.
+ */
 function StoryMoney({ story, className }: { story: VehicleStory; className?: string }) {
-  const { i18n } = useTranslation();
-  const currency = story.currency ?? "XAF";
+  const { t, i18n } = useTranslation();
+  const money = { currency: story.currency ?? "XAF", locale: i18n.language };
   const sums = [
-    { amount: story.earnedMinor, direction: "REVENUE" as const },
-    { amount: story.spentMinor, direction: "EXPENSE" as const },
-  ].filter((sum): sum is { amount: number; direction: "REVENUE" | "EXPENSE" } => sum.amount !== null && sum.amount !== 0);
+    { direction: "REVENUE" as const, posted: story.earnedMinor ?? 0, toApprove: story.earnedToApproveMinor ?? 0 },
+    { direction: "EXPENSE" as const, posted: story.spentMinor ?? 0, toApprove: story.spentToApproveMinor ?? 0 },
+  ].filter((sum) => sum.posted !== 0 || sum.toApprove !== 0);
   if (sums.length === 0) return null;
+  // The state speaks for the whole story, so it says enough only when all the money waits.
+  const stateSaysIt = story.state === "WAITS_APPROVAL" && sums.every((sum) => sum.posted === 0);
   return (
-    <span className={cn("flex flex-wrap gap-x-3 text-sm font-semibold tabular-nums", className)}>
-      {sums.map(({ amount, direction }) => (
-        <span key={direction}>
-          {formatMoney(amount, { currency, locale: i18n.language, sign: { context: "ledger", direction } })}
+    <span className={cn("flex flex-wrap gap-x-3 text-sm tabular-nums", className)}>
+      {sums.map(({ direction, posted, toApprove }) => (
+        <span key={direction} className="sm:text-right">
+          <span className="font-semibold">
+            {formatMoney(posted + toApprove, { ...money, sign: { context: "ledger", direction } })}
+          </span>
+          {toApprove !== 0 && !stateSaysIt && (
+            <span className="block text-xs text-warning-foreground">
+              {posted === 0
+                ? t("history.state.WAITS_APPROVAL")
+                : t("history.ofWhichToApprove", { amount: formatMoney(toApprove, money) })}
+            </span>
+          )}
         </span>
       ))}
     </span>

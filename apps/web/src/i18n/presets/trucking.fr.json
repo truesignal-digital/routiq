@@ -293,8 +293,8 @@
   "history": {
     "event": {
       "activity-created": "{who} a créé le trajet",
-      "activity-planned": "{who} a prévu le trajet",
-      "activity-plan_updated": "{who} a modifié le trajet prévu",
+      "activity-planned": "{who} a planifié le trajet",
+      "activity-plan_updated": "{who} a modifié le trajet planifié",
       "activity-rescheduled": "{who} a changé les dates du trajet",
       "activity-assigned": "{who} a changé l'affectation du trajet",
       "activity-started": "{who} a démarré le trajet",

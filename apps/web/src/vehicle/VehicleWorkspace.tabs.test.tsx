@@ -556,13 +556,37 @@ describe("History", () => {
     const lines = await screen.findAllByTestId("history-line");
     expect(lines.map(plain)).toEqual([
       expect.stringContaining("Sali reported a problem: not safe to drive"),
-      expect.stringContaining("Sali issued 2 × Filtre à huile from the Douala store"),
+      expect.stringContaining("Sali took 2 × Filtre à huile out of the Douala store"),
       expect.stringContaining("Sali put the truck back on the road"),
     ]);
     expect(plain(lines[1])).toContain("9 200 FCFA");
     expect(plain(lines[2])).toContain("Tested on the Bonabéri road");
     expect(plain(lines[2])).toContain("Work order WO-0003");
     expect(requested(recorded, `/v1/assets/${ASSET_ID}/history`)[0]?.searchParams.get("story")).toBe(repair.id);
+  });
+
+  it.each([
+    ["posted only", { spentMinor: 9_200 }, "−9 200 FCFA", null],
+    ["part to approve", { spentMinor: 9_200, spentToApproveMinor: 310_000 }, "−319 200 FCFA", "of which 310 000 FCFA to approve"],
+    ["all to approve", { spentMinor: null, spentToApproveMinor: 310_000 }, "−310 000 FCFA", "To approve"],
+    ["rejected", { spentMinor: null }, null, null],
+    ["cancelled", { spentMinor: 0 }, null, null],
+  ])("says what a story cost and what of it waits: %s", async (_, money, total, waits) => {
+    await openVehicle(`/assets/${ASSET_ID}/history`, { role: "ADMIN", ...told, stories: [{ ...repair, ...money }] });
+    const summary = plain(within(await screen.findByTestId("history-story")).getByRole("button"));
+    if (total === null) expect(summary).not.toContain("FCFA");
+    else expect(summary).toContain(total + (waits ?? ""));
+    if (waits === null) expect(summary).not.toMatch(/to approve/i);
+  });
+
+  it("says once that a story waits when its state says it for all the money", async () => {
+    const waiting = { ...repair, state: "WAITS_APPROVAL" as const, spentToApproveMinor: 310_000 };
+    const summary = async () => plain(within(await screen.findByTestId("history-story")).getByRole("button"));
+    await openVehicle(`/assets/${ASSET_ID}/history`, { role: "ADMIN", ...told, stories: [{ ...waiting, spentMinor: null }] });
+    expect((await summary()).match(/to approve/gi)).toEqual(["To approve"]);
+    cleanup();
+    await openVehicle(`/assets/${ASSET_ID}/history`, { role: "ADMIN", ...told, stories: [waiting] });
+    expect(await summary()).toContain("of which 310 000 FCFA to approve");
   });
 
   it("shows a story without its money when the server sends none", async () => {
