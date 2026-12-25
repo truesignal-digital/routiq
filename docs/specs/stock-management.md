@@ -457,7 +457,7 @@ Build order, one mergeable step at a time, each with its screen:
 6. Transfer orders: request and review, then dispatch, confirm and settle, then the transfer note.
 7. Editable approval limits.
 
-A new decision record amending [ADR-0014](../adr/0014-the-team-request-list-is-scope.md) moves purchase orders out of “Later”. It merges with the first order step. Picking the supplier from the supplier list on direct receipts is already ADR-0014 item 1 and goes first.
+[ADR-0017](../adr/0017-orders-wait-for-a-second-person.md) amends [ADR-0014](../adr/0014-the-team-request-list-is-scope.md) and moves purchase orders out of “Later”. Picking the supplier from the supplier list on direct receipts is already ADR-0014 item 1 and goes first.
 
 Out of both releases: a second store per branch, email sending, held stock other than units held for a transfer, the illustration library, fitment search, warranty links, serial tracking, partial supplier returns of direct receipts, and payments for expenses with no order (#99).
 
@@ -467,7 +467,7 @@ Three recommendations change Money or the owner's build order, so they waited fo
 
 | Decision | Answer | What it opens |
 |---|---|---|
-| Build purchasing now, ahead of the order in ADR-0014 | Yes. Purchase orders, then transfer orders, are built now, ahead of km readings, Notifications, service reminders and the rest of ADR-0014's order, as a PURCHASING module no company gets until ordering, receiving, invoices and payments all work. Go-live Stock stays direct receipts. The decision record that amends ADR-0014 records it. See [What ships first](#what-ships-first). | Every order and transfer step, 1 to 7. Picking the supplier from the list on direct receipts (ADR-0014 item 1) does not wait. |
+| Build purchasing now, ahead of the order in ADR-0014 | Yes. Purchase orders, then transfer orders, are built now, ahead of km readings, Notifications, service reminders and the rest of ADR-0014's order, as a PURCHASING module no company gets until ordering, receiving, invoices and payments all work. Go-live Stock stays direct receipts. [ADR-0017](../adr/0017-orders-wait-for-a-second-person.md) records it. See [What ships first](#what-ships-first). | Every order and transfer step, 1 to 7. Picking the supplier from the list on direct receipts (ADR-0014 item 1) does not wait. |
 | An unpaid supplier invoice counts as spend | Yes. Money shows an unpaid supplier invoice as spend on its invoice date, with payment method “on account”. An invoice can be recorded for goods billed and not yet received, up to the ordered quantity. Payments on orders are built now instead of waiting for #99. Until now every ordinary entry meant money that moved. See [Invoices in Money](#invoices-in-money) and [Payments on the order](#payments-on-the-order). | Steps 4 and 5. Step 3 relies on it too, because an order-linked receipt writes no expense. |
 | Where an invoice price difference goes | Yes. An invoice price difference is added to the store's value for as many invoiced units as the store still holds of that part, from any delivery. Only the rest becomes the branch cost “Écarts de prix d'achat”. Vehicles already served are never re-costed; vehicles served later can carry part of the difference. A price credit follows the same rule with the opposite sign. See [Price differences](#price-differences). | Step 4. |
 
