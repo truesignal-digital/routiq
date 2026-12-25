@@ -239,9 +239,9 @@ export const fleetAttentionScope = /* @__PURE__ */ (() =>
   }))();
 
 /**
- * `GET /v1/todo?oneRowPerVehicle=true`: a vehicle keeps its first row, and its
- * first problem nobody planned when that row does not ask to plan one. Without
- * it, every record has its own row: how the fleet's document list reads them.
+ * `GET /v1/todo?oneRowPerVehicle=true`: a vehicle keeps its first row, and every
+ * problem nobody planned. Without it, every record has its own row: how the
+ * fleet's document list reads them.
  * `about=repairs` leaves the other rows out before a vehicle's rows are folded,
  * so an expired document never hides its problem.
  */

@@ -469,31 +469,23 @@ function rankTodo(rows: TodoRow[]): TodoRow[] {
   );
 }
 
-/** Whether the row already sends somebody to plan the vehicle's repair. */
-function asksForAPlan(row: TodoRow): boolean {
-  if (row.code === "ISSUE_UNPLANNED") return true;
-  return row.code === "VEHICLE_GROUNDED" && row.params.workOrderPlanned !== true && row.params.readyForRelease !== true;
-}
-
 /**
- * Each vehicle's first row, and its first problem nobody planned when that row
- * is about something else: a repair already under way or an expired document
- * must not hide it. Rows about no vehicle stay, and so does a decision, a
- * refused cost or a repair to finish: somebody waits on it. The repair goes
- * when the row of a vehicle off the road already asks for it.
+ * Each vehicle's first row, and every problem nobody planned: a second problem,
+ * a repair already under way or an expired document must not hide one. Rows
+ * about no vehicle stay, and so does a decision, a refused cost or a repair to
+ * finish: somebody waits on it. The repair goes when the row of a vehicle off
+ * the road already asks for it.
  */
 function onePerVehicle(ranked: readonly TodoRow[]): TodoRow[] {
   const seen = new Set<string>();
-  const planAsked = new Set<string>();
   const offTheRoad = new Set(ranked.flatMap((row) => (row.code === "VEHICLE_GROUNDED" && row.asset ? [row.asset.id] : [])));
   return ranked.filter((row) => {
     if (row.asset === null) return true;
     const { id } = row.asset;
     if (row.code === "REPAIRS_TO_FINISH") return !offTheRoad.has(id);
     if (row.code === "COSTS_REFUSED" || (TODO_DECISION_CODES as readonly TodoCode[]).includes(row.code)) return true;
-    if (seen.has(id) && (row.code !== "ISSUE_UNPLANNED" || planAsked.has(id))) return false;
+    if (seen.has(id) && row.code !== "ISSUE_UNPLANNED") return false;
     seen.add(id);
-    if (asksForAPlan(row)) planAsked.add(id);
     return true;
   });
 }

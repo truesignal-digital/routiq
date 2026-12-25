@@ -134,7 +134,7 @@ describe("GET /v1/todo, the decisions and the work outside Money", () => {
     const codes = async (query: string) =>
       todoResponse.parse((await api.get(yaoundeAdmin.token, `/v1/todo${query}`)).body).rows.map((row) => row.code);
     expect(await codes("")).toEqual(["VEHICLE_GROUNDED", "ISSUE_UNPLANNED", "WORK_ORDERS_TO_APPROVE"]);
-    expect(await codes("?oneRowPerVehicle=true")).toEqual(["VEHICLE_GROUNDED", "WORK_ORDERS_TO_APPROVE"]);
+    expect(await codes("?oneRowPerVehicle=true")).toEqual(["VEHICLE_GROUNDED", "ISSUE_UNPLANNED", "WORK_ORDERS_TO_APPROVE"]);
   });
 
   it("asks for a yes on a finished repair, except from who finished it", async () => {
@@ -391,7 +391,7 @@ describe("GET /v1/todo, the decisions and the work outside Money", () => {
     });
   });
 
-  it("does not let a repair under way hide a problem nobody planned", async () => {
+  it("does not let a repair under way or another problem hide a problem nobody planned", async () => {
     const van = await seedAsset(ctx.app, director.token, { assetCode: "VH012" });
     const issues = [randomUUID(), randomUUID()];
     for (const [index, issueId] of issues.entries()) {
@@ -407,8 +407,15 @@ describe("GET /v1/todo, the decisions and the work outside Money", () => {
         .parse((await api.get(admin.token, "/v1/todo?oneRowPerVehicle=true")).body)
         .rows.filter((row) => row.asset?.id === van)
         .map((row) => row.code);
-    // The stopped truck's own row already asks for a plan.
-    expect(await codes()).toEqual(["VEHICLE_GROUNDED"]);
+    // The stopped truck's own row speaks for the brakes, and never for the mirror.
+    expect(await codes()).toEqual(["VEHICLE_GROUNDED", "ISSUE_UNPLANNED"]);
+    await api.ok(technician.token, "report-issue", {
+      issueId: randomUUID(),
+      assetId: van,
+      description: "Garde-boue fendu",
+      safetyCritical: false,
+    });
+    expect(await codes()).toEqual(["VEHICLE_GROUNDED", "ISSUE_UNPLANNED", "ISSUE_UNPLANNED"]);
     await api.ok(technician.token, "create-work-order", {
       workOrderId: randomUUID(),
       assetId: van,
@@ -416,7 +423,7 @@ describe("GET /v1/todo, the decisions and the work outside Money", () => {
       description: "Freins",
       expectedCostMinor: 45_000,
     });
-    expect(await codes()).toEqual(["VEHICLE_GROUNDED", "ISSUE_UNPLANNED"]);
+    expect(await codes()).toEqual(["VEHICLE_GROUNDED", "ISSUE_UNPLANNED", "ISSUE_UNPLANNED"]);
   });
 
   it("drops a module's rows while it is off", async () => {

@@ -35,7 +35,7 @@ function closeValues(startedAt: string | null, asksArrival: boolean) {
       note: closeActivityPayload.shape.note,
     })
     .superRefine(({ endedAt }, issues) => {
-      if (endedAt === undefined || startedAt === null || new Date(localToIso(endedAt)) >= new Date(startedAt)) return;
+      if (endedAt === undefined || startedAt === null || new Date(localToIso(endedAt)) > new Date(startedAt)) return;
       issues.addIssue({
         code: "custom",
         path: ["endedAt"],

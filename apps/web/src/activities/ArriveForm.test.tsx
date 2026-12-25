@@ -166,11 +166,14 @@ describe("arriving", () => {
     expect(client.seen.map(({ name }) => name)).toEqual(["record-meter-reading", "close-activity", "close-activity"]);
   });
 
-  it("refuses an arrival before the departure", async () => {
+  it.each([
+    ["before the departure", "2026-07-19T18:30"],
+    ["in the minute it left", "2026-07-20T07:00"],
+  ])("refuses an arrival %s", async (_, arrival) => {
     const client = scriptedClient({});
     vi.spyOn(commandClient, "submit").mockImplementation(client.submit);
-    const { user } = openArrivals("DRIVER", [trip()]);
-    fireEvent.change(screen.getByLabelText(/^Arrival date and time/), { target: { value: "2026-07-19T18:30" } });
+    const { user } = openArrivals("DRIVER", [trip({ startedAt: new Date("2026-07-20T07:00").toISOString() })]);
+    fireEvent.change(screen.getByLabelText(/^Arrival date and time/), { target: { value: arrival } });
     await user.click(screen.getByRole("button", { name: "Save the arrival" }));
     expect((await screen.findAllByText("Arrival must come after departure.")).length).toBeGreaterThan(0);
     expect(client.seen).toEqual([]);

@@ -196,7 +196,7 @@ describe("the sum behind a figure", () => {
   it("keeps money to approve below the sum, and names who it waits for", async () => {
     const user = userEvent.setup();
     await openTrace();
-    await user.click(await screen.findByRole("button", { name: /Not counted yet: 1 to approve/ }));
+    await user.click(await screen.findByRole("button", { name: /Not counted yet in this period: 1 to approve/ }));
     expect(rows()).toEqual(["Brake pads22 Dec · T-014Nadège E. (Finance) has to approve it.310 000 FCFA"]);
   });
 
@@ -207,7 +207,7 @@ describe("the sum behind a figure", () => {
       notCounted: { ...base.notCounted, waiting: { ...base.notCounted.waiting, count: 2, amountMinor: 810_000, revenueMinor: 500_000 } },
     });
     await openTrace();
-    const waiting = await screen.findByRole("button", { name: /Not counted yet: 2 to approve/ });
+    const waiting = await screen.findByRole("button", { name: /Not counted yet in this period: 2 to approve/ });
     expect(plain(waiting)).toContain("Revenue 500 000 FCFAExpenses 310 000 FCFA");
     expect(plain(waiting)).not.toMatch(/190 000|810 000/);
   });

@@ -4857,7 +4857,7 @@
     "fromStore": "Pris au magasin",
     "cancelled": "Annulée",
     "partOf": "Sur un total de {amount}",
-    "notCounted": "Pas encore compté : {count} à approuver",
+    "notCounted": "Pas encore compté sur cette période : {count} à approuver",
     "waitingTitle": "À approuver",
     "otherCurrency": "{count, plural, one {# écriture dans une autre monnaie n’est pas comptée.} other {# écritures dans une autre monnaie ne sont pas comptées.}}",
     "taxesAndLoans": "Impôts et emprunts non compris.",

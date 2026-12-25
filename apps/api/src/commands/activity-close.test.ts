@@ -235,6 +235,13 @@ describe("close-activity.v1 / reopen-activity.v1", () => {
     });
   });
 
+  it.each(["2026-07-14T06:10:00Z", "2026-07-14T05:00:00Z"])("refuses an arrival no later than the departure: %s", async (endedAt) => {
+    const { activityId } = await openJob();
+    const response = await close(activityId, { endedAt });
+    expect(response.statusCode).toBe(422);
+    expect(response.json()).toMatchObject({ error: { code: "VALIDATION_FAILED" } });
+  });
+
   it("refuses to close twice", async () => {
     const { activityId } = await openJob();
     expect((await close(activityId)).statusCode).toBe(200);

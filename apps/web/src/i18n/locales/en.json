@@ -4857,7 +4857,7 @@
     "fromStore": "From the store",
     "cancelled": "Cancelled",
     "partOf": "Part of {amount}",
-    "notCounted": "Not counted yet: {count} to approve",
+    "notCounted": "Not counted yet in this period: {count} to approve",
     "waitingTitle": "To approve",
     "otherCurrency": "{count, plural, one {# entry in another currency is not counted.} other {# entries in another currency are not counted.}}",
     "taxesAndLoans": "Taxes and loans not included.",

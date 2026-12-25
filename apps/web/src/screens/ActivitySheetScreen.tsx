@@ -322,7 +322,7 @@ function SheetForm({
         if (
           values.startedAt !== "" &&
           values.endedAt !== "" &&
-          values.endedAt < values.startedAt
+          values.endedAt <= values.startedAt
         ) {
           ctx.addIssue({
             code: "custom",
