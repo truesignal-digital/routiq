@@ -30,6 +30,11 @@ export function vehicleRows(
   return branchId === undefined ? rows : rows.filter((row) => row.branchId === branchId);
 }
 
+/** With nothing posted for the period a zero is an unknown, not a result; parts taken from the store still show. */
+export function notPosted(overview: Pick<FinanceOverviewResponse, "counted">, minor = 0): boolean {
+  return minor === 0 && overview.counted.postedEntries === 0;
+}
+
 /** "All vehicles − company costs + parts from the store = company profit", from the server's own parts, so the lines add up. */
 export interface CompanyLines {
   shownVehicleCount: number;

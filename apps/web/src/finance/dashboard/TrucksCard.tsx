@@ -9,7 +9,7 @@ import { formatMoney, profitOrLoss } from "@/lib/format.js";
 import { contributes } from "@/modules/manifest.js";
 import { MONEY_ROWS, MoneyRow } from "./MoneyRow.js";
 import { CARD_LINK, MoneyCard, type MoneyPage } from "./money-page.js";
-import type { DashboardMode } from "./money-view.js";
+import { notPosted, type DashboardMode } from "./money-view.js";
 
 /**
  * How many can drive, then what each brought in or cost: losses first, the
@@ -50,7 +50,7 @@ function VehicleRows({ overview, mode }: { overview: FinanceOverviewResponse; mo
   const { currency, period, topVehicles, companyProfit } = overview;
   const company = companyProfit?.period;
   if (topVehicles === null || company === undefined) return null;
-  const nothingCounted = overview.counted.postedEntries === 0;
+  const nothingCounted = notPosted(overview, company.partsFromStoreMinor);
   if (nothingCounted || (topVehicles.vehicles.length === 0 && company.ordinaryCompanyCostsMinor === 0)) {
     return <p className="text-muted-foreground">{t("dashboard.trucks.empty")}</p>;
   }
