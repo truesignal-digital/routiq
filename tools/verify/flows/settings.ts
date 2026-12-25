@@ -1,8 +1,8 @@
 import { openSidebar, type DriveScript } from "../browser.js";
 
 /**
- * Branches in Company settings, then the Users (members and roles) and People
- * rows, each cross-checked against its read. Branches is Direction only.
+ * Branches in Company settings, then the People row with its two tabs, the
+ * staff and who may open the app, each cross-checked against its read. Branches is Direction only.
  * Run: pnpm verify drive flow:settings --role director --lang en
  */
 const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
@@ -22,14 +22,17 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   for (const code of codes) await page.getByRole("cell", { name: code, exact: true }).first().waitFor();
   log(`api cross-check: GET /v1/branches → ${branches.status}, ${codes.join(", ")} all shown`);
 
-  await openFromCompany("Utilisateurs", "Users");
-  const members = await apiGet("/v1/members");
-  const usernames = ((members.body as { items?: Array<{ username?: string | null }> }).items ?? []).map((m) => m.username).filter(Boolean);
-  log(`api cross-check: GET /v1/members → ${members.status}, ${usernames.length} members (${usernames.join(", ")})`);
-
   await openFromCompany("Personnel", "People");
   const persons = await apiGet("/v1/persons");
   log(`api cross-check: GET /v1/persons → ${persons.status}`);
+
+  await page.getByRole("tab", { name: t("Accès à l'application", "App access"), exact: true }).click();
+  await page.waitForURL((url) => url.pathname === "/more/people/access");
+  await quiet();
+  await shot("app-access", { caption: "People, App access: who can open the app, with their role and branches" });
+  const members = await apiGet("/v1/members");
+  const usernames = ((members.body as { items?: Array<{ username?: string | null }> }).items ?? []).map((m) => m.username).filter(Boolean);
+  log(`api cross-check: GET /v1/members → ${members.status}, ${usernames.length} members (${usernames.join(", ")})`);
 };
 
 export default flow;

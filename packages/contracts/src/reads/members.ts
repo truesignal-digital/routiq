@@ -3,14 +3,16 @@ import { ROLES } from "../roles.js";
 import { listResponse } from "./list.js";
 
 /**
- * What the Users screen shows in the status column. Three states, one column,
+ * What the Users screen shows in the status column. Four states, one column,
  * because an admin looking at a row asks one question: can this person work?
  *
  * LOCKED is derived (`credentials.locked_until > now()`), never stored — it
  * expires on its own, and a stored copy would have to be swept. DEACTIVATED
  * wins over it: a revoked member who also happens to be locked out is revoked.
+ * PIN_PENDING is a login whose PIN somebody else set: the member has not come
+ * in yet to choose their own, so they can sign in and do nothing else.
  */
-export const memberStatuses = ["ACTIVE", "LOCKED", "DEACTIVATED"] as const;
+export const memberStatuses = ["ACTIVE", "PIN_PENDING", "LOCKED", "DEACTIVATED"] as const;
 export const memberStatus = z.enum(memberStatuses);
 
 /** Fields `/v1/members` may be sorted by; `sort` outside this set is rejected. */

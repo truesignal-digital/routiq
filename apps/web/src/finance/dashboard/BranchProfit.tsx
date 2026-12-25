@@ -16,8 +16,13 @@ export function branchRows(overview: FinanceOverviewResponse, branchId: string |
   return branchId === undefined ? rows : rows.filter((row) => row.branchId === branchId);
 }
 
+export const hasVehicles = (row: OverviewBranchRow) => row.vehicleCount > 0;
+
 const valueOf = (row: OverviewBranchRow, mode: DashboardMode) =>
   mode === "profit" ? row.vehicleProfitMinor : row.expenseMinor;
+
+export const byBranchValue = (rows: readonly OverviewBranchRow[], mode: DashboardMode) =>
+  [...rows].sort((a, b) => valueOf(b, mode) - valueOf(a, mode));
 
 /**
  * The Profit by branch tab: every branch with its vehicles, revenue, expenses
@@ -41,7 +46,7 @@ export function BranchProfitTable({
     {
       id: "branch",
       header: label("branch"),
-      meta: { phone: "title", label: label("branch"), phoneText: (row) => row.name },
+      meta: { phone: "title", label: label("branch"), phoneText: (row) => row.name, exportValue: (row) => row.name },
       cell: ({ row }) => row.original.name,
     },
     {
@@ -51,6 +56,7 @@ export function BranchProfitTable({
         phone: "meta",
         label: label("vehicles"),
         phoneText: (row) => t("dashboard.branches.vehicleCount", { count: row.vehicleCount }),
+        exportValue: (row) => row.vehicleCount,
       },
       cell: ({ row }) => <span className="block text-right tabular-nums">{row.original.vehicleCount}</span>,
     },
@@ -59,7 +65,7 @@ export function BranchProfitTable({
           {
             id: "revenue",
             header: right(label("revenue")),
-            meta: { phone: "hidden", label: label("revenue") },
+            meta: { phone: "hidden", label: label("revenue"), exportValue: (row) => row.revenueMinor },
             cell: ({ row }) => <span className="block text-right tabular-nums">{money(row.original.revenueMinor)}</span>,
           } satisfies DataTableColumn<OverviewBranchRow>,
         ]
@@ -67,10 +73,13 @@ export function BranchProfitTable({
     {
       id: "expenses",
       header: right(label("expenses")),
-      meta:
-        mode === "profit"
-          ? { phone: "hidden", label: label("expenses") }
-          : { phone: "value", label: label("expenses"), phoneText: (row) => money(row.expenseMinor) },
+      meta: {
+        label: label("expenses"),
+        exportValue: (row) => row.expenseMinor,
+        ...(mode === "profit"
+          ? { phone: "hidden" }
+          : { phone: "value", phoneText: (row: OverviewBranchRow) => money(row.expenseMinor) }),
+      },
       cell: ({ row }) => <span className="block text-right tabular-nums">{money(row.original.expenseMinor)}</span>,
     },
     ...(mode === "profit"
@@ -82,6 +91,7 @@ export function BranchProfitTable({
               phone: "value",
               label: label("profit"),
               phoneText: (row: OverviewBranchRow) => profitOrLoss(row.vehicleProfitMinor, { currency }).text,
+              exportValue: (row) => row.vehicleProfitMinor,
             },
             cell: ({ row }) => {
               const result = profitOrLoss(row.original.vehicleProfitMinor, { currency });
@@ -95,7 +105,7 @@ export function BranchProfitTable({
         ]
       : []),
   ];
-  const sorted = [...rows].sort((a, b) => valueOf(b, mode) - valueOf(a, mode));
+  const sorted = byBranchValue(rows, mode);
   return (
     <>
       <DataTable
@@ -104,6 +114,9 @@ export function BranchProfitTable({
         getRowId={(row) => row.branchId}
         primaryColumn={PRIMARY}
         onRowClick={setTraced}
+        exportAs={{
+          fileName: `${t(mode === "profit" ? "dataTable.fileNames.branchProfit" : "dataTable.fileNames.branchCosts")}-${period.from}-${period.to}`,
+        }}
         emptyState={<EmptyState icon={<Building className="size-7" aria-hidden />} message={t("dashboard.branches.empty")} />}
       />
       {traced !== undefined && (

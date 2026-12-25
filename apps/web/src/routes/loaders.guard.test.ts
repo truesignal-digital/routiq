@@ -32,8 +32,11 @@ const NO_LOADER: Record<string, string> = {
   "/app/finance/record": "not yet: #504",
   "/app/more/branches": "redirects to its tab of Company settings before it loads (#895)",
   "/app/more/company": "not yet: #504",
-  "/app/more/persons": "not yet: #504",
-  "/app/more/users": "not yet: #504",
+  "/app/more/people": "opens the first of its tabs, and reads nothing",
+  "/app/more/people/access": "not yet: #504",
+  "/app/more/people/staff": "not yet: #504",
+  "/app/more/persons": "redirects to the People page's Staff tab before it loads (#895)",
+  "/app/more/users": "redirects to the People page's App access tab before it loads (#895)",
 };
 
 it("every screen in the shell starts its reads in a route loader, or says why not", () => {

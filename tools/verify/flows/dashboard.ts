@@ -15,9 +15,12 @@ const lastAmount = (line: string) => {
 };
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
+/** A category's amount: its share and its change come after it. */
+const firstAmount = (line: string) => francs(line.match(/\d{1,3}(?: \d{3})* FCFA/)?.[0] ?? "");
+
 /**
- * Home answers five questions without a tab: the result, what to do, where the
- * money went, the trucks, and month by month (a computer only). Over 12 months
+ * Home on the default Dashboard, one card per question: the result, what to
+ * do, where the money went, the trucks and month by month. Over 12 months
  * the result matches `GET /v1/finance/overview`, its categories add up to the
  * expenses, its trucks and company costs to the profit, and "See how we got
  * this" goes down to one entry with every level adding up to the one above.
@@ -95,27 +98,32 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, account, n
   const read12 = { resultMinor: period.profitMinor, revenueMinor: period.revenueMinor, expenseMinor: period.expenseMinor };
   if (JSON.stringify(result) !== JSON.stringify(read12)) throw new Error(`the result shows ${JSON.stringify(result)}, the read says ${JSON.stringify(read12)}`);
   log(`result over 12 months: ${result.revenueMinor} − ${result.expenseMinor} = ${result.resultMinor}`);
-  await shot("12-months", { caption: "Last 12 full months: profit, and the revenue and expenses that make it", highlight: page.locator("[data-slot='money-result']") });
+  await shot("12-months", { caption: "12 months: profit, and the revenue and expenses that make it", highlight: page.locator("[data-slot='money-result']") });
 
+  // Under a profit, the trace's expenses take their amount off without a minus.
+  const takesOff = new RegExp(`^${t("(Dépenses|Frais généraux)", "(Expenses|Company costs)")}`);
   const categories = await lines(page.locator("[data-slot='money-categories'] li"));
-  if (sum(categories.map(lastAmount)) !== result.expenseMinor) throw new Error(`categories ${categories.join(" | ")} do not make ${result.expenseMinor}`);
+  if (sum(categories.map(firstAmount)) !== result.expenseMinor) throw new Error(`categories ${categories.join(" | ")} do not make ${result.expenseMinor}`);
   log(`categories add up to ${result.expenseMinor}: ${categories.join(" | ")}`);
   if (!finance) {
     const card = page.locator("[data-slot='money-vehicles']");
     const trucks = await lines(card.locator("li"));
-    const total = lastAmount(trucks.at(-1) ?? "");
-    if (sum(trucks.slice(0, -1).map(lastAmount)) !== total || total !== result.resultMinor) {
-      throw new Error(`trucks ${trucks.join(" | ")} do not make ${result.resultMinor}`);
+    // Company costs take their amount off without a minus. Parts from the store are
+    // on the trucks and in the store's purchases, so with some the card says how
+    // much and drops the total row.
+    const costs = new RegExp(`^${t("Frais généraux", "Company costs")}`);
+    const worth = (line: string) => (costs.test(line) ? -lastAmount(line) : lastAmount(line));
+    const fromStore = (await card.innerText()).replace(/\s+/g, " ").match(/(\d{1,3}(?: \d{3})* FCFA) (?:de pièces du magasin|of parts from the store)/)?.[1];
+    const made = fromStore === undefined ? sum(trucks.slice(0, -1).map(worth)) : sum(trucks.map(worth)) + francs(fromStore);
+    if (made !== result.resultMinor || (fromStore === undefined && lastAmount(trucks.at(-1) ?? "") !== result.resultMinor)) {
+      throw new Error(`trucks ${trucks.join(" | ")}${fromStore === undefined ? "" : ` and ${fromStore} from the store`} do not make ${result.resultMinor}`);
     }
     log(`trucks and company costs add up to the result: ${trucks.join(" | ")}`);
     await shot("trucks", { caption: "Trucks: losses first, then the best, company costs, and a total equal to the result", highlight: card });
-    if ((await page.locator("[data-slot='money-months']").isVisible()) === phone) throw new Error(`month by month is ${phone ? "shown on a phone" : "missing on a computer"}`);
   }
 
   await page.locator("[data-slot='money-result']").getByRole("button", { name: t("Voir le calcul", "See how we got this") }).click();
   const trace = page.getByRole("dialog");
-  // Under a profit, a row named expenses or company costs takes its amount off without a minus.
-  const takesOff = new RegExp(`^${t("(Dépenses|Frais généraux)", "(Expenses|Company costs)")}`);
   let above: number | undefined = Math.abs(result.resultMinor);
   for (let level = 1; level <= 6; level += 1) {
     const total = trace.locator("[data-slot='trace-sum']");

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Outlet, useNavigate, useRouter } from "@tanstack/react-router";
+import { presetVocabularyFor } from "@routiq/contracts";
 import { PageNoticeProvider } from "@/components/page-container";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/toast.js";
@@ -11,7 +12,7 @@ import { MeCtx, useMe } from "../auth/me.js";
 import { sessionEndedNotice } from "../auth/sign-out.js";
 import { useActiveSession } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
-import { applyPresetVocabulary, presetVocabularyFor } from "../i18n/preset-overlay.js";
+import { applyPresetVocabulary } from "../i18n/preset-overlay.js";
 import { AppSidebar } from "./AppSidebar.js";
 import { BottomBar } from "./BottomBar.js";
 import { BranchProvider, useCurrentBranch } from "./branch-context.js";

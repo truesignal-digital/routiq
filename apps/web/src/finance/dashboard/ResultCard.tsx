@@ -6,11 +6,9 @@ import { TraceLink } from "@/finance/money-trace/TraceLink.js";
 import { formatMoney, profitOrLoss, startOfSentence } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
 import { useWindowLabels } from "@/overview/RangeBar.js";
+import { comparable } from "./comparison.js";
 import { MoneyCard, type MoneyPage } from "./money-page.js";
 import type { DashboardMode } from "./money-view.js";
-
-/** Only these say the two windows can be compared; the others mean the books do not reach back that far. */
-const COMPARABLE: ReadonlySet<string> = new Set(["AHEAD", "BEHIND", "FLAT"]);
 
 const LINE_LINK = "inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foreground sm:min-h-0";
 
@@ -32,7 +30,8 @@ export function ResultCard({
   return (
     <MoneyCard
       slot="money-result"
-      title={windows === undefined ? t("dashboard.result.title") : startOfSentence(windows.period, i18n.resolvedLanguage)}
+      title={t("dashboard.cards.result.title")}
+      detail={windows === undefined ? "" : startOfSentence(windows.period, i18n.resolvedLanguage)}
       ready={overview !== undefined}
     >
       {overview !== undefined && (
@@ -91,12 +90,12 @@ function Result({
   mode: DashboardMode;
   comparison: string;
 }) {
-  const { t } = useTranslation();
-  const { currency, period, summary, companyProfit } = overview;
+  const { t, i18n } = useTranslation();
+  const { currency, period, companyProfit } = overview;
   const money = (minor: number) => formatMoney(minor, { currency });
   const result = resultOf(period.profitMinor ?? 0, mode, currency);
   const before =
-    COMPARABLE.has(summary.template) && overview.counted.comparisonPostedEntries > 0
+    comparable(overview)
       ? (resultOf(overview.comparison.profitMinor ?? 0, mode, currency)?.text ?? money(overview.comparison.expenseMinor))
       : undefined;
   const parts =
@@ -122,7 +121,7 @@ function Result({
       <p className="tabular-nums">{parts}</p>
       {before !== undefined && (
         <p className="text-muted-foreground tabular-nums">
-          {t("dashboard.result.before", { period: comparison, result: before })}
+          {t("dashboard.result.before", { period: startOfSentence(comparison, i18n.resolvedLanguage), result: before })}
         </p>
       )}
       <TraceLink

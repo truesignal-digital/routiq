@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
+import { exportedFile } from "../test/exported-file.js";
 import { committed, fakeClient } from "../test/form-harness.js";
 import { SUPPLIER_TYPES, supplierRow } from "../test/supplier.js";
 import { supplierListParams, SuppliersScreen } from "./SuppliersScreen.js";
@@ -152,11 +153,18 @@ describe("Suppliers list (#754)", () => {
     expect(await screen.findByRole("dialog", { name: "Edit supplier" })).toBeTruthy();
   });
 
-  it("exports the list from its menu", async () => {
+  it("exports the list, a missing phone left empty and the status in words", async () => {
     const { user } = renderAs("FINANCE");
     await screen.findByText("Garage Tchinda");
-    await user.click(screen.getByRole("button", { name: "More options" }));
-    expect(await screen.findByRole("menuitem", { name: "Export to Excel" })).toBeTruthy();
+    expect(await exportedFile(user)).toEqual({
+      name: expect.stringMatching(/^suppliers-\d{4}-\d{2}-\d{2}\.xlsx$/),
+      headings: ["Name", "Type", "Phone", "Contact person", "Town", "Status"],
+      rows: [
+        ["Garage Tchinda", "Garage", "+237 677 00 11 22", null, "Douala", "Active"],
+        ["Total Bonabéri", "Fuel station", null, null, null, "Active"],
+        ["Pièces Mboppi", "Parts seller", null, null, null, "Inactive"],
+      ],
+    });
   });
 
   it("says a search found nobody, without calling the list empty", async () => {

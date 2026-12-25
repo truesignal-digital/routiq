@@ -25,6 +25,7 @@ import {
   principals,
   workspaces,
 } from "../../db/schema.js";
+import { enabledPresets } from "../../templates/registry.js";
 import { addDays, currentBusinessDate } from "../business-date.js";
 import { defineRead, ENTRIES_GATE, type ReadTx } from "../define-read.js";
 import { cancelledBySql, cancelsSql, type CancellationRow } from "../entry-cancellation.js";
@@ -32,7 +33,7 @@ import { entryFilterConditions, monthBounds } from "../finance.js";
 import { invalidRequest, ReadRefusal } from "../read-gate.js";
 import { workspaceTimezone } from "../workspace-day.js";
 import { buildWorkbook, type ExportEntry, type ExportHeader, type ExportTotals } from "./workbook.js";
-import { dayName, EXPORT_WORDS, monthName, type ExportWords } from "./words.js";
+import { dayName, exportWords, monthName, type ExportWords } from "./words.js";
 
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -64,17 +65,20 @@ function amountSql(assetId: string | undefined): SQL<string> {
   )`;
 }
 
-/** The vehicles an entry's lines name, by code; one vehicle's code on its own list. */
-function vehicleSql(assetId: string | undefined): SQL<string | null> {
-  return sql<string | null>`(
-    select string_agg(distinct ${assets.assetCode}, ', ' order by ${assets.assetCode})
-    from ${financialPostings}
-    inner join ${assets}
-      on ${assets.workspaceId} = ${financialPostings.workspaceId}
-      and ${assets.id} = ${financialPostings.assetId}
-    where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
-      and ${financialPostings.financialEntryId} = ${financialEntries.id}
-      ${assetId === undefined ? sql`` : sql`and ${financialPostings.assetId} = ${assetId}`}
+/** The vehicles an entry's lines name, by code; only the one vehicle on its own list. */
+function vehiclesSql(assetId: string | undefined): SQL<ExportEntry["vehicles"]> {
+  return sql<ExportEntry["vehicles"]>`(
+    select coalesce(json_agg(json_build_object('assetCode', v.asset_code, 'registrationNumber', v.registration_number) order by v.asset_code), '[]'::json)
+    from (
+      select distinct ${assets.assetCode} as asset_code, ${assets.registrationNumber} as registration_number
+      from ${financialPostings}
+      inner join ${assets}
+        on ${assets.workspaceId} = ${financialPostings.workspaceId}
+        and ${assets.id} = ${financialPostings.assetId}
+      where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
+        and ${financialPostings.financialEntryId} = ${financialEntries.id}
+        ${assetId === undefined ? sql`` : sql`and ${financialPostings.assetId} = ${assetId}`}
+    ) v
   )`;
 }
 
@@ -141,7 +145,9 @@ function describeFilters(
   else if (query.status) parts.push(words.check.statusFilter(words.status[query.status]));
   if (query.direction) parts.push(words.check.directionFilter(words.direction[query.direction]));
   if (categoryLabel !== null) parts.push(words.check.categoryFilter(categoryLabel));
+  if (query.vehicle === "NONE") parts.push(words.noVehicle);
   if (query.evidence === "MISSING") parts.push(words.check.missingReceipt);
+  if (query.search) parts.push(words.check.searchFilter(query.search));
   if (ownEntries) parts.push(words.check.ownEntries);
   return parts.length === 0 ? words.check.noFilter : parts.join(" · ");
 }
@@ -186,7 +192,7 @@ async function loadExport(
   rowLimit: number,
 ): Promise<LoadedExport> {
   const { lang = "fr", ...filters } = query;
-  const words = EXPORT_WORDS[lang];
+  const words = exportWords(lang, await enabledPresets(tx, auth.workspaceId));
   const conditions = entryFilterConditions(auth, filters);
   const periodJoin = and(
     eq(postingPeriods.workspaceId, financialEntries.workspaceId),
@@ -238,7 +244,7 @@ async function loadExport(
       categoryLabelFr: categories.labelFr,
       categoryLabelEn: categories.labelEn,
       description: financialEntries.description,
-      vehicle: vehicleSql(query.assetId),
+      vehicles: vehiclesSql(query.assetId),
       trip: tripSql(query.assetId),
       reversesEntryId: financialEntries.reversesEntryId,
       reversalReasonCode: sql<string | null>`${commands.payload}->>'reasonCode'`,
@@ -274,7 +280,7 @@ async function loadExport(
     postingPeriodCode: row.postingPeriodCode,
     categoryLabel: lang === "en" ? row.categoryLabelEn : row.categoryLabelFr,
     description: row.description,
-    vehicle: row.vehicle,
+    vehicles: row.vehicles,
     trip: row.trip,
     reversesEntryId: row.reversesEntryId,
     reversalReasonCode: row.reversesEntryId === null ? null : row.reversalReasonCode,

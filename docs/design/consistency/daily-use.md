@@ -16,7 +16,7 @@ Five steps, always these words, this order and these icons. A screen that shows 
 
 The last step appears only when the problem took the vehicle off the road. A repair above the company's limit shows **Waits for a yes / Attend un accord** between the second and third steps.
 
-On screen a work order is a **Repair / Réparation**: "Plan the repair", "Finish the repair", "Repair WO-0003". The code, the commands and the number's prefix keep `work order`.
+**Repair / Réparation** is the process: its steps, buttons and headings say "Plan the repair", "Finish the repair". **Work order / Ordre de travail** is the numbered office record inside it, and keeps its name wherever the record is named, searched, printed or exported: "Work order WO-0003", the list's "Work order" column. A screen shows the plain word first and the record's number under it.
 
 "Is on it" names a person; it reserves nothing. Anyone who may repair can take over a problem or let it go, and planning a repair takes it for whoever plans it.
 
@@ -47,3 +47,12 @@ One layout for a vehicle's History tab and for every record's history.
 4. A vehicle or part that has a picture shows it wherever it is named in a list or a header. Without one, its icon.
 5. A line of explanation has at most twelve words.
 6. Everything works at 360 px, with 44 px targets, in French, which runs about a third longer.
+
+## Tabs
+
+Decided by the owner on 2026-12-25: one hierarchy on every page.
+
+- The first row of tabs on a page is underlined (`TabsList variant="line"`), as on Stock.
+- Boxed tabs appear only as a second level, under an underlined row.
+- A choice of period counts as tabs: underlined when nothing sits above it (Dashboard), boxed under a module's own tabs (Money overview).
+- A filter on a list is not a tab. It stays in the list's toolbar.

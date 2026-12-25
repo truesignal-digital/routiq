@@ -149,6 +149,7 @@ export const COMMAND_QUEUEABILITY = {
    * admin against state the device never saw.
    */
   "add-member": false,
+  "update-person": false,
   "update-member-role": false,
   "deactivate-member": false,
   "reactivate-member": false,
@@ -160,6 +161,7 @@ export const COMMAND_QUEUEABILITY = {
   "change-my-pin": false,
   /* A person's own dashboards are a view, not a fact: saved with the server, like a setting. */
   "save-my-dashboard": false,
+  "arrange-my-dashboard": false,
   "remove-my-dashboard": false,
   "link-person-login": false,
   "unlink-person-login": false,

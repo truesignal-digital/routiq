@@ -207,7 +207,8 @@
     "TRANSFER_SETTLER_TOOK_PART": "You dispatched this transfer or confirmed its arrival. Someone else at the sending branch must settle what is missing.",
     "TRANSFER_SETTLEMENT_OVER_TRANSIT": "Fewer units than that are still in transit. Refresh the page and check the quantity.",
     "TRANSFER_OVER_AVAILABLE": "The sending store does not have enough of one of these items once other transfers are counted. Check the quantities and try again.",
-    "TRANSFER_DISPATCH_OVER_LIMIT": "A line is above what was approved or what the store holds. Nothing was dispatched: check the quantities."
+    "TRANSFER_DISPATCH_OVER_LIMIT": "A line is above what was approved or what the store holds. Nothing was dispatched: check the quantities.",
+    "PERSON_CODE_TAKEN": "Another person already has this staff number."
   },
   "assets": {
     "notify": {
@@ -221,9 +222,7 @@
     "eyebrow": "Operational fleet",
     "title": "Assets",
     "searchPlaceholder": "Code, plate or model…",
-    "filterLabel": "Filter assets",
     "filters": {
-      "ALL": "All",
       "IN_SERVICE": "In service",
       "ATTENTION": "Needs attention",
       "status": "Status",
@@ -420,13 +419,11 @@
         "asset": "Vehicle",
         "type": "Document",
         "expiresAt": "Expires",
-        "state": "State"
+        "state": "Status"
       },
       "expiredDays": "{days, plural, =0 {Expired today} one {Expired # day ago} other {Expired # days ago}}",
       "dueDays": "{days, plural, =0 {Due today} one {Due in # day} other {Due in # days}}",
-      "filterLabel": "Which documents",
       "filters": {
-        "ALL": "All",
         "EXPIRED": "Expired",
         "DUE_30": "Due in {days} days"
       },
@@ -504,7 +501,6 @@
   },
   "mySettings": {
     "title": "My settings",
-    "identityLine": "{roleLine} · {workspace}",
     "language": "Language",
     "appearance": {
       "label": "Appearance",
@@ -512,7 +508,16 @@
       "dark": "Dark",
       "system": "Same as this device"
     },
-    "security": "Security"
+    "account": "My account",
+    "display": "Display",
+    "thisDevice": "On this device only.",
+    "pin": "PIN",
+    "pinHint": "The code you type to sign in.",
+    "changedBy": {
+      "vendor": "Only ROUTIQ can change your name, role or branches.",
+      "director": "Only a Director can change your name, role or branches.",
+      "administrator": "Only an administrator or a Director can change your name, role or branches."
+    }
   },
   "form": {
     "errors": {
@@ -624,6 +629,13 @@
         "recorded": "{direction, select, REVENUE {Revenue recorded} other {Expense recorded}}",
         "updated": "Entry updated, still to approve",
         "updatedPosted": "Entry updated and counted",
+        "dashboardCards": {
+          "moved": "Card moved: {name}",
+          "removed": "Card removed: {name}",
+          "added": "Card added: {name}",
+          "standard": "Back to the default dashboard",
+          "undone": "Change undone"
+        },
         "dashboardSaved": "Dashboard “{name}” saved",
         "dashboardRemoved": "Dashboard “{name}” removed",
         "exported": "Excel file downloaded: {fileName}"
@@ -772,6 +784,7 @@
           "proof": "Receipt"
         },
         "truck": "Vehicle",
+        "noTruck": "No vehicle",
         "recordedByLabel": "Recorded by",
         "recordedBy": "Recorded by {name}",
         "files": "Files",
@@ -808,7 +821,8 @@
         "status": "Status",
         "ledger": "Counted and cancelled",
         "date": "Date",
-        "asset": "Asset",
+        "noVehicle": "No vehicle",
+        "search": "What for, paid to or number…",
         "assetOption": "{code} — {name}",
         "accountingMonth": "Accounting month: {month}",
         "supplier": "Supplier: {name}",
@@ -839,6 +853,7 @@
       "columns": {
         "branch": "Branch",
         "submittedAt": "Recorded on",
+        "recordedBy": "Recorded by",
         "decision": "Decision"
       },
       "filters": {
@@ -862,8 +877,7 @@
       "moneyDate": "Dated {date}"
     },
     "periods": {
-      "title": "Accounting months",
-      "intro": "Close a month once everything is approved and every receipt is in. After that its figures no longer change.",
+      "intro": "Close a month when it is complete: its figures stop changing.",
       "columns": {
         "period": "Month",
         "status": "Status",
@@ -893,7 +907,38 @@
       "reasonPlaceholder": "Example: a fuel receipt from this month arrived late",
       "cancel": "Cancel",
       "locked": "Month closed",
-      "reopened": "Month open again"
+      "reopened": "Month open again",
+      "closed": "Closed",
+      "since": "since {date}",
+      "fileName": "accounting-months",
+      "noneMatch": "No month has this status.",
+      "month": {
+        "notFound": "This month has no entries yet.",
+        "loadFailed": "Failed to load this month. Please try again.",
+        "running": "Current month.",
+        "closeWhenOver": "Close it when it is over.",
+        "ready": "Ready to close.",
+        "notReady": "Not ready to close yet.",
+        "closedBy": "Closed by {name} on {date}.",
+        "closing": "Once closed, a late entry counts in the current month, marked late.",
+        "closedPast": "A late entry counts in the current month, marked late.",
+        "closedCurrent": "No entry can count in it until it is opened again.",
+        "left": "To finish before closing",
+        "toApproveElsewhere": "{count, plural, one {# to approve in other branches} other {# to approve in other branches}}",
+        "receiptsMissingElsewhere": "{count, plural, one {# receipt missing in other branches} other {# receipts missing in other branches}}",
+        "result": "Result",
+        "resultOwn": "Result of your branches",
+        "nothing": "No entry is counted in this month.",
+        "nothingOwn": "No entry from your branches in this month.",
+        "entries": "Entries",
+        "open": "{count, plural, one {See the month's # entry} other {See the month's # entries}}",
+        "countedElsewhere": "{count, plural, one {# late entry from this month counts in {month}} other {# late entries from this month count in {month}}}",
+        "countedHere": "{count, plural, one {# late entry from {month} counts here} other {# late entries from {month} count here}}",
+        "cancels": "{several, select, true {Cancels entries} other {Cancels an entry}} from {month}",
+        "history": "History",
+        "didClose": "Closed the month",
+        "didReopen": "Opened the month again"
+      }
     },
     "edit": {
       "title": "Edit entry {number}",
@@ -909,7 +954,8 @@
         "entries": "Entries",
         "approve": "To approve",
         "waitingCount": "{count, plural, one {entry waiting} other {entries waiting}}",
-        "suppliers": "By supplier"
+        "suppliers": "By supplier",
+        "months": "Accounting months"
       }
     },
     "overview": {
@@ -919,6 +965,10 @@
         "last-month": "Last month",
         "3-months": "Last 3 full months",
         "12-months": "Last 12 full months"
+      },
+      "rangeShort": {
+        "3-months": "3 months",
+        "12-months": "12 months"
       },
       "period": "{period}, compared with {comparison}.",
       "partial": {
@@ -942,10 +992,7 @@
       "preparing": "Preparing the file…"
     },
     "suppliers": {
-      "title": "Spend by supplier, {month}",
       "monthLabel": "Month",
-      "monthPrev": "Previous month",
-      "monthNext": "Next month",
       "loading": "Loading the spend by supplier…",
       "loadFailed": "We couldn't load the spend by supplier. Please retry.",
       "empty": "No expense this month.",
@@ -985,11 +1032,21 @@
     "view": "View",
     "columns": "Columns",
     "clearFilters": "Clear filters",
+    "noMatch": "Nothing matches this search or these filters.",
     "clearFilter": "Clear filter: {name}",
     "filters": "{count, plural, =0 {Filters} other {Filters (#)}}",
     "filtersTitle": "Filters",
     "showResults": "Show results",
     "filterAll": "All",
+    "filterIs": "{name}: {value}",
+    "fromDay": "From {day}",
+    "untilDay": "Until {day}",
+    "periods": {
+      "all": "Any date",
+      "month": "This month",
+      "lastMonth": "Last month",
+      "year": "Last 12 full months"
+    },
     "rowsPerPage": "Rows per page",
     "pageOf": "Page {page} of {pages}",
     "firstPage": "Go to first page",
@@ -1001,9 +1058,29 @@
     "listActions": "More options",
     "export": "Export to Excel",
     "exporting": "Preparing the file…",
-    "exported": "Saved: {fileName}",
+    "exported": "Excel file downloaded: {fileName}",
     "exportFailed": "The file could not be prepared. Check the connection and try again.",
-    "exportTooLarge": "This list is too long for one file. Add a filter and try again."
+    "exportTooLarge": "This list is too long for one file. Add a filter and try again.",
+    "fileNames": {
+      "vehicles": "vehicles",
+      "trips": "activities",
+      "plannedTrips": "planned-activities",
+      "legs": "legs",
+      "parts": "items",
+      "movements": "stock-movements",
+      "counts": "stock-counts",
+      "transfers": "transfers",
+      "transferLines": "transfer-lines",
+      "purchaseOrders": "purchase-orders",
+      "purchaseLines": "purchase-order-lines",
+      "approvals": "to-approve",
+      "supplierSpend": "spend-by-supplier",
+      "documents": "vehicle-documents",
+      "vehicleProfit": "profit-by-vehicle",
+      "vehicleCosts": "costs-by-vehicle",
+      "branchProfit": "profit-by-branch",
+      "branchCosts": "costs-by-branch"
+    }
   },
   "breadcrumb": {
     "label": "Breadcrumb",
@@ -1144,7 +1221,8 @@
         "arrived": "Arrived",
         "load": "Load",
         "distance": "Distance",
-        "passengers": "Passengers"
+        "passengers": "Passengers",
+        "passengerCount": "{count, plural, one {# passenger} other {# passengers}}"
       },
       "moneySummary": {
         "postedOnly": "Without what waits for approval",
@@ -1258,7 +1336,8 @@
         "readingRecorded": "Reading recorded",
         "personRegistered": "Person registered: {name}",
         "started": "Activity started",
-        "startedOffRoad": "Activity started, but the vehicle is off the road"
+        "startedOffRoad": "Activity started, but the vehicle is off the road",
+        "personUpdated": "Person updated: {name}"
       },
       "warnings": {
         "ACTIVITY_MISSING_START_READING": "Km at departure missing",
@@ -1769,7 +1848,6 @@
       }
     },
     "parts": {
-      "find": "Find an item",
       "columns": {
         "name": "Item",
         "unit": "Unit",
@@ -1782,7 +1860,6 @@
         "active": "Active"
       },
       "filters": {
-        "show": "Show",
         "active": "In use",
         "all": "All",
         "negative": "Below zero",
@@ -1794,8 +1871,9 @@
       "empty": "The items kept in your stores will be here.",
       "emptyLow": "No item is below its minimum. Items without a minimum are not checked.",
       "emptyNegative": "No item is below zero.",
+      "noMatch": "No item matches “{name}”.",
       "minimumsNotChecked": "An item’s minimum is for all stores together. You see only part of them, so low stock is not checked here.",
-      "findOrAdd": "Find or add an item"
+      "searchPlaceholder": "Item name…"
     },
     "picker": {
       "placeholder": "Type an item name",
@@ -1986,27 +2064,41 @@
       "loading": "Loading counts…",
       "loadFailed": "Could not load the counts.",
       "empty": {
-        "SUBMITTED": "No count waits for a decision.",
+        "ALL": "No counts yet.",
+        "SUBMITTED": "No count to approve.",
+        "RECOUNT": "No count to make again.",
         "APPROVED": "No approved count yet.",
         "REJECTED": "No rejected count."
       },
       "filters": {
-        "show": "Show",
         "waiting": "To approve",
+        "recount": "To count again",
         "approved": "Approved",
         "rejected": "Rejected"
+      },
+      "status": {
+        "SUBMITTED": "To approve",
+        "RECOUNT": "To count again",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected"
       },
       "columns": {
         "part": "Item",
         "quantities": "Counted / system",
         "reason": "Reason",
         "countedBy": "Counted by",
-        "decidedBy": "Decided by"
+        "decidedBy": "Decided by",
+        "status": "Status",
+        "counted": "Counted",
+        "system": "System",
+        "difference": "Difference",
+        "countedAt": "Counted on"
       },
       "quantities": "{counted} counted · system {system} · {difference}",
       "countedByLine": "{name}, {date}",
       "people": "Counted by {counter} · approved by {approver}",
       "noDifference": "No difference",
+      "notDecided": "Not decided yet",
       "matched": "Matched the system",
       "approveHint": "Set the balance for {part} to the counted quantity.",
       "rejectHint": "Stock of {part} stays unchanged. The counter sees your reason.",
@@ -2025,6 +2117,7 @@
     "levels": {
       "columns": {
         "quantity": "On hand",
+        "inTransit": "In transit",
         "average": "Average price",
         "value": "Value",
         "branches": "Where"
@@ -2092,7 +2185,6 @@
       "filters": {
         "part": "Item",
         "kind": "Movement",
-        "all": "All",
         "RECEIPT": "Received",
         "RECEIPT_REVERSAL": "Cancelled receipts",
         "ISSUE": "Taken out",
@@ -2105,6 +2197,7 @@
       "loading": "Loading movements…",
       "loadFailed": "Could not load the movements.",
       "empty": "No movements yet.",
+      "emptyFiltered": "No movement matches these filters.",
       "counted": "{counted} counted, {system} in the system",
       "supplierOrder": "{order} · {supplier}"
     },
@@ -2113,9 +2206,16 @@
       "loadFailed": "Could not load the purchase orders.",
       "empty": "No purchase order yet. An order asks to buy items from a supplier.",
       "notFound": "This purchase order does not exist, or it belongs to a branch you do not work in.",
+      "orderItem": "Order",
+      "orderNamedItem": "Order {item}",
+      "orderMore": "Order more",
+      "orderMoreNamedItem": "Order more {item}",
+      "onOrder": {
+        "label": "On order",
+        "one": "On order: {quantity}",
+        "several": "On order: {quantity} ({orders} orders)"
+      },
       "filters": {
-        "show": "Show",
-        "ALL": "All",
         "WAITING_APPROVAL": "To approve",
         "APPROVED": "Ordered",
         "REJECTED": "Rejected",
@@ -2133,7 +2233,9 @@
         "store": "Deliver to",
         "total": "Total",
         "requester": "Requested by",
-        "status": "Status"
+        "status": "Status",
+        "branch": "Branch",
+        "requestedAt": "Requested on"
       },
       "requestedLine": "{name}, {date}",
       "storeLine": "{store}, {branch}",
@@ -2150,6 +2252,9 @@
         "quantity": "Quantity",
         "unitPrice": "Unit price",
         "lastPrice": "Last price: {amount}, {date}",
+        "alreadyOnOrder": "Already on order: {quantity}, on {number}. This order comes on top.",
+        "alreadyOnOrders": "Already on order: {quantity}, on {orders} orders. This order comes on top.",
+        "onOrderUnknown": "Could not check whether this item is already on order.",
         "addLine": "Add an item",
         "removeLine": "Remove item {position}",
         "total": "Total"
@@ -2260,8 +2365,6 @@
       "itemsLineShort": "{count, plural, one {# item} other {# items}}, {sent} of {units, plural, one {# unit} other {# units}} sent",
       "sentShort": "{status}, {sent} of {requested} sent",
       "filters": {
-        "show": "Show",
-        "ALL": "All",
         "WAITING_APPROVAL": "To approve",
         "APPROVED": "To dispatch",
         "IN_TRANSIT": "In transit",
@@ -2282,7 +2385,11 @@
         "route": "From → to",
         "items": "Items",
         "requester": "Requested by",
-        "status": "Status"
+        "status": "Status",
+        "from": "From",
+        "to": "To",
+        "units": "Units",
+        "requestedAt": "Requested on"
       },
       "form": {
         "where": "From where, to where",
@@ -2406,7 +2513,7 @@
       "incomplete": "This list shows the {limit} oldest of each kind. There are more.",
       "countOf": "Count of {item}",
       "about": {
-        "count": "{counted} counted, {system} in the system at the count",
+        "count": "{counted} counted, {system} in the system",
         "order": "{supplier} · {total}",
         "transfer": "{from} to {to} · {count, plural, one {# unit} other {# units}}"
       },
@@ -2422,13 +2529,13 @@
         "SETTLE_MISSING": "Units missing"
       },
       "next": {
-        "RECOUNT": "Next: reject it and count again. The stock moved since this count, so it can no longer be approved.",
-        "RECEIVE_ORDER": "Next: record what the supplier delivers. {received} of {ordered} units are in the store.",
-        "SETTLE_MISSING": "{count, plural, one {Next: settle the # missing unit, or confirm it if it turns up.} other {Next: settle the # missing units, or confirm them if they turn up.}}"
+        "RECOUNT": "The stock moved since this count.",
+        "RECEIVE_ORDER": "{received} of {ordered} received.",
+        "SETTLE_MISSING": "{count, plural, one {# unit is missing.} other {# units are missing.}}"
       },
       "who": {
-        "another": "Waiting for another person ({roles}, {branch}). You took the step before, so someone else must take this one.",
-        "ownOrder": "You sent this order. Someone else can approve it, or you can do it yourself.",
+        "another": "Waiting for someone else ({roles}, {branch}): you took the step before.",
+        "ownOrder": "You sent this order. Someone else can approve it, or you can.",
         "role": "Waiting for: {roles}, {branch}"
       },
       "since": {
@@ -2482,7 +2589,7 @@
   },
   "persons": {
     "title": "People",
-    "searchPlaceholder": "Search a name",
+    "searchPlaceholder": "Name or staff number…",
     "branchLabel": "Branch",
     "loading": "Loading people…",
     "loadFailed": "We couldn't load your people. Please retry.",
@@ -2496,7 +2603,8 @@
       "personCode": "Staff number",
       "defaultRole": "Usual role",
       "active": "Status",
-      "login": "Login"
+      "login": "App access",
+      "phone": "Phone"
     },
     "roles": {
       "DRIVER": "Driver",
@@ -2519,10 +2627,24 @@
       "noneYet": "They have no login yet, so they cannot sign in to the app.",
       "notLinked": "The login works, but it is not linked to {name} yet. On their line, choose “Link an existing login”."
     },
-    "noMatch": "No one matches."
+    "noMatch": "No one matches.",
+    "active": "Active",
+    "hasLogin": "With a login",
+    "noRole": "No usual role",
+    "exportFile": "staff",
+    "conflictBody": "Someone edited this person while you were working. Reload the list and start again.",
+    "tabs": {
+      "label": "People views",
+      "staff": "Staff",
+      "access": "App access"
+    },
+    "changes": {
+      "active": "{name} will be offered in forms again.",
+      "inactive": "{name} will no longer be offered in forms.",
+      "stillSignsIn": "Their login stays open. Deactivate it under App access."
+    }
   },
   "users": {
-    "title": "Users",
     "loading": "Loading users…",
     "emptyHint": "No user yet. Add the first person who will sign in.",
     "loadFailed": "Could not load the users.",
@@ -2537,7 +2659,8 @@
     "status": {
       "ACTIVE": "Active",
       "LOCKED": "Locked",
-      "DEACTIVATED": "Inactive"
+      "DEACTIVATED": "Inactive",
+      "PIN_PENDING": "PIN to choose"
     },
     "roles": {
       "DIRECTOR": "Director",
@@ -2564,10 +2687,10 @@
       "pinTooShort": "The PIN must be at least {min} digits.",
       "cancel": "Cancel",
       "pinHint": "At least {min} digits. They choose their own the first time they sign in.",
-      "driverHint": "Already in People? Create the login from their line there: their work then shows as theirs."
+      "driverHint": "Already on the Staff tab? Create the login from their line there: their work then shows as theirs.",
+      "closedBranch": "Closed branch"
     },
     "actions": {
-      "roleHint": "What {name} can do, and in which branches.",
       "pinHint": "Set a new PIN for {name}. This also unlocks the account and ends their open sessions. They will choose their own PIN when they next sign in.",
       "deactivateHint": "{name} will no longer be able to sign in. Their history is kept and the account can be reactivated.",
       "reactivateHint": "{name} will be able to sign in again with their current PIN.",
@@ -2578,7 +2701,6 @@
     "notify": {
       "success": {
         "added": "User added: {name}",
-        "roleChanged": "Role updated: {name}",
         "pinReset": "PIN reset: {name}",
         "deactivated": "User deactivated: {name}",
         "reactivated": "User reactivated: {name}",
@@ -2586,11 +2708,37 @@
         "loginRelinked": "Login changed",
         "loginUnlinked": "Login unlinked",
         "pinChanged": "PIN changed",
-        "loginCreated": "{name} can now sign in as {username}"
+        "loginCreated": "{name} can now sign in as {username}",
+        "updated": "User updated: {name}"
       },
       "pinResetBody": "Give the new PIN to {name}. They will choose their own when they sign in."
     },
-    "showFormer": "Show people who can no longer sign in"
+    "searchPlaceholder": "Name or username…",
+    "noMatch": "No user matches.",
+    "exportFile": "users",
+    "filters": {
+      "branch": "Branch"
+    },
+    "changes": {
+      "none": "Nothing changed yet.",
+      "effect": "Takes effect on their next action.",
+      "name": "{from} will be called {to}, on older records too.",
+      "role": "{name} changes from {from} to {to}.",
+      "move": "{name} moves from {from} to {to}.",
+      "branches": "{name} will have access to {to} instead of {from}.",
+      "everyBranch": "every branch",
+      "closedBranch": "a closed branch"
+    },
+    "panel": {
+      "LOCKED": "Too many wrong PINs. It unlocks by itself, or reset the PIN now.",
+      "PIN_PENDING": "They choose their own PIN when they next sign in.",
+      "addedOn": "Added on",
+      "readOnly": {
+        "director": "Only ROUTIQ can change a Director's account.",
+        "self": "This is your own account. Ask a Director to change it.",
+        "outside": "This account is outside your branches or your rights."
+      }
+    }
   },
   "branches": {
     "title": "Branches",
@@ -2605,7 +2753,8 @@
       "status": "Status"
     },
     "status": {
-      "inactive": "Inactive"
+      "inactive": "Inactive",
+      "active": "Active"
     },
     "form": {
       "code": "Code",
@@ -2617,7 +2766,6 @@
       "cancel": "Cancel"
     },
     "actions": {
-      "renameHint": "New name for “{name}”. The code stays as it is.",
       "deactivateHint": "No new operation will be able to target “{name}”. Existing records and history are kept.",
       "reactivateHint": "“{name}” will be able to receive operations again.",
       "conflictTitle": "This branch changed",
@@ -2627,13 +2775,19 @@
     "notify": {
       "success": {
         "created": "Branch created: {name}",
-        "renamed": "Branch renamed: {name}",
         "deactivated": "Branch deactivated: {name}",
-        "reactivated": "Branch reactivated: {name}"
+        "reactivated": "Branch reactivated: {name}",
+        "updated": "Branch updated: {name}"
       },
       "info": {
         "switched": "You are viewing: {branch}"
       }
+    },
+    "searchPlaceholder": "Name or code…",
+    "noMatch": "No branch matches.",
+    "exportFile": "branches",
+    "panel": {
+      "inactive": "No new operations here. The history is kept."
     }
   },
   "provenance": {
@@ -3306,8 +3460,8 @@
       "submitting": "Creating…"
     },
     "rename-branch": {
-      "label": "Rename branch",
-      "submit": "Rename branch",
+      "label": "Edit branch",
+      "submit": "Save branch",
       "submitting": "Saving…"
     },
     "set-branch-status": {
@@ -3336,8 +3490,8 @@
       }
     },
     "update-member-role": {
-      "label": "Change role and branches",
-      "submit": "Save role",
+      "label": "Edit user",
+      "submit": "Save user",
       "submitting": "Saving…"
     },
     "deactivate-member": {
@@ -3525,6 +3679,11 @@
       "submit": "Save dashboard",
       "submitting": "Saving…"
     },
+    "arrange-my-dashboard": {
+      "label": "Arrange the dashboard",
+      "submit": "Save",
+      "submitting": "Saving…"
+    },
     "remove-my-dashboard": {
       "label": "Remove dashboard",
       "submit": "Remove",
@@ -3611,6 +3770,11 @@
       "label": "Settle missing units",
       "short": "Settle missing units",
       "submit": "Settle missing units",
+      "submitting": "Saving…"
+    },
+    "update-person": {
+      "label": "Edit person",
+      "submit": "Save person",
       "submitting": "Saving…"
     }
   },
@@ -4579,6 +4743,13 @@
           "detail": "Oldest counted {since}",
           "action": "Settle missing units"
         },
+        "COUNTS_TO_REDO": {
+          "titleOne": "Item to count again: {item}",
+          "title": "{count, plural, one {# item} other {# items}} to count again",
+          "detailOne": "The stock moved since the count of {since}",
+          "detail": "The stock moved since these counts, the oldest of {since}",
+          "action": "Reject and recount"
+        },
         "ORDERS_TO_CORRECT": {
           "titleOne": "Rejected purchase order: {supplier}",
           "title": "{count, plural, one {# rejected purchase order} other {# rejected purchase orders}} to correct",
@@ -4643,7 +4814,8 @@
         "km": "Km",
         "revenue": "Revenue",
         "expenses": "Expenses",
-        "profit": "Profit"
+        "profit": "Profit",
+        "tripsWithoutKm": "Activities without km"
       },
       "tripsCount": "{count, plural, one {# activity} other {# activities}}",
       "tripsWithoutKm": "{count, plural, one {# activity without km} other {# activities without km}}",
@@ -4664,9 +4836,9 @@
       }
     },
     "branches": {
-      "title": {
-        "profit": "Vehicle profit by branch",
-        "costs": "Vehicle costs by branch"
+      "measure": {
+        "profit": "Vehicle profit",
+        "costs": "Vehicle costs"
       },
       "empty": "No branch has vehicles in this period.",
       "companyCostsNote": "Company costs ({amount}) are not split by branch.",
@@ -4761,7 +4933,6 @@
     },
     "seeAll": "See all",
     "result": {
-      "title": "Result",
       "noEntries": "Nothing counted in this period.",
       "profitParts": "Revenue {revenue} − Expenses {expenses}",
       "costParts": "Vehicles {vehicles} + Company costs {company}",
@@ -4775,6 +4946,13 @@
       "waitingBoth": "To approve in this period, not counted yet: {revenue} of revenue and {expenses} of expenses."
     },
     "spending": {
+      "total": "Total",
+      "comparedWith": "compared with {period}",
+      "more": "{amount} more",
+      "less": "{amount} less",
+      "same": "Same as before",
+      "new": "Nothing before",
+      "underOne": "under 1%",
       "title": "Where the money went",
       "empty": "No expense counted in this period.",
       "notInvoiced": "Received at the store with no invoice yet: {amount}. Not counted as an expense."
@@ -4787,7 +4965,6 @@
       "partsFromStore": "Includes {amount} of parts from the store. The company counts them when the store buys them."
     },
     "months": {
-      "title": "Last 12 full months",
       "empty": "No finished month has entries yet."
     },
     "latest": {
@@ -4808,6 +4985,103 @@
     "saved": {
       "title": "My dashboards",
       "empty": "No saved dashboard."
+    },
+    "board": {
+      "customize": "Customize",
+      "customizeHint": "Tick the cards you want to see.",
+      "done": "Done",
+      "standard": "Back to the default",
+      "undo": "Undo",
+      "empty": "No card here. Tap “Customize” to add some.",
+      "grip": "Move or remove: {name}",
+      "up": "Move up",
+      "down": "Move down",
+      "otherColumn": "Move to the other column",
+      "remove": "Remove from the dashboard",
+      "dropHere": "Drop a card here.",
+      "loadFailed": {
+        "title": "We couldn't load your layout.",
+        "body": "This is the default dashboard. Your layout is not lost."
+      },
+      "notSaved": {
+        "title": "Your layout is not saved.",
+        "body": "It stays on this screen. Check the connection, then try again."
+      },
+      "conflict": {
+        "title": "Your dashboard changed on another device.",
+        "body": "Choose the layout to keep.",
+        "keepMine": "Keep this one",
+        "takeOther": "Use the other"
+      },
+      "dnd": {
+        "instructions": "Press Space to pick up the card, the arrow keys to move it, then Space to put it down. Escape cancels. Enter opens the other choices.",
+        "instructionsWide": "Press Space to pick up the card, all four arrow keys to move it, then Space to put it down. Escape cancels. Enter opens the other choices.",
+        "picked": "Picked up: {name}.",
+        "cancelled": "Move cancelled: {name}.",
+        "place": "{name}: place {position} of {count}.",
+        "placeLeft": "{name}: left column, place {position} of {count}.",
+        "placeRight": "{name}: right column, place {position} of {count}."
+      }
+    },
+    "cards": {
+      "result": {
+        "title": "Result",
+        "description": "What the company made or lost."
+      },
+      "todo": {
+        "title": "To do",
+        "description": "What waits, most urgent first."
+      },
+      "spending": {
+        "title": "Where the money went",
+        "description": "Expenses by category."
+      },
+      "trucks": {
+        "title": "Vehicles",
+        "description": "What each vehicle earns or costs."
+      },
+      "months": {
+        "title": "Month by month",
+        "description": "Every finished month. Tap one for its details."
+      },
+      "latest": {
+        "title": "Latest expenses",
+        "description": "The most recent expenses."
+      },
+      "why": {
+        "title": "Why the result changed",
+        "description": "What changed since the period before, when there is one."
+      },
+      "branches": {
+        "title": "Branches",
+        "description": "The result of each branch's vehicles."
+      },
+      "comingUp": {
+        "title": "Next 14 days",
+        "description": "Documents to renew and work planned."
+      },
+      "fleet": {
+        "title": "Fleet",
+        "description": "Vehicles ready, km driven and cost per km."
+      }
+    },
+    "why": {
+      "nothingBefore": "Nothing to compare with before this period.",
+      "same": "Nothing changed.",
+      "earnedMore": "More revenue",
+      "earnedLess": "Less revenue",
+      "spentMore": "More spent",
+      "spentLess": "Less spent"
+    },
+    "fleet": {
+      "title": "Fleet",
+      "loadFailed": "We couldn't load the fleet. Try again.",
+      "canDrive": "Can drive",
+      "of": "{count} of {total}",
+      "distance": "Distance driven",
+      "km": "{km} km",
+      "costPerKm": "Cost per km",
+      "notKnown": "Not known yet"
     },
     "profitPage": {
       "profit": "Profit",

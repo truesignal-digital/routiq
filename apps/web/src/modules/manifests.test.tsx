@@ -117,7 +117,7 @@ describe("the contribution matrix", () => {
     expect(shown("DIRECTOR", ["CORE"])).toEqual([
       ["sidebar home", "core"],
       ["sidebar suppliers", "core"],
-      ["sidebar users", "core"],
+      ["sidebar people", "core"],
       ["sidebar companySettings", "core"],
       ["bar home", "core"],
       ["tab now", "core"],

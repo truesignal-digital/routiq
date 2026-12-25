@@ -3,9 +3,9 @@ import { Mail, Pencil, Phone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { SupplierListItem } from "@routiq/contracts";
 import { useCommandLabel } from "@/commands/labels.js";
+import { ActiveBadge } from "@/components/active-badge.js";
 import { FormDialogHeader, RecordSheet } from "@/components/command-form.js";
 import { Fact } from "@/components/record-page.js";
-import { StatusBadge } from "@/components/status-badge.js";
 import { Button } from "@/components/ui/button";
 import type { CommandClient } from "../commands/instance.js";
 import { localizedLabel } from "../lib/format.js";
@@ -13,7 +13,7 @@ import { EditSupplierForm } from "./SupplierForms.js";
 
 export function SupplierStatusBadge({ active }: { active: boolean }) {
   const { t } = useTranslation();
-  return <StatusBadge tone={active ? "success" : "neutral"}>{t(active ? "suppliers.active" : "suppliers.inactive")}</StatusBadge>;
+  return <ActiveBadge active={active} label={t(active ? "suppliers.active" : "suppliers.inactive")} />;
 }
 
 /** Digits and a leading +, as a phone dials it: "677 00 11 22" → 677001122. */

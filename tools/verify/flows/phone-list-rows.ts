@@ -15,8 +15,8 @@ const ROUTES = [
   ["/finance/entries", "Money: what it was for, then date and number; amount right, status under it"],
   ["/finance/approve", "Waiting for your approval: the same row anatomy, Reject and Approve under the amount"],
   ["/finance/periods", "Periods: entry count right, status under it"],
-  ["/more/persons", "People"],
-  ["/more/users", "Users"],
+  ["/more/people/staff", "People"],
+  ["/more/people/access", "Users"],
   ["/more/company?tab=branches", "Branches, in Company settings"],
   ["/more/company?tab=categories", "Categories, in Company settings"],
 ] as const;

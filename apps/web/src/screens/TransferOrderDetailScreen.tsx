@@ -333,6 +333,7 @@ function TransferLines({ transfer }: { transfer: TransferOrderDetail }) {
           const quantity = quantityOf(line);
           return quantity === null ? null : t("stock.transfers.lines.phone", { label: heading(id), quantity });
         },
+        exportValue: quantityOf,
       },
       cell: ({ row }) => {
         const quantity = quantityOf(row.original);
@@ -346,7 +347,14 @@ function TransferLines({ transfer }: { transfer: TransferOrderDetail }) {
       {
         id: "item",
         header: heading("item"),
-        meta: { phone: "title", label: heading("item") },
+        meta: {
+          phone: "title",
+          label: heading("item"),
+          exportValue: [
+            { label: heading("item"), value: (line) => line.item.name },
+            { label: t("stock.parts.columns.unit"), value: (line) => t(`stock.units.${line.item.unit}`) },
+          ],
+        },
         cell: ({ row }) => <span className="font-medium">{row.original.item.name}</span>,
       },
       count("requested", (line) => line.requestedQuantity),
@@ -362,6 +370,7 @@ function TransferLines({ transfer }: { transfer: TransferOrderDetail }) {
       data={transfer.lines}
       getRowId={(line) => line.lineKey}
       primaryColumn={{ columnId: "item" }}
+      exportAs={{ fileName: t("dataTable.fileNames.transferLines") }}
     />
   );
 }

@@ -400,6 +400,26 @@ const CASES: { id: string; bad: SourceFile[]; good: SourceFile[] }[] = [
     ],
   },
   {
+    id: "H21",
+    bad: [
+      file("apps/web/src/activities/detail/ActivityLegs.tsx", 'import { Table, TableRow } from "@/components/ui/table";'),
+      file("apps/web/src/stock/X.tsx", "<table className=\"w-full\">"),
+      file("apps/web/src/stock/X.tsx", "<DataTable columns={columns} data={rows} getRowId={(row) => row.id} />"),
+      // Another table's answer does not count for this one.
+      file(
+        "apps/web/src/stock/X.tsx",
+        '<DataTable<Row>\n  data={rows}\n  empty={<EmptyState />}\n/>\n<DataTable data={rows} exportAs="not-a-list" />',
+      ),
+    ],
+    good: [
+      file("apps/web/src/stock/X.tsx", "<DataTable\n  getRowId={(row) => row.id}\n  exportAs={{ fileName, rows }}\n/>"),
+      file("apps/web/src/stock/X.tsx", '<DataTable<Row> data={rows} exportAs="not-a-list" />'),
+      file("apps/web/src/components/data-table.tsx", 'import { Table } from "@/components/ui/table";'),
+      // Named in the rule as still to decide; a table by hand is refused there too.
+      file("apps/web/src/screens/MaintenanceScreen.tsx", "<DataTable columns={columns} data={rows} />"),
+    ],
+  },
+  {
     id: "DS-5",
     // #658: money entry, trip and register-a-truck each picked a width (736, 1 120, 544 px at 1920).
     bad: [

@@ -15,11 +15,7 @@ type Part = { id: string; name: string; onHand: Array<{ branchCode: string; quan
 
 /**
  * Take parts out of the store to a work order and to a vehicle, and return
- * some (#758). Preconditions after `pnpm verify up --reseed`: Stock on for
- * transports-ngwa (`pnpm --filter @routiq/api entitlement --workspace
- * transports-ngwa --enable-module INVENTORY` against the slot's database), a
- * part "Filtre à huile" (`create-inventory-item`) with parts in Douala's
- * store (`receive-stock`, e.g. 10 at 5 500), both through `pnpm verify api`.
+ * some (#758). Precondition: `pnpm verify up --reseed`, the seeded store.
  *
  * Every role that may (Technicien, Administrateur, Direction): VH003's
  * approved brake repair → Parts from the store → Take parts out → "fil" picks

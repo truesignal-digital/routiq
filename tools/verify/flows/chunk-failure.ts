@@ -78,7 +78,7 @@ const flow: DriveScript = async ({ page, shot, log, nav, t }) => {
   await page.route(persons, (route) => route.abort("failed"));
   await coldHome();
   before = loads;
-  await nav("/more/persons");
+  await nav("/more/people/staff");
   const shownC = await screenError(page, t).waitFor({ timeout: 30_000 }).then(() => true, () => false);
   check(shownC && loads === before, `C: online, a failed fetch shows the error and no reload (full page loads: ${loads - before})`);
   await page.unroute(persons);
@@ -101,7 +101,7 @@ const flow: DriveScript = async ({ page, shot, log, nav, t }) => {
   });
   await coldHome();
   before = loads;
-  await nav("/more/users");
+  await nav("/more/people/access");
   await page.waitForTimeout(3_000);
   await page.waitForLoadState("load");
   const shownD = await screenError(page, t).waitFor({ timeout: 60_000 }).then(() => true, () => false);

@@ -99,6 +99,7 @@ describe("finance reads", () => {
       assetLinks: null,
       description: null,
       assetCodes: [],
+      vehicles: [],
       links: {
         activityId: null,
         activityNumber: null,
@@ -1327,9 +1328,7 @@ describe("finance reads", () => {
       });
     });
 
-    // Like the Dashboard's "écritures comptabilisées": a cancellation is two
-    // rows in the books, the cancelled original and its reversal.
-    it("counts a cancelled entry and its reversal, as the Dashboard does", async () => {
+    it("counts an entry and its same-month cancellation once, as the month's list shows them", async () => {
       const { entryId: originalEntryId, rowVersion } = await recordExpense(periodsAdminToken, {
         amountMinor: 10_000,
         economicDate: "2026-06-12",
@@ -1352,7 +1351,7 @@ describe("finance reads", () => {
       expect(reversal.statusCode, reversal.body).toBe(200);
 
       const body = await fetchPeriods(periodsAdminToken);
-      expect(body.periods.find((period) => period.periodCode === "2026-06")?.entryCount).toBe(3);
+      expect(body.periods.find((period) => period.periodCode === "2026-06")?.entryCount).toBe(2);
     });
 
     // The month-lock dialog takes "the current month" from here, not from the
@@ -1609,7 +1608,7 @@ describe("finance entry fields for the vehicle workspace", () => {
     branchId = seeded.branch.id;
     admin = await seedActor(ctx.db, { workspaceId, role: "ADMIN", displayName: "Émilienne" });
     driver = await seedActor(ctx.db, { workspaceId, role: "DRIVER", displayName: "Sali" });
-    truckA = await seedAsset(ctx.app, admin.token, { assetCode: "SPLIT-A" });
+    truckA = await seedAsset(ctx.app, admin.token, { assetCode: "SPLIT-A", registrationNumber: "LT 482 AB" });
     truckB = await seedAsset(ctx.app, admin.token, { assetCode: "SPLIT-B" });
 
     jobId = randomUUID();
@@ -1700,6 +1699,10 @@ describe("finance entry fields for the vehicle workspace", () => {
     expect(all.find((entry) => entry.id === splitEntryId)).toMatchObject({
       description: null,
       assetCodes: ["SPLIT-A", "SPLIT-B"],
+      vehicles: [
+        { assetCode: "SPLIT-A", registrationNumber: "LT 482 AB" },
+        { assetCode: "SPLIT-B", registrationNumber: null },
+      ],
     });
   });
 

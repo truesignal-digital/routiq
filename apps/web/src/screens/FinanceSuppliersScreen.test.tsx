@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
+import { exportedFile } from "../test/exported-file.js";
 import { supplierType } from "../test/supplier.js";
 
 const router = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }));
@@ -90,11 +91,23 @@ describe("Money › By supplier (#754)", () => {
     renderScreen();
     const garage = (await screen.findByRole("link", { name: "Garage Tchinda" })).closest("tr")!;
     expect(asked).toEqual(["/v1/finance/supplier-spend?month=2026-11"]);
-    expect(screen.getByRole("heading", { name: "Spend by supplier, November 2026" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: /Month/ }).textContent).toContain("November 2026");
     expect(garage.textContent).toMatch(/1\s250\s000\sFCFA/);
     expect(within(garage).getByText("4 entries")).toBeTruthy();
     const names = screen.getAllByRole("link").map((link) => link.textContent);
     expect(names).toEqual(["Garage Tchinda", "Not on the supplier list"]);
+  });
+
+  it("exports the month's suppliers with counts and amounts as numbers", async () => {
+    const user = renderScreen();
+    await screen.findByRole("link", { name: "Garage Tchinda" });
+    expect(await exportedFile(user)).toEqual({
+      headings: ["Supplier", "Kind", "Entries", "Amount"],
+      rows: [
+        ["Garage Tchinda", "Garage", 4, 1_250_000],
+        ["Not on the supplier list", null, 2, 85_000],
+      ],
+    });
   });
 
   it("labels the row of entries naming no supplier, and opens it with supplier=NONE", async () => {
@@ -122,10 +135,11 @@ describe("Money › By supplier (#754)", () => {
     expect(total.textContent).toMatch(/1\s335\s000\sFCFA/);
   });
 
-  it("steps to the previous month through the address", async () => {
+  it("changes month from the toolbar, through the address", async () => {
     const user = renderScreen();
     await screen.findByRole("link", { name: "Garage Tchinda" });
-    await user.click(screen.getByRole("button", { name: "Previous month" }));
+    await user.click(screen.getByRole("combobox", { name: /Month/ }));
+    await user.click(await screen.findByRole("option", { name: "October 2026" }));
     await waitFor(() =>
       expect(router.navigate).toHaveBeenCalledWith(expect.objectContaining({ search: { month: "2026-10" } })),
     );

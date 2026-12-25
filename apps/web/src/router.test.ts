@@ -33,7 +33,7 @@ describe("the More page is gone (#316)", () => {
     expect(await land("/more")).toBe("/");
   });
 
-  it.each(["/more/persons", "/more/users", "/more/company", "/my-settings"])(
+  it.each(["/more/people", "/more/people/staff", "/more/people/access", "/more/company", "/my-settings"])(
     "keeps %s where it is",
     async (path) => {
       expect(await land(path)).toBe(path);
@@ -45,5 +45,14 @@ describe("Branches is a tab of Company settings (#895)", () => {
   it("opens it from the old address", async () => {
     const { pathname, search } = await open("/more/branches");
     expect({ pathname, search }).toEqual({ pathname: "/more/company", search: { tab: "branches" } });
+  });
+});
+
+describe("People and Users are one page (#895)", () => {
+  it.each([
+    ["/more/persons", "/more/people/staff"],
+    ["/more/users", "/more/people/access"],
+  ])("the old address %s opens %s", async (path, tab) => {
+    expect(await land(path)).toBe(tab);
   });
 });

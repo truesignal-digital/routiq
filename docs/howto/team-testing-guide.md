@@ -153,7 +153,7 @@ Rules to know:
 - **Edit while it waits.** The author can use **Edit entry** on their own entry while it is **Awaiting review**. Nobody else can.
 - **Cancel entry** [Annuler l'écriture] is for Director and Finance, on a **Posted** entry. On **Money**, use the row's **⋯** menu → **Cancel entry**, or open the entry, click **Open full screen**, then **Cancel entry**. Pick a reason: **Entered twice**, **Didn't happen**, **Wrong details, to record again**, or **Other** (with text). The entry stays in the books as **Cancelled** and a cancellation line takes its amount out of the totals. With **Wrong details**, a **Record again** button opens a prefilled form. The new entry follows the normal approval rules.
 - **Thresholds.** Direction or an Administrator opens **Company settings** [Paramètres de l'entreprise] → **Approvals** → **Change approval thresholds**. Two fields: **Posts directly up to** and **Finance approves up to**. **Save thresholds** applies them at once, also to entries already waiting: lowering **Finance approves up to** moves bigger waiting entries to Direction. Everyone else sees a notice, "The approval rules have changed", with a **Got it** button.
-- **Accounting months** [Mois comptables]. Finance and Direction can **Lock period**. Only Direction can reopen a month, with a reason. An entry dated in a locked month posts into the current month instead, keeping its own date. If the current month is locked too, the entry is refused.
+- **Accounting months** [Mois comptables], a tab of Money. Each month opens to its result, its entries and what is left to do. Finance and Direction can **Close the month**. Only Direction can reopen a month, with a reason. An entry dated in a locked month posts into the current month instead, keeping its own date. The closed month's figures stay the same, and both months' pages show a line about the late entry. If the current month is locked too, the entry is refused.
 - **Receipts.** Add a file when you record (**Supporting document (optional)**) or later with **Attach receipt**. The **Missing receipt** tile on Money lists entries without one, except categories that need no receipt (parking, driver allowance, tolls). A Mobile Money, Orange Money or bank reference also counts as proof.
 
 ## How a work order moves
@@ -342,11 +342,11 @@ Each scenario lists the trucking user. For Littoral Voyages, swap users with the
 - **Goal:** a locked month takes no new postings; late entries land in the current month.
 - **Log in as:** `nadege`, then `clarisse`, then `emilienne`. Tell the team first: this affects everyone.
 - **Steps:**
-  1. `nadege`: **Accounting months** → row 2026-09 → **Actions** → **Lock period**.
+  1. `nadege`: **Money** → **Accounting months** → September 2026 → **Close the month**.
   2. `clarisse`: record an expense of 23,456 with **Date** 15 September.
-  3. `emilienne`: **Accounting months** → 2026-09 → **Actions** → **Reopen period**, with a reason.
-- ✅ **Expected:** September shows **Locked**. Clarisse's entry is **Posted** with economic date 9/15 and a posting date in October, with a notice that it was posted late. Only Émilienne can reopen.
-- **Try to break it:** as `nadege`, look for **Reopen period** (she should not have it). Lock a month that still has entries **Awaiting review**.
+  3. `emilienne`: **Money** → **Accounting months** → September 2026 → **Open the month again**, with a reason.
+- ✅ **Expected:** September shows **Closed**, and its page says who closed it and when. Clarisse's entry is **Posted** with economic date 9/15 and a posting date in October, with a notice that it was posted late. Only Émilienne can reopen.
+- **Try to break it:** as `nadege`, look for **Open the month again** (she should not have it). Lock a month that still has entries **Awaiting review**.
 
 ### 15. Passenger company: vehicles and voyages
 
