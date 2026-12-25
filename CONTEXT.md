@@ -86,9 +86,13 @@ _Avoid_: verified, receipt status
 A per-workspace sequence the server gives a work order or a problem when the command creating it commits, shown with a prefix from the language ("OT-0007" / "WO-0007", "PB-0003" / "PRB-0003"). The uuid stays the key; the number never changes. A record not yet on the server shows "number pending".
 _Avoid_: id fragment, reference code
 
-**Repair** (fr: **Réparation**; in code `work order`):
-The planned job that puts a problem right, or a service done with no problem behind it: one vehicle, what has to be done, an expected cost, then what was done and what it cost. The problem is what is wrong; the repair is the work. "Work order" stays in code, in commands and in the number's prefix.
-_Avoid_: work order / ordre de travail (on screen), job, intervention
+**Repair** (fr: **Réparation**):
+The process that puts a problem right, from the report to the road, or a service done with no problem behind it. Steps, actions and headings use this word: "Plan the repair", "Finish the repair". The problem is what is wrong; the repair is the work; the **Work order** is its paper.
+_Avoid_: job, intervention, work order (for the process or its steps)
+
+**Work order** (fr: **Ordre de travail**):
+The numbered office record of one repair: one vehicle, what has to be done, the expected cost, who approved it, then what was done and what it cost. Used where people name, search, print or export the record: "Work order WO-0003" / "Ordre de travail OT-0003".
+_Avoid_: repair order, job card, bon de travail
 
 **Is on it** (fr: **S'en occupe**; the problem's taker):
 The person who said they are dealing with a problem. It tells the others and reserves nothing: anyone who may repair can take over, and planning a repair takes the problem for whoever plans it.

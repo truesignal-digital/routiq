@@ -16,7 +16,7 @@ Five steps, always these words, this order and these icons. A screen that shows 
 
 The last step appears only when the problem took the vehicle off the road. A repair above the company's limit shows **Waits for a yes / Attend un accord** between the second and third steps.
 
-On screen a work order is a **Repair / Réparation**: "Plan the repair", "Finish the repair", "Repair WO-0003". The code, the commands and the number's prefix keep `work order`.
+**Repair / Réparation** is the process: its steps, buttons and headings say "Plan the repair", "Finish the repair". **Work order / Ordre de travail** is the numbered office record inside it, and keeps its name wherever the record is named, searched, printed or exported: "Work order WO-0003", the list's "Work order" column. A screen shows the plain word first and the record's number under it.
 
 "Is on it" names a person; it reserves nothing. Anyone who may repair can take over a problem or let it go, and planning a repair takes it for whoever plans it.
 
