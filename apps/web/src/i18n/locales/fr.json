@@ -3760,10 +3760,7 @@
     "set-company-theme": {
       "label": "Choisir le thème",
       "submit": "Enregistrer le thème",
-      "submitting": "Enregistrement du thème…",
-      "keep": {
-        "label": "Garder ROUTIQ"
-      }
+      "submitting": "Enregistrement du thème…"
     },
     "remove-company-logo": {
       "label": "Retirer le logo",
@@ -4875,11 +4872,6 @@
         "OCEAN": "Océan",
         "FOREST": "Forêt",
         "PLUM": "Prune"
-      },
-      "proposal": {
-        "title": "Choisissez le thème de votre application",
-        "body": "Il s'applique à tous les membres. Vous pourrez le changer dans les paramètres de l'entreprise.",
-        "use": "Utiliser {theme}"
       }
     },
     "categories": {

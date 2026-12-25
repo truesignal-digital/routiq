@@ -34,7 +34,6 @@ import { WhyCard } from "@/finance/dashboard/WhyCard.js";
 import { formatMoney, startOfSentence } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
 import { useWindowLabels } from "@/overview/RangeBar.js";
-import { ThemeProposal } from "@/settings/ThemeProposal.js";
 import { useAmbientBranchId } from "@/shell/branch-context.js";
 
 /** The first page of everyone who reads money: the company's, or their own work. */
@@ -57,7 +56,6 @@ function CompanyHome({ role }: { role: Role | undefined }) {
     <PageContainer>
       <PageHeader title={savedBoard?.name ?? t("home.title")} actions={savedBoard === undefined ? action : undefined} />
       <div data-slot="dashboard-home" data-shift-region="board" data-mode={page.mode} className="mt-4 flex flex-col gap-5">
-        <ThemeProposal />
         <PeriodChoice range={page.range} onChange={page.choose} />
         {savedBoard !== undefined && page.failed}
         {refused.card}

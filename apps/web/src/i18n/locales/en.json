@@ -3760,10 +3760,7 @@
     "set-company-theme": {
       "label": "Choose the theme",
       "submit": "Save theme",
-      "submitting": "Saving the theme…",
-      "keep": {
-        "label": "Keep ROUTIQ"
-      }
+      "submitting": "Saving the theme…"
     },
     "remove-company-logo": {
       "label": "Remove the logo",
@@ -4875,11 +4872,6 @@
         "OCEAN": "Ocean",
         "FOREST": "Forest",
         "PLUM": "Plum"
-      },
-      "proposal": {
-        "title": "Choose the look of your app",
-        "body": "It applies to every member. You can change it later in Company settings.",
-        "use": "Use {theme}"
       }
     },
     "categories": {
