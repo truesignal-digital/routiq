@@ -380,6 +380,12 @@ describe("who paid for the repair (#891)", () => {
     expect(cost.compareDocumentPosition(words) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("has no optional box to put the cursor in while the repair still loads", () => {
+    mocks.detail = undefined;
+    const { panel } = renderForm(recordingClient());
+    expect(within(panel).queryByRole("textbox")).toBeNull();
+  });
+
   it("offers to name the garage that was already paid, and sends it with the cost", async () => {
     const client = recordingClient();
     const { panel } = renderForm(client, me("TECHNICIAN"));

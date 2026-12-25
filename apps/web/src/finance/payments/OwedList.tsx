@@ -54,7 +54,8 @@ function useOwedColumns(): DataTableColumn<OwedItem>[] {
           const { tone, icon } = KIND_LOOK[row.original.owed.kind];
           return (
             <StatusBadge tone={tone} icon={icon}>
-              {t(`finance.owed.kinds.${row.original.owed.kind}`)}
+              {/* The person or garage is named beside it, and a phone has no room for more. */}
+              {t(`finance.owed.badges.${row.original.owed.kind}`)}
             </StatusBadge>
           );
         },

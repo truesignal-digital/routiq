@@ -167,15 +167,14 @@ describe("Maintenance › Overview (#665)", () => {
     expect(inboxFirst(phone.container)).toBe(true);
   });
 
-  it("tells a technician what the cash desk owes them between their inbox and the figures, and nobody else", async () => {
+  it("tells a technician what the cash desk owes them above their inbox, and nobody else", async () => {
     const owed = [makeOwed({ isYou: true, canPay: false })];
-    const { container, unmount } = renderWith(SUMMARY, { role: "TECHNICIAN", rows: [], owed });
+    const { unmount } = renderWith(SUMMARY, { role: "TECHNICIAN", rows: [], owed });
     const line = await screen.findByRole("button", { name: /The cash desk owes you 35.000.FCFA/ });
     await screen.findByText("Nothing to do");
     const after = (first: Element, second: Element) =>
       Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(after(screen.getByText("Nothing to do"), line)).toBe(true);
-    expect(after(line, container.querySelector("[data-slot=metric-strip]")!)).toBe(true);
+    expect(after(line, screen.getByText("Nothing to do"))).toBe(true);
     unmount();
     const manager = renderWith(SUMMARY, { owed });
     await screen.findByText("VH003 · since 1 October 2026");

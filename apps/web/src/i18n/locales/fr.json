@@ -1087,6 +1087,11 @@
         "TAKE_BACK": "À récupérer auprès du personnel",
         "PAY": "À payer aux garages"
       },
+      "badges": {
+        "GIVE": "À lui remettre",
+        "TAKE_BACK": "À récupérer",
+        "PAY": "À payer"
+      },
       "action": {
         "GIVE": "Remettre {amount}",
         "TAKE_BACK": "Récupérer {amount}",

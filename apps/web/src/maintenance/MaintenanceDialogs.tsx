@@ -648,21 +648,24 @@ export function CompleteWorkOrderForm({
           </section>
         )}
 
-        <FormField
-          control={form.control}
-          name="summary"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("maintenance.fields.summary")}</FormLabel>
-              <FormControl>
-                <Textarea maxLength={500} {...field} />
-              </FormControl>
-              {field.value.trim() === "" && <FormDescription>{t("maintenance.close.summaryHint")}</FormDescription>}
-            </FormItem>
-          )}
-        />
+        {/* A dialog puts the cursor in its first field: not in an optional one while the cost still loads. */}
+        {detail !== undefined && (
+          <FormField
+            control={form.control}
+            name="summary"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t("maintenance.fields.summary")}</FormLabel>
+                <FormControl>
+                  <Textarea maxLength={500} {...field} />
+                </FormControl>
+                {field.value.trim() === "" && <FormDescription>{t("maintenance.close.summaryHint")}</FormDescription>}
+              </FormItem>
+            )}
+          />
+        )}
 
-        {vehicle.withReading && (
+        {detail !== undefined && vehicle.withReading && (
           <FormOptional>
             <ReadingField
               name="odometer"

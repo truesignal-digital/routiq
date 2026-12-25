@@ -1087,6 +1087,11 @@
         "TAKE_BACK": "To take back from staff",
         "PAY": "To pay garages"
       },
+      "badges": {
+        "GIVE": "To give to them",
+        "TAKE_BACK": "To take back",
+        "PAY": "To pay"
+      },
       "action": {
         "GIVE": "Give {amount}",
         "TAKE_BACK": "Take back {amount}",

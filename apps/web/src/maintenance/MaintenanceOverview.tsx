@@ -59,8 +59,8 @@ export function MaintenanceOverview({ onAction }: { onAction: (dialog: Maintenan
   return (
     <div data-slot="maintenance-overview" className="flex flex-col gap-6">
       {!workFirst && figures}
-      <RepairInbox onAction={onAction} />
       {firstPage && <MyBalanceCard />}
+      <RepairInbox onAction={onAction} />
       {firstPage && <OtherWork />}
       {workFirst && figures}
       {/* Maintenance off: no day is counted off the road, so the chart goes. */}

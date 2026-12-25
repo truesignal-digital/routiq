@@ -111,7 +111,7 @@ describe("To settle (#891)", () => {
     ];
     const user = show();
     await screen.findByText("Hervé");
-    expect(rows()[0]).toMatch(/To take back from staff.*37.000 FCFA.*50.000 FCFA.*13.000 FCFA/);
+    expect(rows()[0]).toMatch(/To take back.*37.000 FCFA.*50.000 FCFA.*13.000 FCFA/);
     expect((await exportedFile(user)).rows[0]!.slice(-3)).toEqual([37_000, 50_000, 13_000]);
   });
 
