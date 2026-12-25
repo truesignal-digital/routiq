@@ -104,7 +104,8 @@ describe("GET /v1/members", () => {
       username,
       role: "TECHNICIAN",
       branchScope: [branchId],
-      status: "ACTIVE",
+      // Their PIN was set for them: they have still to come in and choose one.
+      status: "PIN_PENDING",
       rowVersion: 1,
     });
     expect(typeof row?.createdAt).toBe("string");
@@ -159,7 +160,52 @@ describe("GET /v1/members", () => {
     const lapsed = (await list()).json() as { items: MemberRow[] };
     expect(
       lapsed.items.find((item) => item.principalId === principalId)?.status,
-    ).toBe("ACTIVE");
+    ).toBe("PIN_PENDING");
+
+    await ctx.db
+      .update(credentials)
+      .set({ pinChangeRequired: false })
+      .where(and(eq(credentials.workspaceId, workspaceId), eq(credentials.principalId, principalId)));
+    const settled = (await list()).json() as { items: MemberRow[] };
+    expect(settled.items.find((item) => item.principalId === principalId)?.status).toBe("ACTIVE");
+  });
+
+  it("filters by status, role, branch, and name or username", async () => {
+    const [other] = await ctx.db
+      .insert(branches)
+      .values({ workspaceId, code: `F${randomUUID().slice(0, 4).toUpperCase()}`, name: `Filtre ${randomUUID()}` })
+      .returning();
+    const username = `filtre-${randomUUID().slice(0, 8)}`;
+    const add = async (displayName: string, role: string, branchScope: unknown, login = `f-${randomUUID().slice(0, 8)}`) => {
+      const principalId = randomUUID();
+      const reply = await addMember({ principalId, displayName, username: login, pin: "4821", role, branchScope });
+      expect(reply.statusCode).toBe(200);
+      return principalId;
+    };
+    const set = (principalId: string, values: Partial<typeof credentials.$inferInsert>) =>
+      ctx.db.update(credentials).set(values).where(eq(credentials.principalId, principalId));
+    const here = await add("Filtre Ici", "TECHNICIAN", [branchId], username);
+    const there = await add("Filtre Là-bas", "DRIVER", [other!.id]);
+    const everywhere = await add("Filtre Partout", "DRIVER", "ALL");
+    await set(there, { pinChangeRequired: false });
+    await set(everywhere, { lockedUntil: new Date(Date.now() + 60_000) });
+
+    const found = async (query: string) => {
+      const reply = await list(`?limit=100&${query}`);
+      expect(reply.statusCode, query).toBe(200);
+      const ids = (reply.json() as { items: MemberRow[] }).items.map((item) => item.principalId);
+      return [here, there, everywhere].filter((id) => ids.includes(id));
+    };
+    expect(await found("search=filtre")).toEqual([here, there, everywhere]);
+    expect(await found(`search=${username.toUpperCase()}`)).toEqual([here]);
+    expect(await found("search=%25")).toEqual([]);
+    expect(await found("role=DRIVER")).toEqual([there, everywhere]);
+    expect(await found(`branchId=${other!.id}`)).toEqual([there, everywhere]);
+    expect(await found("status=PIN_PENDING")).toEqual([here]);
+    expect(await found("status=ACTIVE")).toEqual([there]);
+    expect(await found("status=LOCKED")).toEqual([everywhere]);
+    expect(await found("status=DEACTIVATED")).toEqual([]);
+    expect((await list("?status=GONE")).statusCode).toBe(400);
   });
 
   it("hides deactivated members until they are asked for", async () => {
@@ -201,6 +247,9 @@ describe("GET /v1/members", () => {
     expect(
       shown.items.find((item) => item.principalId === principalId)?.status,
     ).toBe("DEACTIVATED");
+
+    const former = (await list("?status=DEACTIVATED")).json() as { items: MemberRow[] };
+    expect(former.items.map((item) => item.principalId)).toEqual([principalId]);
   });
 
   it("pages by display name and refuses a cursor minted under another sort", async () => {

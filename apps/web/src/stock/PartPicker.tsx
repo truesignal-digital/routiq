@@ -39,6 +39,8 @@ export interface PartPickerProps {
   name?: string | undefined;
   /** Shown with the label: the part is a required field of the host form. */
   required?: boolean | undefined;
+  /** In a list's toolbar: beside the other filters on a computer, the label becomes the placeholder. */
+  inToolbar?: boolean | undefined;
 }
 
 /**
@@ -49,7 +51,7 @@ export interface PartPickerProps {
  * selected, without leaving it. Used by the Parts tab, and later by the
  * receive, issue and count forms.
  */
-export function PartPicker({ value, onChange, label, canCreate, disabled, client, inputRef, error, name, required }: PartPickerProps) {
+export function PartPicker({ value, onChange, label, canCreate, disabled, client, inputRef, error, name, required, inToolbar = false }: PartPickerProps) {
   const { t, i18n } = useTranslation();
   const id = useId();
   const [query, setQuery] = useState("");
@@ -104,8 +106,8 @@ export function PartPicker({ value, onChange, label, canCreate, disabled, client
           setQuery("");
         }}
       >
-        <div className="flex flex-col gap-2">
-          <label htmlFor={id} className="text-sm font-medium">
+        <div className={cn("flex flex-col gap-2", inToolbar && "sm:w-64")}>
+          <label htmlFor={id} className={cn("text-sm font-medium", inToolbar && "sm:sr-only")}>
             {label}
             {required === true && (
               <span aria-hidden className="text-destructive">
@@ -120,9 +122,13 @@ export function PartPicker({ value, onChange, label, canCreate, disabled, client
               name={name}
               aria-invalid={error === undefined ? undefined : true}
               aria-describedby={error === undefined ? undefined : `${id}-error`}
-              placeholder={t("stock.picker.placeholder")}
+              placeholder={inToolbar ? `${label}…` : t("stock.picker.placeholder")}
               autoComplete="off"
-              className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent ps-2.5 pe-11 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
+              className={cn(
+                "h-11 w-full min-w-0 rounded-lg border border-input bg-transparent ps-2.5 pe-11 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30",
+                inToolbar && "sm:h-8",
+                inToolbar && value !== null && "sm:bg-secondary",
+              )}
             />
             <Combobox.Trigger
               aria-label={t("stock.picker.open")}

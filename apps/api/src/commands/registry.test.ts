@@ -109,6 +109,7 @@ const SCOPE_TARGETS: readonly ScopeTargetDeclaration[] = [
       "record-expense.v3",
       "record-revenue.v1",
       "register-person.v1",
+      "update-person.v1",
       "create-activity.v1",
       "record-journey-sheet.v1",
       "record-haulage-job-sheet.v1",
@@ -133,7 +134,7 @@ const SCOPE_TARGETS: readonly ScopeTargetDeclaration[] = [
   },
   {
     path: "branchId",
-    commands: ["create-branch.v1", "rename-branch.v1", "set-branch-status.v1"],
+    commands: ["create-branch.v1", "rename-branch.v1", "rename-branch.v2", "set-branch-status.v1"],
     meaning: "the branch being created, renamed or (de)activated; DIRECTOR-only, looked up in the caller's workspace",
   },
   {
@@ -143,7 +144,7 @@ const SCOPE_TARGETS: readonly ScopeTargetDeclaration[] = [
   },
   {
     path: "defaultRole",
-    commands: ["register-person.v1"],
+    commands: ["register-person.v1", "update-person.v1"],
     meaning: "the job the registered person usually does, not an access role",
   },
   {
@@ -168,6 +169,7 @@ const SCOPE_TARGETS: readonly ScopeTargetDeclaration[] = [
       "add-member.v2",
       "update-member-role.v1",
       "update-member-role.v2",
+      "update-member-role.v3",
       "deactivate-member.v1",
       "reactivate-member.v1",
       "reset-member-pin.v1",
@@ -177,12 +179,12 @@ const SCOPE_TARGETS: readonly ScopeTargetDeclaration[] = [
   },
   {
     path: "role",
-    commands: ["add-member.v1", "add-member.v2", "update-member-role.v1", "update-member-role.v2"],
+    commands: ["add-member.v1", "add-member.v2", "update-member-role.v1", "update-member-role.v2", "update-member-role.v3"],
     meaning: "the role granted to the target member; assertMayManage refuses a role the caller may not grant",
   },
   {
     path: "branchScope",
-    commands: ["add-member.v1", "add-member.v2", "update-member-role.v1", "update-member-role.v2"],
+    commands: ["add-member.v1", "add-member.v2", "update-member-role.v1", "update-member-role.v2", "update-member-role.v3"],
     meaning: "the branches the target member may work in; assertMayManage refuses any outside the caller's own scope",
   },
   {

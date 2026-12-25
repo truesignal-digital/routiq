@@ -25,6 +25,7 @@ import {
   type ActivityCompletenessCode,
   type CommandWarningCode,
   type DashboardRowData,
+  type PlacedCard,
   type TripDiscrepancyCode,
 } from "@routiq/contracts";
 import { sql } from "drizzle-orm";
@@ -1581,6 +1582,38 @@ export const dashboards = pgTable(
   (t) => [
     uniqueIndex("dashboards_ws_id_uq").on(t.workspaceId, t.id),
     index("dashboards_ws_owner_idx").on(t.workspaceId, t.ownerPrincipalId, t.createdAt),
+  ],
+);
+
+/**
+ * How a person arranged the Dashboard (#883): one row per member, saved by
+ * `arrange-my-dashboard` and read back by `GET /v1/dashboards/layout`. `cards`
+ * is null once they went back to the standard dashboard of their role.
+ */
+export const dashboardLayouts = pgTable(
+  "dashboard_layouts",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    ownerPrincipalId: uuid("owner_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    cards: jsonb("cards").$type<PlacedCard[]>(),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    updatedByCommandId: uuid("updated_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    rowVersion: integer("row_version").notNull().default(1),
+  },
+  (t) => [
+    uniqueIndex("dashboard_layouts_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("dashboard_layouts_ws_owner_uq").on(t.workspaceId, t.ownerPrincipalId),
   ],
 );
 

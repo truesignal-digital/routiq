@@ -1,7 +1,8 @@
 import { useMemo } from "react";
+import { Ban, TrendingDown, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { StockLevel } from "@routiq/contracts";
-import type { DataTableColumn } from "@/components/data-table.js";
+import type { DataTableColumn, DataTableExportPart } from "@/components/data-table.js";
 import { NotRecorded } from "@/components/not-recorded.js";
 import { StatusBadge } from "@/components/status-badge.js";
 import { formatMoney } from "@/lib/format.js";
@@ -12,8 +13,18 @@ type Translate = ReturnType<typeof useTranslation>["t"];
 /** What the list is for: with "quantity" the quantity leads on a phone, before the value. */
 type PartListAbout = "record" | "quantity";
 
-/** What is out of the ordinary: below zero (it wants a count), below its minimum, or no longer in use. */
-function PartStatus({ part }: { part: Pick<StockLevel, "active" | "negativeBalance" | "minimumCheck"> }) {
+type PartState = Pick<StockLevel, "active" | "negativeBalance" | "minimumCheck">;
+
+function partStatusText({ active, negativeBalance, minimumCheck }: PartState, t: Translate): string {
+  const wanting = [
+    ...(negativeBalance ? [t("stock.levels.negative")] : []),
+    ...(minimumCheck?.below === true ? [t("stock.levels.belowMinimum")] : []),
+  ];
+  return wanting.length > 0 ? wanting.join(" · ") : t(`stock.parts.status.${active ? "active" : "inactive"}`);
+}
+
+/** Below zero (it wants a count) or below its minimum, before in use or not. */
+function PartStatus({ part }: { part: PartState }) {
   const { t } = useTranslation();
   const low = part.minimumCheck?.below === true;
   if (part.negativeBalance || low) {
@@ -21,18 +32,24 @@ function PartStatus({ part }: { part: Pick<StockLevel, "active" | "negativeBalan
       <span className="flex flex-wrap gap-1">
         {part.negativeBalance && (
           <span data-slot="negative-balance">
-            <StatusBadge tone="warning">{t("stock.levels.negative")}</StatusBadge>
+            <StatusBadge tone="danger" icon={TriangleAlert}>{t("stock.levels.negative")}</StatusBadge>
           </span>
         )}
         {low && (
           <span data-slot="below-minimum">
-            <StatusBadge tone="warning">{t("stock.levels.belowMinimum")}</StatusBadge>
+            <StatusBadge tone="warning" icon={TrendingDown}>{t("stock.levels.belowMinimum")}</StatusBadge>
           </span>
         )}
       </span>
     );
   }
-  return part.active ? null : <StatusBadge tone="neutral">{t("stock.parts.status.inactive")}</StatusBadge>;
+  return part.active ? (
+    <StatusBadge tone="success">{t("stock.parts.status.active")}</StatusBadge>
+  ) : (
+    <StatusBadge tone="neutral" icon={Ban}>
+      {t("stock.parts.status.inactive")}
+    </StatusBadge>
+  );
 }
 
 /**
@@ -54,8 +71,8 @@ function transitText({ inTransit }: Pick<StockLevel, "inTransit">, everyBranch: 
  * quantity is for every reader; value only when the read shows it (Direction,
  * the Administrateur, Finance; Proposed 2). "Where" splits the quantity by
  * branch, while more than one branch is in view. Category and average price
- * are in the item panel. With `items`, a minimum or a status no row has gets
- * no column.
+ * are in the item panel. With `items`, the whole list, a minimum no row has
+ * gets no column.
  */
 export function usePartColumns(
   valueShown: boolean,
@@ -67,8 +84,6 @@ export function usePartColumns(
   const everyBranch = currentBranch === undefined;
   const splitByBranch = everyBranch && options.length > 1;
   const minimumShown = items === undefined || items.some((item) => item.minimumQuantity !== null);
-  const statusShown =
-    items === undefined || items.some((item) => !item.active || item.negativeBalance || item.minimumCheck?.below === true);
 
   return useMemo<DataTableColumn<StockLevel>[]>(() => {
     const whereLine = (part: StockLevel) =>
@@ -79,12 +94,16 @@ export function usePartColumns(
       [t("stock.levels.onHandLine", { quantity: part.quantity }), transitText(part, everyBranch, t)]
         .filter((text) => text !== null)
         .join(" · ");
+    const quantityParts: DataTableExportPart<StockLevel>[] = [
+      { label: t("stock.levels.columns.quantity"), value: (part) => part.quantity },
+      { label: t("stock.levels.columns.inTransit"), value: (part) => transitText(part, everyBranch, t) },
+    ];
     const quantityLeads = about === "quantity" || !valueShown;
     const columns: DataTableColumn<StockLevel>[] = [
       {
         id: "name",
         header: t("stock.parts.columns.name"),
-        meta: { phone: "title", label: t("stock.parts.columns.name") },
+        meta: { phone: "title", label: t("stock.parts.columns.name"), exportValue: (part) => part.name },
         cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
       },
       {
@@ -95,11 +114,18 @@ export function usePartColumns(
         meta: quantityLeads
           ? {
               phone: "value",
+              exportValue: quantityParts,
               label: t("stock.levels.columns.quantity"),
               phoneText: (part) =>
                 about === "quantity" ? t("stock.levels.onHandLine", { quantity: part.quantity }) : quantityLine(part),
             }
-          : { phone: "meta", phoneOrder: 1, label: t("stock.levels.columns.quantity"), phoneText: quantityLine },
+          : {
+              phone: "meta",
+              phoneOrder: 1,
+              label: t("stock.levels.columns.quantity"),
+              phoneText: quantityLine,
+              exportValue: quantityParts,
+            },
         cell: ({ row }) => {
           const transit = transitText(row.original, everyBranch, t);
           return (
@@ -119,7 +145,11 @@ export function usePartColumns(
       {
         id: "unit",
         header: t("stock.parts.columns.unit"),
-        meta: { phone: "hidden", label: t("stock.parts.columns.unit") },
+        meta: {
+          phone: "hidden",
+          label: t("stock.parts.columns.unit"),
+          exportValue: (part) => t(`stock.units.${part.unit}`),
+        },
         cell: ({ row }) => t(`stock.units.${row.original.unit}`),
       },
     ];
@@ -127,7 +157,13 @@ export function usePartColumns(
       columns.push({
         id: "branches",
         header: t("stock.levels.columns.branches"),
-        meta: { phone: "meta", phoneOrder: 3, label: t("stock.levels.columns.branches"), phoneText: whereLine },
+        meta: {
+          phone: "meta",
+          phoneOrder: 3,
+          label: t("stock.levels.columns.branches"),
+          phoneText: whereLine,
+          exportValue: whereLine,
+        },
         cell: ({ row }) =>
           whereLine(row.original) ?? <span className="text-muted-foreground">{t("stock.levels.noneOnHand")}</span>,
       });
@@ -141,6 +177,7 @@ export function usePartColumns(
             ...(quantityLeads ? { phone: "meta", phoneOrder: 1 } : { phone: "value" }),
             label: t("stock.levels.columns.value"),
             phoneText: (item) => (item.valueMinor === null ? null : formatMoney(item.valueMinor)),
+            exportValue: (item) => item.valueMinor,
           },
           cell: ({ row }) =>
             row.original.valueMinor === null ? null : (
@@ -159,6 +196,7 @@ export function usePartColumns(
                 phone: "meta",
                 phoneOrder: 2,
                 label: t("stock.parts.columns.minimum"),
+                exportValue: (part) => part.minimumQuantity,
                 phoneText: (part) =>
                   [
                     part.minimumQuantity === null ? null : t("stock.levels.minimumLine", { quantity: part.minimumQuantity }),
@@ -167,7 +205,11 @@ export function usePartColumns(
                     .filter((text) => text !== null)
                     .join(" · ") || null,
               }
-            : { phone: "hidden", label: t("stock.parts.columns.minimum") },
+            : {
+                phone: "hidden",
+                label: t("stock.parts.columns.minimum"),
+                exportValue: (part) => part.minimumQuantity,
+              },
         cell: ({ row }) =>
           row.original.minimumQuantity === null ? (
             <NotRecorded />
@@ -184,14 +226,16 @@ export function usePartColumns(
           ),
       });
     }
-    if (statusShown) {
-      columns.push({
-        id: "status",
-        header: t("stock.parts.columns.status"),
-        meta: { phone: "status", label: t("stock.parts.columns.status") },
-        cell: ({ row }) => <PartStatus part={row.original} />,
-      });
-    }
+    columns.push({
+      id: "status",
+      header: t("stock.parts.columns.status"),
+      meta: {
+        phone: "status",
+        label: t("stock.parts.columns.status"),
+        exportValue: (part) => partStatusText(part, t),
+      },
+      cell: ({ row }) => <PartStatus part={row.original} />,
+    });
     return columns;
-  }, [t, valueShown, everyBranch, splitByBranch, about, minimumShown, statusShown]);
+  }, [t, valueShown, everyBranch, splitByBranch, about, minimumShown]);
 }

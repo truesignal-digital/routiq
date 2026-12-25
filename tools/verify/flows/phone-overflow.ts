@@ -23,9 +23,10 @@ export const LIST_ROUTES = [
   "/finance/entries",
   "/finance/approve",
   "/finance/periods",
+  "/finance/periods/2026-07",
   "/my-settings",
-  "/more/persons",
-  "/more/users",
+  "/more/people/staff",
+  "/more/people/access",
   "/more/branches",
 ] as const;
 
@@ -132,8 +133,8 @@ const flow: DriveScript = async ({ page, shot, quiet, log, apiGet }) => {
 
   const chooseLanguage = async (lang: "fr" | "en") => {
     await goTo("/my-settings");
-    await page.getByRole("button", { name: lang === "en" ? "English" : "Français", exact: true }).click();
-    await page.getByRole("heading", { name: lang === "en" ? "Language" : "Langue" }).waitFor({ timeout: 10_000 });
+    await page.getByText(lang === "en" ? "English" : "Français", { exact: true }).click();
+    await page.getByRole("heading", { level: 1, name: lang === "en" ? "My settings" : "Mes réglages" }).waitFor({ timeout: 10_000 });
   };
 
   for (const account of TRUCKING_ACCOUNTS) {

@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
 import type { FinanceOverviewResponse } from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/components/page";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CardGrip } from "@/dashboard/card-grip-context.js";
 import { rangeFromParam, type OverviewRangeParam } from "@/overview/range-params.js";
 import { useMoneyOverview } from "@/overview/useMoneyOverview.js";
 import { dashboardMode, type DashboardMode } from "./money-view.js";
@@ -52,16 +53,21 @@ export function useMoneyPage(): MoneyPage {
 export function MoneyCard({
   slot,
   title,
+  detail,
   action,
   ready,
   children,
 }: {
   slot: string;
   title?: ReactNode;
+  /** What the figures are over. Empty until read: the line keeps its place. */
+  detail?: string | undefined;
   action?: ReactNode;
   ready: boolean;
   children: ReactNode;
 }) {
+  const grip = useContext(CardGrip);
+  const linked = action !== undefined && action !== null;
   return (
     <Card data-slot={slot}>
       {title !== undefined && (
@@ -70,7 +76,13 @@ export function MoneyCard({
           <CardTitle>
             <h2>{title}</h2>
           </CardTitle>
-          {action !== undefined && action !== null && <CardAction>{action}</CardAction>}
+          {detail !== undefined && <CardDescription className="min-h-5">{detail}</CardDescription>}
+          {(linked || grip !== null) && (
+            <CardAction className="flex items-center gap-2">
+              {action}
+              {grip}
+            </CardAction>
+          )}
         </CardHeader>
       )}
       <CardContent>{ready ? children : <Skeleton className="h-40 w-full" />}</CardContent>

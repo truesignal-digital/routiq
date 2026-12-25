@@ -157,6 +157,45 @@ function typingInASidePanel(file: SourceFile): Violation[] {
   return [...new Set([...typed, ...inRecordSheet])].map((index) => lineAt(file, index));
 }
 
+/**
+ * Lists that do not say yet whether they export (#884). Take a file out when
+ * its tables say it; when the list is empty, delete it and make `exportAs`
+ * required in DataTableProps, so the compiler asks from then on.
+ */
+const EXPORT_UNDECIDED: readonly string[] = [
+  "apps/web/src/screens/MaintenanceScreen.tsx",
+  "apps/web/src/screens/SuppliersScreen.tsx",
+];
+
+const TABLE_OWNERS: readonly string[] = [
+  "apps/web/src/components/data-table.tsx",
+  "apps/web/src/components/ui/table.tsx",
+];
+
+/** Where the JSX tag opened at `start` ends; a `>` inside braces (`=>`, a nested tag) is not its end. */
+function endOfTag(code: string, start: number): number {
+  let depth = 0;
+  for (let index = start; index < code.length; index += 1) {
+    const character = code[index];
+    if (character === "{") depth += 1;
+    else if (character === "}") depth -= 1;
+    else if (character === ">" && depth === 0 && !/^<DataTable<[^>]*$/.test(code.slice(start, index))) return index;
+  }
+  return code.length;
+}
+
+/** A table drawn by hand, or a DataTable that does not say what its export holds. */
+function listsOffTheDataTable(file: SourceFile): Violation[] {
+  const code = withoutComments(file.content);
+  const byHand = [...code.matchAll(/<table\b|from\s+["'][^"']*components\/ui\/table(?:\.js)?["']/g)].map((match) => match.index);
+  const undecided = EXPORT_UNDECIDED.includes(file.path)
+    ? []
+    : [...code.matchAll(/<DataTable\b/g)]
+        .map((match) => match.index)
+        .filter((start) => !/\sexportAs=/.test(code.slice(start, endOfTag(code, start))));
+  return [...byHand, ...undecided].map((index) => lineAt(file, index));
+}
+
 /** The text's line breaks alone, so what follows keeps its line number. */
 const blank = (text: string) => text.replace(/[^\n]/g, " ");
 
@@ -626,6 +665,15 @@ export const RULES: readonly Rule[] = [
             file.path !== "apps/web/src/components/command-form.tsx",
         )
         .flatMap(typingInASidePanel),
+  },
+  {
+    id: "H21",
+    name: "lists-use-data-table",
+    fix: "Every list is a DataTable (components/data-table.tsx) and says what its export holds: `exportAs={{ fileName, rows }}` on a list of records, \"own-file\" when a list action builds a richer workbook, \"not-a-list\" for a preview or a table under a chart (#884, docs/design/consistency/daily-use.md, Lists).",
+    check: (files) =>
+      files
+        .filter((file) => isWebProduction(file.path) && file.path.endsWith(".tsx") && !TABLE_OWNERS.includes(file.path))
+        .flatMap(listsOffTheDataTable),
   },
   {
     id: "DS-1",

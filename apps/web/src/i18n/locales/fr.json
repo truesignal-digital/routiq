@@ -205,7 +205,8 @@
     "TRANSFER_SETTLER_TOOK_PART": "Vous avez expédié ce transfert ou confirmé son arrivée. Une autre personne de l'agence d'origine doit régler ce qui manque.",
     "TRANSFER_SETTLEMENT_OVER_TRANSIT": "Il reste moins d'unités en route que cela. Actualisez la page et vérifiez la quantité.",
     "TRANSFER_OVER_AVAILABLE": "Le magasin d'origine n'a pas assez de l'un de ces articles, une fois les autres transferts comptés. Vérifiez les quantités et réessayez.",
-    "TRANSFER_DISPATCH_OVER_LIMIT": "Une ligne dépasse la quantité approuvée ou le stock du magasin. Rien n'a été expédié : vérifiez les quantités."
+    "TRANSFER_DISPATCH_OVER_LIMIT": "Une ligne dépasse la quantité approuvée ou le stock du magasin. Rien n'a été expédié : vérifiez les quantités.",
+    "PERSON_CODE_TAKEN": "Ce matricule est déjà utilisé par une autre personne."
   },
   "assets": {
     "notify": {
@@ -219,9 +220,7 @@
     "eyebrow": "Parc opérationnel",
     "title": "Actifs",
     "searchPlaceholder": "Code, plaque ou modèle…",
-    "filterLabel": "Filtrer les actifs",
     "filters": {
-      "ALL": "Tous",
       "IN_SERVICE": "En service",
       "ATTENTION": "À surveiller",
       "status": "Statut",
@@ -418,13 +417,11 @@
         "asset": "Véhicule",
         "type": "Document",
         "expiresAt": "Expire le",
-        "state": "État"
+        "state": "Statut"
       },
       "expiredDays": "{days, plural, =0 {Expiré aujourd'hui} one {Expiré il y a # jour} other {Expiré il y a # jours}}",
       "dueDays": "{days, plural, =0 {Échéance aujourd'hui} one {Échéance dans # jour} other {Échéance dans # jours}}",
-      "filterLabel": "Quels documents",
       "filters": {
-        "ALL": "Tous",
         "EXPIRED": "Expirés",
         "DUE_30": "À échéance dans {days} jours"
       },
@@ -502,7 +499,6 @@
   },
   "mySettings": {
     "title": "Mes réglages",
-    "identityLine": "{roleLine} · {workspace}",
     "language": "Langue",
     "appearance": {
       "label": "Apparence",
@@ -510,7 +506,16 @@
       "dark": "Sombre",
       "system": "Comme cet appareil"
     },
-    "security": "Sécurité"
+    "account": "Mon compte",
+    "display": "Affichage",
+    "thisDevice": "Sur cet appareil seulement.",
+    "pin": "Code PIN",
+    "pinHint": "Le code que vous tapez pour vous connecter.",
+    "changedBy": {
+      "vendor": "Seul ROUTIQ peut changer votre nom, votre rôle ou vos agences.",
+      "director": "Seule la Direction peut changer votre nom, votre rôle ou vos agences.",
+      "administrator": "Seul un administrateur ou la Direction peut changer votre nom, votre rôle ou vos agences."
+    }
   },
   "form": {
     "errors": {
@@ -622,6 +627,13 @@
         "recorded": "{direction, select, REVENUE {Recette enregistrée} other {Dépense enregistrée}}",
         "updated": "Écriture modifiée, toujours à approuver",
         "updatedPosted": "Écriture modifiée et comptée",
+        "dashboardCards": {
+          "moved": "Carte déplacée : {name}",
+          "removed": "Carte retirée : {name}",
+          "added": "Carte ajoutée : {name}",
+          "standard": "Tableau standard remis",
+          "undone": "Changement annulé"
+        },
         "dashboardSaved": "Tableau « {name} » enregistré",
         "dashboardRemoved": "Tableau « {name} » supprimé",
         "exported": "Fichier Excel téléchargé : {fileName}"
@@ -770,6 +782,7 @@
           "proof": "Reçu"
         },
         "truck": "Véhicule",
+        "noTruck": "Aucun véhicule",
         "recordedByLabel": "Saisie par",
         "recordedBy": "Saisie par {name}",
         "files": "Fichiers",
@@ -806,7 +819,8 @@
         "status": "Statut",
         "ledger": "Comptées et annulées",
         "date": "Date",
-        "asset": "Actif",
+        "noVehicle": "Aucun véhicule",
+        "search": "Motif, payé à ou numéro…",
         "assetOption": "{code} — {name}",
         "accountingMonth": "Mois comptable : {month}",
         "supplier": "Fournisseur : {name}",
@@ -837,6 +851,7 @@
       "columns": {
         "branch": "Agence",
         "submittedAt": "Saisie le",
+        "recordedBy": "Saisie par",
         "decision": "Décision"
       },
       "filters": {
@@ -860,8 +875,7 @@
       "moneyDate": "Datée du {date}"
     },
     "periods": {
-      "title": "Mois comptables",
-      "intro": "Clôturez un mois quand tout est approuvé et que tous les reçus sont là. Ensuite, ses chiffres ne changent plus.",
+      "intro": "Clôturez un mois quand il est complet : ses chiffres ne changent plus.",
       "columns": {
         "period": "Mois",
         "status": "Statut",
@@ -891,7 +905,37 @@
       "reasonPlaceholder": "Exemple : un reçu de carburant de ce mois est arrivé en retard",
       "cancel": "Annuler",
       "locked": "Mois clôturé",
-      "reopened": "Mois rouvert"
+      "reopened": "Mois rouvert",
+      "closed": "Clôturé",
+      "since": "depuis le {date}",
+      "fileName": "mois-comptables",
+      "noneMatch": "Aucun mois avec ce statut.",
+      "month": {
+        "notFound": "Ce mois n'a pas encore d'écriture.",
+        "loadFailed": "Impossible de charger ce mois. Réessayez.",
+        "running": "Mois en cours.",
+        "closeWhenOver": "Clôturez-le quand il sera fini.",
+        "ready": "Prêt à clôturer.",
+        "notReady": "Pas encore prêt à clôturer.",
+        "closedBy": "Clôturé par {name} le {date}.",
+        "closing": "Une fois clôturé, une écriture tardive compte dans le mois en cours.",
+        "closedPast": "Une écriture tardive compte dans le mois en cours.",
+        "closedCurrent": "Aucune écriture n'y compte avant sa réouverture.",
+        "left": "À finir avant de clôturer",
+        "toApproveElsewhere": "{count, plural, one {# à approuver dans d''autres agences} other {# à approuver dans d''autres agences}}",
+        "receiptsMissingElsewhere": "{count, plural, one {# reçu manquant dans d''autres agences} other {# reçus manquants dans d''autres agences}}",
+        "result": "Résultat",
+        "resultOwn": "Résultat de vos agences",
+        "nothing": "Aucune écriture comptée dans ce mois.",
+        "nothingOwn": "Aucune écriture de vos agences dans ce mois.",
+        "entries": "Écritures",
+        "open": "{count, plural, one {Voir # écriture du mois} other {Voir les # écritures du mois}}",
+        "countedElsewhere": "{count, plural, one {# écriture tardive de ce mois compte en {month}} other {# écritures tardives de ce mois comptent en {month}}}",
+        "countedHere": "{count, plural, one {# écriture tardive {vowel, select, true {d''} other {de }}{month} compte ici} other {# écritures tardives {vowel, select, true {d''} other {de }}{month} comptent ici}}",
+        "history": "Historique",
+        "didClose": "A clôturé le mois",
+        "didReopen": "A rouvert le mois"
+      }
     },
     "edit": {
       "title": "Modifier l'écriture {number}",
@@ -907,7 +951,8 @@
         "entries": "Écritures",
         "approve": "À approuver",
         "waitingCount": "{count, plural, one {écriture en attente} other {écritures en attente}}",
-        "suppliers": "Par fournisseur"
+        "suppliers": "Par fournisseur",
+        "months": "Mois comptables"
       }
     },
     "overview": {
@@ -917,6 +962,10 @@
         "last-month": "Le mois dernier",
         "3-months": "3 derniers mois complets",
         "12-months": "12 derniers mois complets"
+      },
+      "rangeShort": {
+        "3-months": "3 mois",
+        "12-months": "12 mois"
       },
       "period": "{period}, comparé à {comparison}.",
       "partial": {
@@ -940,10 +989,7 @@
       "preparing": "Préparation du fichier…"
     },
     "suppliers": {
-      "title": "Dépenses par fournisseur, {month}",
       "monthLabel": "Mois",
-      "monthPrev": "Mois précédent",
-      "monthNext": "Mois suivant",
       "loading": "Chargement des dépenses par fournisseur…",
       "loadFailed": "Impossible de charger les dépenses par fournisseur. Veuillez réessayer.",
       "empty": "Aucune dépense ce mois-ci.",
@@ -983,11 +1029,21 @@
     "view": "Affichage",
     "columns": "Colonnes",
     "clearFilters": "Effacer les filtres",
+    "noMatch": "Rien ne correspond à cette recherche ou à ces filtres.",
     "clearFilter": "Retirer le filtre : {name}",
     "filters": "{count, plural, =0 {Filtres} other {Filtres (#)}}",
     "filtersTitle": "Filtres",
     "showResults": "Voir les résultats",
     "filterAll": "Tous",
+    "filterIs": "{name} : {value}",
+    "fromDay": "À partir du {day}",
+    "untilDay": "Jusqu’au {day}",
+    "periods": {
+      "all": "Toutes les dates",
+      "month": "Ce mois-ci",
+      "lastMonth": "Le mois dernier",
+      "year": "12 derniers mois complets"
+    },
     "rowsPerPage": "Lignes par page",
     "pageOf": "Page {page} sur {pages}",
     "firstPage": "Aller à la première page",
@@ -999,9 +1055,29 @@
     "listActions": "Plus d'options",
     "export": "Exporter vers Excel",
     "exporting": "Préparation du fichier…",
-    "exported": "Enregistré : {fileName}",
+    "exported": "Fichier Excel téléchargé : {fileName}",
     "exportFailed": "Le fichier n'a pas pu être préparé. Vérifiez la connexion et réessayez.",
-    "exportTooLarge": "Cette liste est trop longue pour un seul fichier. Ajoutez un filtre et réessayez."
+    "exportTooLarge": "Cette liste est trop longue pour un seul fichier. Ajoutez un filtre et réessayez.",
+    "fileNames": {
+      "vehicles": "vehicules",
+      "trips": "activites",
+      "plannedTrips": "activites-prevues",
+      "legs": "etapes",
+      "parts": "articles",
+      "movements": "mouvements-de-stock",
+      "counts": "inventaires",
+      "transfers": "transferts",
+      "transferLines": "lignes-du-transfert",
+      "purchaseOrders": "bons-de-commande",
+      "purchaseLines": "lignes-du-bon-de-commande",
+      "approvals": "a-approuver",
+      "supplierSpend": "depenses-par-fournisseur",
+      "documents": "documents-vehicules",
+      "vehicleProfit": "benefice-par-vehicule",
+      "vehicleCosts": "couts-par-vehicule",
+      "branchProfit": "benefice-par-agence",
+      "branchCosts": "couts-par-agence"
+    }
   },
   "breadcrumb": {
     "label": "Fil d'Ariane",
@@ -1142,7 +1218,8 @@
         "arrived": "Arrivée",
         "load": "Charge",
         "distance": "Distance",
-        "passengers": "Passagers"
+        "passengers": "Passagers",
+        "passengerCount": "{count, plural, one {# passager} other {# passagers}}"
       },
       "moneySummary": {
         "postedOnly": "Sans ce qui attend une approbation",
@@ -1256,7 +1333,8 @@
         "readingRecorded": "Relevé enregistré",
         "personRegistered": "Personne enregistrée : {name}",
         "started": "Activité commencée",
-        "startedOffRoad": "Activité commencée, mais le véhicule est à l'arrêt"
+        "startedOffRoad": "Activité commencée, mais le véhicule est à l'arrêt",
+        "personUpdated": "Personne modifiée : {name}"
       },
       "warnings": {
         "ACTIVITY_MISSING_START_READING": "Km au départ manquants",
@@ -1767,20 +1845,18 @@
       }
     },
     "parts": {
-      "find": "Trouver un article",
       "columns": {
         "name": "Article",
         "unit": "Unité",
         "category": "Catégorie",
         "minimum": "Stock minimum",
-        "status": "État"
+        "status": "Statut"
       },
       "status": {
         "inactive": "Inactif",
         "active": "Actif"
       },
       "filters": {
-        "show": "Afficher",
         "active": "Utilisés",
         "all": "Tous",
         "negative": "Sous zéro",
@@ -1792,8 +1868,9 @@
       "empty": "Les articles gardés dans vos magasins seront ici.",
       "emptyLow": "Aucun article n’est sous son minimum. Les articles sans minimum ne sont pas vérifiés.",
       "emptyNegative": "Aucun article n’est sous zéro.",
+      "noMatch": "Aucun article ne correspond à « {name} ».",
       "minimumsNotChecked": "Le minimum d’un article vaut pour tous les magasins réunis. Vous n’en voyez qu’une partie : le stock bas n’est donc pas vérifié ici.",
-      "findOrAdd": "Trouver ou ajouter un article"
+      "searchPlaceholder": "Nom de l'article…"
     },
     "picker": {
       "placeholder": "Tapez le nom d'un article",
@@ -1984,27 +2061,38 @@
       "loading": "Chargement des inventaires…",
       "loadFailed": "Impossible de charger les inventaires.",
       "empty": {
+        "ALL": "Aucun inventaire pour l'instant.",
         "SUBMITTED": "Aucun inventaire n'attend de décision.",
         "APPROVED": "Aucun inventaire approuvé pour l'instant.",
         "REJECTED": "Aucun inventaire rejeté."
       },
       "filters": {
-        "show": "Afficher",
         "waiting": "À approuver",
         "approved": "Approuvés",
         "rejected": "Rejetés"
+      },
+      "status": {
+        "SUBMITTED": "À approuver",
+        "APPROVED": "Approuvé",
+        "REJECTED": "Rejeté"
       },
       "columns": {
         "part": "Article",
         "quantities": "Compté / système",
         "reason": "Motif",
         "countedBy": "Compté par",
-        "decidedBy": "Décidé par"
+        "decidedBy": "Décidé par",
+        "status": "Statut",
+        "counted": "Compté",
+        "system": "Système",
+        "difference": "Écart",
+        "countedAt": "Compté le"
       },
       "quantities": "Compté : {counted} · système : {system} · {difference}",
       "countedByLine": "{name}, {date}",
       "people": "Compté par {counter} · approuvé par {approver}",
       "noDifference": "Aucun écart",
+      "notDecided": "Pas encore décidé",
       "matched": "Conforme au système",
       "approveHint": "Ajuster le stock de {part} à la quantité comptée.",
       "rejectHint": "Le stock de {part} reste inchangé. Votre motif sera visible par la personne qui a compté.",
@@ -2023,6 +2111,7 @@
     "levels": {
       "columns": {
         "quantity": "En stock",
+        "inTransit": "En transfert",
         "average": "Prix moyen",
         "value": "Valeur",
         "branches": "Où"
@@ -2090,7 +2179,6 @@
       "filters": {
         "part": "Article",
         "kind": "Mouvement",
-        "all": "Tous",
         "RECEIPT": "Reçus",
         "RECEIPT_REVERSAL": "Réceptions annulées",
         "ISSUE": "Sortis",
@@ -2103,6 +2191,7 @@
       "loading": "Chargement des mouvements…",
       "loadFailed": "Impossible de charger les mouvements.",
       "empty": "Aucun mouvement pour l’instant.",
+      "emptyFiltered": "Aucun mouvement ne correspond à ces filtres.",
       "counted": "Compté : {counted}. Dans le système : {system}",
       "supplierOrder": "{order} · {supplier}"
     },
@@ -2111,9 +2200,16 @@
       "loadFailed": "Impossible de charger les bons de commande.",
       "empty": "Aucun bon de commande. Un bon demande d'acheter des articles à un fournisseur.",
       "notFound": "Ce bon de commande n'existe pas, ou il appartient à une agence où vous ne travaillez pas.",
+      "orderItem": "Commander",
+      "orderNamedItem": "Commander : {item}",
+      "orderMore": "Commander encore",
+      "orderMoreNamedItem": "Commander encore : {item}",
+      "onOrder": {
+        "label": "En commande",
+        "one": "En commande : {quantity}",
+        "several": "En commande : {quantity} ({orders} bons)"
+      },
       "filters": {
-        "show": "Afficher",
-        "ALL": "Tous",
         "WAITING_APPROVAL": "À approuver",
         "APPROVED": "Commandés",
         "REJECTED": "Rejetés",
@@ -2131,7 +2227,9 @@
         "store": "Livrer à",
         "total": "Total",
         "requester": "Demandé par",
-        "status": "Statut"
+        "status": "Statut",
+        "branch": "Agence",
+        "requestedAt": "Demandé le"
       },
       "requestedLine": "{name}, {date}",
       "storeLine": "{store}, {branch}",
@@ -2148,6 +2246,9 @@
         "quantity": "Quantité",
         "unitPrice": "Prix unitaire",
         "lastPrice": "Dernier prix : {amount}, {date}",
+        "alreadyOnOrder": "Déjà en commande : {quantity}, sur {number}. Ce bon s'y ajoute.",
+        "alreadyOnOrders": "Déjà en commande : {quantity}, sur {orders} bons. Ce bon s'y ajoute.",
+        "onOrderUnknown": "Impossible de vérifier si cet article est déjà en commande.",
         "addLine": "Ajouter un article",
         "removeLine": "Retirer l'article {position}",
         "total": "Total"
@@ -2258,8 +2359,6 @@
       "itemsLineShort": "{count, plural, one {# article} other {# articles}}, {sent, plural, one {# unité expédiée} other {# unités expédiées}} sur {units}",
       "sentShort": "{status}, {sent} sur {requested}",
       "filters": {
-        "show": "Afficher",
-        "ALL": "Tous",
         "WAITING_APPROVAL": "À approuver",
         "APPROVED": "À expédier",
         "IN_TRANSIT": "En route",
@@ -2280,7 +2379,11 @@
         "route": "De → vers",
         "items": "Articles",
         "requester": "Demandé par",
-        "status": "Statut"
+        "status": "Statut",
+        "from": "De",
+        "to": "Vers",
+        "units": "Unités",
+        "requestedAt": "Demandé le"
       },
       "form": {
         "where": "D'où, vers où",
@@ -2480,7 +2583,7 @@
   },
   "persons": {
     "title": "Personnel",
-    "searchPlaceholder": "Rechercher un nom",
+    "searchPlaceholder": "Nom ou matricule…",
     "branchLabel": "Agence",
     "loading": "Chargement du personnel…",
     "loadFailed": "Impossible de charger le personnel.",
@@ -2494,7 +2597,8 @@
       "personCode": "Matricule",
       "defaultRole": "Rôle habituel",
       "active": "Statut",
-      "login": "Identifiant"
+      "login": "Accès à l'application",
+      "phone": "Téléphone"
     },
     "roles": {
       "DRIVER": "Chauffeur",
@@ -2517,10 +2621,24 @@
       "noneYet": "Cette personne n'a pas encore d'identifiant : elle ne peut pas se connecter à l'application.",
       "notLinked": "L'identifiant fonctionne, mais il n'est pas encore lié à {name}. Sur sa ligne, choisissez « Lier un identifiant existant »."
     },
-    "noMatch": "Aucune personne ne correspond."
+    "noMatch": "Aucune personne ne correspond.",
+    "active": "Actif",
+    "hasLogin": "Avec identifiant",
+    "noRole": "Aucun rôle habituel",
+    "exportFile": "equipe",
+    "conflictBody": "Quelqu'un a modifié cette personne pendant votre saisie. Rechargez la liste et reprenez.",
+    "tabs": {
+      "label": "Vues du personnel",
+      "staff": "Équipe",
+      "access": "Accès à l'application"
+    },
+    "changes": {
+      "active": "Le nom de {name} sera de nouveau proposé dans les formulaires.",
+      "inactive": "Le nom de {name} ne sera plus proposé dans les formulaires.",
+      "stillSignsIn": "Son identifiant reste ouvert. Désactivez-le dans Accès à l'application."
+    }
   },
   "users": {
-    "title": "Utilisateurs",
     "loading": "Chargement des utilisateurs…",
     "emptyHint": "Aucun utilisateur pour l'instant. Ajoutez la première personne qui se connectera.",
     "loadFailed": "Impossible de charger les utilisateurs.",
@@ -2535,7 +2653,8 @@
     "status": {
       "ACTIVE": "Actif",
       "LOCKED": "Verrouillé",
-      "DEACTIVATED": "Inactif"
+      "DEACTIVATED": "Inactif",
+      "PIN_PENDING": "PIN à choisir"
     },
     "roles": {
       "DIRECTOR": "Direction",
@@ -2562,10 +2681,10 @@
       "pinTooShort": "Le code doit contenir au moins {min} chiffres.",
       "cancel": "Annuler",
       "pinHint": "Au moins {min} chiffres. La personne choisit le sien à sa première connexion.",
-      "driverHint": "Déjà dans le Personnel ? Créez l'identifiant depuis sa ligne : son travail s'affiche alors comme le sien."
+      "driverHint": "Déjà dans l'onglet Équipe ? Créez l'identifiant depuis sa ligne : son travail s'affiche alors comme le sien.",
+      "closedBranch": "Agence fermée"
     },
     "actions": {
-      "roleHint": "Ce que {name} peut faire, et dans quelles agences.",
       "pinHint": "Définissez un nouveau code pour {name}. Cela déverrouille aussi le compte et ferme ses sessions ouvertes. Cette personne choisira son propre code à sa prochaine connexion.",
       "deactivateHint": "{name} ne pourra plus se connecter. Son historique est conservé et le compte peut être réactivé.",
       "reactivateHint": "{name} pourra de nouveau se connecter avec son code actuel.",
@@ -2576,7 +2695,6 @@
     "notify": {
       "success": {
         "added": "Utilisateur ajouté : {name}",
-        "roleChanged": "Rôle mis à jour : {name}",
         "pinReset": "Code réinitialisé : {name}",
         "deactivated": "Utilisateur désactivé : {name}",
         "reactivated": "Utilisateur réactivé : {name}",
@@ -2584,11 +2702,37 @@
         "loginRelinked": "Identifiant changé",
         "loginUnlinked": "Identifiant délié",
         "pinChanged": "Code PIN changé",
-        "loginCreated": "{name} peut maintenant se connecter avec « {username} »"
+        "loginCreated": "{name} peut maintenant se connecter avec « {username} »",
+        "updated": "Utilisateur modifié : {name}"
       },
       "pinResetBody": "Remettez le nouveau code à {name}. Cette personne choisira le sien à la connexion."
     },
-    "showFormer": "Afficher les personnes qui ne se connectent plus"
+    "searchPlaceholder": "Nom ou identifiant…",
+    "noMatch": "Aucun utilisateur ne correspond.",
+    "exportFile": "utilisateurs",
+    "filters": {
+      "branch": "Agence"
+    },
+    "changes": {
+      "none": "Rien n'a changé pour l'instant.",
+      "effect": "S'applique à sa prochaine action.",
+      "name": "{from} s'appellera {to}, aussi sur ses anciens enregistrements.",
+      "role": "{name} passe de {from} à {to}.",
+      "move": "{name} passe de {from} à {to}.",
+      "branches": "{name} aura accès à {to}, au lieu de {from}.",
+      "everyBranch": "toutes les agences",
+      "closedBranch": "une agence fermée"
+    },
+    "panel": {
+      "LOCKED": "Trop de codes erronés. Le compte se rouvre seul, ou réinitialisez le PIN.",
+      "PIN_PENDING": "Cette personne choisira son propre code PIN à sa prochaine connexion.",
+      "addedOn": "Ajouté le",
+      "readOnly": {
+        "director": "Seul ROUTIQ peut modifier un compte Direction.",
+        "self": "C'est votre propre compte : demandez à la Direction de le modifier.",
+        "outside": "Ce compte dépasse vos agences ou vos droits."
+      }
+    }
   },
   "branches": {
     "title": "Agences",
@@ -2603,7 +2747,8 @@
       "status": "Statut"
     },
     "status": {
-      "inactive": "Inactive"
+      "inactive": "Inactive",
+      "active": "Active"
     },
     "form": {
       "code": "Code",
@@ -2615,7 +2760,6 @@
       "cancel": "Annuler"
     },
     "actions": {
-      "renameHint": "Nouveau nom pour « {name} ». Le code reste inchangé.",
       "deactivateHint": "Aucune nouvelle opération ne pourra viser « {name} ». Les enregistrements existants et l'historique sont conservés.",
       "reactivateHint": "« {name} » pourra de nouveau recevoir des opérations.",
       "conflictTitle": "Cette agence a changé",
@@ -2625,13 +2769,19 @@
     "notify": {
       "success": {
         "created": "Agence créée : {name}",
-        "renamed": "Agence renommée : {name}",
         "deactivated": "Agence désactivée : {name}",
-        "reactivated": "Agence réactivée : {name}"
+        "reactivated": "Agence réactivée : {name}",
+        "updated": "Agence modifiée : {name}"
       },
       "info": {
         "switched": "Vous consultez : {branch}"
       }
+    },
+    "searchPlaceholder": "Nom ou code…",
+    "noMatch": "Aucune agence ne correspond.",
+    "exportFile": "agences",
+    "panel": {
+      "inactive": "Aucune nouvelle opération ici. L'historique est conservé."
     }
   },
   "provenance": {
@@ -3277,8 +3427,8 @@
       "submitting": "Création…"
     },
     "rename-branch": {
-      "label": "Renommer l'agence",
-      "submit": "Renommer l'agence",
+      "label": "Modifier l'agence",
+      "submit": "Enregistrer l'agence",
       "submitting": "Enregistrement…"
     },
     "set-branch-status": {
@@ -3307,8 +3457,8 @@
       }
     },
     "update-member-role": {
-      "label": "Modifier le rôle et les agences",
-      "submit": "Enregistrer le rôle",
+      "label": "Modifier l'utilisateur",
+      "submit": "Enregistrer l'utilisateur",
       "submitting": "Enregistrement…"
     },
     "deactivate-member": {
@@ -3496,6 +3646,11 @@
       "submit": "Enregistrer le tableau",
       "submitting": "Enregistrement…"
     },
+    "arrange-my-dashboard": {
+      "label": "Organiser le tableau de bord",
+      "submit": "Enregistrer",
+      "submitting": "Enregistrement…"
+    },
     "remove-my-dashboard": {
       "label": "Supprimer le tableau",
       "submit": "Supprimer",
@@ -3582,6 +3737,11 @@
       "label": "Régler les manquants",
       "short": "Régler les manquants",
       "submit": "Régler les manquants",
+      "submitting": "Enregistrement…"
+    },
+    "update-person": {
+      "label": "Modifier la personne",
+      "submit": "Enregistrer la personne",
       "submitting": "Enregistrement…"
     }
   },
@@ -4540,7 +4700,8 @@
         "km": "Km",
         "revenue": "Recettes",
         "expenses": "Dépenses",
-        "profit": "Bénéfice"
+        "profit": "Bénéfice",
+        "tripsWithoutKm": "Activités sans km"
       },
       "tripsCount": "{count, plural, one {# activité} other {# activités}}",
       "tripsWithoutKm": "{count, plural, one {# activité sans km} other {# activités sans km}}",
@@ -4561,9 +4722,9 @@
       }
     },
     "branches": {
-      "title": {
-        "profit": "Bénéfice des véhicules par agence",
-        "costs": "Coûts des véhicules par agence"
+      "measure": {
+        "profit": "Bénéfice des véhicules",
+        "costs": "Coûts des véhicules"
       },
       "empty": "Aucune agence n’a de véhicule sur cette période.",
       "companyCostsNote": "Les frais généraux ({amount}) ne sont pas répartis par agence.",
@@ -4658,7 +4819,6 @@
     },
     "seeAll": "Tout voir",
     "result": {
-      "title": "Résultat",
       "noEntries": "Rien de compté sur cette période.",
       "profitParts": "Recettes {revenue} − Dépenses {expenses}",
       "costParts": "Véhicules {vehicles} + Frais généraux {company}",
@@ -4672,6 +4832,13 @@
       "waitingBoth": "À approuver sur cette période, pas encore compté : {revenue} de recettes et {expenses} de dépenses."
     },
     "spending": {
+      "total": "Total",
+      "comparedWith": "par rapport à {period}",
+      "more": "{amount} de plus",
+      "less": "{amount} de moins",
+      "same": "Comme avant",
+      "new": "Rien avant",
+      "underOne": "moins de 1 %",
       "title": "Où est allé l’argent",
       "empty": "Aucune dépense comptée sur cette période.",
       "notInvoiced": "Reçu au magasin sans facture pour l'instant : {amount}. Pas compté dans les dépenses."
@@ -4684,7 +4851,6 @@
       "partsFromStore": "Avec {amount} de pièces du magasin. L'entreprise les compte quand le magasin les achète."
     },
     "months": {
-      "title": "12 derniers mois complets",
       "empty": "Aucun mois terminé avec des écritures."
     },
     "latest": {
@@ -4705,6 +4871,103 @@
     "saved": {
       "title": "Mes tableaux de bord",
       "empty": "Aucun tableau de bord enregistré."
+    },
+    "board": {
+      "customize": "Personnaliser",
+      "customizeHint": "Cochez les cartes que vous voulez voir.",
+      "done": "Terminé",
+      "standard": "Revenir au tableau standard",
+      "undo": "Revenir en arrière",
+      "empty": "Aucune carte ici. Touchez « Personnaliser » pour en ajouter.",
+      "grip": "Déplacer ou retirer : {name}",
+      "up": "Monter",
+      "down": "Descendre",
+      "otherColumn": "Mettre dans l’autre colonne",
+      "remove": "Retirer du tableau",
+      "dropHere": "Déposez une carte ici.",
+      "loadFailed": {
+        "title": "Impossible de charger votre disposition.",
+        "body": "Voici le tableau standard. Votre disposition n’est pas perdue."
+      },
+      "notSaved": {
+        "title": "Votre disposition n’est pas enregistrée.",
+        "body": "Elle reste sur cet écran. Vérifiez la connexion, puis réessayez."
+      },
+      "conflict": {
+        "title": "Votre tableau a changé sur un autre appareil.",
+        "body": "Choisissez la disposition à garder.",
+        "keepMine": "Garder celle-ci",
+        "takeOther": "Prendre l’autre"
+      },
+      "dnd": {
+        "instructions": "Appuyez sur Espace pour prendre la carte, sur les flèches pour la déplacer, puis sur Espace pour la poser. Échap annule. Entrée ouvre les autres choix.",
+        "instructionsWide": "Appuyez sur Espace pour prendre la carte, sur les quatre flèches pour la déplacer, puis sur Espace pour la poser. Échap annule. Entrée ouvre les autres choix.",
+        "picked": "Carte prise : {name}.",
+        "cancelled": "Déplacement annulé : {name}.",
+        "place": "{name} : place {position} sur {count}.",
+        "placeLeft": "{name} : colonne de gauche, place {position} sur {count}.",
+        "placeRight": "{name} : colonne de droite, place {position} sur {count}."
+      }
+    },
+    "cards": {
+      "result": {
+        "title": "Résultat",
+        "description": "Ce que l’entreprise a gagné ou perdu."
+      },
+      "todo": {
+        "title": "À faire",
+        "description": "Ce qui attend, le plus urgent d’abord."
+      },
+      "spending": {
+        "title": "Où est allé l’argent",
+        "description": "Les dépenses par catégorie."
+      },
+      "trucks": {
+        "title": "Véhicules",
+        "description": "Ce que chaque véhicule rapporte ou coûte."
+      },
+      "months": {
+        "title": "Mois par mois",
+        "description": "Chaque mois terminé. Touchez-en un pour le détail."
+      },
+      "latest": {
+        "title": "Dernières dépenses",
+        "description": "Les dépenses les plus récentes."
+      },
+      "why": {
+        "title": "Pourquoi le résultat a changé",
+        "description": "Ce qui a changé depuis la période d’avant, si elle est connue."
+      },
+      "branches": {
+        "title": "Agences",
+        "description": "Le résultat des véhicules de chaque agence."
+      },
+      "comingUp": {
+        "title": "14 prochains jours",
+        "description": "Les documents à renouveler et le travail prévu."
+      },
+      "fleet": {
+        "title": "Parc",
+        "description": "Véhicules prêts, km parcourus et coût par km."
+      }
+    },
+    "why": {
+      "nothingBefore": "Rien à comparer avant cette période.",
+      "same": "Rien n’a changé.",
+      "earnedMore": "Plus de recettes",
+      "earnedLess": "Moins de recettes",
+      "spentMore": "Plus de dépenses",
+      "spentLess": "Moins de dépenses"
+    },
+    "fleet": {
+      "title": "Parc",
+      "loadFailed": "Impossible de charger le parc. Réessayez.",
+      "canDrive": "Peuvent rouler",
+      "of": "{count} sur {total}",
+      "distance": "Distance parcourue",
+      "km": "{km} km",
+      "costPerKm": "Coût par km",
+      "notKnown": "Pas encore connu"
     },
     "profitPage": {
       "profit": "Bénéfice",

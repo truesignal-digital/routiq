@@ -8,16 +8,18 @@ import type { Role } from "@routiq/contracts";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
+import { openSelect } from "../test-select.js";
 import { PageStartProvider } from "../stock/page-start.js";
 import { TransfersTab } from "../stock/TransfersTab.js";
 import { OrdersTab } from "./OrdersTab.js";
 
+const navigate = vi.hoisted(() => vi.fn());
 const search = vi.hoisted(() => ({ status: undefined as string | undefined }));
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<object>()),
   Link: ({ children }: { children?: ReactNode }) => <a href="/">{children}</a>,
-  useNavigate: () => vi.fn(),
-  useSearch: ({ select }: { select: (value: typeof search) => unknown }) => select(search),
+  useNavigate: () => navigate,
+  useSearch: () => search,
 }));
 vi.mock("../shell/branch-context.js", async (original) => ({
   ...(await original<object>()),
@@ -68,24 +70,22 @@ function show(tab: ReactNode, role: Role = "ADMIN") {
     </QueryClientProvider>,
   );
 }
-const chips = () => within(screen.getByRole("radiogroup")).getAllByRole("radio").map((chip) => chip.textContent);
-
 describe.each([
   {
     name: "purchase orders",
     tab: <OrdersTab />,
-    inView: ["All", "To approve", "Ordered", "Rejected"],
+    statuses: ["All", "To approve", "Ordered", "Rejected", "Cancelled"],
     empty: /^No purchase order yet/,
     start: "New purchase order",
   },
   {
     name: "transfers",
     tab: <TransfersTab />,
-    inView: ["All", "To approve", "To dispatch", "In transit"],
+    statuses: ["All", "To approve", "To dispatch", "In transit", "Complete", "Rejected", "Cancelled"],
     empty: /^No transfer yet/,
     start: "New transfer order",
   },
-])("the list of $name", ({ tab, inView, empty, start }) => {
+])("the list of $name", ({ tab, statuses, empty, start }) => {
   beforeAll(() => i18n.changeLanguage("en"));
   afterAll(() => i18n.changeLanguage("fr-CM"));
   beforeEach(() => sessionStore.save({ ...identity, token: "token", expiresAt: "2099-01-01T00:00:00Z" }));
@@ -96,19 +96,22 @@ describe.each([
     search.status = undefined;
   });
 
-  it("shows at most four filters, and one more for a status opened from a link", async () => {
-    show(tab);
-    expect(chips()).toEqual(inView);
-    cleanup();
+  it("filters by every status it can hold, and keeps the choice in the address", async () => {
     search.status = "CANCELLED";
     show(tab);
-    expect(chips()).toEqual([...inView, "Cancelled"]);
+    const user = userEvent.setup();
+    const status = screen.getByRole("combobox", { name: /^Status/ });
+    expect(status.textContent).toContain("Status: Cancelled");
+    await openSelect(user, status);
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(statuses);
+    await user.click(screen.getByRole("option", { name: "Rejected" }));
+    expect(navigate.mock.lastCall?.[0].search({ status: "CANCELLED" })).toEqual({ status: "REJECTED" });
   });
 
   it("offers only the start in an empty list, and moves it to the header when a filter is on", async () => {
     show(tab);
     await screen.findByText(empty);
-    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
     expect(within(screen.getByRole("banner")).queryByRole("button")).toBeNull();
     await userEvent.setup().click(screen.getByRole("button", { name: start }));
     expect(await screen.findByRole("dialog")).toBeTruthy();
@@ -122,7 +125,7 @@ describe.each([
 
   it("is closed to Finance", () => {
     show(tab, "FINANCE");
-    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.queryByRole("button", { name: start })).toBeNull();
   });
 });

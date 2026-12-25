@@ -19,6 +19,7 @@ describe("EntryStatusBadge", () => {
   // posted on the vehicle. One look for each status, everywhere.
   const cases = [
     ["SUBMITTED", "bg-warning/10", "lucide-clock", "To approve"],
+    ["POSTED", "bg-success/10", "lucide-circle-check", "Counted"],
     ["REJECTED", "bg-destructive/10", "lucide-circle-x", "Rejected"],
     ["REVERSED", "bg-foreground/[0.05]", "lucide-undo-2", "Cancelled"],
   ] as const satisfies readonly (readonly [EntryStatus, string, string, string])[];
@@ -30,13 +31,6 @@ describe("EntryStatusBadge", () => {
     expect(badge?.className).toContain(tone);
     expect(badge?.querySelector(`.${icon}`)).toBeTruthy();
     expect(badge?.textContent).toBe(label);
-  });
-
-  it("says a counted entry plainly: it is the normal state, so it draws no chip", () => {
-    const { container } = render(<EntryStatusBadge status="POSTED" />);
-
-    expect(container.textContent).toBe("Counted");
-    expect(container.querySelector("svg, [data-slot='badge']")).toBeNull();
   });
 
   it("keeps the glyph out of the accessible name", () => {

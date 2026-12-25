@@ -178,7 +178,7 @@ function renderScreen() {
     >
       <MeCtx.Provider value={approver}>
         <BranchProvider>
-          <WaitingApprovals />
+          <WaitingApprovals branch={undefined} onBranchChange={() => {}} />
         </BranchProvider>
       </MeCtx.Provider>
     </QueryClientProvider>,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthsWindow, searchWindow, shiftMonth, windowKey, windowOfKey } from "./entriesWindow.js";
+import { monthsWindow, searchWindow, shiftMonth } from "./entriesWindow.js";
 
 describe("the days the entries list opens on", () => {
   it("covers whole months, leap February and the turn of the year included", () => {
@@ -10,16 +10,18 @@ describe("the days the entries list opens on", () => {
 
   it("reads a window as it is and a month as its days", () => {
     expect(searchWindow({ economicFrom: "2026-12-01", economicTo: "2026-12-24", economicMonth: "2026-10" })).toEqual({
-      from: "2026-12-01",
-      to: "2026-12-24",
+      economicFrom: "2026-12-01",
+      economicTo: "2026-12-24",
     });
-    expect(searchWindow({ economicMonth: "2026-10" })).toEqual({ from: "2026-10-01", to: "2026-10-31" });
-    expect(searchWindow({ economicFrom: "2026-12-01" })).toBeUndefined();
+    expect(searchWindow({ economicMonth: "2026-10" })).toEqual({
+      economicFrom: "2026-10-01",
+      economicTo: "2026-10-31",
+    });
   });
 
-  it("survives the trip through a filter's value", () => {
-    const window = { from: "2026-12-01", to: "2026-12-24" };
-    expect(windowOfKey(windowKey(window))).toEqual(window);
-    expect(windowOfKey("")).toBeUndefined();
+  it("reads one end alone, and no days at all as every day", () => {
+    expect(searchWindow({ economicFrom: "2026-12-01" })).toEqual({ economicFrom: "2026-12-01" });
+    expect(searchWindow({ economicTo: "2026-12-24" })).toEqual({ economicTo: "2026-12-24" });
+    expect(searchWindow({})).toEqual({});
   });
 });

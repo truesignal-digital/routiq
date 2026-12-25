@@ -723,6 +723,8 @@ export async function dispatchCommand(
               ? new CommandError(409, "PAYMENT_ALREADY_CANCELLED")
             : violation.constraint === "parties_ws_active_name_uq"
               ? new CommandError(409, "PARTY_NAME_TAKEN")
+            : violation.constraint === "persons_ws_code_uq"
+              ? new CommandError(409, "PERSON_CODE_TAKEN")
             : new CommandError(
                 409,
                 violation.constraint === "assets_ws_code_uq"

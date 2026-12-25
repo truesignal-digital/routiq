@@ -20,7 +20,6 @@
       }
     },
     "title": "Trucks",
-    "filterLabel": "Filter trucks",
     "emptyTitle": "Your trucks will be listed here.",
     "loading": "Loading trucks…",
     "noResultsTitle": "No trucks found",
@@ -117,10 +116,11 @@
       "detail": {
         "asset": "Truck",
         "tripLink": "Trip {number}",
-        "truck": "Truck"
+        "truck": "Truck",
+        "noTruck": "No truck"
       },
       "filters": {
-        "asset": "Truck"
+        "noVehicle": "No truck"
       }
     },
     "overview": {
@@ -481,6 +481,7 @@
     "vehicles": {
       "columns": {
         "trips": "Trips",
+        "tripsWithoutKm": "Trips without km",
         "vehicle": "Truck"
       },
       "tripsCount": "{count, plural, one {# trip} other {# trips}}",
@@ -508,9 +509,9 @@
       "vehicles": "Profit by truck"
     },
     "branches": {
-      "title": {
-        "profit": "Truck profit by branch",
-        "costs": "Truck costs by branch"
+      "measure": {
+        "profit": "Truck profit",
+        "costs": "Truck costs"
       },
       "empty": "No branch has trucks in this period.",
       "vehicleCount": "{count, plural, one {# truck} other {# trucks}}",
@@ -522,6 +523,18 @@
     "result": {
       "costParts": "Trucks {vehicles} + Company costs {company}",
       "openTrips": "{count, plural, one {# trip still open.} other {# trips still open.}}"
+    },
+    "cards": {
+      "trucks": {
+        "title": "Trucks",
+        "description": "What each truck earns or costs."
+      },
+      "branches": {
+        "description": "The result of each branch's trucks."
+      },
+      "fleet": {
+        "description": "Trucks ready, km driven and cost per km."
+      }
     },
     "trucks": {
       "title": "Trucks",
@@ -593,6 +606,16 @@
       "vehicle": "Truck",
       "vehicleOnly": "The truck, no repair",
       "repairsUnread": "The repairs in progress on this truck could not be read. The cost will go on the truck only."
+    }
+  },
+  "dataTable": {
+    "fileNames": {
+      "trips": "trips",
+      "plannedTrips": "planned-trips",
+      "vehicles": "trucks",
+      "documents": "truck-documents",
+      "vehicleProfit": "profit-by-truck",
+      "vehicleCosts": "costs-by-truck"
     }
   }
 }

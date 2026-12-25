@@ -396,7 +396,7 @@ async function loadOverview(
 
   const trips = tripsOn ? await loadTrips(tx, auth, branchId, period, timezone) : null;
   const vehicles = vehiclesOn ? await loadVehicles(tx, auth, branchId, byVehicle, trips) : null;
-  const branchRows = vehicles === null ? null : await loadBranches(tx, auth, vehicles);
+  const branchRows = vehicles === null ? null : await loadBranches(tx, auth, branchId, vehicles);
 
   const vehicleProfit = [...byVehicle.values()].reduce((sum, money) => sum + money.revenue - money.expense, 0n);
   const companyProfit = (
@@ -818,18 +818,25 @@ export function topVehicles(
   };
 }
 
-/** Vehicle profit by the vehicle's branch, from the vehicle rows, so the two always agree. */
+/**
+ * Vehicle profit by the vehicle's branch, from the vehicle rows, so the two
+ * always agree. Every open branch of the caller's (narrowed by `branchId`),
+ * also one without a vehicle, plus any other branch of a listed vehicle.
+ */
 async function loadBranches(
   tx: TenantTx,
   auth: AuthContext,
+  branchId: string | undefined,
   vehicles: NonNullable<FinanceOverviewResponse["vehicles"]>,
 ): Promise<NonNullable<FinanceOverviewResponse["branches"]>> {
+  const open: SQL[] = [eq(branches.active, true)];
+  if (auth.branchScope !== "ALL") open.push(inArray(branches.id, auth.branchScope));
+  if (branchId !== undefined) open.push(eq(branches.id, branchId));
   const ids = [...new Set(vehicles.map((vehicle) => vehicle.branchId))];
-  if (ids.length === 0) return [];
   const rows = await tx
     .select({ id: branches.id, code: branches.code, name: branches.name })
     .from(branches)
-    .where(and(eq(branches.workspaceId, auth.workspaceId), inArray(branches.id, ids)));
+    .where(and(eq(branches.workspaceId, auth.workspaceId), ids.length === 0 ? and(...open) : or(and(...open), inArray(branches.id, ids))));
   return rows
     .map((branch) => {
       const own = vehicles.filter((vehicle) => vehicle.branchId === branch.id);

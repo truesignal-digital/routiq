@@ -10,8 +10,8 @@ import { leaveSentForm } from "../report-problem.js";
  * filters; the Administrateur approves; the Technicien
  * dispatches from Douala; Yaoundé counts 3 of the 4 filters and confirms, and
  * the last one stays in transit until Direction says it was lost. Cross-checked on
- * `GET /v1/transfer-orders/:id`. Precondition: Stock on, and Pneu 315/80 R22.5
- * and Filtre à huile in Douala's store. Run with `--role admin-yde`.
+ * `GET /v1/transfer-orders/:id`. Precondition: the
+ * seeded store. Run with `--role admin-yde`.
  */
 const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await openTransfers(page, t);

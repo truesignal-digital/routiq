@@ -15,6 +15,8 @@ export interface ShotOptions {
   caption?: string;
   /** Outlines this element and dims the rest, so a reviewer sees what changed. */
   highlight?: Locator;
+  /** A full-page picture resizes the window, which drops whatever is being dragged. */
+  windowOnly?: boolean;
 }
 
 /** One `shot()`: the full-page evidence file plus a viewport-sized frame for the contact sheet. */
@@ -330,8 +332,8 @@ export async function signOutThroughNameMenu(page: Page): Promise<void> {
 async function switchToEnglish(page: Page, rec: Recorder): Promise<void> {
   await (await openNameMenu(page)).getByRole("menuitem", { name: /^(Mes réglages|My settings)$/ }).click();
   await waitQuiet(page, rec);
-  await page.getByRole("button", { name: "English", exact: true }).click();
-  await page.getByRole("heading", { name: "Language" }).waitFor({ timeout: 10_000 });
+  await page.getByText("English", { exact: true }).click();
+  await page.getByRole("heading", { level: 1, name: "My settings" }).waitFor({ timeout: 10_000 });
 }
 
 export async function drive(slot: number, targets: readonly string[], options: DriveOptions, command: "drive" | "login"): Promise<boolean> {
@@ -385,7 +387,7 @@ export async function drive(slot: number, targets: readonly string[], options: D
       const account = signedInUsername(await page.evaluate(() => window.localStorage.getItem("routiq.sessions.v1")).catch(() => undefined));
       try {
         if (shotOptions.highlight !== undefined) box = await showHighlight(page, shotOptions.highlight);
-        await page.screenshot({ path: file, fullPage: true });
+        await page.screenshot({ path: file, fullPage: shotOptions.windowOnly !== true });
         if (box !== undefined) await clearHighlight(page);
         await page.screenshot({ path: frame });
       } finally {
@@ -549,4 +551,12 @@ export async function drive(slot: number, targets: readonly string[], options: D
   }
   say(ok ? `drive: ok. Evidence: ${evidenceDir}` : `drive: FAILED. Evidence: ${evidenceDir}`);
   return ok;
+}
+
+/** Opens Accounting months the way Finance and Direction reach it: Money, then its tab (#895). */
+export async function openAccountingMonths(page: Page, t: (fr: string, en: string) => string): Promise<void> {
+  await (await openSidebar(page)).getByRole("link", { name: t("Argent", "Money"), exact: true }).click();
+  const tab = page.getByRole("tab", { name: t("Mois comptables", "Accounting months"), exact: true });
+  await tab.click();
+  await page.locator("[role='tab'][aria-selected='true']").filter({ hasText: t("Mois comptables", "Accounting months") }).waitFor();
 }

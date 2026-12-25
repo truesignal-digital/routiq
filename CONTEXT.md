@@ -208,7 +208,7 @@ Expenses not recorded on any vehicle: office rent, office staff, phones. Company
 _Avoid_: overheads, shared costs, indirect costs (in the UI)
 
 **Dashboard** (fr: **Tableau de bord**) and **Overview** (fr: **Vue d'ensemble**):
-The Dashboard is Home. Every module page and record page opens on an Overview tab (that page's dashboard: summary, tiles, why, To do), followed by its work tabs.
+The Dashboard is Home. It is made of **cards** (fr: **cartes**): each role starts with its default (fr: **tableau standard**), and each person arranges their own copy. Every module page and record page opens on an Overview tab (that page's dashboard: summary, tiles, why, To do), followed by its work tabs.
 _Avoid_: driver, pilotage, cockpit
 
 **Template Preset**:

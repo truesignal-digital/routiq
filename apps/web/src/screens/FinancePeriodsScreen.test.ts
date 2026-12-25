@@ -7,12 +7,15 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import type { PeriodRead } from "@routiq/contracts";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { i18n } from "../i18n/index.js";
+import { openSelect } from "../test-select.js";
 import { FinancePeriodsScreen } from "./FinancePeriodsScreen.js";
 
 const mocks = vi.hoisted(() => ({
   createCommandIntent: vi.fn(),
   usePeriods: vi.fn(),
   toastAdd: vi.fn(),
+  navigate: vi.fn(),
+  downloadTable: vi.fn(),
 }));
 
 vi.mock("@/components/ui/toast.js", () => ({
@@ -20,7 +23,12 @@ vi.mock("@/components/ui/toast.js", () => ({
 }));
 
 vi.mock("@tanstack/react-router", () => ({
-  useNavigate: () => vi.fn(),
+  useNavigate: () => mocks.navigate,
+}));
+
+vi.mock("@/components/table-export", async () => ({
+  ...(await vi.importActual("@/components/table-export")),
+  downloadTable: mocks.downloadTable,
 }));
 
 vi.mock("../commands/intent.js", () => ({
@@ -363,10 +371,46 @@ describe("finance period command routing", () => {
     expect(monthsInOrder()).toEqual(["October 2026", "June 2026"]);
   });
 
-  it("sits in the page frame every other page uses (#658)", () => {
-    const { container } = renderScreen();
+  it("opens a month from its name (#890)", async () => {
+    const user = userEvent.setup();
+    renderScreen();
 
-    expect(container.querySelector("section")?.hasAttribute("data-page-frame")).toBe(true);
+    await user.click(screen.getByRole("button", { name: "June 2026" }));
+    expect(mocks.navigate).toHaveBeenCalledWith({
+      to: "/finance/periods/$periodCode",
+      params: { periodCode: "2026-06" },
+    });
+  });
+
+  it("exports the months in words, with the entry count as a number", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    await user.click(screen.getByRole("button", { name: "More options" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Export to Excel" }));
+    await waitFor(() => expect(mocks.downloadTable).toHaveBeenCalled());
+    const [exportAs, columns, rows] = mocks.downloadTable.mock.calls[0] as [
+      { fileName: string },
+      { label: string; read: (row: PeriodRead) => unknown }[],
+      PeriodRead[],
+    ];
+    expect(exportAs.fileName).toBe("accounting-months");
+    expect(columns.map((column) => column.label)).toEqual(["Month", "Status", "Entries"]);
+    expect(rows.map((row) => columns.map((column) => column.read(row)))).toEqual(
+      expect.arrayContaining([
+        ["October 2026", "Open", 2],
+        ["June 2026", "Closed", 4],
+      ]),
+    );
+  });
+
+  it("keeps only the months of the chosen status", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    await openSelect(user, screen.getByRole("combobox", { name: "Status" }));
+    await user.click(await screen.findByRole("option", { name: "Closed" }));
+    expect(monthsInOrder()).toEqual(["June 2026"]);
   });
 
   // #585: a locked month still takes late entries, into the current month

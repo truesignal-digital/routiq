@@ -20,7 +20,6 @@
       }
     },
     "title": "Vehicles",
-    "filterLabel": "Filter vehicles",
     "loading": "Loading vehicles…",
     "noResultsTitle": "No vehicles found",
     "branchEmptyHint": "No vehicle is attached to this branch.",
@@ -91,9 +90,6 @@
       "detail": {
         "asset": "Vehicle",
         "tripLink": "Trip {number}"
-      },
-      "filters": {
-        "asset": "Vehicle"
       }
     }
   },
@@ -315,7 +311,8 @@
   "dashboard": {
     "vehicles": {
       "columns": {
-        "trips": "Trips"
+        "trips": "Trips",
+        "tripsWithoutKm": "Trips without km"
       },
       "tripsCount": "{count, plural, one {# trip} other {# trips}}",
       "tripsWithoutKm": "{count, plural, one {# trip without km} other {# trips without km}}"
@@ -355,6 +352,12 @@
     "choices": {
       "revenue": "A trip earned money",
       "trip": "A trip is already over, and nobody recorded it"
+    }
+  },
+  "dataTable": {
+    "fileNames": {
+      "trips": "trips",
+      "plannedTrips": "planned-trips"
     }
   }
 }
