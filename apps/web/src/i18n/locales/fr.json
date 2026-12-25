@@ -388,7 +388,7 @@
         "trips": "{count, plural, one {# activité clôturée} other {# activités clôturées}}",
         "tripsKm": "{count, plural, one {# activité clôturée} other {# activités clôturées}} · {km, number} km",
         "more": "{count, plural, one {# autre véhicule dans Argent} other {# autres véhicules dans Argent}}",
-        "basis": "Recettes moins dépenses enregistrées sur le véhicule",
+        "basis": "Recettes moins dépenses enregistrées sur le véhicule. Un véhicule sans rien d'enregistré ce mois-ci n'est pas dans la liste.",
         "openMoney": "Ouvrir Argent"
       },
       "km": {
@@ -646,8 +646,7 @@
     },
     "money": {
       "lens": {
-        "missing": "Reçu manquant",
-        "clear": "Retirer le filtre : {name}"
+        "missing": "Reçu manquant"
       }
     },
     "record": {
@@ -984,6 +983,7 @@
     "view": "Affichage",
     "columns": "Colonnes",
     "clearFilters": "Effacer les filtres",
+    "clearFilter": "Retirer le filtre : {name}",
     "filters": "{count, plural, =0 {Filtres} other {Filtres (#)}}",
     "filtersTitle": "Filtres",
     "showResults": "Voir les résultats",
@@ -995,7 +995,8 @@
     "nextPage": "Aller à la page suivante",
     "lastPage": "Aller à la dernière page",
     "page": "Page {page}",
-    "actions": "Actions"
+    "actions": "Actions",
+    "listActions": "Plus d'options"
   },
   "breadcrumb": {
     "label": "Fil d'Ariane",
@@ -1481,7 +1482,8 @@
         "closed": "Clôture",
         "open": "En cours",
         "column": "Semaine du {week} : {started, plural, one {# démarrage} other {# démarrages}}, {closed, plural, one {# clôture} other {# clôtures}}",
-        "partial": "La semaine en cours n'est pas finie."
+        "partial": "La semaine en cours n'est pas finie.",
+        "none": "Rien n'a démarré ces {count, plural, one {# dernière semaine} other {# dernières semaines}}."
       },
       "todo": {
         "title": "À faire",
@@ -1715,7 +1717,8 @@
         "open": "Ouvrir les ordres de travail",
         "monthHeader": "Mois",
         "valueHeader": "Jours à l'arrêt",
-        "loadFailed": "Impossible de charger les jours à l'arrêt."
+        "loadFailed": "Impossible de charger les jours à l'arrêt.",
+        "none": "Aucun véhicule à l'arrêt ces {count, plural, one {# dernier mois} other {# derniers mois}}."
       }
     },
     "refusal": {
@@ -2036,8 +2039,7 @@
         "belowMinimum": "Sous le minimum",
         "belowMinimumHint": "{count, plural, one {sur # article avec un minimum} other {sur # articles avec un minimum}}",
         "belowMinimumHintCompany": "{count, plural, one {sur # article avec un minimum, toutes agences réunies} other {sur # articles avec un minimum, toutes agences réunies}}",
-        "belowMinimumInfo": "Un article est bas quand tous les magasins réunis ont moins que son minimum. Les articles en route ne sont pas comptés. {count, plural, =0 {Chaque article a un minimum.} one {# article n’a pas de minimum : il n’est jamais signalé.} other {# articles n’ont pas de minimum : ils ne sont jamais signalés.}}",
-        "noMinimum": "Aucun article n’a encore de minimum"
+        "belowMinimumInfo": "Un article est bas quand tous les magasins réunis ont moins que son minimum. Les articles en route ne sont pas comptés. {count, plural, =0 {Chaque article a un minimum.} one {# article n’a pas de minimum : il n’est jamais signalé.} other {# articles n’ont pas de minimum : ils ne sont jamais signalés.}}"
       },
       "counted": "Prix moyen pondéré par article et par magasin. Les articles déjà en rayon avant la mise en place du Stock comptent une fois saisis en stock d'ouverture.",
       "loadFailed": "Impossible de charger les chiffres du magasin.",
@@ -2045,8 +2047,9 @@
       "runningOut": {
         "title": "Bientôt épuisés",
         "none": "Chaque article qui a un minimum est en quantité suffisante.",
-        "noMinimum": "Aucun article n’a encore de minimum. Ouvrez un article et fixez son minimum pour voir ici ce qui s’épuise.",
-        "all": "Afficher les {count}"
+        "noMinimum": "Aucun article n'a encore de minimum. Choisissez un article et donnez-lui un minimum pour voir ici ce qui va manquer.",
+        "all": "Afficher les {count}",
+        "chooseItem": "Choisir un article"
       },
       "inTransit": {
         "company": "{count} en route, {value}",

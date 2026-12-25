@@ -56,7 +56,7 @@
         "tripsKm": "{count, plural, one {# trip closed} other {# trips closed}} · {km, number} km",
         "empty": "No truck has money recorded this month.",
         "more": "{count, plural, one {# more truck in Money} other {# more trucks in Money}}",
-        "basis": "Revenue minus expenses recorded on the truck"
+        "basis": "Revenue minus expenses recorded on the truck. A truck with nothing recorded this month is not listed."
       },
       "tiles": {
         "idle": "No trip for {days}+ days",
@@ -216,7 +216,8 @@
     "loadFailed": "We couldn't load trips. Please retry.",
     "overview": {
       "weeks": {
-        "title": "Trips per week"
+        "title": "Trips per week",
+        "none": "No trip started in the last {count, plural, one {# week} other {# weeks}}."
       },
       "routes": {
         "withoutRoute": "{count, plural, one {# closed trip has} other {# closed trips have}} no leg, so no route."
@@ -255,7 +256,8 @@
     "overview": {
       "offRoad": {
         "column": "{month}: {days, plural, one {# truck-day} other {# truck-days}} off the road",
-        "columnPartial": "{month} (so far): {days, plural, one {# truck-day} other {# truck-days}} off the road"
+        "columnPartial": "{month} (so far): {days, plural, one {# truck-day} other {# truck-days}} off the road",
+        "none": "No truck was off the road in the last {count, plural, one {# month} other {# months}}."
       }
     },
     "report": {

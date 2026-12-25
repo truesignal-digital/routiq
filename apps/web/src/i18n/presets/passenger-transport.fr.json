@@ -158,7 +158,8 @@
     "loadFailed": "Impossible de charger les voyages. Veuillez réessayer.",
     "overview": {
       "weeks": {
-        "title": "Voyages par semaine"
+        "title": "Voyages par semaine",
+        "none": "Aucun voyage n'a démarré ces {count, plural, one {# dernière semaine} other {# dernières semaines}}."
       },
       "routes": {
         "withoutRoute": "{count, plural, one {# voyage clôturé n'a} other {# voyages clôturés n'ont}} aucune étape, donc aucun itinéraire."

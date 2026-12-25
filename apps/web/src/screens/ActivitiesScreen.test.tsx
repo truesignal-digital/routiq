@@ -177,7 +177,8 @@ describe("ActivitiesScreen", () => {
     render(<ActivitiesScreen />);
     await screen.findByText("DLA-2026-00042");
 
-    const status = screen.getByRole("combobox", { name: /status/i });
+    await userEvent.click(screen.getByRole("button", { name: "dataTable.filters" }));
+    const status = await screen.findByRole("combobox", { name: /status/i });
     await userEvent.click(status);
     await userEvent.click(await screen.findByRole("option", { name: "activities.status.OPEN" }));
 
@@ -190,6 +191,8 @@ describe("ActivitiesScreen", () => {
   it("asks for a named missing fact or for anything missing through one filter", async () => {
     render(<ActivitiesScreen />);
     await screen.findByText("DLA-2026-00042");
+    await userEvent.click(screen.getByRole("button", { name: "dataTable.filters" }));
+    await screen.findByRole("combobox", { name: "activities.filters.gaps" });
     const choose = async (option: string) => {
       await userEvent.click(screen.getByRole("combobox", { name: "activities.filters.gaps" }));
       await userEvent.click(await screen.findByRole("option", { name: `activities.filters.gapOptions.${option}` }));
@@ -209,16 +212,19 @@ describe("ActivitiesScreen", () => {
     render(<ActivitiesScreen />);
     await screen.findByText("DLA-2026-00042");
     expect(issuedQueries.at(-1)?.missing).toBe("km");
-    expect(screen.getByRole("combobox", { name: "activities.filters.gaps" }).textContent).toContain(
+    expect(document.querySelector("[data-slot='filter-chip']")!.textContent).toBe(
       "activities.filters.gapOptions.km",
     );
   });
 
-  it("shows four filters at most", async () => {
+  it("shows the dates, and keeps the other filters behind one button", async () => {
     render(<ActivitiesScreen />);
     await screen.findByText("DLA-2026-00042");
-    expect(screen.getAllByRole("combobox")).toHaveLength(3);
+    expect(screen.queryAllByRole("combobox")).toHaveLength(0);
     expect(screen.getByRole("button", { name: "activities.filters.from – activities.filters.to" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "dataTable.filters" }));
+    await screen.findByRole("combobox", { name: "activities.filters.gaps" });
+    expect(screen.getAllByRole("combobox")).toHaveLength(3);
   });
 
   it("offers the first sheet from an empty list, only to those who may record one", async () => {
@@ -251,8 +257,9 @@ describe("ActivitiesScreen", () => {
     render(<ActivitiesScreen />);
     await screen.findByText("DLA-2026-00042");
 
+    await userEvent.click(screen.getByRole("button", { name: "dataTable.filters" }));
     await userEvent.click(
-      screen.getByRole("combobox", { name: "activities.filters.asset" }),
+      await screen.findByRole("combobox", { name: "activities.filters.asset" }),
     );
     await userEvent.click(
       await screen.findByRole("option", { name: "CMR-TR-014" }),

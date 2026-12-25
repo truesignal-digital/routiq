@@ -125,6 +125,8 @@ function OffRoadCard({
   const language = i18n.resolvedLanguage;
   const months = usage?.offRoadByMonth ?? null;
   const partial = months?.find((month) => month.partial);
+  // Twelve zeros read as a broken chart: one sentence says it.
+  const quiet = months?.every((month) => month.days === 0) ?? false;
   return (
     <Card data-slot="days-off-road">
       <CardHeader>
@@ -135,6 +137,8 @@ function OffRoadCard({
           <ErrorState message={t("maintenance.overview.offRoad.loadFailed")} retryLabel={t("maintenance.retry")} onRetry={onRetry} />
         ) : months === null ? (
           <Skeleton className="h-40 w-full" />
+        ) : quiet ? (
+          <p className="text-sm">{t("maintenance.overview.offRoad.none", { count: months.length })}</p>
         ) : (
           <MonthColumns
             monthHeader={t("maintenance.overview.offRoad.monthHeader")}
@@ -155,7 +159,7 @@ function OffRoadCard({
           />
         )}
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted-foreground">
-          {partial !== undefined && usage !== undefined && (
+          {!quiet && partial !== undefined && usage !== undefined && (
             <span>
               {t("maintenance.overview.offRoad.partial", {
                 month: shortMonth(partial.periodCode, language, "long"),

@@ -473,7 +473,10 @@ function DueFootnote({ truncated, rows }: { truncated: boolean; rows: number }) 
 
 function ProfitByTruckCard({ overview, isPending }: { overview: FinanceOverviewResponse | undefined; isPending: boolean }) {
   const { t, i18n } = useTranslation();
-  const vehicles = overview?.vehicles ?? [];
+  // "Profit 0" for a trailer or a parked truck reads as a result, and beside losses as the best one.
+  const vehicles = (overview?.vehicles ?? []).filter(
+    (vehicle) => vehicle.revenueMinor !== 0 || vehicle.expenseMinor !== 0 || (vehicle.tripsClosed ?? 0) > 0,
+  );
   const currency = overview?.currency ?? "XAF";
   const period =
     overview === undefined

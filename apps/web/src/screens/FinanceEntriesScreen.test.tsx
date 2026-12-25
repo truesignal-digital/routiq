@@ -337,12 +337,12 @@ describe("FinanceEntriesScreen", () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
+    await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
+    const asset = await screen.findByRole("combobox", { name: "finance.entries.filters.asset" });
     // The asset filter is a select over real assets: nothing here is typed.
     expect(screen.queryAllByRole("textbox")).toEqual([]);
 
-    await user.click(
-      screen.getByRole("combobox", { name: "finance.entries.filters.asset" }),
-    );
+    await user.click(asset);
     // Code plus display name; the second asset has neither make nor model, so
     // its label falls back to the bare code.
     expect(await screen.findByRole("option", { name: "TRK-002" })).toBeTruthy();
@@ -362,8 +362,9 @@ describe("FinanceEntriesScreen", () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
+    await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
     await user.click(
-      screen.getByRole("combobox", { name: "finance.entries.filters.status" }),
+      await screen.findByRole("combobox", { name: "finance.entries.filters.status" }),
     );
     await user.click(
       await screen.findByRole("option", { name: "finance.entries.status.POSTED" }),
@@ -385,8 +386,9 @@ describe("FinanceEntriesScreen", () => {
 
     await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
     await user.click(await screen.findByRole("checkbox", { name: "finance.entries.events.booksView" }));
-    const call = navigate.mock.calls.at(-1)?.[0] as { search: (previous: object) => object };
-    expect(call.search({ status: "LEDGER" })).toEqual({ status: "LEDGER", view: "books" });
+    expect(navigate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: expect.objectContaining({ view: "books" }) }),
+    );
     cleanup();
 
     routeSearch.current = { view: "books" };
@@ -416,10 +418,15 @@ describe("FinanceEntriesScreen", () => {
     }
   });
 
-  it("puts the view menu in the toolbar, and leaves the header to the Money page (#664)", () => {
+  it("keeps the export and the columns behind one menu, and leaves the header to the Money page (#664)", async () => {
+    const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
-    expect(screen.getByRole("button", { name: "dataTable.view" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "dataTable.view" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "dataTable.listActions" }));
+    expect(await screen.findByRole("menuitem", { name: "finance.export.button" })).toBeTruthy();
+    expect(screen.getAllByRole("menuitemcheckbox").length).toBeGreaterThan(0);
+    await user.keyboard("{Escape}");
     // Title, sentence, Record an expense and the tabs belong to FinanceScreen.
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.queryByRole("link", { name: /record-expense/ })).toBeNull();
@@ -461,7 +468,7 @@ describe("FinanceEntriesScreen", () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
-    await user.click(screen.getByRole("button", { name: "dataTable.view" }));
+    await user.click(screen.getByRole("button", { name: "dataTable.listActions" }));
 
     const items = (await screen.findAllByRole("menuitemcheckbox")).map(
       (item) => item.textContent,
@@ -497,7 +504,7 @@ describe("FinanceEntriesScreen", () => {
       screen.queryByRole("columnheader", { name: /finance\.entries\.detail\.counterparty/ }),
     ).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "dataTable.view" }));
+    await user.click(screen.getByRole("button", { name: "dataTable.listActions" }));
     await user.click(
       await screen.findByRole("menuitemcheckbox", { name: "finance.entries.detail.counterparty" }),
     );
@@ -511,7 +518,7 @@ describe("FinanceEntriesScreen", () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
-    await user.click(screen.getByRole("button", { name: "dataTable.view" }));
+    await user.click(screen.getByRole("button", { name: "dataTable.listActions" }));
     await user.click(
       await screen.findByRole("menuitemcheckbox", { name: "finance.entries.detail.postingDate" }),
     );
@@ -724,26 +731,30 @@ describe("FinanceEntriesScreen", () => {
 });
 
 describe("Entries tab (#664)", () => {
-  it("starts with its search and filters: no tiles above the list", () => {
-    render(<FinanceEntriesScreen />);
-
-    expect(document.querySelector('[data-slot="metric-strip"]')).toBeNull();
-    // Four filters in view at most; the rest wait behind Filters.
-    expect(screen.getAllByRole("combobox").map((select) => select.getAttribute("aria-label"))).toEqual([
-      "finance.entries.filters.status",
-      "finance.entries.filters.date",
-      "finance.entries.filters.asset",
-      "finance.entries.detail.whatFor",
-    ]);
-    const missing = screen.getByRole("button", { name: "finance.money.lens.missing" });
-    expect(missing.getAttribute("aria-pressed")).toBe("false");
-  });
-
-  it("filters to missing receipts and clears it from the same button", async () => {
+  it("starts with the date alone; the rest wait behind Filters, and no tiles stand above the list", async () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
-    await user.click(screen.getByRole("button", { name: /finance\.money\.lens\.missing/ }));
+    expect(document.querySelector('[data-slot="metric-strip"]')).toBeNull();
+    const names = () => screen.getAllByRole("combobox").map((select) => select.getAttribute("aria-label"));
+    expect(names()).toEqual(["finance.entries.filters.date"]);
+
+    await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
+    await screen.findByRole("checkbox", { name: "finance.money.lens.missing" });
+    expect(names().filter((name) => name !== "finance.entries.filters.date")).toEqual([
+      "finance.entries.detail.direction",
+      "finance.entries.detail.whatFor",
+      "finance.entries.filters.asset",
+      "finance.entries.filters.status",
+    ]);
+  });
+
+  it("filters to missing receipts, and names that beside the Filters button with a way to drop it", async () => {
+    const user = userEvent.setup();
+    render(<FinanceEntriesScreen />);
+
+    await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
+    await user.click(await screen.findByRole("checkbox", { name: "finance.money.lens.missing" }));
     expect(navigate).toHaveBeenLastCalledWith(
       expect.objectContaining({ to: "/finance/entries", search: expect.objectContaining({ evidence: "MISSING" }) }),
     );
@@ -752,9 +763,9 @@ describe("Entries tab (#664)", () => {
     routeSearch.current = { evidence: "MISSING" };
     render(<FinanceEntriesScreen />);
     expect(issuedQueries.at(-1)).toMatchObject({ evidence: "MISSING" });
-    const pressed = screen.getByRole("button", { name: /finance\.money\.lens\.missing/ });
-    expect(pressed.getAttribute("aria-pressed")).toBe("true");
-    await user.click(pressed);
+    const chip = document.querySelector("[data-slot='filter-chip']")!;
+    expect(chip.textContent).toBe("finance.money.lens.missing");
+    await user.click(chip as HTMLElement);
     expect(navigate).toHaveBeenLastCalledWith(
       expect.objectContaining({ search: expect.objectContaining({ evidence: undefined }) }),
     );
@@ -763,8 +774,8 @@ describe("Entries tab (#664)", () => {
   it("narrows the days already on the list, and shows no count of its own beside the one in To do", async () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
-    const missing = screen.getByRole("button", { name: "finance.money.lens.missing" });
-    await user.click(missing);
+    await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
+    await user.click(await screen.findByRole("checkbox", { name: "finance.money.lens.missing" }));
     expect(navigate).toHaveBeenLastCalledWith(
       expect.objectContaining({ search: expect.objectContaining({ evidence: "MISSING" }) }),
     );
@@ -773,7 +784,8 @@ describe("Entries tab (#664)", () => {
     cleanup();
     routeSearch.current = { economicFrom: "2026-10-01", economicTo: "2026-10-31" };
     render(<FinanceEntriesScreen />);
-    await user.click(screen.getByRole("button", { name: "finance.money.lens.missing" }));
+    await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
+    await user.click(await screen.findByRole("checkbox", { name: "finance.money.lens.missing" }));
     expect(navigate).toHaveBeenLastCalledWith(
       expect.objectContaining({
         search: expect.objectContaining({ evidence: "MISSING", economicFrom: "2026-10-01", economicTo: "2026-10-31" }),
@@ -827,10 +839,10 @@ describe("Entries tab (#664)", () => {
     render(<FinanceEntriesScreen />);
 
     expect(issuedQueries.at(-1)).toMatchObject({ category: "FUEL", economicFrom: "2026-10-01", economicTo: "2026-10-31", direction: "EXPENSE" });
-    const filter = screen.getByRole("combobox", { name: /finance\.entries\.detail\.whatFor/ });
-    expect(filter.textContent).toMatch(/Carburant|Fuel/);
-    await user.click(filter);
-    await user.click(await screen.findByRole("option", { name: "dataTable.filterAll" }));
+    const chips = [...document.querySelectorAll<HTMLElement>("[data-slot='filter-chip']")];
+    const chip = chips.find((item) => /Carburant|Fuel/.test(item.textContent ?? ""));
+    expect(chip).toBeDefined();
+    await user.click(chip!);
     expect(navigate).toHaveBeenLastCalledWith(
       expect.objectContaining({
         search: expect.objectContaining({ category: undefined, economicFrom: "2026-10-01", economicTo: "2026-10-31", direction: "EXPENSE" }),

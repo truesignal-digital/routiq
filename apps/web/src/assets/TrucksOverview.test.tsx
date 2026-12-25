@@ -45,6 +45,7 @@ const MONEY = {
   vehicles: [
     { assetId: "a1", assetCode: "VH001", registrationNumber: null, branchId: "b", tripsClosed: 3, distanceKm: 1200, tripsWithoutKm: 0, revenueMinor: 600000, expenseMinor: 200000, profitMinor: 400000 },
     { assetId: "a2", assetCode: "VH002", registrationNumber: null, branchId: "b", tripsClosed: 1, distanceKm: null, tripsWithoutKm: 1, revenueMinor: 0, expenseMinor: 86000, profitMinor: -86000 },
+    { assetId: "a9", assetCode: "TR001", registrationNumber: null, branchId: "b", tripsClosed: 0, distanceKm: null, tripsWithoutKm: 0, revenueMinor: 0, expenseMinor: 0, profitMinor: 0 },
   ],
   branches: [],
   companyProfit: null,
@@ -197,6 +198,8 @@ describe("Trucks › Overview (#665)", () => {
     expect(rows[0]).toContain("VH002");
     expect(rows[0]).toMatch(/Loss/);
     expect(rows[1]).toMatch(/Profit/);
+    // A trailer with no trip and no money is not a truck that earned nothing.
+    expect(screen.queryByText("TR001")).toBeNull();
   });
 
   it("never shows a technician revenue or profit, and never asks for it", async () => {

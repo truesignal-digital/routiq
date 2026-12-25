@@ -167,7 +167,7 @@ function PartsTab() {
   const items = itemsQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const firstPage = itemsQuery.data?.pages[0];
   const total = firstPage?.total ?? null;
-  const columns = usePartColumns(firstPage?.valueShown ?? false);
+  const columns = usePartColumns(firstPage?.valueShown ?? false, "record", items);
   // An empty filter is not an empty catalogue: say which one it is.
   const emptyText =
     shown === "low"

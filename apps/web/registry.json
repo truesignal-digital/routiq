@@ -282,6 +282,7 @@
         "dropdown-menu",
         "input",
         "label",
+        "popover",
         "select"
       ],
       "dependencies": [

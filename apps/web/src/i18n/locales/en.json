@@ -388,7 +388,7 @@
         "trips": "{count, plural, one {# activity closed} other {# activities closed}}",
         "tripsKm": "{count, plural, one {# activity closed} other {# activities closed}} · {km, number} km",
         "more": "{count, plural, one {# more vehicle in Money} other {# more vehicles in Money}}",
-        "basis": "Revenue minus expenses recorded on the vehicle",
+        "basis": "Revenue minus expenses recorded on the vehicle. A vehicle with nothing recorded this month is not listed.",
         "openMoney": "Open Money"
       },
       "km": {
@@ -646,8 +646,7 @@
     },
     "money": {
       "lens": {
-        "missing": "Missing receipt",
-        "clear": "Clear filter: {name}"
+        "missing": "Missing receipt"
       }
     },
     "record": {
@@ -984,6 +983,7 @@
     "view": "View",
     "columns": "Columns",
     "clearFilters": "Clear filters",
+    "clearFilter": "Clear filter: {name}",
     "filters": "{count, plural, =0 {Filters} other {Filters (#)}}",
     "filtersTitle": "Filters",
     "showResults": "Show results",
@@ -995,7 +995,8 @@
     "nextPage": "Go to next page",
     "lastPage": "Go to last page",
     "page": "Page {page}",
-    "actions": "Actions"
+    "actions": "Actions",
+    "listActions": "More options"
   },
   "breadcrumb": {
     "label": "Breadcrumb",
@@ -1481,7 +1482,8 @@
         "closed": "Closed",
         "open": "Still open",
         "column": "Week of {week}: {started, number} started, {closed, number} closed",
-        "partial": "This week is still running."
+        "partial": "This week is still running.",
+        "none": "Nothing started in the last {count, plural, one {# week} other {# weeks}}."
       },
       "todo": {
         "title": "To do",
@@ -1715,7 +1717,8 @@
         "open": "Open Work orders",
         "monthHeader": "Month",
         "valueHeader": "Days off the road",
-        "loadFailed": "Could not load the days off the road."
+        "loadFailed": "Could not load the days off the road.",
+        "none": "No vehicle was off the road in the last {count, plural, one {# month} other {# months}}."
       }
     },
     "refusal": {
@@ -2036,8 +2039,7 @@
         "belowMinimum": "Below minimum",
         "belowMinimumHint": "{count, plural, one {of # item with a minimum} other {of # items with a minimum}}",
         "belowMinimumHintCompany": "{count, plural, one {of # item with a minimum, all branches together} other {of # items with a minimum, all branches together}}",
-        "belowMinimumInfo": "An item is low when all stores together hold less than its minimum. Items in transit are not counted. {count, plural, =0 {Every item has a minimum.} one {# item has no minimum, so it is never flagged.} other {# items have no minimum, so they are never flagged.}}",
-        "noMinimum": "No item has a minimum yet"
+        "belowMinimumInfo": "An item is low when all stores together hold less than its minimum. Items in transit are not counted. {count, plural, =0 {Every item has a minimum.} one {# item has no minimum, so it is never flagged.} other {# items have no minimum, so they are never flagged.}}"
       },
       "counted": "Weighted average price per item and store. Items already on the shelf before Stock was set up count once they are recorded as opening stock.",
       "loadFailed": "Could not load the store’s figures.",
@@ -2045,8 +2047,9 @@
       "runningOut": {
         "title": "About to run out",
         "none": "Every item with a minimum has enough.",
-        "noMinimum": "No item has a minimum yet. Open an item and set its minimum to see here what runs out.",
-        "all": "Show all {count}"
+        "noMinimum": "No item has a minimum yet. Choose an item and set its minimum to see here what runs out.",
+        "all": "Show all {count}",
+        "chooseItem": "Choose an item"
       },
       "inTransit": {
         "company": "{count} in transit, {value}",

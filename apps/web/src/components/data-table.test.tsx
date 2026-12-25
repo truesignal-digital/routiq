@@ -28,6 +28,8 @@ vi.mock("react-i18next", () => ({
         "dataTable.view": "View",
         "dataTable.columns": "Columns",
         "dataTable.clearFilters": "Clear filters",
+        "dataTable.clearFilter": "Clear filter: {name}",
+        "dataTable.listActions": "More options",
         "dataTable.filterAll": "All",
         "dataTable.rowsPerPage": "Rows per page",
         "dataTable.pageOf": "Page {page} of {pages}",
@@ -1511,6 +1513,104 @@ describe("DataTable", () => {
       expect(screen.getByLabelText("Search people")).toBeTruthy();
       expect(screen.getByRole("button", { name: "Clear filters" })).toBeTruthy();
       expect(screen.getByText("No people found.")).toBeTruthy();
+    });
+
+    describe("with filters few people use", () => {
+      const withMore: DataTableFilter[] = [
+        { columnId: "q", type: "search", placeholder: "Search people" },
+        { ...filters[1]!, more: true },
+        { columnId: "left", type: "toggle", more: true, value: "YES", label: "Left the company" },
+      ];
+
+      it("keeps them behind one button, with their names above them", async () => {
+        const onFilterChange = vi.fn();
+        render(
+          <DataTable columns={columns} data={data} filters={withMore} filterValues={{}} onFilterChange={onFilterChange} />,
+        );
+
+        expect(screen.getByLabelText("Search people")).toBeTruthy();
+        expect(screen.queryByRole("combobox")).toBeNull();
+        await userEvent.click(screen.getByRole("button", { name: "Filters (0)" }));
+        await userEvent.click(await screen.findByRole("combobox", { name: "Status" }));
+        await userEvent.click(await screen.findByRole("option", { name: "Draft" }));
+        expect(onFilterChange).toHaveBeenLastCalledWith({ status: "DRAFT" });
+        await userEvent.click(screen.getByRole("checkbox", { name: "Left the company" }));
+        expect(onFilterChange).toHaveBeenLastCalledWith({ left: "YES" });
+      });
+
+      it("names each one that is on beside the button, and clears it from there", async () => {
+        const onFilterChange = vi.fn();
+        render(
+          <DataTable
+            columns={columns}
+            data={data}
+            filters={withMore}
+            filterValues={{ q: "ada", status: "POSTED", left: "YES" }}
+            onFilterChange={onFilterChange}
+          />,
+        );
+
+        expect(screen.getByRole("button", { name: "Filters (2)" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Clear filter: Left the company" })).toBeTruthy();
+        await userEvent.click(screen.getByRole("button", { name: "Clear filter: Counted" }));
+        expect(onFilterChange).toHaveBeenCalledExactlyOnceWith({ q: "ada", left: "YES" });
+      });
+    });
+
+    describe("with something to do to the whole list", () => {
+      it("keeps it and the columns in one menu", async () => {
+        const onSelect = vi.fn();
+        render(
+          <DataTable
+            columns={columns}
+            data={data}
+            enableColumnVisibility
+            listActions={[{ key: "export", label: "Export to Excel", onSelect }]}
+          />,
+        );
+
+        expect(screen.queryByRole("button", { name: "View" })).toBeNull();
+        await userEvent.click(screen.getByRole("button", { name: "More options" }));
+        expect((await screen.findAllByRole("menuitemcheckbox")).length).toBeGreaterThan(0);
+        await userEvent.click(screen.getByRole("menuitem", { name: "Export to Excel" }));
+        expect(onSelect).toHaveBeenCalledOnce();
+      });
+
+      it("says what is running, and can't start it twice", async () => {
+        render(
+          <DataTable
+            columns={columns}
+            data={data}
+            listActions={[
+              { key: "export", label: "Export to Excel", onSelect: vi.fn(), busy: "Preparing the file…" },
+            ]}
+          />,
+        );
+
+        await userEvent.click(screen.getByRole("button", { name: "Preparing the file…" }));
+        const item = await screen.findByRole("menuitem", { name: "Export to Excel" });
+        expect(item.getAttribute("aria-disabled")).toBe("true");
+      });
+
+      it("stands beside the Filters button on a phone, without the columns", async () => {
+        mockDesktop(false);
+        render(
+          <DataTable
+            columns={columns}
+            data={data}
+            enableColumnVisibility
+            filters={filters}
+            filterValues={{}}
+            onFilterChange={vi.fn()}
+            listActions={[{ key: "export", label: "Export to Excel", onSelect: vi.fn() }]}
+          />,
+        );
+
+        expect(screen.getByRole("button", { name: "Filters (0)" })).toBeTruthy();
+        await userEvent.click(screen.getByRole("button", { name: "More options" }));
+        expect(await screen.findByRole("menuitem", { name: "Export to Excel" })).toBeTruthy();
+        expect(screen.queryByRole("menuitemcheckbox")).toBeNull();
+      });
     });
 
     describe("on a phone", () => {

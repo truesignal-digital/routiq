@@ -36,6 +36,8 @@ export function TripsOverview() {
   const usage = usageQuery.data;
   const language = i18n.resolvedLanguage;
   const tiles = metricTiles(tripTiles(summary, t, language, usage));
+  // Twelve zeros read as a broken chart: one sentence says it.
+  const quiet = summary?.weeks.every((week) => week.started === 0) ?? false;
 
   return (
     <div data-slot="trips-overview" className="flex flex-col gap-5">
@@ -58,6 +60,8 @@ export function TripsOverview() {
           <CardContent className="flex flex-col gap-3">
             {summary === undefined ? (
               <Skeleton className="h-40 w-full" />
+            ) : quiet ? (
+              <p className="text-sm">{t("activities.overview.weeks.none", { count: summary.weeks.length })}</p>
             ) : (
               <WeekColumns
                 doneLabel={t("activities.overview.weeks.closed")}
@@ -77,8 +81,8 @@ export function TripsOverview() {
               />
             )}
             <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted-foreground">
-              <span>{t("activities.overview.weeks.partial")}</span>
-              <Link to={LIST} className="text-sm font-medium text-foreground underline-offset-4 hover:underline">
+              {!quiet && <span>{t("activities.overview.weeks.partial")}</span>}
+              <Link to={LIST} className="ms-auto text-sm font-medium text-foreground underline-offset-4 hover:underline">
                 {t("activities.overview.openList")}
               </Link>
             </div>

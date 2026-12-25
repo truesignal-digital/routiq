@@ -177,6 +177,14 @@ describe("Maintenance › Overview (#665)", () => {
     expect(linkOf("Open Work orders")).toBe("/maintenance/work-orders");
   });
 
+  it("says in one sentence that nothing was off the road, instead of drawing zeros", async () => {
+    const usage = testUsage();
+    const quiet = { ...usage, offRoadByMonth: usage.offRoadByMonth!.map((month) => ({ ...month, days: 0 })) };
+    const { container } = renderWith(SUMMARY, { usage: quiet });
+    expect(await screen.findByText(/off the road in the last 12 months/)).toBeTruthy();
+    expect(container.querySelectorAll("[data-slot=month-column]")).toHaveLength(0);
+  });
+
   it("leaves the chart out while Maintenance is off", async () => {
     const { container } = renderWith(SUMMARY, { usage: { ...testUsage(), offRoadByMonth: null } });
     await screen.findByText("VH003 · since 1 October 2026");

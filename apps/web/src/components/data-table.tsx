@@ -36,6 +36,7 @@ import {
   ChevronsUpDown,
   MoreHorizontal,
   SlidersHorizontal,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import { RecordSheet } from "@/components/command-form.js";
@@ -56,10 +57,12 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -86,6 +89,7 @@ const DEFAULT_SEARCH_DEBOUNCE_MS = 300;
 const DEFAULT_PAGE_SIZE = 10;
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 40, 50];
 const NO_FILTERS: DataTableFilter[] = [];
+const NO_LIST_ACTIONS: DataTableListAction[] = [];
 const NO_FILTER_VALUES: DataTableFilterValues = {};
 
 /**
@@ -134,6 +138,12 @@ export type DataTableFilter = {
   columnId: string;
   /** Every value key controlled by the filter. Defaults to `columnId`. */
   columnIds?: string[];
+  /**
+   * Waits behind one "Filters" button on a computer. While it is set, a chip
+   * beside that button names its value and clears it. A phone keeps every
+   * filter in its sheet either way.
+   */
+  more?: boolean;
 } & (
   | {
       type: "select";
@@ -141,6 +151,8 @@ export type DataTableFilter = {
       placeholder: string;
     }
   | { type: "search"; placeholder: string }
+  /** On or off; `value` is what its key holds while it is on. */
+  | { type: "toggle"; label: string; value: string }
   | {
       type: "custom";
       render: ReactNode;
@@ -194,6 +206,16 @@ export interface DataTableRowAction<TData> {
   icon?: LucideIcon;
   onSelect: (row: TData) => void;
   destructive?: boolean;
+}
+
+/** Something done to the whole list, such as exporting it. */
+export interface DataTableListAction {
+  key: string;
+  label: string;
+  icon?: LucideIcon;
+  onSelect: () => void;
+  /** What the menu's button reads while the action runs; it can't start twice. */
+  busy?: string | undefined;
 }
 
 export interface DataTableLoadMore {
@@ -264,6 +286,9 @@ interface DataTableBaseProps<TData> {
   filterValues?: DataTableFilterValues;
   onFilterChange?: (values: DataTableFilterValues) => void;
   searchDebounceMs?: number;
+
+  /** Kept in one "…" menu at the end of the toolbar, together with the columns. */
+  listActions?: DataTableListAction[];
 }
 
 export function DataTable<TData>(props: DataTableProps<TData>) {
@@ -291,6 +316,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
     filterValues = NO_FILTER_VALUES,
     onFilterChange,
     searchDebounceMs = DEFAULT_SEARCH_DEBOUNCE_MS,
+    listActions = NO_LIST_ACTIONS,
   } = props;
   const { t } = useTranslation();
   const isDesktop = useDesktopMediaQuery();
@@ -525,12 +551,35 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
   // desktop control.
   const showColumnVisibility =
     isDesktop && enableColumnVisibility && hideableColumns.length > 0;
-  const showToolbar = filters.length > 0 || showColumnVisibility;
+  const showToolbar =
+    filters.length > 0 || showColumnVisibility || listActions.length > 0;
+  const columnEntries: ColumnVisibilityEntry[] = showColumnVisibility
+    ? hideableColumns.map((column) => ({
+        id: column.id,
+        label: columnLabel(column),
+        visible: column.getIsVisible(),
+      }))
+    : [];
+  const toggleColumn = (id: string, visible: boolean) =>
+    table.getColumn(id)?.toggleVisibility(visible);
 
-  const filterControls = (inSheet: boolean) =>
-    filters.map((filter) =>
+  const filterControls = (shown: DataTableFilter[], inSheet: boolean) =>
+    shown.map((filter) =>
       filter.type === "custom" ? (
         <div key={filter.columnId}>{filter.render}</div>
+      ) : filter.type === "toggle" ? (
+        <label
+          key={filter.columnId}
+          className="flex min-h-11 w-fit items-center gap-2 text-sm"
+        >
+          <Checkbox
+            checked={isFilterActive(filter)}
+            onCheckedChange={(checked) =>
+              commitFilter(filter.columnId, checked ? filter.value : "")
+            }
+          />
+          {filter.label}
+        </label>
       ) : filter.type === "search" ? (
         <DataTableSearchFilter
           key={filter.columnId}
@@ -552,9 +601,53 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
       ),
     );
 
+  const moreFilters = filters.filter((filter) => filter.more === true);
+  const moreCount = moreFilters.filter(isFilterActive).length;
+  const listMenu = listActions.length > 0 && (
+    <ListActionsMenu
+      actions={listActions}
+      columns={columnEntries}
+      onToggleColumn={toggleColumn}
+    />
+  );
+
   const toolbar = !showToolbar ? null : isDesktop ? (
     <div className="flex flex-wrap items-center gap-2">
-      {filterControls(false)}
+      {filterControls(filters.filter((filter) => filter.more !== true), false)}
+
+      {moreFilters.length > 0 && (
+        <Popover>
+          <PopoverTrigger
+            render={
+              <Button
+                type="button"
+                variant={moreCount > 0 ? "secondary" : "outline"}
+                size="desktop-sm"
+              >
+                <SlidersHorizontal aria-hidden />
+                {t("dataTable.filters", { count: moreCount })}
+              </Button>
+            }
+          />
+          <PopoverContent align="start" data-slot="data-table-filters" className="gap-3 p-3">
+            {filterControls(moreFilters, true)}
+          </PopoverContent>
+        </Popover>
+      )}
+      {moreFilters.map((filter) => {
+        const name = isFilterActive(filter)
+          ? chosenName(filter, filterValues[filter.columnId] ?? "")
+          : undefined;
+        return (
+          name !== undefined && (
+            <FilterChip
+              key={filter.columnId}
+              name={name}
+              onClear={() => commitFilter(filter.columnId, "")}
+            />
+          )
+        );
+      })}
 
       {hasActiveFilter && (
         <Button type="button" variant="ghost" size="desktop-sm" onClick={clearFilters}>
@@ -562,27 +655,32 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
         </Button>
       )}
 
-      {showColumnVisibility && (
-        <ColumnVisibilityMenu
-          className="ml-auto"
-          entries={hideableColumns.map((column) => ({
-            id: column.id,
-            label: columnLabel(column),
-            visible: column.getIsVisible(),
-          }))}
-          onToggle={(id, visible) => table.getColumn(id)?.toggleVisibility(visible)}
-        />
+      {listMenu === false ? (
+        showColumnVisibility && (
+          <ColumnVisibilityMenu
+            className="ml-auto"
+            entries={columnEntries}
+            onToggle={toggleColumn}
+          />
+        )
+      ) : (
+        <div className="ml-auto">{listMenu}</div>
       )}
     </div>
   ) : (
-    <DataTablePhoneFilters
-      activeCount={activeFilterCount}
-      open={filtersOpen}
-      onOpenChange={setFiltersOpen}
-      onClear={clearFilters}
-    >
-      {filterControls(true)}
-    </DataTablePhoneFilters>
+    <div className="flex items-center justify-between gap-2">
+      {filters.length > 0 && (
+        <DataTablePhoneFilters
+          activeCount={activeFilterCount}
+          open={filtersOpen}
+          onOpenChange={setFiltersOpen}
+          onClear={clearFilters}
+        >
+          {filterControls(filters, true)}
+        </DataTablePhoneFilters>
+      )}
+      {listMenu}
+    </div>
   );
 
   if (data.length === 0) {
@@ -990,7 +1088,7 @@ function DataTablePhoneFilters({
   const { t } = useTranslation();
 
   return (
-    <div className="flex items-center gap-2">
+    <>
       <Button type="button" variant="outline" onClick={() => onOpenChange(true)}>
         <SlidersHorizontal aria-hidden />
         {t("dataTable.filters", { count: activeCount })}
@@ -1022,7 +1120,92 @@ function DataTablePhoneFilters({
           </DrawerFooter>
         </DrawerContent>
       </Drawer>
-    </div>
+    </>
+  );
+}
+
+/** What a set filter is narrowed to, in the words its own control uses. */
+function chosenName(filter: DataTableFilter, value: string): string | undefined {
+  if (filter.type === "select")
+    return filter.options.find((option) => option.value === value)?.label ?? filter.placeholder;
+  if (filter.type === "toggle") return filter.label;
+  return filter.type === "search" ? value : undefined;
+}
+
+/** One filter that is on, named, with the way to take it off. */
+export function FilterChip({
+  name,
+  onClear,
+  ...rest
+}: {
+  name: string;
+  onClear: () => void;
+  "data-slot"?: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      size="desktop-sm"
+      data-slot="filter-chip"
+      {...rest}
+      aria-label={t("dataTable.clearFilter", { name })}
+      onClick={onClear}
+    >
+      {name}
+      <X aria-hidden />
+    </Button>
+  );
+}
+
+/** What can be done to the whole list, and which columns it shows, behind one "…". */
+function ListActionsMenu({
+  actions,
+  columns,
+  onToggleColumn,
+}: {
+  actions: DataTableListAction[];
+  columns: ColumnVisibilityEntry[];
+  onToggleColumn: (id: string, visible: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const busy = actions.find((action) => action.busy !== undefined)?.busy;
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            size={busy === undefined ? "desktop-icon-sm" : "desktop-sm"}
+            {...(busy === undefined ? { "aria-label": t("dataTable.listActions") } : {})}
+            data-slot="list-actions"
+          />
+        }
+      >
+        {busy ?? <MoreHorizontal aria-hidden />}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {actions.map((action) => (
+          <DropdownMenuItem
+            key={action.key}
+            disabled={action.busy !== undefined}
+            onClick={action.onSelect}
+          >
+            {action.icon && <action.icon aria-hidden />}
+            {action.label}
+          </DropdownMenuItem>
+        ))}
+        {columns.length > 0 && (
+          <>
+            <DropdownMenuSeparator />
+            <ColumnChoices entries={columns} onToggle={onToggleColumn} />
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -1258,21 +1441,34 @@ function ColumnVisibilityMenu({
         }
       />
       <DropdownMenuContent align="end">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{t("dataTable.columns")}</DropdownMenuLabel>
-          {entries.map((entry) => (
-            <DropdownMenuCheckboxItem
-              key={entry.id}
-              closeOnClick={false}
-              checked={entry.visible}
-              onCheckedChange={(checked) => onToggle(entry.id, checked)}
-            >
-              {entry.label}
-            </DropdownMenuCheckboxItem>
-          ))}
-        </DropdownMenuGroup>
+        <ColumnChoices entries={entries} onToggle={onToggle} />
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+function ColumnChoices({
+  entries,
+  onToggle,
+}: {
+  entries: ColumnVisibilityEntry[];
+  onToggle: (id: string, visible: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <DropdownMenuGroup>
+      <DropdownMenuLabel>{t("dataTable.columns")}</DropdownMenuLabel>
+      {entries.map((entry) => (
+        <DropdownMenuCheckboxItem
+          key={entry.id}
+          closeOnClick={false}
+          checked={entry.visible}
+          onCheckedChange={(checked) => onToggle(entry.id, checked)}
+        >
+          {entry.label}
+        </DropdownMenuCheckboxItem>
+      ))}
+    </DropdownMenuGroup>
   );
 }
 
@@ -1340,7 +1536,7 @@ function DataTableSearchFilter({
   placeholder: string;
   value: string;
   delayMs: number;
-  /** In the phone sheet every control carries a visible label. */
+  /** In the filters sheet or window every control carries a visible label. */
   showLabel: boolean;
   onCommit: (value: string) => void;
 }) {
@@ -1373,7 +1569,7 @@ function DataTableSearchFilter({
       placeholder={placeholder}
       value={draft}
       onChange={(event) => setDraft(event.target.value)}
-      className="w-full desktop:h-8 sm:w-56"
+      className={cn("w-full desktop:h-8", !showLabel && "sm:w-56")}
     />
   );
 
@@ -1397,7 +1593,7 @@ function DataTableSelectFilter({
   filter: Extract<DataTableFilter, { type: "select" }>;
   value: string;
   resetLabel: string;
-  /** In the phone sheet a picked value would otherwise lose what it filters. */
+  /** In the filters sheet or window a picked value would otherwise lose what it filters. */
   showLabel: boolean;
   onCommit: (value: string) => void;
 }) {
@@ -1412,7 +1608,7 @@ function DataTableSelectFilter({
         size="desktop-sm"
         id={id}
         aria-label={filter.placeholder}
-        className="w-full sm:w-48"
+        className={cn("w-full", !showLabel && "sm:w-48")}
       >
         <SelectValue placeholder={filter.placeholder} />
       </SelectTrigger>

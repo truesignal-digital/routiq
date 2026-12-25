@@ -54,13 +54,21 @@ function transitText({ inTransit }: Pick<StockLevel, "inTransit">, everyBranch: 
  * quantity is for every reader; value only when the read shows it (Direction,
  * the Administrateur, Finance; Proposed 2). "Where" splits the quantity by
  * branch, while more than one branch is in view. Category and average price
- * are in the item panel.
+ * are in the item panel. With `items`, a minimum or a status no row has gets
+ * no column.
  */
-export function usePartColumns(valueShown: boolean, about: PartListAbout = "record"): DataTableColumn<StockLevel>[] {
+export function usePartColumns(
+  valueShown: boolean,
+  about: PartListAbout = "record",
+  items?: readonly StockLevel[],
+): DataTableColumn<StockLevel>[] {
   const { t } = useTranslation();
   const { currentBranch, options } = useCurrentBranch();
   const everyBranch = currentBranch === undefined;
   const splitByBranch = everyBranch && options.length > 1;
+  const minimumShown = items === undefined || items.some((item) => item.minimumQuantity !== null);
+  const statusShown =
+    items === undefined || items.some((item) => !item.active || item.negativeBalance || item.minimumCheck?.below === true);
 
   return useMemo<DataTableColumn<StockLevel>[]>(() => {
     const whereLine = (part: StockLevel) =>
@@ -141,8 +149,8 @@ export function usePartColumns(valueShown: boolean, about: PartListAbout = "reco
         },
       );
     }
-    columns.push(
-      {
+    if (minimumShown) {
+      columns.push({
         id: "minimum",
         header: t("stock.parts.columns.minimum"),
         meta:
@@ -174,14 +182,16 @@ export function usePartColumns(valueShown: boolean, about: PartListAbout = "reco
               )}
             </span>
           ),
-      },
-      {
+      });
+    }
+    if (statusShown) {
+      columns.push({
         id: "status",
         header: t("stock.parts.columns.status"),
         meta: { phone: "status", label: t("stock.parts.columns.status") },
         cell: ({ row }) => <PartStatus part={row.original} />,
-      },
-    );
+      });
+    }
     return columns;
-  }, [t, valueShown, everyBranch, splitByBranch, about]);
+  }, [t, valueShown, everyBranch, splitByBranch, about, minimumShown, statusShown]);
 }

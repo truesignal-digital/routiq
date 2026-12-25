@@ -191,7 +191,7 @@ function open(served: Served = {}, role: Role = "DIRECTOR", view: ReactNode = <S
 function Items({ about }: { about?: "quantity" }) {
   const query = useStockLevels();
   const page = query.data?.pages[0];
-  const columns = usePartColumns(page?.valueShown ?? false, about);
+  const columns = usePartColumns(page?.valueShown ?? false, about, page?.items);
   return <DataTable columns={columns} data={page?.items ?? []} getRowId={(row) => row.id} emptyState={null} />;
 }
 
@@ -259,9 +259,9 @@ describe("Stock Overview", () => {
 
     it("claims no zero when no item has a minimum", async () => {
       open({ summary: { belowMinimum: { below: 0, withMinimum: 0, withoutMinimum: 5 } } });
-      await waitFor(() => expect(text(tile("below-minimum"))).toContain("No item has a minimum yet"));
-      expect(tileValue("below-minimum")).not.toContain("0");
-      expect(text(slot("stock-running-out"))).toContain("Open an item and set its minimum");
+      await waitFor(() => expect(text(slot("stock-running-out"))).toContain("No item has a minimum yet"));
+      expect(tile("below-minimum")).toBeNull();
+      expect(screen.getByRole("link", { name: "Choose an item" }).getAttribute("href")).toBe("/stock/parts");
     });
 
     it("says it is not checked for someone who sees only some stores", async () => {
@@ -290,6 +290,13 @@ describe("Stock Overview", () => {
       return found;
     });
     expect(rows.map((row) => text(row.lastElementChild))).toEqual(["", "Below minimum", "Below zero", "Inactive"]);
+  });
+
+  it("gives no column to a minimum or a status no item has", async () => {
+    open({ levels: levels(level({ minimumQuantity: null, minimumCheck: null })) }, "DIRECTOR", <Items />);
+    await waitFor(() => expect(document.querySelectorAll("tbody tr")).toHaveLength(1));
+    expect(screen.queryByRole("columnheader", { name: "Minimum" })).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Status" })).toBeNull();
   });
 
   describe("in transit", () => {

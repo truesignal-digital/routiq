@@ -144,7 +144,8 @@
     "loadFailed": "We couldn't load trips. Please retry.",
     "overview": {
       "weeks": {
-        "title": "Trips per week"
+        "title": "Trips per week",
+        "none": "No trip started in the last {count, plural, one {# week} other {# weeks}}."
       },
       "routes": {
         "withoutRoute": "{count, plural, one {# closed trip has} other {# closed trips have}} no leg, so no route."

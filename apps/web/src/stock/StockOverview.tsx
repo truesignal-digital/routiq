@@ -21,7 +21,7 @@ type Translate = ReturnType<typeof useTranslation>["t"];
 const LOW_ROWS = 8;
 const SHOWN: ReadonlySet<string | undefined> = new Set(["name", "quantity", "minimum"]);
 
-/** Low stock has three answers, never merged: some items are low, none is, or no item has a minimum to compare with. */
+/** Only once an item has a minimum: until then the list under the tiles says how to set one. */
 function belowMinimumTile(
   check: NonNullable<StockSummary["belowMinimum"]>,
   scoped: boolean,
@@ -33,9 +33,6 @@ function belowMinimumTile(
     label: t("stock.overview.tiles.belowMinimum"),
     info: t("stock.overview.tiles.belowMinimumInfo", { count: check.withoutMinimum }),
   };
-  if (check.withMinimum === 0) {
-    return { ...tile, value: null, hint: t("stock.overview.tiles.noMinimum"), link: { to: "/stock/parts" } };
-  }
   return {
     ...tile,
     value: formatCount(check.below, language),
@@ -89,15 +86,19 @@ function stockTiles(
         ? { secondary: { label: transit, to: "/stock/transfers", search: { status: "IN_TRANSIT" } } }
         : {}),
     },
-    ...(low === null ? [] : [belowMinimumTile(low, scoped, t, language)]),
-    {
-      id: "negative",
-      label: t("stock.overview.tiles.negative"),
-      value: summary === undefined ? null : formatCount(negative, language),
-      tone: negative > 0 ? "warning" : "neutral",
-      ...(negative > 0 ? { hint: t("stock.overview.tiles.negativeHint") } : {}),
-      link: { to: "/stock/parts", search: { show: "negative" } },
-    },
+    ...(low === null || low.withMinimum === 0 ? [] : [belowMinimumTile(low, scoped, t, language)]),
+    ...(negative === 0
+      ? []
+      : [
+          {
+            id: "negative",
+            label: t("stock.overview.tiles.negative"),
+            value: formatCount(negative, language),
+            tone: "warning" as const,
+            hint: t("stock.overview.tiles.negativeHint"),
+            link: { to: "/stock/parts", search: { show: "negative" } },
+          },
+        ]),
   ];
 }
 
@@ -137,6 +138,11 @@ function RunningOut({ check }: { check: StockSummary["belowMinimum"] }) {
             onRowClick={setOpen}
             emptyState={<LoadingState label={t("stock.parts.loading")} />}
           />
+        )}
+        {check?.withMinimum === 0 && (
+          <Link to="/stock/parts" className={`${buttonVariants({ variant: "outline" })} self-start`}>
+            {t("stock.overview.runningOut.chooseItem")}
+          </Link>
         )}
         {below > LOW_ROWS && (
           <Link

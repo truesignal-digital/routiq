@@ -86,6 +86,12 @@ describe("Trips › Overview (#665)", () => {
     expect(columns[11]?.getAttribute("aria-label")).toContain("12 started, 11 closed");
   });
 
+  it("says in one sentence that no week had a trip, instead of drawing zeros", async () => {
+    const { container } = renderWith({ ...SUMMARY, weeks: WEEKS.map((week) => ({ ...week, started: 0, closed: 0 })) });
+    expect(await screen.findByText("Nothing started in the last 12 weeks.")).toBeTruthy();
+    expect(container.querySelectorAll("[data-slot=week-column]")).toHaveLength(0);
+  });
+
   it("lists what is left to close, one button each", async () => {
     const { container } = renderWith(SUMMARY);
     await screen.findByText("5 still open");

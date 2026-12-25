@@ -56,7 +56,7 @@
         "tripsKm": "{count, plural, one {# trajet clôturé} other {# trajets clôturés}} · {km, number} km",
         "empty": "Aucun camion n'a d'argent enregistré ce mois-ci.",
         "more": "{count, plural, one {# autre camion dans Argent} other {# autres camions dans Argent}}",
-        "basis": "Recettes moins dépenses enregistrées sur le camion"
+        "basis": "Recettes moins dépenses enregistrées sur le camion. Un camion sans rien d'enregistré ce mois-ci n'est pas dans la liste."
       },
       "tiles": {
         "idle": "Sans trajet depuis {days} jours ou plus",
@@ -230,7 +230,8 @@
     "loadFailed": "Impossible de charger les trajets. Veuillez réessayer.",
     "overview": {
       "weeks": {
-        "title": "Trajets par semaine"
+        "title": "Trajets par semaine",
+        "none": "Aucun trajet n'a démarré ces {count, plural, one {# dernière semaine} other {# dernières semaines}}."
       },
       "routes": {
         "withoutRoute": "{count, plural, one {# trajet clôturé n'a} other {# trajets clôturés n'ont}} aucune étape, donc aucun itinéraire."
@@ -269,7 +270,8 @@
     "overview": {
       "offRoad": {
         "column": "{month} : {days, plural, one {# jour-camion} other {# jours-camion}} à l'arrêt",
-        "columnPartial": "{month} (en cours) : {days, plural, one {# jour-camion} other {# jours-camion}} à l'arrêt"
+        "columnPartial": "{month} (en cours) : {days, plural, one {# jour-camion} other {# jours-camion}} à l'arrêt",
+        "none": "Aucun camion à l'arrêt ces {count, plural, one {# dernier mois} other {# derniers mois}}."
       }
     },
     "report": {

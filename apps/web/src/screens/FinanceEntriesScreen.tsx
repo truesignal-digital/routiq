@@ -3,11 +3,12 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { SortingState, VisibilityState } from "@tanstack/react-table";
 import { financialEntryFilters, LIST_LIMIT_DEFAULT } from "@routiq/contracts";
 import type { FinancialEntryListItem } from "@routiq/contracts";
-import { FileText, Maximize2, ReceiptText, Undo2, X } from "lucide-react";
+import { FileText, Maximize2, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import {
   DataTable,
+  FilterChip,
   type DataTableFilter,
   type DataTableFilterOption,
   type DataTableFilterValues,
@@ -20,9 +21,7 @@ import { assetDisplayName } from "@/assets/display.js";
 import { useAssets } from "@/assets/useAssets.js";
 import { useCategories } from "@/categories/useCategories.js";
 import { monthsWindow, searchWindow, shiftMonth, windowKey, windowOfKey, windowSearch } from "@/finance/entriesWindow.js";
-import { MoreEntryFilters } from "@/finance/MoreEntryFilters.js";
 import { EntrySummary } from "@/finance/EntrySummary.js";
-import { ExportEntriesButton } from "@/finance/ExportEntriesButton.js";
 import { ReverseEntryForm } from "@/finance/EntryDecisionForms.js";
 import { RecordAgainSheet } from "@/finance/RecordAgainSheet.js";
 import {
@@ -38,6 +37,7 @@ import {
   type FinanceEntryColumnId,
 } from "@/finance/entryColumns.js";
 import { useEntries, type UseEntriesParams } from "@/finance/useEntries.js";
+import { useExportEntries } from "@/finance/useExportEntries.js";
 import { formatDate, formatMonth, localizedLabel } from "@/lib/format.js";
 import { windowWords } from "@/overview/window-label.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
@@ -46,6 +46,9 @@ import { useSuppliers } from "@/suppliers/useSuppliers.js";
 
 const STATUS_OPTIONS = financialEntryFilters.shape.status.unwrap().options;
 const DIRECTION_OPTIONS = financialEntryFilters.shape.direction.unwrap().options;
+
+/** The filter that lists the books, a cancellation on its own line, instead of one line per event. */
+const BOOKS = "books";
 
 /** Module-level so the column memo in `useFinanceEntryColumns` holds. */
 const LIST_COLUMNS: readonly FinanceEntryColumnId[] = [
@@ -115,7 +118,8 @@ function FinanceEntriesContent() {
     supplier: search.supplier ?? "",
     category: search.category ?? "",
     recordedBy: search.recordedBy ?? "",
-  }), [search, openedOn]);
+    books: books ? BOOKS : "",
+  }), [search, openedOn, books]);
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>(searchFilters);
   // Restore the list lens on history navigation as well as fresh deep links.
   useEffect(() => setFilterValues(searchFilters), [searchFilters]);
@@ -135,22 +139,12 @@ function FinanceEntriesContent() {
         supplier: supplierFilter(values["supplier"]),
         category: values["category"] || undefined,
         recordedBy: values["recordedBy"] === "ME" ? ("ME" as const) : undefined,
-        view: search.view === "waiting" ? undefined : search.view,
+        view: values["books"] === BOOKS ? BOOKS : undefined,
       },
     });
   };
   const setFilter = (key: string, value: string) => changeFilters({ ...filterValues, [key]: value });
   const window = filterValues["window"] ?? "";
-  const changeBooks = (next: boolean) =>
-    void navigate({
-      to: "/finance/entries",
-      replace: true,
-      search: (previous: Record<string, unknown>) => ({
-        ...previous,
-        view: next ? ("books" as const) : undefined,
-      }),
-    });
-  // Owned here so the view menu can sit in the toolbar row beside the tabs.
   const defaultVisibility = useEntryListDefaultVisibility();
   const [chosenVisibility, setColumnVisibility] = useState<VisibilityState>();
   const columnVisibility = chosenVisibility ?? defaultVisibility;
@@ -182,7 +176,7 @@ function FinanceEntriesContent() {
     ...(sort ? { sort } : {}),
   });
   // The file holds both views (Entries and Books sheets), so only the filters ride along.
-  const exportParams = useBranchScopedParams(listFilters);
+  const { exportEntries, preparing } = useExportEntries(useBranchScopedParams(listFilters));
 
   const assetsQuery = useAssets();
   const {
@@ -251,8 +245,44 @@ function FinanceEntriesContent() {
   const filters = useMemo<DataTableFilter[]>(
     () => [
       {
+        columnId: "window",
+        type: "select",
+        placeholder: t("finance.entries.filters.date"),
+        options: windowOptions,
+      },
+      // A driver's own list is expenses only, so nothing there splits it.
+      ...(ownOnly
+        ? []
+        : [
+            {
+              columnId: "direction",
+              type: "select" as const,
+              more: true,
+              placeholder: t("finance.entries.detail.direction"),
+              options: [
+                { value: "EXPENSE", label: t("finance.record.expenseLabel") },
+                { value: "REVENUE", label: t("finance.record.revenueLabel") },
+              ],
+            },
+          ]),
+      {
+        columnId: "category",
+        type: "select",
+        more: true,
+        placeholder: t("finance.entries.detail.whatFor"),
+        options: categoryOptions,
+      },
+      {
+        columnId: "assetId",
+        type: "select",
+        more: true,
+        placeholder: t("finance.entries.filters.asset"),
+        options: assetOptions,
+      },
+      {
         columnId: "status",
         type: "select",
+        more: true,
         placeholder: t("finance.entries.filters.status"),
         options: STATUS_OPTIONS.map((status) => ({
           value: status,
@@ -260,39 +290,37 @@ function FinanceEntriesContent() {
         })),
       },
       {
-        columnId: "window",
-        type: "select",
-        placeholder: t("finance.entries.filters.date"),
-        options: windowOptions,
-      },
-      {
-        columnId: "assetId",
-        type: "select",
-        placeholder: t("finance.entries.filters.asset"),
-        options: assetOptions,
-      },
-      {
-        columnId: "category",
-        type: "select",
-        placeholder: t("finance.entries.detail.whatFor"),
-        options: categoryOptions,
-      },
-      {
         columnId: "evidence",
-        type: "custom",
-        render: (
-          <MissingReceiptToggle
-            pressed={filterValues["evidence"] === "MISSING"}
-            onToggle={(pressed) => setFilter("evidence", pressed ? "MISSING" : "")}
-          />
-        ),
+        type: "toggle",
+        more: true,
+        value: "MISSING",
+        label: t("finance.money.lens.missing"),
       },
+      ...(canReadBooks && !ownOnly
+        ? [
+            {
+              columnId: "books",
+              type: "toggle" as const,
+              more: true,
+              value: BOOKS,
+              label: t("finance.entries.events.booksView"),
+            },
+          ]
+        : []),
       ...(periodCode !== ""
         ? [
             {
               columnId: "periodCode",
               type: "custom" as const,
-              render: <AccountingMonthChip month={periodCode} onClear={() => setFilter("periodCode", "")} />,
+              render: (
+                <FilterChip
+                  data-slot="money-month-chip"
+                  name={t("finance.entries.filters.accountingMonth", {
+                    month: formatMonth(periodCode, i18n.resolvedLanguage),
+                  })}
+                  onClear={() => setFilter("periodCode", "")}
+                />
+              ),
             },
           ]
         : []),
@@ -316,34 +344,18 @@ function FinanceEntriesContent() {
             {
               columnId: "recordedBy",
               type: "custom" as const,
-              render: <RecordedByMeChip onClear={() => setFilter("recordedBy", "")} />,
-            },
-          ]
-        : []),
-      // A driver's own list is expenses only, so nothing there splits it.
-      ...(ownOnly
-        ? []
-        : [
-            {
-              columnId: "direction",
-              type: "custom" as const,
               render: (
-                <MoreEntryFilters
-                  direction={filterValues["direction"] ?? ""}
-                  onDirection={(direction) => setFilter("direction", direction)}
-                  books={books}
-                  onBooks={canReadBooks ? changeBooks : undefined}
+                <FilterChip
+                  data-slot="money-mine-chip"
+                  name={t("finance.entries.filters.mine")}
+                  onClear={() => setFilter("recordedBy", "")}
                 />
               ),
             },
-          ]),
-      {
-        columnId: "export",
-        type: "custom" as const,
-        render: <ExportEntriesButton params={exportParams} />,
-      },
+          ]
+        : []),
     ],
-    [assetOptions, categoryOptions, t, filterValues, window, windowOptions, periodCode, ownOnly, canReadBooks, books, exportParams],
+    [assetOptions, categoryOptions, t, i18n.resolvedLanguage, filterValues, windowOptions, periodCode, ownOnly, canReadBooks],
   );
 
   const allEntries = entriesQuery.data?.pages.flatMap((page) => page.entries) ?? [];
@@ -377,6 +389,15 @@ function FinanceEntriesContent() {
             filters={filters}
             filterValues={filterValues}
             onFilterChange={changeFilters}
+            listActions={[
+              {
+                key: "export",
+                label: t("finance.export.button"),
+                icon: FileText,
+                onSelect: exportEntries,
+                busy: preparing ? t("finance.export.preparing") : undefined,
+              },
+            ]}
             enableColumnVisibility
             columnVisibility={columnVisibility}
             onColumnVisibilityChange={setColumnVisibility}
@@ -525,78 +546,5 @@ function SupplierChip({ supplier, onClear }: { supplier: string; onClear: () => 
       : displayName === undefined
         ? t("finance.entries.filters.oneSupplier")
         : t("finance.entries.filters.supplier", { name: displayName });
-  return (
-    <Button
-      type="button"
-      variant="secondary"
-      size="desktop-sm"
-      data-slot="money-supplier-chip"
-      aria-label={t("finance.money.lens.clear", { name })}
-      onClick={onClear}
-    >
-      {name}
-      <X aria-hidden />
-    </Button>
-  );
-}
-
-function RecordedByMeChip({ onClear }: { onClear: () => void }) {
-  const { t } = useTranslation();
-  const name = t("finance.entries.filters.mine");
-  return (
-    <Button
-      type="button"
-      variant="secondary"
-      size="desktop-sm"
-      data-slot="money-mine-chip"
-      aria-label={t("finance.money.lens.clear", { name })}
-      onClick={onClear}
-    >
-      {name}
-      <X aria-hidden />
-    </Button>
-  );
-}
-
-/** The accounting month a locked or closed month's link opened the list on, named and removable. */
-function AccountingMonthChip({ month, onClear }: { month: string; onClear: () => void }) {
-  const { t, i18n } = useTranslation();
-  const name = t("finance.entries.filters.accountingMonth", { month: formatMonth(month, i18n.resolvedLanguage) });
-  return (
-    <Button
-      type="button"
-      variant="secondary"
-      size="desktop-sm"
-      data-slot="money-month-chip"
-      aria-label={t("finance.money.lens.clear", { name })}
-      onClick={onClear}
-    >
-      {name}
-      <X aria-hidden />
-    </Button>
-  );
-}
-
-/** Narrows the list as it stands to the entries with no receipt; To do is where they are counted. */
-function MissingReceiptToggle({
-  pressed,
-  onToggle,
-}: {
-  pressed: boolean;
-  onToggle: (pressed: boolean) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <Button
-      type="button"
-      variant={pressed ? "secondary" : "outline"}
-      size="desktop-sm"
-      aria-pressed={pressed}
-      data-slot="money-missing-filter"
-      onClick={() => onToggle(!pressed)}
-    >
-      <ReceiptText aria-hidden />
-      {t("finance.money.lens.missing")}
-    </Button>
-  );
+  return <FilterChip data-slot="money-supplier-chip" name={name} onClear={onClear} />;
 }

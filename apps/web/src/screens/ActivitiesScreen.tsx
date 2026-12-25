@@ -7,7 +7,6 @@ import { ACTIVITY_MISSING_FILTERS } from "@routiq/contracts";
 import { DateRangePicker } from "@/components/date-range-picker";
 import {
   DataTable,
-  DataTableViewOptions,
   type DataTableFilter,
   type DataTableFilterValues,
 } from "@/components/data-table";
@@ -154,32 +153,6 @@ export function ActivitiesScreen() {
   const filters = useMemo<DataTableFilter[]>(
     () => [
       {
-        columnId: "status",
-        type: "select",
-        placeholder: t("activities.filters.status"),
-        options: STATUS_OPTIONS.map((status) => ({
-          value: status,
-          label: t(`activities.status.${status}`),
-        })),
-      },
-      {
-        columnId: GAPS,
-        type: "select",
-        placeholder: t("activities.filters.gaps"),
-        options: (["COMPLETE_WITH_EXCEPTIONS", ...missingOptions, "COMPLETE"] as const).map((value) => ({
-          value,
-          label: t(`activities.filters.gapOptions.${value}`),
-        })),
-      },
-      // No branch filter: the header switcher is the one place branch scope is
-      // set, so a second control here could only contradict it.
-      {
-        columnId: "assetId",
-        type: "select",
-        placeholder: t("activities.filters.asset"),
-        options: assetOptions,
-      },
-      {
         columnId: "from",
         columnIds: ["from", "to"],
         type: "custom",
@@ -206,6 +179,35 @@ export function ActivitiesScreen() {
           />
         ),
       },
+      {
+        columnId: "status",
+        type: "select",
+        more: true,
+        placeholder: t("activities.filters.status"),
+        options: STATUS_OPTIONS.map((status) => ({
+          value: status,
+          label: t(`activities.status.${status}`),
+        })),
+      },
+      {
+        columnId: GAPS,
+        type: "select",
+        more: true,
+        placeholder: t("activities.filters.gaps"),
+        options: (["COMPLETE_WITH_EXCEPTIONS", ...missingOptions, "COMPLETE"] as const).map((value) => ({
+          value,
+          label: t(`activities.filters.gapOptions.${value}`),
+        })),
+      },
+      // No branch filter: the header switcher is the one place branch scope is
+      // set, so a second control here could only contradict it.
+      {
+        columnId: "assetId",
+        type: "select",
+        more: true,
+        placeholder: t("activities.filters.asset"),
+        options: assetOptions,
+      },
     ],
     [assetOptions, filterValues, t, missingOptions],
   );
@@ -215,19 +217,11 @@ export function ActivitiesScreen() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <BranchScopeLine
-          count={activitiesQuery.isPending ? undefined : allActivities.length}
-          hasMore={activitiesQuery.hasNextPage ?? false}
-        />
-        <DataTableViewOptions
-          className="ms-auto"
-          columns={columns}
-          value={columnVisibility}
-          onChange={setColumnVisibility}
-          primaryColumn={{ columnId: "activityNumber" }}
-        />
-      </div>
+      <BranchScopeLine
+        className="mb-3"
+        count={activitiesQuery.isPending ? undefined : allActivities.length}
+        hasMore={activitiesQuery.hasNextPage ?? false}
+      />
 
       {activitiesQuery.isError ? (
         <ErrorState
@@ -237,13 +231,14 @@ export function ActivitiesScreen() {
           onRetry={() => void activitiesQuery.refetch()}
         />
       ) : (
-        <div className="mt-6">
+        <div>
           <DataTable
             columns={columns}
             data={allActivities}
             filters={filters}
             filterValues={filterValues}
             onFilterChange={setFilterValues}
+            enableColumnVisibility
             columnVisibility={columnVisibility}
             onColumnVisibilityChange={setColumnVisibility}
             sorting={sorting}
