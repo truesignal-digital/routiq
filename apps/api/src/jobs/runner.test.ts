@@ -9,6 +9,8 @@ import { JobTryFailed, type JobDefinition, type JobRun, type StepResult } from "
 import { addJob, claimJob, finishJob, INTERRUPTED, renewLease, RETRY_DELAYS_SECONDS } from "./queue.js";
 import { addDailyJobs, runOneStep, startJobsWithServer } from "./runner.js";
 
+const CLOCK_DIFFERENCE_MS = 1000;
+
 /** Its own database: a runner sees the due work of every company. */
 describe("background jobs", () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -153,9 +155,11 @@ describe("background jobs", () => {
     for (const delay of RETRY_DELAYS_SECONDS) {
       const before = Date.now();
       expect(await runOneStep(deps(), failing)).toBe(true);
+      const after = Date.now();
       const job = await read(id);
       expect(job).toMatchObject({ failedAt: null, lastErrorCode: "PROVIDER_DOWN", leaseToken: null });
-      expect(Math.abs(job.runAfter.getTime() - before - delay * 1000)).toBeLessThan(5000);
+      expect(job.runAfter.getTime()).toBeGreaterThan(before + delay * 1000 - CLOCK_DIFFERENCE_MS);
+      expect(job.runAfter.getTime()).toBeLessThan(after + delay * 1000 + CLOCK_DIFFERENCE_MS);
       expect(await runOneStep(deps(), failing), "not before its time").toBe(false);
       await pass(id);
     }
@@ -163,6 +167,49 @@ describe("background jobs", () => {
     expect((await read(id)).failedAt).not.toBeNull();
     await pass(id);
     expect(await runOneStep(deps(), failing), "a stopped job stays stopped").toBe(false);
+  });
+
+  it("gives up on a step that never returns, and goes on with other companies", async () => {
+    const other = (await seedWorkspace(ctx.db)).workspace.id;
+    const signals: AbortSignal[] = [];
+    const hanging = define((run) => {
+      signals.push(run.signal);
+      return run.workspaceId === workspaceId ? new Promise<never>(() => {}) : { state: "finished" };
+    });
+    const id = await add(hanging);
+    const next = await add(hanging, {}, other);
+    const short = { ...deps(), timing: { stepLimitMs: 50, renewEveryMs: 10_000 } };
+    expect(await runOneStep(short, hanging)).toBe(true);
+    expect(await read(id)).toMatchObject({ lastErrorCode: "JOB_STEP_TIMEOUT", leaseToken: null, failedAt: null });
+    expect(signals[0]?.aborted).toBe(true);
+    await runOneStep(deps(), hanging);
+    expect((await read(next)).finishedAt).not.toBeNull();
+  });
+
+  it("keeps the job of a slow step, and tells the step when another runner has it", async () => {
+    let id: string | undefined;
+    const otherRunner = randomUUID();
+    const slow = define(async (run) => {
+      const claimed = (await read(id)).leaseUntil?.getTime() ?? 0;
+      await vi.waitFor(async () => expect((await read(id)).leaseUntil?.getTime()).toBeGreaterThan(claimed));
+      expect(run.signal.aborted).toBe(false);
+      await ctx.db.update(backgroundJobs).set({ leaseToken: otherRunner }).where(eq(backgroundJobs.id, id ?? ""));
+      return new Promise<never>(() => {});
+    });
+    id = await add(slow);
+    expect(await runOneStep({ ...deps(), timing: { stepLimitMs: 60_000, renewEveryMs: 20 } }, slow)).toBe(true);
+    const job = await read(id);
+    expect(job, "the other runner's lease is untouched").toMatchObject({
+      leaseToken: otherRunner,
+      lastErrorCode: null,
+    });
+  });
+
+  it("does not run a job again at once when it asks for a time already past", async () => {
+    const past = define(() => ({ state: "again", at: new Date(0) }));
+    await add(past);
+    expect(await runOneStep(deps(), past)).toBe(true);
+    expect(await runOneStep(deps(), past)).toBe(false);
   });
 
   it("stops a job that ends the process every time", async () => {
@@ -198,6 +245,8 @@ describe("background jobs", () => {
   it("adds a daily job once, on the company's own day", async () => {
     const far = (await seedWorkspace(ctx.db)).workspace.id;
     const wrong = (await seedWorkspace(ctx.db)).workspace.id;
+    const suspended = (await seedWorkspace(ctx.db)).workspace.id;
+    await ctx.db.update(workspaces).set({ status: "SUSPENDED" }).where(eq(workspaces.id, suspended));
     await ctx.db.update(workspaces).set({ timezone: "Pacific/Kiritimati" }).where(eq(workspaces.id, workspaceId));
     await ctx.db.update(workspaces).set({ timezone: "Pacific/Pago_Pago" }).where(eq(workspaces.id, far));
     await ctx.db.update(workspaces).set({ timezone: "Nowhere/Nothing" }).where(eq(workspaces.id, wrong));
@@ -212,6 +261,7 @@ describe("background jobs", () => {
     expect(keys(far)).toEqual([day("Pacific/Pago_Pago")]);
     expect(day("Pacific/Kiritimati")).not.toBe(day("Pacific/Pago_Pago"));
     expect(keys(wrong)).toEqual([]);
+    expect(keys(suspended)).toEqual([]);
   });
 
   it("starts with the server, and a long job does not hold up another kind", async () => {
@@ -221,7 +271,12 @@ describe("background jobs", () => {
       await blocked;
       return { state: "finished" };
     }, "run-import");
-    const quick = define(() => ({ state: "finished" }), "send-email");
+    let quickRan = () => {};
+    const quickDone = new Promise<void>((resolve) => (quickRan = resolve));
+    const quick = define(() => {
+      quickRan();
+      return { state: "finished" };
+    }, "send-email");
     const importId = await add(long);
     const emailId = await add(quick);
 
@@ -230,12 +285,13 @@ describe("background jobs", () => {
     startJobsWithServer(app as never, { db: ctx.runtimeDb, authDb: ctx.db }, [long, quick]);
     await hooks["onReady"]?.();
     try {
-      await vi.waitFor(async () => expect((await read(emailId)).finishedAt).not.toBeNull());
+      await quickDone;
       expect((await read(importId)).finishedAt).toBeNull();
     } finally {
       release();
       await hooks["onClose"]?.();
     }
+    expect((await read(emailId)).finishedAt).not.toBeNull();
     expect((await read(importId)).finishedAt, "closing waits for the running step").not.toBeNull();
   });
 });

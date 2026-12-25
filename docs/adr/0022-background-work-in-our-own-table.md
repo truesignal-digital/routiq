@@ -15,8 +15,9 @@ notifications share it, #918.)
   The handler reads what it needs when it runs.
 - **It belongs to one company** and has the same row rules as other company
   tables. The runner's owner connection only lists companies: those with work
-  due, and all of them once a minute for the daily jobs. Taking the job and
-  doing the work happen inside that company.
+  due, and the active ones once a minute for the daily jobs. Taking the job and
+  doing the work happen inside that company, and a handler never gets the owner
+  connection.
 - **At least once, never exactly once.** A handler can run twice for one job and
   must be safe when it does. An import is safe because each row's command
   takes its idempotency key from the import row, so the database refuses a second
@@ -26,6 +27,10 @@ notifications share it, #918.)
 - **A lease, not a held lock.** The runner takes a job for a minute and renews it
   while working. If the process dies, the lease ends and the job is taken again.
   Every renewal and result checks that the runner still holds the lease.
+- **No step is waited for longer than five minutes.** One call that never
+  answers would otherwise stop its kind of job for every company. The step is
+  told to stop, counts as a failed try, and the runner goes on. A step told to
+  stop can still be going when the next try starts.
 - **Small steps.** An import saves one row per step, so other requests and other
   companies get their turn. Each kind of job has its own turn too: a long import
   does not delay an email.

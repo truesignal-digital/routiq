@@ -3,8 +3,8 @@ import type { Db } from "../db/client.js";
 import { reportUnexpectedFailure } from "../observability/sentry.js";
 import { JobTryFailed, type JobDefinition, type StepResult } from "./job.js";
 import {
+  activeCompanies,
   addDailyJob,
-  allCompanies,
   claimJob,
   companiesWithWork,
   continueJob,
@@ -21,7 +21,13 @@ export interface RunnerDeps {
   db: Db;
   authDb: Db;
   log: Pick<FastifyBaseLogger, "info" | "warn" | "error">;
+  /** For tests, which cannot wait minutes. */
+  timing?: { stepLimitMs: number; renewEveryMs: number };
 }
+
+/** Without a limit, one call that never answers would stop its kind for every company. */
+export const STEP_LIMIT_MS = 5 * 60_000;
+const TIMING = { stepLimitMs: STEP_LIMIT_MS, renewEveryMs: (LEASE_SECONDS * 1000) / 3 };
 
 const POLL_MS = 3000;
 const DAILY_CHECK_MS = 60_000;
@@ -34,7 +40,9 @@ async function claimNext({ db, authDb }: RunnerDeps, kind: string): Promise<Clai
   return undefined;
 }
 
-function settle(db: Db, job: ClaimedJob, result: StepResult): Promise<boolean> {
+type Outcome = StepResult | { state: "failed"; code: string };
+
+function settle(db: Db, job: ClaimedJob, result: Outcome): Promise<boolean> {
   switch (result.state) {
     case "progress":
       return continueJob(db, job);
@@ -44,7 +52,15 @@ function settle(db: Db, job: ClaimedJob, result: StepResult): Promise<boolean> {
       return postponeJob(db, job, result.at);
     case "stopped":
       return stopJob(db, job, result.code);
+    case "failed":
+      return retryJob(db, job, result.code);
   }
+}
+
+function rejectWhenAborted(signal: AbortSignal): Promise<never> {
+  return new Promise((_, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
 }
 
 /**
@@ -53,30 +69,39 @@ function settle(db: Db, job: ClaimedJob, result: StepResult): Promise<boolean> {
  * directly instead of starting the runner.
  */
 export async function runOneStep(deps: RunnerDeps, definition: JobDefinition): Promise<boolean> {
-  const { db, authDb, log } = deps;
+  const { db, log, timing = TIMING } = deps;
   const job = await claimNext(deps, definition.kind);
   if (job === undefined) return false;
   const about = { jobId: job.id, workspaceId: job.workspaceId, kind: job.kind, attempt: job.attempts };
 
+  const giveUp = new AbortController();
+  const limit = setTimeout(() => giveUp.abort(new JobTryFailed("JOB_STEP_TIMEOUT")), timing.stepLimitMs);
   // A slow step keeps its job. If this fails the lease ends and the result below is refused.
   const renewal = setInterval(() => {
-    renewLease(db, job).catch((error: unknown) => log.warn({ ...about, err: error, event: "job.renew_failed" }));
-  }, (LEASE_SECONDS * 1000) / 3);
+    renewLease(db, job).then(
+      (kept) => {
+        if (!kept) giveUp.abort(new JobTryFailed("JOB_LEASE_LOST"));
+      },
+      (error: unknown) => log.warn({ ...about, err: error, event: "job.renew_failed" }),
+    );
+  }, timing.renewEveryMs);
   renewal.unref();
 
-  let kept: boolean;
+  let outcome: Outcome;
   try {
-    const result = await definition.step({
-      db,
-      authDb,
-      jobId: job.id,
-      workspaceId: job.workspaceId,
-      subjectId: job.subjectId,
-      onceKey: job.onceKey,
-      attempt: job.attempts,
-    });
-    if (result.state === "stopped") log.warn({ ...about, code: result.code, event: "job.stopped" });
-    kept = await settle(db, job, result);
+    outcome = await Promise.race([
+      definition.step({
+        db,
+        jobId: job.id,
+        workspaceId: job.workspaceId,
+        subjectId: job.subjectId,
+        onceKey: job.onceKey,
+        attempt: job.attempts,
+        signal: giveUp.signal,
+      }),
+      rejectWhenAborted(giveUp.signal),
+    ]);
+    if (outcome.state === "stopped") log.warn({ ...about, code: outcome.code, event: "job.stopped" });
   } catch (error) {
     const code = error instanceof JobTryFailed ? error.code : "JOB_STEP_FAILED";
     log.error({ ...about, err: error, code, event: "job.try_failed" });
@@ -88,17 +113,20 @@ export async function runOneStep(deps: RunnerDeps, definition: JobDefinition): P
         origin: "BACKGROUND_JOB",
       });
     }
-    kept = await retryJob(db, job, code);
+    outcome = { state: "failed", code };
   } finally {
+    clearTimeout(limit);
     clearInterval(renewal);
   }
+  // Outside the try: a result that cannot be saved is not a failed step. The lease ends and the job runs again.
+  const kept = await settle(db, job, outcome);
   if (!kept) log.warn({ ...about, event: "job.lease_lost" });
   return true;
 }
 
 /** One company with a time zone nobody knows does not cost the others their day. */
 export async function addDailyJobs({ db, authDb, log }: RunnerDeps, definition: JobDefinition): Promise<void> {
-  for (const workspaceId of await allCompanies(authDb)) {
+  for (const workspaceId of await activeCompanies(authDb)) {
     try {
       await addDailyJob(db, workspaceId, definition);
     } catch (error) {
