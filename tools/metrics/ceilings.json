@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 889132,
+    "ceiling": 920018,
     "raises": [
       {
         "date": "2026-10-06",
@@ -391,6 +391,12 @@
         "from": 888566,
         "to": 889132,
         "reason": "Choose the supplier when receiving stock (#754) over develop at 3c4fe681: the supplier picker on the receiving form and receive-stock v2 beside the frozen v1, +566 B gzip. Owner agreed 2026-12-25; loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 889132,
+        "to": 920018,
+        "reason": "Purchase and transfer orders in Stock (#867): two lists, two order pages, their forms and history, and their fr/en strings, +30,886 B gzip, loaded only on Stock except for the strings. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
       }
     ]
   },
@@ -502,7 +508,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 303960,
+    "ceiling": 312844,
     "raises": [
       {
         "date": "2026-10-06",
@@ -845,6 +851,12 @@
         "from": 303474,
         "to": 303960,
         "reason": "Opening stock (owner decision 2026-12-15, #32) over develop at 39407b97: the Record opening stock command words, its form and history words (stock.opening.*, reverse.openingDescription) in the first-load fr and en i18n catalogs, +486 B gzip"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 303960,
+        "to": 312844,
+        "reason": "Purchase and transfer orders in Stock (#867): their fr/en strings and contracts load with the first screen, +8,884 B gzip, about 44 ms on a pilot phone at about 5 ms per kB. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
       }
     ]
   }

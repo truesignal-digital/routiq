@@ -28,7 +28,9 @@ Everything else is in scope and planned, built after the gate in this order:
 12. Walk-round inspection checklist.
 13. Customers: trips, money, unpaid balance, rates.
 
-Task duration and purchase orders stay Later.
+Task duration stays Later. So did purchase orders, until
+[ADR-0017](0017-orders-wait-for-a-second-person.md) put them ahead of this list
+on 2026-12-22.
 
 None of this is built on `develop` at the time of writing. Each item is
 described as planned until its PR merges.
