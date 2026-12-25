@@ -1260,7 +1260,7 @@
         "LATE_POSTING": "Le mois de cette date est clôturé : l'écriture compte dans le mois en cours. Elle garde sa propre date.",
         "POSTING_DEFERRED_PERIOD_LOCKED": "Mois clôturé : l'écriture attend une approbation pour compter."
       },
-      "pendingEntries": "{count, plural, one {# ligne à approuver} other {# lignes à approuver}}"
+      "pendingEntries": "{count, plural, one {# écriture doit être approuvée avant de compter.} other {# écritures doivent être approuvées avant de compter.}} {count, plural, one {Ouvrez-la} other {Ouvrez-les}} sur cette page pour voir qui approuve."
     },
     "record": {
       "templateLegend": "Type de formulaire",
@@ -1585,8 +1585,10 @@
     },
     "actions": {
       "approveHint": "Vous acceptez le coût prévu. La réparation peut commencer.",
+      "expectedCostOf": "{repair} · coût prévu {cost}",
       "rejectHint": "Une fois l'ordre rejeté, la réparation ne se fera pas. Le motif reste dans l'historique.",
       "approveCompletionHint": "Vous acceptez le coût réel de la réparation. L'ordre de travail est terminé.",
+      "actualCostOf": "{repair} · coût réel {cost}",
       "rejectCompletionHint": "La réparation reste ouverte. L'atelier voit votre motif, corrige et renvoie.",
       "cancelWorkOrderHint": "La réparation ne se fera pas. Le motif reste dans l'historique.",
       "releaseHint": "L'actif redevient disponible. Celui qui a fait la réparation ou clos le problème ne peut pas le remettre en route.",

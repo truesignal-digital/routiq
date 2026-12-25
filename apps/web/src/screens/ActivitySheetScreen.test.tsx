@@ -364,7 +364,7 @@ describe("activity sheet capture", () => {
       expect(mocks.toastAdd).toHaveBeenCalledWith({
         type: "success",
         title: "Activity recorded",
-        description: "1 line to approve",
+        description: "1 entry has to be approved before it counts. Open it on this page to see who approves.",
       }),
     );
     expect(mocks.navigate).toHaveBeenCalledWith({

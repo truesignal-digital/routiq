@@ -422,6 +422,8 @@ describe("who a repair waits for, by name", () => {
     await user.click(within(panel).getByRole("button", { name: "Approve work order" }));
     const form = await screen.findByRole("dialog", { name: "Approve work order" });
     expect(await within(form).findByText("Hervé K. (Technician) repairs it next.")).toBeTruthy();
+    // The amount being agreed to is said beside the button.
+    expect(within(form).getByText(/^Brake repair: replace pads and air valve · expected cost [\d\s\u00a0\u202f]+FCFA$/)).toBeTruthy();
   });
 });
 

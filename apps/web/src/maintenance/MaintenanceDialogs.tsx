@@ -817,8 +817,19 @@ export function WorkOrderDecisionForm({
   decision,
   ...host
 }: MaintenanceFormHost & { workOrder: WorkOrderRef; decision: WorkOrderDecision }) {
+  const { t, i18n } = useTranslation();
   const vehicle = useWorkshopVehicle(workOrder.assetId, host.client ?? commandClient);
-  const repairedBy = useWorkOrder(workOrder.id).data?.completedBy?.principalId ?? undefined;
+  const order = useWorkOrder(workOrder.id).data;
+  const repairedBy = order?.completedBy?.principalId ?? undefined;
+  const cost = decision === "approve" ? order?.expectedCostMinor : order?.actualCostMinor;
+  // The amount being agreed to is read where the button is, not remembered from the record behind.
+  const context =
+    order === undefined || cost == null
+      ? undefined
+      : t(decision === "approve" ? "maintenance.actions.expectedCostOf" : "maintenance.actions.actualCostOf", {
+          repair: order.description,
+          cost: formatMoney(cost, { currency: order.currency, locale: i18n.language }),
+        });
   const next: Record<WorkOrderDecision, NextStepAsk | undefined> = {
     approve: { after: "approve-work-order", assetId: workOrder.assetId },
     reject: undefined,
@@ -837,6 +848,7 @@ export function WorkOrderDecisionForm({
       spec={WORK_ORDER_DECISIONS[decision]}
       subject={{ workOrderId: workOrder.id }}
       expectedVersion={workOrder.rowVersion}
+      context={decision === "approve" || decision === "approve-completion" ? context : undefined}
       next={next[decision]}
     />
   );

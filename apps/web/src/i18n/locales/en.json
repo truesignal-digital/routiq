@@ -1260,7 +1260,7 @@
         "LATE_POSTING": "The month of this date is closed, so the entry counts in the current month. It keeps its own date.",
         "POSTING_DEFERRED_PERIOD_LOCKED": "The month is closed, so the entry waits for approval before it counts."
       },
-      "pendingEntries": "{count, plural, one {# line to approve} other {# lines to approve}}"
+      "pendingEntries": "{count, plural, one {# entry has to be approved before it counts.} other {# entries have to be approved before they count.}} Open {count, plural, one {it} other {them}} on this page to see who approves."
     },
     "record": {
       "templateLegend": "Form type",
@@ -1585,8 +1585,10 @@
     },
     "actions": {
       "approveHint": "You accept what it should cost. The repair can start.",
+      "expectedCostOf": "{repair} · expected cost {cost}",
       "rejectHint": "Once rejected, the repair will not go ahead. The reason stays in the history.",
       "approveCompletionHint": "You accept what the repair really cost. The work order is finished.",
+      "actualCostOf": "{repair} · real cost {cost}",
       "rejectCompletionHint": "The repair stays open. The workshop sees your reason, corrects it and sends it again.",
       "cancelWorkOrderHint": "The repair will not be done. The reason stays in the history.",
       "releaseHint": "The asset becomes available again. Whoever did the repair or closed the problem cannot put it back on the road.",
