@@ -27,6 +27,8 @@ export function EntriesCard({
   params,
   waitFor = true,
   everyState,
+  shown = SHOWN,
+  listedAbove,
 }: {
   slot: string;
   title: string;
@@ -35,11 +37,15 @@ export function EntriesCard({
   /** False while what the filter depends on is still read. */
   waitFor?: boolean;
   everyState?: boolean;
+  shown?: number;
+  /** Entries another card already shows: left out here, and the card with them when nothing else is left. */
+  listedAbove?: ReadonlySet<string>;
 }) {
   const { t } = useTranslation();
   const query = useEntries(params, waitFor);
   const page = query.data?.pages[0];
-  const entries = page?.entries ?? [];
+  const entries = page?.entries.filter((entry) => !listedAbove?.has(entry.id)) ?? [];
+  if (entries.length === 0 && (page?.entries.length ?? 0) > 0) return null;
   const { sort: _inListOrder, ...search } = params;
   return (
     <MoneyCard
@@ -47,7 +53,7 @@ export function EntriesCard({
       title={title}
       ready={page !== undefined || query.isError}
       action={
-        entries.length > SHOWN ? (
+        entries.length > shown ? (
           <Link to="/finance/entries" search={search} className={CARD_LINK}>
             {t("dashboard.seeAll")}
           </Link>
@@ -63,7 +69,7 @@ export function EntriesCard({
       ) : entries.length === 0 ? (
         <p className="text-muted-foreground">{empty}</p>
       ) : (
-        <EntryRows entries={entries.slice(0, SHOWN)} {...(everyState === undefined ? {} : { everyState })} />
+        <EntryRows entries={entries.slice(0, shown)} {...(everyState === undefined ? {} : { everyState })} />
       )}
     </MoneyCard>
   );
@@ -86,6 +92,27 @@ export function LatestExpenses({ page: { overview } }: { page: Pick<MoneyPage, "
       empty={t("dashboard.latest.empty")}
       params={latestExpenses(overview?.period)}
       waitFor={overview !== undefined}
+    />
+  );
+}
+
+const MY_ENTRIES_SHOWN = 3;
+
+/** The reader's last entries, without those the cards above already ask something about. */
+export function MyEntries() {
+  const { t } = useTranslation();
+  const refused = useEntries(MY_REFUSED).data?.pages[0]?.entries ?? [];
+  const missing = useEntries(MY_MISSING_RECEIPTS).data?.pages[0]?.entries ?? [];
+  const above = new Set([...refused, ...missing].map((entry) => entry.id));
+  return (
+    <EntriesCard
+      slot="my-entries"
+      title={t(above.size > 0 ? "dashboard.mine.otherEntries" : "dashboard.mine.entries")}
+      empty={t("dashboard.mine.noEntries")}
+      params={MY_ENTRIES}
+      shown={MY_ENTRIES_SHOWN}
+      listedAbove={above}
+      everyState
     />
   );
 }

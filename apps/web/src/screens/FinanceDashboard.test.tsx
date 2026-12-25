@@ -62,6 +62,8 @@ const state = vi.hoisted(() => ({
   fleet: undefined as AssetOverview | undefined,
   mine: [] as MyDashboard[],
   entries: [] as FinancialEntryListItem[],
+  /** The same entries unless a test tells the two apart. */
+  missing: null as FinancialEntryListItem[] | null,
   refused: [] as FinancialEntryListItem[],
   asked: [] as Record<string, unknown>[],
 }));
@@ -87,7 +89,8 @@ vi.mock("../dashboard/useMyDashboards.js", () => ({
 vi.mock("../finance/useEntries.js", () => ({
   useEntries: (params: Record<string, unknown>) => {
     state.asked.push(params);
-    return { data: { pages: [{ entries: params.refused === "OPEN" ? state.refused : state.entries, nextCursor: null }] }, isError: false, refetch: vi.fn() };
+    const entries = params.refused === "OPEN" ? state.refused : params.evidence === "MISSING" ? (state.missing ?? state.entries) : state.entries;
+    return { data: { pages: [{ entries, nextCursor: null }] }, isError: false, refetch: vi.fn() };
   },
 }));
 vi.mock("../activities/useActivities.js", () => ({
@@ -243,6 +246,7 @@ beforeEach(async () => {
     fleet: FLEET,
     mine: [],
     entries: [entry(1)],
+    missing: null,
     refused: [],
     asked: [],
   });
@@ -545,19 +549,40 @@ describe("first page of the other roles", () => {
   });
 
   it("gives a cashier what they can start, their missing receipts and their entries, and asks for no company figure", () => {
+    state.missing = [];
     renderAs("CASHIER", <DashboardHome />);
     expect(blocks()).toEqual(["action-list", "my-missing-receipts", "my-entries"]);
-    expect(state.asked).toEqual([
-      { recordedBy: "ME", refused: "OPEN" },
-      { recordedBy: "ME", evidence: "MISSING" },
-      { recordedBy: "ME" },
-    ]);
+    expect(new Set(state.asked.map((params) => JSON.stringify(params)))).toEqual(
+      new Set(
+        [{ recordedBy: "ME", refused: "OPEN" }, { recordedBy: "ME", evidence: "MISSING" }, { recordedBy: "ME" }].map((params) =>
+          JSON.stringify(params),
+        ),
+      ),
+    );
     // Their own entries always say where each one stands.
     expect(text(card("my-entries"))).toContain("Counted");
     expect(text(card("my-missing-receipts"))).not.toContain("Counted");
   });
 
+  it("names an entry once: what misses its receipt or was refused is left out of the other entries", () => {
+    state.refused = [entry(1, { status: "REJECTED" })];
+    state.missing = [entry(2)];
+    state.entries = [entry(1, { status: "REJECTED" }), entry(2), entry(3), entry(4), entry(5), entry(6)];
+    renderAs("DRIVER", <DashboardHome />);
+    const others = card("my-entries");
+    expect(within(others).getByRole("heading").textContent).toBe("My other entries");
+    const rows = within(others).getAllByRole("listitem").map((row) => within(row).getByRole("link").getAttribute("href"));
+    expect(rows).toEqual([3, 4, 5].map((index) => `/finance/entries/${entry(index).id}`));
+    expect(within(others).getByRole("link", { name: "See all" })).toBeTruthy();
+    cleanup();
+
+    state.entries = [entry(1, { status: "REJECTED" }), entry(2)];
+    renderAs("DRIVER", <DashboardHome />);
+    expect(slot("my-entries")).toBeNull();
+  });
+
   it("puts a driver's trips before their entries, only where trips are on", () => {
+    state.missing = [];
     renderAs("DRIVER", <DashboardHome />);
     expect(blocks()).toEqual(["action-list", "my-trips", "my-missing-receipts", "my-entries"]);
     cleanup();

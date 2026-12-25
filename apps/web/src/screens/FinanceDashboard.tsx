@@ -14,7 +14,7 @@ import { ROW_CLASS, storedRows, type DashboardWidget } from "@/dashboard/widgets
 import { BranchProfitTable, branchRows } from "@/finance/dashboard/BranchProfit.js";
 import { Columns } from "@/finance/dashboard/Columns.js";
 import { ComingUpCard } from "@/finance/dashboard/ComingUpCard.js";
-import { EntriesCard, LatestExpenses, MyRefused, MY_ENTRIES, MY_MISSING_RECEIPTS } from "@/finance/dashboard/EntriesCard.js";
+import { EntriesCard, LatestExpenses, MyEntries, MyRefused, MY_MISSING_RECEIPTS } from "@/finance/dashboard/EntriesCard.js";
 import { MoneyCard, useMoneyPage, type MoneyPage } from "@/finance/dashboard/money-page.js";
 import { vehicleRows } from "@/finance/dashboard/money-view.js";
 import { MonthsCard } from "@/finance/dashboard/MonthsCard.js";
@@ -131,7 +131,7 @@ function BranchesCard({ page: { overview, mode } }: { page: MoneyPage }) {
 
 /**
  * The first page of a cashier or a driver: what they can start, then their
- * own trips, their missing receipts and their entries with where each stands.
+ * own trips, their missing receipts and their other entries with where each stands.
  */
 function MyWork() {
   const { t } = useTranslation();
@@ -150,13 +150,7 @@ function MyWork() {
           empty={t("dashboard.mine.noMissingReceipts")}
           params={MY_MISSING_RECEIPTS}
         />
-        <EntriesCard
-          slot="my-entries"
-          title={t("dashboard.mine.entries")}
-          empty={t("dashboard.mine.noEntries")}
-          params={MY_ENTRIES}
-          everyState
-        />
+        <MyEntries />
       </div>
     </PageContainer>
   );

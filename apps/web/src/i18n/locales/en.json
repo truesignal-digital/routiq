@@ -4671,6 +4671,7 @@
       "missingReceipts": "My missing receipts",
       "noMissingReceipts": "All your receipts are in.",
       "entries": "My entries",
+      "otherEntries": "My other entries",
       "noEntries": "You haven't recorded anything yet.",
       "refused": "My rejected entries"
     },

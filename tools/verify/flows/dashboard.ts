@@ -38,13 +38,16 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, account, n
     const mine = page.locator("[data-slot='my-work']");
     await mine.waitFor();
     if ((await page.locator("[data-slot='money-result']").count()) !== 0) throw new Error(`${account.role} sees the company's result`);
-    for (const [slot, search] of [
-      ["my-missing-receipts", "recordedBy=ME&evidence=MISSING"],
-      ["my-entries", "recordedBy=ME"],
+    const missing = await apiEntries(apiGet, "recordedBy=ME&evidence=MISSING");
+    const refused = await apiEntries(apiGet, "recordedBy=ME&refused=OPEN");
+    const above = new Set([...missing, ...refused].map((entry) => entry.entryNumber));
+    const others = (await apiEntries(apiGet, "recordedBy=ME")).filter((entry) => !above.has(entry.entryNumber));
+    for (const [slot, all, most] of [
+      ["my-missing-receipts", missing, 5],
+      ["my-entries", others, 3],
     ] as const) {
       const shown = await lines(mine.locator(`[data-slot='${slot}'] li`));
-      const all = await apiEntries(apiGet, search);
-      if (shown.length !== Math.min(all.length, 5)) throw new Error(`${slot} shows ${shown.length} rows, the read has ${all.length}`);
+      if (shown.length !== Math.min(all.length, most)) throw new Error(`${slot} shows ${shown.length} rows, the read has ${all.length}`);
       log(`${slot}: ${shown.length} of ${all.length}`);
     }
     await shot("my-work", { caption: `${account.role}: what they can start, then their own missing receipts and entries; no company result` });
