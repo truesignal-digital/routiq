@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/page";
 import { PageContainer } from "@/components/page-container";
 import { ModulePage } from "@/components/module-page.js";
 import { Skeleton } from "@/components/ui/skeleton";
-import { showsDashboardOverview, showsOwnTrips } from "@/dashboard/cards.js";
+import { showsDashboardOverview, showsOwnProblems, showsOwnTrips } from "@/dashboard/cards.js";
 import { CardRoom } from "@/dashboard/card-room.js";
 import { LateNotices } from "@/dashboard/late-notices.js";
 import { useMyDashboard } from "@/dashboard/MyDashboard.js";
@@ -23,6 +23,7 @@ import { FleetCard } from "@/finance/dashboard/FleetCard.js";
 import { MoneyCard, useMoneyPage, type MoneyPage } from "@/finance/dashboard/money-page.js";
 import { vehicleRows } from "@/finance/dashboard/money-view.js";
 import { MonthsCard } from "@/finance/dashboard/MonthsCard.js";
+import { useMyProblems } from "@/finance/dashboard/MyProblems.js";
 import { PeriodChoice } from "@/finance/dashboard/PeriodChoice.js";
 import { ResultCard } from "@/finance/dashboard/ResultCard.js";
 import { ToDoCard } from "@/finance/dashboard/ToDoCard.js";
@@ -145,13 +146,15 @@ function SavedBlock({ widget, page }: { widget: DashboardWidget; page: MoneyPage
 
 /**
  * The first page of a cashier or a driver: the money people wait for at the
- * cash desk, what they can start, then their own trips, their missing receipts and their other entries with where each stands.
+ * cash desk, what they can start, then what became of the problems they
+ * reported, their own trips, their missing receipts and their other entries with where each stands.
  */
 function MyWork() {
   const { t } = useTranslation();
   const me = useMeContext();
   const showTrips = showsOwnTrips(me?.role, me?.enabledModules);
   const refused = useMyRefused();
+  const problems = useMyProblems(showsOwnProblems(me?.role, me?.enabledModules));
   return (
     <PageContainer>
       <PageHeader title={t("home.title")} />
@@ -164,6 +167,7 @@ function MyWork() {
         )}
         <ActionList />
         {refused.card}
+        {problems.card}
         {showTrips && (
           <CardRoom card="my-trips">
             <MyTripsCard />
@@ -180,6 +184,7 @@ function MyWork() {
         <CardRoom card="my-entries">
           <MyEntries />
         </CardRoom>
+        {problems.late}
         <LateNotices>{refused.notice}</LateNotices>
       </div>
     </PageContainer>

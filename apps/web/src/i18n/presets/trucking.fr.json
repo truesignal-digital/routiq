@@ -289,7 +289,7 @@
     "notify": {
       "success": {
         "assetReleased": "Camion remis en route",
-        "severityRaised": "Marqué « empêche de rouler ». Le camion est à l'arrêt."
+        "severityRaised": "Le camion ne doit pas rouler. Il est à l'arrêt."
       }
     },
     "overview": {
@@ -459,7 +459,7 @@
         "detailUnnamed": "Ce camion est aussi sur un autre trajet ouvert. Clôturez celui qui est terminé."
       },
       "ISSUE_OPEN_WHILE_AVAILABLE": {
-        "detail": "{description}. Le camion est remis en route ; résolvez ou classez le problème."
+        "detail": "{description}. Le camion est remis en route : résolvez le problème, ou dites qu'il n'y a pas besoin de réparer."
       }
     },
     "status": {
@@ -496,6 +496,10 @@
     }
   },
   "commands": {
+    "change-issue-severity": {
+      "label": "Le camion ne doit pas rouler",
+      "submit": "Le camion ne doit pas rouler"
+    },
     "register-asset": {
       "label": "Enregistrer un camion",
       "submit": "Enregistrer le camion"
@@ -550,7 +554,7 @@
     "WORK_ORDER_ISSUE_MISMATCH": "Cette réparation ne concerne pas le problème qui arrête le camion.",
     "WORK_ORDER_COST_ONLY": "Un ordre de travail ne reçoit que des coûts. Enregistrez cette recette sur le camion, sans ordre de travail.",
     "ASSET_NOT_UNAVAILABLE": "Ce camion n'est pas à l'arrêt : il n'y a rien à remettre en route.",
-    "SAFETY_ISSUE_OPEN": "Un autre problème empêche encore ce camion de rouler. Résolvez-le ou classez-le sans suite avant de le remettre en route.",
+    "SAFETY_ISSUE_OPEN": "Un autre problème empêche encore ce camion de rouler. Résolvez-le, ou dites qu'il n'y a pas besoin de réparer, avant de le remettre en route.",
     "CUSTODIAN_INELIGIBLE": "Ce membre ne peut pas être le chauffeur attitré de ce camion : son accès est désactivé ou ses agences ne couvrent pas celle du camion."
   },
   "warnings": {

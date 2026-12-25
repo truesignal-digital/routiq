@@ -20,7 +20,7 @@ import { useWorkOrder } from "@/maintenance/useMaintenance.js";
 import { useRepairStepText } from "@/next-step/useRepairStep.js";
 import { WorkOrderRefusal } from "@/maintenance/WorkOrderRefusal.js";
 import { NotRepairedForm } from "@/maintenance/NotRepairedForm.js";
-import { workOrderFacts } from "@/maintenance/repair-progress.js";
+import { personOnRepair, workOrderFacts } from "@/maintenance/repair-progress.js";
 import { RepairSteps } from "@/maintenance/RepairSteps.js";
 import { SentBackNote } from "@/maintenance/SentBackNote.js";
 import { useVehicle, type PanelForm } from "../context.js";
@@ -56,6 +56,7 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
     query.data === undefined ? null : workOrderWaiting(query.data.status, isGrounding, otherIssue !== undefined);
   const whoActs = useRepairStepText(waiting === "otherSafetyIssue" ? null : waiting, {
     assetId: asset.id,
+    takenBy: query.data && personOnRepair(query.data),
     makerId: (waiting === "authorization" ? query.data?.createdBy : query.data?.completedBy)?.principalId,
   });
 
@@ -65,6 +66,7 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
   if (wo.asset.id !== asset.id) return <PanelMissing />;
 
   const steps = workOrderSteps(wo, viewer, grounding);
+  const onIt = wo.status === "APPROVED" ? personOnRepair(wo) : null;
 
   if (form !== undefined) {
     return <WorkOrderForm stepKey={form.key} wo={wo} host={host} />;
@@ -142,6 +144,9 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
 
         <FactList
           rows={[
+            ...(onIt === null
+              ? []
+              : ([[t("maintenance.workOrders.columns.takenBy"), actor(onIt.displayName)]] as const)),
             [
               t("vehicle.panel.opened"),
               t("vehicle.panel.atBy", {

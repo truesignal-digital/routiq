@@ -11,7 +11,8 @@ import type { WebModuleManifest } from "../manifest.js";
 export const financeManifest: WebModuleManifest = {
   code: "FINANCE",
   // Entries are charged to vehicles; logging fuel records the odometer reading with it.
-  uses: ["ASSETS", "ACTIVITIES"],
+  // The driver's first page lists the problems they reported.
+  uses: ["ASSETS", "ACTIVITIES", "MAINTENANCE"],
   navRows: [
     {
       key: "finances",

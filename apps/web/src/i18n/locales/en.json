@@ -175,7 +175,7 @@
     "HUMAN_PRINCIPAL_REQUIRED": "This action must be taken by a person, not by an integration or an automated agent.",
     "ASSET_NOT_UNAVAILABLE": "This vehicle is not off the road, so there is nothing to put back.",
     "SELF_RELEASE_FORBIDDEN": "Someone else must put it back on the road, not the person who declared the work complete or closed the problem.",
-    "SAFETY_ISSUE_OPEN": "Another problem still makes this vehicle not safe to drive. Resolve or dismiss it before putting the vehicle back on the road.",
+    "SAFETY_ISSUE_OPEN": "Another problem still makes this vehicle not safe to drive. Resolve it, or say no repair is needed, before putting the vehicle back on the road.",
     "CUSTODIAN_INELIGIBLE": "This member cannot be the assigned driver of this vehicle: their access is deactivated or their branches do not cover the vehicle's branch.",
     "AUTH_FAILED": "Incorrect company code, username or PIN.",
     "NOT_ENTRY_AUTHOR": "Only the person who recorded this entry can edit it. You can reject it.",
@@ -1755,13 +1755,14 @@
       "sentBack": "Sent back",
       "taken": "{name} is on it",
       "takenByYou": "You're on it",
-      "takenByNobody": "Someone is on it",
+      "takenByNobody": "Taken on",
       "authorization": "Waits for a yes",
       "repairing": "Being repaired",
+      "repairingSince": "Repair started {ago}",
       "signOff": "Waits for a yes",
       "repaired": "Repaired",
       "onTheRoad": "Back on the road",
-      "dismissed": "Dismissed",
+      "dismissed": "No repair needed",
       "refused": "Rejected",
       "cancelled": "Cancelled"
     },
@@ -1792,7 +1793,10 @@
       "waitsFor": "Waits for {who}",
       "waitsForNobody": "Nobody can say yes yet",
       "releaseBy": "{who} puts it back on the road",
-      "releaseByNobody": "Nobody can put it back on the road yet"
+      "releaseByNobody": "Nobody can put it back on the road yet",
+      "askedBy": "Asked for by {name}",
+      "toDoBy": "To be done by {who}",
+      "toDoByNobody": "Nobody can do the repair yet"
     },
     "workOrders": {
       "tab": "Repairs",
@@ -1839,6 +1843,7 @@
       "safetyCritical": "Not safe to drive",
       "unavailable": "Vehicle off the road",
       "noWorkOrder": "None",
+      "assetOffRoad": "{asset}, off the road",
       "filters": {
         "status": "Where it stands",
         "toPlan": "To plan",
@@ -1851,7 +1856,7 @@
       "status": {
         "OPEN": "Open",
         "RESOLVED": "Resolved",
-        "DISMISSED": "Dismissed"
+        "DISMISSED": "No repair needed"
       },
       "columns": {
         "reference": "No.",
@@ -1957,7 +1962,7 @@
       "success": {
         "issueReported": "Problem reported",
         "issueResolved": "Problem resolved",
-        "issueDismissed": "Problem dismissed",
+        "issueDismissed": "Problem closed: no repair needed",
         "workOrderCreated": "Repair planned",
         "workOrderApproved": "Repair approved",
         "workOrderRejected": "Repair rejected",
@@ -3134,7 +3139,7 @@
       "note-acknowledged": "{who} saw the note",
       "operational_issue-reported": "{who} {critical, select, yes {reported a problem: not safe to drive} other {reported a problem}}",
       "operational_issue-resolved": "{who} marked the problem resolved",
-      "operational_issue-dismissed": "{who} dismissed the problem",
+      "operational_issue-dismissed": "{who} said no repair is needed",
       "operational_issue-severity_raised": "{who} marked the problem as not safe to drive",
       "operational_issue-severity_lowered": "{who} marked the problem as safe to drive with",
       "operational_issue-taken": "{who} took on the problem",
@@ -3338,8 +3343,8 @@
       "resolutionNote": "resolution note",
       "resolvedByWorkOrderId": "resolved by the repair",
       "takenByPrincipalId": "on it",
-      "dismissedAt": "dismissed",
-      "dismissReason": "dismissal reason",
+      "dismissedAt": "closed without repair",
+      "dismissReason": "reason for no repair",
       "defaultSafetyCritical": "not safe to drive by default",
       "postings": "split",
       "reasonCode": "reason",
@@ -3422,7 +3427,7 @@
       "BACK_ON_ROAD": "Back on the road",
       "REFUSED": "Rejected",
       "CANCELLED": "Cancelled",
-      "DISMISSED": "Dismissed",
+      "DISMISSED": "No repair needed",
       "PLANNED": "Planned",
       "UNDER_WAY": "In progress",
       "CLOSED": "Closed"
@@ -3944,9 +3949,9 @@
       "dismiss": "Back"
     },
     "dismiss-issue": {
-      "label": "Dismiss the problem",
-      "submit": "Dismiss the problem",
-      "submitting": "Dismissing…",
+      "label": "No repair needed",
+      "submit": "No repair needed",
+      "submitting": "Saving…",
       "dismiss": "Keep it open"
     },
     "update-pending-entry": {
@@ -4435,7 +4440,7 @@
       },
       "ISSUE_OPEN_WHILE_AVAILABLE": {
         "title": "Problem {ref} is still open",
-        "detail": "{description}. The vehicle is back on the road; resolve or dismiss the problem.",
+        "detail": "{description}. The vehicle is back on the road: resolve the problem, or say no repair is needed.",
         "titleSentBack": "Repair to redo: problem {ref}",
         "detailSentBack": "“{reason}”"
       },
@@ -4663,6 +4668,7 @@
       "notFound": "Not available",
       "notFoundHint": "This record does not exist, is outside your branches, or is not something your role reads.",
       "retry": "Try again",
+      "moreActions": "More actions",
       "backTo": "{kind, select, work_order {Back to work order {ref}} issue {Back to problem {ref}} entry {Back to the entry} trip {Back to the activity} document {Back to the document} note {Back to the note} other {Back to the readings}}",
       "workOrderTitle": "Work order {ref}",
       "workOrderEyebrow": "Work order {ref}",
@@ -5379,6 +5385,19 @@
       "trips": "My activities",
       "tripsFailed": "We couldn't load your activities. Try again.",
       "noTrips": "No activity yet.",
+      "problems": "Problems I reported",
+      "noProblems": "No problem reported lately.",
+      "problemsFailed": "We couldn't load the problems you reported. Try again.",
+      "problem": {
+        "reported": "Nobody is on it yet",
+        "authorization": "Repair planned, waits for a yes",
+        "signOff": "Repair finished, being checked",
+        "sentBack": "Not fixed yet, to be done again",
+        "stillOffRoad": "Repaired, not back on the road yet",
+        "repairedBy": "Repaired by {name}, {ago}",
+        "repaired": "Repaired, {ago}",
+        "dismissed": "Not repaired: {reason}"
+      },
       "missingReceipts": "My missing receipts",
       "noMissingReceipts": "All your receipts are in.",
       "entries": "My entries",
@@ -5615,6 +5634,7 @@
     },
     "repair": {
       "other": "{who} {count, plural, one {repairs} other {repair}} it next.",
+      "taken": "{who} is on the repair.",
       "then": "Then {who} {count, plural, one {repairs} other {repair}} it.",
       "you": "You can repair it.",
       "nobody": "Nobody in the company can repair it yet.",

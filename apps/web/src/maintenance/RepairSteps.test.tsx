@@ -44,6 +44,20 @@ describe("the steps of a repair", () => {
     expect(screen.queryByRole("list")).toBeNull();
   });
 
+  it("shows a person and words for the second step while nobody is on it", () => {
+    show(problemFacts(issueRow()));
+    const second = screen.getByRole("list", { name: "Where the repair stands" }).querySelectorAll("li")[1]!;
+    expect(second.textContent).toContain("Taken on");
+    expect(second.textContent).not.toContain("?");
+    expect(second.querySelector(".lucide-user-round")).toBeTruthy();
+  });
+
+  it("says when the repair under way began, never as if it were over", () => {
+    show(workOrderFacts(workOrderRow("APPROVED")));
+    const now = screen.getByRole("list", { name: "Where the repair stands" }).querySelector("[aria-current=step]")!;
+    expect(now.querySelector("time")?.textContent).toMatch(/^Repair started .+/);
+  });
+
   it("takes initials from the first and last word of a name", () => {
     expect(["Hervé Mbarga", "Émilienne", "Jean-Paul Etoga", "", null].map(initialsOf)).toEqual(["HM", "É", "JE", "", ""]);
   });

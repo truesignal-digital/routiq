@@ -22,51 +22,60 @@ import { WorkOrderRecord } from "./WorkOrderRecord.js";
  * while it is filled (ADR-0018).
  */
 export function RecordPanel() {
-  const { t } = useTranslation();
   const { panel } = useVehicle();
-  const { current, form, previous } = panel;
-  const previousNumber = usePanelRecordNumber(previous);
+  const { current, form } = panel;
   const standalone = form !== undefined && form.record === undefined ? form : undefined;
-  const recordForm =
-    form !== undefined && form.record !== undefined && samePanel(form.record, current) ? form : undefined;
 
   return (
     <>
       <RecordSheet open={current !== undefined} onClose={panel.close} closesOnBack={false}>
-        {current !== undefined && (
-          <>
-            {previous !== undefined && (
-              <button
-                type="button"
-                onClick={panel.back}
-                className="flex items-center gap-1 self-start px-4 pt-3 text-xs font-medium text-muted-foreground hover:text-foreground"
-              >
-                <ArrowLeft className="size-3.5" aria-hidden />
-                {t("vehicle.panel.backTo", {
-                  kind: previous.kind,
-                  ref:
-                    (previous.kind === "work_order" || previous.kind === "issue") && previousNumber !== undefined
-                      ? recordNumberText(t, previous.kind, previousNumber)
-                      : "",
-                })}
-              </button>
-            )}
-            <RecordView key={panelKey(current)} record={current} form={undefined} />
-            {recordForm !== undefined && (
-              <FormDialog
-                onClose={panel.closeForm}
-                // Repeating cost lines take the Line items width, as they do from Maintenance.
-                width={recordForm.key === "complete-work-order" ? "line-items" : "record"}
-              >
-                <RecordView key={panelKey(current)} record={current} form={recordForm} />
-              </FormDialog>
-            )}
-          </>
-        )}
+        <RecordPages />
       </RecordSheet>
       {standalone !== undefined && (
         <FormDialog onClose={panel.close}>
           <StandaloneForm stepKey={standalone.key} />
+        </FormDialog>
+      )}
+    </>
+  );
+}
+
+/** What the sheet holds: the way back, the record on top, and the form open on it. */
+export function RecordPages() {
+  const { t } = useTranslation();
+  const { panel } = useVehicle();
+  const { current, form, previous } = panel;
+  const previousNumber = usePanelRecordNumber(previous);
+  const recordForm =
+    form !== undefined && form.record !== undefined && samePanel(form.record, current) ? form : undefined;
+  if (current === undefined) return null;
+
+  return (
+    <>
+      {previous !== undefined && (
+        <button
+          type="button"
+          onClick={panel.back}
+          className="flex items-center gap-1 self-start px-4 pt-3 text-xs font-medium text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="size-3.5" aria-hidden />
+          {t("vehicle.panel.backTo", {
+            kind: previous.kind,
+            ref:
+              (previous.kind === "work_order" || previous.kind === "issue") && previousNumber !== undefined
+                ? recordNumberText(t, previous.kind, previousNumber)
+                : "",
+          })}
+        </button>
+      )}
+      <RecordView key={panelKey(current)} record={current} form={undefined} />
+      {recordForm !== undefined && (
+        <FormDialog
+          onClose={panel.closeForm}
+          // Repeating cost lines take the Line items width, as they do from Maintenance.
+          width={recordForm.key === "complete-work-order" ? "line-items" : "record"}
+        >
+          <RecordView key={panelKey(current)} record={current} form={recordForm} />
         </FormDialog>
       )}
     </>

@@ -298,6 +298,32 @@ describe("GET /v1/maintenance/inbox", () => {
     expect(await ofOrder("DONE")).toMatchObject({ issue: null });
   });
 
+  it("tells the workshop who should repair once whoever took it lets it go", async () => {
+    const { assetId, issueId } = await report({ description: "Embrayage qui patine" });
+    await run(herve, "take-issue", { issueId, action: "TAKE" });
+    const { workOrderId, rowVersion } = await plan(herve, assetId, issueId, 250_000);
+    await run(boris, "approve-work-order", { workOrderId }, rowVersion);
+    expect(await placeOf(herve, issueId)).toMatchObject({ code: "UNDER_WAY", item: { next: null } });
+
+    await run(herve, "take-issue", { issueId, action: "LET_GO" });
+    const place = await placeOf(herve, issueId);
+    expect(place).toMatchObject({
+      code: "UNDER_WAY",
+      item: { issue: { takenBy: null }, workOrder: { issue: { taken: false } }, next: { kind: "REPAIR" } },
+    });
+    expect(place.item.next?.people).toContainEqual(expect.objectContaining({ role: "TECHNICIAN" }));
+  });
+
+  it("gives a person only the problems they reported themselves", async () => {
+    const { issueId } = await report({ description: "Klaxon muet" });
+    const listed = async (who: Member, query = "") =>
+      issueListResponse.parse(await get(who, `/v1/issues${query}`)).items.map((item) => item.id);
+
+    expect(await listed(emilienne, "?reportedBy=ME")).toContain(issueId);
+    expect(await listed(herve, "?reportedBy=ME")).not.toContain(issueId);
+    expect(await listed(herve)).toContain(issueId);
+  });
+
   it("shows a driver the same rows, and nobody the rows of a branch they don't cover", async () => {
     const here = await report({ description: "Vitre fendue" });
     const there = await report({ description: "Batterie faible", branchCode: "YDE" });
