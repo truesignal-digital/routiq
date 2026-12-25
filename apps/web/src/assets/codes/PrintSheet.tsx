@@ -30,7 +30,7 @@ export function PrintSheet({ vehicles }: { vehicles: readonly AssetCode[] }) {
           className="grid h-[296mm] w-[210mm] grid-cols-3 grid-rows-4 break-after-page p-[10mm] last:break-after-auto"
         >
           {page.map((vehicle) => (
-            <div key={vehicle.id} className="-mr-px -mb-px overflow-hidden border border-dashed border-neutral-400">
+            <div key={vehicle.id} className="-mr-px -mb-px overflow-hidden border border-dashed border-muted-foreground">
               <VehicleLabel vehicle={vehicle} />
             </div>
           ))}
