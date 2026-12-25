@@ -83,7 +83,10 @@ const consoleSignIn: DriveScript = async ({ page, state, lang, t, shot, log, exp
 
   if (phone) {
     await button("Ouvrir le menu", "Open the menu").click();
-    // A trial click waits until the menu has stopped sliding.
+    // The menu slides and fades in; a picture taken before it finishes shows an almost empty panel.
+    await page
+      .getByRole("dialog")
+      .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     await button("Se déconnecter", "Sign out").click({ trial: true });
     await shot("menu", { caption: "On a phone, the same menu opens from the left" });
   }
