@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
@@ -6,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   AssetOverview,
   ComingUpResponse,
+  CompanyTheme,
   FinanceOverviewResponse,
   FinancialEntryListItem,
   FleetUsageResponse,
@@ -225,7 +227,7 @@ const entry = (index: number, overrides: Partial<FinancialEntryListItem> = {}): 
 
 const ALL: ModuleCode[] = ["CORE", "ASSETS", "ACTIVITIES", "FINANCE"];
 
-function renderAs(role: Role, page: ReactNode, enabledModules: ModuleCode[] = ALL) {
+function renderAs(role: Role, page: ReactNode, enabledModules: ModuleCode[] = ALL, companyTheme: CompanyTheme | null = "ROUTIQ") {
   const me: MeContext = {
     workspaceId: "33333333-3333-4333-8333-333333333333",
     principalId: "44444444-4444-4444-8444-444444444444",
@@ -238,6 +240,7 @@ function renderAs(role: Role, page: ReactNode, enabledModules: ModuleCode[] = AL
     enabledModules,
     enabledPresets: ["TRUCKING"],
     timezone: "Africa/Douala",
+    ...(companyTheme !== null && { companyTheme }),
   };
   return render(<MeCtx.Provider value={me}>{page}</MeCtx.Provider>);
 }
@@ -298,6 +301,32 @@ const screenIs = (size: "wide" | "narrow") =>
     removeEventListener: vi.fn(),
   }));
 beforeEach(() => screenIs("narrow"));
+
+describe("the choice of a theme", () => {
+  const proposal = () => slot("theme-proposal");
+  const home = (companyTheme: CompanyTheme | null, role: Role = "DIRECTOR") =>
+    renderAs(role, <QueryClientProvider client={new QueryClient()}><DashboardHome /></QueryClientProvider>, ALL, companyTheme);
+
+  it("stands above the cards from the first paint, and is not one of them", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => undefined)));
+    home(null);
+    const asked = card("theme-proposal");
+    expect(asked.closest("[data-slot='dashboard-board'], [data-card]")).toBeNull();
+    expect(asked.querySelector("[id^='dashboard-grip']")).toBeNull();
+    expect(asked.compareDocumentPosition(card("dashboard-board")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Customize" }));
+    expect(within(card("card-picker")).getAllByRole("checkbox").length).toBeGreaterThan(5);
+    expect(text(card("card-picker"))).not.toContain(text(asked.querySelector("h2")));
+  });
+
+  it("is gone for good once the company has a theme, ROUTIQ's own included", () => {
+    for (const theme of ["ROUTIQ", "OCEAN"] as const) {
+      home(theme);
+      expect(proposal()).toBeNull();
+      cleanup();
+    }
+  });
+});
 
 describe("first page of a director and an administrator", () => {
   it.each(["DIRECTOR", "ADMIN"] as const)("shows %s the result, what waits, where the money went, the vehicles, the months", (role) => {

@@ -53,6 +53,10 @@ describe("starter packs", () => {
       "ISSUE_TYPE:TYRES",
       "REVENUE_CATEGORY:FREIGHT_REVENUE",
       "REVENUE_CATEGORY:TICKET_REVENUE",
+      "SUPPLIER_TYPE:FUEL_STATION",
+      "SUPPLIER_TYPE:GARAGE",
+      "SUPPLIER_TYPE:OTHER",
+      "SUPPLIER_TYPE:PARTS_SELLER",
     ]);
     expect(
       packCategories.map((category) => ({ ...category, workspaceId })),

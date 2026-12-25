@@ -16,7 +16,8 @@
         "EXPENSE_CATEGORY",
         "DOCUMENT_TYPE",
         "ISSUE_TYPE",
-        "PART_CATEGORY"
+        "PART_CATEGORY",
+        "SUPPLIER_TYPE"
       ]
     },
     "code": {

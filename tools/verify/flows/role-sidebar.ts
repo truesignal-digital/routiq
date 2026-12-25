@@ -13,7 +13,6 @@ const EXPECTED: Record<string, { daily: readonly [string, string][]; company: re
     company: [
       ["Fournisseurs", "Suppliers"],
       ["Personnel", "People"],
-      ["Agences", "Branches"],
       ["Paramètres de l'entreprise", "Company settings"],
     ],
   },

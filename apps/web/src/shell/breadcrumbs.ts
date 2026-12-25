@@ -110,6 +110,7 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
   { pattern: "/more/people/staff", trail: [{ labelKey: "persons.title" }] },
   { pattern: "/more/people/access", trail: [{ labelKey: "persons.title" }] },
   { pattern: "/more/suppliers", trail: [{ labelKey: "suppliers.title" }] },
+  // Redirects to its tab of Company settings; named in case a frame renders first.
   { pattern: "/more/branches", trail: [{ labelKey: "branches.title" }] },
   { pattern: "/more/company", trail: [{ labelKey: "settings.title" }] },
 ];

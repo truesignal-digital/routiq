@@ -292,6 +292,23 @@ describe("record history against the shapes the real commands store", () => {
       { activityId: plannedTrip, plannedAssetId: null, plannedDriverPersonId: null },
       { expectedVersion: 1 },
     );
+    // A supplier of a type the company added itself, then moved and given a contact.
+    const supplierId = randomUUID();
+    await ok("register-supplier", { supplierId, displayName: "Pneus du Littoral", type: { label: "Pneus" }, phone: "677 00 11 22" }, { version: 2 });
+    await ok(
+      "update-supplier",
+      {
+        supplierId,
+        type: { code: "GARAGE" },
+        contactName: "Mme Ewane",
+        email: "atelier@example.com",
+        town: "Douala",
+        address: "Rue Joffre",
+        locationNote: "derrière la station",
+        active: false,
+      },
+      { expectedVersion: 1, version: 2 },
+    );
     const memberId = randomUUID();
     await ok("add-member", {
       principalId: memberId,

@@ -16,6 +16,7 @@ import { applyPresetVocabulary } from "../i18n/preset-overlay.js";
 import { AppSidebar } from "./AppSidebar.js";
 import { BottomBar } from "./BottomBar.js";
 import { BranchProvider, useCurrentBranch } from "./branch-context.js";
+import { useCompanyTheme } from "./company-theme.js";
 import { ModulePageGate } from "./ModulePageGate.js";
 import { OfflineNotice } from "./OfflineNotice.js";
 import { RecordCrumbProvider } from "./record-crumb.js";
@@ -55,6 +56,7 @@ function useSignInAgainWhenSessionEnds() {
 
 export function AppShell() {
   const me = useMe();
+  useCompanyTheme(me.data);
   useSignInAgainWhenSessionEnds();
   useRecheckApprovalChainOnNavigation();
   const preset = presetVocabularyFor(me.data?.enabledPresets);

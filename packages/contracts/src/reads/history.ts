@@ -335,7 +335,17 @@ export const HISTORY_STATE_KEYS = {
   ],
   posting_period: ["status", "lockedAt", "reason"],
   stock_movement: ["quantity", "economicDate", "reasonText"],
-  supplier: ["displayName", "supplierKind", "phone", "active"],
+  supplier: [
+    "displayName",
+    "supplierKind",
+    "contactName",
+    "phone",
+    "email",
+    "town",
+    "address",
+    "locationNote",
+    "active",
+  ],
   /**
    * The work-order workflow, from creation through both approvals to
    * completion, rejection, cancellation or release. `approvalNote` is the

@@ -7,13 +7,14 @@ import { sessionStore } from "./auth/store.js";
 import { retryFailedScreens } from "./shell/lazy-screen.js";
 import { reportError, startTelemetry } from "./telemetry/index.js";
 import { queryClient } from "./lib/query-client.js";
-import { initTheme } from "./lib/theme.js";
+import { initTheme, showCompanyTheme } from "./lib/theme.js";
+import { readThemeHint } from "./shell/company-theme-hint.js";
 import "./i18n/index.js";
 import "./styles.css";
 
-// Before the first render, or the app paints light and then flips.
+// Before the first render, or the app paints light, in ROUTIQ's theme, and then flips.
 initTheme();
-
+showCompanyTheme(readThemeHint(sessionStore.getActive()?.workspaceSlug));
 
 startTelemetry({ getToken: () => sessionStore.getToken(), queryClient, router });
 

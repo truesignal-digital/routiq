@@ -23,7 +23,7 @@ import {
 
 type CategoryRow = typeof categories.$inferSelect;
 
-const FULL_FIELDS = [
+export const CATEGORY_FIELDS = [
   "id",
   "workspaceId",
   "kind",
@@ -64,7 +64,7 @@ async function requireCategory(
   return row;
 }
 
-function categoryState(row: CategoryRow): Record<string, unknown> {
+export function categoryState(row: CategoryRow): Record<string, unknown> {
   return {
     id: row.id,
     workspaceId: row.workspaceId,
@@ -156,7 +156,7 @@ const createCategory: CommandDefinition<CreateCategoryPayload> = {
       entityType: "category",
       entityId: row.id,
       afterState: categoryState(row),
-      changedFields: FULL_FIELDS,
+      changedFields: CATEGORY_FIELDS,
     });
 
     return { recordId: row.id, rowVersion: row.rowVersion };

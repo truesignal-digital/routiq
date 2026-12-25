@@ -87,7 +87,17 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // which the Administrators change too (ADR-0013, #711). Modules and
     // presets are platform-scope commands a vendor operator runs (ADR-0005),
     // so no tenant role has a rule for them.
-    ...wildcard(["update-approval-threshold", "set-summary-schedule"], COMPANY_SETTINGS_ROLES),
+    ...wildcard(
+      [
+        "update-approval-threshold",
+        "set-summary-schedule",
+        "update-company-details",
+        "set-company-logo",
+        "remove-company-logo",
+        "set-company-theme",
+      ],
+      COMPANY_SETTINGS_ROLES,
+    ),
     ...wildcard(
       [
         "create-category",
@@ -283,6 +293,36 @@ export const corePack: {
       active: true,
       labelFr: "Carte grise",
       labelEn: "Carte grise",
+    },
+    // What suppliers are (#888); the company adds its own from the supplier
+    // form. Mirrored for existing workspaces by migration 0069.
+    {
+      kind: "SUPPLIER_TYPE",
+      code: "GARAGE",
+      active: true,
+      labelFr: "Garage",
+      labelEn: "Garage",
+    },
+    {
+      kind: "SUPPLIER_TYPE",
+      code: "FUEL_STATION",
+      active: true,
+      labelFr: "Station-service",
+      labelEn: "Fuel station",
+    },
+    {
+      kind: "SUPPLIER_TYPE",
+      code: "PARTS_SELLER",
+      active: true,
+      labelFr: "Vendeur de pièces",
+      labelEn: "Parts seller",
+    },
+    {
+      kind: "SUPPLIER_TYPE",
+      code: "OTHER",
+      active: true,
+      labelFr: "Autre",
+      labelEn: "Other",
     },
     {
       kind: "EXPENSE_CATEGORY",

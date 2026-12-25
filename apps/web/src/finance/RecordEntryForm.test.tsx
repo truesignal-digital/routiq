@@ -19,6 +19,7 @@ import type { CommandClient, SubmitResult } from "../commands/client.js";
 import { i18n } from "../i18n/index.js";
 import { ApproveEntryForm, RejectEntryForm, ReverseEntryForm } from "./EntryDecisionForms.js";
 import { RecordEntryForm, type RecordEntryFormProps } from "./RecordEntryForm.js";
+import { supplierRow } from "../test/supplier.js";
 
 const mocks = vi.hoisted(() => ({
   toastAdd: vi.fn(),
@@ -1172,7 +1173,7 @@ describe("RecordEntryForm: the supplier from the list (#754)", () => {
       vi.fn(async () =>
         new Response(
           JSON.stringify({
-            items: [{ id: SUPPLIER_ID, displayName: "Garage Central Bonabéri", kind: "GARAGE", phone: null, active: true, rowVersion: 1 }],
+            items: [supplierRow({ id: SUPPLIER_ID, displayName: "Garage Central Bonabéri" })],
             nextCursor: null,
           }),
           { status: 200 },

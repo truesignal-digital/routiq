@@ -4,7 +4,7 @@
   },
   "brand": {
     "mark": "ROUTIQ logo",
-    "poweredBy": "powered by ROUTIQ"
+    "poweredBy": "by ROUTIQ"
   },
   "nav": {
     "home": "Home",
@@ -131,6 +131,8 @@
     "ARTIFACT_UPLOAD_INCOMPLETE": "An attachment has not finished uploading. Wait or remove it.",
     "ARTIFACT_INTEGRITY_MISMATCH": "This file is no longer the one that was attached. Contact an administrator; it cannot be downloaded safely.",
     "UNSUPPORTED_MEDIA_TYPE": "Unsupported file format (JPEG, PNG, WebP or PDF only).",
+    "COMPANY_LOGO_TOO_LARGE": "This logo is over 2 MB. Choose a smaller file.",
+    "COMPANY_LOGO_FORMAT": "This file is not a PNG, JPEG or WebP. Choose another one.",
     "STORAGE_FAILED": "Storing the file failed. Please retry.",
     "ASSET_NOT_OPERATIONAL": "This vehicle has left the fleet: nothing new can be recorded for it.",
     "DOCUMENT_ALREADY_SUPERSEDED": "This document was already renewed. Renew the latest version.",
@@ -2887,7 +2889,11 @@
       "template_preset-enabled": "{who} turned the business preset on",
       "template_preset-disabled": "{who} turned the business preset off",
       "workspace-provisioned": "{who} created the company",
+      "company-settings-details-changed": "{who} changed the company's name",
+      "company-settings-logo-changed": "{who} changed the logo",
+      "company-settings-logo-removed": "{who} removed the logo",
       "company-settings-summary-schedule-changed": "{who} changed the Dashboard summary",
+      "company-settings-theme-changed": "{who} changed the theme",
       "branch-created": "{who} created the branch",
       "branch-renamed": "{who} renamed the branch",
       "branch-updated": "{who} changed the branch",
@@ -3110,6 +3116,11 @@
       "username": "username",
       "branchScope": "branches",
       "supplierKind": "supplier type",
+      "contactName": "contact person",
+      "email": "email",
+      "town": "town",
+      "address": "address",
+      "locationNote": "where to find it",
       "quantity": "quantity",
       "reasonText": "reason",
       "other": "another detail"
@@ -3150,7 +3161,8 @@
         "EXPENSE_CATEGORY": "Expense category",
         "DOCUMENT_TYPE": "Document type",
         "ISSUE_TYPE": "Problem type",
-        "PART_CATEGORY": "Item category"
+        "PART_CATEGORY": "Item category",
+        "SUPPLIER_TYPE": "Supplier type"
       },
       "evidencePolicy": {
         "RECEIPT_EXPECTED": "Receipt expected",
@@ -3514,6 +3526,32 @@
       "label": "Change Dashboard summary",
       "submit": "Save",
       "submitting": "Saving…"
+    },
+    "update-company-details": {
+      "label": "Change the name",
+      "submit": "Save name",
+      "submitting": "Saving…"
+    },
+    "set-company-logo": {
+      "label": "Add a logo",
+      "submit": "Save logo",
+      "submitting": "Sending the logo…",
+      "replace": {
+        "label": "Replace the logo"
+      }
+    },
+    "set-company-theme": {
+      "label": "Choose the theme",
+      "submit": "Save theme",
+      "submitting": "Saving the theme…",
+      "keep": {
+        "label": "Keep ROUTIQ"
+      }
+    },
+    "remove-company-logo": {
+      "label": "Remove the logo",
+      "submit": "Remove logo",
+      "submitting": "Removing…"
     },
     "create-category": {
       "label": "Create a category",
@@ -4526,6 +4564,72 @@
   "settings": {
     "title": "Company settings",
     "retry": "Try again",
+    "loading": "Loading the settings",
+    "loadFailed": "The settings could not be loaded.",
+    "tabs": {
+      "label": "Settings sections",
+      "company": "Company",
+      "categories": "Categories"
+    },
+    "company": {
+      "details": "Details",
+      "name": "Name",
+      "code": "Company code",
+      "currency": "Currency",
+      "timezone": "Time zone",
+      "fixed": "ROUTIQ sets the code, currency and time zone.",
+      "nameHelp": "Every member sees it.",
+      "conflictTitle": "The settings changed",
+      "conflictBody": "Someone else has just changed them. Refresh, then try again."
+    },
+    "logo": {
+      "title": "Logo",
+      "none": "No logo. The app shows ROUTIQ's.",
+      "where": "Shown at the top of every member's menu.",
+      "file": "File",
+      "choose": "Choose a file",
+      "change": "Choose another file",
+      "formats": "PNG, JPEG or WebP, 2 MB at most. A transparent background works best.",
+      "preview": "Preview of the chosen logo",
+      "removeHint": "The app will show the ROUTIQ logo again."
+    },
+    "theme": {
+      "title": "Theme",
+      "hint": "The app's colours, for every member. Each person keeps their own light or dark choice.",
+      "trying": "Shown on your screen only until you save.",
+      "conflict": "Someone else just changed the company's settings. Save again to keep this theme.",
+      "names": {
+        "ROUTIQ": "ROUTIQ",
+        "OCEAN": "Ocean",
+        "FOREST": "Forest",
+        "PLUM": "Plum"
+      },
+      "proposal": {
+        "title": "Choose the look of your app",
+        "body": "It applies to every member. You can change it later in Company settings.",
+        "use": "Use {theme}"
+      }
+    },
+    "categories": {
+      "loading": "Loading the categories",
+      "loadFailed": "The categories could not be loaded.",
+      "search": "Category name",
+      "noMatch": "No category matches.",
+      "exportName": "categories",
+      "name": "Name",
+      "kind": "List",
+      "layer": "Profitability layer",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Inactive",
+      "createDescription": "Offered in forms as soon as it is saved.",
+      "renameDescription": "Existing records show the new name too.",
+      "labelFr": "French name",
+      "labelEn": "English name",
+      "labelEnHelp": "Leave empty to keep the French name.",
+      "layerHelp": "Where the amount counts in the vehicle's result.",
+      "nameTaken": "This list already has a category with that name."
+    },
     "approvals": {
       "title": "Approvals",
       "loading": "Loading the approval rules",
@@ -4580,7 +4684,15 @@
     },
     "notify": {
       "success": {
-        "thresholdsSaved": "Approval amounts saved"
+        "thresholdsSaved": "Approval amounts saved",
+        "companyUpdated": "Company name saved",
+        "logoSaved": "Logo saved",
+        "themeSaved": "Theme saved",
+        "logoRemoved": "Logo removed",
+        "categoryCreated": "{name} added",
+        "categoryRenamed": "Category renamed",
+        "categoryDeactivated": "{name} deactivated",
+        "categoryReactivated": "{name} reactivated"
       }
     }
   },
@@ -5093,25 +5205,36 @@
   },
   "suppliers": {
     "title": "Suppliers",
-    "searchPlaceholder": "Search a name",
-    "showInactive": "Show inactive suppliers",
+    "searchPlaceholder": "Name, type or town",
+    "exportName": "suppliers",
     "loading": "Loading suppliers…",
     "loadFailed": "We couldn't load your suppliers. Please retry.",
     "retry": "Try again",
     "empty": "No supplier yet. Add the garages, fuel stations and parts sellers you pay.",
     "active": "Active",
     "inactive": "Inactive",
-    "kinds": {
-      "GARAGE": "Garage",
-      "FUEL_STATION": "Fuel station",
-      "PARTS_SELLER": "Parts seller",
-      "OTHER": "Other"
-    },
     "fields": {
       "displayName": "Name",
-      "kind": "Kind",
+      "kind": "Type",
+      "contactName": "Contact person",
       "phone": "Phone",
+      "email": "Email",
+      "town": "Town",
+      "address": "Address",
+      "locationNote": "Where to find it",
       "active": "Status"
+    },
+    "type": {
+      "placeholder": "Search or add a type",
+      "open": "Show the types",
+      "loading": "Loading types…",
+      "loadFailed": "We couldn't load the types. Please retry.",
+      "create": "Add “{name}”"
+    },
+    "panel": {
+      "call": "Call",
+      "write": "Email",
+      "noContact": "No contact details yet."
     },
     "actions": {
       "deactivate": "Deactivate",
@@ -5119,7 +5242,8 @@
     },
     "form": {
       "editDescription": "Entries already recorded keep the name they were recorded with.",
-      "activeHelp": "An inactive supplier leaves the pickers and keeps its history."
+      "activeHelp": "An inactive supplier leaves the pickers and keeps its history.",
+      "locationNoteExample": "Behind the Total station"
     },
     "picker": {
       "placeholder": "Choose a supplier",

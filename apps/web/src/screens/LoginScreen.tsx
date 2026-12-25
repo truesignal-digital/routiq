@@ -16,7 +16,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { PoweredByRoutiq, RoutiqLogo, useCompanyLogo } from "@/components/brand/routiq-logo";
+import { RoutiqLogo } from "@/components/brand/routiq-logo";
 import { login } from "../auth/api.js";
 import { clearSessionEndedNotice, sessionEndedNotice } from "../auth/sign-out.js";
 import { sessionStore } from "../auth/store.js";
@@ -38,7 +38,6 @@ export function LoginScreen() {
   const [errorCode, setErrorCode] = useState<string>();
   const [lockedMinutes, setLockedMinutes] = useState<number>();
   const [pinShown, setPinShown] = useState(false);
-  const companyLogo = useCompanyLogo();
 
   const formSchema = useMemo(
     () =>
@@ -184,10 +183,6 @@ export function LoginScreen() {
           </Button>
         </form>
       </Form>
-
-      <footer className="mt-10 flex justify-center empty:hidden">
-        <PoweredByRoutiq companyLogo={companyLogo} />
-      </footer>
     </main>
   );
 }

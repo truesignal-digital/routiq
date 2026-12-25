@@ -164,7 +164,6 @@ function typingInASidePanel(file: SourceFile): Violation[] {
  */
 const EXPORT_UNDECIDED: readonly string[] = [
   "apps/web/src/screens/MaintenanceScreen.tsx",
-  "apps/web/src/screens/SuppliersScreen.tsx",
 ];
 
 const TABLE_OWNERS: readonly string[] = [

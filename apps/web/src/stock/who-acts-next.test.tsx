@@ -18,6 +18,7 @@ import { ReceivePartsForm } from "./ReceivePartsForm.js";
 import { TransferDecisionForm } from "./TransferDecisionForm.js";
 import { TransferDispatchForm } from "./TransferDispatchForm.js";
 import { TransferOrderForm } from "./TransferOrderForm.js";
+import { supplierRow } from "../test/supplier.js";
 
 const ITEM_ID = "11111111-1111-4111-8111-111111111111";
 const identity = { username: "herve", workspaceSlug: "who-acts-next" };
@@ -84,14 +85,7 @@ beforeEach(async () => {
       case "/v1/suppliers":
         return Response.json({
           items: [
-            {
-              id: "44444444-4444-4444-8444-444444444444",
-              displayName: "Garage Akwa",
-              kind: "PARTS_SELLER",
-              phone: null,
-              active: true,
-              rowVersion: 1,
-            },
+            supplierRow({ id: "44444444-4444-4444-8444-444444444444", displayName: "Garage Akwa", kind: "PARTS_SELLER" }),
           ],
           nextCursor: null,
         });

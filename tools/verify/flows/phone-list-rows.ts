@@ -17,7 +17,8 @@ const ROUTES = [
   ["/finance/periods", "Periods: entry count right, status under it"],
   ["/more/people/staff", "People"],
   ["/more/people/access", "Users"],
-  ["/more/branches", "Branches"],
+  ["/more/company?tab=branches", "Branches, in Company settings"],
+  ["/more/company?tab=categories", "Categories, in Company settings"],
 ] as const;
 
 interface RowCheck {

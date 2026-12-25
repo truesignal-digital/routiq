@@ -33,6 +33,5 @@ export const HISTORY_CODE_LABEL_KEY: Record<HistoryCodeSet, (code: string) => st
   evidencePolicy: (code) => `history.code.evidencePolicy.${code}`,
   memberRole: (code) => `users.roles.${code}`,
   memberStatus: (code) => `users.status.${code}`,
-  supplierKind: (code) => `suppliers.kinds.${code}`,
   approvalCommand: (code) => `commands.${code}.label`,
 };

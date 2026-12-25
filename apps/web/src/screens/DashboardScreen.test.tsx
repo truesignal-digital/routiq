@@ -47,6 +47,7 @@ function me(role: Role, enabledModules: ModuleCode[]): MeContext {
     enabledModules,
     enabledPresets: ["TRUCKING", "PASSENGER_TRANSPORT"],
     timezone: "Africa/Douala",
+    companyTheme: "ROUTIQ",
   };
 }
 

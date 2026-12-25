@@ -4,7 +4,7 @@
   },
   "brand": {
     "mark": "Logo ROUTIQ",
-    "poweredBy": "propulsé par ROUTIQ"
+    "poweredBy": "par ROUTIQ"
   },
   "nav": {
     "home": "Accueil",
@@ -131,6 +131,8 @@
     "ARTIFACT_UPLOAD_INCOMPLETE": "Une pièce jointe n'a pas fini d'être téléversée. Attendez la fin ou retirez-la.",
     "ARTIFACT_INTEGRITY_MISMATCH": "Ce fichier n'est plus celui qui avait été joint. Contactez un administrateur ; son téléchargement est bloqué.",
     "UNSUPPORTED_MEDIA_TYPE": "Format de fichier non pris en charge (JPEG, PNG, WebP ou PDF uniquement).",
+    "COMPANY_LOGO_TOO_LARGE": "Ce logo dépasse 2 Mo. Choisissez un fichier plus léger.",
+    "COMPANY_LOGO_FORMAT": "Ce fichier n'est ni un PNG, ni un JPEG, ni un WebP. Choisissez-en un autre.",
     "STORAGE_FAILED": "Échec du stockage du fichier. Réessayez.",
     "ASSET_NOT_OPERATIONAL": "Ce véhicule est sorti du parc : on ne peut plus rien y enregistrer.",
     "DOCUMENT_ALREADY_SUPERSEDED": "Ce document a déjà été renouvelé. Renouvelez la version la plus récente.",
@@ -2887,7 +2889,11 @@
       "template_preset-enabled": "{who} a activé le modèle métier",
       "template_preset-disabled": "{who} a désactivé le modèle métier",
       "workspace-provisioned": "{who} a créé l'entreprise",
+      "company-settings-details-changed": "{who} a changé le nom de l'entreprise",
+      "company-settings-logo-changed": "{who} a changé le logo",
+      "company-settings-logo-removed": "{who} a retiré le logo",
       "company-settings-summary-schedule-changed": "{who} a changé le résumé du tableau de bord",
+      "company-settings-theme-changed": "{who} a changé le thème",
       "branch-created": "{who} a créé l'agence",
       "branch-renamed": "{who} a renommé l'agence",
       "branch-updated": "{who} a modifié l'agence",
@@ -3110,6 +3116,11 @@
       "username": "identifiant",
       "branchScope": "agences",
       "supplierKind": "type de fournisseur",
+      "contactName": "personne à contacter",
+      "email": "e-mail",
+      "town": "ville",
+      "address": "adresse",
+      "locationNote": "où le trouver",
       "quantity": "quantité",
       "reasonText": "motif",
       "other": "un autre détail"
@@ -3150,7 +3161,8 @@
         "EXPENSE_CATEGORY": "Catégorie de dépense",
         "DOCUMENT_TYPE": "Type de document",
         "ISSUE_TYPE": "Type de problème",
-        "PART_CATEGORY": "Catégorie d'article"
+        "PART_CATEGORY": "Catégorie d'article",
+        "SUPPLIER_TYPE": "Type de fournisseur"
       },
       "evidencePolicy": {
         "RECEIPT_EXPECTED": "Reçu attendu",
@@ -3514,6 +3526,32 @@
       "label": "Modifier le résumé du tableau de bord",
       "submit": "Enregistrer",
       "submitting": "Enregistrement…"
+    },
+    "update-company-details": {
+      "label": "Modifier le nom",
+      "submit": "Enregistrer le nom",
+      "submitting": "Enregistrement…"
+    },
+    "set-company-logo": {
+      "label": "Ajouter un logo",
+      "submit": "Enregistrer le logo",
+      "submitting": "Envoi du logo…",
+      "replace": {
+        "label": "Remplacer le logo"
+      }
+    },
+    "set-company-theme": {
+      "label": "Choisir le thème",
+      "submit": "Enregistrer le thème",
+      "submitting": "Enregistrement du thème…",
+      "keep": {
+        "label": "Garder ROUTIQ"
+      }
+    },
+    "remove-company-logo": {
+      "label": "Retirer le logo",
+      "submit": "Retirer le logo",
+      "submitting": "Retrait…"
     },
     "create-category": {
       "label": "Créer une catégorie",
@@ -4526,6 +4564,72 @@
   "settings": {
     "title": "Paramètres de l'entreprise",
     "retry": "Réessayer",
+    "loading": "Chargement des paramètres",
+    "loadFailed": "Les paramètres n'ont pas pu être chargés.",
+    "tabs": {
+      "label": "Rubriques des paramètres",
+      "company": "Entreprise",
+      "categories": "Catégories"
+    },
+    "company": {
+      "details": "Détails",
+      "name": "Nom",
+      "code": "Code de l'entreprise",
+      "currency": "Devise",
+      "timezone": "Fuseau horaire",
+      "fixed": "ROUTIQ fixe le code, la devise et le fuseau horaire.",
+      "nameHelp": "Visible par tous les membres.",
+      "conflictTitle": "Les paramètres ont changé",
+      "conflictBody": "Quelqu'un d'autre vient de les modifier. Actualisez, puis reprenez."
+    },
+    "logo": {
+      "title": "Logo",
+      "none": "Aucun logo. L'application affiche celui de ROUTIQ.",
+      "where": "Affiché en haut du menu de chaque membre.",
+      "file": "Fichier",
+      "choose": "Choisir un fichier",
+      "change": "Choisir un autre fichier",
+      "formats": "PNG, JPEG ou WebP, 2 Mo au plus. Un fond transparent convient le mieux.",
+      "preview": "Aperçu du logo choisi",
+      "removeHint": "L'application affichera de nouveau le logo ROUTIQ."
+    },
+    "theme": {
+      "title": "Thème",
+      "hint": "Les couleurs de l'application, pour tous les membres. Chacun garde son choix clair ou sombre.",
+      "trying": "Aperçu sur votre écran seulement, tant que vous n'enregistrez pas.",
+      "conflict": "Quelqu'un d'autre vient de modifier les paramètres de l'entreprise. Enregistrez de nouveau pour garder ce thème.",
+      "names": {
+        "ROUTIQ": "ROUTIQ",
+        "OCEAN": "Océan",
+        "FOREST": "Forêt",
+        "PLUM": "Prune"
+      },
+      "proposal": {
+        "title": "Choisissez le thème de votre application",
+        "body": "Il s'applique à tous les membres. Vous pourrez le changer dans les paramètres de l'entreprise.",
+        "use": "Utiliser {theme}"
+      }
+    },
+    "categories": {
+      "loading": "Chargement des catégories",
+      "loadFailed": "Les catégories n'ont pas pu être chargées.",
+      "search": "Nom de la catégorie",
+      "noMatch": "Aucune catégorie ne correspond.",
+      "exportName": "categories",
+      "name": "Nom",
+      "kind": "Liste",
+      "layer": "Axe de rentabilité",
+      "status": "Statut",
+      "active": "Active",
+      "inactive": "Inactive",
+      "createDescription": "Proposée dans les formulaires dès l'enregistrement.",
+      "renameDescription": "Les enregistrements existants affichent aussi le nouveau nom.",
+      "labelFr": "Nom en français",
+      "labelEn": "Nom en anglais",
+      "labelEnHelp": "Laissez vide pour garder le nom français.",
+      "layerHelp": "Où le montant compte dans le résultat du véhicule.",
+      "nameTaken": "Cette liste a déjà une catégorie de ce nom."
+    },
     "approvals": {
       "title": "Approbations",
       "loading": "Chargement des règles d'approbation",
@@ -4580,7 +4684,15 @@
     },
     "notify": {
       "success": {
-        "thresholdsSaved": "Montants d'approbation enregistrés"
+        "thresholdsSaved": "Montants d'approbation enregistrés",
+        "companyUpdated": "Nom de l'entreprise enregistré",
+        "logoSaved": "Logo enregistré",
+        "themeSaved": "Thème enregistré",
+        "logoRemoved": "Logo retiré",
+        "categoryCreated": "{name} ajoutée",
+        "categoryRenamed": "Catégorie renommée",
+        "categoryDeactivated": "{name} désactivée",
+        "categoryReactivated": "{name} réactivée"
       }
     }
   },
@@ -5093,25 +5205,36 @@
   },
   "suppliers": {
     "title": "Fournisseurs",
-    "searchPlaceholder": "Rechercher un nom",
-    "showInactive": "Afficher les fournisseurs inactifs",
+    "searchPlaceholder": "Nom, type ou ville",
+    "exportName": "fournisseurs",
     "loading": "Chargement des fournisseurs…",
     "loadFailed": "Impossible de charger vos fournisseurs. Veuillez réessayer.",
     "retry": "Réessayer",
     "empty": "Aucun fournisseur pour l'instant. Ajoutez les garages, stations-service et vendeurs de pièces que vous payez.",
     "active": "Actif",
     "inactive": "Inactif",
-    "kinds": {
-      "GARAGE": "Garage",
-      "FUEL_STATION": "Station-service",
-      "PARTS_SELLER": "Vendeur de pièces",
-      "OTHER": "Autre"
-    },
     "fields": {
       "displayName": "Nom",
       "kind": "Type",
+      "contactName": "Personne à contacter",
       "phone": "Téléphone",
+      "email": "E-mail",
+      "town": "Ville",
+      "address": "Adresse",
+      "locationNote": "Où le trouver",
       "active": "Statut"
+    },
+    "type": {
+      "placeholder": "Chercher ou ajouter un type",
+      "open": "Voir les types",
+      "loading": "Chargement des types…",
+      "loadFailed": "Impossible de charger les types. Réessayez.",
+      "create": "Ajouter « {name} »"
+    },
+    "panel": {
+      "call": "Appeler",
+      "write": "Écrire",
+      "noContact": "Aucun contact renseigné."
     },
     "actions": {
       "deactivate": "Désactiver",
@@ -5119,7 +5242,8 @@
     },
     "form": {
       "editDescription": "Les écritures déjà enregistrées gardent le nom avec lequel elles l'ont été.",
-      "activeHelp": "Un fournisseur inactif quitte les listes de choix et garde son historique."
+      "activeHelp": "Un fournisseur inactif quitte les listes de choix et garde son historique.",
+      "locationNoteExample": "Derrière la station Total"
     },
     "picker": {
       "placeholder": "Choisir un fournisseur",

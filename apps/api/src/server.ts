@@ -11,6 +11,7 @@ import "./commands/module-toggle.js";
 import "./commands/update-approval-threshold.js";
 import "./commands/update-approval-bands.js";
 import "./commands/set-summary-schedule.js";
+import "./commands/company-settings.js";
 import "./commands/asset-lifecycle.js";
 import "./commands/record-financial-entry.js";
 import "./commands/entry-decisions.js";
@@ -84,7 +85,7 @@ import { registerMaintenanceReadRoutes } from "./reads/maintenance.js";
 import { registerApprovalChainReadRoutes } from "./reads/approval-chain.js";
 import { registerNextStepReadRoutes } from "./reads/next-step.js";
 import { registerApprovalThresholdsReadRoutes } from "./reads/approval-thresholds.js";
-import { registerCompanySettingsReadRoutes } from "./reads/company-settings.js";
+import { loadCompanyLogo, loadCompanyTheme, registerCompanySettingsReadRoutes } from "./reads/company-settings.js";
 import { registerDashboardLayoutReadRoutes } from "./reads/dashboard-layout.js";
 import { registerMyDashboardsReadRoutes } from "./reads/my-dashboards.js";
 import { registerInventoryReadRoutes } from "./reads/inventory-items.js";
@@ -208,7 +209,7 @@ export function buildServer({
   if (storage) registerArtifactRoutes(app, db, storage, requireAuth);
   const readDeps = { db, requireAuth };
   defineRead(app, readDeps, { path: "/v1/me", module: "CORE", roles: ANY_ROLE, branchScope: "workspace" }, async ({ auth, read }) => {
-    const { modules, presets, principal, workspace, timezone } = await read(async (tx) => ({
+    const { modules, presets, principal, workspace, timezone, logo, theme } = await read(async (tx) => ({
       // The read gate's rule, so the menu and the per-command check agree on
       // modules that are off until the vendor turns them on.
       modules: await enabledModuleSet(tx, auth.workspaceId),
@@ -224,6 +225,8 @@ export function buildServer({
         .from(workspaces)
         .where(eq(workspaces.id, auth.workspaceId)),
       timezone: await workspaceTimezone(tx, auth.workspaceId),
+      logo: await loadCompanyLogo(tx, auth.workspaceId),
+      theme: await loadCompanyTheme(tx, auth.workspaceId),
     }));
     const displayName = principal[0]?.displayName;
     const workspaceName = workspace[0]?.name;
@@ -237,6 +240,8 @@ export function buildServer({
       ...member,
       displayName,
       workspaceName,
+      ...(logo === null ? {} : { companyLogo: logo }),
+      ...(theme === null ? {} : { companyTheme: theme }),
       timezone,
       enabledModules: MODULE_CODES.filter((code) => modules.has(code)),
       enabledPresets: presets,

@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { useWorkspaceMonth } from "@/auth/workspace-day.js";
 import { monthsWindow, shiftMonth, windowSearch } from "@/finance/entriesWindow.js";
 import { useSupplierSpend } from "@/finance/useSupplierSpend.js";
-import { formatMoney, formatMonth } from "@/lib/format.js";
+import { formatMoney, formatMonth, localizedLabel } from "@/lib/format.js";
 
 /** Two years back; a link to an older month adds that month to the choices. */
 const MONTHS_OFFERED = 24;
@@ -70,13 +70,13 @@ export function FinanceSuppliersScreen() {
         meta: {
           phone: "meta",
           label: t("suppliers.fields.kind"),
-          exportValue: (row) => (row.supplier === null ? null : t(`suppliers.kinds.${row.supplier.kind}`)),
+          exportValue: (row) => (row.supplier === null ? null : localizedLabel(row.supplier.type, i18n.language)),
         },
         cell: ({ row }) =>
           row.original.supplier === null ? (
             <span className="text-muted-foreground">{t("finance.suppliers.notLinkedHint")}</span>
           ) : (
-            t(`suppliers.kinds.${row.original.supplier.kind}`)
+            localizedLabel(row.original.supplier.type, i18n.language)
           ),
       },
       {
@@ -108,7 +108,7 @@ export function FinanceSuppliersScreen() {
         ),
       },
     ],
-    [t, month, currency],
+    [t, i18n.language, month, currency],
   );
 
   const filters = useMemo<DataTableFilter[]>(() => {

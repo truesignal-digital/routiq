@@ -2,7 +2,6 @@ import { z } from "zod";
 import { CATEGORY_KINDS, EVIDENCE_POLICIES, PROFITABILITY_LAYERS } from "../commands/categories.js";
 import { WORK_ORDER_COST_OUTCOMES } from "../commands/complete-work-order.js";
 import { CANCELLATION_REASON_CODES } from "../commands/reverse-entry.js";
-import { SUPPLIER_KINDS } from "../commands/suppliers.js";
 import { APPROVAL_THRESHOLD_COMMAND_TYPES } from "../commands/update-approval-threshold.js";
 import { moneyMinor } from "../envelope.js";
 import { ACTIVITY_COMPLETENESS_CODES } from "../errors.js";
@@ -55,7 +54,6 @@ export const HISTORY_CODE_SETS = {
   approvalCommand: APPROVAL_THRESHOLD_COMMAND_TYPES,
   memberRole: ROLES,
   memberStatus: ["ACTIVE", "DEACTIVATED"],
-  supplierKind: SUPPLIER_KINDS,
 } as const satisfies Record<string, readonly string[]>;
 
 export type HistoryCodeSet = keyof typeof HISTORY_CODE_SETS;
@@ -75,6 +73,7 @@ export const HISTORY_NAME_SOURCES = [
   "assetClass",
   "documentType",
   "issueType",
+  "supplierType",
   "member",
   "person",
   "asset",
@@ -311,8 +310,13 @@ export const HISTORY_FIELD_SHAPES: FieldShapes = {
   },
   supplier: {
     displayName: "VALUE",
-    supplierKind: { code: "supplierKind" },
+    supplierKind: { name: "supplierType" },
+    contactName: "VALUE",
     phone: "VALUE",
+    email: "VALUE",
+    town: "VALUE",
+    address: "VALUE",
+    locationNote: "VALUE",
     active: "VALUE",
   },
   work_order: {

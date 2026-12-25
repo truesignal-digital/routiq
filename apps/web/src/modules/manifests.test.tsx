@@ -118,7 +118,7 @@ describe("the contribution matrix", () => {
       ["sidebar home", "core"],
       ["sidebar suppliers", "core"],
       ["sidebar people", "core"],
-      ["sidebar branches", "core"],
+      ["sidebar companySettings", "core"],
       ["bar home", "core"],
       ["tab now", "core"],
       ["tab details", "core"],

@@ -16,6 +16,7 @@ import type { CommandClient, SubmitResult } from "../../commands/client.js";
 import { i18n } from "../../i18n/index.js";
 import { describeCommandForm } from "../../test/form-harness.js";
 import { LogFuelForm } from "./LogFuelForm.js";
+import { SUPPLIER_TYPES, supplierRow } from "../../test/supplier.js";
 
 const mocks = vi.hoisted(() => ({ toastAdd: vi.fn(), useAssets: vi.fn() }));
 
@@ -429,9 +430,10 @@ describe("LogFuelForm: the station from the supplier list (#754)", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
+        if (url.startsWith("/v1/categories")) return Response.json({ categories: SUPPLIER_TYPES });
         asked.push(url);
         const items = url.includes("q=Tot") || !url.includes("q=")
-          ? [{ id: STATION_ID, displayName: "Total Bonabéri", kind: "FUEL_STATION", phone: null, active: true, rowVersion: 1 }]
+          ? [supplierRow({ id: STATION_ID, displayName: "Total Bonabéri", kind: "FUEL_STATION" })]
           : [];
         return new Response(JSON.stringify({ items, nextCursor: null }), { status: 200 });
       }),
@@ -480,7 +482,7 @@ describe("LogFuelForm: the station from the supplier list (#754)", () => {
     await user.click(await screen.findByRole("button", { name: "Create supplier “Tradex Bépanda”" }));
     // The name typed is kept, and the fuel form starts it as a fuel station.
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Tradex Bépanda");
-    expect(screen.getByRole("radio", { name: "Fuel station" }).getAttribute("aria-checked")).toBe("true");
+    await waitFor(() => expect((screen.getByLabelText("Type") as HTMLInputElement).value).toBe("Fuel station"));
     await user.click(screen.getByRole("button", { name: "Add supplier" }));
 
     await waitFor(() =>
@@ -489,7 +491,7 @@ describe("LogFuelForm: the station from the supplier list (#754)", () => {
     const created = client.seen[0] as Seen & { payload: { supplierId: string } };
     expect(created).toMatchObject({
       name: "register-supplier",
-      payload: { displayName: "Tradex Bépanda", kind: "FUEL_STATION" },
+      payload: { displayName: "Tradex Bépanda", type: { code: "FUEL_STATION" } },
     });
     expect(onDismiss).not.toHaveBeenCalled();
 

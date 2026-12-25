@@ -20,9 +20,10 @@ concept, never conflated with Person.
   shares: `display_name`, a `normalized_name` (trimmed, lower-case, single
   spaces) for search and duplicate checks, `party_type` (`COMPANY` or
   `INDIVIDUAL`), `phone`, `active`, `row_version` and provenance. A role is a
-  set of columns on the same row: the supplier role is `supplier_kind`
-  (`GARAGE`, `FUEL_STATION`, `PARTS_SELLER`, `OTHER`), non-null exactly when the
-  party is a supplier. The customer role arrives with CUSTOMERS (#101) as its
+  set of columns on the same row: the supplier role is `supplier_kind`, non-null
+  exactly when the party is a supplier. It holds the code of one of the
+  company's own supplier types (a category of kind `SUPPLIER_TYPE`, #888); every
+  company starts with `GARAGE`, `FUEL_STATION`, `PARTS_SELLER` and `OTHER`. The customer role arrives with CUSTOMERS (#101) as its
   own columns (a flag and its account fields) by a later migration.
 - **Tenant keys.** `workspace_id` on the row, primary key `(id)` with a unique
   `(workspace_id, id)`, and every reference is a composite foreign key
@@ -33,7 +34,15 @@ concept, never conflated with Person.
   `normalized_name` (`PARTY_NAME_TAKEN`). Two real garages with the same name
   are told apart by the name the team gives them ("Garage Central Bonabéri").
   There is no merge in this ADR; a wrong duplicate is renamed or deactivated.
-- **Contacts.** A party carries one phone. Named contact people at a customer
+- **Supplier types grow by use.** Whoever may add a supplier may add a type in
+  the same command (`register-supplier` v2, `update-supplier` v2), which writes
+  the category and its own audit event. A label the company already has, in
+  either language and whatever its case or accents, is that type, never a second
+  one. Nothing sums money by type, so a stray one costs a word in a list, and
+  Direction retires it in Company settings.
+- **Contacts.** A supplier carries one phone and, all optional (#888), the
+  person to ask for, an email, an address, a town and a note on where to find
+  it: many garages have no street address. Named contact people at a customer
   account (the fleet manager, the accountant) are CUSTOMERS' and arrive with
   #101 as their own table keyed `(workspace_id, party_id)`; they are never
   Persons (ADR-0010).

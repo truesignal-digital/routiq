@@ -144,7 +144,7 @@ A company or individual outside the fleet's staff that the fleet pays or that pa
 _Avoid_: contact, account (alone), counterparty (alone)
 
 **Supplier** (fr: **Fournisseur**):
-A **Party** in its supplier role: a garage, a fuel station, a parts seller the fleet pays. Kept in one supplier list and picked on expenses, fuel entries and stock receipts instead of typed text; spend per supplier per period is its report. Entries recorded before the list keep their typed text and are never matched to a supplier by name (ADR-0016). Built for expenses and fuel (#754); stock receipts pick it once Stock lands (ADR-0014).
+A **Party** in its supplier role: a garage, a fuel station, a parts seller the fleet pays. Its **type** (fr: **Type**; Garage, Fuel station, Parts seller, …) comes from a list the company extends itself while adding a supplier. Kept in one supplier list and picked on expenses, fuel entries and stock receipts instead of typed text; spend per supplier per period is its report. Entries recorded before the list keep their typed text and are never matched to a supplier by name (ADR-0016). Built for expenses and fuel (#754); stock receipts pick it once Stock lands (ADR-0014).
 _Avoid_: vendor (the software vendor in this glossary), counterparty (alone)
 
 **Part** (fr: **Article**):
@@ -210,6 +210,10 @@ _Avoid_: overheads, shared costs, indirect costs (in the UI)
 **Dashboard** (fr: **Tableau de bord**) and **Overview** (fr: **Vue d'ensemble**):
 The Dashboard is Home. It is made of **cards** (fr: **cartes**): each role starts with its default (fr: **tableau standard**), and each person arranges their own copy. Every module page and record page opens on an Overview tab (that page's dashboard: summary, tiles, why, To do), followed by its work tabs.
 _Avoid_: driver, pilotage, cockpit
+
+**Theme** (fr: **Thème**):
+One of the four ready-made looks of the app that a company picks for everyone: ROUTIQ, Océan, Forêt, Prune. Null means nobody has chosen, and the app looks like ROUTIQ. Light or dark is not a theme; it is each person's own Appearance.
+_Avoid_: company colour, accent colour, skin
 
 **Template Preset**:
 A named bundle of terminology, categories, required fields, and custom-field definitions that shapes ROUTIQ for one kind of asset-operating business (e.g. TRUCKING, PASSENGER_TRANSPORT).

@@ -358,6 +358,9 @@ async function resetDemoWorkspace(slug: string): Promise<boolean> {
       .set({ approvalRuleId: null })
       .where(eq(schema.commands.workspaceId, workspace.id));
     await tx
+      .delete(schema.companySettings)
+      .where(eq(schema.companySettings.workspaceId, workspace.id));
+    await tx
       .delete(schema.approvalRules)
       .where(eq(schema.approvalRules.workspaceId, workspace.id));
     await tx

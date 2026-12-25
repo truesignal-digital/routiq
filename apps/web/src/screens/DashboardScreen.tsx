@@ -8,6 +8,7 @@ import { EmptyState, LoadingState, PageHeader } from "@/components/page";
 import { PageContainer } from "@/components/page-container";
 import { canOpenEntriesList, showsDashboardOverview, showsFleetCard } from "@/dashboard/cards.js";
 import { useDashboard } from "@/dashboard/useDashboard.js";
+import { ThemeProposal } from "@/settings/ThemeProposal.js";
 import { roleLanding } from "@/shell/landing.js";
 import { visibleSectionGroups } from "@/shell/sections.js";
 
@@ -52,6 +53,9 @@ function HomeWithoutMoney() {
     return (
       <PageContainer>
         <PageHeader title={t("home.title")} />
+        <div className="mt-4 empty:hidden">
+          <ThemeProposal />
+        </div>
         <EmptyState
           className="mt-6"
           icon={<House className="size-7" aria-hidden />}
@@ -64,6 +68,7 @@ function HomeWithoutMoney() {
     <PageContainer>
       <PageHeader title={t("home.title")} />
       <div className="mt-4 flex flex-col gap-5">
+        <ThemeProposal />
         <ActionList />
         <MetricStrip
           tiles={[

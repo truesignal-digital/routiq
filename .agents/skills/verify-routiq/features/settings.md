@@ -12,7 +12,7 @@ Direction manages branches; Direction and administrators manage users (logins wi
 ## How to get to it (user POV)
 
 - The More page is gone (#316; `/more` redirects to Home). The pages keep their paths and are rows of the sidebar's Company group (#312):
-- Sidebar → "Agences" / "Branches" (`/more/branches`, DIRECTOR).
+- Sidebar → "Paramètres de l'entreprise" / "Company settings" → the "Agences" / "Branches" tab (`/more/company?tab=branches`, DIRECTOR). `/more/branches` redirects there.
 - Sidebar → "Personnel" / "People" (`/more/people`), two tabs: "Équipe" / "Staff" (`/more/people/staff`, DIRECTOR, ADMIN and FINANCE, needs the trips module) and "Accès à l'application" / "App access" (`/more/people/access`, DIRECTOR and ADMIN, always on). A role with one tab sees no tab bar. `/more/persons` and `/more/users` redirect.
 
 ## Driving it with pnpm verify
@@ -21,11 +21,11 @@ Preconditions:
 
 - Fresh seed: branches BAF, DLA, YDE; eight users, one or more per role; driver Jean Ngwa (DRV001). Settings (branches) are Direction's: use `--role director`. App access is open to `admin` for drivers, technicians and cashiers in their branches.
 
-- **All three screens.** Run `pnpm verify drive flow:settings --role director --lang en`. It opens "Branches" and "People" from their Company rows, then the App access tab, and screenshots each. Cross-checks: every code from `GET /v1/branches` is a cell on the page; `GET /v1/members` returns 7 members; `GET /v1/persons` answers 200.
-- **Create a branch.** In a DriveScript on `/more/branches`: "New branch" → fill "Nom"/"Name", "Code", check "Fuseau horaire"/"Time zone" → "Créer"/"Create". Read back with `pnpm verify api GET /v1/branches --role admin`. Mutates.
+- **All three screens.** Run `pnpm verify drive flow:settings --role director --lang en`. It opens the Branches tab of Company settings and "People" from its Company row, then the App access tab, and screenshots each. Cross-checks: every code from `GET /v1/branches` is a cell on the page; `GET /v1/members` returns 7 members; `GET /v1/persons` answers 200.
+- **Create a branch.** In a DriveScript on `/more/company?tab=branches`: "New branch" → fill "Nom"/"Name", "Code", check "Fuseau horaire"/"Time zone" → "Créer"/"Create". Read back with `pnpm verify api GET /v1/branches --role admin`. Mutates.
 - **Edit a user.** On `/more/people/access`: the user's row "Actions" → "Edit user" → change the name, role or branches; the band under the form says what will change → "Save user". Read back with `GET /v1/members`. Mutates.
-- **Non-admin.** `pnpm verify drive /more/people/access --role finance` shows "Votre rôle ne permet pas cette action."; that role's People row opens the staff with no tab bar, and it has no Branches row.
-- **Proof.** `01-branches.png`, `02-people.png`, `03-app-access.png` and the cross-check lines.
+- **Non-admin.** `pnpm verify drive /more/people/access --role finance` shows "Votre rôle ne permet pas cette action."; that role's People row opens the staff with no tab bar, and it has no Company settings row.
+- **Proof.** `01-company-settings.png`, `02-branches.png`, `03-people.png`, `04-app-access.png` and the cross-check lines.
 
 ## Gotchas
 

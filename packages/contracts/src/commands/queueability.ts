@@ -121,6 +121,10 @@ export const COMMAND_QUEUEABILITY = {
   "update-approval-threshold": false,
   // A company setting, Direction's decision like the approval bands.
   "set-summary-schedule": false,
+  "update-company-details": false,
+  "set-company-logo": false,
+  "remove-company-logo": false,
+  "set-company-theme": false,
   "create-category": false,
   "relabel-category": false,
   "deactivate-category": false,

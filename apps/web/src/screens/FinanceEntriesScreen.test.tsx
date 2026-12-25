@@ -265,7 +265,7 @@ vi.mock("../suppliers/useSuppliers.js", () => ({
     data: {
       pages: [
         {
-          items: [{ id: SUPPLIER_ID, displayName: "Garage Tchinda", kind: "GARAGE", phone: null, active: true, rowVersion: 1 }],
+          items: [supplierRow({ id: SUPPLIER_ID, displayName: "Garage Tchinda" })],
           nextCursor: null,
         },
       ],
@@ -286,6 +286,7 @@ import {
   entriesScope,
 } from "../finance/permissions.js";
 import { FinanceEntriesScreen } from "./FinanceEntriesScreen.js";
+import { supplierRow } from "../test/supplier.js";
 
 
 /** The screen states the read's own default order rather than leaving it implicit. */

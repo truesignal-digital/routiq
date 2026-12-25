@@ -6,7 +6,7 @@ import type { DriveScript } from "../browser.js";
  * Each case blocks one screen's code file the way a dropped connection or a
  * deploy would, opens that screen in-app, and counts full page loads:
  *   A  the background fetch of Company settings fails once; later, online, it opens with no reload
- *   B  offline before the background fetch reached Branches: the shell stays, a translated error
+ *   B  offline before the background fetch reached Suppliers: the shell stays, a translated error
  *      with Try again shows in the screen's slot, no reload; back online it opens by itself
  *   C  online, People's code fails on the tap: the error shows, no reload; Try again opens it
  *   D  a deploy replaced the files (index.html names another entry): one reload, never a second
@@ -52,25 +52,25 @@ const flow: DriveScript = async ({ page, shot, log, nav, t }) => {
   const openedA = await heading(t("Paramètres de l'entreprise", "Company settings")).waitFor({ timeout: 30_000 }).then(() => true, () => false);
   check(openedA && loads === before, `A: Company settings opens in-app after the failed fetch (full page loads: ${loads - before})`);
 
-  // B: offline before the background fetch reached Branches.
-  await page.route("**/static/BranchesScreen-*.js", (route) => route.abort("internetdisconnected"));
+  // B: offline before the background fetch reached Suppliers.
+  await page.route("**/static/SuppliersScreen-*.js", (route) => route.abort("internetdisconnected"));
   await coldHome();
   await page.context().setOffline(true);
-  await page.unroute("**/static/BranchesScreen-*.js");
+  await page.unroute("**/static/SuppliersScreen-*.js");
   before = loads;
-  await nav("/more/branches");
+  await nav("/more/suppliers");
   const shownB = await screenError(page, t).waitFor({ timeout: 30_000 }).then(() => true, () => false);
-  check(shownB, "B: offline, Branches shows the translated error in its slot");
+  check(shownB, "B: offline, Suppliers shows the translated error in its slot");
   check(loads === before && (await shellHeader.isVisible()), `B: no reload and the shell stays (full page loads: ${loads - before})`);
   check(await page.getByRole("button", { name: t("Réessayer", "Try again"), exact: true }).isVisible(), "B: the error offers Try again");
   await shot("b-offline-unfetched-screen", {
-    caption: "Offline before Branches' code arrived: the shell stays and the page says it could not open, with Try again",
+    caption: "Offline before Suppliers' code arrived: the shell stays and the page says it could not open, with Try again",
     highlight: screenError(page, t),
   });
   await page.context().setOffline(false);
-  const recoveredB = await heading(t("Agences", "Branches")).waitFor({ timeout: 30_000 }).then(() => true, () => false);
-  check(recoveredB && loads === before, "B: back online, Branches opens by itself without a reload");
-  await shot("b-back-online", { caption: "Back online: Branches opens by itself, no reload" });
+  const recoveredB = await heading(t("Fournisseurs", "Suppliers")).waitFor({ timeout: 30_000 }).then(() => true, () => false);
+  check(recoveredB && loads === before, "B: back online, Suppliers opens by itself without a reload");
+  await shot("b-back-online", { caption: "Back online: Suppliers opens by itself, no reload" });
 
   // C: online, the screen's code fails on the tap; Try again.
   // Every attempt fails while the connection is bad, the app's retry under a new URL included.
