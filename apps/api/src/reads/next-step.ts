@@ -278,7 +278,7 @@ export type RepairStep = "PLAN_REPAIR" | "DECIDE_WORK_ORDER" | "REPAIR" | "DECID
 export async function stepsFor(
   tx: TenantTx,
   auth: AuthContext,
-  kind: "DECIDE_ENTRY" | RepairStep,
+  kind: "DECIDE_ENTRY" | "DECIDE_PURCHASE_ORDER" | RepairStep,
   records: ReadonlyArray<{ branchId: string; amountMinor?: bigint; makerIds?: readonly string[] }>,
 ): Promise<NextStep[]> {
   if (records.length === 0) return [];

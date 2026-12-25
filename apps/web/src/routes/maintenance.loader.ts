@@ -1,4 +1,3 @@
-import type { IssueStatus } from "@routiq/contracts";
 import { categoriesQueryOptions } from "../categories/useCategories.js";
 import {
   issueListParams,
@@ -6,7 +5,7 @@ import {
   maintenanceSummaryQueryOptions,
   workOrdersQueryOptions,
 } from "../maintenance/useMaintenance.js";
-import { workOrderListParams, type WorkOrderSearch } from "../maintenance/status.js";
+import { issueViewParams, workOrderListParams, type IssueSearch, type WorkOrderSearch } from "../maintenance/status.js";
 import { fleetUsageQueryOptions, PAGE_USAGE_RANGE } from "../overview/useFleetUsage.js";
 import { ambientBranchId } from "../shell/branch-context.js";
 import { scopedParams } from "../shell/branch-scope.js";
@@ -32,11 +31,10 @@ export async function maintenanceOverview(args: LoaderArgs): Promise<void> {
   await settle(ensure(client, fleetUsageQueryOptions(slug, PAGE_USAGE_RANGE, ambientBranchId(branch))));
 }
 
-/** The Problems tab under the URL's status. */
-export async function maintenanceProblems(args: LoaderArgs & { deps: { status?: IssueStatus | undefined } }): Promise<void> {
+/** The Problems tab under the view the URL names. */
+export async function maintenanceProblems(args: LoaderArgs & { deps: IssueSearch }): Promise<void> {
   const { client, slug, branch } = await scope(args);
-  const { status } = args.deps;
-  await ensureList(client, issuesQueryOptions(slug, scopedParams(issueListParams(status === undefined ? {} : { status }), branch)));
+  await ensureList(client, issuesQueryOptions(slug, scopedParams(issueListParams(issueViewParams(args.deps)), branch)));
 }
 
 /** The Work orders tab under the view the URL names. */

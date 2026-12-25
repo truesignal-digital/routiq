@@ -636,7 +636,10 @@ const maintenanceOverviewRoute = createRoute({
 const maintenanceProblemsRoute = createRoute({
   getParentRoute: () => maintenanceRoute,
   path: "problems",
-  validateSearch: z.object({ status: issueStatus.optional().catch(undefined) }),
+  validateSearch: z.object({
+    status: issueStatus.optional().catch(undefined),
+    only: z.enum(["to-plan"]).optional().catch(undefined),
+  }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.maintenance().then((load) => load.maintenanceProblems(args))),
 });

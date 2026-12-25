@@ -93,6 +93,11 @@ export function canReadPurchaseOrders(
   );
 }
 
+/** Direction may approve the purchase order they sent themselves (self-approve-purchase-order). */
+export function mayApproveOwnOrder(role: Role | undefined): boolean {
+  return role === "DIRECTOR";
+}
+
 type TransferViewer = { role: Role; principalId: string; branchScope: "ALL" | readonly string[] } | undefined;
 type Transfer = Pick<
   TransferOrderDetail,

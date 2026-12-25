@@ -9,7 +9,7 @@ import {
   ShieldOff,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { IssueListItem, IssueStatus, WorkOrderListItem } from "@routiq/contracts";
+import type { IssueListItem, WorkOrderListItem } from "@routiq/contracts";
 import { issueStatuses } from "@routiq/contracts";
 import { DataTable, type DataTableRowAction } from "@/components/data-table";
 import { FilterChips } from "@/components/filter-chips";
@@ -48,16 +48,20 @@ import {
   useMaintenanceSummary,
   useWorkOrders,
 } from "@/maintenance/useMaintenance.js";
-import { workOrderListParams, workOrderView, type WorkOrderView } from "@/maintenance/status.js";
+import {
+  issueView,
+  issueViewParams,
+  workOrderListParams,
+  workOrderView,
+  type IssueView,
+  type WorkOrderView,
+} from "@/maintenance/status.js";
 import { MaintenanceOverview } from "@/maintenance/MaintenanceOverview.js";
 import { WorkOrderSheet } from "@/maintenance/WorkOrderSheet.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 
-type IssueFilter = IssueStatus | "ALL";
-
 const WORK_ORDER_FILTERS: readonly WorkOrderView[] = ["ALL", "open", "to-approve", "COMPLETED"];
-const ISSUE_FILTERS: readonly IssueFilter[] = ["ALL", ...issueStatuses];
-
+const ISSUE_FILTERS: readonly IssueView[] = ["ALL", "to-plan", ...issueStatuses];
 /**
  * A list's own filter, as chips rather than a select: a handful of views
  * that an operator switches between constantly, and the chip row says
@@ -139,7 +143,7 @@ export function MaintenanceScreen() {
   const canRaise = canRaiseIssueSeverity(me?.role, me?.enabledModules);
   const canLower = canLowerIssueSeverity(me?.role, me?.enabledModules);
 
-  // The Problems tab's count: the problems waiting for someone (dashboards.html#rule).
+  // The Problems tab's count: the problems whose repair nobody has planned, as in the menu.
   const summaryQuery = useMaintenanceSummary();
   const [dialog, setDialog] = useState<MaintenanceDialog>({ kind: "none" });
   // The sheet and the work-order form look signalements up whatever the tab's
@@ -147,7 +151,7 @@ export function MaintenanceScreen() {
   const allIssuesQuery = useIssues();
   const issues = allIssuesQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const money = workOrderMoneyShown(me?.role, me?.enabledModules);
-  const waiting = summaryQuery.data?.openIssues;
+  const waiting = summaryQuery.data?.unplannedIssues;
 
   const tabs: ModulePageTab<MaintenanceTab>[] = (["overview", "problems", "work-orders"] as const).map((key) => ({
     key,
@@ -278,8 +282,8 @@ export function MaintenanceScreen() {
 }
 
 /**
- * Maintenance › Problems: the signalements, filtered by status through the
- * URL, where the Overview's tiles put the filter. A row opens the problem on
+ * Maintenance › Problems: the signalements, in the view the URL names, where
+ * the Overview's tile puts the ones to plan. A row opens the problem on
  * its vehicle, where its whole story reads.
  */
 function ProblemsTab({
@@ -293,16 +297,16 @@ function ProblemsTab({
   const label = useCommandLabel();
   const navigate = useNavigate();
   const search = useSearch({ from: "/app/maintenance/problems" });
-  const issueStatus: IssueFilter = search.status ?? "ALL";
-  const setIssueStatus = (next: IssueFilter) =>
+  const view = issueView(search);
+  const setView = (next: IssueView) =>
     void navigate({
       to: "/maintenance/problems",
       replace: true,
-      search: next === "ALL" ? {} : { status: next },
+      search: next === "ALL" ? {} : next === "to-plan" ? { only: next } : { status: next },
     });
   // `/v1/issues` does the filtering; narrowing the loaded page here would
   // describe the page instead of the workshop. Branch-scoped by the hook.
-  const issuesQuery = useIssues(issueStatus === "ALL" ? {} : { status: issueStatus });
+  const issuesQuery = useIssues(issueViewParams(search));
   const issueColumns = useIssueColumns();
   const issueRows = issuesQuery.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -311,10 +315,12 @@ function ProblemsTab({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <StatusChips
           filters={ISSUE_FILTERS}
-          value={issueStatus}
+          value={view}
           label={t("maintenance.issues.filters.status")}
-          labelFor={(filter) => t(`maintenance.issues.status.${filter}`)}
-          onChange={setIssueStatus}
+          labelFor={(filter) =>
+            filter === "to-plan" ? t("maintenance.issues.filters.toPlan") : t(`maintenance.issues.status.${filter}`)
+          }
+          onChange={setView}
         />
         <BranchScopeLine
           className="ms-auto"
@@ -353,7 +359,7 @@ function ProblemsTab({
             emptyState={
               issuesQuery.isPending ? (
                 <LoadingState label={t("maintenance.issues.loading")} />
-              ) : issueStatus !== "ALL" ? (
+              ) : view !== "ALL" ? (
                 <EmptyState
                   icon={<FileWarning className="size-7" aria-hidden />}
                   message={t("maintenance.issues.filteredEmpty")}

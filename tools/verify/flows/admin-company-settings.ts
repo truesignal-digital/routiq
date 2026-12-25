@@ -42,7 +42,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
   });
 
   const setRecording = async (amount: string) => {
-    const title = t("Modifier les seuils d'approbation", "Change approval thresholds");
+    const title = t("Modifier les montants d'approbation", "Change approval amounts");
     await approvals.getByRole("button", { name: title, exact: true }).click();
     // By name: the saved toast is a dialog too.
     const sheet = page.getByRole("dialog", { name: title });
@@ -58,7 +58,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
     caption: "Posts directly up to 150,000 for the whole company; the sheet shows the new chain and who will be told",
     highlight: sheet,
   });
-  await sheet.getByRole("button", { name: t("Enregistrer les seuils", "Save thresholds"), exact: true }).click();
+  await sheet.getByRole("button", { name: t("Enregistrer les montants", "Save amounts"), exact: true }).click();
   await sheet.waitFor({ state: "detached" });
   const changedBy = approvals.getByText(new RegExp(account.displayName));
   await changedBy.waitFor();
@@ -75,7 +75,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
   if (after.overrides.length !== before.overrides.length) throw new Error("a branch exception appeared: the change was not the company's");
 
   const back = await setRecording(String(before.recordingThresholdMinor ?? 100_000));
-  await back.getByRole("button", { name: t("Enregistrer les seuils", "Save thresholds"), exact: true }).click();
+  await back.getByRole("button", { name: t("Enregistrer les montants", "Save amounts"), exact: true }).click();
   await back.waitFor({ state: "detached" });
   await quiet();
   const restored = await thresholds();

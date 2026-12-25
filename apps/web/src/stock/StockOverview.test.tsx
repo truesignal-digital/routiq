@@ -380,6 +380,25 @@ describe("Stock Overview", () => {
       expect(within(transfer).getByRole("link", { name: "Open" })).toBeTruthy();
     });
 
+    it("says the Director's own order waits for someone else, and that they may still decide it", async () => {
+      open({
+        work: openWork(
+          work({
+            kind: "PURCHASE_ORDER",
+            id: "order",
+            step: "DECIDE_ORDER",
+            branch: { id: DLA.id, name: "Douala" },
+            roles: ["ADMIN", "DIRECTOR"],
+            handedOverBy: { ...PERSON, principalId: "77777777-7777-4777-8777-777777777777" },
+            transfer: null,
+            order: { supplierName: "Pneus Akwa", totalMinor: 1_200_000, currency: "XAF", orderedUnits: 12, receivedUnits: 0 },
+          }),
+        ),
+      });
+      await waitFor(() => expect(rows()).toHaveLength(1));
+      expect(text(rows()[0]!)).toContain("You sent this order. Someone else can approve it, or you can do it yourself.");
+    });
+
     it("gives Finance the row without a page they cannot open", async () => {
       open({ work: { ...openWork(work({})), kinds: ["TRANSFER"] } }, "FINANCE");
       await waitFor(() => expect(rows()).toHaveLength(1));

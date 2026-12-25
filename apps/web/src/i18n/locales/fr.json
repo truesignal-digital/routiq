@@ -46,7 +46,7 @@
     },
     "counts": {
       "moneyWaiting": "{count, plural, one {# écriture attend votre approbation} other {# écritures attendent votre approbation}}",
-      "maintenanceNew": "{count, plural, one {# nouveau problème à traiter} other {# nouveaux problèmes à traiter}}",
+      "maintenanceNew": "{count, plural, one {# réparation à planifier} other {# réparations à planifier}}",
       "tooltip": "{label} : {waiting}"
     },
     "groups": {
@@ -858,7 +858,7 @@
       "noReceipt": "Pas de reçu",
       "approveWithoutReceipt": "Pas encore de reçu. Vous pouvez quand même approuver.",
       "decideRow": "{action} {number}",
-      "askWithoutReceipt": "Approuver {amount} sans reçu ?"
+      "askWithoutReceipt": "Approuver {amount} sans reçu ?"
     },
     "periods": {
       "title": "Mois comptables",
@@ -1546,7 +1546,7 @@
       },
       "status": {
         "SUBMITTED": "À approuver",
-        "APPROVED": "Approuvé",
+        "APPROVED": "Peut commencer",
         "COMPLETION_SUBMITTED": "À approuver",
         "COMPLETED": "Terminé",
         "REJECTED": "Rejeté",
@@ -1564,7 +1564,8 @@
       "unavailable": "À l'arrêt",
       "noWorkOrder": "Aucun",
       "filters": {
-        "status": "Statut"
+        "status": "Statut",
+        "toPlan": "À planifier"
       },
       "status": {
         "OPEN": "Ouvert",
@@ -1672,7 +1673,7 @@
       }
     },
     "metrics": {
-      "newProblems": "Nouveaux problèmes",
+      "newProblems": "Réparations à planifier",
       "newProblemsHint": "{count, plural, =0 {Aucun n'empêche de rouler} one {# empêche de rouler} other {# empêchent de rouler}}",
       "grounded": "À l'arrêt",
       "groundedHint": "Ne doivent pas rouler",
@@ -1688,7 +1689,7 @@
         "overview": "Vue d'ensemble",
         "problems": "Problèmes",
         "work-orders": "Ordres de travail",
-        "waitingCount": "{count, plural, one {problème en attente} other {problèmes en attente}}"
+        "waitingCount": "{count, plural, one {réparation à planifier} other {réparations à planifier}}"
       }
     },
     "overview": {
@@ -2411,6 +2412,7 @@
       },
       "who": {
         "another": "En attente d’une autre personne ({roles}, {branch}). Vous avez fait l’étape d’avant : quelqu’un d’autre doit faire celle-ci.",
+        "ownOrder": "Vous avez envoyé ce bon. Quelqu’un d’autre peut l’approuver, ou vous pouvez le faire vous-même.",
         "role": "En attente de : {roles}, {branch}"
       },
       "since": {
@@ -2685,7 +2687,7 @@
       "financial_entry-reversal_posted": "Écriture annulée",
       "posting_period-locked": "Mois clôturé",
       "posting_period-reopened": "Mois rouvert",
-      "approval-threshold-updated": "Seuil d'approbation modifié",
+      "approval-threshold-updated": "Montant d'approbation modifié",
       "category-created": "Catégorie créée",
       "category-relabeled": "Catégorie renommée",
       "category-deactivated": "Catégorie désactivée",
@@ -3226,8 +3228,8 @@
       "submitting": "Réouverture…"
     },
     "update-approval-threshold": {
-      "label": "Modifier les seuils d'approbation",
-      "submit": "Enregistrer les seuils",
+      "label": "Modifier les montants d'approbation",
+      "submit": "Enregistrer les montants",
       "submitting": "Enregistrement…"
     },
     "set-summary-schedule": {
@@ -3856,7 +3858,7 @@
       "loading": "Chargement de la maintenance…",
       "loadFailed": "Impossible de charger la maintenance.",
       "workOrders": "Ordres de travail",
-      "newProblems": "Nouveaux problèmes",
+      "newProblems": "Réparations à planifier",
       "done": "Terminé",
       "doneSummary": "{workOrders, plural, one {# ordre de travail} other {# ordres de travail}}, {problems, plural, one {# problème clos} other {# problèmes clos}}",
       "nextStepYours": "La suite vous revient",
@@ -4308,13 +4310,15 @@
         "unchanged": "Modifiez un montant pour enregistrer.",
         "afterSaving": "Après l'enregistrement",
         "whoIsTold": "Les membres {roles} verront les nouvelles règles sur leur prochain écran.",
-        "conflictTitle": "Les seuils ont changé pendant votre modification",
-        "conflictBody": "Quelqu'un d'autre a enregistré de nouveaux seuils. Actualisez pour les voir, puis refaites votre modification.",
+        "conflictTitle": "Les montants ont changé pendant votre modification",
+        "conflictBody": "Quelqu'un d'autre a enregistré de nouveaux montants. Actualisez pour les voir, puis refaites votre modification.",
         "workOrder": "Ordres de travail sans approbation jusqu'à",
         "workOrderHint": "Au-delà, un Administrateur ou la Direction approuve."
       },
       "ruleMoney": "Dépenses et recettes",
       "ruleWorkOrders": "Ordres de travail",
+      "ruleOrders": "Bons de commande",
+      "ordersRule": "Quel que soit le montant, un Administrateur ou la Direction approuve. Seule la Direction peut approuver son propre bon.",
       "workOrder": {
         "upTo": "Jusqu'à {amount} : personne n'a besoin de l'approuver",
         "above": "Au-delà de {amount} : un Administrateur ou la Direction approuve"
@@ -4331,7 +4335,7 @@
     },
     "notify": {
       "success": {
-        "thresholdsSaved": "Seuils d'approbation enregistrés"
+        "thresholdsSaved": "Montants d'approbation enregistrés"
       }
     }
   },

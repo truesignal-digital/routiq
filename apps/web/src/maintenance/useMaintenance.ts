@@ -102,6 +102,7 @@ export interface UseIssuesParams {
   assetId?: string;
   safetyCritical?: boolean;
   status?: IssueStatus;
+  unplanned?: boolean;
 }
 
 export async function fetchIssues(
@@ -111,6 +112,7 @@ export async function fetchIssues(
     assetId?: string;
     safetyCritical?: string;
     status?: IssueStatus;
+    unplanned?: boolean;
     cursor?: string;
   } = {},
   signal?: AbortSignal,
@@ -150,7 +152,8 @@ function isMaintenanceSummary(value: unknown): value is MaintenanceSummary {
   return (
     [
       "openIssues",
-      "openSafetyCritical",
+      "unplannedIssues",
+      "unplannedSafetyCritical",
       "grounded",
       "approvedWorkOrders",
       "openWorkOrders",

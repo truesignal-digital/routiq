@@ -46,7 +46,7 @@
     },
     "counts": {
       "moneyWaiting": "{count, plural, one {# entry waiting for your approval} other {# entries waiting for your approval}}",
-      "maintenanceNew": "{count, plural, one {# new problem to handle} other {# new problems to handle}}",
+      "maintenanceNew": "{count, plural, one {# repair to plan} other {# repairs to plan}}",
       "tooltip": "{label}: {waiting}"
     },
     "groups": {
@@ -1546,7 +1546,7 @@
       },
       "status": {
         "SUBMITTED": "To approve",
-        "APPROVED": "Approved",
+        "APPROVED": "Can start",
         "COMPLETION_SUBMITTED": "To approve",
         "COMPLETED": "Completed",
         "REJECTED": "Rejected",
@@ -1564,7 +1564,8 @@
       "unavailable": "Off the road",
       "noWorkOrder": "None",
       "filters": {
-        "status": "Status"
+        "status": "Status",
+        "toPlan": "To plan"
       },
       "status": {
         "OPEN": "Open",
@@ -1672,7 +1673,7 @@
       }
     },
     "metrics": {
-      "newProblems": "New problems",
+      "newProblems": "Repairs to plan",
       "newProblemsHint": "{count, plural, =0 {All safe to drive} one {# not safe to drive} other {# not safe to drive}}",
       "grounded": "Off the road",
       "groundedHint": "Must not be driven",
@@ -1688,7 +1689,7 @@
         "overview": "Overview",
         "problems": "Problems",
         "work-orders": "Work orders",
-        "waitingCount": "{count, plural, one {problem waiting} other {problems waiting}}"
+        "waitingCount": "{count, plural, one {repair to plan} other {repairs to plan}}"
       }
     },
     "overview": {
@@ -2411,6 +2412,7 @@
       },
       "who": {
         "another": "Waiting for another person ({roles}, {branch}). You took the step before, so someone else must take this one.",
+        "ownOrder": "You sent this order. Someone else can approve it, or you can do it yourself.",
         "role": "Waiting for: {roles}, {branch}"
       },
       "since": {
@@ -2685,7 +2687,7 @@
       "financial_entry-reversal_posted": "Entry cancelled",
       "posting_period-locked": "Month closed",
       "posting_period-reopened": "Month open again",
-      "approval-threshold-updated": "Approval threshold updated",
+      "approval-threshold-updated": "Approval amount changed",
       "category-created": "Category created",
       "category-relabeled": "Category relabelled",
       "category-deactivated": "Category deactivated",
@@ -3226,8 +3228,8 @@
       "submitting": "Opening…"
     },
     "update-approval-threshold": {
-      "label": "Change approval thresholds",
-      "submit": "Save thresholds",
+      "label": "Change approval amounts",
+      "submit": "Save amounts",
       "submitting": "Saving…"
     },
     "set-summary-schedule": {
@@ -3856,7 +3858,7 @@
       "loading": "Loading maintenance…",
       "loadFailed": "We couldn't load the maintenance records.",
       "workOrders": "Work orders",
-      "newProblems": "New problems",
+      "newProblems": "Repairs to plan",
       "done": "Done",
       "doneSummary": "{workOrders, plural, one {# work order} other {# work orders}}, {problems, plural, one {# closed problem} other {# closed problems}}",
       "nextStepYours": "Next step is yours",
@@ -4308,13 +4310,15 @@
         "unchanged": "Change an amount to save.",
         "afterSaving": "After saving",
         "whoIsTold": "{roles} members will see the new rules on their next screen.",
-        "conflictTitle": "The thresholds changed while you were editing",
-        "conflictBody": "Someone else saved new thresholds. Refresh to see them, then make your change again.",
+        "conflictTitle": "The amounts changed while you were editing",
+        "conflictBody": "Someone else saved new amounts. Refresh to see them, then make your change again.",
         "workOrder": "Work orders need nobody up to",
         "workOrderHint": "Above it, an Administrator or the Director approves."
       },
       "ruleMoney": "Expenses and revenue",
       "ruleWorkOrders": "Work orders",
+      "ruleOrders": "Purchase orders",
+      "ordersRule": "At any amount, an Administrator or the Director approves. Only the Director may approve their own order.",
       "workOrder": {
         "upTo": "Up to {amount}: nobody has to approve it",
         "above": "Above {amount}: an Administrator or the Director approves"
@@ -4331,7 +4335,7 @@
     },
     "notify": {
       "success": {
-        "thresholdsSaved": "Approval thresholds saved"
+        "thresholdsSaved": "Approval amounts saved"
       }
     }
   },

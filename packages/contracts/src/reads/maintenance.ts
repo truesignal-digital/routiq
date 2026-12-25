@@ -288,6 +288,8 @@ export const issueListQuery = listQuery({
   assetId: z.uuid().optional(),
   safetyCritical: queryBoolean.optional(),
   status: issueStatus.optional(),
+  /** Open, and no live work order covers it: the summary's `unplannedIssues`. */
+  unplanned: queryBoolean.optional(),
 });
 
 /** A work order spawned by this signalement; an issue may spawn several. */
@@ -368,7 +370,8 @@ export const WORK_ORDER_TO_APPROVE_STATUSES = ["SUBMITTED", "COMPLETION_SUBMITTE
 /**
  * The Maintenance overview, counted in SQL over the caller's workspace and
  * branch scope (the asset's branch). `openIssues` equals what the issues list
- * shows for `status=OPEN`, `approvedWorkOrders` what the work-order list shows
+ * shows for `status=OPEN`, `unplannedIssues` what it shows for
+ * `unplanned=true`, `approvedWorkOrders` what the work-order list shows
  * for `status=APPROVED`, `openWorkOrders` what it shows for `open=true`,
  * `waitingApproval` for `status=SUBMITTED` and `waitingCompletion` for
  * `status=COMPLETION_SUBMITTED`. `grounded` counts vehicles holding an open
@@ -381,7 +384,9 @@ export const WORK_ORDER_TO_APPROVE_STATUSES = ["SUBMITTED", "COMPLETION_SUBMITTE
 export const maintenanceSummary = /* @__PURE__ */ (() =>
   z.object({
     openIssues: z.number().int().nonnegative(),
-    openSafetyCritical: z.number().int().nonnegative(),
+    /** The open problems whose repair nobody has planned: the count the menu shows. */
+    unplannedIssues: z.number().int().nonnegative(),
+    unplannedSafetyCritical: z.number().int().nonnegative(),
     grounded: z.number().int().nonnegative(),
     /** The vehicle grounded longest; null when none is. */
     firstGrounded: z

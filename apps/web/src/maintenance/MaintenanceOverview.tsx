@@ -181,10 +181,10 @@ export function maintenanceTiles(
     {
       id: "new-problems",
       label: t("maintenance.metrics.newProblems"),
-      value: summary === undefined ? null : String(summary.openIssues),
-      tone: (summary?.openSafetyCritical ?? 0) > 0 ? "warning" : "neutral",
-      hint: t("maintenance.metrics.newProblemsHint", { count: summary?.openSafetyCritical ?? 0 }),
-      link: { to: "/maintenance/problems", search: { status: "OPEN" } },
+      value: summary === undefined ? null : String(summary.unplannedIssues),
+      tone: (summary?.unplannedSafetyCritical ?? 0) > 0 ? "warning" : "neutral",
+      hint: t("maintenance.metrics.newProblemsHint", { count: summary?.unplannedSafetyCritical ?? 0 }),
+      link: { to: "/maintenance/problems", search: { only: "to-plan" } },
     },
     {
       id: "off-the-road",

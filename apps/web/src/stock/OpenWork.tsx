@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { formatDateTime, formatMoney } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
-import { canReadTransfers } from "./permissions.js";
+import { canReadTransfers, mayApproveOwnOrder } from "./permissions.js";
 import { useStockOpenWork } from "./useStockOpenWork.js";
 
 type Translate = ReturnType<typeof useTranslation>["t"];
@@ -75,6 +75,14 @@ function whoText(item: StockOpenWorkItem, me: MeContext | undefined, t: Translat
     me !== undefined &&
     item.roles.includes(me.role) &&
     (me.branchScope === "ALL" || me.branchScope.includes(item.branch.id));
+  if (
+    holdsRole &&
+    item.step === "DECIDE_ORDER" &&
+    item.handedOverBy.principalId === me.principalId &&
+    mayApproveOwnOrder(me.role)
+  ) {
+    return t("stock.openWork.who.ownOrder");
+  }
   return t(holdsRole ? "stock.openWork.who.another" : "stock.openWork.who.role", values);
 }
 

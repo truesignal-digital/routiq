@@ -168,6 +168,32 @@ describe("GET /v1/todo, the decisions and the work outside Money", () => {
     expect(several!.params.supplierName).toBeUndefined();
   });
 
+  it("asks a colleague about the Director's own order, and the Director only when there is none", async () => {
+    const alone = await seedWorkspace(ctx.db);
+    await setModule(ctx.db, alone.workspace.id, "INVENTORY", true);
+    await setModule(ctx.db, alone.workspace.id, "PURCHASING", true);
+    const owner = await seedActor(ctx.db, { workspaceId: alone.workspace.id, role: "DIRECTOR" });
+    const item = randomUUID();
+    await api.ok(owner.token, "create-inventory-item", { id: item, name: "Filtre à huile", unit: "PIECE" });
+    const supplier = randomUUID();
+    await api.ok(owner.token, "register-supplier", { supplierId: supplier, displayName: "Garage Akwa", kind: "PARTS_SELLER" });
+    const orderId = randomUUID();
+    await api.ok(owner.token, "submit-purchase-order", {
+      orderId,
+      revisionId: randomUUID(),
+      branchCode: "DLA",
+      supplierId: supplier,
+      lines: [{ lineKey: randomUUID(), itemId: item, quantity: 1, unitPriceMinor: 5_000 }],
+    });
+    expect(await rowsOf(owner, "PURCHASE_ORDERS_TO_APPROVE")).toHaveLength(1);
+
+    const colleague = await seedActor(ctx.db, { workspaceId: alone.workspace.id, role: "ADMIN" });
+    expect(await rowsOf(owner, "PURCHASE_ORDERS_TO_APPROVE")).toEqual([]);
+    expect(await rowsOf(colleague, "PURCHASE_ORDERS_TO_APPROVE")).toMatchObject([
+      { link: { kind: "purchase_order", id: orderId } },
+    ]);
+  });
+
   it("names a transfer by its two branches, and not to who asked for it", async () => {
     const transferId = randomUUID();
     await api.ok(admin.token, "submit-transfer-order", {

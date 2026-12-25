@@ -34,7 +34,7 @@ describe("WorkOrderStatusBadge", () => {
     expect(badge?.textContent).toBe(label);
   });
 
-  it.each([["APPROVED", "Approved"], ["COMPLETED", "Completed"]] as const)(
+  it.each([["APPROVED", "Can start"], ["COMPLETED", "Completed"]] as const)(
     "says %s, a normal state, in plain words with no chip",
     (status, label) => {
       const { container } = render(<WorkOrderStatusBadge status={status} />);

@@ -11,6 +11,11 @@ import { ApprovalSettings } from "./ApprovalSettings.js";
 const mocks = vi.hoisted(() => ({
   useApprovalThresholds: vi.fn(),
   notifyCommandSuccess: vi.fn(),
+  enabledModules: [] as string[],
+}));
+vi.mock("../auth/me.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../auth/me.js")>()),
+  useMeContext: () => ({ enabledModules: mocks.enabledModules }),
 }));
 vi.mock("./useApprovalThresholds.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./useApprovalThresholds.js")>()),
@@ -75,7 +80,7 @@ function plain(text: string | null | undefined) {
 }
 
 async function openForm() {
-  await userEvent.click(screen.getByRole("button", { name: "Change approval thresholds" }));
+  await userEvent.click(screen.getByRole("button", { name: "Change approval amounts" }));
   return screen.getByRole("dialog");
 }
 
@@ -94,6 +99,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.enabledModules = ["FINANCE", "MAINTENANCE"];
   mocks.useApprovalThresholds.mockReturnValue({ data: thresholds, isPending: false, isError: false });
 });
 
@@ -122,6 +128,16 @@ describe("ApprovalSettings (#354)", () => {
       "Finance: another Finance member or the Director approves",
     ]);
     expect(screen.getByText("Emilienne Mbarga changed them on 5 October 2026.")).toBeTruthy();
+    expect(screen.queryByText("Purchase orders")).toBeNull();
+  });
+
+  it("says who approves a purchase order where the company buys through orders", () => {
+    mocks.enabledModules = ["FINANCE", "INVENTORY", "PURCHASING"];
+    renderSettings(recordingClient(saved).client);
+
+    expect(screen.getByRole("heading", { name: "Purchase orders" }).nextElementSibling?.textContent).toBe(
+      "At any amount, an Administrator or the Director approves. Only the Director may approve their own order.",
+    );
   });
 
   it("lists a branch's own amount and a role with its own chain among the exceptions", () => {
@@ -178,7 +194,7 @@ describe("ApprovalSettings (#354)", () => {
     const form = await openForm();
     expect(within(form).queryByLabelText("Work orders need nobody up to")).toBeNull();
     await retype(within(form).getByLabelText("Counts at once up to"), "150000");
-    await userEvent.click(within(form).getByRole("button", { name: "Save thresholds" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Save amounts" }));
     expect(seen).toMatchObject([
       { version: 3, payload: { recordingThresholdMinor: 150_000, financeCeilingMinor: 1_000_000 } },
     ]);
@@ -196,7 +212,7 @@ describe("ApprovalSettings (#354)", () => {
       "Above 250 000 FCFA: an Administrator or the Director approves",
     ]);
     expect(within(form).queryByText(/will see the new rules/)).toBeNull();
-    await userEvent.click(within(form).getByRole("button", { name: "Save thresholds" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Save amounts" }));
 
     expect(seen).toMatchObject([
       {
@@ -217,7 +233,7 @@ describe("ApprovalSettings (#354)", () => {
 
     await retype(within(form).getByLabelText("Counts at once up to"), "150000");
     await retype(within(form).getByLabelText("Finance approves up to"), "2000000");
-    await userEvent.click(within(form).getByRole("button", { name: "Save thresholds" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Save amounts" }));
 
     expect(seen).toMatchObject([
       {
@@ -247,7 +263,7 @@ describe("ApprovalSettings (#354)", () => {
     renderSettings(client);
     const form = await openForm();
 
-    const submit = within(form).getByRole("button", { name: "Save thresholds" });
+    const submit = within(form).getByRole("button", { name: "Save amounts" });
     expect((submit as HTMLButtonElement).disabled).toBe(true);
     await userEvent.click(submit);
     expect(seen).toEqual([]);
@@ -259,7 +275,7 @@ describe("ApprovalSettings (#354)", () => {
     const form = await openForm();
 
     await retype(within(form).getByLabelText("Counts at once up to"), "1000000");
-    await userEvent.click(within(form).getByRole("button", { name: "Save thresholds" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Save amounts" }));
 
     expect(
       within(form).getByText("Keep this below the amount Finance approves up to."),
@@ -273,7 +289,7 @@ describe("ApprovalSettings (#354)", () => {
     const form = await openForm();
 
     await retype(within(form).getByLabelText("Counts at once up to"), "150000.5");
-    await userEvent.click(within(form).getByRole("button", { name: "Save thresholds" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Save amounts" }));
 
     expect(seen).toEqual([]);
   });
@@ -284,7 +300,7 @@ describe("ApprovalSettings (#354)", () => {
     );
     const form = await openForm();
     await retype(within(form).getByLabelText("Counts at once up to"), "150000");
-    await userEvent.click(within(form).getByRole("button", { name: "Save thresholds" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Save amounts" }));
 
     expect(
       within(form).getByText(

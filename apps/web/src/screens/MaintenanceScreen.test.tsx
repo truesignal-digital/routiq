@@ -153,7 +153,8 @@ vi.mock("../maintenance/useMaintenance.js", () => ({
   useMaintenanceSummary: () => ({
     data: {
       openIssues: 2,
-      openSafetyCritical: 1,
+      unplannedIssues: 1,
+      unplannedSafetyCritical: 1,
       grounded: 1,
       approvedWorkOrders: 1,
       averageRepairDays: 3.5,
@@ -1318,6 +1319,16 @@ describe("MaintenanceScreen — signalements tab", () => {
     });
     // The sheet's lookup stays unfiltered: a closed signalement still names the grounding.
     expect(issuedIssueQueries.some((query) => query.status === undefined)).toBe(true);
+  });
+
+  it("lists the problems no work order has taken yet behind one chip", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    await user.click(screen.getByRole("tab", { name: /^maintenance\.page\.tabs\.problems/ }));
+    await user.click(await screen.findByRole("radio", { name: "maintenance.issues.filters.toPlan" }));
+
+    await waitFor(() => expect(issuedIssueQueries.at(-1)).toEqual({ unplanned: true }));
   });
 
   it("says the filter found nothing rather than claiming a first run", async () => {

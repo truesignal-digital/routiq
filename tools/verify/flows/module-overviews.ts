@@ -144,19 +144,19 @@ async function manager(ctx: Ctx) {
 
   // Maintenance
   const workshop = (await apiGet("/v1/maintenance/summary")).body as {
-    openIssues: number;
+    unplannedIssues: number;
     grounded: number;
     openWorkOrders: number;
     repairCost: { amountMinor: number } | null;
   };
-  log(`api: new problems ${workshop.openIssues}, off the road ${workshop.grounded}, work orders open ${workshop.openWorkOrders}, repair cost ${workshop.repairCost?.amountMinor ?? "withheld"}`);
+  log(`api: repairs to plan ${workshop.unplannedIssues}, off the road ${workshop.grounded}, work orders open ${workshop.openWorkOrders}, repair cost ${workshop.repairCost?.amountMinor ?? "withheld"}`);
   await openPage(ctx, "Maintenance", "Maintenance", "/maintenance");
   await quiet();
-  expectEqual("New problems", await tileValue(page, "new-problems"), workshop.openIssues);
+  expectEqual("Repairs to plan", await tileValue(page, "new-problems"), workshop.unplannedIssues);
   expectEqual("Off the road", await tileValue(page, "off-the-road"), workshop.grounded);
   expectEqual("Work orders open", await tileValue(page, "work-orders-open"), workshop.openWorkOrders);
   await shot("maintenance-overview", {
-    caption: "Maintenance opens on Overview: new problems, off the road, work orders open, days to repair, repair cost",
+    caption: "Maintenance opens on Overview: repairs to plan, off the road, work orders open, days to repair, repair cost",
     highlight: page.locator("[data-slot='maintenance-overview']"),
   });
   await page.locator("[data-metric='work-orders-open'] a").click();

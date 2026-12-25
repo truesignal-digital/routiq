@@ -19,8 +19,9 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 const SUMMARY = {
-  openIssues: 2,
-  openSafetyCritical: 1,
+  openIssues: 3,
+  unplannedIssues: 2,
+  unplannedSafetyCritical: 1,
   grounded: 1,
   firstGrounded: { assetId: "a3", assetCode: "VH003", since: "2026-10-01T08:00:00.000Z" },
   approvedWorkOrders: 1,
@@ -114,7 +115,7 @@ describe("Maintenance › Overview (#665)", () => {
   it("opens each tile's tab already filtered", async () => {
     renderWith(SUMMARY);
     await screen.findByText("VH003 · since 1 October 2026");
-    expect(linkOf("New problems")).toBe("/maintenance/problems?status=OPEN");
+    expect(linkOf("Repairs to plan")).toBe("/maintenance/problems?only=to-plan");
     expect(linkOf("Off the road")).toBe("/assets/list?availability=GROUNDED");
     expect(linkOf("Work orders open")).toBe("/maintenance/work-orders?only=open");
     expect(linkOf("Repair cost")).toBe("/maintenance/work-orders?status=COMPLETED");

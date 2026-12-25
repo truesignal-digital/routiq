@@ -188,7 +188,8 @@ describe("work order list query contract", () => {
 describe("maintenance summary contract", () => {
   const summary = {
     openIssues: 2,
-    openSafetyCritical: 1,
+    unplannedIssues: 1,
+    unplannedSafetyCritical: 1,
     grounded: 1,
     firstGrounded: { assetId: asset.id, assetCode: "VH002", since: "2026-10-01T08:00:00.000Z" },
     approvedWorkOrders: 1,

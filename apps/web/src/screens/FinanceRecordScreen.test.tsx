@@ -133,7 +133,10 @@ beforeEach(() => {
     isError: false,
   });
   mocks.useCategories.mockReturnValue({
-    data: [{ code: "FUEL", labelFr: "Carburant", labelEn: "Fuel" }],
+    data: [
+      { code: "FUEL", labelFr: "Carburant", labelEn: "Fuel" },
+      { code: "TOLLS", labelFr: "Péages", labelEn: "Tolls" },
+    ],
     isPending: false,
     isError: false,
   });

@@ -1,5 +1,5 @@
-import type { WorkOrderStatus } from "@routiq/contracts";
-import type { UseWorkOrdersParams } from "./useMaintenance.js";
+import type { IssueStatus, WorkOrderStatus } from "@routiq/contracts";
+import type { UseIssuesParams, UseWorkOrdersParams } from "./useMaintenance.js";
 
 const ACTIVE_WORK_ORDER: readonly WorkOrderStatus[] = ["SUBMITTED", "APPROVED", "COMPLETION_SUBMITTED"];
 
@@ -29,5 +29,25 @@ export function workOrderListParams(search: WorkOrderSearch): UseWorkOrdersParam
   if (view === "ALL") return {};
   if (view === "open") return { open: true };
   if (view === "to-approve") return { toApprove: true };
+  return { status: view };
+}
+
+/** What the Problems address asks for. */
+export interface IssueSearch {
+  status?: IssueStatus | undefined;
+  only?: "to-plan" | undefined;
+}
+
+export type IssueView = "ALL" | "to-plan" | IssueStatus;
+
+export function issueView({ status, only }: IssueSearch): IssueView {
+  return only ?? status ?? "ALL";
+}
+
+/** What the loader and the screen both send, so the list is fetched once. */
+export function issueViewParams(search: IssueSearch): UseIssuesParams {
+  const view = issueView(search);
+  if (view === "ALL") return {};
+  if (view === "to-plan") return { unplanned: true };
   return { status: view };
 }

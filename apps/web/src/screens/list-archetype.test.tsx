@@ -131,7 +131,8 @@ const BODIES: [string, unknown][] = [
   }],
   ["/v1/maintenance/summary", {
     openIssues: 2,
-    openSafetyCritical: 1,
+    unplannedIssues: 1,
+    unplannedSafetyCritical: 1,
     grounded: 1,
     firstGrounded: null,
     approvedWorkOrders: 1,

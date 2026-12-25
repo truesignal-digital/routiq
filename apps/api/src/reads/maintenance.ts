@@ -13,7 +13,7 @@ import {
   type ListSort,
   type ModuleCode,
 } from "@routiq/contracts";
-import { and, asc, eq, inArray, isNull, notInArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, not, notInArray, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
@@ -51,6 +51,7 @@ import {
   type KeysetColumn,
 } from "./cursor.js";
 import { serializeMinor } from "./serialize-minor.js";
+import { issueUnplannedSql } from "./unplanned-issues.js";
 import {
   costToCome,
   parseActualCost,
@@ -203,7 +204,8 @@ export function registerMaintenanceReadRoutes(
           const [counts] = await tx
             .execute<{
               open_issues: number;
-              open_safety_critical: number;
+              unplanned_issues: number;
+              unplanned_safety_critical: number;
               grounded: number;
               approved_work_orders: number;
               open_work_orders: number;
@@ -219,9 +221,13 @@ export function registerMaintenanceReadRoutes(
                     and ${operationalIssues.assetId} in ${scopedAssetIds}) as open_issues,
                 (select count(*)::int from ${operationalIssues}
                   where ${operationalIssues.workspaceId} = ${auth.workspaceId}
-                    and ${operationalIssues.status} = 'OPEN'
+                    and ${issueUnplannedSql}
+                    and ${operationalIssues.assetId} in ${scopedAssetIds}) as unplanned_issues,
+                (select count(*)::int from ${operationalIssues}
+                  where ${operationalIssues.workspaceId} = ${auth.workspaceId}
+                    and ${issueUnplannedSql}
                     and ${operationalIssues.safetyCritical}
-                    and ${operationalIssues.assetId} in ${scopedAssetIds}) as open_safety_critical,
+                    and ${operationalIssues.assetId} in ${scopedAssetIds}) as unplanned_safety_critical,
                 (select count(distinct ${assetAvailabilityIntervals.assetId})::int
                   from ${assetAvailabilityIntervals}
                   where ${assetAvailabilityIntervals.workspaceId} = ${auth.workspaceId}
@@ -311,7 +317,8 @@ export function registerMaintenanceReadRoutes(
 
         return maintenanceSummary.parse({
           openIssues: counts?.open_issues ?? 0,
-          openSafetyCritical: counts?.open_safety_critical ?? 0,
+          unplannedIssues: counts?.unplanned_issues ?? 0,
+          unplannedSafetyCritical: counts?.unplanned_safety_critical ?? 0,
           grounded: counts?.grounded ?? 0,
           firstGrounded:
             firstGrounded === undefined
@@ -835,7 +842,7 @@ export function registerMaintenanceReadRoutes(
         if (!parsedQuery.success) {
           return reply.status(400).send({ error: { code: "VALIDATION_FAILED" } });
         }
-        const { branchId, assetId, safetyCritical, status, cursor, limit } =
+        const { branchId, assetId, safetyCritical, status, unplanned, cursor, limit } =
           parsedQuery.data;
 
         const result = await read(async (tx) => {
@@ -860,6 +867,9 @@ export function registerMaintenanceReadRoutes(
             );
           }
           if (status) conditions.push(eq(operationalIssues.status, status));
+          if (unplanned !== undefined) {
+            conditions.push(unplanned ? issueUnplannedSql : not(issueUnplannedSql));
+          }
           if (decodedCursor) {
             conditions.push(
               afterKeyset(

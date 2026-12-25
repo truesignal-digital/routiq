@@ -29,6 +29,7 @@ import {
 import type { TenantTx } from "../db/tenant.js";
 import { defineRead } from "./define-read.js";
 import { STOCK_READER_ROLES } from "./inventory-items.js";
+import { stepsFor } from "./next-step.js";
 import { listItem as orderListItem, openOrderSql, orderQuery, PURCHASE_ORDER_READER_ROLES } from "./purchase-orders.js";
 import { invalidRequest } from "./read-gate.js";
 import { isStockCountStale, STOCK_COUNT_READER_ROLES } from "./stock-counts.js";
@@ -141,10 +142,26 @@ async function openOrders(
       ),
     )
     .orderBy(asc(sql`coalesce(${purchaseOrderRevisions.decidedAt}, ${purchaseOrderRevisions.createdAt})`), asc(purchaseOrders.id));
-  const rows = await (all ? query : query.limit(STOCK_OPEN_WORK_LIMIT + 1));
-  return rows.map((row): StockOpenWorkItem => {
+  const rows = (await (all ? query : query.limit(STOCK_OPEN_WORK_LIMIT + 1))).map((row) => ({
+    row,
+    view: orderListItem(row),
+  }));
+  const own = rows.filter(
+    ({ row, view }) => view.status === "WAITING_APPROVAL" && row.revision.submittedByPrincipalId === auth.principalId,
+  );
+  const ownSteps = await stepsFor(
+    tx,
+    auth,
+    "DECIDE_PURCHASE_ORDER",
+    own.map(({ view }) => ({
+      branchId: view.branch.id,
+      amountMinor: BigInt(view.totalMinor),
+      makerIds: [auth.principalId],
+    })),
+  );
+  const colleagueDecides = new Set(own.filter((_, index) => (ownSteps[index]?.people.length ?? 0) > 0).map(({ view }) => view.id));
+  return rows.map(({ row, view }): StockOpenWorkItem => {
     const { revision } = row;
-    const view = orderListItem(row);
     const shared = {
       ...NOTHING,
       kind: "PURCHASE_ORDER" as const,
@@ -167,8 +184,11 @@ async function openOrders(
         step: "DECIDE_ORDER",
         waitingSince: view.submittedAt,
         roles,
-        // Direction may approve their own, on the record (self-approve-purchase-order).
-        canAct: takes(auth, isOwn ? mayRun("self-approve-purchase-order") : roles, view.branch.id),
+        // Direction may approve their own, on the record (self-approve-purchase-order),
+        // but it waits for them only when no colleague can decide it.
+        canAct: isOwn
+          ? takes(auth, mayRun("self-approve-purchase-order"), view.branch.id) && !colleagueDecides.has(view.id)
+          : takes(auth, roles, view.branch.id),
         handedOverBy: view.submittedBy,
       };
     }

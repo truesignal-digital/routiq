@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingState } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { stepText } from "../approval-rules/chain-text.js";
+import { useMeContext } from "../auth/me.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { useCommandLabel } from "../commands/labels.js";
 import { formatDayLong, formatMoney } from "../lib/format.js";
@@ -132,6 +133,7 @@ export function ApprovalSettings({ client = commandClient }: { client?: CommandC
   const label = useCommandLabel();
   const headingId = useId();
   const exceptionsId = useId();
+  const purchasing = useMeContext()?.enabledModules.includes("PURCHASING") ?? false;
   const { data, isPending, isError, refetch } = useApprovalThresholds();
   const invalidate = useInvalidateApprovalThresholds();
   const [editing, setEditing] = useState(false);
@@ -199,6 +201,12 @@ export function ApprovalSettings({ client = commandClient }: { client?: CommandC
               <div className="flex flex-col gap-1">
                 <h3 className="text-sm font-medium">{t("settings.approvals.ruleWorkOrders")}</h3>
                 <WorkOrderRule limitMinor={workOrderLimit} currency={data.currency} />
+              </div>
+            )}
+            {purchasing && (
+              <div className="flex flex-col gap-1">
+                <h3 className="text-sm font-medium">{t("settings.approvals.ruleOrders")}</h3>
+                <p className="text-sm">{t("settings.approvals.ordersRule")}</p>
               </div>
             )}
             {data.lastChange !== null && (
