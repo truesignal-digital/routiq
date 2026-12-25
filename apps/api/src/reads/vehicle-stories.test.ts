@@ -224,7 +224,7 @@ describe("GET /v1/assets/:assetId/stories", () => {
       expect(part).toMatchObject({
         eventType: "stock_movement.issued",
         amountMinor,
-        params: { itemName: "Filtre à huile", quantity: 2, unit: "PIECE", storeName: expect.any(String) },
+        params: { itemName: "Filtre à huile", quantity: 2, unit: "PIECE", branchName: "Douala" },
         actor: { displayName: "Hervé" },
       });
     }

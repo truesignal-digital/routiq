@@ -1065,7 +1065,7 @@ export async function subjectParams(
         itemName: inventoryItems.name,
         quantity: stockMovements.quantity,
         unit: inventoryItems.unit,
-        storeName: stockLocations.name,
+        branchName: branches.name,
       })
       .from(stockMovements)
       .innerJoin(
@@ -1076,12 +1076,17 @@ export async function subjectParams(
         stockLocations,
         and(eq(stockLocations.workspaceId, stockMovements.workspaceId), eq(stockLocations.id, stockMovements.locationId)),
       )
+      .innerJoin(
+        branches,
+        and(eq(branches.workspaceId, stockLocations.workspaceId), eq(branches.id, stockLocations.branchId)),
+      )
       .where(and(eq(stockMovements.workspaceId, workspaceId), inArray(stockMovements.id, movementIds)))) {
       bySubject.set(row.id, {
         itemName: row.itemName,
         quantity: Math.abs(row.quantity),
         unit: row.unit,
-        storeName: row.storeName,
+        // Every branch's store has the same name; the branch says which one.
+        branchName: row.branchName,
       });
     }
   }

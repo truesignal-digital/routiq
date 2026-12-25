@@ -42,7 +42,7 @@ export const VEHICLE_HISTORY_PARAMS = {
     "previousBranchCode",
   ],
   note: ["body"],
-  stock_movement: ["itemName", "quantity", "unit", "storeName"],
+  stock_movement: ["itemName", "quantity", "unit", "branchName"],
 } as const;
 
 export const historyParams = z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]));
