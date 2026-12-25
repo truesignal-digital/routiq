@@ -9,12 +9,14 @@ import {
   deactivateMemberPayload,
   reactivateMemberPayload,
   resetMemberPinPayload,
+  updateMemberPayload,
   updateMemberRolePayload,
   type AddMemberPayload,
   type DeactivateMemberPayload,
   type MemberBranchScope,
   type ReactivateMemberPayload,
   type ResetMemberPinPayload,
+  type UpdateMemberPayload,
   type UpdateMemberRolePayload,
 } from "@routiq/contracts";
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
@@ -390,8 +392,27 @@ registerCommand<AddMemberPayload>({ ...addMember, version: 2, payloadSchema: add
 /** v1 shipped with the pre-ADR-0009 roles; its payload maps each to the role it became. */
 registerCommand<AddMemberPayload>({ ...addMember, version: 1, payloadSchema: addMemberV1Payload });
 
+/**
+ * The name lives on the principal, which carries no workspace: the caller has
+ * already proven the membership, and swapped its version, in this transaction.
+ */
+async function renamePrincipal(
+  tx: Tx,
+  principalId: string,
+  displayName: string,
+): Promise<{ before: string; after: string }> {
+  const [current] = await tx
+    .select({ displayName: principals.displayName })
+    .from(principals)
+    .where(eq(principals.id, principalId))
+    .limit(1);
+  if (!current) throw new Error("memberships.principal_id names no principal");
+  await tx.update(principals).set({ displayName }).where(eq(principals.id, principalId));
+  return { before: current.displayName, after: displayName };
+}
+
 const updateMemberRole: Omit<
-  CommandDefinition<UpdateMemberRolePayload>,
+  CommandDefinition<UpdateMemberPayload>,
   "version" | "payloadSchema"
 > = {
   name: "update-member-role",
@@ -441,14 +462,28 @@ const updateMemberRole: Omit<
           : { allBranches: scope.allBranches, branchIds: scope.branchIds }),
       },
     );
+    const renamed =
+      payload.displayName === undefined
+        ? undefined
+        : await renamePrincipal(tx, payload.principalId, payload.displayName);
 
+    const accessChanged = payload.role !== undefined || payload.branchScope !== undefined;
     await appendAuditEvent(tx, ctx, envelope, {
-      eventType: "member.role-updated",
+      eventType: accessChanged ? "member.role-updated" : "member.renamed",
       entityType: "membership",
       entityId: payload.principalId,
-      beforeState: { role: before.role, branchScope: branchScopeOf(before) },
-      afterState: { role: after.role, branchScope: branchScopeOf(after) },
+      beforeState: {
+        ...(renamed === undefined ? {} : { displayName: renamed.before }),
+        role: before.role,
+        branchScope: branchScopeOf(before),
+      },
+      afterState: {
+        ...(renamed === undefined ? {} : { displayName: renamed.after }),
+        role: after.role,
+        branchScope: branchScopeOf(after),
+      },
       changedFields: [
+        ...(renamed === undefined ? [] : ["displayName"]),
         ...(payload.role === undefined ? [] : ["role"]),
         ...(payload.branchScope === undefined ? [] : ["branchScope"]),
       ],
@@ -458,6 +493,11 @@ const updateMemberRole: Omit<
   },
 };
 
+registerCommand<UpdateMemberPayload>({
+  ...updateMemberRole,
+  version: 3,
+  payloadSchema: updateMemberPayload,
+});
 registerCommand<UpdateMemberRolePayload>({
   ...updateMemberRole,
   version: 2,

@@ -24,6 +24,7 @@ import {
   isNotNull,
   lt,
   ne,
+  or,
   sql,
   type SQL,
 } from "drizzle-orm";
@@ -62,8 +63,9 @@ import {
   type KeysetColumn,
   type KeysetValue,
 } from "./cursor.js";
+import { likePattern } from "./like-pattern.js";
 import { serializeMinor } from "./serialize-minor.js";
-import { ANY_ROLE, defineRead, type ReadTx } from "./define-read.js";
+import { ADMINISTRATORS, ANY_ROLE, defineRead, type ReadTx } from "./define-read.js";
 import { readableEntrySql } from "./money-scope.js";
 import {
   cancellationOf,
@@ -101,10 +103,6 @@ function activitySortValue(
   row: ActivitySortRow,
 ): KeysetValue {
   return field === "startedAt" ? row.startedAtKey : row.activityNumber;
-}
-
-function likePattern(search: string): string {
-  return `%${search.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
 }
 
 function serializeReadingValue(value: bigint): number {
@@ -937,7 +935,8 @@ export function registerActivityReadRoutes(
         if (!parsedQuery.success) {
           return reply.status(400).send({ error: { code: "VALIDATION_FAILED" } });
         }
-        const { branchId, active, search } = parsedQuery.data;
+        const { branchId, active, defaultRole, search } = parsedQuery.data;
+        const seesPhone = ADMINISTRATORS.includes(auth.role);
 
         const conditions: SQL[] = [
           eq(persons.workspaceId, auth.workspaceId),
@@ -947,8 +946,10 @@ export function registerActivityReadRoutes(
         }
         if (branchId) conditions.push(eq(persons.branchId, branchId));
         if (active !== undefined) conditions.push(eq(persons.active, active));
+        if (defaultRole) conditions.push(eq(persons.defaultRole, defaultRole));
         if (search) {
-          conditions.push(ilike(persons.displayName, likePattern(search)));
+          const pattern = likePattern(search);
+          conditions.push(or(ilike(persons.displayName, pattern), ilike(persons.personCode, pattern))!);
         }
 
         const rows = await read((tx) =>
@@ -957,6 +958,7 @@ export function registerActivityReadRoutes(
               id: persons.id,
               displayName: persons.displayName,
               personCode: persons.personCode,
+              ...(seesPhone ? { phone: persons.phone } : {}),
               defaultRole: persons.defaultRole,
               branchId: persons.branchId,
               active: persons.active,

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { TRIP_CANCELLATION_REASONS } from "../commands/plan-trip.js";
+import { personRole } from "../commands/register-person.js";
 import { ACTIVITY_COMPLETENESS_CODES, TRIP_DISCREPANCY_CODES } from "../errors.js";
 import { entryCancellation } from "./finance.js";
 import { listQuery, listResponse } from "./list.js";
@@ -233,6 +234,8 @@ const queryBoolean = z
 export const personListQuery = z.object({
   branchId: z.uuid().optional(),
   active: queryBoolean.optional(),
+  defaultRole: personRole.optional(),
+  /** Matches the name or the staff number. */
   search: z.string().min(1).optional(),
 });
 
@@ -240,9 +243,9 @@ export const personListItem = z.object({
   id: z.uuid(),
   displayName: z.string(),
   personCode: z.string().nullable(),
-  defaultRole: z
-    .enum(["DRIVER", "CONDUCTOR", "ASSISTANT", "RELIEF", "MECHANIC", "CLERK", "OTHER"])
-    .nullable(),
+  /** Only for those who may correct it (`update-person`); absent for everyone else. */
+  phone: z.string().nullable().optional(),
+  defaultRole: personRole.nullable(),
   branchId: z.uuid(),
   active: z.boolean(),
   /** The login linked to this person (`link-person-login`), by principal id; null when none. */

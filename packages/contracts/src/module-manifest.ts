@@ -140,6 +140,7 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "record-journey-sheet",
       "record-movement-leg",
       "register-person",
+      "update-person",
       "reopen-activity",
       "substitute-asset",
     ],

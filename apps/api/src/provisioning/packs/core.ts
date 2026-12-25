@@ -66,6 +66,7 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
         "update-asset-details",
         "release-asset-to-service",
         "register-person",
+        "update-person",
         "reopen-activity",
         "assign-asset",
       ],
