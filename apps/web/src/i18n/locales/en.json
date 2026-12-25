@@ -2297,7 +2297,7 @@
       "form": {
         "description": "A second person approves the order before anything is bought. Nothing enters the store until the items arrive.",
         "correctTitle": "Correct {number}",
-        "correctDescription": "This sends a new version for approval. The rejected one stays in the history.",
+        "correctDescription": "This sends a new revision for approval. The rejected one stays in the history.",
         "who": "From whom, to where",
         "supplier": "Supplier",
         "branch": "Deliver to",
@@ -2320,7 +2320,7 @@
         "total": "Ordered",
         "lines": "Lines",
         "received": "In the store",
-        "version": "Version",
+        "version": "Revision",
         "note": "Note"
       },
       "lines": {
@@ -2366,10 +2366,10 @@
         "receivedLine": "{item} × {quantity}",
         "refusedLine": "{line} not accepted",
         "received": "Delivery received by {name}",
-        "submitted": "Version {version} sent by {name}",
-        "approved": "Version {version} approved by {name}",
-        "selfApproved": "Version {version} self-approved by {name}, Director",
-        "rejected": "Version {version} rejected by {name}",
+        "submitted": "Revision {version} sent by {name}",
+        "approved": "Revision {version} approved by {name}",
+        "selfApproved": "Revision {version} self-approved by {name}, Director",
+        "rejected": "Revision {version} rejected by {name}",
         "cancelled": "Order cancelled by {name}"
       },
       "delivery": {

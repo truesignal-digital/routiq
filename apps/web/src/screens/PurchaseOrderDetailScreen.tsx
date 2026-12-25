@@ -31,8 +31,9 @@ export function PurchaseOrderDetailScreen() {
   const { t } = useTranslation();
   const me = useMeContext();
   const { orderId } = useParams({ from: "/app/stock/orders/$orderId" });
-  const query = usePurchaseOrder(orderId);
-  if (me !== undefined && !canReadPurchaseOrders(me.role, me.enabledModules)) {
+  const allowed = canReadPurchaseOrders(me?.role, me?.enabledModules);
+  const query = usePurchaseOrder(orderId, allowed);
+  if (me !== undefined && !allowed) {
     return (
       <PermissionDenied
         title={t("stock.page.tabs.orders")}

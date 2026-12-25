@@ -34,6 +34,11 @@ describe("meResponse", () => {
     expect(meResponse.safeParse(withoutZone).success).toBe(false);
   });
 
+  it("says when the company has one branch, and leaves it out otherwise", () => {
+    expect(meResponse.parse({ ...me, oneBranch: true }).oneBranch).toBe(true);
+    expect(meResponse.safeParse({ ...me, oneBranch: false }).success).toBe(false);
+  });
+
   it("accepts a whole-workspace scope", () => {
     expect(meResponse.safeParse({ ...me, branchScope: "ALL" }).success).toBe(true);
   });

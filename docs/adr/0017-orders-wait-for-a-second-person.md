@@ -63,6 +63,8 @@ supplier from the list.
 | Transfer: ask, approve, reject, cancel, dispatch, confirm, settle | Built |
 | Changing an approved order, the supplier's copy, returns to the supplier | Planned |
 | Supplier invoices, price differences, payments on the order | Planned; `PURCHASING` stays off until they work |
+| Finance and Cashiers opening the purchase orders of their branches | Planned, with invoices and payments |
+| Company settings showing the order rules read-only | Planned |
 | Limits a company can edit for either order | Planned |
 
 ## Alternatives
