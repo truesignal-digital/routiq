@@ -472,6 +472,11 @@ describe("Stock Overview", () => {
   });
 
   describe("to do next", () => {
+    it("keeps room for what waits before it is read, so the list under it does not jump", () => {
+      open();
+      expect((slot("stock-open-work") as HTMLElement).style.minHeight).toMatch(/^\d+px$/);
+    });
+
     const rows = () => [...document.querySelectorAll('[data-slot="to-do-row"]')] as HTMLElement[];
 
     it("names the step, who takes it and who handed it over", async () => {

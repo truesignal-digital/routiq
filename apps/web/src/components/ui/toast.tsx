@@ -23,7 +23,9 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
       data-slot="toast-viewport"
       className={cn(
         // Top on a phone: the bottom bar and the floating action bars own the bottom edge.
-        "pointer-events-none fixed inset-x-4 top-[calc(0.5rem+env(safe-area-inset-top))] z-50 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full md:top-auto md:bottom-4",
+        "pointer-events-none fixed inset-x-4 top-[calc(0.5rem+env(safe-area-inset-top))] z-60 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full md:top-auto md:bottom-4",
+        // Beside an open 440 px side panel, whose main button is at the bottom right.
+        "md:in-[body:has([data-slot=sheet-content][data-side=right])]:right-[calc(440px+1rem)] md:in-[body:has([data-slot=sheet-content][data-side=right])]:w-[calc(100%-440px-2rem)]",
         className
       )}
       {...props}

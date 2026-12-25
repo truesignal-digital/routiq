@@ -34,10 +34,11 @@ const USUAL: Readonly<Record<string, readonly [phone: number, wide: number]>> = 
   "my-payments": [350, 200],
   "my-trips": [240, 240],
   "my-missing-receipts": [240, 240],
+  "stock-open-work": [420, 345],
 };
 
 /** Cards that say the same whatever the period. */
-const ANY_PERIOD: ReadonlySet<string> = new Set(["todo", "comingUp", "saved-todo", "saved-comingUp", "money-todo", "my-payments"]);
+const ANY_PERIOD: ReadonlySet<string> = new Set(["todo", "comingUp", "saved-todo", "saved-comingUp", "money-todo", "my-payments", "stock-open-work"]);
 
 /** A saved dashboard and Money › Overview have the same blocks. */
 const usualHeight = (card: string, wide: boolean) => USUAL[card.replace(/^(saved|money)-/, "")]?.[wide ? 1 : 0];

@@ -8,8 +8,10 @@ import { ErrorState, LoadingState } from "@/components/page";
 import { StatusBadge, type StatusBadgeTone } from "@/components/status-badge.js";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { useCardRoom } from "@/dashboard/card-room.js";
 import { formatDateTime, formatMoney } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
+import { cn } from "@/lib/utils";
 import { itemsText } from "./items-text.js";
 import { canReadTransfers, mayApproveOwnOrder } from "./permissions.js";
 import { useStockOpenWork } from "./useStockOpenWork.js";
@@ -165,6 +167,7 @@ export function OpenWork({ onlyMine = false }: { onlyMine?: boolean }) {
   const language = i18n.resolvedLanguage;
   const me = useMeContext();
   const query = useStockOpenWork();
+  const room = useCardRoom(query.data !== undefined);
   const [opened, setOpened] = useState(!onlyMine);
   const [expanded, setExpanded] = useState(false);
   const work = query.data;
@@ -196,7 +199,7 @@ export function OpenWork({ onlyMine = false }: { onlyMine?: boolean }) {
   }
 
   return (
-    <Card data-slot="stock-open-work">
+    <Card ref={room.card} data-slot="stock-open-work" style={{ minHeight: room.minHeight }}>
       <CardHeader>
         <CardTitle>{t("stock.openWork.title")}</CardTitle>
         {work !== undefined && items.length > 0 && (
@@ -205,7 +208,7 @@ export function OpenWork({ onlyMine = false }: { onlyMine?: boolean }) {
           </CardDescription>
         )}
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+      <CardContent ref={room.content} className={cn("flex flex-col gap-3", room.spare && "flex-1 justify-center")}>
         {query.isError ? (
           <ErrorState
             message={t("stock.openWork.loadFailed")}

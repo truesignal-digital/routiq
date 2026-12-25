@@ -10,6 +10,7 @@ import { ErrorState, LoadingState } from "@/components/page";
 import { everyPage } from "@/components/table-export.js";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { CardRoom } from "@/dashboard/card-room.js";
 import { formatCount, formatMoney } from "@/lib/format.js";
 import { useBranchScope } from "@/shell/branch-scope.js";
 import { OnOrder } from "../purchasing/OnOrder.js";
@@ -267,9 +268,14 @@ export function StockOverview() {
         />
       )}
       {tiles !== undefined && (
-        <MetricStrip tiles={tiles} isPending={summaryQuery.isPending} isError={summaryQuery.isError} />
+        // The line under each figure comes with the figure: its height is kept from the start.
+        <div className="grid min-h-38 sm:min-h-24">
+          <MetricStrip tiles={tiles} isPending={summaryQuery.isPending} isError={summaryQuery.isError} />
+        </div>
       )}
-      <OpenWork />
+      <CardRoom card="stock-open-work">
+        <OpenWork />
+      </CardRoom>
       {summary !== undefined && <RunningOut check={summary.belowMinimum} />}
     </div>
   );

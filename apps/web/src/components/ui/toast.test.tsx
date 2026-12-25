@@ -3,6 +3,7 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { i18n } from "../../i18n/index.js";
 import { notifyCommandSuccess } from "../../lib/notify.js";
+import { Sheet, SheetContent, SheetTitle } from "./sheet.js";
 import { Toaster } from "./toast.js";
 
 beforeAll(async () => {
@@ -73,5 +74,26 @@ describe("toast surface", () => {
     expect(viewport!.className).toContain("md:bottom-4");
     expect(viewport!.className).toContain("sm:right-4");
     expect(viewport!.className).toContain("sm:left-auto");
+  });
+
+  it("stands above an open sheet and beside a side panel, not on its main button", () => {
+    render(
+      <>
+        <Toaster />
+        <Sheet open>
+          <SheetContent>
+            <SheetTitle>Record</SheetTitle>
+          </SheetContent>
+        </Sheet>
+      </>,
+    );
+
+    const layer = (slot: string) =>
+      Number(/(?:^|\s)z-(\d+)/.exec(document.querySelector(`[data-slot="${slot}"]`)!.className)?.[1]);
+    expect(layer("toast-viewport")).toBeGreaterThan(layer("sheet-content"));
+    expect(layer("toast-viewport")).toBeGreaterThan(layer("sheet-overlay"));
+    expect(document.querySelector('[data-slot="toast-viewport"]')!.className).toContain(
+      "md:in-[body:has([data-slot=sheet-content][data-side=right])]:right-[calc(440px+1rem)]",
+    );
   });
 });
