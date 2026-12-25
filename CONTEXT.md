@@ -231,6 +231,18 @@ _Avoid_: booking, reservation, order (as a separate record), draft trip
 The recorded fact that goods were handed over on a trip: when, who received them, an optional photo of the signed note, on the trip or one of its stages. Append-only; it never changes the trip's status. A trip stays In progress until it is closed (ADR-0012).
 _Avoid_: delivered status, proof of delivery (as a status), completion
 
+**Import** (fr: **Importation**):
+Bringing a company's existing records into ROUTIQ from one of its own Excel or CSV files: one file and one kind of record, prepared as a draft, checked, then confirmed (ADR-0021). Each row is saved by the same command as the form. Planned; only vehicles from a CSV template are built.
+_Avoid_: migration (in the UI), backfill, bulk upload
+
+**Import Row** (fr: **Ligne**):
+One line of an imported file: what the file said, never changed, and what the person changed beside it. The records it created point back to it.
+_Avoid_: staging record
+
+**Background Job**:
+Work the server still has to do outside a request, such as running an Import or sending an email. Holds ids only and can run more than once safely (ADR-0022). Never a word in the UI.
+_Avoid_: task, queue message, cron
+
 **Starter Pack**:
 A versioned data file of categories and approval defaults for one Template Preset, replayed through ordinary commands when a Workspace is provisioned — never applied retroactively to existing Workspaces.
 _Avoid_: seed script, fixture (packs go through the command pipeline; fixtures bypass it)
