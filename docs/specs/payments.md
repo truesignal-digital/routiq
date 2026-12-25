@@ -1,0 +1,93 @@
+# Payments: who paid for a repair, and what is still owed
+
+Decisions: [ADR-0019](../adr/0019-a-payment-is-not-an-expense.md). Issues: #891, #99.
+Prototype: [who-paid-for-the-repair.html](../design/consistency/prototypes/who-paid-for-the-repair.html).
+
+## Examples
+
+| Answer | Cost of the repair | Afterwards |
+|---|---:|---|
+| The cash desk, gave 40 000 | 35 000 | Cash desk: "Take back 5 000 FCFA from Hervé" |
+| The cash desk, gave 30 000 | 35 000 | Cash desk: "Give 5 000 FCFA to Hervé" |
+| The cash desk, gave 35 000 | 35 000 | Nothing left to do |
+| Me | 35 000 | Cash desk: "Give 35 000 FCFA to Hervé" |
+| Not paid yet, Garage Akwa | 35 000 | Finance: "Pay 35 000 FCFA to Garage Akwa" |
+| Our store | part's store cost | Nothing in Money, as today |
+
+## Data
+
+One **settlement** per answer. It covers every cost line of that answer, so two
+lines for one repair make one amount to give.
+
+- `expense_settlements`: id, workspace, branch (the truck's), `paid_by`
+  (`CASH_DESK`, `PERSON`, `NOT_PAID`), `person_id` (who paid, or held the cash),
+  `party_id` and `payee_name` (who is owed when `NOT_PAID`),
+  `cash_given_minor` (`CASH_DESK` only), command, time. CHECKs keep each answer
+  to its own columns. Never updated.
+- `financial_entries.settlement_id`: nullable, set at insert, never changed. Null
+  means nobody was asked.
+- `payments`: id, workspace, branch, `settlement_id`, `direction` (`OUT`, `IN`),
+  `amount_minor`, `currency`, `method` (`CASH`, `MOMO`, `OM`, `BANK`, `OTHER`),
+  `reference`, `paid_on` (never in the future), `counts_on`, `note`,
+  `reverses_payment_id` (unique), reason, command, time. A cancellation carries
+  the negated amount. No UPDATE or DELETE for the runtime role.
+- `counts_on` is `paid_on`, or today's business date when the month of `paid_on`
+  is locked. A payment writes no posting.
+- `financial_entries.payment_method` gains `ON_ACCOUNT`: the company had paid
+  nothing when the cost was recorded. The server writes it for `PERSON` and
+  `NOT_PAID`; no command accepts it. `CASH_DESK` writes `CASH`.
+
+## What is owed
+
+`posted` is the sum of the settlement's POSTED entries; `paid` is payments out
+less payments in, cancellations included.
+
+- `PERSON`, `NOT_PAID`: to pay = posted − paid.
+- `CASH_DESK`: cash given − posted + paid, counted once no line is waiting.
+  Above zero is to take back, below zero is to give.
+- A refused line owes nothing. If a `CASH_DESK` line is refused, its amount is
+  not turned into a debt of the technician; the refusal stays in To do.
+
+## Commands
+
+- `complete-work-order` v3: v2 plus one `settlement` for the whole close,
+  required when there are cost lines and refused when there are none. v1 and v2
+  keep working and write no settlement. Lines no longer carry `paymentMethod`.
+- `record-expense` v3: v2 plus an optional `settlement`, allowed only when the
+  entry names a work order. The form asks it there and nowhere else. This is the
+  garage's bill that arrives after the repair.
+- A settlement in either: `{ paidBy: "CASH_DESK", cashGivenMinor }`,
+  `{ paidBy: "PERSON", personId? }`,
+  `{ paidBy: "NOT_PAID", supplierId? | payeeName? }`. Without `personId` the
+  person is the caller's own; a caller with no person on the list picks one.
+  Not paid with neither supplier nor name is accepted with a warning.
+- `record-payment` v1: payment id, settlement, direction, amount, method,
+  reference, date, note, files. Refused: more than is owed, the wrong direction,
+  a payment to or from the caller, a cashier using bank or other.
+- `reverse-payment` v1: reason from the same list as cancelling an entry.
+- `reverse-entry` refuses when it would leave more paid than owed.
+- All of them, and approving an entry, lock the settlement row first, so two
+  payments at once cannot pass together.
+
+Every command belongs to `FINANCE`. With Money off the question is not asked.
+With Stock off, "Our store" is not shown.
+
+## Screens
+
+- **Finish a repair:** four tiles with icon and word. The amount given starts at
+  the repair's cost. "Our store" opens the existing way to take parts.
+- **To do:** "Give 35 000 FCFA to Hervé", "Take back 5 000 FCFA from Hervé" (cash
+  desk and Finance), "Pay 35 000 FCFA to Garage Akwa" (Finance). Never shown to
+  the person concerned. One tap opens the payment dialog, already filled in.
+- **Money:** a list of what is owed, by person and by supplier, with the oldest
+  first, exportable like every list.
+- **The expense and the repair:** who paid, what was paid and what is left, with
+  each payment. The technician sees "The cash desk owes you 35 000 FCFA".
+
+## Proof
+
+Each row of the table above end to end; part payments to zero; overpayment;
+two payments at the same moment; a Director paying themselves; a closed month;
+an expense waiting, refused and cancelled; v2 close unchanged; the truck's cost,
+the month's result and supplier spend the same before and after a payment;
+branch and role refusals; replayed command.
