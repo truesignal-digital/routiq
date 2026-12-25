@@ -152,7 +152,7 @@ function FinanceEntriesContent() {
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING);
   // Cancel entry from the record panel (#525): the panel closes and the dialog
   // takes over, as Reject does in the waiting view.
-  const [cancelling, setCancelling] = useState<Pick<FinancialEntryListItem, "id" | "rowVersion" | "links">>();
+  const [cancelling, setCancelling] = useState<Pick<FinancialEntryListItem, "id" | "rowVersion" | "economicDate" | "links">>();
   const [recordingAgainId, setRecordingAgainId] = useState<string>();
   const periodCode = filterValues["periodCode"]?.trim() ?? "";
   const sort = toSortParam(sorting);
@@ -432,7 +432,12 @@ function FinanceEntriesContent() {
                     className="min-h-11"
                     onClick={() => {
                       drawer.close();
-                      setCancelling({ id: entry.id, rowVersion: entry.rowVersion, links: entry.links });
+                      setCancelling({
+                        id: entry.id,
+                        rowVersion: entry.rowVersion,
+                        economicDate: entry.economicDate,
+                        links: entry.links,
+                      });
                     }}
                   >
                     {label("reverse-entry")}
@@ -470,7 +475,7 @@ function FinanceEntriesContent() {
       {cancelling !== undefined && (
         <ReverseEntryForm
           surface="dialog"
-          entry={{ id: cancelling.id, rowVersion: cancelling.rowVersion }}
+          entry={{ id: cancelling.id, rowVersion: cancelling.rowVersion, economicDate: cancelling.economicDate }}
           // role-config: a work-order cost is recorded again by the roles that book one (#559).
           {...recordAgainStep(me, cancelling, {
             recordAgain: () => {

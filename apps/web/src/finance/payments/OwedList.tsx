@@ -3,12 +3,13 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowUpRight, Banknote, HandCoins, ReceiptText, Undo2, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { OWED_KINDS, type OwedItem, type OwedKind, type OwedResponse } from "@routiq/contracts";
-import { useCommandLabel } from "@/commands/labels.js";
 import { DataTable, type DataTableColumn, type DataTableFilter } from "@/components/data-table";
 import { MetricStrip, metricTiles, moneyMetric } from "@/components/metric-strip.js";
 import { ErrorState, LoadingState } from "@/components/page";
+import { Button } from "@/components/ui/button";
 import { StatusBadge, type StatusBadgeTone } from "@/components/status-badge.js";
 import { everyPage, exportDay } from "@/components/table-export";
+import { EntrySummary } from "@/finance/EntrySummary.js";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { useRecordNumber } from "@/lib/record-number.js";
 import { useUrlFilters } from "@/lib/use-url-filters.js";
@@ -16,7 +17,7 @@ import { ALL_BRANCHES } from "@/shell/branch-context.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 import { aboutText, PaymentDialog } from "./PaymentForm.js";
 import { useOwed } from "./useOwed.js";
-import { partyName, PAYMENT_INTENT } from "./words.js";
+import { owedSentence, partyName, payAction } from "./words.js";
 
 const KIND_LOOK = {
   GIVE: { tone: "warning", icon: HandCoins },
@@ -76,8 +77,8 @@ function useOwedColumns(): DataTableColumn<OwedItem>[] {
         ...column("since", { phone: "meta", exportValue: (row) => exportDay(row.since) }),
         cell: ({ row }) => formatDate(row.original.since, locale, "short"),
       },
-      amount("cost", (row) => row.costMinor, "hidden"),
-      amount("paid", (row) => row.paidMinor, "hidden"),
+      amount("cost", (row) => row.settledCostMinor, "hidden"),
+      amount("paid", (row) => row.paidOutMinor, "hidden"),
       amount("left", (row) => row.owed.amountMinor, "value"),
     ];
   }, [t, locale, recordNumber]);
@@ -91,8 +92,7 @@ const FILTER_KEYS = ["q", "kind"] as const;
  * row arrives as `?pay=<settlement>`.
  */
 export function OwedList() {
-  const { t } = useTranslation();
-  const label = useCommandLabel();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { pay, branch } = useSearch({ strict: false }) as { pay?: string; branch?: string };
   const [filterValues, setFilterValues] = useUrlFilters(FILTER_KEYS);
@@ -114,6 +114,10 @@ export function OwedList() {
       resetScroll: false,
       search: (previous: Record<string, unknown>) => ({ ...previous, pay: settlementId }),
     } as never);
+
+  const openExpense = (row: OwedItem) =>
+    void navigate({ to: "/finance/entries/$entryId", params: { entryId: row.entryId } });
+  const amountLeft = (row: OwedItem) => formatMoney(row.owed.amountMinor, { currency: row.currency, locale: i18n.language });
 
   const filters: DataTableFilter[] = [
     { columnId: "q", type: "search", placeholder: t("finance.owed.search") },
@@ -151,13 +155,35 @@ export function OwedList() {
           data={rows}
           getRowId={(row) => row.settlementId}
           primaryColumn={{ columnId: "party" }}
-          onRowClick={(row) => void navigate({ to: "/finance/entries/$entryId", params: { entryId: row.entryId } })}
+          rowViewer={{
+            title: (row) =>
+              row.canPay
+                ? owedSentence(t, row.owed.kind, row.party, amountLeft(row))
+                : (partyName(row.party) ?? t("finance.owed.notNamed")),
+            description: aboutText,
+            render: (row) => <EntrySummary entryId={row.entryId} payElsewhere={row.canPay} />,
+            fullScreen: { label: t("finance.entries.viewer.fullScreen"), onOpen: openExpense },
+            actions: (row, panel) =>
+              row.canPay ? (
+                <Button
+                  type="button"
+                  className="min-h-11"
+                  onClick={() => {
+                    panel.close();
+                    openPayment(row.settlementId);
+                  }}
+                >
+                  <Banknote aria-hidden />
+                  {payAction(t, row.owed.kind, amountLeft(row))}
+                </Button>
+              ) : null,
+          }}
           rowActions={(row) => [
             ...(row.canPay
               ? [
                   {
                     key: "pay",
-                    label: label(PAYMENT_INTENT[row.owed.kind]),
+                    label: owedSentence(t, row.owed.kind, row.party, amountLeft(row)),
                     icon: Banknote,
                     onSelect: () => openPayment(row.settlementId),
                   },
@@ -167,7 +193,7 @@ export function OwedList() {
               key: "expense",
               label: t("finance.owed.openExpense"),
               icon: ReceiptText,
-              onSelect: () => void navigate({ to: "/finance/entries/$entryId", params: { entryId: row.entryId } }),
+              onSelect: () => openExpense(row),
             },
           ]}
           {...((rows.length > 0 || filtered) && {

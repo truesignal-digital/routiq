@@ -19,11 +19,8 @@ const LINE_LINK = "inline-flex min-h-11 items-center underline underline-offset-
  */
 export function ResultCard({
   page: { overview, mode, lastMonth },
-  withTodo = false,
 }: {
   page: Pick<MoneyPage, "overview" | "mode" | "lastMonth">;
-  /** To do is on the same page and says what waits, over every month: a second amount here would never match it. */
-  withTodo?: boolean | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const windows = useWindowLabels(overview);
@@ -41,7 +38,7 @@ export function ResultCard({
           ) : (
             <Result overview={overview} mode={mode} comparison={windows?.comparisonShort ?? ""} />
           )}
-          <LeftOut overview={overview} withTodo={withTodo} />
+          <LeftOut overview={overview} />
         </div>
       )}
     </MoneyCard>
@@ -136,14 +133,14 @@ function Result({
  * What the figure leaves out; the amount opens the entries it sums. Missing
  * receipts are not here: those entries are counted, and To do lists them.
  */
-function LeftOut({ overview, withTodo }: { overview: FinanceOverviewResponse; withTodo: boolean }) {
+function LeftOut({ overview }: { overview: FinanceOverviewResponse }) {
   const { t } = useTranslation();
   const { period, currency, notCounted } = overview;
   const window = windowSearch(period);
   const { revenueMinor, expenseMinor } = notCounted.waitingApproval;
   const waiting = revenueMinor === 0 ? "waitingExpenses" : expenseMinor === 0 ? "waitingRevenue" : "waitingBoth";
   const counted = overview.counted.postedEntries > 0;
-  const showWaiting = !withTodo && notCounted.waitingApproval.count > 0;
+  const showWaiting = notCounted.waitingApproval.count > 0;
   if (!counted && !showWaiting && notCounted.otherCurrencyEntries === 0) return null;
   return (
     <ul data-slot="money-left-out" className="flex flex-col gap-1 border-t pt-3 text-muted-foreground">

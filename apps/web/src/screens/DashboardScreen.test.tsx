@@ -107,11 +107,16 @@ describe("Home by role (#666)", () => {
     }
   });
 
-  it.each(["CASHIER", "DRIVER"] as const)("gives %s the Money module's first page and no other", async (role) => {
-    open(me(role, MONEY));
-    expect((await screen.findByTestId("page")).textContent).toBe("/");
-    cleanup();
-    for (const page of PAGES.slice(1)) {
+  it.each([
+    ["CASHIER", ["/", "/to-do"]],
+    ["DRIVER", ["/"]],
+  ] as const)("gives %s the Money module's page at %s and no other", async (role, own) => {
+    for (const page of own) {
+      open(me(role, MONEY), page);
+      expect((await screen.findByTestId("page")).textContent).toBe(page);
+      cleanup();
+    }
+    for (const page of PAGES.filter((candidate) => !(own as readonly string[]).includes(candidate))) {
       const router = open(me(role, MONEY), page);
       await waitFor(() => expect(router.state.location.pathname).toBe("/"));
       cleanup();

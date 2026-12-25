@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { commandEnvelope, currencyCode, moneyMinor } from "../envelope.js";
-import { expenseSettlementInput } from "./payments.js";
+import { expenseSettlementInput, type ExpenseSettlementInput } from "./payments.js";
 
 /**
  * What the closer says about the repair's cost (#81). Closing is where money is
@@ -99,37 +99,74 @@ function checkCloseCosts(payload: CloseCosts, ctx: z.RefinementCtx): void {
   });
 }
 
+const settledFields = {
+  ...completionFields,
+  costOutcome: workOrderCostOutcome,
+  costLines: z
+    .array(/* @__PURE__ */ completionCostLine.omit({ paymentMethod: true }))
+    .max(COMPLETE_WORK_ORDER_MAX_COST_LINES)
+    .default([]),
+  settlement: expenseSettlementInput.optional(),
+};
+
+function checkSettledCosts(
+  payload: CloseCosts & { settlement?: ExpenseSettlementInput | undefined },
+  ctx: z.RefinementCtx,
+): void {
+  checkCloseCosts(payload, ctx);
+  if ((payload.costLines.length > 0) !== (payload.settlement !== undefined)) {
+    ctx.addIssue({
+      code: "custom",
+      message:
+        payload.settlement === undefined ? "settlement_required" : "settlement_needs_cost_lines",
+      path: ["settlement"],
+    });
+  }
+}
+
 /**
- * v3 (ADR-0019): v2, plus who paid for the lines this close adds, said once for
- * all of them. The lines no longer say how they were paid: the answer does.
+ * v4: v3, plus who was paid when the cash desk or a person already did. Named
+ * as record-expense names its payee, a supplier from the list or a typed name.
+ * A garage still waiting for its money is named by the settlement instead.
  */
 export const completeWorkOrderPayload = /* @__PURE__ */ z
   .strictObject({
-    ...completionFields,
-    costOutcome: workOrderCostOutcome,
-    costLines: z
-      .array(/* @__PURE__ */ completionCostLine.omit({ paymentMethod: true }))
-      .max(COMPLETE_WORK_ORDER_MAX_COST_LINES)
-      .default([]),
-    settlement: expenseSettlementInput.optional(),
+    ...settledFields,
+    supplierId: z.uuid().optional(),
+    counterpartyName: z.string().trim().min(1).max(160).optional(),
   })
   .superRefine((payload, ctx) => {
-    checkCloseCosts(payload, ctx);
-    if ((payload.costLines.length > 0) !== (payload.settlement !== undefined)) {
-      ctx.addIssue({
-        code: "custom",
-        message:
-          payload.settlement === undefined ? "settlement_required" : "settlement_needs_cost_lines",
-        path: ["settlement"],
-      });
+    checkSettledCosts(payload, ctx);
+    const named = [payload.supplierId, payload.counterpartyName].filter((value) => value !== undefined).length;
+    if (named === 0) return;
+    const path = [payload.supplierId === undefined ? "counterpartyName" : "supplierId"];
+    if (payload.costLines.length === 0) {
+      ctx.addIssue({ code: "custom", message: "payee_needs_cost_lines", path });
+    }
+    if (named === 2 || payload.settlement?.paidBy === "NOT_PAID") {
+      ctx.addIssue({ code: "custom", message: "one_payee_only", path });
     }
   });
 
 export const completeWorkOrderCommand = /* @__PURE__ */ z.object({
   name: z.literal("complete-work-order"),
-  version: z.literal(3),
+  version: z.literal(4),
   envelope: commandEnvelope,
   payload: completeWorkOrderPayload,
+});
+
+/**
+ * v3, frozen as shipped (ADR-0019): v2, plus who paid for the lines this close
+ * adds, said once for all of them. The lines no longer say how they were paid:
+ * the answer does.
+ */
+export const completeWorkOrderV3Payload = /* @__PURE__ */ z.strictObject(settledFields).superRefine(checkSettledCosts);
+
+export const completeWorkOrderV3Command = /* @__PURE__ */ z.object({
+  name: z.literal("complete-work-order"),
+  version: z.literal(3),
+  envelope: commandEnvelope,
+  payload: completeWorkOrderV3Payload,
 });
 
 /**
@@ -176,6 +213,8 @@ export const completeWorkOrderV1Command = z.object({
 export type CompleteWorkOrderInput = z.input<typeof completeWorkOrderPayload>;
 export type CompleteWorkOrderPayload = z.infer<typeof completeWorkOrderPayload>;
 export type CompleteWorkOrderCommand = z.infer<typeof completeWorkOrderCommand>;
+export type CompleteWorkOrderV3Payload = z.infer<typeof completeWorkOrderV3Payload>;
+export type CompleteWorkOrderV3Command = z.infer<typeof completeWorkOrderV3Command>;
 export type CompleteWorkOrderV2Payload = z.infer<typeof completeWorkOrderV2Payload>;
 export type CompleteWorkOrderV2Command = z.infer<typeof completeWorkOrderV2Command>;
 export type CompleteWorkOrderV1Payload = z.infer<typeof completeWorkOrderV1Payload>;

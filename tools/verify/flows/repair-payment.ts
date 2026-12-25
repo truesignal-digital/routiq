@@ -61,7 +61,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await question.scrollIntoViewIfNeeded();
   await settled("who-paid-question", "One question, four answers");
   await question.getByText(t("La caisse", "The cash desk"), { exact: true }).click();
-  const given = close.getByLabel(t("Argent reçu", "Cash I was given"));
+  const given = close.getByLabel(t("Combien la caisse vous a remis ?", "How much cash were you given?"));
   await given.fill("40000");
   await given.press("Tab");
   await close.getByText(money("5 000")).last().scrollIntoViewIfNeeded();

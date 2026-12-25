@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { todoItem } from "@/dashboard/attention-words.js";
 import { useTodo } from "@/dashboard/useFleetAttention.js";
+import { MyBalanceCard } from "@/finance/payments/MyBalanceCard.js";
 import { formatCount, formatDate, formatMonth } from "@/lib/format.js";
 import { PAGE_USAGE_RANGE, useFleetUsage } from "@/overview/useFleetUsage.js";
 import { roleLanding } from "@/shell/landing.js";
@@ -59,6 +60,7 @@ export function MaintenanceOverview({ onAction }: { onAction: (dialog: Maintenan
     <div data-slot="maintenance-overview" className="flex flex-col gap-6">
       {!workFirst && figures}
       <RepairInbox onAction={onAction} />
+      {firstPage && <MyBalanceCard />}
       {firstPage && <OtherWork />}
       {workFirst && figures}
       {/* Maintenance off: no day is counted off the road, so the chart goes. */}

@@ -99,7 +99,27 @@ describe("To settle (#891)", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menuitem")).toBeNull());
     await user.click(within(first!).getAllByRole("button").at(-1)!);
-    await user.click(await screen.findByRole("menuitem", { name: "Give the cash" }));
+    await user.click(await screen.findByRole("menuitem", { name: /^Give 35.000.FCFA to Hervé$/ }));
+    expect(currentSearch()).toMatchObject({ pay: SETTLEMENT_ID });
+    expect(await screen.findByRole("button", { name: "Cash given" })).toBeTruthy();
+  });
+
+  it("adds up on the row and in the file when the person has money to give back", async () => {
+    // Given 50 000 for a repair that cost 37 000: 13 000 comes back.
+    items = [
+      makeOwed({ paidBy: "CASH_DESK", cashGivenMinor: 50_000, costMinor: 37_000, owed: { kind: "TAKE_BACK", amountMinor: 13_000 } }),
+    ];
+    const user = show();
+    await screen.findByText("Hervé");
+    expect(rows()[0]).toMatch(/To take back from staff.*37.000 FCFA.*50.000 FCFA.*13.000 FCFA/);
+    expect((await exportedFile(user)).rows[0]!.slice(-3)).toEqual([37_000, 50_000, 13_000]);
+  });
+
+  it("opens a row in the side panel, with the payment as its button", async () => {
+    const user = show();
+    await user.click(await screen.findByRole("button", { name: "Hervé" }));
+    const panel = await screen.findByRole("dialog");
+    await user.click(within(panel).getByRole("button", { name: /^Give 35.000.FCFA$/ }));
     expect(currentSearch()).toMatchObject({ pay: SETTLEMENT_ID });
     expect(await screen.findByRole("button", { name: "Cash given" })).toBeTruthy();
   });
@@ -114,9 +134,9 @@ describe("To settle (#891)", () => {
     const user = show();
     await screen.findByText("Garage Akwa");
     const file = await exportedFile(user);
-    expect(file.headings).toEqual(["Who", "What to do", "Vehicle", "Work order", "For", "Since", "Cost", "Already paid", "Left"]);
+    expect(file.headings).toEqual(["Who", "What to do", "Vehicle", "Work order", "For", "Since", "Cost", "Already paid out", "Left"]);
     expect(file.rows[1]).toEqual([
-      "Garage Akwa", "To pay", "VH003", "WO-0007", "Freins avant", expect.any(Date), 35_000, 20_000, 15_000,
+      "Garage Akwa", "To pay garages", "VH003", "WO-0007", "Freins avant", expect.any(Date), 35_000, 20_000, 15_000,
     ]);
   });
 });

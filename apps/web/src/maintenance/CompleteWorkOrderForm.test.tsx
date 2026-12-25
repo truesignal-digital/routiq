@@ -41,12 +41,21 @@ vi.mock("../categories/useCategories.js", () => ({
     isError: false,
   }),
 }));
+vi.mock("../suppliers/useSuppliers.js", async (actual) => ({
+  ...(await actual<typeof import("../suppliers/useSuppliers.js")>()),
+  useSuppliers: () => ({
+    data: { pages: [{ items: [{ id: "00000000-0000-4000-8000-0000000000d1", displayName: "Garage Akwa", kind: "GARAGE" }] }] },
+    isPending: false,
+    isError: false,
+  }),
+}));
 vi.mock("../artifacts/upload.js", () => ({
   uploadArtifact: mocks.upload,
   downscaleImage: async (file: File) => file,
 }));
 
 const WORK_ORDER_ID = "00000000-0000-4000-8000-0000000000a1";
+const GARAGE_ID = "00000000-0000-4000-8000-0000000000d1";
 const ASSET_ID = "00000000-0000-4000-8000-000000000004";
 const sessionIdentity = { username: "boris", workspaceSlug: "ngwa" };
 
@@ -178,8 +187,10 @@ function renderForm(client: CommandClient, viewer: MeContext = me("ADMIN"), work
 }
 
 /** "Who paid?", asked once whatever the number of amounts (ADR-0019). */
-const cashDeskPaid = (panel: HTMLElement) =>
-  userEvent.click(within(panel).getByRole("radio", { name: /^The cash desk/ }));
+const cashDeskPaid = async (panel: HTMLElement, given = "1000000") => {
+  await userEvent.click(within(panel).getByRole("radio", { name: /^The cash desk/ }));
+  await userEvent.type(within(panel).getByLabelText("How much cash were you given?"), given);
+};
 
 const submitButton = (panel: HTMLElement) => within(panel).getByRole("button", { name: "Finish the repair" });
 
@@ -349,6 +360,42 @@ describe("who paid for the repair (#891)", () => {
     expect(client.seen[0]!.payload).toMatchObject({ settlement: { paidBy: "PERSON" } });
   });
 
+  it("says what is still missing while the button is off", async () => {
+    const { panel } = renderForm(recordingClient(), me("TECHNICIAN"));
+    expect(within(panel).getByText("Enter how much the repair cost.")).toBeTruthy();
+    await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "30000");
+    expect(within(panel).getByText("Say who paid.")).toBeTruthy();
+    await userEvent.click(tile(panel, /^The cash desk/));
+    expect(within(panel).getByText("Enter how much cash you were given.")).toBeTruthy();
+    await userEvent.type(within(panel).getByLabelText("How much cash were you given?"), "30000");
+    expect(within(panel).queryByText("Enter how much cash you were given.")).toBeNull();
+    expect(submitButton(panel).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("names the truck and the repair under the title, and asks the optional words last", () => {
+    const { panel } = renderForm(recordingClient());
+    expect(document.getElementById(panel.getAttribute("aria-describedby")!)?.textContent).toMatch(/ · /);
+    const cost = within(panel).getByLabelText("How much did the repair cost?");
+    const words = within(panel).getByLabelText("What was done");
+    expect(cost.compareDocumentPosition(words) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("offers to name the garage that was already paid, and sends it with the cost", async () => {
+    const client = recordingClient();
+    const { panel } = renderForm(client, me("TECHNICIAN"));
+    await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "30000");
+    await userEvent.click(tile(panel, /^Me/));
+    const garage = within(panel).getByRole("combobox", { name: "Which garage?" });
+    await userEvent.click(garage);
+    await userEvent.click(await screen.findByRole("option", { name: /Garage Akwa/ }));
+    await userEvent.click(submitButton(panel));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]).toMatchObject({
+      version: 4,
+      payload: { settlement: { paidBy: "PERSON" }, supplierId: GARAGE_ID },
+    });
+  });
+
   it("says nothing about payment when nothing was spent", async () => {
     const client = recordingClient();
     const { panel } = renderForm(client);
@@ -470,6 +517,30 @@ describe("after the close", () => {
 
     await waitFor(() => expect(mocks.toastAdd).toHaveBeenCalled());
     expect(mocks.toastAdd.mock.calls[0]![0]).toMatchObject({ title: "Repair finished" });
+  });
+
+  it.each([
+    ["8 000 too much", "38000", /You have 8.000 FCFA to give back to the cash desk/],
+    ["5 000 too little", "25000", /The cash desk owes you 5.000 FCFA/],
+  ])("says what the money leaves: %s", async (_case, given, sentence) => {
+    const { panel } = renderForm(recordingClient());
+    await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "30000");
+    await cashDeskPaid(panel, given);
+    await userEvent.click(submitButton(panel));
+    await waitFor(() => expect(mocks.toastAdd).toHaveBeenCalled());
+    expect(JSON.stringify(mocks.toastAdd.mock.calls[0]![0])).toMatch(sentence);
+  });
+
+  it("says nothing of the money while the cost waits for a yes", async () => {
+    const client = recordingClient({
+      children: [{ entityType: "financial_entry", id: "e1", status: "SUBMITTED", warnings: [] }],
+    });
+    const { panel } = renderForm(client);
+    await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "450000");
+    await userEvent.click(within(panel).getByRole("radio", { name: /^Me/ }));
+    await userEvent.click(submitButton(panel));
+    await waitFor(() => expect(mocks.toastAdd).toHaveBeenCalled());
+    expect(JSON.stringify(mocks.toastAdd.mock.calls[0]![0])).not.toContain("owes you");
   });
 
   it("says the work waits for approval when the close itself is held", async () => {

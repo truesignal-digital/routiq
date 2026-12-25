@@ -832,6 +832,8 @@
         "otherLabel": "Précisez le motif",
         "otherPlaceholder": "Que s'est-il passé ?",
         "description": "L'écriture reste dans la liste, marquée Annulée. Une ligne d'annulation retire son montant des totaux.",
+        "lateMonthHint": "Mois clôturé : {month}. L'annulation comptera en {postedIn}.",
+        "lockedMonthHint": "Mois clôturé : {month}. La Direction doit rouvrir ce mois dans « Mois comptables » avant d'annuler cette écriture.",
         "recordAgainTitle": "Écriture annulée",
         "recordAgainBody": "Enregistrez-la à nouveau avec les bons détails. Le formulaire s'ouvre rempli à partir de l'écriture annulée.",
         "recordAgain": "Enregistrer à nouveau",
@@ -1030,7 +1032,9 @@
     },
     "whoPaid": {
       "question": "Qui a payé ?",
-      "cashGiven": "Argent reçu",
+      "cashGiven": "Combien la caisse vous a remis ?",
+      "cashMissing": "Écrivez combien la caisse vous a remis.",
+      "paidGarage": "Quel garage ?",
       "person": "Qui a avancé l'argent ?",
       "me": "Moi ({name})",
       "payee": "Qui attend d'être payé ?",
@@ -1073,16 +1077,22 @@
         "about": "Pour",
         "since": "Depuis",
         "cost": "Coût",
-        "paid": "Déjà réglé",
+        "paid": "Déjà versé",
         "left": "Reste",
         "vehicle": "Véhicule",
         "workOrder": "Ordre de travail"
       },
       "kinds": {
-        "GIVE": "À remettre",
-        "TAKE_BACK": "À récupérer",
-        "PAY": "À payer"
+        "GIVE": "À remettre au personnel",
+        "TAKE_BACK": "À récupérer auprès du personnel",
+        "PAY": "À payer aux garages"
       },
+      "action": {
+        "GIVE": "Remettre {amount}",
+        "TAKE_BACK": "Récupérer {amount}",
+        "PAY": "Payer {amount}"
+      },
+      "sum": "Coût {cost} · déjà versé {paid}",
       "counted": "{count, plural, one {# réparation} other {# réparations}}",
       "sentence": {
         "GIVE": "{named, select, yes {Remettre {amount} à {name}} other {Remettre {amount}}}",
@@ -1911,6 +1921,14 @@
       "addLine": "Ajouter un autre coût",
       "problemFixed": "Le problème est-il réglé ?",
       "summaryHint": "Facultatif, pour la personne qui vérifiera.",
+      "missing": {
+        "answer": "Choisissez une réponse pour le coût.",
+        "amount": "Écrivez combien a coûté la réparation.",
+        "category": "Choisissez une catégorie pour le coût.",
+        "whoPaid": "Dites qui a payé.",
+        "cashGiven": "Écrivez combien la caisse vous a remis.",
+        "upload": "Attendez la fin de l'envoi de la photo."
+      },
       "stillOpen": "Encore ouvert sur ce véhicule : {orders}."
     },
     "detail": {
@@ -5156,6 +5174,8 @@
       "toApprove": "{count, plural, one {# dépense à approuver} other {# dépenses à approuver}}",
       "oneDetail": "{amount} · attend depuis le {since}",
       "oneDetailPaidTo": "{amount} · {paidTo} · attend depuis le {since}",
+      "oneDetailDated": "{amount} · datée du {dated} · saisie le {since}",
+      "oneDetailPaidToDated": "{amount} · {paidTo} · datée du {dated} · saisie le {since}",
       "toApproveDetail": "{amount} · la plus ancienne attend depuis le {since}",
       "waitsFor": "Attend {who}",
       "waitsForNobody": "Personne ne peut encore l’approuver",
@@ -5340,7 +5360,7 @@
       "noMissingReceipts": "Tous vos reçus sont là.",
       "entries": "Mes écritures",
       "otherEntries": "Mes autres écritures",
-      "noEntries": "Vous n’avez encore rien enregistré.",
+      "noEntries": "Vous n’avez encore enregistré aucune dépense ni recette.",
       "refused": "Mes écritures rejetées",
       "refusedLate": "{count, plural, one {# de vos écritures a été rejetée.} other {# de vos écritures ont été rejetées.}}",
       "seeRefused": "Voir",

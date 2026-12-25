@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { MeResponse, Role } from "@routiq/contracts";
+import type { MeResponse, OwedItem, Role } from "@routiq/contracts";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "../i18n/index.js";
 import { MeCtx } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
+import { makeOwed } from "../test/settlements.js";
 import { testUsage } from "../overview/test-usage.js";
 import { MaintenanceOverview } from "./MaintenanceOverview.js";
 
@@ -49,7 +50,7 @@ const ROWS = [problem("i2", "VH006", "Brakes squeal", true), problem("i1", "VH00
 /** The page as `role` opens it; answers with the address the To do was asked at. */
 function renderWith(
   summary: unknown,
-  { usage = testUsage(), rows = ROWS, role = "ADMIN" as Role }: { usage?: unknown; rows?: unknown[]; role?: Role } = {},
+  { usage = testUsage(), rows = ROWS, role = "ADMIN" as Role, owed = [] }: { usage?: unknown; rows?: unknown[]; role?: Role; owed?: OwedItem[] } = {},
 ) {
   const asked: string[] = [];
   vi.stubGlobal(
@@ -63,7 +64,9 @@ function renderWith(
           ? usage
           : href.startsWith("/v1/maintenance/inbox")
             ? { sections: [], doneWindowDays: 7 }
-            : summary;
+            : href.startsWith("/v1/finance/owed")
+              ? { items: owed, nextCursor: null, totals: owed.map(({ owed: { kind, amountMinor } }) => ({ kind, currency: "XAF", count: 1, amountMinor })) }
+              : summary;
       return new Response(JSON.stringify(body), { status: 200 });
     }),
   );
@@ -162,6 +165,21 @@ describe("Maintenance › Overview (#665)", () => {
     const phone = renderWith(SUMMARY);
     await screen.findByText("Nothing to do");
     expect(inboxFirst(phone.container)).toBe(true);
+  });
+
+  it("tells a technician what the cash desk owes them between their inbox and the figures, and nobody else", async () => {
+    const owed = [makeOwed({ isYou: true, canPay: false })];
+    const { container, unmount } = renderWith(SUMMARY, { role: "TECHNICIAN", rows: [], owed });
+    const line = await screen.findByRole("button", { name: /The cash desk owes you 35.000.FCFA/ });
+    await screen.findByText("Nothing to do");
+    const after = (first: Element, second: Element) =>
+      Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(after(screen.getByText("Nothing to do"), line)).toBe(true);
+    expect(after(line, container.querySelector("[data-slot=metric-strip]")!)).toBe(true);
+    unmount();
+    const manager = renderWith(SUMMARY, { owed });
+    await screen.findByText("VH003 · since 1 October 2026");
+    expect(manager.container.querySelector("[data-slot=my-balance]")).toBeNull();
   });
 
   it("leaves the card out when nothing else waits", async () => {

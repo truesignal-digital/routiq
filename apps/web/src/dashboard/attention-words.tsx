@@ -209,10 +209,13 @@ export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined)
         : nothingLeft
           ? `${key}.titleReady`
           : `${key}.title`;
+  const dated = formatDate(p.economicDate, locale);
+  // Recorded late, an entry's own date is not the day it began to wait: both are said.
+  const late = p.economicDate !== undefined && dated !== values.since ? "Dated" : "";
   const detail = one
     ? p.paidTo === undefined
-      ? t("dashboard.todo.oneDetail", values)
-      : t("dashboard.todo.oneDetailPaidTo", { ...values, paidTo: p.paidTo })
+      ? t(`dashboard.todo.oneDetail${late}`, { ...values, dated })
+      : t(`dashboard.todo.oneDetailPaidTo${late}`, { ...values, dated, paidTo: p.paidTo })
     : expenses
       ? t("dashboard.todo.toApproveDetail", values)
       : t(grounded ? `${key}.detail${repairStage(p)}` : `${key}.detail`, values);

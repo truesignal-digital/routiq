@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Role } from "@routiq/contracts";
-import { canNamePayer, canReadOwedList, paymentMethodsFor } from "./permissions.js";
+import { canNamePayer, canReadOwedList, paymentMethodsFor, readsOwnBalance } from "./permissions.js";
 
 const ROLES: Role[] = ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"];
 
@@ -13,6 +13,11 @@ describe("who does what with a payment (#891)", () => {
       "CASHIER",
     ]);
     expect(ROLES.filter((role) => canReadOwedList(role, ["CORE"]))).toEqual([]);
+  });
+
+  it("gives their own balance to the technician alone, and to nobody with Money off", () => {
+    expect(ROLES.filter((role) => readsOwnBalance(role, ["CORE", "FINANCE"]))).toEqual(["TECHNICIAN"]);
+    expect(ROLES.filter((role) => readsOwnBalance(role, ["CORE"]))).toEqual([]);
   });
 
   it("lets only the office say that somebody else paid", () => {

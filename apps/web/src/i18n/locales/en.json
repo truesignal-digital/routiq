@@ -832,6 +832,8 @@
         "otherLabel": "Say why",
         "otherPlaceholder": "What happened?",
         "description": "The entry stays in the list, marked Cancelled. A cancellation line takes its amount out of the totals.",
+        "lateMonthHint": "{month} is closed. The cancellation will count in {postedIn}.",
+        "lockedMonthHint": "{month} is closed. The Director must open it again in Accounting months before this entry can be cancelled.",
         "recordAgainTitle": "Entry cancelled",
         "recordAgainBody": "Record it again with the right details. The form opens filled in from the cancelled entry.",
         "recordAgain": "Record again",
@@ -1030,7 +1032,9 @@
     },
     "whoPaid": {
       "question": "Who paid?",
-      "cashGiven": "Cash I was given",
+      "cashGiven": "How much cash were you given?",
+      "cashMissing": "Enter how much cash you were given.",
+      "paidGarage": "Which garage?",
       "person": "Whose money was it?",
       "me": "Me ({name})",
       "payee": "Who waits to be paid?",
@@ -1073,16 +1077,22 @@
         "about": "For",
         "since": "Since",
         "cost": "Cost",
-        "paid": "Already paid",
+        "paid": "Already paid out",
         "left": "Left",
         "vehicle": "Vehicle",
         "workOrder": "Work order"
       },
       "kinds": {
-        "GIVE": "To give",
-        "TAKE_BACK": "To take back",
-        "PAY": "To pay"
+        "GIVE": "To give to staff",
+        "TAKE_BACK": "To take back from staff",
+        "PAY": "To pay garages"
       },
+      "action": {
+        "GIVE": "Give {amount}",
+        "TAKE_BACK": "Take back {amount}",
+        "PAY": "Pay {amount}"
+      },
+      "sum": "Cost {cost} · already paid out {paid}",
       "counted": "{count, plural, one {# repair} other {# repairs}}",
       "sentence": {
         "GIVE": "{named, select, yes {Give {amount} to {name}} other {Give {amount}}}",
@@ -1911,6 +1921,14 @@
       "addLine": "Add another cost",
       "problemFixed": "Is the problem fixed?",
       "summaryHint": "Optional, for whoever checks the repair.",
+      "missing": {
+        "answer": "Choose an answer for the cost.",
+        "amount": "Enter how much the repair cost.",
+        "category": "Choose a category for the cost.",
+        "whoPaid": "Say who paid.",
+        "cashGiven": "Enter how much cash you were given.",
+        "upload": "Wait until the photo has been sent."
+      },
       "stillOpen": "Still open on this vehicle: {orders}."
     },
     "detail": {
@@ -5156,6 +5174,8 @@
       "toApprove": "{count, plural, one {# expense to approve} other {# expenses to approve}}",
       "oneDetail": "{amount} · waiting since {since}",
       "oneDetailPaidTo": "{amount} · {paidTo} · waiting since {since}",
+      "oneDetailDated": "{amount} · dated {dated} · recorded on {since}",
+      "oneDetailPaidToDated": "{amount} · {paidTo} · dated {dated} · recorded on {since}",
       "toApproveDetail": "{amount} · the oldest has waited since {since}",
       "waitsFor": "Waits for {who}",
       "waitsForNobody": "Nobody can approve it yet",
@@ -5340,7 +5360,7 @@
       "noMissingReceipts": "All your receipts are in.",
       "entries": "My entries",
       "otherEntries": "My other entries",
-      "noEntries": "You haven't recorded anything yet.",
+      "noEntries": "You haven't recorded any expense or revenue yet.",
       "refused": "My rejected entries",
       "refusedLate": "{count, plural, one {# of your entries was rejected.} other {# of your entries were rejected.}}",
       "seeRefused": "View",

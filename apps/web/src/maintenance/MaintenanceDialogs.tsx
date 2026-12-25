@@ -51,7 +51,8 @@ import { useMoneyRefresh } from "../lib/useMoneyRefresh.js";
 import { manualCategories } from "../categories/manual.js";
 import { useCategories } from "../categories/useCategories.js";
 import { canAddWorkOrderCost } from "../finance/permissions.js";
-import { toSettlement, type WhoPaidDraft } from "../finance/payments/who-paid.js";
+import { aboutText } from "../finance/payments/PaymentForm.js";
+import { leftWithYou, toSettlement, type WhoPaidDraft } from "../finance/payments/who-paid.js";
 import { WhoPaidQuestion } from "../finance/payments/WhoPaidQuestion.js";
 import { contributes } from "../modules/manifest.js";
 import { IssuePartsForm } from "../stock/IssuePartsForm.js";
@@ -288,10 +289,27 @@ export function CompleteWorkOrderForm({
   const cost = toCompletionCost(effectiveChoice, values.lines, economicDate);
   const anyUploading = Object.values(uploading).some(Boolean);
   const costMinor = values.lines.reduce((sum, line) => sum + (lineAmount(line) ?? 0), 0);
-  const settlement = toSettlement(whoPaid, costMinor);
+  const settlement = toSettlement(whoPaid);
   const ready =
     detail !== undefined && cost !== null && !anyUploading && (cost.costLines.length === 0 || settlement !== null);
   const costLines = cost?.costLines ?? [];
+  // The first thing that keeps the button off, in words.
+  const missing =
+    detail === undefined
+      ? undefined
+      : anyUploading
+        ? "upload"
+        : effectiveChoice === null
+          ? "answer"
+          : values.lines.some((line) => effectiveChoice === "AMOUNT" && lineAmount(line) === null)
+            ? "amount"
+            : cost === null
+              ? "category"
+              : costLines.length === 0 || settlement !== null
+                ? undefined
+                : whoPaid.answer === undefined
+                  ? "whoPaid"
+                  : "cashGiven";
   // A stopped vehicle whose problem remains is not ready to go back.
   const goesBack = vehicle.offRoad && (!hasIssue || values.problemFixed === "YES");
   const next: NextStepAsk | undefined =
@@ -319,7 +337,7 @@ export function CompleteWorkOrderForm({
       intent.current ??= createCommandIntent<CompleteWorkOrderInput>(
         client,
         "complete-work-order",
-        3,
+        4,
       );
       return intent.current.submit(
         {
@@ -328,6 +346,10 @@ export function CompleteWorkOrderForm({
           costOutcome: completion.costOutcome,
           costLines: completion.costLines,
           ...(completion.costLines.length === 0 || settlement === null ? {} : { settlement }),
+          // A garage still owed is named in the settlement itself.
+          ...(completion.costLines.length === 0 || settlement?.paidBy === "NOT_PAID" || whoPaid.supplier === undefined
+            ? {}
+            : { supplierId: whoPaid.supplier.id }),
           ...(summary === "" ? {} : { summary }),
           ...(hasIssue ? { resolveLinkedIssue: formValues.problemFixed === "YES" } : {}),
         },
@@ -342,6 +364,9 @@ export function CompleteWorkOrderForm({
     if (!result.ok) return;
     const reading = await vehicle.sendReading(workOrder.assetId, formValues.odometer);
     const costWaits = (result.outcome.children ?? []).some((child) => child.status === "SUBMITTED");
+    const waits = costWaits || result.outcome.recordStatus === "COMPLETION_SUBMITTED";
+    // Nothing is owed until the cost is accepted, and the message already says it waits.
+    const left = waits || completion.costLines.length === 0 ? null : leftWithYou(whoPaid, costMinor);
     const stays = await announce({
       namespace: "maintenance",
       message:
@@ -351,7 +376,10 @@ export function CompleteWorkOrderForm({
             ? "workOrderClosedCostToApprove"
             : "workOrderClosed",
       outcome: { ...result.outcome, warnings: [...result.outcome.warnings, ...reading.warnings] },
-      extraLines: reading.extraLines,
+      extraLines: [
+        ...(left === null ? [] : [t(`finance.owed.toYou.${left.kind}`, { amount: money(left.amountMinor) })]),
+        ...reading.extraLines,
+      ],
       next,
     });
     await invalidate();
@@ -517,6 +545,7 @@ export function CompleteWorkOrderForm({
         value={whoPaid}
         onChange={setWhoPaid}
         costMinor={costMinor}
+        asksPaidGarage
         onStore={mayTakeParts && detail !== undefined ? () => setTakingParts(true) : undefined}
         client={client}
       />
@@ -528,8 +557,17 @@ export function CompleteWorkOrderForm({
       <CommandForm
         {...chrome}
         title={label("complete-work-order")}
+        description={detail === undefined ? undefined : aboutText({ asset: detail.asset, workOrder: detail })}
         width="line-items"
-        next={<NextStepLine ask={next} />}
+        next={
+          missing === undefined ? (
+            <NextStepLine ask={next} />
+          ) : (
+            <p role="status" className="shrink-0 border-t bg-muted/50 px-4 py-2.5 text-[13px]">
+              {t(`maintenance.close.missing.${missing}`)}
+            </p>
+          )
+        }
         done={done}
         error={submission.error}
         command="complete-work-order"
@@ -538,20 +576,6 @@ export function CompleteWorkOrderForm({
         submitting={submission.submitting}
         onSubmit={() => void form.handleSubmit(onValid)()}
       >
-        <FormField
-          control={form.control}
-          name="summary"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("maintenance.fields.summary")}</FormLabel>
-              <FormControl>
-                <Textarea maxLength={500} {...field} />
-              </FormControl>
-              {field.value.trim() === "" && <FormDescription>{t("maintenance.close.summaryHint")}</FormDescription>}
-            </FormItem>
-          )}
-        />
-
         {hasIssue && (
           <ChoiceField
             name="problemFixed"
@@ -623,6 +647,20 @@ export function CompleteWorkOrderForm({
             </div>
           </section>
         )}
+
+        <FormField
+          control={form.control}
+          name="summary"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t("maintenance.fields.summary")}</FormLabel>
+              <FormControl>
+                <Textarea maxLength={500} {...field} />
+              </FormControl>
+              {field.value.trim() === "" && <FormDescription>{t("maintenance.close.summaryHint")}</FormDescription>}
+            </FormItem>
+          )}
+        />
 
         {vehicle.withReading && (
           <FormOptional>
