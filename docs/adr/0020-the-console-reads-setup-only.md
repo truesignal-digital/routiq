@@ -36,8 +36,9 @@ company's trips, money or customers.
 - It has no grant on `principals`. That table has no row rules and holds the name
   of every person in every company. Our staff's names come from the `platform`
   schema below.
-- Each Console read is declared, with the fields it returns, and the server
-  refuses to start with an undeclared route.
+- Console reads do not use `defineRead`, which scopes a read to one company, a
+  role and branches. They get a declaration of their own that names the fields
+  returned, and the server refuses to start with an undeclared route.
 
 **What it reads and writes**
 
@@ -47,7 +48,7 @@ company's trips, money or customers.
 | Branches: name, code, active or not | Reads |
 | Module Entitlements | Reads; changes through `enable-module` and `disable-module` |
 | Our own module and preset changes: who, when, why | Reads the history rows, and the receipts of module changes. A module change adds both and completes its receipt |
-| Our staff's names | Reads, from `platform` |
+| Our staff's names, accounts, sessions and sign-in log (`platform`) | Reads the names; reads and writes accounts and sessions to sign people in; only adds to the log |
 | What provisioning and `appoint-director` recorded | No: they hold names and usernames of a company's people |
 | Vehicles, trips, money, people, customers, suppliers, stock, documents, notes, the company's own history | No |
 | Counts, totals or last-activity dates taken from any of those | No |
@@ -58,11 +59,13 @@ company's trips, money or customers.
   command line already uses, with the same receipts, history and dependency
   refusals. Provisioning, a company's type and `appoint-director` stay on the
   command line.
-- **Vehicles is always on.** The module commands refuse to turn it off, in every
-  version, from the Console and from the command line.
-- **Every switch needs a reason.** `enable-module` and `disable-module` gain a v3
-  that requires one. The Console accepts v3 only, and the command line moves to v3
-  with `--reason`. v2 stays registered, because a shipped command keeps working.
+- **Vehicles is always on.** A new company starts with it, and the module commands
+  refuse to turn it off, in every version, from the Console and from the command
+  line.
+- **Every switch from the Console or the command line needs a reason.**
+  `enable-module` and `disable-module` gain a v3 that requires one. The Console
+  accepts v3 only, and the command line moves to v3 with `--reason`. v2 stays
+  registered, because a shipped command keeps working.
   The reason is saved in the company's own history, so the form says the company
   may read it. The company sees that ROUTIQ made the change and when, never which
   of us did.
@@ -71,14 +74,17 @@ company's trips, money or customers.
 **How staff sign in**
 
 - One named account per person, tied to that person's `VENDOR_OPERATOR`
-  principal. A company's App Access is refused, and a staff account opens nothing
-  in the company app.
+  principal. The Console checks the person against that account, not against
+  `principals`. A company's App Access is refused, and a staff account opens
+  nothing in the company app.
 - A password of at least 12 characters, then a six-digit code from an
   authenticator app. The server creates no session until it has checked both.
   The step between them expires after 5 minutes and opens nothing.
 - A code works once. Five wrong passwords or codes lock the account for 15
-  minutes, as PINs do. After three locks in a row without a full sign-in, the
-  account stays closed until it is reset, so nobody can guess codes for months.
+  minutes, as PINs do. When wrong codes cause three locks without a full sign-in
+  between them, the account stays closed until it is reset. A code can only be
+  tried after the right password, so this stops a stolen password from guessing
+  codes for months, and somebody who knows only a username cannot close an account.
 - A session ends after 8 hours, at sign-out, or when the account is disabled or
   reset. The server checks it on every request, and every full sign-in creates a
   new one. Its cookie is HttpOnly, Secure and SameSite=Strict, and its name starts
@@ -123,15 +129,18 @@ more than this record allows.
 | Change a company's type in the Console (#366) | On the command line; the Console shows the type |
 | Users, record counts and last activity per company (#370) | Not granted. Each figure needs its own row in the table above first |
 | Set up a company, add a branch, reset an administrator's PIN from the Console (mockup) | Setting up stays on the command line. Branches and PINs stay with the company; a Director's own forgotten PIN has no reset yet (#902) and will get one on the command line |
+| Add our own staff on an Operators page (mockup) | On the command line, since an account opens every company |
+| Suspend or export a company (mockup) | Not decided here; each needs a change to this record |
 | Any administrator of the company allows support access (#372) | Its Director only |
+| A Console on a company's own server (HANDOFF, 2026-10-08) | None there. The Console still runs under any host name, so this can change |
 
 ## Tests that hold this
 
 | Test | Proves | Issue |
 |---|---|---|
-| `apps/api/src/db/console-grants.test.ts` | `routiq_console` is refused on every table and column not listed above, including new ones and `principals`. Of receipts and history it sees only our own, even with `app.workspace_id` set. It cannot write any other kind of receipt or history row | #364 |
+| `apps/api/src/db/console-grants.test.ts` | `routiq_console` is refused on every table and column not listed above, including new ones and `principals`. It sees module receipts, and our own module and preset history, and no other receipt or history row, even with `app.workspace_id` set. It cannot write any other kind of receipt or history row | #364 |
 | `apps/api/src/console/boot.test.ts` | The server refuses to start as another role, with an owner database URL, or with an undeclared route | #364 |
-| `apps/api/src/auth/operator-login.test.ts` | A company's App Access is refused. A password alone opens nothing. A code cannot be reused. Wrong tries lock, then close, the account. Expired, signed-out, reset and disabled sessions are refused. A write from another origin is refused. The command line signs as its own principal | #364 |
+| `apps/api/src/auth/operator-login.test.ts` | A company's App Access is refused. A password alone opens nothing. A code cannot be reused. Wrong tries lock the account; repeated wrong codes close it, wrong passwords never do. Expired, signed-out, reset and disabled sessions are refused. A write from another origin is refused. The command line signs as its own principal | #364 |
 | `apps/console/src/auth/operator-session.test.tsx` | No Console page renders without a full session | #364 |
 | `apps/api/src/reads/platform-tenants.test.ts` | No response carries a field outside the table | #366 |
 | `apps/api/src/commands/module-toggle.test.ts` | Company roles are refused (#362, exists). v3 refuses a switch without a reason; v2 still works. Vehicles cannot be turned off in any version. A Console session can send only the two module commands, and only as v3. A switch changes one company only | #362, #366 |
@@ -168,9 +177,9 @@ more than this record allows.
   process.
 - Reading more about a company costs a migration and a change to this record.
   That is intended.
-- A person who loses their phone waits for someone with server access. So does a
-  person whose account somebody else closed with wrong passwords; the command line
-  keeps working meanwhile.
+- A person who loses their phone waits for someone with server access.
+- Anyone who knows a username can keep that account locked, 15 minutes at a time.
+  The command line keeps working meanwhile.
 - Module changes a company's own administrator made, before the command became
   ours alone (#362), are that company's history. The Console shows the current
   state but not those changes.
