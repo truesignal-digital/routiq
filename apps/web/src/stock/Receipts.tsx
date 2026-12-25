@@ -11,6 +11,7 @@ import { Fact, FactsSection } from "@/components/record-page.js";
 import { RecordNumber } from "@/components/record-number.js";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCommandLabel } from "@/commands/labels.js";
+import { PrintButton } from "@/print/PrintButton.js";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { useRecordNumber } from "@/lib/record-number.js";
 import { useMeContext } from "../auth/me.js";
@@ -69,15 +70,18 @@ export function ReceiptPanel({
             onOpen={onOpen}
           />
         )}
-        {detail?.kind === "RECEIPT" &&
-          detail.purchaseOrder === null &&
-          detail.reversedByMovementId === null &&
-          canReverseReceipts(me?.role) && (
-          <div>
-            <Button type="button" variant="outline" onClick={() => setReversing(true)}>
-              <Undo2 className="size-4" aria-hidden />
-              {label("reverse-stock-receipt")}
-            </Button>
+        {detail !== undefined && (
+          <div className="flex flex-wrap gap-2">
+            <PrintButton build={async (context) => (await import("./receipt-paper.js")).receiptPaper(detail, context)} />
+            {detail.kind === "RECEIPT" &&
+              detail.purchaseOrder === null &&
+              detail.reversedByMovementId === null &&
+              canReverseReceipts(me?.role) && (
+                <Button type="button" variant="outline" onClick={() => setReversing(true)}>
+                  <Undo2 className="size-4" aria-hidden />
+                  {label("reverse-stock-receipt")}
+                </Button>
+              )}
           </div>
         )}
       </div>

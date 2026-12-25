@@ -4,7 +4,7 @@ import { Hourglass, Lock, Paperclip, TriangleAlert } from "lucide-react";
 import type { FinancialEntryListItem } from "@routiq/contracts";
 import type { CommandFormBack } from "@/components/command-form.js";
 import { LoadingState } from "@/components/page";
-import { RecordPanelMenu } from "@/components/record-panel-menu.js";
+import { RecordPanelMenu, type RecordPanelMenuItem } from "@/components/record-panel-menu.js";
 import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetFooter, SheetTitle } from "@/components/ui/sheet";
 import { useVehicle } from "../context.js";
@@ -88,12 +88,15 @@ export function PanelFooter({
   steps,
   waiting,
   who,
+  extra = [],
   onStep,
 }: {
   steps: RecordSteps;
   waiting?: string | null | undefined;
   /** The sentence naming who the record waits for, when they are known. */
   who?: string | undefined;
+  /** What the record offers beside its steps, such as Print. */
+  extra?: readonly RecordPanelMenuItem[];
   onStep: (step: Step) => void;
 }) {
   const stepLabel = useStepLabel();
@@ -113,7 +116,15 @@ export function PanelFooter({
     if (who === undefined) return lockText(reason);
     return EARLIER_STEP.has(reason.key) ? who : `${lockText(reason)} ${who}`;
   };
-  if (open.length === 0 && lock === undefined && note === null) return null;
+  if (open.length === 0 && lock === undefined && note === null && extra.length === 0) return null;
+
+  const menu: RecordPanelMenuItem[] = more.map((step) => ({
+    key: step.key,
+    label: stepLabel(step),
+    icon: STEP_ICONS[step.key],
+    destructive: DESTRUCTIVE_STEPS.has(step.key),
+    onSelect: () => onStep(step),
+  }));
 
   return (
     <SheetFooter className="sticky bottom-0 z-20 gap-3 border-t bg-popover">
@@ -151,14 +162,22 @@ export function PanelFooter({
             );
           })}
           <RecordPanelMenu
-            items={more.map((step) => ({
-              key: step.key,
-              label: stepLabel(step),
-              icon: STEP_ICONS[step.key],
-              destructive: DESTRUCTIVE_STEPS.has(step.key),
-              onSelect: () => onStep(step),
-            }))}
+            items={[
+              ...menu.filter((item) => item.destructive !== true),
+              ...extra,
+              ...menu.filter((item) => item.destructive === true),
+            ]}
           />
+        </div>
+      )}
+      {open.length === 0 && extra.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {extra.map(({ key, label, icon: Icon, onSelect }) => (
+            <Button key={key} variant="outline" className="desktop:h-9" onClick={onSelect}>
+              {Icon && <Icon aria-hidden />}
+              {label}
+            </Button>
+          ))}
         </div>
       )}
     </SheetFooter>

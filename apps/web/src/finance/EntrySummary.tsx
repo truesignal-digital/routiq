@@ -154,7 +154,11 @@ export function EntrySummary({
         )}
         {entry.settlement ? (
           <div className="sm:col-span-2">
-            <SettlementBlock settlement={entry.settlement} payElsewhere={payElsewhere} />
+            <SettlementBlock
+              settlement={entry.settlement}
+              expense={{ number: entry.entryNumber, name: entryName(entry, i18n.language) }}
+              payElsewhere={payElsewhere}
+            />
           </div>
         ) : (
           <div>

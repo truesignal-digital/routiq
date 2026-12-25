@@ -145,6 +145,7 @@
   },
   "activities": {
     "title": "Trajets",
+    "sheetTitle": "Feuille de trajet",
     "loading": "Chargement des trajets…",
     "emptyHint": "Aucun trajet pour l'instant. Ceux que vous saisissez apparaîtront ici.",
     "branchEmptyHint": "Aucun trajet pour cette agence.",

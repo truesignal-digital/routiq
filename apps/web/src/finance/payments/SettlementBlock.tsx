@@ -7,6 +7,7 @@ import { RecordFileRow } from "@/components/record-file-row.js";
 import { StatusBadge } from "@/components/status-badge.js";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatMoney, formatPaymentMethod } from "@/lib/format.js";
+import { PrintButton } from "@/print/PrintButton.js";
 import { cn } from "@/lib/utils.js";
 import { CancelPaymentForm } from "./CancelPaymentForm.js";
 import { PaymentForm } from "./PaymentForm.js";
@@ -21,10 +22,13 @@ const PAID_BY_ICON: Record<SettlementPaidBy, LucideIcon> = { CASH_DESK: Banknote
 export function SettlementBlock({
   settlement,
   about,
+  expense,
   payElsewhere = false,
 }: {
   settlement: SettlementState;
   about?: string | undefined;
+  /** The expense this block sits on, for a payment's printed copy. */
+  expense?: { number: string; name: string } | undefined;
   /** The page or the panel already offers this payment as its main action. */
   payElsewhere?: boolean | undefined;
 }) {
@@ -133,16 +137,21 @@ export function SettlementBlock({
                     downloadPath={`/v1/finance/payments/${payment.id}/files/${file.artifactId}/download-url`}
                   />
                 ))}
-                {cancellation === undefined && settlement.canCancelPayments && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="self-start text-destructive"
-                    onClick={() => setCancelling(payment)}
-                  >
-                    {label("reverse-payment")}
-                  </Button>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <PrintButton
+                    build={async (context) =>
+                      (await import("./payment-paper.js")).paymentPaper(
+                        { payment, settlement, cancellation, about: expense?.name ?? about, entryNumber: expense?.number },
+                        context,
+                      )
+                    }
+                  />
+                  {cancellation === undefined && settlement.canCancelPayments && (
+                    <Button type="button" variant="ghost" className="text-destructive" onClick={() => setCancelling(payment)}>
+                      {label("reverse-payment")}
+                    </Button>
+                  )}
+                </div>
               </li>
             );
           })}

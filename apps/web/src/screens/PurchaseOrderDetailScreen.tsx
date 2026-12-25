@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format.js";
 import { isNotFound } from "@/lib/query-retry.js";
 import { useRecordNumber } from "@/lib/record-number.js";
+import { PrintButton } from "@/print/PrintButton.js";
 import { canCancelOrder, canDecideOrder, canOrder, canReceiveOrder, canSelfApproveOrder } from "@/purchasing/permissions.js";
 import { PurchaseDeliveries } from "@/purchasing/PurchaseDeliveries.js";
 import { PurchaseOrderDecisionForm, type PurchaseOrderDecision } from "@/purchasing/PurchaseOrderDecisionForm.js";
@@ -110,11 +111,16 @@ function OrderPage({ order }: { order: PurchaseOrderDetail }) {
           recordNumber("purchase_order", order.orderNumber),
         ]}
         actions={
-          canCancelOrder(me, order) ? (
-            <Button variant="outline" onClick={() => setOpen("cancel")}>
-              {label("cancel-purchase-order")}
-            </Button>
-          ) : undefined
+          <>
+            <PrintButton
+              build={async (context) => (await import("@/purchasing/purchase-order-paper.js")).purchaseOrderPaper(order, context)}
+            />
+            {canCancelOrder(me, order) && (
+              <Button variant="outline" onClick={() => setOpen("cancel")}>
+                {label("cancel-purchase-order")}
+              </Button>
+            )}
+          </>
         }
       >
         <OtherBranchNotice branchId={order.branch.id} />

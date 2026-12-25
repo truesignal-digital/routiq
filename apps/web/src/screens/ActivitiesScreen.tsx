@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import type { SortingState, VisibilityState } from "@tanstack/react-table";
-import { Route, Search } from "lucide-react";
+import { Printer, Route, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ACTIVITY_MISSING_FILTERS } from "@routiq/contracts";
 import {
@@ -19,6 +19,7 @@ import {
 } from "@/activities/activityColumns.js";
 import { canRecordActivities } from "@/activities/permissions.js";
 import { useActivities } from "@/activities/useActivities.js";
+import { usePrint } from "@/print/usePrint.js";
 import { contributes } from "@/modules/manifest.js";
 import { useAssetOptions } from "@/assets/useAssetOptions.js";
 import { useCommandLabel } from "@/commands/labels.js";
@@ -71,6 +72,7 @@ export function ActivitiesScreen() {
   const label = useCommandLabel();
   const navigate = useNavigate();
   const me = useMeContext();
+  const print = usePrint();
   // Fuel is a money fact: the server counts it only while Money is on.
   const fuelCounted = contributes("fields", "trip.money", me?.enabledModules);
   const missingOptions = useMemo(
@@ -176,6 +178,18 @@ export function ActivitiesScreen() {
             filterValues={filterValues}
             onFilterChange={setFilterValues}
             exportAs={{ fileName: t("dataTable.fileNames.trips"), loadAll: () => everyPage(activitiesQuery) }}
+            listActions={
+              canRecordActivities(me?.role, me?.enabledModules)
+                ? [
+                    {
+                      key: "printBlank",
+                      label: t("common.printBlank"),
+                      icon: Printer,
+                      onSelect: () => print(async (context) => (await import("@/activities/trip-paper.js")).blankTripPaper(context)),
+                    },
+                  ]
+                : []
+            }
             enableColumnVisibility
             columnVisibility={columnVisibility}
             onColumnVisibilityChange={setColumnVisibility}

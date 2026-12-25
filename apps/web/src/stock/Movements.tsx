@@ -18,6 +18,7 @@ import { ErrorState, LoadingState } from "@/components/page";
 import { everyPage, exportDay } from "@/components/table-export";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
+import { usePrint } from "@/print/usePrint.js";
 import { useUrlFilters } from "@/lib/use-url-filters.js";
 import { useCurrentBranch } from "@/shell/branch-context.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
@@ -257,6 +258,8 @@ export function MovementsTable({
   const navigate = useNavigate();
   const me = useMeContext();
   const columns = useMovementColumns(valueShown);
+  const { t } = useTranslation();
+  const print = usePrint();
   return (
     <>
       <DataTable
@@ -269,6 +272,17 @@ export function MovementsTable({
           const source = movementSource(row, me);
           if (source !== undefined) void navigate(source);
         }}
+        rowActions={(row) =>
+          row.kind === "ISSUE"
+            ? [
+                {
+                  key: "print",
+                  label: t("common.print"),
+                  onSelect: () => print(async (context) => (await import("./issue-paper.js")).issuePaper(row, context)),
+                },
+              ]
+            : []
+        }
         exportAs={exportAs}
         {...list}
       />

@@ -1,0 +1,143 @@
+{
+  "frame": {
+    "number": "N°",
+    "branch": "Agence",
+    "name": "Nom",
+    "date": "Date",
+    "signature": "Signature",
+    "printed": "Imprimé depuis ROUTIQ par {name} le {date}",
+    "page": "Page {page} sur {pages}"
+  },
+  "titles": {
+    "purchaseOrder": "Bon de commande",
+    "transferOrder": "Bon de transfert",
+    "workOrder": "Ordre de travail",
+    "expenseVoucher": "Bon de dépense",
+    "revenueVoucher": "Bon de recette",
+    "payment": "Preuve de paiement",
+    "paymentBack": "Reçu de remboursement à la caisse",
+    "stockReceipt": "Bon de réception",
+    "stockIssue": "Bon de sortie de stock",
+    "countSheet": "Feuille d'inventaire",
+    "problemReport": "Fiche de problème"
+  },
+  "line": "N°",
+  "date": "Date",
+  "onDate": "Le",
+  "reason": "Motif : « {reason} ».",
+  "decidedBy": "{name}, le {date}.",
+  "amountInWords": "Montant en lettres",
+  "notice": {
+    "orderWaiting": "Pas encore approuvé : ne pas livrer",
+    "orderRejected": "Rejeté : ne pas livrer",
+    "orderCancelled": "Annulé : ne pas livrer",
+    "transferWaiting": "Pas encore approuvé : rien ne doit partir",
+    "transferRejected": "Rejeté : rien ne doit partir",
+    "transferCancelled": "Annulé : rien ne doit partir",
+    "workWaiting": "Pas encore approuvé",
+    "workDoneWaiting": "Travaux finis, pas encore approuvés",
+    "workRejected": "Rejeté",
+    "workCancelled": "Annulé",
+    "workSentBack": "Pas encore bien réparé, à reprendre",
+    "tripCancelled": "{status} : ce départ n'a pas eu lieu",
+    "entryWaiting": "Pas encore approuvé",
+    "entryRejected": "Rejeté : ce montant n'est pas compté",
+    "entryCancelled": "Annulé : ce montant n'est plus compté",
+    "entryCancels": "Ce document annule une autre écriture",
+    "paymentCancelled": "Paiement annulé",
+    "receiptCancelled": "Réception annulée : ces articles ne sont plus comptés",
+    "receiptReversal": "Ce document annule une réception",
+    "issueReturned": "Tout a été remis au magasin"
+  },
+  "signatures": {
+    "requestedBy": "Demandé par",
+    "approvedBy": "Approuvé par",
+    "supplier": "Fournisseur : reçu et accepté",
+    "dispatchedBy": "Expédié par",
+    "receivedBy": "Reçu par",
+    "plannedBy": "Planifié par",
+    "workDoneBy": "Travaux faits par",
+    "checkedDeparture": "Vérifié au départ par",
+    "checkedReturn": "Vérifié au retour par",
+    "recordedBy": "Enregistré par",
+    "moneyReceivedBy": "Argent reçu par",
+    "moneyGivenBy": "Argent remis par",
+    "deliveredBy": "Livré par",
+    "checkedBy": "Vérifié par",
+    "handedOverBy": "Remis par",
+    "reportedBy": "Signalé par",
+    "countedBy": "Compté par",
+    "watchedBy": "Compté en présence de"
+  },
+  "order": {
+    "revision": "{number} rév. {revision}",
+    "items": "Articles commandés",
+    "deliveryNote": "N° du bon de livraison du fournisseur",
+    "deliveryDate": "Date de livraison convenue"
+  },
+  "transfer": {
+    "items": "Articles à transférer"
+  },
+  "work": {
+    "openedOn": "Ouvert le",
+    "job": "Travaux demandés",
+    "partsUsed": "Pièces utilisées",
+    "part": "Pièce",
+    "costRejected": "Rejeté, pas compté",
+    "costWaiting": "À approuver, pas encore compté",
+    "costCancelled": "Annulé"
+  },
+  "trip": {
+    "driver": "Chauffeur",
+    "trailer": "Remorque",
+    "crew": "Autres membres de l'équipage",
+    "departure": "Date et heure de départ",
+    "arrival": "Date et heure d'arrivée",
+    "plannedDeparture": "Départ prévu",
+    "plannedArrival": "Arrivée prévue",
+    "expenses": "Dépenses de route",
+    "whatFor": "Pour quoi",
+    "paidTo": "Payé à",
+    "receipt": "N° de reçu",
+    "remarks": "Observations",
+    "km": "Km",
+    "agreedPrice": "Prix convenu",
+    "toCollect": "À encaisser à la livraison"
+  },
+  "money": {
+    "for": "Pour quoi",
+    "paidTo": "Payé à",
+    "receivedFrom": "Reçu de",
+    "beneficiary": "Remis à",
+    "giver": "Récupéré auprès de",
+    "litres": "Litres",
+    "linkedTo": "Rattachée à",
+    "expenseNumber": "N° de la dépense",
+    "left": {
+      "GIVE": "Reste à remettre",
+      "TAKE_BACK": "Reste à récupérer",
+      "PAY": "Reste à payer"
+    }
+  },
+  "stock": {
+    "ofOrder": "{order} / livraison {rank}",
+    "accepted": "Articles entrés au magasin",
+    "refused": "Articles non acceptés",
+    "why": "Pourquoi",
+    "issued": "Articles sortis du magasin",
+    "returned": "Remis au magasin : {quantity}",
+    "movement": "N° de sortie"
+  },
+  "count": {
+    "on": "Compté le",
+    "shelf": "Articles du magasin",
+    "unit": "Unité",
+    "counted": "Compté",
+    "remark": "Remarque",
+    "blind": "Comptez sans regarder ROUTIQ. Écrivez sur les lignes vides ce que la liste oublie, puis saisissez les quantités dans l'inventaire."
+  },
+  "problem": {
+    "odometer": "Compteur (km)",
+    "place": "Lieu"
+  }
+}

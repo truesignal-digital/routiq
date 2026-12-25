@@ -1,0 +1,143 @@
+{
+  "frame": {
+    "number": "No.",
+    "branch": "Branch",
+    "name": "Name",
+    "date": "Date",
+    "signature": "Signature",
+    "printed": "Printed from ROUTIQ by {name} on {date}",
+    "page": "Page {page} of {pages}"
+  },
+  "titles": {
+    "purchaseOrder": "Purchase order",
+    "transferOrder": "Transfer order",
+    "workOrder": "Work order",
+    "expenseVoucher": "Expense voucher",
+    "revenueVoucher": "Revenue voucher",
+    "payment": "Proof of payment",
+    "paymentBack": "Receipt for money given back",
+    "stockReceipt": "Stock receipt",
+    "stockIssue": "Items taken out",
+    "countSheet": "Stock count sheet",
+    "problemReport": "Problem report"
+  },
+  "line": "No.",
+  "date": "Date",
+  "onDate": "On",
+  "reason": "Reason: “{reason}”.",
+  "decidedBy": "{name}, on {date}.",
+  "amountInWords": "Amount in words",
+  "notice": {
+    "orderWaiting": "Not approved yet: do not deliver",
+    "orderRejected": "Rejected: do not deliver",
+    "orderCancelled": "Cancelled: do not deliver",
+    "transferWaiting": "Not approved yet: nothing may leave",
+    "transferRejected": "Rejected: nothing may leave",
+    "transferCancelled": "Cancelled: nothing may leave",
+    "workWaiting": "Not approved yet",
+    "workDoneWaiting": "Work finished, not approved yet",
+    "workRejected": "Rejected",
+    "workCancelled": "Cancelled",
+    "workSentBack": "Not repaired properly yet, to do again",
+    "tripCancelled": "{status}: this departure did not happen",
+    "entryWaiting": "Not approved yet",
+    "entryRejected": "Rejected: this amount is not counted",
+    "entryCancelled": "Cancelled: this amount is no longer counted",
+    "entryCancels": "This document cancels another entry",
+    "paymentCancelled": "Payment cancelled",
+    "receiptCancelled": "Receipt cancelled: these items are no longer counted",
+    "receiptReversal": "This document cancels a receipt",
+    "issueReturned": "Everything was put back in the store"
+  },
+  "signatures": {
+    "requestedBy": "Requested by",
+    "approvedBy": "Approved by",
+    "supplier": "Supplier: received and accepted",
+    "dispatchedBy": "Dispatched by",
+    "receivedBy": "Received by",
+    "plannedBy": "Planned by",
+    "workDoneBy": "Work done by",
+    "checkedDeparture": "Checked at departure by",
+    "checkedReturn": "Checked at return by",
+    "recordedBy": "Recorded by",
+    "moneyReceivedBy": "Money received by",
+    "moneyGivenBy": "Money given by",
+    "deliveredBy": "Delivered by",
+    "checkedBy": "Checked by",
+    "handedOverBy": "Handed over by",
+    "reportedBy": "Reported by",
+    "countedBy": "Counted by",
+    "watchedBy": "Counted in front of"
+  },
+  "order": {
+    "revision": "{number} rev. {revision}",
+    "items": "Items ordered",
+    "deliveryNote": "Supplier's delivery note number",
+    "deliveryDate": "Agreed delivery date"
+  },
+  "transfer": {
+    "items": "Items to transfer"
+  },
+  "work": {
+    "openedOn": "Opened on",
+    "job": "Work asked for",
+    "partsUsed": "Parts used",
+    "part": "Part",
+    "costRejected": "Rejected, not counted",
+    "costWaiting": "To approve, not counted yet",
+    "costCancelled": "Cancelled"
+  },
+  "trip": {
+    "driver": "Driver",
+    "trailer": "Trailer",
+    "crew": "Other crew members",
+    "departure": "Departure date and time",
+    "arrival": "Arrival date and time",
+    "plannedDeparture": "Planned departure",
+    "plannedArrival": "Planned arrival",
+    "expenses": "Expenses on the road",
+    "whatFor": "What for",
+    "paidTo": "Paid to",
+    "receipt": "Receipt no.",
+    "remarks": "Remarks",
+    "km": "Km",
+    "agreedPrice": "Agreed price",
+    "toCollect": "To collect on delivery"
+  },
+  "money": {
+    "for": "What for",
+    "paidTo": "Paid to",
+    "receivedFrom": "Received from",
+    "beneficiary": "Given to",
+    "giver": "Taken back from",
+    "litres": "Litres",
+    "linkedTo": "Linked to",
+    "expenseNumber": "Expense number",
+    "left": {
+      "GIVE": "Left to give",
+      "TAKE_BACK": "Left to take back",
+      "PAY": "Left to pay"
+    }
+  },
+  "stock": {
+    "ofOrder": "{order} / delivery {rank}",
+    "accepted": "Items put in the store",
+    "refused": "Items not accepted",
+    "why": "Why",
+    "issued": "Items taken out of the store",
+    "returned": "Put back in the store: {quantity}",
+    "movement": "Movement no."
+  },
+  "count": {
+    "on": "Counted on",
+    "shelf": "Items of the store",
+    "unit": "Unit",
+    "counted": "Counted",
+    "remark": "Remark",
+    "blind": "Count without looking at ROUTIQ. Write what the list misses on the empty lines, then type the quantities into the count."
+  },
+  "problem": {
+    "odometer": "Odometer (km)",
+    "place": "Place"
+  }
+}

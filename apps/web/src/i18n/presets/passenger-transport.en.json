@@ -95,6 +95,7 @@
   },
   "activities": {
     "title": "Trips",
+    "sheetTitle": "Trip sheet",
     "loading": "Loading trips…",
     "emptyHint": "No trips yet. The ones you record will appear here.",
     "branchEmptyHint": "No trip for this branch.",

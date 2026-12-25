@@ -136,6 +136,11 @@ export function notifyExport(outcome: { fileName: string } | "tooLarge" | "faile
   });
 }
 
+/** The document never reached the browser's printing: its code or a list it needs did not load. */
+export function notifyPrintFailed(): void {
+  toast.add({ type: "error", title: i18n.t("common.printFailed") });
+}
+
 export function closeToast(id: string): void {
   toast.close(id);
 }

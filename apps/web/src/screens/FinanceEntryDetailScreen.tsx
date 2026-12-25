@@ -39,6 +39,7 @@ import {
   canReverseEntry,
   recordAgainStep,
 } from "@/finance/permissions.js";
+import { PrintButton } from "@/print/PrintButton.js";
 import { RecordEntryForm } from "@/finance/RecordEntryForm.js";
 import {
   EntryDecisionButtons,
@@ -347,25 +348,24 @@ function EntryPage({
           t("finance.entries.detail.recordedBy", { name: entry.recordedBy.displayName ?? t("history.actor.unknown") }),
         ]}
         actions={
-          attachInHeader || can.edit || canReverse ? (
-            <>
-              {attachInHeader && (
-                <Button variant="outline" onClick={onAttach}>
-                  {label("attach-evidence")}
-                </Button>
-              )}
-              {can.edit && (
-                <Button variant="outline" onClick={onEdit}>
-                  {t("finance.entries.detail.editAction")}
-                </Button>
-              )}
-              {canReverse && (
-                <Button variant="destructive" onClick={onReverse}>
-                  {label("reverse-entry")}
-                </Button>
-              )}
-            </>
-          ) : undefined
+          <>
+            <PrintButton build={async (context) => (await import("@/finance/entry-paper.js")).entryPaper(entry, context)} />
+            {attachInHeader && (
+              <Button variant="outline" onClick={onAttach}>
+                {label("attach-evidence")}
+              </Button>
+            )}
+            {can.edit && (
+              <Button variant="outline" onClick={onEdit}>
+                {t("finance.entries.detail.editAction")}
+              </Button>
+            )}
+            {canReverse && (
+              <Button variant="destructive" onClick={onReverse}>
+                {label("reverse-entry")}
+              </Button>
+            )}
+          </>
         }
       >
         {/* The record stays open: identity is workspace-scoped, so the ambient
