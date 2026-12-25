@@ -75,9 +75,9 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, state }) => {
     await form.getByLabel(t("Qu'est-ce qui ne va pas ?", "What is still wrong?")).fill(reason);
     await form.locator("input[type=file]").first().setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: ONE_PIXEL });
     await form.getByText("photo.png").waitFor();
+    await quiet();
     const canDrive = form.getByText(t("Oui", "Yes"), { exact: true });
     if (await canDrive.isVisible()) await canDrive.click();
-    await quiet();
     await shot(`${label}-form`, { highlight: form });
     await form.getByRole("button", { name: refuseLabel, exact: true }).click();
     await leaveSentForm({ t }, form);

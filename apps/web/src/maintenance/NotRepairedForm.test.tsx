@@ -13,7 +13,7 @@ const workOrder = { id: WORK_ORDER_ID, assetId: ASSET_ID, rowVersion: 4 };
 
 const fill = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.type(screen.getByLabelText("What is still wrong?"), "Pedal still soft");
-  await user.click(screen.getByRole("radio", { name: "Yes" }));
+  await user.click(await screen.findByRole("radio", { name: "Yes" }));
 };
 const opened = () => {
   for (const answer of screen.getAllByRole("radio")) expect((answer as HTMLInputElement).checked).toBe(false);
@@ -68,6 +68,30 @@ describe("Not repaired", () => {
     );
     return { client, user: userEvent.setup() };
   }
+
+  it("asks whether it can be driven only once it knows the vehicle is on the road", async () => {
+    let answer: (response: Response) => void = () => undefined;
+    vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (answer = resolve)));
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <NotRepairedForm surface="dialog" workOrder={workOrder} refusal client={fakeClient()} onDismiss={() => undefined} />
+      </QueryClientProvider>,
+    );
+    screen.getByLabelText("What is still wrong?");
+    expect(screen.queryByRole("radio")).toBeNull();
+    answer(Response.json(asset({ availability: { state: "AVAILABLE" } } as Parameters<typeof asset>[0])));
+    expect(await screen.findAllByRole("radio")).toHaveLength(2);
+  });
+
+  it("still asks when the vehicle cannot be read", async () => {
+    vi.stubGlobal("fetch", async () => Response.json({ code: "INTERNAL" }, { status: 500 }));
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <NotRepairedForm surface="dialog" workOrder={workOrder} refusal client={fakeClient()} onDismiss={() => undefined} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findAllByRole("radio")).toHaveLength(2);
+  });
 
   it("does not ask whether a vehicle already off the road can be driven, and sends no answer", async () => {
     const { client, user } = open(false, true);

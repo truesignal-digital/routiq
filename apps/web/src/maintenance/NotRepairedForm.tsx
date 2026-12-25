@@ -51,7 +51,7 @@ export function NotRepairedForm({
   const label = useCommandLabel();
   const queryClient = useQueryClient();
   const session = useActiveSession();
-  const { offRoad } = useWorkshopVehicle(workOrder.assetId, client);
+  const { checking, offRoad } = useWorkshopVehicle(workOrder.assetId, client);
   const command = refusal ? "reject-work-order-completion" : "report-repair-not-fixed";
   const [newIssueId] = useState(() => crypto.randomUUID());
   const [intent] = useState(() => createCommandIntent<SentBackPayload>(client, command, refusal ? 2 : 1));
@@ -90,7 +90,7 @@ export function NotRepairedForm({
     <FormLayout kind="quick-entry" form={form} surface={surface === "page" ? undefined : surface} title={label(command)} back={back}>
       <NoteField name="reason" label={t("maintenance.sentBack.reason")} maxLength={500} />
       <FileField name="photos" label={t("maintenance.sentBack.photo")} camera />
-      {!offRoad && (
+      {!checking && !offRoad && (
         <ChoiceField
           name="canDrive"
           label={t("maintenance.report.canDrive")}
