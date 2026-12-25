@@ -4,15 +4,16 @@ import {
   stockLevelListQuery,
   stockLevelListResponse,
   stockSummary,
+  stockSummaryQuery,
   type ListSort,
 } from "@routiq/contracts";
 import { displayedAverageUnitCost } from "@routiq/domain";
-import { and, eq, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { AuthContext } from "../auth/types.js";
 import type { Db } from "../db/client.js";
-import { categories, inventoryItems, stockBuckets, stockCounts, stockLocations } from "../db/schema.js";
+import { branches, categories, inventoryItems, stockBuckets, stockCounts, stockLocations } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import {
   afterKeyset,
@@ -26,16 +27,17 @@ import { defineRead } from "./define-read.js";
 import { nameMatches, STOCK_READER_ROLES } from "./inventory-items.js";
 import { invalidRequest } from "./read-gate.js";
 import { STOCK_COUNT_READER_ROLES } from "./stock-counts.js";
-import { inCallerBranches } from "./stock-movements.js";
+import { inTransitPerItem } from "./stock-in-transit.js";
+import { seesEveryStore, storeInScope } from "./stock-scope.js";
 
 /**
- * Each part's balance over the stores of the caller's branches, summed from
- * `stock_buckets`: the cache every stock command writes in the same
- * transaction as its movement, and which a test holds equal to the sum of the
- * movements (stock-overview.test.ts). Sums of bigint columns come back as
- * numeric text; every figure is a whole number of francs or units.
+ * Each part's balance over the stores of the caller's branches, or of the one
+ * they asked for, summed from `stock_buckets`: the cache every stock command
+ * writes in the same transaction as its movement, and which a test holds equal
+ * to the sum of the movements (stock-overview.test.ts). Sums of bigint columns
+ * come back as numeric text; every figure is a whole number of francs or units.
  */
-function levelsPerItem(tx: TenantTx, auth: AuthContext) {
+function levelsPerItem(tx: TenantTx, auth: AuthContext, branchId?: string) {
   return tx
     .select({
       itemId: stockBuckets.itemId,
@@ -48,9 +50,59 @@ function levelsPerItem(tx: TenantTx, auth: AuthContext) {
       stockLocations,
       and(eq(stockLocations.workspaceId, stockBuckets.workspaceId), eq(stockLocations.id, stockBuckets.locationId)),
     )
-    .where(and(eq(stockBuckets.workspaceId, auth.workspaceId), inCallerBranches(auth)))
+    .where(and(eq(stockBuckets.workspaceId, auth.workspaceId), storeInScope(auth, branchId)))
     .groupBy(stockBuckets.itemId)
     .as("levels");
+}
+
+/**
+ * What every store holds of each item together. Its column has its own name:
+ * Drizzle writes a subquery's column without the subquery's, so a second
+ * `quantity` in the same query would be ambiguous.
+ */
+function companyPerItem(tx: TenantTx, auth: AuthContext) {
+  return tx
+    .select({
+      itemId: stockBuckets.itemId,
+      companyQuantity: sql<string>`sum(${stockBuckets.qtyOnHand})`.as("company_quantity"),
+    })
+    .from(stockBuckets)
+    .where(eq(stockBuckets.workspaceId, auth.workspaceId))
+    .groupBy(stockBuckets.itemId)
+    .as("company");
+}
+
+/** Where each of these items is, branch by branch; a branch that holds none is left out. */
+async function quantitiesByBranch(tx: TenantTx, auth: AuthContext, itemIds: readonly string[], branchId?: string) {
+  if (itemIds.length === 0) return [];
+  return tx
+    .select({
+      itemId: stockBuckets.itemId,
+      id: branches.id,
+      name: branches.name,
+      quantity: sql<string>`sum(${stockBuckets.qtyOnHand})`,
+    })
+    .from(stockBuckets)
+    .innerJoin(
+      stockLocations,
+      and(eq(stockLocations.workspaceId, stockBuckets.workspaceId), eq(stockLocations.id, stockBuckets.locationId)),
+    )
+    .innerJoin(branches, and(eq(branches.workspaceId, stockLocations.workspaceId), eq(branches.id, stockLocations.branchId)))
+    .where(
+      and(
+        eq(stockBuckets.workspaceId, auth.workspaceId),
+        inArray(stockBuckets.itemId, [...itemIds]),
+        storeInScope(auth, branchId),
+      ),
+    )
+    .groupBy(stockBuckets.itemId, branches.id, branches.name)
+    .having(sql`sum(${stockBuckets.qtyOnHand}) <> 0`)
+    .orderBy(asc(branches.name));
+}
+
+/** Fewer on every shelf together than the item's minimum. No minimum is not "enough": it is never true. */
+function belowMinimumSql(companyQuantity: SQL.Aliased<string>): SQL {
+  return sql`(${inventoryItems.minimumQuantity} is not null and coalesce(${companyQuantity}, 0) < ${inventoryItems.minimumQuantity})`;
 }
 
 const NAME_SORT: ListSort<"name"> = { field: "name", direction: "asc" };
@@ -68,9 +120,12 @@ export function registerStockOverviewReadRoutes(app: FastifyInstance, db: Db, re
     app,
     deps,
     { path: "/v1/stock/summary", module: "INVENTORY", roles: STOCK_VALUE_ROLES, branchScope: "per-record" },
-    async ({ auth, read }) =>
-      read(async (tx) => {
-        const levels = levelsPerItem(tx, auth);
+    async ({ req, auth, read }) => {
+      const parsed = stockSummaryQuery.safeParse(req.query);
+      if (!parsed.success) throw invalidRequest();
+      const { branchId } = parsed.data;
+      return read(async (tx) => {
+        const levels = levelsPerItem(tx, auth, branchId);
         const [totals] = await tx
           .select({
             storeValue: sql<string>`coalesce(sum(${levels.value}), 0)`,
@@ -92,17 +147,54 @@ export function registerStockOverviewReadRoutes(app: FastifyInstance, db: Db, re
                 stockLocations,
                 and(eq(stockLocations.workspaceId, stockCounts.workspaceId), eq(stockLocations.id, stockCounts.locationId)),
               )
-              .where(and(eq(stockCounts.workspaceId, auth.workspaceId), eq(stockCounts.status, "SUBMITTED"), inCallerBranches(auth)))
+              .where(and(eq(stockCounts.workspaceId, auth.workspaceId), eq(stockCounts.status, "SUBMITTED"), storeInScope(auth, branchId)))
+          : [];
+        const moving = inTransitPerItem(tx, auth, branchId);
+        const [inTransit] = await tx
+          .select({
+            outgoing: sql<string>`coalesce(sum(${moving.outgoing}), 0)`,
+            incoming: sql<string>`coalesce(sum(${moving.incoming}), 0)`,
+            value: sql<string>`coalesce(sum(${moving.carriedValue}), 0)`,
+          })
+          .from(moving);
+        // The whole company's shelves, whatever branch is asked for: the
+        // minimum is one number for all of them.
+        const company = companyPerItem(tx, auth);
+        const [minimums] = (await seesEveryStore(tx, auth))
+          ? await tx
+              .select({
+                below: sql<number>`count(*) filter (where ${belowMinimumSql(company.companyQuantity)})::int`,
+                withMinimum: sql<number>`count(${inventoryItems.minimumQuantity})::int`,
+                items: sql<number>`count(*)::int`,
+              })
+              .from(inventoryItems)
+              .leftJoin(company, eq(company.itemId, inventoryItems.id))
+              .where(and(eq(inventoryItems.workspaceId, auth.workspaceId), eq(inventoryItems.active, true)))
           : [];
         return stockSummary.parse({
+          asOf: new Date().toISOString(),
           storeValueMinor: Number(totals?.storeValue ?? 0),
           currency: "XAF",
           partCount: catalogue?.count ?? 0,
           partsInStock: totals?.partsInStock ?? 0,
           negativeBalanceCount: totals?.negative ?? 0,
           countsWaiting: readsCounts ? (waiting?.count ?? 0) : null,
+          inTransit: {
+            outgoingUnits: Number(inTransit?.outgoing ?? 0),
+            incomingUnits: Number(inTransit?.incoming ?? 0),
+            valueMinor: Number(inTransit?.value ?? 0),
+          },
+          belowMinimum:
+            minimums === undefined
+              ? null
+              : {
+                  below: minimums.below,
+                  withMinimum: minimums.withMinimum,
+                  withoutMinimum: minimums.items - minimums.withMinimum,
+                },
         });
-      }),
+      });
+    },
   );
 
   defineRead(
@@ -112,26 +204,41 @@ export function registerStockOverviewReadRoutes(app: FastifyInstance, db: Db, re
     async ({ req, auth, read }) => {
       const parsed = stockLevelListQuery.safeParse(req.query);
       if (!parsed.success) throw invalidRequest();
-      const { q, includeInactive, only, cursor, limit } = parsed.data;
+      const { q, includeInactive, only, branchId, cursor, limit } = parsed.data;
       const decoded = cursor === undefined ? undefined : decodeKeysetCursor(cursor, NAME_SORT);
       if (cursor !== undefined && decoded === undefined) throw invalidRequest();
       const valueShown = seesStockValue(auth.role);
 
       return read(async (tx) => {
-        const levels = levelsPerItem(tx, auth);
+        const levels = levelsPerItem(tx, auth, branchId);
+        const moving = inTransitPerItem(tx, auth, branchId);
+        const company = companyPerItem(tx, auth);
+        const minimumsChecked = await seesEveryStore(tx, auth);
         const quantity = sql`coalesce(${levels.quantity}, 0)`;
         const value = sql`coalesce(${levels.value}, 0)`;
         const negative = sql`coalesce(${levels.negative}, false)`;
 
         const conditions: SQL[] = [eq(inventoryItems.workspaceId, auth.workspaceId)];
-        // An inactive part still holding stock stays listed: the default list
-        // then adds up to the store value on the Overview.
+        // An inactive part still holding stock, or with some on the road, stays
+        // listed: the default list then adds up to the store value on the Overview.
         if (includeInactive !== true) {
-          conditions.push(or(eq(inventoryItems.active, true), sql`${quantity} <> 0`, sql`${value} <> 0`)!);
+          conditions.push(
+            or(
+              eq(inventoryItems.active, true),
+              sql`${quantity} <> 0`,
+              sql`${value} <> 0`,
+              sql`coalesce(${moving.outgoing}, 0) + coalesce(${moving.incoming}, 0) <> 0`,
+            )!,
+          );
         }
         const match = q === undefined ? undefined : nameMatches(q);
         if (match !== undefined) conditions.push(match);
         if (only === "negative") conditions.push(sql`${negative}`);
+        if (only === "below_minimum") {
+          conditions.push(
+            minimumsChecked ? and(eq(inventoryItems.active, true), belowMinimumSql(company.companyQuantity))! : sql`false`,
+          );
+        }
 
         const from = () =>
           tx
@@ -150,13 +257,18 @@ export function registerStockOverviewReadRoutes(app: FastifyInstance, db: Db, re
               quantity: sql<string>`${quantity}`,
               value: sql<string>`${value}`,
               negative: sql<boolean>`${negative}`,
+              outgoing: sql<string>`coalesce(${moving.outgoing}, 0)`,
+              incoming: sql<string>`coalesce(${moving.incoming}, 0)`,
+              companyQuantity: sql<string>`coalesce(${company.companyQuantity}, 0)`,
             })
             .from(inventoryItems)
             .leftJoin(
               categories,
               and(eq(categories.workspaceId, inventoryItems.workspaceId), eq(categories.id, inventoryItems.categoryId)),
             )
-            .leftJoin(levels, eq(levels.itemId, inventoryItems.id));
+            .leftJoin(levels, eq(levels.itemId, inventoryItems.id))
+            .leftJoin(moving, eq(moving.itemId, inventoryItems.id))
+            .leftJoin(company, eq(company.itemId, inventoryItems.id));
 
         const pageConditions =
           decoded === undefined
@@ -179,6 +291,8 @@ export function registerStockOverviewReadRoutes(app: FastifyInstance, db: Db, re
             })
             .from(inventoryItems)
             .leftJoin(levels, eq(levels.itemId, inventoryItems.id))
+            .leftJoin(moving, eq(moving.itemId, inventoryItems.id))
+            .leftJoin(company, eq(company.itemId, inventoryItems.id))
             .where(and(...conditions));
           const flagged = sum?.flagged ?? 0;
           total = { valueMinor: Number(sum?.value ?? 0), currency: "XAF", includesFlagged: flagged > 0, flaggedParts: flagged };
@@ -188,9 +302,16 @@ export function registerStockOverviewReadRoutes(app: FastifyInstance, db: Db, re
         const last = page.at(-1);
         const nextCursor =
           rows.length > limit && last !== undefined ? encodeKeysetCursor(NAME_SORT, last.nameKey, last.id) : null;
+        const places = await quantitiesByBranch(
+          tx,
+          auth,
+          page.map((row) => row.id),
+          branchId,
+        );
         return stockLevelListResponse.parse({
           valueShown,
           total,
+          minimumsChecked,
           nextCursor,
           items: page.map((row) => {
             const held = BigInt(row.quantity);
@@ -216,6 +337,17 @@ export function registerStockOverviewReadRoutes(app: FastifyInstance, db: Db, re
               averageUnitCostMinor: valueShown && average !== null ? Number(average) : null,
               valueMinor: valueShown ? Number(worth) : null,
               negativeBalance: row.negative,
+              branches: places
+                .filter((place) => place.itemId === row.id)
+                .map(({ id, name, quantity }) => ({ id, name, quantity: Number(quantity) })),
+              inTransit: { outgoingUnits: Number(row.outgoing), incomingUnits: Number(row.incoming) },
+              minimumCheck:
+                minimumsChecked && row.active && row.minimumQuantity !== null
+                  ? {
+                      companyQuantity: Number(row.companyQuantity),
+                      below: Number(row.companyQuantity) < row.minimumQuantity,
+                    }
+                  : null,
             };
           }),
         });

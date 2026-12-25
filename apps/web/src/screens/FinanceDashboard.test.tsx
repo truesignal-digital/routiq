@@ -71,7 +71,10 @@ vi.mock("../dashboard/useMyDashboards.js", () => ({
   useMyDashboards: () => ({ data: { dashboards: state.mine }, isError: false }),
   useInvalidateMyDashboards: () => () => Promise.resolve(),
 }));
-vi.mock("../shell/branch-context.js", () => ({ useAmbientBranchId: () => state.branchId }));
+vi.mock("../shell/branch-context.js", () => ({
+  useAmbientBranchId: () => state.branchId,
+  useCurrentBranch: () => ({ currentBranch: undefined, currentBranchId: "all", setCurrentBranchId: vi.fn() }),
+}));
 vi.mock("../hooks/use-mobile", () => ({ useIsMobile: () => state.mobile }));
 
 const { DashboardBranchesTab, DashboardOverviewTab, DashboardVehiclesTab } = await import("./FinanceDashboard.js");
@@ -260,10 +263,13 @@ describe("Dashboard › Overview", () => {
     expect(region.querySelector("[data-slot='dashboard-counted']")).toBeTruthy();
   });
 
-  it("explains the change in a bridge whose table adds up to this month's profit", async () => {
+  it("keeps the full calculation one tap away, and its steps add up to this month's profit", async () => {
     renderTab(<DashboardOverviewTab />);
     const why = document.querySelector("[data-slot='dashboard-why']") as HTMLElement;
     expect(within(why).getByText("What changed the profit")).toBeTruthy();
+    const calculation = why.querySelector("[data-slot='result-calculation']") as HTMLDetailsElement;
+    expect(calculation.open).toBe(false);
+    await userEvent.click(within(why).getByText("Show the full calculation"));
     // The waterfall: one bar per step, each naming its exact effect for hover and screen readers.
     const bars = [...why.querySelectorAll("[data-slot='profit-bridge-bar']")];
     expect(bars.map((bar) => bar.getAttribute("data-kind"))).toEqual([
@@ -283,8 +289,8 @@ describe("Dashboard › Overview", () => {
       "Fuel",
       "Repairs",
       "Other vehicle costs",
+      "Office rent",
       "Tolls and checkpoints",
-      "Company costs",
       expect.stringMatching(/Oct/),
     ]);
     const signed = rows.slice(1, -1).map(([, value]) => (value?.includes("−") || value?.includes("-") ? -1 : 1) * Number(digits(value)));
@@ -350,7 +356,7 @@ describe("Dashboard › Overview", () => {
     expect(branches.querySelectorAll("[data-slot='branch-bar']")).toHaveLength(1);
   });
 
-  it("on a phone: the bridge is a list that adds up and the vehicles card is the ones at a loss", () => {
+  it("on a phone: the calculation is a list that adds up and the vehicles card is the ones at a loss", () => {
     state.mobile = true;
     renderTab(<DashboardOverviewTab />);
     const why = document.querySelector("[data-slot='dashboard-why']") as HTMLElement;
@@ -361,6 +367,40 @@ describe("Dashboard › Overview", () => {
     const losses = card.querySelectorAll("[data-slot='vehicles-at-a-loss'] li");
     expect(losses).toHaveLength(1);
     expect(losses[0]?.textContent).toContain("VH003");
+  });
+
+  describe("parts taken from the store", () => {
+    const note = () => document.querySelector("[data-slot='store-parts-note']")?.textContent?.replace(/\s/g, " ") ?? null;
+    const withStoreParts = (postedEntries: number) => {
+      const base = testOverview();
+      return testOverview({
+        counted: { ...base.counted, postedEntries },
+        companyProfit: {
+          ...base.companyProfit!,
+          period: { ...base.companyProfit!.period, companyCostsMinor: 490_000, partsFromStoreMinor: 150_000 },
+        },
+      });
+    };
+
+    it("have their own line on a wide screen, so no note repeats it", () => {
+      state.overview = withStoreParts(84);
+      renderTab(<DashboardOverviewTab />);
+      expect(digits(document.querySelector("[data-line='partsFromStore'] dd")?.textContent)).toBe("150000");
+      expect(note()).toBeNull();
+    });
+
+    it("are explained in a sentence on a phone, which has no such line", () => {
+      state.overview = withStoreParts(84);
+      state.mobile = true;
+      renderTab(<DashboardOverviewTab />);
+      expect(note()).toContain("150 000 FCFA of parts taken from the store, which is not a new expense for the company");
+    });
+
+    it("are named as all there is when nothing is posted", () => {
+      state.overview = withStoreParts(0);
+      renderTab(<DashboardOverviewTab />);
+      expect(note()).toMatch(/^No revenue or expense is posted for this period yet/);
+    });
   });
 
   it("gives an internal fleet with no revenue its expenses and costs, and no profit anywhere", () => {
@@ -425,6 +465,67 @@ describe("Dashboard › Profit by vehicle and Profit by branch", () => {
     expect(document.querySelector("[data-slot='company-costs-note']")?.textContent).toBe(
       `Company costs (${money(640_000)}) are not split by branch.`,
     );
+  });
+});
+
+describe("Dashboard in a period with nothing posted", () => {
+  const emptied = (base: FinanceOverviewResponse, partsMinor = 0): FinanceOverviewResponse => {
+    const zero = <T extends object>(row: T): T =>
+      Object.fromEntries(Object.entries(row).map(([key, value]) => [key, key.endsWith("Minor") ? 0 : value])) as T;
+    const [firstVehicle, ...otherVehicles] = base.vehicles!.map(zero);
+    const [firstBranch, ...otherBranches] = base.branches!.map(zero);
+    return {
+      ...base,
+      counted: { ...base.counted, postedEntries: 0 },
+      period: zero(base.period),
+      changes: base.changes.map((change) => ({ ...change, currentMinor: 0 })),
+      companyProfit: {
+        ...base.companyProfit!,
+        period: { ...zero(base.companyProfit!.period), partsFromStoreMinor: partsMinor },
+      },
+      vehicles: [{ ...firstVehicle!, expenseMinor: partsMinor, profitMinor: -partsMinor }, ...otherVehicles],
+      branches: [{ ...firstBranch!, expenseMinor: partsMinor, vehicleProfitMinor: -partsMinor }, ...otherBranches],
+    };
+  };
+  const text = (slot: string) => document.querySelector(`[data-slot='${slot}']`)?.textContent?.replace(/\s/g, " ") ?? null;
+  const zeroAmount = /(^|[^\d\s])\s*0\s(FCFA|XAF)/;
+
+  it.each([
+    ["the Overview", () => <DashboardOverviewTab />],
+    ["Profit by vehicle", () => <DashboardVehiclesTab />],
+    ["Profit by branch", () => <DashboardBranchesTab />],
+  ])("prints no amount of 0 on %s, on a computer or a phone, for a transporter or an internal fleet", (_, tab) => {
+    for (const overview of [emptied(testOverview()), emptied(internalFleetOverview())]) {
+      for (const mobile of [false, true]) {
+        state.overview = overview;
+        state.mobile = mobile;
+        const { container } = renderTab(tab());
+        const cards = [...container.querySelectorAll("[data-slot='card'], [data-slot^='dashboard-'], table, dl")];
+        expect(cards.length).toBeGreaterThan(0);
+        for (const card of cards) expect(card.textContent ?? "").not.toMatch(zeroAmount);
+        expect(text("company-costs-note")).toBeNull();
+        cleanup();
+      }
+    }
+  });
+
+  it("says nothing is posted for a branch and for the vehicles, instead of a profit of 0 and no loss", () => {
+    state.overview = emptied(testOverview());
+    state.mobile = true;
+    renderTab(<DashboardOverviewTab />);
+    const bars = [...document.querySelectorAll("[data-slot='branch-bar']")];
+    expect(bars.map((bar) => bar.textContent)).toEqual(expect.arrayContaining(["DoualaNothing posted yet", "YaoundéNothing posted yet"]));
+    expect(text("dashboard-vehicles-card")).toContain("Nothing posted yet");
+    expect(text("dashboard-vehicles-card")).not.toContain("No vehicle made a loss");
+  });
+
+  it("still shows the parts a vehicle took from the store", () => {
+    state.overview = emptied(testOverview(), 150_000);
+    renderTab(<DashboardOverviewTab />);
+    const bars = [...document.querySelectorAll("[data-slot='branch-bar']")].map((bar) => bar.textContent?.replace(/\s/g, " "));
+    expect(bars.filter((bar) => bar?.includes("Loss 150 000 FCFA"))).toHaveLength(1);
+    expect(bars.filter((bar) => bar?.includes("Nothing posted yet"))).toHaveLength(bars.length - 1);
+    expect(text("company-costs-note")).toBe("150 000 FCFA of parts came from the store and are counted on the vehicles.");
   });
 });
 
@@ -498,7 +599,7 @@ describe("Dashboard › Overview › ready-made dashboards (#770)", () => {
     state.search = { dashboard: "money" };
     const user = userEvent.setup();
     renderTab(<DashboardOverviewTab />);
-    await user.click(screen.getByRole("radio", { name: "12 months" }));
+    await user.click(screen.getByRole("radio", { name: "Last 12 months" }));
     expect(navigate).toHaveBeenLastCalledWith({ to: "/", search: { range: "12-months", dashboard: "money" } });
   });
 
@@ -509,7 +610,7 @@ describe("Dashboard › Overview › ready-made dashboards (#770)", () => {
     state.search = { dashboard: "fleet" };
     const user = userEvent.setup();
     renderTab(tab());
-    await user.click(screen.getByRole("radio", { name: "12 months" }));
+    await user.click(screen.getByRole("radio", { name: "Last 12 months" }));
     expect(navigate).toHaveBeenLastCalledWith({ to: "/", search: { range: "12-months", dashboard: "fleet" } });
   });
 });

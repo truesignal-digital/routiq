@@ -235,6 +235,7 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "/v1/stock/issues",
       "/v1/stock/counts",
       "/v1/stock/summary",
+      "/v1/stock/open-work",
       "/v1/stock/levels",
       "/v1/stock/movements",
       "/v1/transfer-orders",

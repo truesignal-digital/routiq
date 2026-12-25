@@ -372,7 +372,7 @@
   },
   "dashboard": {
     "counted": {
-      "postedAndTrips": "Counted: {count, plural, one {# posted entry} other {# posted entries}} and {closed, plural, one {# closed trip} other {# closed trips}}."
+      "postedAndTrips": "Counted ({period}): {count, plural, one {# posted entry} other {# posted entries}} and {closed, plural, one {# closed trip} other {# closed trips}}."
     },
     "vehicles": {
       "columns": {

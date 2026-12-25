@@ -862,7 +862,9 @@
         "assetOption": "{code} — {name}",
         "economicMonth": "Dated {month}",
         "supplier": "Supplier: {name}",
-        "oneSupplier": "One supplier"
+        "oneSupplier": "One supplier",
+        "category": "Category: {name}",
+        "oneCategory": "One category"
       },
       "events": {
         "cancelledIn": "Cancelled in {month}",
@@ -961,13 +963,23 @@
       "range": {
         "label": "Period",
         "month": "This month",
-        "3-months": "3 months",
-        "12-months": "12 months"
+        "last-month": "Last month",
+        "3-months": "Last 3 months",
+        "12-months": "Last 12 months"
       },
-      "period": "{period} compared with {comparison}",
+      "period": "{period}, compared with {comparison}.",
+      "partial": {
+        "both": "Both are partial months.",
+        "period": "{period} is a partial month.",
+        "comparison": "{comparison} is a partial month.",
+        "none": "These are complete months."
+      },
+      "scope": "{branch} · as of {time}",
       "change": {
         "moved": "{arrow} {change} vs {period}",
-        "same": "Same as {period}"
+        "same": "Same as {period}",
+        "nothingPosted": "Nothing posted yet",
+        "nothingBefore": "Nothing posted for {period}"
       },
       "tiles": {
         "expenses": "Expenses",
@@ -976,7 +988,7 @@
         "monthClose": "{month} close"
       },
       "counted": {
-        "posted": "Counted: {count, plural, one {# posted entry} other {# posted entries}}.",
+        "posted": "Counted ({period}): {count, plural, one {# posted entry} other {# posted entries}}.",
         "waiting": "Not counted: {count, plural, one {# entry in the period waits} other {# entries in the period wait}} for approval ({amount}).",
         "missingReceipt": "{count, plural, one {# entry in the period has} other {# entries in the period have}} no receipt.",
         "openTrips": "{count, plural, one {# activity is still open} other {# activities are still open}}: their money may still come.",
@@ -1883,12 +1895,16 @@
         "show": "Show",
         "active": "Active items",
         "all": "All items",
-        "negative": "Below zero"
+        "negative": "Below zero",
+        "low": "Below minimum"
       },
       "loading": "Loading items…",
       "loadFailed": "Could not load the items.",
       "retry": "Retry",
-      "empty": "No items yet. Type a name in Find an item to create the first one."
+      "empty": "No items yet. Type a name in Find an item to create the first one.",
+      "emptyLow": "No item is below its minimum. Items without a minimum are not checked.",
+      "emptyNegative": "No item is below zero.",
+      "minimumsNotChecked": "An item’s minimum is for all stores together. You see only part of them, so low stock is not checked here."
     },
     "picker": {
       "placeholder": "Type an item name",
@@ -1916,7 +1932,7 @@
       "category": "Category",
       "noCategory": "No category",
       "minimum": "Minimum in stock",
-      "minimumHelp": "Used later for low-stock alerts.",
+      "minimumHelp": "For all stores together. Below it, the item shows as low in Stock.",
       "status": "Status"
     },
     "notify": {
@@ -2150,28 +2166,65 @@
       "columns": {
         "quantity": "On hand",
         "average": "Average price",
-        "value": "Value"
+        "value": "Value",
+        "branches": "Where"
       },
       "onHandLine": "{quantity} on hand",
       "noneOnHand": "None on hand",
       "negative": "Below zero",
       "total": "Value of these items: {value}",
-      "totalIncludesFlagged": "{count, plural, one {Includes # item below zero} other {Includes # items below zero}}"
+      "totalIncludesFlagged": "{count, plural, one {Includes # item below zero} other {Includes # items below zero}}",
+      "belowMinimum": "Below minimum",
+      "inTransit": "{count} in transit",
+      "outgoing": "{count} sent, not confirmed",
+      "incoming": "{count} on the way here",
+      "branchLine": "{branch} {quantity}",
+      "companyQuantity": "All stores hold {quantity}",
+      "enough": "Enough",
+      "noMinimum": "No minimum set",
+      "minimumNotChecked": "Minimum is for all stores",
+      "minimumLine": "minimum {quantity}"
     },
     "overview": {
       "tiles": {
         "value": "Store value",
         "valueIncludesFlagged": "{count, plural, one {Includes # item below zero} other {Includes # items below zero}}",
-        "valueInfo": "Items on hand at their weighted average price, including receipts, withdrawals and returns across your branches.",
+        "valueInfo": "What is on the shelves of these stores, at the weighted average price. Items in transit between two branches are not in it.",
         "parts": "Items in stock",
-        "partsHint": "{count, plural, one {of # item} other {of # items}}",
+        "partsHint": "{count, plural, one {of # item in the catalogue} other {of # items in the catalogue}}",
         "negative": "Negative balance",
         "negativeHint": "Count these items",
         "countsWaiting": "Counts waiting",
-        "countsWaitingHint": "Approve or reject them"
+        "countsWaitingHint": "Approve or reject them",
+        "belowMinimum": "Below minimum",
+        "belowMinimumHint": "{count, plural, one {of # item with a minimum} other {of # items with a minimum}}",
+        "belowMinimumHintCompany": "{count, plural, one {of # item with a minimum, all branches together} other {of # items with a minimum, all branches together}}",
+        "belowMinimumInfo": "An item is low when all stores together hold less than its minimum. Items in transit are not counted. {count, plural, =0 {Every item has a minimum.} one {# item has no minimum, so it is never flagged.} other {# items have no minimum, so they are never flagged.}}",
+        "noMinimum": "No item has a minimum yet"
       },
       "counted": "Weighted average price per item and store. Items already on the shelf before Stock was set up count once they are recorded as opening stock.",
-      "loadFailed": "Could not load the store’s figures."
+      "loadFailed": "Could not load the store’s figures.",
+      "scope": "{branch} · as of {time}",
+      "inTransit": {
+        "company": "{count, plural, one {# unit worth {value} is in transit between two branches. It is on no shelf and not in the store value until someone confirms it arrived.} other {# units worth {value} are in transit between two branches. They are on no shelf and not in the store value until someone confirms they arrived.}}",
+        "outgoing": "{count, plural, one {# unit worth {value} left {branch} and its arrival is not confirmed yet. It is no longer in the store value.} other {# units worth {value} left {branch} and their arrival is not confirmed yet. They are no longer in the store value.}}",
+        "outgoingAny": "{count, plural, one {# unit worth {value} left your branches and its arrival is not confirmed yet. It is no longer in the store value.} other {# units worth {value} left your branches and their arrival is not confirmed yet. They are no longer in the store value.}}",
+        "incoming": "{count, plural, one {# unit is on its way to {branch}. It counts once someone confirms it arrived.} other {# units are on their way to {branch}. They count once someone confirms they arrived.}}",
+        "incomingAny": "{count, plural, one {# unit is on its way to your branches. It counts once someone confirms it arrived.} other {# units are on their way to your branches. They count once someone confirms they arrived.}}",
+        "link": "See the transfers"
+      },
+      "balances": {
+        "title": "On hand now",
+        "lowFirst": "Items below their minimum first, then by name.",
+        "byName": "What the stores hold of each item, by name.",
+        "all": "All items"
+      },
+      "changes": {
+        "title": "Latest changes",
+        "description": "What came in or went out, newest first, and why.",
+        "all": "All movements"
+      },
+      "minimumsNotChecked": "An item’s minimum is for all stores together. You see only part of them, so low stock is not checked here."
     },
     "movements": {
       "columns": {
@@ -2179,8 +2232,9 @@
         "part": "Item",
         "quantity": "Quantity",
         "value": "Value",
-        "where": "Vehicle or supplier",
-        "kind": "Movement"
+        "kind": "Movement",
+        "why": "Why",
+        "branch": "Branch"
       },
       "kinds": {
         "RECEIPT": "Receipt",
@@ -2200,12 +2254,15 @@
         "ISSUE": "Taken out",
         "RETURN": "Returns",
         "TRANSFER_OUT": "Transfers sent",
-        "TRANSFER_IN": "Transfers received"
+        "TRANSFER_IN": "Transfers received",
+        "ADJUSTMENT": "Adjustments"
       },
       "vehicleWorkOrder": "{vehicle} · {workOrder}",
       "loading": "Loading movements…",
       "loadFailed": "Could not load the movements.",
-      "empty": "No movements yet."
+      "empty": "No movements yet.",
+      "counted": "{counted} counted, {system} in the system",
+      "supplierOrder": "{order} · {supplier}"
     },
     "orders": {
       "loading": "Loading purchase orders…",
@@ -2472,6 +2529,93 @@
         "moved": "{item}: {quantity} {unit}",
         "movedExcess": "{item}: {quantity} {unit}, plus {excess} counted above that and not moved in stock",
         "settledLine": "{item}: {quantity} {unit}, {outcome}"
+      }
+    },
+    "openWork": {
+      "title": "Next steps",
+      "summary": "{mine, plural, =0 {Nothing waits for you} one {# waits for you} other {# wait for you}}{others, plural, =0 {} other {, # for someone else}}.",
+      "loading": "Loading what is waiting…",
+      "loadFailed": "Could not load what is waiting.",
+      "empty": "Nothing is waiting for anyone.",
+      "showAll": "Show all {count}",
+      "showFewer": "Show fewer",
+      "open": "Open",
+      "covers": "This list covers {kinds}.",
+      "incomplete": "It shows the {limit} oldest of each kind; there are more.",
+      "kinds": {
+        "COUNT": "counts",
+        "PURCHASE_ORDER": "purchase orders",
+        "TRANSFER": "transfers"
+      },
+      "countOf": "Count of {item}",
+      "about": {
+        "count": "{counted} counted, {system} in the system at the count",
+        "order": "{supplier} · {total}",
+        "transfer": "{from} to {to} · {count, plural, one {# unit} other {# units}}"
+      },
+      "status": {
+        "DECIDE_COUNT": "Waiting for approval",
+        "RECOUNT": "To count again",
+        "DECIDE_ORDER": "Waiting for approval",
+        "CORRECT_ORDER": "Rejected",
+        "RECEIVE_ORDER": "Ordered",
+        "DECIDE_TRANSFER": "Waiting for approval",
+        "DISPATCH_TRANSFER": "To dispatch",
+        "CONFIRM_ARRIVAL": "In transit",
+        "SETTLE_MISSING": "Units missing"
+      },
+      "next": {
+        "DECIDE_COUNT": "Next: approve or reject the count. Stock changes only once it is approved.",
+        "RECOUNT": "Next: reject it and count again. The stock moved since this count, so it can no longer be approved.",
+        "DECIDE_ORDER": "Next: approve or reject the order.",
+        "CORRECT_ORDER": "Next: correct the order and send it again, or cancel it.",
+        "RECEIVE_ORDER": "Next: record what the supplier delivers. {received} of {ordered} units are in the store.",
+        "DECIDE_TRANSFER": "Next: approve or reject the transfer.",
+        "DISPATCH_TRANSFER": "Next: send the goods and record what left.",
+        "CONFIRM_ARRIVAL": "Next: count what arrives in {to} and confirm it.",
+        "SETTLE_MISSING": "{count, plural, one {Next: settle the # missing unit, or confirm it if it turns up.} other {Next: settle the # missing units, or confirm them if they turn up.}}"
+      },
+      "who": {
+        "you": "You can do it ({roles}, {branch})",
+        "another": "Waiting for someone else ({roles}, {branch}): you did an earlier step",
+        "role": "Waiting for: {roles}, {branch}"
+      },
+      "since": {
+        "DECIDE_COUNT": "Counted by {name}, {time}",
+        "RECOUNT": "Counted by {name}, {time}",
+        "DECIDE_ORDER": "Sent by {name}, {time}",
+        "CORRECT_ORDER": "Rejected by {name}, {time}",
+        "RECEIVE_ORDER": "Approved by {name}, {time}",
+        "DECIDE_TRANSFER": "Asked by {name}, {time}",
+        "DISPATCH_TRANSFER": "Approved by {name}, {time}",
+        "CONFIRM_ARRIVAL": "Dispatched by {name}, {time}",
+        "SETTLE_MISSING": "Arrival counted by {name}, {time}"
+      },
+      "action": {
+        "DECIDE_COUNT": "Approve or reject",
+        "RECOUNT": "Reject and recount",
+        "DECIDE_ORDER": "Approve or reject",
+        "CORRECT_ORDER": "Correct or cancel",
+        "RECEIVE_ORDER": "Receive",
+        "DECIDE_TRANSFER": "Approve or reject",
+        "DISPATCH_TRANSFER": "Dispatch",
+        "CONFIRM_ARRIVAL": "Confirm arrival",
+        "SETTLE_MISSING": "Settle missing units"
+      },
+      "path": {
+        "title": "How approvals work",
+        "COUNT": {
+          "name": "Count",
+          "steps": "A technician or an administrator counts. Another administrator approves; the director can too when an administrator counted. Stock changes at the approval."
+        },
+        "PURCHASE_ORDER": {
+          "name": "Purchase order",
+          "steps": "Someone prepares the order. An administrator or the director approves it. Nobody approves their own order, except the director, and the order then says so. The store then records each delivery, and stock goes up with it."
+        },
+        "TRANSFER": {
+          "name": "Transfer",
+          "steps": "Someone asks. An administrator of the sending branch or the director approves. The sending store dispatches, and its stock goes down. Someone else confirms the arrival, and the other store’s stock goes up. Missing units are settled by an administrator of the sending branch or the director."
+        }
       }
     }
   },
@@ -4370,27 +4514,27 @@
       "noneInFleet": "No vehicle is in the fleet yet",
       "costPerKm": "Cost per km",
       "perKmUnit": "{unit}/km",
-      "costPerKmInfo": "Expenses recorded on vehicles ÷ their km, over the {count, plural, one {# vehicle} other {# vehicles}} whose km and expenses are known."
+      "costPerKmInfo": "Expenses recorded on vehicles ÷ their km, over the {count, plural, one {# vehicle} other {# vehicles}} whose km and expenses are known.",
+      "revenueInfo": "Posted revenue entries dated in the period. Entries waiting for approval are not in it.",
+      "expensesInfo": "Posted expense entries dated in the period. Entries waiting for approval are not in it.",
+      "profitInfo": "Posted revenue minus posted expenses. Taxes and loan repayments are not in it.",
+      "vehicleCostsInfo": "Expenses recorded on vehicles, with the parts they took from the store.",
+      "companyCostsInfo": "Expenses recorded on no vehicle: rent, office staff, stock purchases."
     },
     "counted": {
       "profitMeans": "Profit = revenue − expenses recorded in ROUTIQ; taxes and loan repayments aren't in it.",
-      "postedAndTrips": "Counted: {count, plural, one {# posted entry} other {# posted entries}} and {closed, plural, one {# closed activity} other {# closed activities}}."
+      "postedAndTrips": "Counted ({period}): {count, plural, one {# posted entry} other {# posted entries}} and {closed, plural, one {# closed activity} other {# closed activities}}."
     },
     "bridge": {
       "title": "What changed the profit",
-      "question": "What changed the profit?",
-      "description": "From {comparison} to {period}, {currency}. Blue raised the profit, orange lowered it.",
       "revenue": "Revenue",
       "otherCategories": "{count, plural, one {# other category} other {# other categories}}",
       "noCategory": "Expenses without a category",
-      "companyCosts": "Company costs",
       "raised": "Raised the profit",
       "lowered": "Lowered the profit"
     },
     "categories": {
-      "title": "What changed the expenses",
-      "question": "Where did spending change?",
-      "description": "Each expense category, {period} (bar) against {comparison} (mark), {currency}."
+      "title": "What changed the expenses"
     },
     "chart": {
       "table": "Table",
@@ -4487,8 +4631,11 @@
         "branchVehicleCosts": "Costs of this branch's vehicles ({count})",
         "otherVehicleCosts": "Other branches' vehicles in this branch's entries",
         "companyCostsPlus": "Company costs",
-        "allExpenses": "All expenses"
-      }
+        "allExpenses": "All expenses",
+        "partsFromStore": "Parts from the store, not a new expense for the company"
+      },
+      "onlyStoreParts": "No revenue or expense is posted for this period yet. What the vehicles show is {amount} of parts taken from the store, which is not a new expense for the company.",
+      "storeParts": "The vehicles’ expenses include {amount} of parts taken from the store, which is not a new expense for the company."
     },
     "months": {
       "title": {
@@ -4524,7 +4671,8 @@
         "revenue": "Revenue",
         "expenses": "Expenses",
         "profit": "Vehicle profit"
-      }
+      },
+      "partsNote": "{amount} of parts came from the store and are counted on the vehicles."
     },
     "comingUp": {
       "title": "Coming up",
@@ -4585,7 +4733,7 @@
       },
       "why": {
         "title": "What changed the profit",
-        "description": "Each cause of the change since the last period."
+        "description": "The result in words, the main reasons it changed, and their entries."
       },
       "todo": {
         "title": "To do",
@@ -4607,6 +4755,63 @@
         "title": "Coming up",
         "description": "Documents and services due in the next 14 days."
       }
+    },
+    "why": {
+      "result": {
+        "profit": "{period}: {kind, select, loss {a loss of {amount}} even {no profit and no loss} other {a profit of {amount}}}.",
+        "costs": "{period}: {amount} of expenses."
+      },
+      "compared": {
+        "profit": "{direction, select, up {That is {difference} better than {comparison}} down {That is {difference} worse than {comparison}} other {That is the same as {comparison}}}, which had {kind, select, loss {a loss of {amount}} even {no profit and no loss} other {a profit of {amount}}}.",
+        "costs": "{direction, select, up {That is {difference} more than {comparison}} down {That is {difference} less than {comparison}} other {That is the same as {comparison}}}, which had {amount} of expenses."
+      },
+      "nothing": {
+        "profit": "Nothing is posted for {period} yet, so there is no profit or loss to show.",
+        "costs": "Nothing is posted for {period} yet, so there are no expenses to show."
+      },
+      "nothingBefore": "Nothing is posted for {comparison}, so there is nothing to compare with.",
+      "before": {
+        "profit": "{comparison} had {kind, select, loss {a loss of {amount}} even {no profit and no loss} other {a profit of {amount}}}.",
+        "costs": "{comparison} had {amount} of expenses."
+      },
+      "reasons": "Main reasons",
+      "madeOf": {
+        "profit": "What the result is made of",
+        "costs": "What was spent"
+      },
+      "smaller": "{count, plural, one {And # smaller change, in the full calculation.} other {And # smaller changes, in the full calculation.}}",
+      "amounts": "{period}: {amount} · {comparison}: {before}",
+      "openMonth": {
+        "revenue": "Revenue entries, {month}",
+        "expenses": "Expense entries, {month}"
+      },
+      "openAll": {
+        "revenue": "All revenue entries",
+        "expenses": "All expense entries"
+      },
+      "stock": {
+        "title": {
+          "profit": "Stock moves, not counted in the profit",
+          "costs": "Stock moves, not counted in the expenses"
+        },
+        "partsOnVehicles": {
+          "label": "{direction, select, in {Parts returned from vehicles, minus parts put on} other {Parts put on vehicles, minus returns}}",
+          "detail": "{direction, select, in {Taken off the vehicles’ costs and back in the store.} other {Added to the vehicles’ costs and taken out of the store.}}",
+          "open": "{direction, select, in {All returns} other {All parts taken out}}"
+        },
+        "countDifferences": {
+          "label": "{direction, select, in {Parts found, minus parts missing} other {Parts missing, minus parts found}}",
+          "detail": "{direction, select, in {The store holds more than its records said. No income is counted.} other {The store holds less than its records said. No new expense is counted.}}",
+          "open": "All adjustments. Transfer losses are on the transfer order."
+        },
+        "receivedNotInvoiced": {
+          "label": "Received on orders, no invoice recorded",
+          "detail": "In the store, not in the expenses yet, still to be invoiced.",
+          "open": "All receipts"
+        }
+      },
+      "calculation": "Show the full calculation",
+      "smallerAmounts": "{count, plural, one {Show # smaller amount} other {Show # smaller amounts}}"
     }
   },
   "overview": {

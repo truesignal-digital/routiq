@@ -5,9 +5,10 @@ import { useTranslation } from "react-i18next";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { EmptyState } from "@/components/page";
 import { NotRecorded } from "@/components/not-recorded.js";
-import { formatCount, formatMoney, profitOrLoss } from "@/lib/format.js";
+import { formatCount, profitOrLoss } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
-import { companyLines, type DashboardMode } from "./money-view.js";
+import { companyLines, notPosted, type DashboardMode } from "./money-view.js";
+import { useAmounts } from "./useAmounts.js";
 
 const PRIMARY = { columnId: "vehicle" } as const;
 
@@ -49,8 +50,7 @@ export function VehicleProfitTable({
 
 function useVehicleColumns(overview: FinanceOverviewResponse, mode: DashboardMode): DataTableColumn<OverviewVehicleRow>[] {
   const { t } = useTranslation();
-  const currency = overview.currency;
-  const money = (minor: number) => formatMoney(minor, { currency });
+  const { money, result, underProfit } = useAmounts(overview);
   const branchName = new Map((overview.branches ?? []).map((branch) => [branch.branchId, branch.name]));
   const tripsKnown = overview.vehicles?.some((row) => row.tripsClosed !== null) ?? false;
   const label = (key: string) => t(`dashboard.vehicles.columns.${key}`);
@@ -120,20 +120,17 @@ function useVehicleColumns(overview: FinanceOverviewResponse, mode: DashboardMod
       meta: {
         phone: "value",
         label: label("profit"),
-        phoneText: (row) => profitOrLoss(row.profitMinor, { currency }).text,
+        phoneText: (row) => result(row.profitMinor),
       },
-      cell: ({ row }) => {
-        const result = profitOrLoss(row.original.profitMinor, { currency });
-        return (
-          <span
-            data-slot="vehicle-profit"
-            data-kind={result.kind}
-            className="block text-right font-semibold tabular-nums"
-          >
-            {result.kind === "loss" ? result.text : result.amount}
-          </span>
-        );
-      },
+      cell: ({ row }) => (
+        <span
+          data-slot="vehicle-profit"
+          data-kind={row.original.profitMinor < 0 ? "loss" : "profit"}
+          className="block text-right font-semibold tabular-nums"
+        >
+          {underProfit(row.original.profitMinor)}
+        </span>
+      ),
     });
   }
   return columns;
@@ -166,7 +163,9 @@ function KmCell({ row }: { row: OverviewVehicleRow }) {
 /**
  * Under the vehicle table: all vehicles, company costs, company profit, from
  * the server's parts so the lines add up (dashboards.html, "Company profit =
- * profit of all trucks − company costs"). An internal fleet adds its costs.
+ * profit of all trucks − company costs"). Parts from the store are in the
+ * vehicles' costs already, so their line gives them back and a part used
+ * twice is never counted twice. An internal fleet adds its costs.
  */
 export function CompanyLinesList({
   overview,
@@ -182,10 +181,10 @@ export function CompanyLinesList({
   const { t } = useTranslation();
   const lines = companyLines(overview, rows);
   if (lines === undefined) return null;
-  const currency = overview.currency;
-  const money = (minor: number) => formatMoney(minor, { currency });
-  const pl = (minor: number) => profitOrLoss(minor, { currency }).text;
-  const minus = (minor: number) => formatMoney(-minor, { currency, sign: { context: "net" } });
+  const { money, signed, result } = useAmounts(overview);
+  const nothingPosted = notPosted(overview);
+  const partsFromStore = (minor: number) =>
+    minor === 0 ? [] : [{ key: "partsFromStore", label: t("dashboard.vehicles.lines.partsFromStore"), value: signed(minor) }];
 
   const items: { key: string; label: string; value: string; total?: boolean }[] =
     mode === "profit"
@@ -195,25 +194,28 @@ export function CompanyLinesList({
             label: t(branchChosen ? "dashboard.vehicles.lines.branchVehicles" : "dashboard.vehicles.lines.allVehicles", {
               count: lines.shownVehicleCount,
             }),
-            value: pl(lines.shownVehicleProfitMinor),
+            value: result(lines.shownVehicleProfitMinor),
           },
           ...(lines.otherVehicleProfitMinor !== 0
-            ? [{ key: "other", label: t("dashboard.vehicles.lines.otherVehicles"), value: pl(lines.otherVehicleProfitMinor) }]
+            ? [{ key: "other", label: t("dashboard.vehicles.lines.otherVehicles"), value: result(lines.otherVehicleProfitMinor) }]
             : []),
           ...(lines.revenueWithoutVehicleMinor !== 0
             ? [
                 {
                   key: "revenueWithoutVehicle",
                   label: t("dashboard.vehicles.lines.revenueWithoutVehicle"),
-                  value: formatMoney(lines.revenueWithoutVehicleMinor, { currency, sign: { context: "net" } }),
+                  value: signed(lines.revenueWithoutVehicleMinor),
                 },
               ]
             : []),
-          { key: "companyCosts", label: t("dashboard.vehicles.lines.companyCosts"), value: minus(lines.companyCostsMinor) },
+          { key: "companyCosts", label: t("dashboard.vehicles.lines.companyCosts"), value: signed(-lines.ordinaryCompanyCostsMinor) },
+          ...partsFromStore(lines.partsFromStoreMinor),
           {
             key: "companyProfit",
             label: t(lines.companyProfitMinor < 0 ? "dashboard.vehicles.lines.companyLoss" : "dashboard.vehicles.lines.companyProfit"),
-            value: profitOrLoss(lines.companyProfitMinor, { currency }).amount,
+            value: nothingPosted
+              ? t("finance.overview.change.nothingPosted")
+              : profitOrLoss(lines.companyProfitMinor, { currency: overview.currency }).amount,
             total: true,
           },
         ]
@@ -228,8 +230,14 @@ export function CompanyLinesList({
           ...(lines.otherVehicleExpenseMinor !== 0
             ? [{ key: "other", label: t("dashboard.vehicles.lines.otherVehicleCosts"), value: money(lines.otherVehicleExpenseMinor) }]
             : []),
-          { key: "companyCosts", label: t("dashboard.vehicles.lines.companyCostsPlus"), value: money(lines.companyCostsMinor) },
-          { key: "expenses", label: t("dashboard.vehicles.lines.allExpenses"), value: money(lines.expenseMinor), total: true },
+          { key: "companyCosts", label: t("dashboard.vehicles.lines.companyCostsPlus"), value: money(lines.ordinaryCompanyCostsMinor) },
+          ...partsFromStore(-lines.partsFromStoreMinor),
+          {
+            key: "expenses",
+            label: t("dashboard.vehicles.lines.allExpenses"),
+            value: nothingPosted ? t("finance.overview.change.nothingPosted") : money(lines.expenseMinor),
+            total: true,
+          },
         ];
 
   return (
@@ -255,15 +263,20 @@ export function CompanyLinesList({
 /** The phone's "Vehicles at a loss": the worst three, with what they did. */
 export function VehiclesAtALoss({
   rows,
-  currency,
+  overview,
 }: {
   rows: readonly OverviewVehicleRow[];
-  currency: string;
+  overview: FinanceOverviewResponse;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { money, result } = useAmounts(overview);
   if (rows.length === 0) {
-    return <p className="py-2 text-sm text-muted-foreground">{t("dashboard.vehicles.noneAtALoss")}</p>;
+    return (
+      <p className="py-2 text-sm text-muted-foreground">
+        {t(notPosted(overview) ? "finance.overview.change.nothingPosted" : "dashboard.vehicles.noneAtALoss")}
+      </p>
+    );
   }
   return (
     <ul data-slot="vehicles-at-a-loss" className="flex flex-col">
@@ -278,15 +291,15 @@ export function VehiclesAtALoss({
               <span className="font-semibold tabular-nums">{row.assetCode}</span>
               <span className="text-xs text-muted-foreground">
                 {row.tripsClosed === null
-                  ? t("dashboard.vehicles.expensesOnly", { amount: formatMoney(row.expenseMinor, { currency }) })
+                  ? t("dashboard.vehicles.expensesOnly", { amount: money(row.expenseMinor) })
                   : t("dashboard.vehicles.lossDetail", {
                       count: row.tripsClosed,
-                      amount: formatMoney(row.expenseMinor, { currency }),
+                      amount: money(row.expenseMinor),
                     })}
               </span>
             </span>
             <span className="shrink-0 font-semibold tabular-nums">
-              {profitOrLoss(row.profitMinor, { currency }).text}
+              {result(row.profitMinor)}
             </span>
           </button>
         </li>

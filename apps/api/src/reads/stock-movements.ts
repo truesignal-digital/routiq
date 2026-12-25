@@ -38,17 +38,7 @@ import { STOCK_READER_ROLES } from "./inventory-items.js";
 import { invalidRequest, notFound } from "./read-gate.js";
 import { commandArtifacts } from "./record-artifacts.js";
 import { countsOfMovements } from "./stock-counts.js";
-
-/**
- * The stores a caller sees are those of the branches in their scope
- * (docs/specs/stock.md, Reads): a movement in another branch's store is not
- * listed, and its detail is 404 like one that does not exist.
- */
-export function inCallerBranches(auth: AuthContext): SQL {
-  if (auth.branchScope === "ALL") return sql`true`;
-  if (auth.branchScope.length === 0) return sql`false`;
-  return inArray(stockLocations.branchId, [...auth.branchScope]);
-}
+import { storeInScope } from "./stock-scope.js";
 
 /** The reversal of a receipt, joined to it so the receipt row says it was taken back. */
 const reversals = alias(stockMovements, "reversals");
@@ -213,6 +203,15 @@ function toListItem(row: MovementRow, showValue: boolean) {
   };
 }
 
+/** An adjustment row says which count it came from (#759). */
+function countsOfAdjustments(tx: TenantTx, auth: AuthContext, rows: readonly MovementRow[]) {
+  return countsOfMovements(
+    tx,
+    auth.workspaceId,
+    rows.filter((row) => row.kind === "ADJUSTMENT").map((row) => row.id),
+  );
+}
+
 /** Newest first: by date, then by number within a day (the later recorded first). */
 const NEWEST_FIRST: ListSort<"date"> = { field: "date", direction: "desc" };
 const INT4_MAX = 2_147_483_647;
@@ -269,7 +268,7 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
         const conditions: SQL[] = [
           eq(stockMovements.workspaceId, auth.workspaceId),
           eq(stockMovements.itemId, item.id),
-          inCallerBranches(auth),
+          storeInScope(auth),
         ];
         if (group !== undefined) conditions.push(inArray(stockMovements.kind, [...STOCK_MOVEMENT_GROUP_KINDS[group]]));
         if (decoded !== undefined) {
@@ -289,12 +288,7 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
           rows.length > limit && last !== undefined
             ? encodeKeysetCursor(NEWEST_FIRST, `${last.economicDate}#${last.movementNumber}`, last.id)
             : null;
-        // An adjustment row says which count it came from (#759).
-        const counts = await countsOfMovements(
-          tx,
-          auth.workspaceId,
-          page.filter((row) => row.kind === "ADJUSTMENT").map((row) => row.id),
-        );
+        const counts = await countsOfAdjustments(tx, auth, page);
         const showValue = seesStockValue(auth.role);
         return stockMovementListResponse.parse({
           items: page.map((row) => ({ ...toListItem(row, showValue), count: counts.get(row.id) ?? null })),
@@ -316,14 +310,14 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
     async ({ req, auth, read }) => {
       const parsed = stockLedgerQuery.safeParse(req.query);
       if (!parsed.success) throw invalidRequest();
-      const { cursor, limit, kind, itemId } = parsed.data;
+      const { cursor, limit, kind, itemId, branchId } = parsed.data;
       const decoded = cursor === undefined ? undefined : decodeKeysetCursor(cursor, NEWEST_FIRST);
       if (cursor !== undefined && !cursorValue.safeParse(decoded?.value).success) throw invalidRequest();
       // Proposed 2: the Technicien reads quantities, not what they are worth.
       const valueShown = seesStockValue(auth.role);
 
       return read(async (tx) => {
-        const conditions: SQL[] = [eq(stockMovements.workspaceId, auth.workspaceId), inCallerBranches(auth)];
+        const conditions: SQL[] = [eq(stockMovements.workspaceId, auth.workspaceId), storeInScope(auth, branchId)];
         if (kind !== undefined) conditions.push(eq(stockMovements.kind, kind));
         if (itemId !== undefined) conditions.push(eq(stockMovements.itemId, itemId));
         if (decoded !== undefined) {
@@ -343,11 +337,13 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
           rows.length > limit && last !== undefined
             ? encodeKeysetCursor(NEWEST_FIRST, `${last.economicDate}#${last.movementNumber}`, last.id)
             : null;
+        const counts = await countsOfAdjustments(tx, auth, page);
         return stockLedgerResponse.parse({
           valueShown,
           nextCursor,
           items: page.map((row) => ({
             ...toListItem(row, valueShown),
+            count: counts.get(row.id) ?? null,
             item: { id: row.itemId, name: row.itemName, unit: row.itemUnit },
           })),
         });
@@ -373,7 +369,7 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
             and(
               eq(stockMovements.workspaceId, auth.workspaceId),
               eq(stockMovements.id, params.data.movementId),
-              inCallerBranches(auth),
+              storeInScope(auth),
             ),
           )
           .limit(1);
@@ -475,7 +471,7 @@ export function registerStockIssueReadRoutes(app: FastifyInstance, db: Db, requi
               eq(stockMovements.workspaceId, auth.workspaceId),
               eq(stockMovements.workOrderId, parsed.data.workOrderId),
               eq(stockMovements.kind, "ISSUE"),
-              inCallerBranches(auth),
+              storeInScope(auth),
             ),
           )
           .orderBy(sql`${stockMovements.economicDate} desc`, sql`${stockMovements.movementNumber} desc`)
@@ -508,7 +504,7 @@ export async function scopedMovementCommand(
       stockLocations,
       and(eq(stockLocations.workspaceId, stockMovements.workspaceId), eq(stockLocations.id, stockMovements.locationId)),
     )
-    .where(and(eq(stockMovements.workspaceId, auth.workspaceId), eq(stockMovements.id, movementId), inCallerBranches(auth)))
+    .where(and(eq(stockMovements.workspaceId, auth.workspaceId), eq(stockMovements.id, movementId), storeInScope(auth)))
     .limit(1);
   if (row === undefined) throw notFound();
   return row.createdByCommandId;

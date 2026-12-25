@@ -7,11 +7,12 @@ import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { FilterChips } from "@/components/filter-chips";
-import { EmptyState, ErrorState, LoadingState } from "@/components/page";
+import { ErrorState, LoadingState } from "@/components/page";
 import { PermissionDenied } from "@/components/permission-denied.js";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { useRecordNumber } from "@/lib/record-number.js";
+import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 import { canReadPurchaseOrders } from "@/stock/permissions.js";
 import { canOrder } from "./permissions.js";
 import { PurchaseOrderForm } from "./PurchaseOrderForm.js";
@@ -112,6 +113,7 @@ function OrdersList() {
           </Button>
         )}
       </div>
+      <BranchScopeLine className="mt-4" count={orders.isPending ? undefined : rows.length} hasMore={orders.hasNextPage} />
       <div className="mt-4">
         {orders.isError ? (
           <ErrorState
@@ -135,7 +137,10 @@ function OrdersList() {
               orders.isPending ? (
                 <LoadingState label={t("stock.orders.loading")} />
               ) : (
-                <EmptyState icon={<ShoppingCart className="size-7" aria-hidden />} message={t("stock.orders.empty")} />
+                <BranchScopedEmptyState
+                  icon={<ShoppingCart className="size-7" aria-hidden />}
+                  firstRun={{ message: t("stock.orders.empty") }}
+                />
               )
             }
           />

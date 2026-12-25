@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 920105,
+    "ceiling": 932650,
     "raises": [
       {
         "date": "2026-10-06",
@@ -397,11 +397,17 @@
         "from": 889132,
         "to": 920105,
         "reason": "Purchase and transfer orders in Stock (#867): two lists, two order pages, their forms and history, and their fr/en strings, +30,973 B gzip, loaded only on Stock except for the strings. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 920105,
+        "to": 932650,
+        "reason": "Stock overview, to-do rows and result sentences (#869), with their fr/en strings, +12,545 B gzip, loaded only on Stock except for the strings. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
       }
     ]
   },
   "web.initial-css-gzip": {
-    "ceiling": 23945,
+    "ceiling": 24066,
     "raises": [
       {
         "date": "2026-10-06",
@@ -504,11 +510,17 @@
         "from": 23848,
         "to": 23945,
         "reason": "#770 slice 2: dashboard editor row and tile classes"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 23945,
+        "to": 24066,
+        "reason": "Stock overview, to-do rows and result sentences (#869): their new Tailwind classes, +121 B gzip. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
       }
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 312861,
+    "ceiling": 318896,
     "raises": [
       {
         "date": "2026-10-06",
@@ -857,6 +869,12 @@
         "from": 303960,
         "to": 312861,
         "reason": "Purchase and transfer orders in Stock (#867): their fr/en strings and contracts load with the first screen, +8,901 B gzip, about 44 ms on a pilot phone at about 5 ms per kB. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 312861,
+        "to": 318896,
+        "reason": "Stock says results in words and what needs doing (#869): its fr/en sentences load with the first screen, +6,035 B gzip, about 30 ms on a pilot phone at about 5 ms per kB. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
       }
     ]
   }

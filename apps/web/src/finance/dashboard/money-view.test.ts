@@ -36,12 +36,17 @@ describe("companyLines", () => {
       shownVehicleCount: 3,
       shownVehicleProfitMinor: 2_510_000,
       otherVehicleProfitMinor: 0,
-      companyCostsMinor: 640_000,
+      ordinaryCompanyCostsMinor: 640_000,
+      partsFromStoreMinor: 0,
       companyProfitMinor: 1_870_000,
     });
     if (lines === undefined) return;
     expect(
-      lines.shownVehicleProfitMinor + lines.otherVehicleProfitMinor + lines.revenueWithoutVehicleMinor - lines.companyCostsMinor,
+      lines.shownVehicleProfitMinor +
+        lines.otherVehicleProfitMinor +
+        lines.revenueWithoutVehicleMinor -
+        lines.ordinaryCompanyCostsMinor +
+        lines.partsFromStoreMinor,
     ).toBe(lines.companyProfitMinor);
   });
 

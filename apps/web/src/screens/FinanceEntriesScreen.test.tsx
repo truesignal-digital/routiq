@@ -251,6 +251,13 @@ vi.mock("../finance/useEntry.js", () => ({
   }),
 }));
 
+// The category chip names its category from the list, by code.
+vi.mock("../categories/useCategories.js", () => ({
+  useCategories: (kind: string, enabled = true) => ({
+    data: enabled && kind === "EXPENSE_CATEGORY" ? [{ code: "FUEL", labelFr: "Carburant", labelEn: "Fuel" }] : undefined,
+  }),
+}));
+
 // The supplier chip names its supplier from the list, by id (#754).
 const SUPPLIER_ID = "00000000-0000-4000-8000-0000000000f1";
 vi.mock("../suppliers/useSuppliers.js", () => ({
@@ -832,6 +839,22 @@ describe("Entries tab (#664)", () => {
     expect(navigate).toHaveBeenLastCalledWith(
       expect.objectContaining({
         search: expect.objectContaining({ supplier: undefined, economicMonth: "2026-10", status: "LEDGER" }),
+      }),
+    );
+  });
+
+  it("lists one category's entries from a Dashboard reason, names it, and drops it on request", async () => {
+    const user = userEvent.setup();
+    routeSearch.current = { category: "FUEL", economicMonth: "2026-10", status: "LEDGER", direction: "EXPENSE" };
+    render(<FinanceEntriesScreen />);
+
+    expect(issuedQueries.at(-1)).toMatchObject({ category: "FUEL", economicMonth: "2026-10", direction: "EXPENSE" });
+    const chip = document.querySelector("[data-slot='money-category-chip']")!;
+    expect(chip.textContent).toBe("finance.entries.filters.category");
+    await user.click(chip as HTMLElement);
+    expect(navigate).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        search: expect.objectContaining({ category: undefined, economicMonth: "2026-10", direction: "EXPENSE" }),
       }),
     );
   });

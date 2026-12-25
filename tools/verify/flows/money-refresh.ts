@@ -18,7 +18,9 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   const readTile = async () => {
     await expenseTile.waitFor();
     await quiet();
-    return francs((await expenseTile.textContent()) ?? "");
+    const shown = (await expenseTile.textContent())?.trim() ?? "";
+    // Before the period's first posted entry the tile names no amount.
+    return shown === t("Non renseigné", "Not recorded") ? 0 : francs(shown);
   };
   let loads = 0;
   page.on("load", () => {

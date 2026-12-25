@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { activeDashboardTab, dashboardTabSearch, rangeFromParam } from "./tabs.js";
+import { rangeFromParam } from "../overview/range-params.js";
+import { activeDashboardTab, dashboardTabSearch } from "./tabs.js";
 
 describe("dashboard tabs", () => {
   it("reads the tab from the address, Overview by default", () => {
@@ -16,6 +17,7 @@ describe("dashboard tabs", () => {
 
   it("maps the address's range to the read's", () => {
     expect(rangeFromParam(undefined)).toBe("THIS_MONTH");
+    expect(rangeFromParam("last-month")).toBe("LAST_MONTH");
     expect(rangeFromParam("3-months")).toBe("THREE_MONTHS");
     expect(rangeFromParam("12-months")).toBe("TWELVE_MONTHS");
   });

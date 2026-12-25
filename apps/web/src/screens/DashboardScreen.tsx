@@ -35,9 +35,9 @@ import {
   DASHBOARD_TAB_PATH,
   DASHBOARD_TABS,
   dashboardTabSearch,
-  type DashboardRangeParam,
   type DashboardTab,
 } from "@/dashboard/tabs.js";
+import type { OverviewRangeParam } from "@/overview/range-params.js";
 import { useTodo } from "@/dashboard/useFleetAttention.js";
 import type { DashboardParam } from "@/dashboard/widgets.js";
 import { roleLanding } from "@/shell/landing.js";
@@ -95,7 +95,7 @@ function useTabPath(): string {
 function DashboardPage() {
   const { t } = useTranslation();
   const pathname = useTabPath();
-  const search: { range?: DashboardRangeParam | undefined; dashboard?: DashboardParam | undefined } = useSearch({
+  const search: { range?: OverviewRangeParam | undefined; dashboard?: DashboardParam | undefined } = useSearch({
     strict: false,
   });
   const todo = useTodo().data;

@@ -1,4 +1,4 @@
-import type { OverviewRange } from "@routiq/contracts";
+import type { OverviewRangeParam } from "../overview/range-params.js";
 import type { DashboardParam } from "./widgets.js";
 
 /** The Dashboard's tabs, Overview first (dashboards.html#rule). */
@@ -18,14 +18,6 @@ export function activeDashboardTab(pathname: string): DashboardTab {
   return found ?? "overview";
 }
 
-/** The range picker's choices as the address spells them; this month is no parameter at all. */
-export const DASHBOARD_RANGE_PARAMS = ["3-months", "12-months"] as const;
-export type DashboardRangeParam = (typeof DASHBOARD_RANGE_PARAMS)[number];
-
-export function rangeFromParam(param: DashboardRangeParam | undefined): OverviewRange {
-  return param === "3-months" ? "THREE_MONTHS" : param === "12-months" ? "TWELVE_MONTHS" : "THIS_MONTH";
-}
-
 /**
  * The range the money tabs share, kept when moving between tabs. To do
  * ignores it (it counts the whole Branch Scope, today) but keeps it in its
@@ -33,9 +25,9 @@ export function rangeFromParam(param: DashboardRangeParam | undefined): Overview
  * chosen dashboard (#770) rides along the same way.
  */
 export function dashboardTabSearch(
-  range: DashboardRangeParam | undefined,
+  range: OverviewRangeParam | undefined,
   dashboard?: DashboardParam | undefined,
-): { range?: DashboardRangeParam; dashboard?: DashboardParam } {
+): { range?: OverviewRangeParam; dashboard?: DashboardParam } {
   return {
     ...(range === undefined ? {} : { range }),
     ...(dashboard === undefined ? {} : { dashboard }),

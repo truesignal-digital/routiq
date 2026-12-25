@@ -3,10 +3,11 @@ import type { PurchaseOrderDetail, PurchaseOrderListResponse, PurchaseOrderStatu
 import { useActiveSession } from "../auth/store.js";
 import { authed, listQueryOptions } from "../lib/list-query.js";
 import { retryUnlessNotFound } from "../lib/query-retry.js";
+import { useBranchScopedParams, type BranchScopedParams } from "../shell/branch-scope.js";
 import { getJson, withSearch } from "../stock/stock-read.js";
 import { stockQueryKey } from "../stock/useInventoryItems.js";
 
-export interface PurchaseOrdersParams {
+export interface PurchaseOrdersParams extends BranchScopedParams {
   /** Absent is every order. */
   status?: PurchaseOrderStatus | undefined;
 }
@@ -32,23 +33,23 @@ export async function fetchPurchaseOrders(
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<PurchaseOrderListResponse> {
-  const url = withSearch("/v1/purchase-orders", { status: params.status, cursor: params.cursor });
+  const url = withSearch("/v1/purchase-orders", { status: params.status, branchId: params.branchId, cursor: params.cursor });
   return getJson(token, url, isPurchaseOrderList, "PURCHASE_ORDERS", signal, fetchImpl);
 }
 
 /** The orders delivered to the stores of the caller's branches, newest first, keyset paged. */
 export function purchaseOrdersQueryOptions(workspaceSlug: string | undefined, params: PurchaseOrdersParams) {
   return listQueryOptions(
-    [...stockQueryKey(workspaceSlug), "orders", params.status ?? "ALL"],
+    [...stockQueryKey(workspaceSlug), "orders", params.status ?? "ALL", params.branchId ?? "ALL"],
     workspaceSlug,
-    params.status === undefined ? {} : { status: params.status },
+    params,
     fetchPurchaseOrders,
   );
 }
 
 export function usePurchaseOrders(params: PurchaseOrdersParams) {
   const session = useActiveSession();
-  return useInfiniteQuery(purchaseOrdersQueryOptions(session?.workspaceSlug, params));
+  return useInfiniteQuery(purchaseOrdersQueryOptions(session?.workspaceSlug, useBranchScopedParams(params)));
 }
 
 /** One order with its lines and every version sent. */

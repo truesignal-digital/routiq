@@ -54,6 +54,7 @@ export interface ExportWords {
     noFilter: string;
     statusFilter: (status: string) => string;
     directionFilter: (direction: string) => string;
+    categoryFilter: (category: string) => string;
     missingReceipt: string;
     ownEntries: string;
     exportedOn: string;
@@ -133,6 +134,7 @@ const fr: ExportWords = {
     noFilter: "Aucun",
     statusFilter: (status) => `Statut : ${status}`,
     directionFilter: (direction) => `Type : ${direction}`,
+    categoryFilter: (category) => `Catégorie : ${category}`,
     missingReceipt: "Justificatif manquant",
     ownEntries: "Vos écritures uniquement",
     exportedOn: "Exporté le",
@@ -225,6 +227,7 @@ const en: ExportWords = {
     noFilter: "None",
     statusFilter: (status) => `Status: ${status}`,
     directionFilter: (direction) => `Type: ${direction}`,
+    categoryFilter: (category) => `Category: ${category}`,
     missingReceipt: "Missing receipt",
     ownEntries: "Your own entries only",
     exportedOn: "Exported on",

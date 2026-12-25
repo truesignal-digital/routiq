@@ -9,14 +9,19 @@ import type {
 } from "@routiq/contracts";
 import { useActiveSession } from "../auth/store.js";
 import { authed, listQueryOptions } from "../lib/list-query.js";
+import { useBranchScopedParams, type BranchScopedParams } from "../shell/branch-scope.js";
 import { stockQueryKey } from "./useInventoryItems.js";
 
-function isStockSummary(value: unknown): value is StockSummary {
+export function isStockSummary(value: unknown): value is StockSummary {
+  if (typeof value !== "object" || value === null) return false;
+  const { asOf, storeValueMinor, negativeBalanceCount, inTransit, belowMinimum } = value as Record<string, unknown>;
   return (
-    typeof value === "object" &&
-    value !== null &&
-    typeof (value as { storeValueMinor?: unknown }).storeValueMinor === "number" &&
-    typeof (value as { negativeBalanceCount?: unknown }).negativeBalanceCount === "number"
+    typeof asOf === "string" &&
+    typeof storeValueMinor === "number" &&
+    typeof negativeBalanceCount === "number" &&
+    typeof inTransit === "object" &&
+    inTransit !== null &&
+    typeof belowMinimum === "object"
   );
 }
 
@@ -26,7 +31,8 @@ export function isStockLevelList(value: unknown): value is StockLevelListRespons
     value !== null &&
     Array.isArray((value as { items?: unknown }).items) &&
     "nextCursor" in value &&
-    typeof (value as { valueShown?: unknown }).valueShown === "boolean"
+    typeof (value as { valueShown?: unknown }).valueShown === "boolean" &&
+    typeof (value as { minimumsChecked?: unknown }).minimumsChecked === "boolean"
   );
 }
 
@@ -41,32 +47,35 @@ export function isStockLedger(value: unknown): value is StockLedgerResponse {
 }
 
 /** The Stock Overview's tiles (#760): Direction, the Administrateur and Finance. */
-export function stockSummaryQueryOptions(workspaceSlug: string | undefined) {
+export function stockSummaryQueryOptions(workspaceSlug: string | undefined, params: BranchScopedParams) {
   return queryOptions({
-    queryKey: [...stockQueryKey(workspaceSlug), "summary"],
+    queryKey: [...stockQueryKey(workspaceSlug), "summary", params],
     enabled: workspaceSlug !== undefined,
-    queryFn: authed((token, signal) => getJson(token, "/v1/stock/summary", isStockSummary, "STOCK_SUMMARY", signal, fetch)),
+    queryFn: authed((token, signal) =>
+      getJson(token, withSearch("/v1/stock/summary", { branchId: params.branchId }), isStockSummary, "STOCK_SUMMARY", signal, fetch),
+    ),
   });
 }
 
 export function useStockSummary(enabled = true) {
   const session = useActiveSession();
-  const options = stockSummaryQueryOptions(session?.workspaceSlug);
+  const options = stockSummaryQueryOptions(session?.workspaceSlug, useBranchScopedParams({}));
   return useQuery({ ...options, enabled: options.enabled !== false && enabled });
 }
 
-export interface StockLevelsParams {
+export interface StockLevelsParams extends BranchScopedParams {
   includeInactive?: boolean;
   only?: StockLevelFilter;
 }
 
 /** The Parts tab's filter, as its address names it. */
-export type PartsShown = "active" | "all" | "negative";
+export type PartsShown = "active" | "all" | "negative" | "low";
 
 /** What the Parts tab's filter asks the levels read for; the screen and its loader share it. */
 export function stockLevelsParams(shown: PartsShown | undefined): StockLevelsParams {
   if (shown === "all") return { includeInactive: true };
   if (shown === "negative") return { only: "negative" };
+  if (shown === "low") return { only: "below_minimum" };
   return {};
 }
 
@@ -79,6 +88,7 @@ export function fetchStockLevels(
   const url = withSearch("/v1/stock/levels", {
     includeInactive: params.includeInactive === true ? "true" : undefined,
     only: params.only,
+    branchId: params.branchId,
     cursor: params.cursor,
   });
   return getJson(token, url, isStockLevelList, "STOCK_LEVELS", signal, fetchImpl);
@@ -89,12 +99,13 @@ export function stockLevelsQueryOptions(workspaceSlug: string | undefined, param
   return listQueryOptions([...stockQueryKey(workspaceSlug), "levels", params], workspaceSlug, params, fetchStockLevels);
 }
 
-export function useStockLevels(params: StockLevelsParams = {}) {
+export function useStockLevels(params: StockLevelsParams = {}, enabled = true) {
   const session = useActiveSession();
-  return useInfiniteQuery(stockLevelsQueryOptions(session?.workspaceSlug, params));
+  const options = stockLevelsQueryOptions(session?.workspaceSlug, useBranchScopedParams(params));
+  return useInfiniteQuery({ ...options, enabled: options.enabled !== false && enabled });
 }
 
-export interface StockLedgerParams {
+export interface StockLedgerParams extends BranchScopedParams {
   kind?: StockMovementKind;
   itemId?: string;
 }
@@ -105,7 +116,12 @@ export function fetchStockLedger(
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<StockLedgerResponse> {
-  const url = withSearch("/v1/stock/movements", { kind: params.kind, itemId: params.itemId, cursor: params.cursor });
+  const url = withSearch("/v1/stock/movements", {
+    kind: params.kind,
+    itemId: params.itemId,
+    branchId: params.branchId,
+    cursor: params.cursor,
+  });
   return getJson(token, url, isStockLedger, "STOCK_LEDGER", signal, fetchImpl);
 }
 
@@ -116,5 +132,5 @@ export function stockLedgerQueryOptions(workspaceSlug: string | undefined, param
 
 export function useStockLedger(params: StockLedgerParams = {}) {
   const session = useActiveSession();
-  return useInfiniteQuery(stockLedgerQueryOptions(session?.workspaceSlug, params));
+  return useInfiniteQuery(stockLedgerQueryOptions(session?.workspaceSlug, useBranchScopedParams(params)));
 }

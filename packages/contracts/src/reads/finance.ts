@@ -65,6 +65,8 @@ export const financialEntryFilters = z.object({
    * entries.
    */
   supplier: z.union([z.uuid(), z.literal("NONE")]).optional(),
+  /** A category's code: how a reason on the Dashboard opens the entries behind it. */
+  category: z.string().min(1).max(64).optional(),
   /**
    * `events` (default): one line per real event (#427). A cancellation whose
    * original falls in the same filtered window is left out and named on the

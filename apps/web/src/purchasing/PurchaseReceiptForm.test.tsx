@@ -77,12 +77,13 @@ describe("PurchaseReceiptForm", () => {
 
   function open() {
     const client = fakeClient();
+    const queries = new QueryClient();
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={queries}>
         <PurchaseReceiptForm order={order} client={client} onDismiss={vi.fn()} />
       </QueryClientProvider>,
     );
-    return { client, user: userEvent.setup(), submit: () => screen.getByRole("button", { name: "Put in the store" }) };
+    return { client, queries, user: userEvent.setup(), submit: () => screen.getByRole("button", { name: "Put in the store" }) };
   }
 
   it("receives everything still expected in one press", async () => {
@@ -100,6 +101,14 @@ describe("PurchaseReceiptForm", () => {
       ],
       refusals: [],
     });
+  });
+
+  it("refreshes Money too: the delivery is received and not invoiced there", async () => {
+    const { queries, user, submit } = open();
+    const overview = ["ws", undefined, "finance", "overview"];
+    queries.setQueryData(overview, {});
+    await user.click(submit());
+    await waitFor(() => expect(queries.getQueryState(overview)?.isInvalidated).toBe(true));
   });
 
   it("asks why something was not accepted before it sends", async () => {

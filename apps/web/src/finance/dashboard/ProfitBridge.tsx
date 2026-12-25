@@ -13,8 +13,8 @@ interface Labelled {
 }
 
 /**
- * "What changed the profit" (dashboards.html, ProfitBridge): a waterfall from
- * the comparison window's profit to this window's on a wide screen, and on a
+ * The full calculation behind "What changed the profit" (dashboards.html,
+ * ProfitBridge), opened on demand: a waterfall from the comparison window's profit to this window's on a wide screen, and on a
  * phone, or as its table view, a list that adds up top to bottom. Blue raised
  * the profit, orange lowered it; the two totals are drawn in the text colour.
  */
@@ -47,8 +47,6 @@ export function ProfitBridge({
         return t("dashboard.bridge.otherCategories", { count: step.foldedCount ?? 0 });
       case "noCategory":
         return t("dashboard.bridge.noCategory");
-      case "companyCosts":
-        return t("dashboard.bridge.companyCosts");
     }
   }
 

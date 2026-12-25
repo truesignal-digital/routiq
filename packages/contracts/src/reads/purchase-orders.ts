@@ -103,10 +103,10 @@ export const purchaseOrderDetail = purchaseOrderListItem.extend({
  * `GET /v1/purchase-orders?status=&search=`: the orders delivered to the
  * stores of the caller's branches, newest first, keyset paged. `search` takes
  * an order number, with or without its prefix ("42", "BC-0042", "PO-0042"),
- * or part of the supplier's name.
+ * or part of the supplier's name. `branchId` narrows to one of their branches.
  */
 export const purchaseOrderListQuery = listQuery(
-  { status: z.enum(PURCHASE_ORDER_STATUSES).optional(), search: z.string().trim().max(160).optional() },
+  { status: z.enum(PURCHASE_ORDER_STATUSES).optional(), search: z.string().trim().max(160).optional(), branchId: z.uuid().optional() },
   { defaultLimit: 50 },
 );
 export const purchaseOrderListResponse = listResponse(purchaseOrderListItem);

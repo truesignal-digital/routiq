@@ -15,6 +15,7 @@ export async function fetchFinanceEntries(
     assetId?: string;
     branchId?: string;
     supplier?: string;
+    category?: string;
     view?: string;
     sort?: string;
     cursor?: string;
@@ -31,6 +32,7 @@ export async function fetchFinanceEntries(
   if (params?.assetId) url.searchParams.append("assetId", params.assetId);
   if (params?.branchId) url.searchParams.append("branchId", params.branchId);
   if (params?.supplier) url.searchParams.append("supplier", params.supplier);
+  if (params?.category) url.searchParams.append("category", params.category);
   if (params?.view) url.searchParams.append("view", params.view);
   if (params?.sort) url.searchParams.append("sort", params.sort);
   if (params?.cursor) url.searchParams.append("cursor", params.cursor);
@@ -55,6 +57,8 @@ export interface UseEntriesParams {
   branchId?: string;
   /** A supplier's id, or `NONE` for entries naming no supplier (ADR-0016). */
   supplier?: string;
+  /** A category's code: the entries behind one reason on the Dashboard. */
+  category?: string;
   /** `books` lists every signed row; the default is one line per event (#427). */
   view?: "events" | "books";
   /** `field:asc|desc`; the cursor is keyed on it, so a change starts a new query. */

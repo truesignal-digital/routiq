@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate, formatDateTime } from "@/lib/format.js";
 import { notifyCommandSuccess } from "@/lib/notify.js";
+import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 import { useMeContext } from "../auth/me.js";
 import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
@@ -147,6 +148,11 @@ export function CountsList({ shown }: CountsListProps) {
 
   return (
     <>
+      <BranchScopeLine
+        className="mb-3"
+        count={counts.isPending ? undefined : rows.length}
+        hasMore={counts.hasNextPage}
+      />
       {counts.isError ? (
         <ErrorState
           message={t("stock.counts.loadFailed")}
@@ -169,7 +175,10 @@ export function CountsList({ shown }: CountsListProps) {
             counts.isPending ? (
               <LoadingState label={t("stock.counts.loading")} />
             ) : (
-              <EmptyState icon={<ClipboardList className="size-7" aria-hidden />} message={t(`stock.counts.empty.${shown}`)} />
+              <BranchScopedEmptyState
+                icon={<ClipboardList className="size-7" aria-hidden />}
+                firstRun={{ message: t(`stock.counts.empty.${shown}`) }}
+              />
             )
           }
         />

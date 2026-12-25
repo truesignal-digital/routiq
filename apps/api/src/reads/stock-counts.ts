@@ -10,13 +10,13 @@ import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { FastifyInstance } from "fastify";
 import type { RequireAuth } from "../auth/plugin.js";
-import type { AuthContext } from "../auth/types.js";
 import type { Db } from "../db/client.js";
 import { branches, inventoryItems, principals, stockBuckets, stockCounts, stockLocations } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import { decodeTimestampCursor, encodeKeysetCursor, microsecondKey } from "./cursor.js";
 import { defineRead } from "./define-read.js";
 import { invalidRequest } from "./read-gate.js";
+import { storeInScope } from "./stock-scope.js";
 
 /**
  * Who reads counts (docs/specs/stock.md, Reads): the Administrateur and the
@@ -27,12 +27,6 @@ export const STOCK_COUNT_READER_ROLES: readonly Role[] = ["DIRECTOR", "ADMIN", "
 
 const counters = alias(principals, "counters");
 const deciders = alias(principals, "deciders");
-
-function inCallerBranches(auth: AuthContext): SQL {
-  if (auth.branchScope === "ALL") return sql`true`;
-  if (auth.branchScope.length === 0) return sql`false`;
-  return inArray(stockLocations.branchId, [...auth.branchScope]);
-}
 
 /**
  * Owner decision (#843, 2026-12-17): a waiting count is stale when the store
@@ -54,7 +48,7 @@ function actor(principalId: string | null, displayName: string | null): HistoryA
 const NEWEST_FIRST: ListSort<"countedAt"> = { field: "countedAt", direction: "desc" };
 
 /**
- * `GET /v1/stock/counts?status=&itemId=` (#759): the counts of the stores in
+ * `GET /v1/stock/counts?status=&itemId=&branchId=` (#759): the counts of the stores in
  * the caller's branches, newest first. "Counts waiting" is `status=SUBMITTED`;
  * each row carries the store's quantity now beside the one at count time, and
  * (#843, owner decision 2026-12-17) a `stale` flag that says whether approval would be refused
@@ -68,12 +62,12 @@ export function registerStockCountReadRoutes(app: FastifyInstance, db: Db, requi
     async ({ req, auth, read }) => {
       const parsed = stockCountListQuery.safeParse(req.query);
       if (!parsed.success) throw invalidRequest();
-      const { cursor, limit, status, itemId } = parsed.data;
+      const { cursor, limit, status, itemId, branchId } = parsed.data;
       const decoded = cursor === undefined ? undefined : decodeTimestampCursor(cursor, NEWEST_FIRST);
       if (cursor !== undefined && decoded === undefined) throw invalidRequest();
 
       return read(async (tx) => {
-        const conditions: SQL[] = [eq(stockCounts.workspaceId, auth.workspaceId), inCallerBranches(auth)];
+        const conditions: SQL[] = [eq(stockCounts.workspaceId, auth.workspaceId), storeInScope(auth, branchId)];
         if (status !== undefined) conditions.push(eq(stockCounts.status, status));
         if (itemId !== undefined) conditions.push(eq(stockCounts.itemId, itemId));
         if (decoded !== undefined) {

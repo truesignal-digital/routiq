@@ -96,6 +96,7 @@ export * from "./reads/stock-movements.js";
 export * from "./commands/stock-count.js";
 export * from "./reads/stock-counts.js";
 export * from "./reads/stock-overview.js";
+export * from "./reads/stock-open-work.js";
 export * from "./commands/purchase-order.js";
 export * from "./commands/purchase-receipt.js";
 export * from "./reads/purchase-orders.js";

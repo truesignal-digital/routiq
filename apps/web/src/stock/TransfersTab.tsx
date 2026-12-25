@@ -7,11 +7,12 @@ import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { FilterChips } from "@/components/filter-chips";
-import { EmptyState, ErrorState, LoadingState } from "@/components/page";
+import { ErrorState, LoadingState } from "@/components/page";
 import { PermissionDenied } from "@/components/permission-denied.js";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format.js";
 import { useRecordNumber } from "@/lib/record-number.js";
+import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 import { canAskTransfer, canReadTransfers } from "./permissions.js";
 import { TransferOrderForm } from "./TransferOrderForm.js";
 import { TransferStatusBadge } from "./TransferStatusBadge.js";
@@ -110,6 +111,7 @@ function TransfersList() {
       {canAskTransfer(me?.role) && branches.length === 1 && (
         <p className="mt-2 text-sm text-muted-foreground">{t("stock.transfers.oneBranch")}</p>
       )}
+      <BranchScopeLine className="mt-4" count={transfers.isPending ? undefined : rows.length} hasMore={transfers.hasNextPage} />
       <div className="mt-4">
         {transfers.isError ? (
           <ErrorState
@@ -133,7 +135,10 @@ function TransfersList() {
               transfers.isPending ? (
                 <LoadingState label={t("stock.transfers.loading")} />
               ) : (
-                <EmptyState icon={<ArrowLeftRight className="size-7" aria-hidden />} message={t("stock.transfers.empty")} />
+                <BranchScopedEmptyState
+                  icon={<ArrowLeftRight className="size-7" aria-hidden />}
+                  firstRun={{ message: t("stock.transfers.empty") }}
+                />
               )
             }
           />

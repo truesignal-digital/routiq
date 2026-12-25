@@ -315,6 +315,11 @@ export function formatDayMonth(
   return options.weekday === true ? `${weekdayName(language, parts.weekday, "long")} ${day}` : day;
 }
 
+/** A sentence that opens with a value, such as a French month, still starts with a capital. */
+export function startOfSentence(text: string, language: string | undefined): string {
+  return text.slice(0, 1).toLocaleUpperCase(language) + text.slice(1);
+}
+
 /**
  * Two calendar dates as one span: "1–10 October" (`days`), or whole months
  * "July – September 2026" (`months`). The dash takes thin spaces around it

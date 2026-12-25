@@ -3,10 +3,11 @@ import type { TransferOrderDetail, TransferOrderListResponse, TransferOrderStatu
 import { useActiveSession } from "../auth/store.js";
 import { authed, listQueryOptions } from "../lib/list-query.js";
 import { retryUnlessNotFound } from "../lib/query-retry.js";
+import { useBranchScopedParams, type BranchScopedParams } from "../shell/branch-scope.js";
 import { getJson, withSearch } from "./stock-read.js";
 import { stockQueryKey } from "./useInventoryItems.js";
 
-export interface TransferOrdersParams {
+export interface TransferOrdersParams extends BranchScopedParams {
   /** Absent is every transfer. */
   status?: TransferOrderStatus | undefined;
 }
@@ -33,23 +34,23 @@ export async function fetchTransferOrders(
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<TransferOrderListResponse> {
-  const url = withSearch("/v1/transfer-orders", { status: params.status, cursor: params.cursor });
+  const url = withSearch("/v1/transfer-orders", { status: params.status, branchId: params.branchId, cursor: params.cursor });
   return getJson(token, url, isTransferOrderList, "TRANSFER_ORDERS", signal, fetchImpl);
 }
 
 /** The transfers with an end in the caller's branches, newest first, keyset paged. */
 export function transferOrdersQueryOptions(workspaceSlug: string | undefined, params: TransferOrdersParams) {
   return listQueryOptions(
-    [...stockQueryKey(workspaceSlug), "transfers", params.status ?? "ALL"],
+    [...stockQueryKey(workspaceSlug), "transfers", params.status ?? "ALL", params.branchId ?? "ALL"],
     workspaceSlug,
-    params.status === undefined ? {} : { status: params.status },
+    params,
     fetchTransferOrders,
   );
 }
 
 export function useTransferOrders(params: TransferOrdersParams) {
   const session = useActiveSession();
-  return useInfiniteQuery(transferOrdersQueryOptions(session?.workspaceSlug, params));
+  return useInfiniteQuery(transferOrdersQueryOptions(session?.workspaceSlug, useBranchScopedParams(params)));
 }
 
 /** One transfer with its lines and everything that happened to it. */

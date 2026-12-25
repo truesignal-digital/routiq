@@ -28,6 +28,7 @@ const OVERVIEW = {
 };
 
 const MONEY = {
+  asOf: "2026-10-09T08:00:00.000Z",
   currency: "XAF",
   range: "THIS_MONTH",
   branchId: null,
@@ -35,6 +36,8 @@ const MONEY = {
   period: { from: "2026-10-01", to: "2026-10-09", revenueMinor: 900000, expenseMinor: 500000, profitMinor: 400000 },
   comparison: { from: "2026-09-01", to: "2026-09-09", revenueMinor: 0, expenseMinor: 0, profitMinor: 0 },
   series: [],
+  changes: [],
+  stockMoves: null,
   expensesByCategory: [],
   vehicles: [
     { assetId: "a1", assetCode: "VH001", registrationNumber: null, branchId: "b", tripsClosed: 3, distanceKm: 1200, tripsWithoutKm: 0, revenueMinor: 600000, expenseMinor: 200000, profitMinor: 400000 },
@@ -42,7 +45,7 @@ const MONEY = {
   ],
   branches: [],
   companyProfit: null,
-  counted: { postedEntries: 4, closedTrips: 4 },
+  counted: { postedEntries: 4, comparisonPostedEntries: 0, closedTrips: 4 },
   notCounted: { waitingApproval: { count: 0, amountMinor: 0 }, missingReceipt: { count: 0, amountMinor: 0 }, openTrips: 0, otherCurrencyEntries: 0 },
 };
 

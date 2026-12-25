@@ -37,7 +37,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, account }) => {
     highlight: switcher,
   });
 
-  const twelveMonths = page.getByRole("radio", { name: t("12 mois", "12 months") });
+  const twelveMonths = page.getByRole("radio", { name: t("12 derniers mois", "Last 12 months") });
   await twelveMonths.click();
   await page.waitForURL((url) => url.searchParams.get("range") === "12-months");
   // No wait for the new range to draw: the switcher reads the address as it is, so the range is kept.

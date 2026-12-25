@@ -30,7 +30,12 @@ export function vehicleRows(
   return branchId === undefined ? rows : rows.filter((row) => row.branchId === branchId);
 }
 
-/** "All vehicles − company costs = company profit", from the server's own parts, so the lines add up. */
+/** With nothing posted for the period a zero is an unknown, not a result; parts taken from the store still show. */
+export function notPosted(overview: Pick<FinanceOverviewResponse, "counted">, minor = 0): boolean {
+  return minor === 0 && overview.counted.postedEntries === 0;
+}
+
+/** "All vehicles − company costs + parts from the store = company profit", from the server's own parts, so the lines add up. */
 export interface CompanyLines {
   shownVehicleCount: number;
   /** The rows on screen. */
@@ -40,7 +45,10 @@ export interface CompanyLines {
   otherVehicleProfitMinor: number;
   otherVehicleExpenseMinor: number;
   revenueWithoutVehicleMinor: number;
-  companyCostsMinor: number;
+  /** Money spent on no vehicle. */
+  ordinaryCompanyCostsMinor: number;
+  /** Parts the vehicles took from the store: in their costs, so taken off the company's. */
+  partsFromStoreMinor: number;
   companyProfitMinor: number;
   /** Every expense of the period: vehicles plus company costs. */
   expenseMinor: number;
@@ -62,7 +70,8 @@ export function companyLines(
     otherVehicleProfitMinor: company.vehicleProfitMinor - shownVehicleProfitMinor,
     otherVehicleExpenseMinor: vehicleExpenseMinor - shownVehicleExpenseMinor,
     revenueWithoutVehicleMinor: company.revenueWithoutVehicleMinor,
-    companyCostsMinor: company.companyCostsMinor,
+    ordinaryCompanyCostsMinor: company.ordinaryCompanyCostsMinor,
+    partsFromStoreMinor: company.partsFromStoreMinor,
     companyProfitMinor: company.companyProfitMinor,
     expenseMinor: overview.period.expenseMinor,
   };

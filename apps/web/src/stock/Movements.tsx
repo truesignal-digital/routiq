@@ -1,23 +1,25 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ArrowLeftRight } from "lucide-react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { StockLedgerItem, StockMovementKind } from "@routiq/contracts";
-import { useMeContext } from "@/auth/me.js";
-import { DataTable, type DataTableColumn } from "@/components/data-table.js";
+import { useMeContext, type MeContext } from "@/auth/me.js";
+import { DataTable, type DataTableColumn, type DataTableProps } from "@/components/data-table.js";
 import { FilterChips } from "@/components/filter-chips";
-import { EmptyState, ErrorState, LoadingState } from "@/components/page";
+import { ErrorState, LoadingState } from "@/components/page";
 import { StatusBadge } from "@/components/status-badge.js";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
+import { useCurrentBranch } from "@/shell/branch-context.js";
+import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 import type { PartChoice } from "./PartForms.js";
 import { PartPicker } from "./PartPicker.js";
-import { canReadTransfers } from "./permissions.js";
+import { canReadCounts, canReadPurchaseOrders, canReadTransfers } from "./permissions.js";
 import { ReceiptPanel } from "./Receipts.js";
 import { useStockLedger } from "./useStockOverview.js";
 
-/** The kinds the tab filters on. Adjustments join with counts (slice 6). */
-export const MOVEMENT_FILTER_KINDS = ["RECEIPT", "RECEIPT_REVERSAL", "ISSUE", "RETURN", "TRANSFER_OUT", "TRANSFER_IN"] as const satisfies readonly StockMovementKind[];
+/** The kinds the tab filters on. */
+export const MOVEMENT_FILTER_KINDS = ["RECEIPT", "RECEIPT_REVERSAL", "ISSUE", "RETURN", "ADJUSTMENT", "TRANSFER_OUT", "TRANSFER_IN"] as const satisfies readonly StockMovementKind[];
 export type MovementFilter = StockMovementKind | "ALL";
 
 const MINUS = "\u2212";
@@ -46,8 +48,11 @@ function KindBadge({ row }: { row: Pick<StockLedgerItem, "kind" | "flags" | "ope
   );
 }
 
-/** Where the parts went or came from: a transfer, the vehicle and work order of an issue, the supplier of a receipt. */
-function whereText(row: StockLedgerItem, t: ReturnType<typeof useTranslation>["t"]): string | null {
+/**
+ * Why the stock changed: the transfer, the vehicle and work order of an issue,
+ * the supplier and order of a receipt, or what was counted.
+ */
+function whyText(row: StockLedgerItem, t: ReturnType<typeof useTranslation>["t"]): string | null {
   if (row.transferOrder !== null) return recordNumberText(t, "transfer_order", row.transferOrder.transferNumber);
   if (row.asset !== null) {
     return row.workOrder === null
@@ -60,11 +65,60 @@ function whereText(row: StockLedgerItem, t: ReturnType<typeof useTranslation>["t
   // Opening stock came from no supplier: the receipt's badge says "Opening
   // stock", and its reversal says where the parts it took back came from.
   if (row.opening) return row.kind === "RECEIPT_REVERSAL" ? t("stock.opening.kind") : null;
+  if (row.count != null) {
+    return t("stock.movements.counted", { counted: row.count.countedQuantity, system: row.count.systemQuantity });
+  }
+  if (row.purchaseOrder !== null) {
+    const order = recordNumberText(t, "purchase_order", row.purchaseOrder.orderNumber);
+    return row.supplierName === null ? order : t("stock.movements.supplierOrder", { supplier: row.supplierName, order });
+  }
   return row.supplierName;
+}
+
+interface MovementSource {
+  to: string;
+  search?: Record<string, string | undefined>;
+}
+
+/** The record a movement comes from, when this viewer opens its page. */
+export function movementSource(row: StockLedgerItem, me: MeContext | undefined): MovementSource | undefined {
+  if (row.transferOrder !== null) {
+    return canReadTransfers(me?.role) ? { to: `/stock/transfers/${row.transferOrder.id}` } : undefined;
+  }
+  if (row.asset !== null) {
+    if (me?.enabledModules.includes("ASSETS") !== true) return undefined;
+    return row.workOrder !== null && me.enabledModules.includes("MAINTENANCE")
+      ? { to: `/assets/${row.asset.id}/maintenance`, search: { panel: `work_order:${row.workOrder.id}` } }
+      : { to: `/assets/${row.asset.id}` };
+  }
+  if (row.kind === "ADJUSTMENT") {
+    return canReadCounts(me?.role) ? { to: "/stock/counts", search: { status: "APPROVED" } } : undefined;
+  }
+  if (row.purchaseOrder !== null && canReadPurchaseOrders(me?.role, me?.enabledModules)) {
+    return { to: `/stock/orders/${row.purchaseOrder.id}` };
+  }
+  return undefined;
+}
+
+function Why({ row }: { row: StockLedgerItem }) {
+  const { t } = useTranslation();
+  const source = movementSource(row, useMeContext());
+  const text = whyText(row, t);
+  if (text === null || source === undefined) return text;
+  return (
+    <Link
+      to={source.to}
+      {...(source.search === undefined ? {} : { search: source.search })}
+      className="underline decoration-foreground/25 underline-offset-[3px] hover:decoration-foreground"
+    >
+      {text}
+    </Link>
+  );
 }
 
 function useMovementColumns(valueShown: boolean): DataTableColumn<StockLedgerItem>[] {
   const { t } = useTranslation();
+  const { currentBranch, options } = useCurrentBranch();
   return useMemo<DataTableColumn<StockLedgerItem>[]>(() => {
     // Signed: what came in is +, what went out is −.
     const quantityText = (row: StockLedgerItem) => formatSignedCount(row.quantity);
@@ -111,12 +165,22 @@ function useMovementColumns(valueShown: boolean): DataTableColumn<StockLedgerIte
           ),
       });
     }
+    if (currentBranch === undefined && options.length > 1) {
+      const branchOf = ({ location }: StockLedgerItem) =>
+        options.find((branch) => branch.id === location.branchId)?.name ?? location.name;
+      columns.push({
+        id: "branch",
+        header: t("stock.movements.columns.branch"),
+        meta: { phone: "meta", phoneOrder: 4, label: t("stock.movements.columns.branch"), phoneText: branchOf },
+        cell: ({ row }) => branchOf(row.original),
+      });
+    }
     columns.push(
       {
-        id: "where",
-        header: t("stock.movements.columns.where"),
-        meta: { phone: "meta", phoneOrder: 3, label: t("stock.movements.columns.where"), phoneText: (row) => whereText(row, t) },
-        cell: ({ row }) => whereText(row.original, t),
+        id: "why",
+        header: t("stock.movements.columns.why"),
+        meta: { phone: "meta", phoneOrder: 3, label: t("stock.movements.columns.why"), phoneText: (row) => whyText(row, t) },
+        cell: ({ row }) => <Why row={row.original} />,
       },
       {
         id: "kind",
@@ -126,28 +190,66 @@ function useMovementColumns(valueShown: boolean): DataTableColumn<StockLedgerIte
       },
     );
     return columns;
-  }, [t, valueShown]);
+  }, [t, valueShown, currentBranch, options]);
+}
+
+/**
+ * Movements as a list, on the Movements tab and the Overview. A receipt or its
+ * reversal opens in the receipt panel, everything else on the page of the
+ * record it comes from.
+ */
+export function MovementsTable({
+  rows,
+  valueShown,
+  emptyState,
+  loadMore,
+  showRowCount = true,
+}: {
+  rows: StockLedgerItem[];
+  valueShown: boolean;
+  emptyState: ReactNode;
+  loadMore?: NonNullable<DataTableProps<StockLedgerItem>["loadMore"]>;
+  showRowCount?: boolean;
+}) {
+  const [open, setOpen] = useState<string | undefined>(undefined);
+  const navigate = useNavigate();
+  const me = useMeContext();
+  const columns = useMovementColumns(valueShown);
+  return (
+    <>
+      <DataTable
+        columns={columns}
+        data={rows}
+        getRowId={(row) => row.id}
+        primaryColumn={{ columnId: "part" }}
+        onRowClick={(row) => {
+          if (OPENS_RECEIPT.has(row.kind)) return setOpen(row.id);
+          const source = movementSource(row, me);
+          if (source !== undefined) void navigate(source);
+        }}
+        showRowCount={showRowCount}
+        {...(loadMore === undefined ? {} : { loadMore })}
+        emptyState={emptyState}
+      />
+      {open !== undefined && <ReceiptPanel key={open} movementId={open} onOpen={setOpen} onClose={() => setOpen(undefined)} />}
+    </>
+  );
 }
 
 /**
  * Stock › Movements (docs/specs/stock.md, slice 5): every movement of the
  * stores in the caller's branches, newest first, filtered by kind (in the
- * address) and by part. A receipt or its reversal opens in the receipt panel, a
- * transfer on its own page.
+ * address), by part and by the shell's branch.
  */
 export function MovementsTab({ kind, onKindChange }: { kind: MovementFilter; onKindChange: (kind: MovementFilter) => void }) {
   const { t } = useTranslation();
   const [part, setPart] = useState<PartChoice | null>(null);
-  const [open, setOpen] = useState<string | undefined>(undefined);
-  const navigate = useNavigate();
-  const opensTransfers = canReadTransfers(useMeContext()?.role);
   const ledger = useStockLedger({
     ...(kind === "ALL" ? {} : { kind }),
     ...(part === null ? {} : { itemId: part.id }),
   });
   const rows = ledger.data?.pages.flatMap((page) => page.items) ?? [];
-  const valueShown = ledger.data?.pages[0]?.valueShown ?? false;
-  const columns = useMovementColumns(valueShown);
+  const icon = <ArrowLeftRight className="size-7" aria-hidden />;
 
   return (
     <div data-slot="stock-movements" className="flex flex-col gap-4">
@@ -166,6 +268,7 @@ export function MovementsTab({ kind, onKindChange }: { kind: MovementFilter; onK
           ]}
         />
       </div>
+      <BranchScopeLine count={ledger.isPending ? undefined : rows.length} hasMore={ledger.hasNextPage} />
       {ledger.isError ? (
         <ErrorState
           message={t("stock.movements.loadFailed")}
@@ -173,17 +276,9 @@ export function MovementsTab({ kind, onKindChange }: { kind: MovementFilter; onK
           onRetry={() => void ledger.refetch()}
         />
       ) : (
-        <DataTable
-          columns={columns}
-          data={rows}
-          getRowId={(row) => row.id}
-          primaryColumn={{ columnId: "part" }}
-          onRowClick={(row) => {
-            if (OPENS_RECEIPT.has(row.kind)) setOpen(row.id);
-            else if (row.transferOrder !== null && opensTransfers) {
-              void navigate({ to: "/stock/transfers/$transferId", params: { transferId: row.transferOrder.id } });
-            }
-          }}
+        <MovementsTable
+          rows={rows}
+          valueShown={ledger.data?.pages[0]?.valueShown ?? false}
           loadMore={{
             hasNextPage: ledger.hasNextPage,
             isFetching: ledger.isFetchingNextPage,
@@ -193,12 +288,11 @@ export function MovementsTab({ kind, onKindChange }: { kind: MovementFilter; onK
             ledger.isPending ? (
               <LoadingState label={t("stock.movements.loading")} />
             ) : (
-              <EmptyState icon={<ArrowLeftRight className="size-7" aria-hidden />} message={t("stock.movements.empty")} />
+              <BranchScopedEmptyState icon={icon} firstRun={{ message: t("stock.movements.empty") }} />
             )
           }
         />
       )}
-      {open !== undefined && <ReceiptPanel key={open} movementId={open} onOpen={setOpen} onClose={() => setOpen(undefined)} />}
     </div>
   );
 }

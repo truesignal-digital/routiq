@@ -1,10 +1,10 @@
 import { assetOverviewQueryOptions } from "../assets/useAssetOverview.js";
 import { canOpenEntriesList, showsDashboardOverview } from "../dashboard/cards.js";
-import { rangeFromParam, type DashboardRangeParam } from "../dashboard/tabs.js";
 import { dashboardQueryOptions, HOME_RANGE_DAYS } from "../dashboard/useDashboard.js";
 import { comingUpQueryOptions, todoQueryOptions } from "../dashboard/useFleetAttention.js";
 import { myDashboardsQueryOptions } from "../dashboard/useMyDashboards.js";
 import { entriesQueryOptions } from "../finance/useEntries.js";
+import { rangeFromParam, type OverviewRangeParam } from "../overview/range-params.js";
 import { fleetUsageQueryOptions } from "../overview/useFleetUsage.js";
 import { moneyOverviewQueryOptions } from "../overview/useMoneyOverview.js";
 import { contributes } from "../modules/manifest.js";
@@ -24,10 +24,10 @@ export async function home(args: LoaderArgs): Promise<void> {
 }
 
 interface RangeSearch {
-  range?: DashboardRangeParam | undefined;
+  range?: OverviewRangeParam | undefined;
 }
 
-function moneyRead(s: Scope, range: DashboardRangeParam | undefined) {
+function moneyRead(s: Scope, range: OverviewRangeParam | undefined) {
   return ensure(s.client, moneyOverviewQueryOptions(s.slug, rangeFromParam(range), ambientBranchId(s.branch)));
 }
 

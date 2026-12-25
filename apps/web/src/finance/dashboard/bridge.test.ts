@@ -7,15 +7,15 @@ describe("profitBridge", () => {
     const steps = profitBridge(testOverview());
     expect(steps).toBeDefined();
     if (steps === undefined) return;
-    // dashboards.html: 1 970 000 + 660 000 − 420 000 − 360 000 − 40 000 + 100 000 − 40 000 = 1 870 000.
+    // 1 970 000 + 660 000 − 420 000 − 360 000 + 100 000 − 40 000 − 40 000 = 1 870 000.
     expect(steps.map((step) => [step.key, step.value])).toEqual([
       ["start", 1_970_000],
       ["revenue", 660_000],
       ["category:FUEL", -420_000],
       ["category:REPAIRS", -360_000],
       ["category:OTHER", 100_000],
+      ["category:OFFICE", -40_000],
       ["category:TOLLS", -40_000],
-      ["companyCosts", -40_000],
       ["end", 1_870_000],
     ]);
     expect(bridgeAddsUp(steps)).toBe(true);
@@ -23,10 +23,36 @@ describe("profitBridge", () => {
     expect(last?.to).toBe(1_870_000);
   });
 
-  it("keeps company costs out of the category bars and in their own step", () => {
-    const steps = profitBridge(testOverview()) ?? [];
-    expect(steps.some((step) => step.key === "category:OFFICE")).toBe(false);
-    expect(steps.find((step) => step.key === "companyCosts")?.value).toBe(-40_000);
+  it("leaves out a part moved from the store to a vehicle, which changes no result", () => {
+    const base = testOverview();
+    const moved = testOverview({
+      // 150 000 of tyres leave the store's cost and join VH003's.
+      expensesByCategory: [
+        ...base.expensesByCategory,
+        {
+          code: "PARTS",
+          labelEn: "Parts",
+          labelFr: "Pièces",
+          layer: null,
+          period: { expenseMinor: 150_000, companyCostMinor: 0 },
+          comparison: { expenseMinor: 0, companyCostMinor: 0 },
+        },
+        {
+          code: "STOCK_PURCHASE",
+          labelEn: "Stock purchases",
+          labelFr: "Achats de stock",
+          layer: null,
+          period: { expenseMinor: -150_000, companyCostMinor: -150_000 },
+          comparison: { expenseMinor: 0, companyCostMinor: 0 },
+        },
+      ],
+      stockMoves: {
+        partsOnVehicles: { periodMinor: 150_000, comparisonMinor: 0 },
+        countDifferences: { periodMinor: 0, comparisonMinor: 0 },
+        receivedNotInvoiced: { periodMinor: 0, comparisonMinor: 0 },
+      },
+    });
+    expect(profitBridge(moved)).toEqual(profitBridge(base));
   });
 
   it("folds the smallest categories into one bar past the limit, still adding up", () => {
@@ -37,12 +63,11 @@ describe("profitBridge", () => {
       "category:FUEL",
       "category:REPAIRS",
       "otherCategories",
-      "companyCosts",
       "end",
     ]);
     const folded = steps.find((step) => step.key === "otherCategories");
-    expect(folded?.kind === "change" && folded.foldedCount).toBe(2);
-    expect(folded?.value).toBe(60_000);
+    expect(folded?.kind === "change" && folded.foldedCount).toBe(3);
+    expect(folded?.value).toBe(20_000);
     expect(bridgeAddsUp(steps)).toBe(true);
   });
 

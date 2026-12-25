@@ -301,9 +301,17 @@
 
             <div class="grid2">
               <div class="layer l-details"><span class="tag">Why</span>
-                <div class="chart-card"><h2>What changed the profit</h2><div class="q">From September 1–9 to October 1–9, XAF. Blue raised the profit, orange lowered it.</div>
-                  <svg class="chart" id="c-bridge" viewBox="0 0 580 330"></svg>
-                  <div class="foot"><span>Click a bar to see its entries.</span><a>Table</a></div></div>
+                <div class="chart-card"><h2>What changed the profit</h2>
+                  <p style="font-weight:650;margin:6px 0 2px">1–9 October: a profit of 1 870 000 XAF.</p>
+                  <div class="q">That is 100 000 XAF worse than 1–9 September, which had a profit of 1 970 000 XAF.</div>
+                  <div class="moves">
+                    <div><span>Revenue rose by 660 000 XAF. <span class="sub">Its entries</span></span><span class="amt">+660 000</span></div>
+                    <div><span>Spending on Fuel rose by 420 000 XAF. <span class="sub">Its entries</span></span><span class="amt">−420 000</span></div>
+                    <div><span>Spending on Repairs rose by 360 000 XAF. <span class="sub">Its entries</span></span><span class="amt">−360 000</span></div>
+                  </div>
+                  <details open><summary>Show the full calculation</summary>
+                    <svg class="chart" id="c-bridge" viewBox="0 0 580 330"></svg>
+                    <div class="foot"><span>Click a bar to see its entries.</span><a>Table</a></div></details></div>
               </div>
               <div class="layer l-act"><span class="tag">To do</span>
                 <div class="card todo" style="height:100%"><div class="card-h"><div><h2>To do</h2><div class="d">Ranked by money and safety · all your branches</div></div><a class="btn sm">See all 5</a></div>
@@ -392,7 +400,7 @@
           <li>Shown here with the summary closed: tiles first, the counted line under them, "Show summary" to bring it back. When it shows, it's two lines without the pace line.</li>
           <li>Four tiles in a 2 × 2 grid, no sparklines.</li>
           <li>"To do" comes before any chart: on a phone, people act first.</li>
-          <li>The profit bridge becomes a list that adds up top to bottom.</li>
+          <li>"What changed the profit" says the result in words with its three main reasons; the full calculation opens below as a list that adds up top to bottom.</li>
           <li>"Profit by truck" becomes "Trucks at a loss" (the bottom three); the full table is the next tab.</li>
           <li>Offline, the last copy shows with "As of 08:12" in the top bar.</li>
         </ul></div>
@@ -655,7 +663,8 @@
           <tr><td><b>OverviewSummary</b></td><td>How are we doing, in one sentence?</td><td>Every Overview, as a closable notice on the company's schedule</td><td>Two lines</td><td>Server picks one of a fixed set of sentence templates and fills its numbers (no AI, no stitched phrases); closed state stored per person until the next scheduled one</td></tr>
           <tr><td><b>CountedLine</b></td><td>Can I trust these numbers?</td><td>Inside the summary</td><td>One line</td><td>Closed vs open trips, approved vs waiting, missing readings, entry delay</td></tr>
           <tr><td><b>Tile</b> (MetricStrip)</td><td>How much, going up or down?</td><td>Every Overview</td><td>2 × 2, no sparkline</td><td>Value, same days last period, 12 points</td></tr>
-          <tr><td><b>ProfitBridge</b></td><td>What changed the profit?</td><td>Dashboard, a truck</td><td>A list that adds up</td><td>Revenue and expenses by category, two periods</td></tr>
+          <tr><td><b>ResultStory</b></td><td>What is the result, and what changed it?</td><td>Dashboard (Company and Money)</td><td>The same words</td><td>Revenue and expenses by category, two periods. Store moves (parts put on vehicles, count differences, received with no invoice) are never a reason: they stand apart. A period with nothing posted has no result, not 0</td></tr>
+          <tr><td><b>ProfitBridge</b></td><td>How does it add up?</td><td>Inside ResultStory, closed until asked for; a truck</td><td>A list that adds up</td><td>Revenue and expenses by category, two periods</td></tr>
           <tr><td><b>CompareBars</b></td><td>Where did spending change?</td><td>Money, Stock</td><td>Ranked list</td><td>Grouped sums, two periods</td></tr>
           <tr><td><b>RankedBars</b> with median</td><td>Which one is out of line?</td><td>Money (fuel/km), Trips (route)</td><td>Top 3</td><td>Grouped sums ÷ km</td></tr>
           <tr><td><b>ProfitBars</b></td><td>Which earn, which lose?</td><td>Trucks, Dashboard (branch)</td><td>Bottom 3</td><td>Profit per truck or branch</td></tr>

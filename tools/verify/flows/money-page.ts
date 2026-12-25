@@ -15,7 +15,7 @@ import { openSidebar, type DriveScript } from "../browser.js";
 const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   type Window = { revenueMinor: number; expenseMinor: number };
   const overview = await apiGet("/v1/finance/overview");
-  const ov = overview.body as { view?: string; period?: Window; currency?: string };
+  const ov = overview.body as { view?: string; period?: Window; counted?: { postedEntries: number }; currency?: string };
   if (overview.status !== 200 || ov.period === undefined) throw new Error(`GET /v1/finance/overview → ${overview.status}`);
   const summary = await apiGet("/v1/finance/summary");
   const body = summary.body as { waiting?: { count: number } | null; missingReceipt?: { count: number } };
@@ -43,7 +43,12 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
     throw new Error(`To approve tab ${approver ? "missing for" : "shown to"} this role: ${tabNames.join(", ")}`);
   }
   for (const [metric, minor] of [["expenses", ov.period.expenseMinor], ["revenue", ov.period.revenueMinor]] as const) {
-    const shown = digits(await page.locator(`[data-metric='${metric}'] [data-slot='metric-value']`).textContent());
+    const text = (await page.locator(`[data-metric='${metric}'] [data-slot='metric-value']`).textContent())?.trim() ?? "";
+    if (ov.counted?.postedEntries === 0) {
+      if (text !== t("Non renseigné", "Not recorded")) throw new Error(`nothing is posted, yet the ${metric} tile shows ${text}`);
+      continue;
+    }
+    const shown = digits(text);
     if (shown !== String(Math.abs(minor))) throw new Error(`${metric} tile shows ${shown}, overview read says ${minor}`);
   }
   const main = (await page.locator("main").textContent()) ?? "";
@@ -56,7 +61,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
       : "A cashier's Money Overview: revenue and expenses, missing receipts; no profit, no To approve tab",
   });
 
-  await page.getByRole("radio", { name: t("3 mois", "3 months") }).click();
+  await page.getByRole("radio", { name: t("3 derniers mois", "Last 3 months") }).click();
   await page.waitForURL((url) => url.searchParams.get("range") === "3-months");
   await quiet();
   await shot("range", {

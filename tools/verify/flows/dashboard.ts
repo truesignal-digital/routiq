@@ -1,15 +1,29 @@
+import type { Locator } from "playwright-core";
 import { openSidebar, type DriveScript } from "../browser.js";
+
+/** The amount each row shows at `selector`, below zero for a minus sign or the word loss. */
+const signedAmounts = (rows: Locator, selector: string) =>
+  rows.evaluateAll(
+    (nodes, at) =>
+      nodes.map((node) => {
+        const text = node.querySelector(at)?.textContent ?? "";
+        const amount = Number(text.replace(/\D/g, ""));
+        return /[−-]|(Loss|Perte)/.test(text) ? -amount : amount;
+      }),
+    selector,
+  );
 
 /**
  * Home is the Dashboard (#666). Direction, finance and administrators get its
  * tabs, Overview · To do · Profit by truck · Profit by branch, under one
  * header. The Overview's tiles match `GET /v1/finance/overview` and
- * `GET /v1/assets/overview`, the profit bridge adds up from last month's profit
- * to this month's, To do and Coming up count the whole Branch Scope, and the
- * range rides along from tab to tab. On a phone the tiles go two by two, To do
- * comes before the charts, the bridge is a list and the trucks card is "Trucks
- * at a loss". The cashier, the workshop and the driver keep Home's tiles: no
- * tabs, no money read. Read-only.
+ * `GET /v1/assets/overview`. "What changed the profit" says the result in words
+ * with its main reasons, and its amounts add up to the profit, with a period to
+ * compare with and without one. To do and Coming up count the whole Branch
+ * Scope, and the range rides along from tab to tab. On a phone the tiles go two
+ * by two, To do comes before the charts, the calculation is a list and the
+ * trucks card is "Trucks at a loss". The cashier, the workshop and the driver
+ * keep Home's tiles: no tabs, no money read. Read-only.
  * Run: pnpm verify drive flow:dashboard --role director --lang en --reel
  *      (and --viewport 390x844; --role cashier for the roles without it)
  */
@@ -64,7 +78,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, account })
   });
 
   // Twelve closed months against the twelve before: the range with the demo's money in it.
-  await page.getByRole("radio", { name: t("12 mois", "12 months") }).click();
+  await page.getByRole("radio", { name: t("12 derniers mois", "Last 12 months") }).click();
   await page.waitForURL((url) => url.searchParams.get("range") === "12-months");
   await quiet();
   // A company with no revenue in the read (an internal fleet) gets its costs and no profit anywhere.
@@ -95,31 +109,59 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, account })
   });
 
   const why = page.locator("[data-slot='dashboard-why']");
-  if (!phone) await why.getByRole("button", { name: t("Tableau", "Table") }).click();
-  const rows = why.locator("[data-slot='profit-bridge-row']");
-  await rows.first().waitFor();
-  const values = await rows.evaluateAll((nodes) =>
-    nodes.map((node) => {
-      const text = node.querySelector("dd")?.textContent ?? "";
-      const amount = Number(text.replace(/\D/g, ""));
-      const negative = /[−-]|(Loss|Perte)/.test(text);
-      return negative ? -amount : amount;
-    }),
-  );
-  const start = values[0] ?? 0;
-  const end = values[values.length - 1] ?? 0;
-  const changes = values.slice(1, -1).reduce((sum, value) => sum + value, 0);
-  if (start + changes !== end || end !== (overview.period.profitMinor ?? 0) || start !== (overview.comparison.profitMinor ?? 0)) {
-    throw new Error(`bridge: ${start} + ${changes} ≠ ${end} (read: ${overview.comparison.profitMinor} → ${overview.period.profitMinor})`);
-  }
-  log(`bridge adds up: ${start} + (${values.slice(1, -1).join(" ")}) = ${end}`);
+  const story = why.locator("[data-slot='result-story']");
+  await why.locator("[data-slot='result-sentence']").waitFor();
   await why.scrollIntoViewIfNeeded();
-  await shot("bridge", {
-    caption: phone
-      ? "On a phone the bridge is a list that adds up, from last period's profit to this one's"
-      : "What changed the profit, as its table: revenue, each expense category, company costs; it adds up exactly",
+  await shot("why", {
+    caption: "What changed the profit, in words: the result, what it is compared with, and the main reasons with their entries",
     highlight: why,
   });
+  // One range to compare and one without: whichever the card shows, its amounts add up to the read's profit.
+  for (const range of [
+    { button: t("12 derniers mois", "Last 12 months"), param: "12-months", api: "TWELVE_MONTHS" },
+    { button: t("3 derniers mois", "Last 3 months"), param: "3-months", api: "THREE_MONTHS" },
+  ]) {
+    await page.getByRole("radio", { name: range.button }).click();
+    await page.waitForURL((url) => url.searchParams.get("range") === range.param);
+    await quiet();
+    const money = (await apiGet(`/v1/finance/overview?range=${range.api}`)).body as { period: Window; comparison: Window };
+    const now = money.period.profitMinor ?? 0;
+    const before = money.comparison.profitMinor ?? 0;
+    const posted = await story.getAttribute("data-posted");
+    if (posted === "both") {
+      await why.getByText(t("Voir le calcul complet", "Show the full calculation"), { exact: true }).click();
+      if (!phone) await why.getByRole("button", { name: t("Tableau", "Table") }).click();
+      const rows = why.locator("[data-slot='profit-bridge-row']");
+      await rows.first().waitFor();
+      const values = await signedAmounts(rows, "dd");
+      const steps = values.slice(1, -1);
+      const changes = steps.reduce((sum, value) => sum + value, 0);
+      if (values[0] !== before || values[values.length - 1] !== now || before + changes !== now) {
+        throw new Error(`${range.api}: the calculation shows ${values.join(" ")} (read: ${before} → ${now})`);
+      }
+      log(`${range.api}: the calculation adds up: ${before} + (${steps.join(" ")}) = ${now}`);
+      await why.scrollIntoViewIfNeeded();
+      await shot("calculation", {
+        caption: phone
+          ? "On a phone the full calculation is a list that adds up, from the comparison's profit to this period's"
+          : "The full calculation, as its table: revenue and each expense category; it adds up exactly",
+        highlight: why,
+      });
+    } else if (posted === "period") {
+      const smaller = why.locator("[data-slot='result-smaller'] > summary");
+      if ((await smaller.count()) > 0) await smaller.click();
+      const amounts = await signedAmounts(why.locator("[data-slot='result-reason']"), "a > span:last-child");
+      const total = amounts.reduce((sum, value) => sum + value, 0);
+      if (total !== now) throw new Error(`${range.api}: the amounts ${amounts.join(" ")} make ${total}, the read says ${now}`);
+      log(`${range.api}: nothing to compare with; the amounts add up: ${amounts.join(" ")} = ${now}`);
+      await shot("made-of", { caption: "With nothing to compare with: every amount the result is made of", highlight: why });
+    } else {
+      log(`${range.api}: nothing posted, so no amounts to add up`);
+    }
+  }
+  await page.getByRole("radio", { name: t("12 derniers mois", "Last 12 months") }).click();
+  await page.waitForURL((url) => url.searchParams.get("range") === "12-months");
+  await quiet();
 
   const vehicles = page.locator("[data-slot='dashboard-vehicles-card']");
   await vehicles.scrollIntoViewIfNeeded();
