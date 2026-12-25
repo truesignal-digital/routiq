@@ -92,6 +92,13 @@ export function deliveryPaper(order: PurchaseOrderDetail, delivery: PurchaseDeli
   const oldestFirst = [...order.deliveries].sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
   const rank = oldestFirst.findIndex((other) => other.id === delivery.id) + 1;
   const number = recordNumberText(t, "purchase_order", order.orderNumber);
+  // The read gives the goods in no order; the store checks them against the order's own lines.
+  const place = (itemId: string) => {
+    const line = order.lines.findIndex((ordered) => ordered.item.id === itemId);
+    return line === -1 ? order.lines.length : line;
+  };
+  const inOrder = <Goods extends { item: { id: string } }>(goods: readonly Goods[]) =>
+    [...goods].sort((a, b) => place(a.item.id) - place(b.item.id));
   return {
     title: t("titles.stockReceipt"),
     number: t("stock.ofOrder", { order: number, rank: String(rank) }),
@@ -118,14 +125,14 @@ export function deliveryPaper(order: PurchaseOrderDetail, delivery: PurchaseDeli
                 { label: t("stock.orders.lines.item"), units: 8 as const },
                 { label: t("stock.orders.lines.received"), units: 3 as const, numeric: true },
               ],
-              rows: delivery.accepted.map((line, index) => [
+              rows: inOrder(delivery.accepted).map((line, index) => [
                 String(index + 1),
                 line.item.name,
                 quantityText(t, line.item.unit, line.quantity),
               ]),
               totals: [
                 {
-                  label: t("stock.orders.lines.total"),
+                  label: t("stock.deliveryValue"),
                   value: formatMoney(delivery.valueMinor, { currency: order.currency, locale }),
                   strong: true,
                 },
@@ -144,7 +151,7 @@ export function deliveryPaper(order: PurchaseOrderDetail, delivery: PurchaseDeli
                 { label: t("stock.why"), units: 3 as const },
                 { label: t("stock.orders.lines.quantity"), units: 3 as const, numeric: true },
               ],
-              rows: delivery.refused.map((line, index) => [
+              rows: inOrder(delivery.refused).map((line, index) => [
                 String(index + 1),
                 line.item.name,
                 t(`stock.orders.refusal.${line.reason}`),

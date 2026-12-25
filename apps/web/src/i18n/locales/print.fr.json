@@ -93,6 +93,8 @@
     "crew": "Autres membres de l'équipage",
     "departure": "Date et heure de départ",
     "arrival": "Date et heure d'arrivée",
+    "departureTime": "Heure de départ",
+    "arrivalTime": "Heure d'arrivée",
     "plannedDeparture": "Départ prévu",
     "plannedArrival": "Arrivée prévue",
     "expenses": "Dépenses de route",
@@ -120,6 +122,7 @@
     }
   },
   "stock": {
+    "deliveryValue": "Valeur de la livraison",
     "ofOrder": "{order} / livraison {rank}",
     "accepted": "Articles entrés au magasin",
     "refused": "Articles non acceptés",
@@ -130,6 +133,7 @@
   },
   "count": {
     "on": "Compté le",
+    "how": "Comment compter",
     "shelf": "Articles du magasin",
     "unit": "Unité",
     "counted": "Compté",

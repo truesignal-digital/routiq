@@ -282,7 +282,10 @@ function ProblemsTab({
   const printBlank = () =>
     print(async (context) =>
       (await import("@/maintenance/problem-report-paper.js")).problemReportPaper(
-        kinds.map((kind) => localizedLabel(kind, context.locale)),
+        // "Other" is ticked once nothing before it fits.
+        [...kinds.filter((kind) => kind.code !== "OTHER"), ...kinds.filter((kind) => kind.code === "OTHER")].map((kind) =>
+          localizedLabel(kind, context.locale),
+        ),
         context,
       ),
     );

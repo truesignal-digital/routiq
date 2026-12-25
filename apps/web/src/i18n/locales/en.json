@@ -1127,6 +1127,7 @@
     },
     "payments": {
       "title": "Payment",
+      "print": "Print the proof of payment",
       "amount": "Amount",
       "paidOn": "Date",
       "method": "Payment method",
@@ -2262,7 +2263,7 @@
       "workOrderTitle": "Items from the store",
       "loading": "Loading items taken out…",
       "loadFailed": "Could not load the items taken out.",
-      "print": "Print the parts issued",
+      "print": "Print the items taken out",
       "noneOnWorkOrder": "No items from the store on this repair yet.",
       "lineSummary": "{quantity} {unit} · {date}",
       "lineSummaryReturned": "{quantity} {unit} · {date} · {returned} back",
@@ -2576,6 +2577,7 @@
       },
       "deliveries": {
         "empty": "Nothing has arrived yet.",
+        "print": "Print the stock receipt",
         "title": "Received on {date}",
         "by": "By {name}",
         "note": "Delivery note {number}",

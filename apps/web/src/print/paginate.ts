@@ -67,7 +67,29 @@ export function paginate(pieces: readonly Piece[], headings: readonly number[], 
     }
   }
   pages.push(page);
+  fillLastPage(pages, pieces, headings, room);
   return pages;
+}
+
+/** Fewer rows than this look lost on a last page: some come over from the page before. */
+const LAST_PAGE_ROWS = 4;
+
+function fillLastPage(pages: PageSlice[], pieces: readonly Piece[], headings: readonly number[], room: PageRoom): void {
+  const last = pages.at(-1);
+  const before = pages.at(-2);
+  const table = last?.continues;
+  if (last === undefined || before === undefined || table === undefined) return;
+  const rowsOn = (page: PageSlice) => page.pieces.filter((index) => pieces[index]?.table === table).length;
+  let used = (headings[table] ?? 0) + room.signatures;
+  for (const index of last.pieces) used += pieces[index]?.height ?? 0;
+  while (rowsOn(last) < LAST_PAGE_ROWS && rowsOn(before) > LAST_PAGE_ROWS) {
+    const moved = before.pieces.at(-1);
+    const height = moved === undefined ? 0 : (pieces[moved]?.height ?? 0);
+    if (moved === undefined || used + height > room.rest) return;
+    before.pieces.pop();
+    last.pieces.unshift(moved);
+    used += height;
+  }
 }
 
 /** Runs of pieces that must share a page. */

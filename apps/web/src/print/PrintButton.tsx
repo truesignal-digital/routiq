@@ -16,7 +16,7 @@ export function PrintButton({
   const { t } = useTranslation();
   const print = usePrint();
   return (
-    <Button type="button" variant="outline" className="desktop:h-9" onClick={() => print(build)}>
+    <Button type="button" variant="outline" onClick={() => print(build)}>
       <Printer aria-hidden />
       {label ?? t("common.print")}
     </Button>

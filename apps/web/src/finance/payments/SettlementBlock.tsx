@@ -139,6 +139,7 @@ export function SettlementBlock({
                 ))}
                 <div className="flex flex-wrap items-center gap-2">
                   <PrintButton
+                    label={t("finance.payments.print")}
                     build={async (context) =>
                       (await import("./payment-paper.js")).paymentPaper(
                         { payment, settlement, cancellation, about: expense?.name ?? about, entryNumber: expense?.number },

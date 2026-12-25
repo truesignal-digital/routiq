@@ -67,6 +67,7 @@ function DeliveryCard({ delivery, order }: { delivery: PurchaseDeliveryView; ord
       )}
       <div>
         <PrintButton
+          label={t("stock.orders.deliveries.print")}
           build={async (context) => (await import("./purchase-order-paper.js")).deliveryPaper(order, delivery, context)}
         />
       </div>

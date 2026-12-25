@@ -48,6 +48,7 @@ export function countSheetPaper(items: readonly Pick<StockLevel, "name" | "unit"
     date: { label: t("count.on"), value: null },
     branch: currentBranch?.name ?? null,
     blocks: [
+      { kind: "text", title: t("count.how"), text: t("count.blind") },
       {
         kind: "table",
         title: t("count.shelf"),
@@ -56,12 +57,11 @@ export function countSheetPaper(items: readonly Pick<StockLevel, "name" | "unit"
           { label: t("line"), units: 1 },
           { label: t("stock.receive.part"), units: 5 },
           { label: t("count.unit"), units: 2 },
-          { label: t("count.counted"), units: 2, numeric: true },
+          { label: t("count.counted"), units: 2 },
           { label: t("count.remark"), units: 2 },
         ],
         rows: items.map((item, index) => [String(index + 1), item.name, unitWord(t, item.unit, 2), null, null]),
         blankRows: 3,
-        note: t("count.blind"),
       },
     ],
     signatures: [

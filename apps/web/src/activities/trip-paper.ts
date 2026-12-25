@@ -110,8 +110,8 @@ const legColumns = (passengers: boolean, { t }: PaperContext): PaperColumn[] => 
   { label: t("line"), units: 1 },
   { label: t("activities.record.legs.originLabel"), units: 2 },
   { label: t("activities.record.legs.destinationLabel"), units: 2 },
-  { label: t("activities.detail.legsTable.departed"), units: 2 },
-  { label: t("activities.detail.legsTable.arrived"), units: 2 },
+  { label: t("trip.departureTime"), units: 2 },
+  { label: t("trip.arrivalTime"), units: 2 },
   passengers
     ? { label: t("activities.detail.legsTable.passengers"), units: 2, numeric: true }
     : { label: t("activities.detail.legsTable.load"), units: 2 },
@@ -285,9 +285,9 @@ export function blankTripPaper(context: PaperContext): Paper {
         title: t("activities.detail.legs"),
         columns: legColumns(passengers, context),
         rows: [],
-        blankRows: 4,
+        blankRows: 3,
       },
-      ...(contributes("fields", "trip.money", me.enabledModules) ? [expensesByHand(5, context)] : []),
+      ...(contributes("fields", "trip.money", me.enabledModules) ? [expensesByHand(4, context)] : []),
       { kind: "text", title: t("trip.remarks"), lines: 1 },
     ],
     signatures: tripSignatures(context, null),

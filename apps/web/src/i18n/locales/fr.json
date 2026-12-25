@@ -1127,6 +1127,7 @@
     },
     "payments": {
       "title": "Paiement",
+      "print": "Imprimer la preuve de paiement",
       "amount": "Montant",
       "paidOn": "Date",
       "method": "Moyen de paiement",
@@ -2576,6 +2577,7 @@
       },
       "deliveries": {
         "empty": "Rien n'est encore arrivé.",
+        "print": "Imprimer le bon de réception",
         "title": "Reçue le {date}",
         "by": "Par {name}",
         "note": "Bon de livraison {number}",

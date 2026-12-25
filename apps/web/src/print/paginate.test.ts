@@ -43,14 +43,20 @@ describe("paginate", () => {
     // Eight rows fill the first page; the last row goes over with the totals.
     const pieces: Piece[] = [...rows(9), { height: 10, keepWithNext: true, table: 0 }, { height: 8 }];
     const pages = paginate(pieces, [6], ROOM);
-    expect(pages.at(-1)?.pieces).toEqual([9, 10]);
+    expect(pages.at(-1)?.pieces.slice(-2)).toEqual([9, 10]);
     expect(pages.at(-1)?.continues).toBe(0);
   });
 
-  it("takes the last row over the page when only the signatures do not fit", () => {
-    const pages = paginate(rows(9), [6], ROOM);
-    expect(pages.map((page) => page.pieces.length)).toEqual([8, 1]);
+  it("takes the last rows over the page when only the signatures do not fit", () => {
+    const pages = paginate(rows(8), [6], ROOM);
+    expect(pages.map((page) => page.pieces.length)).toEqual([4, 4]);
     expect(pages[1]?.continues).toBe(0);
+  });
+
+  it("brings rows over from the page before instead of leaving one alone on the last", () => {
+    const pages = paginate(rows(21, 5), [6], ROOM);
+    expect(pages.map((page) => page.pieces.length)).toEqual([17, 4]);
+    expect(pages.flatMap((page) => page.pieces)).toEqual(Array.from({ length: 21 }, (_, index) => index));
   });
 
   it("breaks a run that is taller than a page instead of dropping it", () => {

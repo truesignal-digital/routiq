@@ -15,7 +15,9 @@ import styles from "./print.css?inline";
 export const PRINT_NAMESPACE = "print";
 
 /** The room the logo has, and the most a small picture is enlarged: past 96 dots an inch it blurs. */
-const LOGO_ROOM_MM = { width: 45, height: 16 };
+const LOGO_ROOM_MM = { width: 45, height: 12 };
+/** The black ground a white logo needs, on each side of it. */
+const LOGO_GROUND_MM = 1.5;
 const MM_PER_PIXEL = 25.4 / 96;
 /** Long enough for a slow connection; after it the paper carries the company's name alone. */
 const LOGO_WAIT_MS = 8000;
@@ -68,12 +70,14 @@ async function readLogo({ me, workspaceSlug, queryClient }: PrintRequest): Promi
     // Decoded here, so the page is never printed with a hole where the logo goes.
     await picture.decode();
     const enlarged = { width: logo.width * MM_PER_PIXEL, height: logo.height * MM_PER_PIXEL };
-    const scale = Math.min(1, LOGO_ROOM_MM.width / enlarged.width, LOGO_ROOM_MM.height / enlarged.height);
+    const darkGround = logo.ground === "DARK";
+    const ground = darkGround ? 2 * LOGO_GROUND_MM : 0;
+    const scale = Math.min(1, (LOGO_ROOM_MM.width - ground) / enlarged.width, (LOGO_ROOM_MM.height - ground) / enlarged.height);
     return {
       source,
       width: enlarged.width * scale,
       height: enlarged.height * scale,
-      darkGround: logo.ground === "DARK",
+      darkGround,
     };
   } catch {
     return null;

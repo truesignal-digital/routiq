@@ -14,6 +14,7 @@
   width: 210mm;
   visibility: hidden;
   pointer-events: none;
+  border: 0 solid black;
   color: black;
   background: white;
   color-scheme: light;
@@ -72,7 +73,7 @@
 }
 
 #print-root .paper-identity {
-  min-height: 25mm;
+  min-height: 26mm;
   padding-bottom: 3mm;
   border-bottom-width: 0.5mm;
 }
@@ -94,7 +95,7 @@
 }
 
 #print-root .paper-logo-dark {
-  display: inline-block;
+  width: fit-content;
   padding: 1.5mm;
   margin-bottom: 1.5mm;
   background: black;
@@ -128,6 +129,10 @@
   align-items: flex-end;
   gap: 2mm;
   margin-top: 0.8mm;
+}
+
+#print-root .paper-line-label + div {
+  margin-top: 1mm;
 }
 
 #print-root .paper-notice {
@@ -167,6 +172,10 @@
   font-weight: 700;
   overflow-wrap: anywhere;
   white-space: pre-line;
+}
+
+#print-root .paper-fact-value:nth-child(4) {
+  padding-right: 0;
 }
 
 #print-root .paper-fact-wide {
@@ -321,6 +330,11 @@
   min-height: 6mm;
   font-size: 8.5pt;
   line-height: 1.15;
+}
+
+/* Room for a name on two lines in every box, so the fields under it stay level. */
+#print-root .paper-signature-label + .paper-signature-field {
+  height: 7.4mm;
 }
 
 #print-root .paper-signature-value {
