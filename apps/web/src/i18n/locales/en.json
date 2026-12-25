@@ -2005,6 +2005,7 @@
         "waiting": "To approve",
         "approved": "Approved",
         "rejected": "Rejected"
+        "ALL": "No counts yet.",
       },
       "status": {
         "SUBMITTED": "To approve",
@@ -2035,6 +2036,7 @@
         "systemThen": "System at the count",
         "systemNow": "In the store now",
         "reason": "Reason",
+      "notDecided": "Not decided yet",
         "countedBy": "Counted by"
       },
       "change": "The store changes by {change} to {counted} {unit}.",

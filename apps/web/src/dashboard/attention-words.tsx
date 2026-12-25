@@ -94,7 +94,7 @@ export function todoTarget(row: TodoRow): AttentionTarget {
     case "transfer_orders":
       return { to: "/stock/transfers", search: { status: TRANSFER_STATUS[row.code] ?? "WAITING_APPROVAL", branch: "all" } };
     case "stock_counts":
-      return { to: "/stock/counts", search: { branch: "all" } };
+      return { to: "/stock/counts", search: { status: "SUBMITTED", branch: "all" } };
   }
 }
 

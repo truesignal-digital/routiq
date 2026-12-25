@@ -464,7 +464,7 @@ describe("Stock Overview", () => {
       expect(text(rows()[0])).toContain("2 counted, 3 in the system at the count");
       expect(text(rows()[0])).toContain("can no longer be approved");
       expect(within(rows()[0]!).getByRole("link", { name: "Reject and recount" }).getAttribute("href")).toBe(
-        "/stock/counts?decide=66666666-6666-4666-8666-666666666666",
+        "/stock/counts?status=SUBMITTED&decide=66666666-6666-4666-8666-666666666666",
       );
     });
 

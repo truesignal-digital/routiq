@@ -51,7 +51,7 @@ function countColumn<T>(id: string, header: string, meta: DataTableColumn<T>["me
   return { id, header, meta: { ...meta, label: header } };
 }
 
-function useCountColumns(shown: StockCountStatus): DataTableColumn<StockCountListItem>[] {
+function useCountColumns(shown: StockCountStatus | undefined): DataTableColumn<StockCountListItem>[] {
   const { t } = useTranslation();
   const reasonOf = useReasonText();
   return useMemo<DataTableColumn<StockCountListItem>[]>(() => {
@@ -66,6 +66,11 @@ function useCountColumns(shown: StockCountStatus): DataTableColumn<StockCountLis
         name: item.countedBy.displayName ?? "",
         date: formatDate(item.countedAt.slice(0, 10), undefined, "short"),
       });
+    /** Why nobody decided a count: it still waits, or it matched and needed nobody. */
+    const undecided = (item: StockCountListItem) =>
+      item.decidedBy !== null
+        ? null
+        : t(item.status === "SUBMITTED" ? "stock.counts.notDecided" : "stock.counts.matched");
     return [
       {
         ...countColumn<StockCountListItem>("part", t("stock.counts.columns.part"), {
@@ -111,14 +116,13 @@ function useCountColumns(shown: StockCountStatus): DataTableColumn<StockCountLis
             {
               ...countColumn<StockCountListItem>("decidedBy", t("stock.counts.columns.decidedBy"), {
                 phone: "hidden",
-                exportValue: (item) =>
-                  item.decidedBy === null ? t("stock.counts.matched") : (item.decidedBy.displayName ?? null),
+                exportValue: (item) => undecided(item) ?? item.decidedBy?.displayName ?? null,
               }),
               cell: ({ row }: { row: { original: StockCountListItem } }) =>
-                row.original.decidedBy === null ? (
-                  <span className="text-muted-foreground">{t("stock.counts.matched")}</span>
+                undecided(row.original) === null ? (
+                  (row.original.decidedBy?.displayName ?? <NotRecorded />)
                 ) : (
-                  (row.original.decidedBy.displayName ?? <NotRecorded />)
+                  <span className="text-muted-foreground">{undecided(row.original)}</span>
                 ),
             },
           ]),
@@ -135,7 +139,7 @@ function useCountColumns(shown: StockCountStatus): DataTableColumn<StockCountLis
 
 const FILTER_KEYS = ["status"] as const;
 
-/** Stock › Counts (#759): the counts to approve by default, then the approved and the rejected ones. */
+/** Stock › Counts (#759): every count, newest first; the status filter narrows to the ones to approve. */
 export function CountsTab() {
   const navigate = useNavigate();
   const decide = useSearch({ from: "/app/stock/counts", select: (search) => search.decide });
@@ -162,7 +166,7 @@ export interface CountsListProps {
 }
 
 /**
- * Stock › Counts (#759): "Counts waiting" first, then the decided ones. An
+ * Stock › Counts (#759): every count, or the ones of one status. An
  * Administrateur opens a waiting count to approve or reject it; Direction only
  * an Administrateur's count; the counter never their own (role-config below).
  */
@@ -170,13 +174,12 @@ export function CountsList({ onOpenItem, decide, onDecided }: CountsListProps) {
   const { t } = useTranslation();
   const me = useMeContext();
   const [filterValues, setFilterValues] = useUrlFilters(FILTER_KEYS);
-  const shown = (filterValues.status ?? "SUBMITTED") as StockCountStatus;
+  const shown = filterValues.status as StockCountStatus | undefined;
   const filters: DataTableFilter[] = [
     {
       columnId: "status",
       type: "select",
       placeholder: t("stock.counts.columns.status"),
-      defaultValue: "SUBMITTED",
       options: [
         { value: "SUBMITTED", label: t("stock.counts.filters.waiting") },
         { value: "APPROVED", label: t("stock.counts.filters.approved") },
@@ -184,7 +187,7 @@ export function CountsList({ onOpenItem, decide, onDecided }: CountsListProps) {
       ],
     },
   ];
-  const counts = useStockCounts({ status: shown });
+  const counts = useStockCounts(shown === undefined ? {} : { status: shown });
   const rows = counts.data?.pages.flatMap((page) => page.items) ?? [];
   const columns = useCountColumns(shown);
   const [picked, setPicked] = useState<{ count: StockCountListItem; decision: CountDecision } | undefined>(undefined);
@@ -228,7 +231,7 @@ export function CountsList({ onOpenItem, decide, onDecided }: CountsListProps) {
             ) : (
               <BranchScopedEmptyState
                 icon={<ClipboardList className="size-7" aria-hidden />}
-                firstRun={{ message: t(`stock.counts.empty.${shown}`) }}
+                firstRun={{ message: t(`stock.counts.empty.${shown ?? "ALL"}`) }}
               />
             )
           }

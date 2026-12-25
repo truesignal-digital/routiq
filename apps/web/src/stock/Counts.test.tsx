@@ -111,10 +111,11 @@ describe("Stock counts (#759)", () => {
     expect(screen.getAllByText("Lost").length).toBeGreaterThan(0);
   });
 
-  it("starts on the counts to approve, filters by status in the address, and always names the status", async () => {
+  it("starts on every count, and filters by status in the address", async () => {
     respond({ items: [count()], nextCursor: null });
     const user = renderWith(me(ADMIN, "ADMIN"), <CountsList />);
-    expect((await screen.findAllByText("To approve")).length).toBeGreaterThan(0);
+    await screen.findByRole("button", { name: "Filtre à huile" });
+    expect(vi.mocked(fetch).mock.calls.every(([url]) => !String(url).includes("status="))).toBe(true);
     await openSelect(user, screen.getByRole("combobox", { name: /Status/ }));
     await user.click(await screen.findByRole("option", { name: "Rejected" }));
     expect(navigate.mock.lastCall?.[0].search({})).toEqual({ status: "REJECTED" });
@@ -125,13 +126,35 @@ describe("Stock counts (#759)", () => {
     expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes("status=REJECTED"))).toBe(true);
   });
 
+  it("tells a count that waits from one that matched and needed nobody", async () => {
+    respond({
+      items: [count(), count({ id: "77777777-7777-4777-8777-777777777778", status: "APPROVED", differenceQuantity: 0, reasonCode: null })],
+      nextCursor: null,
+    });
+    renderWith(me(ADMIN, "ADMIN"), <CountsList />);
+    await screen.findAllByRole("button", { name: "Filtre à huile" });
+    const decided = screen.getAllByRole("columnheader").findIndex((head) => head.textContent === "Decided by");
+    const cells = [...document.querySelectorAll("tbody tr")].map((row) => row.children[decided]?.textContent);
+    expect(cells).toEqual(["Not decided yet", i18n.t("stock.counts.matched")]);
+  });
+
+  it("says no count was ever made only when the whole list is empty", async () => {
+    respond({ items: [], nextCursor: null });
+    renderWith(me(ADMIN, "ADMIN"), <CountsList />);
+    expect(await screen.findByText("No counts yet.")).toBeTruthy();
+    cleanup();
+    address.search = { status: "SUBMITTED" };
+    renderWith(me(ADMIN, "ADMIN"), <CountsList />);
+    expect(await screen.findByText(i18n.t("stock.counts.empty.SUBMITTED"))).toBeTruthy();
+  });
+
   it("exports counted, system and difference as numbers", async () => {
     respond({ items: [count()], nextCursor: null });
     const user = renderWith(me(ADMIN, "ADMIN"), <CountsList />);
     await screen.findByRole("button", { name: "Filtre à huile" });
     const { headings, rows } = await exportedFile(user);
-    expect(headings).toEqual(["Item", "Counted", "System", "Difference", "Reason", "Counted by", "Counted on", "Status"]);
-    expect(rows[0]).toEqual(["Filtre à huile", 7, 9, -2, "Lost", "Tech Bonaberi", new Date(Date.UTC(2026, 11, 14)), "To approve"]);
+    expect(headings).toEqual(["Item", "Counted", "System", "Difference", "Reason", "Counted by", "Counted on", "Decided by", "Status"]);
+    expect(rows[0]).toEqual(["Filtre à huile", 7, 9, -2, "Lost", "Tech Bonaberi", new Date(Date.UTC(2026, 11, 14)), "Not decided yet", "To approve"]);
   });
 
   it("opens the decision, with Reject beside it, when a count that waits for the reader is clicked", async () => {

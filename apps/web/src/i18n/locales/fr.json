@@ -2005,6 +2005,7 @@
         "waiting": "À approuver",
         "approved": "Approuvés",
         "rejected": "Rejetés"
+        "ALL": "Aucun inventaire pour l'instant.",
       },
       "status": {
         "SUBMITTED": "À approuver",
@@ -2035,6 +2036,7 @@
         "systemThen": "Système au comptage",
         "systemNow": "Au magasin maintenant",
         "reason": "Motif",
+      "notDecided": "Pas encore décidé",
         "countedBy": "Compté par"
       },
       "change": "Le magasin change de {change} pour arriver à {counted} {unit}.",

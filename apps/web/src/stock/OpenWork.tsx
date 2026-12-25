@@ -132,7 +132,7 @@ export function openWorkRow(
           action: {
             label: t(item.canAct ? `stock.openWork.action.${item.step}` : "stock.openWork.open"),
             to: page,
-            ...(item.kind === "COUNT" && item.canAct ? { search: { decide: item.id } } : {}),
+            ...(item.kind === "COUNT" && item.canAct ? { search: { status: "SUBMITTED", decide: item.id } } : {}),
           },
         }),
   };

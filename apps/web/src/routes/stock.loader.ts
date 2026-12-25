@@ -1,4 +1,4 @@
-import type { StockMovementKind, TransferOrderStatus } from "@routiq/contracts";
+import type { StockCountStatus, StockMovementKind, TransferOrderStatus } from "@routiq/contracts";
 import { categoriesQueryOptions } from "../categories/useCategories.js";
 import { canReadCounts, canReadStock, canReadTransfers, canSeeStockValue } from "../stock/permissions.js";
 import { stockOpenWorkQueryOptions } from "../stock/useStockOpenWork.js";
@@ -43,13 +43,13 @@ export async function stockParts(args: LoaderArgs & { deps: { show?: Exclude<Par
   );
 }
 
-/** Stock › Counts (#759): the counts the URL's filter shows, waiting ones by default. */
+/** Stock › Counts (#759): the counts the URL's filter shows, every one without it. */
 export async function stockCounts(
-  args: LoaderArgs & { deps: { status?: "APPROVED" | "REJECTED" | undefined } },
+  args: LoaderArgs & { deps: { status?: StockCountStatus | undefined } },
 ): Promise<void> {
   const { client, slug, me, branch } = await scope(args);
   if (!canReadCounts(me?.role)) return;
-  await settle(ensureList(client, stockCountsQueryOptions(slug, scopedParams<StockCountsParams>({ status: args.deps.status ?? "SUBMITTED" }, branch))));
+  await settle(ensureList(client, stockCountsQueryOptions(slug, scopedParams<StockCountsParams>(args.deps.status === undefined ? {} : { status: args.deps.status }, branch))));
 }
 
 /** Stock › Movements: every movement of the store under the URL's kind and item. */
