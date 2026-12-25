@@ -43,7 +43,8 @@
     },
     "actions": {
       "commissionHint": "Puts the truck into service. Its operating history starts counting from here.",
-      "assignHint": "Moves the truck to another branch. Records already booked stay with the branch that made them."
+      "assignHint": "Moves the truck to another branch. Records already booked stay with the branch that made them.",
+      "custodianHint": "Names the person who usually drives the truck."
     },
     "columns": {
       "asset": "Truck"
@@ -52,7 +53,10 @@
       "profit": {
         "title": "Profit by truck",
         "trips": "{count, plural, one {# trip closed} other {# trips closed}}",
-        "tripsKm": "{count, plural, one {# trip closed} other {# trips closed}} · {km, number} km"
+        "tripsKm": "{count, plural, one {# trip closed} other {# trips closed}} · {km, number} km",
+        "empty": "No truck has money recorded this month.",
+        "more": "{count, plural, one {# more truck in Money} other {# more trucks in Money}}",
+        "basis": "Revenue minus expenses recorded on the truck"
       },
       "tiles": {
         "idle": "No trip for {days}+ days",
@@ -69,6 +73,9 @@
           "noMaintenance": "Status from trips. Work orders and days off the road are not counted: Maintenance is off."
         },
         "empty": "No truck to show."
+      },
+      "due": {
+        "serviceNotCounted": "Services by km are not counted: no service interval is recorded per truck yet."
       }
     },
     "filters": {
@@ -82,6 +89,11 @@
         "hint": "Fill in one row per truck. Write dates like 29/07/2026."
       },
       "confirm": "{count, plural, =0 {No rows to import} one {Import # truck} other {Import # trucks}}"
+    },
+    "documents": {
+      "columns": {
+        "asset": "Truck"
+      }
     }
   },
   "documents": {
@@ -147,14 +159,21 @@
     },
     "actions": {
       "reasonPlaceholder": "Why reopen this trip?",
-      "addLegHint": "Leg no. {legNo} of this trip."
+      "addLegHint": "Leg no. {legNo} of this trip.",
+      "substituteHint": "The first truck stops at the handover; the replacement carries on from there.",
+      "outgoing": "Truck to replace",
+      "incoming": "Replacement truck",
+      "outgoingReading": "Km reading of the truck leaving (optional)",
+      "legSegment": "Truck on this leg (optional)",
+      "readingAsset": "Truck"
     },
     "notify": {
       "success": {
         "sheetRecordedAndClosed": "Trip recorded and closed",
         "closed": "Trip closed",
         "reopened": "Trip reopened",
-        "sheetRecorded": "Trip recorded"
+        "sheetRecorded": "Trip recorded",
+        "substituted": "Truck replaced"
       }
     },
     "record": {
@@ -211,14 +230,18 @@
       "asset": "Truck"
     },
     "actions": {
-      "releaseHint": "The truck becomes available again. Whoever did the repair or closed the problem cannot put it back on the road."
+      "releaseHint": "The truck becomes available again. Whoever did the repair or closed the problem cannot put it back on the road.",
+      "resolveIssueHint": "The problem has been dealt with, for example fixed on the spot. If the truck is off the road, a manager still has to put it back on the road.",
+      "raiseSeverityHint": "The truck is off the road as soon as you save, until a manager puts it back on the road.",
+      "lowerSeverityHint": "The truck stays off the road: a manager still has to put it back on the road. The reason stays in the history."
     },
     "detail": {
       "unavailableTitle": "Truck off the road"
     },
     "notify": {
       "success": {
-        "assetReleased": "Truck back on the road"
+        "assetReleased": "Truck back on the road",
+        "severityRaised": "Marked as not safe to drive. The truck is off the road."
       }
     },
     "overview": {
@@ -259,7 +282,14 @@
   },
   "vehicle": {
     "forms": {
-      "pinnedVehicle": "Truck"
+      "pinnedVehicle": "Truck",
+      "note": {
+        "description": "A remark on the truck's history. Notes are never edited; a correction is another note.",
+        "placeholder": "What should others know about this truck?"
+      },
+      "custodian": {
+        "hint": "Only users whose branches cover this truck can be its assigned driver. A driver without a login is not offered."
+      }
     },
     "tabs": {
       "trips": "Trips"
@@ -292,7 +322,10 @@
       }
     },
     "money": {
-      "forTrip": "for trip {number}"
+      "forTrip": "for trip {number}",
+      "info": "This truck's share of each entry. What waits for approval is never added to it.",
+      "emptyMonth": "No money recorded this month. This truck's expenses and revenue will show here.",
+      "lifetimeInfo": "Everything recorded in ROUTIQ since this truck was registered. It is not cash paid, and taxes and loan repayments are not in it."
     },
     "readings": {
       "source": {
@@ -303,11 +336,46 @@
     "panel": {
       "backTo": "{kind, select, work_order {Back to work order {ref}} issue {Back to problem {ref}} entry {Back to the entry} trip {Back to the trip} document {Back to the document} note {Back to the note} other {Back to the readings}}",
       "tripTitle": "Trip",
-      "tripEyebrow": "Trip {number} · {type}"
+      "tripEyebrow": "Trip {number} · {type}",
+      "keepsGrounded": "This work order keeps the truck off the road. Once it is completed, a manager puts it back on the road.",
+      "keepsGroundedUntilRelease": "The work is done, but the truck stays off the road until a manager puts it back.",
+      "keepsGroundedOtherIssueOpen": "The work is done, but the truck stays off the road: {count, plural, one {another problem still makes it not safe to drive: “{description}”.} other {# other problems still make it not safe to drive, including “{description}”.}}",
+      "safetyCriticalNote": "A problem that makes it not safe to drive takes the truck off the road as soon as it is recorded. Only a manager can put it back.",
+      "thisVehicle": "This truck",
+      "sharedWith": "{amount}, shared with other trucks",
+      "waitingOn": {
+        "release": "Waiting on a manager to put the truck back on the road."
+      },
+      "notSeenYet": "Nobody has marked it as seen yet. It stays in the truck's To do list until someone does."
     },
     "actions": {
       "change-custodian": {
-        "description": "The person who regularly drives the vehicle. Each trip can still name another driver."
+        "description": "The person who regularly drives the truck. Each trip can still name another driver."
+      },
+      "log-fuel": {
+        "description": "Fuel paid for this truck, with the km if you read them. The expense is saved first.",
+        "descriptionWithoutReading": "Fuel paid for this truck."
+      },
+      "record-expense": {
+        "description": "Any cost for this truck. A large amount waits for approval."
+      },
+      "add-note": {
+        "description": "A short remark on the truck's history. Notes are never edited."
+      },
+      "report-issue": {
+        "description": "Something is wrong with the truck. If it is not safe to drive, it is off the road at once."
+      },
+      "release": {
+        "description": "Says the truck can drive again, once the repair is completed. Whoever declared the repair finished cannot do it."
+      },
+      "start-trip": {
+        "description": "Opens the form with this truck already chosen."
+      },
+      "record-revenue": {
+        "description": "Freight or fares earned with this truck."
+      },
+      "issue-stock": {
+        "description": "Items from the store go on this truck, at the store's average price."
       }
     },
     "attention": {
@@ -320,6 +388,18 @@
     "status": {
       "available": {
         "lastTrip": "Last trip {lastTrip}."
+      }
+    },
+    "details": {
+      "vehicle": "Truck"
+    },
+    "now": {
+      "todo": {
+        "emptyTitleBesides": "Nothing else needs you on this truck.",
+        "loadFailed": "We couldn't load what needs you on this truck."
+      },
+      "month": {
+        "info": "This truck's share of what was recorded this month. What waits for approval is not counted."
       }
     }
   },
@@ -361,6 +441,13 @@
     "record-haulage-job-sheet": {
       "label": "Record a trip",
       "submit": "Record trip"
+    },
+    "assign-trip": {
+      "label": "Assign truck and driver"
+    },
+    "substitute-asset": {
+      "label": "Replace the truck",
+      "submit": "Replace the truck"
     }
   },
   "errors": {
@@ -370,7 +457,9 @@
     "VEHICLE_DOUBLE_BOOKED": "This truck is already booked on another trip at the same time.",
     "VEHICLE_GROUNDED": "This truck is off the road right now. It must be put back on the road before it leaves.",
     "DRIVER_DOUBLE_BOOKED": "This driver is already booked on another trip at the same time.",
-    "TRIP_STARTED_AFTER_CANCELLATION": "This trip had been cancelled, but it was started offline. It is running again."
+    "TRIP_STARTED_AFTER_CANCELLATION": "This trip had been cancelled, but it was started offline. It is running again.",
+    "GROUNDING_ISSUE_STILL_OPEN": "The truck is back on the road, but the problem that stopped it is still open.",
+    "TRIP_STARTED_OFF_PLAN": "Started with a truck or driver other than the one planned."
   },
   "dashboard": {
     "vehicles": {
@@ -430,6 +519,12 @@
     },
     "profitPage": {
       "byVehicle": "By truck"
+    },
+    "widgets": {
+      "vehicles": {
+        "title": "Profit by truck",
+        "description": "The trucks that earned or lost the most."
+      }
     }
   },
   "overview": {
@@ -468,6 +563,14 @@
     },
     "driver": {
       "problem": "My truck has a problem"
+    }
+  },
+  "stock": {
+    "issue": {
+      "description": "The cost goes on the truck, at the store's average price.",
+      "vehicle": "Truck",
+      "vehicleOnly": "The truck, no repair",
+      "repairsUnread": "The repairs in progress on this truck could not be read. The cost will go on the truck only."
     }
   }
 }

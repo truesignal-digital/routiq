@@ -281,7 +281,7 @@ it("says the grounding order still has work to do while it is open (#109)", asyn
   const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
   expect(
     within(panel).getByText(
-      "This work order keeps the vehicle off the road. Once it is completed, a manager puts it back on the road.",
+      "This work order keeps the truck off the road. Once it is completed, a manager puts it back on the road.",
     ),
   ).toBeTruthy();
 });
@@ -296,7 +296,7 @@ it("says a completed grounding order waits for a manager's release, not its own 
   const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
   expect(
     within(panel).getByText(
-      "The work is done, but the vehicle stays off the road until a manager puts it back.",
+      "The work is done, but the truck stays off the road until a manager puts it back.",
     ),
   ).toBeTruthy();
   expect(within(panel).queryByText(/Once it is completed/)).toBeNull();
@@ -318,7 +318,7 @@ it("names the other safety problem that blocks the release, not a manager (#588)
   const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
   expect(
     within(panel).getByText(
-      "The work is done, but the vehicle stays off the road: another problem still makes it not safe to drive: “Steering play on the left”.",
+      "The work is done, but the truck stays off the road: another problem still makes it not safe to drive: “Steering play on the left”.",
     ),
   ).toBeTruthy();
   expect(
@@ -437,7 +437,7 @@ describe("the grounding note's tone agrees with the vehicle header (#500)", () =
   };
   const tones = async () => {
     const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
-    const note = within(panel).getByText(/^The work is done, but the vehicle stays off the road/).closest("[data-tone]");
+    const note = within(panel).getByText(/^The work is done, but the truck stays off the road/).closest("[data-tone]");
     // The open panel hides the page from the accessibility tree; the header is still on screen.
     const header = screen.getAllByRole("status", { hidden: true }).find((el) => el.hasAttribute("data-tone"));
     return { note: note?.getAttribute("data-tone"), header: header?.getAttribute("data-tone") };

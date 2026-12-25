@@ -130,7 +130,7 @@ describe("Details", () => {
     expect(await screen.findByRole("heading", { name: "Details" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Details", selected: true })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Right now" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Vehicle" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Truck" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Specifications" })).toBeTruthy();
     expect(screen.getByText("Chassis number")).toBeTruthy();
     expect(screen.getByText(/45 000 000/)).toBeTruthy();

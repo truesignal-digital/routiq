@@ -43,7 +43,8 @@
     },
     "actions": {
       "commissionHint": "Met le camion en service. Son historique d'exploitation démarre ici.",
-      "assignHint": "Rattache le camion à une autre agence. Les écritures déjà passées restent à l'agence qui les a saisies."
+      "assignHint": "Rattache le camion à une autre agence. Les écritures déjà passées restent à l'agence qui les a saisies.",
+      "custodianHint": "Désigne la personne qui conduit habituellement le camion."
     },
     "columns": {
       "asset": "Camion"
@@ -52,7 +53,10 @@
       "profit": {
         "title": "Bénéfice par camion",
         "trips": "{count, plural, one {# trajet clôturé} other {# trajets clôturés}}",
-        "tripsKm": "{count, plural, one {# trajet clôturé} other {# trajets clôturés}} · {km, number} km"
+        "tripsKm": "{count, plural, one {# trajet clôturé} other {# trajets clôturés}} · {km, number} km",
+        "empty": "Aucun camion n'a d'argent enregistré ce mois-ci.",
+        "more": "{count, plural, one {# autre camion dans Argent} other {# autres camions dans Argent}}",
+        "basis": "Recettes moins dépenses enregistrées sur le camion"
       },
       "tiles": {
         "idle": "Sans trajet depuis {days} jours ou plus",
@@ -69,6 +73,9 @@
           "noMaintenance": "Statut tiré des trajets. Les ordres de travail et les jours à l'arrêt ne sont pas comptés : la Maintenance est désactivée."
         },
         "empty": "Aucun camion à afficher."
+      },
+      "due": {
+        "serviceNotCounted": "Les entretiens au kilométrage ne sont pas comptés : aucun intervalle d'entretien n'est encore enregistré par camion."
       }
     },
     "filters": {
@@ -82,6 +89,11 @@
         "hint": "Remplissez une ligne par camion. Écrivez les dates comme 29/07/2026."
       },
       "confirm": "{count, plural, =0 {Aucune ligne à importer} one {Importer # camion} other {Importer # camions}}"
+    },
+    "documents": {
+      "columns": {
+        "asset": "Camion"
+      }
     }
   },
   "documents": {
@@ -152,14 +164,21 @@
     },
     "actions": {
       "reasonPlaceholder": "Pourquoi rouvrir ce trajet ?",
-      "addLegHint": "Étape n° {legNo} de ce trajet."
+      "addLegHint": "Étape n° {legNo} de ce trajet.",
+      "substituteHint": "Le premier camion s'arrête à l'heure du relais ; le remplaçant prend la suite.",
+      "outgoing": "Camion à remplacer",
+      "incoming": "Camion de remplacement",
+      "outgoingReading": "Compteur du camion sortant (facultatif)",
+      "legSegment": "Camion de l'étape (facultatif)",
+      "readingAsset": "Camion"
     },
     "notify": {
       "success": {
         "sheetRecordedAndClosed": "Trajet enregistré et clôturé",
         "closed": "Trajet clôturé",
         "reopened": "Trajet rouvert",
-        "sheetRecorded": "Trajet enregistré"
+        "sheetRecorded": "Trajet enregistré",
+        "substituted": "Camion remplacé"
       }
     },
     "record": {
@@ -225,14 +244,18 @@
       "asset": "Camion"
     },
     "actions": {
-      "releaseHint": "Le camion redevient disponible. Celui qui a fait la réparation ou clos le problème ne peut pas le remettre en route."
+      "releaseHint": "Le camion redevient disponible. Celui qui a fait la réparation ou clos le problème ne peut pas le remettre en route.",
+      "resolveIssueHint": "Le problème a été traité, par exemple réparé sur place. Si le camion est à l'arrêt, un responsable doit encore le remettre en route.",
+      "raiseSeverityHint": "Le camion est à l'arrêt dès l'enregistrement, jusqu'à ce qu'un responsable le remette en route.",
+      "lowerSeverityHint": "Le camion reste à l'arrêt : un responsable doit encore le remettre en route. Le motif reste dans l'historique."
     },
     "detail": {
       "unavailableTitle": "Camion à l'arrêt"
     },
     "notify": {
       "success": {
-        "assetReleased": "Camion remis en route"
+        "assetReleased": "Camion remis en route",
+        "severityRaised": "Marqué « empêche de rouler ». Le camion est à l'arrêt."
       }
     },
     "overview": {
@@ -273,7 +296,14 @@
   },
   "vehicle": {
     "forms": {
-      "pinnedVehicle": "Camion"
+      "pinnedVehicle": "Camion",
+      "note": {
+        "description": "Une remarque dans l'historique du camion. Une note n'est jamais modifiée ; une correction est une nouvelle note.",
+        "placeholder": "Que doivent savoir les autres sur ce camion ?"
+      },
+      "custodian": {
+        "hint": "Seuls les utilisateurs dont les agences couvrent ce camion peuvent en être le chauffeur attitré. Un chauffeur sans compte n'est pas proposé."
+      }
     },
     "tabs": {
       "trips": "Trajets"
@@ -307,7 +337,10 @@
       }
     },
     "money": {
-      "forTrip": "pour le trajet {number}"
+      "forTrip": "pour le trajet {number}",
+      "info": "La part de ce camion dans chaque écriture. Ce qui attend une approbation n'y est jamais ajouté.",
+      "emptyMonth": "Aucun montant saisi ce mois-ci. Les dépenses et les recettes de ce camion s'afficheront ici.",
+      "lifetimeInfo": "Tout ce qui a été saisi dans ROUTIQ depuis l'enregistrement de ce camion. Ce n'est ni la trésorerie, ni les impôts, ni les remboursements de prêt."
     },
     "readings": {
       "source": {
@@ -318,11 +351,46 @@
     "panel": {
       "backTo": "{kind, select, work_order {Retour à l'ordre de travail {ref}} issue {Retour au problème {ref}} entry {Retour à l'écriture} trip {Retour au trajet} document {Retour au document} note {Retour à la note} other {Retour aux relevés}}",
       "tripTitle": "Trajet",
-      "tripEyebrow": "Trajet {number} · {type}"
+      "tripEyebrow": "Trajet {number} · {type}",
+      "keepsGrounded": "Cet ordre de travail garde le camion à l'arrêt. Une fois terminé, un responsable le remet en route.",
+      "keepsGroundedUntilRelease": "Les travaux sont terminés, mais le camion reste à l'arrêt jusqu'à ce qu'un responsable le remette en route.",
+      "keepsGroundedOtherIssueOpen": "Les travaux sont terminés, mais le camion reste à l'arrêt : {count, plural, one {un autre problème l'empêche encore de rouler : « {description} ».} other {# autres problèmes l'empêchent encore de rouler, dont « {description} ».}}",
+      "safetyCriticalNote": "Un problème qui empêche de rouler met le camion à l'arrêt dès sa saisie. Seul un responsable peut le remettre en route.",
+      "thisVehicle": "Ce camion",
+      "sharedWith": "{amount}, partagée avec d'autres camions",
+      "waitingOn": {
+        "release": "Un responsable doit remettre le camion en route."
+      },
+      "notSeenYet": "Personne ne l'a encore marquée comme vue. Elle reste dans la liste « À faire » du camion jusque-là."
     },
     "actions": {
       "change-custodian": {
-        "description": "La personne qui conduit habituellement le véhicule. Chaque trajet peut avoir un autre chauffeur."
+        "description": "La personne qui conduit habituellement le camion. Chaque trajet peut avoir un autre chauffeur."
+      },
+      "log-fuel": {
+        "description": "Le carburant payé pour ce camion, avec le compteur si vous l'avez relevé. La dépense est enregistrée d'abord.",
+        "descriptionWithoutReading": "Le carburant payé pour ce camion."
+      },
+      "record-expense": {
+        "description": "Tout coût de ce camion. Un gros montant attend une approbation."
+      },
+      "add-note": {
+        "description": "Une courte remarque dans l'historique du camion. Une note n'est jamais modifiée."
+      },
+      "report-issue": {
+        "description": "Quelque chose ne va pas sur le camion. S'il ne peut pas rouler sans danger, il est à l'arrêt aussitôt."
+      },
+      "release": {
+        "description": "Dit que le camion peut de nouveau rouler, une fois la réparation terminée. Celui qui a déclaré la réparation terminée ne peut pas le faire."
+      },
+      "start-trip": {
+        "description": "Ouvre le formulaire avec ce camion déjà choisi."
+      },
+      "record-revenue": {
+        "description": "Fret ou recettes voyageurs gagnés avec ce camion."
+      },
+      "issue-stock": {
+        "description": "Des articles du magasin vont sur ce camion, au prix moyen du magasin."
       }
     },
     "attention": {
@@ -335,6 +403,18 @@
     "status": {
       "available": {
         "lastTrip": "Dernier trajet {lastTrip}."
+      }
+    },
+    "details": {
+      "vehicle": "Camion"
+    },
+    "now": {
+      "todo": {
+        "emptyTitleBesides": "Rien d'autre ne vous attend sur ce camion.",
+        "loadFailed": "Impossible de charger ce qui vous attend sur ce camion."
+      },
+      "month": {
+        "info": "La part de ce camion dans ce qui a été saisi ce mois-ci. Ce qui attend une approbation n'est pas compté."
       }
     }
   },
@@ -376,6 +456,13 @@
     "record-haulage-job-sheet": {
       "label": "Saisir un trajet",
       "submit": "Enregistrer le trajet"
+    },
+    "assign-trip": {
+      "label": "Affecter camion et chauffeur"
+    },
+    "substitute-asset": {
+      "label": "Remplacer le camion",
+      "submit": "Remplacer le camion"
     }
   },
   "errors": {
@@ -385,7 +472,9 @@
     "VEHICLE_DOUBLE_BOOKED": "Ce camion est déjà prévu sur un autre trajet au même moment.",
     "VEHICLE_GROUNDED": "Ce camion est à l'arrêt en ce moment. Il doit être remis en route avant de partir.",
     "DRIVER_DOUBLE_BOOKED": "Ce chauffeur est déjà prévu sur un autre trajet au même moment.",
-    "TRIP_STARTED_AFTER_CANCELLATION": "Ce trajet avait été annulé, mais il a été démarré hors connexion. Il est de nouveau en cours."
+    "TRIP_STARTED_AFTER_CANCELLATION": "Ce trajet avait été annulé, mais il a été démarré hors connexion. Il est de nouveau en cours.",
+    "GROUNDING_ISSUE_STILL_OPEN": "Le camion est remis en route, mais le problème qui l'avait arrêté est encore ouvert.",
+    "TRIP_STARTED_OFF_PLAN": "Démarré avec un autre camion ou un autre chauffeur que ceux prévus."
   },
   "dashboard": {
     "vehicles": {
@@ -445,6 +534,12 @@
     },
     "profitPage": {
       "byVehicle": "Par camion"
+    },
+    "widgets": {
+      "vehicles": {
+        "title": "Bénéfice par camion",
+        "description": "Les camions qui ont le plus rapporté ou coûté."
+      }
     }
   },
   "overview": {
@@ -483,6 +578,14 @@
     },
     "driver": {
       "problem": "Mon camion a un problème"
+    }
+  },
+  "stock": {
+    "issue": {
+      "description": "Le coût va sur le camion, au prix moyen du magasin.",
+      "vehicle": "Camion",
+      "vehicleOnly": "Le camion, sans réparation",
+      "repairsUnread": "Les réparations en cours sur ce camion n'ont pas pu être lues. Le coût ira sur le camion seulement."
     }
   }
 }

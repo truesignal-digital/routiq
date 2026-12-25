@@ -371,7 +371,7 @@ describe("header, phone actions and all-actions sheet, per role", () => {
     expect((review as HTMLButtonElement).disabled).toBe(true);
     expect(review.textContent).toContain("Nothing to approve.");
     // Finance records no reading, so the fuel line leaves the odometer out.
-    expect(within(sheet).getByText("Fuel paid for this vehicle.")).toBeTruthy();
+    expect(within(sheet).getByText("Fuel paid for this truck.")).toBeTruthy();
     expect(within(sheet).queryByText(/odometer/)).toBeNull();
     await user.type(within(sheet).getByRole("textbox", { name: "Search actions" }), "commission");
     await waitFor(() => expect(within(sheet).queryByRole("button", { name: /See the entry/ })).toBeNull());

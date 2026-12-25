@@ -81,7 +81,7 @@ describe("the To do card while its read is in flight (#148)", () => {
   it("says the to-dos could not load when the read fails, instead of claiming there are none", async () => {
     await openVehicle(`/assets/${ASSET_ID}`, { role: "ADMIN", attentionStatus: 500 });
     const card = await todoCard();
-    expect(await within(card).findByText("We couldn't load what needs you on this vehicle.")).toBeTruthy();
+    expect(await within(card).findByText("We couldn't load what needs you on this truck.")).toBeTruthy();
     expect(within(card).queryByText(EMPTY)).toBeNull();
     expect(card.querySelectorAll("[data-slot=skeleton]")).toHaveLength(0);
   });
@@ -93,7 +93,7 @@ describe("a truck registered and not in service yet", () => {
   it("puts the step beside the sentence for whoever may take it", async () => {
     await openVehicle(`/assets/${ASSET_ID}`, { role: "ADMIN", asset: registered, attention: [] });
     const user = userEvent.setup();
-    expect(await screen.findByText("Nothing else needs you on this vehicle.")).toBeTruthy();
+    expect(await screen.findByText("Nothing else needs you on this truck.")).toBeTruthy();
     const status = screen.getByText("Registered, not in service yet.").closest("[data-slot=status-block]");
     if (!(status instanceof HTMLElement)) throw new Error("no status block");
     expect(within(status).getByText("Put it into service to start its history.")).toBeTruthy();
