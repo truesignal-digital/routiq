@@ -259,7 +259,7 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "cancel-purchase-order",
       "receive-purchase-order",
     ],
-    reads: ["/v1/purchase-orders", "/v1/purchase-orders/:orderId"],
+    reads: ["/v1/purchase-orders", "/v1/purchase-orders/last-prices", "/v1/purchase-orders/:orderId"],
     // Finance joins with supplier invoices; the counter with payments.
     roles: ["DIRECTOR", "ADMIN", "TECHNICIAN"],
     whenOff: /* @__PURE__ */ offState("No purchase orders on the Stock page; parts are still received without an order."),

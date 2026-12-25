@@ -1,4 +1,6 @@
 import {
+  purchaseLastPriceListQuery,
+  purchaseLastPriceListResponse,
   purchaseOrderDetail,
   purchaseOrderListQuery,
   purchaseOrderListResponse,
@@ -10,7 +12,7 @@ import {
   type PurchaseOrderStatus,
   type Role,
 } from "@routiq/contracts";
-import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -30,7 +32,7 @@ import {
   stockMovements,
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
-import { decodeTimestampCursor, encodeKeysetCursor, microsecondKey } from "./cursor.js";
+import { decodeKeysetCursor, decodeTimestampCursor, encodeKeysetCursor, microsecondKey } from "./cursor.js";
 import { defineRead } from "./define-read.js";
 import { invalidRequest, notFound } from "./read-gate.js";
 import { branchInScope } from "./stock-scope.js";
@@ -253,12 +255,14 @@ export function listItem(row: OrderRow): PurchaseOrderListItem {
 }
 
 const NEWEST_FIRST: ListSort<"createdAt"> = { field: "createdAt", direction: "desc" };
+const BY_ITEM: ListSort<"itemId"> = { field: "itemId", direction: "asc" };
 const orderParams = z.object({ orderId: z.uuid() });
 
 /**
- * `GET /v1/purchase-orders` and `GET /v1/purchase-orders/:orderId`: the orders
- * delivered to the stores of the caller's branches, under the prices the
- * supplier quoted. An order of another branch does not exist for the caller.
+ * `GET /v1/purchase-orders`, `GET /v1/purchase-orders/last-prices` and
+ * `GET /v1/purchase-orders/:orderId`: the orders delivered to the stores of the
+ * caller's branches, under the prices the supplier quoted. An order of another
+ * branch does not exist for the caller, and neither does its price.
  */
 export function registerPurchaseOrderReadRoutes(app: FastifyInstance, db: Db, requireAuth: RequireAuth) {
   defineRead(
@@ -293,6 +297,74 @@ export function registerPurchaseOrderReadRoutes(app: FastifyInstance, db: Db, re
             rows.length > limit && last !== undefined
               ? encodeKeysetCursor(NEWEST_FIRST, last.cursorKey, last.order.id)
               : null,
+        });
+      });
+    },
+  );
+
+  defineRead(
+    app,
+    { db, requireAuth },
+    {
+      path: "/v1/purchase-orders/last-prices",
+      module: "PURCHASING",
+      roles: PURCHASE_ORDER_READER_ROLES,
+      branchScope: "per-record",
+    },
+    async ({ req, auth, read }) => {
+      const parsed = purchaseLastPriceListQuery.safeParse(req.query);
+      if (!parsed.success) throw invalidRequest();
+      const { cursor, limit, supplierId } = parsed.data;
+      const after = cursor === undefined ? undefined : decodeKeysetCursor(cursor, BY_ITEM);
+      if (cursor !== undefined && after === undefined) throw invalidRequest();
+
+      return read(async (tx) => {
+        const rows = await tx
+          .selectDistinctOn([purchaseOrderLines.itemId], {
+            itemId: purchaseOrderLines.itemId,
+            unitPriceMinor: purchaseOrderLines.unitPriceMinor,
+            submittedAt: purchaseOrderRevisions.createdAt,
+          })
+          .from(purchaseOrders)
+          .innerJoin(
+            purchaseOrderRevisions,
+            and(
+              eq(purchaseOrderRevisions.workspaceId, purchaseOrders.workspaceId),
+              eq(purchaseOrderRevisions.orderId, purchaseOrders.id),
+            ),
+          )
+          .innerJoin(
+            purchaseOrderLines,
+            and(
+              eq(purchaseOrderLines.workspaceId, purchaseOrders.workspaceId),
+              eq(purchaseOrderLines.revisionId, purchaseOrderRevisions.id),
+            ),
+          )
+          .where(
+            and(
+              eq(purchaseOrders.workspaceId, auth.workspaceId),
+              branchInScope(purchaseOrders.branchId, auth),
+              statusIs("APPROVED"),
+              eq(purchaseOrderRevisions.partyId, supplierId),
+              after === undefined ? undefined : gt(purchaseOrderLines.itemId, after.id),
+            ),
+          )
+          .orderBy(
+            asc(purchaseOrderLines.itemId),
+            desc(purchaseOrderRevisions.createdAt),
+            desc(purchaseOrders.orderNumber),
+            asc(purchaseOrderLines.lineNo),
+          )
+          .limit(limit + 1);
+        const page = rows.slice(0, limit);
+        const last = page.at(-1);
+        return purchaseLastPriceListResponse.parse({
+          items: page.map((row) => ({
+            itemId: row.itemId,
+            unitPriceMinor: Number(row.unitPriceMinor),
+            submittedAt: row.submittedAt.toISOString(),
+          })),
+          nextCursor: rows.length > limit && last !== undefined ? encodeKeysetCursor(BY_ITEM, null, last.itemId) : null,
         });
       });
     },

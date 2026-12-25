@@ -1,5 +1,11 @@
 import { queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type { PurchaseOrderDetail, PurchaseOrderListResponse, PurchaseOrderStatus } from "@routiq/contracts";
+import type {
+  PurchaseLastPrice,
+  PurchaseLastPriceListResponse,
+  PurchaseOrderDetail,
+  PurchaseOrderListResponse,
+  PurchaseOrderStatus,
+} from "@routiq/contracts";
 import { useActiveSession } from "../auth/store.js";
 import { authed, listQueryOptions } from "../lib/list-query.js";
 import { retryUnlessNotFound } from "../lib/query-retry.js";
@@ -72,5 +78,47 @@ export function usePurchaseOrder(orderId: string, allowed: boolean) {
   return useQuery({
     ...purchaseOrderQueryOptions(session?.workspaceSlug, orderId),
     enabled: allowed && session !== undefined,
+  });
+}
+
+function isLastPriceList(value: unknown): value is PurchaseLastPriceListResponse {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Array.isArray((value as { items?: unknown }).items) &&
+    "nextCursor" in value
+  );
+}
+
+async function fetchLastPurchasePrices(
+  token: string,
+  supplierId: string,
+  signal: AbortSignal | undefined,
+): Promise<PurchaseLastPrice[]> {
+  const prices: PurchaseLastPrice[] = [];
+  let cursor: string | undefined;
+  do {
+    const url = withSearch("/v1/purchase-orders/last-prices", { supplierId, cursor });
+    const page = await getJson(token, url, isLastPriceList, "PURCHASE_LAST_PRICES", signal, fetch);
+    prices.push(...page.items);
+    cursor = page.nextCursor ?? undefined;
+  } while (cursor !== undefined);
+  return prices;
+}
+
+/**
+ * What each item cost on the latest approved order to this supplier; asks
+ * nothing until there is one. Asked once per supplier each time a form opens:
+ * a command waits for the stock reads it invalidates, and a slow or failing
+ * price lookup must not hold up the form that sent it.
+ */
+export function useLastPurchasePrices(supplierId: string | undefined) {
+  const slug = useActiveSession()?.workspaceSlug;
+  return useQuery({
+    queryKey: [...stockQueryKey(slug), "last-prices", supplierId],
+    enabled: slug !== undefined && supplierId !== undefined,
+    staleTime: "static",
+    gcTime: 0,
+    queryFn: authed((token, signal) => fetchLastPurchasePrices(token, supplierId!, signal)),
   });
 }
