@@ -126,6 +126,15 @@ describe("GET /v1/finance/periods/:periodCode", () => {
     for (const { datedMonth, postedMonth, entryCount } of opened.late) {
       expect(await rows(`economicMonth=${datedMonth}&periodCode=${postedMonth}`, actor)).toHaveLength(entryCount);
     }
+    if (actor.token === actors.DIRECTOR.token) expect(opened.entryCount).toBe(opened.readableEntryCount);
+    for (const { code: category, cancels } of opened.categories) {
+      for (const { datedMonth, entryId } of cancels) {
+        const opens = await rows(`economicMonth=${datedMonth}&periodCode=${code}&category=${category}`, actor);
+        const cancelling = opens.filter((entry) => entry.reversesEntryId !== null).map((entry) => entry.id);
+        if (entryId === null) expect(cancelling.length).toBeGreaterThan(1);
+        else expect(cancelling).toEqual([entryId]);
+      }
+    }
     return opened;
   }
 
@@ -223,6 +232,29 @@ describe("GET /v1/finance/periods/:periodCode", () => {
       ["TOLLS", 11_000],
       ["REPAIRS", -90_000],
     ]);
+    // Below zero because of the repair of the closed month, and only that line says so.
+    expect(running.categories.map(({ cancels }) => cancels)).toEqual([
+      [],
+      [{ datedMonth: last, entryId: expect.any(String) as string }],
+    ]);
+  });
+
+  it("counts an entry cancelled in its own month once, everywhere", async () => {
+    const before = await checked(current);
+    await cancel(await record(actors.DIRECTOR, "EXPENSE", "PARKING", 4_000, { economicDate: `${current}-01` }));
+    const after = await checked(current);
+    expect(after.readableEntryCount).toBe(before.readableEntryCount + 1);
+    expect(after.categories).toEqual(before.categories);
+  });
+
+  it("gives the reason for a category below zero only while the cancellations are the reason", async () => {
+    const repairs = async () => (await checked(current)).categories.find(({ code }) => code === "REPAIRS");
+    await cancel(await record(actors.DIRECTOR, "EXPENSE", "REPAIRS", 5_000));
+    // Recorded late and cancelled here: both sides are this month's, so it takes nothing back.
+    expect(await repairs()).toMatchObject({ expenseMinor: -90_000, cancels: [{ entryId: expect.any(String) as string }] });
+
+    await record(actors.DIRECTOR, "EXPENSE", "REPAIRS", 100_000);
+    expect(await repairs()).toMatchObject({ expenseMinor: 10_000, cancels: [] });
   });
 
   it("says who closed and who reopened it, newest first, with the reason", async () => {

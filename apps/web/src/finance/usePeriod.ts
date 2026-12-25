@@ -44,7 +44,13 @@ export function isPeriodDetail(value: unknown): value is PeriodDetailResponse {
       [month.elsewhere],
       (row) => typeof row["waitingCount"] === "number" && typeof row["receiptsMissingCount"] === "number",
     ) &&
-    rows(month.categories, (row) => typeof row["code"] === "string" && typeof row["expenseMinor"] === "number") &&
+    rows(
+      month.categories,
+      (row) =>
+        typeof row["code"] === "string" &&
+        typeof row["expenseMinor"] === "number" &&
+        rows(row["cancels"], (cancel) => typeof cancel["datedMonth"] === "string"),
+    ) &&
     rows(
       month.late,
       (row) =>

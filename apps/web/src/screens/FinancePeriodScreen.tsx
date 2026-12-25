@@ -262,6 +262,9 @@ function Categories({ month }: { month: PeriodDetailResponse }) {
               <TraceLink name={name} figure={{ of: "EXPENSE", ...figureOf(month), category: row.code }}>
                 <MoneyRow name={name} amount={formatMoney(row.expenseMinor, { currency: month.currency })} />
               </TraceLink>
+              {row.cancels.map((cancel) => (
+                <CancelsLink key={cancel.datedMonth} month={month} code={row.code} {...cancel} />
+              ))}
             </li>
           );
         })}
@@ -270,12 +273,49 @@ function Categories({ month }: { month: PeriodDetailResponse }) {
   );
 }
 
+/** Why a category is below zero, and the cancelling entries that made it so. */
+function CancelsLink({
+  month,
+  code,
+  datedMonth,
+  entryId,
+}: { month: PeriodDetailResponse; code: string } & PeriodDetailResponse["categories"][number]["cancels"][number]) {
+  const { t } = useTranslation();
+  const otherMonth = useOtherMonth(month);
+  const className =
+    "inline-flex min-h-11 items-start text-xs text-muted-foreground underline decoration-foreground/40 underline-offset-4 hover:decoration-foreground";
+  const words = t("finance.periods.month.cancels", { several: String(entryId === null), ...otherMonth(datedMonth) });
+  return entryId === null ? (
+    <Link
+      to="/finance/entries"
+      search={{ ...windowSearch(monthsWindow(datedMonth)), periodCode: month.periodCode, category: code, branch: "all" }}
+      className={className}
+    >
+      {words}
+    </Link>
+  ) : (
+    <Link to="/finance/entries/$entryId" params={{ entryId }} className={className}>
+      {words}
+    </Link>
+  );
+}
+
+/** Another month as a sentence names it: with its year only when that differs, and French "d'octobre". */
+function useOtherMonth({ periodCode }: PeriodDetailResponse) {
+  const { i18n } = useTranslation();
+  return (other: string) => {
+    const month = formatMonth(other, i18n.resolvedLanguage, { year: other.slice(0, 4) !== periodCode.slice(0, 4) });
+    return { month, vowel: String(/^[aeiou]/i.test(month)) };
+  };
+}
+
 /**
  * The month's entries, and the late ones: their own month was closed when they
  * came, so here and in Money, by date, they fall in different months.
  */
 function Entries({ month }: { month: PeriodDetailResponse }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const otherMonth = useOtherMonth(month);
   if (month.readableEntryCount === 0 && month.late.length === 0) return null;
   return (
     <MoneyCard slot="month-entries" title={t("finance.periods.month.entries")} ready>
@@ -287,10 +327,6 @@ function Entries({ month }: { month: PeriodDetailResponse }) {
         )}
         {month.late.map(({ datedMonth, postedMonth, entryCount }) => {
           const here = postedMonth === month.periodCode;
-          const other = here ? datedMonth : postedMonth;
-          const name = formatMonth(other, i18n.resolvedLanguage, {
-            year: other.slice(0, 4) !== month.periodCode.slice(0, 4),
-          });
           return (
             <EntriesLine
               key={`${datedMonth}:${postedMonth}`}
@@ -298,8 +334,7 @@ function Entries({ month }: { month: PeriodDetailResponse }) {
             >
               {t(here ? "finance.periods.month.countedHere" : "finance.periods.month.countedElsewhere", {
                 count: entryCount,
-                month: name,
-                vowel: String(/^[aeiou]/i.test(name)),
+                ...otherMonth(here ? datedMonth : postedMonth),
               })}
             </EntriesLine>
           );

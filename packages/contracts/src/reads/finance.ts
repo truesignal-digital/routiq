@@ -347,6 +347,7 @@ export const periodRead = z.object({
   periodCode: z.string(),
   status: z.enum(["OPEN", "LOCKED"]),
   lockedAt: z.iso.datetime().nullable(),
+  /** The rows of the month's list: one for an entry cancelled in the same month. */
   entryCount: z.number(),
   /**
    * What the month still needs before it is closed: its entries to approve and
@@ -390,7 +391,17 @@ export const periodDetailResponse = periodRead.extend({
   expenseMinor: z.number().int(),
   profitMinor: z.number().int(),
   /** Expenses only, largest first. They add up to `expenseMinor`. */
-  categories: z.array(categoryType.extend({ expenseMinor: z.number().int() })),
+  categories: z.array(
+    categoryType.extend({
+      expenseMinor: z.number().int(),
+      /**
+       * Why a category is below zero: it takes back entries posted in another
+       * month, by the month they are dated in. Empty when that is not the
+       * reason. `entryId` is the cancellation, or null when there are several.
+       */
+      cancels: z.array(z.object({ datedMonth: periodCode, entryId: z.uuid().nullable() })),
+    }),
+  ),
   /** The rows the reader's list of the month shows: one for an entry cancelled in the same month. */
   readableEntryCount: z.number().int().nonnegative(),
   /** Those in another currency, so in no total. */

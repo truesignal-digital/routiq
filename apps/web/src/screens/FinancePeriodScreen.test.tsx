@@ -16,8 +16,8 @@ vi.mock("@/components/ui/toast.js", () => ({ toast: { add: vi.fn() } }));
 vi.mock("@tanstack/react-router", () => ({
   useParams: () => ({ periodCode: "2026-09" }),
   useRouterState: () => "/finance/periods/2026-09",
-  Link: ({ to, search, children }: { to: string; search?: Record<string, string>; children?: ReactNode }) => (
-    <a href={`${to}?${new URLSearchParams(search).toString()}`}>{children}</a>
+  Link: ({ to, params, search, children }: { to: string; params?: { entryId: string }; search?: Record<string, string>; children?: ReactNode }) => (
+    <a href={`${to.replace("$entryId", params?.entryId ?? "")}?${new URLSearchParams(search).toString()}`}>{children}</a>
   ),
 }));
 vi.mock("../commands/intent.js", () => ({ createCommandIntent: mocks.createCommandIntent }));
@@ -46,8 +46,8 @@ const september: PeriodDetailResponse = {
   expenseMinor: 180_000,
   profitMinor: 320_000,
   categories: [
-    { code: "FUEL", labelFr: "Carburant", labelEn: "Fuel", expenseMinor: 150_000 },
-    { code: "TOLL", labelFr: "Péage", labelEn: "Toll", expenseMinor: 30_000 },
+    { code: "FUEL", labelFr: "Carburant", labelEn: "Fuel", expenseMinor: 150_000, cancels: [] },
+    { code: "TOLL", labelFr: "Péage", labelEn: "Toll", expenseMinor: 30_000, cancels: [] },
   ],
   readableEntryCount: 6,
   otherCurrencyEntries: 0,
@@ -172,6 +172,39 @@ describe("one accounting month (#890)", () => {
     cleanup();
     show({ readableEntryCount: 0, categories: [] }, "FINANCE", ["00000000-0000-4000-8000-0000000000b1"]);
     expect(screen.getByText("No entry from your branches in this month.")).toBeTruthy();
+  });
+
+  it("says why a category is below zero, and opens the entries that did it", async () => {
+    const entryId = "00000000-0000-4000-8000-0000000000e1";
+    const repairs = { code: "REPAIRS", labelFr: "Réparations", labelEn: "Repairs", expenseMinor: -85_000 };
+    const cancels = [
+      { datedMonth: "2026-07", entryId },
+      { datedMonth: "2026-08", entryId: null },
+    ];
+    show({ categories: [{ ...repairs, cancels }] });
+    expect(destination("Cancels an entry from July")).toEqual({ path: `/finance/entries/${entryId}` });
+    expect(destination("Cancels entries from August")).toEqual({
+      path: "/finance/entries",
+      economicFrom: "2026-08-01",
+      economicTo: "2026-08-31",
+      periodCode: "2026-09",
+      category: "REPAIRS",
+      branch: "all",
+    });
+    cleanup();
+
+    show({ categories: [{ ...repairs, cancels: [] }] });
+    expect(screen.queryByText(/^Cancels/)).toBeNull();
+    cleanup();
+
+    await i18n.changeLanguage("fr-CM");
+    try {
+      show({ categories: [{ ...repairs, cancels }] });
+      expect(screen.getByText("Annulation d'une écriture de juillet")).toBeTruthy();
+      expect(screen.getByText("Annulation d'écritures d'août")).toBeTruthy();
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 
   it("says nothing about late entries when there are none", () => {

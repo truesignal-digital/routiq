@@ -1328,9 +1328,7 @@ describe("finance reads", () => {
       });
     });
 
-    // Like the Dashboard's "écritures comptabilisées": a cancellation is two
-    // rows in the books, the cancelled original and its reversal.
-    it("counts a cancelled entry and its reversal, as the Dashboard does", async () => {
+    it("counts an entry and its same-month cancellation once, as the month's list shows them", async () => {
       const { entryId: originalEntryId, rowVersion } = await recordExpense(periodsAdminToken, {
         amountMinor: 10_000,
         economicDate: "2026-06-12",
@@ -1353,7 +1351,7 @@ describe("finance reads", () => {
       expect(reversal.statusCode, reversal.body).toBe(200);
 
       const body = await fetchPeriods(periodsAdminToken);
-      expect(body.periods.find((period) => period.periodCode === "2026-06")?.entryCount).toBe(3);
+      expect(body.periods.find((period) => period.periodCode === "2026-06")?.entryCount).toBe(2);
     });
 
     // The month-lock dialog takes "the current month" from here, not from the

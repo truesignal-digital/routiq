@@ -20,9 +20,8 @@ type Period = { periodCode: string; status: "OPEN" | "LOCKED"; rowVersion: numbe
  *   last month will wait for a reopen (the hint needs the current month locked too);
  * - Finance and Direction: cancelling a current-month entry is refused with
  *   PERIOD_LOCKED, which says where to reopen the month;
- * - Accounting months counts every ledger entry of the current month: the
- *   posted list's rows plus the same-month reversals it folds into their
- *   originals, and the reversal of the last month's cancelled entry;
+ * - Accounting months counts the rows of the current month's posted list, the
+ *   reversal of the last month's cancelled entry included;
  * - Direction alone: reopens both months with a reason, and the dialog starts
  *   "The month takes entries again:". Run the director last.
  * A run that fails reopens both months as Direction, so a failure never leaves the
@@ -214,16 +213,13 @@ const lockedMonth: DriveScript = async ({ page, account, t, nav, shot, quiet, lo
   const row = monthRowOf(current);
   const countCell = row.getByText(/^\d+ (entries|entry|écritures|écriture)$/).first();
   const onScreen = Number(((await countCell.textContent()) ?? "").match(/^\d+/)?.[0] ?? Number.NaN);
-  // The list folds a cancellation made in the same month into its original's row;
-  // the month counts both entries, so add those reversals back.
-  const folded = ledger.filter((entry) => entry.status === "REVERSED" && entry.cancelledBy?.postingPeriodCode === current).length;
   await shot("months-count", { caption: `Accounting months: ${current} counts ${onScreen} entries, as its posted list shows`, highlight: countCell });
   log(
-    `${current}: months page ${onScreen}, API entryCount ${periodRow?.entryCount}, posted list ${listed.length} rows (API ${ledger.length}) + ${folded} same-month reversals folded into their rows; ` +
+    `${current}: months page ${onScreen}, API entryCount ${periodRow?.entryCount}, posted list ${listed.length} rows (API ${ledger.length}); ` +
       `cross-month reversal ${crossReversal?.entryNumber ?? "none"} listed ${crossReversal === undefined ? "n/a" : listed.includes(crossReversal.entryNumber)}`,
   );
-  if (onScreen !== periodRow?.entryCount || onScreen !== listed.length + folded || listed.length !== ledger.length) {
-    wrong.push(`${current}: months page ${onScreen}, API ${periodRow?.entryCount}, list ${listed.length} + ${folded} folded, API list ${ledger.length}`);
+  if (onScreen !== periodRow?.entryCount || onScreen !== listed.length || listed.length !== ledger.length) {
+    wrong.push(`${current}: months page ${onScreen}, API ${periodRow?.entryCount}, list ${listed.length}, API list ${ledger.length}`);
   }
   if (crossReversal === undefined) wrong.push(`no reversal in ${current} of an entry cancelled from ${last} (the arrangement cancels one when it finds none)`);
   else if (!listed.includes(crossReversal.entryNumber)) wrong.push(`${crossReversal.entryNumber} is not in ${current}'s posted list`);

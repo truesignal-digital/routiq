@@ -62,6 +62,7 @@ import { defineRead, ENTRIES_GATE, LEDGER_GATE } from "./define-read.js";
 import {
   cancelledBySql,
   cancelsSql,
+  eventCountSql,
   foldedCancellationSql,
   toEntryCancellation,
 } from "./entry-cancellation.js";
@@ -1281,7 +1282,7 @@ export function registerFinanceReadRoutes(
               status: postingPeriods.status,
               lockedAt: postingPeriods.lockedAt,
               rowVersion: postingPeriods.rowVersion,
-              entryCount: sql<number>`count(distinct ${financialEntries.id})::integer`,
+              entryCount: eventCountSql,
             })
             .from(postingPeriods)
             .leftJoin(

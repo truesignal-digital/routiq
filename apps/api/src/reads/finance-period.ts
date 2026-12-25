@@ -5,6 +5,7 @@ import {
   type PeriodDetailResponse,
 } from "@routiq/contracts";
 import { and, desc, eq, inArray, ne, or, sql, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { FastifyInstance } from "fastify";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { AuthContext } from "../auth/types.js";
@@ -22,6 +23,7 @@ import {
 import type { TenantTx } from "../db/tenant.js";
 import { toActor } from "./actors.js";
 import { defineRead } from "./define-read.js";
+import { eventCountSql } from "./entry-cancellation.js";
 import { ordinaryEntrySql } from "./entry-kind.js";
 import { unfinishedByMonth } from "./finance.js";
 import { entryJoin, postedLineConditions } from "./finance-overview.js";
@@ -33,8 +35,7 @@ import { workspaceTimezone } from "./workspace-day.js";
 const CLOSED = "posting_period.locked";
 const REOPENED = "posting_period.reopened";
 
-/** An entry and its cancellation are one row of the list, so they count once. */
-const eventCount = sql<number>`count(distinct coalesce(${financialEntries.reversesEntryId}, ${financialEntries.id}))::integer`;
+const cancelled = alias(financialEntries, "cancelled");
 
 async function loadPeriod(tx: TenantTx, auth: AuthContext, month: string): Promise<PeriodDetailResponse> {
   const current = currentPeriodCode(new Date(), await workspaceTimezone(tx, auth.workspaceId));
@@ -55,6 +56,15 @@ async function loadPeriod(tx: TenantTx, auth: AuthContext, month: string): Promi
   // more postings, so its figures cannot move (ARCHITECTURE.md, period P&L).
   const posted = row === undefined ? sql`false` : eq(financialEntries.postingPeriodId, row.id);
 
+  const datedMonth = sql<string>`to_char(${financialEntries.economicDate}, 'YYYY-MM')`;
+  // Allocations move a part's cost between places and sum to zero, so
+  // leaving them out changes no total and lists only money that moved.
+  const counted = and(...postedLineConditions(auth, undefined, currency).posted, ordinaryEntrySql(), posted);
+  const lineCategory = and(
+    eq(categories.workspaceId, financialPostings.workspaceId),
+    eq(categories.id, financialPostings.categoryId),
+  );
+
   const lines = await tx
     .select({
       direction: financialEntries.direction,
@@ -65,13 +75,8 @@ async function loadPeriod(tx: TenantTx, auth: AuthContext, month: string): Promi
     })
     .from(financialPostings)
     .innerJoin(financialEntries, entryJoin)
-    .innerJoin(
-      categories,
-      and(eq(categories.workspaceId, financialPostings.workspaceId), eq(categories.id, financialPostings.categoryId)),
-    )
-    // Allocations move a part's cost between places and sum to zero, so
-    // leaving them out changes no total and lists only money that moved.
-    .where(and(...postedLineConditions(auth, undefined, currency).posted, ordinaryEntrySql(), posted))
+    .innerJoin(categories, lineCategory)
+    .where(counted)
     .groupBy(financialEntries.direction, categories.code, categories.labelFr, categories.labelEn);
   let revenue = 0n;
   let expense = 0n;
@@ -80,16 +85,45 @@ async function loadPeriod(tx: TenantTx, auth: AuthContext, month: string): Promi
     else expense += BigInt(line.amountMinor);
   }
 
+  // What this month took back from entries posted in another one, by category.
+  const takenBack = await tx
+    .select({
+      code: categories.code,
+      datedMonth,
+      amountMinor: sql<string>`sum(${financialPostings.amountMinor})::text`,
+      entryIds: sql<string[]>`array_agg(distinct ${financialEntries.id}::text)`,
+    })
+    .from(financialPostings)
+    .innerJoin(financialEntries, entryJoin)
+    .innerJoin(categories, lineCategory)
+    .innerJoin(
+      cancelled,
+      and(eq(cancelled.workspaceId, financialEntries.workspaceId), eq(cancelled.id, financialEntries.reversesEntryId)),
+    )
+    .where(and(counted, eq(financialEntries.direction, "EXPENSE"), ne(cancelled.postingPeriodId, financialEntries.postingPeriodId)))
+    .groupBy(categories.code, sql`2`)
+    .orderBy(sql`2`);
+  /** Named only where they are the reason: without them the category would not be below zero. */
+  const cancelsIn = (code: string, spent: bigint) => {
+    const back = takenBack.filter((row) => row.code === code);
+    const total = back.reduce((sum, row) => sum + BigInt(row.amountMinor), 0n);
+    if (spent >= 0n || spent - total < 0n) return [];
+    return back.map((row) => ({
+      datedMonth: row.datedMonth,
+      entryId: row.entryIds.length === 1 ? row.entryIds[0]! : null,
+    }));
+  };
+
   const [listed] = await tx
     .select({
-      entries: eventCount,
+      entries: eventCountSql,
       otherCurrency: sql<number>`count(distinct coalesce(${financialEntries.reversesEntryId}, ${financialEntries.id})) filter (where ${ne(financialEntries.currency, currency)})::integer`,
     })
     .from(financialEntries)
     .where(and(readableEntrySql(auth), ...ledger, posted));
 
   const [company] = await tx
-    .select({ entries: sql<number>`count(*)::integer` })
+    .select({ entries: eventCountSql })
     .from(financialEntries)
     .where(and(eq(financialEntries.workspaceId, auth.workspaceId), ...ledger, posted));
 
@@ -97,9 +131,8 @@ async function loadPeriod(tx: TenantTx, auth: AuthContext, month: string): Promi
   const waitingCount = unfinished?.waiting ?? 0;
   const receiptsMissingCount = unfinished?.receiptsMissing ?? 0;
 
-  const datedMonth = sql<string>`to_char(${financialEntries.economicDate}, 'YYYY-MM')`;
   const late = await tx
-    .select({ datedMonth, postedMonth: postingPeriods.periodCode, entryCount: eventCount })
+    .select({ datedMonth, postedMonth: postingPeriods.periodCode, entryCount: eventCountSql })
     .from(financialEntries)
     .innerJoin(
       postingPeriods,
@@ -162,6 +195,7 @@ async function loadPeriod(tx: TenantTx, auth: AuthContext, month: string): Promi
         labelFr,
         labelEn,
         expenseMinor: serializeMinor(BigInt(amountMinor)),
+        cancels: cancelsIn(code, BigInt(amountMinor)),
       }))
       .filter((category) => category.expenseMinor !== 0)
       .sort((a, b) => b.expenseMinor - a.expenseMinor || a.code.localeCompare(b.code)),

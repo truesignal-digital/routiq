@@ -63,4 +63,38 @@ describe("ModulePage (#664)", () => {
     expect(screen.getByRole("navigation", { name: "Sections" }).scrollLeft).toBe(370);
     rect.mockRestore();
   });
+
+  it("brings the open tab back when a count or the font widens the bar after the first scroll", () => {
+    const observers: Array<{ resized: () => void; observed: Element[] }> = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observed: Element[] = [];
+        constructor(resized: () => void) {
+          observers.push({ resized, observed: this.observed });
+        }
+        observe = (element: Element) => this.observed.push(element);
+        unobserve = () => {};
+        disconnect = () => {};
+      },
+    );
+    let left = 130;
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return (this.getAttribute("aria-selected") === "true" ? { left, width: 100 } : { left: 0, width: 360 }) as DOMRect;
+    });
+    render(
+      <ModulePage title="Stock" tabs={tabs} active="queue" tabsLabel="Sections">
+        <p>Body</p>
+      </ModulePage>,
+    );
+    const bar = screen.getByRole("navigation", { name: "Sections" });
+    expect(bar.scrollLeft).toBe(0);
+    const sizes = observers.find(({ observed }) => observed.includes(bar));
+    expect(sizes?.observed).toEqual([bar, ...screen.getAllByRole("tab")]);
+    left = 300;
+    sizes?.resized();
+    expect(bar.scrollLeft).toBe(170);
+    rect.mockRestore();
+    vi.unstubAllGlobals();
+  });
 });
