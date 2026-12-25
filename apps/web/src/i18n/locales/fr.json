@@ -766,7 +766,7 @@
           "proof": "Reçu"
         },
         "truck": "Véhicule",
-        "noTruck": "Sans véhicule",
+        "noTruck": "Aucun véhicule",
         "recordedByLabel": "Saisie par",
         "recordedBy": "Saisie par {name}",
         "files": "Fichiers",
@@ -979,6 +979,7 @@
     "view": "Affichage",
     "columns": "Colonnes",
     "clearFilters": "Effacer les filtres",
+    "noMatch": "Rien ne correspond à cette recherche ou à ces filtres.",
     "clearFilter": "Retirer le filtre : {name}",
     "filters": "{count, plural, =0 {Filtres} other {Filtres (#)}}",
     "filtersTitle": "Filtres",

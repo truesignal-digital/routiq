@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import type { SortingState, VisibilityState } from "@tanstack/react-table";
-import { Route } from "lucide-react";
+import { Route, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ACTIVITY_MISSING_FILTERS } from "@routiq/contracts";
 import {
@@ -9,7 +9,7 @@ import {
   type DataTableFilter,
   type DataTableFilterValues,
 } from "@/components/data-table";
-import { ErrorState, LoadingState } from "@/components/page";
+import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { everyPage } from "@/components/table-export";
 import { useUrlFilters } from "@/lib/use-url-filters.js";
 import { useMeContext } from "@/auth/me.js";
@@ -199,6 +199,8 @@ export function ActivitiesScreen() {
             emptyState={
               activitiesQuery.isPending ? (
                 <LoadingState label={t("activities.loading")} />
+              ) : Object.values(filterValues).some((value) => value !== "") ? (
+                <EmptyState icon={<Search className="size-7" aria-hidden />} message={t("dataTable.noMatch")} />
               ) : (
                 <BranchScopedEmptyState
                   icon={<Route className="size-7" aria-hidden />}

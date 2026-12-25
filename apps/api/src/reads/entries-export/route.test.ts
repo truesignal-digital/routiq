@@ -326,7 +326,7 @@ describe("GET /v1/finance/entries/export (#429)", () => {
 
     const othersNumber = (await detail(ids["others"]!)).entryNumber;
     const noVehicle = figures.entries_.find((row) => row["N°"]?.value === othersNumber);
-    expect(noVehicle?.["Véhicule"]?.value).toBe("Sans véhicule");
+    expect(noVehicle?.["Véhicule"]?.value).toBe("Aucun véhicule");
     expect(noVehicle?.["Immatriculation"]).toBeUndefined();
 
     // A rejected entry is listed as rejected, with nothing in the totals column: missing, not 0.
@@ -624,7 +624,7 @@ describe("searching the Money list, and entries on no vehicle", () => {
   });
 
   it("keeps to entries with no line on any vehicle, and says so in the file", async () => {
-    expect(await found(director, { vehicle: "NONE" })).toEqual({ listed: ["rent", "yaounde"], said: "Sans véhicule" });
+    expect(await found(director, { vehicle: "NONE" })).toEqual({ listed: ["rent", "yaounde"], said: "Aucun véhicule" });
     expect((await found(financeDouala, { vehicle: "NONE" })).listed).toEqual(["rent"]);
     expect((await found(director, { assetId: truck })).listed).toEqual(["split", "toll", "tyres"]);
     // Both at once is a contradiction, not a wider list.

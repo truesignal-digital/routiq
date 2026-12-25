@@ -227,6 +227,14 @@ describe("ActivitiesScreen", () => {
     expect(screen.getAllByRole("combobox")).toHaveLength(3);
   });
 
+  it("says nothing matches, not that there is no trip, when a filter empties the list", async () => {
+    shownRows = [];
+    resetSearch({ status: "CLOSED" });
+    render(<ActivitiesScreen />);
+    expect(await screen.findByText("dataTable.noMatch")).toBeTruthy();
+    expect(screen.queryByText("activities.emptyHint")).toBeNull();
+  });
+
   it("offers the first sheet from an empty list, only to those who may record one", async () => {
     shownRows = [];
     const { unmount } = render(<ActivitiesScreen />);

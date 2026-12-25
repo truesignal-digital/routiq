@@ -859,6 +859,22 @@ describe("Entries tab (#664)", () => {
     expect(issuedQueries.at(-1)).toEqual({ search: "pneus", sort: DEFAULT_SORT });
   });
 
+  it("says nothing matches, not that nothing was recorded, when a search finds nothing", () => {
+    const shown = mockUseEntriesValue.data;
+    mockUseEntriesValue.data = { pages: [{ entries: [] }] };
+    try {
+      render(<FinanceEntriesScreen />);
+      expect(screen.getByText("finance.entries.empty")).toBeTruthy();
+      cleanup();
+      routeSearch.current = { search: "pneus" };
+      render(<FinanceEntriesScreen />);
+      expect(screen.getByText("dataTable.noMatch")).toBeTruthy();
+      expect(screen.queryByText("finance.entries.empty")).toBeNull();
+    } finally {
+      mockUseEntriesValue.data = shown;
+    }
+  });
+
   it("lists the entries on no vehicle, never mixed with one vehicle's", async () => {
     const user = userEvent.setup();
     routeSearch.current = { assetId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" };

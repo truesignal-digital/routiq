@@ -121,7 +121,7 @@ const fr: ExportWords = {
     DID_NOT_HAPPEN: "N'a pas eu lieu",
     WRONG_DETAILS: "Mauvais détails, à ressaisir",
   },
-  noVehicle: "Sans véhicule",
+  noVehicle: "Aucun véhicule",
   yes: "oui",
   no: "non",
   platformActor: "ROUTIQ",

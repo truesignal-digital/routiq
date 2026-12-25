@@ -1639,7 +1639,7 @@ function DataTableSearchFilter({
       placeholder={placeholder}
       value={draft}
       onChange={(event) => setDraft(event.target.value)}
-      className={cn("w-full desktop:h-8", !showLabel && "sm:w-64")}
+      className={cn("w-full text-ellipsis desktop:h-8", !showLabel && "sm:w-64")}
     />
   );
 

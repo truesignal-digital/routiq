@@ -3,7 +3,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { SortingState, VisibilityState } from "@tanstack/react-table";
 import { financialEntryFilters, LIST_LIMIT_DEFAULT } from "@routiq/contracts";
 import type { FinancialEntryListItem } from "@routiq/contracts";
-import { FileText, Maximize2, Undo2 } from "lucide-react";
+import { FileText, Maximize2, Search, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import {
@@ -448,6 +448,8 @@ function FinanceEntriesContent() {
             emptyState={
               entriesQuery.isPending ? (
                 <LoadingState label={t("finance.entries.loading")} />
+              ) : Object.keys(listFilters).length > 0 ? (
+                <EmptyState icon={<Search className="size-7" aria-hidden />} message={t("dataTable.noMatch")} />
               ) : ownOnly ? (
                 <EmptyState
                   icon={<FileText className="size-7" aria-hidden />}

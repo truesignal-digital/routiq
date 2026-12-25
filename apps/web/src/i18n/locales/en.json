@@ -979,6 +979,7 @@
     "view": "View",
     "columns": "Columns",
     "clearFilters": "Clear filters",
+    "noMatch": "Nothing matches this search or these filters.",
     "clearFilter": "Clear filter: {name}",
     "filters": "{count, plural, =0 {Filters} other {Filters (#)}}",
     "filtersTitle": "Filters",
