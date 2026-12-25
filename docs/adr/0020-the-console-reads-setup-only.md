@@ -38,7 +38,8 @@ company's trips, money or customers.
   schema below.
 - Console reads do not use `defineRead`, which scopes a read to one company, a
   role and branches. They get a declaration of their own that names the fields
-  returned, and the server refuses to start with an undeclared route.
+  returned, and the server refuses to start with an undeclared route. The pull
+  request that builds the first one (#366) adds this exception to `CLAUDE.md`.
 
 **What it reads and writes**
 
@@ -59,9 +60,11 @@ company's trips, money or customers.
   command line already uses, with the same receipts, history and dependency
   refusals. Provisioning, a company's type and `appoint-director` stay on the
   command line.
-- **Vehicles is always on.** A new company starts with it, and the module commands
-  refuse to turn it off, in every version, from the Console and from the command
-  line.
+- **Vehicles is always on.** The module commands refuse to turn it off, and
+  `provision-workspace` refuses to create a company without it (today it accepts
+  `ASSETS` in `disabledModules`). Both refuse in the handler, in every version, so
+  the Console and the command line follow the same rule. A company that already has
+  it off stays as it is until we turn it on.
 - **Every switch from the Console or the command line needs a reason.**
   `enable-module` and `disable-module` gain a v3 that requires one. The Console
   accepts v3 only, and the command line moves to v3 with `--reason`. v2 stays
@@ -80,11 +83,13 @@ company's trips, money or customers.
 - A password of at least 12 characters, then a six-digit code from an
   authenticator app. The server creates no session until it has checked both.
   The step between them expires after 5 minutes and opens nothing.
-- A code works once. Five wrong passwords or codes lock the account for 15
-  minutes, as PINs do. When wrong codes cause three locks without a full sign-in
-  between them, the account stays closed until it is reset. A code can only be
-  tried after the right password, so this stops a stolen password from guessing
-  codes for months, and somebody who knows only a username cannot close an account.
+- A code works once. Five wrong passwords or codes in a row lock the account for 15
+  minutes. Fifteen wrong codes within 30 days close it until it is reset, even with
+  good sign-ins in between. A code can only be tried after the right password, so
+  fifteen wrong ones mean that the password is probably stolen.
+- The password step has one answer for a wrong password, an unknown username and a
+  locked or closed account. The PIN sign-in of the company app does tell them apart,
+  so it is not the model here.
 - A session ends after 8 hours, at sign-out, or when the account is disabled or
   reset. The server checks it on every request, and every full sign-in creates a
   new one. Its cookie is HttpOnly, Secure and SameSite=Strict, and its name starts
@@ -140,10 +145,11 @@ more than this record allows.
 |---|---|---|
 | `apps/api/src/db/console-grants.test.ts` | `routiq_console` is refused on every table and column not listed above, including new ones and `principals`. It sees module receipts, and our own module and preset history, and no other receipt or history row, even with `app.workspace_id` set. It cannot write any other kind of receipt or history row | #364 |
 | `apps/api/src/console/boot.test.ts` | The server refuses to start as another role, with an owner database URL, or with an undeclared route | #364 |
-| `apps/api/src/auth/operator-login.test.ts` | A company's App Access is refused. A password alone opens nothing. A code cannot be reused. Wrong tries lock the account; repeated wrong codes close it, wrong passwords never do. Expired, signed-out, reset and disabled sessions are refused. A write from another origin is refused. The command line signs as its own principal | #364 |
+| `apps/api/src/auth/operator-login.test.ts` | A company's App Access is refused. A password alone opens nothing. A code cannot be reused. Wrong tries lock the account; fifteen wrong codes in 30 days close it, and wrong passwords never do. An unknown username and a locked account get the same answer. Expired, signed-out, reset and disabled sessions are refused. A write from another origin is refused. The command line signs as its own principal | #364 |
 | `apps/console/src/auth/operator-session.test.tsx` | No Console page renders without a full session | #364 |
 | `apps/api/src/reads/platform-tenants.test.ts` | No response carries a field outside the table | #366 |
-| `apps/api/src/commands/module-toggle.test.ts` | Company roles are refused (#362, exists). v3 refuses a switch without a reason; v2 still works. Vehicles cannot be turned off in any version. A Console session can send only the two module commands, and only as v3. A switch changes one company only | #362, #366 |
+| `apps/api/src/commands/module-toggle.test.ts` | Company roles are refused (#362, exists). v3 refuses a switch without a reason; v2 still works. Vehicles cannot be turned off in any version. A Console session can send only the two module commands, and only as v3. A switch changes one company only | #362, #366, #903 |
+| `apps/api/src/commands/provision-workspace.test.ts` | No version creates a company with Vehicles off | #903 |
 | `apps/api/src/reads/platform-health.test.ts`, `platform-audit.test.ts` | Health figures come from the listed measures only and never open a record; our own history shows no company data | #370 |
 | `apps/api/src/support/access.test.ts` | Support access needs the Director's consent for that person and company, expires, ends at once when stopped, cannot write, and is recorded on both sides | #372 |
 
@@ -179,7 +185,10 @@ more than this record allows.
   That is intended.
 - A person who loses their phone waits for someone with server access.
 - Anyone who knows a username can keep that account locked, 15 minutes at a time.
-  The command line keeps working meanwhile.
+  Someone who also has the password can close it. The command line keeps working
+  meanwhile.
+- Password guessing is slowed to about 480 tries a day per account, not stopped. A
+  password found that way still opens nothing without the code.
 - Module changes a company's own administrator made, before the command became
   ours alone (#362), are that company's history. The Console shows the current
   state but not those changes.
