@@ -65,7 +65,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DateRangePicker } from "@/components/date-range-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { formatDate, formatDateRange } from "@/lib/format.js";
+import { formatDate } from "@/lib/format.js";
 import {
   Select,
   SelectContent,
@@ -84,6 +84,7 @@ import {
 } from "@/components/ui/table";
 import { notifyExport } from "@/lib/notify.js";
 import { useDebounce } from "@/lib/useDebounce";
+import { windowWords } from "@/overview/window-label.js";
 import { cn } from "@/lib/utils";
 
 const DESKTOP_MEDIA_QUERY = "(min-width: 640px)";
@@ -695,7 +696,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
     if (filter.type === "toggle") return filter.label;
     if (filter.type === "dates") {
       const [from, to] = filter.columnIds.map((key) => filterValues[key] ?? "") as [string, string];
-      if (from !== "" && to !== "") return formatDateRange(from, to, i18n.language);
+      if (from !== "" && to !== "") return windowWords({ from, to }, i18n.language);
       return from === ""
         ? t("dataTable.untilDay", { day: formatDate(to, i18n.language) })
         : t("dataTable.fromDay", { day: formatDate(from, i18n.language) });

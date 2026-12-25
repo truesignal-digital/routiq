@@ -118,6 +118,9 @@
         "tripLink": "Trip {number}",
         "truck": "Truck",
         "noTruck": "No truck"
+      },
+      "filters": {
+        "noVehicle": "No truck"
       }
     },
     "overview": {

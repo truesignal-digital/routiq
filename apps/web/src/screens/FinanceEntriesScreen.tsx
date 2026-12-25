@@ -15,11 +15,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { useMeContext } from "@/auth/me.js";
-import { useWorkspaceMonth } from "@/auth/workspace-day.js";
 import { assetDisplayName } from "@/assets/display.js";
 import { useAssets } from "@/assets/useAssets.js";
 import { useCategories } from "@/categories/useCategories.js";
-import { monthsWindow, searchWindow, shiftMonth, windowKey, windowOfKey, windowSearch } from "@/finance/entriesWindow.js";
+import { searchWindow } from "@/finance/entriesWindow.js";
 import { EntrySummary } from "@/finance/EntrySummary.js";
 import { ReverseEntryForm } from "@/finance/EntryDecisionForms.js";
 import { RecordAgainSheet } from "@/finance/RecordAgainSheet.js";
@@ -35,7 +34,6 @@ import { useFinanceEntryColumns, type FinanceEntryColumnId } from "@/finance/ent
 import { useEntries, type UseEntriesParams } from "@/finance/useEntries.js";
 import { useExportEntries } from "@/finance/useExportEntries.js";
 import { formatDate, formatMonth, localizedLabel } from "@/lib/format.js";
-import { windowWords } from "@/overview/window-label.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 import { useBranchScopedParams } from "@/shell/branch-scope.js";
 import { useSuppliers } from "@/suppliers/useSuppliers.js";
@@ -45,6 +43,9 @@ const DIRECTION_OPTIONS = financialEntryFilters.shape.direction.unwrap().options
 
 /** The filter that lists the books, a cancellation on its own line, instead of one line per event. */
 const BOOKS = "books";
+
+/** Beside the vehicles in their filter: the entries on none of them. */
+const NO_VEHICLE = "NONE";
 
 /** Module-level so the column memo in `useFinanceEntryColumns` holds. */
 const LIST_COLUMNS: readonly FinanceEntryColumnId[] = [
@@ -106,20 +107,21 @@ function FinanceEntriesContent() {
     [routeSearch],
   );
   const books = canReadBooks && search.view === "books";
-  const thisMonth = useWorkspaceMonth();
-  const openedOn = useMemo(() => searchWindow(search), [search]);
   const searchFilters = useMemo<DataTableFilterValues>(() => ({
+    economicFrom: "",
+    economicTo: "",
+    ...searchWindow(search),
     periodCode: search.periodCode ?? "",
     status: search.status ?? "",
     direction: search.direction ?? "",
-    assetId: search.assetId ?? "",
+    assetId: search.vehicle === "NONE" ? NO_VEHICLE : (search.assetId ?? ""),
+    search: search.search ?? "",
     evidence: search.evidence ?? "",
-    window: openedOn === undefined ? "" : windowKey(openedOn),
     supplier: search.supplier ?? "",
     category: search.category ?? "",
     recordedBy: search.recordedBy ?? "",
     books: books ? BOOKS : "",
-  }), [search, openedOn, books]);
+  }), [search, books]);
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>(searchFilters);
   // Restore the list lens on history navigation as well as fresh deep links.
   useEffect(() => setFilterValues(searchFilters), [searchFilters]);
@@ -129,12 +131,15 @@ function FinanceEntriesContent() {
       to: "/finance/entries",
       replace: true,
       search: {
-        ...windowSearch(windowOfKey(values["window"])),
+        economicFrom: values["economicFrom"] || undefined,
+        economicTo: values["economicTo"] || undefined,
+        search: values["search"] || undefined,
         evidence: values["evidence"] === "MISSING" ? ("MISSING" as const) : undefined,
         periodCode: values["periodCode"] || undefined,
         status: STATUS_OPTIONS.find((status) => status === values["status"]),
         direction: DIRECTION_OPTIONS.find((direction) => direction === values["direction"]),
-        assetId: values["assetId"] || undefined,
+        assetId: values["assetId"] === NO_VEHICLE ? undefined : values["assetId"] || undefined,
+        vehicle: values["assetId"] === NO_VEHICLE ? ("NONE" as const) : undefined,
         // A supplier-spend row's drill-down (#754), shown as a chip; cleared with the rest.
         supplier: supplierFilter(values["supplier"]),
         category: values["category"] || undefined,
@@ -143,14 +148,12 @@ function FinanceEntriesContent() {
       },
     });
   };
-  const window = filterValues["window"] ?? "";
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(DEFAULT_VISIBILITY);
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING);
   // Cancel entry from the record panel (#525): the panel closes and the dialog
   // takes over, as Reject does in the waiting view.
   const [cancelling, setCancelling] = useState<Pick<FinancialEntryListItem, "id" | "rowVersion" | "links">>();
   const [recordingAgainId, setRecordingAgainId] = useState<string>();
-  const shownWindow = windowOfKey(window);
   const periodCode = filterValues["periodCode"]?.trim() ?? "";
   const sort = toSortParam(sorting);
 
@@ -160,9 +163,14 @@ function FinanceEntriesContent() {
     ...(filterValues["status"] ? { status: filterValues["status"] } : {}),
     ...(filterValues["direction"] ? { direction: filterValues["direction"] } : {}),
     ...(periodCode ? { periodCode } : {}),
-    ...(shownWindow ? { economicFrom: shownWindow.from, economicTo: shownWindow.to } : {}),
+    ...searchWindow(filterValues),
     ...(filterValues["evidence"] === "MISSING" ? { evidence: "MISSING" as const } : {}),
-    ...(filterValues["assetId"] ? { assetId: filterValues["assetId"] } : {}),
+    ...(filterValues["assetId"] === NO_VEHICLE
+      ? { vehicle: "NONE" as const }
+      : filterValues["assetId"]
+        ? { assetId: filterValues["assetId"] }
+        : {}),
+    ...(filterValues["search"] ? { search: filterValues["search"] } : {}),
     ...(filterValues["supplier"] ? { supplier: filterValues["supplier"] } : {}),
     ...(filterValues["category"] ? { category: filterValues["category"] } : {}),
     ...(filterValues["recordedBy"] === "ME" ? { recordedBy: "ME" as const } : {}),
@@ -192,8 +200,9 @@ function FinanceEntriesContent() {
   }, [hasMoreAssets, isFetchingMoreAssets, fetchMoreAssets]);
 
   const assetOptions = useMemo<DataTableFilterOption[]>(
-    () =>
-      (assetsQuery.data?.pages.flatMap((page) => page.items) ?? []).map((asset) => {
+    () => [
+      { value: NO_VEHICLE, label: t("finance.entries.filters.noVehicle") },
+      ...(assetsQuery.data?.pages.flatMap((page) => page.items) ?? []).map((asset) => {
         const name = assetDisplayName(asset);
         return {
           value: asset.id,
@@ -206,6 +215,7 @@ function FinanceEntriesContent() {
                 }),
         };
       }),
+    ],
     [assetsQuery.data, t],
   );
 
@@ -225,29 +235,16 @@ function FinanceEntriesContent() {
       : [{ value: chosen, label: t("finance.entries.filters.oneCategory") }, ...options];
   }, [expenseCategories, revenueCategories, filterValues, t, i18n.resolvedLanguage]);
 
-  const windowOptions = useMemo<DataTableFilterOption[]>(() => {
-    const lastMonth = shiftMonth(thisMonth, -1);
-    const options = [
-      { value: windowKey(monthsWindow(thisMonth)), label: t("finance.overview.range.month") },
-      { value: windowKey(monthsWindow(lastMonth)), label: t("finance.overview.range.last-month") },
-      { value: windowKey(monthsWindow(lastMonth, 12)), label: t("finance.overview.range.12-months") },
-    ];
-    // A figure's link opens the exact days it was read over, named as such.
-    const linked = windowOfKey(window);
-    return linked === undefined || options.some((option) => option.value === window)
-      ? options
-      : [{ value: window, label: windowWords(linked, i18n.resolvedLanguage) }, ...options];
-  }, [thisMonth, window, t, i18n.resolvedLanguage]);
-
   const supplierName = useSupplierFilterName(filterValues["supplier"]);
 
   const filters = useMemo<DataTableFilter[]>(
     () => [
+      { columnId: "search", type: "search", placeholder: t("finance.entries.filters.search") },
       {
-        columnId: "window",
-        type: "select",
+        columnId: "economicFrom",
+        columnIds: ["economicFrom", "economicTo"],
+        type: "dates",
         placeholder: t("finance.entries.filters.date"),
-        options: windowOptions,
       },
       {
         columnId: "assetId",
@@ -258,6 +255,7 @@ function FinanceEntriesContent() {
       {
         columnId: "status",
         type: "select",
+        more: true,
         placeholder: t("finance.entries.filters.status"),
         options: STATUS_OPTIONS.map((status) => ({
           value: status,
@@ -330,7 +328,7 @@ function FinanceEntriesContent() {
           ]
         : []),
     ],
-    [assetOptions, categoryOptions, t, i18n.resolvedLanguage, filterValues, windowOptions, periodCode, supplierName, ownOnly, canReadBooks],
+    [assetOptions, categoryOptions, t, i18n.resolvedLanguage, filterValues, periodCode, supplierName, ownOnly, canReadBooks],
   );
 
   const allEntries = entriesQuery.data?.pages.flatMap((page) => page.entries) ?? [];

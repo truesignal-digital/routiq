@@ -803,6 +803,8 @@
         "status": "Status",
         "ledger": "Counted and cancelled",
         "date": "Date",
+        "noVehicle": "No vehicle",
+        "search": "What for, paid to or number…",
         "assetOption": "{code} — {name}",
         "accountingMonth": "Accounting month: {month}",
         "supplier": "Supplier: {name}",
@@ -985,6 +987,12 @@
     "filterIs": "{name}: {value}",
     "fromDay": "From {day}",
     "untilDay": "Until {day}",
+    "periods": {
+      "all": "Any date",
+      "month": "This month",
+      "lastMonth": "Last month",
+      "year": "Last 12 full months"
+    },
     "rowsPerPage": "Rows per page",
     "pageOf": "Page {page} of {pages}",
     "firstPage": "Go to first page",
@@ -1997,6 +2005,7 @@
       "loading": "Loading counts…",
       "loadFailed": "Could not load the counts.",
       "empty": {
+        "ALL": "No counts yet.",
         "SUBMITTED": "No count waits for a decision.",
         "APPROVED": "No approved count yet.",
         "REJECTED": "No rejected count."
@@ -2005,7 +2014,6 @@
         "waiting": "To approve",
         "approved": "Approved",
         "rejected": "Rejected"
-        "ALL": "No counts yet.",
       },
       "status": {
         "SUBMITTED": "To approve",
@@ -2028,6 +2036,7 @@
       "countedByLine": "{name}, {date}",
       "people": "Counted by {counter} · approved by {approver}",
       "noDifference": "No difference",
+      "notDecided": "Not decided yet",
       "matched": "Matched the system",
       "approveHint": "Set the balance for {part} to the counted quantity.",
       "rejectHint": "Stock of {part} stays unchanged. The counter sees your reason.",
@@ -2036,7 +2045,6 @@
         "systemThen": "System at the count",
         "systemNow": "In the store now",
         "reason": "Reason",
-      "notDecided": "Not decided yet",
         "countedBy": "Counted by"
       },
       "change": "The store changes by {change} to {counted} {unit}.",

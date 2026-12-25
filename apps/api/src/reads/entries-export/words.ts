@@ -60,6 +60,7 @@ export interface ExportWords {
     directionFilter: (direction: string) => string;
     categoryFilter: (category: string) => string;
     missingReceipt: string;
+    searchFilter: (search: string) => string;
     ownEntries: string;
     exportedOn: string;
     currency: string;
@@ -144,6 +145,7 @@ const fr: ExportWords = {
     directionFilter: (direction) => `Type : ${direction}`,
     categoryFilter: (category) => `Catégorie : ${category}`,
     missingReceipt: "Justificatif manquant",
+    searchFilter: (search) => `Recherche : « ${search} »`,
     ownEntries: "Vos écritures uniquement",
     exportedOn: "Exporté le",
     currency: "Devise",
@@ -241,6 +243,7 @@ const en: ExportWords = {
     directionFilter: (direction) => `Type: ${direction}`,
     categoryFilter: (category) => `Category: ${category}`,
     missingReceipt: "Missing receipt",
+    searchFilter: (search) => `Search: “${search}”`,
     ownEntries: "Your own entries only",
     exportedOn: "Exported on",
     currency: "Currency",

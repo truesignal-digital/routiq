@@ -144,7 +144,9 @@ function describeFilters(
   else if (query.status) parts.push(words.check.statusFilter(words.status[query.status]));
   if (query.direction) parts.push(words.check.directionFilter(words.direction[query.direction]));
   if (categoryLabel !== null) parts.push(words.check.categoryFilter(categoryLabel));
+  if (query.vehicle === "NONE") parts.push(words.noVehicle);
   if (query.evidence === "MISSING") parts.push(words.check.missingReceipt);
+  if (query.search) parts.push(words.check.searchFilter(query.search));
   if (ownEntries) parts.push(words.check.ownEntries);
   return parts.length === 0 ? words.check.noFilter : parts.join(" · ");
 }

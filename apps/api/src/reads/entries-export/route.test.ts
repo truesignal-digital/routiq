@@ -8,6 +8,7 @@ import {
 import { strFromU8, unzipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { currentPeriodCode } from "../../commands/periods.js";
+import { branches } from "../../db/schema.js";
 import { buildServer } from "../../server.js";
 import { apiClient, seedActor, type Actor } from "../../test/client.js";
 import { createTestApp } from "../../test/fixture.js";
@@ -483,5 +484,151 @@ describe("GET /v1/finance/entries/export (#429)", () => {
     const response = await exportFile(director.token, "lang=de");
     expect(response.statusCode).toBe(400);
     expect(response.json()).toMatchObject({ error: { code: "VALIDATION_FAILED" } });
+  });
+});
+
+describe("searching the Money list, and entries on no vehicle", () => {
+  let ctx: Awaited<ReturnType<typeof createTestApp>>;
+  let api: ReturnType<typeof apiClient>;
+  let director: Actor;
+  let financeDouala: Actor;
+  let driver: Actor;
+  let stranger: Actor;
+  let truck: string;
+  const numbers: Record<string, string> = {};
+  const nameOf = (entryNumber: string) => Object.keys(numbers).find((name) => numbers[name] === entryNumber) ?? entryNumber;
+
+  beforeAll(async () => {
+    ctx = await createTestApp();
+    api = apiClient(ctx.app);
+    const seeded = await seedWorkspace(ctx.db);
+    const workspaceId = seeded.workspace.id;
+    await ctx.db.insert(branches).values({ workspaceId, code: "YDE", name: "Yaoundé" });
+    director = await seedActor(ctx.db, { workspaceId, role: "DIRECTOR", displayName: "Émilienne" });
+    financeDouala = await seedActor(ctx.db, { workspaceId, role: "FINANCE", displayName: "Nadège", branchIds: [seeded.branch.id] });
+    driver = await seedActor(ctx.db, { workspaceId, role: "DRIVER", displayName: "Sali", branchIds: [seeded.branch.id] });
+    const elsewhere = await seedWorkspace(ctx.db);
+    stranger = await seedActor(ctx.db, { workspaceId: elsewhere.workspace.id, role: "DIRECTOR", displayName: "Autre société" });
+    truck = await seedAsset(ctx.app, director.token, { assetCode: "RCH-1" });
+
+    await record("tyres", director, { description: "Pneus avant 50% usés", counterpartyName: "Garage Akwa", assetId: truck });
+    await record("rent", director, { description: "Loyer du bureau", counterpartyName: "SCI Bonanjo" });
+    await record("yaounde", director, { description: "Pneus du bus", counterpartyName: "Garage Mvan", branchCode: "YDE" });
+    await record("toll", driver, { categoryCode: "TOLLS", counterpartyName: "Péage Akwa", assetId: truck });
+    await record("foreign", stranger, { description: "Pneus", counterpartyName: "Garage Akwa" });
+    await record("split", director, { description: "Lavage", assetId: truck, alsoGeneral: true });
+  });
+
+  afterAll(async () => {
+    await ctx.close();
+  });
+
+  async function record(
+    name: string,
+    actor: Actor,
+    entry: { description?: string; counterpartyName?: string; categoryCode?: string; branchCode?: string; assetId?: string; alsoGeneral?: boolean },
+  ) {
+    const { assetId, alsoGeneral, ...said } = entry;
+    const entryId = randomUUID();
+    await api.ok(actor.token, "record-expense", {
+      entryId,
+      branchCode: "DLA",
+      categoryCode: "REPAIRS",
+      economicDate: "2026-06-10",
+      amountMinor: 2_000,
+      paymentMethod: "CASH",
+      postings: alsoGeneral
+        ? [{ assetId, amountMinor: 1_000 }, { amountMinor: 1_000 }]
+        : [{ ...(assetId === undefined ? {} : { assetId }), amountMinor: 2_000 }],
+      ...said,
+    });
+    const reply = await api.get(actor.token, `/v1/finance/entries/${entryId}`);
+    numbers[name] = (reply.body as { entryNumber: string }).entryNumber;
+    // Another company numbers its entries the same way; only this one's names are looked up.
+    if (actor === stranger) delete numbers[name];
+  }
+
+  /** What the list shows and what the file holds, which must be the same entries. */
+  async function found(actor: Actor, filters: Record<string, string>) {
+    const query = new URLSearchParams(filters).toString();
+    const reply = await api.get(actor.token, `/v1/finance/entries?limit=100&${query}`);
+    expect(reply.status, JSON.stringify(reply.body)).toBe(200);
+    const listed = financialEntryListResponse.parse(reply.body).entries.map((entry) => nameOf(entry.entryNumber)).sort();
+    const response = await ctx.app.inject({
+      method: "GET",
+      url: `/v1/finance/entries/export?${query}`,
+      headers: { authorization: `Bearer ${actor.token}` },
+    });
+    expect(response.statusCode, response.body).toBe(200);
+    const file = readXlsx(response.rawPayload);
+    const filed = table(file.sheets.get("Écritures")!).map((row) => nameOf(row["N°"]!.value)).sort();
+    expect(filed).toEqual(listed);
+    return { listed, said: file.sheets.get("Contrôle")!.get("B6")?.value };
+  }
+
+  it("finds an entry by what it was for, who was paid or its number, in the list and in the file", async () => {
+    expect(await found(director, { search: "pneus" })).toEqual({ listed: ["tyres", "yaounde"], said: "Recherche : « pneus »" });
+    expect((await found(director, { search: "AKWA" })).listed).toEqual(["toll", "tyres"]);
+    expect((await found(director, { search: numbers["rent"]! })).listed).toEqual(["rent"]);
+    // An entry nobody described is known by its category, in either language.
+    expect((await found(director, { search: "péage" })).listed).toEqual(["toll"]);
+    expect((await found(director, { search: "toll" })).listed).toEqual(["toll"]);
+    expect((await found(director, { search: "introuvable" })).listed).toEqual([]);
+  });
+
+  it("reads % and _ as the characters typed", async () => {
+    expect((await found(director, { search: "50%" })).listed).toEqual(["tyres"]);
+    expect((await found(director, { search: "%" })).listed).toEqual(["tyres"]);
+    expect((await found(director, { search: "_" })).listed).toEqual([]);
+  });
+
+  it("never lists or exports an entry of another branch, person or company", async () => {
+    expect((await found(financeDouala, { search: "pneus" })).listed).toEqual(["tyres"]);
+    expect((await found(financeDouala, { search: numbers["yaounde"]! })).listed).toEqual([]);
+    expect((await found(driver, { search: "akwa" })).listed).toEqual(["toll"]);
+    expect((await found(driver, { search: numbers["tyres"]! })).listed).toEqual([]);
+    expect((await found(stranger, { search: "loyer" })).listed).toEqual([]);
+  });
+
+  it("keeps the search from page to page", async () => {
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const next: string = cursor === null ? "" : `&cursor=${encodeURIComponent(cursor)}`;
+      const reply = await api.get(director.token, `/v1/finance/entries?limit=1&search=akwa${next}`);
+      const page = financialEntryListResponse.parse(reply.body);
+      seen.push(...page.entries.map((entry) => nameOf(entry.entryNumber)));
+      cursor = page.nextCursor;
+    } while (cursor !== null && seen.length < 5);
+    expect(seen.sort()).toEqual(["toll", "tyres"]);
+  });
+
+  it("finds a cancelled entry by its cancellation's number, unless that is another branch's", async () => {
+    const [entry] = financialEntryListResponse.parse(
+      (await api.get(director.token, "/v1/finance/entries?search=loyer")).body,
+    ).entries;
+    const reversalEntryId = randomUUID();
+    await api.ok(
+      director.token,
+      "reverse-entry",
+      { reversalEntryId, originalEntryId: entry!.id, reason: "Saisie en double" },
+      { expectedVersion: entry!.rowVersion },
+    );
+    const reply = await api.get(director.token, `/v1/finance/entries/${reversalEntryId}`);
+    const cancellationNumber = (reply.body as { entryNumber: string }).entryNumber;
+    const query = `/v1/finance/entries?search=${cancellationNumber}`;
+    const lines = async (actor: Actor) =>
+      financialEntryListResponse.parse((await api.get(actor.token, query)).body).entries.map((line) => nameOf(line.entryNumber));
+    expect(await lines(director)).toEqual(["rent"]);
+    expect(await lines(driver)).toEqual([]);
+  });
+
+  it("keeps to entries with no line on any vehicle, and says so in the file", async () => {
+    expect(await found(director, { vehicle: "NONE" })).toEqual({ listed: ["rent", "yaounde"], said: "Sans véhicule" });
+    expect((await found(financeDouala, { vehicle: "NONE" })).listed).toEqual(["rent"]);
+    expect((await found(director, { assetId: truck })).listed).toEqual(["split", "toll", "tyres"]);
+    // Both at once is a contradiction, not a wider list.
+    expect((await found(director, { assetId: truck, vehicle: "NONE" })).listed).toEqual([]);
+    expect((await api.get(director.token, "/v1/finance/entries?vehicle=ANY")).status).toBe(400);
   });
 });

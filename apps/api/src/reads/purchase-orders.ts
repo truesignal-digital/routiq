@@ -36,6 +36,7 @@ import { decodeKeysetCursor, decodeTimestampCursor, encodeKeysetCursor, microsec
 import { defineRead } from "./define-read.js";
 import { invalidRequest, notFound } from "./read-gate.js";
 import { branchInScope } from "./stock-scope.js";
+import { likePattern } from "./like-pattern.js";
 
 /** Whoever orders and decides. Finance joins with supplier invoices. */
 export const PURCHASE_ORDER_READER_ROLES: readonly Role[] = ["DIRECTOR", "ADMIN", "TECHNICIAN"];
@@ -71,7 +72,7 @@ function statusOf(order: { cancelledAt: Date | null }, state: string): PurchaseO
 /** "42", "BC-0042" and "PO-0042" name an order; anything else is a supplier's name. */
 function matches(search: string): SQL {
   const number = /^(?:(?:BC|PO)-?)?0*(\d{1,9})$/i.exec(search)?.[1];
-  const byName = ilike(purchaseOrderRevisions.supplierName, `%${search.replace(/[\\%_]/g, "\\$&")}%`);
+  const byName = ilike(purchaseOrderRevisions.supplierName, likePattern(search));
   return number === undefined ? byName : or(eq(purchaseOrders.orderNumber, Number(number)), byName)!;
 }
 

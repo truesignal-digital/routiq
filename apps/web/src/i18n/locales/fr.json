@@ -803,6 +803,8 @@
         "status": "Statut",
         "ledger": "Comptées et annulées",
         "date": "Date",
+        "noVehicle": "Aucun véhicule",
+        "search": "Motif, payé à ou numéro…",
         "assetOption": "{code} — {name}",
         "accountingMonth": "Mois comptable : {month}",
         "supplier": "Fournisseur : {name}",
@@ -985,6 +987,12 @@
     "filterIs": "{name} : {value}",
     "fromDay": "À partir du {day}",
     "untilDay": "Jusqu’au {day}",
+    "periods": {
+      "all": "Toutes les dates",
+      "month": "Ce mois-ci",
+      "lastMonth": "Le mois dernier",
+      "year": "12 derniers mois complets"
+    },
     "rowsPerPage": "Lignes par page",
     "pageOf": "Page {page} sur {pages}",
     "firstPage": "Aller à la première page",
@@ -1997,6 +2005,7 @@
       "loading": "Chargement des inventaires…",
       "loadFailed": "Impossible de charger les inventaires.",
       "empty": {
+        "ALL": "Aucun inventaire pour l'instant.",
         "SUBMITTED": "Aucun inventaire n'attend de décision.",
         "APPROVED": "Aucun inventaire approuvé pour l'instant.",
         "REJECTED": "Aucun inventaire rejeté."
@@ -2005,7 +2014,6 @@
         "waiting": "À approuver",
         "approved": "Approuvés",
         "rejected": "Rejetés"
-        "ALL": "Aucun inventaire pour l'instant.",
       },
       "status": {
         "SUBMITTED": "À approuver",
@@ -2028,6 +2036,7 @@
       "countedByLine": "{name}, {date}",
       "people": "Compté par {counter} · approuvé par {approver}",
       "noDifference": "Aucun écart",
+      "notDecided": "Pas encore décidé",
       "matched": "Conforme au système",
       "approveHint": "Ajuster le stock de {part} à la quantité comptée.",
       "rejectHint": "Le stock de {part} reste inchangé. Votre motif sera visible par la personne qui a compté.",
@@ -2036,7 +2045,6 @@
         "systemThen": "Système au comptage",
         "systemNow": "Au magasin maintenant",
         "reason": "Motif",
-      "notDecided": "Pas encore décidé",
         "countedBy": "Compté par"
       },
       "change": "Le magasin change de {change} pour arriver à {counted} {unit}.",

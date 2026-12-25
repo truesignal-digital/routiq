@@ -19,6 +19,8 @@ interface MoneySearch {
   economicTo?: string | undefined;
   evidence?: string | undefined;
   assetId?: string | undefined;
+  vehicle?: string | undefined;
+  search?: string | undefined;
   supplier?: string | undefined;
   category?: string | undefined;
   recordedBy?: string | undefined;
@@ -35,8 +37,7 @@ export async function financeEntries(args: LoaderArgs & { deps: MoneySearch }): 
   const s = await scope(args);
   // The screen reads nothing before this check; a direct link must not either.
   if (!canReadFinanceEntries(s.me?.role, s.me?.enabledModules)) return;
-  const { status, direction, assetId, supplier, category, recordedBy, view } = args.deps;
-  const window = searchWindow(args.deps);
+  const { status, direction, assetId, vehicle, search, supplier, category, recordedBy, view } = args.deps;
   const periodCode = args.deps.periodCode?.trim() ?? "";
   const evidence = args.deps.evidence === "MISSING" ? "MISSING" : undefined;
   const books = view === "books" && canReadFinance(s.me?.role, s.me?.enabledModules);
@@ -53,9 +54,10 @@ export async function financeEntries(args: LoaderArgs & { deps: MoneySearch }): 
             ...(status ? { status } : {}),
             ...(direction ? { direction } : {}),
             ...(periodCode ? { periodCode } : {}),
-            ...(window ? { economicFrom: window.from, economicTo: window.to } : {}),
+            ...searchWindow(args.deps),
             ...(evidence ? { evidence } : {}),
-            ...(assetId ? { assetId } : {}),
+            ...(vehicle === "NONE" ? { vehicle: "NONE" as const } : assetId ? { assetId } : {}),
+            ...(search ? { search } : {}),
             ...(supplier ? { supplier } : {}),
             ...(category ? { category } : {}),
             ...(recordedBy === "ME" ? { recordedBy: "ME" as const } : {}),

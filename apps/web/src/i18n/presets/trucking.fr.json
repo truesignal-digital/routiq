@@ -118,6 +118,9 @@
         "tripLink": "Trajet {number}",
         "truck": "Camion",
         "noTruck": "Sans camion"
+      },
+      "filters": {
+        "noVehicle": "Aucun camion"
       }
     },
     "overview": {

@@ -11,7 +11,7 @@ import {
   type ListSort,
 } from "@routiq/contracts";
 import { entryEvidenceState } from "@routiq/domain";
-import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, not, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, lt, lte, not, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
@@ -66,6 +66,7 @@ import {
   toEntryCancellation,
 } from "./entry-cancellation.js";
 import type { AuthContext } from "../auth/types.js";
+import { likePattern } from "./like-pattern.js";
 import { canReadEntry, readableEntrySql } from "./money-scope.js";
 import { ordinaryEntrySql } from "./entry-kind.js";
 import { sendReadFailure } from "./read-gate.js";
@@ -212,6 +213,8 @@ export function entryFilterConditions(
     economicTo,
     evidence,
     assetId,
+    vehicle,
+    search,
     branchId,
     supplier,
     category,
@@ -289,7 +292,45 @@ export function entryFilterConditions(
         and ${financialPostings.assetId} = ${assetId}
     )`);
   }
+  if (vehicle === "NONE") {
+    conditions.push(sql`not exists (
+      select 1 from ${financialPostings}
+      where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
+        and ${financialPostings.financialEntryId} = ${financialEntries.id}
+        and ${financialPostings.assetId} is not null
+    )`);
+  }
+  if (search) conditions.push(entryMatchesSql(auth, search));
   return conditions;
+}
+
+/** Only what the entry's own line shows, so a match never hints at a value the caller cannot read. */
+function entryMatchesSql(auth: AuthContext, search: string): SQL {
+  const pattern = likePattern(search);
+  return or(
+    ilike(financialEntries.entryNumber, pattern),
+    ilike(financialEntries.description, pattern),
+    ilike(financialEntries.counterpartyName, pattern),
+    sql`exists (
+      select 1 from ${categories}
+      where ${categories.workspaceId} = ${financialEntries.workspaceId}
+        and ${categories.id} = ${financialEntries.categoryId}
+        and (${ilike(categories.labelFr, pattern)} or ${ilike(categories.labelEn, pattern)})
+    )`,
+    // The original's line names its cancellation (#427), whose own line is folded away.
+    sql`${cancelledBySql(auth)}->>'entryNumber' ilike ${pattern}`,
+    // An allocation's line is named by the part it moved (#758).
+    sql`exists (
+      select 1 from ${stockMovements}
+      inner join ${inventoryItems}
+        on ${inventoryItems.workspaceId} = ${stockMovements.workspaceId}
+        and ${inventoryItems.id} = ${stockMovements.itemId}
+      where ${financialEntries.entryKind} = 'ALLOCATION'
+        and ${stockMovements.workspaceId} = ${financialEntries.workspaceId}
+        and ${stockMovements.financialEntryId} = ${financialEntries.id}
+        and ${ilike(inventoryItems.name, pattern)}
+    )`,
+  )!;
 }
 
 /**
