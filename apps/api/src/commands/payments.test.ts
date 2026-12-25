@@ -311,7 +311,7 @@ describe("paying for a repair", () => {
             ...extra,
           },
           {},
-          3,
+          4,
         ),
       };
     }
@@ -582,7 +582,7 @@ describe("paying for a repair", () => {
           settlement,
         },
         {},
-        3,
+        4,
       );
       const [entry] = await db.select().from(financialEntries).where(eq(financialEntries.id, entryId));
       expect(entry!.status).toBe("SUBMITTED");

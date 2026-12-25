@@ -696,6 +696,16 @@ export async function unfinishedByMonth(tx: TenantTx, auth: AuthContext, only?: 
     .groupBy(month);
 }
 
+/** The tank size the litres go past: the rule of `exceedsTank`, over the rows already read. */
+function tankBelow(
+  litres: number | null,
+  lines: readonly { assetId: string | null; tankLitres: number | null }[],
+): number | null {
+  const tankLitres = lines[0]?.tankLitres ?? null;
+  const oneVehicle = lines.every((line) => line.assetId === lines[0]?.assetId);
+  return litres !== null && tankLitres !== null && oneVehicle && litres > tankLitres ? tankLitres : null;
+}
+
 export function registerFinanceReadRoutes(
   app: FastifyInstance,
   db: Db,
@@ -860,6 +870,7 @@ export function registerFinanceReadRoutes(
               paymentReference: financialEntries.paymentReference,
               sourceReference: financialEntries.sourceReference,
               estimateStatus: financialEntries.estimateStatus,
+              litres: financialEntries.litres,
               rejectedReason: financialEntries.rejectedReason,
               reversesEntryId: financialEntries.reversesEntryId,
               reversalReasonCode: financialEntries.reversalReasonCode,
@@ -913,6 +924,7 @@ export function registerFinanceReadRoutes(
               assetId: financialPostings.assetId,
               assetCode: assets.assetCode,
               registrationNumber: assets.registrationNumber,
+              tankLitres: assets.tankLitres,
               assetAttribution: financialPostings.assetAttribution,
               activityId: financialPostings.activityId,
               workOrderId: financialPostings.workOrderId,
@@ -1130,6 +1142,8 @@ export function registerFinanceReadRoutes(
                 },
           lateWorkOrderCost,
           settlement,
+          litres: entry.litres,
+          litresAboveTank: tankBelow(entry.litres, postings),
         };
 
         return financialEntryDetail.parse(response);

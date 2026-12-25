@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { HistoryDiffChange, HistoryName } from "@routiq/contracts";
-import { formatDate, formatDateTime, formatMoney, notRecorded } from "@/lib/format.js";
+import { formatDate, formatDateTime, formatLitres, formatMoney, notRecorded } from "@/lib/format.js";
 import { HISTORY_CODE_LABEL_KEY } from "./code-labels.js";
 
 type Shown = Exclude<HistoryDiffChange, { kind: "UNAVAILABLE" }>;
@@ -49,6 +49,9 @@ function fieldLabel(field: string, t: TFunction): string {
     ? t(`assets.form.custom.${key}`, { defaultValue: t("history.field.customValues") })
     : t(`history.field.${field}`, { defaultValue: t("history.field.other") });
 }
+
+/** The numbers that need their unit beside them. */
+const LITRE_FIELDS = new Set(["tankLitres", "litres"]);
 
 /** ISO-8601 dates and timestamps, which is the only string shape we reinterpret. */
 const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
@@ -102,6 +105,7 @@ function changeValue(
       const value = change[side];
       if (value === null || value === "") return null;
       if (typeof value === "boolean") return t(value ? "history.diff.yes" : "history.diff.no");
+      if (typeof value === "number" && LITRE_FIELDS.has(change.field)) return formatLitres(value, locale);
       if (typeof value === "number" || !ISO_DATE_TIME.test(value)) return String(value);
       return value.length === 10 ? formatDate(value, locale) : formatDateTime(value, locale);
     }

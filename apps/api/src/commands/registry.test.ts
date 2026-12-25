@@ -107,6 +107,7 @@ const SCOPE_TARGETS: readonly ScopeTargetDeclaration[] = [
       "record-expense.v1",
       "record-expense.v2",
       "record-expense.v3",
+      "record-expense.v4",
       "record-revenue.v1",
       "register-person.v1",
       "update-person.v1",

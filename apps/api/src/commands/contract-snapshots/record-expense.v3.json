@@ -115,69 +115,11 @@
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
     },
-    "settlement": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "paidBy": {
-              "type": "string",
-              "const": "CASH_DESK"
-            },
-            "cashGivenMinor": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            }
-          },
-          "required": [
-            "paidBy",
-            "cashGivenMinor"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "paidBy": {
-              "type": "string",
-              "const": "PERSON"
-            },
-            "personId": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          },
-          "required": [
-            "paidBy"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "paidBy": {
-              "type": "string",
-              "const": "NOT_PAID"
-            },
-            "supplierId": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            },
-            "payeeName": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 160
-            }
-          },
-          "required": [
-            "paidBy"
-          ],
-          "additionalProperties": false
-        }
-      ]
+    "litres": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 99999.9,
+      "multipleOf": 0.1
     }
   },
   "required": [

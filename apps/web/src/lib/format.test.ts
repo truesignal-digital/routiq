@@ -13,12 +13,15 @@ import {
   formatDateTime,
   formatDayLong,
   formatDayMonth,
+  formatLitres,
   formatMonth,
+  formatTenths,
   formatTime,
   formatWeekday,
   localDayKey,
   localizedLabel,
   notRecorded,
+  parseTenths,
   profitOrLoss,
 } from "./format.js";
 import { i18n } from "../i18n/index.js";
@@ -391,6 +394,41 @@ describe("formatPercent", () => {
     expect(formatPercent(7.4, "en")).toBe("7%");
     expect(formatPercent(-12.5, "en")).toBe("-13%");
     expect(formatPercent(1_250, "fr-CM")).toBe("1 250 %");
+  });
+});
+
+describe("a number with one decimal", () => {
+  it.each([
+    ["350", "en", 350],
+    ["45.5", "en", 45.5],
+    ["45,5", "fr-CM", 45.5],
+    // Either decimal sign, in either language: keyboards differ.
+    ["45,5", "en", 45.5],
+    ["45.5", "fr-CM", 45.5],
+    ["45.50", "en", 45.5],
+    ["1,250", "en", 1250],
+    ["1 250,5", "fr-CM", 1250.5],
+    ["", "en", undefined],
+    ["  ", "en", undefined],
+    ["45.53", "en", null],
+    ["45,53", "fr-CM", null],
+    ["-5", "en", null],
+    ["full", "en", null],
+  ] as const)("reads %j typed in %s as %j", (typed, locale, value) => {
+    expect(parseTenths(typed, locale)).toBe(value);
+  });
+
+  it("writes the decimal only when there is one, in the reader's language", () => {
+    expect(formatTenths(350, "en")).toBe("350");
+    expect(formatTenths(1250.5, "en")).toBe("1,250.5");
+    expect(formatTenths(1250.5, "fr-CM")).toMatch(/^1\s250,5$/);
+    expect(formatTenths(-0.5, "en")).toBe("-0.5");
+    expect(formatTenths(0.1 + 0.2, "en")).toBe("0.3");
+  });
+
+  it("keeps the litres and their unit on one line", () => {
+    expect(formatLitres(45.5, "en")).toBe("45.5\u00a0L");
+    expect(formatLitres(45.5, "fr-CM")).toBe("45,5\u00a0L");
   });
 });
 

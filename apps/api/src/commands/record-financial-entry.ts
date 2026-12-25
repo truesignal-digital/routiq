@@ -2,6 +2,7 @@ import {
   financialEntryPayload,
   recordExpensePayload,
   recordExpenseV2Payload,
+  recordExpenseV3Payload,
   type ExpenseSettlementInput,
 } from "@routiq/contracts";
 import type { z } from "zod";
@@ -19,6 +20,7 @@ import {
   type Tx,
 } from "./dispatcher.js";
 import {
+  exceedsTank,
   namesCompletedWorkOrder,
   writeFinancialEntry,
   type FinancialEntryWriteRequest,
@@ -28,6 +30,7 @@ import { requireActiveSupplier } from "./suppliers.js";
 
 type FinancialEntryPayload = z.infer<typeof financialEntryPayload>;
 type RecordExpensePayload = z.infer<typeof recordExpensePayload>;
+type RecordExpenseV3Payload = z.infer<typeof recordExpenseV3Payload>;
 type RecordExpenseV2Payload = z.infer<typeof recordExpenseV2Payload>;
 
 /** The payee as the writer stores it: a supplier from the list, or typed text. */
@@ -134,11 +137,12 @@ function assertSettlementFits(
 function financialEntryCommand<
   P extends FinancialEntryPayload & {
     supplierId?: string | undefined;
+    litres?: number | undefined;
     settlement?: ExpenseSettlementInput | undefined;
   },
 >(
   config: FinancialEntryCommandConfig & {
-    version: 1 | 2 | 3;
+    version: 1 | 2 | 3 | 4;
     payloadSchema: CommandDefinition<P>["payloadSchema"];
   },
 ): CommandDefinition<P> {
@@ -168,8 +172,11 @@ function financialEntryCommand<
         branchCode: payload.branchCode,
         categoryCode: payload.categoryCode,
         amountMinor: payload.amountMinor,
-        // A repair invoice after the close always waits for review (#82).
-        requiresReview: await namesCompletedWorkOrder(tx, ctx, payload.postings),
+        // A repair invoice after the close (#82) and litres above the tank
+        // size (#766) always wait for review.
+        requiresReview:
+          (await namesCompletedWorkOrder(tx, ctx, payload.postings)) ||
+          (await exceedsTank(tx, ctx, payload)),
       };
     },
 
@@ -221,15 +228,23 @@ const RECORD_EXPENSE = {
   allowedRoles: ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"],
 } as const satisfies FinancialEntryCommandConfig;
 
-// v3 (#891): a repair's bill may say who paid it.
+// v4 (#891): a repair's bill may say who paid it.
 registerCommand(
   financialEntryCommand<RecordExpensePayload>({
     ...RECORD_EXPENSE,
-    version: 3,
+    version: 4,
     payloadSchema: recordExpensePayload,
   }),
 );
-// v2 (#754): the payee may be a supplier from the list.
+// v3 (#766), frozen: a fuel expense may say its litres.
+registerCommand(
+  financialEntryCommand<RecordExpenseV3Payload>({
+    ...RECORD_EXPENSE,
+    version: 3,
+    payloadSchema: recordExpenseV3Payload,
+  }),
+);
+// v2 (#754), frozen: the payee may be a supplier from the list, no litres.
 registerCommand(
   financialEntryCommand<RecordExpenseV2Payload>({
     ...RECORD_EXPENSE,

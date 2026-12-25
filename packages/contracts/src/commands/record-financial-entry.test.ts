@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   recordExpenseCommand,
+  recordExpenseV2Command,
+  recordExpenseV3Command,
   recordRevenueCommand,
 } from "./record-financial-entry.js";
 
 const valid = {
   name: "record-expense",
-  version: 3,
+  version: 4,
   envelope: {
     commandId: "0d1f7a3c-0b6e-4a5f-9d2c-7e8b1a2c3d4e",
     idempotencyKey: "device1-expense-0001",
@@ -81,6 +83,24 @@ describe("record-expense contract", () => {
     expect(recordExpenseCommand.safeParse(command).success).toBe(false);
   });
 
+  it.each([0.1, 45.5, 70.1, 350, 350.3, 99_999.9])("takes %s litres", (litres) => {
+    const parsed = recordExpenseCommand.parse({ ...valid, payload: { ...valid.payload, litres } });
+    expect(parsed.payload.litres).toBe(litres);
+  });
+
+  it.each([0, -5, 45.55, 100_000, "350"])("refuses %s litres", (litres) => {
+    expect(recordExpenseCommand.safeParse({ ...valid, payload: { ...valid.payload, litres } }).success).toBe(false);
+  });
+
+  it("leaves litres optional", () => {
+    expect(recordExpenseCommand.parse(valid).payload.litres).toBeUndefined();
+  });
+
+  it("v2 stays as shipped and drops litres it never knew", () => {
+    const parsed = recordExpenseV2Command.parse({ ...valid, version: 2, payload: { ...valid.payload, litres: 350 } });
+    expect("litres" in parsed.payload).toBe(false);
+  });
+
   it("rejects an empty postings array", () => {
     const command = {
       ...valid,
@@ -91,7 +111,7 @@ describe("record-expense contract", () => {
   });
 });
 
-describe("record-expense v3: who paid", () => {
+describe("record-expense v4: who paid", () => {
   it("takes the answer beside the bill, and stays optional", () => {
     const withAnswer = (settlement: unknown) =>
       recordExpenseCommand.safeParse({ ...valid, payload: { ...valid.payload, settlement } }).success;
@@ -100,6 +120,16 @@ describe("record-expense v3: who paid", () => {
     expect(withAnswer({ paidBy: "NOT_PAID", payeeName: "Garage Akwa" })).toBe(true);
     expect(withAnswer({ paidBy: "SOMEBODY" })).toBe(false);
     expect(recordExpenseCommand.parse(valid).payload.settlement).toBeUndefined();
+  });
+
+  it("v3 stays as shipped: litres, and no answer it never knew", () => {
+    const parsed = recordExpenseV3Command.parse({
+      ...valid,
+      version: 3,
+      payload: { ...valid.payload, litres: 350, settlement: { paidBy: "PERSON" } },
+    });
+    expect(parsed.payload.litres).toBe(350);
+    expect("settlement" in parsed.payload).toBe(false);
   });
 });
 

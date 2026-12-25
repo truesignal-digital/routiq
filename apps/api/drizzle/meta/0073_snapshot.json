@@ -1599,6 +1599,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "tank_litres": {
+          "name": "tank_litres",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fuel_type_code": {
+          "name": "fuel_type_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -3249,6 +3261,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "litres": {
+          "name": "litres",
+          "type": "numeric(6, 1)",
+          "primaryKey": false,
+          "notNull": false
         },
         "settlement_id": {
           "name": "settlement_id",
@@ -5023,8 +5041,8 @@
           "notNull": true,
           "default": 1
         },
-        "sent_back_work_order_id": {
-          "name": "sent_back_work_order_id",
+        "sent_back_by_command_id": {
+          "name": "sent_back_by_command_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -5035,26 +5053,26 @@
           "primaryKey": false,
           "notNull": false
         },
+        "sent_back_work_order_id": {
+          "name": "sent_back_work_order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "sent_back_reason": {
           "name": "sent_back_reason",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "taken_at": {
-          "name": "taken_at",
+        "sent_back_at": {
+          "name": "sent_back_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
-        "sent_back_by_command_id": {
-          "name": "sent_back_by_command_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sent_back_at": {
-          "name": "sent_back_at",
+        "taken_at": {
+          "name": "taken_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -5238,14 +5256,14 @@
           "notNull": true,
           "default": "now()"
         },
-        "contact_name": {
-          "name": "contact_name",
+        "town": {
+          "name": "town",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "town": {
-          "name": "town",
+        "address": {
+          "name": "address",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -5256,14 +5274,14 @@
           "primaryKey": false,
           "notNull": false
         },
-        "location_note": {
-          "name": "location_note",
+        "contact_name": {
+          "name": "contact_name",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "address": {
-          "name": "address",
+        "location_note": {
+          "name": "location_note",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -7414,27 +7432,27 @@
           "notNull": true,
           "default": "now()"
         },
-        "purpose": {
-          "name": "purpose",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "image_height": {
           "name": "image_height",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
-        "image_width": {
-          "name": "image_width",
-          "type": "integer",
+        "purpose": {
+          "name": "purpose",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
         "logo_ground": {
           "name": "logo_ground",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "image_width": {
+          "name": "image_width",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         }
@@ -10862,6 +10880,201 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.expense_settlements": {
+      "name": "expense_settlements",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "branch_id": {
+          "name": "branch_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "char(3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paid_by": {
+          "name": "paid_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "person_id": {
+          "name": "person_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "party_id": {
+          "name": "party_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "payee_name": {
+          "name": "payee_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cash_given_minor": {
+          "name": "cash_given_minor",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by_command_id": {
+          "name": "created_by_command_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "expense_settlements_ws_id_uq": {
+          "name": "expense_settlements_ws_id_uq",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "expense_settlements_ws_created_idx": {
+          "name": "expense_settlements_ws_created_idx",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "expense_settlements_workspace_id_workspaces_id_fk": {
+          "name": "expense_settlements_workspace_id_workspaces_id_fk",
+          "tableFrom": "expense_settlements",
+          "tableTo": "workspaces",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "expense_settlements_branch_id_branches_id_fk": {
+          "name": "expense_settlements_branch_id_branches_id_fk",
+          "tableFrom": "expense_settlements",
+          "tableTo": "branches",
+          "columnsFrom": [
+            "branch_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "expense_settlements_person_id_persons_id_fk": {
+          "name": "expense_settlements_person_id_persons_id_fk",
+          "tableFrom": "expense_settlements",
+          "tableTo": "persons",
+          "columnsFrom": [
+            "person_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "expense_settlements_party_id_parties_id_fk": {
+          "name": "expense_settlements_party_id_parties_id_fk",
+          "tableFrom": "expense_settlements",
+          "tableTo": "parties",
+          "columnsFrom": [
+            "party_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "expense_settlements_created_by_command_id_commands_id_fk": {
+          "name": "expense_settlements_created_by_command_id_commands_id_fk",
+          "tableFrom": "expense_settlements",
+          "tableTo": "commands",
+          "columnsFrom": [
+            "created_by_command_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.payments": {
       "name": "payments",
       "schema": "",
@@ -11112,201 +11325,6 @@
         "payments_created_by_command_id_commands_id_fk": {
           "name": "payments_created_by_command_id_commands_id_fk",
           "tableFrom": "payments",
-          "tableTo": "commands",
-          "columnsFrom": [
-            "created_by_command_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.expense_settlements": {
-      "name": "expense_settlements",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "workspace_id": {
-          "name": "workspace_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "branch_id": {
-          "name": "branch_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "currency": {
-          "name": "currency",
-          "type": "char(3)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "paid_by": {
-          "name": "paid_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "person_id": {
-          "name": "person_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "party_id": {
-          "name": "party_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "payee_name": {
-          "name": "payee_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cash_given_minor": {
-          "name": "cash_given_minor",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by_command_id": {
-          "name": "created_by_command_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "expense_settlements_ws_id_uq": {
-          "name": "expense_settlements_ws_id_uq",
-          "columns": [
-            {
-              "expression": "workspace_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "expense_settlements_ws_created_idx": {
-          "name": "expense_settlements_ws_created_idx",
-          "columns": [
-            {
-              "expression": "workspace_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "expense_settlements_workspace_id_workspaces_id_fk": {
-          "name": "expense_settlements_workspace_id_workspaces_id_fk",
-          "tableFrom": "expense_settlements",
-          "tableTo": "workspaces",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "expense_settlements_branch_id_branches_id_fk": {
-          "name": "expense_settlements_branch_id_branches_id_fk",
-          "tableFrom": "expense_settlements",
-          "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "expense_settlements_person_id_persons_id_fk": {
-          "name": "expense_settlements_person_id_persons_id_fk",
-          "tableFrom": "expense_settlements",
-          "tableTo": "persons",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "expense_settlements_party_id_parties_id_fk": {
-          "name": "expense_settlements_party_id_parties_id_fk",
-          "tableFrom": "expense_settlements",
-          "tableTo": "parties",
-          "columnsFrom": [
-            "party_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "expense_settlements_created_by_command_id_commands_id_fk": {
-          "name": "expense_settlements_created_by_command_id_commands_id_fk",
-          "tableFrom": "expense_settlements",
           "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"

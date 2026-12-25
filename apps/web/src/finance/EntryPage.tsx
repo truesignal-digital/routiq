@@ -13,9 +13,17 @@ import { EntryLinks, visibleEntryLinks } from "@/finance/EntryLinks.js";
 import { EntryPostings, EntryReceipt } from "@/finance/EntrySummary.js";
 import { SettlementBlock } from "@/finance/payments/SettlementBlock.js";
 import { ReversalLink } from "@/finance/ReversalLink.js";
-import { amountKind, cancellationReasonWords, entryAssets, rejectedBy } from "@/finance/model.js";
+import { amountKind, cancellationReasonWords, entryAssets, isFuelEntry, rejectedBy } from "@/finance/model.js";
 import { useMeContext } from "@/auth/me.js";
-import { formatDate, formatMoney, formatMonth, formatPaymentMethod, localizedLabel, startOfSentence } from "@/lib/format.js";
+import {
+  formatDate,
+  formatLitres,
+  formatMoney,
+  formatMonth,
+  formatPaymentMethod,
+  localizedLabel,
+  startOfSentence,
+} from "@/lib/format.js";
 
 export const ENTRY_TABS = ["overview", "receipt", "history"] as const;
 export type EntryTab = (typeof ENTRY_TABS)[number];
@@ -46,7 +54,7 @@ export function useEntryStatus(
   can: EntryAbilities,
   actions: { decision: ReactNode; attach: ReactNode; recordAgain: ReactNode },
 ): Omit<StatusBlockProps, "phoneAction"> | undefined {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const recorder = entry.recordedBy.displayName ?? t("history.actor.unknown");
 
   if (entry.status === "SUBMITTED") {
@@ -54,9 +62,19 @@ export function useEntryStatus(
       tone: "waiting",
       icon: Hourglass,
       lead: t(can.decide ? "finance.entries.detail.statusBlock.waitingYou" : "finance.entries.detail.statusBlock.waiting"),
-      follow: can.aboveBand
-        ? t("finance.entries.detail.directionDecides")
-        : t("finance.entries.detail.statusBlock.waitingFollow", { approver: entry.approver ?? "FINANCE" }),
+      follow: [
+        ...(entry.litresAboveTank === null
+          ? []
+          : [
+              t("finance.entries.detail.statusBlock.aboveTank", {
+                litres: formatLitres(entry.litres ?? 0, i18n.language),
+                tank: formatLitres(entry.litresAboveTank, i18n.language),
+              }),
+            ]),
+        can.aboveBand
+          ? t("finance.entries.detail.directionDecides")
+          : t("finance.entries.detail.statusBlock.waitingFollow", { approver: entry.approver ?? "FINANCE" }),
+      ].join(" "),
       action: can.decide ? actions.decision : undefined,
     };
   }
@@ -226,6 +244,13 @@ export function EntryOverview({
             </span>
           }
         />
+        {isFuelEntry(entry) && (
+          <Fact
+            label={t("finance.record.litresLabel")}
+            value={entry.litres === null ? null : formatLitres(entry.litres, locale)}
+            onAdd={addable}
+          />
+        )}
         {!entry.settlement && (
           <Fact label={t("finance.entries.detail.paymentMethod")} value={formatPaymentMethod(entry.paymentMethod, t)} />
         )}

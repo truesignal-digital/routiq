@@ -59,7 +59,7 @@ less payments in, cancellations included.
 - `complete-work-order` v3: v2 plus one `settlement` for the whole close,
   required when there are cost lines and refused when there are none. v1 and v2
   keep working and write no settlement. Lines no longer carry `paymentMethod`.
-- `record-expense` v3: v2 plus an optional `settlement`, allowed only when the
+- `record-expense` v4: v3 plus an optional `settlement`, allowed only when the
   entry names a work order. The form asks it there and nowhere else. This is the
   garage's bill that arrives after the repair.
 - A settlement in either: `{ paidBy: "CASH_DESK", cashGivenMinor }`,

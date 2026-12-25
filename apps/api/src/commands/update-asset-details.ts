@@ -3,12 +3,14 @@ import {
   plateKey,
   TEMPLATE_FIELDS,
   updateAssetDetailsPayload,
+  updateAssetDetailsV1Payload,
   type TemplateCode,
   type UpdateAssetDetailsPayload,
+  type UpdateAssetDetailsV1Payload,
 } from "@routiq/contracts";
 import { isDeepStrictEqual } from "node:util";
 import { and, eq } from "drizzle-orm";
-import { assets } from "../db/schema.js";
+import { assets, categories } from "../db/schema.js";
 import { isModuleEnabled } from "../modules/registry.js";
 import { currentBusinessDate } from "../reads/business-date.js";
 import { workspaceTimezone } from "../reads/workspace-day.js";
@@ -38,6 +40,8 @@ function detailsState(row: AssetRow): Record<string, unknown> {
     acquisitionAmountMinor:
       row.acquisitionAmountMinor === null ? null : Number(row.acquisitionAmountMinor),
     currency: row.currency,
+    fuelTypeCode: row.fuelTypeCode,
+    tankLitres: row.tankLitres,
     customValues: row.customValues,
     rowVersion: row.rowVersion,
   };
@@ -51,6 +55,8 @@ const COLUMN_FIELDS = [
   "chassisNumber",
   "acquisitionDate",
   "acquisitionAmountMinor",
+  "fuelTypeCode",
+  "tankLitres",
 ] as const;
 
 function validationFailed(field: string, reason: string): CommandError {
@@ -61,7 +67,7 @@ function validationFailed(field: string, reason: string): CommandError {
 
 /**
  * Level 1 of ADR-0008: a plain edit of what the vehicle is — plate, make,
- * model, year, chassis, acquisition, specifications — in place, with the
+ * model, year, chassis, acquisition, fuel type, tank size, specifications — in place, with the
  * before and after on the audit event, which the vehicle's History reads.
  *
  * The version on screen must match (`expectedVersion` is required), so a
@@ -74,7 +80,7 @@ function validationFailed(field: string, reason: string): CommandError {
  */
 export const updateAssetDetails: CommandDefinition<UpdateAssetDetailsPayload> = {
   name: "update-asset-details",
-  version: 1,
+  version: 2,
   module: "ASSETS",
   allowedRoles: ["DIRECTOR", "ADMIN"],
   payloadSchema: updateAssetDetailsPayload,
@@ -155,6 +161,32 @@ export const updateAssetDetails: CommandDefinition<UpdateAssetDetailsPayload> = 
       await assertPlateFree(tx, ctx, payload.registrationNumber, current.id);
     }
 
+    // A type turned off since stays on the vehicles that carry it; only a new
+    // choice must be on the list.
+    if (
+      payload.fuelTypeCode !== undefined &&
+      payload.fuelTypeCode !== null &&
+      payload.fuelTypeCode !== current.fuelTypeCode
+    ) {
+      const [fuelType] = await tx
+        .select({ id: categories.id })
+        .from(categories)
+        .where(
+          and(
+            eq(categories.workspaceId, ctx.workspaceId),
+            eq(categories.kind, "FUEL_TYPE"),
+            eq(categories.code, payload.fuelTypeCode),
+            eq(categories.active, true),
+          ),
+        );
+      if (!fuelType) {
+        throw new CommandError(422, "REFERENCE_NOT_FOUND", {
+          referenceType: "fuelType",
+          referenceCode: payload.fuelTypeCode,
+        });
+      }
+    }
+
     let customValues = current.customValues;
     if (payload.customValues !== undefined) {
       const known = new Set(
@@ -208,3 +240,9 @@ export const updateAssetDetails: CommandDefinition<UpdateAssetDetailsPayload> = 
 };
 
 registerCommand(updateAssetDetails);
+// v1, frozen: no fuel type and no tank size (#766).
+registerCommand<UpdateAssetDetailsV1Payload>({
+  ...updateAssetDetails,
+  version: 1,
+  payloadSchema: updateAssetDetailsV1Payload,
+});

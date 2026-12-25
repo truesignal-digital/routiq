@@ -690,6 +690,8 @@ export function registerAssetReadRoutes(
               manufacturer: assets.manufacturer,
               model: assets.model,
               modelYear: assets.modelYear,
+              fuelTypeCode: assets.fuelTypeCode,
+              tankLitres: assets.tankLitres,
               chassisNumber: assets.chassisNumber,
               lifecycleStatus: assets.lifecycleStatus,
               rowVersion: assets.rowVersion,
@@ -730,6 +732,20 @@ export function registerAssetReadRoutes(
           // Out of the caller's workspace or branch scope is the same answer as
           // "no such asset" — a 403 would confirm the row exists elsewhere.
           if (!header) return undefined;
+
+          const [fuelType] =
+            header.fuelTypeCode === null
+              ? []
+              : await tx
+                  .select({ code: categories.code, labelFr: categories.labelFr, labelEn: categories.labelEn })
+                  .from(categories)
+                  .where(
+                    and(
+                      eq(categories.workspaceId, auth.workspaceId),
+                      eq(categories.kind, "FUEL_TYPE"),
+                      eq(categories.code, header.fuelTypeCode),
+                    ),
+                  );
 
           const [workspace] = await tx
             .select({ defaultCurrency: workspaces.defaultCurrency })
@@ -812,6 +828,7 @@ export function registerAssetReadRoutes(
 
           return {
             header,
+            fuelType,
             finance,
             activityRows,
             custodian,
@@ -829,6 +846,7 @@ export function registerAssetReadRoutes(
 
         const {
           header,
+          fuelType,
           finance,
           activityRows,
           custodian,
@@ -843,6 +861,8 @@ export function registerAssetReadRoutes(
           manufacturer: header.manufacturer,
           model: header.model,
           modelYear: header.modelYear,
+          fuelType: fuelType ?? null,
+          tankLitres: header.tankLitres,
           chassisNumber: header.chassisNumber,
           lifecycleStatus: header.lifecycleStatus,
           rowVersion: header.rowVersion,

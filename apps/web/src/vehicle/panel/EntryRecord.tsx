@@ -9,12 +9,21 @@ import { RecordEntryForm } from "@/finance/RecordEntryForm.js";
 import { RecordText } from "@/components/record-number";
 import { SheetTitle } from "@/components/ui/sheet";
 import { useEntry } from "@/finance/useEntry.js";
-import { formatDate, formatDateTime, formatMoney, formatMonth, localizedLabel, notRecorded, startOfSentence } from "@/lib/format.js";
+import {
+  formatDate,
+  formatDateTime,
+  formatLitres,
+  formatMoney,
+  formatMonth,
+  localizedLabel,
+  notRecorded,
+  startOfSentence,
+} from "@/lib/format.js";
 import { useVehicle, type PanelForm } from "../context.js";
 import { entrySteps, missingReceipt } from "../flow.js";
 import { DetailHeader, DetailSection, FactList, LinkButton, Note } from "../parts.js";
 import { EntryStatusBadge } from "@/finance/EntryStatusBadge.js";
-import { cancellationReasonWords, rejectedBy } from "@/finance/model.js";
+import { cancellationReasonWords, isFuelEntry, rejectedBy } from "@/finance/model.js";
 import {
   EvidenceMark,
   PanelFooter,
@@ -204,6 +213,14 @@ export function EntryRecord({ id, form }: { id: string; form: PanelForm | undefi
                 ? t("vehicle.panel.notShared")
                 : t("vehicle.panel.sharedWith", { amount: money(entry.amountMinor) }),
             ],
+            ...(isFuelEntry(entry)
+              ? ([
+                  [
+                    t("finance.record.litresLabel"),
+                    entry.litres === null ? notRecorded() : formatLitres(entry.litres, locale),
+                  ],
+                ] as const)
+              : []),
             [t("vehicle.panel.paidTo"), entry.counterpartyName ?? notRecorded()],
             [t("vehicle.panel.recordedBy"), recorder],
             [

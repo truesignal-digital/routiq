@@ -11,6 +11,7 @@ import type {
   AssetFinanceResponse,
   FinancialEntryDetail,
   FinancialEntryListItem,
+  FleetUsageResponse,
   IssueDetail,
   IssueListItem,
   ModuleCode,
@@ -70,6 +71,8 @@ export interface VehicleScenario {
   /** The list of possible assigned drivers answers only once this settles. */
   candidatesHeld?: Promise<unknown>;
   finance?: (periodCode: string | null) => AssetFinanceResponse;
+  /** The fleet's month; unanswered, the page leaves out what it would say. */
+  usage?: FleetUsageResponse;
   /** The vehicle's stories; left out, each line of `history` is its own. */
   stories?: VehicleStory[];
   storiesNextCursor?: string | null;
@@ -204,6 +207,7 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       const period = url.searchParams.get("periodCode");
       return json((scenario.finance ?? ((code) => financeFixture(code ?? "2026-09")))(period));
     }
+    if (p === "/v1/assets/usage" && scenario.usage !== undefined) return json(scenario.usage);
     if (p === `/v1/assets/${ASSET_ID}/stories`) {
       const stories = scenario.stories ?? (scenario.history ?? []).map((line) => vehicleStory(line));
       const later = url.searchParams.has("cursor");
@@ -269,7 +273,13 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
               ]
             : kind === "REVENUE_CATEGORY"
               ? [{ code: "FREIGHT", labelFr: "Fret", labelEn: "Freight", defaultSafetyCritical: false }]
-              : [];
+              : kind === "FUEL_TYPE"
+                ? [
+                    { code: "DIESEL", labelFr: "Gasoil", labelEn: "Diesel", defaultSafetyCritical: false },
+                    { code: "PETROL", labelFr: "Essence", labelEn: "Petrol", defaultSafetyCritical: false },
+                    { code: "OTHER", labelFr: "Autre", labelEn: "Other", defaultSafetyCritical: false },
+                  ]
+                : [];
       return json({ kind, categories });
     }
     if (p.startsWith("/v1/history/")) return json({ items: [], nextCursor: null, people: [] });

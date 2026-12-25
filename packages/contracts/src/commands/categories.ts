@@ -9,6 +9,8 @@ export const CATEGORY_KINDS = [
   "PART_CATEGORY",
   /** What a supplier is (#888): Garage, Station-service, and the company's own. */
   "SUPPLIER_TYPE",
+  /** What a vehicle runs on (#766): Diesel, Petrol… */
+  "FUEL_TYPE",
 ] as const;
 
 export const PROFITABILITY_LAYERS = [

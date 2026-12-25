@@ -1599,6 +1599,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "tank_litres": {
+          "name": "tank_litres",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fuel_type_code": {
+          "name": "fuel_type_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -3249,6 +3261,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "litres": {
+          "name": "litres",
+          "type": "numeric(6, 1)",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -4982,8 +5000,8 @@
           "notNull": true,
           "default": 1
         },
-        "sent_back_work_order_id": {
-          "name": "sent_back_work_order_id",
+        "sent_back_by_command_id": {
+          "name": "sent_back_by_command_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -4994,26 +5012,26 @@
           "primaryKey": false,
           "notNull": false
         },
+        "sent_back_work_order_id": {
+          "name": "sent_back_work_order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "sent_back_reason": {
           "name": "sent_back_reason",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "taken_at": {
-          "name": "taken_at",
+        "sent_back_at": {
+          "name": "sent_back_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
-        "sent_back_by_command_id": {
-          "name": "sent_back_by_command_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sent_back_at": {
-          "name": "sent_back_at",
+        "taken_at": {
+          "name": "taken_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -5197,14 +5215,14 @@
           "notNull": true,
           "default": "now()"
         },
-        "contact_name": {
-          "name": "contact_name",
+        "town": {
+          "name": "town",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "town": {
-          "name": "town",
+        "address": {
+          "name": "address",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -5215,14 +5233,14 @@
           "primaryKey": false,
           "notNull": false
         },
-        "location_note": {
-          "name": "location_note",
+        "contact_name": {
+          "name": "contact_name",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "address": {
-          "name": "address",
+        "location_note": {
+          "name": "location_note",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -7373,27 +7391,27 @@
           "notNull": true,
           "default": "now()"
         },
-        "purpose": {
-          "name": "purpose",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "image_height": {
           "name": "image_height",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
-        "image_width": {
-          "name": "image_width",
-          "type": "integer",
+        "purpose": {
+          "name": "purpose",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
         "logo_ground": {
           "name": "logo_ground",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "image_width": {
+          "name": "image_width",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         }

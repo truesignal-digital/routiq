@@ -178,6 +178,20 @@ export function parseWholeAmount(text: string, locale?: string): WholeAmount {
 }
 
 /**
+ * A typed measure in tenths, such as litres: "45.5" and "45,5" are the same in
+ * both languages, since a pump prints either. A separator before three digits
+ * groups thousands, as in an amount. A second decimal is refused, never
+ * rounded away. Null when it is not such a number, undefined when empty.
+ */
+export function parseTenths(text: string, locale?: string): number | null | undefined {
+  const typed = plainSpaces(text).replace(/ /g, "");
+  if (typed === "") return undefined;
+  const [, wholePart = typed, tenth = "0"] = /^(.*)[.,](\d)0?$/.exec(typed) ?? [];
+  const whole = parseWholeAmount(wholePart, locale);
+  return whole.kind === "amount" ? Number(`${whole.minor}.${tenth}`) : null;
+}
+
+/**
  * A typed XAF amount in minor units (exponent 0), read with the grouping of
  * the language the money input formatted it in. Null when empty or invalid.
  */
@@ -394,6 +408,19 @@ export function formatPercent(percent: number, locale?: string): string {
 export function formatCount(value: number, locale?: string): string {
   const whole = roundWhole(value);
   return `${whole < 0 ? "-" : ""}${groupWhole(Math.abs(whole), appLanguage(locale))}`;
+}
+
+/** A measure in tenths in the reader's language: "45.5" in English, "45,5" in French, "1 200" when whole. */
+export function formatTenths(value: number, locale?: string): string {
+  const tenths = Math.round(Math.abs(value) * 10);
+  const language = appLanguage(locale);
+  const decimal = tenths % 10 === 0 ? "" : `${language === "en" ? "." : ","}${tenths % 10}`;
+  return `${value < 0 && tenths > 0 ? "-" : ""}${groupWhole(Math.floor(tenths / 10), language)}${decimal}`;
+}
+
+/** "45.5 L", kept on one line. */
+export function formatLitres(value: number, locale?: string): string {
+  return `${formatTenths(value, locale)}\u00A0L`;
 }
 
 const COMPACT_UNITS: Record<AppLanguage, ReadonlyArray<readonly [number, string]>> = {

@@ -203,7 +203,7 @@ DO $$ BEGIN
   END IF;
 END $$;
 --> statement-breakpoint
--- 0056's guard with the settlement added to what never changes after insert.
+-- 0067's guard with the settlement added to what never changes after insert.
 CREATE OR REPLACE FUNCTION guard_financial_entry_update() RETURNS trigger AS $$
 BEGIN
   IF ROW(
@@ -222,11 +222,11 @@ BEGIN
   IF ROW(
     NEW.category_id, NEW.economic_date, NEW.counterparty_name, NEW.description,
     NEW.amount_minor, NEW.currency, NEW.payment_method, NEW.payment_reference,
-    NEW.source_reference, NEW.estimate_status
+    NEW.source_reference, NEW.estimate_status, NEW.litres
   ) IS DISTINCT FROM ROW(
     OLD.category_id, OLD.economic_date, OLD.counterparty_name, OLD.description,
     OLD.amount_minor, OLD.currency, OLD.payment_method, OLD.payment_reference,
-    OLD.source_reference, OLD.estimate_status
+    OLD.source_reference, OLD.estimate_status, OLD.litres
   ) AND NOT (
     OLD.status = 'SUBMITTED' AND NEW.status = 'SUBMITTED'
     AND OLD.posting_period_id IS NULL AND NEW.posting_period_id IS NULL

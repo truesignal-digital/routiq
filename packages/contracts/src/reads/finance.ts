@@ -310,6 +310,14 @@ export const financialEntryDetail = entryRecord.extend({
    * "owed". Absent from an older server, which reads the same.
    */
   settlement: settlementState.nullable().optional(),
+  /** Litres of a fuel expense, to one decimal (#766); null when nobody recorded them. */
+  litres: z.number().positive().nullable().default(null),
+  /**
+   * What the tank of the one vehicle on this fuel expense holds, when the
+   * litres recorded are more than that (#766); null otherwise. Compared with
+   * the tank size as it is now, so correcting the vehicle clears it.
+   */
+  litresAboveTank: z.number().int().positive().nullable().default(null),
 });
 
 export type EntryEvidenceState = z.infer<typeof entryEvidenceState>;

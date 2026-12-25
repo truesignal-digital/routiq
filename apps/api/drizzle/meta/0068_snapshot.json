@@ -1,6 +1,6 @@
 {
   "id": "65c85034-98d2-474e-82ac-1855e4b12212",
-  "prevId": "42c32422-1a3f-4662-a6c4-d474842f135c",
+  "prevId": "984a8064-8d0c-4fdb-a0e2-d2de374521d8",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1599,6 +1599,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "tank_litres": {
+          "name": "tank_litres",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fuel_type_code": {
+          "name": "fuel_type_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -3224,6 +3236,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "litres": {
+          "name": "litres",
+          "type": "numeric(6, 1)",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -4957,8 +4975,8 @@
           "notNull": true,
           "default": 1
         },
-        "sent_back_work_order_id": {
-          "name": "sent_back_work_order_id",
+        "sent_back_by_command_id": {
+          "name": "sent_back_by_command_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -4969,26 +4987,26 @@
           "primaryKey": false,
           "notNull": false
         },
+        "sent_back_work_order_id": {
+          "name": "sent_back_work_order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "sent_back_reason": {
           "name": "sent_back_reason",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "taken_at": {
-          "name": "taken_at",
+        "sent_back_at": {
+          "name": "sent_back_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
-        "sent_back_by_command_id": {
-          "name": "sent_back_by_command_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sent_back_at": {
-          "name": "sent_back_at",
+        "taken_at": {
+          "name": "taken_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

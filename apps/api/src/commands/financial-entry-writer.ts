@@ -1,4 +1,10 @@
-import { STOCK_ONLY_CATEGORY_CODES, type CommandEnvelope, type CommandOrigin, type CommandWarningCode } from "@routiq/contracts";
+import {
+  FUEL_CATEGORY_CODE,
+  STOCK_ONLY_CATEGORY_CODES,
+  type CommandEnvelope,
+  type CommandOrigin,
+  type CommandWarningCode,
+} from "@routiq/contracts";
 import { entryEvidenceState } from "@routiq/domain";
 import { and, eq, inArray } from "drizzle-orm";
 import {
@@ -55,6 +61,8 @@ export interface FinancialEntryWriteRequest {
   paymentReference?: string | undefined;
   sourceReference?: string | undefined;
   estimateStatus: "ACTUAL" | "ESTIMATED";
+  /** Litres of a fuel expense (#766); refused on anything else. */
+  litres?: number | undefined;
   postings: FinancialEntryPostingWriteRequest[];
 }
 
@@ -75,7 +83,7 @@ const TERMINAL_ASSET_STATUSES = new Set(["SOLD", "RETIRED", "WRITTEN_OFF"]);
  */
 const WORK_ORDER_COST_STATUSES = new Set(["APPROVED", "COMPLETED"]);
 
-const LATE_COST_REVIEW: ApprovalDecision = { outcome: "APPROVAL_REQUIRED", ruleId: null };
+const REVIEW_FIRST: ApprovalDecision = { outcome: "APPROVAL_REQUIRED", ruleId: null };
 
 /** What an entry says, apart from where it is booked: the part an edit may change. */
 export type FinancialEntryFacts = Omit<FinancialEntryWriteRequest, "entryId" | "branchCode" | "partyId" | "settlementId">;
@@ -90,6 +98,11 @@ export interface EntryReferences {
    * close (#82). Such an entry always waits for review, whatever its amount.
    */
   lateWorkOrderCost: boolean;
+  /**
+   * More litres than the vehicle's tank holds (#766). Such an entry is saved
+   * and waits for review, whatever its amount.
+   */
+  litresAboveTank: boolean;
 }
 
 /** §3.4: the lines sum exactly to the entry. The database checks it again at commit (0031). */
@@ -124,7 +137,7 @@ export async function writeFinancialEntry(
     envelope,
     request.branchCode,
   );
-  const { category, lateWorkOrderCost } = await resolveEntryReferences(
+  const { category, lateWorkOrderCost, litresAboveTank } = await resolveEntryReferences(
     tx,
     ctx,
     request,
@@ -132,8 +145,9 @@ export async function writeFinancialEntry(
     source,
   );
   // record-expense asks for review already (`requiresReview`); this holds for
-  // every other caller, so no path posts a late repair invoice unseen (#82).
-  const decision = lateWorkOrderCost ? LATE_COST_REVIEW : approval;
+  // every other caller, so no path posts a late repair invoice (#82) or an
+  // impossible fill-up (#766) unseen.
+  const decision = lateWorkOrderCost || litresAboveTank ? REVIEW_FIRST : approval;
 
   const entryNumber = await nextEntryNumber(
     tx,
@@ -151,6 +165,7 @@ export async function writeFinancialEntry(
   ) {
     warnings.push("EVIDENCE_MISSING");
   }
+  if (litresAboveTank) warnings.push("LITRES_ABOVE_TANK");
   if (period?.isLatePosting === true) warnings.push("LATE_POSTING");
 
   const status = isPosted ? "POSTED" : "SUBMITTED";
@@ -184,6 +199,7 @@ export async function writeFinancialEntry(
       ? {}
       : { sourceReference: request.sourceReference }),
     estimateStatus: request.estimateStatus,
+    ...(request.litres === undefined ? {} : { litres: request.litres }),
     status,
     ...(postedAt === undefined ? {} : { postedAt }),
     createdByCommandId: envelope.commandId,
@@ -226,6 +242,7 @@ export async function writeFinancialEntry(
       paymentReference: request.paymentReference ?? null,
       sourceReference: request.sourceReference ?? null,
       estimateStatus: request.estimateStatus,
+      litres: request.litres ?? null,
       status,
       rejectedReason: null,
       reversesEntryId: null,
@@ -255,6 +272,7 @@ export async function writeFinancialEntry(
       "paymentReference",
       "sourceReference",
       "estimateStatus",
+      "litres",
       "status",
       "rejectedReason",
       "reversesEntryId",
@@ -278,15 +296,22 @@ export async function writeFinancialEntry(
  * Every reference the entry's facts name, checked the same way whether the
  * entry is being recorded or its author is editing it while it waits: the
  * category of the right kind, and each line's vehicle, trip, work order and
- * person. Returns the category the entry is booked to, and whether the entry
- * is a late cost on a closed work order.
+ * person. Returns the category the entry is booked to, and the two facts that
+ * hold an entry back for review: a late cost on a closed work order, and more
+ * litres than the tank holds.
  */
 export async function resolveEntryReferences(
   tx: Tx,
   ctx: CommandContext,
   request: Pick<
     FinancialEntryFacts,
-    "direction" | "categoryCode" | "categoryKind" | "categoryRefType" | "postings" | "description"
+    | "direction"
+    | "categoryCode"
+    | "categoryKind"
+    | "categoryRefType"
+    | "postings"
+    | "description"
+    | "litres"
   >,
   origin: CommandOrigin,
   source: "manual" | "stock-receipt" | { previousCategoryCode: string },
@@ -333,6 +358,15 @@ export async function resolveEntryReferences(
         issues: [{ code: "custom", path: ["categoryCode"] }],
       });
     }
+  }
+
+  if (
+    request.litres !== undefined &&
+    (request.direction !== "EXPENSE" || request.categoryCode !== FUEL_CATEGORY_CODE)
+  ) {
+    throw new CommandError(422, "VALIDATION_FAILED", {
+      issues: [{ code: "custom", path: ["litres"] }],
+    });
   }
 
   const requestedAssetIds = [
@@ -527,7 +561,31 @@ export async function resolveEntryReferences(
     }
   }
 
-  return { category, lateWorkOrderCost };
+  return {
+    category,
+    lateWorkOrderCost,
+    litresAboveTank: await exceedsTank(tx, ctx, request),
+  };
+}
+
+/**
+ * Whether the entry says more litres than its vehicle's tank holds (#766).
+ * Known only when every line names the same one vehicle and that vehicle has a
+ * tank size: litres shared by several vehicles, or put on none, prove nothing.
+ */
+export async function exceedsTank(
+  tx: Tx,
+  ctx: CommandContext,
+  facts: Pick<FinancialEntryFacts, "litres" | "postings">,
+): Promise<boolean> {
+  if (facts.litres === undefined) return false;
+  const [assetId, ...others] = new Set(facts.postings.map((posting) => posting.assetId));
+  if (assetId === undefined || others.length > 0) return false;
+  const [asset] = await tx
+    .select({ tankLitres: assets.tankLitres })
+    .from(assets)
+    .where(and(eq(assets.workspaceId, ctx.workspaceId), eq(assets.id, assetId)));
+  return asset?.tankLitres != null && facts.litres > asset.tankLitres;
 }
 
 /**

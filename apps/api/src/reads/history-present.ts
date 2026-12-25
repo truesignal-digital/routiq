@@ -61,7 +61,9 @@ function byId<Row extends { id: string }>(
 }
 
 /** A category referenced by its code within one kind, as asset classes and document types are. */
-function byCategoryCode(kind: "ASSET_CLASS" | "DOCUMENT_TYPE" | "ISSUE_TYPE" | "SUPPLIER_TYPE"): Lookup {
+function byCategoryCode(
+  kind: "ASSET_CLASS" | "DOCUMENT_TYPE" | "ISSUE_TYPE" | "SUPPLIER_TYPE" | "FUEL_TYPE",
+): Lookup {
   return async (tx, workspaceId, codes) => {
     const result = new Map<string, HistoryName>();
     if (codes.length === 0) return result;
@@ -98,6 +100,7 @@ const LOOKUPS: Record<HistoryNameSource, Lookup> = {
   documentType: byCategoryCode("DOCUMENT_TYPE"),
   issueType: byCategoryCode("ISSUE_TYPE"),
   supplierType: byCategoryCode("SUPPLIER_TYPE"),
+  fuelType: byCategoryCode("FUEL_TYPE"),
   member: byId(
     (tx, ws, ids) =>
       tx
