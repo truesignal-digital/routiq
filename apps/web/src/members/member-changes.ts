@@ -23,12 +23,28 @@ export function memberChanges(member: MemberListItem, edit: MemberEdit): Partial
   };
 }
 
+interface Wording {
+  t: TFunction;
+  language: string;
+  branches: readonly BranchOption[];
+}
+
+/** A scope inside a sentence: "every branch", or the names joined as the language does. */
+export function scopeInWords(scope: MemberBranchScope, { t, language, branches }: Wording): string {
+  return scope === "ALL"
+    ? t("users.changes.everyBranch")
+    : new Intl.ListFormat(language, { type: "conjunction" }).format(
+        branchScopeNames(scope, branches, t("users.changes.closedBranch")),
+      );
+}
+
 /** The same changes as sentences. One branch for another is a move; anything else says before and after. */
 export function memberChangeLines(
   member: MemberListItem,
   edit: MemberEdit,
-  { t, language, branches }: { t: TFunction; language: string; branches: readonly BranchOption[] },
+  wording: Wording,
 ): string[] {
+  const { t } = wording;
   const { displayName, role, branchScope } = memberChanges(member, edit);
   const name = member.displayName;
   const lines: string[] = [];
@@ -39,13 +55,7 @@ export function memberChangeLines(
     lines.push(t("users.changes.role", { name, from: t(`users.roles.${member.role}`), to: t(`users.roles.${role}`) }));
   }
   if (branchScope !== undefined && branchScope.length > 0) {
-    const read = (scope: MemberBranchScope) =>
-      scope === "ALL"
-        ? t("users.changes.everyBranch")
-        : new Intl.ListFormat(language, { type: "conjunction" }).format(
-            branchScopeNames(scope, branches, t("users.changes.closedBranch")),
-          );
-    const values = { name, from: read(member.branchScope), to: read(branchScope) };
+    const values = { name, from: scopeInWords(member.branchScope, wording), to: scopeInWords(branchScope, wording) };
     const move =
       member.branchScope !== "ALL" &&
       branchScope !== "ALL" &&

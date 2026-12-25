@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel, type CommandName } from "@/commands/labels.js";
 import {
@@ -20,7 +19,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ErrorBanner } from "@/components/error-banner.js";
 import { notifyCommandSuccess } from "@/lib/notify.js";
-import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import {
@@ -29,6 +27,7 @@ import {
   type MemberActor,
 } from "./permissions.js";
 import { MIN_PIN_LENGTH } from "./pin.js";
+import { usePeopleRefresh } from "./usePeopleRefresh.js";
 
 export type MemberActionKey = "edit" | "pin" | "deactivate" | "reactivate";
 
@@ -95,8 +94,7 @@ export function MemberActionDialog({
 }) {
   const { t } = useTranslation();
   const label = useCommandLabel();
-  const queryClient = useQueryClient();
-  const session = useActiveSession();
+  const refresh = usePeopleRefresh();
 
   const [outcome, setOutcome] = useState<Outcome>({ kind: "form" });
   const [submitting, setSubmitting] = useState(false);
@@ -111,12 +109,6 @@ export function MemberActionDialog({
   const pinValid = pin.length >= MIN_PIN_LENGTH && pin === confirmPin;
 
   const ready = !submitting && (action !== "pin" || pinValid);
-
-  function invalidateMembers() {
-    return queryClient.invalidateQueries({
-      queryKey: ["ws", session?.workspaceSlug, "members"],
-    });
-  }
 
   async function submit() {
     if (!ready) return;
@@ -161,12 +153,12 @@ export function MemberActionDialog({
         ? { extraLines: [t("users.notify.pinResetBody", { name: member.displayName })] }
         : {}),
     });
-    await invalidateMembers();
+    await refresh();
     onDismiss();
   }
 
   async function reload() {
-    await invalidateMembers();
+    await refresh();
     onDismiss();
   }
 

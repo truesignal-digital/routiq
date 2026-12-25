@@ -32,6 +32,7 @@ import {
 } from "@/members/PersonLogin.js";
 import { PersonPanel } from "@/members/PersonPanel.js";
 import { RegisterPersonForm } from "@/members/RegisterPersonForm.js";
+import { usePeopleRefresh } from "@/members/usePeopleRefresh.js";
 
 const PRIMARY_COLUMN = { columnId: "displayName" } as const;
 const DEFAULT_SORTING = [{ id: "displayName", desc: false }];
@@ -74,6 +75,7 @@ export function PersonsScreen() {
     [branches, t],
   );
   const accessLabel = usePersonAccessLabel();
+  const refreshPeople = usePeopleRefresh();
 
   const { search = "", active = "", defaultRole = "", login = "" } = filterValues;
   const filtered = [search, active, defaultRole, login].some((value) => value !== "");
@@ -328,6 +330,7 @@ export function PersonsScreen() {
           person={acting.person}
           branches={branches && scopedByBranch(me?.branchScope ?? "ALL", [...branches], (branch) => branch.id)}
           homeName={branchName(acting.person.branchId)}
+          actor={actor}
           onDismiss={() => setActing(undefined)}
         />
       )}
@@ -337,7 +340,7 @@ export function PersonsScreen() {
           person={acting.person}
           action={acting.action}
           actor={actor}
-          onDone={() => void personsQuery.refetch()}
+          onDone={() => void refreshPeople()}
           onDismiss={() => setActing(undefined)}
         />
       )}
@@ -363,7 +366,7 @@ export function PersonsScreen() {
           person={signingUp}
           branches={branches ?? []}
           actor={actor}
-          onAdded={() => void personsQuery.refetch()}
+          onAdded={() => void refreshPeople()}
           onOpenChange={() => setSigningUp(undefined)}
         />
       )}

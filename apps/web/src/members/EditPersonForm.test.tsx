@@ -9,6 +9,7 @@ import { i18n } from "../i18n/index.js";
 import { committed, describeCommandForm, fakeClient } from "../test/form-harness.js";
 import { openSelect } from "../test-select.js";
 import { EditPersonForm, type PersonBranch } from "./EditPersonForm.js";
+import type { MemberActor } from "./permissions.js";
 
 const douala = { id: "a1111111-1111-4111-8111-111111111111", code: "DLA", name: "Douala" };
 const yaounde = { id: "b2222222-2222-4222-8222-222222222222", code: "YDE", name: "Yaoundé" };
@@ -55,12 +56,17 @@ describe("EditPersonForm", () => {
 
   function open(
     person: PersonListItem = herve,
-    { branches = [douala, yaounde], homeName = "Douala", result }: { branches?: PersonBranch[]; homeName?: string; result?: SubmitResult } = {},
+    {
+      branches = [douala, yaounde],
+      homeName = "Douala",
+      actor,
+      result,
+    }: { branches?: PersonBranch[]; homeName?: string; actor?: MemberActor; result?: SubmitResult } = {},
   ) {
     const client = fakeClient(result ?? committed());
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <EditPersonForm person={person} branches={branches} homeName={homeName} client={client} onDismiss={vi.fn()} />
+        <EditPersonForm person={person} branches={branches} homeName={homeName} actor={actor} client={client} onDismiss={vi.fn()} />
       </QueryClientProvider>,
     );
     return { client, user: userEvent.setup() };
@@ -121,5 +127,74 @@ describe("EditPersonForm", () => {
   it("asks for no branch when the company has one", () => {
     open(herve, { branches: [douala] });
     expect(screen.queryByText("Branch")).toBeNull();
+  });
+
+  describe("their app access", () => {
+    const loginId = "99999999-9999-4999-8999-999999999999";
+    const login = {
+      displayName: "Hervé Mbarga",
+      username: "herve",
+      role: "DRIVER" as const,
+      branchScope: [douala.id] as "ALL" | string[],
+      active: true,
+      rowVersion: 7,
+    };
+    const actorId = "88888888-8888-4888-8888-888888888888";
+    const director: MemberActor = { principalId: actorId, role: "DIRECTOR", branchScope: "ALL" };
+    const withLogin = (changed: Partial<typeof login> = {}) => ({ ...herve, loginPrincipalId: loginId, login: { ...login, ...changed } });
+    const offer = () => screen.queryByRole("checkbox", { name: /^Also change their app access/ });
+
+    it("goes along, ticked, in the same command at both versions", async () => {
+      const { client, user } = open(withLogin(), { actor: director });
+      expect(offer()).toBeNull();
+      await pick(user, "Branch", "Yaoundé");
+      expect(screen.getByRole("checkbox", { name: "Also change their app access: Yaoundé" }).getAttribute("aria-checked")).toBe("true");
+      expect(changes().getByText("Their app access moves from Douala to Yaoundé.")).toBeTruthy();
+      expect(changes().getByText("Takes effect on their next action.")).toBeTruthy();
+      await user.click(save());
+      await waitFor(() => expect(client.seen).toHaveLength(1));
+      expect(client.seen[0]).toMatchObject({
+        payload: {
+          personId: herve.id,
+          branchCode: "YDE",
+          login: { principalId: loginId, branchScope: [yaounde.id], expectedVersion: 7 },
+        },
+        envelope: { expectedVersion: 3 },
+      });
+    });
+
+    it("stays when unticked", async () => {
+      const { client, user } = open(withLogin(), { actor: director });
+      await pick(user, "Branch", "Yaoundé");
+      await user.click(offer()!);
+      await user.click(save());
+      await waitFor(() => expect(client.seen).toHaveLength(1));
+      expect(client.seen[0]!.payload).toEqual({ personId: herve.id, branchCode: "YDE" });
+    });
+
+    it("keeps the other branches the login has", async () => {
+      const kribi = { id: "d4444444-4444-4444-8444-444444444444", code: "KRI", name: "Kribi" };
+      const { user } = open(withLogin({ branchScope: [douala.id, kribi.id] }), {
+        actor: director,
+        branches: [douala, yaounde, kribi],
+      });
+      await pick(user, "Branch", "Yaoundé");
+      expect(screen.getByRole("checkbox", { name: "Also change their app access: Kribi and Yaoundé" })).toBeTruthy();
+    });
+
+    it.each<[string, PersonListItem, MemberActor]>([
+      ["the login has every branch", withLogin({ branchScope: "ALL" }), director],
+      ["the login already covers the new branch", withLogin({ branchScope: [douala.id, yaounde.id] }), director],
+      ["the login is deactivated", withLogin({ active: false }), director],
+      ["they have no login", { ...herve, login: null }, director],
+      ["the login is the person acting", withLogin(), { ...director, principalId: loginId }],
+      ["the login has a role this member may not change", withLogin({ role: "ADMIN" as never }), { ...director, role: "ADMIN", branchScope: [douala.id, yaounde.id] }],
+      ["the login reaches a branch an Administrator does not run", withLogin({ branchScope: [douala.id] }), { ...director, role: "ADMIN", branchScope: [yaounde.id] }],
+    ])("is not offered when %s", async (_case, person, actor) => {
+      const { user } = open(person, { actor });
+      await pick(user, "Branch", "Yaoundé");
+      expect(changes().getByText("Hervé Mbarga moves from Douala to Yaoundé.")).toBeTruthy();
+      expect(offer()).toBeNull();
+    });
   });
 });
