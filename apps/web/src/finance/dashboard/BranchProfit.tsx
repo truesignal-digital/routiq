@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { EmptyState } from "@/components/page";
 import { MoneyTrace } from "@/finance/money-trace/MoneyTrace.js";
-import { formatMoney, profitOrLoss } from "@/lib/format.js";
 import type { DashboardMode } from "./money-view.js";
+import { useAmounts } from "./useAmounts.js";
 
 const PRIMARY = { columnId: "branch" } as const;
 
@@ -24,7 +24,7 @@ const valueOf = (row: OverviewBranchRow, mode: DashboardMode) =>
  * and vehicle profit. A branch opens the sum behind its figure, by vehicle.
  */
 export function BranchProfitTable({
-  overview: { currency, period },
+  overview,
   rows,
   mode,
 }: {
@@ -34,7 +34,7 @@ export function BranchProfitTable({
 }) {
   const { t } = useTranslation();
   const [traced, setTraced] = useState<OverviewBranchRow>();
-  const money = (minor: number) => formatMoney(minor, { currency });
+  const { money, result, underProfit } = useAmounts(overview);
   const label = (key: string) => t(`dashboard.branches.columns.${key}`);
   const right = (text: string) => () => <span className="block text-right">{text}</span>;
   const columns: DataTableColumn<OverviewBranchRow>[] = [
@@ -81,16 +81,13 @@ export function BranchProfitTable({
             meta: {
               phone: "value",
               label: label("profit"),
-              phoneText: (row: OverviewBranchRow) => profitOrLoss(row.vehicleProfitMinor, { currency }).text,
+              phoneText: (row: OverviewBranchRow) => result(row.vehicleProfitMinor),
             },
-            cell: ({ row }) => {
-              const result = profitOrLoss(row.original.vehicleProfitMinor, { currency });
-              return (
-                <span className="block text-right font-semibold tabular-nums">
-                  {result.kind === "loss" ? result.text : result.amount}
-                </span>
-              );
-            },
+            cell: ({ row }) => (
+              <span className="block text-right font-semibold tabular-nums">
+                {underProfit(row.original.vehicleProfitMinor)}
+              </span>
+            ),
           } satisfies DataTableColumn<OverviewBranchRow>,
         ]
       : []),
@@ -113,8 +110,8 @@ export function BranchProfitTable({
             of: mode === "profit" ? "PROFIT" : "EXPENSE",
             by: "VEHICLE",
             vehicleBranchId: traced.branchId,
-            from: period.from,
-            to: period.to,
+            from: overview.period.from,
+            to: overview.period.to,
           }}
           onClose={() => setTraced(undefined)}
         />

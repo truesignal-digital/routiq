@@ -6,9 +6,10 @@ import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { EmptyState } from "@/components/page";
 import { NotRecorded } from "@/components/not-recorded.js";
 import { MoneyTrace } from "@/finance/money-trace/MoneyTrace.js";
-import { formatCount, formatMoney, profitOrLoss } from "@/lib/format.js";
+import { formatCount, profitOrLoss } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
-import { companyLines, type DashboardMode } from "./money-view.js";
+import { companyLines, notPosted, type DashboardMode } from "./money-view.js";
+import { useAmounts } from "./useAmounts.js";
 
 const PRIMARY = { columnId: "vehicle" } as const;
 
@@ -59,8 +60,7 @@ export function VehicleProfitTable({
 
 function useVehicleColumns(overview: FinanceOverviewResponse, mode: DashboardMode): DataTableColumn<OverviewVehicleRow>[] {
   const { t } = useTranslation();
-  const currency = overview.currency;
-  const money = (minor: number) => formatMoney(minor, { currency });
+  const { money, result, underProfit } = useAmounts(overview);
   const branchName = new Map((overview.branches ?? []).map((branch) => [branch.branchId, branch.name]));
   const tripsKnown = overview.vehicles?.some((row) => row.tripsClosed !== null) ?? false;
   const label = (key: string) => t(`dashboard.vehicles.columns.${key}`);
@@ -130,20 +130,17 @@ function useVehicleColumns(overview: FinanceOverviewResponse, mode: DashboardMod
       meta: {
         phone: "value",
         label: label("profit"),
-        phoneText: (row) => profitOrLoss(row.profitMinor, { currency }).text,
+        phoneText: (row) => result(row.profitMinor),
       },
-      cell: ({ row }) => {
-        const result = profitOrLoss(row.original.profitMinor, { currency });
-        return (
-          <span
-            data-slot="vehicle-profit"
-            data-kind={result.kind}
-            className="block text-right font-semibold tabular-nums"
-          >
-            {result.kind === "loss" ? result.text : result.amount}
-          </span>
-        );
-      },
+      cell: ({ row }) => (
+        <span
+          data-slot="vehicle-profit"
+          data-kind={row.original.profitMinor < 0 ? "loss" : "profit"}
+          className="block text-right font-semibold tabular-nums"
+        >
+          {underProfit(row.original.profitMinor)}
+        </span>
+      ),
     });
   }
   return columns;
@@ -194,11 +191,8 @@ export function CompanyLinesList({
   const { t } = useTranslation();
   const lines = companyLines(overview, rows);
   if (lines === undefined) return null;
-  const currency = overview.currency;
-  const money = (minor: number) => formatMoney(minor, { currency });
-  const pl = (minor: number) => profitOrLoss(minor, { currency }).text;
-  const signed = (minor: number) => formatMoney(minor, { currency, sign: { context: "net" } });
-  const nothingPosted = overview.counted.postedEntries === 0;
+  const { money, signed, result } = useAmounts(overview);
+  const nothingPosted = notPosted(overview);
   const partsFromStore = (minor: number) =>
     minor === 0 ? [] : [{ key: "partsFromStore", label: t("dashboard.vehicles.lines.partsFromStore"), value: signed(minor) }];
 
@@ -210,10 +204,10 @@ export function CompanyLinesList({
             label: t(branchChosen ? "dashboard.vehicles.lines.branchVehicles" : "dashboard.vehicles.lines.allVehicles", {
               count: lines.shownVehicleCount,
             }),
-            value: pl(lines.shownVehicleProfitMinor),
+            value: result(lines.shownVehicleProfitMinor),
           },
           ...(lines.otherVehicleProfitMinor !== 0
-            ? [{ key: "other", label: t("dashboard.vehicles.lines.otherVehicles"), value: pl(lines.otherVehicleProfitMinor) }]
+            ? [{ key: "other", label: t("dashboard.vehicles.lines.otherVehicles"), value: result(lines.otherVehicleProfitMinor) }]
             : []),
           ...(lines.revenueWithoutVehicleMinor !== 0
             ? [
@@ -231,7 +225,7 @@ export function CompanyLinesList({
             label: t(lines.companyProfitMinor < 0 ? "dashboard.vehicles.lines.companyLoss" : "dashboard.vehicles.lines.companyProfit"),
             value: nothingPosted
               ? t("finance.overview.change.nothingPosted")
-              : profitOrLoss(lines.companyProfitMinor, { currency }).amount,
+              : profitOrLoss(lines.companyProfitMinor, { currency: overview.currency }).amount,
             total: true,
           },
         ]
