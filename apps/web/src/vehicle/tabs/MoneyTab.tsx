@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, Receipt } from "lucide-react";
@@ -126,7 +126,11 @@ function MoneySection() {
   const money = (minor: number, sign?: MoneySign) =>
     formatMoney(minor, { currency: asset.currency, locale, ...(sign === undefined ? {} : { sign }) });
 
-  const go = (next: Partial<MoneySearch>) =>
+  const figures = useRef<HTMLDivElement>(null);
+  const [figuresHeight, setFiguresHeight] = useState<number>();
+
+  const go = (next: Partial<MoneySearch>) => {
+    if (finance !== undefined) setFiguresHeight(emptyMonth ? undefined : figures.current?.offsetHeight);
     void navigate({
       to: ".",
       search: (previous: { period?: string | undefined; panel?: string | undefined }) => ({
@@ -136,6 +140,7 @@ function MoneySection() {
       }),
       replace: true,
     });
+  };
 
   const lifetime = asset.finance;
   // Nothing this month and nothing in the months the chart covers: tiles of
@@ -181,7 +186,14 @@ function MoneySection() {
       />
 
       {financeQuery.isPending ? (
-        <LoadingState label={t("vehicle.money.loading")} rows={2} />
+        // As tall as the figures that come, so the entries under them stay where they are.
+        <div
+          data-slot="money-figures-room"
+          className={cn(figuresHeight === undefined && "min-h-240 lg:min-h-105")}
+          style={{ minHeight: figuresHeight }}
+        >
+          <LoadingState label={t("vehicle.money.loading")} rows={2} />
+        </div>
       ) : financeQuery.isError || finance === undefined ? (
         <ErrorState
           message={t("vehicle.money.loadFailed")}
@@ -195,7 +207,7 @@ function MoneySection() {
           actionKey="record-expense"
         />
       ) : (
-        <>
+        <div ref={figures} className="space-y-7">
           <PeriodTiles
             finance={finance}
             currency={asset.currency}
@@ -230,7 +242,7 @@ function MoneySection() {
               />
             </Card>
           </div>
-        </>
+        </div>
       )}
 
       {!emptyMonth && (

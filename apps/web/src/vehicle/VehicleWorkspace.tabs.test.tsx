@@ -479,6 +479,30 @@ describe("Money", () => {
     expect(lifetime).toMatch(/Profit 1\s505\s000\sFCFA/);
     expect(lifetime).not.toMatch(/\bnet\b/i);
   });
+
+  it("keeps the figures' room while another month is read, so the entries under them do not jump", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/money?period=2026-08`, { role: "ADMIN" });
+    const user = userEvent.setup();
+    await screen.findByRole("heading", { name: "6 months to August 2026" });
+    const answer = globalThis.fetch;
+    let release = () => {};
+    const july = new Promise<void>((resolve) => (release = resolve));
+    const fetching = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      if (String(input instanceof Request ? input.url : input).includes("/finance?periodCode=2026-07")) await july;
+      return answer(input, init);
+    });
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(420);
+    const room = () => document.querySelector<HTMLElement>("[data-slot='money-figures-room']");
+    try {
+      await user.click(screen.getByRole("button", { name: "Previous month" }));
+      await waitFor(() => expect(room()?.style.minHeight).toBe("420px"));
+      release();
+      await waitFor(() => expect(room()).toBeNull());
+    } finally {
+      height.mockRestore();
+      fetching.mockRestore();
+    }
+  });
 });
 
 describe("one sign rule for DLA-2026-00008 (E2.8)", () => {

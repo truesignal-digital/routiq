@@ -181,7 +181,7 @@ export function OpenWork({ onlyMine = false }: { onlyMine?: boolean }) {
   // The line keeps its height from the first paint, so the list under it does not move.
   if (!query.isError && (!opened || (onlyMine && items.length === 0))) {
     return (
-      <div data-slot="stock-open-work" className="flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-1 text-sm">
+      <div data-slot="stock-open-work" className="flex min-h-13.5 items-center justify-between gap-3 rounded-lg border px-3 py-1 text-sm desktop:min-h-11">
         <p data-slot="open-work-summary">
           {work === undefined
             ? t("stock.openWork.loading")
