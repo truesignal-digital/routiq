@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 888566,
+    "ceiling": 889132,
     "raises": [
       {
         "date": "2026-10-06",
@@ -385,6 +385,12 @@
         "from": 887215,
         "to": 888566,
         "reason": "Opening stock (owner decision 2026-12-15, #32) over develop at 39407b97: the OpeningStockForm chunk on the Stock page and its fr and en words in the i18n catalogs, +1351 B gzip"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 888566,
+        "to": 889132,
+        "reason": "Choose the supplier when receiving stock (#754) over develop at 3c4fe681: the supplier picker on the receiving form and receive-stock v2 beside the frozen v1, +566 B gzip. Owner agreed 2026-12-25; loading one language at a time (#602) is the planned saving"
       }
     ]
   },
