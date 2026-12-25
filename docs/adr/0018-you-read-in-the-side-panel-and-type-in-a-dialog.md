@@ -47,5 +47,9 @@ Consequences:
 - `FormDialog` and `RecordSheet` in `components/command-form.tsx` are the only
   two surfaces besides a page. The form keeps its typed values when a phone
   turns, because both shapes are one popup.
+- Guard H18 is rewritten, not dropped. It used to keep every form but a listed
+  decision out of a dialog, which is the rule this ADR replaces. It now fails
+  any file that draws its own side panel and puts a form in it. No baseline goes
+  up. This is the only guard rule this change touches.
 - The consistency pages drawn before this date show forms in a right panel. The
   fields, order and buttons they show still hold; the surface is this ADR's.
