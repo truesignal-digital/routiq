@@ -39,6 +39,10 @@ export interface VehicleScenario {
    * bearer token (`role` for the session the harness opens with).
    */
   members?: Record<string, Role>;
+  /** Open with nobody signed in, as a code scanned with the phone's camera does. */
+  signedOut?: boolean;
+  /** Someone else set the member's PIN: sign-in and `/v1/me` ask for a new one until `change-my-pin`. */
+  pinChangeRequired?: boolean;
   modules?: ModuleCode[];
   principalType?: PrincipalType;
   /** The workspace's time zone `/v1/me` names; the fixture's Douala otherwise. */
@@ -124,6 +128,7 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
   }));
   const vehicle = scenario.asset ?? assetFixture();
   let assetReadCount = 0;
+  let pinChangeRequired = scenario.pinChangeRequired === true;
 
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), "http://localhost");
@@ -135,6 +140,7 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       const name = decodeURIComponent(p.slice("/v1/commands/".length));
       const body = JSON.parse(String(init?.body)) as CommandBody;
       recorded.commands.push({ name, body });
+      if (name === "change-my-pin") pinChangeRequired = false;
       const answer = scenario.command?.(name, body) ?? {
         status: 200,
         body: {
@@ -159,7 +165,11 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       if (scenario.members?.[username] === undefined) {
         return json({ error: { code: "INVALID_CREDENTIALS" } }, 401);
       }
-      return json({ token: `token-${username}`, expiresAt: "2099-01-01T00:00:00.000Z" });
+      return json({
+        token: `token-${username}`,
+        expiresAt: "2099-01-01T00:00:00.000Z",
+        ...(pinChangeRequired ? { pinChangeRequired } : {}),
+      });
     }
     if (p === "/v1/me") {
       const bearer = new Headers(init?.headers).get("authorization")?.replace(/^Bearer /, "");
@@ -167,6 +177,7 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       return json({
         ...me(member ?? scenario.role, scenario.modules ?? ALL_MODULES),
         principalType: scenario.principalType ?? "HUMAN",
+        ...(pinChangeRequired ? { pinChangeRequired } : {}),
         ...(scenario.timezone === undefined ? {} : { timezone: scenario.timezone }),
       });
     }
@@ -262,7 +273,9 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
   });
 
   await i18n.changeLanguage(scenario.locale ?? "en");
-  sessionStore.save({ ...identity, token: "vehicle-test-token", expiresAt: "2099-01-01T00:00:00Z" });
+  if (scenario.signedOut !== true) {
+    sessionStore.save({ ...identity, token: "vehicle-test-token", expiresAt: "2099-01-01T00:00:00Z" });
+  }
   // Reads that set their own `retry` still retry here, but without the backoff.
   const client = new QueryClient({
     defaultOptions: {

@@ -3622,7 +3622,8 @@
       }
     },
     "page": {
-      "notFound": "This vehicle does not exist or is outside your branches."
+      "notFound": "This vehicle does not exist or is outside your branches.",
+      "otherCompany": "This link is for another company. To open the vehicle, sign out, then sign in with the company code {company}."
     },
     "severity": {
       "CRITICAL": "Urgent",

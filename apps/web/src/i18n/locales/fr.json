@@ -3622,7 +3622,8 @@
       }
     },
     "page": {
-      "notFound": "Ce véhicule n'existe pas ou n'est pas dans vos agences."
+      "notFound": "Ce véhicule n'existe pas ou n'est pas dans vos agences.",
+      "otherCompany": "Ce lien est celui d'une autre entreprise. Pour ouvrir le véhicule, déconnectez-vous, puis reconnectez-vous avec le code d'entreprise {company}."
     },
     "severity": {
       "CRITICAL": "Urgent",

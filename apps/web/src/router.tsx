@@ -18,6 +18,7 @@ import {
   PURCHASE_ORDER_STATUSES,
   VEHICLE_HISTORY_KINDS,
   workOrderStatus,
+  workspaceSlug,
 } from "@routiq/contracts";
 import { sessionStore } from "./auth/store.js";
 import { LoginScreen } from "./screens/LoginScreen.js";
@@ -195,10 +196,13 @@ interface ReadArgs {
   location: { pathname: string };
 }
 
+/** Where to go once signed in with one's own PIN; `appPage` decides what is accepted. */
+const afterSignInSearch = z.object({ redirect: z.string().optional() });
+
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/login",
-  validateSearch: z.object({ redirect: z.string().optional() }),
+  validateSearch: afterSignInSearch,
   beforeLoad: () => {
     if (sessionStore.getActive()) throw redirect({ to: "/" });
   },
@@ -209,8 +213,9 @@ const loginRoute = createRoute({
 const choosePinRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/choose-pin",
-  beforeLoad: () => {
-    if (!sessionStore.getActive()) throw redirect({ to: "/login" });
+  validateSearch: afterSignInSearch,
+  beforeLoad: ({ search }) => {
+    if (!sessionStore.getActive()) throw redirect({ to: "/login", search });
   },
   component: ChoosePinScreen,
 });
@@ -224,7 +229,7 @@ const appRoute = createRoute({
       throw redirect({ to: "/login", search: { redirect: location.href } });
     }
     // Before any loader starts a read the API would refuse (PIN_CHANGE_REQUIRED).
-    if (session.pinChangeRequired) throw redirect({ to: "/choose-pin" });
+    if (session.pinChangeRequired) throw redirect({ to: "/choose-pin", search: { redirect: location.href } });
   },
   loader: ({ context, location }) =>
     import("./shell/shell-loader.js").then(({ loadShell }) => loadShell(context.queryClient, location.href)),
@@ -376,6 +381,8 @@ const assetDetailRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/assets/$assetId",
   validateSearch: z.object({
+    /** The company a printed code names (#768). */
+    company: workspaceSlug.optional().catch(undefined),
     panel: z.string().regex(PANEL_PATTERN).optional().catch(undefined),
     period: z
       .string()
