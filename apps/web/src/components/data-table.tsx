@@ -722,8 +722,14 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
                     actions={rowActions(row.original)}
                     row={row.original}
                     // A row with nothing to offer keeps the column, so values
-                    // and badges stay aligned down the list.
-                    placeholder={<span aria-hidden className="size-11 shrink-0" />}
+                    // and badges stay aligned down the list, unless a button
+                    // of its own already stands there.
+                    placeholder={
+                      <span
+                        aria-hidden
+                        className="size-11 shrink-0 group-has-[[data-slot=data-table-row-status]_[data-slot=button]]/row:hidden"
+                      />
+                    }
                   />
                 )
               }
@@ -875,7 +881,7 @@ function DataTablePhoneRow<TData>({
     <li
       data-slot="data-table-row"
       data-state={selected ? "selected" : undefined}
-      className="flex min-h-15 items-center gap-3 border-b border-border py-2 data-[state=selected]:bg-muted/50"
+      className="group/row flex min-h-15 items-center gap-3 border-b border-border py-2 data-[state=selected]:bg-muted/50"
     >
       {selectionCell &&
         flexRender(selectionCell.column.columnDef.cell, selectionCell.getContext())}
@@ -896,8 +902,9 @@ function DataTablePhoneRow<TData>({
             <div
               data-slot="data-table-row-meta"
               // Cells laid out for the table (flex stacks, wrapping text) still
-              // read as one line here, cut with an ellipsis.
-              className="min-w-0 truncate text-xs text-muted-foreground [&_*]:inline [&_*]:whitespace-nowrap"
+              // read as one line here, cut with an ellipsis. A row made tall by
+              // its buttons has the height to say all of it.
+              className="min-w-0 truncate text-xs text-muted-foreground [&_*]:inline [&_*]:whitespace-nowrap group-has-[[data-slot=data-table-row-status]_[data-slot=button]]/row:whitespace-normal group-has-[[data-slot=data-table-row-status]_[data-slot=button]]/row:[&_*]:whitespace-normal"
             >
               {meta.map(({ cell, content }, index) => (
                 <span key={cell.id}>
