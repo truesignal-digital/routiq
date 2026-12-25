@@ -31,6 +31,7 @@ describe("GET /v1/next-step", () => {
   let ydeDriver: Actor;
   let dlaTruck: string;
   let ydeTruck: string;
+  let ydeId: string;
 
   async function ask(actor: Actor, query: Record<string, string | number>): Promise<NextStep[]> {
     const search = new URLSearchParams(Object.entries(query).map(([key, value]) => [key, String(value)]));
@@ -48,6 +49,7 @@ describe("GET /v1/next-step", () => {
     const dla = seeded.branch.id;
     const [yde] = await ctx.db.insert(branches).values({ workspaceId, code: "YDE", name: "Yaoundé" }).returning();
     if (!yde) throw new Error("branch insert returned no row");
+    ydeId = yde.id;
     const seed = (displayName: string, role: Parameters<typeof seedActor>[1]["role"], branchIds?: string[]) =>
       seedActor(ctx.db, { workspaceId, role, displayName, ...(branchIds === undefined ? {} : { branchIds }) });
     director = await seed("Emilienne Ngo", "DIRECTOR");
@@ -218,9 +220,7 @@ describe("GET /v1/next-step", () => {
     const arrival = { after: "dispatch-transfer", branchCode: "YDE" };
     expect(names(await ask(director, arrival))).toEqual([["RECEIVE_TRANSFER", "Hervé M."]]);
 
-    const [yde] = await ctx.db.select({ id: branches.id }).from(branches).where(eq(branches.code, "YDE"));
-    if (!yde) throw new Error("no YDE branch");
-    const local = await seedActor(ctx.db, { workspaceId, role: "ADMIN", displayName: "Amadou Bello", branchIds: [yde.id] });
+    const local = await seedActor(ctx.db, { workspaceId, role: "ADMIN", displayName: "Amadou Bello", branchIds: [ydeId] });
     expect(names(await ask(director, arrival))).toEqual([["RECEIVE_TRANSFER", "Amadou B."]]);
     expect(names(await ask(director, { ...arrival, after: "approve-transfer-order" }))).toEqual([
       ["SEND_TRANSFER", "Amadou B."],
