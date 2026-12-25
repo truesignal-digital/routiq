@@ -378,7 +378,6 @@ export function issueSteps(
     }
     if (may.resolveIssues(viewer)) offered.push({ step: { key: "resolve-issue", record } });
     if (mine && may.takeIssues(viewer)) offered.push({ step: { key: "let-go-issue", record } });
-    if (may.dismissIssues(viewer)) offered.push({ step: { key: "dismiss-issue", record } });
     // The mark can be added by whoever reports, taken off by the managers (#96).
     if (!issue.safetyCritical && may.raiseSeverity(viewer)) {
       offered.push({ step: { key: "raise-severity", record } });
@@ -386,6 +385,7 @@ export function issueSteps(
     if (issue.safetyCritical && may.lowerSeverity(viewer)) {
       offered.push({ step: { key: "lower-severity", record } });
     }
+    if (may.dismissIssues(viewer)) offered.push({ step: { key: "dismiss-issue", record } });
   } else if (
     isGroundingIssue &&
     grounding !== undefined &&

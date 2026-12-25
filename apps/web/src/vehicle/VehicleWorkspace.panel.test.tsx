@@ -837,10 +837,10 @@ describe("the safety-critical mark on a problem (#96)", () => {
     const panel = await screen.findByRole("dialog", { name: /Kekem/ });
     expect(within(panel).queryByRole("button", { name: "Remove “not safe to drive”" })).toBeNull();
 
-    await user.click(within(panel).getByRole("button", { name: "Mark as not safe to drive" }));
-    const form = await screen.findByRole("dialog", { name: "Mark as not safe to drive" });
+    await user.click(within(panel).getByRole("button", { name: "Mark the truck as not safe to drive" }));
+    const form = await screen.findByRole("dialog", { name: "Mark the truck as not safe to drive" });
     expect(within(form).getByText(/goes off the road at once/)).toBeTruthy();
-    await user.click(within(form).getByRole("button", { name: "Mark as not safe to drive" }));
+    await user.click(within(form).getByRole("button", { name: "Mark the truck as not safe to drive" }));
 
     await waitFor(() => expect(recorded.commands).toHaveLength(1));
     expect(recorded.commands[0]?.name).toBe("change-issue-severity");
@@ -855,7 +855,7 @@ describe("the safety-critical mark on a problem (#96)", () => {
       issueDetails: [notCritical],
     });
     const panel = await screen.findByRole("dialog", { name: /Kekem/ });
-    expect(within(panel).queryByRole("button", { name: "Mark as not safe to drive" })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Mark the truck as not safe to drive" })).toBeNull();
   });
 
   it("lets the Administrateur take the mark off with a reason, and not the driver", async () => {
@@ -866,7 +866,7 @@ describe("the safety-critical mark on a problem (#96)", () => {
     });
     const user = userEvent.setup();
     const panel = await screen.findByRole("dialog", { name: /Kekem/ });
-    expect(within(panel).queryByRole("button", { name: "Mark as not safe to drive" })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Mark the truck as not safe to drive" })).toBeNull();
     // Beside the next step stands one more; nothing that closes or undoes anything.
     expect(within(panel).queryByRole("button", { name: "No repair needed" })).toBeNull();
     await user.click(within(panel).getByRole("button", { name: "More actions" }));
