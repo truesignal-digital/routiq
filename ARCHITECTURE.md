@@ -321,7 +321,7 @@ Per-category, with an explicit `NO_RECEIPt_EXPECTED` class: loading labor, parki
 
 **Built: the daily check (#756, [ADR-0023](docs/adr/0023-a-daily-check-tells-what-time-brings.md)).** Once per company per local day, from 06:00, a background job ([ADR-0022](docs/adr/0022-background-work-in-our-own-table.md)) tells what no command causes.
 
-- **A paper that expires** is told twice, when 30 days are left and on its last day, to the people whose To do list shows it in that branch.
+- **A document that expires** is told twice, when 30 days are left and on its last day, to the people whose To do list shows it in that branch.
 - **A missing receipt** is told once, from the day after, to whoever recorded the entry.
 - It looks back seven days, so a day off loses nothing and a company's first check does not flood anybody. Each notice settles when its own cause ends.
 
