@@ -1,5 +1,6 @@
 import {
   DASHBOARD_CARDS,
+  DASHBOARD_SIDES,
   type DashboardCard,
   type DashboardSide,
   type FinanceOverviewResponse,
@@ -11,6 +12,12 @@ import { showsDashboardOverview, showsFleetCard } from "./cards.js";
 
 /** The cards of a Dashboard in the order a phone reads them; a computer reads each side's from the same list. */
 export type DashboardLayout = readonly PlacedCard[];
+
+const CARDS: ReadonlySet<unknown> = new Set(DASHBOARD_CARDS);
+const SIDES: ReadonlySet<unknown> = new Set(DASHBOARD_SIDES);
+
+export const isPlaced = (value: unknown): value is PlacedCard =>
+  typeof value === "object" && value !== null && "card" in value && "side" in value && CARDS.has(value.card) && SIDES.has(value.side);
 
 const left = (card: DashboardCard): PlacedCard => ({ card, side: "LEFT" });
 const right = (card: DashboardCard): PlacedCard => ({ card, side: "RIGHT" });

@@ -21,6 +21,11 @@ export interface GripActions {
   remove: () => void;
 }
 
+const GRIP_BOX = "-my-3 -mr-3 size-11";
+
+/** The handle's place while the arrangement can't be changed: the link beside it stays where it is. */
+export const GripRoom = () => <span aria-hidden className={GRIP_BOX} />;
+
 /**
  * Drags the card, and opens the same moves as a menu for who taps it instead.
  * A plain button: the Button primitive keeps Space for itself, and Space picks
@@ -65,7 +70,8 @@ export function Grip({
         onClick={() => setOpen(true)}
         className={cn(
           buttonVariants({ variant: "ghost", size: "icon" }),
-          "-my-3 -mr-3 size-11 cursor-grab touch-manipulation text-muted-foreground select-none [-webkit-touch-callout:none]",
+          GRIP_BOX,
+          "cursor-grab touch-manipulation text-muted-foreground select-none [-webkit-touch-callout:none]",
         )}
       >
         <GripVertical aria-hidden />

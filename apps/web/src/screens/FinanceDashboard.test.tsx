@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   AssetOverview,
@@ -16,6 +16,7 @@ import type {
   TodoResponse,
 } from "@routiq/contracts";
 import { MeCtx, type MeContext } from "../auth/me.js";
+import { sessionStore } from "../auth/store.js";
 import { DLA, internalFleetOverview, testOverview } from "../finance/dashboard/test-overview.js";
 import type { MoneyFigure } from "../finance/money-trace/useMoneyTrace.js";
 import { i18n } from "../i18n/index.js";
@@ -70,7 +71,8 @@ const state = vi.hoisted(() => ({
   entries: [] as FinancialEntryListItem[],
   /** The same entries unless a test tells the two apart. */
   missing: null as FinancialEntryListItem[] | null,
-  refused: [] as FinancialEntryListItem[],
+  /** Undefined while it is read. */
+  refused: [] as FinancialEntryListItem[] | undefined,
   asked: [] as Record<string, unknown>[],
 }));
 
@@ -103,7 +105,8 @@ vi.mock("../finance/useEntries.js", () => ({
   useEntries: (params: Record<string, unknown>) => {
     state.asked.push(params);
     const entries = params.refused === "OPEN" ? state.refused : params.evidence === "MISSING" ? (state.missing ?? state.entries) : state.entries;
-    return { data: { pages: [{ entries, nextCursor: null }] }, isError: false, refetch: vi.fn() };
+    const data = entries === undefined ? undefined : { pages: [{ entries, nextCursor: null }] };
+    return { data, isError: false, refetch: vi.fn() };
   },
 }));
 vi.mock("../activities/useActivities.js", () => ({
@@ -427,11 +430,12 @@ describe("first page of a director and an administrator", () => {
   });
 
   it("lists five things to do on a computer and three on a phone, then all of them", () => {
+    screenIs("wide");
     renderAs("DIRECTOR", <DashboardHome />);
     expect(within(card("money-todo")).getAllByRole("listitem")).toHaveLength(5);
     expect(within(card("money-todo")).getByRole("link", { name: "See all 7" }).getAttribute("href")).toBe("/to-do");
     cleanup();
-    state.mobile = true;
+    screenIs("narrow");
     renderAs("DIRECTOR", <DashboardHome />);
     expect(within(card("money-todo")).getAllByRole("listitem")).toHaveLength(3);
   });
@@ -679,7 +683,7 @@ describe("the cards a person can add", () => {
 
   it("keeps a branch without vehicles off the card, and lists it on the page behind it", () => {
     const base = testOverview().branches ?? [];
-    const empty = { branchId: "cccccccc-0000-4000-8000-00000000000c", code: "KRI", name: "Kribi", vehicleCount: 0, revenueMinor: 0, expenseMinor: 0, vehicleProfitMinor: 0 };
+    const empty = { branchId: "cccccccc-0000-4000-8000-00000000000c", code: "KRI", name: "Kribi", vehicleCount: 0, hasEntries: false, revenueMinor: 0, expenseMinor: 0, vehicleProfitMinor: 0 };
     state.overview = testOverview({ branches: [...base, empty] });
     renderAs("DIRECTOR", <DashboardHome />);
     expect(text(card("money-branches"))).not.toContain("Kribi");
@@ -696,6 +700,33 @@ describe("the cards a person can add", () => {
     expect(screen.getByRole("tab", { name: "By branch" })).toBeTruthy();
     const rows = [...document.querySelectorAll("tbody tr")].map((row) => row.querySelector("td")?.textContent);
     expect([...rows].sort()).toEqual(["Douala", "Kribi"]);
+  });
+
+  it.each(["narrow", "wide"] as const)("says a vehicle or a branch has no entries, not a profit of 0 (%s)", (size) => {
+    screenIs(size);
+    state.mobile = size === "narrow";
+    const base = testOverview();
+    const nothing = { hasEntries: false, revenueMinor: 0, expenseMinor: 0 };
+    state.overview = testOverview({
+      vehicles: base.vehicles!.map((row, index) => (index === 0 ? { ...row, ...nothing, profitMinor: 0 } : row)),
+      branches: base.branches!.map((row, index) => (index === 0 ? { ...row, ...nothing, vehicleProfitMinor: 0 } : row)),
+    });
+    for (const page of [<DashboardHome key="home" />, <ProfitByVehiclePage key="vehicle" />, <ProfitByBranchPage key="branch" />]) {
+      renderAs("DIRECTOR", page);
+      const shown = page.key === "home" ? text(card("money-branches")) : text(document.body);
+      expect(shown).toContain("No entries");
+      expect(shown).not.toMatch(/(^|[^\d\s\u00a0\u202f])[\s\u00a0\u202f]*0[\s\u00a0\u202f]FCFA/);
+      cleanup();
+    }
+  });
+
+  it("gives vehicles without entries no profit together either", () => {
+    const base = testOverview();
+    state.overview = testOverview({
+      vehicles: base.vehicles!.map((row) => ({ ...row, hasEntries: false, revenueMinor: 0, expenseMinor: 0, profitMinor: 0 })),
+    });
+    renderAs("DIRECTOR", <ProfitByVehiclePage />);
+    expect(text(document.querySelector("[data-line='vehicles'] dd"))).toBe("No entries");
   });
 
   it("says nothing was counted in place of a zero for each branch", () => {
@@ -774,6 +805,62 @@ describe("first page of the other roles", () => {
     expect(slot("my-refused")).toBeNull();
   });
 
+  describe("a refusal learnt after the page is drawn", () => {
+    const identity = { username: "sali", workspaceSlug: "transports-ngwa" };
+    const again = () => screen.getByTestId("again").click();
+    /** Draws the same page again, as when a read comes back. */
+    function Page() {
+      const [, draw] = useState(0);
+      return (
+        <>
+          <button data-testid="again" type="button" onClick={() => draw((times) => times + 1)} />
+          <DashboardHome key="home" />
+        </>
+      );
+    }
+    beforeEach(() => {
+      localStorage.removeItem("routiq.dashboard.v1");
+      sessionStore.save({ ...identity, token: "token", expiresAt: "2099-01-01T00:00:00Z" });
+      Element.prototype.scrollIntoView = vi.fn();
+      state.missing = [];
+    });
+    afterEach(() => sessionStore.logout(identity));
+
+    it("is said in a notice over the page, and opens in its place when asked", async () => {
+      state.refused = undefined;
+      renderAs("CASHIER", <Page />);
+      expect(slot("my-refused")).toBeNull();
+      expect(slot("refused-notice")).toBeNull();
+
+      state.refused = [entry(7, { status: "REJECTED", description: "Two front tyres" })];
+      act(again);
+      expect(blocks()).toEqual(["action-list", "my-missing-receipts", "my-entries"]);
+      expect(text(card("refused-notice"))).toContain("1 of your entries was rejected.");
+
+      await userEvent.click(within(card("refused-notice")).getByRole("button", { name: "View" }));
+      expect(blocks()).toEqual(["action-list", "my-refused", "my-missing-receipts", "my-entries"]);
+      expect(text(card("my-refused"))).toContain("Two front tyres");
+      expect(slot("refused-notice")).toBeNull();
+    });
+
+    it("keeps its card's place on the next visit, and says so when none is left", () => {
+      state.refused = [entry(7, { status: "REJECTED" })];
+      renderAs("CASHIER", <Page />);
+      cleanup();
+
+      state.refused = undefined;
+      renderAs("CASHIER", <Page />);
+      expect(blocks()).toContain("my-refused");
+      state.refused = [];
+      act(again);
+      expect(text(card("my-refused"))).toContain("No rejected entries any more.");
+      cleanup();
+
+      renderAs("CASHIER", <Page />);
+      expect(slot("my-refused")).toBeNull();
+    });
+  });
+
   it("says so when they have recorded nothing", () => {
     state.entries = [];
     renderAs("CASHIER", <DashboardHome />);
@@ -826,6 +913,7 @@ describe("Money overview", () => {
   });
 
   it("numbers its link to the whole list with what that list holds", () => {
+    screenIs("wide");
     const receipts = ["XAF", "EUR", "USD", "GBP", "NGN", "CHF"].map((currency) => ({
       ...RECEIPTS,
       params: { ...RECEIPTS.params, currency },
