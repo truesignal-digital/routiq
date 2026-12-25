@@ -47,3 +47,12 @@ One layout for a vehicle's History tab and for every record's history.
 4. A vehicle or part that has a picture shows it wherever it is named in a list or a header. Without one, its icon.
 5. A line of explanation has at most twelve words.
 6. Everything works at 360 px, with 44 px targets, in French, which runs about a third longer.
+
+## Tabs
+
+Decided by the owner on 2026-12-25: one hierarchy on every page.
+
+- The first row of tabs on a page is underlined (`TabsList variant="line"`), as on Stock.
+- Boxed tabs appear only as a second level, under an underlined row.
+- A choice of period counts as tabs: underlined when nothing sits above it (Dashboard), boxed under a module's own tabs (Money overview).
+- A filter on a list is not a tab. It stays in the list's toolbar.
