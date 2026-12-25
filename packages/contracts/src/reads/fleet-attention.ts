@@ -63,6 +63,8 @@ export const TODO_WORK_CODES = [
   "TRANSFERS_TO_SEND",
   /** Transfers that arrived with something missing. */
   "TRANSFERS_TO_SETTLE",
+  /** Store counts the stock moved past: approving is refused, so they are rejected and made again. */
+  "COUNTS_TO_REDO",
   /** Refused purchase orders, to correct or cancel. */
   "ORDERS_TO_CORRECT",
   /** The caller's own repair costs refused lately and not recorded again: one row per work order. */
@@ -128,6 +130,7 @@ export const TODO_ROLES = {
   TRANSFERS_TO_RECEIVE: ["ADMIN", "TECHNICIAN"],
   TRANSFERS_TO_SEND: ["ADMIN", "TECHNICIAN"],
   TRANSFERS_TO_SETTLE: ["DIRECTOR", "ADMIN"],
+  COUNTS_TO_REDO: ["DIRECTOR", "ADMIN"],
   ORDERS_TO_CORRECT: ["ADMIN", "TECHNICIAN"],
   /** A technician reads no entry (ENTRY_READER_ROLES), so the work order says why. The counter and the driver have theirs on their own first page. */
   COSTS_REFUSED: ["TECHNICIAN"],

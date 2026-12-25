@@ -326,7 +326,8 @@
   "dashboard": {
     "vehicles": {
       "columns": {
-        "trips": "Voyages"
+        "trips": "Voyages",
+        "tripsWithoutKm": "Voyages sans km"
       },
       "tripsCount": "{count, plural, one {# voyage} other {# voyages}}",
       "tripsWithoutKm": "{count, plural, one {# voyage sans km} other {# voyages sans km}}"

@@ -1,11 +1,12 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
+import { presetVocabularyFor } from "@routiq/contracts";
 import { approvalChainQueryOptions } from "../approval-rules/useApprovalChain.js";
 import { assetRegistrationReferenceQueryOptions } from "../reference/asset-registration.js";
 import { meQueryOptions, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
-import { applyPresetVocabulary, presetVocabularyFor } from "../i18n/preset-overlay.js";
+import { applyPresetVocabulary } from "../i18n/preset-overlay.js";
 
 /**
  * What the shell needs before it draws, so nothing in it moves once drawn

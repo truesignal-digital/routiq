@@ -2,11 +2,11 @@ import i18next from "i18next";
 import ICU from "i18next-icu";
 import { describe, expect, it } from "vitest";
 import type { TemplateCode } from "@routiq/contracts";
-import { TEMPLATE_CODES } from "@routiq/contracts";
+import { presetVocabularyFor, presetWords, TEMPLATE_CODES } from "@routiq/contracts";
 import en from "./locales/en.json";
 import fr from "./locales/fr.json";
 import { FRENCH_AGREEMENT_KEYS, PRESET_VOCABULARIES } from "./presets/index.js";
-import { applyPresetVocabulary, presetVocabularyFor } from "./preset-overlay.js";
+import { applyPresetVocabulary } from "./preset-overlay.js";
 
 function flattenKeys(obj: Record<string, unknown>, prefix = ""): string[] {
   return Object.entries(obj).flatMap(([key, value]) => {
@@ -237,6 +237,23 @@ describe("presetVocabularyFor", () => {
   it("keeps the base vocabulary for a mixed fleet", () => {
     expect(presetVocabularyFor(["TRUCKING", "PASSENGER_TRANSPORT"])).toBeUndefined();
   });
+});
+
+describe("the words the server writes in the Money file", () => {
+  it.each<[TemplateCode[]]>([[[]], ...TEMPLATE_CODES.map((code): [TemplateCode[]] => [[code]]), [[...TEMPLATE_CODES]]])(
+    "are the ones on screen for a company of %j",
+    (presets) => {
+      const instance = freshInstance();
+      applyPresetVocabulary(instance, presetVocabularyFor(presets));
+      for (const lng of ["fr", "en"] as const) {
+        const words = presetWords(presets, lng);
+        expect(words.vehicle).toBe(instance.t("finance.entries.detail.truck", { lng }));
+        expect(words.noVehicle).toBe(instance.t("finance.entries.detail.noTruck", { lng }));
+        expect(words.noVehicle).toBe(instance.t("finance.entries.filters.noVehicle", { lng }));
+        expect(`${words.trip} 12`).toBe(instance.t("finance.entries.detail.tripLink", { lng, number: "12" }));
+      }
+    },
+  );
 });
 
 describe("applyPresetVocabulary", () => {

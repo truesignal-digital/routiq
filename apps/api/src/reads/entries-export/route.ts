@@ -25,6 +25,7 @@ import {
   principals,
   workspaces,
 } from "../../db/schema.js";
+import { enabledPresets } from "../../templates/registry.js";
 import { addDays, currentBusinessDate } from "../business-date.js";
 import { defineRead, ENTRIES_GATE, type ReadTx } from "../define-read.js";
 import { cancelledBySql, cancelsSql, type CancellationRow } from "../entry-cancellation.js";
@@ -32,7 +33,7 @@ import { entryFilterConditions, monthBounds } from "../finance.js";
 import { invalidRequest, ReadRefusal } from "../read-gate.js";
 import { workspaceTimezone } from "../workspace-day.js";
 import { buildWorkbook, type ExportEntry, type ExportHeader, type ExportTotals } from "./workbook.js";
-import { dayName, EXPORT_WORDS, monthName, type ExportWords } from "./words.js";
+import { dayName, exportWords, monthName, type ExportWords } from "./words.js";
 
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -191,7 +192,7 @@ async function loadExport(
   rowLimit: number,
 ): Promise<LoadedExport> {
   const { lang = "fr", ...filters } = query;
-  const words = EXPORT_WORDS[lang];
+  const words = exportWords(lang, await enabledPresets(tx, auth.workspaceId));
   const conditions = entryFilterConditions(auth, filters);
   const periodJoin = and(
     eq(postingPeriods.workspaceId, financialEntries.workspaceId),

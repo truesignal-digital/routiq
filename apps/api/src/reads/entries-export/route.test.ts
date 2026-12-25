@@ -4,11 +4,13 @@ import {
   financeSummaryResponse,
   financialEntryListResponse,
   periodsResponse,
+  type TemplateCode,
 } from "@routiq/contracts";
+import { eq } from "drizzle-orm";
 import { strFromU8, unzipSync } from "fflate";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { currentPeriodCode } from "../../commands/periods.js";
-import { branches } from "../../db/schema.js";
+import { branches, commands, workspaceTemplates } from "../../db/schema.js";
 import { buildServer } from "../../server.js";
 import { apiClient, seedActor, type Actor } from "../../test/client.js";
 import { createTestApp } from "../../test/fixture.js";
@@ -108,6 +110,7 @@ describe("GET /v1/finance/entries/export (#429)", () => {
   let finance: Actor;
   let driver: Actor;
   let otherDriver: Actor;
+  let workspaceId: string;
   let truck: string;
   let current: string;
   const MAY = "2026-05";
@@ -117,7 +120,7 @@ describe("GET /v1/finance/entries/export (#429)", () => {
     ctx = await createTestApp();
     api = apiClient(ctx.app);
     const seeded = await seedWorkspace(ctx.db);
-    const workspaceId = seeded.workspace.id;
+    workspaceId = seeded.workspace.id;
     director = await seedActor(ctx.db, { workspaceId, role: "DIRECTOR", displayName: "Direction 429" });
     finance = await seedActor(ctx.db, { workspaceId, role: "FINANCE", displayName: "Finance 429" });
     driver = await seedActor(ctx.db, {
@@ -374,6 +377,47 @@ describe("GET /v1/finance/entries/export (#429)", () => {
     });
   });
 
+  describe("in the company's own words", () => {
+    const named = async (presets: TemplateCode[]) => {
+      const [command] = await ctx.db.select({ id: commands.id }).from(commands).where(eq(commands.workspaceId, workspaceId)).limit(1);
+      await ctx.db
+        .insert(workspaceTemplates)
+        .values(presets.map((presetCode) => ({ workspaceId, presetCode, enabled: true, updatedByCommandId: command!.id })));
+    };
+    afterEach(async () => {
+      await ctx.db.delete(workspaceTemplates).where(eq(workspaceTemplates.workspaceId, workspaceId));
+    });
+
+    /** The headings the preset names, the cell of an entry on no vehicle, and the Check sheet's own line. */
+    const wordsOf = async (lang: "fr" | "en") => {
+      const list = await exported(director.token, `economicMonth=${current}&lang=${lang}`);
+      const sheet = list.file.sheets.get(list.file.names[0]!)!;
+      const vehicle = sheet.get("C1")!.value;
+      const without = (await detail(ids["others"]!)).entryNumber;
+      const row = table(sheet).find((line) => Object.values(line).some((cell) => cell?.value === without));
+      const one = await exported(director.token, `economicMonth=${current}&assetId=${truck}&lang=${lang}`);
+      return [vehicle, row?.[vehicle]?.value, sheet.get("E1")!.value, one.file.sheets.get(one.file.names.at(-1)!)!.get("B3")!.value];
+    };
+
+    it.each<[TemplateCode[], string[], string[]]>([
+      [["TRUCKING"], ["Camion", "Aucun camion", "Trajet", "Camion XLS-429"], ["Truck", "No truck", "Trip", "Truck XLS-429"]],
+      [
+        ["PASSENGER_TRANSPORT"],
+        ["Véhicule", "Aucun véhicule", "Voyage", "Véhicule XLS-429"],
+        ["Vehicle", "No vehicle", "Trip", "Vehicle XLS-429"],
+      ],
+      [
+        ["TRUCKING", "PASSENGER_TRANSPORT"],
+        ["Véhicule", "Aucun véhicule", "Activité", "Véhicule XLS-429"],
+        ["Vehicle", "No vehicle", "Activity", "Vehicle XLS-429"],
+      ],
+    ])("a company of %j", async (presets, french, english) => {
+      await named(presets);
+      expect(await wordsOf("fr")).toEqual(french);
+      expect(await wordsOf("en")).toEqual(english);
+    });
+  });
+
   it("writes headers and sheet names in English when asked", async () => {
     const { file, disposition } = await exported(director.token, `economicMonth=${current}&lang=en`);
     expect(file.names).toEqual(["Entries", "Books", "Check"]);
@@ -384,7 +428,7 @@ describe("GET /v1/finance/entries/export (#429)", () => {
       "No.",
       "Vehicle",
       "Plate",
-      "Trip",
+      "Activity",
       "Category",
       "Description",
       "Type",

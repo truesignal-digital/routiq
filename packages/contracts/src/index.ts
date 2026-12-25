@@ -7,6 +7,7 @@ export * from "./roles.js";
 export * from "./client/submission.js";
 export * from "./commands/add-or-renew-document.js";
 export * from "./templates.js";
+export * from "./preset-words.js";
 export * from "./commands/provision-workspace.js";
 export * from "./commands/appoint-director.js";
 export * from "./commands/asset-identity.js";

@@ -1073,7 +1073,11 @@
       "purchaseLines": "purchase-order-lines",
       "approvals": "to-approve",
       "supplierSpend": "spend-by-supplier",
-      "documents": "vehicle-documents"
+      "documents": "vehicle-documents",
+      "vehicleProfit": "profit-by-vehicle",
+      "vehicleCosts": "costs-by-vehicle",
+      "branchProfit": "profit-by-branch",
+      "branchCosts": "costs-by-branch"
     }
   },
   "breadcrumb": {
@@ -2059,17 +2063,20 @@
       "loadFailed": "Could not load the counts.",
       "empty": {
         "ALL": "No counts yet.",
-        "SUBMITTED": "No count waits for a decision.",
+        "SUBMITTED": "No count to approve.",
+        "RECOUNT": "No count to make again.",
         "APPROVED": "No approved count yet.",
         "REJECTED": "No rejected count."
       },
       "filters": {
         "waiting": "To approve",
+        "recount": "To count again",
         "approved": "Approved",
         "rejected": "Rejected"
       },
       "status": {
         "SUBMITTED": "To approve",
+        "RECOUNT": "To count again",
         "APPROVED": "Approved",
         "REJECTED": "Rejected"
       },
@@ -2504,7 +2511,7 @@
       "incomplete": "This list shows the {limit} oldest of each kind. There are more.",
       "countOf": "Count of {item}",
       "about": {
-        "count": "{counted} counted, {system} in the system at the count",
+        "count": "{counted} counted, {system} in the system",
         "order": "{supplier} · {total}",
         "transfer": "{from} to {to} · {count, plural, one {# unit} other {# units}}"
       },
@@ -2520,13 +2527,13 @@
         "SETTLE_MISSING": "Units missing"
       },
       "next": {
-        "RECOUNT": "Next: reject it and count again. The stock moved since this count, so it can no longer be approved.",
-        "RECEIVE_ORDER": "Next: record what the supplier delivers. {received} of {ordered} units are in the store.",
-        "SETTLE_MISSING": "{count, plural, one {Next: settle the # missing unit, or confirm it if it turns up.} other {Next: settle the # missing units, or confirm them if they turn up.}}"
+        "RECOUNT": "The stock moved since this count.",
+        "RECEIVE_ORDER": "{received} of {ordered} received.",
+        "SETTLE_MISSING": "{count, plural, one {# unit is missing.} other {# units are missing.}}"
       },
       "who": {
-        "another": "Waiting for another person ({roles}, {branch}). You took the step before, so someone else must take this one.",
-        "ownOrder": "You sent this order. Someone else can approve it, or you can do it yourself.",
+        "another": "Waiting for someone else ({roles}, {branch}): you took the step before.",
+        "ownOrder": "You sent this order. Someone else can approve it, or you can.",
         "role": "Waiting for: {roles}, {branch}"
       },
       "since": {
@@ -4633,6 +4640,13 @@
           "detail": "Oldest counted {since}",
           "action": "Settle missing units"
         },
+        "COUNTS_TO_REDO": {
+          "titleOne": "Item to count again: {item}",
+          "title": "{count, plural, one {# item} other {# items}} to count again",
+          "detailOne": "The stock moved since the count of {since}",
+          "detail": "The stock moved since these counts, the oldest of {since}",
+          "action": "Reject and recount"
+        },
         "ORDERS_TO_CORRECT": {
           "titleOne": "Rejected purchase order: {supplier}",
           "title": "{count, plural, one {# rejected purchase order} other {# rejected purchase orders}} to correct",
@@ -4697,7 +4711,8 @@
         "km": "Km",
         "revenue": "Revenue",
         "expenses": "Expenses",
-        "profit": "Profit"
+        "profit": "Profit",
+        "tripsWithoutKm": "Activities without km"
       },
       "tripsCount": "{count, plural, one {# activity} other {# activities}}",
       "tripsWithoutKm": "{count, plural, one {# activity without km} other {# activities without km}}",

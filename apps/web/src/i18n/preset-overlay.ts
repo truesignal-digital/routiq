@@ -18,19 +18,6 @@ const BASE = {
 };
 
 /**
- * The preset whose vocabulary the chrome should speak, or `undefined` for the
- * base wording. A workspace enables a SET of presets (ADR-0004); only a
- * single-preset workspace gets renamed chrome, because a mixed fleet must not
- * be told its buses are "Camions".
- */
-export function presetVocabularyFor(
-  enabledPresets: readonly TemplateCode[] | undefined,
-): TemplateCode | undefined {
-  if (enabledPresets === undefined || enabledPresets.length !== 1) return undefined;
-  return enabledPresets[0];
-}
-
-/**
  * Swaps the active terminology overlay on the shared resource store.
  *
  * Both languages are overlaid up front so a language switch keeps the preset

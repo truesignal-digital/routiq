@@ -163,17 +163,8 @@ function typingInASidePanel(file: SourceFile): Violation[] {
  * required in DataTableProps, so the compiler asks from then on.
  */
 const EXPORT_UNDECIDED: readonly string[] = [
-  "apps/web/src/components/overview/fleet-board.tsx",
-  "apps/web/src/components/overview/month-columns.tsx",
-  "apps/web/src/components/overview/ranked-bars.tsx",
-  "apps/web/src/finance/dashboard/BranchProfit.tsx",
-  "apps/web/src/finance/dashboard/VehicleProfit.tsx",
-  "apps/web/src/screens/BranchesScreen.tsx",
-  "apps/web/src/screens/FinancePeriodsScreen.tsx",
   "apps/web/src/screens/MaintenanceScreen.tsx",
-  "apps/web/src/screens/PersonsScreen.tsx",
   "apps/web/src/screens/SuppliersScreen.tsx",
-  "apps/web/src/screens/UsersScreen.tsx",
 ];
 
 const TABLE_OWNERS: readonly string[] = [
