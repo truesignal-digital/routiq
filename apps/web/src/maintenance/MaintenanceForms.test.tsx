@@ -12,17 +12,16 @@ import { sessionStore } from "../auth/store.js";
 import type { CommandClient, SubmitResult } from "../commands/client.js";
 import { i18n } from "../i18n/index.js";
 import { CompleteWorkOrderForm, CreateWorkOrderForm, ReleaseForm } from "./MaintenanceDialogs.js";
-import { workOrderDetail } from "../vehicle/test/fixtures.js";
 import { assetAttentionQueryOptions } from "../vehicle/useVehicle.js";
 import { ReportIssueForm } from "./ReportProblemForm.js";
 
-const mocks = vi.hoisted(() => ({ toastAdd: vi.fn(), useIssues: vi.fn(), useWorkOrder: vi.fn() }));
+const mocks = vi.hoisted(() => ({ toastAdd: vi.fn(), useIssues: vi.fn(), workOrder: undefined as unknown }));
 
 vi.mock("@/components/ui/toast.js", () => ({ toast: { add: mocks.toastAdd } }));
 vi.mock("./useMaintenance.js", () => ({
   maintenanceQueryKey: (slug: string | undefined) => ["ws", slug, "maintenance"],
   useIssues: mocks.useIssues,
-  useWorkOrder: mocks.useWorkOrder,
+  useWorkOrder: () => ({ data: mocks.workOrder, isError: false }),
   useWorkOrders: () => ({ data: undefined }),
 }));
 
@@ -97,12 +96,12 @@ afterAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.workOrder = undefined;
   sessionStore.save({
     ...sessionIdentity,
     token: "token",
     expiresAt: new Date(Date.now() + 60_000).toISOString(),
   });
-  mocks.useWorkOrder.mockReturnValue({ data: undefined, isError: false });
   mocks.useIssues.mockReturnValue({ data: { pages: [{ items: [openIssue], nextCursor: null }] } });
 });
 
@@ -352,8 +351,19 @@ describe("the odometer on the workshop and problem forms", () => {
     expect(client.seen[0]!.name).toBe("report-issue");
   });
 
-  it("asks for the odometer when closing a work order, once the repair is loaded", async () => {
-    mocks.useWorkOrder.mockReturnValue({ data: workOrderDetail("APPROVED"), isError: false });
+  it("asks for the odometer when closing a work order, once its costs are read", async () => {
+    mocks.workOrder = {
+      id: "wo-1",
+      number: 4,
+      description: "Brakes",
+      status: "APPROVED",
+      asset: openIssue.asset,
+      issue: null,
+      costLines: [],
+      pendingCostLines: [],
+      refusedCostLines: [],
+      otherBranchesCostMinor: 0,
+    };
     asVehicle(
       "TECHNICIAN",
       <CompleteWorkOrderForm
