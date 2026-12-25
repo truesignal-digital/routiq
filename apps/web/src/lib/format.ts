@@ -179,16 +179,20 @@ export function parseWholeAmount(text: string, locale?: string): WholeAmount {
 
 /**
  * A typed measure in tenths, such as litres: "45.5" and "45,5" are the same in
- * both languages, since a pump prints either. A separator before three digits
- * groups thousands, as in an amount. A second decimal is refused, never
- * rounded away. Null when it is not such a number, undefined when empty.
+ * both languages, since a pump prints either. Only a space groups thousands:
+ * "45.500" is 45.5 on a receipt and 45 500 to a reader of amounts, so it is
+ * refused, and so is a second decimal, never rounded away. Undefined when
+ * empty, NaN when it is not such a number, which the contract refuses.
  */
-export function parseTenths(text: string, locale?: string): number | null | undefined {
-  const typed = plainSpaces(text).replace(/ /g, "");
+export function parseTenths(text: string): number | undefined {
+  const typed = text.replace(/\s/g, "");
   if (typed === "") return undefined;
-  const [, wholePart = typed, tenth = "0"] = /^(.*)[.,](\d)0?$/.exec(typed) ?? [];
-  const whole = parseWholeAmount(wholePart, locale);
-  return whole.kind === "amount" ? Number(`${whole.minor}.${tenth}`) : null;
+  return /^\d+([.,]\d0?)?$/.test(typed) ? Number(typed.replace(",", ".")) : Number.NaN;
+}
+
+/** A measure in tenths as `parseTenths` reads it back: the reader's decimal sign, nothing between thousands. */
+export function tenthsText(value: number, locale?: string): string {
+  return appLanguage(locale) === "en" ? String(value) : String(value).replace(".", ",");
 }
 
 /**
@@ -407,15 +411,17 @@ export function formatCount(value: number, _locale?: string): string {
 
 /** A measure in tenths in the reader's language: "45.5" in English, "45,5" in French, "1 200" when whole. */
 export function formatTenths(value: number, locale?: string): string {
-  const tenths = Math.round(Math.abs(value) * 10);
   const language = appLanguage(locale);
-  const decimal = tenths % 10 === 0 ? "" : `${language === "en" ? "." : ","}${tenths % 10}`;
-  return `${value < 0 && tenths > 0 ? "-" : ""}${groupDigits(Math.floor(tenths / 10))}${decimal}`;
+  const [whole = "0", tenth = "0"] = Math.abs(value).toFixed(1).split(".");
+  const sign = value < 0 && (Number(whole) > 0 || tenth !== "0") ? "-" : "";
+  return sign + groupDigits(Number(whole)) + (tenth === "0" ? "" : `${language === "en" ? "." : ","}${tenth}`);
 }
 
-/** "45.5 L", kept on one line. */
-export function formatLitres(value: number, locale?: string): string {
-  return `${formatTenths(value, locale)}\u00A0L`;
+/** "45.5 L", kept on one line. Null when nobody recorded the litres, also when an older server leaves them out. */
+export function formatLitres(value: number, locale?: string): string;
+export function formatLitres(value: number | null | undefined, locale?: string): string | null;
+export function formatLitres(value: number | null | undefined, locale?: string): string | null {
+  return value == null ? null : `${formatTenths(value, locale)}\u00A0L`;
 }
 
 const COMPACT_UNITS: Record<AppLanguage, ReadonlyArray<readonly [number, string]>> = {

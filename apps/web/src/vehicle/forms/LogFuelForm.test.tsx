@@ -596,7 +596,12 @@ describe("LogFuelForm: the litres (#766)", () => {
     expect("litres" in JSON.parse(JSON.stringify(sent(client)))).toBe(false);
   });
 
-  it.each(["0", "45.53"])("refuses %s litres on the field itself", async (typed) => {
+  it.each([
+    ["0", "Must be more than 0."],
+    ["45.53", "One decimal at most, for example 45.5."],
+    // 45.5 as a pump prints it, 45 500 as an amount is written: never guessed.
+    ["45.500", "One decimal at most, for example 45.5."],
+  ])("refuses %s litres on the field itself and says why", async (typed, sentence) => {
     const client = scriptedClient({});
     renderForm(client);
     const user = userEvent.setup();
@@ -604,6 +609,7 @@ describe("LogFuelForm: the litres (#766)", () => {
     await user.type(litres(), typed);
     await user.click(screen.getByRole("button", { name: "Save fuel" }));
     await waitFor(() => expect(litres().getAttribute("aria-invalid")).toBe("true"));
+    expect(screen.getByText(sentence)).toBeTruthy();
     expect(client.seen).toEqual([]);
   });
 });

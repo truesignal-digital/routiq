@@ -73,7 +73,7 @@ export function useEntryStatus(
       icon: Hourglass,
       lead: t(can.decide ? "finance.entries.detail.statusBlock.waitingYou" : "finance.entries.detail.statusBlock.waiting"),
       follow: [
-        ...(entry.litresAboveTank === null
+        ...(entry.litresAboveTank == null
           ? []
           : [
               t("finance.entries.detail.statusBlock.aboveTank", {
@@ -275,7 +275,7 @@ export function EntryOverview({
         {isFuelEntry(entry) && (
           <Fact
             label={t("finance.record.litresLabel")}
-            value={entry.litres === null ? null : formatLitres(entry.litres, locale)}
+            value={formatLitres(entry.litres, locale)}
             onAdd={addable}
           />
         )}

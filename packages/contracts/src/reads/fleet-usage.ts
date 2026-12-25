@@ -120,8 +120,9 @@ export const fleetUsageResponse = /* @__PURE__ */ (() => {
     fuelAboveMedianPercent: z.number().int().positive().nullable(),
     /**
      * Litres per 100 km in the period, to one decimal (#766). Null, "Not
-     * known", unless the vehicle's km are known and every fuel expense counted
-     * in `fuelExpenseMinor` says its litres and names this vehicle alone.
+     * known", unless the vehicle's km are known, every fuel expense counted in
+     * `fuelExpenseMinor` says its litres and names this vehicle alone, and no
+     * other fuel expense of the period waits for approval.
      */
     litresPer100Km: z.number().nonnegative().nullable(),
   });

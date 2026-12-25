@@ -27,7 +27,7 @@ export const LitresField = kitField(function LitresField({ tankLitres, help, ...
     <QuantityField
       {...props}
       tenths
-      unit={t("form.units.litres")}
+      unit="L"
       help={
         tankLitres !== undefined && aboveTank(typed, tankLitres) ? (
           <span role="status" className="text-warning-foreground">

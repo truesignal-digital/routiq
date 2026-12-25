@@ -240,7 +240,7 @@ function useVehicleRows(): Row[] {
     [t("vehicle.details.class"), localizedLabel(asset.category, locale)],
     [t("vehicle.details.chassis"), asset.chassisNumber === null ? null : <span className="break-all">{asset.chassisNumber}</span>],
     [t("vehicle.details.fuelType"), asset.fuelType === null ? null : localizedLabel(asset.fuelType, locale)],
-    [t("vehicle.details.tank"), asset.tankLitres === null ? null : formatLitres(asset.tankLitres, locale)],
+    [t("vehicle.details.tank"), formatLitres(asset.tankLitres, locale)],
     [
       t("vehicle.details.acquired"),
       asset.acquisitionDate === null
@@ -442,7 +442,7 @@ function DetailsEditCard({
   const textField = (
     name: DetailsFieldName,
     label: string,
-    options: { maxLength?: number; numeric?: boolean } = {},
+    options: { maxLength?: number; numeric?: boolean; whole?: boolean } = {},
   ) => (
     <FormField
       key={name}
@@ -455,7 +455,7 @@ function DetailsEditCard({
               {...field}
               value={typeof field.value === "string" ? field.value : ""}
               {...(options.maxLength === undefined ? {} : { maxLength: options.maxLength })}
-              {...(options.numeric === true ? { inputMode: "decimal" as const } : {})}
+              {...(options.numeric === true ? { inputMode: options.whole === true ? ("numeric" as const) : ("decimal" as const) } : {})}
               className={cn("md:h-9", options.numeric === true && "md:max-w-28")}
             />
           </FormControl>
@@ -514,7 +514,7 @@ function DetailsEditCard({
                   </EditRow>
                 )}
               />
-              {textField("tankLitres", t("vehicle.details.edit.tankLitres"), { numeric: true })}
+              {textField("tankLitres", t("vehicle.details.edit.tankLitres"), { numeric: true, whole: true })}
               <FormField
                 control={form.control}
                 name="acquisitionDate"
