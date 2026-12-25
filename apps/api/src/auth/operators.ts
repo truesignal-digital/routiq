@@ -6,7 +6,7 @@ import {
   type OperatorPasswordResponse,
   type OperatorSetupPasswordResponse,
   type OperatorSetupResponse,
-} from "@routiq/contracts";
+} from "@routiq/contracts/console";
 import { and, eq, gt, isNotNull, isNull, lte } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import {

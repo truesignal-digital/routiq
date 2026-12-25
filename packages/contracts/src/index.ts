@@ -1,5 +1,4 @@
 export * from "./auth.js";
-export * from "./console.js";
 export * from "./envelope.js";
 export * from "./errors.js";
 export * from "./modules.js";

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { operatorPasswordRequest, type OperatorPasswordResponse } from "@routiq/contracts";
+import { operatorPasswordRequest, type OperatorPasswordResponse } from "@routiq/contracts/console";
 import { useQuery } from "@tanstack/react-query";
 import { Navigate, useSearch } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";

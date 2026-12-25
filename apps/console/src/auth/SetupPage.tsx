@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { OperatorSetupPasswordResponse } from "@routiq/contracts";
+import type { OperatorSetupPasswordResponse } from "@routiq/contracts/console";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";

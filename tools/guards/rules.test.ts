@@ -764,6 +764,7 @@ describe("B2 the Console stands apart", () => {
     ["the company app as a package", "apps/console/src/x.ts", 'export * from "@routiq/web/src/shell/AppShell";'],
     ["a name that only starts like a shared one", "apps/console/src/x.ts", 'import { x } from "@/lib/utils-company";'],
     ["the Console from the company app", "apps/web/src/shell/AppShell.tsx", 'import { Shell } from "../../../console/src/shell/Shell";'],
+    ["the Console's sign-in contract from the company app", "apps/web/src/auth/x.ts", 'import { authenticatorCode } from "@routiq/contracts/console";'],
     ["the company server's database in the Console's server", "apps/api/src/console/server.ts", 'import { db } from "../db/client.js";'],
   ])("refuses %s", (_, path, content) => {
     expect(rule("B2").check([file(path, content)])).toHaveLength(1);

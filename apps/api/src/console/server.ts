@@ -5,7 +5,7 @@ import {
   operatorSetupPasswordRequest,
   operatorSetupRequest,
   type ConsoleSession,
-} from "@routiq/contracts";
+} from "@routiq/contracts/console";
 import { DrizzleQueryError, sql } from "drizzle-orm";
 import Fastify, { type FastifyReply } from "fastify";
 import { operatorSignIn, type CodeResult } from "../auth/operators.js";

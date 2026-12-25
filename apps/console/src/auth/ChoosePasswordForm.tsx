@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { OPERATOR_PASSWORD_MAX, OPERATOR_PASSWORD_MIN } from "@routiq/contracts";
+import { OPERATOR_PASSWORD_MAX, OPERATOR_PASSWORD_MIN } from "@routiq/contracts/console";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";

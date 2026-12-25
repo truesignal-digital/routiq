@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
-import type { ConsoleSession } from "@routiq/contracts";
+import type { ConsoleSession } from "@routiq/contracts/console";
 import { useQuery } from "@tanstack/react-query";
 import { LoadingPage, UnreachablePage } from "../shell/notices";
 import { sessionQuery, useLeave } from "./session";

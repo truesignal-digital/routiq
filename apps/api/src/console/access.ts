@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import type { ConsoleErrorBody, ConsoleErrorCode } from "@routiq/contracts";
+import type { ConsoleErrorBody, ConsoleErrorCode } from "@routiq/contracts/console";
 import type { OperatorSignIn, SignedInOperator } from "../auth/operators.js";
 
 /** `public` is for signing in and nothing else. */

@@ -26,7 +26,8 @@ function refused(file: SourceFile, specifier: string, typeOnly: boolean): boolea
     return target !== undefined && target.startsWith(WEB) && !shared(target.slice(WEB.length));
   }
   if (file.path.startsWith(WEB)) {
-    return specifier.startsWith("@routiq/console") || (resolveSpecifier(file.path, specifier)?.startsWith("apps/console/") ?? false);
+    if (specifier.startsWith("@routiq/console") || specifier === "@routiq/contracts/console") return true;
+    return resolveSpecifier(file.path, specifier)?.startsWith("apps/console/") ?? false;
   }
   if (file.path.startsWith(CONSOLE_SERVER)) {
     return !typeOnly && resolveSpecifier(file.path, specifier) === "apps/api/src/db/client";

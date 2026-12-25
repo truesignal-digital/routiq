@@ -3,7 +3,8 @@ import { z } from "zod";
 /**
  * The Console's sign-in (ADR-0020): what our own staff's web app and its server
  * say to each other. Nothing here belongs to a company, so none of it goes
- * through the command envelope or a tenant's sign-in contract.
+ * through the command envelope or a tenant's sign-in contract. Imported as
+ * `@routiq/contracts/console`, so the company app never downloads it.
  */
 export const OPERATOR_PASSWORD_MIN = 12;
 export const OPERATOR_PASSWORD_MAX = 200;

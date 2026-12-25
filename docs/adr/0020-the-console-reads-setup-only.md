@@ -162,7 +162,7 @@ and no baseline goes up.
 
 | Guard | Change | Why |
 |---|---|---|
-| `B2` | New: the two web apps never import each other's screens, session or data, and the Console's server never opens the company server's database | They are two apps |
+| `B2` | New: the two web apps never import each other's screens, session or data, the company app never loads the Console's sign-in contract, and the Console's server never opens the company server's database | They are two apps |
 | The screen rules (text, dates, amounts, colours, touch size) | They read `apps/console` as well as `apps/web` | The Console is held to the same design system. Its own `lib/format.ts` is its one place for dates, as `apps/web` has one |
 | `A16` | Knows the tables of any Postgres schema, and allows two more files to write: `auth/operators.ts` and `observability/telemetry.ts` | [ADR-0006](0006-writes-outside-the-command-pipeline.md), [ADR-0011](0011-field-telemetry-outside-the-command-pipeline.md) |
 | `tools/pr-evidence.ts` | A change to `apps/console` needs evidence too | Same rule for both apps |

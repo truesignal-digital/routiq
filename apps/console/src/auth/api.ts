@@ -13,7 +13,7 @@ import {
   type OperatorSetupPasswordRequest,
   type OperatorSetupPasswordResponse,
   type OperatorSetupResponse,
-} from "@routiq/contracts";
+} from "@routiq/contracts/console";
 import type { z } from "zod";
 
 const TIMEOUT_MS = 20_000;
