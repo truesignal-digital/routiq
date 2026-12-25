@@ -28,8 +28,12 @@ supplier from the list.
   history says so for good. It is a command of its own so the maker check has
   no hole in it. A Director's own transfer still needs somebody else.
 - **An order moves nothing.** Stock moves when goods are received, dispatched
-  or confirmed. Those are facts: they record what happened, up to what the
-  order allows, and keep the rest as a note with a warning.
+  or confirmed. What arrives is a fact: it is recorded up to what the order
+  allows, and the rest is kept as a note with a warning.
+- **A transfer asks for no more than the sending store can give.** The form, the
+  approval and the dispatch each refuse more, counting units held for other
+  transfers. Dispatch is the one handover that needs the server. The form shows
+  a person from another branch that one quantity, never a price.
 - **A delivery is not an expense.** Receiving on an order writes one allocation
   entry: `STOCK_PURCHASE` up and `STOCK_RECEIVED_NOT_INVOICED` down by the same
   amount, so it adds nothing to spend. The supplier's invoice is the expense.
