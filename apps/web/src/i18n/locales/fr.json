@@ -2062,17 +2062,20 @@
       "loadFailed": "Impossible de charger les inventaires.",
       "empty": {
         "ALL": "Aucun inventaire pour l'instant.",
-        "SUBMITTED": "Aucun inventaire n'attend de décision.",
+        "SUBMITTED": "Aucun inventaire à approuver.",
+        "RECOUNT": "Aucun inventaire à refaire.",
         "APPROVED": "Aucun inventaire approuvé pour l'instant.",
         "REJECTED": "Aucun inventaire rejeté."
       },
       "filters": {
         "waiting": "À approuver",
+        "recount": "À recompter",
         "approved": "Approuvés",
         "rejected": "Rejetés"
       },
       "status": {
         "SUBMITTED": "À approuver",
+        "RECOUNT": "À recompter",
         "APPROVED": "Approuvé",
         "REJECTED": "Rejeté"
       },
@@ -2507,7 +2510,7 @@
       "incomplete": "Cette liste montre les {limit} plus anciens de chaque type. Il y en a d’autres.",
       "countOf": "Inventaire : {item}",
       "about": {
-        "count": "Compté : {counted}. Dans le système au comptage : {system}",
+        "count": "Compté : {counted} · système : {system}",
         "order": "{supplier} · {total}",
         "transfer": "{from} vers {to} · {count, plural, one {# unité} other {# unités}}"
       },
@@ -2523,13 +2526,13 @@
         "SETTLE_MISSING": "Unités manquantes"
       },
       "next": {
-        "RECOUNT": "Ensuite : le rejeter et recompter. Le stock a bougé depuis, il ne peut donc plus être approuvé.",
-        "RECEIVE_ORDER": "Ensuite : enregistrer ce que le fournisseur livre. {received} unités sur {ordered} sont au magasin.",
-        "SETTLE_MISSING": "{count, plural, one {Ensuite : régler # unité manquante, ou la confirmer si elle arrive.} other {Ensuite : régler # unités manquantes, ou les confirmer si elles arrivent.}}"
+        "RECOUNT": "Le stock a bougé depuis ce comptage.",
+        "RECEIVE_ORDER": "Reçu : {received} sur {ordered}.",
+        "SETTLE_MISSING": "{count, plural, one {# unité manque.} other {# unités manquent.}}"
       },
       "who": {
-        "another": "En attente d’une autre personne ({roles}, {branch}). Vous avez fait l’étape d’avant : quelqu’un d’autre doit faire celle-ci.",
-        "ownOrder": "Vous avez envoyé ce bon. Quelqu’un d’autre peut l’approuver, ou vous pouvez le faire vous-même.",
+        "another": "En attente de quelqu’un d’autre ({roles}, {branch}) : vous avez fait l’étape d’avant.",
+        "ownOrder": "Vous avez envoyé ce bon. Quelqu’un d’autre peut l’approuver, ou vous-même.",
         "role": "En attente de : {roles}, {branch}"
       },
       "since": {
@@ -4635,6 +4638,13 @@
           "detailOne": "Compté le {since}",
           "detail": "Le plus ancien compté le {since}",
           "action": "Régler les manquants"
+        },
+        "COUNTS_TO_REDO": {
+          "titleOne": "Article à recompter : {item}",
+          "title": "{count, plural, one {# article} other {# articles}} à recompter",
+          "detailOne": "Le stock a bougé depuis le comptage du {since}",
+          "detail": "Le stock a bougé depuis ces comptages, le plus ancien du {since}",
+          "action": "Rejeter et recompter"
         },
         "ORDERS_TO_CORRECT": {
           "titleOne": "Bon de commande rejeté : {supplier}",

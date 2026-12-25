@@ -217,6 +217,7 @@ describe("To do words", () => {
     ["TRANSFERS_TO_SEND", "transfer_orders", "3 transfers to send", { status: "APPROVED" }],
     ["TRANSFERS_TO_RECEIVE", "transfer_orders", "3 transfers to receive", { status: "IN_TRANSIT" }],
     ["TRANSFERS_TO_SETTLE", "transfer_orders", "3 transfers with something missing", { status: "IN_TRANSIT" }],
+    ["COUNTS_TO_REDO", "stock_counts", "3 items to count again", { status: "RECOUNT" }],
   ] as const)("counts several %s and opens the list on them", (code, kind, title, filter) => {
     const row: TodoRow = {
       code,
