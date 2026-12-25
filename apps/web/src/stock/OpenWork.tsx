@@ -207,6 +207,8 @@ export function OpenWork({ onlyMine = false }: { onlyMine?: boolean }) {
             {t("stock.openWork.summary", { mine: mine.length, others: items.length - mine.length })}
           </CardDescription>
         )}
+        {/* The line is kept while the work loads, so the rows do not move when it comes. */}
+        {query.isPending && <CardDescription aria-hidden>{"\u00A0"}</CardDescription>}
       </CardHeader>
       <CardContent ref={room.content} className={cn("flex flex-col gap-3", room.spare && "flex-1 justify-center")}>
         {query.isError ? (

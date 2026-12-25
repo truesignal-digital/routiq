@@ -93,6 +93,8 @@ function stockTiles(
         ? { secondary: { label: transit, to: "/stock/transfers", search: { status: "IN_TRANSIT" } } }
         : {}),
     },
+    // Most stores have minimums: its place is kept while the figures load, so the first one does not shrink.
+    ...(summary === undefined ? [{ id: "below-minimum", label: t("stock.overview.tiles.belowMinimum"), value: "" }] : []),
     ...(low === null || low.withMinimum === 0 ? [] : [belowMinimumTile(low, scoped, t, language)]),
     ...(negative === 0
       ? []
