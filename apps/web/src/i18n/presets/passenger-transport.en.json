@@ -67,6 +67,10 @@
       "profit": {
         "trips": "{count, plural, one {# trip closed} other {# trips closed}}",
         "tripsKm": "{count, plural, one {# trip closed} other {# trips closed}} · {km, number} km"
+      },
+      "forgotten": {
+        "text": "{code} has a trip open since {date}: is it finished? Those days are not counted as on the road.{others, plural, =0 {} one { # other trip is in the same case.} other { # other trips are in the same case.}}",
+        "open": "Open the trip"
       }
     }
   },
@@ -124,7 +128,8 @@
         "sheetRecordedAndClosed": "Trip recorded and closed",
         "closed": "Trip closed",
         "reopened": "Trip reopened",
-        "sheetRecorded": "Trip recorded"
+        "sheetRecorded": "Trip recorded",
+        "started": "Trip started"
       }
     },
     "record": {
@@ -279,10 +284,6 @@
       "label": "Record a trip",
       "submit": "Record trip"
     },
-    "create-activity": {
-      "label": "Create a trip",
-      "submit": "Create trip"
-    },
     "plan-trip": {
       "label": "Plan a trip",
       "submit": "Plan trip"
@@ -350,7 +351,8 @@
   },
   "action": {
     "choices": {
-      "revenue": "A trip earned money"
+      "revenue": "A trip earned money",
+      "trip": "A trip is already over, and nobody recorded it"
     }
   }
 }

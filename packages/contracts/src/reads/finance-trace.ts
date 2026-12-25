@@ -29,7 +29,11 @@ export const financeTraceQuery = /* @__PURE__ */ (() =>
       branchId: z.uuid().optional(),
       /** The vehicle's own branch: how "Profit by branch" groups, whatever branch filed the entry. */
       vehicleBranchId: z.uuid().optional(),
-      /** One vehicle, or `NONE`: the money recorded on no vehicle. */
+      /**
+       * One vehicle, or `NONE`: the money spent or earned on no vehicle, equal to
+       * the overview's `ordinaryCompanyCostsMinor`. What store parts cost shows
+       * only under vehicles, because it moved no money for the company.
+       */
       assetId: z.union([z.uuid(), z.literal("NONE")]).optional(),
       /** A category's code. */
       category: z.string().min(1).max(64).optional(),

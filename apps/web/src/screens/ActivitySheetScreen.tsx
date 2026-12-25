@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { useAction } from "@/action/ActionProvider.js";
 import { useMeContext } from "@/auth/me.js";
 import { commandClient } from "@/commands/instance.js";
 import { createCommandIntent } from "@/commands/intent.js";
@@ -359,6 +360,8 @@ function SheetForm({
   // the trip worth recording, and the ambient branch narrows lists, not what a
   // command may reference.
   const fleet = useAssetOptions(ALL_BRANCHES);
+  const offRoad = useMemo(() => new Set(fleet.filter(({ grounded }) => grounded).map(({ value }) => value)), [fleet]);
+  const action = useAction();
   const assetOptions = useMemo(
     () =>
       fleet.map(({ value, label: name, grounded }) => ({
@@ -396,7 +399,7 @@ function SheetForm({
   const ownPersonId = (personsQuery.data?.items ?? []).find(
     (person) => driverPrincipalId !== undefined && person.loginPrincipalId === driverPrincipalId,
   )?.id;
-  const assigned = driverPrincipalId === undefined ? [] : fleet.filter((asset) => asset.mine);
+  const assigned = driverPrincipalId === undefined ? [] : fleet.filter((asset) => asset.mine && !asset.grounded);
   const ownAssetId = assigned.length === 1 ? assigned[0]?.value : undefined;
   const soleActivityType = activityTypes.data?.length === 1 ? activityTypes.data[0]?.code : undefined;
   // Answers there is only one of are filled in once; what the clerk clears stays cleared.
@@ -770,6 +773,9 @@ function SheetForm({
                     ))}
                   </SelectContent>
                 </Select>
+                {offRoad.has(field.value) && (
+                  <FormDescription className="font-medium text-destructive">{t("warnings.VEHICLE_GROUNDED")}</FormDescription>
+                )}
                 <FormMessage />
               </FormItem>
             )}
@@ -801,6 +807,15 @@ function SheetForm({
                 <FormControl>
                   <DateTimeField {...field} />
                 </FormControl>
+                <FormDescription>
+                  <button
+                    type="button"
+                    className="py-1 text-left underline underline-offset-2 hover:text-foreground"
+                    onClick={() => action.open("leave")}
+                  >
+                    {t("activities.record.notBackYet")}
+                  </button>
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}

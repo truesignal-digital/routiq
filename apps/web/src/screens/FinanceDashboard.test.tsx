@@ -424,14 +424,11 @@ describe("first page of a director and an administrator", () => {
     expect(figureOf(rows[3])).toMatchObject({ of: "EXPENSE", assetId: "NONE" });
   });
 
-  it("lists no store bookkeeping as spending while nothing is counted", () => {
+  it("says an empty period is empty", () => {
     const base = testOverview();
     state.overview = testOverview({
       counted: { ...base.counted, postedEntries: 0 },
-      topExpenses: {
-        categories: [{ code: "STOCK_RECEIVED_NOT_INVOICED", labelFr: "Reçu, non facturé", labelEn: "Received, not invoiced", expenseMinor: -100_000 }],
-        rest: { categoryCount: 0, expenseMinor: 0 },
-      },
+      topExpenses: { categories: [], rest: null },
     });
     renderAs("DIRECTOR", <DashboardHome />);
     expect(text(card("money-categories"))).toContain("No expense counted in this period.");
@@ -440,15 +437,33 @@ describe("first page of a director and an administrator", () => {
     expect(within(card("money-vehicles")).getByRole("link", { name: "8 of 12 can drive" })).toBeTruthy();
   });
 
-  it("says why goods without an invoice are taken off the expenses", () => {
+  it("names goods the store received without an invoice under the expenses, outside their sum", () => {
+    const none = { periodMinor: 0, comparisonMinor: 0 };
     state.overview = testOverview({
-      topExpenses: {
-        categories: [{ code: "STOCK_RECEIVED_NOT_INVOICED", labelFr: "Reçu, non facturé", labelEn: "Received, not invoiced", expenseMinor: -100_000 }],
-        rest: { categoryCount: 0, expenseMinor: 0 },
-      },
+      stockMoves: { partsOnVehicles: none, countDifferences: none, receivedNotInvoiced: { periodMinor: 100_000, comparisonMinor: 0 } },
     });
     renderAs("DIRECTOR", <DashboardHome />);
-    expect(text(card("money-categories"))).toContain("Delivered without an invoice so far: not an expense yet");
+    const spending = card("money-categories");
+    expect(within(spending).getAllByRole("listitem").map(amount).reduce((sum, value) => sum + value, 0)).toBe(7_690_000);
+    expect(text(spending)).toContain(
+      "Received at the store with no invoice yet: 100 000 FCFA. Not counted as an expense.",
+    );
+  });
+
+  it("explains parts from the store in a sentence, in place of a total the trucks would not add up to", () => {
+    const base = testOverview();
+    const profit = base.companyProfit!;
+    state.overview = testOverview({
+      companyProfit: { ...profit, period: { ...profit.period, partsFromStoreMinor: 150_000 } },
+    });
+    renderAs("DIRECTOR", <DashboardHome />);
+    const vehicles = card("money-vehicles");
+    expect(within(vehicles).getAllByRole("listitem").map((row) => row.querySelector(".truncate")?.textContent).at(-1)).toBe(
+      "Company costs",
+    );
+    expect(text(vehicles)).toContain(
+      "Includes 150 000 FCFA of parts from the store. The company counts them when the store buys them.",
+    );
   });
 
   it("leaves the vehicles out when that module is off", () => {

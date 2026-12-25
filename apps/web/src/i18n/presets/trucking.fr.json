@@ -76,6 +76,10 @@
       },
       "due": {
         "serviceNotCounted": "Les entretiens au kilométrage ne sont pas comptés : aucun intervalle d'entretien n'est encore enregistré par camion."
+      },
+      "forgotten": {
+        "text": "{code} a un trajet ouvert depuis le {date} : est-il terminé ? Ces jours ne comptent pas comme des jours sur la route.{others, plural, =0 {} one { # autre trajet est dans le même cas.} other { # autres trajets sont dans le même cas.}}",
+        "open": "Ouvrir le trajet"
       }
     },
     "filters": {
@@ -178,7 +182,11 @@
         "closed": "Trajet clôturé",
         "reopened": "Trajet rouvert",
         "sheetRecorded": "Trajet enregistré",
-        "substituted": "Camion remplacé"
+        "substituted": "Camion remplacé",
+        "started": "Trajet commencé"
+      },
+      "warnings": {
+        "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "La fin pour le camion est l'heure d'arrivée"
       }
     },
     "record": {
@@ -436,10 +444,6 @@
       "label": "Saisir un trajet",
       "submit": "Enregistrer le trajet"
     },
-    "create-activity": {
-      "label": "Créer un trajet",
-      "submit": "Créer le trajet"
-    },
     "plan-trip": {
       "label": "Planifier un trajet",
       "submit": "Planifier le trajet"
@@ -474,7 +478,8 @@
     "DRIVER_DOUBLE_BOOKED": "Ce chauffeur est déjà prévu sur un autre trajet au même moment.",
     "TRIP_STARTED_AFTER_CANCELLATION": "Ce trajet avait été annulé, mais il a été démarré hors connexion. Il est de nouveau en cours.",
     "GROUNDING_ISSUE_STILL_OPEN": "Le camion est remis en route, mais le problème qui l'avait arrêté est encore ouvert.",
-    "TRIP_STARTED_OFF_PLAN": "Démarré avec un autre camion ou un autre chauffeur que ceux prévus."
+    "TRIP_STARTED_OFF_PLAN": "Démarré avec un autre camion ou un autre chauffeur que ceux prévus.",
+    "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "La fin pour le camion est l'heure d'arrivée"
   },
   "dashboard": {
     "vehicles": {
@@ -572,12 +577,18 @@
   "action": {
     "choices": {
       "problem": "Un camion a un problème",
-      "trip": "Un camion part ou est revenu",
+      "trip": "Un trajet est déjà fini et personne ne l'a noté",
       "document": "Un camion a une nouvelle assurance ou un nouveau document",
-      "revenue": "Un trajet a rapporté de l'argent"
+      "revenue": "Un trajet a rapporté de l'argent",
+      "trips": "Un camion part ou est revenu",
+      "leave": "Un camion part",
+      "arrive": "Un camion est arrivé"
     },
     "driver": {
       "problem": "Mon camion a un problème"
+    },
+    "arrivals": {
+      "title": "Quel camion est arrivé ?"
     }
   },
   "stock": {

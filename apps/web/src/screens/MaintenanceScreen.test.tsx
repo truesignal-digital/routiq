@@ -911,6 +911,7 @@ describe("MaintenanceScreen — commands", () => {
         .getByRole("button", { name: "maintenance.close.nothingMore" })
         .getAttribute("aria-pressed"),
     ).toBe("true");
+    await user.click(screen.getByRole("radio", { name: "maintenance.report.yes" }));
     await user.click(
       screen.getByRole("button", { name: "commands.complete-work-order.submit" }),
     );
@@ -939,7 +940,8 @@ describe("MaintenanceScreen — commands", () => {
     await user.click(
       within(sheet).getByRole("button", { name: "commands.complete-work-order.label" }),
     );
-    expect(await screen.findByText("maintenance.close.problemFixed")).toBeTruthy();
+    await screen.findByText("maintenance.close.problemFixed");
+    await user.click(screen.getByRole("radio", { name: "maintenance.report.yes" }));
     await user.click(
       screen.getByRole("button", { name: "commands.complete-work-order.submit" }),
     );
@@ -1122,6 +1124,7 @@ describe("MaintenanceScreen — commands", () => {
       within(sheet).getByRole("button", { name: "commands.complete-work-order.label" }),
     );
     await screen.findByText("maintenance.close.recorded");
+    await user.click(screen.getByRole("radio", { name: "maintenance.report.yes" }));
     await user.click(
       screen.getByRole("button", { name: "commands.complete-work-order.submit" }),
     );

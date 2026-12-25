@@ -2,6 +2,7 @@ import {
   canReadLedger,
   FLEET_BOARD_DAYS,
   FLEET_USAGE_ROUTE_LIMIT,
+  FORGOTTEN_TRIP_DAYS,
   fleetUsageQuery,
   fleetUsageResponse,
   FUEL_OUTLIER_PERCENT,
@@ -42,7 +43,7 @@ import { invalidRequest } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { tripKm } from "./trip-km.js";
 import { NO_KM, vehicleKm, type InstantWindow, type VehicleKm } from "./vehicle-km.js";
-import { readableTripSql } from "./trip-scope.js";
+import { canReadTrip, readableTripSql, tripEndedAtSql } from "./trip-scope.js";
 import { dayStartSql, workspaceTimezone } from "./workspace-day.js";
 
 /** No new operational records after these (§4.1): out of the fleet. */
@@ -65,6 +66,10 @@ interface DayInterval {
   assetId: string;
   from: string;
   to: string | null;
+}
+
+interface TripInterval extends DayInterval {
+  tripId: string;
 }
 
 /** The fleet the read lists: active vehicles of the caller's branches, narrowed by `branchId`. */
@@ -114,17 +119,22 @@ async function loadFacts(
   vehicleIds: string[],
   fromDay: string,
   timezone: string,
-): Promise<{ trips: DayInterval[]; grounded: DayInterval[]; workshop: DayInterval[] }> {
+): Promise<{ trips: TripInterval[]; grounded: DayInterval[]; workshop: DayInterval[] }> {
   if (vehicleIds.length === 0) return { trips: [], grounded: [], workshop: [] };
   const since = dayStartSql(fromDay, timezone);
 
-  const trips: DayInterval[] = [];
+  const trips: TripInterval[] = [];
   if (modules.has("ACTIVITIES")) {
     // A segment still running ends now; on a closed trip it ends with the trip.
     const ended = sql<Date | null>`coalesce(${activityAssetSegments.endedAt}, case when ${activities.status} = 'CLOSED'
-      then coalesce(${activities.endedAt}, ${activities.closedAt}) end)`.mapWith(activities.endedAt);
+      then ${tripEndedAtSql} end)`.mapWith(activities.endedAt);
     const rows = await tx
-      .select({ assetId: activityAssetSegments.assetId, startedAt: activityAssetSegments.startedAt, endedAt: ended })
+      .select({
+        tripId: activities.id,
+        assetId: activityAssetSegments.assetId,
+        startedAt: activityAssetSegments.startedAt,
+        endedAt: ended,
+      })
       .from(activityAssetSegments)
       .innerJoin(
         activities,
@@ -140,7 +150,7 @@ async function loadFacts(
         ),
       );
     for (const row of rows) {
-      trips.push({ assetId: row.assetId, from: toDay(row.startedAt, timezone)!, to: toDay(row.endedAt, timezone) });
+      trips.push({ tripId: row.tripId, assetId: row.assetId, from: toDay(row.startedAt, timezone)!, to: toDay(row.endedAt, timezone) });
     }
   }
 
@@ -237,14 +247,25 @@ export function judgeDays(
   return result;
 }
 
-function onTheRoad(statuses: Map<string, Map<string, DailyStatus>>, days: readonly string[]) {
+/**
+ * Vehicle-days for the share on the road. `doubtful` gives, per vehicle, the
+ * first day of a trip nobody ended (FORGOTTEN_TRIP_DAYS): its days on that
+ * trip say nothing sure, so they are left out like days not recorded.
+ */
+export function onTheRoad(
+  statuses: Map<string, Map<string, DailyStatus>>,
+  days: readonly string[],
+  doubtful: ReadonlyMap<string, string>,
+) {
   let tripDays = 0;
   let recordedDays = 0;
   let notRecordedDays = 0;
-  for (const byDay of statuses.values()) {
+  for (const [assetId, byDay] of statuses) {
+    const doubtfulFrom = doubtful.get(assetId);
     for (const day of days) {
       const status = byDay.get(day);
-      if (status === undefined || status === "NOT_RECORDED") notRecordedDays += 1;
+      const unsure = status === "ON_TRIP" && doubtfulFrom !== undefined && day >= doubtfulFrom;
+      if (status === undefined || status === "NOT_RECORDED" || unsure) notRecordedDays += 1;
       else {
         recordedDays += 1;
         if (status === "ON_TRIP") tripDays += 1;
@@ -255,7 +276,7 @@ function onTheRoad(statuses: Map<string, Map<string, DailyStatus>>, days: readon
 }
 
 /**
- * Trips closed inside `window` (by the workspace's day) in the caller's
+ * Closed trips that ended inside `window` (by the workspace's day) in the caller's
  * branches, narrowed by `branchId`. `TRIPS` is the trips the caller may read
  * (`readableTripSql`: a driver's own); `VEHICLES` counts a vehicle's km by its
  * trips whoever drove them, as its status and the idle tile do, so a driver
@@ -274,11 +295,30 @@ function closedIn(
     scope === "TRIPS" ? readableTripSql(auth) : and(...branches)!,
     ...(branchId === undefined ? [] : [eq(activities.branchId, branchId)]),
     eq(activities.status, "CLOSED"),
-    sql`${activities.closedAt} >= ${dayStartSql(window.from, timezone)}`,
-    sql`${activities.closedAt} < ${dayStartSql(addDays(window.to, 1), timezone)}`,
+    sql`${tripEndedAtSql} >= ${dayStartSql(window.from, timezone)}`,
+    sql`${tripEndedAtSql} < ${dayStartSql(addDays(window.to, 1), timezone)}`,
   )!;
 }
 
+
+/** The trips nobody ended, and the oldest of them for the page to name. */
+async function forgottenTrips(
+  tx: TenantTx,
+  auth: AuthContext,
+  trips: readonly TripInterval[],
+  vehicles: readonly Vehicle[],
+): Promise<FleetUsageResponse["forgottenTrips"]> {
+  const first = trips[0];
+  if (first === undefined) return { count: 0, first: null };
+  return {
+    count: new Set(trips.map((trip) => trip.tripId)).size,
+    first: {
+      activityId: (await canReadTrip(tx, auth, first.tripId)) ? first.tripId : null,
+      assetCode: vehicles.find((vehicle) => vehicle.id === first.assetId)!.assetCode,
+      since: first.from,
+    },
+  };
+}
 
 /** A window of business days as instants in the workspace's time zone. */
 const instants = (window: DateWindow, timezone: string): InstantWindow => ({
@@ -534,6 +574,12 @@ async function loadUsage(
     tripsOn,
   );
 
+  const forgottenBefore = addDays(today, -FORGOTTEN_TRIP_DAYS);
+  const forgotten = facts.trips
+    .filter((trip) => trip.to === null && trip.from < forgottenBefore)
+    .sort((a, b) => a.from.localeCompare(b.from));
+  const doubtful = new Map([...forgotten].reverse().map((trip) => [trip.assetId, trip.from]));
+
   // Known Km (#755): readings first, whatever recorded them, so km are known with Trips off too.
   const kmFor = (window: DateWindow) =>
     vehicleKm(tx, auth.workspaceId, vehicleIds, instants(window, timezone), tripsOn ? closedIn(auth, branchId, window, timezone, "VEHICLES") : null);
@@ -630,7 +676,11 @@ async function loadUsage(
       };
     }),
     km: { period: fleetKm(kmPeriod), comparison: fleetKm(kmComparison) },
-    onTheRoad: { last: onTheRoad(statuses, boardDays), previous: onTheRoad(statuses, previousDays) },
+    onTheRoad: {
+      last: onTheRoad(statuses, boardDays, doubtful),
+      previous: onTheRoad(statuses, previousDays, doubtful),
+    },
+    forgottenTrips: await forgottenTrips(tx, auth, forgotten, vehicles),
     offRoadByMonth: maintenanceOn
       ? months.map((periodCode) => {
           let days = 0;

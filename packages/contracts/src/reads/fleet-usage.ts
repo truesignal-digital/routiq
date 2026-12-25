@@ -20,7 +20,7 @@ import { OVERVIEW_RANGES } from "./finance-overview.js";
  * before its start (or the first one inside it when there is none before).
  * Superseded readings never count. A reading lower than the one before it
  * makes the period's km not known. With fewer than two readings, the km of
- * the trips closed in the period that it carried, by TRIP_KM_RULE; a trip
+ * the closed trips that ended in the period and that it carried, by TRIP_KM_RULE; a trip
  * without km then makes them not known. The two are never added. A vehicle
  * with neither drove 0 known km.
  */
@@ -54,6 +54,9 @@ export type DailyStatus = (typeof DAILY_STATUSES)[number];
 
 /** Days the fleet board draws, today last; "on the road %" compares them with the same number before. */
 export const FLEET_BOARD_DAYS = 30;
+
+/** A trip still open after this many days with no arrival is one nobody ended, not a truck on the road. */
+export const FORGOTTEN_TRIP_DAYS = 30;
 
 /** Months of days off the road, the current (partial) month last. */
 export const OFF_ROAD_MONTHS = 12;
@@ -122,7 +125,7 @@ export const fleetUsageResponse = /* @__PURE__ */ (() => {
     tripDays: count,
     /** Vehicle-days with a status other than NOT_RECORDED: the share's base. */
     recordedDays: count,
-    /** Vehicle-days NOT_RECORDED, left out of the share. */
+    /** Vehicle-days NOT_RECORDED or on a forgotten trip (FORGOTTEN_TRIP_DAYS), left out of the share. */
     notRecordedDays: count,
   });
 
@@ -179,6 +182,18 @@ export const fleetUsageResponse = /* @__PURE__ */ (() => {
       km: z.object({ period: fleetKm, comparison: fleetKm }).nullable(),
       /** The board's days and the same number of days before them. */
       onTheRoad: z.object({ last: onTheRoad, previous: onTheRoad }),
+      /** Open trips past FORGOTTEN_TRIP_DAYS that a listed vehicle carries; `first` is the oldest. */
+      forgottenTrips: z.object({
+        count,
+        first: z
+          .object({
+            /** Null when the caller may not read this trip. */
+            activityId: z.uuid().nullable(),
+            assetCode: z.string(),
+            since: z.iso.date(),
+          })
+          .nullable(),
+      }),
       /**
        * Vehicle-days GROUNDED per month, oldest first, the current month
        * (partial) last. Null when Maintenance is off.
@@ -223,7 +238,8 @@ export const fleetUsageResponse = /* @__PURE__ */ (() => {
         })
         .nullable(),
       /**
-       * Trips closed in the period that the caller may read. Null when Trips
+       * Closed trips that ended in the period (the arrival recorded, else the
+       * day they were closed) that the caller may read. Null when Trips
        * is off.
        */
       trips: z

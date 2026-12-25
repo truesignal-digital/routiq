@@ -329,6 +329,52 @@ describe("close-activity.v1 / reopen-activity.v1", () => {
     expect(response.json().warnings).not.toContain("ACTIVITY_MISSING_START_READING");
   });
 
+  it("counts the km a driver gives on arrival as the trip's end reading", async () => {
+    const { activityId, segmentId } = await openJob({ withCrew: true, withReading: true });
+    await addLeg(activityId, 1);
+    const arrive = (value: number) =>
+      ctx.app.inject({
+        method: "POST",
+        url: "/v1/commands/record-meter-reading",
+        headers: { authorization: `Bearer ${clerkToken}` },
+        payload: {
+          name: "record-meter-reading",
+          version: 1,
+          envelope: {
+            commandId: randomUUID(),
+            idempotencyKey: `idem-${randomUUID()}`,
+            origin: "HUMAN_UI",
+            sourceArtifactIds: [],
+          },
+          payload: {
+            readingId: randomUUID(),
+            assetId: truckId,
+            readingType: "ODOMETER",
+            value,
+            observedAt: "2026-07-15T09:00:00Z",
+            source: "ACTIVITY_END",
+            activityId,
+          },
+        },
+      });
+    const first = await arrive(413_120);
+    expect(first.statusCode).toBe(200);
+    // Said twice, the first one stands as the trip's end; the second is kept as a reading.
+    expect((await arrive(413_125)).statusCode).toBe(200);
+
+    const [segment] = await ctx.db
+      .select()
+      .from(activityAssetSegments)
+      .where(eq(activityAssetSegments.id, segmentId));
+    expect(segment?.endReadingId).toBe(first.json().recordId);
+    expect(segment?.rowVersion).toBe(2);
+
+    const closed = await close(activityId);
+    expect(closed.statusCode).toBe(200);
+    // Only the money is left to say.
+    expect(closed.json().warnings).toEqual(["ACTIVITY_NO_REVENUE"]);
+  });
+
   /** docs/reference/roles-and-access.md: Chauffeur closes a trip, own only. */
   it("lets a DRIVER close only the trips they recorded", async () => {
     const { activityId } = await openJob({ token: managerToken });

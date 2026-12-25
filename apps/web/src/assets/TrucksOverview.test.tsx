@@ -246,7 +246,7 @@ describe("Trucks › Overview (#665)", () => {
   it("says what each km cost to the roles that read money, and nothing about it to the others", async () => {
     const { container } = renderAs("DIRECTOR");
     await waitFor(() => expect(container.querySelector("[data-slot=cost-per-km]")).not.toBeNull());
-    expect(container.querySelector("[data-slot=cost-per-km]")?.textContent).toBe("This month, each km cost 498\u00a0FCFA.");
+    expect(container.querySelector("[data-slot=cost-per-km]")?.textContent).toBe("This month, each km cost 498\u00a0FCFA: 1\u00a0992\u00a0000\u00a0FCFA spent over 4,000 km.");
     cleanup();
 
     const usage = testUsage();
@@ -257,6 +257,27 @@ describe("Trucks › Overview (#665)", () => {
     });
     await screen.findByText(/km are known for 3 of 4/);
     expect(screen.queryByText(/each km cost/)).toBeNull();
+  });
+
+  it("names the trip nobody ended and links to it, unless this person may not open it", async () => {
+    const usage = testUsage();
+    const forgotten = (activityId: string | null) => ({
+      ...usage,
+      forgottenTrips: { count: 3, first: { activityId, assetCode: "VH003", since: "2026-07-29" } },
+    });
+    const { container } = renderAs("DIRECTOR", undefined, OVERVIEW, forgotten("trip-1"));
+    const line = () => container.querySelector("[data-slot=forgotten-trips]")?.textContent;
+    await waitFor(() =>
+      expect(line()).toContain(
+        "VH003 has an activity open since 29 July 2026: is it finished? Those days are not counted as on the road. 2 other activities are in the same case.",
+      ),
+    );
+    expect(screen.getByRole("link", { name: "Open the activity" }).getAttribute("href")).toBe("/activities/$activityId");
+    cleanup();
+
+    renderAs("DRIVER", undefined, OVERVIEW, forgotten(null));
+    await screen.findByText(/VH003 has an activity open/);
+    expect(screen.queryByRole("link", { name: "Open the activity" })).toBeNull();
   });
 
   it("says the share is not recorded when no day was, never 0 %", async () => {

@@ -41,7 +41,7 @@ import { loadOverviewNotice } from "./overview-notice.js";
 import { invalidRequest } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { tripKm } from "./trip-km.js";
-import { readableTripSql } from "./trip-scope.js";
+import { readableTripSql, tripEndedAtSql } from "./trip-scope.js";
 import { dayStartSql, workspaceTimezone } from "./workspace-day.js";
 import { ordinaryEntrySql } from "./entry-kind.js";
 
@@ -458,7 +458,7 @@ async function loadOverview(
     stockMoves,
     expensesByCategory,
     vehicles,
-    topExpenses: topExpenses(expensesByCategory),
+    topExpenses: topExpenses(changes),
     topVehicles: vehicles === null ? null : topVehicles(vehicles),
     branches: branchRows,
     companyProfit: withProfit
@@ -709,13 +709,13 @@ const tripScope = (auth: AuthContext, branchId: string | undefined): SQL[] => [
   ...(branchId === undefined ? [] : [eq(activities.branchId, branchId)]),
 ];
 
-/** Trips in `scope` closed in the period, by the workspace's day. */
+/** Closed trips in `scope` that ended in the period, by the workspace's day. */
 const closedTripsSql = (scope: SQL[], period: DateWindow, timezone: string): SQL =>
   and(
     ...scope,
     eq(activities.status, "CLOSED"),
-    sql`${activities.closedAt} >= ${dayStartSql(period.from, timezone)}`,
-    sql`${activities.closedAt} < ${dayStartSql(addDays(period.to, 1), timezone)}`,
+    sql`${tripEndedAtSql} >= ${dayStartSql(period.from, timezone)}`,
+    sql`${tripEndedAtSql} < ${dayStartSql(addDays(period.to, 1), timezone)}`,
   )!;
 
 /**
@@ -771,20 +771,20 @@ async function loadVehicles(
 const TOP_ROWS = 5;
 const TOP_LOSSES = 3;
 
-export function topExpenses(rows: FinanceOverviewResponse["expensesByCategory"]): FinanceOverviewResponse["topExpenses"] {
-  const spent = rows.filter((row) => row.period.expenseMinor !== 0);
+/** From the money that moved, not `expensesByCategory`: a store part changing place is no spending. */
+export function topExpenses(changes: readonly OverviewChange[]): FinanceOverviewResponse["topExpenses"] {
+  const spent = changes
+    .flatMap(({ category, periodMinor }) =>
+      category === null || periodMinor === 0 ? [] : [{ ...category, expenseMinor: periodMinor }],
+    )
+    .sort((a, b) => b.expenseMinor - a.expenseMinor || a.code.localeCompare(b.code));
   const rest = spent.slice(TOP_ROWS);
   return {
-    categories: spent.slice(0, TOP_ROWS).map(({ code, labelFr, labelEn, period }) => ({
-      code,
-      labelFr,
-      labelEn,
-      expenseMinor: period.expenseMinor,
-    })),
+    categories: spent.slice(0, TOP_ROWS),
     rest:
       rest.length === 0
         ? null
-        : { categoryCount: rest.length, expenseMinor: rest.reduce((sum, row) => sum + row.period.expenseMinor, 0) },
+        : { categoryCount: rest.length, expenseMinor: rest.reduce((sum, row) => sum + row.expenseMinor, 0) },
   };
 }
 

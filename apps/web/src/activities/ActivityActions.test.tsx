@@ -459,12 +459,17 @@ describe("close", () => {
     const submit = within(dialog).getByRole("button", { name: "Close the activity" });
     expect(within(submit.parentElement!).getAllByRole("button").map((button) => button.textContent))
       .toEqual(["Cancel", "Close the activity"]);
-    expect((submit as HTMLButtonElement).disabled).toBe(true);
+    await user.click(submit);
+    const arrival = screen.getByLabelText(/^Arrival date and time/);
+    await waitFor(() => expect(arrival.getAttribute("aria-invalid")).toBe("true"));
+    expect(within(dialog).getByText("This field is required.")).toBeTruthy();
+    expect(document.activeElement).toBe(arrival);
+    expect(client.seen).toEqual([]);
 
-    fireEvent.change(screen.getByLabelText("End date and time"), {
+    fireEvent.change(arrival, {
       target: { value: "2026-07-21T18:30" },
     });
-    await user.type(screen.getByLabelText("Note (optional)"), "Client signed off");
+    await user.type(screen.getByLabelText("Note"), "Client signed off");
     await user.click(screen.getByRole("button", { name: "Close the activity" }));
 
     await waitFor(() => expect(client.seen.length).toBe(1));
@@ -483,7 +488,8 @@ describe("close", () => {
     renderActions({ ...openActivity, endedAt: "2026-07-21T09:00:00.000Z" }, client);
 
     await user.click(screen.getByRole("button", { name: "Close the activity" }));
-    expect(screen.getByLabelText("End date and time (optional)")).toBeTruthy();
+    expect(screen.getByLabelText("Arrival date and time")).toBeTruthy();
+    expect(screen.getByText(/^Already noted: 21 July 2026/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Close the activity" }));
 
     await waitFor(() => expect(client.seen.length).toBe(1));
@@ -787,7 +793,7 @@ describe("mid-trip capture", () => {
       screen.getByRole("button", { name: "Record the reading" }) as HTMLButtonElement;
     expect(submit().disabled).toBe(true);
 
-    fireEvent.change(screen.getByLabelText("Value"), { target: { value: "412000" } });
+    fireEvent.change(screen.getByLabelText("Km on the dashboard"), { target: { value: "412000" } });
     fireEvent.change(screen.getByLabelText("Reading date and time"), {
       target: { value: "2026-07-20T15:30" },
     });

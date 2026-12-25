@@ -6,7 +6,6 @@ import { useCommandLabel } from "@/commands/labels.js";
 import type { z } from "zod";
 import type {
   ActivityDetail,
-  closeActivityPayload,
   LegEndpoint,
   recordMovementLegPayload,
   reopenActivityPayload,
@@ -39,6 +38,7 @@ import { notifyCommandSuccess } from "../lib/notify.js";
 import { ALL_BRANCHES } from "../shell/branch-context.js";
 import { canCloseActivity, canRecordActivities, canReopenActivity } from "./permissions.js";
 import { localToIso, wholeNumber } from "../lib/local-time.js";
+import { CloseTripForm } from "./CloseTripForm.js";
 import { PlaceEndpointField } from "./PlaceEndpointField.js";
 import { ReadingForm, type ReadingAssetChoice } from "../assets/ReadingForm.js";
 import { RecordEntryForm } from "../finance/RecordEntryForm.js";
@@ -46,7 +46,6 @@ import { LOAD_STATES } from "./sheet/form.js";
 
 export { localOffsetMinutes, toOffsetIso } from "../lib/local-time.js";
 
-type ClosePayload = z.infer<typeof closeActivityPayload>;
 type ReopenPayload = z.infer<typeof reopenActivityPayload>;
 type SubstitutePayload = z.infer<typeof substituteAssetPayload>;
 type LegPayload = z.infer<typeof recordMovementLegPayload>;
@@ -183,7 +182,7 @@ export function useActivityActions(activity: ActivityDetail, client: CommandClie
   const forms = (
     <>
       {panel === "close" && (
-        <CloseTripDialog activity={activity} client={client} onDismiss={dismiss} />
+        <CloseTripForm activity={activity} client={client} onDismiss={dismiss} />
       )}
       {panel === "reopen" && (
         <ReopenTripDialog activity={activity} client={client} onDismiss={dismiss} />
@@ -249,95 +248,6 @@ export function ActivityActions({
       <div className="flex flex-wrap gap-2">{shown}</div>
       {forms}
     </>
-  );
-}
-
-function CloseTripDialog({
-  activity,
-  client,
-  onDismiss,
-}: {
-  activity: ActivityDetail;
-  client: CommandClient;
-  onDismiss: () => void;
-}) {
-  const { t } = useTranslation();
-  const label = useCommandLabel();
-  const { commit, invalidate } = useActivityCommit();
-  const submission = useCommandSubmission();
-  const [endedAt, setEndedAt] = useState("");
-  const [note, setNote] = useState("");
-  const intent = useRef<CommandIntent<ClosePayload> | undefined>(undefined);
-
-  // MISSING_ACTUAL_DATES is one of the two hard blocks; asking here beats a
-  // round trip that comes back ACTIVITY_CLOSE_BLOCKED.
-  const endedAtRequired = activity.endedAt === null;
-  const ready = !endedAtRequired || endedAt !== "";
-
-  async function submit() {
-    if (!ready) return;
-
-    const trimmedNote = note.trim();
-    const payload: ClosePayload = {
-      activityId: activity.id,
-      ...(endedAt === "" ? {} : { endedAt: localToIso(endedAt) }),
-      ...(trimmedNote === "" ? {} : { note: trimmedNote }),
-    };
-
-    intent.current ??= createCommandIntent<ClosePayload>(
-      client,
-      "close-activity",
-      1,
-    );
-    const current = intent.current;
-    const result = await submission.run(() =>
-      current.submit(payload, {
-        expectedVersion: activity.rowVersion,
-      }),
-    );
-    if (!result.ok) return;
-    await commit("closed", result.outcome.warnings);
-    onDismiss();
-  }
-
-  return (
-    <ActivityForm
-      title={label("close-activity")}
-      description={t("activities.actions.closeHint")}
-      error={submission.error}
-      command="close-activity"
-      ready={ready}
-      submitting={submission.submitting}
-      onSubmit={() => void submit()}
-      onReload={invalidate}
-      onDismiss={onDismiss}
-    >
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="activity-close-ended-at">
-          {endedAtRequired
-            ? t("activities.actions.endedAt")
-            : t("activities.actions.endedAtOptional")}
-        </Label>
-        <DateTimeField
-          id="activity-close-ended-at"
-          value={endedAt}
-          onChange={setEndedAt}
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="activity-close-note">
-          {t("activities.actions.note")}
-        </Label>
-        <Textarea
-          id="activity-close-note"
-          maxLength={500}
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-        />
-      </div>
-
-    </ActivityForm>
   );
 }
 

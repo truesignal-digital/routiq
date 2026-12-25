@@ -97,8 +97,8 @@ function Result({
       ? t("dashboard.result.profitParts", { revenue: money(period.revenueMinor), expenses: money(period.expenseMinor) })
       : companyProfit !== null
         ? t("dashboard.result.costParts", {
-            vehicles: money(period.expenseMinor - companyProfit.period.companyCostsMinor),
-            company: money(companyProfit.period.companyCostsMinor),
+            vehicles: money(period.expenseMinor - companyProfit.period.ordinaryCompanyCostsMinor),
+            company: money(companyProfit.period.ordinaryCompanyCostsMinor),
           })
         : t("dashboard.result.revenue", { revenue: money(period.revenueMinor) });
   return (

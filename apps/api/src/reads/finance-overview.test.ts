@@ -192,8 +192,8 @@ describe("GET /v1/finance/overview", () => {
   const revenue = (branchCode: string, economicDate: string, postings: { assetId?: string; amountMinor: number }[]) =>
     record(actors.DIRECTOR, "REVENUE", { branchCode, categoryCode: "FREIGHT_REVENUE", economicDate, postings });
 
-  async function trip(assetId: string, legKm: (number | undefined)[], close: boolean) {
-    const now = Date.now();
+  async function trip(assetId: string, legKm: (number | undefined)[], close: boolean, daysAgo = 0) {
+    const now = Date.now() - daysAgo * 86_400_000;
     await api.ok(actors.DIRECTOR.token, "record-haulage-job-sheet", {
       activityId: randomUUID(),
       branchCode: "DLA",
@@ -307,9 +307,11 @@ describe("GET /v1/finance/overview", () => {
     await expense("DLA", "INSURANCE", comparisonDay, [{ amountMinor: 10_000 }]);
 
     // Trips: T1 closed with 245 + 100 km, T2 closed with no km, T1 still open.
+    // T4 arrived months ago and was closed only today: not this period's trip.
     await trip(trucks.t1, [245, 100], true);
     await trip(trucks.t2, [undefined], true);
     await trip(trucks.t1, [50], false);
+    await trip(trucks.t4, [500], true, 70);
   });
 
   afterAll(async () => {

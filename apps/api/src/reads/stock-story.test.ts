@@ -366,6 +366,9 @@ describe("a store month, on the Dashboard and in Stock", () => {
         companyProfitMinor: 0,
       });
       expectReasonsToAddUp(body);
+      // The first tyre and the receipts are on the books, and the largest expenses still add up to none.
+      expect(body.period.expenseMinor).toBe(0);
+      expect(body.topExpenses).toEqual({ categories: [], rest: null });
     });
   });
 

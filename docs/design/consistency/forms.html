@@ -195,7 +195,7 @@
         <div class="spec-card fs"><h4>1 · Fields invalid (client)</h4>
           <div class="errsum"><b>2 things to fix</b><br><a>Amount</a> · <a>Date</a></div>
           <div class="field"><label>Amount<span class="req">*</span></label><div class="input err">0<span class="suffix">XAF</span></div><div class="msg">Enter an amount above 0.</div></div>
-          <p class="caption">Summary at the top of the body, links move focus to the field. Nothing is sent.</p>
+          <p class="caption">From two things on, a summary at the top of the body; its links move focus to the field. A single thing is said under its field alone, with the cursor there. Nothing is sent.</p>
         </div>
         <div class="spec-card fs"><h4>2 · Server refused</h4>
           <div class="errsum"><b>The server refused this expense.</b><br>Period August 2026 is closed. Choose a date in October.</div>
@@ -361,7 +361,7 @@
         </ol></div>
         <div class="spec-card"><h4>Six standard tests (one harness, one line each)</h4><ol>
           <li>Opens with the pinned context and defaults filled.</li>
-          <li>Submit with empty required fields shows the summary and sends nothing.</li>
+          <li>Submit with empty required fields sends nothing: one missing field says so under itself and takes the cursor; two or more also show the summary.</li>
           <li>A valid fill sends exactly the expected payload through <code>commandClient</code>.</li>
           <li>A server error code shows its translated banner and keeps the values.</li>
           <li>VERSION_CONFLICT replaces the form with Refresh.</li>

@@ -393,7 +393,7 @@
       },
       "km": {
         "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have no finished activity} one {# activity has no km} other {# activities have no km}}.",
-        "cost": "This month, each km cost {amount}.",
+        "cost": "This month, each km cost {amount}: {spent} spent over {km, number} km.",
         "costInfo": "The money spent on vehicles divided by their km. It counts the {count, plural, one {# vehicle} other {# vehicles}} whose km and expenses are both known."
       },
       "board": {
@@ -407,7 +407,11 @@
         "loadFailed": "Could not load the fleet board.",
         "empty": "No vehicle to show."
       },
-      "lastDays": "Last {days} days"
+      "lastDays": "Last {days} days",
+      "forgotten": {
+        "text": "{code} has an activity open since {date}: is it finished? Those days are not counted as on the road.{others, plural, =0 {} one { # other activity is in the same case.} other { # other activities are in the same case.}}",
+        "open": "Open the activity"
+      }
     },
     "documents": {
       "columns": {
@@ -521,7 +525,7 @@
     },
     "optional": {
       "title": "More details (optional)",
-      "filled": "{filled} of {total}"
+      "filled": "{filled} filled in"
     },
     "group": {
       "howMuch": "How much",
@@ -1005,7 +1009,7 @@
     "ACTIVITY_NO_LEGS": "No legs recorded",
     "ACTIVITY_MISSING_CREW": "No crew recorded",
     "ACTIVITY_NO_REVENUE": "No revenue attributed",
-    "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "End time not entered: closing time used",
+    "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "The vehicle's end time is the arrival time",
     "METER_READING_DECREASED": "The reading is lower than the previous one",
     "POSTING_DEFERRED_PERIOD_LOCKED": "The month is closed, so the entry waits for approval before it counts.",
     "BRANCH_INACTIVE_AT_COMMIT": "Branch closed: this record was captured before the branch was deactivated.",
@@ -1182,9 +1186,8 @@
     "actions": {
       "choose": "Choose",
       "closeHint": "You can close even if something is missing: the app will say what.",
-      "endedAt": "End date and time",
-      "endedAtOptional": "End date and time (optional)",
-      "note": "Note (optional)",
+      "endedAt": "Arrival date and time",
+      "note": "Note",
       "reopenHint": "You can change it again. The reason stays in the history.",
       "reason": "Reason",
       "reasonPlaceholder": "Why reopen this activity?",
@@ -1208,8 +1211,9 @@
       "addReadingHint": "A reading stays as it was captured; a correction adds a new row.",
       "readingAsset": "Vehicle",
       "readingType": "Unit",
-      "readingValue": "Value",
-      "readingObservedAt": "Reading date and time"
+      "readingValue": "{readingType, select, HOURS {Hours on the meter} other {Km on the dashboard}}",
+      "readingObservedAt": "Reading date and time",
+      "endedAtNoted": "Already noted: {date}"
     },
     "pickers": {
       "person": {
@@ -1246,7 +1250,8 @@
         "readingRecorded": "Reading recorded",
         "expenseRecorded": "Expense recorded",
         "expenseSubmitted": "Expense sent for approval",
-        "personRegistered": "Person registered: {name}"
+        "personRegistered": "Person registered: {name}",
+        "started": "Activity started"
       },
       "warnings": {
         "ACTIVITY_MISSING_START_READING": "Start meter reading missing",
@@ -1254,7 +1259,7 @@
         "ACTIVITY_NO_LEGS": "No legs recorded",
         "ACTIVITY_MISSING_CREW": "No crew recorded",
         "ACTIVITY_NO_REVENUE": "No revenue attributed",
-        "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "End time not entered: closing time used",
+        "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "The vehicle's end time is the arrival time",
         "METER_READING_DECREASED": "The reading is lower than the previous one",
         "EVIDENCE_MISSING": "No receipt attached to this expense.",
         "LATE_POSTING": "The month of this date is closed, so the entry counts in the current month. It keeps its own date.",
@@ -1428,7 +1433,8 @@
       },
       "startsLaterHint": "This date is still to come. Until then it shows as “Starts later”.",
       "closeHint": "“Record and close” is for when nothing is left to add.",
-      "assetOffRoad": "{asset} (off the road)"
+      "assetOffRoad": "{asset} (off the road)",
+      "notBackYet": "Not back yet? Record only the departure."
     },
     "metrics": {
       "thisWeek": "This week",
@@ -1502,6 +1508,12 @@
         "empty": "No route has km and revenue in this period.",
         "more": "{count, plural, one {# more route} other {# more routes}}"
       }
+    },
+    "leave": {
+      "driver": "Driver",
+      "otherPlace": "Write the other place too, or leave both empty.",
+      "routeLeft": "The departure is saved. Only the route is missing: try again, or close and add it later.",
+      "onArrival": "On arrival, open {action} and choose “{choice}”."
     }
   },
   "maintenance": {
@@ -1619,12 +1631,13 @@
       "expectedHint": "Expected: {amount}",
       "prefilled": "{category} · {date}",
       "category": "Category",
-      "lineNote": "Detail (optional)",
+      "lineNote": "Detail",
       "lineNotePlaceholder": "Parts, labour…",
-      "receipt": "Receipt photo (optional)",
+      "receipt": "Photo of the receipt",
       "removeLine": "Remove line",
       "addLine": "Add another cost",
-      "problemFixed": "Is the problem fixed?"
+      "problemFixed": "Is the problem fixed?",
+      "summaryHint": "In a few words, for whoever checks the repair."
     },
     "detail": {
       "chronologie": "What happened",
@@ -2953,7 +2966,7 @@
       "fuel": "We bought fuel",
       "expense": "We paid for something",
       "revenue": "An activity earned money",
-      "trip": "A vehicle is leaving or came back",
+      "trip": "An activity is already over, and nobody recorded it",
       "reading": "I read the kilometres",
       "repair": "I am starting a repair",
       "finish-repair": "I finished a repair",
@@ -2963,13 +2976,17 @@
       "order-items": "We need to order items",
       "send-items": "We are sending items to another store",
       "count-items": "I am counting items in the store",
-      "store": "I have work to do at the store"
+      "store": "I have work to do at the store",
+      "trips": "A vehicle is leaving or came back",
+      "leave": "A vehicle is leaving",
+      "arrive": "A vehicle arrived"
     },
     "driver": {
       "problem": "My vehicle has a problem",
       "fuel": "I bought fuel",
       "expense": "I paid for something",
-      "trip": "I am going on the road, or I came back"
+      "leave": "I am leaving",
+      "arrive": "I arrived"
     },
     "store": {
       "title": "What do you want to do at the store?",
@@ -2983,6 +3000,24 @@
       "more": "Show more repairs",
       "notListed": "It is not in the list",
       "notListedHint": "Create its work order first, then finish it here"
+    },
+    "trips": {
+      "title": "What happened on the road?",
+      "back": "On the road"
+    },
+    "arrivals": {
+      "title": "Which vehicle arrived?",
+      "back": "Arrivals",
+      "trip": "On the road",
+      "left": "Left {date}",
+      "none": "No departure is waiting for an arrival.",
+      "whole": "Record it from start to end",
+      "failed": "The departures could not be loaded.",
+      "tripFailed": "This departure could not be loaded.",
+      "more": "Show more departures",
+      "notListed": "It is not in the list",
+      "notListedHint": "Its departure was not recorded: record it from start to end",
+      "officeCloses": "The office recorded this departure, so the office records the arrival. Tell them you arrived."
     }
   },
   "commands": {
@@ -3019,9 +3054,9 @@
       "submitting": "Registering…"
     },
     "create-activity": {
-      "label": "Create an activity",
-      "submit": "Create activity",
-      "submitting": "Creating…"
+      "label": "Record a departure",
+      "submit": "Save the departure",
+      "submitting": "Saving…"
     },
     "plan-trip": {
       "label": "Plan an activity",
@@ -3144,7 +3179,12 @@
     "close-activity": {
       "label": "Close the activity",
       "submit": "Close the activity",
-      "submitting": "Closing…"
+      "submitting": "Closing…",
+      "arrive": {
+        "label": "Record an arrival",
+        "submit": "Save the arrival",
+        "submitting": "Saving…"
+      }
     },
     "reopen-activity": {
       "label": "Reopen the activity",
@@ -4595,14 +4635,14 @@
     "spending": {
       "title": "Where the money went",
       "empty": "No expense counted in this period.",
-      "notInvoiced": "Delivered without an invoice so far: not an expense yet"
+      "notInvoiced": "Received at the store with no invoice yet: {amount}. Not counted as an expense."
     },
     "trucks": {
       "title": "Vehicles",
       "canDrive": "{count, plural, =0 {None of {total} can drive} other {# of {total} can drive}}",
       "empty": "Nothing counted on a vehicle in this period.",
       "others": "{count, plural, one {# other vehicle} other {# other vehicles}}",
-      "partsFromStore": "Less {amount} of parts from the store, counted above"
+      "partsFromStore": "Includes {amount} of parts from the store. The company counts them when the store buys them."
     },
     "months": {
       "title": "Last 12 full months",

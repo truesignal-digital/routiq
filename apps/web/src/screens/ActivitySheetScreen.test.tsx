@@ -668,17 +668,21 @@ describe("Record a trip in the form page frame (#663)", () => {
     expect(within(soFar()).queryByText(/BUS-001/)).toBeNull();
   });
 
-  it("names a truck that is off the road in the list", async () => {
+  it("names a truck that is off the road in the list, warns once it is chosen, and never fills it in", async () => {
     const assets = mocks.useAssets();
     const [first] = assets.data.pages[0].items;
     mocks.useAssets.mockReturnValue({
       ...assets,
-      data: { pages: [{ items: [{ ...first, grounded: true }], nextCursor: null }] },
+      data: { pages: [{ items: [{ ...first, mine: true, grounded: true }], nextCursor: null }] },
     });
     const user = userEvent.setup({ delay: 1 });
-    renderScreen(manager);
+    renderScreen(clerk);
+    const warning = i18n.t("warnings.VEHICLE_GROUNDED");
+    expect(within(soFar()).queryByText(/BUS-001/)).toBeNull();
+    expect(screen.queryByText(warning)).toBeNull();
     await openSelect(user, screen.getByLabelText("Vehicle"));
-    expect(screen.getByRole("option", { name: /BUS-001.*\(off the road\)/ })).toBeTruthy();
+    await user.click(screen.getByRole("option", { name: /BUS-001.*\(off the road\)/ }));
+    expect(await screen.findByText(warning)).toBeTruthy();
   });
 
   it.each(["Passenger transport", "Trucking"])("shows one button for another vehicle, and a row only once it is added (%s)", async (preset) => {

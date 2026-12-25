@@ -155,7 +155,8 @@ describe("maintenance forms pinned to one vehicle", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Brakes squeal on the descent" }));
     // The approval limit is read against the cost: without one nothing is sent.
     await userEvent.click(screen.getByRole("button", { name: "Create the work order" }));
-    expect(await screen.findByText("Expected cost: This field is required.")).toBeTruthy();
+    expect(await screen.findByText("This field is required.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText("Expected cost"));
     expect(client.seen).toHaveLength(0);
     await userEvent.type(screen.getByLabelText("Expected cost"), "85000");
     await userEvent.click(screen.getByRole("button", { name: "Create the work order" }));

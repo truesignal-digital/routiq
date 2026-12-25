@@ -6,14 +6,15 @@ import { MoneyCard, type MoneyPage } from "./money-page.js";
 
 /**
  * The largest expense categories, then everything else, so the rows add up to
- * the expenses. Store goods that only changed place are not money that went
- * somewhere, so a period with nothing counted has no rows.
+ * the expenses. Goods the store received without an invoice are not an expense
+ * yet: they stand under the list, outside its sum.
  */
 export function WhereMoneyWent({ page: { overview } }: { page: Pick<MoneyPage, "overview"> }) {
   const { t, i18n } = useTranslation();
   const money = (minor: number) => formatMoney(minor, { currency: overview?.currency ?? "XAF" });
-  const rows = overview === undefined || overview.counted.postedEntries === 0 ? [] : overview.topExpenses.categories;
+  const rows = overview?.topExpenses.categories ?? [];
   const rest = overview?.topExpenses.rest ?? null;
+  const notInvoiced = overview?.stockMoves?.receivedNotInvoiced.periodMinor ?? 0;
   return (
     <MoneyCard slot="money-categories" title={t("dashboard.spending.title")} ready={overview !== undefined}>
       {overview !== undefined &&
@@ -29,11 +30,7 @@ export function WhereMoneyWent({ page: { overview } }: { page: Pick<MoneyPage, "
                     name={name}
                     figure={{ of: "EXPENSE", from: overview.period.from, to: overview.period.to, category: row.code }}
                   >
-                    <MoneyRow
-                      name={name}
-                      detail={row.code === "STOCK_RECEIVED_NOT_INVOICED" ? t("dashboard.spending.notInvoiced") : undefined}
-                      amount={money(row.expenseMinor)}
-                    />
+                    <MoneyRow name={name} amount={money(row.expenseMinor)} />
                   </TraceLink>
                 </li>
               );
@@ -55,6 +52,9 @@ export function WhereMoneyWent({ page: { overview } }: { page: Pick<MoneyPage, "
             )}
           </ul>
         ))}
+      {notInvoiced > 0 && (
+        <p className="text-muted-foreground">{t("dashboard.spending.notInvoiced", { amount: money(notInvoiced) })}</p>
+      )}
     </MoneyCard>
   );
 }

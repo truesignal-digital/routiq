@@ -6,6 +6,7 @@ import {
   FileText,
   Fuel,
   Gauge,
+  MapPin,
   Package,
   PackageCheck,
   PackageOpen,
@@ -13,6 +14,7 @@ import {
   Route,
   ShoppingCart,
   TriangleAlert,
+  Truck,
   Wrench,
   type LucideIcon,
 } from "lucide-react";
@@ -27,23 +29,28 @@ import type { ActionChoiceKey, ActionGroupKey, ActionKey } from "./keys.js";
  * the server stays the authority.
  */
 export const ACTION_CHOICES: Record<Role, readonly ActionKey[]> = {
-  DIRECTOR: ["problem", "expense", "revenue", "trip", "document", "store"],
-  ADMIN: ["problem", "fuel", "expense", "revenue", "trip", "document", "store"],
+  DIRECTOR: ["problem", "expense", "revenue", "trips", "document", "store"],
+  ADMIN: ["problem", "fuel", "expense", "revenue", "trips", "document", "store"],
   FINANCE: ["expense", "revenue", "document", "fuel"],
   CASHIER: ["expense", "fuel", "revenue"],
   TECHNICIAN: ["finish-repair", "repair", "problem", "take-items", "store", "reading"],
-  DRIVER: ["problem", "fuel", "expense", "trip", "reading"],
+  DRIVER: ["problem", "leave", "arrive", "fuel", "expense", "reading"],
 };
 
 /**
  * role-config: what a group holds for each role, less what already has its own
- * line. The Director does not count: only decides a count.
+ * line. The Director does not count: only decides a count. `trip` records one
+ * that is already over, start to end.
  */
 export const ACTION_GROUPS: Record<ActionGroupKey, Partial<Record<Role, readonly ActionChoiceKey[]>>> = {
   store: {
     DIRECTOR: ["receive-items", "take-items", "order-items", "send-items"],
     ADMIN: ["receive-items", "take-items", "order-items", "send-items", "count-items"],
     TECHNICIAN: ["receive-items", "order-items", "send-items", "count-items"],
+  },
+  trips: {
+    DIRECTOR: ["leave", "arrive", "trip"],
+    ADMIN: ["leave", "arrive", "trip"],
   },
 };
 
@@ -52,6 +59,8 @@ const ICONS: Record<ActionKey, LucideIcon> = {
   fuel: Fuel,
   expense: Receipt,
   revenue: Banknote,
+  leave: Truck,
+  arrive: MapPin,
   trip: Route,
   reading: Gauge,
   repair: Wrench,
@@ -64,10 +73,11 @@ const ICONS: Record<ActionKey, LucideIcon> = {
   "count-items": ClipboardCheck,
   // The Stock page's own icon.
   store: Package,
+  trips: Route,
 };
 
 /** The choices a driver says about themselves: "My truck", "I bought fuel". */
-const DRIVER_WORDS: readonly ActionChoiceKey[] = ["problem", "fuel", "expense", "trip"];
+const DRIVER_WORDS: readonly ActionChoiceKey[] = ["problem", "leave", "arrive", "fuel", "expense"];
 
 export interface ActionChoice {
   key: ActionChoiceKey;

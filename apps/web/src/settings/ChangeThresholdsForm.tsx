@@ -165,6 +165,7 @@ export function ChangeThresholdsForm({
         command="update-approval-threshold"
         error={error}
         issues={issues}
+        attempt={form.formState.submitCount}
         conflict={{
           title: t("settings.approvals.form.conflictTitle"),
           body: t("settings.approvals.form.conflictBody"),

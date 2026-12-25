@@ -135,7 +135,7 @@ Measures (owned by `FormLayout`, never set by a form): header padding 16/18, tit
 
 | Outcome | Look |
 |---|---|
-| Client validation fails | Error summary at top with links + inline messages; nothing sent |
+| Client validation fails | One thing to fix: said once, under its field, with the cursor there. Two or more: a summary at the top with links, and each message under its field. Nothing sent |
 | Server refuses (code) | Banner above untouched fields, translated from the stable code |
 | `VERSION_CONFLICT` | Form replaced by "changed while you were editing" + Refresh |
 | Offline | "Saved on this phone, sends when online"; record shows "Not sent yet" |

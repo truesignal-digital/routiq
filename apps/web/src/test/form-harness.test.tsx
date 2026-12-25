@@ -94,6 +94,20 @@ describe("useCommandForm", () => {
     expect(await screen.findByRole("region", { name: "1 thing to fix" })).toBeTruthy();
   });
 
+  it("says a single thing to fix once, under its field, and puts the cursor there each time", async () => {
+    const user = userEvent.setup();
+    open(fakeClient());
+    const code = screen.getByLabelText("Code");
+    await user.type(screen.getByLabelText("Name"), "Kribi");
+    const submit = screen.getByRole("button", { name: "Create branch" });
+    for (const attempt of [1, 2]) {
+      await user.click(submit);
+      await waitFor(() => expect(document.activeElement, `attempt ${attempt}`).toBe(code));
+      expect(screen.getAllByText("This field is required.")).toHaveLength(1);
+      expect(screen.queryByRole("region", { name: /to fix/ })).toBeNull();
+    }
+  });
+
   it("says the contract's bounds in the reader's words, in French too", async () => {
     await i18n.changeLanguage("fr-CM");
     const user = userEvent.setup();
@@ -101,8 +115,7 @@ describe("useCommandForm", () => {
     await user.type(screen.getByLabelText("Code"), "TOOLONGCODE");
     await user.type(screen.getByLabelText("Name"), "Kribi");
     await user.click(screen.getByRole("button", { name: "Créer l'agence" }));
-    const summary = await screen.findByRole("region", { name: "1 point à corriger" });
-    expect(within(summary).getByRole("button").textContent).toBe("Code : Au plus 8 caractères.");
+    expect(await screen.findByText("Au plus 8 caractères.")).toBeTruthy();
     await i18n.changeLanguage("en");
   });
 

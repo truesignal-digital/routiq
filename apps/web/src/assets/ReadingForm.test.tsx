@@ -114,7 +114,7 @@ describeCommandForm("ReadingForm with no vehicle given", {
   },
   fill: async (user) => {
     await pickVehicle(user);
-    await user.type(screen.getByLabelText("Value"), "412850");
+    await user.type(screen.getByLabelText("Km on the dashboard"), "412850");
     fireEvent.change(screen.getByLabelText("Reading date and time"), { target: { value: "2026-09-25T07:40" } });
   },
   payload: {
@@ -158,7 +158,7 @@ describe("ReadingForm on a vehicle's record panel", () => {
     );
     expect(within(panel).getByText("Last reading: 412,000 km")).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText("Value"), { target: { value: "412850" } });
+    fireEvent.change(screen.getByLabelText("Km on the dashboard"), { target: { value: "412850" } });
     const submit = screen.getByRole("button", { name: "Record the reading" });
     expect(within(submit.parentElement!).getAllByRole("button").map((button) => button.textContent))
       .toEqual(["Cancel", "Record the reading"]);
@@ -196,7 +196,7 @@ describe("ReadingForm on a vehicle's record panel", () => {
       queryClient,
     );
 
-    fireEvent.change(screen.getByLabelText("Value"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("Km on the dashboard"), { target: { value: "5" } });
     await userEvent.click(screen.getByRole("button", { name: "Record the reading" }));
 
     await waitFor(() => expect(keys).toHaveLength(2));
@@ -218,11 +218,11 @@ describe("ReadingForm on a vehicle's record panel", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Value"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("Km on the dashboard"), { target: { value: "5" } });
     await userEvent.click(screen.getByRole("button", { name: "Record the reading" }));
 
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
-    expect(screen.getByLabelText("Value")).toBeTruthy();
+    expect(screen.getByLabelText("Km on the dashboard")).toBeTruthy();
     expect(onDismiss).not.toHaveBeenCalled();
     expect(mocks.toastAdd).not.toHaveBeenCalled();
   });
@@ -237,7 +237,7 @@ describe("ReadingForm on a vehicle's record panel", () => {
 
     await pickVehicle(user);
     expect(await screen.findByText("Last reading: 900 h")).toBeTruthy();
-    await user.type(screen.getByLabelText("Value"), "950");
+    await user.type(screen.getByLabelText("Hours on the meter"), "950");
     await user.click(screen.getByRole("button", { name: "Record the reading" }));
     await waitFor(() => expect(client.seen).toHaveLength(1));
     expect(client.seen[0]!.payload).toMatchObject({ assetId: ASSET_ID, readingType: "HOURS", value: 950 });

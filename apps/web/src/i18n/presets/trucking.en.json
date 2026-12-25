@@ -76,6 +76,10 @@
       },
       "due": {
         "serviceNotCounted": "Services by km are not counted: no service interval is recorded per truck yet."
+      },
+      "forgotten": {
+        "text": "{code} has a trip open since {date}: is it finished? Those days are not counted as on the road.{others, plural, =0 {} one { # other trip is in the same case.} other { # other trips are in the same case.}}",
+        "open": "Open the trip"
       }
     },
     "filters": {
@@ -173,7 +177,11 @@
         "closed": "Trip closed",
         "reopened": "Trip reopened",
         "sheetRecorded": "Trip recorded",
-        "substituted": "Truck replaced"
+        "substituted": "Truck replaced",
+        "started": "Trip started"
+      },
+      "warnings": {
+        "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "The truck's end time is the arrival time"
       }
     },
     "record": {
@@ -421,10 +429,6 @@
       "label": "Record a trip",
       "submit": "Record trip"
     },
-    "create-activity": {
-      "label": "Create a trip",
-      "submit": "Create trip"
-    },
     "plan-trip": {
       "label": "Plan a trip",
       "submit": "Plan trip"
@@ -459,7 +463,8 @@
     "DRIVER_DOUBLE_BOOKED": "This driver is already booked on another trip at the same time.",
     "TRIP_STARTED_AFTER_CANCELLATION": "This trip had been cancelled, but it was started offline. It is running again.",
     "GROUNDING_ISSUE_STILL_OPEN": "The truck is back on the road, but the problem that stopped it is still open.",
-    "TRIP_STARTED_OFF_PLAN": "Started with a truck or driver other than the one planned."
+    "TRIP_STARTED_OFF_PLAN": "Started with a truck or driver other than the one planned.",
+    "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "The truck's end time is the arrival time"
   },
   "dashboard": {
     "vehicles": {
@@ -557,12 +562,18 @@
   "action": {
     "choices": {
       "problem": "A truck has a problem",
-      "trip": "A truck is leaving or came back",
+      "trip": "A trip is already over, and nobody recorded it",
       "document": "A truck has new insurance or a new document",
-      "revenue": "A trip earned money"
+      "revenue": "A trip earned money",
+      "trips": "A truck is leaving or came back",
+      "leave": "A truck is leaving",
+      "arrive": "A truck arrived"
     },
     "driver": {
       "problem": "My truck has a problem"
+    },
+    "arrivals": {
+      "title": "Which truck arrived?"
     }
   },
   "stock": {

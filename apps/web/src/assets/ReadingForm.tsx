@@ -144,7 +144,7 @@ export function ReadingForm(props: ReadingFormProps) {
       )}
       <ReadingField
         name="value"
-        label={t("activities.actions.readingValue")}
+        label={t("activities.actions.readingValue", { readingType: unit })}
         readingType={unit}
         last={lastReading?.readingType === unit ? lastReading.value : undefined}
       />

@@ -283,7 +283,7 @@ describe("closing a work order with nothing recorded", () => {
     await openSelect(userEvent.setup(), within(second).getByRole("combobox"));
     await userEvent.click(await screen.findByRole("option", { name: "Tyres" }));
     await userEvent.type(within(second).getByLabelText("Amount"), "20000");
-    await userEvent.type(within(second).getByLabelText("Detail (optional)"), "Pneu avant");
+    await userEvent.type(within(second).getByLabelText("Detail"), "Pneu avant");
     await userEvent.click(submitButton(panel));
 
     await waitFor(() => expect(client.seen).toHaveLength(1));
@@ -493,13 +493,28 @@ describe("who acts on a finished repair", () => {
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
-  it("does not send the truck back on the road when its problem is not fixed", async () => {
+  it("sends the truck back on the road only once the closer says its problem is fixed", async () => {
     answer = { steps: [] };
     mocks.detail = makeDetail();
     const { panel } = renderOn("GROUNDED", recordingClient(), { ...ref, issueId: "00000000-0000-4000-8000-000000000080" });
     await userEvent.click(within(panel).getByRole("button", { name: "No cost" }));
-    await waitFor(() => expect(asked.at(-1)).toContain("vehicleStops=true"));
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
     await userEvent.click(within(panel).getByRole("radio", { name: "No" }));
-    await waitFor(() => expect(asked.at(-1)).not.toContain("vehicleStops"));
+    expect(asked.join()).not.toContain("vehicleStops");
+    await userEvent.click(within(panel).getByRole("radio", { name: "Yes" }));
+    await waitFor(() => expect(asked.at(-1)).toContain("vehicleStops=true"));
+  });
+
+  it("never answers for the closer whether the problem is fixed", async () => {
+    answer = { steps: [] };
+    mocks.detail = makeDetail();
+    const client = recordingClient();
+    const { panel } = renderOn("GROUNDED", client, { ...ref, issueId: "00000000-0000-4000-8000-000000000080" });
+    await userEvent.click(within(panel).getByRole("button", { name: "No cost" }));
+    await userEvent.click(submitButton(panel));
+
+    expect(await within(panel).findByText("This field is required.")).toBeTruthy();
+    expect(document.activeElement).toBe(within(panel).getByRole("radio", { name: "Yes" }));
+    expect(client.seen).toHaveLength(0);
   });
 });

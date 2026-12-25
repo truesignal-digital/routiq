@@ -195,7 +195,7 @@ describe("the Action dialog", () => {
     const user = await renderAction("DRIVER");
     await user.click(screen.getByRole("button", { name: "Open the list" }));
     const dialog = await screen.findByRole("dialog", { name: LIST });
-    expect(within(dialog).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(6);
     await choose(user, "My vehicle has a problem");
 
     expect(await screen.findByRole("dialog", { name: "My vehicle has a problem" })).toBeTruthy();
@@ -243,9 +243,11 @@ describe("the Action dialog", () => {
   });
 
   it("goes to the page of a choice too long for a dialog", async () => {
-    const user = await renderAction("DRIVER");
+    const user = await renderAction("DIRECTOR");
     await user.click(screen.getByRole("button", { name: "Open the list" }));
-    await user.click(within(await screen.findByRole("dialog")).getByRole("link", { name: "I am going on the road, or I came back" }));
+    await choose(user, "A vehicle is leaving or came back");
+    const trips = await screen.findByRole("dialog", { name: "What happened on the road?" });
+    await user.click(within(trips).getByRole("link", { name: "An activity is already over, and nobody recorded it" }));
     expect(await screen.findByRole("heading", { name: "Record a trip" })).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });

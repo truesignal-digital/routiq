@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import type { LegEndpoint } from "@routiq/contracts";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,6 +15,10 @@ export interface PlaceEndpointFieldProps {
   disabled?: boolean;
   className?: string;
   id?: string;
+  /** A named place only: no "do not add this place to the list". */
+  placeOnly?: boolean;
+  /** What a form's field frame puts on its control. */
+  inputProps?: Omit<ComponentProps<typeof Input>, "id" | "type" | "value" | "onChange" | "disabled">;
 }
 
 function endpointText(value: LegEndpoint | undefined): string {
@@ -35,6 +39,8 @@ export function PlaceEndpointField({
   disabled = false,
   className,
   id,
+  placeOnly = false,
+  inputProps,
 }: PlaceEndpointFieldProps) {
   const { t } = useTranslation();
   const placesQuery = usePlaces();
@@ -85,6 +91,7 @@ export function PlaceEndpointField({
         }}
       >
         <Input
+          {...inputProps}
           type="text"
           value={text}
           disabled={disabled}
@@ -137,23 +144,25 @@ export function PlaceEndpointField({
         )}
       </div>
 
-      <div className="flex items-center gap-2">
-        <Checkbox
-          checked={adHoc}
-          disabled={disabled}
-          // Base UI points aria-labelledby at a Field label this control has
-          // none of; naming the caption explicitly keeps the reference live.
-          aria-labelledby={captionId}
-          onCheckedChange={(checked) => {
-            setShowSuggestions(false);
-            if (checked) onChange({ kind: "text", text });
-            else emitPlace(text);
-          }}
-        />
-        <Label id={captionId} className="text-xs font-normal text-muted-foreground">
-          {t("activities.pickers.place.adHoc")}
-        </Label>
-      </div>
+      {!placeOnly && (
+        <div className="flex items-center gap-2">
+          <Checkbox
+            checked={adHoc}
+            disabled={disabled}
+            // Base UI points aria-labelledby at a Field label this control has
+            // none of; naming the caption explicitly keeps the reference live.
+            aria-labelledby={captionId}
+            onCheckedChange={(checked) => {
+              setShowSuggestions(false);
+              if (checked) onChange({ kind: "text", text });
+              else emitPlace(text);
+            }}
+          />
+          <Label id={captionId} className="text-xs font-normal text-muted-foreground">
+            {t("activities.pickers.place.adHoc")}
+          </Label>
+        </div>
+      )}
     </div>
   );
 }

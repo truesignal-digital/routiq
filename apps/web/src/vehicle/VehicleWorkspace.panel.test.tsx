@@ -144,6 +144,7 @@ it("opens a step's form in a dialog over the record, submits it pinned to the re
   // Closing says what the repair cost; with nothing typed and nothing picked it stays shut.
   expect(within(again).getByRole("button", { name: "Complete work" }).hasAttribute("disabled")).toBe(true);
   await user.type(within(again).getByLabelText("How much did the repair cost?"), "50000");
+  await user.click(within(again).getByRole("radio", { name: "Yes" }));
   await user.click(within(again).getByRole("button", { name: "Complete work" }));
 
   await waitFor(() => expect(recorded.commands).toHaveLength(1));

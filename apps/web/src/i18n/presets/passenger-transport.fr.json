@@ -67,6 +67,10 @@
       "profit": {
         "trips": "{count, plural, one {# voyage clôturé} other {# voyages clôturés}}",
         "tripsKm": "{count, plural, one {# voyage clôturé} other {# voyages clôturés}} · {km, number} km"
+      },
+      "forgotten": {
+        "text": "{code} a un voyage ouvert depuis le {date} : est-il terminé ? Ces jours ne comptent pas comme des jours sur la route.{others, plural, =0 {} one { # autre voyage est dans le même cas.} other { # autres voyages sont dans le même cas.}}",
+        "open": "Ouvrir le voyage"
       }
     }
   },
@@ -129,7 +133,8 @@
         "sheetRecordedAndClosed": "Voyage enregistré et clôturé",
         "closed": "Voyage clôturé",
         "reopened": "Voyage rouvert",
-        "sheetRecorded": "Voyage enregistré"
+        "sheetRecorded": "Voyage enregistré",
+        "started": "Voyage commencé"
       }
     },
     "record": {
@@ -294,10 +299,6 @@
       "label": "Saisir un voyage",
       "submit": "Enregistrer le voyage"
     },
-    "create-activity": {
-      "label": "Créer un voyage",
-      "submit": "Créer le voyage"
-    },
     "plan-trip": {
       "label": "Planifier un voyage",
       "submit": "Planifier le voyage"
@@ -365,7 +366,8 @@
   },
   "action": {
     "choices": {
-      "revenue": "Un voyage a rapporté de l'argent"
+      "revenue": "Un voyage a rapporté de l'argent",
+      "trip": "Un voyage est déjà fini et personne ne l'a noté"
     }
   }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type Ref } from "react"
 import { ChevronsUpDown, Plus } from "lucide-react"
-import { useFormContext } from "react-hook-form"
+import { useFormContext, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
 import { useCommandLabel } from "@/commands/labels.js"
@@ -215,6 +215,8 @@ export const PersonField = kitField(function PersonField({
 export interface VehicleFieldProps extends KitFieldProps {
   /** Registering a vehicle is a page of its own; the host says where it goes. */
   onRegisterNew?: (() => void) | undefined
+  /** The vehicle is about to leave: one that is off the road is marked, never pre-filled, and warned about when chosen. */
+  warnOffRoad?: boolean | undefined
 }
 
 /**
@@ -229,20 +231,34 @@ export const VehicleField = kitField(function VehicleField({
   placeholder,
   disabled,
   onRegisterNew,
+  warnOffRoad = false,
 }: VehicleFieldProps) {
+  const { t } = useTranslation()
   const commandLabel = useCommandLabel()
-  const { field, frame, describedBy, required, error } = useKitField(name, help)
-  const options = useAssetOptions(ALL_BRANCHES)
+  const fleet = useAssetOptions(ALL_BRANCHES)
+  const options = useMemo(
+    () =>
+      warnOffRoad
+        ? fleet.map((option) =>
+            option.grounded ? { ...option, label: t("activities.record.assetOffRoad", { asset: option.label }) } : option,
+          )
+        : fleet,
+    [fleet, warnOffRoad, t],
+  )
+  const chosen: unknown = useWatch({ name })
+  const stopped = warnOffRoad && options.some((option) => option.value === chosen && option.grounded)
+  const hint = stopped ? <span className="font-medium text-destructive">{t("warnings.VEHICLE_GROUNDED")}</span> : help
+  const { field, frame, describedBy, required, error } = useKitField(name, hint)
   // role-config: only a driver's own vehicle is a safe guess; an optional field could not be emptied again.
   const guesses = useMeContext()?.role === "DRIVER" && required
-  const mine = guesses ? options.filter((option) => option.mine) : []
+  const mine = guesses ? options.filter((option) => option.mine && !(warnOffRoad && option.grounded)) : []
   const { resetField, getValues } = useFormContext()
   const own = mine.length === 1 ? mine[0]?.value : undefined
   useEffect(() => {
     if (own !== undefined && getValues(name) === undefined) resetField(name, { defaultValue: own })
   }, [own, name, getValues, resetField])
   return (
-    <FieldFrame label={label} help={help} frame={frame}>
+    <FieldFrame label={label} help={hint} frame={frame}>
       <SearchControl
         id={frame.id}
         triggerRef={field.ref}

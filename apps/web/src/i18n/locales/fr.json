@@ -393,7 +393,7 @@
       },
       "km": {
         "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# véhicule} other {# véhicules}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucune activité terminée} one {# activité n’a pas de km} other {# activités n’ont pas de km}}.",
-        "cost": "Ce mois-ci, chaque km a coûté {amount}.",
+        "cost": "Ce mois-ci, chaque km a coûté {amount} : {spent} dépensés pour {km, number} km.",
         "costInfo": "L’argent dépensé pour les véhicules divisé par leurs km. Le calcul compte {count, plural, one {le # véhicule} other {les # véhicules}} dont les km et les dépenses sont connus."
       },
       "board": {
@@ -407,7 +407,11 @@
         "loadFailed": "Impossible de charger le tableau de la flotte.",
         "empty": "Aucun véhicule à afficher."
       },
-      "lastDays": "{days} derniers jours"
+      "lastDays": "{days} derniers jours",
+      "forgotten": {
+        "text": "{code} a une activité ouverte depuis le {date} : est-elle terminée ? Ces jours ne comptent pas comme des jours sur la route.{others, plural, =0 {} one { # autre activité est dans le même cas.} other { # autres activités sont dans le même cas.}}",
+        "open": "Ouvrir l'activité"
+      }
     },
     "documents": {
       "columns": {
@@ -521,7 +525,7 @@
     },
     "optional": {
       "title": "Plus de détails (facultatif)",
-      "filled": "{filled} sur {total}"
+      "filled": "{filled, plural, one {# rempli} other {# remplis}}"
     },
     "group": {
       "howMuch": "Combien",
@@ -1005,7 +1009,7 @@
     "ACTIVITY_NO_LEGS": "Aucune étape saisie",
     "ACTIVITY_MISSING_CREW": "Aucun équipage renseigné",
     "ACTIVITY_NO_REVENUE": "Aucune recette rattachée",
-    "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "Fin non saisie : heure de clôture retenue",
+    "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "La fin pour le véhicule est l'heure d'arrivée",
     "METER_READING_DECREASED": "Le relevé est inférieur au précédent",
     "POSTING_DEFERRED_PERIOD_LOCKED": "Mois clôturé : l'écriture attend une approbation pour compter.",
     "BRANCH_INACTIVE_AT_COMMIT": "Agence fermée : cette saisie a été effectuée avant sa désactivation.",
@@ -1183,8 +1187,7 @@
       "choose": "Choisir",
       "closeHint": "Vous pouvez clôturer même s'il manque quelque chose : l'application dira quoi.",
       "endedAt": "Date et heure d'arrivée",
-      "endedAtOptional": "Date et heure d'arrivée (facultatif)",
-      "note": "Note (facultatif)",
+      "note": "Note",
       "reopenHint": "Vous pourrez de nouveau la modifier. Le motif reste dans l'historique.",
       "reason": "Motif",
       "reasonPlaceholder": "Pourquoi rouvrir cette activité ?",
@@ -1208,8 +1211,9 @@
       "addReadingHint": "Le relevé reste tel qu'il a été saisi ; une correction ajoute une nouvelle ligne.",
       "readingAsset": "Véhicule",
       "readingType": "Unité",
-      "readingValue": "Valeur",
-      "readingObservedAt": "Date et heure du relevé"
+      "readingValue": "{readingType, select, HOURS {Heures au compteur} other {Km au compteur}}",
+      "readingObservedAt": "Date et heure du relevé",
+      "endedAtNoted": "Déjà notée : {date}"
     },
     "pickers": {
       "person": {
@@ -1246,7 +1250,8 @@
         "readingRecorded": "Relevé enregistré",
         "expenseRecorded": "Dépense enregistrée",
         "expenseSubmitted": "Dépense envoyée pour approbation",
-        "personRegistered": "Personne enregistrée : {name}"
+        "personRegistered": "Personne enregistrée : {name}",
+        "started": "Activité commencée"
       },
       "warnings": {
         "ACTIVITY_MISSING_START_READING": "Relevé compteur de départ manquant",
@@ -1254,7 +1259,7 @@
         "ACTIVITY_NO_LEGS": "Aucune étape saisie",
         "ACTIVITY_MISSING_CREW": "Aucun équipage renseigné",
         "ACTIVITY_NO_REVENUE": "Aucune recette rattachée",
-        "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "Fin non saisie : heure de clôture retenue",
+        "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "La fin pour le véhicule est l'heure d'arrivée",
         "METER_READING_DECREASED": "Le relevé est inférieur au précédent",
         "EVIDENCE_MISSING": "Aucun reçu joint pour cette dépense.",
         "LATE_POSTING": "Le mois de cette date est clôturé : l'écriture compte dans le mois en cours. Elle garde sa propre date.",
@@ -1428,7 +1433,8 @@
       },
       "startsLaterHint": "Cette date est à venir. D'ici là, l'état affiché sera « Départ à venir ».",
       "closeHint": "« Enregistrer et clôturer » : seulement s'il n'y a plus rien à ajouter.",
-      "assetOffRoad": "{asset} (à l'arrêt)"
+      "assetOffRoad": "{asset} (à l'arrêt)",
+      "notBackYet": "Pas encore de retour ? Notez seulement le départ."
     },
     "metrics": {
       "thisWeek": "Cette semaine",
@@ -1502,6 +1508,12 @@
         "empty": "Aucun itinéraire n'a de km et de recettes sur la période.",
         "more": "{count, plural, one {# itinéraire de plus} other {# itinéraires de plus}}"
       }
+    },
+    "leave": {
+      "driver": "Chauffeur",
+      "otherPlace": "Écrivez aussi l'autre lieu, ou laissez les deux vides.",
+      "routeLeft": "Le départ est enregistré. Il ne manque que l'itinéraire : réessayez, ou fermez et ajoutez-le plus tard.",
+      "onArrival": "À l'arrivée, ouvrez {action} et choisissez « {choice} »."
     }
   },
   "maintenance": {
@@ -1619,12 +1631,13 @@
       "expectedHint": "Prévu : {amount}",
       "prefilled": "{category} · {date}",
       "category": "Catégorie",
-      "lineNote": "Détail (facultatif)",
+      "lineNote": "Détail",
       "lineNotePlaceholder": "Pièces, main-d'œuvre…",
-      "receipt": "Photo du reçu (facultatif)",
+      "receipt": "Photo du reçu",
       "removeLine": "Retirer la ligne",
       "addLine": "Ajouter un autre coût",
-      "problemFixed": "Le problème est-il réglé ?"
+      "problemFixed": "Le problème est-il réglé ?",
+      "summaryHint": "En quelques mots, pour la personne qui vérifiera la réparation."
     },
     "detail": {
       "chronologie": "Ce qui s'est passé",
@@ -2953,7 +2966,7 @@
       "fuel": "Nous avons acheté du carburant",
       "expense": "Nous avons payé quelque chose",
       "revenue": "Une activité a rapporté de l'argent",
-      "trip": "Un véhicule part ou est revenu",
+      "trip": "Une activité est déjà finie et personne ne l'a notée",
       "reading": "J'ai relevé le kilométrage",
       "repair": "Je commence une réparation",
       "finish-repair": "J'ai fini une réparation",
@@ -2963,13 +2976,17 @@
       "order-items": "Nous devons commander des articles",
       "send-items": "Nous envoyons des articles à un autre magasin",
       "count-items": "Je compte des articles au magasin",
-      "store": "J'ai du travail à faire au magasin"
+      "store": "J'ai du travail à faire au magasin",
+      "trips": "Un véhicule part ou est revenu",
+      "leave": "Un véhicule part",
+      "arrive": "Un véhicule est arrivé"
     },
     "driver": {
       "problem": "Mon véhicule a un problème",
       "fuel": "J'ai acheté du carburant",
       "expense": "J'ai payé quelque chose",
-      "trip": "Je prends la route, ou j'en reviens"
+      "leave": "Je pars",
+      "arrive": "Je suis à destination"
     },
     "store": {
       "title": "Que voulez-vous faire au magasin ?",
@@ -2983,6 +3000,24 @@
       "more": "Afficher plus de réparations",
       "notListed": "Elle n'est pas dans la liste",
       "notListedHint": "Créez d'abord son ordre de travail, puis terminez-la ici"
+    },
+    "trips": {
+      "title": "Que s'est-il passé sur la route ?",
+      "back": "Sur la route"
+    },
+    "arrivals": {
+      "title": "Quel véhicule est arrivé ?",
+      "back": "Arrivées",
+      "trip": "Sur la route",
+      "left": "Parti le {date}",
+      "none": "Aucun départ n'attend son arrivée.",
+      "whole": "Tout saisir, du départ à l'arrivée",
+      "failed": "Les départs n'ont pas pu être chargés.",
+      "tripFailed": "Ce départ n'a pas pu être chargé.",
+      "more": "Afficher plus de départs",
+      "notListed": "Il n'est pas dans la liste",
+      "notListedHint": "Son départ n'a pas été noté : saisissez tout, du départ à l'arrivée",
+      "officeCloses": "Le bureau a noté ce départ, c'est donc le bureau qui note l'arrivée. Dites-lui que vous êtes à destination."
     }
   },
   "commands": {
@@ -3019,9 +3054,9 @@
       "submitting": "Enregistrement…"
     },
     "create-activity": {
-      "label": "Créer une activité",
-      "submit": "Créer l'activité",
-      "submitting": "Création…"
+      "label": "Noter un départ",
+      "submit": "Enregistrer le départ",
+      "submitting": "Enregistrement…"
     },
     "plan-trip": {
       "label": "Planifier une activité",
@@ -3144,7 +3179,12 @@
     "close-activity": {
       "label": "Clôturer l'activité",
       "submit": "Clôturer l'activité",
-      "submitting": "Clôture…"
+      "submitting": "Clôture…",
+      "arrive": {
+        "label": "Noter une arrivée",
+        "submit": "Enregistrer l'arrivée",
+        "submitting": "Enregistrement…"
+      }
     },
     "reopen-activity": {
       "label": "Rouvrir l'activité",
@@ -4595,14 +4635,14 @@
     "spending": {
       "title": "Où est allé l’argent",
       "empty": "Aucune dépense comptée sur cette période.",
-      "notInvoiced": "Livré sans facture pour l'instant : pas encore une dépense"
+      "notInvoiced": "Reçu au magasin sans facture pour l'instant : {amount}. Pas compté dans les dépenses."
     },
     "trucks": {
       "title": "Véhicules",
       "canDrive": "{count, plural, =0 {Aucun sur {total} ne peut rouler} one {# sur {total} peut rouler} other {# sur {total} peuvent rouler}}",
       "empty": "Rien de compté sur un véhicule pour cette période.",
       "others": "{count, plural, one {# autre véhicule} other {# autres véhicules}}",
-      "partsFromStore": "Moins {amount} de pièces du magasin, comptées plus haut"
+      "partsFromStore": "Avec {amount} de pièces du magasin. L'entreprise les compte quand le magasin les achète."
     },
     "months": {
       "title": "12 derniers mois complets",

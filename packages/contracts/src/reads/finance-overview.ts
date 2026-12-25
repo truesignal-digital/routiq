@@ -194,7 +194,7 @@ export const financeOverviewResponse = /* @__PURE__ */ (() => {
             assetCode: z.string(),
             registrationNumber: z.string().nullable(),
             branchId: z.uuid(),
-            /** Trips closed in the period that it carried (a substitution counts for both). Null when Trips is off. */
+            /** Closed trips that ended in the period and that it carried (a substitution counts for both). Null when Trips is off. */
             tripsClosed: count.nullable(),
             /** Km from the legs of those trips that record it; null when none does, or Trips is off. */
             distanceKm: count.nullable(),
@@ -208,7 +208,8 @@ export const financeOverviewResponse = /* @__PURE__ */ (() => {
         .nullable(),
       /**
        * The short lists a first page shows, each with the rest in one line, so
-       * the lines add up to `period` without the reader adding anything.
+       * the lines add up to `period` without the reader adding anything. Only
+       * money that moved: what the store did with its parts is in `stockMoves`.
        */
       topExpenses: z.object({
         categories: z.array(

@@ -9,6 +9,8 @@ export const ACTION_CHOICE_KEYS = [
   "fuel",
   "expense",
   "revenue",
+  "leave",
+  "arrive",
   "trip",
   "reading",
   "repair",
@@ -23,7 +25,7 @@ export const ACTION_CHOICE_KEYS = [
 
 export type ActionChoiceKey = (typeof ACTION_CHOICE_KEYS)[number];
 
-/** A line of the list that opens a second, shorter list: the jobs of one place. */
-export type ActionGroupKey = "store";
+/** A line of the list that opens a second, shorter list: the jobs of one place, or of one moment. */
+export type ActionGroupKey = "store" | "trips";
 
 export type ActionKey = ActionChoiceKey | ActionGroupKey;

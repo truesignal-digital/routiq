@@ -289,7 +289,7 @@ describe("FormOptional", () => {
     // A filled field opens the fold from the start.
     expect(fold.getAttribute("aria-expanded")).toBe("true");
     expect(fold.textContent).toContain("Station, Note");
-    expect(fold.textContent).toContain("1 of 2");
+    expect(fold.textContent).toContain("1 filled in");
     await user.click(fold);
     expect(fold.getAttribute("aria-expanded")).toBe("false");
     expect(screen.getByLabelText("Station").closest("[hidden]")).toBeTruthy();
@@ -300,7 +300,7 @@ describe("FormOptional", () => {
     expect(fold.getAttribute("aria-expanded")).toBe("false");
     await user.click(submit());
     await waitFor(() => expect(fold.getAttribute("aria-expanded")).toBe("true"));
-    expect(fold.textContent).toContain("2 of 2");
+    expect(fold.textContent).toContain("2 filled in");
   });
 });
 

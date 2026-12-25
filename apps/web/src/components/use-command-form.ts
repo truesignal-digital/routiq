@@ -68,6 +68,7 @@ export interface CommandFormState<Values extends FieldValues, Payload> {
     command: CommandName;
     error: string | undefined;
     issues: readonly FormIssue[];
+    attempt: number;
     ready: true;
     submitting: boolean;
     done: CommandFormDone | undefined;
@@ -98,10 +99,10 @@ export function useCommandForm<Values extends FieldValues, Payload>(
   const form = useForm<Values, unknown, Payload>({
     resolver: zodResolver(schema, { error: (issue) => issueMessage(t, issue) }),
     defaultValues,
-    // The error summary takes focus instead; it names every field to fix.
+    // `CommandForm` moves the cursor: to the one field to fix, or to the list of them.
     shouldFocusError: false,
   });
-  const { errors, isSubmitted, isSubmitting } = form.formState;
+  const { errors, isSubmitted, isSubmitting, submitCount } = form.formState;
 
   const send = form.handleSubmit(async (payload) => {
     setError(undefined);
@@ -142,6 +143,7 @@ export function useCommandForm<Values extends FieldValues, Payload>(
       command,
       error,
       issues,
+      attempt: submitCount,
       ready: true,
       submitting: isSubmitting,
       done,

@@ -13,8 +13,10 @@ import type { DashboardMode } from "./money-view.js";
 
 /**
  * How many can drive, then what each brought in or cost: losses first, the
- * best after, company costs, and a total equal to the result above. Absent
- * without the Vehicles module.
+ * best after, company costs, and a total equal to the result above. A truck's
+ * cost includes the parts it took from the store, which the company counted
+ * when the store bought them: then one sentence says so in place of a total
+ * the rows would not add up to. Absent without the Vehicles module.
  */
 export function TrucksCard({ page: { overview, mode, range } }: { page: MoneyPage }) {
   const { t } = useTranslation();
@@ -49,7 +51,7 @@ function VehicleRows({ overview, mode }: { overview: FinanceOverviewResponse; mo
   const company = companyProfit?.period;
   if (topVehicles === null || company === undefined) return null;
   const nothingCounted = overview.counted.postedEntries === 0;
-  if (nothingCounted || (topVehicles.vehicles.length === 0 && company.companyCostsMinor === 0)) {
+  if (nothingCounted || (topVehicles.vehicles.length === 0 && company.ordinaryCompanyCostsMinor === 0)) {
     return <p className="text-muted-foreground">{t("dashboard.trucks.empty")}</p>;
   }
   const figure = (narrowed: Partial<MoneyFigure>): MoneyFigure => ({
@@ -66,55 +68,56 @@ function VehicleRows({ overview, mode }: { overview: FinanceOverviewResponse; mo
     return { amount: kind === "loss" ? text : amount, loss: kind === "loss" };
   };
   /** Company costs come off a profit and add to a cost. */
-  const companyCosts = mode === "profit" ? -company.companyCostsMinor : company.companyCostsMinor;
+  const companyCosts = mode === "profit" ? -company.ordinaryCompanyCostsMinor : company.ordinaryCompanyCostsMinor;
   const total = profitOrLoss(company.companyProfitMinor, { currency });
   return (
-    <ul className={MONEY_ROWS}>
-      {topVehicles.vehicles.map((row) => (
-        <li key={row.assetId}>
-          <TraceLink name={row.assetCode} figure={figure({ assetId: row.assetId })}>
-            <MoneyRow name={row.assetCode} detail={row.registrationNumber ?? undefined} {...result(row)} />
-          </TraceLink>
-        </li>
-      ))}
-      {topVehicles.others !== null && (
-        <li>
-          <MoneyRow
-            name={t("dashboard.trucks.others", { count: topVehicles.others.vehicleCount })}
-            {...result(topVehicles.others)}
-          />
-        </li>
-      )}
-      {mode === "profit" && company.revenueWithoutVehicleMinor !== 0 && (
-        <li>
-          <TraceLink name={t("trace.revenueNoVehicle")} figure={figure({ of: "REVENUE", assetId: "NONE" })}>
-            <MoneyRow name={t("trace.revenueNoVehicle")} amount={cost(company.revenueWithoutVehicleMinor)} />
-          </TraceLink>
-        </li>
-      )}
-      {company.companyCostsMinor !== 0 && (
-        <li>
-          <TraceLink name={t("trace.companyCosts")} figure={figure({ of: "EXPENSE", assetId: "NONE" })}>
+    <>
+      <ul className={MONEY_ROWS}>
+        {topVehicles.vehicles.map((row) => (
+          <li key={row.assetId}>
+            <TraceLink name={row.assetCode} figure={figure({ assetId: row.assetId })}>
+              <MoneyRow name={row.assetCode} detail={row.registrationNumber ?? undefined} {...result(row)} />
+            </TraceLink>
+          </li>
+        ))}
+        {topVehicles.others !== null && (
+          <li>
             <MoneyRow
-              name={t("trace.companyCosts")}
-              detail={
-                company.partsFromStoreMinor > 0
-                  ? t("dashboard.trucks.partsFromStore", { amount: cost(company.partsFromStoreMinor) })
-                  : undefined
-              }
-              amount={formatMoney(companyCosts, { currency })}
+              name={t("dashboard.trucks.others", { count: topVehicles.others.vehicleCount })}
+              {...result(topVehicles.others)}
             />
-          </TraceLink>
-        </li>
+          </li>
+        )}
+        {mode === "profit" && company.revenueWithoutVehicleMinor !== 0 && (
+          <li>
+            <TraceLink name={t("trace.revenueNoVehicle")} figure={figure({ of: "REVENUE", assetId: "NONE" })}>
+              <MoneyRow name={t("trace.revenueNoVehicle")} amount={cost(company.revenueWithoutVehicleMinor)} />
+            </TraceLink>
+          </li>
+        )}
+        {company.ordinaryCompanyCostsMinor !== 0 && (
+          <li>
+            <TraceLink name={t("trace.companyCosts")} figure={figure({ of: "EXPENSE", assetId: "NONE" })}>
+              <MoneyRow name={t("trace.companyCosts")} amount={formatMoney(companyCosts, { currency })} />
+            </TraceLink>
+          </li>
+        )}
+        {company.partsFromStoreMinor === 0 && (
+          <li>
+            <MoneyRow
+              total
+              name={mode === "profit" ? total.label : t("trace.expenses")}
+              amount={mode === "profit" ? total.amount : cost(period.expenseMinor)}
+              loss={mode === "profit" && total.kind === "loss"}
+            />
+          </li>
+        )}
+      </ul>
+      {company.partsFromStoreMinor !== 0 && (
+        <p className="text-muted-foreground">
+          {t("dashboard.trucks.partsFromStore", { amount: cost(company.partsFromStoreMinor) })}
+        </p>
       )}
-      <li>
-        <MoneyRow
-          total
-          name={mode === "profit" ? total.label : t("trace.expenses")}
-          amount={mode === "profit" ? total.amount : cost(period.expenseMinor)}
-          loss={mode === "profit" && total.kind === "loss"}
-        />
-      </li>
-    </ul>
+    </>
   );
 }

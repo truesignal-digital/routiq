@@ -370,6 +370,8 @@ describe("GET /v1/finance/trace", () => {
     const itemId = randomUUID();
     const before = await trace("of=PROFIT");
     const before2 = await trace(`of=PROFIT&assetId=${trucks.t2}`);
+    const spent = await trace("of=EXPENSE");
+    const companyCosts = await trace("of=EXPENSE&assetId=NONE");
     await api.ok(actors.DIRECTOR.token, "create-inventory-item", { id: itemId, name: "Pneu 315/80", unit: "PIECE" });
     await api.ok(actors.DIRECTOR.token, "record-opening-stock", {
       movementId: randomUUID(),
@@ -389,6 +391,8 @@ describe("GET /v1/finance/trace", () => {
     });
     const after = await trace("of=PROFIT");
     expect([after.amountMinor, after.entryCount]).toEqual([before.amountMinor, before.entryCount]);
+    expect(await trace("of=EXPENSE")).toEqual(spent);
+    expect((await trace("of=EXPENSE&assetId=NONE")).amountMinor).toBe(companyCosts.amountMinor);
 
     const truck = await trace(`of=PROFIT&assetId=${trucks.t2}`);
     expect(truck.amountMinor).toBe(before2.amountMinor - 150_000);

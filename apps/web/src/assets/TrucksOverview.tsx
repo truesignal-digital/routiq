@@ -95,6 +95,7 @@ export function TrucksOverview() {
       )}
       {usageQuery.data !== undefined && (
         <div className="-mt-2 flex flex-col gap-1 empty:hidden">
+          <ForgottenTrips usage={usageQuery.data} />
           <CostPerKm usage={usageQuery.data} />
           <KmCoverage usage={usageQuery.data} />
         </div>
@@ -295,16 +296,45 @@ function onTheRoadTile(usage: FleetUsageResponse | undefined, t: Translate, lang
   };
 }
 
+/** A trip nobody ended would count as days on the road for ever: say which one, and offer to finish it. */
+function ForgottenTrips({ usage }: { usage: FleetUsageResponse }) {
+  const { t, i18n } = useTranslation();
+  const { count, first } = usage.forgottenTrips;
+  if (first === null) return null;
+  return (
+    <p data-slot="forgotten-trips" className="text-sm">
+      {t("assets.overview.forgotten.text", {
+        code: first.assetCode,
+        date: formatDate(first.since, i18n.resolvedLanguage),
+        others: count - 1,
+      })}{" "}
+      {first.activityId !== null && (
+        <Link
+          to="/activities/$activityId"
+          params={{ activityId: first.activityId }}
+          className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 md:min-h-0"
+        >
+          {t("assets.overview.forgotten.open")}
+        </Link>
+      )}
+    </p>
+  );
+}
+
 /** The server sends money only to the roles that read it, and no figure until a truck has both km and expenses. */
 function CostPerKm({ usage }: { usage: FleetUsageResponse }) {
   const { t } = useTranslation();
-  const cost = usage.money?.period.costPerKmMinor ?? null;
-  if (usage.money === null || cost === null) return null;
+  if (usage.money === null || usage.money.period.costPerKmMinor === null) return null;
+  const { currency, period } = usage.money;
   return (
     <p data-slot="cost-per-km" className="flex items-center text-sm tabular-nums">
-      {t("assets.overview.km.cost", { amount: formatMoney(cost, { currency: usage.money.currency }) })}
+      {t("assets.overview.km.cost", {
+        amount: formatMoney(period.costPerKmMinor ?? 0, { currency }),
+        spent: formatMoney(period.expenseMinor, { currency }),
+        km: period.km,
+      })}
       <InfoButton className="ms-0">
-        {t("assets.overview.km.costInfo", { count: usage.money.period.vehicles })}
+        {t("assets.overview.km.costInfo", { count: period.vehicles })}
       </InfoButton>
     </p>
   );

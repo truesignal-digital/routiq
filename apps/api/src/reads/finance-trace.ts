@@ -131,11 +131,14 @@ async function loadTrace(
     query.assetId === undefined || query.assetId === "NONE" ? null : await loadVehicle(tx, auth, query.assetId);
 
   const { readable, posted } = postedLineConditions(auth, query.branchId, currency);
+  // What a store part cost is news for the truck it went on; for the company it moved no money.
+  const aboutVehicles =
+    vehicle !== null || query.vehicleBranchId !== undefined || query.by === "VEHICLE";
   const scope = [
     within(query),
     ...(query.of === "PROFIT" ? [] : [eq(financialEntries.direction, query.of)]),
   ];
-  const counted = and(...posted, ...scope, ...lines)!;
+  const counted = and(...posted, ...scope, ...lines, ...(aboutVehicles ? [] : [ordinaryEntrySql()]))!;
 
   const level = levelOf(query);
   const { amount, entryCount, parts } =

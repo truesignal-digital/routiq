@@ -127,6 +127,8 @@ export type CommandFormProps = CommandFormChrome & {
   error?: string | undefined
   /** Fields the last submit left invalid; nothing was sent. */
   issues?: readonly FormIssue[] | undefined
+  /** How many times the form was submitted: each failed one points at what to fix again. */
+  attempt?: number | undefined
   /** Codes that are information rather than failure, shown as a note. */
   informativeCodes?: readonly string[] | undefined
   /** Wording for the two replacing states, when the generic one is too vague. */
@@ -668,7 +670,7 @@ function CommandFormBody(props: CommandFormProps) {
           <p className="text-sm text-muted-foreground">{props.description}</p>
         )}
         {props.issues !== undefined && props.issues.length > 0 && (
-          <ErrorSummary issues={props.issues} form={formRef} />
+          <WhatToFix key={props.attempt} issues={props.issues} form={formRef} />
         )}
         {error !== undefined &&
           (informative ? (
@@ -691,6 +693,34 @@ function CommandFormBody(props: CommandFormProps) {
     </form>
   )
 }
+
+/**
+ * One thing to fix is said once, under its field, and the cursor goes there.
+ * A list over the fields only helps from two things on, or when the one field
+ * cannot take the cursor.
+ */
+function WhatToFix(props: { issues: readonly FormIssue[]; form: RefObject<HTMLFormElement | null> }) {
+  const { issues, form } = props
+  const [alone, setAlone] = useState(issues.length === 1)
+  const issue = useRef(issues[0])
+  useEffect(() => {
+    if (!alone) return
+    const focusField = () => {
+      issue.current?.focus()
+      const focused = document.activeElement
+      return focused instanceof HTMLElement && focused.matches(FIELD_CONTROL) && form.current?.contains(focused) === true
+    }
+    if (focusField()) return
+    // A folded group opens in the same commit as this one: its field takes the cursor after it.
+    const retry = setTimeout(() => {
+      if (!focusField()) setAlone(false)
+    })
+    return () => clearTimeout(retry)
+  }, [alone, form])
+  return alone ? null : <ErrorSummary {...props} />
+}
+
+const FIELD_CONTROL = "input, textarea, select, button:not([type=submit])"
 
 /**
  * What the last submit left to fix, named by each field's own label. It takes

@@ -309,6 +309,57 @@ describe("GET /v1/assets/usage", () => {
     }
   });
 
+  it("counts a trip in the period it ended, however late it was closed", async () => {
+    const day = 86_400_000;
+    const longAgo = Date.now() - 70 * day;
+    await api.ok(actors.DIRECTOR.token, "record-haulage-job-sheet", {
+      activityId: randomUUID(),
+      branchCode: "DLA",
+      activityTypeCode: "HAULAGE_JOB",
+      primarySegmentId: randomUUID(),
+      primaryAssetId: asset.VH004,
+      startedAt: new Date(longAgo - day).toISOString(),
+      endedAt: new Date(longAgo).toISOString(),
+      legs: [
+        {
+          legId: randomUUID(),
+          legNo: 1,
+          origin: { kind: "text", text: "Douala" },
+          destination: { kind: "text", text: "Garoua" },
+          distanceKm: 900,
+        },
+      ],
+      close: true,
+    });
+
+    const body = await usage(actors.DIRECTOR);
+    expect(vehicle(body, "VH004").period).toMatchObject({ km: 0, known: false, tripsClosed: 1 });
+    expect(body.trips?.routes.map((route) => route.to)).not.toContain("Garoua");
+  });
+
+  it("leaves a trip nobody ended out of the share on the road, and names it to those who may open it", async () => {
+    const before = await usage(actors.DIRECTOR);
+    expect(before.forgottenTrips).toEqual({ count: 0, first: null });
+    const activityId = randomUUID();
+    const startedAt = new Date(Date.now() - 45 * 86_400_000);
+    await api.ok(actors.DIRECTOR.token, "create-activity", {
+      activityId,
+      branchCode: "DLA",
+      activityTypeCode: "HAULAGE_JOB",
+      templateCode: "TRUCKING",
+      primarySegmentId: randomUUID(),
+      primaryAssetId: asset.VH007,
+      startedAt: startedAt.toISOString(),
+    });
+
+    const body = await usage(actors.DIRECTOR);
+    const first = { activityId, assetCode: "VH007", since: currentBusinessDate(startedAt, "Africa/Douala") };
+    expect(body.forgottenTrips).toEqual({ count: 1, first });
+    expect(vehicle(body, "VH007").days.at(-1)).toBe("ON_TRIP");
+    expect(body.onTheRoad).toEqual(before.onTheRoad);
+    expect((await usage(actors.DRIVER)).forgottenTrips.first).toEqual({ ...first, activityId: null });
+  });
+
   describe("with modules off", () => {
     let offWorkspace: { trips: string; maintenance: string; assets: string };
     let directors: Record<string, Actor>;

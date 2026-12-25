@@ -1,5 +1,6 @@
 import { Route, UserRound } from "lucide-react";
 import type { Role } from "@routiq/contracts";
+import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
 
 const onlyFor =
@@ -44,6 +45,10 @@ export const activitiesManifest: WebModuleManifest = {
   historyKinds: ["TRIPS"],
   fields: ["entry.tripLink", "vehicle.lastTrip"],
   pageTabs: [],
-  // A trip is a long form, so it keeps its page.
-  actions: { trip: { to: "/activities/record", needs: ["ASSETS"] } },
+  actions: {
+    leave: { form: lazyScreen(() => import("../../activities/LeaveForm.js"), "LeaveForm"), needs: ["ASSETS"] },
+    arrive: { form: lazyScreen(() => import("../../activities/ArriveForm.js"), "ArriveForm"), needs: ["ASSETS"] },
+    // A whole trip is a long form, so it keeps its page.
+    trip: { to: "/activities/record", needs: ["ASSETS"] },
+  },
 };

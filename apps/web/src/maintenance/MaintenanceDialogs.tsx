@@ -187,7 +187,7 @@ function useMaintenanceChrome(host: MaintenanceFormHost) {
 
 interface CloseFormValues {
   summary: string;
-  problemFixed: "YES" | "NO";
+  problemFixed: "YES" | "NO" | undefined;
   lines: CostLineDraft[];
   odometer?: number | undefined;
 }
@@ -232,11 +232,13 @@ export function CompleteWorkOrderForm({
   const effectiveChoice =
     choice === undefined ? defaultCostChoice(recorded, canRecordCost) : choice;
 
+  const hasIssue = workOrder.issueId !== null;
   const formSchema = useMemo(
     () =>
       z.object({
         summary: z.string().max(500),
-        problemFixed: z.enum(["YES", "NO"]),
+        // Never answered in advance: whether the truck is safe is the closer's word.
+        problemFixed: hasIssue ? z.enum(["YES", "NO"]) : z.enum(["YES", "NO"]).optional(),
         lines: z.array(
           z.object({
             entryId: z.string(),
@@ -248,14 +250,16 @@ export function CompleteWorkOrderForm({
         ),
         odometer: recordMeterReadingPayload.shape.value.optional(),
       }),
-    [],
+    [hasIssue],
   );
   const form = useForm<CloseFormValues>({
-    // Only a mistyped odometer can be invalid here; an unfinished cost holds the button.
-    resolver: zodResolver(formSchema, { error: () => t("form.errors.invalid") }),
+    // An unfinished cost holds the button; the rest is said under its field.
+    resolver: zodResolver(formSchema, {
+      error: (issue) => t(issue.input === undefined ? "form.errors.required" : "form.errors.invalid"),
+    }),
     defaultValues: {
       summary: "",
-      problemFixed: "YES",
+      problemFixed: undefined,
       lines: [newCostLine(askCategory ? "" : REPAIR_CATEGORY_CODE)],
     },
   });
@@ -267,7 +271,6 @@ export function CompleteWorkOrderForm({
     }
   }, [askCategory, form]);
   const values = form.watch();
-  const hasIssue = workOrder.issueId !== null;
   const cost = toCompletionCost(effectiveChoice, values.lines, economicDate);
   const anyUploading = Object.values(uploading).some(Boolean);
   const ready = detail !== undefined && cost !== null && !anyUploading;
@@ -518,9 +521,21 @@ export function CompleteWorkOrderForm({
               <FormControl>
                 <Textarea maxLength={500} {...field} />
               </FormControl>
+              {field.value.trim() === "" && <FormDescription>{t("maintenance.close.summaryHint")}</FormDescription>}
             </FormItem>
           )}
         />
+
+        {hasIssue && (
+          <ChoiceField
+            name="problemFixed"
+            label={t("maintenance.close.problemFixed")}
+            options={[
+              { value: "YES", label: t("maintenance.report.yes") },
+              { value: "NO", label: t("maintenance.report.no") },
+            ]}
+          />
+        )}
 
         {detail === undefined ? (
           <p className="text-sm text-muted-foreground" role="status">
@@ -578,17 +593,6 @@ export function CompleteWorkOrderForm({
               {choiceButton("INVOICE_PENDING", t("maintenance.close.invoicePending"))}
             </div>
           </section>
-        )}
-
-        {hasIssue && (
-          <ChoiceField
-            name="problemFixed"
-            label={t("maintenance.close.problemFixed")}
-            options={[
-              { value: "YES", label: t("maintenance.report.yes") },
-              { value: "NO", label: t("maintenance.report.no") },
-            ]}
-          />
         )}
 
         {vehicle.withReading && (

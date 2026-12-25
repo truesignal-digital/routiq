@@ -57,6 +57,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await panel.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
   const close = page.getByRole("dialog").last();
   await close.getByLabel(t("Ce qui a été fait", "What was done")).fill("Brake lines bled, pressure sensor replaced");
+  await close.getByRole("group", { name: t("Le problème est-il réglé ?", "Is the problem fixed?") }).getByText(t("Oui", "Yes"), { exact: true }).click();
   const pending = close.getByRole("button", { name: t("Facture pas encore reçue", "Invoice not received yet"), exact: true });
   await pending.click();
   await page.waitForTimeout(400);

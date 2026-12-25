@@ -436,9 +436,11 @@ export function FormOptional({
           {summary !== undefined && <span className="text-xs">{summary}</span>}
           <span className="truncate text-xs text-muted-foreground">{labels}</span>
         </span>
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-          {t("form.optional.filled", { filled, total: fields.length })}
-        </span>
+        {filled > 0 && (
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+            {t("form.optional.filled", { filled })}
+          </span>
+        )}
         <ChevronDown
           aria-hidden
           className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")}
