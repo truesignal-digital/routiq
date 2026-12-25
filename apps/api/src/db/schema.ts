@@ -43,6 +43,9 @@ import {
   uuid,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
+import type { Cell } from "../imports/file/cell.js";
+import type { PlannedCommand } from "../imports/kind.js";
+import type { SheetColumn } from "../imports/layout.js";
 
 export interface StoredCommandOutcomeChild {
   entityType: "financial_entry";
@@ -251,6 +254,8 @@ export const commands = pgTable(
     executedAt: timestamp("executed_at", { withTimezone: true }).notNull().defaultNow(),
     /** Server time from receiving the call to finalising its receipt, before commit. Null on receipts written before 0040. */
     durationMs: integer("duration_ms"),
+    /** The import row this command came from (ADR-0021). Set by the import job alone, never by a request. */
+    importRowId: uuid("import_row_id"),
   },
   // Partial: only success consumes the idempotency key. REJECTED/FAILED rows
   // are a retry/debugging trail and may repeat per key.
@@ -264,6 +269,9 @@ export const commands = pgTable(
     uniqueIndex("commands_platform_idem_uq")
       .on(t.initiatedByPrincipalId, t.idempotencyKey)
       .where(sql`${t.status} = 'EXECUTED' and ${t.scope} = 'PLATFORM'`),
+    index("commands_ws_import_row_idx")
+      .on(t.workspaceId, t.importRowId)
+      .where(sql`${t.importRowId} is not null`),
   ],
 );
 
@@ -2219,5 +2227,113 @@ export const backgroundJobs = pgTable(
     index("background_jobs_due_idx")
       .on(t.kind, t.runAfter)
       .where(sql`finished_at is null and failed_at is null`),
+  ],
+);
+
+/**
+ * A file a company brings and what the person decided about it (ADR-0021).
+ * What each row becomes is worked out on every read, never stored here.
+ */
+export const imports = pgTable(
+  "imports",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    kind: text("kind").notNull(),
+    artifactId: uuid("artifact_id")
+      .notNull()
+      .references(() => sourceArtifacts.id),
+    fileName: text("file_name").notNull(),
+    sha256: text("sha256").notNull(),
+    status: text("status", { enum: ["DRAFT", "CONFIRMED", "DISCARDED"] })
+      .notNull()
+      .default("DRAFT"),
+    /** Answers given once for the whole file, by question code. */
+    answers: jsonb("answers").$type<Record<string, string>>().notNull().default({}),
+    preparedByPrincipalId: uuid("prepared_by_principal_id")
+      .notNull()
+      .references(() => principals.id),
+    /** The rows run with this member's rights, checked again on every row. */
+    confirmedByPrincipalId: uuid("confirmed_by_principal_id").references(() => principals.id),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    /** The numbers the person agreed to, compared with the records after the run. */
+    confirmedCounts: jsonb("confirmed_counts").$type<{ records: number; totals: Record<string, number> }>(),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    rowVersion: integer("row_version").notNull().default(1),
+  },
+  (t) => [
+    uniqueIndex("imports_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("imports_ws_kind_file_uq")
+      .on(t.workspaceId, t.kind, t.sha256)
+      .where(sql`${t.status} <> 'DISCARDED'`),
+    index("imports_ws_created_idx").on(t.workspaceId, t.createdAt),
+  ],
+);
+
+export const importSheets = pgTable(
+  "import_sheets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    importId: uuid("import_id")
+      .notNull()
+      .references(() => imports.id),
+    position: integer("position").notNull(),
+    name: text("name").notNull(),
+    hidden: boolean("hidden").notNull(),
+    included: boolean("included").notNull(),
+    headerLine: integer("header_line"),
+    columns: jsonb("columns").$type<SheetColumn[]>().notNull(),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    rowVersion: integer("row_version").notNull().default(1),
+  },
+  (t) => [
+    uniqueIndex("import_sheets_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("import_sheets_position_uq").on(t.importId, t.position),
+  ],
+);
+
+/** One line of the file, titles and totals included. `cells` is what the file said and is never changed. */
+export const importRows = pgTable(
+  "import_rows",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    importId: uuid("import_id")
+      .notNull()
+      .references(() => imports.id),
+    sheetPosition: integer("sheet_position").notNull(),
+    line: integer("line").notNull(),
+    hidden: boolean("hidden").notNull(),
+    cells: jsonb("cells").$type<(Cell | null)[]>().notNull(),
+    /** What the person typed instead, by field. Null empties the cell. */
+    corrections: jsonb("corrections").$type<Record<string, string | null>>().notNull().default({}),
+    decision: text("decision", { enum: ["IMPORT", "SKIP"] }),
+    /** The id of the record this row makes, kept across attempts so a retry sends the same payload. */
+    recordId: uuid("record_id"),
+    /** The commands agreed to at the last confirmation. NULL when the row was not part of it. */
+    plan: jsonb("plan").$type<PlannedCommand[]>(),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    rowVersion: integer("row_version").notNull().default(1),
+  },
+  (t) => [
+    uniqueIndex("import_rows_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("import_rows_line_uq").on(t.importId, t.sheetPosition, t.line),
   ],
 );

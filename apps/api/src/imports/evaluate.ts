@@ -1,0 +1,441 @@
+import type { Cell, SheetRow } from "./file/cell.js";
+import type { FieldValues, ImportField, ImportKind, ImportQuestion, KindContext, RowIssue } from "./kind.js";
+import { datesAbove, notARecord, type LeftOutReason, type SheetColumn } from "./layout.js";
+import {
+  cellText,
+  dateOrder,
+  parseAmount,
+  parseDate,
+  parseDecimal,
+  parseDistance,
+  parseWhole,
+  plain,
+  type DateOrder,
+  type Parsed,
+} from "./values.js";
+
+export interface EvaluatedSheetInput {
+  position: number;
+  name: string;
+  hidden: boolean;
+  included: boolean;
+  headerLine: number | null;
+  columns: readonly SheetColumn[];
+}
+
+export interface EvaluatedRowInput extends SheetRow {
+  id: string;
+  sheet: number;
+  /** What the person typed, by field. Null empties the cell. */
+  corrections: Readonly<Record<string, string | null>>;
+  decision: "IMPORT" | "SKIP" | null;
+  /** The id its record has or will have, once a run was confirmed. */
+  recordId?: string;
+  /** Every command of its plan is saved. */
+  saved?: boolean;
+}
+
+export type RowState =
+  /** Goes in when the person confirms. */
+  | "READY"
+  | "TO_FIX"
+  | "EXISTING"
+  | "LEFT_OUT"
+  | "SAVED";
+
+export interface EvaluatedRow {
+  id: string;
+  sheet: number;
+  line: number;
+  hidden: boolean;
+  state: RowState;
+  /** Why it is left out. */
+  reason?: LeftOutReason | "REPEAT" | "HIDDEN" | "BY_CHOICE";
+  /** The line it repeats. */
+  repeats?: number;
+  /** The vehicle, supplier… that is already there. */
+  existingId?: string;
+  /** What the file said, corrections aside. */
+  original: Readonly<Record<string, string>>;
+  values: FieldValues;
+  corrected: readonly string[];
+  issues: readonly RowIssue[];
+}
+
+export interface Evaluation {
+  rows: readonly EvaluatedRow[];
+  questions: readonly (ImportQuestion & { answer?: string })[];
+  counts: { total: number; ready: number; toFix: number; existing: number; leftOut: number; saved: number };
+  totals: readonly FieldTotal[];
+  /** Blank lines between the header and the last row, by the file's own numbering. */
+  blankLines: number;
+}
+
+export interface FieldTotal {
+  field: string;
+  /** Every record row of the file, whatever becomes of it. */
+  file: number;
+  ready: number;
+  toFix: number;
+  existing: number;
+  leftOut: number;
+  saved: number;
+  /** Written in the file's own TOTAL row. A check, never a record. */
+  printed?: number;
+  /** Rows whose amount is missing or unreadable. */
+  unknown: number;
+}
+
+interface Draft {
+  input: EvaluatedRowInput;
+  original: Record<string, string>;
+  values: FieldValues;
+  issues: RowIssue[];
+  row?: EvaluatedRow;
+}
+
+const TO_LEAVE_OUT = "LEAVE_OUT";
+
+function questionCode(sheet: number, column: number): string {
+  return `date-order.${sheet}.${column}`;
+}
+
+/**
+ * Everything the screens show and the confirmation relies on, worked out again
+ * from the file, the matches, the answers and the corrections each time. No
+ * verdict is stored, so none can be out of date.
+ */
+export function evaluateImport<Refs>(input: {
+  kind: ImportKind<Refs>;
+  refs: Refs;
+  sheets: readonly EvaluatedSheetInput[];
+  rows: readonly EvaluatedRowInput[];
+  answers: Readonly<Record<string, string>>;
+  today: string;
+  timezone: string;
+}): Evaluation {
+  const { kind, refs, answers, today, timezone } = input;
+  const fields = new Map(kind.fields(refs).map((field) => [field.code, field]));
+  const sheets = input.sheets.filter((sheet) => sheet.included && sheet.headerLine !== null);
+  const matched = new Set(sheets.flatMap((sheet) => sheet.columns.flatMap((column) => (column.field === null ? [] : [column.field]))));
+  const context: KindContext<Refs> = { refs, matched, answers, today, timezone };
+
+  const questions: ImportQuestion[] = [];
+  const drafts: Draft[] = [];
+  const evaluated: EvaluatedRow[] = [];
+  const printed = new Map<string, number>();
+  const titleDates: string[] = [];
+  let blankLines = 0;
+  let hiddenRows = 0;
+
+  for (const sheet of sheets) {
+    const all = input.rows.filter((row) => row.sheet === sheet.position).sort((left, right) => left.line - right.line);
+    const headerLine = sheet.headerLine ?? 0;
+    const header = all.find((row) => row.line === headerLine)?.cells ?? [];
+    titleDates.push(...datesAbove(all, headerLine).filter((date) => date <= today));
+    const below = all.filter((row) => row.line > headerLine);
+    blankLines += (below.at(-1)?.line ?? headerLine) - headerLine - below.length;
+    const known = sheet.columns.flatMap((column) => {
+      const field = column.field === null ? undefined : fields.get(column.field);
+      return field === undefined ? [] : [{ column, field }];
+    });
+
+    const records: EvaluatedRowInput[] = [];
+    for (const row of below) {
+      const reason = row.decision === "IMPORT" ? undefined : notARecord(row.cells, header, sheet.columns);
+      if (reason === undefined) {
+        records.push(row);
+        continue;
+      }
+      if (reason === "TOTAL") {
+        for (const { column, field } of known) {
+          const cell = row.cells[column.index];
+          if (field.type !== "amount" || cell == null) continue;
+          const amount = parseAmount(cell);
+          // The last total of a sheet is its grand total; subtotals come before it.
+          if (amount.ok) printed.set(`${sheet.position}.${field.code}`, amount.value);
+        }
+      }
+      evaluated.push(leftOut(row, reason, originalTexts(row.cells, known)));
+    }
+
+    const orders = new Map<number, DateOrder | "ASK" | undefined>();
+    for (const { column, field } of known) {
+      if (field.type !== "date") continue;
+      const settled = dateOrder(records.flatMap((row) => row.cells[column.index] ?? []), today);
+      if (settled !== "ASK") {
+        orders.set(column.index, settled);
+        continue;
+      }
+      const code = questionCode(sheet.position, column.index);
+      const answer = answers[code];
+      orders.set(column.index, answer === "DMY" || answer === "MDY" ? answer : "ASK");
+      questions.push({
+        code,
+        type: "choice",
+        options: [{ code: "DMY" }, { code: "MDY" }],
+        rows: records.filter((row) => row.cells[column.index]?.kind === "text").length,
+        heading: column.heading,
+      });
+    }
+
+    for (const row of records) {
+      const original = originalTexts(row.cells, known);
+      if (row.decision === "SKIP") {
+        evaluated.push({ ...leftOut(row, "BY_CHOICE", original), values: readRow(row, known, orders, fields, today).values });
+        continue;
+      }
+      if (row.hidden && row.saved !== true) {
+        hiddenRows += 1;
+        if (row.decision !== "IMPORT" && answers["hidden-rows"] === TO_LEAVE_OUT) {
+          evaluated.push({ ...leftOut(row, "HIDDEN", original), values: readRow(row, known, orders, fields, today).values });
+          continue;
+        }
+      }
+      const read = readRow(row, known, orders, fields, today);
+      const completed = kind.complete(read.values, context, original);
+      const issues = [...read.issues, ...completed.issues.filter((issue) => !read.issues.some((other) => other.field === issue.field))];
+      drafts.push({ input: row, original, values: completed.values, issues });
+    }
+  }
+
+  if (hiddenRows > 0) {
+    questions.unshift({ code: "hidden-rows", type: "choice", options: [{ code: "INCLUDE" }, { code: TO_LEAVE_OUT }], rows: hiddenRows });
+  }
+  if (sheets.length > 0) {
+    questions.push(...kind.questions({ ...context, rows: drafts.map((draft) => draft.values), titleDates }));
+  }
+  const open = questions.filter((question) => !isAnswer(question, answers[question.code], today));
+
+  for (const draft of drafts) requireFields(draft, fields.values(), open);
+  settleRepeats(drafts, kind);
+  for (const draft of drafts) evaluated.push(draft.row ?? settle(draft, kind, refs));
+  evaluated.sort((left, right) => left.sheet - right.sheet || left.line - right.line);
+
+  const records = evaluated.filter(isRecord);
+  const count = (state: RowState) => records.filter((row) => row.state === state).length;
+  return {
+    rows: evaluated,
+    questions: questions.map((question) => {
+      const answer = answers[question.code];
+      return isAnswer(question, answer, today) && answer !== undefined ? { ...question, answer } : question;
+    }),
+    counts: {
+      total: records.length,
+      ready: count("READY"),
+      toFix: count("TO_FIX"),
+      existing: count("EXISTING"),
+      leftOut: count("LEFT_OUT"),
+      saved: count("SAVED"),
+    },
+    totals: [...fields.values()]
+      .filter((field) => field.type === "amount" && matched.has(field.code))
+      .map((field) => totalOf(field.code, records, printed)),
+    blankLines,
+  };
+}
+
+/** Totals, footnotes and repeated headers are lines of the sheet, not records of the company. */
+export function isRecord(row: EvaluatedRow): boolean {
+  return !(row.state === "LEFT_OUT" && ["TOTAL", "NOTE", "HEADER_AGAIN", "EMPTY"].includes(row.reason ?? ""));
+}
+
+export function isAnswer(question: ImportQuestion, answer: string | undefined, today: string): boolean {
+  if (answer === undefined) return false;
+  if (question.type === "date") return /^\d{4}-\d{2}-\d{2}$/.test(answer) && answer <= today;
+  return question.options?.some((option) => option.code === answer) ?? false;
+}
+
+function leftOut(row: EvaluatedRowInput, reason: EvaluatedRow["reason"], original: Record<string, string>): EvaluatedRow {
+  return {
+    id: row.id,
+    sheet: row.sheet,
+    line: row.line,
+    hidden: row.hidden,
+    state: "LEFT_OUT",
+    ...(reason === undefined ? {} : { reason }),
+    original,
+    values: {},
+    corrected: [],
+    issues: [],
+  };
+}
+
+type KnownColumn = { column: SheetColumn; field: ImportField };
+
+function originalTexts(cells: readonly (Cell | null)[], known: readonly KnownColumn[]): Record<string, string> {
+  const texts: Record<string, string> = {};
+  for (const { column, field } of known) {
+    const cell = cells[column.index];
+    if (cell != null) texts[field.code] = cellText(cell);
+  }
+  return texts;
+}
+
+function readRow(
+  row: EvaluatedRowInput,
+  known: readonly KnownColumn[],
+  orders: ReadonlyMap<number, DateOrder | "ASK" | undefined>,
+  fields: ReadonlyMap<string, ImportField>,
+  today: string,
+): { values: Record<string, string | number>; issues: RowIssue[] } {
+  const cells = new Map<string, { cell: Cell; order: DateOrder | "ASK" | undefined }>();
+  for (const { column, field } of known) {
+    const cell = row.cells[column.index];
+    if (cell != null) cells.set(field.code, { cell, order: orders.get(column.index) });
+  }
+  for (const [code, correction] of Object.entries(row.corrections)) {
+    if (correction === null) cells.delete(code);
+    // The form sends dates as YYYY-MM-DD, and a typed date is day first.
+    else cells.set(code, { cell: { kind: "text", text: correction }, order: "DMY" });
+  }
+
+  const values: Record<string, string | number> = {};
+  const issues: RowIssue[] = [];
+  for (const [code, { cell, order }] of cells) {
+    const field = fields.get(code);
+    if (field === undefined) continue;
+    const parsed = readCell(field, cell, order, today);
+    if (parsed.ok) values[code] = parsed.value;
+    else {
+      const suggestion = parsed.problem === "UNKNOWN_CHOICE" ? suggestChoice(field, cellText(cell)) : undefined;
+      issues.push({ field: code, code: parsed.problem, ...(suggestion === undefined ? {} : { suggestion }) });
+    }
+  }
+  return { values, issues };
+}
+
+function readCell(field: ImportField, cell: Cell, order: DateOrder | "ASK" | undefined, today: string): Parsed<string | number> {
+  switch (field.type) {
+    case "text": {
+      if (cell.kind === "error") return { ok: false, problem: "SPREADSHEET_ERROR" };
+      if (cell.kind === "uncalculated") return { ok: false, problem: "NOT_CALCULATED" };
+      const text = cellText(cell).replace(/\s+/g, " ").trim();
+      return field.maxLength !== undefined && text.length > field.maxLength ? { ok: false, problem: "TOO_LONG" } : { ok: true, value: text };
+    }
+    case "choice": {
+      const choice = findChoice(field, cellText(cell));
+      return choice === undefined ? { ok: false, problem: "UNKNOWN_CHOICE" } : { ok: true, value: choice };
+    }
+    case "date": {
+      const parsed = parseDate(cell, order, today);
+      return parsed.ok && field.past === true && parsed.value > today ? { ok: false, problem: "IN_THE_FUTURE" } : parsed;
+    }
+    case "amount":
+      return parseAmount(cell);
+    case "distance":
+      return parseDistance(cell);
+    case "whole":
+      return inRange(parseWhole(cell), field);
+    case "decimal":
+      return inRange(parseDecimal(cell), field);
+  }
+}
+
+function inRange(parsed: Parsed<number>, field: ImportField): Parsed<number> {
+  if (!parsed.ok) return parsed;
+  const low = field.min !== undefined && parsed.value < field.min;
+  const high = field.max !== undefined && parsed.value > field.max;
+  return low || high ? { ok: false, problem: "OUT_OF_RANGE" } : parsed;
+}
+
+function choiceNames(choice: NonNullable<ImportField["choices"]>[number]): string[] {
+  return [choice.code, choice.labelFr, choice.labelEn, ...(choice.names ?? [])].map(plain);
+}
+
+function findChoice(field: ImportField, text: string): string | undefined {
+  const words = plain(text);
+  return field.choices?.find((choice) => choiceNames(choice).includes(words))?.code;
+}
+
+/** "camion benne" holds "Camion": a good guess to offer, and still a question. */
+function suggestChoice(field: ImportField, text: string): string | undefined {
+  const words = ` ${plain(text)} `;
+  const found = field.choices?.filter((choice) => choiceNames(choice).some((name) => name.length >= 3 && words.includes(` ${name} `))) ?? [];
+  return found.length === 1 ? found[0]?.code : undefined;
+}
+
+/** A missing value the person has yet to answer for the whole file is one question, not one per row. */
+function requireFields(draft: Draft, fields: Iterable<ImportField>, open: readonly ImportQuestion[]): void {
+  const asked = new Set(open.map((question) => question.code));
+  if (asked.has("asset-code")) asked.add("assetCode");
+  for (const field of fields) {
+    if (field.required !== true || draft.values[field.code] !== undefined || asked.has(field.code)) continue;
+    if (draft.issues.some((issue) => issue.field === field.code)) continue;
+    draft.issues.push({ field: field.code, code: "REQUIRED" });
+  }
+}
+
+/**
+ * The first of two equal rows stands for both. Two rows for one record that
+ * say different things are a question on the later one.
+ */
+function settleRepeats<Refs>(drafts: readonly Draft[], kind: ImportKind<Refs>): void {
+  const firsts = new Map<string, Draft>();
+  for (const draft of drafts) {
+    const keys = kind.keys(draft.values);
+    const first = keys.map((key) => firsts.get(key)).find((candidate) => candidate !== undefined);
+    if (first === undefined) {
+      for (const key of keys) firsts.set(key, draft);
+      continue;
+    }
+    if (draft.input.saved === true) continue;
+    if (sameRecord(first, draft)) {
+      draft.row = { ...leftOut(draft.input, "REPEAT", draft.original), repeats: first.input.line, values: draft.values };
+    } else {
+      draft.issues.push({ code: "REPEAT_DIFFERS", line: first.input.line });
+    }
+  }
+}
+
+/** Two rows that ask the same question about the same words are as equal as two that ask none. */
+function sameRecord(first: Draft, second: Draft): boolean {
+  const open = (draft: Draft) => draft.issues.map((issue) => `${issue.field}:${issue.code}:${plain(draft.original[issue.field ?? ""] ?? "")}`).sort();
+  const [left, right] = [open(first), open(second)];
+  if (left.length !== right.length || left.some((issue, index) => issue !== right[index])) return false;
+  const keys = new Set([...Object.keys(first.values), ...Object.keys(second.values)]);
+  return [...keys].every((key) => {
+    const [one, other] = [first.values[key], second.values[key]];
+    return typeof one === "string" && typeof other === "string" ? plain(one) === plain(other) : one === other;
+  });
+}
+
+function settle<Refs>(draft: Draft, kind: ImportKind<Refs>, refs: Refs): EvaluatedRow {
+  const { input } = draft;
+  const base = {
+    id: input.id,
+    sheet: input.sheet,
+    line: input.line,
+    hidden: input.hidden,
+    original: draft.original,
+    values: draft.values,
+    corrected: Object.keys(input.corrections),
+  };
+  if (input.saved === true) return { ...base, state: "SAVED", issues: [] };
+  const existing = kind.existing(draft.values, refs, input.recordId);
+  if (existing !== undefined && "recordId" in existing) {
+    return { ...base, state: "EXISTING", existingId: existing.recordId, issues: [] };
+  }
+  const issues = existing === undefined ? draft.issues : [...draft.issues, existing];
+  return { ...base, state: issues.length > 0 ? "TO_FIX" : "READY", issues };
+}
+
+function totalOf(field: string, records: readonly EvaluatedRow[], printed: ReadonlyMap<string, number>): FieldTotal {
+  const sum = (state?: RowState) =>
+    records.reduce((total, row) => {
+      const value = row.values[field];
+      return typeof value === "number" && (state === undefined || row.state === state) ? total + value : total;
+    }, 0);
+  const printedValues = [...printed].filter(([key]) => key.endsWith(`.${field}`)).map(([, value]) => value);
+  return {
+    field,
+    file: sum(),
+    ready: sum("READY"),
+    toFix: sum("TO_FIX"),
+    existing: sum("EXISTING"),
+    leftOut: sum("LEFT_OUT"),
+    saved: sum("SAVED"),
+    ...(printedValues.length === 0 ? {} : { printed: printedValues.reduce((total, value) => total + value, 0) }),
+    unknown: records.filter((row) => row.values[field] === undefined).length,
+  };
+}

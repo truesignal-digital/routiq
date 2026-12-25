@@ -1,0 +1,184 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { evaluateImport, type EvaluatedRowInput } from "./evaluate.js";
+import { readImportFile } from "./file/read-file.js";
+import { prepareSheets } from "./prepare.js";
+import { tidyPlate, vehicleKind, type VehicleRefs } from "./vehicles.js";
+
+const branch = (code: string, name: string) => ({ code, labelFr: name, labelEn: name });
+const REFS: VehicleRefs = {
+  assetClasses: [
+    { code: "TRUCK", labelFr: "Camion", labelEn: "Truck" },
+    { code: "TRAILER", labelFr: "Remorque", labelEn: "Trailer" },
+  ],
+  branches: [branch("DLA", "Douala"), branch("YDE", "Yaoundé"), branch("BFS", "Bafoussam")],
+  onlyBranch: undefined,
+  presets: ["TRUCKING"],
+  existing: [],
+};
+
+interface Setup {
+  answers?: Record<string, string>;
+  refs?: Partial<VehicleRefs>;
+  change?: (row: EvaluatedRowInput) => Partial<EvaluatedRowInput>;
+}
+
+function run(name: string, { answers = {}, refs = {}, change = () => ({}) }: Setup = {}) {
+  const all = { ...REFS, ...refs };
+  const file = readImportFile(readFileSync(new URL(`./samples/${name}`, import.meta.url)), name);
+  const sheets = prepareSheets(file.sheets, vehicleKind.fields(all));
+  const rows = sheets.flatMap((sheet) =>
+    sheet.rows.map((row): EvaluatedRowInput => {
+      const input = { ...row, id: `${sheet.position}-${row.line}`, sheet: sheet.position, corrections: {}, decision: null };
+      return { ...input, ...change(input) };
+    }),
+  );
+  const result = evaluateImport({ kind: vehicleKind, refs: all, sheets, rows, answers, today: "2026-12-25", timezone: "Africa/Douala" });
+  return { ...result, sheets, line: (line: number) => result.rows.find((row) => row.line === line) };
+}
+
+const amount = (result: ReturnType<typeof run>) => result.totals.find((total) => total.field === "acquisitionAmount");
+
+describe("a fleet list kept by hand", () => {
+  const answered = {
+    "hidden-rows": "INCLUDE",
+    "asset-code": "PLATE",
+    "in-service": "NOT_YET",
+    "reading-date": "2026-11-30",
+  };
+
+  it("finds the header under the title and matches the company's own headings", () => {
+    const { sheets } = run("01-vehicules-flotte.xlsx");
+    expect(sheets.map((sheet) => [sheet.name, sheet.included, sheet.headerLine])).toMatchSnapshot();
+    expect(sheets[0]?.columns.map((column) => [column.heading, column.field, column.sure])).toMatchSnapshot();
+  });
+
+  it("asks what the file does not say instead of deciding it", () => {
+    const { questions, counts } = run("01-vehicules-flotte.xlsx");
+    expect(questions).toMatchSnapshot();
+    expect(counts.toFix).toBe(5);
+  });
+
+  it("counts 22 vehicles, leaves the repeated row out and compares with the printed total", () => {
+    const result = run("01-vehicules-flotte.xlsx", { answers: answered });
+    expect(result.counts).toEqual({ total: 23, ready: 17, toFix: 5, existing: 0, leftOut: 1, saved: 0 });
+    expect(result.line(30)).toMatchObject({ state: "LEFT_OUT", reason: "REPEAT", repeats: 8 });
+    expect(result.line(31)).toMatchObject({ state: "LEFT_OUT", reason: "TOTAL" });
+    expect(result.line(33)).toMatchObject({ state: "LEFT_OUT", reason: "NOTE" });
+    const total = amount(result);
+    expect(total?.printed).toBe(482_375_000);
+    expect((total?.ready ?? 0) + (total?.toFix ?? 0)).toBe(724_625_000);
+    expect(total?.file).toBe((total?.ready ?? 0) + (total?.toFix ?? 0) + (total?.leftOut ?? 0));
+  });
+
+  it("offers Camion for a word that contains it, and waits for a yes", () => {
+    const result = run("01-vehicules-flotte.xlsx", { answers: answered });
+    const open = result.rows.filter((row) => row.state === "TO_FIX");
+    expect(open.map((row) => row.original["assetClass"])).toEqual(Array(5).fill("camion benne"));
+    expect(open[0]?.issues).toEqual([{ field: "assetClass", code: "UNKNOWN_CHOICE", suggestion: "TRUCK" }]);
+    const accepted = run("01-vehicules-flotte.xlsx", {
+      answers: answered,
+      change: (row) => (row.cells.some((cell) => cell?.kind === "text" && cell.text === "camion benne") ? { corrections: { assetClass: "TRUCK" } } : {}),
+    });
+    expect(accepted.counts).toMatchObject({ ready: 22, toFix: 0, leftOut: 1 });
+    expect(accepted.line(open[0]?.line ?? 0)?.values).toMatchObject({ assetClass: "TRUCK", "custom.bodyType": "benne" });
+  });
+
+  it("leaves the hidden row out when the person says so", () => {
+    const result = run("01-vehicules-flotte.xlsx", { answers: { ...answered, "hidden-rows": "LEAVE_OUT" } });
+    expect(result.line(19)).toMatchObject({ state: "LEFT_OUT", reason: "HIDDEN", hidden: true });
+    expect(result.counts).toMatchObject({ total: 23, leftOut: 2 });
+  });
+
+  it("plans the normal commands, with the reading on the day the title gives", () => {
+    const result = run("01-vehicules-flotte.xlsx", { answers: { ...answered, "in-service": "SINCE_PURCHASE" } });
+    const row = result.rows.find((candidate) => candidate.state === "READY");
+    const plan = vehicleKind.plan(row?.values ?? {}, "7d1f3a56-3a53-4f0b-a1f6-0ad0f3b3a111", {
+      refs: REFS, matched: new Set(), answers: {}, today: "2026-12-25", timezone: "Africa/Douala",
+    });
+    expect(plan).toMatchSnapshot();
+  });
+});
+
+describe("a CSV exported from Excel", () => {
+  const answered = { branch: "DLA", "asset-code": "PLATE", "in-service": "NOT_YET", "reading-date": "2026-11-30" };
+
+  it("matches 18 rows and names the two that cannot be used as they stand", () => {
+    const result = run("02-vehicules-export-excel.csv", { answers: answered });
+    expect(result.counts).toEqual({ total: 18, ready: 16, toFix: 2, existing: 0, leftOut: 0, saved: 0 });
+    expect(result.blankLines).toBe(2);
+    expect(result.rows.filter((row) => row.state === "TO_FIX").map((row) => [row.line, row.issues])).toEqual([
+      [9, [{ field: "odometer", code: "UNREADABLE" }]],
+      [14, [{ field: "acquisitionDate", code: "UNREADABLE" }]],
+    ]);
+    expect(amount(result)?.file).toBe(351_450_000);
+    expect(result.rows.reduce((sum, row) => sum + Number(row.values["odometer"] ?? 0), 0)).toBe(2_867_610);
+  });
+
+  it("takes a correction and keeps what the file said", () => {
+    const result = run("02-vehicules-export-excel.csv", {
+      answers: answered,
+      change: (row) => (row.line === 9 ? { corrections: { odometer: null } } : row.line === 14 ? { corrections: { acquisitionDate: "29/02/2020" } } : {}),
+    });
+    expect(result.counts).toMatchObject({ ready: 18, toFix: 0 });
+    expect(result.line(9)).toMatchObject({ original: { odometer: "HS" }, corrected: ["odometer"] });
+    expect(result.line(14)?.values["acquisitionDate"]).toBe("2020-02-29");
+  });
+
+  it("asks for the branch instead of choosing one", () => {
+    const result = run("02-vehicules-export-excel.csv");
+    expect(result.questions.filter((question) => question.answer === undefined).map((question) => question.code)).toEqual([
+      "asset-code", "branch", "in-service", "reading-date",
+    ]);
+    const single = run("02-vehicules-export-excel.csv", { refs: { onlyBranch: "DLA" } });
+    expect(single.questions.map((question) => question.code)).not.toContain("branch");
+    expect(single.line(2)?.values["branch"]).toBe("DLA");
+  });
+
+  it("recognises vehicles that are already in ROUTIQ by their plate, however it is typed", () => {
+    const first = run("02-vehicules-export-excel.csv", { answers: answered });
+    const plate = String(first.line(2)?.values["registrationNumber"]);
+    const result = run("02-vehicules-export-excel.csv", {
+      answers: answered,
+      refs: { existing: [{ id: "a1", assetCode: "OTHER", plate: plate.toLowerCase().replace(/ /g, "-"), chassis: null }] },
+    });
+    expect(result.line(2)).toMatchObject({ state: "EXISTING", existingId: "a1" });
+    expect(result.counts).toMatchObject({ existing: 1, total: 18 });
+  });
+});
+
+describe("the ROUTIQ template", () => {
+  it("is read whole, with only the service date left to ask", () => {
+    const result = run("09-vehicules-modele-propre.csv", { answers: { "in-service": "NOT_YET" } });
+    expect(result.questions.filter((question) => question.answer === undefined)).toEqual([]);
+    expect(result.counts).toEqual({ total: 12, ready: 12, toFix: 0, existing: 0, leftOut: 0, saved: 0 });
+    expect(amount(result)?.ready).toBe(311_400_000);
+    expect(result.rows.map((row) => row.values["assetCode"])).toEqual(
+      Array.from({ length: 12 }, (_, index) => `VH${String(index + 1).padStart(3, "0")}`),
+    );
+  });
+
+  it("refuses a code another vehicle has, and a second row that says something else", () => {
+    const taken = run("09-vehicules-modele-propre.csv", {
+      answers: { "in-service": "NOT_YET" },
+      refs: { existing: [{ id: "a1", assetCode: "vh001", plate: "ZZ 999 ZZ", chassis: null }] },
+    });
+    expect(taken.line(2)).toMatchObject({ state: "TO_FIX", issues: [{ field: "assetCode", code: "TAKEN" }] });
+    const differs = run("09-vehicules-modele-propre.csv", {
+      answers: { "in-service": "NOT_YET" },
+      change: (row) => (row.line === 3 ? { corrections: { assetCode: "VH001" } } : {}),
+    });
+    expect(differs.line(3)).toMatchObject({ state: "TO_FIX", issues: [{ code: "REPEAT_DIFFERS", line: 2 }] });
+  });
+
+  it("does not offer a branch the person cannot write to", () => {
+    const result = run("09-vehicules-modele-propre.csv", { refs: { branches: [branch("YDE", "Yaoundé")] } });
+    expect(result.counts).toMatchObject({ ready: 0, toFix: 12 });
+    expect(result.line(2)?.issues).toEqual([{ field: "branch", code: "UNKNOWN_CHOICE" }]);
+  });
+});
+
+it("writes a plate the usual way", () => {
+  expect(["lt.318.ef", "LT318EF", "LT-318-EF", " lt 318 ef "].map(tidyPlate)).toEqual(Array(4).fill("LT 318 EF"));
+  expect(tidyPlate("ce tr 1234")).toBe("CE TR 1234");
+});

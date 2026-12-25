@@ -1,0 +1,119 @@
+import type { ModuleCode, Role } from "@routiq/contracts";
+import type { AuthContext } from "../auth/types.js";
+import type { TenantTx } from "../db/tenant.js";
+import type { CellProblem } from "./values.js";
+
+export interface ImportChoice {
+  code: string;
+  labelFr: string;
+  labelEn: string;
+  /** Other words the company's file may use for it. */
+  names?: readonly string[];
+}
+
+export interface ImportField {
+  code: string;
+  type: "text" | "amount" | "whole" | "distance" | "decimal" | "date" | "choice";
+  required?: true;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  /** A date that already happened, such as a purchase. */
+  past?: true;
+  choices?: readonly ImportChoice[];
+  /** Headings that mean this field and nothing else, French and English. */
+  names: readonly string[];
+  /** Headings that probably mean it. The person is asked to confirm. */
+  guesses?: readonly string[];
+}
+
+export type FieldValues = Readonly<Record<string, string | number>>;
+
+export interface ImportQuestion {
+  code: string;
+  type: "choice" | "date";
+  options?: readonly { code: string; labelFr?: string; labelEn?: string }[];
+  /** Read in the file and offered, never applied without an answer. */
+  suggestion?: string;
+  /** How many rows the answer changes. */
+  rows: number;
+  /** For a question about one column: its heading in the file. */
+  heading?: string;
+}
+
+export interface RowIssue {
+  /** Absent when the whole row is concerned. */
+  field?: string;
+  code: CellProblem | string;
+  /** A choice that looks right. Offered, never applied. */
+  suggestion?: string;
+  /** The other line, for two rows that disagree. */
+  line?: number;
+}
+
+/** One normal command a row becomes. Frozen when the person confirms. */
+export interface PlannedCommand {
+  name: string;
+  version: number;
+  payload: Record<string, unknown>;
+  /** The command changes the record this earlier command of the row made. */
+  after?: string;
+}
+
+export interface KindContext<Refs> {
+  refs: Refs;
+  /** Fields that have a column. */
+  matched: ReadonlySet<string>;
+  answers: Readonly<Record<string, string>>;
+  /** The company's day, YYYY-MM-DD. */
+  today: string;
+  timezone: string;
+}
+
+export interface QuestionInput<Refs> extends KindContext<Refs> {
+  rows: readonly FieldValues[];
+  /** Dates written above the header, such as "État du parc au 30/11/2026". */
+  titleDates: readonly string[];
+}
+
+/**
+ * A kind of record a company can bring (ADR-0021). The module that owns the
+ * record registers it, the way it registers its commands; the frame knows
+ * nothing about vehicles or expenses.
+ */
+export interface ImportKind<Refs = unknown> {
+  code: string;
+  module: ModuleCode;
+  roles: readonly Role[];
+  /** What the company already has, read once per evaluation. */
+  load(tx: TenantTx, auth: AuthContext): Promise<Refs>;
+  fields(refs: Refs): readonly ImportField[];
+  questions(input: QuestionInput<Refs>): readonly ImportQuestion[];
+  /** Applies the answers given for the whole file, and rules between fields. `original` is what the file said. */
+  complete(values: FieldValues, context: KindContext<Refs>, original: Readonly<Record<string, string>>): { values: FieldValues; issues: RowIssue[] };
+  /** Two rows with one key in common are the same record. */
+  keys(values: FieldValues): readonly string[];
+  /** The record that is already in ROUTIQ, or what stands in the way of a new one. */
+  existing(values: FieldValues, refs: Refs, ownRecordId: string | undefined): { recordId: string } | RowIssue | undefined;
+  /** `recordId` stays the same on every attempt, so a retry sends the same payload. */
+  plan(values: FieldValues, recordId: string, context: KindContext<Refs>): readonly PlannedCommand[];
+  /** Fields the check screen counts the new records by. */
+  groupBy: readonly string[];
+  /** Counted from the records themselves, never from what the runner says it did. */
+  saved(tx: TenantTx, workspaceId: string, importId: string): Promise<{ records: number; totals: Record<string, number> }>;
+}
+
+const kinds = new Map<string, ImportKind>();
+
+export function registerImportKind<Refs>(kind: ImportKind<Refs>): void {
+  if (kinds.has(kind.code)) throw new Error(`import kind registered twice: ${kind.code}`);
+  kinds.set(kind.code, kind as ImportKind);
+}
+
+export function importKind(code: string): ImportKind | undefined {
+  return kinds.get(code);
+}
+
+export function importKinds(): readonly ImportKind[] {
+  return [...kinds.values()];
+}
