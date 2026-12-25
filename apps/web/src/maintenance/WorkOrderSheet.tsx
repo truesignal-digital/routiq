@@ -162,6 +162,29 @@ export function WorkOrderCosts({ detail, locale }: { detail: WorkOrderDetail; lo
   );
 }
 
+/** The actual cost before the repair is finished: what is recorded so far, and whether it still waits for a yes. */
+export function CostSoFar({
+  detail,
+  locale,
+  none,
+}: {
+  detail: WorkOrderDetail | undefined;
+  locale: string;
+  /** What reads when nothing is recorded. */
+  none: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const counted = detail?.costLines ?? [];
+  const waiting = detail?.pendingCostLines ?? [];
+  const otherBranchesMinor = detail?.otherBranchesCostMinor ?? 0;
+  if (detail === undefined || (counted.length === 0 && waiting.length === 0 && otherBranchesMinor === 0)) return none;
+  const minor = [...counted, ...waiting].reduce((sum, line) => sum + line.amountMinor, otherBranchesMinor);
+  const allWaiting = counted.length === 0 && otherBranchesMinor === 0;
+  return t(allWaiting ? "maintenance.detail.costToApprove" : "maintenance.detail.costSoFar", {
+    amount: formatMoney(minor, { currency: detail.currency, locale }),
+  });
+}
+
 /** The actions the work order's own status allows, filtered by what the role may do. */
 function SheetActions({
   detail,
@@ -378,7 +401,7 @@ export function WorkOrderSheet({
                 [
                   t("maintenance.workOrders.columns.actualCost"),
                   header.actualCostMinor === null ? (
-                    <NotRecorded />
+                    <CostSoFar detail={detail} locale={locale} none={<NotRecorded />} />
                   ) : (
                     formatMoney(header.actualCostMinor, { currency: header.currency, locale })
                   ),

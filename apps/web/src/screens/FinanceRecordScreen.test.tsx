@@ -210,7 +210,7 @@ describe("finance record form", () => {
     renderScreen();
     await chooseFuelCategory(user);
 
-    await user.type(screen.getByLabelText("Amount (FCFA)"), "0");
+    await user.type(screen.getByLabelText("Amount"), "0");
     await user.click(screen.getByRole("button", { name: "Record the expense" }));
 
     expect(mocks.submit).not.toHaveBeenCalled();
@@ -221,7 +221,7 @@ describe("finance record form", () => {
     renderScreen();
     await chooseFuelCategory(user);
 
-    const amount = screen.getByLabelText("Amount (FCFA)");
+    const amount = screen.getByLabelText("Amount");
     await user.type(amount, "125000");
     await user.tab();
     // Grouped the way English reads money, as the rest of the screen shows it.
@@ -264,7 +264,7 @@ describe("finance record form", () => {
     renderScreen();
     await chooseFuelCategory(user);
 
-    await user.type(screen.getByLabelText("Amount (FCFA)"), "125000");
+    await user.type(screen.getByLabelText("Amount"), "125000");
     await user.click(screen.getByRole("button", { name: "Record the expense" }));
 
     await waitFor(() =>
@@ -296,7 +296,7 @@ describe("finance record form", () => {
     renderScreen(recorder, client);
     await chooseFuelCategory(user);
 
-    await user.type(screen.getByLabelText("Amount (FCFA)"), "125000");
+    await user.type(screen.getByLabelText("Amount"), "125000");
     await user.click(screen.getByRole("button", { name: "Record the expense" }));
 
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/finance/entries" }));
@@ -321,7 +321,7 @@ describe("finance record form", () => {
     const open = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
     open.setQueryData(["ws", "sotrafret", "finance", "periods"], periods("OPEN"));
     renderScreen(recorder, open);
-    expect(screen.getByLabelText("Amount (FCFA)")).toBeTruthy();
+    expect(screen.getByLabelText("Amount")).toBeTruthy();
     expect(screen.queryByText(warning)).toBeNull();
   });
 
@@ -341,7 +341,7 @@ describe("finance record form", () => {
     renderScreen();
     await chooseFuelCategory(user);
 
-    await user.type(screen.getByLabelText("Amount (FCFA)"), "125000");
+    await user.type(screen.getByLabelText("Amount"), "125000");
     await user.click(screen.getByRole("button", { name: "Record the expense" }));
 
     await waitFor(() =>
@@ -366,7 +366,7 @@ describe("finance record form", () => {
       new File(["receipt"], "receipt.jpg", { type: "image/jpeg" }),
     );
     await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
-    await user.type(screen.getByLabelText("Amount (FCFA)"), "125000");
+    await user.type(screen.getByLabelText("Amount"), "125000");
     await user.click(screen.getByRole("button", { name: "Record the expense" }));
 
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledOnce());
@@ -378,7 +378,7 @@ describe("finance record form", () => {
   it("does not ask the branch when the workspace has only one", async () => {
     renderScreen();
 
-    expect(screen.getByLabelText("Amount (FCFA)")).toBeTruthy();
+    expect(screen.getByLabelText("Amount")).toBeTruthy();
     expect(screen.queryByText("Branch")).toBeNull();
   });
 
@@ -410,7 +410,7 @@ describe("finance record form", () => {
   it("asks before dropping what was typed, and keeps the form on Keep editing", async () => {
     const user = userEvent.setup();
     renderScreen();
-    await user.type(screen.getByLabelText("Amount (FCFA)"), "5000");
+    await user.type(screen.getByLabelText("Amount"), "5000");
 
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     const ask = await screen.findByRole("dialog", { name: "Discard this form?" });
@@ -420,7 +420,7 @@ describe("finance record form", () => {
     expect(buttons).toEqual(["Keep editing", "Discard"]);
 
     await user.click(screen.getByRole("button", { name: "Keep editing" }));
-    expect((screen.getByLabelText("Amount (FCFA)") as HTMLInputElement).value).toContain("5");
+    expect((screen.getByLabelText("Amount") as HTMLInputElement).value).toContain("5");
     expect(mocks.navigate).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Cancel" }));
@@ -490,7 +490,7 @@ describe("finance record form", () => {
     expect(screen.getByRole("tab", { name: "Revenue" })).toBeTruthy();
     await chooseFuelCategory(user);
 
-    await user.type(screen.getByLabelText("Amount (FCFA)"), "125000");
+    await user.type(screen.getByLabelText("Amount"), "125000");
     await user.click(screen.getByRole("button", { name: "Record the expense" }));
 
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/finance/entries" }));

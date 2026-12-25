@@ -2,20 +2,30 @@ import type { FinanceOverviewResponse } from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
 import { monthsWindow } from "@/finance/entriesWindow.js";
 import { TraceLink } from "@/finance/money-trace/TraceLink.js";
-import { formatCompact, formatMoney, formatMonth, profitOrLoss } from "@/lib/format.js";
+import { formatCompact, formatDateRange, formatMoney, formatMonth, profitOrLoss, startOfSentence } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
 import { MoneyCard, type MoneyPage } from "./money-page.js";
 import type { DashboardMode } from "./money-view.js";
 
 /** The closed months, side by side; a month opens the sum behind it. */
 export function MonthsCard({ page: { overview, mode } }: { page: Pick<MoneyPage, "overview" | "mode"> }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Months before the first entry say nothing: the chart starts where the books do.
   const series = overview?.series ?? [];
   const first = series.findIndex((month) => month.revenueMinor !== 0 || month.expenseMinor !== 0);
   const months = first === -1 ? [] : series.slice(first);
+  const from = months[0];
+  const to = months.at(-1);
+  // The months drawn, not the twelve asked for: a new company has fewer.
+  const title =
+    from === undefined || to === undefined
+      ? t("dashboard.months.title")
+      : startOfSentence(
+          formatDateRange(`${from.periodCode}-01`, `${to.periodCode}-01`, i18n.resolvedLanguage, { unit: "months" }),
+          i18n.resolvedLanguage,
+        );
   return (
-    <MoneyCard slot="money-months" title={t("dashboard.months.title")} ready={overview !== undefined}>
+    <MoneyCard slot="money-months" title={title} ready={overview !== undefined}>
       {months.length === 0 ? (
         <p className="text-muted-foreground">{t("dashboard.months.empty")}</p>
       ) : (

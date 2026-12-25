@@ -390,7 +390,7 @@ describe("finance period command routing", () => {
     await closePastMonth(user);
     const past = screen.getByRole("alertdialog", { name: "Close May 2026?" });
     expect(past.textContent).toContain(
-      "Entries already counted in this month can no longer change. A late entry dated in this month counts in the current month and keeps its date.",
+      "After closing, nothing counted in May 2026 can change. An expense you forgot still counts, but in the current month.",
     );
     expect(past.textContent).not.toMatch(/no entries can be created/);
     await user.click(within(past).getByRole("button", { name: "Cancel" }));
@@ -428,7 +428,7 @@ describe("finance period command routing", () => {
 
       await closePastMonth(user);
       const october = screen.getByRole("alertdialog", { name: "Close October 2026?" });
-      expect(october.textContent).toContain("A late entry dated in this month counts in the current month");
+      expect(october.textContent).toContain("An expense you forgot still counts, but in the current month.");
       await user.click(within(october).getByRole("button", { name: "Cancel" }));
       await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 

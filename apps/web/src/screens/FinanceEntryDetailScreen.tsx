@@ -9,6 +9,7 @@ import { PageContainer } from "@/components/page-container";
 import { PermissionDenied } from "@/components/permission-denied.js";
 import { LatestHistory, RecordHistory } from "@/components/record-history-sheet.js";
 import { RecordBody, RecordHeader, RecordTabs, TabCount } from "@/components/record-page.js";
+import { RecordNumber } from "@/components/record-number.js";
 import { StatusBlock } from "@/components/status-block.js";
 import { Button } from "@/components/ui/button";
 import { useMeContext } from "@/auth/me.js";
@@ -23,6 +24,7 @@ import {
   type EntryTab,
 } from "@/finance/EntryPage.js";
 import { EntryStatusBadge } from "@/finance/EntryStatusBadge.js";
+import { entryName } from "@/finance/entry-name.js";
 import { useEntry } from "@/finance/useEntry.js";
 import { amountKind, entryAssets, isOwnSubmission } from "@/finance/model.js";
 import {
@@ -255,8 +257,8 @@ function FinanceEntryDetailContent() {
 }
 
 /**
- * The money entry as a record page (#662): header with its number and status,
- * the status block holding the decision it waits for, Overview · Receipt ·
+ * The money entry as a record page (#662): titled by what the money was for,
+ * with its status, its number in the facts, the status block holding the decision it waits for, Overview · Receipt ·
  * History, and the context column with its amount, links and latest history.
  */
 function EntryPage({
@@ -305,15 +307,19 @@ function EntryPage({
   // The status block holds Attach receipt when the missing receipt is the news.
   const attachInHeader = can.attach && status?.action !== attachButton;
   const assets = entryAssets(entry);
+  const name = entryName(entry, locale);
+  const category = localizedLabel(entry.category, locale);
 
   return (
     <PageContainer className="pb-28 md:pb-6">
       <RecordHeader
         name={entry.entryNumber}
+        title={name}
         status={<EntryStatusBadge status={entry.status} />}
         facts={[
+          <RecordNumber key="number">{entry.entryNumber}</RecordNumber>,
           t("finance.entries.detail.amountKind", { kind: amountKind(entry) }),
-          localizedLabel(entry.category, locale),
+          name === category ? null : category,
           assets.length === 0 ? null : <span className="tabular-nums">{assets.map((asset) => asset.code).join(", ")}</span>,
           t("finance.entries.detail.recordedBy", { name: entry.recordedBy.displayName ?? t("history.actor.unknown") }),
         ]}

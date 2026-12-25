@@ -67,8 +67,6 @@ function VehicleRows({ overview, mode }: { overview: FinanceOverviewResponse; mo
     const { text, amount, kind } = profitOrLoss(row.profitMinor, { currency });
     return { amount: kind === "loss" ? text : amount, loss: kind === "loss" };
   };
-  /** Company costs come off a profit and add to a cost. */
-  const companyCosts = mode === "profit" ? -company.ordinaryCompanyCostsMinor : company.ordinaryCompanyCostsMinor;
   const total = profitOrLoss(company.companyProfitMinor, { currency });
   return (
     <>
@@ -98,7 +96,7 @@ function VehicleRows({ overview, mode }: { overview: FinanceOverviewResponse; mo
         {company.ordinaryCompanyCostsMinor !== 0 && (
           <li>
             <TraceLink name={t("trace.companyCosts")} figure={figure({ of: "EXPENSE", assetId: "NONE" })}>
-              <MoneyRow name={t("trace.companyCosts")} amount={formatMoney(companyCosts, { currency })} />
+              <MoneyRow name={t("trace.companyCosts")} amount={cost(company.ordinaryCompanyCostsMinor)} />
             </TraceLink>
           </li>
         )}

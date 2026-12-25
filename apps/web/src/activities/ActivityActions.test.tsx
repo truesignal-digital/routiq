@@ -843,7 +843,7 @@ describe("mid-trip capture", () => {
 
     await user.click(screen.getByRole("button", { name: "Record expense" }));
     await user.click(screen.getByRole("radio", { name: "Fuel" }));
-    await user.type(screen.getByLabelText("Amount (FCFA)"), "40000");
+    await user.type(screen.getByLabelText("Amount"), "40000");
     await user.click(screen.getByRole("button", { name: "Record the expense" }));
 
     await waitFor(() => expect(client.seen.length).toBe(1));
@@ -917,7 +917,7 @@ describe("mid-trip capture", () => {
     });
     renderMoneyTab("CLOSED", client, "ADMIN");
     await user.click(screen.getByRole("button", { name: "Record revenue" }));
-    await user.type(screen.getByLabelText("Amount (FCFA)"), "500000");
+    await user.type(screen.getByLabelText("Amount"), "500000");
     await user.click(screen.getByRole("button", { name: "Record the revenue" }));
     await waitFor(() => expect(client.seen).toHaveLength(1));
     expect(client.seen[0]!.name).toBe("record-revenue");
@@ -933,7 +933,7 @@ describe("mid-trip capture", () => {
 
     await user.click(screen.getByRole("button", { name: "Record expense" }));
     await user.click(screen.getByRole("radio", { name: "Fuel" }));
-    await user.type(screen.getByLabelText("Amount (FCFA)"), "900000");
+    await user.type(screen.getByLabelText("Amount"), "900000");
     await user.click(screen.getByRole("button", { name: "Record the expense" }));
 
     await waitFor(() =>
@@ -953,7 +953,7 @@ describe("mid-trip capture", () => {
 
     await user.click(screen.getByRole("button", { name: "Record expense" }));
     await user.click(screen.getByRole("radio", { name: "Fuel" }));
-    await user.type(screen.getByLabelText("Amount (FCFA)"), "40000");
+    await user.type(screen.getByLabelText("Amount"), "40000");
     await user.click(screen.getByRole("button", { name: "Record the expense" }));
 
     await waitFor(() =>

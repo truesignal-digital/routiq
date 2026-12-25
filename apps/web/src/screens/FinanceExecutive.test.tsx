@@ -126,29 +126,28 @@ async function openFinance(path = "/finance/entries", options: { locale?: string
 }
 
 const languages = [
-  { locale: "en", money: "Money", waiting: "Waiting for your approval", months: "Accounting months", fullScreen: "Open full screen", detail: "FIN-EXEC", reverse: "Reverse", empty: "No entry recorded for this branch.", error: "We couldn't load entries. Please retry." },
-  { locale: "fr-CM", money: "Argent", waiting: "En attente de votre approbation", months: "Mois comptables", fullScreen: "Ouvrir en plein écran", detail: "FIN-EXEC", reverse: "Contre-passer", empty: "Aucune écriture pour cette agence.", error: "Impossible de charger les écritures. Réessayez." },
+  { locale: "en", money: "Money", waiting: "Waiting for your approval", months: "Accounting months", fullScreen: "Open full screen", reverse: "Reverse", empty: "No entry recorded for this branch.", error: "We couldn't load entries. Please retry." },
+  { locale: "fr-CM", money: "Argent", waiting: "En attente de votre approbation", months: "Mois comptables", fullScreen: "Ouvrir en plein écran", reverse: "Contre-passer", empty: "Aucune écriture pour cette agence.", error: "Impossible de charger les écritures. Réessayez." },
 ];
-// On a phone a row is named by what the entry was for; on a computer, by its number.
-const viewers = languages.flatMap((language) =>
-  [390, 1280].map((width) => ({ ...language, width, rowName: width === 390 ? "Vehicle fuel" : "FIN-EXEC" })),
-);
+// A row, its panel and its page are named by what the entry was for; the number stands under it.
+const ENTRY_NAME = "Vehicle fuel";
+const viewers = languages.flatMap((language) => [390, 1280].map((width) => ({ ...language, width })));
 
 // The Administrateur reads the books of their branches but takes no money
 // decision (ADR-0009): no waiting view, no accounting months, no reversal.
 it.each(viewers)("lets the Administrateur inspect the ledger and entry without money decisions ($locale, $width px)", async (viewer) => {
   const { requests } = await openFinance("/finance/entries", viewer);
   const user = userEvent.setup();
-  const entryButton = await screen.findByRole("button", { name: viewer.rowName });
+  const entryButton = await screen.findByRole("button", { name: /^Vehicle fuel/ });
   expect(screen.getByRole("heading", { level: 1, name: viewer.money })).toBeTruthy();
   expect(screen.queryByRole("button", { name: viewer.waiting })).toBeNull();
   expect(screen.queryByRole("link", { name: viewer.months })).toBeNull();
 
   await user.click(entryButton);
-  const drawer = await screen.findByRole("dialog", { name: "FIN-EXEC" });
+  const drawer = await screen.findByRole("dialog", { name: ENTRY_NAME });
   expect(within(drawer).getByText("Station Douala")).toBeTruthy();
   await user.click(within(drawer).getByRole("button", { name: viewer.fullScreen }));
-  await screen.findByRole("heading", { name: viewer.detail });
+  await screen.findByRole("heading", { level: 1, name: ENTRY_NAME });
   expect(screen.queryByRole("button", { name: viewer.reverse })).toBeNull();
   expect(requests.every(({ method }) => method === "GET")).toBe(true);
   expect(requests.some(({ url }) => url.pathname === "/v1/finance/approvals")).toBe(false);
@@ -175,7 +174,7 @@ it.each(viewers)("shows loading without a false denial or money decisions ($loca
   expect(await screen.findByText(viewer.locale === "en" ? "Opening the page…" : "Ouverture de la page…", {}, { timeout: 3_000 })).toBeTruthy();
   expect(screen.queryByRole("link", { name: viewer.months })).toBeNull();
   await act(async () => { release(); });
-  await screen.findByRole("button", { name: viewer.rowName });
+  await screen.findByRole("button", { name: /^Vehicle fuel/ });
 });
 
 it("does not expose a reversal form to an Administrateur following a direct reversal link", async () => {
@@ -192,23 +191,23 @@ it("opens the waiting total in its period and retains branch/period after inspec
   const user = userEvent.setup();
   // The result's "to approve" line opens the entries of the period on screen.
   await user.click(await screen.findByRole("link", { name: /^To approve in this period, not counted yet/ }));
-  await screen.findByRole("button", { name: "FIN-EXEC" });
+  await screen.findByRole("button", { name: /^Vehicle fuel/ });
   expect(history.location.search).toContain(`economicFrom=${testOverview().period.from}`);
   expect(history.location.search).toContain(`economicTo=${testOverview().period.to}`);
   expect(history.location.search).toContain("status=SUBMITTED");
   await openSelect(user, screen.getByRole("combobox", { name: "Date" }));
   await user.click(await screen.findByRole("option", { name: "Last month" }));
   await waitFor(() => expect(history.location.search).toContain("economicFrom=2026-09-01"));
-  await user.click(await screen.findByRole("button", { name: "FIN-EXEC" }));
-  const drawer = await screen.findByRole("dialog", { name: "FIN-EXEC" });
+  await user.click(await screen.findByRole("button", { name: /^Vehicle fuel/ }));
+  const drawer = await screen.findByRole("dialog", { name: ENTRY_NAME });
   await user.click(within(drawer).getByRole("button", { name: "Open full screen" }));
-  await screen.findByRole("heading", { level: 1, name: "FIN-EXEC" });
+  await screen.findByRole("heading", { level: 1, name: ENTRY_NAME });
   // History is the record page's last tab (#662).
   await user.click(screen.getByRole("tab", { name: "History" }));
   expect((await screen.findAllByText("No history")).length).toBeGreaterThan(0);
   await user.keyboard("{Escape}");
   await act(async () => { history.back(); });
-  await screen.findByRole("button", { name: "FIN-EXEC" });
+  await screen.findByRole("button", { name: /^Vehicle fuel/ });
   expect(screen.getByRole("combobox", { name: "Date" }).textContent).toContain("Last month");
   await waitFor(() => expect(requests.some(({ url }) => url.pathname === "/v1/finance/entries" && url.searchParams.get("economicFrom") === "2026-09-01" && url.searchParams.get("economicTo") === "2026-09-30")).toBe(true));
   expect(requests.filter(({ url }) => url.pathname === "/v1/finance/entries").every(({ url }) => url.searchParams.get("branchId") === branchId)).toBe(true);

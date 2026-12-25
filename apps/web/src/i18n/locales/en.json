@@ -656,7 +656,7 @@
       "categoryLabel": "What for",
       "chooseCategory": "Choose a category…",
       "categoriesFailed": "We couldn't load categories. Retry this page.",
-      "amountLabel": "Amount (FCFA)",
+      "amountLabel": "Amount",
       "paymentMethodLabel": "Payment method",
       "paymentMethods": {
         "cash": "Cash",
@@ -857,7 +857,8 @@
       "noReceipt": "No receipt",
       "approveWithoutReceipt": "No receipt yet. You can still approve it.",
       "decideRow": "{action} {number}",
-      "askWithoutReceipt": "Approve {amount} without a receipt?"
+      "askWithoutReceipt": "Approve {amount} without a receipt?",
+      "moneyDate": "Dated {date}"
     },
     "periods": {
       "title": "Accounting months",
@@ -880,7 +881,7 @@
       "readyToClose": "Ready to close",
       "entryCount": "{count, plural, one {# entry} other {# entries}}",
       "lockTitle": "Close {month}?",
-      "lockExplanation": "Entries already counted in this month can no longer change. A late entry dated in this month counts in the current month and keeps its date.",
+      "lockExplanation": "After closing, nothing counted in {month} can change. An expense you forgot still counts, but in the current month.",
       "lockCurrentExplanation": "Entries already counted in this month can no longer change, and entries dated this month can't count until it is opened again.",
       "lockCount": "{count, plural, =0 {No entry is counted in it yet.} one {# entry is counted in it.} other {# entries are counted in it.}}",
       "lockMissing": "Not finished yet: {what}.",
@@ -948,8 +949,8 @@
       "loadFailed": "We couldn't load the spend by supplier. Please retry.",
       "empty": "No expense this month.",
       "total": "Total",
-      "notLinked": "Not linked to a supplier",
-      "notLinkedHint": "Payee typed or left blank",
+      "notLinked": "Not on the supplier list",
+      "notLinkedHint": "The name was typed, or left empty",
       "entryCount": "{count, plural, one {# entry} other {# entries}}",
       "columns": {
         "supplier": "Supplier",
@@ -1107,7 +1108,6 @@
       "overview": {
         "started": "Started",
         "ended": "Ended",
-        "legs": "Legs",
         "distance": "Distance"
       },
       "timeline": {
@@ -1210,7 +1210,7 @@
       "legDistanceKm": "Distance in km (optional)",
       "legLoadState": "Load (optional)",
       "legSegment": "Vehicle on this leg (optional)",
-      "addReadingHint": "A reading stays as it was captured; a correction adds a new row.",
+      "addReadingHint": "Made a mistake? Record the right km again: both are kept.",
       "readingAsset": "Vehicle",
       "readingType": "Unit",
       "readingValue": "{readingType, select, HOURS {Hours on the meter} other {Km on the dashboard}}",
@@ -1384,7 +1384,7 @@
         "expense": "Expense",
         "categoryLabel": "Category",
         "chooseCategory": "Choose a category",
-        "amountLabel": "Amount (FCFA)",
+        "amountLabel": "Amount",
         "amountPlaceholder": "e.g. 125 000",
         "amountRequired": "Enter an amount above zero.",
         "paymentMethodLabel": "Payment method",
@@ -1563,7 +1563,7 @@
       "branchEmptyHint": "No problems for this branch.",
       "filteredEmpty": "No problems with this status.",
       "safetyCritical": "Not safe to drive",
-      "unavailable": "Off the road",
+      "unavailable": "Vehicle off the road",
       "noWorkOrder": "None",
       "filters": {
         "status": "Status",
@@ -1612,7 +1612,8 @@
       "resolveIssueHint": "The problem has been dealt with, for example fixed on the spot. If the vehicle is off the road, a manager still has to put it back on the road.",
       "dismissIssueHint": "The problem should not have been reported: a mistake, a duplicate, nothing found. The reason stays in the history.",
       "raiseSeverityHint": "The vehicle is off the road as soon as you save, until a manager puts it back on the road.",
-      "lowerSeverityHint": "The vehicle stays off the road: a manager still has to put it back on the road. The reason stays in the history."
+      "lowerSeverityHint": "The vehicle stays off the road: a manager still has to put it back on the road. The reason stays in the history.",
+      "releaseExpired": "{document} expired on {date}. Renew it before the vehicle leaves."
     },
     "close": {
       "costSection": "Repair cost",
@@ -1653,7 +1654,9 @@
       "loading": "Loading what happened…",
       "loadFailed": "Could not load what happened. Please try again.",
       "linkedIssue": "Linked problem",
-      "unavailableTitle": "Asset off the road"
+      "unavailableTitle": "Asset off the road",
+      "costToApprove": "{amount}, to approve",
+      "costSoFar": "{amount} so far"
     },
     "notify": {
       "success": {
@@ -1873,7 +1876,8 @@
       "warrantyEnd": "Warranty ends",
       "warrantyKm": "Warranty km limit",
       "kmUnit": "km",
-      "paymentReference": "Receipt or transfer number"
+      "paymentReference": "Receipt or transfer number",
+      "orderWaits": "{count, plural, one {An order is waiting for its delivery.} other {# orders are waiting for their delivery.}} If these items come from one, receive them there."
     },
     "receipts": {
       "status": {
@@ -1926,7 +1930,7 @@
       "partRequired": "Pick the item that leaves the store.",
       "inStore": "In store: {quantity} {unit}",
       "belowBalance": "The store holds {balance}. Taking this out brings its balance to {after}: it is saved and flagged so someone counts the shelf.",
-      "date": "Date issued",
+      "date": "Date",
       "purpose": "What is it for?",
       "forRepair": "Repair {number}: {description}",
       "vehicleOnly": "The vehicle, no repair",
@@ -3718,7 +3722,7 @@
       },
       "registered": {
         "lead": "Registered, not in service yet.",
-        "follow": "{you, select, yes {Put it into service to start its history.} other {An Administrator or the Director puts it into service.}}"
+        "follow": "{you, select, yes {Put it into service to use it.} other {An Administrator or the Director puts it into service.}}"
       },
       "disposed": {
         "lead": "{status, select, SOLD {Sold.} RETIRED {Retired.} other {Written off.}}",
@@ -4182,72 +4186,72 @@
     },
     "actions": {
       "log-fuel": {
-        "description": "Fuel paid for this vehicle, with the km if you read them. The expense is saved first.",
+        "description": "Fuel paid for this vehicle, with the km.",
         "descriptionWithoutReading": "Fuel paid for this vehicle."
       },
       "record-expense": {
-        "description": "Any cost for this vehicle. A large amount waits for approval."
+        "description": "Any cost for this vehicle."
       },
       "attach-evidence": {
-        "description": "Adds a receipt to an entry recorded without one. The entry itself does not change."
+        "description": "Adds a receipt to an entry that has none."
       },
       "record-reading": {
-        "description": "A standalone reading. A value lower than the last is kept with a warning, never refused."
+        "description": "What the dashboard shows now."
       },
       "add-note": {
-        "description": "A short remark on the vehicle's history. Notes are never edited."
+        "description": "A short remark for the history."
       },
       "report-issue": {
-        "description": "Something is wrong with the vehicle. If it is not safe to drive, it is off the road at once."
+        "description": "Something is wrong with the vehicle."
       },
       "create-work-order": {
-        "description": "Plan the repair and its expected cost, from a reported problem or as preventive work."
+        "description": "Plan the repair and its expected cost."
       },
       "approve-work-order": {
-        "description": "A manager accepts the cost before the repair starts. Whoever created it cannot approve it."
+        "description": "Accept the cost before the repair starts."
       },
       "complete-work-order": {
         "description": "Say what was done and what it cost."
       },
       "approve-completion": {
-        "description": "Checks the completed work and its actual cost. Whoever finished it cannot approve it."
+        "description": "Check the finished work and its cost."
       },
       "cancel-work-order": {
-        "description": "Stop a work order that is no longer needed. A reason is required."
+        "description": "Stop a work order that is no longer needed."
       },
       "release": {
-        "description": "Says the vehicle can drive again, once the repair is completed. Whoever declared the repair finished cannot do it."
+        "description": "Says the vehicle can drive again."
       },
       "start-trip": {
         "description": "Opens the form with this vehicle already chosen."
       },
       "change-custodian": {
-        "description": "The person who regularly drives the vehicle. Each activity can still name another driver."
+        "description": "The person who usually drives the vehicle."
       },
       "transfer-branch": {
-        "description": "Moves the vehicle's home branch for good. Past records stay with the branch that made them."
+        "description": "Moves it to another branch for good."
       },
       "add-document": {
-        "description": "Insurance, inspection, permits. A missing expiry date shows as unknown, never as valid."
+        "description": "Insurance, inspection, permits."
       },
       "renew-document": {
-        "description": "Records the new version of a document. The old one is kept."
+        "description": "Records the new version; the old one is kept."
       },
       "record-revenue": {
         "description": "Freight or fares earned with this vehicle."
       },
       "review-entry": {
         "label": "See the entry",
-        "description": "Approve or reject an entry waiting for approval. Whoever recorded it cannot approve it."
+        "description": "Approve or reject an entry that waits."
       },
       "reverse-entry": {
-        "description": "An entry that counts is never edited: cancelling takes it out of the totals, and both stay. Pick the entry in Money."
+        "description": "Takes an entry out of the totals. Pick it in Money."
       },
       "commission": {
-        "description": "From registered to in service: the operating history starts here."
+        "description": "It can be used from then on."
       },
       "groups": {
-        "capture": "Capture",
+        "capture": "Everyday",
         "maintenance": "Maintenance",
         "operations": "Operations",
         "documents": "Documents",
@@ -4261,7 +4265,7 @@
         "noMatch": "No action matches “{query}”."
       },
       "issue-stock": {
-        "description": "Items from the store go on this vehicle, at the store's average price."
+        "description": "Items from the store go on this vehicle."
       }
     },
     "moreFilters": "More"
@@ -4478,7 +4482,7 @@
         },
         "PERIOD_OPEN": {
           "title": "{month} is not closed",
-          "titleReady": "{month}: nothing left to approve, all receipts in",
+          "titleReady": "Close {month}",
           "detail": "{submitted, plural, =0 {Nothing to approve} one {# entry to approve} other {# entries to approve}} · {missing, plural, =0 {every receipt in} one {# receipt missing} other {# receipts missing}}",
           "action": "Close the month"
         },
@@ -4497,7 +4501,9 @@
       "waitsForNobody": "Nobody can approve it yet",
       "nobodyCanAct": "Nobody can do it yet",
       "see": "See",
-      "toApproveRevenue": "{count, plural, one {# revenue entry to approve} other {# revenue entries to approve}}"
+      "toApproveRevenue": "{count, plural, one {# revenue entry to approve} other {# revenue entries to approve}}",
+      "forYou": "For you",
+      "forOthers": "Waiting for others"
     },
     "vehicles": {
       "empty": "No vehicle in this period.",

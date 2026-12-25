@@ -428,7 +428,9 @@ describe("first page of a director and an administrator", () => {
     ]);
     expect(text(rows[0])).toContain("Loss 420 000 FCFA");
     const amounts = rows.map(amount);
-    expect(amounts.slice(0, -1).reduce((sum, value) => sum + value, 0)).toBe(1_870_000);
+    // Company costs are named as a cost, so the amount needs no minus.
+    expect(text(rows[3])).not.toMatch(/[−-]/);
+    expect(amounts.slice(0, 3).reduce((sum, value) => sum + value, 0) - amounts[3]!).toBe(1_870_000);
     expect(amounts.at(-1)).toBe(1_870_000);
     expect(figureOf(rows[3])).toMatchObject({ of: "EXPENSE", assetId: "NONE" });
   });
@@ -489,6 +491,8 @@ describe("first page of a director and an administrator", () => {
     const months = within(card("money-months")).getAllByRole("listitem");
     expect(months).toHaveLength(2);
     expect(figureOf(months[1])).toEqual({ of: "PROFIT", from: "2026-09-01", to: "2026-09-30" });
+    // Its title names those two months, not the twelve asked for.
+    expect(text(card("money-months").querySelector("[data-slot='card-title']"))).toBe("August – September 2026");
   });
 
   it("says Loss under a losing month instead of a minus sign", () => {

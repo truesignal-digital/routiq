@@ -357,6 +357,15 @@ describe("the trip's record header (#662)", () => {
     expect(facts).toContain("Closed ");
   });
 
+  it("titles a trip whose route is known with its route and day, the number among the facts", () => {
+    showing({ ...fullHaulage(), originName: "Douala", destinationName: "Yaoundé" });
+    renderScreen();
+
+    const header = recordHeader();
+    expect(within(header).getByRole("heading", { level: 1 }).textContent).toBe("Douala → Yaoundé, 18 July");
+    expect(header.querySelector('[data-slot="record-facts"]')?.textContent).toContain("DLA-2026-00042");
+  });
+
   it("holds at most one filled button, and History is a tab, never a button", () => {
     showing(sparseJourney());
     renderScreen();

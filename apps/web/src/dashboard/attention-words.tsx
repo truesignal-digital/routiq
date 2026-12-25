@@ -188,15 +188,13 @@ export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined)
     ? p.paidTo === undefined
       ? t("dashboard.todo.oneDetail", values)
       : t("dashboard.todo.oneDetailPaidTo", { ...values, paidTo: p.paidTo })
-    : nothingLeft
-      ? undefined
-      : expenses
-        ? t("dashboard.todo.toApproveDetail", values)
-        : t(grounded ? `${key}.detail${repairStage(p)}` : `${key}.detail`, values);
+    : expenses
+      ? t("dashboard.todo.toApproveDetail", values)
+      : t(grounded ? `${key}.detail${repairStage(p)}` : `${key}.detail`, values);
   const waitsFor = row.waitsFor;
   const forOthers = waitsFor !== undefined && !waitsFor.people.some((person) => person.isYou);
   const parts = [
-    ...(detail === undefined ? [] : [detail]),
+    detail,
     ...(!forOthers
       ? []
       : [
@@ -211,7 +209,8 @@ export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined)
     key: `${row.code}:${row.link.id ?? row.link.kind}:${p.direction ?? ""}:${p.currency ?? ""}:${waitsForKey}`,
     icon: <TodoIcon row={row} />,
     title: startOfSentence(t(title, values), locale),
-    ...(parts.length === 0 ? {} : { detail: parts.join(" · ") }),
+    detail: parts.join(" · "),
+    forOthers,
     action: {
       label: t(forOthers ? "dashboard.todo.see" : grounded ? `${key}.action${repairStage(p)}` : `${key}.action`),
       ...todoTarget(row),

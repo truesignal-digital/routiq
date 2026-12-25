@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { BranchBearing } from "./branch-scope.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nextProvider } from "react-i18next";
+import { MeCtx, type MeContext } from "../auth/me.js";
 import { i18n } from "../i18n/index.js";
 
 const mocks = vi.hoisted(() => ({ toastAdd: vi.fn() }));
@@ -344,6 +345,23 @@ describe("OtherBranchNotice", () => {
 });
 
 describe("BranchSwitcher", () => {
+  const asDriver = (
+    <MeCtx.Provider value={{ role: "DRIVER" } as unknown as MeContext}>
+      <BranchSwitcher />
+    </MeCtx.Provider>
+  );
+
+  it("is left out for a driver, who only ever sees their own records", () => {
+    renderProvider(asDriver);
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
+  it("stays for a driver while a branch is in force, so it can be taken off", () => {
+    localStorage.setItem(KEY, YDE.id);
+    renderProvider(asDriver);
+    expect(screen.getByRole("combobox").textContent).toContain("Yaoundé");
+  });
+
   it("offers every branch in scope plus all my branches", async () => {
     renderProvider(<BranchSwitcher />);
 

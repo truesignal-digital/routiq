@@ -167,7 +167,7 @@ describe("Edit on the finance entry detail", () => {
     const dialog = await screen.findByRole("dialog", { name: "Edit entry DLA-2026-00012" });
     // A form opens in a dialog; the side panel is for reading (ADR-0018).
     expect(dialog.dataset.side).toBe("center");
-    expect((within(dialog).getByLabelText("Amount (FCFA)") as HTMLInputElement).value).toMatch(
+    expect((within(dialog).getByLabelText("Amount") as HTMLInputElement).value).toMatch(
       /^145\s?000$/,
     );
   });
@@ -276,7 +276,7 @@ describe("a refused entry", () => {
 
     await userEvent.click(within(block).getByRole("button", { name: "Record again" }));
     const form = await screen.findByRole("dialog");
-    expect((within(form).getByLabelText("Amount (FCFA)") as HTMLInputElement).value).toMatch(/^145\s?000$/);
+    expect((within(form).getByLabelText("Amount") as HTMLInputElement).value).toMatch(/^145\s?000$/);
   });
 
   it.each(["FINANCE", "ADMIN"] as const)("leaves recording it again to its author (%s)", (role) => {
@@ -310,15 +310,15 @@ describe("a refused entry", () => {
 });
 
 describe("the money entry as a record page (#662)", () => {
-  it("titles the page with the entry number, its status beside it, and one facts line", () => {
+  it("titles the page with what the money was for, its status beside it, and one facts line with the number", () => {
     signedIn(OTHER_ID, "FINANCE");
     showing(entry({ postings: [{ ...entry().postings[0]!, assetId: "00000000-0000-4000-8000-0000000000a1", assetCode: "VH003" }] }));
 
     const header = recordHeader();
-    expect(within(header).getByRole("heading", { level: 1 }).textContent).toBe("DLA-2026-00012");
+    expect(within(header).getByRole("heading", { level: 1 }).textContent).toBe("Fuel");
     expect(within(header).getByText("To approve")).toBeTruthy();
     const facts = header.querySelector('[data-slot="record-facts"]')?.textContent ?? "";
-    expect(facts).toBe("Expense·Fuel·VH003·Recorded by Amina");
+    expect(facts).toBe("DLA-2026-00012·Expense·VH003·Recorded by Amina");
   });
 
   it("moves Approve and Reject into the status block, which says who decides", () => {

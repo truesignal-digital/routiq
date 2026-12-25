@@ -656,7 +656,7 @@
       "categoryLabel": "Pour quoi",
       "chooseCategory": "Choisir une catégorie…",
       "categoriesFailed": "Impossible de charger les catégories. Actualisez cette page.",
-      "amountLabel": "Montant (FCFA)",
+      "amountLabel": "Montant",
       "paymentMethodLabel": "Moyen de paiement",
       "paymentMethods": {
         "cash": "Espèces",
@@ -857,7 +857,8 @@
       "noReceipt": "Pas de reçu",
       "approveWithoutReceipt": "Pas encore de reçu. Vous pouvez quand même approuver.",
       "decideRow": "{action} {number}",
-      "askWithoutReceipt": "Approuver {amount} sans reçu ?"
+      "askWithoutReceipt": "Approuver {amount} sans reçu ?",
+      "moneyDate": "Datée du {date}"
     },
     "periods": {
       "title": "Mois comptables",
@@ -880,7 +881,7 @@
       "readyToClose": "Prêt à clôturer",
       "entryCount": "{count, plural, one {# écriture} other {# écritures}}",
       "lockTitle": "Clôturer {month} ?",
-      "lockExplanation": "Les écritures déjà comptées dans ce mois ne pourront plus changer. Une écriture tardive datée de ce mois comptera dans le mois en cours et gardera sa date.",
+      "lockExplanation": "Après la clôture, rien de ce qui est compté en {month} ne peut changer. Une dépense oubliée comptera quand même, mais dans le mois en cours.",
       "lockCurrentExplanation": "Les écritures déjà comptées dans ce mois ne pourront plus changer, et les écritures datées de ce mois ne pourront pas compter avant sa réouverture.",
       "lockCount": "{count, plural, =0 {Aucune écriture comptée pour l'instant.} one {# écriture y est comptée.} other {# écritures y sont comptées.}}",
       "lockMissing": "Pas encore terminé : {what}.",
@@ -948,8 +949,8 @@
       "loadFailed": "Impossible de charger les dépenses par fournisseur. Veuillez réessayer.",
       "empty": "Aucune dépense ce mois-ci.",
       "total": "Total",
-      "notLinked": "Sans fournisseur de la liste",
-      "notLinkedHint": "Bénéficiaire saisi à la main ou laissé vide",
+      "notLinked": "Hors de la liste des fournisseurs",
+      "notLinkedHint": "Nom saisi à la main, ou laissé vide",
       "entryCount": "{count, plural, one {# écriture} other {# écritures}}",
       "columns": {
         "supplier": "Fournisseur",
@@ -1107,7 +1108,6 @@
       "overview": {
         "started": "Départ",
         "ended": "Arrivée",
-        "legs": "Étapes",
         "distance": "Distance"
       },
       "timeline": {
@@ -1210,7 +1210,7 @@
       "legDistanceKm": "Distance en km (facultatif)",
       "legLoadState": "Charge (facultatif)",
       "legSegment": "Véhicule de l'étape (facultatif)",
-      "addReadingHint": "Le relevé reste tel qu'il a été saisi ; une correction ajoute une nouvelle ligne.",
+      "addReadingHint": "Une erreur ? Enregistrez de nouveau le bon chiffre : les deux relevés sont gardés.",
       "readingAsset": "Véhicule",
       "readingType": "Unité",
       "readingValue": "{readingType, select, HOURS {Heures au compteur} other {Km au compteur}}",
@@ -1384,7 +1384,7 @@
         "expense": "Dépense",
         "categoryLabel": "Catégorie",
         "chooseCategory": "Choisir une catégorie",
-        "amountLabel": "Montant (FCFA)",
+        "amountLabel": "Montant",
         "amountPlaceholder": "Ex. 125 000",
         "amountRequired": "Indiquez un montant supérieur à zéro.",
         "paymentMethodLabel": "Mode de paiement",
@@ -1563,7 +1563,7 @@
       "branchEmptyHint": "Aucun problème pour cette agence.",
       "filteredEmpty": "Aucun problème avec ce statut.",
       "safetyCritical": "Ne doit pas rouler",
-      "unavailable": "À l'arrêt",
+      "unavailable": "Véhicule à l'arrêt",
       "noWorkOrder": "Aucun",
       "filters": {
         "status": "Statut",
@@ -1612,7 +1612,8 @@
       "resolveIssueHint": "Le problème a été traité, par exemple réparé sur place. Si le véhicule est à l'arrêt, un responsable doit encore le remettre en route.",
       "dismissIssueHint": "Le problème n'aurait pas dû être signalé : erreur, doublon, rien constaté. Le motif reste dans l'historique.",
       "raiseSeverityHint": "Le véhicule est à l'arrêt dès l'enregistrement, jusqu'à ce qu'un responsable le remette en route.",
-      "lowerSeverityHint": "Le véhicule reste à l'arrêt : un responsable doit encore le remettre en route. Le motif reste dans l'historique."
+      "lowerSeverityHint": "Le véhicule reste à l'arrêt : un responsable doit encore le remettre en route. Le motif reste dans l'historique.",
+      "releaseExpired": "{document} : expiré depuis le {date}. À renouveler avant le départ du véhicule."
     },
     "close": {
       "costSection": "Coût de la réparation",
@@ -1653,7 +1654,9 @@
       "loading": "Chargement de ce qui s'est passé…",
       "loadFailed": "Impossible de charger ce qui s'est passé. Veuillez réessayer.",
       "linkedIssue": "Problème lié",
-      "unavailableTitle": "Actif à l'arrêt"
+      "unavailableTitle": "Actif à l'arrêt",
+      "costToApprove": "{amount}, à approuver",
+      "costSoFar": "{amount} pour l'instant"
     },
     "notify": {
       "success": {
@@ -1873,7 +1876,8 @@
       "warrantyEnd": "Fin de garantie",
       "warrantyKm": "Limite de garantie en km",
       "kmUnit": "km",
-      "paymentReference": "N° de reçu ou de virement"
+      "paymentReference": "N° de reçu ou de virement",
+      "orderWaits": "{count, plural, one {Un bon de commande attend sa livraison.} other {# bons de commande attendent leur livraison.}} Si ces articles en viennent, recevez-les là-bas."
     },
     "receipts": {
       "status": {
@@ -1926,7 +1930,7 @@
       "partRequired": "Choisissez l'article qui sort du magasin.",
       "inStore": "En magasin : {quantity} {unit}",
       "belowBalance": "Le magasin en a {balance}. Cette sortie porte son solde à {after} : elle est enregistrée et signalée pour qu'on compte l'étagère.",
-      "date": "Date de sortie",
+      "date": "Date",
       "purpose": "C'est pour quoi ?",
       "forRepair": "Réparation {number} : {description}",
       "vehicleOnly": "Le véhicule, sans réparation",
@@ -3718,7 +3722,7 @@
       },
       "registered": {
         "lead": "Enregistré, pas encore en service.",
-        "follow": "{you, select, yes {Mettez-le en service pour démarrer son historique.} other {Un Administrateur ou la Direction doit le mettre en service.}}"
+        "follow": "{you, select, yes {Mettez-le en service pour l'utiliser.} other {Un Administrateur ou la Direction doit le mettre en service.}}"
       },
       "disposed": {
         "lead": "{status, select, SOLD {Vendu.} RETIRED {Retiré du service.} other {Mis au rebut.}}",
@@ -4182,72 +4186,72 @@
     },
     "actions": {
       "log-fuel": {
-        "description": "Le carburant payé pour ce véhicule, avec le compteur si vous l'avez relevé. La dépense est enregistrée d'abord.",
+        "description": "Le carburant payé pour ce véhicule, avec le compteur.",
         "descriptionWithoutReading": "Le carburant payé pour ce véhicule."
       },
       "record-expense": {
-        "description": "Tout coût de ce véhicule. Un gros montant attend une approbation."
+        "description": "Tout coût de ce véhicule."
       },
       "attach-evidence": {
-        "description": "Ajoute un reçu à une écriture saisie sans. L'écriture elle-même ne change pas."
+        "description": "Ajoute un reçu à une écriture qui n'en a pas."
       },
       "record-reading": {
-        "description": "Un relevé isolé. Une valeur plus basse que la précédente est gardée avec un avertissement, jamais refusée."
+        "description": "Ce que le compteur affiche maintenant."
       },
       "add-note": {
-        "description": "Une courte remarque dans l'historique du véhicule. Une note n'est jamais modifiée."
+        "description": "Une courte remarque pour l'historique."
       },
       "report-issue": {
-        "description": "Quelque chose ne va pas sur le véhicule. S'il ne peut pas rouler sans danger, il est à l'arrêt aussitôt."
+        "description": "Quelque chose ne va pas sur le véhicule."
       },
       "create-work-order": {
-        "description": "Planifiez la réparation et son coût prévu, à partir d'un problème signalé ou en préventif."
+        "description": "Planifiez la réparation et son coût prévu."
       },
       "approve-work-order": {
-        "description": "Un responsable accepte le coût avant la réparation. Celui qui l'a créé ne peut pas l'approuver."
+        "description": "Acceptez le coût avant la réparation."
       },
       "complete-work-order": {
         "description": "Indiquez ce qui a été fait et ce que cela a coûté."
       },
       "approve-completion": {
-        "description": "Contrôle les travaux terminés et leur coût réel. Celui qui les a terminés ne peut pas les approuver."
+        "description": "Contrôlez les travaux terminés et leur coût."
       },
       "cancel-work-order": {
-        "description": "Arrête un ordre de travail devenu inutile. Un motif est obligatoire."
+        "description": "Arrêtez un ordre de travail devenu inutile."
       },
       "release": {
-        "description": "Dit que le véhicule peut de nouveau rouler, une fois la réparation terminée. Celui qui a déclaré la réparation terminée ne peut pas le faire."
+        "description": "Dit que le véhicule peut de nouveau rouler."
       },
       "start-trip": {
         "description": "Ouvre le formulaire avec ce véhicule déjà choisi."
       },
       "change-custodian": {
-        "description": "La personne qui conduit habituellement le véhicule. Chaque activité peut avoir un autre chauffeur."
+        "description": "La personne qui conduit habituellement le véhicule."
       },
       "transfer-branch": {
-        "description": "Change durablement l'agence de rattachement. Les écritures passées restent à l'agence qui les a saisies."
+        "description": "Change son agence pour de bon."
       },
       "add-document": {
-        "description": "Assurance, visite technique, autorisations. Sans date d'expiration, un document n'est jamais présenté comme valide."
+        "description": "Assurance, visite technique, autorisations."
       },
       "renew-document": {
-        "description": "Enregistre la nouvelle version d'un document. L'ancienne est conservée."
+        "description": "Enregistre la nouvelle version ; l'ancienne est gardée."
       },
       "record-revenue": {
         "description": "Fret ou recettes voyageurs gagnés avec ce véhicule."
       },
       "review-entry": {
         "label": "Voir l'écriture",
-        "description": "Approuvez ou rejetez une écriture en attente. Son auteur ne peut pas l'approuver."
+        "description": "Approuvez ou rejetez une écriture en attente."
       },
       "reverse-entry": {
-        "description": "Une écriture comptée n'est jamais modifiée : l'annuler la retire des totaux, et les deux restent. Choisissez-la dans Argent."
+        "description": "Retire une écriture des totaux. Choisissez-la dans Argent."
       },
       "commission": {
-        "description": "D'enregistré à en service : l'historique d'exploitation démarre ici."
+        "description": "Il peut être utilisé dès ce moment."
       },
       "groups": {
-        "capture": "Saisie",
+        "capture": "Au quotidien",
         "maintenance": "Maintenance",
         "operations": "Exploitation",
         "documents": "Documents",
@@ -4261,7 +4265,7 @@
         "noMatch": "Aucune action ne correspond à « {query} »."
       },
       "issue-stock": {
-        "description": "Des articles du magasin vont sur ce véhicule, au prix moyen du magasin."
+        "description": "Des articles du magasin vont sur ce véhicule."
       }
     },
     "moreFilters": "Plus"
@@ -4478,7 +4482,7 @@
         },
         "PERIOD_OPEN": {
           "title": "Mois à clôturer : {month}",
-          "titleReady": "{month} : plus rien à approuver, tous les reçus sont là",
+          "titleReady": "Clôturer {month}",
           "detail": "{submitted, plural, =0 {Rien à approuver} one {# écriture à approuver} other {# écritures à approuver}} · {missing, plural, =0 {tous les reçus sont là} one {# reçu manquant} other {# reçus manquants}}",
           "action": "Clôturer le mois"
         },
@@ -4497,7 +4501,9 @@
       "waitsForNobody": "Personne ne peut encore l’approuver",
       "nobodyCanAct": "Personne ne peut encore s’en occuper",
       "see": "Voir",
-      "toApproveRevenue": "{count, plural, one {# recette à approuver} other {# recettes à approuver}}"
+      "toApproveRevenue": "{count, plural, one {# recette à approuver} other {# recettes à approuver}}",
+      "forYou": "Pour vous",
+      "forOthers": "En attente d'autres personnes"
     },
     "vehicles": {
       "empty": "Aucun véhicule sur cette période.",

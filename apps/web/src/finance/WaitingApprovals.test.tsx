@@ -240,9 +240,9 @@ describe("finance approval command routing", () => {
 
     renderScreen(createElement(WaitingApprovals));
 
-    expect(screen.queryByText("FIN-001")).toBeNull();
-    expect(screen.getByText("FIN-002")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: /^Approve entry FIN-/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^Approve entry FIN-/ }).map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Approve entry FIN-002",
+    ]);
     expect(screen.getAllByRole("button", { name: /^Reject entry FIN-/ })).toHaveLength(1);
   });
 
@@ -264,8 +264,9 @@ describe("finance approval command routing", () => {
 
     renderScreen(createElement(WaitingApprovals));
 
-    expect(screen.queryByText("FIN-001")).toBeNull();
-    expect(screen.getAllByRole("button", { name: /^Approve entry FIN-/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^Approve entry FIN-/ }).map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Approve entry FIN-002",
+    ]);
   });
 
   it("says on the row what is missing, so the approver need not open it", () => {
@@ -285,9 +286,12 @@ describe("finance approval command routing", () => {
 
     renderScreen(createElement(WaitingApprovals));
 
-    expect(within(screen.getByRole("row", { name: /FIN-001/ })).getByText(/No receipt/)).toBeTruthy();
-    expect(within(screen.getByRole("row", { name: /FIN-001/ })).getByText(/Recorded by Sali/)).toBeTruthy();
-    expect(within(screen.getByRole("row", { name: /FIN-002/ })).queryByText(/No receipt/)).toBeNull();
+    const row = (number: string) =>
+      within(screen.getByRole("button", { name: `Approve entry ${number}` }).closest("tr")!);
+    expect(row("FIN-001").getByText("No receipt").closest("[data-slot='missing-receipt']")).toBeTruthy();
+    expect(row("FIN-001").getByText("Recorded by Sali")).toBeTruthy();
+    expect(row("FIN-002").queryByText("No receipt")).toBeNull();
+    expect(row("FIN-002").getByText("Receipt attached")).toBeTruthy();
   });
 
   it("asks before approving money without a receipt, and names the entry in the question", async () => {

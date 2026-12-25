@@ -17,8 +17,20 @@ import { LatestHistory, RecordHistory } from "@/components/record-history-sheet.
 import { RecordBody, RecordHeader, RecordTabs, TabCount } from "@/components/record-page.js";
 import { StatusBlock } from "@/components/status-block.js";
 import { Button } from "@/components/ui/button";
-import { formatDate, formatDateTime, localizedLabel } from "@/lib/format.js";
+import { RecordNumber } from "@/components/record-number.js";
+import { formatDate, formatDateTime, formatDayMonth, localizedLabel } from "@/lib/format.js";
 import { OtherBranchNotice } from "@/shell/BranchScopeNotices.js";
+
+/** People know a trip by where it went and when. One with no route recorded keeps its number as title. */
+function tripTitle(
+  { originName, destinationName, startedAt }: ActivityDetail,
+  t: ReturnType<typeof useTranslation>["t"],
+  locale: string,
+): string | undefined {
+  if (originName === null || destinationName === null) return undefined;
+  const route = t("activities.detail.routeValue", { from: originName, to: destinationName });
+  return startedAt === null ? route : `${route}, ${formatDayMonth(startedAt, locale)}`;
+}
 
 export function ActivityDetailScreen() {
   const { t } = useTranslation();
@@ -49,7 +61,7 @@ export function ActivityDetailScreen() {
 }
 
 /**
- * The trip as a record page (#662): its number and state, the status block
+ * The trip as a record page (#662): where it went and when, its state, the status block
  * holding the close or the fix for what is missing, Overview · Legs · Money ·
  * History, and the context column with its profit or loss and the latest
  * history. Its trucks are in the Overview's facts.
@@ -93,20 +105,20 @@ function TripPage({ activity }: { activity: ActivityDetail }) {
     actions.buttons.substitute,
     gaps ? null : actions.buttons.reopen,
   ].filter((button) => button !== null);
+  const title = tripTitle(activity, t, locale);
   const hasTimeline = activity.plannedStartAt !== null || activity.plannedEndAt !== null;
 
   return (
     <PageContainer className="pb-28 md:pb-6">
       <RecordHeader
         name={activity.activityNumber}
+        title={title}
         status={<TripStatusBadge trip={activity} />}
         facts={[
+          title === undefined ? null : <RecordNumber key="number">{activity.activityNumber}</RecordNumber>,
           localizedLabel(activity.activityType, locale),
           activity.customerName,
-          activity.originName !== null && activity.destinationName !== null
-            ? t("activities.detail.routeValue", { from: activity.originName, to: activity.destinationName })
-            : null,
-          activity.startedAt === null ? null : formatDate(activity.startedAt, locale),
+          title === undefined && activity.startedAt !== null ? formatDate(activity.startedAt, locale) : null,
           activity.closedAt === null ? null : t("activities.detail.closedAt", { date: formatDateTime(activity.closedAt, locale) }),
         ]}
         actions={headerButtons.length === 0 ? undefined : headerButtons}

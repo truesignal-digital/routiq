@@ -16,8 +16,8 @@ import { useLockText, useStepLabel } from "./parts.js";
 
 /**
  * Every action this role has on the vehicle, by area, the role's own area
- * first. One line each says what it does; one that the vehicle's state blocks
- * stays listed, disabled, with what it waits for.
+ * first. One line each says what it does. One that the vehicle's state blocks
+ * is found by searching for it, disabled, with what it waits for.
  */
 export function AllActionsSheet({
   open,
@@ -46,7 +46,7 @@ export function AllActionsSheet({
     .map(({ group, actions }) => ({
       group,
       actions: actions.filter((action) => {
-        if (needle === "") return true;
+        if (needle === "") return availability(action.key).state !== "locked";
         const haystack = [
           actionLabel(action),
           describe(action),

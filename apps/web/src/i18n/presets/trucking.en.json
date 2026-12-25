@@ -233,7 +233,8 @@
     "issues": {
       "columns": {
         "asset": "Truck"
-      }
+      },
+      "unavailable": "Truck off the road"
     },
     "fields": {
       "asset": "Truck"
@@ -242,7 +243,8 @@
       "releaseHint": "The truck becomes available again. Whoever did the repair or closed the problem cannot put it back on the road.",
       "resolveIssueHint": "The problem has been dealt with, for example fixed on the spot. If the truck is off the road, a manager still has to put it back on the road.",
       "raiseSeverityHint": "The truck is off the road as soon as you save, until a manager puts it back on the road.",
-      "lowerSeverityHint": "The truck stays off the road: a manager still has to put it back on the road. The reason stays in the history."
+      "lowerSeverityHint": "The truck stays off the road: a manager still has to put it back on the road. The reason stays in the history.",
+      "releaseExpired": "{document} expired on {date}. Renew it before the truck leaves."
     },
     "detail": {
       "unavailableTitle": "Truck off the road"
@@ -360,23 +362,21 @@
     },
     "actions": {
       "change-custodian": {
-        "description": "The person who regularly drives the truck. Each trip can still name another driver."
+        "description": "The person who usually drives the truck."
       },
       "log-fuel": {
-        "description": "Fuel paid for this truck, with the km if you read them. The expense is saved first.",
+        "description": "Fuel paid for this truck, with the km.",
         "descriptionWithoutReading": "Fuel paid for this truck."
       },
       "record-expense": {
-        "description": "Any cost for this truck. A large amount waits for approval."
+        "description": "Any cost for this truck."
       },
-      "add-note": {
-        "description": "A short remark on the truck's history. Notes are never edited."
-      },
+      "add-note": {},
       "report-issue": {
-        "description": "Something is wrong with the truck. If it is not safe to drive, it is off the road at once."
+        "description": "Something is wrong with the truck."
       },
       "release": {
-        "description": "Says the truck can drive again, once the repair is completed. Whoever declared the repair finished cannot do it."
+        "description": "Says the truck can drive again."
       },
       "start-trip": {
         "description": "Opens the form with this truck already chosen."
@@ -385,7 +385,7 @@
         "description": "Freight or fares earned with this truck."
       },
       "issue-stock": {
-        "description": "Items from the store go on this truck, at the store's average price."
+        "description": "Items from the store go on this truck."
       }
     },
     "attention": {

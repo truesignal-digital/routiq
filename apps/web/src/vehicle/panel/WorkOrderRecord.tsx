@@ -12,7 +12,7 @@ import {
   WorkOrderDecisionForm,
   type WorkOrderRef,
 } from "@/maintenance/MaintenanceDialogs.js";
-import { Chronologie, WorkOrderCosts } from "@/maintenance/WorkOrderSheet.js";
+import { Chronologie, CostSoFar, WorkOrderCosts } from "@/maintenance/WorkOrderSheet.js";
 import { isActiveWorkOrder } from "@/maintenance/status.js";
 import { useWorkOrder } from "@/maintenance/useMaintenance.js";
 import { useRepairStepText } from "@/next-step/useRepairStep.js";
@@ -178,7 +178,7 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
                   [
                     t("vehicle.panel.actualCost"),
                     wo.actualCostMinor === null
-                      ? t("vehicle.panel.actualCostLater")
+                      ? <CostSoFar key="cost" detail={wo} locale={locale} none={t("vehicle.panel.actualCostLater")} />
                       : wo.costOutcome === "INVOICE_PENDING" && wo.actualCostMinor === 0
                         ? t("vehicle.panel.invoicePending")
                         : formatMoney(wo.actualCostMinor, { currency: wo.currency, locale }),

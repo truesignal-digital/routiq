@@ -138,9 +138,15 @@ function SumLevel({
   );
 }
 
-/** Under a profit, waiting revenue adds and a waiting expense takes away, like the parts above it. */
-function waitingSum(figure: MoneyFigure, waiting: FinanceTraceResponse["notCounted"]["waiting"]): number {
-  return figure.of === "PROFIT" ? waiting.revenueMinor - waiting.expenseMinor : waiting.amountMinor;
+type Waiting = FinanceTraceResponse["notCounted"]["waiting"];
+
+/** What waits: under a profit, revenue and expenses each on their own, never one taken off the other. */
+function waitingSums(figure: MoneyFigure, waiting: Waiting, t: Translate): { name: string; amountMinor: number }[] {
+  if (figure.of !== "PROFIT") return [{ name: t("trace.total"), amountMinor: waiting.amountMinor }];
+  return [
+    { name: t("trace.revenue"), amountMinor: waiting.revenueMinor },
+    { name: t("trace.expenses"), amountMinor: waiting.expenseMinor },
+  ].filter((sum) => sum.amountMinor !== 0);
 }
 
 /** What the sum above leaves out, on its own lines so nobody adds it in. */
@@ -148,6 +154,7 @@ function NotCounted({ figure, trace, open }: { figure: MoneyFigure; trace: Finan
   const { t } = useTranslation();
   const { waiting, otherCurrencyEntries } = trace.notCounted;
   const wholeProfit = figure.of === "PROFIT";
+  const sums = waitingSums(figure, waiting, t);
   if (waiting.count === 0 && otherCurrencyEntries === 0 && !wholeProfit) return null;
   return (
     <div className="border-t bg-muted/50 text-sm text-muted-foreground">
@@ -160,7 +167,12 @@ function NotCounted({ figure, trace, open }: { figure: MoneyFigure; trace: Finan
         >
           <span>{t("trace.notCounted", { count: waiting.count })}</span>
           <span className="flex shrink-0 items-center gap-1 whitespace-nowrap tabular-nums">
-            {formatMoney(waitingSum(figure, waiting), { currency: trace.currency })}
+            <span className="flex flex-col text-right">
+              {sums.map(({ name, amountMinor }) => {
+                const amount = formatMoney(amountMinor, { currency: trace.currency });
+                return <span key={name}>{sums.length === 1 ? amount : `${name} ${amount}`}</span>;
+              })}
+            </span>
             <ChevronRight className="size-4" aria-hidden />
           </span>
         </button>
@@ -200,9 +212,7 @@ function WaitingLevel({
                 name={entryName(entry, language)}
                 detail={[formatDayMonth(entry.economicDate, language, { month: "short" }), ...entry.assetCodes].join(" · ")}
                 note={waits}
-                amount={formatMoney(figure.of === "PROFIT" && entry.direction === "EXPENSE" ? -entry.amountMinor : entry.amountMinor, {
-                  currency: trace?.currency ?? "XAF",
-                })}
+                amount={formatMoney(entry.amountMinor, { currency: trace?.currency ?? "XAF" })}
                 onOpen={() => open({ kind: "entry", entryId: entry.entryId, waits })}
               />
             </li>
@@ -210,12 +220,16 @@ function WaitingLevel({
         })}
       </ul>
       {waiting !== undefined && (
-        <p className="flex shrink-0 items-baseline justify-between gap-4 border-t px-4 py-3 text-base font-semibold">
-          <span>{t("trace.total")}</span>
-          <span className="whitespace-nowrap tabular-nums">
-            {formatMoney(waitingSum(figure, waiting), { currency: trace?.currency ?? "XAF" })}
-          </span>
-        </p>
+        <div className="flex shrink-0 flex-col gap-1 border-t px-4 py-3 text-base font-semibold">
+          {waitingSums(figure, waiting, t).map(({ name, amountMinor }) => (
+            <p key={name} className="flex items-baseline justify-between gap-4">
+              <span>{name}</span>
+              <span className="whitespace-nowrap tabular-nums">
+                {formatMoney(amountMinor, { currency: trace?.currency ?? "XAF" })}
+              </span>
+            </p>
+          ))}
+        </div>
       )}
     </>
   );
@@ -269,7 +283,7 @@ function PartRow({
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
-  const amount = formatMoney(part.amountMinor, { currency: trace.currency });
+  const amount = partAmount(part, figure, trace.currency);
   const { by: _by, limit: _limit, ...narrowed } = figure;
   const count = (entries: number) => t("trace.entries", { count: entries });
 
@@ -287,7 +301,7 @@ function PartRow({
         return {
           name: part.vehicle.assetCode,
           detail: [part.vehicle.registrationNumber, count(part.entryCount)].filter((fact) => fact !== null).join(" · "),
-          loss: part.amountMinor < 0,
+          loss: figure.of === "PROFIT" && part.amountMinor < 0,
           next: { kind: "sum", figure: { ...narrowed, assetId: part.vehicle.assetId } } satisfies Step,
         };
       case "NO_VEHICLE": {
@@ -342,6 +356,19 @@ function PartRow({
       />
     </li>
   );
+}
+
+/**
+ * What the level behind the row totals, in the same words: a truck's loss is
+ * called one, and expenses that take money off a profit carry no minus, since
+ * the row's name already says they are expenses.
+ */
+function partAmount(part: FinanceTracePart, figure: MoneyFigure, currency: string): string {
+  if (figure.of === "PROFIT") {
+    if (part.kind === "VEHICLE" && part.amountMinor < 0) return profitOrLoss(part.amountMinor, { currency }).text;
+    if ("direction" in part && part.direction === "EXPENSE") return formatMoney(-part.amountMinor, { currency });
+  }
+  return formatMoney(part.amountMinor, { currency });
 }
 
 function partKey(part: FinanceTracePart): string {

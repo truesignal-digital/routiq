@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import "../i18n/index.js";
+import { i18n } from "../i18n/index.js";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { AssetsStub } from "./AssetsStub.js";
@@ -303,6 +303,14 @@ describe("assets explorer server-side filtering", () => {
       const row = (await screen.findByText("AST-001")).closest("tr") as HTMLElement;
       expect(within(row).getByText("À l'arrêt")).toBeDefined();
       expect(screen.getAllByText("À l'arrêt")).toHaveLength(1);
+    });
+
+    it("says a truck in service that nothing stops can drive", async () => {
+      await i18n.changeLanguage("en");
+      stubFetch([{ items: [item("CAM-1", "Mercedes")], nextCursor: null }]);
+      renderScreen();
+      expect(within(await screen.findByRole("row", { name: /CAM-1/ })).getByText("Can drive")).toBeTruthy();
+      await i18n.changeLanguage("fr-CM");
     });
 
     it("offers the asset's commands and opens one as a dialog", async () => {

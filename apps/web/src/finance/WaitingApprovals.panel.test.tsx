@@ -185,6 +185,16 @@ function renderScreen() {
   );
 }
 
+/** The entry's number is behind the columns menu; its row is known by the button that decides it. */
+const decides = (number: string) => ({ name: new RegExp(`^(Approve|Approuver) .*${number}$`) });
+
+async function rowOf(number: string): Promise<HTMLElement> {
+  return (await screen.findByRole("button", decides(number))).closest("tr")!;
+}
+
+/** What the money was for, which opens the record. */
+const opener = async (number: string) => within(await rowOf(number)).getByRole("button", { name: /^Fuel/ });
+
 describe("approvals queue: the entry opens in the record panel", () => {
   beforeAll(async () => {
     await i18n.changeLanguage("en");
@@ -209,12 +219,12 @@ describe("approvals queue: the entry opens in the record panel", () => {
     sessionStore.logout({ username: "amina", workspaceSlug: "ws-1" });
   });
 
-  it("opens the entry from its number with Approve and Reject in the footer", async () => {
+  it("opens the entry from what it was for, with Approve and Reject in the footer", async () => {
     stubServer();
     const user = userEvent.setup();
     renderScreen();
 
-    await user.click(await screen.findByRole("button", { name: "FIN-001" }));
+    await user.click(await opener("FIN-001"));
 
     const panel = await screen.findByRole("dialog");
     // The entry itself, from the same summary the entries list shows: its
@@ -233,7 +243,7 @@ describe("approvals queue: the entry opens in the record panel", () => {
     const user = userEvent.setup();
     renderScreen();
 
-    await user.click(await screen.findByRole("button", { name: "FIN-001" }));
+    await user.click(await opener("FIN-001"));
     const panel = await screen.findByRole("dialog");
     expect(await within(panel).findByRole("button", { name: "Approve entry" })).toBeTruthy();
     expect(within(panel).queryByText(/You can still approve it/)).toBeNull();
@@ -244,7 +254,7 @@ describe("approvals queue: the entry opens in the record panel", () => {
     const user = userEvent.setup();
     renderScreen();
 
-    await user.click(await screen.findByRole("button", { name: "FIN-001" }));
+    await user.click(await opener("FIN-001"));
     const panel = await screen.findByRole("dialog");
     await user.click(within(panel).getByRole("button", { name: "Approve entry" }));
 
@@ -259,9 +269,9 @@ describe("approvals queue: the entry opens in the record panel", () => {
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "FIN-001" })).toBeNull(),
+      expect(screen.queryByRole("button", decides("FIN-001"))).toBeNull(),
     );
-    expect(screen.getByRole("button", { name: "FIN-002" })).toBeTruthy();
+    expect(screen.getByRole("button", decides("FIN-002"))).toBeTruthy();
   });
 
   it("asks for a reason before rejecting from the panel", async () => {
@@ -269,7 +279,7 @@ describe("approvals queue: the entry opens in the record panel", () => {
     const user = userEvent.setup();
     renderScreen();
 
-    await user.click(await screen.findByRole("button", { name: "FIN-001" }));
+    await user.click(await opener("FIN-001"));
     const panel = await screen.findByRole("dialog");
     await user.click(within(panel).getByRole("button", { name: "Reject entry" }));
 
@@ -294,7 +304,7 @@ describe("approvals queue: the entry opens in the record panel", () => {
     renderScreen();
 
     expect(await screen.findByText("Nothing to approve for Douala.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "FIN-001" })).toBeNull();
+    expect(screen.queryByRole("button", decides("FIN-001"))).toBeNull();
   });
 
   it("leaves an entry above the approver's band out of the waiting view (#262)", async () => {
@@ -302,7 +312,7 @@ describe("approvals queue: the entry opens in the record panel", () => {
     renderScreen();
 
     expect(await screen.findByText("Nothing to approve for Douala.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "FIN-001" })).toBeNull();
+    expect(screen.queryByRole("button", decides("FIN-001"))).toBeNull();
   });
 });
 
@@ -331,35 +341,25 @@ describe("approvals queue: economic date and submission date (#55)", () => {
   });
 
   it.each([
-    {
-      locale: "en",
-      economicLabel: "Date",
-      economicDate: "29 Jul 2026",
-      submittedLabel: "Recorded on",
-      submittedDate: "4 Oct 2026",
-    },
-    {
-      locale: "fr-CM",
-      economicLabel: "Date",
-      economicDate: "29 juil. 2026",
-      submittedLabel: "Saisie le",
-      submittedDate: "4 oct. 2026",
-    },
-  ])("shows each date under its own heading in $locale", async (viewer) => {
+    { locale: "en", said: "4 Oct 2026Recorded by HervéDated 29 Jul 2026", label: "Recorded on" },
+    { locale: "fr-CM", said: "4 oct. 2026Saisie par HervéDatée du 29 juil. 2026", label: "Saisie le" },
+  ])("says when it was recorded, by whom, and the day the money moved in $locale", async (viewer) => {
     await i18n.changeLanguage(viewer.locale);
     stubServer([lateRepair]);
     renderScreen();
 
-    const row = await screen.findByRole("row", { name: /FIN-001/ });
-    const headers = screen.getAllByRole("columnheader");
-    const cells = within(row).getAllByRole("cell");
-    const economicColumn = headers.indexOf(
-      screen.getByRole("columnheader", { name: viewer.economicLabel }),
-    );
-    expect(cells[economicColumn]?.textContent).toBe(viewer.economicDate);
-    const submittedColumn = headers.indexOf(
-      screen.getByRole("columnheader", { name: viewer.submittedLabel }),
-    );
-    expect(cells[submittedColumn]?.textContent).toBe(viewer.submittedDate);
+    const cells = within(await rowOf("FIN-001")).getAllByRole("cell");
+    const column = screen
+      .getAllByRole("columnheader")
+      .indexOf(screen.getByRole("columnheader", { name: viewer.label }));
+    expect(cells[column]?.textContent).toBe(viewer.said);
+  });
+
+  it("says one date when the money moved on the day it was recorded", async () => {
+    await i18n.changeLanguage("en");
+    stubServer([{ ...lateRepair, economicDate: "2026-10-04" }]);
+    renderScreen();
+
+    expect((await rowOf("FIN-001")).textContent).not.toContain("Dated");
   });
 });

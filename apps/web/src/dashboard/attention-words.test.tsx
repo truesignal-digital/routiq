@@ -46,7 +46,7 @@ describe("To do words", () => {
     expect(todoItem(row, i18n.t.bind(i18n), "en").title).toBe("October 2026 is not closed");
   });
 
-  it("says a month with nothing left in its way in one line, naming the month in it", async () => {
+  it("asks to close a month with nothing left in its way, and says why it is ready", async () => {
     const row: TodoRow = {
       code: "PERIOD_OPEN",
       severity: "INFO",
@@ -57,12 +57,10 @@ describe("To do words", () => {
       params: { periodCode: "2026-11", submittedCount: 0, evidenceMissingCount: 0, olderOpenCount: 0 },
     };
     const item = todoItem(row, i18n.t.bind(i18n), "en");
-    expect(item.title).toBe("November 2026: nothing left to approve, all receipts in");
-    expect(item.detail).toBeUndefined();
+    expect(item.title).toBe("Close November 2026");
+    expect(item.detail).toBe("Nothing to approve · every receipt in");
     await i18n.changeLanguage("fr-CM");
-    expect(plain(String(todoItem(row, i18n.t.bind(i18n), "fr-CM").title))).toBe(
-      "Novembre 2026 : plus rien à approuver, tous les reçus sont là",
-    );
+    expect(plain(String(todoItem(row, i18n.t.bind(i18n), "fr-CM").title))).toBe("Clôturer novembre 2026");
     await i18n.changeLanguage("en");
   });
 

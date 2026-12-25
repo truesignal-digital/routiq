@@ -130,11 +130,10 @@ describe("Trips › Overview (#665)", () => {
     expect(text).not.toMatch(/\b0 without/);
   });
 
-  it("says Not recorded for the week's km when no leg carries a distance", async () => {
+  it("leaves the week's km out when no leg carries a distance: a tile that says nothing is not a figure", async () => {
     const { container } = renderWith({ ...SUMMARY, weekKm: null });
     await screen.findByText("5 still open");
-    const tile = container.querySelector("[data-metric=week-km]");
-    expect(tile?.textContent).toContain("Not recorded");
+    expect(container.querySelector("[data-metric=week-km]")).toBeNull();
   });
 
   it("tiles the share of km driven empty against the comparison window, and says what it left out (#668)", async () => {
@@ -146,13 +145,12 @@ describe("Trips › Overview (#665)", () => {
     );
   });
 
-  it("says the share is not recorded when no leg records its load, never 0 %", async () => {
+  it("leaves the share out when no leg records its load, never 0 %", async () => {
     const usage = testUsage();
     const trips = usage.trips === null ? null : { ...usage.trips, period: { emptyKm: 0, loadedKm: 0, unknownLoadKm: 0 } };
     const { container } = renderWith(SUMMARY, { ...usage, trips });
-    await vi.waitFor(() =>
-      expect(container.querySelector("[data-metric=empty-km] [data-slot=metric-value]")?.textContent).toBe("Not recorded"),
-    );
+    await vi.waitFor(() => expect(container.querySelector("[data-metric=empty-km]")).toBeNull());
+    expect(container.querySelector("[data-metric=week-km]")).toBeTruthy();
   });
 
   it("ranks revenue per km by route and names the routes it could not count", async () => {

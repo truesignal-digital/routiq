@@ -198,7 +198,7 @@ describe("RecordEntryForm opened from a vehicle", () => {
     expect(within(panel).getByLabelText("What for").textContent).toContain("Repairs");
     expect(within(panel).getByText("Douala if you leave this empty.")).toBeTruthy();
 
-    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "85000");
+    await userEvent.type(within(panel).getByLabelText("Amount"), "85000");
     const submit = within(panel).getByRole("button", { name: "Record the expense" });
     expect(within(submit.parentElement!).getAllByRole("button").map((button) => button.textContent))
       .toEqual(["Cancel", "Record the expense"]);
@@ -239,7 +239,7 @@ describe("RecordEntryForm opened from a vehicle", () => {
       />,
     );
 
-    await userEvent.type(screen.getByLabelText("Amount (FCFA)"), "20000");
+    await userEvent.type(screen.getByLabelText("Amount"), "20000");
     await userEvent.click(screen.getByRole("button", { name: "Record the expense" }));
 
     await waitFor(() => expect(client.seen).toHaveLength(1));
@@ -349,7 +349,7 @@ describe("RecordEntryForm asking which trip earned the money", () => {
   it("puts the chosen trip on the line", async () => {
     const client = recordingClient(posted);
     const panel = openRevenue(client);
-    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "500000");
+    await userEvent.type(within(panel).getByLabelText("Amount"), "500000");
     await userEvent.click(within(panel).getByRole("radio", { name: "Douala → Ngaoundéré · 29 July 2026" }));
     await userEvent.click(within(panel).getByRole("button", { name: "Record the revenue" }));
     await waitFor(() => expect(client.seen).toHaveLength(1));
@@ -363,7 +363,7 @@ describe("RecordEntryForm asking which trip earned the money", () => {
   ])("records the money without a trip when %s", async (_case, answer) => {
     const client = recordingClient(posted);
     const panel = openRevenue(client);
-    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "500000");
+    await userEvent.type(within(panel).getByLabelText("Amount"), "500000");
     if (answer) await userEvent.click(within(panel).getByRole("radio", { name: "Another activity, or none" }));
     await userEvent.click(within(panel).getByRole("button", { name: "Record the revenue" }));
     await waitFor(() => expect(client.seen).toHaveLength(1));
@@ -393,7 +393,7 @@ describe("RecordEntryForm asking which trip earned the money", () => {
     expect(labels.indexOf("Which activity earned it?")).toBe(labels.indexOf("Asset") - 1);
     expect(within(panel).getByText("Photo of the proof of payment")).toBeTruthy();
 
-    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "500000");
+    await userEvent.type(within(panel).getByLabelText("Amount"), "500000");
     await userEvent.click(
       within(panel).getByRole("radio", { name: "DLA-T-001 · Douala → Ngaoundéré · 29 July 2026" }),
     );
@@ -408,7 +408,7 @@ describe("RecordEntryForm asking which trip earned the money", () => {
   it("takes the vehicle back out when the person answers none", async () => {
     const client = recordingClient(posted);
     const panel = openRevenue(client, anyVehicle);
-    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "500000");
+    await userEvent.type(within(panel).getByLabelText("Amount"), "500000");
     await userEvent.click(within(panel).getByRole("radio", { name: /Ngaoundéré/ }));
     await userEvent.click(within(panel).getByRole("radio", { name: "Another activity, or none" }));
     expect(within(panel).getByRole("combobox", { name: "Asset" }).textContent).not.toContain("DLA-T-001");
@@ -445,7 +445,7 @@ describe("RecordEntryForm asking which trip earned the money", () => {
       await userEvent.click(within(panel).getByRole("combobox", { name: "Asset" }));
       await userEvent.click(await screen.findByRole("option", { name }));
     };
-    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "500000");
+    await userEvent.type(within(panel).getByLabelText("Amount"), "500000");
     await pick(/LT 123 AB/);
     await userEvent.click(within(panel).getByRole("radio", { name: /Ngaoundéré/ }));
     await pick(/LT 456 CD/);
@@ -477,7 +477,7 @@ describe("RecordEntryForm with one thing the money can be for", () => {
     // One answer, already given, is text and not a button to press.
     expect(within(panel).getByRole("group", { name: "What for" }).textContent).toContain("Freight revenue");
     expect(within(panel).queryByRole("radio")).toBeNull();
-    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "500000");
+    await userEvent.type(within(panel).getByLabelText("Amount"), "500000");
     await userEvent.click(within(panel).getByRole("button", { name: "Record the revenue" }));
     await waitFor(() => expect(client.seen).toHaveLength(1));
     expect(client.seen[0]!.payload).toMatchObject({ categoryCode: "FREIGHT", amountMinor: 500_000 });
@@ -511,7 +511,7 @@ describe("RecordEntryForm asks in the order a person tells it", () => {
     const inFold = labels(fold);
     expect(labels(panel).filter((label) => !inFold.includes(label))).toEqual([
       "What for",
-      "Amount (FCFA)",
+      "Amount",
       "Description",
       "Asset",
       "Photo of the receipt",
@@ -522,7 +522,7 @@ describe("RecordEntryForm asks in the order a person tells it", () => {
 
   it("records today, in cash, when the folded fields stay empty", async () => {
     const { panel, client } = openForm({ defaultBranchCode: "DLA", defaultCategoryCode: "TOLLS" });
-    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "3000");
+    await userEvent.type(within(panel).getByLabelText("Amount"), "3000");
     await userEvent.click(within(panel).getByRole("button", { name: "Record the expense" }));
     await waitFor(() => expect(client.seen).toHaveLength(1));
     expect(recordExpensePayload.parse(client.seen[0]!.payload)).toMatchObject({
@@ -536,7 +536,7 @@ describe("RecordEntryForm asks in the order a person tells it", () => {
     const { panel, client } = openForm({ defaultCategoryCode: "TOLLS" });
     const branch = within(panel).getByRole("group", { name: "Branch" });
     expect(branch.closest("[data-slot=form-optional]")).toBeNull();
-    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "3000");
+    await userEvent.type(within(panel).getByLabelText("Amount"), "3000");
     await userEvent.click(within(panel).getByRole("combobox", { name: "Asset" }));
     await userEvent.click(await screen.findByRole("option", { name: /DLA-T-001/ }));
     await waitFor(() =>
@@ -581,7 +581,7 @@ describe("RecordEntryForm says who acts next", () => {
       />,
     );
     const panel = screen.getByRole("dialog", { name: "Record expense" });
-    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "250000");
+    await userEvent.type(within(panel).getByLabelText("Amount"), "250000");
     expect(await within(panel).findByText(/Nadège E\. \(Finance\)/)).toBeTruthy();
     await waitFor(() =>
       expect(Object.fromEntries(asked.at(-1)!)).toEqual({
@@ -618,7 +618,7 @@ describe("RecordEntryForm says who acts next", () => {
       </MeCtx.Provider>,
     );
     const panel = screen.getByRole("dialog", { name: "Record expense" });
-    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "250000");
+    await userEvent.type(within(panel).getByLabelText("Amount"), "250000");
     await within(panel).findByText(/Nadège E\. \(Finance\)/);
     await userEvent.click(within(panel).getByRole("button", { name: "Record the expense" }));
     expect(
@@ -644,7 +644,7 @@ describe("RecordEntryForm says who acts next", () => {
         />
       </MeCtx.Provider>,
     );
-    await userEvent.type(screen.getByLabelText("Amount (FCFA)"), "500");
+    await userEvent.type(screen.getByLabelText("Amount"), "500");
     await waitFor(() => expect(Object.fromEntries(asked.at(-1)!)).toMatchObject({ waiting: "true", makerId: ENTRY_ID }));
   });
 });
@@ -963,7 +963,7 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     );
     const panel = screen.getByRole("dialog", { name: "Record expense" });
 
-    const amount = within(panel).getByLabelText("Amount (FCFA)") as HTMLInputElement;
+    const amount = within(panel).getByLabelText("Amount") as HTMLInputElement;
     expect(amount.value).toMatch(/^45\s?000$/);
     expect(within(panel).getByLabelText("What for").textContent).toContain("Repairs");
     expect(within(panel).getByLabelText("Payment method").textContent).toContain("Mobile Money");
@@ -1062,7 +1062,7 @@ describe("RecordEntryForm editing the author's pending entry", () => {
   it("opens pre-filled with what the author recorded", () => {
     const panel = openEdit(recordingClient(submitted));
 
-    expect((within(panel).getByLabelText("Amount (FCFA)") as HTMLInputElement).value).toMatch(/^45\s?000$/);
+    expect((within(panel).getByLabelText("Amount") as HTMLInputElement).value).toMatch(/^45\s?000$/);
     expect(within(panel).getByLabelText("What for").textContent).toContain("Repairs");
     expect(within(panel).getByLabelText("Payment method").textContent).toContain("Mobile Money");
     expect((within(panel).getByLabelText("Date") as HTMLInputElement).value).toBe("12/09/2026");
@@ -1087,7 +1087,7 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     const onRecorded = vi.fn();
     const panel = openEdit(client, onRecorded);
 
-    const amount = within(panel).getByLabelText("Amount (FCFA)");
+    const amount = within(panel).getByLabelText("Amount");
     await userEvent.clear(amount);
     await userEvent.type(amount, "54000");
     await userEvent.click(within(panel).getByRole("button", { name: "Save changes" }));
@@ -1172,7 +1172,7 @@ describe("RecordEntryForm: the supplier from the list (#754)", () => {
     // The free text gives way to the list on an expense.
     expect(within(panel).queryByLabelText("Paid to")).toBeNull();
 
-    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "85000");
+    await userEvent.type(within(panel).getByLabelText("Amount"), "85000");
     await userEvent.click(within(panel).getByRole("button", { name: /More details/ }));
     await userEvent.click(within(panel).getByRole("combobox", { name: "Supplier" }));
     await userEvent.click(await screen.findByRole("option", { name: /Garage Central Bonabéri/ }));
@@ -1205,7 +1205,7 @@ describe("RecordEntryForm: the supplier from the list (#754)", () => {
     const panel = screen.getByRole("dialog", { name: "Record revenue" });
     expect(within(panel).queryByRole("combobox", { name: "Supplier" })).toBeNull();
     await userEvent.type(within(panel).getByLabelText("Received from"), "Brasseries du Cameroun");
-    await userEvent.type(within(panel).getByLabelText("Amount (FCFA)"), "300000");
+    await userEvent.type(within(panel).getByLabelText("Amount"), "300000");
     await userEvent.click(within(panel).getByRole("button", { name: "Record the revenue" }));
 
     await waitFor(() => expect(client.seen).toHaveLength(1));

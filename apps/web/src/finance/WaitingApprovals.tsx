@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Building2, ClipboardCheck } from "lucide-react";
+import { ClipboardCheck } from "lucide-react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
-import type { SortingState, VisibilityState } from "@tanstack/react-table";
+import type { Row, SortingState, VisibilityState } from "@tanstack/react-table";
 import { useMeContext } from "@/auth/me.js";
 import {
   DataTable,
@@ -35,6 +35,7 @@ import { toSortParam } from "@/lib/sort-param.js";
 import { useAmbientBranchId, useCurrentBranch } from "@/shell/branch-context.js";
 import { BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 import { formatDate, formatMoney } from "@/lib/format.js";
+import { workspaceToday } from "@/lib/workspace-day.js";
 import type { PendingApprovalItem } from "@routiq/contracts";
 import { NotRecorded } from "@/components/not-recorded.js";
 
@@ -44,6 +45,9 @@ type DecisionDialogState = { decision: "approve" | "reject"; entry: PendingAppro
 /** Mirrors the read's own default — oldest first is the queue's honest order. */
 const DEFAULT_SORTING: SortingState = [{ id: "submittedAt", desc: false }];
 
+/** The buttons name the entry and the record shows its number; the row leads with what the money was for. */
+const DEFAULT_VISIBILITY: VisibilityState = { entryNumber: false };
+
 /** What an approver must know before deciding. A reversal never needs paperwork. */
 function receiptMissing(entry: PendingApprovalItem): boolean {
   return entry.evidence?.state === "NOT_SUPPLIED" && entry.reversesEntryId === null;
@@ -52,6 +56,24 @@ function receiptMissing(entry: PendingApprovalItem): boolean {
 /** Who asks: the approver decides on a person's entry, not on a number. */
 const recordedBy = (entry: PendingApprovalItem, t: TFunction): string =>
   t("finance.entries.detail.recordedBy", { name: entry.recordedBy.displayName ?? t("history.actor.unknown") });
+
+/** What an approver looks for first: red when the receipt is missing, quiet when there is one or none is expected. */
+function Receipt({ entry }: { entry: PendingApprovalItem }) {
+  const { t } = useTranslation();
+  if (receiptMissing(entry)) {
+    return (
+      <StatusBadge tone="danger" data-slot="missing-receipt">
+        {t("finance.approvals.noReceipt")}
+      </StatusBadge>
+    );
+  }
+  if (entry.evidence === undefined || entry.reversesEntryId !== null) return null;
+  return (
+    <span className="whitespace-normal text-muted-foreground">
+      {t(`finance.entries.detail.evidence.${entry.evidence.state}`)}
+    </span>
+  );
+}
 
 /** The queue's fixed page size (apps/api/src/reads/finance.ts). */
 const APPROVALS_PAGE_SIZE = 100;
@@ -95,7 +117,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
   const pendingTotal = approvalsTotal(approvalsQuery.data);
   const pendingElsewhere = approvalsOutsideBranch(approvalsQuery.data);
   const [dialog, setDialog] = useState<DecisionDialogState>(undefined);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(DEFAULT_VISIBILITY);
 
   // role-config: deciding is an approver's call, never on your own submission
   // (the maker guard the server also enforces), and never above the viewer's
@@ -112,6 +134,16 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
   );
 
   const openReject = (entry: PendingApprovalItem) => setDialog({ decision: "reject", entry });
+
+  /** The day the money moved, said only when it was recorded on another day. */
+  const timezone = me?.timezone;
+  const moneyDate = useCallback(
+    (entry: PendingApprovalItem) =>
+      timezone === undefined || workspaceToday(timezone, new Date(entry.submittedAt)) === entry.economicDate
+        ? null
+        : t("finance.approvals.moneyDate", { date: formatDate(entry.economicDate, i18n.resolvedLanguage, "short") }),
+    [timezone, i18n.resolvedLanguage, t],
+  );
 
   const filters = useMemo<DataTableFilter[]>(
     () => [
@@ -133,28 +165,6 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
   const columns = useMemo<DataTableColumn<PendingApprovalItem>[]>(
     () => [
       {
-        accessorKey: "entryNumber",
-        header: t("finance.entries.detail.entryNumber"),
-        enableSorting: true,
-        meta: {
-          phone: "meta",
-          phoneOrder: 1,
-          label: t("finance.entries.detail.entryNumber"),
-          phoneText: (item) =>
-            [
-              ...(receiptMissing(item) ? [t("finance.approvals.noReceipt")] : []),
-              recordedBy(item, t),
-              ...item.assetCodes,
-              item.entryNumber,
-            ].join(" · "),
-        },
-        cell: ({ row }) => (
-          <span className="whitespace-nowrap tabular-nums">
-            {row.original.entryNumber}
-          </span>
-        ),
-      },
-      {
         id: "category",
         enableHiding: false,
         header: t("finance.entries.detail.whatFor"),
@@ -163,57 +173,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
           label: t("finance.entries.detail.whatFor"),
           phoneText: (item) => entryName(item, i18n.resolvedLanguage),
         },
-        cell: ({ row }) => (
-          <span className="whitespace-normal">
-            <EntryName entry={row.original} withVehicle />
-            <span className="block text-xs text-muted-foreground">{recordedBy(row.original, t)}</span>
-            {/* Said on the row, so the approver need not open it to know. */}
-            {receiptMissing(row.original) && (
-              <span data-slot="missing-receipt" className="block text-xs text-destructive">
-                {t("finance.approvals.noReceipt")}
-              </span>
-            )}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "economicDate",
-        header: t("finance.entries.detail.date"),
-        enableSorting: false,
-        meta: { phone: "meta", label: t("finance.entries.detail.date") },
-        cell: ({ row }) => formatDate(row.original.economicDate, undefined, "short"),
-      },
-      {
-        accessorKey: "submittedAt",
-        header: t("finance.approvals.columns.submittedAt"),
-        enableSorting: true,
-        // A phone row shows values without headings, so a second bare date
-        // there would read as the economic one.
-        meta: { phone: "hidden", label: t("finance.approvals.columns.submittedAt") },
-        cell: ({ row }) => formatDate(row.original.submittedAt, undefined, "short"),
-      },
-      {
-        // The queue spans branches by default, so each row has to say which one
-        // it came from or an approver cannot tell them apart.
-        id: "branch",
-        header: t("finance.approvals.columns.branch"),
-        enableSorting: false,
-        meta: {
-          phone: "meta",
-          label: t("finance.approvals.columns.branch"),
-          phoneText: (item) =>
-            branchOptions.find((branch) => branch.id === item.branchId)?.name ?? null,
-        },
-        cell: ({ row }) => {
-          // Every entry has a branch; a name not in the loaded options is
-          // unknown here, not unrecorded, so the cell stays empty.
-          const name = branchOptions.find((branch) => branch.id === row.original.branchId)?.name;
-          return name === undefined ? null : (
-            <StatusBadge tone="neutral" icon={Building2}>
-              {name}
-            </StatusBadge>
-          );
-        },
+        cell: ({ row }) => <EntryName entry={row.original} withVehicle />,
       },
       {
         id: "amount",
@@ -250,10 +210,75 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
         header: t("finance.entries.detail.counterparty"),
         meta: {
           phone: "meta",
+          phoneOrder: 3,
           label: t("finance.entries.detail.counterparty"),
         },
         cell: ({ row }) => (
           <span className="whitespace-normal">{row.original.counterpartyName ?? <NotRecorded />}</span>
+        ),
+      },
+      {
+        accessorKey: "submittedAt",
+        header: t("finance.approvals.columns.submittedAt"),
+        enableSorting: true,
+        meta: {
+          phone: "meta",
+          phoneOrder: 2,
+          label: t("finance.approvals.columns.submittedAt"),
+          phoneText: (item) =>
+            [recordedBy(item, t), moneyDate(item), ...item.assetCodes].filter((part) => part !== null).join(" · "),
+        },
+        cell: ({ row }) => {
+          const dated = moneyDate(row.original);
+          return (
+            <span className="whitespace-normal">
+              {formatDate(row.original.submittedAt, undefined, "short")}
+              <span className="block text-xs text-muted-foreground">{recordedBy(row.original, t)}</span>
+              {dated !== null && <span className="block text-xs text-muted-foreground">{dated}</span>}
+            </span>
+          );
+        },
+      },
+      {
+        id: "receipt",
+        header: t("finance.entries.detail.receipt"),
+        enableSorting: false,
+        meta: {
+          phone: "meta",
+          phoneOrder: 1,
+          label: t("finance.entries.detail.receipt"),
+          // On a phone only a missing receipt is news.
+          phoneText: (item) => (receiptMissing(item) ? <Receipt entry={item} /> : null),
+        },
+        cell: ({ row }) => <Receipt entry={row.original} />,
+      },
+      // With one branch every row would say the same.
+      ...(branchOptions.length < 2
+        ? []
+        : [
+            {
+              id: "branch",
+              header: t("finance.approvals.columns.branch"),
+              enableSorting: false,
+              meta: {
+                phone: "meta" as const,
+                phoneOrder: 4,
+                label: t("finance.approvals.columns.branch"),
+              },
+              // A name not in the loaded options is unknown here, not unrecorded, so the cell stays empty.
+              cell: ({ row }: { row: Row<PendingApprovalItem> }) =>
+                branchOptions.find((branch) => branch.id === row.original.branchId)?.name ?? null,
+            },
+          ]),
+      {
+        accessorKey: "entryNumber",
+        header: t("finance.entries.detail.entryNumber"),
+        enableSorting: true,
+        meta: { phone: "hidden", label: t("finance.entries.detail.entryNumber") },
+        cell: ({ row }) => (
+          <span className="whitespace-nowrap tabular-nums">
+            {row.original.entryNumber}
+          </span>
         ),
       },
       {
@@ -272,7 +297,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
         ),
       },
     ],
-    [branchOptions, i18n.resolvedLanguage, t],
+    [branchOptions, i18n.resolvedLanguage, moneyDate, t],
   );
 
   if (approvalsQuery.isError) {
@@ -322,9 +347,9 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
           sorting={sorting}
           defaultSorting={DEFAULT_SORTING}
           onSortingChange={setSorting}
-          primaryColumn={{ columnId: "entryNumber" }}
+          primaryColumn={{ columnId: "category" }}
           rowViewer={{
-            title: (entry) => entry.entryNumber,
+            title: (entry) => entryName(entry, i18n.resolvedLanguage),
             description: (entry) =>
               t("finance.entries.viewer.description", {
                 date: formatDate(entry.economicDate),

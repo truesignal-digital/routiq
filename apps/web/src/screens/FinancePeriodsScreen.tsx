@@ -395,7 +395,7 @@ function ActionDialog({
             <AlertDialogDescription>
               {[
                 ...(period === undefined ? [] : [t("finance.periods.lockCount", { count: period.entryCount })]),
-                t(current ? "finance.periods.lockCurrentExplanation" : "finance.periods.lockExplanation"),
+                t(current ? "finance.periods.lockCurrentExplanation" : "finance.periods.lockExplanation", { month }),
                 t("finance.periods.lockReopen"),
               ].join(" ")}
             </AlertDialogDescription>
@@ -414,7 +414,6 @@ function ActionDialog({
               {t("finance.periods.cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
-              variant="destructive"
               className="flex-1 sm:flex-none"
               disabled={submitting}
               onClick={() => void handleSubmit()}

@@ -133,7 +133,7 @@ async function whoApproves(ctx: DriveContext) {
     .first()
     .click();
   const form = page.getByRole("dialog").last();
-  const amount = form.getByLabel(t("Montant (FCFA)", "Amount (FCFA)"));
+  const amount = form.getByLabel(t("Montant", "Amount"));
   await amount.waitFor();
   const line = form.locator("[data-slot='next-step']");
   if ((await line.count()) > 0) throw new Error(`the form names an approver before an amount: ${await line.textContent()}`);

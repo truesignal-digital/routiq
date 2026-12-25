@@ -104,11 +104,11 @@ declare module "@tanstack/react-table" {
   interface ColumnMeta<TData extends RowData, TValue> {
     phone: DataTablePhoneRole;
     /**
-     * Plain text for the phone row, for a cell laid out for the desktop table
-     * (stacked lines, links). `null` or `""` leaves the slot out, separator
-     * included.
+     * What the phone row says instead, for a cell laid out for the desktop
+     * table (stacked lines, links): text, or a badge. `null` or `""` leaves the
+     * slot out, separator included.
      */
-    phoneText?: (row: TData) => string | null;
+    phoneText?: (row: TData) => ReactNode;
     /**
      * Where the column falls inside its phone slot, lower first; columns
      * without one keep column order, after those that have one. A `meta`
@@ -1058,7 +1058,7 @@ function phoneContent<TData>(cell: Cell<TData, unknown>): ReactNode | null {
   const meta = cell.column.columnDef.meta;
   if (meta?.phoneText !== undefined) {
     const text = meta.phoneText(cell.row.original);
-    return text === null || text === "" ? null : text;
+    return text === undefined || text === null || text === "" ? null : text;
   }
   if (cell.column.accessorFn !== undefined) {
     const value = cell.getValue();

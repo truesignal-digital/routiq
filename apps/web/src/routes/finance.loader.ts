@@ -60,7 +60,7 @@ export async function financeEntries(args: LoaderArgs & { deps: MoneySearch }): 
             ...(category ? { category } : {}),
             ...(recordedBy === "ME" ? { recordedBy: "ME" as const } : {}),
             ...(books ? { view: "books" as const } : {}),
-            sort: "postedAt:desc",
+            sort: "economicDate:desc",
           },
           s.branch,
         ),

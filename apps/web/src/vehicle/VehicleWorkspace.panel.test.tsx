@@ -208,7 +208,7 @@ describe("the invoice that arrives after the close (#82)", () => {
       within(form).getByText("This work is completed: the invoice goes to approval, whatever its amount."),
     ).toBeTruthy();
     await user.click(within(form).getByRole("radio", { name: "Repairs" }));
-    await user.type(within(form).getByLabelText("Amount (FCFA)"), "62000");
+    await user.type(within(form).getByLabelText("Amount"), "62000");
     const submit = within(form).getByRole("button", { name: "Record the expense" });
     // No reason, no invoice: the server would refuse it (LATE_COST_REASON_REQUIRED).
     await user.click(submit);
@@ -675,7 +675,7 @@ describe("the author's own pending entry (#85)", () => {
     await user.click(within(panel).getByRole("button", { name: "Edit entry" }));
 
     const form = await screen.findByRole("dialog", { name: "Edit entry DLA-2026-00006" });
-    const amount = within(form).getByLabelText("Amount (FCFA)") as HTMLInputElement;
+    const amount = within(form).getByLabelText("Amount") as HTMLInputElement;
     expect(amount.value).toMatch(/^145\s?000$/);
     await user.clear(amount);
     await user.type(amount, "54000");
@@ -838,7 +838,7 @@ describe("Cancel entry from the vehicle panel (#426)", () => {
 
     await user.click(await screen.findByRole("button", { name: "Record again" }));
     const again = await screen.findByRole("dialog", { name: "Record expense" });
-    const amount = within(again).getByLabelText("Amount (FCFA)") as HTMLInputElement;
+    const amount = within(again).getByLabelText("Amount") as HTMLInputElement;
     expect(amount.value).toMatch(/^310\s?000$/);
     await user.clear(amount);
     await user.type(amount, "300000");

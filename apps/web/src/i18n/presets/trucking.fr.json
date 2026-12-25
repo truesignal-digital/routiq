@@ -247,7 +247,8 @@
     "issues": {
       "columns": {
         "asset": "Camion"
-      }
+      },
+      "unavailable": "Camion à l'arrêt"
     },
     "fields": {
       "asset": "Camion"
@@ -256,7 +257,8 @@
       "releaseHint": "Le camion redevient disponible. Celui qui a fait la réparation ou clos le problème ne peut pas le remettre en route.",
       "resolveIssueHint": "Le problème a été traité, par exemple réparé sur place. Si le camion est à l'arrêt, un responsable doit encore le remettre en route.",
       "raiseSeverityHint": "Le camion est à l'arrêt dès l'enregistrement, jusqu'à ce qu'un responsable le remette en route.",
-      "lowerSeverityHint": "Le camion reste à l'arrêt : un responsable doit encore le remettre en route. Le motif reste dans l'historique."
+      "lowerSeverityHint": "Le camion reste à l'arrêt : un responsable doit encore le remettre en route. Le motif reste dans l'historique.",
+      "releaseExpired": "{document} : expiré depuis le {date}. À renouveler avant le départ du camion."
     },
     "detail": {
       "unavailableTitle": "Camion à l'arrêt"
@@ -375,23 +377,21 @@
     },
     "actions": {
       "change-custodian": {
-        "description": "La personne qui conduit habituellement le camion. Chaque trajet peut avoir un autre chauffeur."
+        "description": "La personne qui conduit habituellement le camion."
       },
       "log-fuel": {
-        "description": "Le carburant payé pour ce camion, avec le compteur si vous l'avez relevé. La dépense est enregistrée d'abord.",
+        "description": "Le carburant payé pour ce camion, avec le compteur.",
         "descriptionWithoutReading": "Le carburant payé pour ce camion."
       },
       "record-expense": {
-        "description": "Tout coût de ce camion. Un gros montant attend une approbation."
+        "description": "Tout coût de ce camion."
       },
-      "add-note": {
-        "description": "Une courte remarque dans l'historique du camion. Une note n'est jamais modifiée."
-      },
+      "add-note": {},
       "report-issue": {
-        "description": "Quelque chose ne va pas sur le camion. S'il ne peut pas rouler sans danger, il est à l'arrêt aussitôt."
+        "description": "Quelque chose ne va pas sur le camion."
       },
       "release": {
-        "description": "Dit que le camion peut de nouveau rouler, une fois la réparation terminée. Celui qui a déclaré la réparation terminée ne peut pas le faire."
+        "description": "Dit que le camion peut de nouveau rouler."
       },
       "start-trip": {
         "description": "Ouvre le formulaire avec ce camion déjà choisi."
@@ -400,7 +400,7 @@
         "description": "Fret ou recettes voyageurs gagnés avec ce camion."
       },
       "issue-stock": {
-        "description": "Des articles du magasin vont sur ce camion, au prix moyen du magasin."
+        "description": "Des articles du magasin vont sur ce camion."
       }
     },
     "attention": {

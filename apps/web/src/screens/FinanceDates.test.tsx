@@ -120,7 +120,8 @@ const languages = [
     economicLabel: "Date",
     postingLabel: "Comptée le",
     fullScreen: "Ouvrir en plein écran",
-    detailHeading: "FIN-001",
+    name: "Carburant",
+    listActions: "Plus d'options",
     lastMonth: "Le mois dernier",
   },
   {
@@ -132,7 +133,8 @@ const languages = [
     economicLabel: "Date",
     postingLabel: "Counted on",
     fullScreen: "Open full screen",
-    detailHeading: "FIN-001",
+    name: "Fuel",
+    listActions: "More options",
     lastMonth: "Last month",
   },
 ];
@@ -168,6 +170,13 @@ it.each(viewers)("preserves financial dates through list, drawer, detail and fil
   );
   const user = userEvent.setup();
 
+  await screen.findByRole("row", { name: /FIN-001/ });
+  // The list starts with one date; the columns menu brings back the day it was counted.
+  expect(screen.queryByRole("columnheader", { name: viewer.postingLabel })).toBeNull();
+  await user.click(screen.getByRole("button", { name: viewer.listActions }));
+  await user.click(await screen.findByRole("menuitemcheckbox", { name: viewer.postingLabel }));
+  await user.keyboard("{Escape}");
+
   const row = await screen.findByRole("row", { name: /FIN-001/ });
   const headers = screen.getAllByRole("columnheader");
   const cells = within(row).getAllByRole("cell");
@@ -187,8 +196,8 @@ it.each(viewers)("preserves financial dates through list, drawer, detail and fil
     expect(ledgerRequests.at(-1)?.searchParams.get("economicTo")).toBe("2026-01-31");
   });
 
-  await user.click(await screen.findByRole("button", { name: "FIN-001" }));
-  const drawer = await screen.findByRole("dialog", { name: "FIN-001" });
+  await user.click(await screen.findByRole("button", { name: new RegExp(`^${viewer.name}`) }));
+  const drawer = await screen.findByRole("dialog", { name: viewer.name });
   expect(drawer.querySelector("[data-slot='sheet-description']")?.textContent).toBe(viewer.date);
   expect(
     within(drawer).getByText(viewer.economicLabel, { selector: "dt" }).nextElementSibling?.textContent,
@@ -198,7 +207,7 @@ it.each(viewers)("preserves financial dates through list, drawer, detail and fil
   ).toBe(viewer.postingDate);
 
   await user.click(within(drawer).getByRole("button", { name: viewer.fullScreen }));
-  await screen.findByRole("heading", { name: viewer.detailHeading });
+  await screen.findByRole("heading", { level: 1, name: viewer.name });
   expect(
     screen.getByText(viewer.economicLabel, { selector: "dt" }).nextElementSibling?.textContent,
   ).toBe(viewer.date);

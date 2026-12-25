@@ -60,11 +60,11 @@ function buildColumns(
       id: "status",
       header: t("assets.columns.status"),
       meta: { phone: "status", label: t("assets.columns.status") },
-      // In service is the normal state: only the others say so.
       cell: ({ row }) => {
         const { grounded, lifecycleStatus } = row.original;
         if (grounded) return <StatusBadge tone="danger">{t("assets.status.GROUNDED")}</StatusBadge>;
-        return lifecycleStatus === "IN_SERVICE" ? null : <AssetStatusBadge status={lifecycleStatus} />;
+        if (lifecycleStatus !== "IN_SERVICE") return <AssetStatusBadge status={lifecycleStatus} />;
+        return <StatusBadge tone="success">{t("assets.filters.availabilityOptions.CAN_DRIVE")}</StatusBadge>;
       },
     },
     category: {

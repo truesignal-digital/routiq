@@ -93,12 +93,12 @@ describe("Money › By supplier (#754)", () => {
     expect(garage.textContent).toMatch(/1\s250\s000\sFCFA/);
     expect(within(garage).getByText("4 entries")).toBeTruthy();
     const names = screen.getAllByRole("link").map((link) => link.textContent);
-    expect(names).toEqual(["Garage Tchinda", "Not linked to a supplier"]);
+    expect(names).toEqual(["Garage Tchinda", "Not on the supplier list"]);
   });
 
   it("labels the row of entries naming no supplier, and opens it with supplier=NONE", async () => {
     renderScreen();
-    const none = await screen.findByRole("link", { name: "Not linked to a supplier" });
+    const none = await screen.findByRole("link", { name: "Not on the supplier list" });
     expect(none.getAttribute("href")).toBe(
       "/finance/entries?supplier=NONE&economicFrom=2026-11-01&economicTo=2026-11-30&status=LEDGER&direction=EXPENSE",
     );

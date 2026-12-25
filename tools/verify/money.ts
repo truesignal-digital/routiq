@@ -69,7 +69,7 @@ export async function fillExpense(
   if ((await branch.count()) > 0) await branch.click();
   await form.getByRole("combobox", { name: t("Pour quoi", "What for") }).click();
   await page.getByRole("option", { name: t(...category), exact: true }).click();
-  await form.getByLabel(t("Montant (FCFA)", "Amount (FCFA)")).fill(String(amount));
+  await form.getByLabel(t("Montant", "Amount")).fill(String(amount));
   await form.getByText(t("Plus de détails (facultatif)", "More details (optional)")).click();
   await form.getByRole("textbox", { name: "Description" }).fill(description);
   return form;

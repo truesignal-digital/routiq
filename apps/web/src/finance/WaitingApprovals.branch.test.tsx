@@ -20,8 +20,6 @@ vi.mock("@tanstack/react-router", () => ({
 const DLA = { id: "00000000-0000-4000-8000-000000000020", code: "DLA", name: "Douala" };
 const YDE = { id: "00000000-0000-4000-8000-000000000021", code: "YDE", name: "Yaoundé" };
 
-const REFERENCE = { assetClasses: [], branches: [DLA, YDE] };
-
 function entry(id: string, number: string, branchId: string) {
   return {
     id,
@@ -53,14 +51,14 @@ const QUEUE = [
 ];
 
 /** The queue read filters server-side, so the stub does too. */
-function stubFetch(queue = QUEUE) {
+function stubFetch(queue = QUEUE, branches = [DLA, YDE]) {
   const requested: string[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: RequestInfo | URL) => {
       const href = String(url);
       if (href.startsWith("/v1/reference/asset-registration")) {
-        return new Response(JSON.stringify(REFERENCE), { status: 200 });
+        return new Response(JSON.stringify({ assetClasses: [], branches }), { status: 200 });
       }
       if (href.startsWith("/v1/finance/approvals")) {
         requested.push(href);
@@ -119,6 +117,9 @@ function lastQuery(requested: string[]) {
   return new URLSearchParams(requested[requested.length - 1]!.split("?")[1]);
 }
 
+/** The entry's number is behind the columns menu; its row is known by the button that decides it. */
+const decides = (number: string) => ({ name: new RegExp(`^Approuver .*${number}$`) });
+
 describe("approvals queue under the shell's current branch", () => {
   beforeEach(async () => {
     search.current = {};
@@ -142,20 +143,29 @@ describe("approvals queue under the shell's current branch", () => {
     const requested = stubFetch();
 
     renderScreen();
-    await screen.findByText("FIN-001");
+    await screen.findByRole("button", decides("FIN-001"));
 
     expect(lastQuery(requested).get("branchId")).toBeNull();
-    expect(screen.getByText("FIN-002")).toBeTruthy();
+    expect(screen.getByRole("button", decides("FIN-002"))).toBeTruthy();
   });
 
   it("names each row's branch, so a mixed queue can be read", async () => {
     stubFetch();
 
     renderScreen();
-    await screen.findByText("FIN-001");
+    await screen.findByRole("button", decides("FIN-001"));
 
     expect(screen.getByText("Douala")).toBeTruthy();
     expect(screen.getByText("Yaoundé")).toBeTruthy();
+  });
+
+  it("leaves the branch column out of a company with one branch, where every row would say the same", async () => {
+    stubFetch(undefined, [DLA]);
+
+    renderScreen();
+    await screen.findByRole("button", decides("FIN-001"));
+
+    expect(screen.queryByRole("columnheader", { name: "Agence" })).toBeNull();
   });
 
   it("presets its filter to the shell's agency instead of following it silently", async () => {
@@ -163,7 +173,7 @@ describe("approvals queue under the shell's current branch", () => {
     const requested = stubFetch();
 
     renderScreen();
-    await screen.findByText("FIN-001");
+    await screen.findByRole("button", decides("FIN-001"));
 
     await waitFor(() => expect(lastQuery(requested).get("branchId")).toBe(DLA.id));
     // The preset is a visible control, not a hidden narrowing.
@@ -199,14 +209,14 @@ describe("approvals queue under the shell's current branch", () => {
     );
 
     await waitFor(() => expect(lastQuery(requested).get("branchId")).toBeNull());
-    expect(await screen.findByText("FIN-002")).toBeTruthy();
+    expect(await screen.findByRole("button", decides("FIN-002"))).toBeTruthy();
   });
 
   it("says nothing about other branches when the queue already spans them", async () => {
     const requested = stubFetch();
 
     renderScreen();
-    await screen.findByText("FIN-001");
+    await screen.findByRole("button", decides("FIN-001"));
     await waitFor(() => expect(lastQuery(requested).get("branchId")).toBeNull());
 
     expect(screen.queryByText(/à approuver dans/)).toBeNull();
@@ -221,7 +231,7 @@ describe("approvals queue under the shell's current branch", () => {
 
     renderScreen();
     await waitFor(() => expect(lastQuery(requested).get("branchId")).toBe(DLA.id));
-    await screen.findByText("FIN-001");
+    await screen.findByRole("button", decides("FIN-001"));
 
     expect(screen.queryByText(/à approuver dans/)).toBeNull();
   });
@@ -234,10 +244,10 @@ describe("approvals queue under the shell's current branch", () => {
     const requested = stubFetch();
 
     renderScreen();
-    await screen.findByText("FIN-001");
+    await screen.findByRole("button", decides("FIN-001"));
 
     expect(lastQuery(requested).get("branchId")).toBeNull();
-    expect(await screen.findByText("FIN-002")).toBeTruthy();
+    expect(await screen.findByRole("button", decides("FIN-002"))).toBeTruthy();
   });
 
   it("lets the approver widen the queue back to every branch", async () => {
@@ -245,13 +255,13 @@ describe("approvals queue under the shell's current branch", () => {
     const requested = stubFetch();
 
     renderScreen();
-    await screen.findByText("FIN-001");
+    await screen.findByRole("button", decides("FIN-001"));
     await waitFor(() => expect(lastQuery(requested).get("branchId")).toBe(DLA.id));
 
     await userEvent.click(screen.getByRole("combobox", { name: "Agence" }));
     await userEvent.click(await screen.findByRole("option", { name: "Tous" }));
 
     await waitFor(() => expect(lastQuery(requested).get("branchId")).toBeNull());
-    expect(await screen.findByText("FIN-002")).toBeTruthy();
+    expect(await screen.findByRole("button", decides("FIN-002"))).toBeTruthy();
   });
 });

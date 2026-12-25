@@ -25,7 +25,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   // The record panel opens over Entries (#296).
   await fillExpense(page, t, { category: ["Assurance", "Insurance"], amount: 150_000, description: cover });
   // The fills scroll the page; the still and the screencast must agree on where the amount sits.
-  const amount = page.getByLabel(t("Montant (FCFA)", "Amount (FCFA)"));
+  const amount = page.getByLabel(t("Montant", "Amount"));
   await amount.scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   await shot("expense-form", {

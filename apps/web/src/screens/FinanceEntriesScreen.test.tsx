@@ -282,7 +282,7 @@ import { FinanceEntriesScreen } from "./FinanceEntriesScreen.js";
 
 
 /** The screen states the read's own default order rather than leaving it implicit. */
-const DEFAULT_SORT = "postedAt:desc";
+const DEFAULT_SORT = "economicDate:desc";
 
 /** jsdom never matches a width query; the table needs a nudge to render desktop. */
 function mockDesktop(matches: (query: string) => boolean = () => true) {
@@ -464,79 +464,54 @@ describe("FinanceEntriesScreen", () => {
     );
   });
 
-  it("never lets the view menu hide what names a row: its number and what it was for", async () => {
+  it("never lets the columns menu hide what names a row: what the money was for", async () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
     await user.click(screen.getByRole("button", { name: "dataTable.listActions" }));
 
-    const items = (await screen.findAllByRole("menuitemcheckbox")).map(
-      (item) => item.textContent,
-    );
-    expect(items).not.toContain("finance.entries.detail.entryNumber");
+    const items = (await screen.findAllByRole("menuitemcheckbox")).map((item) => item.textContent);
     expect(items).not.toContain("finance.entries.detail.whatFor");
+    expect(items).toContain("finance.entries.detail.entryNumber");
     expect(items).toContain("finance.entries.detail.counterparty");
   });
 
-  it("shows every column, counterparty included, on a 1440 px screen (#436)", () => {
-    render(<FinanceEntriesScreen />);
-    expect(
-      screen.getByRole("columnheader", { name: /finance\.entries\.detail\.postingDate/ }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("columnheader", { name: /finance\.entries\.detail\.counterparty/ }),
-    ).toBeTruthy();
-  });
-
-  it("keeps the sorted column on a narrower screen and drops counterparty instead (#436)", async () => {
-    mockDesktop((query) => !query.includes("1440px"));
+  it("starts with one date, and keeps the counting date and the links behind the columns menu", async () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
-    // A list is never sorted by a column the viewer can't see.
-    const sorted = screen
-      .getAllByRole("columnheader")
-      .filter((header) => header.getAttribute("aria-sort") === "descending");
-    expect(sorted.map((header) => header.textContent)).toEqual([
-      expect.stringContaining("finance.entries.detail.postingDate"),
-    ]);
-    expect(
-      screen.queryByRole("columnheader", { name: /finance\.entries\.detail\.counterparty/ }),
-    ).toBeNull();
+    const headers = () => screen.getAllByRole("columnheader").map((header) => header.textContent);
+    expect(headers()).toContain("finance.entries.detail.counterparty");
+    expect(headers()).not.toContain("finance.entries.detail.postingDate");
+    expect(headers()).not.toContain("finance.entries.detail.linkedTo");
 
     await user.click(screen.getByRole("button", { name: "dataTable.listActions" }));
-    await user.click(
-      await screen.findByRole("menuitemcheckbox", { name: "finance.entries.detail.counterparty" }),
-    );
-
-    expect(
-      screen.getByRole("columnheader", { name: /finance\.entries\.detail\.counterparty/ }),
-    ).toBeTruthy();
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "finance.entries.detail.postingDate" }));
+    expect(headers()).toContain("finance.entries.detail.postingDate");
   });
 
-  it("sorts by entry number, not the hidden default, once Posting date is hidden (#548)", async () => {
+  it("sorts by a column still in view once the date it was sorted by is hidden (#548)", async () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
     await user.click(screen.getByRole("button", { name: "dataTable.listActions" }));
-    await user.click(
-      await screen.findByRole("menuitemcheckbox", { name: "finance.entries.detail.postingDate" }),
-    );
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "finance.entries.detail.date" }));
 
-    // An empty sort would send no param, and the read's default is postedAt:desc.
-    await waitFor(() => expect(issuedQueries.at(-1)).toEqual({ sort: "entryNumber:asc" }));
-    expect(
-      screen.getByRole("columnheader", { name: /finance\.entries\.detail\.entryNumber/ }).getAttribute("aria-sort"),
-    ).toBe("ascending");
+    // An empty sort would send no param, and the read's default is a column nobody sees.
+    await waitFor(() => expect(issuedQueries.at(-1)?.sort).not.toBe(DEFAULT_SORT));
+    expect(issuedQueries.at(-1)?.sort).toBeDefined();
+    const sorted = screen.getAllByRole("columnheader").filter((header) => /ascending|descending/.test(header.getAttribute("aria-sort") ?? ""));
+    expect(sorted).toHaveLength(1);
   });
 
-  it("names the work order an entry belongs to and links to it (#87)", () => {
+  it("names the work order an entry belongs to and links to it (#87)", async () => {
+    const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
+    await user.click(screen.getByRole("button", { name: "dataTable.listActions" }));
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "finance.entries.detail.linkedTo" }));
+    await user.keyboard("{Escape}");
 
-    expect(
-      screen.getAllByText("finance.entries.detail.linkedTo").length,
-    ).toBeGreaterThan(0);
-    const link = screen.getByRole("link", { name: "finance.entries.detail.workOrderLink" });
+    const link = await screen.findByRole("link", { name: "finance.entries.detail.workOrderLink" });
     expect(link.getAttribute("href")).toBe(
       "/assets/00000000-0000-4000-8000-0000000000a1/maintenance?panel=work_order%3A00000000-0000-4000-8000-0000000000c1",
     );
@@ -546,7 +521,7 @@ describe("FinanceEntriesScreen", () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
-    await user.click(screen.getByText(/Fuel/));
+    await user.click(screen.getByText(/^−1\s000\sFCFA$/));
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
@@ -639,10 +614,10 @@ describe("FinanceEntriesScreen", () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
-    await user.click(screen.getByRole("button", { name: "FIN-001" }));
+    await user.click(screen.getByRole("button", { name: /^Fuel/ }));
 
     const drawer = await screen.findByRole("dialog");
-    expect(within(drawer).getByRole("heading", { name: "FIN-001" })).toBeTruthy();
+    expect(within(drawer).getByRole("heading", { name: /^Fuel/ })).toBeTruthy();
     // The summary is the real field list, not a placeholder.
     expect(
       within(drawer).getByText("finance.entries.detail.paymentMethod"),
@@ -659,7 +634,7 @@ describe("FinanceEntriesScreen", () => {
       </QueryClientProvider>,
     );
 
-    await user.click(screen.getByRole("button", { name: "FIN-001" }));
+    await user.click(screen.getByRole("button", { name: /^Fuel/ }));
     const drawer = await screen.findByRole("dialog");
     await user.click(
       within(drawer).getByRole("button", { name: "commands.reverse-entry.label" }),
@@ -667,7 +642,7 @@ describe("FinanceEntriesScreen", () => {
 
     const form = await screen.findByRole("dialog", { name: "commands.reverse-entry.label" });
     expect(within(form).getByText("finance.entries.reversal.description")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "FIN-001" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /^Fuel/ })).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
   });
 
@@ -675,7 +650,7 @@ describe("FinanceEntriesScreen", () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
-    await user.click(screen.getByRole("button", { name: "FIN-001" }));
+    await user.click(screen.getByRole("button", { name: /^Fuel/ }));
     const drawer = await screen.findByRole("dialog");
 
     expect(
@@ -690,7 +665,7 @@ describe("FinanceEntriesScreen", () => {
     // Revenue and expenses share this list, so the direction carries the sign.
     expect(screen.getByText(/^−1\s000\sFCFA$/)).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: "FIN-001" }));
+    await user.click(screen.getByRole("button", { name: /^Fuel/ }));
     const drawer = await screen.findByRole("dialog");
     // The record's own amount: no sign, the direction said in words beside it.
     expect(within(drawer).getByText(/^1\s000\sFCFA$/)).toBeTruthy();
@@ -701,7 +676,7 @@ describe("FinanceEntriesScreen", () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
-    await user.click(screen.getByRole("button", { name: "FIN-001" }));
+    await user.click(screen.getByRole("button", { name: /^Fuel/ }));
     await screen.findByRole("dialog");
     await user.click(
       screen.getByRole("button", { name: "finance.entries.viewer.fullScreen" }),

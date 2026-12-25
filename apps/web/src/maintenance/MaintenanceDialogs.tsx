@@ -58,6 +58,8 @@ import { useCommandLabel, type CommandName } from "../commands/labels.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import { notifyCommandSuccess } from "../lib/notify.js";
 import { NextStepLine } from "../next-step/NextStepLine.js";
+import { Note } from "../vehicle/parts.js";
+import { useAssetAttention } from "../vehicle/useVehicle.js";
 import { useAnnounce } from "../next-step/useAnnounce.js";
 import type { NextStepAsk } from "../next-step/useNextStep.js";
 import { recordNumberText } from "@/lib/record-number.js";
@@ -950,6 +952,26 @@ export type ReleaseSubject =
   | { kind: "work-order"; workOrder: WorkOrderRef }
   | { kind: "override"; assetId: string; issue: IssueRef };
 
+/** Said before the vehicle leaves, never a reason to block it. */
+function ExpiredPapers({ assetId }: { assetId: string }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage;
+  const items = useAssetAttention(assetId).data?.items ?? [];
+  return items.map(({ code, subject, params }) =>
+    code !== "DOCUMENT_EXPIRED" || params.expiresAt === undefined ? null : (
+      <Note key={subject.id} tone="warning">
+        {t("maintenance.actions.releaseExpired", {
+          document: localizedLabel(
+            { labelFr: params.documentTypeLabelFr ?? null, labelEn: params.documentTypeLabelEn ?? null },
+            locale,
+          ),
+          date: formatDate(params.expiresAt, locale),
+        })}
+      </Note>
+    ),
+  );
+}
+
 export function ReleaseForm({
   subject,
   ...host
@@ -1013,6 +1035,7 @@ export function ReleaseForm({
             })
           : subject.issue.description}
       </p>
+      <ExpiredPapers assetId={subject.kind === "work-order" ? subject.workOrder.assetId : subject.assetId} />
 
       {subject.kind === "override" && (
         <div className="flex flex-col gap-2">

@@ -170,7 +170,7 @@ describe("the sum behind a figure", () => {
     const user = userEvent.setup();
     await openTrace();
     await screen.findByText("Revenue");
-    expect(rows()).toEqual(["Revenue1 entry500 000 FCFA", "Expenses2 entries−300 000 FCFA"]);
+    expect(rows()).toEqual(["Revenue1 entry500 000 FCFA", "Expenses2 entries300 000 FCFA"]);
     expect(plain(document.querySelector("[data-slot='trace-sum']"))).toBe("Profit200 000 FCFA");
     expect(screen.getByText("Taxes and loans not included.")).toBeDefined();
 
@@ -197,7 +197,19 @@ describe("the sum behind a figure", () => {
     const user = userEvent.setup();
     await openTrace();
     await user.click(await screen.findByRole("button", { name: /Not counted yet: 1 to approve/ }));
-    expect(rows()).toEqual(["Brake pads22 Dec · T-014Nadège E. (Finance) has to approve it.−310 000 FCFA"]);
+    expect(rows()).toEqual(["Brake pads22 Dec · T-014Nadège E. (Finance) has to approve it.310 000 FCFA"]);
+  });
+
+  it("lists waiting revenue and waiting expenses each on its own, never one taken off the other", async () => {
+    const base = trace({ of: "PROFIT" }, true);
+    answers = () => ({
+      ...profit,
+      notCounted: { ...base.notCounted, waiting: { ...base.notCounted.waiting, count: 2, amountMinor: 810_000, revenueMinor: 500_000 } },
+    });
+    await openTrace();
+    const waiting = await screen.findByRole("button", { name: /Not counted yet: 2 to approve/ });
+    expect(plain(waiting)).toContain("Revenue 500 000 FCFAExpenses 310 000 FCFA");
+    expect(plain(waiting)).not.toMatch(/190 000|810 000/);
   });
 
   it("asks for every entry when the last level holds more", async () => {
@@ -221,7 +233,7 @@ describe("the sum behind a figure", () => {
     const user = userEvent.setup();
     await openTrace(<TraceLink figure={{ of: "PROFIT", by: "VEHICLE", ...figure }} />);
     await screen.findByText("T-014");
-    expect(rows()).toEqual(["T-014LT 123 AB · 2 entries−20 000 FCFA", "Company costs2 entries−100 000 FCFA"]);
+    expect(rows()).toEqual(["T-014LT 123 AB · 2 entriesLoss 20 000 FCFA", "Company costs2 entries100 000 FCFA"]);
     expect(plain(document.querySelector("[data-slot='trace-sum']"))).toBe("Loss120 000 FCFA");
     await user.click(screen.getByRole("button", { name: /^Company costs/ }));
     await waitFor(() => expect(asked.at(-1)).toContain("assetId=NONE"));

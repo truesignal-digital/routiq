@@ -250,9 +250,7 @@
       "tripEyebrow": "Trip {number} · {type}"
     },
     "actions": {
-      "change-custodian": {
-        "description": "The person who regularly drives the vehicle. Each trip can still name another driver."
-      }
+      "change-custodian": {}
     },
     "attention": {
       "VEHICLE_DOUBLE_BOOKED": {

@@ -31,11 +31,8 @@ import {
   recordAgainStep,
 } from "@/finance/permissions.js";
 import { toSortParam } from "@/lib/sort-param.js";
-import {
-  useEntryListDefaultVisibility,
-  useFinanceEntryColumns,
-  type FinanceEntryColumnId,
-} from "@/finance/entryColumns.js";
+import { entryName } from "@/finance/entry-name.js";
+import { useFinanceEntryColumns, type FinanceEntryColumnId } from "@/finance/entryColumns.js";
 import { useEntries, type UseEntriesParams } from "@/finance/useEntries.js";
 import { useExportEntries } from "@/finance/useExportEntries.js";
 import { formatDate, formatMonth, localizedLabel } from "@/lib/format.js";
@@ -52,18 +49,21 @@ const BOOKS = "books";
 
 /** Module-level so the column memo in `useFinanceEntryColumns` holds. */
 const LIST_COLUMNS: readonly FinanceEntryColumnId[] = [
-  "entryNumber",
+  "category",
   "status",
   "economicDate",
-  "postedAt",
-  "category",
   "amount",
   "counterpartyName",
   "linkedTo",
+  "postedAt",
+  "entryNumber",
 ];
 
-/** Mirrors the read's own default so the header shows the order in force. */
-const DEFAULT_SORTING: SortingState = [{ id: "postedAt", desc: true }];
+/** One date and no links to start with: the record holds both, and the columns menu brings them back. */
+const DEFAULT_VISIBILITY: VisibilityState = { linkedTo: false, postedAt: false };
+
+/** By the day the money moved, the date the row shows. The route's preload asks for the same order. */
+const DEFAULT_SORTING: SortingState = [{ id: "economicDate", desc: true }];
 
 /**
  * Money › Entries (#664): every revenue and expense, starting with its search
@@ -145,9 +145,7 @@ function FinanceEntriesContent() {
   };
   const setFilter = (key: string, value: string) => changeFilters({ ...filterValues, [key]: value });
   const window = filterValues["window"] ?? "";
-  const defaultVisibility = useEntryListDefaultVisibility();
-  const [chosenVisibility, setColumnVisibility] = useState<VisibilityState>();
-  const columnVisibility = chosenVisibility ?? defaultVisibility;
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(DEFAULT_VISIBILITY);
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING);
   // Cancel entry from the record panel (#525): the panel closes and the dialog
   // takes over, as Reject does in the waiting view.
@@ -404,7 +402,7 @@ function FinanceEntriesContent() {
             sorting={sorting}
             defaultSorting={DEFAULT_SORTING}
             onSortingChange={setSorting}
-            primaryColumn={{ columnId: "entryNumber" }}
+            primaryColumn={{ columnId: "category" }}
             rowActions={(entry) => [
               {
                 key: "fullScreen",
@@ -438,7 +436,7 @@ function FinanceEntriesContent() {
                 : []),
             ]}
             rowViewer={{
-              title: (entry) => entry.entryNumber,
+              title: (entry) => entryName(entry, i18n.resolvedLanguage),
               description: (entry) =>
                 t("finance.entries.viewer.description", {
                   date: formatDate(entry.economicDate),

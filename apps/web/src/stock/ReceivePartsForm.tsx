@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useController } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -15,6 +16,7 @@ import { ChoiceField, FileField, MoneyField, QuantityField, TextField } from "@/
 import { FormGroup, FormLayout, FormOptional, FormPair } from "@/components/form/form-layout.js";
 import { useCommandForm, type CommandFormSent } from "@/components/use-command-form.js";
 import { formatMoney } from "@/lib/format.js";
+import { recordNumberText } from "@/lib/record-number.js";
 import { useMeContext } from "../auth/me.js";
 import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
@@ -27,6 +29,8 @@ import { PartPicker } from "./PartPicker.js";
 import { canCreateParts } from "./permissions.js";
 import { unitWord } from "./unit-word.js";
 import { stockQueryKey } from "./useInventoryItems.js";
+import { useStockOpenWork } from "./useStockOpenWork.js";
+import { Note } from "../vehicle/parts.js";
 
 const isoDay = z.iso.date();
 
@@ -94,6 +98,33 @@ export interface ReceivePartsFormProps {
   client?: CommandClient | undefined;
   onDone?: (() => void) | undefined;
   onDismiss: () => void;
+}
+
+/** More than these are a list to open, not one to read in a form. */
+const ORDERS_NAMED = 3;
+
+/** Goods that answer an order are received there, or the order would wait for them for ever. */
+function WaitingOrders() {
+  const { t } = useTranslation();
+  const orders = (useStockOpenWork().data?.items ?? []).filter((item) => item.step === "RECEIVE_ORDER" && item.canAct);
+  if (orders.length === 0) return null;
+  const links =
+    orders.length > ORDERS_NAMED
+      ? [{ to: "/stock/orders", text: t("stock.page.tabs.orders") }]
+      : orders.map((order) => ({
+          to: `/stock/orders/${order.id}`,
+          text: [recordNumberText(t, "purchase_order", order.number), order.order?.supplierName].filter(Boolean).join(" · "),
+        }));
+  return (
+    <Note>
+      {t("stock.receive.orderWaits", { count: orders.length })}
+      {links.map(({ to, text }) => (
+        <Link key={to} to={to} className="flex min-h-11 items-center font-medium text-foreground underline underline-offset-4">
+          {text}
+        </Link>
+      ))}
+    </Note>
+  );
 }
 
 /**
@@ -188,6 +219,7 @@ export function ReceivePartsForm({
       description={t("stock.receive.description")}
     >
       <FormGroup title={t("stock.receive.groups.what")}>
+        <WaitingOrders />
         <PartPicker
           label={t("stock.receive.part")}
           value={chosen}

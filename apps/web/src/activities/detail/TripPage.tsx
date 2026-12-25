@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CalendarClock, Route, TriangleAlert } from "lucide-react";
 import type { ActivityDetail } from "@routiq/contracts";
-import { MetricStrip, type MetricTiles } from "@/components/metric-strip.js";
 import { NotRecorded } from "@/components/not-recorded.js";
 import { ContextBox, ContextRow, Fact, FactsSection } from "@/components/record-page.js";
 import { StatusBadge } from "@/components/status-badge.js";
@@ -128,8 +127,7 @@ export function useTripStatus(
 }
 
 /**
- * The trip's Overview: four figures, then its facts in the groups of the sheet
- * that recorded it. A fact nobody recorded reads "Not recorded". No "Add":
+ * The trip's Overview: its facts in the groups of the sheet that recorded it. A fact nobody recorded reads "Not recorded". No "Add":
  * the departure and arrival readings are the sheet's, and what a closed trip
  * misses is added by reopening it (the status block says so).
  */
@@ -152,29 +150,8 @@ export function TripOverview({
           unit: t(`activities.detail.readings.units.${reading.readingType}`),
         });
 
-  const tiles: MetricTiles = [
-    {
-      label: t("activities.detail.overview.started"),
-      value: activity.startedAt === null ? null : formatDateTime(activity.startedAt, locale),
-    },
-    {
-      label: t("activities.detail.overview.ended"),
-      value: activity.endedAt === null ? null : formatDateTime(activity.endedAt, locale),
-    },
-    {
-      label: t("activities.detail.overview.distance"),
-      value: activity.distanceKm === null ? null : t("activities.detail.km", { count: activity.distanceKm }),
-    },
-    {
-      label: t("activities.detail.overview.legs"),
-      value: String(activity.legCount),
-    },
-  ];
-
   return (
     <div className="flex flex-col gap-5">
-      <MetricStrip tiles={tiles} />
-
       <FactsSection title={t("activities.detail.sections.truckAndCrew")}>
         <Fact
           label={t("activities.detail.truck")}
@@ -215,6 +192,10 @@ export function TripOverview({
             )
           }
         />
+        <Fact
+          label={t("activities.detail.overview.started")}
+          value={activity.startedAt === null ? null : formatDateTime(activity.startedAt, locale)}
+        />
         <Fact label={t("activities.detail.startKm")} value={km(start)} />
         {onTheWay !== undefined && (
           <Fact
@@ -225,7 +206,15 @@ export function TripOverview({
             })}
           />
         )}
+        <Fact
+          label={t("activities.detail.overview.ended")}
+          value={activity.endedAt === null ? null : formatDateTime(activity.endedAt, locale)}
+        />
         <Fact label={t("activities.detail.endKm")} value={km(end)} />
+        <Fact
+          label={t("activities.detail.overview.distance")}
+          value={activity.distanceKm === null ? null : t("activities.detail.km", { count: activity.distanceKm })}
+        />
       </FactsSection>
 
       <FactsSection title={t("activities.detail.sections.job")}>

@@ -18,11 +18,11 @@ import { useRecordCrumb } from "@/shell/record-crumb.js";
 
 export interface RecordHeaderProps {
   /**
-   * The record's own name: its number or code. It is the title and the
-   * breadcrumb's last item, so the trail never ends on "Detail".
+   * The record's number or code. It is the breadcrumb's last item, so the
+   * trail never ends on "Detail", and the title when nothing says it better.
    */
   name: string;
-  /** A longer title that starts with the name (a truck's code then its make and model). */
+  /** What the record is, in words, instead of its number: a truck's make and model, what money was for, a trip's route. */
   title?: ReactNode;
   icon?: ReactNode;
   /** The status badge, beside the title. */

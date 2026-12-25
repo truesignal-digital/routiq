@@ -265,9 +265,7 @@
       "tripEyebrow": "Voyage {number} · {type}"
     },
     "actions": {
-      "change-custodian": {
-        "description": "La personne qui conduit habituellement le véhicule. Chaque voyage peut avoir un autre chauffeur."
-      }
+      "change-custodian": {}
     },
     "attention": {
       "VEHICLE_DOUBLE_BOOKED": {

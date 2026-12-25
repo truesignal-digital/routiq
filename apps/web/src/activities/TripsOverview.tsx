@@ -119,8 +119,9 @@ function missingHint({ fuel, km }: ActivitySummary["closedMissing"], t: Translat
 }
 
 /**
- * Five tiles (dashboards.html#trips): closed, open, km, km driven empty and
- * closed with missing data. Started this week reads in the weekly chart.
+ * Up to five tiles (dashboards.html#trips): closed, open, km, km driven empty
+ * and closed with missing data. A km tile nobody recorded anything for is left
+ * out, since the last tile says how many trips miss their km. Started this week reads in the weekly chart.
  */
 export function tripTiles(
   summary: ActivitySummary | undefined,
@@ -162,8 +163,8 @@ export function tripTiles(
           }),
       link: { to: LIST, search: { status: "OPEN" } },
     },
-    weekKm,
-    ...(usage === undefined || usage.trips !== null ? [emptyKmTile(usage, t, language)] : []),
+    ...(summary?.weekKm === null ? [] : [weekKm]),
+    ...(usage !== undefined && emptyShare(usage.trips?.period) === null ? [] : [emptyKmTile(usage, t, language)]),
     {
       id: "incomplete",
       label: t("activities.overview.tiles.missingData"),
@@ -176,10 +177,16 @@ export function tripTiles(
   ];
 }
 
+type LegLoad = NonNullable<FleetUsageResponse["trips"]>["period"];
+
+/** Null when no km has a load recorded, or the company keeps no trips. */
+const emptyShare = (load: LegLoad | undefined) =>
+  load === undefined ? null : wholeShare(load.emptyKm, load.emptyKm + load.loadedKm);
+
 /**
  * Km of legs recorded empty ÷ km of legs with a load recorded, this period
  * against the comparison window, in points. Km whose load nobody recorded are
- * left out and said; with no load recorded at all the share is not recorded.
+ * left out and said.
  */
 function emptyKmTile(usage: FleetUsageResponse | undefined, t: Translate, language: string | undefined): MetricTile {
   const period = usage === undefined ? undefined : windowLabel(usage.period, usage.range, language);
@@ -190,10 +197,9 @@ function emptyKmTile(usage: FleetUsageResponse | undefined, t: Translate, langua
     info: t("activities.overview.tiles.emptyKmInfo", { period: period ?? "" }),
   };
   if (usage === undefined || usage.trips === null) return tile;
-  const share = (load: NonNullable<FleetUsageResponse["trips"]>["period"]) => wholeShare(load.emptyKm, load.emptyKm + load.loadedKm);
-  const current = share(usage.trips.period);
+  const current = emptyShare(usage.trips.period);
   const comparison = windowLabel(usage.comparison, usage.range, language, "short");
-  const change = pointsChange(current, share(usage.trips.comparison));
+  const change = pointsChange(current, emptyShare(usage.trips.comparison));
   const changeText =
     change === null
       ? undefined

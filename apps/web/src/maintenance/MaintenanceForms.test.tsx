@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { AssetDetail, IssueListItem, ModuleCode, Role } from "@routiq/contracts";
+import type { AssetAttentionResponse, AssetDetail, IssueListItem, ModuleCode, Role } from "@routiq/contracts";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -12,6 +12,7 @@ import { sessionStore } from "../auth/store.js";
 import type { CommandClient, SubmitResult } from "../commands/client.js";
 import { i18n } from "../i18n/index.js";
 import { CompleteWorkOrderForm, CreateWorkOrderForm, ReleaseForm } from "./MaintenanceDialogs.js";
+import { assetAttentionQueryOptions } from "../vehicle/useVehicle.js";
 import { ReportIssueForm } from "./ReportProblemForm.js";
 
 const mocks = vi.hoisted(() => ({ toastAdd: vi.fn(), useIssues: vi.fn() }));
@@ -69,9 +70,9 @@ const committed: SubmitResult = {
   outcome: { commandId: "c1", recordId: "r1", rowVersion: 1, warnings: [], idempotentReplay: false },
 };
 
-function inPanel(node: ReactNode) {
+function inPanel(node: ReactNode, queryClient = new QueryClient()) {
   return render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <Sheet open>
         <SheetContent>{node}</SheetContent>
       </Sheet>
@@ -223,6 +224,33 @@ describe("ReleaseForm on the override path", () => {
       overrideReason: "Pads checked on the spot, within tolerance",
     });
     expect(client.seen[0]!.envelope.expectedVersion).toBe(5);
+  });
+
+  it("warns about a paper that has expired, and still lets the vehicle go", async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+    const paper = { documentTypeLabelFr: "Assurance", documentTypeLabelEn: "Insurance", documentNumber: null };
+    queryClient.setQueryData(assetAttentionQueryOptions(sessionIdentity.workspaceSlug, ASSET_ID).queryKey, {
+      items: [
+        { code: "DOCUMENT_EXPIRED", subject: { type: "asset_document", id: "d1" }, params: { ...paper, expiresAt: "2026-09-01" } },
+        { code: "DOCUMENT_EXPIRING", subject: { type: "asset_document", id: "d2" }, params: { ...paper, expiresAt: "2026-10-01" } },
+      ],
+    } as unknown as AssetAttentionResponse);
+    const client = recordingClient(committed);
+    inPanel(
+      <ReleaseForm
+        surface="panel"
+        subject={{ kind: "override", assetId: ASSET_ID, issue: { id: ISSUE_ID, rowVersion: 5, description: "Brakes squeal" } }}
+        client={client}
+        onDismiss={vi.fn()}
+      />,
+      queryClient,
+    );
+    expect(screen.getAllByText(/expired on/).map((note) => note.textContent)).toEqual([
+      "Insurance expired on 1 September 2026. Renew it before the vehicle leaves.",
+    ]);
+    await userEvent.type(screen.getByLabelText("Why no work order was needed"), "Pads checked on the spot");
+    await userEvent.click(screen.getByRole("button", { name: "Put back on the road" }));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
   });
 });
 

@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowRight,
@@ -214,7 +214,6 @@ function StatusAction({ step, record }: { step: RoleStep; record: PanelRef | nul
   const { asset, attention, panel } = useVehicle();
   const stepLabel = useStepLabel();
   const lockText = useLockText();
-  const reasonId = useId();
   if (record === null || step.kind === "none") return null;
 
   if (step.kind === "go") {
@@ -229,21 +228,14 @@ function StatusAction({ step, record }: { step: RoleStep; record: PanelRef | nul
     );
   }
 
-  // The manager's own decision stays in view, disabled, with what it waits for;
-  // the sentence already links the record.
+  // The sentence beside it already says what the release waits for; it cannot
+  // say why this reader, who may release, may not release this one.
   if (step.step.key === "release") {
-    const StepIcon = STEP_ICONS.release;
-    return (
-      <div className="flex flex-col gap-1.5 md:max-w-64 md:items-end">
-        <Button className="desktop:h-9" disabled aria-describedby={reasonId}>
-          <StepIcon aria-hidden />
-          {stepLabel(step.step)}
-        </Button>
-        <p id={reasonId} className="text-xs text-muted-foreground md:text-right">
-          <Lock className="mr-1 inline size-3 align-[-1px]" aria-hidden />
-          {lockText(step.lock)}
-        </p>
-      </div>
+    return step.lock.key !== "selfReleaseForbidden" ? null : (
+      <p className="text-xs text-muted-foreground md:max-w-64 md:text-right">
+        <Lock className="mr-1 inline size-3 align-[-1px]" aria-hidden />
+        {lockText(step.lock)}
+      </p>
     );
   }
 

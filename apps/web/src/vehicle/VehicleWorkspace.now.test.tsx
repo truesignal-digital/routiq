@@ -96,7 +96,7 @@ describe("a truck registered and not in service yet", () => {
     expect(await screen.findByText("Nothing else needs you on this truck.")).toBeTruthy();
     const status = screen.getByText("Registered, not in service yet.").closest("[data-slot=status-block]");
     if (!(status instanceof HTMLElement)) throw new Error("no status block");
-    expect(within(status).getByText("Put it into service to start its history.")).toBeTruthy();
+    expect(within(status).getByText("Put it into service to use it.")).toBeTruthy();
     await act(async () => user.click(within(status).getByRole("button", { name: "Put into service" })));
     expect(await screen.findByRole("dialog", { name: /Put into service/ })).toBeTruthy();
   });

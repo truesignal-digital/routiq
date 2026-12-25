@@ -53,12 +53,11 @@ describe("the status sentence and the step beside it, per role", () => {
   const cases: Array<{
     role: Role;
     button?: string;
-    locked?: { button: string; reason: string };
-    caption?: RegExp;
     doNotDrive?: boolean;
   }> = [
-    { role: "DIRECTOR", locked: { button: "Put back on the road", reason: `${WO_REF} must be finished first.` } },
-    { role: "ADMIN", locked: { button: "Put back on the road", reason: `${WO_REF} must be finished first.` } },
+    // The sentence says the repair must finish first; a release nobody can give yet is not a button.
+    { role: "DIRECTOR" },
+    { role: "ADMIN" },
     { role: "TECHNICIAN", button: "Complete work" },
     // Work-order sign-off moved to the managers (ADR-0009): Finance and the counter only read.
     { role: "FINANCE" },
@@ -66,7 +65,7 @@ describe("the status sentence and the step beside it, per role", () => {
     { role: "DRIVER", doNotDrive: true },
   ];
 
-  it.each(cases)("$role", async ({ role, button, locked, caption, doNotDrive }) => {
+  it.each(cases)("$role", async ({ role, button, doNotDrive }) => {
     await openVehicle(`/assets/${ASSET_ID}`, { role, asset: inRepair });
     const block = within(await sentence());
     expect(block.getByText(/Brake pressure warning on the Kekem descent/)).toBeTruthy();
@@ -74,18 +73,8 @@ describe("the status sentence and the step beside it, per role", () => {
     if (button !== undefined) {
       const go = block.getByRole("button", { name: button }) as HTMLButtonElement;
       expect(go.disabled).toBe(false);
-    } else if (locked !== undefined) {
-      const release = block.getByRole("button", { name: locked.button }) as HTMLButtonElement;
-      expect(release.disabled).toBe(true);
-      expect(release.getAttribute("aria-describedby")).toBeTruthy();
-      expect(document.getElementById(release.getAttribute("aria-describedby") ?? "")?.textContent).toBe(locked.reason);
-      expect(block.queryByRole("button", { name: /Complete work/ })).toBeNull();
     } else {
-      expect(block.queryByRole("button", { name: /Complete work|Back on the road|Approve/ })).toBeNull();
-    }
-    if (caption !== undefined) {
-      expect(block.getByText(caption)).toBeTruthy();
-      expect(block.getByRole("button", { name: `Open work order ${WO_REF}` })).toBeTruthy();
+      expect(block.queryByRole("button", { name: /Complete work|Put back on the road|Approve/ })).toBeNull();
     }
     expect(block.queryByText("Do not drive it until a manager puts it back on the road.") !== null).toBe(
       doNotDrive === true,
@@ -132,11 +121,15 @@ describe("the status sentence and the step beside it, per role", () => {
     await user.click(await screen.findByRole("button", { name: "More actions" }));
     const sheet = await screen.findByRole("dialog", { name: "All actions" });
     expect((within(sheet).getByRole("button", { name: /Complete work/ }) as HTMLButtonElement).disabled).toBe(false);
-    const release = within(sheet).getByRole("button", { name: /Put back on the road/ }) as HTMLButtonElement;
+    // What can't be done yet stays out of the list; searching for it says what it waits for.
+    expect(within(sheet).queryByRole("button", { name: /Put back on the road/ })).toBeNull();
+    await user.type(within(sheet).getByRole("textbox", { name: "Search actions" }), "back on the road");
+    const release = (await within(sheet).findByRole("button", { name: /Put back on the road/ })) as HTMLButtonElement;
     expect(release.disabled).toBe(true);
+    expect(release.textContent).toContain(`${WO_REF} must be finished first.`);
   });
 
-  it("offers the release, then locks it for whoever vouched for the repair", async () => {
+  it("offers the release, except to whoever vouched for the repair", async () => {
     await openVehicle(`/assets/${ASSET_ID}`, {
       role: "ADMIN",
       asset: asset({ availability: grounded([groundingWorkOrder("COMPLETED")]) }),
@@ -151,7 +144,7 @@ describe("the status sentence and the step beside it, per role", () => {
     });
     const block = within(await sentence());
     expect(block.getByText(/You declared this repair finished/)).toBeTruthy();
-    expect((block.getByRole("button", { name: "Put back on the road" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(block.queryByRole("button", { name: "Put back on the road" })).toBeNull();
   });
 
   describe("a completed repair waiting for release", () => {
@@ -244,14 +237,15 @@ describe("the status sentence and the step beside it, per role", () => {
     });
   });
 
-  it("gives the manager's locked release its reason in French", async () => {
-    await openVehicle(`/assets/${ASSET_ID}`, { role: "ADMIN", asset: inRepair, locale: "fr-CM" });
+  it("tells whoever finished the repair, in French, why someone else releases it", async () => {
+    await openVehicle(`/assets/${ASSET_ID}`, {
+      role: "ADMIN",
+      asset: asset({ availability: grounded([groundingWorkOrder("COMPLETED", { completedBy: actor(ME_ID, "Boris") })]) }),
+      locale: "fr-CM",
+    });
     const block = within(await sentence());
-    const release = block.getByRole("button", { name: "Remettre en route" }) as HTMLButtonElement;
-    expect(release.disabled).toBe(true);
-    expect(document.getElementById(release.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
-      `${WO_REF_FR} doit d'abord être terminé.`,
-    );
+    expect(block.getByText(/Vous avez déclaré cette réparation terminée/)).toBeTruthy();
+    expect(block.queryByRole("button", { name: "Remettre en route" })).toBeNull();
   });
 
   it("speaks French, quoting the report", async () => {
@@ -360,21 +354,24 @@ describe("header, phone actions and all-actions sheet, per role", () => {
     expect(within(sheet).queryByRole("button", { name: /^Create work order/ })).toBeNull();
   });
 
-  it("lists Finance's own area first, locks what waits, and searches", async () => {
+  it("lists Finance's own area first, only what can be done now, and finds the rest by search", async () => {
     await openVehicle(`/assets/${ASSET_ID}`, { role: "FINANCE" });
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "More actions" }));
     const sheet = await screen.findByRole("dialog", { name: "All actions" });
     const groups = within(sheet).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(groups[0]).toBe("Money");
-    const review = within(sheet).getByRole("button", { name: /See the entry/ });
-    expect((review as HTMLButtonElement).disabled).toBe(true);
+    expect(within(sheet).getAllByRole("button").filter((button) => (button as HTMLButtonElement).disabled)).toEqual([]);
+    // Finance records no reading, so the fuel line leaves the km out.
+    expect(within(sheet).getByRole("button", { name: /^Log fuel/ }).textContent).not.toMatch(/km/);
+    const search = within(sheet).getByRole("textbox", { name: "Search actions" });
+    await user.type(search, "entry");
+    const review = (await within(sheet).findByRole("button", { name: /See the entry/ })) as HTMLButtonElement;
+    expect(review.disabled).toBe(true);
     expect(review.textContent).toContain("Nothing to approve.");
-    // Finance records no reading, so the fuel line leaves the odometer out.
-    expect(within(sheet).getByText("Fuel paid for this truck.")).toBeTruthy();
-    expect(within(sheet).queryByText(/odometer/)).toBeNull();
-    await user.type(within(sheet).getByRole("textbox", { name: "Search actions" }), "commission");
-    await waitFor(() => expect(within(sheet).queryByRole("button", { name: /See the entry/ })).toBeNull());
+    await user.clear(search);
+    await user.type(search, "commission");
+    await waitFor(() => expect(within(sheet).queryByRole("button", { name: /Record expense/ })).toBeNull());
     expect(within(sheet).getByText(/No action matches/)).toBeTruthy();
   });
 
@@ -430,7 +427,7 @@ describe("grounded → repaired, waiting for release → available", () => {
     }
   });
 
-  it("keeps the release locked for whoever completed the repair", async () => {
+  it("says why whoever completed the repair may not release it", async () => {
     await openVehicle(`/assets/${ASSET_ID}`, {
       role: "ADMIN",
       asset: asset({
@@ -440,7 +437,7 @@ describe("grounded → repaired, waiting for release → available", () => {
     });
     const status = await block(REPAIRED);
     expect(status.dataset.tone).toBe("waiting");
-    expect((within(status).getByRole("button", { name: "Put back on the road" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(status).queryByRole("button", { name: "Put back on the road" })).toBeNull();
     expect(within(status).getByText(/You declared this repair finished/)).toBeTruthy();
   });
 

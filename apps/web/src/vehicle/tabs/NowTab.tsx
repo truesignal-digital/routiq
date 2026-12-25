@@ -12,7 +12,7 @@ import { formatDateTime, formatMoney, formatMonth } from "@/lib/format.js";
 import { cn } from "@/lib/utils";
 import { attentionText } from "../attentionText.js";
 import { useVehicle } from "../context.js";
-import { buildTodos, groundingStep, groupTodos, type Todo } from "../flow.js";
+import { buildTodos, groundingFacts, groundingStep, groupTodos, type Todo } from "../flow.js";
 import { describeEvent, oneLinePerFact } from "../historyEvents.js";
 import { CardHead, Count, SeverityIcon, useStepLabel } from "../parts.js";
 import { QuickActions } from "../QuickActions.js";
@@ -38,6 +38,7 @@ export function NowTab() {
         <TodoCard
           todos={todos}
           status={attentionStatus}
+          stopped={groundingFacts(asset) !== undefined}
           besidesHeader={
             groundingStep(asset, viewer).step.kind === "go" ||
             (asset.lifecycleStatus === "REGISTERED" && can("commission"))
@@ -56,10 +57,13 @@ export function NowTab() {
 function TodoCard({
   todos,
   status,
+  stopped,
   besidesHeader,
 }: {
   todos: Todo[];
   status: "pending" | "error" | "success";
+  /** The sentence above already says what the vehicle waits for: "nothing needs you" under it reads as "all is well". */
+  stopped: boolean;
   besidesHeader: boolean;
 }) {
   const { t } = useTranslation();
@@ -67,6 +71,7 @@ function TodoCard({
   const [all, setAll] = useState(false);
   const mine = todos.filter((todo) => todo.step.kind === "go");
   const others = todos.filter((todo) => todo.step.kind !== "go");
+  if (stopped && status === "success" && todos.length === 0) return null;
   // One line saying nothing waits has nothing to fold away.
   const foldable = status !== "success" || todos.length > 0;
   const open = kept || !foldable;
