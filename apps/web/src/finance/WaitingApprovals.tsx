@@ -355,7 +355,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
         </div>
       )}
 
-      <div className="mt-6">
+      <div className="mt-5">
         {/* Changing the branch filter starts a new query, so the queue reports
             `isPending` again. The table renders through it: a full-page loader
             would take the filter away from the approver mid-refinement. */}

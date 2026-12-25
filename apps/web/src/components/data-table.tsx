@@ -712,17 +712,26 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
   const chips = filters
     .filter((filter) => filter.type !== "search" && (!isDesktop || !dailyFilters.includes(filter)))
     .flatMap((filter) => {
-      const name = isFilterActive(filter) ? chosenWords(filter, filterValues[filter.columnId] ?? "") : undefined;
-      return name === undefined ? [] : [{ filter, name }];
-    })
-    .map(({ filter, name }) => (
+      const active = isFilterActive(filter);
+      const value = filterValues[filter.columnId] ?? (filter.type === "select" ? filter.defaultValue : undefined) ?? "";
+      const name = active || value !== "" ? chosenWords(filter, value) : undefined;
+      return name === undefined ? [] : [{ filter, name, active }];
+    });
+  const chipRow = chips.map(({ filter, name, active }) =>
+    // The list's own starting choice: said, with nothing to take off.
+    !active ? (
+      <span key={filter.columnId} data-slot="filter-default" className="text-sm text-muted-foreground">
+        {name}
+      </span>
+    ) : (
       <FilterChip
         key={filter.columnId}
         name={name}
         onClear={() => clearFilters([filter])}
         {...(filter.type === "link" && filter["data-slot"] ? { "data-slot": filter["data-slot"] } : {})}
       />
-    ));
+    ),
+  );
   const clearAll = hasActiveFilter && (
     <Button type="button" variant="ghost" size="desktop-sm" onClick={() => clearFilters()}>
       {t("dataTable.clearFilters")}
@@ -761,7 +770,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
             </PopoverContent>
           </Popover>
         )}
-        {chips}
+        {chipRow}
         {clearAll}
       </div>
 
@@ -789,8 +798,8 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
       </div>
       {chips.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          {chips}
-          {chips.length > 1 && clearAll}
+          {chipRow}
+          {chips.filter(({ active }) => active).length > 1 && clearAll}
         </div>
       )}
     </div>

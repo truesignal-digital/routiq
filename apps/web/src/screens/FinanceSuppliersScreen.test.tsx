@@ -90,7 +90,7 @@ describe("Money › By supplier (#754)", () => {
     renderScreen();
     const garage = (await screen.findByRole("link", { name: "Garage Tchinda" })).closest("tr")!;
     expect(asked).toEqual(["/v1/finance/supplier-spend?month=2026-11"]);
-    expect(screen.getByRole("heading", { name: "Spend by supplier, November 2026" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: /Month/ }).textContent).toContain("November 2026");
     expect(garage.textContent).toMatch(/1\s250\s000\sFCFA/);
     expect(within(garage).getByText("4 entries")).toBeTruthy();
     const names = screen.getAllByRole("link").map((link) => link.textContent);
@@ -134,10 +134,11 @@ describe("Money › By supplier (#754)", () => {
     expect(total.textContent).toMatch(/1\s335\s000\sFCFA/);
   });
 
-  it("steps to the previous month through the address", async () => {
+  it("changes month from the toolbar, through the address", async () => {
     const user = renderScreen();
     await screen.findByRole("link", { name: "Garage Tchinda" });
-    await user.click(screen.getByRole("button", { name: "Previous month" }));
+    await user.click(screen.getByRole("combobox", { name: /Month/ }));
+    await user.click(await screen.findByRole("option", { name: "October 2026" }));
     await waitFor(() =>
       expect(router.navigate).toHaveBeenCalledWith(expect.objectContaining({ search: { month: "2026-10" } })),
     );

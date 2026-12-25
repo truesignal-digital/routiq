@@ -75,21 +75,6 @@ export function PartsTab() {
         hasMore={itemsQuery.hasNextPage}
       />
 
-      {total !== null && items.length > 0 && (
-        // The total of every part the filter matches: the sum of the rows'
-        // exact values, to the franc, once every page is loaded (#760).
-        <p data-slot="stock-levels-total" className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-lg bg-muted/50 px-4 py-3 text-sm">
-          <span className="font-medium">
-            {t("stock.levels.total", { value: formatMoney(total.valueMinor, { currency: total.currency }) })}
-          </span>
-          {total.includesFlagged && (
-            <span data-slot="stock-levels-total-flagged" className="text-warning-foreground">
-              {t("stock.levels.totalIncludesFlagged", { count: total.flaggedParts })}
-            </span>
-          )}
-        </p>
-      )}
-
       {itemsQuery.isError ? (
         <ErrorState
           message={t("stock.parts.loadFailed")}
@@ -140,6 +125,21 @@ export function PartsTab() {
             )
           }
         />
+      )}
+
+      {total !== null && items.length > 0 && (
+        // The total of every part the filter matches: the sum of the rows'
+        // exact values, to the franc, once every page is loaded (#760).
+        <p data-slot="stock-levels-total" className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-lg bg-muted/50 px-4 py-3 text-sm">
+          <span className="font-medium">
+            {t("stock.levels.total", { value: formatMoney(total.valueMinor, { currency: total.currency }) })}
+          </span>
+          {total.includesFlagged && (
+            <span data-slot="stock-levels-total-flagged" className="text-warning-foreground">
+              {t("stock.levels.totalIncludesFlagged", { count: total.flaggedParts })}
+            </span>
+          )}
+        </p>
       )}
 
       {picked !== null && (

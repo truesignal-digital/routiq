@@ -1536,6 +1536,21 @@ describe("DataTable", () => {
       expect(onFilterChange).toHaveBeenLastCalledWith({});
     });
 
+    it("says that starting choice on a phone too, with nothing to take off", () => {
+      mockDesktop(false);
+      render(
+        <DataTable
+          columns={columns}
+          data={data}
+          filters={[{ columnId: "status", type: "select", placeholder: "Status", defaultValue: "OPEN", options: [{ value: "OPEN", label: "Open" }] }]}
+          filterValues={{}}
+          onFilterChange={vi.fn()}
+        />,
+      );
+      expect(screen.getByText("Status: Open")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /Status: Open/ })).toBeNull();
+    });
+
     it("shows what a link narrowed the list to, with the way out", async () => {
       const onFilterChange = vi.fn();
       render(

@@ -20,7 +20,6 @@
       }
     },
     "title": "Véhicules",
-    "filterLabel": "Filtrer les véhicules",
     "loading": "Chargement des véhicules…",
     "noResultsTitle": "Aucun véhicule trouvé",
     "branchEmptyHint": "Aucun véhicule n'est rattaché à cette agence.",

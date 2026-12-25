@@ -219,9 +219,7 @@
     "eyebrow": "Parc opérationnel",
     "title": "Actifs",
     "searchPlaceholder": "Code, plaque ou modèle…",
-    "filterLabel": "Filtrer les actifs",
     "filters": {
-      "ALL": "Tous",
       "IN_SERVICE": "En service",
       "ATTENTION": "À surveiller",
       "status": "Statut",
@@ -422,9 +420,7 @@
       },
       "expiredDays": "{days, plural, =0 {Expiré aujourd'hui} one {Expiré il y a # jour} other {Expiré il y a # jours}}",
       "dueDays": "{days, plural, =0 {Échéance aujourd'hui} one {Échéance dans # jour} other {Échéance dans # jours}}",
-      "filterLabel": "Quels documents",
       "filters": {
-        "ALL": "Tous",
         "EXPIRED": "Expirés",
         "DUE_30": "À échéance dans {days} jours"
       },
@@ -941,10 +937,7 @@
       "preparing": "Préparation du fichier…"
     },
     "suppliers": {
-      "title": "Dépenses par fournisseur, {month}",
       "monthLabel": "Mois",
-      "monthPrev": "Mois précédent",
-      "monthNext": "Mois suivant",
       "loading": "Chargement des dépenses par fournisseur…",
       "loadFailed": "Impossible de charger les dépenses par fournisseur. Veuillez réessayer.",
       "empty": "Aucune dépense ce mois-ci.",
@@ -1788,7 +1781,6 @@
       }
     },
     "parts": {
-      "find": "Trouver un article",
       "columns": {
         "name": "Article",
         "unit": "Unité",
@@ -1801,7 +1793,6 @@
         "active": "Actif"
       },
       "filters": {
-        "show": "Afficher",
         "active": "Utilisés",
         "all": "Tous",
         "negative": "Sous zéro",
@@ -1815,7 +1806,6 @@
       "emptyNegative": "Aucun article n’est sous zéro.",
       "noMatch": "Aucun article ne correspond à « {name} ».",
       "minimumsNotChecked": "Le minimum d’un article vaut pour tous les magasins réunis. Vous n’en voyez qu’une partie : le stock bas n’est donc pas vérifié ici.",
-      "findOrAdd": "Trouver ou ajouter un article",
       "searchPlaceholder": "Nom de l'article…"
     },
     "picker": {
@@ -2012,7 +2002,6 @@
         "REJECTED": "Aucun inventaire rejeté."
       },
       "filters": {
-        "show": "Afficher",
         "waiting": "À approuver",
         "approved": "Approuvés",
         "rejected": "Rejetés"
@@ -2124,7 +2113,6 @@
       "filters": {
         "part": "Article",
         "kind": "Mouvement",
-        "all": "Tous",
         "RECEIPT": "Reçus",
         "RECEIPT_REVERSAL": "Réceptions annulées",
         "ISSUE": "Sortis",
@@ -2149,8 +2137,6 @@
       "orderItem": "Commander",
       "orderNamedItem": "Commander : {item}",
       "filters": {
-        "show": "Afficher",
-        "ALL": "Tous",
         "WAITING_APPROVAL": "À approuver",
         "APPROVED": "Commandés",
         "REJECTED": "Rejetés",
@@ -2297,8 +2283,6 @@
       "itemsLineShort": "{count, plural, one {# article} other {# articles}}, {sent, plural, one {# unité expédiée} other {# unités expédiées}} sur {units}",
       "sentShort": "{status}, {sent} sur {requested}",
       "filters": {
-        "show": "Afficher",
-        "ALL": "Tous",
         "WAITING_APPROVAL": "À approuver",
         "APPROVED": "À expédier",
         "IN_TRANSIT": "En route",

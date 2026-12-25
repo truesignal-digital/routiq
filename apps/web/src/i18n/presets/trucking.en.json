@@ -20,7 +20,6 @@
       }
     },
     "title": "Trucks",
-    "filterLabel": "Filter trucks",
     "emptyTitle": "Your trucks will be listed here.",
     "loading": "Loading trucks…",
     "noResultsTitle": "No trucks found",

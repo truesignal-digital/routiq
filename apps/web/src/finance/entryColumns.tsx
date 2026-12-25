@@ -60,7 +60,7 @@ function buildColumns(
       accessorKey: "entryNumber",
       header: t("finance.entries.detail.entryNumber"),
       enableSorting: true,
-      meta: { phone: "meta", phoneOrder: 3, label: t("finance.entries.detail.entryNumber") },
+      meta: { phone: "hidden", label: t("finance.entries.detail.entryNumber") },
       cell: ({ row }) => (
         <span className="tabular-nums whitespace-nowrap">{row.original.entryNumber}</span>
       ),

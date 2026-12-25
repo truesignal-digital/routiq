@@ -219,9 +219,7 @@
     "eyebrow": "Operational fleet",
     "title": "Assets",
     "searchPlaceholder": "Code, plate or model…",
-    "filterLabel": "Filter assets",
     "filters": {
-      "ALL": "All",
       "IN_SERVICE": "In service",
       "ATTENTION": "Needs attention",
       "status": "Status",
@@ -422,9 +420,7 @@
       },
       "expiredDays": "{days, plural, =0 {Expired today} one {Expired # day ago} other {Expired # days ago}}",
       "dueDays": "{days, plural, =0 {Due today} one {Due in # day} other {Due in # days}}",
-      "filterLabel": "Which documents",
       "filters": {
-        "ALL": "All",
         "EXPIRED": "Expired",
         "DUE_30": "Due in {days} days"
       },
@@ -941,10 +937,7 @@
       "preparing": "Preparing the file…"
     },
     "suppliers": {
-      "title": "Spend by supplier, {month}",
       "monthLabel": "Month",
-      "monthPrev": "Previous month",
-      "monthNext": "Next month",
       "loading": "Loading the spend by supplier…",
       "loadFailed": "We couldn't load the spend by supplier. Please retry.",
       "empty": "No expense this month.",
@@ -1788,7 +1781,6 @@
       }
     },
     "parts": {
-      "find": "Find an item",
       "columns": {
         "name": "Item",
         "unit": "Unit",
@@ -1801,7 +1793,6 @@
         "active": "Active"
       },
       "filters": {
-        "show": "Show",
         "active": "In use",
         "all": "All",
         "negative": "Below zero",
@@ -1815,7 +1806,6 @@
       "emptyNegative": "No item is below zero.",
       "noMatch": "No item matches “{name}”.",
       "minimumsNotChecked": "An item’s minimum is for all stores together. You see only part of them, so low stock is not checked here.",
-      "findOrAdd": "Find or add an item",
       "searchPlaceholder": "Item name…"
     },
     "picker": {
@@ -2012,7 +2002,6 @@
         "REJECTED": "No rejected count."
       },
       "filters": {
-        "show": "Show",
         "waiting": "To approve",
         "approved": "Approved",
         "rejected": "Rejected"
@@ -2124,7 +2113,6 @@
       "filters": {
         "part": "Item",
         "kind": "Movement",
-        "all": "All",
         "RECEIPT": "Received",
         "RECEIPT_REVERSAL": "Cancelled receipts",
         "ISSUE": "Taken out",
@@ -2149,8 +2137,6 @@
       "orderItem": "Order",
       "orderNamedItem": "Order {item}",
       "filters": {
-        "show": "Show",
-        "ALL": "All",
         "WAITING_APPROVAL": "To approve",
         "APPROVED": "Ordered",
         "REJECTED": "Rejected",
@@ -2297,8 +2283,6 @@
       "itemsLineShort": "{count, plural, one {# item} other {# items}}, {sent} of {units, plural, one {# unit} other {# units}} sent",
       "sentShort": "{status}, {sent} of {requested} sent",
       "filters": {
-        "show": "Show",
-        "ALL": "All",
         "WAITING_APPROVAL": "To approve",
         "APPROVED": "To dispatch",
         "IN_TRANSIT": "In transit",

@@ -20,7 +20,6 @@
       }
     },
     "title": "Camions",
-    "filterLabel": "Filtrer les camions",
     "emptyTitle": "Vos camions seront listés ici.",
     "loading": "Chargement des camions…",
     "noResultsTitle": "Aucun camion trouvé",
