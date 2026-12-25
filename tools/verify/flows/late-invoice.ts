@@ -55,7 +55,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await quiet();
   await nav(`/assets/${asset.id}?panel=work_order:${order.id}`);
   let panel = page.getByRole("dialog").last();
-  await panel.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
+  await panel.getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true }).click();
   const close = page.getByRole("dialog").last();
   await close.getByLabel(t("Ce qui a été fait", "What was done")).fill("Brake lines bled, pressure sensor replaced");
   await close.getByRole("group", { name: t("Le problème est-il réglé ?", "Is the problem fixed?") }).getByText(t("Oui", "Yes"), { exact: true }).click();
@@ -66,8 +66,8 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
     caption: "The technician closes the brake repair before the garage's invoice arrives",
     highlight: pending,
   });
-  await close.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
-  await leaveConfirmation({ page, t }, new RegExp(`^${t("Travaux terminés", "Work completed")}`));
+  await close.getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true }).click();
+  await leaveConfirmation({ page, t }, new RegExp(`^${t("Réparation terminée", "Repair finished")}`));
   await quiet();
 
   const closed = await readOrder();
