@@ -526,7 +526,8 @@ const financeEntriesRoute = createRoute({
 const financeApproveRoute = createRoute({
   getParentRoute: () => financeRoute,
   path: "approve",
-  validateSearch: z.object({ branch: z.literal("all").optional().catch(undefined) }),
+  // One branch, or `all` whichever the shell is on; without it the queue follows the shell.
+  validateSearch: z.object({ branch: z.union([z.literal("all"), z.uuid()]).optional().catch(undefined) }),
   component: FinanceApproveScreen,
   pendingComponent: TabSkeleton,
   errorComponent: SectionError,

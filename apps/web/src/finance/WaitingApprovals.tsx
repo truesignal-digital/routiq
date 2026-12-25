@@ -79,6 +79,9 @@ function Receipt({ entry }: { entry: PendingApprovalItem }) {
   return words === null ? null : <span className="whitespace-normal text-muted-foreground">{words}</span>;
 }
 
+/** What the address says for every branch, whichever one the shell is on. */
+const ALL_BRANCHES = "all";
+
 /** The queue's fixed page size (apps/api/src/reads/finance.ts). */
 const APPROVALS_PAGE_SIZE = 100;
 
@@ -87,7 +90,14 @@ const APPROVALS_PAGE_SIZE = 100;
  * viewer may decide, oldest first, with Reject and Approve on each row. It
  * replaced the separate Approvals page; `/finance/approvals` redirects here.
  */
-export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?: boolean }) {
+export function WaitingApprovals({
+  branch,
+  onBranchChange,
+}: {
+  /** The branch the address names: an id, or `all`. Without one the queue follows the shell. */
+  branch: string | undefined;
+  onBranchChange: (branch: string) => void;
+}) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const me = useMeContext();
@@ -97,17 +107,16 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
   const sort = toSortParam(sorting);
   // A decision queue spans every branch in scope; the shell's agency only
   // presets this filter, which stays visible and can be widened back to all of
-  // them. `undefined` means "still following the shell".
+  // them.
   //
-  // `?branch=all` arrives from an overflow line elsewhere in the app, which has
-  // already told the operator how much sits outside the ambient agency: landing
-  // them back on that same narrowing would answer the wrong question.
-  const [branchOverride, setBranchOverride] = useState<string | undefined>(
-    arrivingWidened ? "" : undefined,
-  );
+  // `?branch=all` also arrives from an overflow line elsewhere in the app, which
+  // has already told the operator how much sits outside the ambient agency:
+  // landing them back on that same narrowing would answer the wrong question.
   const { options: branchOptions } = useCurrentBranch();
   const ambientBranchId = useAmbientBranchId();
-  const branchId = branchOverride ?? ambientBranchId ?? "";
+  // A link can name a branch its reader does not have: the queue shows theirs instead of an empty one.
+  const unknown = branchOptions.length > 0 && !branchOptions.some((option) => option.id === branch);
+  const branchId = branch === undefined ? (ambientBranchId ?? "") : branch === ALL_BRANCHES || unknown ? "" : branch;
   const filterValues = useMemo<DataTableFilterValues>(
     () => (branchId === "" ? {} : { branchId }),
     [branchId],
@@ -347,7 +356,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
               type="button"
               variant="link"
               className="h-auto p-0 text-sm"
-              onClick={() => setBranchOverride("")}
+              onClick={() => onBranchChange(ALL_BRANCHES)}
             >
               {t("finance.approvals.outsideBranch", { count: pendingElsewhere })}
             </Button>
@@ -365,7 +374,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
           getRowId={(entry) => entry.id}
           filters={filters}
           filterValues={filterValues}
-          onFilterChange={(values) => setBranchOverride(values["branchId"] ?? "")}
+          onFilterChange={(values) => onBranchChange(values["branchId"] || ALL_BRANCHES)}
           columnVisibility={columnVisibility}
           onColumnVisibilityChange={setColumnVisibility}
           sorting={sorting}
@@ -425,7 +434,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
                     ? undefined
                     : {
                         label: t("finance.approvals.filters.allBranches"),
-                        onClick: () => setBranchOverride(""),
+                        onClick: () => onBranchChange(ALL_BRANCHES),
                       }
                 }
               />
