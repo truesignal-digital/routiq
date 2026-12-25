@@ -26,7 +26,9 @@ export const approvalRuleOverride = z.object({
 /**
  * `GET /v1/approval-thresholds` (#354): the two bands of the money chain, the
  * work-order limit, what each role's own entries now do, the exceptions the bands
- * leave alone, who is told when they move, and the last change.
+ * leave alone, who is told when they move, and the last change. With the
+ * Finance module off, `roles` and `affectedRoles` are empty and only the
+ * work-order limit has overrides and a last change.
  */
 export const approvalThresholdsResponse = z.object({
   currency: z.string(),

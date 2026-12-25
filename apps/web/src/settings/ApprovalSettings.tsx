@@ -126,14 +126,17 @@ function overrideText(t: TFunction, override: ApprovalRuleOverride, currency: st
  * orders, once each, then only what departs from them: a role whose own entries
  * meet something else, a branch or a category with its own amounts. The Director
  * or an Administrator changes the amounts here (#711); a change to the money
- * chain reaches members as the rules notice (#422).
+ * chain reaches members as the rules notice (#422). Each rule shows while its
+ * module is on, so a company without Finance still sets its work-order limit.
  */
 export function ApprovalSettings({ client = commandClient }: { client?: CommandClient }) {
   const { t } = useTranslation();
   const label = useCommandLabel();
   const headingId = useId();
   const exceptionsId = useId();
-  const purchasing = useMeContext()?.enabledModules.includes("PURCHASING") ?? false;
+  const modules = useMeContext()?.enabledModules ?? [];
+  const withMoney = modules.includes("FINANCE");
+  const withPurchasing = modules.includes("PURCHASING");
   const { data, isPending, isError, refetch } = useApprovalThresholds();
   const invalidate = useInvalidateApprovalThresholds();
   const [editing, setEditing] = useState(false);
@@ -141,8 +144,10 @@ export function ApprovalSettings({ client = commandClient }: { client?: CommandC
   const recording = data?.recordingThresholdMinor ?? null;
   const ceiling = data?.financeCeilingMinor ?? null;
   const workOrderLimit = data?.workOrderThresholdMinor ?? null;
+  const setByHand = recording === null || ceiling === null;
+  const canChange = !setByHand && (withMoney || workOrderLimit !== null);
   const company =
-    recording === null || ceiling === null
+    !withMoney || setByHand
       ? undefined
       : companyChain({ recordingThresholdMinor: recording, financeCeilingMinor: ceiling });
   const exceptions =
@@ -157,6 +162,12 @@ export function ApprovalSettings({ client = commandClient }: { client?: CommandC
                   roleExceptions(t, entry, company, data.currency, workOrderLimit !== null),
                 ),
               ]),
+          ...(withMoney || workOrderLimit === null
+            ? []
+            : [
+                t("settings.approvals.exception.ownWorkOrder"),
+                t("settings.approvals.exception.freeWorkOrders", { role: t("users.roles.DIRECTOR") }),
+              ]),
           ...data.overrides.map((override) => overrideText(t, override, data.currency)),
         ];
 
@@ -166,7 +177,7 @@ export function ApprovalSettings({ client = commandClient }: { client?: CommandC
         <h2 id={headingId} className="text-lg font-semibold">
           {t("settings.approvals.title")}
         </h2>
-        {(isPending || (recording !== null && ceiling !== null)) && (
+        {(isPending || canChange) && (
           <Button className="shrink-0" disabled={isPending} onClick={() => setEditing(true)}>
             {label("update-approval-threshold")}
           </Button>
@@ -185,7 +196,7 @@ export function ApprovalSettings({ client = commandClient }: { client?: CommandC
       {data !== undefined && (
         <>
           <div className="flex flex-col gap-4 rounded-xl border px-4 py-3">
-            {company !== undefined ? (
+            {company !== undefined && (
               <div className="flex flex-col gap-1">
                 <h3 className="text-sm font-medium">{t("settings.approvals.ruleMoney")}</h3>
                 <StepList
@@ -194,8 +205,12 @@ export function ApprovalSettings({ client = commandClient }: { client?: CommandC
                   label={t("settings.approvals.ruleMoney")}
                 />
               </div>
-            ) : (
+            )}
+            {setByHand && (withMoney || workOrderLimit !== null) && (
               <p className="text-sm text-muted-foreground">{t("settings.approvals.noBands")}</p>
+            )}
+            {!withMoney && !withPurchasing && workOrderLimit === null && (
+              <p className="text-sm text-muted-foreground">{t("settings.approvals.nothing")}</p>
             )}
             {workOrderLimit !== null && (
               <div className="flex flex-col gap-1">
@@ -203,7 +218,7 @@ export function ApprovalSettings({ client = commandClient }: { client?: CommandC
                 <WorkOrderRule limitMinor={workOrderLimit} currency={data.currency} />
               </div>
             )}
-            {purchasing && (
+            {withPurchasing && (
               <div className="flex flex-col gap-1">
                 <h3 className="text-sm font-medium">{t("settings.approvals.ruleOrders")}</h3>
                 <p className="text-sm">{t("settings.approvals.ordersRule")}</p>
@@ -223,7 +238,7 @@ export function ApprovalSettings({ client = commandClient }: { client?: CommandC
             )}
           </div>
 
-          {company === undefined && (
+          {withMoney && company === undefined && (
             <div className="flex flex-col gap-2">
               <h3 className="text-sm font-medium">{t("settings.approvals.byRole")}</h3>
               <div className="divide-y overflow-hidden rounded-xl border">
@@ -253,9 +268,10 @@ export function ApprovalSettings({ client = commandClient }: { client?: CommandC
         </>
       )}
 
-      {editing && data !== undefined && recording !== null && ceiling !== null && (
+      {editing && data !== undefined && !setByHand && (
         <ChangeThresholdsForm
           current={data}
+          withMoney={withMoney}
           recordingThresholdMinor={recording}
           financeCeilingMinor={ceiling}
           workOrderThresholdMinor={workOrderLimit}

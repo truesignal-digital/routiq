@@ -114,7 +114,6 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "update-pending-entry",
     ],
     reads: [
-      "/v1/approval-thresholds",
       "/v1/assets/:assetId/finance",
       "/v1/dashboards/mine",
       "/v1/finance/approvals",

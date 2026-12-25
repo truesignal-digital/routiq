@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 935733,
+    "ceiling": 864287,
     "raises": [
       {
         "date": "2026-10-06",
@@ -419,7 +419,7 @@
     ]
   },
   "web.initial-css-gzip": {
-    "ceiling": 24066,
+    "ceiling": 24576,
     "raises": [
       {
         "date": "2026-10-06",
@@ -528,11 +528,17 @@
         "from": 23945,
         "to": 24066,
         "reason": "Stock overview, to-do rows and result sentences (#869): their new Tailwind classes, +121 B gzip. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 24066,
+        "to": 24576,
+        "reason": "The simpler pages and the Action dialog add their own utility classes; the script shrinks by more than the styles grow. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
       }
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 320047,
+    "ceiling": 316239,
     "raises": [
       {
         "date": "2026-10-06",

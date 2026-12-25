@@ -59,12 +59,8 @@ async function overrides(tx: TenantTx, workspaceId: string, commandTypes: readon
   }));
 }
 
-/**
- * The latest change to what this screen shows. The entry chain's is named like
- * the notice names it (#422); the work-order limit moves nobody's entries, so
- * it has no notice and its change is read from its audit event.
- */
-async function lastChange(tx: TenantTx, workspaceId: string) {
+/** The latest move of the entry chain, named like the notice names it (#422). */
+async function lastChainChange(tx: TenantTx, workspaceId: string) {
   const [chain] = await tx
     .select({ changedAt: approvalRuleChanges.changedAt, changedBy: principals.displayName })
     .from(approvalRuleChanges)
@@ -79,6 +75,16 @@ async function lastChange(tx: TenantTx, workspaceId: string) {
     .where(eq(approvalRuleChanges.workspaceId, workspaceId))
     .orderBy(desc(approvalRuleChanges.changedAt), desc(approvalRuleChanges.id))
     .limit(1);
+  return chain;
+}
+
+/**
+ * The latest change to what this screen shows. The work-order limit moves
+ * nobody's entries, so it has no notice and its change is read from its audit
+ * event.
+ */
+async function lastChange(tx: TenantTx, workspaceId: string, withMoney: boolean) {
+  const chain = withMoney ? await lastChainChange(tx, workspaceId) : undefined;
   const [workOrder] = await tx
     .select({ changedAt: auditEvents.occurredAt, changedBy: principals.displayName })
     .from(auditEvents)
@@ -111,8 +117,10 @@ async function lastChange(tx: TenantTx, workspaceId: string) {
 /**
  * `GET /v1/approval-thresholds` (#354): the Company settings view of the
  * money chain and the work-order limit, for the Director and the
- * Administrators like the command that moves them (#711). It opens with the
- * Finance module: the chain is about money entries.
+ * Administrators like the command that moves them (#711). Core, like that
+ * command: a company with Maintenance and no Finance still has a work-order
+ * limit. With Finance off the two money bands are answered, because v3 sends
+ * them back unchanged, and nothing else about money entries is.
  */
 export function registerApprovalThresholdsReadRoutes(
   app: FastifyInstance,
@@ -124,7 +132,7 @@ export function registerApprovalThresholdsReadRoutes(
     { db, requireAuth },
     {
       path: "/v1/approval-thresholds",
-      module: "FINANCE",
+      module: "CORE",
       roles: COMPANY_SETTINGS_ROLES,
       branchScope: "workspace",
     },
@@ -137,6 +145,7 @@ export function registerApprovalThresholdsReadRoutes(
         const bands = await loadApprovalBands(tx, auth.workspaceId);
         // With Maintenance off there is no order to limit; the rule keeps its amount.
         const withWorkOrders = await isModuleEnabled(tx, auth.workspaceId, "MAINTENANCE");
+        const withMoney = await isModuleEnabled(tx, auth.workspaceId, "FINANCE");
 
         const decisionRules = await loadApprovalRules(tx, auth.workspaceId, "approve-entry");
         const recordRules = new Map(
@@ -147,7 +156,7 @@ export function registerApprovalThresholdsReadRoutes(
             ),
           ),
         );
-        const roles = ROLES.flatMap((role) => {
+        const roles = (withMoney ? ROLES : []).flatMap((role) => {
           const chains = APPROVAL_CHAIN_COMMAND_TYPES.filter((commandType) =>
             entryRecorderRoles(commandType).includes(role),
           ).map((commandType) => ({
@@ -170,11 +179,11 @@ export function registerApprovalThresholdsReadRoutes(
               : Number(bands.workOrderThresholdMinor),
           roles,
           overrides: await overrides(tx, auth.workspaceId, [
-            ...ENTRY_BAND_TYPES,
+            ...(withMoney ? ENTRY_BAND_TYPES : []),
             ...(withWorkOrders ? WORK_ORDER_BAND_TYPES : []),
           ]),
-          affectedRoles: rolesMovedBy(ENTRY_BAND_TYPES),
-          lastChange: await lastChange(tx, auth.workspaceId),
+          affectedRoles: withMoney ? rolesMovedBy(ENTRY_BAND_TYPES) : [],
+          lastChange: await lastChange(tx, auth.workspaceId, withMoney),
         };
       }),
   );

@@ -393,6 +393,25 @@ describe("approval thresholds (#354)", () => {
       await setModule(db, workspaceId, "MAINTENANCE", true);
       expect(await current()).toMatchObject({ workOrderThresholdMinor: 0 });
     });
+
+    it("is still read and changed while Finance is off, with nothing about money entries", async () => {
+      await setModule(db, workspaceId, "FINANCE", false);
+      try {
+        const before = await current();
+        expect(before).toMatchObject({ ...money, workOrderThresholdMinor: 0, roles: [], affectedRoles: [] });
+        expect((await read(tokens.TECHNICIAN)).statusCode).toBe(403);
+
+        expect((await send({ ...money, workOrderThresholdMinor: 400_000 })).statusCode).toBe(200);
+        const after = await current();
+        expect(after).toMatchObject({ ...money, workOrderThresholdMinor: 400_000 });
+        expect(after.lastChange?.changedAt).not.toBe(before.lastChange?.changedAt);
+        expect(await orderStatus(tokens.TECHNICIAN, 400_000)).toBe("APPROVED");
+        expect(await orderStatus(tokens.TECHNICIAN, 400_001)).toBe("SUBMITTED");
+      } finally {
+        await setModule(db, workspaceId, "FINANCE", true);
+      }
+      expect((await current()).roles).not.toEqual([]);
+    });
   });
 
   describe("an Administrator scoped to one branch (#711)", () => {

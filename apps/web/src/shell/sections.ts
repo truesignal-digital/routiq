@@ -1,9 +1,10 @@
-import { Building, House, ShieldUser, Store, type LucideIcon } from "lucide-react";
+import { Building, House, ShieldUser, SlidersHorizontal, Store, type LucideIcon } from "lucide-react";
 import type { ModuleCode, NavCountKey, Role, ToggleableModuleCode } from "@routiq/contracts";
 import { canAdministerBranches } from "../branches/permissions.js";
 import { isRouteActive } from "../lib/route-match.js";
 import { canAdministerMembers } from "../members/permissions.js";
 import { moduleNavRows } from "../modules/manifest.js";
+import { showsCompanySettingsRow } from "../settings/permissions.js";
 import { showsSuppliersRow } from "../suppliers/permissions.js";
 
 /** The sidebar's groups, in order: the work of the day, then the company's own set-up. */
@@ -87,6 +88,14 @@ const CORE_SECTIONS: readonly Omit<ShellSection, "module">[] = [
     to: "/more/branches",
     icon: Building,
     reads: canAdministerBranches,
+  },
+  {
+    key: "companySettings",
+    group: "company",
+    labelKey: "settings.title",
+    to: "/more/company",
+    icon: SlidersHorizontal,
+    reads: showsCompanySettingsRow,
   },
 ];
 

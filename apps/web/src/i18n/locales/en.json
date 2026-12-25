@@ -4299,6 +4299,7 @@
       "loading": "Loading the approval rules",
       "loadFailed": "The approval rules could not be loaded.",
       "noBands": "This company's approval rules were set by hand, so they can't be changed here. Contact ROUTIQ support.",
+      "nothing": "This company has no approval amount to set.",
       "byRole": "What each role's own entries meet",
       "kind": {
         "record-expense": "Expenses",
@@ -4310,6 +4311,7 @@
       "override": "{kind}, {scope}: {role} {bounded, select, yes {up to {amount}} other {at any amount}}",
       "form": {
         "description": "Applies to every branch, from the next entry on.",
+        "descriptionWorkOrders": "Applies to every branch, from the next work order on.",
         "recording": "Counts at once up to",
         "recordingHint": "Entries up to this amount count at once, without approval.",
         "ceiling": "Finance approves up to",
@@ -4335,8 +4337,10 @@
       "exceptions": "Exceptions",
       "exception": {
         "own": "Nobody approves their own entry or work order.",
+        "ownWorkOrder": "Nobody approves their own work order.",
         "free": "{role}: counts at once at any amount",
         "freeWithWorkOrders": "{role}: never waits, for an entry or a work order",
+        "freeWorkOrders": "{role}: work orders never wait",
         "peer": "{role}: another Finance member or the Director approves",
         "steps": "{role}: {steps}",
         "stepsOf": "{role}, {kind}: {steps}"

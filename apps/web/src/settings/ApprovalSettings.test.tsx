@@ -201,6 +201,62 @@ describe("ApprovalSettings (#354)", () => {
     expect(seen[0]).not.toHaveProperty("payload.workOrderThresholdMinor");
   });
 
+  describe("with the Finance module off", () => {
+    const withoutMoney: ApprovalThresholdsResponse = { ...thresholds, roles: [], affectedRoles: [], lastChange: null };
+
+    beforeEach(() => {
+      mocks.enabledModules = ["MAINTENANCE"];
+      mocks.useApprovalThresholds.mockReturnValue({ data: withoutMoney, isPending: false, isError: false });
+    });
+
+    it("shows and changes the work-order limit, and says nothing of money entries", async () => {
+      const { client, seen } = recordingClient(saved);
+      renderSettings(client);
+      expect(screen.queryByText("Expenses and revenue")).toBeNull();
+      expect(lines(screen.getByRole("list", { name: "Work orders" }))).toEqual([
+        "Up to 100 000 FCFA: nobody has to approve it",
+        "Above 100 000 FCFA: an Administrator or the Director approves",
+      ]);
+      expect(lines(screen.getByRole("list", { name: "Exceptions" }))).toEqual([
+        "Nobody approves their own work order.",
+        "Director: work orders never wait",
+      ]);
+
+      const form = await openForm();
+      expect(within(form).getAllByRole("textbox")).toHaveLength(1);
+      await retype(within(form).getByLabelText("Work orders need nobody up to"), "250000");
+      await userEvent.click(within(form).getByRole("button", { name: "Save amounts" }));
+      expect(seen).toMatchObject([
+        {
+          version: 3,
+          payload: {
+            recordingThresholdMinor: 100_000,
+            financeCeilingMinor: 1_000_000,
+            workOrderThresholdMinor: 250_000,
+          },
+        },
+      ]);
+    });
+
+    it("offers no change when the company has no amount to set", () => {
+      mocks.enabledModules = ["PURCHASING"];
+      mocks.useApprovalThresholds.mockReturnValue({
+        data: { ...withoutMoney, workOrderThresholdMinor: null },
+        isPending: false,
+        isError: false,
+      });
+      const { unmount } = renderSettings(recordingClient(saved).client);
+      expect(screen.queryByRole("button", { name: "Change approval amounts" })).toBeNull();
+      expect(screen.getByRole("heading", { name: "Purchase orders" })).toBeTruthy();
+      expect(screen.queryByText("This company has no approval amount to set.")).toBeNull();
+      unmount();
+
+      mocks.enabledModules = [];
+      renderSettings(recordingClient(saved).client);
+      expect(screen.getByText("This company has no approval amount to set.")).toBeTruthy();
+    });
+  });
+
   it("moves the work-order limit alone, and announces it to nobody", async () => {
     const { client, seen } = recordingClient(saved);
     renderSettings(client);

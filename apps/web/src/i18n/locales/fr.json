@@ -4299,6 +4299,7 @@
       "loading": "Chargement des règles d'approbation",
       "loadFailed": "Les règles d'approbation n'ont pas pu être chargées.",
       "noBands": "Les règles d'approbation de cette entreprise ont été réglées à la main ; elles ne se modifient pas ici. Contactez le support ROUTIQ.",
+      "nothing": "Cette entreprise n'a aucun montant d'approbation à régler.",
       "byRole": "Ce que rencontrent les saisies de chaque rôle",
       "kind": {
         "record-expense": "Dépenses",
@@ -4310,6 +4311,7 @@
       "override": "{kind}, {scope} : {role} {bounded, select, yes {jusqu'à {amount}} other {quel que soit le montant}}",
       "form": {
         "description": "S'applique à toutes les agences, dès la prochaine saisie.",
+        "descriptionWorkOrders": "S'applique à toutes les agences, dès le prochain ordre de travail.",
         "recording": "Comptée tout de suite jusqu'à",
         "recordingHint": "Les saisies jusqu'à ce montant comptent tout de suite, sans approbation.",
         "ceiling": "La Finance approuve jusqu'à",
@@ -4335,8 +4337,10 @@
       "exceptions": "Exceptions",
       "exception": {
         "own": "Personne n'approuve sa propre saisie ni son propre ordre de travail.",
+        "ownWorkOrder": "Personne n'approuve son propre ordre de travail.",
         "free": "{role} : comptée tout de suite, quel que soit le montant",
         "freeWithWorkOrders": "{role} : n'attend jamais, ni pour une saisie ni pour un ordre de travail",
+        "freeWorkOrders": "{role} : ses ordres de travail n'attendent jamais",
         "peer": "{role} : un autre membre de la Finance ou la Direction approuve",
         "steps": "{role} : {steps}",
         "stepsOf": "{role}, {kind} : {steps}"

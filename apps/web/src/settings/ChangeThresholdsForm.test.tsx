@@ -32,6 +32,7 @@ describeCommandForm("ChangeThresholdsForm", {
   version: 3,
   render: ({ client, onDismiss }) => (
     <ChangeThresholdsForm
+        withMoney
       current={current}
       recordingThresholdMinor={100_000}
       financeCeilingMinor={1_000_000}

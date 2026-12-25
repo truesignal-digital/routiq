@@ -72,9 +72,12 @@ describe("each role's sidebar (#312)", () => {
     }
   });
 
-  it("drops Company settings with Finance off: the approval chain is its only section (#354)", () => {
-    const modules = EVERY.filter((code) => code !== "FINANCE");
-    expect(sidebar("DIRECTOR", modules).company).not.toContain("companySettings");
+  it("keeps Company settings while a module has something to approve, and drops it with none (#354)", () => {
+    for (const code of ["FINANCE", "MAINTENANCE", "PURCHASING"] as const) {
+      expect(sidebar("ADMIN", ["CORE", "ASSETS", code]).company, code).toContain("companySettings");
+    }
+    expect(sidebar("DIRECTOR", ["CORE", "ASSETS", "ACTIVITIES"]).company).not.toContain("companySettings");
+    expect(sidebar("TECHNICIAN", ["CORE", "MAINTENANCE"]).company ?? []).not.toContain("companySettings");
   });
 
   it("drops Accounting months for everyone when Finance is off (#314)", () => {

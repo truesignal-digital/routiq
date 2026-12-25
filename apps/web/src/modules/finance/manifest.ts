@@ -1,7 +1,6 @@
-import { Banknote, Calendar, SlidersHorizontal } from "lucide-react";
+import { Banknote, Calendar } from "lucide-react";
 import { moneyReadScope } from "@routiq/contracts";
 import { canManagePeriods, canReadFinanceEntries } from "../../finance/permissions.js";
-import { canManageCompanySettings } from "../../settings/permissions.js";
 import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
 
@@ -43,16 +42,6 @@ export const financeManifest: WebModuleManifest = {
       icon: Calendar,
       // The roles that lock a month; the page is theirs alone (#314).
       reads: canManagePeriods,
-    },
-    {
-      key: "companySettings",
-      group: "company",
-      place: { after: "accountingMonths" },
-      labelKey: "settings.title",
-      to: "/more/company",
-      icon: SlidersHorizontal,
-      // The approval chain (#354) and the Dashboard summary schedule (#669).
-      reads: canManageCompanySettings,
     },
   ],
   navCounts: [{ key: "moneyWaiting", listKey: (slug) => ["ws", slug, "finance", "approvals"] }],

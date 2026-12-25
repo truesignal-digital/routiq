@@ -60,10 +60,12 @@ function parsedBands(values: BandValues, withWorkOrders: boolean): UpdateApprova
  * The Director or an Administrator (#711) moves the money chain and the
  * work-order limit in one command (#354). The form shows the rules the new
  * amounts make before it sends anything, and who will be told when the money
- * chain moves; it sends nothing while every amount is unchanged.
+ * chain moves; it sends nothing while every amount is unchanged. With Finance
+ * off it asks the work-order limit alone and sends the money chain back as read.
  */
 export function ChangeThresholdsForm({
   current,
+  withMoney,
   recordingThresholdMinor,
   financeCeilingMinor,
   workOrderThresholdMinor,
@@ -72,6 +74,7 @@ export function ChangeThresholdsForm({
   client = commandClient,
 }: {
   current: ApprovalThresholdsResponse;
+  withMoney: boolean;
   recordingThresholdMinor: number;
   financeCeilingMinor: number;
   workOrderThresholdMinor: number | null;
@@ -161,7 +164,7 @@ export function ChangeThresholdsForm({
       <CommandForm
         surface="dialog"
         title={label("update-approval-threshold")}
-        description={t("settings.approvals.form.description")}
+        description={t(withMoney ? "settings.approvals.form.description" : "settings.approvals.form.descriptionWorkOrders")}
         command="update-approval-threshold"
         error={error}
         issues={issues}
@@ -176,46 +179,50 @@ export function ChangeThresholdsForm({
         onSubmit={() => void form.handleSubmit(send)()}
         onDismiss={() => onDone(false)}
       >
-        <FormField
-          control={form.control}
-          name="recording"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("settings.approvals.form.recording")}</FormLabel>
-              <FormControl>
-                <MoneyInput
-                  name={field.name}
-                  ref={field.ref}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  onBlur={field.onBlur}
-                />
-              </FormControl>
-              <FormDescription>{t("settings.approvals.form.recordingHint")}</FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="ceiling"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("settings.approvals.form.ceiling")}</FormLabel>
-              <FormControl>
-                <MoneyInput
-                  name={field.name}
-                  ref={field.ref}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  onBlur={field.onBlur}
-                />
-              </FormControl>
-              <FormDescription>{t("settings.approvals.form.ceilingHint")}</FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        {withMoney && (
+          <>
+            <FormField
+              control={form.control}
+              name="recording"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t("settings.approvals.form.recording")}</FormLabel>
+                  <FormControl>
+                    <MoneyInput
+                      name={field.name}
+                      ref={field.ref}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      onBlur={field.onBlur}
+                    />
+                  </FormControl>
+                  <FormDescription>{t("settings.approvals.form.recordingHint")}</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="ceiling"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t("settings.approvals.form.ceiling")}</FormLabel>
+                  <FormControl>
+                    <MoneyInput
+                      name={field.name}
+                      ref={field.ref}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      onBlur={field.onBlur}
+                    />
+                  </FormControl>
+                  <FormDescription>{t("settings.approvals.form.ceilingHint")}</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </>
+        )}
 
         {withWorkOrders && (
           <FormField
