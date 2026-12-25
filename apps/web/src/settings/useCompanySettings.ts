@@ -1,9 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CompanyCategoriesResponse, CompanyLogo, CompanySettingsResponse } from "@routiq/contracts";
+import type { CompanyCategoriesResponse, CompanySettingsResponse } from "@routiq/contracts";
 import { useActiveSession } from "../auth/store.js";
-import { useLogoSource } from "../components/brand/company-logo.js";
 import { authed } from "../lib/list-query.js";
-import { readLogoColours } from "./logo-colours.js";
 
 async function read<T>(path: string, holds: (body: T) => boolean, token: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, {
@@ -31,19 +29,6 @@ export function useCompanySettings() {
   });
 }
 
-/** The colours the logo offers, read from its picture on this device; none until it arrives. */
-export function useLogoColours(logo: CompanyLogo) {
-  const session = useActiveSession();
-  const source = useLogoSource(logo.artifactId);
-  const picture = source.data;
-  return useQuery({
-    queryKey: ["ws", session?.workspaceSlug, "company-logo-colours", logo.artifactId],
-    enabled: picture !== undefined,
-    staleTime: Infinity,
-    queryFn: () => readLogoColours(picture ?? ""),
-  });
-}
-
 /** Every category of the company, the inactive ones too. */
 export function useCompanyCategories() {
   const session = useActiveSession();
@@ -56,7 +41,7 @@ export function useCompanyCategories() {
   });
 }
 
-/** After the name, logo or colour changed: this page, and the member read the sidebar draws from. */
+/** After the name, logo or theme changed: this page, and the member read the sidebar draws from. */
 export function useRefreshCompanySettings() {
   const queryClient = useQueryClient();
   const slug = useActiveSession()?.workspaceSlug;

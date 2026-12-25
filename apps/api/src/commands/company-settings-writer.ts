@@ -8,8 +8,7 @@ export interface LockedCompanySettings {
   version: number;
   summarySchedule: typeof companySettings.$inferSelect.summarySchedule | null;
   logoArtifactId: string | null;
-  colourHue: number | null;
-  colourShade: typeof companySettings.$inferSelect.colourShade;
+  theme: typeof companySettings.$inferSelect.theme;
 }
 
 /** The workspace's settings, held for this command, at the version the caller saw. */
@@ -23,13 +22,12 @@ export async function lockCompanySettings(
       version: companySettings.rowVersion,
       summarySchedule: companySettings.summarySchedule,
       logoArtifactId: companySettings.logoArtifactId,
-      colourHue: companySettings.colourHue,
-      colourShade: companySettings.colourShade,
+      theme: companySettings.theme,
     })
     .from(companySettings)
     .where(eq(companySettings.workspaceId, ctx.workspaceId))
     .for("update");
-  const current = row ?? { version: 0, summarySchedule: null, logoArtifactId: null, colourHue: null, colourShade: null };
+  const current = row ?? { version: 0, summarySchedule: null, logoArtifactId: null, theme: null };
   checkOptimisticVersion(envelope, current.version);
   return current;
 }
@@ -40,7 +38,7 @@ export async function writeCompanySettings(
   ctx: CommandContext,
   envelope: CommandEnvelope,
   { version }: LockedCompanySettings,
-  change: Partial<Pick<typeof companySettings.$inferInsert, "summarySchedule" | "logoArtifactId" | "colourHue" | "colourShade">>,
+  change: Partial<Pick<typeof companySettings.$inferInsert, "summarySchedule" | "logoArtifactId" | "theme">>,
 ): Promise<number> {
   const [written] =
     version === 0

@@ -93,7 +93,7 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
         "update-company-details",
         "set-company-logo",
         "remove-company-logo",
-        "set-company-colour",
+        "set-company-theme",
       ],
       COMPANY_SETTINGS_ROLES,
     ),

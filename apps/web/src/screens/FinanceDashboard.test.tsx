@@ -213,6 +213,7 @@ function renderAs(role: Role, page: ReactNode, enabledModules: ModuleCode[] = AL
     enabledModules,
     enabledPresets: ["TRUCKING"],
     timezone: "Africa/Douala",
+    companyTheme: "ROUTIQ",
   };
   return render(<MeCtx.Provider value={me}>{page}</MeCtx.Provider>);
 }

@@ -164,39 +164,43 @@ describe("company settings", () => {
     });
   });
 
-  describe("the colour", () => {
-    it("is chosen and given back, audited, seen by every role and by no other company", async () => {
-      expect((await settings()).colour).toBeNull();
-      const colour = { hue: 160, shade: "STRONG" };
-      const set = await change(actors.ADMIN, "set-company-colour", { colour });
-      expect((await settings()).colour).toEqual(colour);
+  describe("the theme", () => {
+    it("is null until somebody chooses, then audited and seen by every role of this company only", async () => {
+      expect((await settings()).theme).toBeNull();
+      const before = meResponse.parse((await api.get(actors.DRIVER.token, "/v1/me")).body);
+      expect(before.companyTheme).toBeUndefined();
+
+      const set = await change(actors.ADMIN, "set-company-theme", { theme: "OCEAN" });
+      expect((await settings()).theme).toBe("OCEAN");
       expect(await auditOf(set.commandId)).toMatchObject({
-        eventType: "company-settings.colour-changed",
-        beforeState: { colourHue: null, colourShade: null },
-        afterState: { colourHue: 160, colourShade: "STRONG" },
+        eventType: "company-settings.theme-changed",
+        beforeState: { theme: null },
+        afterState: { theme: "OCEAN" },
       });
       for (const role of [...ALLOWED, ...REFUSED]) {
         const me = meResponse.parse((await api.get(actors[role].token, "/v1/me")).body);
-        expect(me.companyColour, role).toEqual(colour);
+        expect(me.companyTheme, role).toBe("OCEAN");
       }
       const otherMe = meResponse.parse((await api.get(otherDirector.token, "/v1/me")).body);
-      expect(otherMe.companyColour).toBeUndefined();
-      expect((await settings(otherDirector)).colour).toBeNull();
+      expect(otherMe.companyTheme).toBeUndefined();
+      expect((await settings(otherDirector)).theme).toBeNull();
 
-      const again = await change(actors.DIRECTOR, "set-company-colour", { colour });
+      const again = await change(actors.DIRECTOR, "set-company-theme", { theme: "OCEAN" });
       expect((await auditOf(again.commandId))?.eventType).toBe("command.no_change");
-      await change(actors.DIRECTOR, "set-company-colour", { colour: null });
-      expect((await settings()).colour).toBeNull();
     });
 
-    it("refuses red, a hue off the wheel and the roles that change no company setting", async () => {
+    it("keeps ROUTIQ as a choice, so a company that chose it is not asked again", async () => {
+      await change(otherDirector, "set-company-theme", { theme: "ROUTIQ" });
+      const me = meResponse.parse((await api.get(otherDirector.token, "/v1/me")).body);
+      expect(me.companyTheme).toBe("ROUTIQ");
+    });
+
+    it("refuses an unknown theme and the roles that change no company setting", async () => {
       const { version } = await settings();
-      for (const colour of [{ hue: 27, shade: "STRONG" }, { hue: 360, shade: "STRONG" }, { hue: 160, shade: "NEON" }]) {
-        const refused = await api.send(actors.DIRECTOR.token, "set-company-colour", { colour }, { expectedVersion: version });
-        expect(refused.status, JSON.stringify(colour)).toBe(400);
-      }
+      const unknown = await api.send(actors.DIRECTOR.token, "set-company-theme", { theme: "NEON" }, { expectedVersion: version });
+      expect(unknown.status).toBe(400);
       for (const role of REFUSED) {
-        const refused = await api.send(actors[role].token, "set-company-colour", { colour: null }, { expectedVersion: version });
+        const refused = await api.send(actors[role].token, "set-company-theme", { theme: "PLUM" }, { expectedVersion: version });
         expect(refused.status, role).toBe(403);
       }
     });

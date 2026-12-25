@@ -3267,15 +3267,18 @@
         "label": "Replace the logo"
       }
     },
+    "set-company-theme": {
+      "label": "Choose the theme",
+      "submit": "Save theme",
+      "submitting": "Saving the theme…",
+      "keep": {
+        "label": "Keep ROUTIQ"
+      }
+    },
     "remove-company-logo": {
       "label": "Remove the logo",
       "submit": "Remove logo",
       "submitting": "Removing…"
-    },
-    "set-company-colour": {
-      "label": "Choose the colour",
-      "submit": "Save colour",
-      "submitting": "Saving…"
     },
     "create-category": {
       "label": "Create a category",
@@ -4354,18 +4357,21 @@
       "preview": "Preview of the chosen logo",
       "removeHint": "The app will show the ROUTIQ logo again."
     },
-    "colour": {
-      "title": "Colour",
-      "routiq": "ROUTIQ colours",
-      "sample": "Button",
-      "choice": "Colour of the app",
-      "where": "Buttons, links and choices take this colour for every member. Warning and chart colours stay the same.",
-      "noLogo": "Add a logo to choose from its colours.",
-      "noneInLogo": "This logo has no colour the app can use. Red is kept for warnings and deletions.",
-      "name": {
-        "DEEP": "{hue, select, BROWN {Dark orange brown} OCHRE {Dark ochre} GREEN {Dark green} TEAL {Dark teal} BLUE {Dark blue} PURPLE {Dark purple} other {Dark pink}}",
-        "STRONG": "{hue, select, BROWN {Orange brown} OCHRE {Ochre} GREEN {Green} TEAL {Teal} BLUE {Blue} PURPLE {Purple} other {Pink}}",
-        "SOFT": "{hue, select, BROWN {Soft orange brown} OCHRE {Soft ochre} GREEN {Soft green} TEAL {Soft teal} BLUE {Soft blue} PURPLE {Soft purple} other {Soft pink}}"
+    "theme": {
+      "title": "Theme",
+      "hint": "The app's colours, for every member. Each person keeps their own light or dark choice.",
+      "trying": "Shown on your screen only until you save.",
+      "conflict": "Someone else just changed the company's settings. Save again to keep this theme.",
+      "names": {
+        "ROUTIQ": "ROUTIQ",
+        "OCEAN": "Ocean",
+        "FOREST": "Forest",
+        "PLUM": "Plum"
+      },
+      "proposal": {
+        "title": "Choose the look of your app",
+        "body": "It applies to every member. You can change it later in Company settings.",
+        "use": "Use {theme}"
       }
     },
     "categories": {
@@ -4445,8 +4451,8 @@
         "thresholdsSaved": "Approval amounts saved",
         "companyUpdated": "Company name saved",
         "logoSaved": "Logo saved",
+        "themeSaved": "Theme saved",
         "logoRemoved": "Logo removed",
-        "colourSaved": "Colour saved",
         "categoryCreated": "{name} added",
         "categoryRenamed": "Category renamed",
         "categoryDeactivated": "{name} deactivated",

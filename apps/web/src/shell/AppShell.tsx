@@ -8,7 +8,6 @@ import { ActionProvider } from "../action/ActionProvider.js";
 import { ApprovalRulesNotice } from "../approval-rules/ApprovalRulesNotice.js";
 import { useRecheckApprovalChainOnNavigation } from "../approval-rules/useApprovalChain.js";
 import { MeCtx, useMe } from "../auth/me.js";
-import { useCompanyColour } from "./company-colour.js";
 import { sessionEndedNotice } from "../auth/sign-out.js";
 import { useActiveSession } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
@@ -16,6 +15,7 @@ import { applyPresetVocabulary, presetVocabularyFor } from "../i18n/preset-overl
 import { AppSidebar } from "./AppSidebar.js";
 import { BottomBar } from "./BottomBar.js";
 import { BranchProvider, useCurrentBranch } from "./branch-context.js";
+import { useCompanyTheme } from "./company-theme.js";
 import { ModulePageGate } from "./ModulePageGate.js";
 import { OfflineNotice } from "./OfflineNotice.js";
 import { RecordCrumbProvider } from "./record-crumb.js";
@@ -55,7 +55,7 @@ function useSignInAgainWhenSessionEnds() {
 
 export function AppShell() {
   const me = useMe();
-  useCompanyColour(me.data);
+  useCompanyTheme(me.data);
   useSignInAgainWhenSessionEnds();
   useRecheckApprovalChainOnNavigation();
   const preset = presetVocabularyFor(me.data?.enabledPresets);

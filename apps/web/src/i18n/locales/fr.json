@@ -3267,15 +3267,18 @@
         "label": "Remplacer le logo"
       }
     },
+    "set-company-theme": {
+      "label": "Choisir le thème",
+      "submit": "Enregistrer le thème",
+      "submitting": "Enregistrement du thème…",
+      "keep": {
+        "label": "Garder ROUTIQ"
+      }
+    },
     "remove-company-logo": {
       "label": "Retirer le logo",
       "submit": "Retirer le logo",
       "submitting": "Retrait…"
-    },
-    "set-company-colour": {
-      "label": "Choisir la couleur",
-      "submit": "Enregistrer la couleur",
-      "submitting": "Enregistrement…"
     },
     "create-category": {
       "label": "Créer une catégorie",
@@ -4354,18 +4357,21 @@
       "preview": "Aperçu du logo choisi",
       "removeHint": "L'application affichera de nouveau le logo ROUTIQ."
     },
-    "colour": {
-      "title": "Couleur",
-      "routiq": "Couleurs de ROUTIQ",
-      "sample": "Bouton",
-      "choice": "Couleur de l'application",
-      "where": "Boutons, liens et choix prennent cette couleur pour tous les membres. Les couleurs d'alerte et des graphiques ne changent pas.",
-      "noLogo": "Ajoutez un logo pour choisir parmi ses couleurs.",
-      "noneInLogo": "Ce logo n'a pas de couleur utilisable. Le rouge reste réservé aux alertes et aux suppressions.",
-      "name": {
-        "DEEP": "{hue, select, BROWN {Brun orangé foncé} OCHRE {Ocre foncé} GREEN {Vert foncé} TEAL {Turquoise foncé} BLUE {Bleu foncé} PURPLE {Violet foncé} other {Rose foncé}}",
-        "STRONG": "{hue, select, BROWN {Brun orangé} OCHRE {Ocre} GREEN {Vert} TEAL {Turquoise} BLUE {Bleu} PURPLE {Violet} other {Rose}}",
-        "SOFT": "{hue, select, BROWN {Brun orangé doux} OCHRE {Ocre doux} GREEN {Vert doux} TEAL {Turquoise doux} BLUE {Bleu doux} PURPLE {Violet doux} other {Rose doux}}"
+    "theme": {
+      "title": "Thème",
+      "hint": "Les couleurs de l'application, pour tous les membres. Chacun garde son choix clair ou sombre.",
+      "trying": "Aperçu sur votre écran seulement, tant que vous n'enregistrez pas.",
+      "conflict": "Quelqu'un d'autre vient de modifier les paramètres de l'entreprise. Enregistrez de nouveau pour garder ce thème.",
+      "names": {
+        "ROUTIQ": "ROUTIQ",
+        "OCEAN": "Océan",
+        "FOREST": "Forêt",
+        "PLUM": "Prune"
+      },
+      "proposal": {
+        "title": "Choisissez le thème de votre application",
+        "body": "Il s'applique à tous les membres. Vous pourrez le changer dans les paramètres de l'entreprise.",
+        "use": "Utiliser {theme}"
       }
     },
     "categories": {
@@ -4445,8 +4451,8 @@
         "thresholdsSaved": "Montants d'approbation enregistrés",
         "companyUpdated": "Nom de l'entreprise enregistré",
         "logoSaved": "Logo enregistré",
+        "themeSaved": "Thème enregistré",
         "logoRemoved": "Logo retiré",
-        "colourSaved": "Couleur enregistrée",
         "categoryCreated": "{name} ajoutée",
         "categoryRenamed": "Catégorie renommée",
         "categoryDeactivated": "{name} désactivée",

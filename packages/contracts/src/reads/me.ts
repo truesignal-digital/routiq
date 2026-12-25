@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { companyColour } from "../company-colour.js";
 import { companyLogo } from "../company-logo.js";
+import { companyTheme } from "../company-theme.js";
 import { MODULE_CODES } from "../modules.js";
 import { PRINCIPAL_TYPES, ROLES } from "../roles.js";
 import { TEMPLATE_CODES } from "../templates.js";
@@ -23,8 +23,8 @@ export const meResponse = z.object({
   workspaceName: z.string().min(1),
   /** Absent while the company has no logo; `GET /v1/company-logo/:artifactId` serves the picture. */
   companyLogo: companyLogo.optional(),
-  /** Absent while the company keeps ROUTIQ's colours. */
-  companyColour: companyColour.optional(),
+  /** Absent while nobody has chosen: the app looks like ROUTIQ and proposes the themes. */
+  companyTheme: companyTheme.optional(),
   /**
    * The workspace's time zone. "Today" and "this month" are the workspace's,
    * not the device's: a phone set to another zone, or past midnight, must not

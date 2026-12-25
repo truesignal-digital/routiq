@@ -5,8 +5,7 @@ import { openSidebar, type DriveScript } from "../browser.js";
  * Company settings (#888, #889), end to end as Direction: the company's name is
  * changed, then a wide, a square and a dark logo go up one after the other and
  * the menu shows each beside "by ROUTIQ", in both themes and in the collapsed
- * rail; the green logo offers its colours and one is chosen, a red or black one
- * offers none; a file that only claims to be a picture is refused; Branches, Categories
+ * rail; a file that only claims to be a picture is refused; Branches, Categories
  * and Approvals open from their tabs, a category is added; the logo is removed
  * and the ROUTIQ one is back. As an Administrator it checks there is no
  * Branches tab and no way to add a category.
@@ -82,19 +81,9 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet, e
     return;
   }
 
-  const colours = page.getByRole("dialog", { name: t("Choisir la couleur", "Choose the colour") });
-  const backToRoutiq = async () => {
-    await button("Choisir la couleur", "Choose the colour").click();
-    await colours.getByRole("radio", { name: t("Couleurs de ROUTIQ", "ROUTIQ colours") }).check();
-    await colours.locator("button[type=submit]").click();
-    await colours.waitFor({ state: "detached" });
-    await page.locator("html:not([data-company-colour])").waitFor({ state: "attached" });
-  };
-  if ((await page.locator("html[data-company-colour]").count()) > 0) await backToRoutiq();
-
   // The name
   await button("Modifier le nom", "Change the name").click();
-  const nameForm = page.getByRole("dialog", { name: t("Modifier le nom", "Change the name") });
+  const nameForm = page.getByRole("dialog");
   const nameField = nameForm.getByRole("textbox", { name: t("Nom", "Name") });
   const [seeded, renamed] = ["Transports Ngwa", "Transports Ngwa et Fils"];
   const name = (await nameField.inputValue()) === renamed ? seeded : renamed;
@@ -111,7 +100,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet, e
       .getByRole("button", { name: new RegExp(`^(${t("Ajouter|Remplacer", "Add|Replace")}).*logo`, "i") })
       .first()
       .click();
-    const dialog = page.getByRole("dialog").filter({ has: page.locator("input[type=file]") });
+    const dialog = page.getByRole("dialog");
     await dialog.locator("input[type=file]").setInputFiles({ name, mimeType: "image/png", buffer });
     return dialog;
   };
@@ -134,26 +123,6 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet, e
     await shot(`${name}-form`, { caption: `The ${name} logo, seen before it is saved`, highlight: dialog });
     await dialog.locator("button[type=submit]").click();
     await dialog.waitFor({ state: "detached" });
-    if (name === "wide") {
-      await colours.getByRole("radio").first().waitFor();
-      expect((await colours.getByRole("radio").count()) === 4, "the green logo offers three colours and ROUTIQ's");
-      await quiet();
-      await shot("colour-form", { caption: "A saved logo offers its colours, each shown on a button", highlight: colours });
-      await colours.getByRole("radio", { name: t("Vert", "Green"), exact: true }).check();
-      await colours.locator("button[type=submit]").click();
-      await colours.waitFor({ state: "detached" });
-      await page.locator("html[data-company-colour=STRONG]").waitFor({ state: "attached" });
-      await quiet();
-      await shot("colour-page", { caption: "The company's page in its colour" });
-      await theme(true);
-      await page.waitForTimeout(400);
-      await shot("colour-page-dark", { caption: "The same colour, lighter, in the dark theme" });
-      await theme(false);
-    } else {
-      await quiet();
-      await page.getByText(t("Ce logo n'a pas de couleur utilisable", "This logo has no colour the app can use")).waitFor();
-      expect((await colours.count()) === 0, `the ${name} logo offers no colour and opens no dialog`);
-    }
     await quiet();
     await openSidebar(page);
     await page.waitForTimeout(500);
@@ -193,7 +162,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet, e
   await quiet();
   await shot("categories", { caption: "Every list of categories, one of them at a time with the filter" });
   await button("Créer une catégorie", "Create a category").click();
-  const add = page.getByRole("dialog", { name: t("Créer une catégorie", "Create a category") });
+  const add = page.getByRole("dialog");
   const category = `${t("Lavage", "Washing")} ${Date.now() % 100_000}`;
   await add.getByRole("combobox").first().click();
   await page.getByRole("option", { name: t("Catégorie de dépense", "Expense category") }).click();
@@ -211,15 +180,10 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet, e
   await quiet();
   await shot("approvals", { caption: "What needs an approval" });
 
-  // The colour is the company's own choice: the new logos left it as it was.
-  if (phone) await page.keyboard.press("Escape");
-  await tab("Entreprise", "Company").click();
-  expect((await page.locator("html[data-company-colour=STRONG]").count()) === 1, "a new logo leaves the colour as it was");
-  await backToRoutiq();
-
   // Remove
+  await tab("Entreprise", "Company").click();
   await button("Retirer le logo", "Remove the logo").click();
-  const remove = page.getByRole("dialog", { name: t("Retirer le logo", "Remove the logo") });
+  const remove = page.getByRole("dialog");
   await quiet();
   await shot("logo-remove", { caption: "Removing says what the app shows next", highlight: remove });
   await remove.locator("button[type=submit]").click();

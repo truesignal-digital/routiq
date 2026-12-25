@@ -207,6 +207,10 @@ _Avoid_: overheads, shared costs, indirect costs (in the UI)
 The Dashboard is Home. Every module page and record page opens on an Overview tab (that page's dashboard: summary, tiles, why, To do), followed by its work tabs.
 _Avoid_: driver, pilotage, cockpit
 
+**Theme** (fr: **Thème**):
+One of the four ready-made looks of the app that a company picks for everyone: ROUTIQ, Océan, Forêt, Prune. Null means nobody has chosen, and the app looks like ROUTIQ. Light or dark is not a theme; it is each person's own Appearance.
+_Avoid_: company colour, accent colour, skin
+
 **Template Preset**:
 A named bundle of terminology, categories, required fields, and custom-field definitions that shapes ROUTIQ for one kind of asset-operating business (e.g. TRUCKING, PASSENGER_TRANSPORT).
 _Avoid_: theme, profile, business type (as a schema concept)

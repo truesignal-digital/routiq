@@ -24,7 +24,7 @@ export function dataUrl(blob: Blob): Promise<string> {
 }
 
 /** A logo never changes under its id, and signing out empties the cache it is kept in. */
-export function useLogoSource(artifactId: string) {
+function useLogoSource(artifactId: string) {
   const session = useActiveSession();
   return useQuery({
     queryKey: ["ws", session?.workspaceSlug, "company-logo", artifactId],
@@ -48,8 +48,8 @@ export function logoBox(logo: Pick<CompanyLogo, "width" | "height">, max: LogoBo
 
 const PLATE: Readonly<Record<CompanyLogo["ground"], string>> = {
   ANY: "",
-  LIGHT: "rounded-md p-1 dark:bg-foreground",
-  DARK: "rounded-md bg-foreground p-1 dark:bg-transparent",
+  LIGHT: "rounded-md p-1 dark:bg-(--foreground)",
+  DARK: "rounded-md bg-(--foreground) p-1 dark:bg-transparent",
 };
 const PLATE_PADDING = 4;
 

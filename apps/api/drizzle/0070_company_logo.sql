@@ -1,4 +1,4 @@
--- The company's own name, logo and colour (#889, #350). company_settings names the
+-- The company's own name, logo and theme (#889, #350). company_settings names the
 -- current logo; the file is a source_artifacts row finalized as a logo, which
 -- is what `purpose` records, with the size and ground measured at that moment.
 -- Null everywhere for what exists today: no company has a logo, every stored
@@ -7,8 +7,7 @@
 -- Idempotent throughout: a second pass changes nothing (migration-replay.test.ts).
 
 ALTER TABLE "company_settings" ADD COLUMN IF NOT EXISTS "logo_artifact_id" uuid;--> statement-breakpoint
-ALTER TABLE "company_settings" ADD COLUMN IF NOT EXISTS "colour_hue" integer;--> statement-breakpoint
-ALTER TABLE "company_settings" ADD COLUMN IF NOT EXISTS "colour_shade" text;--> statement-breakpoint
+ALTER TABLE "company_settings" ADD COLUMN IF NOT EXISTS "theme" text;--> statement-breakpoint
 ALTER TABLE "source_artifacts" ADD COLUMN IF NOT EXISTS "purpose" text;--> statement-breakpoint
 ALTER TABLE "source_artifacts" ADD COLUMN IF NOT EXISTS "image_width" integer;--> statement-breakpoint
 ALTER TABLE "source_artifacts" ADD COLUMN IF NOT EXISTS "image_height" integer;--> statement-breakpoint
@@ -64,22 +63,17 @@ END $$;
 
 --> statement-breakpoint
 
--- A colour is a hue and a shade, or ROUTIQ's when both are null.
+-- One of the ready-made themes; null while nobody has chosen, and the app then
+-- looks like ROUTIQ and proposes the choice.
 DO $$ BEGIN
   IF NOT EXISTS (
     SELECT FROM pg_constraint
-    WHERE conname = 'company_settings_colour_ck'
+    WHERE conname = 'company_settings_theme_ck'
       AND conrelid = 'company_settings'::regclass
   ) THEN
     ALTER TABLE company_settings
-      ADD CONSTRAINT company_settings_colour_ck
-      CHECK (
-        (colour_hue IS NULL AND colour_shade IS NULL)
-        OR (
-          colour_hue IS NOT NULL AND colour_hue BETWEEN 0 AND 359
-          AND colour_shade IS NOT NULL AND colour_shade IN ('DEEP', 'STRONG', 'SOFT')
-        )
-      );
+      ADD CONSTRAINT company_settings_theme_ck
+      CHECK (theme IN ('ROUTIQ', 'OCEAN', 'FOREST', 'PLUM'));
   END IF;
 END $$;
 
@@ -102,7 +96,7 @@ INSERT INTO approval_rules (
 )
 SELECT w.id, c.command_type, NULL, NULL, NULL, NULL, r.required_role
 FROM workspaces w
-CROSS JOIN (VALUES ('update-company-details'), ('set-company-logo'), ('remove-company-logo'), ('set-company-colour')) AS c(command_type)
+CROSS JOIN (VALUES ('update-company-details'), ('set-company-logo'), ('remove-company-logo'), ('set-company-theme')) AS c(command_type)
 CROSS JOIN (VALUES ('DIRECTOR'), ('ADMIN')) AS r(required_role)
 WHERE NOT EXISTS (
   SELECT 1 FROM approval_rules ar

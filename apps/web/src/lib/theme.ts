@@ -1,5 +1,7 @@
+import type { CompanyTheme } from "@routiq/contracts";
+
 /**
- * Theme is a device preference, not workspace data: it lives in localStorage and
+ * Light or dark is a device preference, not workspace data: it lives in localStorage and
  * never travels through a command. The store is plain module state so the stored
  * theme can be applied before React mounts — a paint in the wrong theme is worse
  * than any of the state libraries would be worth.
@@ -54,10 +56,20 @@ function emit(): void {
   for (const listener of [...listeners]) listener();
 }
 
-/** Mirrors `--background` in styles.css; a meta tag cannot read a CSS variable. */
-const BROWSER_CHROME_COLOR: Record<ResolvedTheme, string> = {
-  light: "#ffffff",
-  dark: "#0a0a0a",
+/** Mirrors each theme's `--background` in styles.css; a meta tag cannot read a CSS variable. */
+export const BROWSER_CHROME_COLOR: Readonly<Record<CompanyTheme, Record<ResolvedTheme, string>>> = {
+  ROUTIQ: { light: "#ffffff", dark: "#0a0a0a" },
+  OCEAN: { light: "#ffffff", dark: "#090f17" },
+  FOREST: { light: "#ffffff", dark: "#09100d" },
+  PLUM: { light: "#ffffff", dark: "#110c15" },
+};
+
+export const isCompanyTheme = (value: unknown): value is CompanyTheme =>
+  typeof value === "string" && Object.hasOwn(BROWSER_CHROME_COLOR, value);
+
+const shownCompanyTheme = (): CompanyTheme => {
+  const shown = document.documentElement.dataset.theme;
+  return isCompanyTheme(shown) ? shown : "ROUTIQ";
 };
 
 function apply(resolved: ResolvedTheme): void {
@@ -67,7 +79,15 @@ function apply(resolved: ResolvedTheme): void {
   root.style.colorScheme = resolved;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", BROWSER_CHROME_COLOR[resolved]);
+    ?.setAttribute("content", BROWSER_CHROME_COLOR[shownCompanyTheme()][resolved]);
+}
+
+/** Draws the whole app in the company's theme; undefined is ROUTIQ's. */
+export function showCompanyTheme(theme: CompanyTheme | undefined): void {
+  const root = document.documentElement;
+  if (theme === undefined || theme === "ROUTIQ") delete root.dataset.theme;
+  else root.dataset.theme = theme;
+  apply(getResolvedTheme());
 }
 
 export function resolveTheme(themeMode: ThemeMode): ResolvedTheme {

@@ -2,13 +2,13 @@ import {
   COMPANY_LOGO_PURPOSE,
   COMPANY_SETTINGS_ROLES,
   removeCompanyLogoPayload,
-  setCompanyColourPayload,
   setCompanyLogoPayload,
+  setCompanyThemePayload,
   updateCompanyDetailsPayload,
   type CommandEnvelope,
   type RemoveCompanyLogoPayload,
-  type SetCompanyColourPayload,
   type SetCompanyLogoPayload,
+  type SetCompanyThemePayload,
   type UpdateCompanyDetailsPayload,
 } from "@routiq/contracts";
 import { and, eq } from "drizzle-orm";
@@ -25,7 +25,7 @@ import {
 } from "./dispatcher.js";
 
 /**
- * The company's name, logo and colour (#889). Company settings, so the Director's and
+ * The company's name, logo and theme (#889). Company settings, so the Director's and
  * the Administrators' (ADR-0013), and the whole workspace's whatever the
  * caller's branches. A value already in force writes nothing but the
  * command.no_change event (#153).
@@ -118,28 +118,25 @@ const removeCompanyLogo: CommandDefinition<RemoveCompanyLogoPayload> = {
   execute: (tx, ctx, envelope) => changeLogo(tx, ctx, envelope, null),
 };
 
-/** Its own setting: removing or replacing the logo leaves the colour as it was. */
-const setCompanyColour: CommandDefinition<SetCompanyColourPayload> = {
+const setCompanyTheme: CommandDefinition<SetCompanyThemePayload> = {
   ...shared,
-  name: "set-company-colour",
-  payloadSchema: setCompanyColourPayload,
-  async execute(tx, ctx, envelope, { colour }) {
+  name: "set-company-theme",
+  payloadSchema: setCompanyThemePayload,
+  async execute(tx, ctx, envelope, { theme }) {
     const current = await lockCompanySettings(tx, ctx, envelope);
-    const before = { colourHue: current.colourHue, colourShade: current.colourShade };
-    const after = { colourHue: colour?.hue ?? null, colourShade: colour?.shade ?? null };
-    if (before.colourHue === after.colourHue && before.colourShade === after.colourShade) {
-      await appendNoChangeAuditEvent(tx, ctx, envelope, after);
+    if (current.theme === theme) {
+      await appendNoChangeAuditEvent(tx, ctx, envelope, { theme });
       return { recordId: ctx.workspaceId, rowVersion: current.version };
     }
 
-    const rowVersion = await writeCompanySettings(tx, ctx, envelope, current, after);
+    const rowVersion = await writeCompanySettings(tx, ctx, envelope, current, { theme });
     await appendAuditEvent(tx, ctx, envelope, {
-      eventType: "company-settings.colour-changed",
+      eventType: "company-settings.theme-changed",
       entityType: "company_settings",
       entityId: ctx.workspaceId,
-      beforeState: before,
-      afterState: after,
-      changedFields: ["colourHue", "colourShade"],
+      beforeState: { theme: current.theme },
+      afterState: { theme },
+      changedFields: ["theme"],
     });
     return { recordId: ctx.workspaceId, rowVersion };
   },
@@ -148,4 +145,4 @@ const setCompanyColour: CommandDefinition<SetCompanyColourPayload> = {
 registerCommand(updateCompanyDetails);
 registerCommand(setCompanyLogo);
 registerCommand(removeCompanyLogo);
-registerCommand(setCompanyColour);
+registerCommand(setCompanyTheme);

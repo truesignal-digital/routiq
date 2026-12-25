@@ -27,6 +27,7 @@ import { CompanyLinesList, VehicleProfitTable } from "@/finance/dashboard/Vehicl
 import { WhereMoneyWent } from "@/finance/dashboard/WhereMoneyWent.js";
 import { formatMoney } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
+import { ThemeProposal } from "@/settings/ThemeProposal.js";
 import { useAmbientBranchId } from "@/shell/branch-context.js";
 
 /** The first page of everyone who reads money: the company's, or their own work. */
@@ -46,6 +47,7 @@ function CompanyHome({ role }: { role: Role | undefined }) {
     <PageContainer>
       <PageHeader title={board?.name ?? t("home.title")} />
       <div data-slot="dashboard-home" data-mode={page.mode} className="mt-4 flex flex-col gap-5">
+        <ThemeProposal />
         <PeriodChoice range={page.range} onChange={page.choose} />
         {page.failed}
         {/* role-config: a director decides at any amount, so nobody refuses their entries. */}
