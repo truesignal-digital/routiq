@@ -15,6 +15,7 @@ export function canChangeCategories(role: Role | undefined): boolean {
 
 const MODULE_OF_KIND: Partial<Record<CategoryKind, ModuleCode>> = {
   ASSET_CLASS: "ASSETS",
+  FUEL_TYPE: "ASSETS",
   ACTIVITY_TYPE: "ACTIVITIES",
   REVENUE_CATEGORY: "FINANCE",
   EXPENSE_CATEGORY: "FINANCE",

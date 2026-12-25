@@ -109,7 +109,7 @@ export interface CommandBody {
 }
 
 export interface Recorded {
-  requests: Array<{ url: URL; method: string }>;
+  requests: Array<{ url: URL; method: string; bearer: string | undefined }>;
   commands: Array<{ name: string; body: CommandBody }>;
 }
 
@@ -142,7 +142,8 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), "http://localhost");
     const method = init?.method ?? "GET";
-    recorded.requests.push({ url, method });
+    const bearer = new Headers(init?.headers).get("authorization")?.replace(/^Bearer /, "");
+    recorded.requests.push({ url, method, bearer });
     const p = url.pathname;
 
     if (method === "POST" && p.startsWith("/v1/commands/")) {
@@ -176,7 +177,6 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       return json({ token: `token-${username}`, expiresAt: "2099-01-01T00:00:00.000Z" });
     }
     if (p === "/v1/me") {
-      const bearer = new Headers(init?.headers).get("authorization")?.replace(/^Bearer /, "");
       const member = bearer?.startsWith("token-") ? scenario.members?.[bearer.slice("token-".length)] : undefined;
       return json({
         ...me(member ?? scenario.role, scenario.modules ?? ALL_MODULES),
