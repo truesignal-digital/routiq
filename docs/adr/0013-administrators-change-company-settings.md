@@ -11,7 +11,7 @@ Since 2026-12-24 the settings page shows only the approval thresholds: no page
 shows the summary notice any more, so its schedule changed nothing a person
 could see. The command and its data stay.
 
-Since 2026-12-25 the page also holds the company's name and logo, which both
+Since 2026-12-25 the page also holds the company's name, logo and colour, which both
 roles change, its branches and its categories (#889, #356). It is core and
 opens whatever modules are on; the approvals show while a module needs one.
 

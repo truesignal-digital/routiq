@@ -14,6 +14,7 @@ export function companySettings(over: Partial<CompanySettingsResponse> = {}): Co
     currency: "XAF",
     timezone: "Africa/Douala",
     logo: null,
+    colour: null,
     summarySchedule: "MONDAY",
     version: 7,
     ...over,

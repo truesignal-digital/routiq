@@ -124,6 +124,7 @@ export const COMMAND_QUEUEABILITY = {
   "update-company-details": false,
   "set-company-logo": false,
   "remove-company-logo": false,
+  "set-company-colour": false,
   "create-category": false,
   "relabel-category": false,
   "deactivate-category": false,

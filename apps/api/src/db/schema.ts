@@ -1,6 +1,7 @@
 import {
   CANCELLATION_REASON_CODES,
   CATEGORY_KINDS,
+  COMPANY_COLOUR_SHADES,
   COMPANY_LOGO_GROUNDS,
   COMPANY_LOGO_PURPOSE,
   EVIDENCE_POLICIES,
@@ -1437,8 +1438,8 @@ export const approvalRuleAcknowledgements = pgTable(
 
 /**
  * Company-wide settings that belong to no module (#669), one row per
- * workspace, written by `set-summary-schedule` and the company's name and
- * logo commands (#889). No row means every default:
+ * workspace, written by `set-summary-schedule` and the company's name,
+ * logo and colour commands (#889). No row means every default:
  * the first change inserts it. `updated_by_command_id` names the last change;
  * the audit trail keeps every one.
  */
@@ -1451,6 +1452,9 @@ export const companySettings = pgTable("company_settings", {
     .default("MONDAY_AND_MONTH_START"),
   /** The company's current logo; null shows ROUTIQ's. */
   logoArtifactId: uuid("logo_artifact_id").references(() => sourceArtifacts.id),
+  /** The company's colour, both or neither (company_settings_colour_ck); null keeps ROUTIQ's. */
+  colourHue: integer("colour_hue"),
+  colourShade: text("colour_shade", { enum: COMPANY_COLOUR_SHADES }),
   createdByCommandId: uuid("created_by_command_id")
     .notNull()
     .references(() => commands.id),

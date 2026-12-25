@@ -24,7 +24,7 @@ export function dataUrl(blob: Blob): Promise<string> {
 }
 
 /** A logo never changes under its id, and signing out empties the cache it is kept in. */
-function useLogoSource(artifactId: string) {
+export function useLogoSource(artifactId: string) {
   const session = useActiveSession();
   return useQuery({
     queryKey: ["ws", session?.workspaceSlug, "company-logo", artifactId],

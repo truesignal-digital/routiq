@@ -164,6 +164,44 @@ describe("company settings", () => {
     });
   });
 
+  describe("the colour", () => {
+    it("is chosen and given back, audited, seen by every role and by no other company", async () => {
+      expect((await settings()).colour).toBeNull();
+      const colour = { hue: 160, shade: "STRONG" };
+      const set = await change(actors.ADMIN, "set-company-colour", { colour });
+      expect((await settings()).colour).toEqual(colour);
+      expect(await auditOf(set.commandId)).toMatchObject({
+        eventType: "company-settings.colour-changed",
+        beforeState: { colourHue: null, colourShade: null },
+        afterState: { colourHue: 160, colourShade: "STRONG" },
+      });
+      for (const role of [...ALLOWED, ...REFUSED]) {
+        const me = meResponse.parse((await api.get(actors[role].token, "/v1/me")).body);
+        expect(me.companyColour, role).toEqual(colour);
+      }
+      const otherMe = meResponse.parse((await api.get(otherDirector.token, "/v1/me")).body);
+      expect(otherMe.companyColour).toBeUndefined();
+      expect((await settings(otherDirector)).colour).toBeNull();
+
+      const again = await change(actors.DIRECTOR, "set-company-colour", { colour });
+      expect((await auditOf(again.commandId))?.eventType).toBe("command.no_change");
+      await change(actors.DIRECTOR, "set-company-colour", { colour: null });
+      expect((await settings()).colour).toBeNull();
+    });
+
+    it("refuses red, a hue off the wheel and the roles that change no company setting", async () => {
+      const { version } = await settings();
+      for (const colour of [{ hue: 27, shade: "STRONG" }, { hue: 360, shade: "STRONG" }, { hue: 160, shade: "NEON" }]) {
+        const refused = await api.send(actors.DIRECTOR.token, "set-company-colour", { colour }, { expectedVersion: version });
+        expect(refused.status, JSON.stringify(colour)).toBe(400);
+      }
+      for (const role of REFUSED) {
+        const refused = await api.send(actors[role].token, "set-company-colour", { colour: null }, { expectedVersion: version });
+        expect(refused.status, role).toBe(403);
+      }
+    });
+  });
+
   describe("the logo", () => {
     it("is uploaded, replaced and removed, each audited", async () => {
       expect((await settings()).logo).toBeNull();

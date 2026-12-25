@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "colour": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "hue": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 359
+            },
+            "shade": {
+              "type": "string",
+              "enum": [
+                "DEEP",
+                "STRONG",
+                "SOFT"
+              ]
+            }
+          },
+          "required": [
+            "hue",
+            "shade"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "colour"
+  ],
+  "additionalProperties": false
+}

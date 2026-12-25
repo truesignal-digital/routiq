@@ -2505,6 +2505,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "colour_hue": {
+          "name": "colour_hue",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "colour_shade": {
+          "name": "colour_shade",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_by_command_id": {
           "name": "created_by_command_id",
           "type": "uuid",

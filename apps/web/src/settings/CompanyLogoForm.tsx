@@ -111,8 +111,9 @@ export function CompanyLogoForm({
   settings,
   client = commandClient,
   upload = uploadArtifact,
+  onSaved,
   onDismiss,
-}: CompanyFormProps & { upload?: typeof uploadArtifact }) {
+}: CompanyFormProps & { upload?: typeof uploadArtifact; onSaved?: () => void }) {
   const { t } = useTranslation();
   const label = useCommandLabel();
   const refresh = useRefreshCompanySettings();
@@ -139,7 +140,10 @@ export function CompanyLogoForm({
     defaults: () => ({}),
     send,
     success: { namespace: "settings", message: "logoSaved" },
-    onDone: () => void refresh(),
+    onDone: () => {
+      onSaved?.();
+      void refresh();
+    },
     onDismiss,
     client,
   });

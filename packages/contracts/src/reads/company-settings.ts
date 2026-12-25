@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CATEGORY_KINDS, EVIDENCE_POLICIES, PROFITABILITY_LAYERS } from "../commands/categories.js";
 import { SUMMARY_SCHEDULES } from "../commands/set-summary-schedule.js";
+import { companyColour } from "../company-colour.js";
 import { companyLogo } from "../company-logo.js";
 
 /**
@@ -17,6 +18,8 @@ export const companySettingsResponse = /* @__PURE__ */ (() =>
     timezone: z.string().min(1),
     /** Null while the company has none, and the app shows ROUTIQ's. */
     logo: companyLogo.nullable(),
+    /** Null while the app keeps ROUTIQ's colours. */
+    colour: companyColour.nullable(),
     /** The schedule the Overviews follow; the default until Direction changes it. */
     summarySchedule: z.enum(SUMMARY_SCHEDULES),
     /** The envelope's `expectedVersion` for every company-settings command: 0 until the first change. */

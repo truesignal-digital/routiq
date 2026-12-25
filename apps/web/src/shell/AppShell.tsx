@@ -8,6 +8,7 @@ import { ActionProvider } from "../action/ActionProvider.js";
 import { ApprovalRulesNotice } from "../approval-rules/ApprovalRulesNotice.js";
 import { useRecheckApprovalChainOnNavigation } from "../approval-rules/useApprovalChain.js";
 import { MeCtx, useMe } from "../auth/me.js";
+import { useCompanyColour } from "./company-colour.js";
 import { sessionEndedNotice } from "../auth/sign-out.js";
 import { useActiveSession } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
@@ -54,6 +55,7 @@ function useSignInAgainWhenSessionEnds() {
 
 export function AppShell() {
   const me = useMe();
+  useCompanyColour(me.data);
   useSignInAgainWhenSessionEnds();
   useRecheckApprovalChainOnNavigation();
   const preset = presetVocabularyFor(me.data?.enabledPresets);

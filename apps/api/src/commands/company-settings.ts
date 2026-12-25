@@ -2,10 +2,12 @@ import {
   COMPANY_LOGO_PURPOSE,
   COMPANY_SETTINGS_ROLES,
   removeCompanyLogoPayload,
+  setCompanyColourPayload,
   setCompanyLogoPayload,
   updateCompanyDetailsPayload,
   type CommandEnvelope,
   type RemoveCompanyLogoPayload,
+  type SetCompanyColourPayload,
   type SetCompanyLogoPayload,
   type UpdateCompanyDetailsPayload,
 } from "@routiq/contracts";
@@ -23,9 +25,9 @@ import {
 } from "./dispatcher.js";
 
 /**
- * The company's name and logo (#889). Company settings, so the Director's and
+ * The company's name, logo and colour (#889). Company settings, so the Director's and
  * the Administrators' (ADR-0013), and the whole workspace's whatever the
- * caller's branches. A name or logo already in force writes nothing but the
+ * caller's branches. A value already in force writes nothing but the
  * command.no_change event (#153).
  */
 const shared = {
@@ -116,6 +118,34 @@ const removeCompanyLogo: CommandDefinition<RemoveCompanyLogoPayload> = {
   execute: (tx, ctx, envelope) => changeLogo(tx, ctx, envelope, null),
 };
 
+/** Its own setting: removing or replacing the logo leaves the colour as it was. */
+const setCompanyColour: CommandDefinition<SetCompanyColourPayload> = {
+  ...shared,
+  name: "set-company-colour",
+  payloadSchema: setCompanyColourPayload,
+  async execute(tx, ctx, envelope, { colour }) {
+    const current = await lockCompanySettings(tx, ctx, envelope);
+    const before = { colourHue: current.colourHue, colourShade: current.colourShade };
+    const after = { colourHue: colour?.hue ?? null, colourShade: colour?.shade ?? null };
+    if (before.colourHue === after.colourHue && before.colourShade === after.colourShade) {
+      await appendNoChangeAuditEvent(tx, ctx, envelope, after);
+      return { recordId: ctx.workspaceId, rowVersion: current.version };
+    }
+
+    const rowVersion = await writeCompanySettings(tx, ctx, envelope, current, after);
+    await appendAuditEvent(tx, ctx, envelope, {
+      eventType: "company-settings.colour-changed",
+      entityType: "company_settings",
+      entityId: ctx.workspaceId,
+      beforeState: before,
+      afterState: after,
+      changedFields: ["colourHue", "colourShade"],
+    });
+    return { recordId: ctx.workspaceId, rowVersion };
+  },
+};
+
 registerCommand(updateCompanyDetails);
 registerCommand(setCompanyLogo);
 registerCommand(removeCompanyLogo);
+registerCommand(setCompanyColour);

@@ -7,6 +7,7 @@ const settings = {
   currency: "XAF",
   timezone: "Africa/Douala",
   logo: null,
+  colour: null,
   summarySchedule: "MONDAY_AND_MONTH_START",
   version: 0,
 };

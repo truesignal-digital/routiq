@@ -153,6 +153,21 @@
     --brand: oklch(0.68 0.135 254);
 }
 
+/*
+ * The company's own colour (#889): only the hue is the company's, set beside
+ * this attribute by shell/company-colour.ts. The shades are fixed here so any
+ * hue stays readable (company-colour.test.ts); status and chart colours never
+ * follow it. ROUTIQ repeats the values above, for its sample in a coloured app.
+ */
+[data-company-colour="ROUTIQ"] { --primary: oklch(0.205 0 0); }
+[data-company-colour="DEEP"] { --primary: oklch(0.32 0.08 var(--company-hue)); }
+[data-company-colour="STRONG"] { --primary: oklch(0.41 0.12 var(--company-hue)); }
+[data-company-colour="SOFT"] { --primary: oklch(0.42 0.045 var(--company-hue)); }
+.dark [data-company-colour="ROUTIQ"] { --primary: oklch(0.922 0 0); }
+.dark[data-company-colour="DEEP"], .dark [data-company-colour="DEEP"] { --primary: oklch(0.87 0.06 var(--company-hue)); }
+.dark[data-company-colour="STRONG"], .dark [data-company-colour="STRONG"] { --primary: oklch(0.79 0.12 var(--company-hue)); }
+.dark[data-company-colour="SOFT"], .dark [data-company-colour="SOFT"] { --primary: oklch(0.8 0.045 var(--company-hue)); }
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -11,7 +11,7 @@ Every colour is a token in `src/styles.css`, defined under `:root` and again und
 | Token | Use |
 |---|---|
 | `--background` / `--foreground` | The page: pure white and near-black in light, inverted in dark |
-| `--primary` | Primary buttons and strong text |
+| `--primary` | Primary buttons and strong text. A company may choose its own hue for it (#889); `[data-company-colour]` in `styles.css` fixes the shades, so every hue stays readable |
 | `--muted` / `--muted-foreground` | Quiet surfaces and secondary text |
 | `--border` / `--input` / `--ring` | Lines, field outlines, the focus ring |
 | `--success` `--warning` `--info` `--destructive` `--signal` | Status only, never decoration |

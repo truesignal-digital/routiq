@@ -23,6 +23,7 @@ export * from "./reads/overview-notice.js";
 export * from "./reads/company-settings.js";
 export * from "./commands/set-summary-schedule.js";
 export * from "./commands/company-settings.js";
+export * from "./company-colour.js";
 export * from "./company-logo.js";
 export * from "./dashboards.js";
 export * from "./reads/my-dashboards.js";

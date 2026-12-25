@@ -11,7 +11,7 @@ import { corePack } from "../provisioning/packs/core.js";
 
 const MIGRATIONS = fileURLToPath(new URL("../../drizzle", import.meta.url));
 const TAG_SUFFIX = "_company_logo";
-const COMMANDS = ["update-company-details", "set-company-logo", "remove-company-logo"] as const;
+const COMMANDS = ["update-company-details", "set-company-logo", "remove-company-logo", "set-company-colour"] as const;
 
 /**
  * Migration 0070 (#889) on a workspace that predates it: Direction and the

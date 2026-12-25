@@ -1,6 +1,7 @@
 import {
   COMPANY_SETTINGS_ROLES,
   type CompanyCategoriesResponse,
+  type CompanyColour,
   type CompanyLogo,
   type CompanySettingsResponse,
 } from "@routiq/contracts";
@@ -36,6 +37,16 @@ export async function loadCompanyLogo(tx: TenantTx, workspaceId: string): Promis
   return { artifactId: row.artifactId, width: row.width, height: row.height, ground: row.ground };
 }
 
+/** The company's own colour, or null while the app keeps ROUTIQ's. */
+export async function loadCompanyColour(tx: TenantTx, workspaceId: string): Promise<CompanyColour | null> {
+  const [row] = await tx
+    .select({ hue: companySettings.colourHue, shade: companySettings.colourShade })
+    .from(companySettings)
+    .where(eq(companySettings.workspaceId, workspaceId));
+  if (row === undefined || row.hue === null || row.shade === null) return null;
+  return { hue: row.hue, shade: row.shade };
+}
+
 /**
  * What the Company settings page shows (#669, #889). The Director's and the
  * Administrators', like the commands that change them (#711), whatever modules
@@ -64,6 +75,7 @@ export function registerCompanySettingsReadRoutes(app: FastifyInstance, db: Db, 
           ...workspace,
           timezone: await workspaceTimezone(tx, auth.workspaceId),
           logo: await loadCompanyLogo(tx, auth.workspaceId),
+          colour: await loadCompanyColour(tx, auth.workspaceId),
           summarySchedule: schedule,
           version,
         };
