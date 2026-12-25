@@ -87,7 +87,7 @@ Named command endpoints (not `PATCH /expenses/{id}`, not a generic `/execute`) b
 | **InventoryItem / Movement / StockPosting** | Basic parts stock | Immutable quantity+cost ledger; balance is derived. Issue-to-work-order generates the linked expense entry (single canonical cost posting) |
 | **Document** | Compliance record (insurance, permit, license) | One table; renewal inserts a new row with `supersedes_document_id`; old versions never edited |
 | **Note** | Free-text annotation on a business record | `(workspace_id, entity_type, entity_id, author_membership_id, body, created_at)`; append-only: a correction is another note, never an edit. v1 annotates assets only (on `feat/maintenance-on-develop`); each further target (activities, work orders, issues, financial entries, documents) is a new nullable FK column, an exclusive arc, so the composite tenant FK stays structural |
-| **Notification** | One notice to one membership about one record | Written in the command's own transaction from its audit events; `read_at` and `settled_at` tracked; shown by the bell in every page's header. The daily scan (document expiry, missing receipts) and email are planned (§5.5) |
+| **Notification** | One notice to one membership about one record | Written in the command's own transaction from its audit events, or by the daily check (document expiry, missing receipts); `read_at` and `settled_at` tracked; shown by the bell in every page's header. Email is planned (§5.5) |
 | **SourceArtifact** | Receipt, photo, voice note, CSV, instruction | Immutable, SHA-256 hashed, private object storage |
 | **ReportingPeriod** | Monthly close | OPEN → LOCKED; the trust boundary for profitability |
 | **Command / AuditEvent** | Provenance & permanent history | Every mutation traces to a command; audit is append-only |
@@ -283,7 +283,7 @@ Notes:
 - Who may run each command is the feature map in [the roles and access reference](docs/reference/roles-and-access.md); `apps/api/src/commands/role-matrix.test.ts` holds every handler to it. Approval defaults give each allowed role a rule; DIRECTOR has one on every rule shape (it may approve anything). Settings commands (branches, categories) are DIRECTOR's; presets and module toggles are platform scope (ADR-0005); the company settings (UpdateApprovalThreshold, SetSummarySchedule) are DIRECTOR's and ADMIN's, workspace-wide whatever the ADMIN's branches (`COMPANY_SETTINGS_ROLES`, ADR-0013); RecordExpense / RecordRevenue post at any amount for DIRECTOR and within the band for every other recording role (ADMIN, FINANCE, CASHIER, TECHNICIAN, DRIVER), so the chain covers the roles that keep the books too (#412); ApproveEntry / RejectEntry / ReverseEntry are FINANCE's and DIRECTOR's, with Finance's decisions bounded by its band. Every `approve-*` / `reject-*` command names the maker of the record it decides, and the dispatcher refuses that member (`MAKER_CANNOT_APPROVE`; `maker-checker.test.ts`). A workspace's first DIRECTOR comes from provisioning (the first account) or, for workspaces migrated from the old roles, from the vendor's `appoint-director` platform command.
 - Dual-verb commands are split (Close ≠ Reopen, Lock ≠ Reopen) because they carry different risk.
 - **The composite sheet commands are the pilot's make-or-break.** The command grain matches the paper trip sheet, not the entity graph — one form, pre-filled from route standards and the previous trip, targeting the <10-minute close criterion.
-- CSV import = the same commands per row (staged, validated, previewed, confirmed), never direct inserts. A **backfill mode** (`IMPORTED_HISTORY` provenance class) lets finance approve a historical import batch by summary + sampling instead of row-by-row, and bypasses soft invariants (readings, legs, evidence) wholesale — records stay flagged incomplete in reports. Live data keeps per-record rules.
+- An import (Excel or CSV) = the same commands per row (staged, validated, previewed, confirmed), never direct inserts, run by our server as the person who confirmed ([ADR-0021](docs/adr/0021-a-company-brings-its-own-files.md); planned, vehicles by CSV template built). Only Direction confirms old money. There is no batch approval by Finance and no `IMPORTED_HISTORY` class; the import says beforehand how many rows will wait for approval or be refused.
 - "Produce profitability analysis" is a query, not a command.
 
 ### 5.2 Approval model (deliberately small)
@@ -299,7 +299,7 @@ The pilot's stated purpose includes discovering "which approval steps are real v
 
 ### 5.3 Validation pipeline (every command, every caller)
 
-authenticate → authorize (role, branch) → module enabled (§3.3a) → idempotency lookup → schema validation → optimistic concurrency (`row_version`) → reference validation (same workspace, effective dates) → state-transition checks → domain invariants → evidence policy → approval rule evaluation → **atomic commit** (records + command receipt + audit event + any pg-boss job in one transaction).
+authenticate → authorize (role, branch) → module enabled (§3.3a) → idempotency lookup → schema validation → optimistic concurrency (`row_version`) → reference validation (same workspace, effective dates) → state-transition checks → domain invariants → evidence policy → approval rule evaluation → **atomic commit** (records + command receipt + audit event + any background job in one transaction).
 
 Precheck (optional, one user today: `change-my-pin`): a command may declare a `precheck` whose writes must outlast its own refusal, such as counting a wrong current PIN. It runs after the role, principal and schema checks, in a transaction of its own that commits, and before the command's main transaction; a refusal it returns is thrown only after that commit. It is skipped when the module is off and when the idempotency key already has a receipt (the retry replays). The main transaction re-checks whatever it relies on, since nothing holds between the two. Contract: `precheck` on `CommandDefinition` in `apps/api/src/commands/dispatcher.ts`.
 
@@ -319,9 +319,14 @@ Per-category, with an explicit `NO_RECEIPt_EXPECTED` class: loading labor, parki
 - **Settled.** When a record moves on, its earlier notices settle: they stay in the list, stop counting and stop asking. The number on the bell is what is neither read nor settled.
 - **Reads:** `GET /v1/notifications` and `/v1/notifications/count` leave out a module that is off and a decision that is no longer the reader's.
 
-**Planned: the daily scan, then email.**
+**Built: the daily check (#756, [ADR-0023](docs/adr/0023-a-daily-check-tells-what-time-brings.md)).** Once per company per local day, from 06:00, a background job ([ADR-0022](docs/adr/0022-background-work-in-our-own-table.md)) tells what no command causes.
 
-- Once per company per local day, a scan tells the roles that see the document's attention item twice: when it enters its expiry window and on the day it expires (#756). It also tells whoever recorded an entry that its receipt is missing, once, the day after.
+- **A paper that expires** is told twice, when 30 days are left and on its last day, to the people whose To do list shows it in that branch.
+- **A missing receipt** is told once, from the day after, to whoever recorded the entry.
+- It looks back seven days, so a day off loses nothing and a company's first check does not flood anybody. Each notice settles when its own cause ends.
+
+**Planned: email.**
+
 - Delivery is **in-app and by email**, both required (owner decision 2026-12-13, [ADR-0014](docs/adr/0014-the-team-request-list-is-scope.md)); email is outside the go-live gate, third in the build order after it (ADR-0014). The Document Expiry report (§9.5) stays the authoritative pull view; notifications are the push complement.
 - **Email goes through Resend behind one small mail interface** in the API, the same way storage sits behind the S3 API (§6a): no business handler imports the Resend SDK, and the sender address is read from the environment. Email is optional on a person (no address means in-app only) and required for Direction, Administrateur and Finance. First events: work order refused, repair check refused, approval waiting on you, service reminder due, document expiring, receipt missing.
 - **Deferred:** SMS/WhatsApp channels. The `notifications` table has no `channel` column: an email is a delivery of a notice, made by a background job, so a sender stays additive.
@@ -363,7 +368,7 @@ Two supported topologies, one codebase. A workspace has exactly one **home** —
 
 1. **Auth behind a thin interface.** Supabase Auth is the cloud identity store, but RBAC, memberships, and the username/PIN field-role path are app-owned already — on-prem swaps in a local credential store without touching authorization.
 2. **Storage behind the S3 API only.** Supabase buckets in cloud (its S3 API covers CRUD, multipart, and standard SigV4 presigned URLs — use S3 presigning, not `createSignedUrl`, for the portable code path), RustFS on-prem. No Supabase-specific storage features (RLS-on-storage session-token auth, edge transforms) in business code. One caveat researched 2026-07-22: TUS resumable upload is a Supabase storage-api feature, not an S3 one — either self-host storage-api in front of RustFS on-prem, or abstract resumable upload behind one interface (open decision, wayfinder ticket 14).
-3. **No Supabase-only runtime features anywhere else** — no edge functions, no realtime channels in the write path. Postgres + Fastify + pg-boss all self-host as-is.
+3. **No Supabase-only runtime features anywhere else** — no edge functions, no realtime channels in the write path. Postgres + Fastify, background jobs included, self-host as-is.
 4. **The dev Docker Compose is the appliance seed.** Keep `docker-compose.yml` able to run the full stack cold — it is the distribution artifact, not just a dev convenience.
 5. **Workspace export/import** (commands journal + artifacts + snapshot) — doubles as backup, migration cloud↔on-prem, and the sync bootstrap.
 
@@ -414,7 +419,7 @@ AI agent = a **principal with a restricted role**, going through the same comman
 | Offline | vite-plugin-pwa/Workbox + Dexie | Drafts, outbox, blob queue (§6) |
 | Backend | Node LTS + Fastify + TypeScript strict | One language; first-class schema validation |
 | DB access | Drizzle ORM + explicit SQL views for reports | Type-safe CRUD without hiding Postgres |
-| Jobs | pg-boss (in the API process initially) | Postgres-backed — it *is* the transactional outbox; no Redis |
+| Jobs | Our own `background_jobs` table, run in the API process ([ADR-0022](docs/adr/0022-background-work-in-our-own-table.md)) | Saved in the command's transaction; no Redis, no extra dependency |
 | Auth | Supabase Auth as identity store; app-owned RBAC | But username/PIN provisioning for field roles — no email-dependent flows (§6); behind a thin interface for on-prem swap (§6a) |
 | Storage | Supabase private buckets via **S3 API only**, signed URLs, resumable upload | Receipts legible (light compression), EXIF location stripped, MIME checked by content; RustFS-compatible for on-prem (§6a; MinIO unmaintained) |
 | i18n | i18next + ICU; fr-CM default, en switchable | No sentence concatenation; API errors are stable codes, not English strings; test both languages at mobile widths |
@@ -422,7 +427,7 @@ AI agent = a **principal with a restricted role**, going through the same comman
 | Observability | Pino + Sentry | Command id + workspace + sync batch in every log line; no financial evidence in logs |
 | Hosting | Cloudflare Pages (PWA) + Render Frankfurt (API) + Supabase Frankfurt (DB/auth/storage) | ~US$40–100/month pilot budget. **Measure real MTN/Orange latency from Douala/Yaoundé before committing; if Paris wins, move API + DB together — never split regions** |
 
-Versions verified against the npm registry 2026-07-22 — pin at scaffold time: TypeScript 7.0 (native compiler), Vite 8.1, React 19.2, Fastify 5.10, TanStack Router 1.170 / Query 5.101, Drizzle ORM 0.45 (0.x — pin exact), pg-boss 12.26, Dexie 4.4, Tailwind 4.3 (CSS-first config, no tailwind.config.js), Zod 4.4, react-hook-form 7.82, i18next 26 / react-i18next 17, vite-plugin-pwa 1.3, pino 10, supabase-js 2.110, Vitest 4.1, Playwright 1.61, pnpm 11, Node 24 LTS.
+Versions verified against the npm registry 2026-07-22 — pin at scaffold time: TypeScript 7.0 (native compiler), Vite 8.1, React 19.2, Fastify 5.10, TanStack Router 1.170 / Query 5.101, Drizzle ORM 0.45 (0.x — pin exact), Dexie 4.4, Tailwind 4.3 (CSS-first config, no tailwind.config.js), Zod 4.4, react-hook-form 7.82, i18next 26 / react-i18next 17, vite-plugin-pwa 1.3, pino 10, supabase-js 2.110, Vitest 4.1, Playwright 1.61, pnpm 11, Node 24 LTS.
 
 ---
 
@@ -465,7 +470,7 @@ Every profitability figure discloses: layers included, approval statuses include
 3. Composite sheet commands: haulage job + journey/charter forms, segments, legs, readings
 4. Revenue/expense entries + postings + approval thresholds + period lock
 5. Defect → work order → release; basic stock ledger
-6. Reports (§9) + CSV import/backfill mode + exports
+6. Reports (§9) + file import (ADR-0021) + exports
 7. Offline capture layer (§6) — started early, hardened continuously on real devices (Transsion/Itel class)
 
 **Phase 2 — AI (after MTP is trusted).** 2A receipts → 2B voice → 2C queries/preparation (§7.3).
@@ -507,11 +512,11 @@ Every profitability figure discloses: layers included, approval statuses include
 | 12 | XAF-only hardcoded (exponent 0), currency columns kept | FX rate tables, dual amounts, rate snapshotting |
 | 13 | Minimal stock ledger; issue→expense link kept *(amended by #29)* | Valuation methods, batch/serial, transfers, reservations |
 | 14 | Timeline = query over audit + domain tables | Separate LifecycleEvent table (third overlapping history) |
-| 15 | Direct SQL views; pg-boss as outbox | CQRS projections + dedicated outbox at pilot scale |
+| 15 | Direct SQL views; pg-boss as outbox (outbox replaced by #36) | CQRS projections + dedicated outbox at pilot scale |
 | 16 | 6 fixed roles | Effective-dated, versioned grant model for 9 roles |
 | 17 | CommandProposal model decided now, tables land in Phase 2A | AI drafts as half-populated business records |
 | 18 | One AI provider behind one thin module, one flow first | Six provider interfaces, prompt registry, hash-chained audit, calibration matrix — before any extraction existed |
-| 19 | Backfill batch approval + IMPORTED_HISTORY class | Per-row approval of historical imports |
+| 19 (superseded by #35) | Backfill batch approval + IMPORTED_HISTORY class | Per-row approval of historical imports |
 | 20 | NO_RECEIPT_EXPECTED categories, MoMo/OM refs as evidence, cash-session source type | Hard evidence gates assuming paper always exists |
 | 21 (v0.2) | Compensation = expense postings with `person_id` + COMPENSATION categories + one report | Separate payroll module with contracts/rates engine |
 | 22 (v0.2) | In-app notifications table + daily expiry scan; `channel` column reserved *(amended by #30; no `channel` column, §5.5)* | Multi-channel notification service at MTP |
@@ -528,3 +533,5 @@ Every profitability figure discloses: layers included, approval statuses include
 | 32 (2026-12-14) | Production runs on the demo's server as a separate compose stack (own database, storage, secrets, address), deployed by an owner-approved workflow from a release tag on `main` after the demo ran it ([runbook](docs/howto/production-box.md)) | A dedicated production server for now; the managed stack in §8 (still the scale-up path) |
 | 33 (2026-12-22) | Purchase orders and transfers between branches, each waiting for a second person at any amount; purchase orders in a PURCHASING module, off until supplier payments work ([ADR-0017](docs/adr/0017-orders-wait-for-a-second-person.md)) | Transfers out of scope (#13, #29); purchase orders under Later. Batch/serial and reservations stay out |
 | 34 (2026-12-25) | Our own Console is a separate web app and server process with its own database role, which can read a company's setup and nothing else; named staff accounts with a password and an authenticator code ([ADR-0020](docs/adr/0020-the-console-reads-setup-only.md)) | An admin page inside the company app; the owner credential guarded only by code |
+| 35 (2026-12-25) | A company imports its own Excel and CSV files for every kind of record, row by row through the normal commands; Direction alone confirms old money; no cancel of a whole import in the first version ([ADR-0021](docs/adr/0021-a-company-brings-its-own-files.md)) | Finance approving a batch by summary; an `IMPORTED_HISTORY` class; the browser sending the rows |
+| 36 (2026-12-25) | Background work in one table of our own, run in the API process ([ADR-0022](docs/adr/0022-background-work-in-our-own-table.md)) | pg-boss; a separate worker or queue service |
