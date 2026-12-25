@@ -744,7 +744,7 @@ describe("the cards a person can add", () => {
     for (const page of [<DashboardHome key="home" />, <ProfitByVehiclePage key="vehicle" />, <ProfitByBranchPage key="branch" />]) {
       renderAs("DIRECTOR", page);
       const shown = page.key === "home" ? text(card("money-branches")) : text(document.body);
-      expect(shown).toContain("No entries");
+      expect(shown).toContain("Nothing counted yet");
       expect(shown).not.toMatch(/(^|[^\d\s\u00a0\u202f])[\s\u00a0\u202f]*0[\s\u00a0\u202f]FCFA/);
       cleanup();
     }
@@ -756,7 +756,7 @@ describe("the cards a person can add", () => {
       vehicles: base.vehicles!.map((row) => ({ ...row, hasEntries: false, revenueMinor: 0, expenseMinor: 0, profitMinor: 0 })),
     });
     renderAs("DIRECTOR", <ProfitByVehiclePage />);
-    expect(text(document.querySelector("[data-line='vehicles'] dd"))).toBe("No entries");
+    expect(text(document.querySelector("[data-line='vehicles'] dd"))).toBe("Nothing counted yet");
   });
 
   it("says nothing was counted in place of a zero for each branch", () => {
@@ -1108,5 +1108,65 @@ describe("the pages behind the dashboard", () => {
     state.overview = testOverview({ branches: (testOverview().branches ?? []).slice(0, 1) });
     renderAs("DIRECTOR", <ProfitByVehiclePage />);
     expect(screen.queryByRole("tab", { name: /^By / })).toBeNull();
+  });
+});
+
+describe("a period with nothing posted", () => {
+  const emptied = (base: FinanceOverviewResponse, partsMinor = 0): FinanceOverviewResponse => {
+    const zero = <T extends object>(row: T): T =>
+      Object.fromEntries(Object.entries(row).map(([key, value]) => [key, key.endsWith("Minor") ? 0 : value])) as T;
+    const [firstVehicle, ...otherVehicles] = base.vehicles!.map(zero);
+    const [firstBranch, ...otherBranches] = base.branches!.map(zero);
+    const vehicle = { ...firstVehicle!, expenseMinor: partsMinor, profitMinor: -partsMinor };
+    return {
+      ...base,
+      counted: { ...base.counted, postedEntries: 0 },
+      period: zero(base.period),
+      changes: base.changes.map((change) => ({ ...change, currentMinor: 0 })),
+      topExpenses: { categories: [], rest: null },
+      topVehicles: { ...base.topVehicles!, vehicles: partsMinor === 0 ? [] : [{ ...base.topVehicles!.vehicles[0]!, ...vehicle }], others: null },
+      companyProfit: {
+        ...base.companyProfit!,
+        period: { ...zero(base.companyProfit!.period), partsFromStoreMinor: partsMinor },
+      },
+      vehicles: [vehicle, ...otherVehicles],
+      branches: [{ ...firstBranch!, expenseMinor: partsMinor, vehicleProfitMinor: -partsMinor }, ...otherBranches],
+    };
+  };
+
+  it.each([
+    ["the first page", DashboardHome],
+    ["Profit by vehicle", ProfitByVehiclePage],
+    ["Profit by branch", ProfitByBranchPage],
+  ])("prints no amount of 0 on %s, on a computer or a phone, for a transporter or an internal fleet", (_, Page) => {
+    for (const overview of [emptied(testOverview()), emptied(internalFleetOverview())]) {
+      for (const size of ["wide", "narrow"] as const) {
+        screenIs(size);
+        state.mobile = size === "narrow";
+        state.overview = overview;
+        const { container } = renderAs("DIRECTOR", <Page />);
+        expect(text(container)).not.toMatch(/(^|[^\d\s])\s*0\s(FCFA|XAF)/);
+        cleanup();
+      }
+    }
+  });
+
+  it("says so for each branch and under the vehicles, instead of a profit of 0", () => {
+    screenIs("wide");
+    state.overview = emptied(testOverview());
+    renderAs("DIRECTOR", <ProfitByBranchPage />);
+    for (const row of document.querySelectorAll("tbody tr")) expect(text(row)).toContain("Nothing counted yet");
+    expect(slot("company-costs-note")).toBeNull();
+    cleanup();
+    renderAs("DIRECTOR", <ProfitByVehiclePage />);
+    expect(text(document.querySelector("[data-line='companyProfit']"))).toContain("Nothing counted yet");
+  });
+
+  it("still shows the parts a vehicle took from the store", () => {
+    screenIs("wide");
+    state.overview = emptied(testOverview(), 150_000);
+    renderAs("DIRECTOR", <DashboardHome />);
+    expect(within(card("money-vehicles")).getAllByRole("listitem").map(text)).toEqual([expect.stringContaining("Loss 150 000 FCFA")]);
+    expect(text(card("money-vehicles"))).toContain("Includes 150 000 FCFA of parts from the store.");
   });
 });

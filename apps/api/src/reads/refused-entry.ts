@@ -22,6 +22,7 @@ type RefusedEntry = Pick<
  * The first entry the same person recorded after a refusal, for the same money.
  * No record links the two, so the amount, the direction and the maker decide.
  * A second refusal still answers the first: the newest one is then what waits.
+ * An entry never answers itself, even when the clock steps back between the two.
  */
 export async function recordedAgainAfter(
   tx: TenantTx,

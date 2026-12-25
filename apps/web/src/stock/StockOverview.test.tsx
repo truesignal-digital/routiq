@@ -174,7 +174,12 @@ interface Served {
   work?: StockOpenWorkResponse;
 }
 
-function open(served: Served = {}, role: Role = "DIRECTOR", view: ReactNode = <StockOverview />, modules = ["PURCHASING"]) {
+function open(
+  served: Served = {},
+  role: Role = "DIRECTOR",
+  view: ReactNode = <StockOverview />,
+  who: Partial<MeContext> = {},
+) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.startsWith("/v1/reference/asset-registration")) return Response.json({ assetClasses: [], branches: [DLA, YDE] });
@@ -195,7 +200,8 @@ function open(served: Served = {}, role: Role = "DIRECTOR", view: ReactNode = <S
     role,
     principalId: "77777777-7777-4777-8777-777777777777",
     branchScope: "ALL",
-    enabledModules: ["ASSETS", "MAINTENANCE", "INVENTORY", ...modules],
+    enabledModules: ["ASSETS", "MAINTENANCE", "INVENTORY", "PURCHASING"],
+    ...who,
   } as unknown as MeContext;
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -320,7 +326,9 @@ describe("Stock Overview", () => {
       ["a role that may not order", "FINANCE", ["PURCHASING"]],
       ["a company without Purchasing", "DIRECTOR", []],
     ] as const)("offers no order to %s", async (_, role, modules) => {
-      const { urls } = open({ ...oneLow, expected: [coming()] }, role, <StockOverview />, [...modules]);
+      const { urls } = open({ ...oneLow, expected: [coming()] }, role, <StockOverview />, {
+        enabledModules: ["ASSETS", "MAINTENANCE", "INVENTORY", ...modules],
+      });
       await waitFor(() => expect(text(slot("stock-running-out"))).toContain("Filtre à huile"));
       expect(urls().some((url) => url.includes("/purchase-orders/expected"))).toBe(false);
       expect(text(slot("stock-running-out"))).not.toContain("On order");
@@ -498,6 +506,12 @@ describe("Stock Overview", () => {
       expect(within(rows()[0]!).queryByRole("link")).toBeNull();
       expect(slot("open-work-covers")).toBeNull();
       expect(slot("approval-paths")?.querySelectorAll("dt")).toHaveLength(1);
+    });
+
+    it("says nothing about transfers to a company with one branch", async () => {
+      open({}, "DIRECTOR", undefined, { oneBranch: true });
+      await waitFor(() => expect(slot("approval-paths")?.querySelectorAll("dt")).toHaveLength(2));
+      expect(text(slot("approval-paths"))).not.toContain("Transfer");
     });
 
     it("says a count whose stock moved can only be counted again", async () => {

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { and, eq, sql } from "drizzle-orm";
 import { financialEntryDetail, financialEntryListResponse } from "@routiq/contracts";
-import { auditEvents } from "../db/schema.js";
+import { auditEvents, financialEntries } from "../db/schema.js";
 import { apiClient, seedActor, type Actor } from "../test/client.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedWorkspace } from "../test/seed.js";
@@ -116,6 +116,19 @@ describe("a refused expense", () => {
       .where(and(eq(auditEvents.entityId, refusedId), eq(auditEvents.eventType, "financial_entry.rejected")));
     expect(await toAnswer()).toContain(refusedId);
     expect((await detail(refusedId)).rejection?.recordedAgain).toBeNull();
+  });
+
+  it("is not its own answer when the clock stepped back before the refusal", async () => {
+    const refusedId = await record(cashier, 330_000);
+    await refuse(refusedId);
+    await ctx.db
+      .update(auditEvents)
+      .set({
+        occurredAt: sql`(select ${financialEntries.createdAt} - interval '1 second' from ${financialEntries} where ${financialEntries.id} = ${refusedId})`,
+      })
+      .where(and(eq(auditEvents.entityId, refusedId), eq(auditEvents.eventType, "financial_entry.rejected")));
+    expect((await detail(refusedId)).rejection?.recordedAgain).toBeNull();
+    expect(await toAnswer()).toContain(refusedId);
   });
 
   it("refuses any other word for the filter", async () => {

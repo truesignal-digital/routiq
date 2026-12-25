@@ -18,7 +18,7 @@ export function BranchesCard({ page: { overview, mode, range } }: { page: MoneyP
   const currency = overview?.currency ?? "XAF";
   const rows = overview === undefined ? [] : byBranchValue(branchRows(overview, branchId).filter(hasVehicles), mode);
   const result = (row: (typeof rows)[number]) => {
-    if (!row.hasEntries) return { amount: t("dashboard.noEntries"), quiet: true };
+    if (!row.hasEntries) return { amount: t("finance.overview.change.nothingPosted"), quiet: true };
     if (mode === "costs") return { amount: formatMoney(row.expenseMinor, { currency }) };
     const { text, amount, kind } = profitOrLoss(row.vehicleProfitMinor, { currency });
     return kind === "loss" ? { amount: text, loss: true } : { amount };

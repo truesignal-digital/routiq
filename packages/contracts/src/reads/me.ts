@@ -42,6 +42,12 @@ export const meResponse = z.object({
    * app shows Choose your PIN instead of the shell until then.
    */
   pinChangeRequired: z.literal(true).optional(),
+  /**
+   * Present (true) while the company has one branch, so nothing can move
+   * between two and Stock hides Transfer orders. A closed branch still counts:
+   * its past transfers stay reachable.
+   */
+  oneBranch: z.literal(true).optional(),
 });
 
 export type MeResponse = z.infer<typeof meResponse>;
