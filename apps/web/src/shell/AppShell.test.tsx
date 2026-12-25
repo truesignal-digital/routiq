@@ -191,6 +191,7 @@ function activeNavName(): string | undefined {
 
 beforeEach(async () => {
   logout.mockClear();
+  active.current = session;
   localStorage.clear();
   me.current = membership(["CORE", "ASSETS", "FINANCE"]);
   branches.current = [{ id: "branch-dla", code: "DLA", name: "Douala" }];
@@ -466,6 +467,11 @@ describe("AppShell (sidebar frame)", () => {
   it("logs out from the sidebar footer, forgetting every read made under the session", async () => {
     await renderShell("/assets");
     client.setQueryData(["ws", session.workspaceSlug, "me"], me.current);
+    // As the real store does: the bell stops asking once there is no session.
+    logout.mockImplementationOnce(() => {
+      active.current = undefined;
+      for (const listener of active.listeners) listener();
+    });
     await userEvent.click(screen.getByRole("button", { name: /^Sali Ahmadou/ }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Sign out" }));
     expect(logout).toHaveBeenCalledWith(session);

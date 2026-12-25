@@ -2728,7 +2728,8 @@
       "financial_entry-updated": "Écriture modifiée",
       "operational_issue-severity_raised": "Marqué « empêche de rouler »",
       "operational_issue-severity_lowered": "Marque « empêche de rouler » retirée",
-      "note-acknowledged": "Note marquée comme vue"
+      "note-acknowledged": "Note marquée comme vue",
+      "notification-read": "Notification lue"
     },
     "field": {
       "status": "statut",
@@ -3405,6 +3406,11 @@
         "submit": "Retirer la mention",
         "dismiss": "Garder la mention"
       }
+    },
+    "mark-notifications-read": {
+      "label": "Marquer les notifications comme lues",
+      "submit": "Tout marquer comme lu",
+      "submitting": "Enregistrement…"
     },
     "acknowledge-note": {
       "label": "Marquer comme vu",
@@ -4271,6 +4277,36 @@
       }
     },
     "moreFilters": "Plus"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bellUnread": "{count, plural, one {Notifications, # non lue} other {Notifications, # non lues}}",
+    "bellUnknown": "Notifications, nombre non disponible",
+    "unread": "Non lue",
+    "settled": "Plus rien à faire",
+    "by": "{step, select, waiting {Envoyé par {name}} sentBack {Renvoyé par {name}} other {Rejeté par {name}}}, {time}",
+    "reason": "Motif : « {reason} »",
+    "loading": "Chargement des notifications…",
+    "loadFailed": "Impossible d'afficher les notifications. Vérifiez votre connexion, puis réessayez.",
+    "maybeOld": "Cette liste n'est peut-être pas à jour.",
+    "retry": "Réessayer",
+    "markFailed": "Les notifications n'ont pas pu être marquées comme lues. Réessayez.",
+    "empty": "Aucune notification",
+    "emptyHint": "Vous serez averti ici quand un travail est rejeté ou attend votre approbation.",
+    "events": {
+      "WORK_ORDER_WAITING": "Ordre de travail à approuver : {asset}",
+      "WORK_ORDER_REFUSED": "Ordre de travail rejeté : {asset}",
+      "REPAIR_WAITING": "Réparation terminée à approuver : {asset}",
+      "REPAIR_REFUSED": "Réparation renvoyée à l'atelier : {asset}",
+      "ENTRY_WAITING": "{direction, select, REVENUE {Recette à approuver} other {Dépense à approuver}} : {amount}",
+      "ENTRY_REFUSED": "{direction, select, REVENUE {Recette rejetée} other {Dépense rejetée}} : {amount}",
+      "PURCHASE_ORDER_WAITING": "Bon de commande à approuver : {supplier}",
+      "PURCHASE_ORDER_REFUSED": "Bon de commande rejeté : {supplier}",
+      "TRANSFER_WAITING": "Transfert à approuver : {from} → {to}",
+      "TRANSFER_REFUSED": "Transfert rejeté : {from} → {to}",
+      "COUNT_WAITING": "Inventaire à approuver : {item}",
+      "COUNT_REFUSED": "Inventaire rejeté : {item}"
+    }
   },
   "approvalRules": {
     "notice": {

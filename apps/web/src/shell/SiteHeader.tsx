@@ -16,6 +16,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { useAction } from "../action/ActionProvider.js";
 import { useMeContext } from "../auth/me.js";
+import { NotificationBell } from "../notifications/NotificationBell.js";
 import { useBranchScope } from "./branch-scope.js";
 import { BranchSwitcher } from "./BranchSwitcher.js";
 import { breadcrumbTrail, type Crumb } from "./breadcrumbs.js";
@@ -117,6 +118,7 @@ export function SiteHeader() {
       </Breadcrumb>
       <div className="ms-auto flex shrink-0 items-center gap-2">
         <BranchSwitcher />
+        <NotificationBell />
         {/* On a phone the bottom bar holds it, within the thumb's reach. */}
         {action.choices.length > 0 && (
           <Button size="desktop-sm" className="max-md:hidden" onClick={() => action.open()}>

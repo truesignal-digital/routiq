@@ -2728,7 +2728,8 @@
       "financial_entry-updated": "Entry edited",
       "operational_issue-severity_raised": "Marked as not safe to drive",
       "operational_issue-severity_lowered": "No longer marked as not safe to drive",
-      "note-acknowledged": "Note marked as seen"
+      "note-acknowledged": "Note marked as seen",
+      "notification-read": "Notification read"
     },
     "field": {
       "status": "status",
@@ -3405,6 +3406,11 @@
         "submit": "Remove the mark",
         "dismiss": "Keep the mark"
       }
+    },
+    "mark-notifications-read": {
+      "label": "Mark notifications as read",
+      "submit": "Mark all as read",
+      "submitting": "Saving…"
     },
     "acknowledge-note": {
       "label": "Mark as seen",
@@ -4271,6 +4277,36 @@
       }
     },
     "moreFilters": "More"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bellUnread": "Notifications, {count} unread",
+    "bellUnknown": "Notifications, number not available",
+    "unread": "Unread",
+    "settled": "Nothing left to do",
+    "by": "{step, select, waiting {Sent by {name}} sentBack {Sent back by {name}} other {Rejected by {name}}}, {time}",
+    "reason": "Reason: “{reason}”",
+    "loading": "Loading notifications…",
+    "loadFailed": "Notifications could not be shown. Check your connection, then try again.",
+    "maybeOld": "This list may be out of date.",
+    "retry": "Try again",
+    "markFailed": "The notifications could not be marked as read. Try again.",
+    "empty": "No notifications",
+    "emptyHint": "You are told here when work is rejected or waits for your approval.",
+    "events": {
+      "WORK_ORDER_WAITING": "Work order to approve: {asset}",
+      "WORK_ORDER_REFUSED": "Work order rejected: {asset}",
+      "REPAIR_WAITING": "Finished repair to approve: {asset}",
+      "REPAIR_REFUSED": "Repair sent back to the workshop: {asset}",
+      "ENTRY_WAITING": "{direction, select, REVENUE {Revenue to approve} other {Expense to approve}}: {amount}",
+      "ENTRY_REFUSED": "{direction, select, REVENUE {Revenue rejected} other {Expense rejected}}: {amount}",
+      "PURCHASE_ORDER_WAITING": "Purchase order to approve: {supplier}",
+      "PURCHASE_ORDER_REFUSED": "Purchase order rejected: {supplier}",
+      "TRANSFER_WAITING": "Transfer to approve: {from} → {to}",
+      "TRANSFER_REFUSED": "Transfer rejected: {from} → {to}",
+      "COUNT_WAITING": "Count to approve: {item}",
+      "COUNT_REFUSED": "Count rejected: {item}"
+    }
   },
   "approvalRules": {
     "notice": {

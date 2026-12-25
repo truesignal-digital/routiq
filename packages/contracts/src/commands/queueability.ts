@@ -255,6 +255,8 @@ export const COMMAND_QUEUEABILITY = {
    * acknowledge online.
    */
   "acknowledge-note": false,
+  /* The bell is a server read too: offline there is nothing new to mark. */
+  "mark-notifications-read": false,
 } as const satisfies Record<string, boolean>;
 
 export type QueueableCommandName = keyof typeof COMMAND_QUEUEABILITY;

@@ -78,6 +78,10 @@ _Avoid_: availability (the off the road / available fact alone), utilization (km
 A fact about one vehicle that needs someone's next step: an issue with no work order, work awaiting authorization or sign-off, a vehicle awaiting release, a document expired or expiring, an entry awaiting review or its paperwork. Derived on read, never stored; it names who may not take the step, not who must.
 _Avoid_: task, alert, notification
 
+**Notification** (fr: **Notification**):
+One message to one person about one record: their work was refused, or something waits for their approval. The bell in the header holds them. It is stored, unlike an Attention Item, and it settles once the record moves on: it stays readable but asks for nothing.
+_Avoid_: alert, reminder, message
+
 **Evidence State**:
 What stands behind a financial entry: supplied (a file is linked), payment reference (paid by mobile money or bank with a reference), not expected (the category needs no receipt) or not supplied (evidence missing). It says what is attached, never that anyone checked it.
 _Avoid_: verified, receipt status
