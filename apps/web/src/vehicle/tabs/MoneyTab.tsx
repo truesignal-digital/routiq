@@ -410,7 +410,7 @@ function CategoryBars({
             </div>
             <div className="mt-1.5 h-2 overflow-hidden rounded-sm bg-muted">
               <div
-                className="h-full rounded-sm bg-foreground/70"
+                className="h-full rounded-sm bg-bar"
                 style={{ width: `${Math.max(0, (category.expenseMinor / max) * 100)}%` }}
               />
             </div>
@@ -466,8 +466,8 @@ function MonthlyBars({
             )}
           >
             <span className="flex items-end justify-center gap-1">
-              <span className="w-3 rounded-t-[3px] bg-foreground/75 sm:w-4" style={{ height: height(month.expenseMinor) }} />
-              <span className="w-3 rounded-t-[3px] bg-foreground/20 sm:w-4" style={{ height: height(month.revenueMinor) }} />
+              <span className="w-3 rounded-t-[3px] bg-chart-1 sm:w-4" style={{ height: height(month.expenseMinor) }} />
+              <span className="w-3 rounded-t-[3px] bg-chart-2 sm:w-4" style={{ height: height(month.revenueMinor) }} />
             </span>
             <span className={cn("text-xs", index === selected ? "font-medium text-foreground" : "text-muted-foreground")}>
               {short(month.periodCode)}
@@ -479,14 +479,14 @@ function MonthlyBars({
         <span className="font-medium">{current === undefined ? "" : periodLabel(current.periodCode, i18n.language)}</span>
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-2.5 rounded-[2px] bg-foreground/75" aria-hidden />
+            <span className="size-2.5 rounded-[2px] bg-chart-1" aria-hidden />
             {t("vehicle.money.expenses")}
             <span className="font-medium text-foreground tabular-nums">
               {current === undefined ? "" : money(current.expenseMinor)}
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-2.5 rounded-[2px] bg-foreground/20" aria-hidden />
+            <span className="size-2.5 rounded-[2px] bg-chart-2" aria-hidden />
             {t("vehicle.money.revenueLegend")}
             <span className="font-medium text-foreground tabular-nums">
               {current === undefined ? "" : money(current.revenueMinor)}

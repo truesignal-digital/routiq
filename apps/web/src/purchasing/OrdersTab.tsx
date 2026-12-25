@@ -66,7 +66,7 @@ function useOrderColumns(): DataTableColumn<PurchaseOrderListItem>[] {
           ],
         }), cell: ({ row }) => store(row.original) },
       {
-        ...column("total", { phone: "meta", phoneText: total, exportValue: (order) => order.totalMinor }),
+        ...column("total", { phone: "meta", align: "right", phoneText: total, exportValue: (order) => order.totalMinor }),
         cell: ({ row }) => <span className="tabular-nums">{total(row.original)}</span>,
       },
       { ...column("requester", {

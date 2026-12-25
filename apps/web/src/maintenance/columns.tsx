@@ -166,6 +166,7 @@ export function useWorkOrderColumns(money: WorkOrderMoneyShown): DataTableColumn
         header: t("maintenance.workOrders.columns.expectedCost"),
         meta: {
           phone: "value",
+          align: "right",
           label: t("maintenance.workOrders.columns.expectedCost"),
           exportValue: (workOrder) => workOrder.expectedCostMinor,
           phoneText: (workOrder) =>
@@ -193,6 +194,7 @@ export function useWorkOrderColumns(money: WorkOrderMoneyShown): DataTableColumn
         header: t("maintenance.workOrders.columns.actualCost"),
         meta: {
           phone: "hidden",
+          align: "right",
           label: t("maintenance.workOrders.columns.actualCost"),
           exportValue: (workOrder) => workOrder.actualCostMinor,
         },

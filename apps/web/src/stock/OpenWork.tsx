@@ -5,7 +5,7 @@ import { STOCK_OPEN_WORK_LIMIT, type StockOpenWorkItem, type StockOpenWorkKind }
 import { useMeContext, type MeContext } from "@/auth/me.js";
 import { TO_DO_LIMIT, ToDoList, type ToDoItem } from "@/components/overview/to-do-list.js";
 import { ErrorState, LoadingState } from "@/components/page";
-import { StatusBadge } from "@/components/status-badge.js";
+import { StatusBadge, type StatusBadgeTone } from "@/components/status-badge.js";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { formatDateTime, formatMoney } from "@/lib/format.js";
@@ -20,6 +20,19 @@ const ICONS = {
   PURCHASE_ORDER: ShoppingCart,
   TRANSFER: ArrowLeftRight,
 } as const satisfies Record<StockOpenWorkKind, unknown>;
+
+/** The colour the record's own page gives this state: the button already says whose turn it is. */
+const TONES: Readonly<Record<StockOpenWorkItem["step"], StatusBadgeTone>> = {
+  DECIDE_COUNT: "warning",
+  RECOUNT: "warning",
+  DECIDE_ORDER: "warning",
+  CORRECT_ORDER: "danger",
+  RECEIVE_ORDER: "info",
+  DECIDE_TRANSFER: "warning",
+  DISPATCH_TRANSFER: "info",
+  CONFIRM_ARRIVAL: "info",
+  SETTLE_MISSING: "warning",
+};
 
 function titleOf(item: StockOpenWorkItem, t: Translate): string {
   if (item.kind === "COUNT") return t("stock.openWork.countOf", { item: item.count?.item.name ?? "" });
@@ -110,7 +123,7 @@ export function openWorkRow(
     title: (
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {titleOf(item, t)}
-        <StatusBadge tone={item.canAct ? "warning" : "neutral"}>{statusText(item, t)}</StatusBadge>
+        <StatusBadge tone={TONES[item.step]}>{statusText(item, t)}</StatusBadge>
       </span>
     ),
     detail: (

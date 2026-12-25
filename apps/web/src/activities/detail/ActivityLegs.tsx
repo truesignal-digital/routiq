@@ -72,7 +72,7 @@ export function ActivityLegs({ legs }: ActivityLegsProps) {
       ...(filled("distanceKm")
         ? [
             column("distance", {
-              meta: { phone: "value", phoneText: km, exportValue: (leg) => leg.distanceKm },
+              meta: { phone: "value", align: "right", phoneText: km, exportValue: (leg) => leg.distanceKm },
               cell: ({ row }) => <span className="tabular-nums">{km(row.original) ?? <NotRecorded />}</span>,
             }),
           ]
@@ -82,6 +82,7 @@ export function ActivityLegs({ legs }: ActivityLegsProps) {
             column("passengers", {
               meta: {
                 phone: "meta",
+                align: "right",
                 phoneText: (leg) =>
                   leg.passengerCount === null ? null : t("activities.detail.legsTable.passengerCount", { count: leg.passengerCount }),
                 exportValue: (leg) => leg.passengerCount,

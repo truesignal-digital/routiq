@@ -131,11 +131,11 @@ function buildColumns(
       accessorKey: "amountMinor",
       header: t("finance.entries.detail.amount"),
       enableSorting: true,
-      meta: { phone: "value", label: t("finance.entries.detail.amount") },
+      meta: { phone: "value", align: "right", label: t("finance.entries.detail.amount") },
       cell: ({ row }) => (
         <span
           className={cn(
-            "text-right tabular-nums font-semibold whitespace-nowrap",
+            "tabular-nums font-semibold whitespace-nowrap",
             foldedAmountClass(row.original),
           )}
         >

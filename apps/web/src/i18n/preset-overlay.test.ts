@@ -100,6 +100,24 @@ describe("preset overlays", () => {
   }
 });
 
+// Trucks are "véhicule"/"vehicle" in the base catalog and in a bus company.
+// A trucking company reads "camion"/"truck" everywhere, or it meets two words
+// for the thing it works with.
+describe("vehicle noun in a trucking company", () => {
+  const VEHICLE = /v[eé]hicule|vehicle/i;
+  const withoutPlaceholders = (message: string) => message.replace(/\{\w+(?=[,}])/g, "{");
+  for (const locale of LOCALES) {
+    it(`${locale}: no message says vehicle`, () => {
+      const overlay = PRESET_VOCABULARIES.TRUCKING[locale];
+      const offenders = flattenKeys(BASE[locale]).flatMap((key) => {
+        const words = withoutPlaceholders(String(at(overlay, key) ?? at(BASE[locale], key)));
+        return VEHICLE.test(words) ? [`${key}: ${words}`] : [];
+      });
+      expect(offenders).toEqual([]);
+    });
+  }
+});
+
 // The base catalog says "activité"/"activity"; each preset brings its own trip
 // noun. A base string that names the trip itself shows one fleet the other's word.
 const TRIP_NOUN = /\b(trajets?|voyages?|trips?|journeys?)\b/i;

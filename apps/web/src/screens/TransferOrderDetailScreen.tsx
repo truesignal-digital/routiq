@@ -328,6 +328,7 @@ function TransferLines({ transfer }: { transfer: TransferOrderDetail }) {
       header: heading(id),
       meta: {
         phone: "meta",
+        align: "right",
         label: heading(id),
         phoneText: (line) => {
           const quantity = quantityOf(line);

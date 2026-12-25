@@ -290,7 +290,7 @@ describe("assets explorer server-side filtering", () => {
       await userEvent.click(screen.getByRole("button", { name: "Actions" }));
       const menu = await screen.findByRole("menu");
 
-      expect(within(menu).getByText("Ouvrir la fiche")).toBeDefined();
+      expect(within(menu).getByText("Ouvrir la fiche du véhicule")).toBeDefined();
       // DOCUMENTS is off for this workspace, so the row offers no way in.
       expect(within(menu).queryByText("Documents")).toBeNull();
     });
@@ -344,7 +344,7 @@ describe("assets explorer server-side filtering", () => {
       const menu = await screen.findByRole("menu");
 
       expect(within(menu).queryByText("Changer d'agence")).toBeNull();
-      expect(within(menu).getByText("Ouvrir la fiche")).toBeDefined();
+      expect(within(menu).getByText("Ouvrir la fiche du véhicule")).toBeDefined();
     });
   });
 });

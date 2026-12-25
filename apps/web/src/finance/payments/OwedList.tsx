@@ -35,7 +35,7 @@ function useOwedColumns(): DataTableColumn<OwedItem>[] {
     };
     const who = (row: OwedItem) => partyName(row.party) ?? t("finance.owed.notNamed");
     const amount = (id: string, minor: (row: OwedItem) => number, phone: "value" | "hidden") => ({
-      ...column(id, { phone, exportValue: minor }),
+      ...column(id, { phone, align: "right", exportValue: minor }),
       cell: ({ row }: { row: { original: OwedItem } }) => (
         <span className="tabular-nums whitespace-nowrap">
           {formatMoney(minor(row.original), { currency: row.original.currency, locale })}

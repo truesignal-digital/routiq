@@ -111,6 +111,7 @@ export function FinancePeriodsScreen() {
         enableSorting: true,
         meta: {
           phone: "hidden",
+          align: "right",
           label: t("finance.periods.columns.entries"),
           exportValue: (period) => period.entryCount,
         },

@@ -337,6 +337,7 @@ function OrderLines({ order }: { order: PurchaseOrderDetail }) {
       {
         ...column("quantity", {
           phone: "meta",
+          align: "right",
           phoneText: quantity,
           exportValue: [
             { label: t("stock.orders.lines.quantity"), value: (line) => line.quantity },
@@ -348,17 +349,18 @@ function OrderLines({ order }: { order: PurchaseOrderDetail }) {
       {
         ...column("unitPrice", {
           phone: "meta",
+          align: "right",
           phoneText: (line) => money(line.unitPriceMinor),
           exportValue: (line) => line.unitPriceMinor,
         }),
         cell: ({ row }) => <span className="tabular-nums">{money(row.original.unitPriceMinor)}</span>,
       },
       {
-        ...column("received", { phone: "meta", phoneText: received, exportValue: (line) => line.receivedQuantity }),
+        ...column("received", { phone: "meta", align: "right", phoneText: received, exportValue: (line) => line.receivedQuantity }),
         cell: ({ row }) => <span className="tabular-nums">{received(row.original)}</span>,
       },
       {
-        ...column("total", { phone: "status", exportValue: (line) => line.totalMinor }),
+        ...column("total", { phone: "status", align: "right", exportValue: (line) => line.totalMinor }),
         cell: ({ row }) => <span className="font-medium tabular-nums">{money(row.original.totalMinor)}</span>,
       },
     ];

@@ -121,7 +121,7 @@ function buildColumns(
     legCount: {
       accessorKey: "legCount",
       header: t("activities.columns.legs"),
-      meta: { phone: "hidden", label: t("activities.columns.legs") },
+      meta: { phone: "hidden", align: "right", label: t("activities.columns.legs") },
       cell: ({ row }) => (
         <span className="tabular-nums">{row.original.legCount}</span>
       ),
@@ -130,7 +130,7 @@ function buildColumns(
       accessorKey: "crewCount",
       header: t("activities.columns.crewCount"),
       enableSorting: false,
-      meta: { phone: "hidden", label: t("activities.columns.crewCount") },
+      meta: { phone: "hidden", align: "right", label: t("activities.columns.crewCount") },
       cell: ({ row }) => (
         <span className="tabular-nums">{row.original.crewCount}</span>
       ),

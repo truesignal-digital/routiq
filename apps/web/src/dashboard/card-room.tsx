@@ -31,7 +31,7 @@ const USUAL: Readonly<Record<string, readonly [phone: number, wide: number]>> = 
   branches: [240, 240],
   comingUp: [240, 240],
   fleet: [260, 245],
-  "my-payments": [240, 200],
+  "my-payments": [350, 200],
   "my-trips": [240, 240],
   "my-missing-receipts": [240, 240],
 };

@@ -219,7 +219,7 @@ describe("ReleaseForm on the override path", () => {
     expect(screen.getByText("Brakes squeal on the descent")).toBeTruthy();
 
     await userEvent.type(
-      screen.getByLabelText("Why it goes back without a repair"),
+      screen.getByLabelText("Why the vehicle goes back without a repair"),
       "Pads checked on the spot, within tolerance",
     );
     await userEvent.click(submit);
@@ -255,7 +255,7 @@ describe("ReleaseForm on the override path", () => {
     expect(screen.getAllByText(/expired on/).map((note) => note.textContent)).toEqual([
       "Insurance expired on 1 September 2026. Renew it before the vehicle leaves.",
     ]);
-    await userEvent.type(screen.getByLabelText("Why it goes back without a repair"), "Pads checked on the spot");
+    await userEvent.type(screen.getByLabelText("Why the vehicle goes back without a repair"), "Pads checked on the spot");
     await userEvent.click(screen.getByRole("button", { name: "Put back on the road" }));
     await waitFor(() => expect(client.seen).toHaveLength(1));
   });

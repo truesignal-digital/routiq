@@ -370,7 +370,7 @@
         "documentsDueNone": "Nothing due",
         "documentsDueFirst": "First: {code} · {date}",
         "idle": "Idle {days}+ days",
-        "idleNone": "Every vehicle worked",
+        "idleNone": "All worked",
         "idleNever": "{code} · never",
         "idleFirst": "{code} · last activity {date}",
         "onTheRoad": "On the road, last {days} days",
@@ -1406,7 +1406,7 @@
       "incoming": "Replacement vehicle",
       "handoverAt": "Handover date and time",
       "outgoingReading": "Km reading of the vehicle leaving (optional)",
-      "incomingReading": "Km reading of the replacement (optional)",
+      "incomingReading": "Km reading of the replacement vehicle (optional)",
       "substituteReason": "Reason (optional)",
       "assetOption": "{code} — {name}",
       "segmentOption": "{code} — {role}",
@@ -1864,7 +1864,7 @@
       "cancelReason": "Cancellation reason",
       "rejectReason": "Rejection reason",
       "note": "Note (optional)",
-      "overrideReason": "Why it goes back without a repair",
+      "overrideReason": "Why the vehicle goes back without a repair",
       "overrideReasonHint": "This reason stays in the history."
     },
     "actions": {
@@ -1954,7 +1954,7 @@
     },
     "metrics": {
       "newProblems": "Repairs to plan",
-      "newProblemsHint": "{count, plural, =0 {All safe to drive} one {# not safe to drive} other {# not safe to drive}}",
+      "newProblemsHint": "{count, plural, =0 {None reported unsafe} one {# not safe to drive} other {# not safe to drive}}",
       "grounded": "Off the road",
       "groundedHint": "Must not be driven",
       "inProgress": "Repairs under way",

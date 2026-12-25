@@ -84,6 +84,7 @@ export function FinanceSuppliersScreen() {
         header: t("finance.suppliers.columns.entries"),
         meta: {
           phone: "meta",
+          align: "right",
           label: t("finance.suppliers.columns.entries"),
           exportValue: (row) => row.entryCount,
         },
@@ -98,6 +99,7 @@ export function FinanceSuppliersScreen() {
         header: t("finance.suppliers.columns.amount"),
         meta: {
           phone: "value",
+          align: "right",
           label: t("finance.suppliers.columns.amount"),
           exportValue: (row) => row.amountMinor,
         },

@@ -270,8 +270,8 @@
     "retry": "Réessayer",
     "detail": {
       "breadcrumb": "Fiche de l'actif",
-      "loading": "Chargement de la fiche…",
-      "loadFailed": "Impossible de charger cette fiche.",
+      "loading": "Chargement du véhicule…",
+      "loadFailed": "Impossible de charger ce véhicule.",
       "money": {
         "title": "Rentabilité",
         "revenue": "Recettes",
@@ -337,7 +337,7 @@
       "conflictBody": "Quelqu'un d'autre a modifié ce véhicule. Actualisez, vérifiez, puis recommencez.",
       "approvalTitle": "Approbation requise",
       "approvalBody": "Un transfert vers une autre agence nécessite une approbation. Cette étape arrive avec le circuit d'approbation.",
-      "open": "Ouvrir la fiche",
+      "open": "Ouvrir la fiche du véhicule",
       "commissionHint": "Met l'actif en service. Son historique d'exploitation démarre ici.",
       "assignHint": "Rattache l'actif à une autre agence. Les écritures déjà passées restent à l'agence qui les a saisies.",
       "custodianHint": "Désigne la personne qui conduit habituellement le véhicule."
@@ -1954,7 +1954,7 @@
     },
     "metrics": {
       "newProblems": "Réparations à planifier",
-      "newProblemsHint": "{count, plural, =0 {Aucun n'empêche de rouler} one {# empêche de rouler} other {# empêchent de rouler}}",
+      "newProblemsHint": "{count, plural, =0 {Aucun signalé dangereux} one {# empêche de rouler} other {# empêchent de rouler}}",
       "grounded": "À l'arrêt",
       "groundedHint": "Ne doivent pas rouler",
       "inProgress": "Réparations en cours",
@@ -4194,7 +4194,7 @@
         "current": "Actuel : {name}.",
         "currentNone": "Actuellement personne.",
         "hint": "Seuls les utilisateurs dont les agences couvrent ce véhicule peuvent en être le chauffeur attitré. Un chauffeur sans compte n'est pas proposé.",
-        "empty": "Aucun membre ne peut encore en être le chauffeur attitré."
+        "empty": "Aucun membre ne peut encore être le chauffeur attitré de ce véhicule."
       }
     },
     "page": {

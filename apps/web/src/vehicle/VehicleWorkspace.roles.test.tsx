@@ -288,23 +288,23 @@ describe("the status sentence and the step beside it, per role", () => {
     });
     // Well inside the first retry's 1 s backoff.
     expect(
-      await screen.findByText("This vehicle does not exist or is outside your branches.", {}, { timeout: 500 }),
+      await screen.findByText("This truck does not exist or is outside your branches.", {}, { timeout: 500 }),
     ).toBeTruthy();
     expect(requested(recorded, `/v1/assets/${ASSET_ID}`)).toHaveLength(1);
   });
 
   it("retries any other failure twice before offering a retry", async () => {
     const recorded = await openVehicle(`/assets/${ASSET_ID}`, { role: "DRIVER", assetStatus: 500 });
-    expect((await screen.findByRole("alert")).textContent).toContain("We couldn't load this vehicle.");
+    expect((await screen.findByRole("alert")).textContent).toContain("We couldn't load this truck.");
     expect(requested(recorded, `/v1/assets/${ASSET_ID}`)).toHaveLength(3);
   });
 
   it("says a vehicle outside the caller's branches is not found, and offers a retry on failure", async () => {
     await openVehicle(`/assets/${ASSET_ID}`, { role: "DRIVER", assetStatus: 404 });
-    expect(await screen.findByText("This vehicle does not exist or is outside your branches.")).toBeTruthy();
+    expect(await screen.findByText("This truck does not exist or is outside your branches.")).toBeTruthy();
     cleanup();
     await openVehicle(`/assets/${ASSET_ID}`, { role: "DRIVER", assetStatus: 500 });
-    expect((await screen.findByRole("alert")).textContent).toContain("We couldn't load this vehicle.");
+    expect((await screen.findByRole("alert")).textContent).toContain("We couldn't load this truck.");
   });
 });
 

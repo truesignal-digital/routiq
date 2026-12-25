@@ -44,7 +44,6 @@ export function BranchProfitTable({
   const { money, result, underProfit } = useAmounts(overview);
   const expenses = (row: OverviewBranchRow) => (row.hasEntries ? money(row.expenseMinor) : t("finance.overview.change.nothingPosted"));
   const label = (key: string) => t(`dashboard.branches.columns.${key}`);
-  const right = (text: string) => () => <span className="block text-right">{text}</span>;
   const columns: DataTableColumn<OverviewBranchRow>[] = [
     {
       id: "branch",
@@ -54,29 +53,31 @@ export function BranchProfitTable({
     },
     {
       id: "vehicles",
-      header: right(label("vehicles")),
+      header: label("vehicles"),
       meta: {
         phone: "meta",
+        align: "right",
         label: label("vehicles"),
         phoneText: (row) => t("dashboard.branches.vehicleCount", { count: row.vehicleCount }),
         exportValue: (row) => row.vehicleCount,
       },
-      cell: ({ row }) => <span className="block text-right tabular-nums">{row.original.vehicleCount}</span>,
+      cell: ({ row }) => <span className="tabular-nums">{row.original.vehicleCount}</span>,
     },
     ...(mode === "profit"
       ? [
           {
             id: "revenue",
-            header: right(label("revenue")),
-            meta: { phone: "hidden", label: label("revenue"), exportValue: (row) => (row.hasEntries ? row.revenueMinor : null) },
-            cell: ({ row }) => <span className="block text-right tabular-nums">{row.original.hasEntries && money(row.original.revenueMinor)}</span>,
+            header: label("revenue"),
+            meta: { phone: "hidden", align: "right", label: label("revenue"), exportValue: (row) => (row.hasEntries ? row.revenueMinor : null) },
+            cell: ({ row }) => <span className="tabular-nums">{row.original.hasEntries && money(row.original.revenueMinor)}</span>,
           } satisfies DataTableColumn<OverviewBranchRow>,
         ]
       : []),
     {
       id: "expenses",
-      header: right(label("expenses")),
+      header: label("expenses"),
       meta: {
+        align: "right",
         label: label("expenses"),
         exportValue: (row) => (row.hasEntries ? row.expenseMinor : null),
         ...(mode === "profit" ? { phone: "hidden" } : { phone: "value", phoneText: expenses }),
@@ -85,16 +86,17 @@ export function BranchProfitTable({
         mode === "costs" && !row.original.hasEntries ? (
           <NoEntries />
         ) : (
-          <span className="block text-right tabular-nums">{row.original.hasEntries && money(row.original.expenseMinor)}</span>
+          <span className="tabular-nums">{row.original.hasEntries && money(row.original.expenseMinor)}</span>
         ),
     },
     ...(mode === "profit"
       ? [
           {
             id: "profit",
-            header: right(label("profit")),
+            header: label("profit"),
             meta: {
               phone: "value",
+              align: "right",
               label: label("profit"),
               phoneText: (row: OverviewBranchRow) =>
                 row.hasEntries ? result(row.vehicleProfitMinor) : t("finance.overview.change.nothingPosted"),
@@ -102,7 +104,7 @@ export function BranchProfitTable({
             },
             cell: ({ row }) =>
               row.original.hasEntries ? (
-                <span className="block text-right font-semibold tabular-nums">
+                <span className="font-semibold tabular-nums">
                   {underProfit(row.original.vehicleProfitMinor)}
                 </span>
               ) : (

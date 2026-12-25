@@ -113,6 +113,7 @@ export function usePartColumns(
         // list shows it, unless the list is about quantities.
         meta: quantityLeads
           ? {
+              align: "right",
               phone: "value",
               exportValue: quantityParts,
               label: t("stock.levels.columns.quantity"),
@@ -120,6 +121,7 @@ export function usePartColumns(
                 about === "quantity" ? t("stock.levels.onHandLine", { quantity: part.quantity }) : quantityLine(part),
             }
           : {
+              align: "right",
               phone: "meta",
               phoneOrder: 1,
               label: t("stock.levels.columns.quantity"),
@@ -175,6 +177,7 @@ export function usePartColumns(
           header: t("stock.levels.columns.value"),
           meta: {
             ...(quantityLeads ? { phone: "meta", phoneOrder: 1 } : { phone: "value" }),
+            align: "right",
             label: t("stock.levels.columns.value"),
             phoneText: (item) => (item.valueMinor === null ? null : formatMoney(item.valueMinor)),
             exportValue: (item) => item.valueMinor,
@@ -195,7 +198,8 @@ export function usePartColumns(
             ? {
                 phone: "meta",
                 phoneOrder: 2,
-                label: t("stock.parts.columns.minimum"),
+                align: "right",
+          label: t("stock.parts.columns.minimum"),
                 exportValue: (part) => part.minimumQuantity,
                 phoneText: (part) =>
                   [
@@ -207,7 +211,8 @@ export function usePartColumns(
               }
             : {
                 phone: "hidden",
-                label: t("stock.parts.columns.minimum"),
+                align: "right",
+          label: t("stock.parts.columns.minimum"),
                 exportValue: (part) => part.minimumQuantity,
               },
         cell: ({ row }) =>

@@ -84,7 +84,7 @@ describe("the Details card's edit mode", () => {
       registrationNumber: "LT 132 AB",
       customValues: { tonnageCapacity: 26.5 },
     });
-    expect(await screen.findByText("Vehicle details saved.")).toBeTruthy();
+    expect(await screen.findByText("Truck details saved.")).toBeTruthy();
     expect(await screen.findByRole("button", { name: "Edit details" })).toBeTruthy();
     expect(await screen.findByText("LT 132 AB", { selector: "dd" })).toBeTruthy();
   });
@@ -160,12 +160,12 @@ describe("the Details card's edit mode", () => {
     await user.click(screen.getByRole("button", { name: "Save details" }));
 
     const banner = await screen.findByRole("alert");
-    expect(banner.textContent).toContain("Someone else changed this vehicle. Reload to see their changes.");
+    expect(banner.textContent).toContain("Someone else changed this truck. Reload to see their changes.");
     expect(recorded.commands).toHaveLength(1);
     await user.click(within(banner).getByRole("button", { name: "Reload" }));
     await waitFor(() => expect(field("Plate").value).toBe("LT 999 ZZ"));
     expect(field("Model").value).toBe("Actros 2644");
-    expect(screen.queryByText(/Someone else changed this vehicle/)).toBeNull();
+    expect(screen.queryByText(/Someone else changed this truck/)).toBeNull();
   });
 
   it("keeps what is being typed when the vehicle is read again in the background", async () => {
@@ -282,7 +282,7 @@ describe("the Details card's edit mode", () => {
     await user.clear(field("Plate"));
     await user.type(field("Plate"), "CE 777 AA");
     await user.click(screen.getByRole("button", { name: "Save details" }));
-    expect(await screen.findByText("Another vehicle already has this plate.")).toBeTruthy();
+    expect(await screen.findByText("Another truck already has this plate.")).toBeTruthy();
     expect(field("Plate").getAttribute("aria-invalid")).toBe("true");
   });
 
@@ -337,7 +337,7 @@ describe("the Details card's edit mode", () => {
     await user.clear(plate);
     await user.type(plate, "CE 777 AA");
     await user.click(screen.getByRole("button", { name: "Enregistrer les informations" }));
-    expect(await screen.findByText("Un autre véhicule a déjà cette immatriculation.")).toBeTruthy();
+    expect(await screen.findByText("Un autre camion a déjà cette immatriculation.")).toBeTruthy();
   });
 
   it("shows the amount the same way in the card and in the field", async () => {
@@ -390,9 +390,9 @@ describe("who may edit", () => {
   });
 
   it.each([
-    ["en", "SOLD", "This vehicle is sold; its details can't be changed."],
-    ["en", "WRITTEN_OFF", "This vehicle is written off; its details can't be changed."],
-    ["fr-CM", "RETIRED", "Ce véhicule est retiré du service ; ses informations ne peuvent plus être modifiées."],
+    ["en", "SOLD", "This truck is sold; its details can't be changed."],
+    ["en", "WRITTEN_OFF", "This truck is written off; its details can't be changed."],
+    ["fr-CM", "RETIRED", "Ce camion est retiré du service ; ses informations ne peuvent plus être modifiées."],
   ] as const)("%s: a %s vehicle has no button, and says why", async (locale, status, message) => {
     await openVehicle(DETAILS, { role: "ADMIN", locale, asset: asset({ lifecycleStatus: status }) });
     expect(await screen.findByText(message)).toBeTruthy();
@@ -439,7 +439,7 @@ describe("History", () => {
     });
     const line = await screen.findByTestId("history-story");
     const text = line.textContent?.replace(/\s/g, " ");
-    expect(text).toContain("Boris changed the vehicle's details");
+    expect(text).toContain("Boris changed the truck's details");
     expect(text).toContain("registration: LT 123 ABbefore: LT 123 AB, LT 132 AB");
     expect(text).toContain("fuel type: Diesel");
     expect(text).toContain("tank size: 400 L");

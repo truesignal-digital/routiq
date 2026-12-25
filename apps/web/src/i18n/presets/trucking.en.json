@@ -32,7 +32,9 @@
       "activities": {
         "title": "Recent trips",
         "empty": "No trips for this truck."
-      }
+      },
+      "loading": "Loading the truck…",
+      "loadFailed": "We couldn't load this truck."
     },
     "form": {
       "assetCode": "Truck code",
@@ -43,7 +45,9 @@
     "actions": {
       "commissionHint": "Puts the truck into service. Its operating history starts counting from here.",
       "assignHint": "Moves the truck to another branch. Records already booked stay with the branch that made them.",
-      "custodianHint": "Names the person who usually drives the truck."
+      "custodianHint": "Names the person who usually drives the truck.",
+      "conflictBody": "Someone else changed this truck. Refresh, check, then do it again.",
+      "open": "Open the truck's page"
     },
     "columns": {
       "asset": "Truck"
@@ -90,7 +94,8 @@
     "import": {
       "title": "Import trucks",
       "template": {
-        "hint": "Fill in one row per truck. Write dates like 29/07/2026."
+        "hint": "Fill in one row per truck. Write dates like 29/07/2026.",
+        "fileName": "trucks-template.csv"
       },
       "confirm": "{count, plural, =0 {No rows to import} one {Import # truck} other {Import # trucks}}"
     },
@@ -102,7 +107,8 @@
   },
   "documents": {
     "title": "Truck documents",
-    "empty": "No documents for this truck."
+    "empty": "No documents for this truck.",
+    "loadFailed": "We couldn't load this truck's documents."
   },
   "finance": {
     "record": {
@@ -128,6 +134,12 @@
         "notCounted": {
           "kmUnknown": "Not counted: {count, plural, one {# truck whose km are not known} other {# trucks whose km are not known}}."
         }
+      }
+    },
+    "owed": {
+      "search": "Person, garage, truck…",
+      "columns": {
+        "vehicle": "Truck"
       }
     }
   },
@@ -171,7 +183,8 @@
       "outgoingReading": "Km reading of the truck leaving (optional)",
       "legSegment": "Truck on this leg (optional)",
       "readingAsset": "Truck",
-      "closeWithoutKm": "Without the km, the distance of this trip is not counted."
+      "closeWithoutKm": "Without the km, the distance of this trip is not counted.",
+      "incomingReading": "Km reading of the replacement truck (optional)"
     },
     "notify": {
       "success": {
@@ -196,7 +209,8 @@
         "rowAttribute": "Count line {position} in this trip",
         "attributeHint": "Clear this when the money belongs to the truck rather than the trip: a repair does not count in the trip.",
         "assetLabel": "Truck or trailer (optional)",
-        "chooseAsset": "None"
+        "chooseAsset": "None",
+        "rowAsset": "Truck of line {position}"
       },
       "activityTypesFailed": "Could not load trip types.",
       "soFar": {
@@ -231,16 +245,23 @@
     "workOrders": {
       "columns": {
         "asset": "Truck"
+      },
+      "filters": {
+        "search": "Repair, truck, number…"
       }
     },
     "issues": {
       "columns": {
         "asset": "Truck"
       },
-      "unavailable": "Truck off the road"
+      "unavailable": "Truck off the road",
+      "filters": {
+        "search": "Problem, truck, number…"
+      }
     },
     "fields": {
-      "asset": "Truck"
+      "asset": "Truck",
+      "overrideReason": "Why the truck goes back without a repair"
     },
     "actions": {
       "releaseHint": "The truck becomes available again.",
@@ -272,7 +293,8 @@
     },
     "close": {
       "stillOpen": "Still open on this truck: {orders}."
-    }
+    },
+    "searchPlaceholder": "Truck, words or number"
   },
   "history": {
     "event": {
@@ -286,23 +308,39 @@
       "activity-reopened": "{who} reopened the trip",
       "activity-cancelled": "{who} cancelled the trip",
       "activity-sheet_recorded": "{who} recorded the trip",
-      "activity-asset_substituted": "{who} replaced the trip's vehicle",
+      "activity-asset_substituted": "{who} replaced the trip's truck",
       "asset_availability-opened": "{who} took the truck off the road",
       "asset_availability-closed": "{who} put the truck back on the road",
-      "work_order-asset_released": "{who} put the truck back on the road"
+      "work_order-asset_released": "{who} put the truck back on the road",
+      "asset-registered": "{who} added the truck",
+      "asset-commissioned": "{who} put the truck into service",
+      "asset-assigned": "{who} changed the truck's assignment",
+      "asset-details_updated": "{who} changed the truck's details"
     },
     "field": {
       "activityTypeId": "trip type",
       "activityNumber": "trip number",
       "activityTypeCode": "trip type",
-      "activityId": "trip"
+      "activityId": "trip",
+      "outgoingSegmentId": "truck replaced",
+      "outgoingAssetId": "truck replaced",
+      "outgoingEndedAt": "when the first truck stopped",
+      "substituteAssetId": "replacement truck",
+      "assetCode": "truck number",
+      "assetClassCode": "truck type",
+      "incomingReadingId": "km of the replacement truck",
+      "outgoingReadingId": "km of the truck replaced",
+      "assetId": "truck",
+      "plannedAssetId": "planned truck"
     },
     "code": {
       "module": {
-        "ACTIVITIES": "Trips"
+        "ACTIVITIES": "Trips",
+        "ASSETS": "Trucks"
       },
       "categoryKind": {
-        "ACTIVITY_TYPE": "Trip type"
+        "ACTIVITY_TYPE": "Trip type",
+        "ASSET_CLASS": "Truck type"
       }
     }
   },
@@ -314,11 +352,13 @@
         "placeholder": "What should others know about this truck?"
       },
       "custodian": {
-        "hint": "Only users whose branches cover this truck can be its assigned driver. A driver without a login is not offered."
+        "hint": "Only users whose branches cover this truck can be its assigned driver. A driver without a login is not offered.",
+        "empty": "No member can be this truck's assigned driver yet."
       }
     },
     "tabs": {
-      "trips": "Trips"
+      "trips": "Trips",
+      "label": "Truck sections"
     },
     "trips": {
       "title": "Trips",
@@ -329,21 +369,27 @@
       "noOwnMoney": "You have not recorded any entry on this trip.",
       "noBranchMoney": "No entry from your branches on this trip yet.",
       "openFull": "Open the full trip",
-      "loadFailed": "We couldn't load the trips."
+      "loadFailed": "We couldn't load the trips.",
+      "noReadings": "No start or end reading for this truck."
     },
     "locked": {
-      "notGrounded": "The truck is not off the road."
+      "notGrounded": "The truck is not off the road.",
+      "selfReleaseForbidden": "You declared this repair finished, so someone else puts the truck back on the road.",
+      "humanOnly": "Only a person can put a truck back on the road.",
+      "vehicleDisposed": "The truck has left the fleet; nothing new can be recorded."
     },
     "history": {
       "filters": {
         "TRIPS": "Trips"
-      }
+      },
+      "empty": "Everything that happens to this truck will be here."
     },
     "money": {
       "forTrip": "for trip {number}",
       "info": "This truck's share of each entry. What waits for approval is never added to it.",
       "emptyMonth": "No money recorded this month. This truck's expenses and revenue will show here.",
-      "lifetimeInfo": "Everything recorded in ROUTIQ since this truck was registered. It is not cash paid, and taxes and loan repayments are not in it."
+      "lifetimeInfo": "Everything recorded in ROUTIQ since this truck was registered. It is not cash paid, and taxes and loan repayments are not in it.",
+      "loadFailed": "We couldn't load this truck's money."
     },
     "readings": {
       "source": {
@@ -395,15 +441,25 @@
         "title": "Trip {ref} overlaps another open trip",
         "detail": "This truck is also on {numbers}. Close whichever trip has ended.",
         "detailUnnamed": "This truck is also on another open trip. Close the one that has ended."
+      },
+      "ISSUE_OPEN_WHILE_AVAILABLE": {
+        "detail": "{description}. The truck is back on the road; resolve or dismiss the problem."
       }
     },
     "status": {
       "available": {
         "lastTrip": "Last trip {lastTrip}."
+      },
+      "notAssessed": {
+        "follow": "The maintenance module is off, so nobody records whether this truck may be used."
       }
     },
     "details": {
-      "vehicle": "Truck"
+      "vehicle": "Truck",
+      "edit": {
+        "conflict": "Someone else changed this truck. Reload to see their changes.",
+        "disposed": "{status, select, SOLD {This truck is sold; its details can't be changed.} RETIRED {This truck is retired; its details can't be changed.} other {This truck is written off; its details can't be changed.}}"
+      }
     },
     "now": {
       "todo": {
@@ -412,6 +468,14 @@
       },
       "month": {
         "info": "This truck's share of what was recorded this month. What waits for approval is not counted."
+      }
+    },
+    "page": {
+      "notFound": "This truck does not exist or is outside your branches."
+    },
+    "notify": {
+      "success": {
+        "detailsSaved": "Truck details saved."
       }
     }
   },
@@ -459,7 +523,19 @@
     }
   },
   "errors": {
-    "DRIVER_INELIGIBLE": "This person cannot drive this trip: they are no longer active, or their usual job is not driver."
+    "DRIVER_INELIGIBLE": "This person cannot drive this trip: they are no longer active, or their usual job is not driver.",
+    "DUPLICATE_ASSET_CODE": "This truck number already exists in your company.",
+    "DUPLICATE_REGISTRATION_NUMBER": "Another truck already has this plate.",
+    "ASSET_NOT_OPERATIONAL": "This truck has left the fleet: nothing new can be recorded for it.",
+    "ACTIVITY_CLOSE_BLOCKED": "Cannot close: the actual dates or at least one truck are missing.",
+    "ISSUE_ASSET_MISMATCH": "That problem was reported on a different truck. Pick a problem on the same truck.",
+    "WORK_ORDER_ASSET_MISMATCH": "That work order belongs to a different truck.",
+    "WORK_ORDER_NOT_COMPLETED": "No finished repair answers the problem that took this truck off the road. Finish the repair before putting it back on the road.",
+    "WORK_ORDER_ISSUE_MISMATCH": "This repair is not for the problem that stopped the truck.",
+    "WORK_ORDER_COST_ONLY": "A work order collects costs only. Record this revenue on the truck without a work order.",
+    "ASSET_NOT_UNAVAILABLE": "This truck is not off the road, so there is nothing to put back.",
+    "SAFETY_ISSUE_OPEN": "Another problem still makes this truck not safe to drive. Resolve or dismiss it before putting the truck back on the road.",
+    "CUSTODIAN_INELIGIBLE": "This member cannot be the assigned driver of this truck: their access is deactivated or their branches do not cover the truck's branch."
   },
   "warnings": {
     "VEHICLE_DOUBLE_BOOKED": "This truck is already booked on another trip at the same time.",
@@ -488,7 +564,8 @@
         "allVehicleCosts": "Costs of all trucks ({count})",
         "branchVehicleCosts": "Costs of this branch's trucks ({count})",
         "otherVehicleCosts": "Other branches' trucks in this branch's entries"
-      }
+      },
+      "unavailable": "Figures by truck need the Trucks module."
     },
     "comingUp": {
       "rows": {
@@ -609,6 +686,11 @@
       "documents": "truck-documents",
       "vehicleProfit": "profit-by-truck",
       "vehicleCosts": "costs-by-truck"
+    }
+  },
+  "settings": {
+    "categories": {
+      "layerHelp": "Where the amount counts in the truck's result."
     }
   }
 }

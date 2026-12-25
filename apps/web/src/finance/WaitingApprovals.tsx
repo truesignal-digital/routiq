@@ -200,6 +200,7 @@ export function WaitingApprovals({
         enableSorting: true,
         meta: {
           phone: "value",
+          align: "right",
           label: t("finance.entries.detail.amount"),
           phoneText: (item) =>
             formatMoney(item.amountMinor, {
@@ -480,7 +481,7 @@ function RowDecision({
   return (
     // Wraps on a phone, where the row's end column has half the width: the
     // two buttons stack instead of spilling over the entry number.
-    <span className="flex flex-wrap items-center justify-end gap-2">
+    <span className="flex flex-wrap items-center justify-end gap-2 lg:flex-nowrap">
       <Button
         type="button"
         variant="outline"

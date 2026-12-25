@@ -108,20 +108,22 @@ function useVehicleColumns(overview: FinanceOverviewResponse, mode: DashboardMod
     columns.push(
       {
         id: "trips",
-        header: () => <span className="block text-right">{label("trips")}</span>,
+        header: label("trips"),
         meta: {
           phone: "meta",
+          align: "right",
           label: label("trips"),
           phoneText: (row) => t("dashboard.vehicles.tripsCount", { count: row.tripsClosed ?? 0 }),
           exportValue: (row) => row.tripsClosed ?? 0,
         },
-        cell: ({ row }) => <span className="block text-right tabular-nums">{row.original.tripsClosed ?? 0}</span>,
+        cell: ({ row }) => <span className="tabular-nums">{row.original.tripsClosed ?? 0}</span>,
       },
       {
         id: "km",
-        header: () => <span className="block text-right">{label("km")}</span>,
+        header: label("km"),
         meta: {
           phone: "hidden",
+          align: "right",
           label: label("km"),
           exportValue: [
             { label: label("km"), value: recordedKm },
@@ -135,15 +137,16 @@ function useVehicleColumns(overview: FinanceOverviewResponse, mode: DashboardMod
   if (mode === "profit") {
     columns.push({
       id: "revenue",
-      header: () => <span className="block text-right">{label("revenue")}</span>,
-      meta: { phone: "hidden", label: label("revenue"), exportValue: (row) => (row.hasEntries ? row.revenueMinor : null) },
-      cell: ({ row }) => <span className="block text-right tabular-nums">{row.original.hasEntries && money(row.original.revenueMinor)}</span>,
+      header: label("revenue"),
+      meta: { phone: "hidden", align: "right", label: label("revenue"), exportValue: (row) => (row.hasEntries ? row.revenueMinor : null) },
+      cell: ({ row }) => <span className="tabular-nums">{row.original.hasEntries && money(row.original.revenueMinor)}</span>,
     });
   }
   columns.push({
     id: "expenses",
-    header: () => <span className="block text-right">{label("expenses")}</span>,
+    header: label("expenses"),
     meta: {
+      align: "right",
       label: label("expenses"),
       exportValue: (row) => (row.hasEntries ? row.expenseMinor : null),
       ...(mode === "profit" ? { phone: "hidden" } : { phone: "value", phoneText: expenses }),
@@ -152,15 +155,16 @@ function useVehicleColumns(overview: FinanceOverviewResponse, mode: DashboardMod
       mode === "costs" && !row.original.hasEntries ? (
         <NoEntries />
       ) : (
-        <span className="block text-right tabular-nums">{row.original.hasEntries && money(row.original.expenseMinor)}</span>
+        <span className="tabular-nums">{row.original.hasEntries && money(row.original.expenseMinor)}</span>
       ),
   });
   if (mode === "profit") {
     columns.push({
       id: "profit",
-      header: () => <span className="block text-right">{label("profit")}</span>,
+      header: label("profit"),
       meta: {
         phone: "value",
+        align: "right",
         label: label("profit"),
         phoneText: (row) => (row.hasEntries ? result(row.profitMinor) : t("finance.overview.change.nothingPosted")),
         exportValue: (row) => (row.hasEntries ? row.profitMinor : null),
@@ -170,7 +174,7 @@ function useVehicleColumns(overview: FinanceOverviewResponse, mode: DashboardMod
           <span
             data-slot="vehicle-profit"
             data-kind={row.original.profitMinor < 0 ? "loss" : "profit"}
-            className="block text-right font-semibold tabular-nums"
+            className="font-semibold tabular-nums"
           >
             {underProfit(row.original.profitMinor)}
           </span>
@@ -190,13 +194,7 @@ function recordedKm({ distanceKm, tripsClosed }: OverviewVehicleRow): number | n
 function KmCell({ row }: { row: OverviewVehicleRow }) {
   const { t } = useTranslation();
   const km = recordedKm(row);
-  if (km === null) {
-    return (
-      <span className="block text-right">
-        <NotRecorded />
-      </span>
-    );
-  }
+  if (km === null) return <NotRecorded />;
   return (
     <span className="flex flex-col items-end">
       <span className="tabular-nums">{formatCount(km)}</span>

@@ -153,6 +153,7 @@ function useMovementColumns(valueShown: boolean): DataTableColumn<StockLedgerIte
         header: t("stock.movements.columns.quantity"),
         meta: {
           ...(valueShown ? { phone: "meta", phoneOrder: 2 } : { phone: "value" }),
+          align: "right",
           label: t("stock.movements.columns.quantity"),
           phoneText: quantityText,
           exportValue: (row) => row.quantity,
@@ -167,6 +168,7 @@ function useMovementColumns(valueShown: boolean): DataTableColumn<StockLedgerIte
         header: t("stock.movements.columns.value"),
         meta: {
           phone: "value",
+          align: "right",
           label: t("stock.movements.columns.value"),
           phoneText: (row) => (row.valueMinor === null ? null : formatMoney(row.valueMinor, { sign: { context: "net" } })),
           exportValue: (row) => row.valueMinor,

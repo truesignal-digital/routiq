@@ -863,7 +863,7 @@ const mySettingsRoute = createRoute({
 const peopleRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/more/people",
-  pendingComponent: ScreenPending,
+  pendingComponent: SettingsListSkeleton,
   component: PeopleScreen,
 });
 

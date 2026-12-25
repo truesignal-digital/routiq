@@ -376,7 +376,7 @@ describe("the money entry as a record page (#662)", () => {
   it("says why a rejected entry was rejected", () => {
     signedIn(AUTHOR_ID);
     showing(entry({ status: "REJECTED", rejectedReason: "doublon" }));
-    expect(statusBlock()?.textContent).toContain("Rejected Reason: “doublon”.");
+    expect(statusBlock()?.textContent).toContain("Rejected. Reason: “doublon”.");
   });
 
   it("asks for the missing receipt on a posted entry, with Attach receipt in the block", async () => {
@@ -385,7 +385,7 @@ describe("the money entry as a record page (#662)", () => {
 
     expect(screen.getByText("September 2026")).toBeTruthy();
     const block = statusBlock() as HTMLElement;
-    expect(block.textContent).toContain("No receipt yet Waiting on Amina to attach the receipt.");
+    expect(block.textContent).toContain("No receipt yet. Waiting on Amina to attach the receipt.");
     await userEvent.click(within(block).getByRole("button", { name: "Attach receipt" }));
     expect(await screen.findByRole("dialog", { name: /Attach receipt/ })).toBeTruthy();
     expect(within(recordHeader()).queryByRole("button", { name: "Attach receipt" })).toBeNull();

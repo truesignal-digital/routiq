@@ -125,6 +125,8 @@ declare module "@tanstack/react-table" {
     phoneOrder?: number;
     /** Lets the `meta` line wrap: what this column says is lost when cut (what blocks closing a month). */
     phoneWrap?: boolean;
+    /** A figure people compare down the column: heading and cells end on the same edge. */
+    align?: "right";
     /** Already-localized display name, used by the column visibility menu and the exported file. */
     label?: string;
     /**
@@ -880,7 +882,11 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id}>
                   {headerGroup.headers.map((header) => (
-                    <TableHead key={header.id} aria-sort={ariaSort(header.column)}>
+                    <TableHead
+                      key={header.id}
+                      aria-sort={ariaSort(header.column)}
+                      className={header.column.columnDef.meta?.align === "right" ? "text-right" : undefined}
+                    >
                       {header.isPlaceholder ? null : isSortable(header.column) ? (
                         <Button
                           type="button"
@@ -888,7 +894,10 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
                           size="desktop-sm"
                           // A long label wraps rather than pushing the row
                           // actions out of the card (#436).
-                          className="-ml-2.5 h-auto min-h-11 text-left whitespace-normal desktop:h-auto desktop:min-h-8 desktop:py-1"
+                          className={cn(
+                            "h-auto min-h-11 whitespace-normal desktop:h-auto desktop:min-h-8 desktop:py-1",
+                            header.column.columnDef.meta?.align === "right" ? "-mr-2.5 text-right" : "-ml-2.5 text-left",
+                          )}
                           onClick={header.column.getToggleSortingHandler()}
                         >
                           {flexRender(
@@ -920,7 +929,11 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
                     <TableCell
                       key={cell.id}
                       className={
-                        cell.column.id === ACTIONS_COLUMN_ID ? "w-0 text-right" : undefined
+                        cell.column.id === ACTIONS_COLUMN_ID
+                          ? "w-0 text-right"
+                          : cell.column.columnDef.meta?.align === "right"
+                            ? "text-right"
+                            : undefined
                       }
                     >
                       {renderCell(cell)}
