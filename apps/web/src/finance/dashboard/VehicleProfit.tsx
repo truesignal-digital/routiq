@@ -8,6 +8,7 @@ import { NotRecorded } from "@/components/not-recorded.js";
 import { MoneyTrace } from "@/finance/money-trace/MoneyTrace.js";
 import { formatCount, formatMoney, profitOrLoss } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
+import { NoEntries } from "./NoEntries.js";
 import { companyLines, type DashboardMode } from "./money-view.js";
 
 const PRIMARY = { columnId: "vehicle" } as const;
@@ -61,6 +62,7 @@ function useVehicleColumns(overview: FinanceOverviewResponse, mode: DashboardMod
   const { t } = useTranslation();
   const currency = overview.currency;
   const money = (minor: number) => formatMoney(minor, { currency });
+  const expenses = (row: OverviewVehicleRow) => (row.hasEntries ? money(row.expenseMinor) : t("dashboard.noEntries"));
   const branchName = new Map((overview.branches ?? []).map((branch) => [branch.branchId, branch.name]));
   const tripsKnown = overview.vehicles?.some((row) => row.tripsClosed !== null) ?? false;
   const label = (key: string) => t(`dashboard.vehicles.columns.${key}`);
@@ -114,14 +116,19 @@ function useVehicleColumns(overview: FinanceOverviewResponse, mode: DashboardMod
       id: "revenue",
       header: () => <span className="block text-right">{label("revenue")}</span>,
       meta: { phone: "hidden", label: label("revenue") },
-      cell: ({ row }) => <span className="block text-right tabular-nums">{money(row.original.revenueMinor)}</span>,
+      cell: ({ row }) => <span className="block text-right tabular-nums">{row.original.hasEntries && money(row.original.revenueMinor)}</span>,
     });
   }
   columns.push({
     id: "expenses",
     header: () => <span className="block text-right">{label("expenses")}</span>,
-    meta: mode === "profit" ? { phone: "hidden", label: label("expenses") } : { phone: "value", label: label("expenses"), phoneText: (row) => money(row.expenseMinor) },
-    cell: ({ row }) => <span className="block text-right tabular-nums">{money(row.original.expenseMinor)}</span>,
+    meta: mode === "profit" ? { phone: "hidden", label: label("expenses") } : { phone: "value", label: label("expenses"), phoneText: expenses },
+    cell: ({ row }) =>
+      mode === "costs" && !row.original.hasEntries ? (
+        <NoEntries />
+      ) : (
+        <span className="block text-right tabular-nums">{row.original.hasEntries && money(row.original.expenseMinor)}</span>
+      ),
   });
   if (mode === "profit") {
     columns.push({
@@ -130,9 +137,10 @@ function useVehicleColumns(overview: FinanceOverviewResponse, mode: DashboardMod
       meta: {
         phone: "value",
         label: label("profit"),
-        phoneText: (row) => profitOrLoss(row.profitMinor, { currency }).text,
+        phoneText: (row) => (row.hasEntries ? profitOrLoss(row.profitMinor, { currency }).text : t("dashboard.noEntries")),
       },
       cell: ({ row }) => {
+        if (!row.original.hasEntries) return <NoEntries />;
         const result = profitOrLoss(row.original.profitMinor, { currency });
         return (
           <span
@@ -199,6 +207,7 @@ export function CompanyLinesList({
   const pl = (minor: number) => profitOrLoss(minor, { currency }).text;
   const signed = (minor: number) => formatMoney(minor, { currency, sign: { context: "net" } });
   const nothingPosted = overview.counted.postedEntries === 0;
+  const ofShown = (value: string) => (rows.some((row) => row.hasEntries) ? value : t("dashboard.noEntries"));
   const partsFromStore = (minor: number) =>
     minor === 0 ? [] : [{ key: "partsFromStore", label: t("dashboard.vehicles.lines.partsFromStore"), value: signed(minor) }];
 
@@ -210,7 +219,7 @@ export function CompanyLinesList({
             label: t(branchChosen ? "dashboard.vehicles.lines.branchVehicles" : "dashboard.vehicles.lines.allVehicles", {
               count: lines.shownVehicleCount,
             }),
-            value: pl(lines.shownVehicleProfitMinor),
+            value: ofShown(pl(lines.shownVehicleProfitMinor)),
           },
           ...(lines.otherVehicleProfitMinor !== 0
             ? [{ key: "other", label: t("dashboard.vehicles.lines.otherVehicles"), value: pl(lines.otherVehicleProfitMinor) }]
@@ -241,7 +250,7 @@ export function CompanyLinesList({
             label: t(branchChosen ? "dashboard.vehicles.lines.branchVehicleCosts" : "dashboard.vehicles.lines.allVehicleCosts", {
               count: lines.shownVehicleCount,
             }),
-            value: money(lines.shownVehicleExpenseMinor),
+            value: ofShown(money(lines.shownVehicleExpenseMinor)),
           },
           ...(lines.otherVehicleExpenseMinor !== 0
             ? [{ key: "other", label: t("dashboard.vehicles.lines.otherVehicleCosts"), value: money(lines.otherVehicleExpenseMinor) }]

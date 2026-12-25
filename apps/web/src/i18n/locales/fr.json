@@ -4673,6 +4673,7 @@
       }
     },
     "seeAll": "Tout voir",
+    "noEntries": "Aucune écriture",
     "result": {
       "noEntries": "Rien de compté sur cette période.",
       "profitParts": "Recettes {revenue} − Dépenses {expenses}",
@@ -4721,7 +4722,10 @@
       "entries": "Mes écritures",
       "otherEntries": "Mes autres écritures",
       "noEntries": "Vous n’avez encore rien enregistré.",
-      "refused": "Mes écritures rejetées"
+      "refused": "Mes écritures rejetées",
+      "refusedLate": "{count, plural, one {# de vos écritures a été rejetée.} other {# de vos écritures ont été rejetées.}}",
+      "seeRefused": "Voir",
+      "noneRefused": "Plus aucune écriture rejetée."
     },
     "saved": {
       "title": "Mes tableaux de bord",
@@ -4742,7 +4746,8 @@
       "dropHere": "Déposez une carte ici.",
       "loadFailed": {
         "title": "Impossible de charger votre disposition.",
-        "body": "Voici le tableau standard. Votre disposition n’est pas perdue."
+        "body": "Voici le tableau standard. Votre disposition n’est pas perdue.",
+        "lastKnown": "Voici la dernière disposition connue sur cet appareil. Vous pourrez la changer une fois la vôtre chargée."
       },
       "notSaved": {
         "title": "Votre disposition n’est pas enregistrée.",

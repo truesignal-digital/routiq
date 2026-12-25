@@ -43,9 +43,9 @@ const MONEY = {
   topExpenses: { categories: [], rest: null },
   topVehicles: null,
   vehicles: [
-    { assetId: "a1", assetCode: "VH001", registrationNumber: null, branchId: "b", tripsClosed: 3, distanceKm: 1200, tripsWithoutKm: 0, revenueMinor: 600000, expenseMinor: 200000, profitMinor: 400000 },
-    { assetId: "a2", assetCode: "VH002", registrationNumber: null, branchId: "b", tripsClosed: 1, distanceKm: null, tripsWithoutKm: 1, revenueMinor: 0, expenseMinor: 86000, profitMinor: -86000 },
-    { assetId: "a9", assetCode: "TR001", registrationNumber: null, branchId: "b", tripsClosed: 0, distanceKm: null, tripsWithoutKm: 0, revenueMinor: 0, expenseMinor: 0, profitMinor: 0 },
+    { assetId: "a1", assetCode: "VH001", registrationNumber: null, branchId: "b", tripsClosed: 3, distanceKm: 1200, tripsWithoutKm: 0, hasEntries: true, revenueMinor: 600000, expenseMinor: 200000, profitMinor: 400000 },
+    { assetId: "a2", assetCode: "VH002", registrationNumber: null, branchId: "b", tripsClosed: 1, distanceKm: null, tripsWithoutKm: 1, hasEntries: true, revenueMinor: 0, expenseMinor: 86000, profitMinor: -86000 },
+    { assetId: "a9", assetCode: "TR001", registrationNumber: null, branchId: "b", tripsClosed: 0, distanceKm: null, tripsWithoutKm: 0, hasEntries: false, revenueMinor: 0, expenseMinor: 0, profitMinor: 0 },
   ],
   branches: [],
   companyProfit: null,
