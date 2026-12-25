@@ -354,6 +354,11 @@ export const COMMAND_ERROR_CODES = [
    */
   "DRIVER_INELIGIBLE",
   /**
+   * Turning off, or creating a company without, a module every company keeps
+   * (the module manifests' `alwaysOn`): Vehicles. `metadata.module` names it.
+   */
+  "MODULE_ALWAYS_ON",
+  /**
    * Turning a module off while a module that requires it is on (the module
    * manifests' `requires`): Trips while Scheduling is on. `metadata.requiredBy`
    * names them; turn those off first.

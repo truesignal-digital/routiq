@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { historyListResponse } from "@routiq/contracts";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { assets, auditEvents, commands, workspaceModules } from "../db/schema.js";
+import { auditEvents, commands, operationalIssues, workspaceModules } from "../db/schema.js";
 import { apiClient, seedActor, type Actor } from "../test/client.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedAsset, seedWorkspace } from "../test/seed.js";
-import { asVendor, vendorOperator } from "../test/vendor.js";
+import { asVendor, setModule, vendorOperator } from "../test/vendor.js";
 import "../server.js";
 
 /**
@@ -42,35 +42,64 @@ describe("enable-module / disable-module", () => {
     return ctx.db.select().from(workspaceModules).where(eq(workspaceModules.workspaceId, workspaceId));
   }
 
-  function registerAsset(actor: Actor) {
-    return api.send(actor.token, "register-asset", {
-      assetId: randomUUID(),
-      assetCode: `TRK-${randomUUID().slice(0, 6)}`,
-      assetClassCode: "TRUCK",
-      templateCode: "TRUCKING",
-      branchCode: "DLA",
+  function reportIssue(actor: Actor, assetId: string, issueId: string = randomUUID()) {
+    return api.send(actor.token, "report-issue", {
+      issueId,
+      assetId,
+      description: "Phare cassé",
+      safetyCritical: false,
     });
   }
 
   it("turns a module off and on for the named workspace only, keeping its records", async () => {
     const a = await tenant();
     const b = await tenant();
-    const kept = await seedAsset(ctx.app, a.director.token);
+    const assetOfA = await seedAsset(ctx.app, a.director.token);
+    const assetOfB = await seedAsset(ctx.app, b.director.token);
+    const kept = randomUUID();
+    expect((await reportIssue(a.director, assetOfA, kept)).status).toBe(200);
 
-    expect((await toggle("disable-module", a.slug, "ASSETS")).status).toBe(200);
-    const refused = await registerAsset(a.director);
+    expect((await toggle("disable-module", a.slug, "MAINTENANCE")).status).toBe(200);
+    const refused = await reportIssue(a.director, assetOfA);
     expect(refused.status).toBe(403);
-    expect(refused.body.error).toEqual({ code: "MODULE_DISABLED", metadata: { module: "ASSETS" } });
-    expect((await registerAsset(b.director)).status).toBe(200);
+    expect(refused.body.error).toEqual({ code: "MODULE_DISABLED", metadata: { module: "MAINTENANCE" } });
+    expect((await reportIssue(b.director, assetOfB)).status).toBe(200);
     expect(await moduleRows(b.id)).toEqual([]);
 
     // Off hides the module; it deletes nothing.
-    expect(await ctx.db.select({ id: assets.id }).from(assets).where(eq(assets.id, kept))).toHaveLength(1);
+    expect(await ctx.db.select().from(operationalIssues).where(eq(operationalIssues.id, kept))).toHaveLength(1);
 
-    const enabled = await toggle("enable-module", a.slug, "ASSETS");
+    const enabled = await toggle("enable-module", a.slug, "MAINTENANCE");
     expect(enabled.body).toMatchObject({ rowVersion: 2 });
-    expect((await registerAsset(a.director)).status).toBe(200);
+    expect((await reportIssue(a.director, assetOfA)).status).toBe(200);
+    expect((await moduleRows(a.id)).map((row) => [row.moduleCode, row.enabled])).toEqual([["MAINTENANCE", true]]);
+  });
+
+  it("never turns Vehicles off, in any version, and leaves no trace of the try", async () => {
+    const a = await tenant();
+    const v2 = await toggle("disable-module", a.slug, "ASSETS");
+    expect(v2).toMatchObject({
+      status: 409,
+      body: { error: { code: "MODULE_ALWAYS_ON", metadata: { module: "ASSETS" } } },
+    });
+    expect((await asVendor(ctx.db, "disable-module", 1, { moduleCode: "ASSETS" })).status).toBe(400);
+
+    expect(await moduleRows(a.id)).toEqual([]);
+    expect(await ctx.db.select().from(commands).where(eq(commands.workspaceId, a.id))).toEqual([]);
+  });
+
+  it("turns Vehicles back on for a company that had it off, and then keeps it on", async () => {
+    const a = await tenant();
+    await setModule(ctx.db, a.id, "ASSETS", false);
+
+    // Off already: still refused, and the company stays as it is until we turn it on.
+    expect((await toggle("disable-module", a.slug, "ASSETS")).status).toBe(409);
+    expect((await moduleRows(a.id)).map((row) => row.enabled)).toEqual([false]);
+
+    expect((await toggle("enable-module", a.slug, "ASSETS")).status).toBe(200);
     expect((await moduleRows(a.id)).map((row) => [row.moduleCode, row.enabled])).toEqual([["ASSETS", true]]);
+    expect((await toggle("disable-module", a.slug, "ASSETS")).status).toBe(409);
+    expect((await moduleRows(a.id)).map((row) => row.enabled)).toEqual([true]);
   });
 
   it("files a platform receipt and audit event that the tenant's history shows", async () => {

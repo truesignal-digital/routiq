@@ -120,6 +120,7 @@
     "AUTH_LOCKED": "Compte temporairement verrouillé après plusieurs tentatives. Réessayez plus tard, ou demandez à un administrateur de réinitialiser votre code PIN.",
     "COMMAND_NOT_FOUND": "Action inconnue. Mettez l'application à jour puis réessayez.",
     "MODULE_DISABLED": "Ce module n'est pas activé pour votre entreprise.",
+    "MODULE_ALWAYS_ON": "Toutes les entreprises gardent ce module. Il ne peut pas être désactivé.",
     "MODULE_STILL_REQUIRED": "Un autre module activé a besoin de celui-ci. Désactivez-le d'abord.",
     "MODULE_DEPENDENCY_DISABLED": "Ce module a besoin d'un module qui n'est pas activé. Activez celui-là d'abord.",
     "UNIQUE_CONSTRAINT_VIOLATION": "Un enregistrement identique existe déjà.",

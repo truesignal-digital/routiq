@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
-import type { ModuleCode, TemplateCode } from "@routiq/contracts";
-import { eq } from "drizzle-orm";
+import { moduleManifest, type ModuleCode, type TemplateCode } from "@routiq/contracts";
+import { and, eq } from "drizzle-orm";
 import { resolveOperatorContext } from "../auth/context.js";
 import type { OperatorContext } from "../auth/types.js";
 import { dispatchCommand } from "../commands/dispatcher.js";
 import type { Db } from "../db/client.js";
 import { platformDb } from "../db/platform.js";
-import { principals, workspaces } from "../db/schema.js";
+import { principals, workspaceModules, workspaces } from "../db/schema.js";
 import "../commands/module-toggle.js";
 import "../commands/set-template-preset.js";
 
@@ -56,19 +56,31 @@ async function slugOf(db: Db, workspaceId: string): Promise<string> {
   return row.slug;
 }
 
-/** Turns a module on or off for a workspace the way the vendor does (ADR-0005). */
+/**
+ * Turns a module on or off for a workspace the way the vendor does (ADR-0005).
+ * A module every company keeps is off only in a company from before that rule
+ * (ADR-0020), so that state is written directly.
+ */
 export async function setModule(
   db: Db,
   workspaceId: string,
   moduleCode: Exclude<ModuleCode, "CORE">,
   enabled: boolean,
 ): Promise<void> {
-  const reply = await asVendor(db, enabled ? "enable-module" : "disable-module", 2, {
+  const fromBeforeTheRule = !enabled && moduleManifest(moduleCode).alwaysOn === true;
+  const command = enabled || fromBeforeTheRule ? "enable-module" : "disable-module";
+  const reply = await asVendor(db, command, 2, {
     workspaceSlug: await slugOf(db, workspaceId),
     moduleCode,
   });
   if (reply.status !== 200) {
-    throw new Error(`${enabled ? "enable" : "disable"}-module ${moduleCode}: ${JSON.stringify(reply.body)}`);
+    throw new Error(`${command} ${moduleCode}: ${JSON.stringify(reply.body)}`);
+  }
+  if (fromBeforeTheRule) {
+    await db
+      .update(workspaceModules)
+      .set({ enabled: false })
+      .where(and(eq(workspaceModules.workspaceId, workspaceId), eq(workspaceModules.moduleCode, moduleCode)));
   }
 }
 
