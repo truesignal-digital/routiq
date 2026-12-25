@@ -553,7 +553,7 @@ it("shows a refusal in place and keeps the form", async () => {
   });
   const user = userEvent.setup();
   const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
-  await user.click(within(panel).getByRole("button", { name: "More options" }));
+  await user.click(within(panel).getByRole("button", { name: "More actions" }));
   await user.click(await screen.findByRole("menuitem", { name: "Cancel the repair" }));
   const form = await screen.findByRole("dialog", { name: "Cancel the repair" });
   await user.type(within(form).getByRole("textbox", { name: "Reason" }), "Truck sold as is");
@@ -837,10 +837,10 @@ describe("the safety-critical mark on a problem (#96)", () => {
     const panel = await screen.findByRole("dialog", { name: /Kekem/ });
     expect(within(panel).queryByRole("button", { name: "Remove “not safe to drive”" })).toBeNull();
 
-    await user.click(within(panel).getByRole("button", { name: "Mark as not safe to drive" }));
-    const form = await screen.findByRole("dialog", { name: "Mark as not safe to drive" });
+    await user.click(within(panel).getByRole("button", { name: "Mark the truck as not safe to drive" }));
+    const form = await screen.findByRole("dialog", { name: "Mark the truck as not safe to drive" });
     expect(within(form).getByText(/goes off the road at once/)).toBeTruthy();
-    await user.click(within(form).getByRole("button", { name: "Mark as not safe to drive" }));
+    await user.click(within(form).getByRole("button", { name: "Mark the truck as not safe to drive" }));
 
     await waitFor(() => expect(recorded.commands).toHaveLength(1));
     expect(recorded.commands[0]?.name).toBe("change-issue-severity");
@@ -855,7 +855,7 @@ describe("the safety-critical mark on a problem (#96)", () => {
       issueDetails: [notCritical],
     });
     const panel = await screen.findByRole("dialog", { name: /Kekem/ });
-    expect(within(panel).queryByRole("button", { name: "Mark as not safe to drive" })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Mark the truck as not safe to drive" })).toBeNull();
   });
 
   it("lets the Administrateur take the mark off with a reason, and not the driver", async () => {
@@ -866,9 +866,13 @@ describe("the safety-critical mark on a problem (#96)", () => {
     });
     const user = userEvent.setup();
     const panel = await screen.findByRole("dialog", { name: /Kekem/ });
-    expect(within(panel).queryByRole("button", { name: "Mark as not safe to drive" })).toBeNull();
-    await user.click(within(panel).getByRole("button", { name: "More options" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Remove “not safe to drive”" }));
+    expect(within(panel).queryByRole("button", { name: "Mark the truck as not safe to drive" })).toBeNull();
+    // Beside the next step stands one more; nothing that closes or undoes anything.
+    expect(within(panel).queryByRole("button", { name: "No repair needed" })).toBeNull();
+    await user.click(within(panel).getByRole("button", { name: "More actions" }));
+    const offered = (await screen.findAllByRole("menuitem")).map((entry) => entry.textContent);
+    expect(offered.at(-1)).toBe("No repair needed");
+    await user.click(screen.getByRole("menuitem", { name: "Remove “not safe to drive”" }));
 
     const form = await screen.findByRole("dialog", { name: "Remove “not safe to drive”" });
     expect(within(form).getByText(/stays off the road/)).toBeTruthy();
@@ -892,7 +896,7 @@ describe("the safety-critical mark on a problem (#96)", () => {
       issueDetails: [critical],
     });
     const driverPanel = await screen.findByRole("dialog", { name: /Kekem/ });
-    expect(within(driverPanel).queryByRole("button", { name: "More options" })).toBeNull();
+    expect(within(driverPanel).queryByRole("button", { name: "More actions" })).toBeNull();
   });
 });
 
@@ -912,7 +916,7 @@ describe("Cancel entry from the vehicle panel (#426)", () => {
     });
     const user = userEvent.setup();
     const panel = await screen.findByRole("dialog", { name: /Repairs/ });
-    await user.click(within(panel).getByRole("button", { name: "More options" }));
+    await user.click(within(panel).getByRole("button", { name: "More actions" }));
     await user.click(await screen.findByRole("menuitem", { name: "Cancel entry" }));
 
     const form = await screen.findByRole("dialog", { name: "Cancel entry" });
@@ -951,7 +955,7 @@ describe("Cancel entry from the vehicle panel (#426)", () => {
     });
     const user = userEvent.setup();
     const panel = await screen.findByRole("dialog", { name: /Repairs/ });
-    await user.click(within(panel).getByRole("button", { name: "More options" }));
+    await user.click(within(panel).getByRole("button", { name: "More actions" }));
     await user.click(await screen.findByRole("menuitem", { name: "Cancel entry" }));
 
     const form = await screen.findByRole("dialog", { name: "Cancel entry" });

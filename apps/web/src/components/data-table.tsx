@@ -213,7 +213,7 @@ export interface DataTableRowViewer<TData> {
    * the page's one filled button, so `fullScreen` steps down to an outline.
    */
   actions?: (row: TData, panel: { close: () => void }) => ReactNode;
-  /** What undoes or drops the record, behind "…" at the end of the footer: never a button beside the next step. */
+  /** What undoes or drops the record, behind "More actions" at the end of the footer: never a button beside the next step. */
   menu?: (row: TData, panel: { close: () => void }) => DataTableRowAction<TData>[];
 }
 
@@ -1088,7 +1088,7 @@ function DataTableRowPanel<TData>({
           {(fullScreen || decisions || more.length > 0) && (
             <SheetFooter className="sticky bottom-0 z-20 border-t bg-popover">
               {(fullScreen || more.length > 0) && (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {fullScreen && (
                     <Button
                       type="button"

@@ -209,6 +209,9 @@ vi.mock("../maintenance/useMaintenance.js", () => ({
   }),
 }));
 
+/** The panel over the list has its own test on the real page: maintenance/MaintenanceRecordPanel.test.tsx. */
+vi.mock("../maintenance/MaintenanceRecordPanel.js", () => ({ MaintenanceRecordPanel: () => null }));
+
 const { MaintenanceScreen } = await import("./MaintenanceScreen.js");
 
 function makeWorkOrder(status: WorkOrderStatus): WorkOrderListItem {
@@ -1256,16 +1259,14 @@ describe("MaintenanceScreen — commands", () => {
 });
 
 describe("MaintenanceScreen — signalements tab", () => {
-  it("opens a problem on its vehicle", async () => {
+  it("opens a problem over the list it was opened from", async () => {
     const user = userEvent.setup();
     path.set("/maintenance/problems");
     renderScreen();
     await user.click(await screen.findByRole("button", { name: /^Freins qui sifflent en descente/ }));
-    expect(mocks.navigate).toHaveBeenCalledWith({
-      to: "/assets/$assetId/maintenance",
-      params: { assetId: ASSET_ID },
-      search: { panel: `issue:${ISSUE_ID}` },
-    });
+    const going = mocks.navigate.mock.calls.at(-1)?.[0] as { to: string; search: (previous: object) => object };
+    expect(going.to).toBe(".");
+    expect(going.search({ status: "OPEN" })).toEqual({ status: "OPEN", panel: `issue:${ISSUE_ID}` });
   });
 
   it("says in its own column which problem stops the vehicle", async () => {
@@ -1275,6 +1276,20 @@ describe("MaintenanceScreen — signalements tab", () => {
     const row = (await screen.findByText("Freins qui sifflent en descente")).closest("tr")!;
     expect(screen.getByRole("columnheader", { name: "maintenance.issues.columns.safety" })).toBeTruthy();
     expect(within(row).getAllByText("maintenance.issues.safetyCritical").length).toBeGreaterThan(0);
+  });
+
+  it("says a problem is safe to drive with when the truck is stopped for another one, and that the truck is stopped", async () => {
+    path.set("/maintenance/problems");
+    issueRows = [{ ...issue, safetyCritical: false, offRoad: null, assetUnavailable: true }];
+    renderScreen();
+
+    const row = (await screen.findByText("Freins qui sifflent en descente")).closest("tr")!;
+    const cells = within(row).getAllByRole("cell");
+    const under = (name: string) =>
+      cells[screen.getAllByRole("columnheader").findIndex((header) => header.textContent?.includes(name))]!;
+    expect(under("maintenance.issues.columns.safety").textContent).toBe("maintenance.issues.canDrive");
+    expect(under("maintenance.issues.columns.asset").textContent).toContain("maintenance.issues.unavailable");
+    expect(within(row).queryByText("maintenance.issues.safetyCritical")).toBeNull();
   });
 
   it("asks the server for the problems nobody is on, and keeps the choice in the filter", async () => {

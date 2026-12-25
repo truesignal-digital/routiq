@@ -69,6 +69,7 @@ export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
   const stage = situation.kind === "grounded" ? (PHASE_STAGE[situation.phase] ?? null) : null;
   const who = useRepairWho(stage, {
     assetId: asset.id,
+    takenBy: grounding?.grounded.issue.takenBy,
     makerId:
       stage === "authorization"
         ? completed?.createdBy.principalId

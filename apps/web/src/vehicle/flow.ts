@@ -6,12 +6,14 @@ import type {
   HistoryActor,
   WorkOrderStatus,
 } from "@routiq/contracts";
-import { canManageDocuments } from "../documents/permissions.js";
+import { canManageDocuments, canViewDocuments } from "../documents/permissions.js";
 import {
   canAddWorkOrderCost,
   canApproveEntries,
   canAttachEvidence,
   canEditPendingEntry,
+  canReadFinance,
+  canReadFinanceEntries,
   canReverseEntry,
 } from "../finance/permissions.js";
 import {
@@ -23,10 +25,15 @@ import {
   canReleaseAssets,
   canResolveIssues,
   canSayNotRepaired,
+  canSeeWorkOrderCosts,
+  canSeeWorkOrderEstimate,
   canTakeIssues,
+  canViewMaintenance,
 } from "../maintenance/permissions.js";
 import { isActiveWorkOrder } from "../maintenance/status.js";
 import type { NumberedRecord } from "../lib/record-number.js";
+import { contributes } from "../modules/manifest.js";
+import type { VehicleGates } from "./context.js";
 import {
   type Lock,
   type OfferedStep,
@@ -46,6 +53,19 @@ import {
 export type Grounded = Extract<AssetAvailability, { state: "GROUNDED" }>;
 
 export { isActiveWorkOrder };
+
+/** What of a vehicle's records this person may see, in the company's modules. */
+export function vehicleGates({ role, enabledModules: modules }: Pick<Viewer, "role" | "enabledModules">): VehicleGates {
+  return {
+    maintenance: canViewMaintenance(modules),
+    money: canReadFinance(role, modules),
+    entries: canReadFinanceEntries(role, modules),
+    workOrderEstimate: canSeeWorkOrderEstimate(role),
+    workOrderCosts: canSeeWorkOrderCosts(role, modules),
+    trips: contributes("vehicleTabs", "trips", modules),
+    documents: canViewDocuments(role, modules),
+  };
+}
 
 const DISPOSED = ["SOLD", "RETIRED", "WRITTEN_OFF"] as const;
 type DisposedStatus = (typeof DISPOSED)[number];
@@ -373,11 +393,11 @@ export function issueSteps(
       if (issue.takenBy === null && viewer.role === "TECHNICIAN") primary = { kind: "go", step };
       if (issue.takenBy === null) offered.push({ step });
       if (mayPlan) offered.push({ step: plan });
-      if (issue.takenBy !== null) offered.push({ step });
+      if (issue.takenBy !== null && !mine) offered.push({ step });
       if (mayPlan && primary.kind === "none" && (issue.takenBy === null || mine)) primary = { kind: "go", step: plan };
     }
     if (may.resolveIssues(viewer)) offered.push({ step: { key: "resolve-issue", record } });
-    if (may.dismissIssues(viewer)) offered.push({ step: { key: "dismiss-issue", record } });
+    if (mine && may.takeIssues(viewer)) offered.push({ step: { key: "let-go-issue", record } });
     // The mark can be added by whoever reports, taken off by the managers (#96).
     if (!issue.safetyCritical && may.raiseSeverity(viewer)) {
       offered.push({ step: { key: "raise-severity", record } });
@@ -385,6 +405,7 @@ export function issueSteps(
     if (issue.safetyCritical && may.lowerSeverity(viewer)) {
       offered.push({ step: { key: "lower-severity", record } });
     }
+    if (may.dismissIssues(viewer)) offered.push({ step: { key: "dismiss-issue", record } });
   } else if (
     isGroundingIssue &&
     grounding !== undefined &&

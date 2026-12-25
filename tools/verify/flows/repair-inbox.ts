@@ -90,6 +90,8 @@ const flow: DriveScript = async (ctx) => {
   await shot("technician-finish", { caption: "Finishing it", highlight: finish });
   await finish.getByText(t("Oui", "Yes"), { exact: true }).first().click();
   await finish.getByLabel(t("Combien a coûté la réparation ?", "How much did the repair cost?")).fill("40000");
+  const whoPaid = finish.getByRole("group", { name: t("Qui a payé ?", "Who paid?") });
+  await whoPaid.getByText(t("Pas encore payé", "Not paid yet"), { exact: true }).click();
   await finish.getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true }).click();
   await finish.locator("form").waitFor({ state: "detached" });
   await shot("technician-finish-sent", { caption: "It says who acts next", highlight: finish });

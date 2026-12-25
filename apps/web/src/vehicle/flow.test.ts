@@ -749,6 +749,14 @@ describe("the safety-critical mark on a problem (#96)", () => {
     expect(issueKeys("ADMIN", { safetyCritical: false })).not.toContain("lower-severity");
   });
 
+  it("puts closing a problem before letting it go, for whoever is on it", () => {
+    const keys = issueSteps(
+      { id: ISSUE_ID, status: "OPEN", safetyCritical: true, planned: false, takenBy: actor(ME_ID) },
+      viewer("TECHNICIAN"),
+    ).offered.map((offered) => offered.step.key);
+    expect(keys.slice(0, 3)).toEqual(["create-work-order", "resolve-issue", "let-go-issue"]);
+  });
+
   it("offers neither once the problem is closed", () => {
     for (const status of ["RESOLVED", "DISMISSED"] as const) {
       for (const safetyCritical of [true, false]) {

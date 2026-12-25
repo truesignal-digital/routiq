@@ -16,7 +16,7 @@ import { groundingFacts, isActiveWorkOrder, issueSteps, workOrderSteps } from ".
 import { RecordNumber, RecordText } from "@/components/record-number";
 import { recordNumberText } from "@/lib/record-number.js";
 import { RecordRow, RowIcon, RowMenu, SafetyMark, Sep, SubHead, TabAction, TabEmpty, TabHeader, useStepLabel } from "../parts.js";
-import { problemFacts, workOrderFacts } from "@/maintenance/repair-progress.js";
+import { personOnRepair, problemFacts, workOrderFacts } from "@/maintenance/repair-progress.js";
 import { RepairStepBadge } from "@/maintenance/RepairStatusBadge.js";
 import { useTakeIssue } from "../useTakeIssue.js";
 import { RefusalReasonLine } from "@/maintenance/WorkOrderRefusal.js";
@@ -173,7 +173,10 @@ function WorkOrderRow({ wo }: { wo: WorkOrderListItem }) {
   const steps = workOrderSteps(wo, viewer, groundingFacts(asset));
   const go = steps.primary.kind === "go";
   // A manager may finish a repair the workshop is doing: the row names the workshop, as the vehicle's status does.
-  const whoRepairs = useRepairStepText(go && wo.status === "APPROVED" ? "completion" : null, { assetId: asset.id });
+  const whoRepairs = useRepairStepText(go && wo.status === "APPROVED" ? "completion" : null, {
+    assetId: asset.id,
+    takenBy: personOnRepair(wo),
+  });
   const safety = wo.issue?.safetyCritical === true;
   const issueRef = wo.issue === null ? "" : recordNumberText(t, "issue", wo.issue.number);
   const money = (minor: number) => formatMoney(minor, { currency: wo.currency, locale });

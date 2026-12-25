@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { MoreHorizontal } from "lucide-react";
+import { Ellipsis } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,8 +18,8 @@ export interface RecordPanelMenuItem {
 }
 
 /**
- * The "…" at the end of a record panel's footer. What undoes or drops the
- * record waits here: it is rarely wanted, and never the next step.
+ * "More actions" at the end of a record panel's footer. What undoes or drops
+ * the record waits here: it is rarely wanted, and never the next step.
  */
 export function RecordPanelMenu({ items }: { items: readonly RecordPanelMenuItem[] }) {
   const { t } = useTranslation();
@@ -27,26 +27,20 @@ export function RecordPanelMenu({ items }: { items: readonly RecordPanelMenuItem
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label={t("dataTable.listActions")}
-            className="ml-auto size-11 shrink-0 desktop:size-9"
-          />
-        }
+        render={<Button type="button" variant="outline" className="flex-1 sm:flex-none desktop:h-9" />}
       >
-        <MoreHorizontal aria-hidden />
+        <Ellipsis aria-hidden />
+        {t("vehicle.panel.moreActions")}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-auto">
+      <DropdownMenuContent align="end" className="w-64">
         {items.map(({ key, label, icon: Icon, destructive, onSelect }) => (
           <DropdownMenuItem
             key={key}
-            {...(destructive === true ? { variant: "destructive" as const } : {})}
+            className="py-1.5"
+            variant={destructive === true ? "destructive" : "default"}
             onClick={onSelect}
           >
-            {Icon !== undefined && <Icon aria-hidden />}
+            {Icon !== undefined && <Icon className={destructive === true ? undefined : "text-muted-foreground"} aria-hidden />}
             {label}
           </DropdownMenuItem>
         ))}

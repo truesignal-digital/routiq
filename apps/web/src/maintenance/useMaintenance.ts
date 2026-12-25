@@ -108,6 +108,8 @@ export interface UseIssuesParams {
   unplanned?: boolean;
   /** Who is on it: the reader, or nobody. */
   taker?: "ME" | "NOBODY";
+  /** Only what the reader reported. */
+  reportedBy?: "ME";
   search?: string;
 }
 
@@ -120,6 +122,7 @@ export async function fetchIssues(
     status?: IssueStatus;
     unplanned?: boolean;
     taker?: "ME" | "NOBODY";
+    reportedBy?: "ME";
     search?: string;
     cursor?: string;
   } = {},

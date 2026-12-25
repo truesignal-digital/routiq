@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatDateTime, formatRelativeTime } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
@@ -16,16 +16,22 @@ export function RepairSteps({ facts, className }: { facts: RepairFacts; classNam
   const { steps, current, outcome } = repairProgress(facts);
   if (outcome !== null) return <RepairStepBadge facts={facts} className={className ?? ""} />;
   const now = steps.find((step) => step.key === current);
-  const nowLabel = stepLabel(current, facts.takenBy);
   const ago = (at: string) => formatRelativeTime(at, i18n.resolvedLanguage);
+  // "En réparation il y a 15 minutes" reads as if it were over: the step under way says when it began.
+  const began = (key: string, state: string) => key === "repairing" && state === "now";
+  const nowLabel =
+    now?.at != null && began(current, "now")
+      ? t("maintenance.steps.repairingSince", { ago: ago(now.at) })
+      : stepLabel(current, facts.takenBy);
 
   return (
     <div data-slot="repair-steps" className={cn("@container", className)}>
       <ol aria-label={t("maintenance.steps.label")} className="flex">
         {steps.map(({ key, state, at }, index) => {
-          const Icon = key === "taken" ? null : STEP_ICONS[key];
+          const Icon = key === "taken" ? UserRound : STEP_ICONS[key];
           const reached = state !== "next";
           const label = stepLabel(key, facts.takenBy);
+          const initials = key === "taken" && reached ? initialsOf(facts.takenBy?.displayName) : "";
           return (
             <li key={key} aria-current={state === "now" ? "step" : undefined} className="min-w-0 flex-1">
               <div className="flex items-center">
@@ -42,8 +48,8 @@ export function RepairSteps({ facts, className }: { facts: RepairFacts; classNam
                 >
                   {state === "done" ? (
                     <Check className="size-4" />
-                  ) : Icon === null ? (
-                    <span className="text-xs font-semibold">{reached ? initialsOf(facts.takenBy?.displayName) || "?" : "?"}</span>
+                  ) : initials !== "" ? (
+                    <span className="text-xs font-semibold">{initials}</span>
                   ) : (
                     <Icon className="size-4" />
                   )}
@@ -62,7 +68,7 @@ export function RepairSteps({ facts, className }: { facts: RepairFacts; classNam
                 {label}
                 {at != null && (
                   <time dateTime={at} title={formatDateTime(at, i18n.resolvedLanguage)} className="mt-0.5 block font-normal text-muted-foreground">
-                    {ago(at)}
+                    {began(key, state) ? t("maintenance.steps.repairingSince", { ago: ago(at) }) : ago(at)}
                   </time>
                 )}
               </div>
@@ -73,7 +79,7 @@ export function RepairSteps({ facts, className }: { facts: RepairFacts; classNam
       </ol>
       <p aria-hidden className="mt-2 text-sm font-semibold @lg:hidden">
         {nowLabel}
-        {now?.at != null && <span className="ms-1.5 font-normal text-muted-foreground">{ago(now.at)}</span>}
+        {now?.at != null && !began(current, "now") && <span className="ms-1.5 font-normal text-muted-foreground">{ago(now.at)}</span>}
       </p>
     </div>
   );

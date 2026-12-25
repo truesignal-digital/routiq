@@ -444,7 +444,7 @@
         "detailUnnamed": "This truck is also on another open trip. Close the one that has ended."
       },
       "ISSUE_OPEN_WHILE_AVAILABLE": {
-        "detail": "{description}. The truck is back on the road; resolve or dismiss the problem."
+        "detail": "{description}. The truck is back on the road: resolve the problem, or say no repair is needed."
       }
     },
     "status": {
@@ -481,6 +481,10 @@
     }
   },
   "commands": {
+    "change-issue-severity": {
+      "label": "Mark the truck as not safe to drive",
+      "submit": "Mark the truck as not safe to drive"
+    },
     "register-asset": {
       "label": "Register a truck",
       "submit": "Register truck"
@@ -535,7 +539,7 @@
     "WORK_ORDER_ISSUE_MISMATCH": "This repair is not for the problem that stopped the truck.",
     "WORK_ORDER_COST_ONLY": "A work order collects costs only. Record this revenue on the truck without a work order.",
     "ASSET_NOT_UNAVAILABLE": "This truck is not off the road, so there is nothing to put back.",
-    "SAFETY_ISSUE_OPEN": "Another problem still makes this truck not safe to drive. Resolve or dismiss it before putting the truck back on the road.",
+    "SAFETY_ISSUE_OPEN": "Another problem still makes this truck not safe to drive. Resolve it, or say no repair is needed, before putting the truck back on the road.",
     "CUSTODIAN_INELIGIBLE": "This member cannot be the assigned driver of this truck: their access is deactivated or their branches do not cover the truck's branch."
   },
   "warnings": {

@@ -39,6 +39,11 @@ export function showsFleetCard(enabledModules: readonly ModuleCode[] | undefined
   return contributes("homeCards", "assets", enabledModules);
 }
 
+/** role-config: a driver's first page says what became of the problems they reported. */
+export function showsOwnProblems(role: Role | undefined, enabledModules: readonly ModuleCode[] | undefined): boolean {
+  return role === "DRIVER" && contributes("vehicleTabs", "maintenance", enabledModules);
+}
+
 /** role-config: a driver's first page lists their own trips, when the company records trips. */
 export function showsOwnTrips(role: Role | undefined, enabledModules: readonly ModuleCode[] | undefined): boolean {
   return role === "DRIVER" && contributes("vehicleTabs", "trips", enabledModules);

@@ -30,6 +30,7 @@ vi.mock("react-i18next", () => ({
         "dataTable.clearFilters": "Clear filters",
         "dataTable.clearFilter": "Clear filter: {name}",
         "dataTable.listActions": "More options",
+        "vehicle.panel.moreActions": "More actions",
         "dataTable.filterAll": "All",
         "dataTable.filterIs": "{name}: {value}",
         "dataTable.rowsPerPage": "Rows per page",
@@ -1242,7 +1243,7 @@ describe("DataTable", () => {
       await userEvent.click(screen.getByRole("button", { name: "Ada Lovelace" }));
       const drawer = await screen.findByRole("dialog");
       expect(within(drawer).queryByText("Cancel Ada Lovelace")).toBeNull();
-      await userEvent.click(within(drawer).getByRole("button", { name: "More options" }));
+      await userEvent.click(within(drawer).getByRole("button", { name: "More actions" }));
       await userEvent.click(await screen.findByRole("menuitem", { name: "Cancel Ada Lovelace" }));
       expect(cancel).toHaveBeenCalledOnce();
     });

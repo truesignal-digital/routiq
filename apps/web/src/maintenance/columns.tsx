@@ -5,7 +5,7 @@ import type { HistoryActor, IssueListItem, WorkOrderListItem } from "@routiq/con
 import { ShieldAlert, TriangleAlert } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge.js";
 import { exportDay } from "@/components/table-export.js";
-import { problemFacts, workOrderFacts } from "./repair-progress.js";
+import { personOnRepair, problemFacts, workOrderFacts } from "./repair-progress.js";
 import { PersonMark, RepairStepBadge, useRepairStepText } from "./RepairStatusBadge.js";
 import { RefusalReasonLine } from "./WorkOrderRefusal.js";
 import { formatDate, formatMoney } from "@/lib/format.js";
@@ -17,14 +17,23 @@ import { isActiveWorkOrder } from "./status.js";
 
 function AssetCell({
   asset,
+  offRoad = false,
 }: {
   asset: { assetCode: string; registrationNumber: string | null };
+  offRoad?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <span className="flex flex-col">
       <span className="tabular-nums whitespace-nowrap">{asset.assetCode}</span>
       {asset.registrationNumber !== null && (
         <span className="text-xs text-muted-foreground">{asset.registrationNumber}</span>
+      )}
+      {offRoad && (
+        <span className="flex items-center gap-1 text-xs font-medium whitespace-nowrap text-warning-foreground">
+          <TriangleAlert className="size-3 shrink-0" aria-hidden />
+          {t("maintenance.issues.unavailable")}
+        </span>
       )}
     </span>
   );
@@ -137,9 +146,9 @@ export function useWorkOrderColumns(money: WorkOrderMoneyShown): DataTableColumn
         meta: {
           phone: "hidden",
           label: t("maintenance.workOrders.columns.takenBy"),
-          exportValue: (workOrder) => workOrder.takenBy.displayName,
+          exportValue: (workOrder) => personOnRepair(workOrder)?.displayName ?? null,
         },
-        cell: ({ row }) => <PersonCell person={row.original.takenBy} />,
+        cell: ({ row }) => <PersonCell person={personOnRepair(row.original)} />,
       },
       {
         id: "openedAt",
@@ -219,25 +228,17 @@ export function useWorkOrderColumns(money: WorkOrderMoneyShown): DataTableColumn
   );
 }
 
-/** What an open problem means for the vehicle now; a settled one says nothing. */
-function IssueMarks({ issue }: { issue: IssueListItem }) {
+/** The problem's own level. Whether the vehicle is stopped, for this or another problem, stands with the vehicle. */
+function NotSafeMark() {
   const { t } = useTranslation();
-  if (issue.status !== "OPEN") return null;
   return (
-    <>
-      {issue.safetyCritical && (
-        <StatusBadge tone="danger" icon={ShieldAlert}>
-          {t("maintenance.issues.safetyCritical")}
-        </StatusBadge>
-      )}
-      {issue.assetUnavailable && (
-        <StatusBadge tone="warning" icon={TriangleAlert}>
-          {t("maintenance.issues.unavailable")}
-        </StatusBadge>
-      )}
-    </>
+    <StatusBadge tone="danger" icon={ShieldAlert}>
+      {t("maintenance.issues.safetyCritical")}
+    </StatusBadge>
   );
 }
+
+const isOffRoad = (issue: IssueListItem) => issue.status === "OPEN" && issue.assetUnavailable;
 
 export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
   const { t, i18n } = useTranslation();
@@ -281,10 +282,13 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
         meta: {
           phone: "meta",
           label: t("maintenance.issues.columns.asset"),
-          phoneText: (issue) => issue.asset.assetCode,
+          phoneText: (issue) =>
+            isOffRoad(issue)
+              ? t("maintenance.issues.assetOffRoad", { asset: issue.asset.assetCode })
+              : issue.asset.assetCode,
           exportValue: (issue) => issue.asset.assetCode,
         },
-        cell: ({ row }) => <AssetCell asset={row.original.asset} />,
+        cell: ({ row }) => <AssetCell asset={row.original.asset} offRoad={isOffRoad(row.original)} />,
       },
       {
         id: "safety",
@@ -298,12 +302,10 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
               : t(issue.safetyCritical ? "maintenance.issues.safetyCritical" : "maintenance.issues.canDrive"),
         },
         cell: ({ row }) => {
-          const { status, safetyCritical, assetUnavailable } = row.original;
+          const { status, safetyCritical } = row.original;
           if (status !== "OPEN") return null;
-          return safetyCritical || assetUnavailable ? (
-            <span className="flex flex-col items-start gap-1">
-              <IssueMarks issue={row.original} />
-            </span>
+          return safetyCritical ? (
+            <NotSafeMark />
           ) : (
             <span className="text-muted-foreground">
               {t("maintenance.issues.canDrive")}
@@ -327,10 +329,12 @@ export function useIssueColumns(): DataTableColumn<IssueListItem>[] {
           return (
             <span className="flex flex-col items-start gap-1">
               <RepairStepBadge facts={problemFacts(row.original)} />
-              {/* A phone row's title is one cut line, so the marks go here. */}
-              <span className="flex flex-col items-start gap-1 empty:hidden sm:hidden">
-                <IssueMarks issue={row.original} />
-              </span>
+              {/* A phone row's title is one cut line, so the mark goes here. */}
+              {row.original.status === "OPEN" && row.original.safetyCritical && (
+                <span className="sm:hidden">
+                  <NotSafeMark />
+                </span>
+              )}
               {row.original.status !== "OPEN" && closingWords !== null && (
                 <span className="line-clamp-2 max-w-64 text-xs whitespace-normal text-muted-foreground">{closingWords}</span>
               )}

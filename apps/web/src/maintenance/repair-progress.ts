@@ -153,6 +153,11 @@ export function problemFacts(
   };
 }
 
+/** Who is on a repair: whoever took its problem or planned it; null once they let it go. */
+export function personOnRepair(workOrder: { takenBy: HistoryActor; issue: { taken: boolean } | null }): HistoryActor | null {
+  return workOrder.issue?.taken === false ? null : workOrder.takenBy;
+}
+
 /** A repair on its own: its reads name the problem but not whether it is still open. */
 export function workOrderFacts(workOrder: {
   status: WorkOrderStatus;
@@ -165,7 +170,7 @@ export function workOrderFacts(workOrder: {
   return {
     problem: workOrder.issue === null ? null : { safetyCritical: workOrder.issue.safetyCritical },
     repair: workOrder,
-    takenBy: workOrder.takenBy,
+    takenBy: personOnRepair(workOrder),
     sentBack: workOrder.sentBack?.open === true ? workOrder.sentBack : null,
     unclaimed: workOrder.issue?.taken === false,
     offRoad: workOrder.issue?.offRoad ?? null,
