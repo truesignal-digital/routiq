@@ -1,12 +1,23 @@
 import { z } from "zod";
 import { commandEnvelope } from "../envelope.js";
+import { updateMemberPayload } from "./members.js";
 import { personRole } from "./register-person.js";
+
+/** The linked login's side of the same edit, at the login's own version. */
+const linkedLoginChanges = z
+  .strictObject({ ...updateMemberPayload.shape, expectedVersion: z.number().int().positive() })
+  .refine(
+    ({ displayName, role, branchScope }) => [displayName, role, branchScope].some((value) => value !== undefined),
+    { message: "displayName, role or branchScope must be present" },
+  );
 
 /**
  * Corrects what `register-person` recorded (#887). Only the fields that change
  * are sent; null clears one that may be empty. Trips, pay and stock movements
  * name the person by id, so nothing already recorded changes. The login link
- * keeps its own commands.
+ * keeps its own commands; `login` changes the linked login in the same
+ * transaction, so a move of both is saved whole or not at all, under
+ * `update-member-role`'s rules.
  */
 export const updatePersonPayload = z
   .strictObject({
@@ -18,6 +29,7 @@ export const updatePersonPayload = z
     phone: z.string().trim().min(1).max(40).nullable().optional(),
     defaultRole: personRole.nullable().optional(),
     active: z.boolean().optional(),
+    login: linkedLoginChanges.optional(),
   })
   .refine(({ personId: _personId, ...changes }) => Object.values(changes).some((value) => value !== undefined), {
     message: "at least one field must change",

@@ -8,12 +8,12 @@ import {
   type MemberListSortField,
   type MemberStatus,
 } from "@routiq/contracts";
-import { and, arrayContained, arrayContains, eq, gt, ilike, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, arrayContained, arrayContains, eq, gt, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { Db } from "../db/client.js";
-import { credentials, memberships, principals } from "../db/schema.js";
+import { credentials, memberships, persons, principals } from "../db/schema.js";
 import {
   afterKeyset,
   bindText,
@@ -133,6 +133,9 @@ export function registerMemberReadRoutes(
               pinChangeRequired: credentials.pinChangeRequired,
               rowVersion: memberships.rowVersion,
               createdAt: memberships.createdAt,
+              personId: persons.id,
+              personBranchId: persons.branchId,
+              personRowVersion: persons.rowVersion,
             })
             .from(memberships)
             .innerJoin(principals, eq(principals.id, memberships.principalId))
@@ -141,6 +144,14 @@ export function registerMemberReadRoutes(
               and(
                 eq(credentials.workspaceId, memberships.workspaceId),
                 eq(credentials.principalId, memberships.principalId),
+              ),
+            )
+            .leftJoin(
+              persons,
+              and(
+                eq(persons.workspaceId, memberships.workspaceId),
+                eq(persons.membershipId, memberships.id),
+                auth.branchScope === "ALL" ? undefined : inArray(persons.branchId, auth.branchScope),
               ),
             )
             .where(and(...conditions))
@@ -159,6 +170,10 @@ export function registerMemberReadRoutes(
           branchScope: row.allBranches ? ("ALL" as const) : row.branchIds,
           status: memberStatusOf(row, now),
           rowVersion: row.rowVersion,
+          person:
+            row.personId === null || row.personBranchId === null || row.personRowVersion === null
+              ? null
+              : { id: row.personId, branchId: row.personBranchId, rowVersion: row.personRowVersion },
           createdAt: row.createdAt.toISOString(),
         }));
 

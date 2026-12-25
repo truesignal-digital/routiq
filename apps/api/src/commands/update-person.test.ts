@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { auditEvents, branches, persons } from "../db/schema.js";
+import { auditEvents, branches, memberships, persons } from "../db/schema.js";
 import { apiClient, seedActor, type Actor } from "../test/client.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedWorkspace } from "../test/seed.js";
@@ -122,6 +122,105 @@ describe("update-person.v1 (#887)", () => {
         const actor = await seedActor(ctx.db, { workspaceId, role });
         expect((await update(actor, personId, { displayName: "Non" })).status, role).toBe(403);
       }
+    });
+  });
+
+  describe("with their login, saved together or not at all", () => {
+    async function linked(displayName: string) {
+      const personId = await register(displayName);
+      const login = await seedActor(ctx.db, { workspaceId, role: "DRIVER", branchIds: [douala] });
+      await api.ok(director.token, "link-person-login", { personId, principalId: login.principalId }, { expectedVersion: 1 });
+      return { personId, login };
+    }
+    const access = async ({ membershipId }: Actor) => {
+      const [found] = await ctx.db.select().from(memberships).where(eq(memberships.id, membershipId));
+      return { branchIds: found!.branchIds, rowVersion: found!.rowVersion };
+    };
+    const moveBoth = (actor: Actor, personId: string, login: Actor, versions = { person: 2, login: 1 }) =>
+      update(
+        actor,
+        personId,
+        {
+          branchCode: "YDE",
+          login: { principalId: login.principalId, branchScope: [yaounde], expectedVersion: versions.login },
+        },
+        versions.person,
+      );
+
+    it("moves both, with one history line for each, and both reads agree", async () => {
+      const { personId, login } = await linked("Deux à la fois");
+      const reply = await moveBoth(director, personId, login);
+      expect(reply).toMatchObject({ status: 200, body: { recordId: personId, rowVersion: 3 } });
+      expect((await row(personId)).branchId).toBe(yaounde);
+      expect(await access(login)).toEqual({ branchIds: [yaounde], rowVersion: 2 });
+      const events = await ctx.db.select().from(auditEvents).where(eq(auditEvents.commandId, reply.body.commandId!));
+      expect(events.map((event) => event.eventType).sort()).toEqual(["member.role-updated", "person.updated"]);
+
+      const people = (await api.get(director.token, "/v1/persons")).body as { items: Array<{ id: string }> };
+      expect(people.items.find(({ id }) => id === personId)).toMatchObject({
+        branchId: yaounde,
+        rowVersion: 3,
+        login: { branchScope: [yaounde], rowVersion: 2 },
+      });
+      const members = (await api.get(director.token, "/v1/members?limit=100")).body as { items: Array<{ principalId: string }> };
+      expect(members.items.find(({ principalId }) => principalId === login.principalId)).toMatchObject({
+        branchScope: [yaounde],
+        rowVersion: 2,
+        person: { id: personId, branchId: yaounde, rowVersion: 3 },
+      });
+    });
+
+    it("saves neither when either one changed meanwhile", async () => {
+      const { personId, login } = await linked("Modifié ailleurs");
+      for (const versions of [
+        { person: 9, login: 1 },
+        { person: 2, login: 9 },
+      ]) {
+        expect(await moveBoth(director, personId, login, versions)).toMatchObject({
+          status: 409,
+          body: { error: { code: "VERSION_CONFLICT" } },
+        });
+        expect((await row(personId)).branchId).toBe(douala);
+        expect(await access(login)).toEqual({ branchIds: [douala], rowVersion: 1 });
+      }
+    });
+
+    it("saves neither for an Administrator of one branch, whichever half leaves it", async () => {
+      const { personId, login } = await linked("Hors de portée");
+      expect(await moveBoth(adminDouala, personId, login)).toMatchObject({
+        status: 403,
+        body: { error: { code: "ROLE_FORBIDDEN" } },
+      });
+      const widen = await update(
+        adminDouala,
+        personId,
+        { phone: "699111111", login: { principalId: login.principalId, branchScope: [douala, yaounde], expectedVersion: 1 } },
+        2,
+      );
+      expect(widen).toMatchObject({ status: 403, body: { error: { code: "MEMBER_BRANCH_OUT_OF_SCOPE" } } });
+      expect(await row(personId)).toMatchObject({ branchId: douala, phone: null });
+      expect(await access(login)).toEqual({ branchIds: [douala], rowVersion: 1 });
+    });
+
+    it("saves neither when the login may not be changed by this member", async () => {
+      const personId = await register("Une Administratrice");
+      const login = await seedActor(ctx.db, { workspaceId, role: "ADMIN", branchIds: [douala] });
+      await api.ok(director.token, "link-person-login", { personId, principalId: login.principalId }, { expectedVersion: 1 });
+      const both = await seedActor(ctx.db, { workspaceId, role: "ADMIN", branchIds: [douala, yaounde] });
+      expect((await moveBoth(both, personId, login)).status).toBe(403);
+      expect((await moveBoth(login, personId, login)).status).toBe(403);
+      expect((await row(personId)).branchId).toBe(douala);
+    });
+
+    it("refuses a login that is not theirs", async () => {
+      const { login } = await linked("Titulaire du compte");
+      const personId = await register("Sans connexion");
+      expect(await moveBoth(director, personId, login, { person: 1, login: 1 })).toMatchObject({
+        status: 422,
+        body: { error: { code: "REFERENCE_NOT_FOUND" } },
+      });
+      expect((await row(personId)).branchId).toBe(douala);
+      expect(await access(login)).toEqual({ branchIds: [douala], rowVersion: 1 });
     });
   });
 

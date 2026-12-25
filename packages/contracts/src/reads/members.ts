@@ -28,6 +28,11 @@ export const memberListItem = z.object({
   status: memberStatus,
   /** The membership's, so a row action can send it as expectedVersion. */
   rowVersion: z.number().int().positive(),
+  /** The staff record this login is linked to; null when none, or when its branch is outside the reader's. */
+  person: z
+    .object({ id: z.uuid(), branchId: z.uuid(), rowVersion: z.number().int().positive() })
+    .nullable()
+    .optional(),
   createdAt: z.iso.datetime(),
 });
 
