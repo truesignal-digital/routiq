@@ -13,7 +13,6 @@ const EXPECTED: Record<string, { daily: readonly [string, string][]; company: re
     company: [
       ["Fournisseurs", "Suppliers"],
       ["Personnel", "People"],
-      ["Utilisateurs", "Users"],
       ["Agences", "Branches"],
       ["Mois comptables", "Accounting months"],
       ["Paramètres de l'entreprise", "Company settings"],
@@ -21,7 +20,7 @@ const EXPECTED: Record<string, { daily: readonly [string, string][]; company: re
   },
   ADMIN: {
     daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Maintenance", "Maintenance"], ["Argent", "Money"]],
-    company: [["Fournisseurs", "Suppliers"], ["Personnel", "People"], ["Utilisateurs", "Users"], ["Paramètres de l'entreprise", "Company settings"]],
+    company: [["Fournisseurs", "Suppliers"], ["Personnel", "People"], ["Paramètres de l'entreprise", "Company settings"]],
   },
   FINANCE: {
     daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Argent", "Money"]],

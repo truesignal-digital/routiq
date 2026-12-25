@@ -45,7 +45,7 @@ Every page, every tab and every record panel answers three questions in this ord
 | Tab inside a record | Tab summary strip → list → tab action; item click opens the record panel | Every vehicle tab |
 | Decision queue | Inside its module page (Money → To approve: a tab or a filter, open decision 8 in `dashboards.html`): strip: waiting / amount / oldest → rows showing what's missing, with inline decisions; negative decisions open a dialog | `/finance/approvals`, later issue triage |
 | Home = Dashboard | A module page for the company: tabs Overview · To do · Profit by truck · Profit by branch; the Overview follows the role (drivers get "My day") | `/` |
-| Settings list | Header with a sentence explaining what the list controls + primary action → DataTable; create/edit in the panel; deactivate in a dialog | `/more/branches`, `/more/users`, `/more/persons`, `/finance/periods` |
+| Settings list | Header with a sentence explaining what the list controls + primary action → DataTable; create/edit in the panel; deactivate in a dialog | `/more/branches`, `/more/people/staff`, `/more/people/access`, `/finance/periods` |
 
 Rules across archetypes:
 
