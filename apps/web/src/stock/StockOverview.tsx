@@ -111,15 +111,18 @@ function orderColumn(t: Translate, order: (item: StockLevel) => void): DataTable
     header: () => <span className="sr-only">{t("stock.orders.orderItem")}</span>,
     meta: { phone: "status", label: t("stock.orders.orderItem") },
     cell: ({ row }) => (
-      <Button
-        type="button"
-        variant="outline"
-        aria-label={t("stock.orders.orderNamedItem", { item: row.original.name })}
-        onClick={() => order(row.original)}
-      >
-        <ShoppingCart className="size-4" aria-hidden />
-        {t("stock.orders.orderItem")}
-      </Button>
+      <div className="flex justify-end">
+        <Button
+          type="button"
+          variant="outline"
+          size="desktop-sm"
+          aria-label={t("stock.orders.orderNamedItem", { item: row.original.name })}
+          onClick={() => order(row.original)}
+        >
+          <ShoppingCart className="size-4" aria-hidden />
+          {t("stock.orders.orderItem")}
+        </Button>
+      </div>
     ),
   };
 }
@@ -134,7 +137,7 @@ function RunningOut({ check }: { check: StockSummary["belowMinimum"] }) {
   const columns = useMemo<DataTableColumn<StockLevel>[]>(
     () => [
       ...parts.filter((column) => SHOWN.has(column.id)),
-      ...(mayOrder ? [orderColumn(t, (item) => order({ item }))] : []),
+      ...(mayOrder ? [orderColumn(t, (item) => order(item, item.branches.map(({ id }) => id)))] : []),
     ],
     [parts, mayOrder, order, t],
   );

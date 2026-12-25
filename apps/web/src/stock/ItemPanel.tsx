@@ -51,8 +51,6 @@ export function ItemPanel({
 
   const branches = currentBranch === undefined ? options : options.filter(({ id }) => id === currentBranch.id);
   const held = item?.onHand.filter((store) => currentBranch === undefined || store.branchId === currentBranch.id) ?? [];
-  // Where an order for it goes: the branch in view, else the only store that has it.
-  const orderBranch = currentBranch?.code ?? (held.length === 1 ? options.find(({ id }) => id === held[0]?.branchId)?.code : undefined);
   const total = held.reduce((sum, store) => sum + store.quantity, 0);
   const unit = unitWord(t, part.unit, total);
   // role-config: what each role starts from an item. Opening stock is offered while a store never held it.
@@ -123,7 +121,7 @@ export function ItemPanel({
                 </Button>
               )}
               {item.active && mayOrder && (
-                <Button type="button" variant="outline" onClick={() => order({ item: part, branchCode: orderBranch })}>
+                <Button type="button" variant="outline" onClick={() => order(part, held.map(({ branchId }) => branchId))}>
                   <ShoppingCart className="size-4" aria-hidden />
                   {t("stock.orders.orderItem")}
                 </Button>

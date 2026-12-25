@@ -161,6 +161,7 @@ interface Served {
 function open(served: Served = {}, role: Role = "DIRECTOR", view: ReactNode = <StockOverview />, modules = ["PURCHASING"]) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
+    if (url.startsWith("/v1/reference/asset-registration")) return Response.json({ assetClasses: [], branches: [DLA, YDE] });
     const body = url.startsWith("/v1/stock/summary")
       ? { ...SUMMARY, ...served.summary }
       : url.startsWith("/v1/stock/open-work")
@@ -244,14 +245,23 @@ describe("Stock Overview", () => {
 
     const oneLow = {
       summary: { belowMinimum: { below: 1, withMinimum: 3, withoutMinimum: 2 } },
-      low: levels(level({ ...FILTER, quantity: 9, minimumQuantity: 12, minimumCheck: { companyQuantity: 9, below: true } })),
+      low: levels(
+        level({
+          ...FILTER,
+          quantity: 9,
+          minimumQuantity: 12,
+          minimumCheck: { companyQuantity: 9, below: true },
+          branches: [{ id: YDE.id, name: YDE.name, quantity: 9 }],
+        }),
+      ),
     };
 
-    it("starts an order from the item's row, with the item filled in", async () => {
+    it("starts an order from the item's row, with the item and the only store that holds it filled in", async () => {
       open(oneLow);
       fireEvent.click(await screen.findByRole("button", { name: "Order Filtre à huile" }));
       const form = await screen.findByRole("dialog", { name: "New purchase order" });
       expect(within(form).getByRole<HTMLInputElement>("combobox", { name: /^Item/ }).value).toBe("Filtre à huile");
+      expect(await within(form).findByRole("radio", { name: "Yaoundé", checked: true })).toBeTruthy();
     });
 
     it.each([
