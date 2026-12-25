@@ -1524,7 +1524,7 @@ export const telemetryEvents = telemetry.table(
 /**
  * Our own staff's sign-in to the Console (ADR-0020). Its own schema because it
  * belongs to no company: no command writes it, `routiq_app` cannot use it, and
- * the Console's role `routiq_console` gets only what signing in needs (0066).
+ * `db/console-grants.test.ts` lists what the Console's role may do here.
  * Every write goes through `auth/operators.ts`.
  */
 export const platform = pgSchema("platform");

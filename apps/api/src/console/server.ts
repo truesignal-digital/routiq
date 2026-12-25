@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import {
   operatorCodeRequest,
   operatorPasswordRequest,
@@ -15,22 +16,30 @@ import { clearSessionCookie, guardConsoleRoutes, refuse, sessionToken, setSessio
 /** The largest body is a password and a link. */
 const BODY_LIMIT = 8 * 1024;
 
+/**
+ * More than checking a password takes, and the least any answer takes. Without
+ * it the time tells a stranger which usernames exist: only a real account has a
+ * row to lock and a wrong try to count.
+ */
+export const PASSWORD_ANSWER_MS = 500;
+
 export interface ConsoleServerDeps {
   db: Db;
   origin: string;
   secretKey: Buffer;
   now?: () => Date;
   logger?: boolean | object;
+  passwordAnswerMs?: number;
 }
 
 /**
  * The role is checked at boot, not assumed from the address: PostgreSQL's
  * refusals protect the companies only while this process is `routiq_console`.
  */
-async function assertConsoleRole(db: Db): Promise<void> {
+export async function assertConsoleRole(db: Pick<Db, "execute">): Promise<void> {
   const result = await db.execute(sql`
     select current_user as name,
-      rolsuper or rolbypassrls or rolcreaterole or rolcreatedb
+      rolsuper or rolbypassrls or rolcreaterole or rolcreatedb or rolreplication
         or exists (select from pg_auth_members m where m.member = r.oid) as "tooStrong"
     from pg_roles r where rolname = current_user
   `);
@@ -54,7 +63,14 @@ function loggable(error: unknown): { name: string; message: string; code?: strin
 }
 
 /** Our own staff's server (ADR-0020). It shares code with the company app's server and no route. */
-export function buildConsoleServer({ db, origin, secretKey, now, logger = true }: ConsoleServerDeps) {
+export function buildConsoleServer({
+  db,
+  origin,
+  secretKey,
+  now,
+  logger = true,
+  passwordAnswerMs = PASSWORD_ANSWER_MS,
+}: ConsoleServerDeps) {
   const app = Fastify({ logger, disableRequestLogging: true, bodyLimit: BODY_LIMIT, exposeHeadRoutes: false });
   app.removeContentTypeParser("text/plain");
   const signIn = operatorSignIn({ db, secretKey, ...(now === undefined ? {} : { now }) });
@@ -102,7 +118,7 @@ export function buildConsoleServer({ db, origin, secretKey, now, logger = true }
   app.post("/v1/sign-in/password", { config: { consoleAccess: "public" } }, async (req, reply) => {
     const input = operatorPasswordRequest.safeParse(req.body);
     if (!input.success) return refuse(reply, "VALIDATION_FAILED");
-    const result = await signIn.checkPassword(input.data);
+    const [result] = await Promise.all([signIn.checkPassword(input.data), delay(passwordAnswerMs)]);
     if (!result.ok) {
       req.log.warn({ event: "console.password_refused", reason: result.reason, operatorId: result.operatorId });
       return refuse(reply, "SIGN_IN_REFUSED");

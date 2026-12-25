@@ -1,10 +1,14 @@
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
 import Fastify from "fastify";
+import pg from "pg";
 import { describe, expect, inject, it } from "vitest";
 import { consoleDatabaseUrl } from "../test/console.js";
 import { guardConsoleRoutes } from "./access.js";
 import { startConsole } from "./boot.js";
+import { assertConsoleRole } from "./server.js";
 
 const settings = () => ({
   CONSOLE_URL: "https://console.test",
@@ -47,6 +51,35 @@ describe("the Console's server refuses to start", () => {
     ],
   ])("as %s", async (_who, url) => {
     await expect(startConsole({ ...settings(), CONSOLE_DATABASE_URL: url() })).rejects.toThrow("routiq_console");
+  });
+
+  // Roles belong to the whole server, so each change stays inside a transaction that is undone.
+  it.each([
+    ["nothing", undefined],
+    ["SUPERUSER", "alter role routiq_console superuser"],
+    ["BYPASSRLS", "alter role routiq_console bypassrls"],
+    ["CREATEROLE", "alter role routiq_console createrole"],
+    ["CREATEDB", "alter role routiq_console createdb"],
+    ["REPLICATION", "alter role routiq_console replication"],
+    ["another role's rights", "grant routiq_app to routiq_console"],
+  ])("as routiq_console with %s added, unless that is nothing", async (_right, change) => {
+    const owner = new pg.Pool({ connectionString: inject("databaseUrl"), max: 1 });
+    const undo = new Error("undo");
+    try {
+      await drizzle(owner)
+        .transaction(async (tx) => {
+          if (change !== undefined) await tx.execute(sql.raw(change));
+          await tx.execute(sql`set local role routiq_console`);
+          const check = expect(assertConsoleRole(tx));
+          await (change === undefined ? check.resolves.toBeUndefined() : check.rejects.toThrow("no extra rights"));
+          throw undo;
+        })
+        .catch((error: unknown) => {
+          if (error !== undo) throw error;
+        });
+    } finally {
+      await owner.end();
+    }
   });
 
   it.each([

@@ -6,7 +6,7 @@ import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, inject, it } from "vitest";
 import { SESSION_COOKIE } from "../console/access.js";
-import { buildConsoleServer } from "../console/server.js";
+import { buildConsoleServer, PASSWORD_ANSWER_MS } from "../console/server.js";
 import { operators, principals } from "../db/schema.js";
 import { connectAsConsole } from "../test/console.js";
 import { createTestApp } from "../test/fixture.js";
@@ -43,7 +43,7 @@ describe("our staff's sign-in", () => {
   beforeAll(async () => {
     ctx = await createTestApp();
     own = connectAsConsole();
-    app = buildConsoleServer({ db: own.db, origin: ORIGIN, secretKey, now, logger: false });
+    app = buildConsoleServer({ db: own.db, origin: ORIGIN, secretKey, now, logger: false, passwordAnswerMs: 0 });
     await app.ready();
   });
 
@@ -149,6 +149,31 @@ describe("our staff's sign-in", () => {
       expect(await events(username)).toEqual(["ACCOUNT_CREATED", "SETUP_COMPLETED", "SIGNED_IN"]);
     });
 
+    it("opens the account once when it arrives twice together", async () => {
+      const username = `op-${randomUUID().slice(0, 8)}`;
+      const { link } = await createOperatorAccount(ctx.db, { username, displayName: "Linus" }, now());
+      const chosen = await post("/v1/setup/password", { link, password: PASSWORD });
+      const secret = phoneSecret(chosen.json<{ secret: string }>().secret);
+      // Held here until both have read the link and wait, so they truly overlap.
+      // The count needs its own connection: a transaction sees one fixed list of activity.
+      const answers = await ctx.db.transaction(async (tx) => {
+        await tx.execute(sql`select 1 from platform.operators where username = ${username} for update`);
+        const sent = [0, 1].map((drift) => post("/v1/setup/code", { link, code: code({ secret }, drift) }));
+        await expect
+          .poll(async () => {
+            const waiting = await ctx.db.execute(sql`
+              select count(*)::int as n from pg_stat_activity
+              where usename = 'routiq_console' and wait_event_type = 'Lock'
+            `);
+            return waiting.rows[0]!["n"];
+          })
+          .toBe(2);
+        return sent;
+      }).then((sent) => Promise.all(sent));
+      expect(answers.map((answer) => answer.statusCode).sort()).toEqual([200, 410]);
+      expect(await events(username)).toEqual(["ACCOUNT_CREATED", "SETUP_COMPLETED", "SIGNED_IN"]);
+    });
+
     it("stops working after an hour", async () => {
       const { link } = await createOperatorAccount(
         ctx.db,
@@ -223,6 +248,16 @@ describe("our staff's sign-in", () => {
         steps.map((earned) => post("/v1/sign-in/code", { step: earned, code: code(someone) })),
       );
       expect(answers.map((answer) => answer.statusCode).sort()).toEqual([200, 401]);
+    });
+
+    it("opens one session when one step arrives twice, each time with a good code", async () => {
+      const someone = await person();
+      const earned = await step(someone);
+      const answers = await Promise.all(
+        [0, 1].map((drift) => post("/v1/sign-in/code", { step: earned, code: code(someone, drift) })),
+      );
+      expect(answers.map((answer) => answer.statusCode).sort()).toEqual([200, 401]);
+      expect((await events(someone.username)).filter((kind) => kind === "SIGNED_IN")).toHaveLength(2);
     });
 
     it("gives five minutes to type the code", async () => {
@@ -311,6 +346,30 @@ describe("our staff's sign-in", () => {
         await password(closed.username),
       ].map((answer) => [answer.statusCode, answer.body]);
       expect(answers).toEqual(Array(4).fill([401, '{"error":{"code":"SIGN_IN_REFUSED"}}']));
+    });
+
+    it("takes at least the same time to answer them, so the time tells nothing either", async () => {
+      const someone = await person();
+      const timed = buildConsoleServer({ db: own.db, origin: ORIGIN, secretKey, now, logger: false });
+      try {
+        await timed.ready();
+        const answer = async (username: string) => {
+          const started = performance.now();
+          const response = await timed.inject({
+            method: "POST",
+            url: "/v1/sign-in/password",
+            payload: { username, password: "wrong password" },
+            headers: { origin: ORIGIN },
+          });
+          expect(error(response).code).toBe("SIGN_IN_REFUSED");
+          return performance.now() - started;
+        };
+        const took = await Promise.all([answer(`nobody-${randomUUID().slice(0, 6)}`), answer(someone.username)]);
+        // A timer may fire a moment early by this clock.
+        for (const ms of took) expect(ms).toBeGreaterThan(PASSWORD_ANSWER_MS - 5);
+      } finally {
+        await timed.close();
+      }
     });
 
     it("closes the account at fifteen wrong codes within 30 days, good sign-ins in between or not", async () => {

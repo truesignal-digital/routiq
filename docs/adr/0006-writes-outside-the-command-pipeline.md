@@ -28,9 +28,10 @@ command handlers, provisioning, schema setup, test fixtures and
 
 **Amended by [ADR-0020](0020-the-console-reads-setup-only.md) (2026-12-25).** The
 accounts, sessions and sign-in log of our own staff are authentication state
-too, kept in the `platform` schema. Only `apps/api/src/auth/operators.ts` writes them. `A16` allows
-that file and knows the tables of the `platform` schema as well as those defined
-with `pgTable(`.
+too, kept in the `platform` schema. Only `apps/api/src/auth/operators.ts` writes
+them. That file also adds and disables the `principals` row behind each account.
+`A16` allows it and knows the tables of the `platform` schema as well as those
+defined with `pgTable(`.
 
 Knowing tables of any Postgres schema, `A16` now also sees the writes of
 `telemetry.events` that [ADR-0011](0011-field-telemetry-outside-the-command-pipeline.md)

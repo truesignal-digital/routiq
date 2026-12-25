@@ -22,8 +22,9 @@ import { base32, matchTotp, newTotpSecret, openSecret, otpauthUri, sealSecret } 
 
 /**
  * Our own staff's accounts and sign-in (ADR-0020), and the only file that writes
- * the `platform` schema. A receipt belongs to a company and these belong to
- * none, so none of it is a command (ADR-0006).
+ * the `platform` schema. It also adds and disables the `principals` row behind
+ * each account. A receipt belongs to a company and these belong to none, so none
+ * of it is a command (ADR-0006).
  */
 const MINUTE_MS = 60 * 1000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -37,7 +38,7 @@ const LOCK_MS = 15 * MINUTE_MS;
 const WRONG_CODES = 15;
 const WRONG_CODES_WINDOW_MS = 30 * DAY_MS;
 
-/** Checked when the username is unknown, so the answer costs the same as a wrong password. */
+/** Checked when the username is unknown, so the server works as hard as for a wrong password. */
 const UNKNOWN_USERNAME_HASH = await hashPin(randomBytes(16).toString("hex"));
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];

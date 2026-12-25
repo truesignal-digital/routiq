@@ -123,6 +123,11 @@ CREATE POLICY console_every_company ON "workspace_modules" TO routiq_console USI
 CREATE POLICY console_every_company ON "commands" TO routiq_console USING (true) WITH CHECK (true);--> statement-breakpoint
 CREATE POLICY console_every_company ON "audit_events" TO routiq_console USING (true) WITH CHECK (true);--> statement-breakpoint
 
+-- A receipt is completed once: the command writes its result in the same
+-- transaction, and nothing here may rewrite it after that.
+CREATE POLICY console_receipt_completed_once ON "commands" AS RESTRICTIVE FOR UPDATE TO routiq_console
+  USING (result IS NULL) WITH CHECK (true);--> statement-breakpoint
+
 -- Receipts and history also hold the company's own work, and what provisioning
 -- recorded about its people. These two are RESTRICTIVE: they cap every other
 -- rule, tenant_isolation included, which applies to all roles and would open a

@@ -176,13 +176,15 @@ container, never in the Console's:
 
 ```
 docker compose -p routiq-prod -f docker-compose.prod.yml run --rm --no-deps \
-  api pnpm operator create --username linus --name "Linus"
+  api pnpm operator create --username awa.7k --name "Awa Ndongo"
 docker compose -p routiq-prod -f docker-compose.prod.yml run --rm --no-deps \
-  api pnpm operator reset --username linus
+  api pnpm operator reset --username awa.7k
 docker compose -p routiq-prod -f docker-compose.prod.yml run --rm --no-deps \
-  api pnpm operator disable --username linus
+  api pnpm operator disable --username awa.7k
 ```
 
+- Choose a username that nobody can guess from the person's name. Whoever knows it
+  can keep the account locked by typing wrong passwords.
 - `create` prints a setup link that works once and for one hour. Send it to that
   person only. They choose their password and scan the code with their
   authenticator app.

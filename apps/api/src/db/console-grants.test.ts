@@ -293,6 +293,9 @@ describe("routiq_console", () => {
     expect(change.status, JSON.stringify(change.body)).toBe(200);
     const receiptId = (change.body as { commandId: string }).commandId;
 
+    const rewritten = await own.pool.query("update commands set result = '{}' where id = $1", [receiptId]);
+    expect(rewritten.rowCount, "a finished receipt stays as it is").toBe(0);
+
     const receipt = (type: string, scope: string) =>
       own.pool.query(
         `insert into commands (id, workspace_id, command_type, scope, origin, status, initiated_by_principal_id, idempotency_key, payload)
@@ -311,6 +314,7 @@ describe("routiq_console", () => {
         [company.id, receiptId, type, operator.principalId, scope, entity, randomUUID()],
       );
     await expect(event("template_preset.enabled", "workspace_template", "PLATFORM")).rejects.toMatchObject({ code: REFUSED });
+    await expect(event("module.renamed", "workspace_module", "PLATFORM")).rejects.toMatchObject({ code: REFUSED });
     await expect(event("module.enabled", "asset", "PLATFORM")).rejects.toMatchObject({ code: REFUSED });
     await expect(event("module.enabled", "workspace_module", "WORKSPACE")).rejects.toMatchObject({ code: REFUSED });
   });

@@ -33,7 +33,7 @@ company's trips, money or customers.
   Receipts and history also get a **restrictive** one that caps what it sees and
   adds there. The existing `tenant_isolation` rule applies to every role, so
   without the cap a Console query that set `app.workspace_id` would read that
-  company's own receipts and history.
+  company's own receipts and history. A finished receipt cannot be changed.
 - It has no grant on `principals`. That table has no row rules and holds the name
   of every person in every company. Our staff's names come from the `platform`
   schema below.
@@ -90,7 +90,8 @@ company's trips, money or customers.
   fifteen wrong ones mean that the password is probably stolen.
 - The password step has one answer for a wrong password, an unknown username and a
   locked or closed account. The PIN sign-in of the company app does tell them apart,
-  so it is not the model here.
+  so it is not the model here. Every answer takes at least half a second, so the
+  time it takes does not tell them apart either.
 - A session ends after 8 hours, at sign-out, or when the account is disabled or
   reset. The server checks it on every request, and every full sign-in creates a
   new one. Its cookie is HttpOnly, Secure and SameSite=Strict, and its name starts
@@ -147,7 +148,7 @@ more than this record allows.
 |---|---|---|
 | `apps/api/src/db/console-grants.test.ts` | `routiq_console` is refused on every table and column not listed above, including new ones and `principals`. It sees module receipts, and our own module and preset history, and no other receipt or history row, even with `app.workspace_id` set. It cannot write any other kind of receipt or history row | #364 |
 | `apps/api/src/console/boot.test.ts` | The server refuses to start as another role, with an owner database URL, or with an undeclared route | #364 |
-| `apps/api/src/auth/operator-login.test.ts` | A company's App Access is refused. A password alone opens nothing. A code cannot be reused. Wrong tries lock the account; fifteen wrong codes in 30 days close it, and wrong passwords never do. An unknown username and a locked account get the same answer. Expired, signed-out, reset and disabled sessions are refused. A write from another origin is refused. The command line signs as its own principal | #364 |
+| `apps/api/src/auth/operator-login.test.ts` | A company's App Access is refused. A password alone opens nothing. A code cannot be reused. Wrong tries lock the account; fifteen wrong codes in 30 days close it, and wrong passwords never do. An unknown username and a locked account get the same answer, after the same wait. Expired, signed-out, reset and disabled sessions are refused. A write from another origin is refused. The command line signs as its own principal | #364 |
 | `apps/console/src/auth/operator-session.test.tsx` | No Console page renders without a full session | #364 |
 | `apps/api/src/reads/platform-tenants.test.ts` | No response carries a field outside the table | #366 |
 | `apps/api/src/commands/module-toggle.test.ts` | Company roles are refused (#362, exists). v3 refuses a switch without a reason; v2 still works. Vehicles cannot be turned off in any version. A Console session can send only the two module commands, and only as v3. A switch changes one company only | #362, #366, #903 |
