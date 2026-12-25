@@ -10,7 +10,7 @@ import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
 import { describeCommandForm, fakeClient } from "../test/form-harness.js";
 import { purchaseOrder } from "../test/purchase-order.js";
-import { PurchaseOrderForm } from "./PurchaseOrderForm.js";
+import { PurchaseOrderForm, type PurchaseOrderStart } from "./PurchaseOrderForm.js";
 
 const FILTER_ID = "11111111-1111-4111-8111-111111111111";
 const TIRE_ID = "11111111-1111-4111-8111-111111111112";
@@ -123,13 +123,13 @@ describe("PurchaseOrderForm", () => {
   afterAll(() => i18n.changeLanguage("fr-CM"));
   afterEach(cleanup);
 
-  function open(order?: PurchaseOrderDetail) {
+  function open(order?: PurchaseOrderDetail, start?: PurchaseOrderStart) {
     const client = fakeClient();
     const onDone = vi.fn();
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MeCtx.Provider value={technician}>
-          <PurchaseOrderForm order={order} client={client} onDone={onDone} onDismiss={vi.fn()} />
+          <PurchaseOrderForm order={order} start={start} client={client} onDone={onDone} onDismiss={vi.fn()} />
         </MeCtx.Provider>
       </QueryClientProvider>,
     );
@@ -157,6 +157,27 @@ describe("PurchaseOrderForm", () => {
       lines: [{ lineKey: uuid, itemId: TIRE_ID, quantity: 8, unitPriceMinor: 150000 }],
     });
     expect(onDone).toHaveBeenCalledWith(payload.orderId);
+  });
+
+  it("starts from an item and its branch, fills in its last price, and sends them", async () => {
+    lastPrices = { [SUPPLIER_ID]: [price(FILTER_ID, 5_500)] };
+    const { client, user } = open(undefined, {
+      item: { id: FILTER_ID, name: "Filtre à huile", unit: "PIECE" },
+      branchCode: "DLA",
+    });
+    expect(screen.getByRole<HTMLInputElement>("combobox", { name: /^Item/ }).value).toBe("Filtre à huile");
+    // How many to buy is the person's call, so nothing is suggested.
+    expect(screen.getByLabelText<HTMLInputElement>("Quantity").value).toBe("");
+    await user.click(screen.getByRole("combobox", { name: "Supplier" }));
+    await user.click(await screen.findByRole("option", { name: /Garage Akwa/ }));
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("Unit price").value.replace(/\D/g, "")).toBe("5500"));
+    await user.type(screen.getByLabelText("Quantity"), "4");
+    await submit(user);
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]!.payload).toMatchObject({
+      branchCode: "DLA",
+      lines: [{ itemId: FILTER_ID, quantity: 4, unitPriceMinor: 5_500 }],
+    });
   });
 
   it("corrects a rejected order: same order and lines, a new version, and the row version it read", async () => {

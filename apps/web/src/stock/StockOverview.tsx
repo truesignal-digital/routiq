@@ -1,15 +1,17 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { ShoppingCart } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { StockLevel, StockSummary } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
-import { DataTable } from "@/components/data-table.js";
+import { DataTable, type DataTableColumn } from "@/components/data-table.js";
 import { metricTiles, MetricStrip, moneyMetric, type MetricTile } from "@/components/metric-strip.js";
 import { ErrorState, LoadingState } from "@/components/page";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { formatCount, formatMoney } from "@/lib/format.js";
 import { useBranchScope } from "@/shell/branch-scope.js";
+import { useStartOrder } from "../purchasing/useStartOrder.js";
 import { usePartColumns } from "./columns.js";
 import { ItemPanel } from "./ItemPanel.js";
 import { OpenWork } from "./OpenWork.js";
@@ -102,12 +104,40 @@ function stockTiles(
   ];
 }
 
+/** One button per row: the list is there so that somebody orders. */
+function orderColumn(t: Translate, order: (item: StockLevel) => void): DataTableColumn<StockLevel> {
+  return {
+    id: "order",
+    header: () => <span className="sr-only">{t("stock.orders.orderItem")}</span>,
+    meta: { phone: "status", label: t("stock.orders.orderItem") },
+    cell: ({ row }) => (
+      <Button
+        type="button"
+        variant="outline"
+        aria-label={t("stock.orders.orderNamedItem", { item: row.original.name })}
+        onClick={() => order(row.original)}
+      >
+        <ShoppingCart className="size-4" aria-hidden />
+        {t("stock.orders.orderItem")}
+      </Button>
+    ),
+  };
+}
+
 /** The items below their minimum, by name, so that somebody orders them. */
 function RunningOut({ check }: { check: StockSummary["belowMinimum"] }) {
   const { t } = useTranslation();
   const below = check?.below ?? 0;
   const low = useStockLevels({ only: "below_minimum" }, below > 0);
-  const columns = usePartColumns(false, "quantity").filter((column) => SHOWN.has(column.id));
+  const { mayOrder, order, form: orderForm } = useStartOrder();
+  const parts = usePartColumns(false, "quantity");
+  const columns = useMemo<DataTableColumn<StockLevel>[]>(
+    () => [
+      ...parts.filter((column) => SHOWN.has(column.id)),
+      ...(mayOrder ? [orderColumn(t, (item) => order({ item }))] : []),
+    ],
+    [parts, mayOrder, order, t],
+  );
   const items: StockLevel[] = low.data?.pages[0]?.items ?? [];
   const [open, setOpen] = useState<StockLevel | undefined>(undefined);
 
@@ -155,6 +185,7 @@ function RunningOut({ check }: { check: StockSummary["belowMinimum"] }) {
           </Link>
         )}
       </CardContent>
+      {orderForm}
       {open !== undefined && <ItemPanel key={open.id} part={open} level={open} onClose={() => setOpen(undefined)} />}
     </Card>
   );

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, ClipboardCheck, PackageMinus, PackagePlus, Pencil } from "lucide-react";
+import { Archive, ClipboardCheck, PackageMinus, PackagePlus, Pencil, ShoppingCart } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { StockLevel } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
@@ -11,6 +11,7 @@ import { StatusBadge } from "@/components/status-badge.js";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/format.js";
 import { useCurrentBranch } from "@/shell/branch-context.js";
+import { useStartOrder } from "../purchasing/useStartOrder.js";
 import { CountStockForm } from "./CountStockForm.js";
 import { IssuePartsForm } from "./IssuePartsForm.js";
 import { ItemHistory } from "./ItemHistory.js";
@@ -45,10 +46,13 @@ export function ItemPanel({
   const [doing, setDoing] = useState<Doing | undefined>(undefined);
   const query = useInventoryItem(part.id);
   const item = query.data;
+  const { mayOrder, order, form: orderForm } = useStartOrder();
   const stop = () => setDoing(undefined);
 
   const branches = currentBranch === undefined ? options : options.filter(({ id }) => id === currentBranch.id);
   const held = item?.onHand.filter((store) => currentBranch === undefined || store.branchId === currentBranch.id) ?? [];
+  // Where an order for it goes: the branch in view, else the only store that has it.
+  const orderBranch = currentBranch?.code ?? (held.length === 1 ? options.find(({ id }) => id === held[0]?.branchId)?.code : undefined);
   const total = held.reduce((sum, store) => sum + store.quantity, 0);
   const unit = unitWord(t, part.unit, total);
   // role-config: what each role starts from an item. Opening stock is offered while a store never held it.
@@ -118,6 +122,12 @@ export function ItemPanel({
                   {label("receive-stock", "short")}
                 </Button>
               )}
+              {item.active && mayOrder && (
+                <Button type="button" variant="outline" onClick={() => order({ item: part, branchCode: orderBranch })}>
+                  <ShoppingCart className="size-4" aria-hidden />
+                  {t("stock.orders.orderItem")}
+                </Button>
+              )}
               {item.active && canIssueStock(me?.role) && (
                 <Button type="button" variant="outline" onClick={() => setDoing("issue")}>
                   <PackageMinus className="size-4" aria-hidden />
@@ -147,6 +157,7 @@ export function ItemPanel({
           </>
         )}
       </div>
+      {orderForm}
       {doing === "receive" && <ReceivePartsForm part={part} onDismiss={stop} />}
       {doing === "issue" && <IssuePartsForm part={part} onDismiss={stop} />}
       {doing === "count" && <CountStockForm part={part} onDismiss={stop} />}

@@ -158,7 +158,7 @@ interface Served {
   work?: StockOpenWorkResponse;
 }
 
-function open(served: Served = {}, role: Role = "DIRECTOR", view: ReactNode = <StockOverview />) {
+function open(served: Served = {}, role: Role = "DIRECTOR", view: ReactNode = <StockOverview />, modules = ["PURCHASING"]) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     const body = url.startsWith("/v1/stock/summary")
@@ -177,7 +177,7 @@ function open(served: Served = {}, role: Role = "DIRECTOR", view: ReactNode = <S
     role,
     principalId: "77777777-7777-4777-8777-777777777777",
     branchScope: "ALL",
-    enabledModules: ["ASSETS", "MAINTENANCE", "INVENTORY", "PURCHASING"],
+    enabledModules: ["ASSETS", "MAINTENANCE", "INVENTORY", ...modules],
   } as unknown as MeContext;
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -240,6 +240,27 @@ describe("Stock Overview", () => {
       expect(text(row)).toContain("9");
       expect(text(row)).toContain("12");
       expect(screen.queryByRole("link", { name: /Show all/ })).toBeNull();
+    });
+
+    const oneLow = {
+      summary: { belowMinimum: { below: 1, withMinimum: 3, withoutMinimum: 2 } },
+      low: levels(level({ ...FILTER, quantity: 9, minimumQuantity: 12, minimumCheck: { companyQuantity: 9, below: true } })),
+    };
+
+    it("starts an order from the item's row, with the item filled in", async () => {
+      open(oneLow);
+      fireEvent.click(await screen.findByRole("button", { name: "Order Filtre à huile" }));
+      const form = await screen.findByRole("dialog", { name: "New purchase order" });
+      expect(within(form).getByRole<HTMLInputElement>("combobox", { name: /^Item/ }).value).toBe("Filtre à huile");
+    });
+
+    it.each([
+      ["a role that may not order", "FINANCE", ["PURCHASING"]],
+      ["a company without Purchasing", "DIRECTOR", []],
+    ] as const)("offers no order to %s", async (_, role, modules) => {
+      open(oneLow, role, <StockOverview />, [...modules]);
+      await waitFor(() => expect(text(slot("stock-running-out"))).toContain("Filtre à huile"));
+      expect(screen.queryByRole("button", { name: /^Order/ })).toBeNull();
     });
 
     it("shows eight, then links to the whole list", async () => {

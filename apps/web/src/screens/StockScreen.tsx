@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Navigate, Outlet, useMatches } from "@tanstack/react-router";
-import { ClipboardCheck, PackagePlus } from "lucide-react";
+import { ClipboardCheck, PackagePlus, ShoppingCart } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { PAGE_TABS } from "@/modules/manifest.js";
 import { ModulePage, type ModulePageTab } from "@/components/module-page.js";
 import { Button } from "@/components/ui/button";
+import { useStartOrder } from "@/purchasing/useStartOrder.js";
 import { CountsTab } from "@/stock/Counts.js";
 import { CountStockForm } from "@/stock/CountStockForm.js";
 import { MovementsTab } from "@/stock/Movements.js";
@@ -63,6 +64,7 @@ export function StockScreen() {
   const showCounts = canReadCounts(me?.role);
   const showOrders = canReadPurchaseOrders(me?.role, me?.enabledModules);
   const [starting, setStarting] = useState<"receive" | "count" | undefined>(undefined);
+  const { mayOrder, order, form: orderForm } = useStartOrder();
   const [startSlot, setStartSlot] = useState<HTMLElement | null>(null);
   const tab = stockTabOf(useMatches({ select: (matches) => matches.at(-1)?.routeId }));
 
@@ -101,10 +103,18 @@ export function StockScreen() {
               </Button>
             )
           : canReceive && (
-              <Button type="button" onClick={() => setStarting("receive")}>
-                <PackagePlus className="size-4" aria-hidden />
-                {label("receive-stock")}
-              </Button>
+              <>
+                {tab === "overview" && mayOrder && (
+                  <Button type="button" variant="outline" onClick={() => order()}>
+                    <ShoppingCart className="size-4" aria-hidden />
+                    {label("submit-purchase-order", "short")}
+                  </Button>
+                )}
+                <Button type="button" onClick={() => setStarting("receive")}>
+                  <PackagePlus className="size-4" aria-hidden />
+                  {label("receive-stock")}
+                </Button>
+              </>
             )
       }
     >
@@ -117,6 +127,7 @@ export function StockScreen() {
           <Outlet />
         </PageStartProvider>
       )}
+      {orderForm}
       {starting === "receive" && <ReceivePartsForm onDismiss={() => setStarting(undefined)} />}
       {starting === "count" && <CountStockForm onDismiss={() => setStarting(undefined)} />}
     </ModulePage>

@@ -68,7 +68,12 @@ const issue: StockMovementListItem = {
   transferOrder: null,
 };
 
-function show(role: Role, item: Partial<InventoryItemDetail> = {}, movements: StockMovementListItem[] = []) {
+function show(
+  role: Role,
+  item: Partial<InventoryItemDetail> = {},
+  movements: StockMovementListItem[] = [],
+  modules: MeContext["enabledModules"] = [],
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo | URL) => {
@@ -87,7 +92,7 @@ function show(role: Role, item: Partial<InventoryItemDetail> = {}, movements: St
     workspaceName: "Transports Ngwa",
     role,
     branchScope: "ALL",
-    enabledModules: ["CORE", "INVENTORY"],
+    enabledModules: ["CORE", "INVENTORY", ...modules],
     enabledPresets: ["TRUCKING"],
     timezone: "Africa/Douala",
   };
@@ -150,6 +155,27 @@ describe("ItemPanel", () => {
     expect(await actions()).toEqual(expected);
   });
 
+  it.each([
+    ["DIRECTOR", true],
+    ["ADMIN", true],
+    ["TECHNICIAN", true],
+    ["FINANCE", false],
+  ] as const)("lets the %s order the item only while Purchasing is on, if the role may order: %s", async (role, may) => {
+    show(role, {}, [], ["PURCHASING"]);
+    expect((await actions()).includes("Order")).toBe(may);
+    cleanup();
+    show(role);
+    expect(await actions()).not.toContain("Order");
+  });
+
+  it("opens the order with the item filled in", async () => {
+    show("TECHNICIAN", { onHand: [store(DLA, 1)] }, [], ["PURCHASING"]);
+    await actions();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Order" }));
+    const form = await screen.findByRole("dialog", { name: "New purchase order" });
+    expect(within(form).getByRole<HTMLInputElement>("combobox", { name: /^Item/ }).value).toBe("Filtre à huile");
+  });
+
   it("offers opening stock only while a store in view never held the item", async () => {
     branches.current = YDE;
     show("ADMIN", { onHand: [store(DLA, 6)] });
@@ -161,7 +187,7 @@ describe("ItemPanel", () => {
   });
 
   it("starts nothing but an edit from an item that is no longer used", async () => {
-    show("ADMIN", { active: false });
+    show("ADMIN", { active: false }, [], ["PURCHASING"]);
     expect(await actions()).toEqual(["Edit item"]);
     expect(panel()).toContain("Inactive");
   });

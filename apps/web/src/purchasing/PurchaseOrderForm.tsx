@@ -52,9 +52,16 @@ function lineTotal(line: Partial<LineInput> | undefined): number | undefined {
   return quantity * unitPriceMinor;
 }
 
+/** What a new order already knows when it opens: the item in view, and the branch whose store holds it. */
+export interface PurchaseOrderStart {
+  item?: PartChoice | undefined;
+  branchCode?: string | undefined;
+}
+
 export interface PurchaseOrderFormProps {
   /** A rejected order to correct; otherwise the form opens a new one. */
   order?: PurchaseOrderDetail | undefined;
+  start?: PurchaseOrderStart | undefined;
   /** `panel` when the host already holds the dialog. */
   surface?: "dialog" | "panel" | undefined;
   client?: CommandClient | undefined;
@@ -69,7 +76,14 @@ export interface PurchaseOrderFormProps {
  * price. It waits for a second person; the same form corrects a rejected
  * order, which adds a version to it.
  */
-export function PurchaseOrderForm({ order, surface, client = commandClient, onDone, onDismiss }: PurchaseOrderFormProps) {
+export function PurchaseOrderForm({
+  order,
+  start,
+  surface,
+  client = commandClient,
+  onDone,
+  onDismiss,
+}: PurchaseOrderFormProps) {
   const { t } = useTranslation();
   const label = useCommandLabel();
   const recordNumber = useRecordNumber();
@@ -95,11 +109,11 @@ export function PurchaseOrderForm({ order, surface, client = commandClient, onDo
 
   const state = useCommandForm<PurchaseOrderInput, PurchaseOrderValues>(purchaseOrderValues, "submit-purchase-order", 1, {
     defaults: () => ({
-      branchCode: order?.branch.code ?? "",
+      branchCode: order?.branch.code ?? start?.branchCode ?? "",
       ...(order === undefined ? {} : { supplierId: order.supplier.id }),
       lines:
         order === undefined
-          ? [emptyLine()]
+          ? [start?.item === undefined ? emptyLine() : { ...emptyLine(), itemId: start.item.id }]
           : order.lines.map(({ lineKey, item, quantity, unitPriceMinor }) => ({
               lineKey,
               itemId: item.id,
@@ -171,7 +185,11 @@ export function PurchaseOrderForm({ order, surface, client = commandClient, onDo
             form={state.form}
             index={index}
             lastPrices={lastPrices}
-            item={order?.lines.find((line) => line.lineKey === field.lineKey)?.item}
+            item={
+              order === undefined
+                ? field.itemId === start?.item?.id ? start?.item : undefined
+                : order.lines.find((line) => line.lineKey === field.lineKey)?.item
+            }
             total={lineTotal(lines[index])}
             onRemove={fields.length > 1 ? () => remove(index) : undefined}
             client={client}
@@ -233,7 +251,7 @@ function OrderLineRow({
   form: UseFormReturn<PurchaseOrderInput, unknown, PurchaseOrderValues>;
   index: number;
   lastPrices: readonly PurchaseLastPrice[] | undefined;
-  /** The item the corrected version starts from. */
+  /** The item the line starts from. */
   item: PartChoice | undefined;
   total: number | undefined;
   onRemove: (() => void) | undefined;
@@ -249,7 +267,7 @@ function OrderLineRow({
   const last = lastPrices?.find((price) => price.itemId === chosen?.id);
   const lastPriceMinor = last?.unitPriceMinor;
   // Refs, so an answer that lands while somebody types sees the typing.
-  const priceTyped = useRef(item !== undefined);
+  const priceTyped = useRef(form.getValues(priceName) !== undefined);
   const pricedItemId = useRef(item?.id);
 
   useEffect(() => {
