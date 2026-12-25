@@ -46,7 +46,7 @@ const {
 } = await import("./branch-context.js");
 const { BranchSwitcher } = await import("./BranchSwitcher.js");
 const { useCreatedElsewhereNotice } = await import("./branch-scope.js");
-const { OtherBranchNotice } = await import("./BranchScopeNotices.js");
+const { BranchScopedEmptyState, OtherBranchNotice } = await import("./BranchScopeNotices.js");
 
 const DLA = { id: "branch-dla", code: "DLA", name: "Douala" };
 const YDE = { id: "branch-yde", code: "YDE", name: "Yaoundé" };
@@ -341,6 +341,26 @@ describe("OtherBranchNotice", () => {
     const { container } = renderProvider(<OtherBranchNotice branchCode="DLA" />);
 
     expect(container.textContent).toBe("");
+  });
+});
+
+describe("BranchScopedEmptyState", () => {
+  const empty = <BranchScopedEmptyState icon={null} firstRun={{ message: "Aucun transfert." }} />;
+
+  it("offers the other branches to who has some", () => {
+    localStorage.setItem(KEY, DLA.id);
+    renderProvider(empty);
+
+    expect(screen.getByText("Rien à afficher pour Douala")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Voir toutes mes agences" })).toBeTruthy();
+  });
+
+  it("speaks of no other branch to a member of one", () => {
+    withBranches(DLA);
+    renderProvider(empty);
+
+    expect(screen.getByText("Aucun transfert.")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
 
