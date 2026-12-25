@@ -82,6 +82,12 @@ export const TODO_REPAIR_CODES = [
 ] as const;
 
 export const TODO_MONEY_CODES = [
+  /** Money to hand to one of the company's people: what they paid themselves, or the cash that fell short (ADR-0019). */
+  "MONEY_TO_GIVE",
+  /** Cash one of them was given and did not spend. */
+  "MONEY_TO_TAKE_BACK",
+  /** A repair no one has paid the garage or the shop for. */
+  "MONEY_TO_PAY",
   /** Entries the caller may decide, revenue and expenses apart, per currency: count, amount, oldest. */
   "ENTRIES_AWAITING_APPROVAL",
   /** Entries waiting for somebody else's yes, summed the same way; `waitsFor` names who. */
@@ -132,6 +138,10 @@ export const TODO_ROLES = {
   /** A technician reads no entry (ENTRY_READER_ROLES), so the work order says why. The counter and the driver have theirs on their own first page. */
   COSTS_REFUSED: ["TECHNICIAN"],
   ENTRIES_REFUSED: ["ADMIN", "FINANCE"],
+  /** The people who pay (record-payment), never the person concerned. The cash desk holds no bank account, so a garage is Finance's. */
+  MONEY_TO_GIVE: ["FINANCE", "CASHIER"],
+  MONEY_TO_TAKE_BACK: ["FINANCE", "CASHIER"],
+  MONEY_TO_PAY: ["FINANCE"],
   ENTRIES_AWAITING_APPROVAL: ["DIRECTOR", "FINANCE"],
   ENTRIES_WITH_OTHERS: ["DIRECTOR", "ADMIN", "FINANCE"],
   ENTRIES_EVIDENCE_MISSING: ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER"],
@@ -197,6 +207,7 @@ export const FLEET_ATTENTION_RECORD_KINDS = [
   "purchase_order",
   "transfer_order",
   "financial_entry",
+  "expense_settlement",
 ] as const;
 export const FLEET_ATTENTION_LIST_KINDS = [
   "approvals",
@@ -207,6 +218,7 @@ export const FLEET_ATTENTION_LIST_KINDS = [
   "purchase_orders",
   "transfer_orders",
   "stock_counts",
+  "owed",
 ] as const;
 
 export const fleetAttentionLink = /* @__PURE__ */ (() => {

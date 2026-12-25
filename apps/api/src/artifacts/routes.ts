@@ -9,7 +9,7 @@ import { and, eq, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 import { fileTypeFromBuffer } from "file-type";
 import sharp from "sharp";
-import { DOCUMENT_READER_ROLES } from "@routiq/contracts";
+import { DOCUMENT_READER_ROLES, OWED_READER_ROLES } from "@routiq/contracts";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { AuthContext } from "../auth/types.js";
 import type { Db } from "../db/client.js";
@@ -20,11 +20,13 @@ import {
   documents,
   financialEntries,
   operationalIssues,
+  payments,
   sourceArtifacts,
 } from "../db/schema.js";
 import { requireScopedAsset } from "../reads/asset-scope.js";
 import { entryEvidenceFiles } from "../reads/entry-evidence.js";
 import { canReadEntry } from "../reads/money-scope.js";
+import { readableSettlement } from "../reads/owed.js";
 import { ANY_ROLE, defineRead, type ReadTx } from "../reads/define-read.js";
 import { invalidRequest, notFound, ReadRefusal } from "../reads/read-gate.js";
 import { linkedArtifact } from "../reads/record-artifacts.js";
@@ -482,6 +484,29 @@ export function registerArtifactRoutes(
         if (!params.success) throw invalidRequest();
         const commandId = await scopedMovementCommand(tx, auth, params.data.movementId);
         return linkedArtifact(tx, auth.workspaceId, commandId, params.data.artifactId);
+      }),
+  );
+
+  /** The proof of a payment (#891), for a caller who may read what was owed. */
+  defineRead(
+    app,
+    { db, requireAuth },
+    {
+      path: "/v1/finance/payments/:paymentId/files/:artifactId/download-url",
+      module: "FINANCE",
+      roles: OWED_READER_ROLES,
+      branchScope: "per-record",
+    },
+    async ({ req, reply, auth, read }) =>
+      sendDownloadUrl(req, reply, auth, read, "payment_download_url.failed", async (tx, auth) => {
+        const params = z.object({ paymentId: z.uuid(), artifactId: z.uuid() }).safeParse(req.params);
+        if (!params.success) throw invalidRequest();
+        const [payment] = await tx
+          .select({ settlementId: payments.settlementId, commandId: payments.createdByCommandId })
+          .from(payments)
+          .where(and(eq(payments.workspaceId, auth.workspaceId), eq(payments.id, params.data.paymentId)));
+        if (!payment || !(await readableSettlement(tx, auth, payment.settlementId))) throw notFound();
+        return linkedArtifact(tx, auth.workspaceId, payment.commandId, params.data.artifactId);
       }),
   );
 

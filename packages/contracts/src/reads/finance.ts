@@ -5,6 +5,7 @@ import { cancellationReasonCode } from "../commands/reverse-entry.js";
 import { entryApprover } from "./approval-chain.js";
 import { historyActor } from "./history.js";
 import { listResponse } from "./list.js";
+import { settlementState } from "./owed.js";
 
 const categoryType = z.object({
   code: z.string(),
@@ -144,7 +145,8 @@ export const financialEntryListItem = z.object({
   counterpartyName: z.string().nullable(),
   /** The supplier the entry was paid to, when picked from the list (ADR-0016). */
   supplierId: z.uuid().nullable(),
-  paymentMethod: z.enum(["CASH", "MOMO", "OM", "BANK", "OTHER"]),
+  /** ON_ACCOUNT: the company had paid nothing when the cost was recorded (ADR-0019). */
+  paymentMethod: z.enum(["CASH", "MOMO", "OM", "BANK", "OTHER", "ON_ACCOUNT"]),
   estimateStatus: z.enum(["ACTUAL", "ESTIMATED"]),
   postedAt: z.iso.datetime().nullable(),
   rowVersion: z.number(),
@@ -290,6 +292,12 @@ export const financialEntryDetail = entryRecord.extend({
    * for the reason up front (#613). Absent reads as false.
    */
   lateWorkOrderCost: z.boolean().optional(),
+  /**
+   * Who paid, what was paid since and what is left (ADR-0019). Null when nobody
+   * was asked: an expense from before the question, which is neither "paid" nor
+   * "owed". Absent from an older server, which reads the same.
+   */
+  settlement: settlementState.nullable().optional(),
 });
 
 export type EntryEvidenceState = z.infer<typeof entryEvidenceState>;

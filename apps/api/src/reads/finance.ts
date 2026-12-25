@@ -71,6 +71,7 @@ import { ordinaryEntrySql } from "./entry-kind.js";
 import { sendReadFailure } from "./read-gate.js";
 import { recordedAgainAfter, refusalToAnswerSql } from "./refused-entry.js";
 import { serializeMinor } from "./serialize-minor.js";
+import { settlementStates } from "./settlements.js";
 import { workspaceTimezone } from "./workspace-day.js";
 
 const entrySortFields = [
@@ -762,6 +763,7 @@ export function registerFinanceReadRoutes(
               branchId: financialEntries.branchId,
               counterpartyName: financialEntries.counterpartyName,
               supplierId: financialEntries.partyId,
+              settlementId: financialEntries.settlementId,
               description: financialEntries.description,
               paymentMethod: financialEntries.paymentMethod,
               paymentReference: financialEntries.paymentReference,
@@ -910,8 +912,12 @@ export function registerFinanceReadRoutes(
           const decision = decisions.get(entry.id);
           const refused = entry.status === "REJECTED";
 
+          const [settlement = null] =
+            entry.settlementId === null ? [] : await settlementStates(tx, auth, [entry.settlementId]);
+
           return {
             entry,
+            settlement,
             directionDecides,
             approver,
             approval: refused ? undefined : decision,
@@ -936,6 +942,7 @@ export function registerFinanceReadRoutes(
 
         const {
           entry,
+          settlement,
           category,
           periodCode,
           postings,
@@ -1023,6 +1030,7 @@ export function registerFinanceReadRoutes(
                   recordedAgain: rejection.recordedAgain,
                 },
           lateWorkOrderCost,
+          settlement,
         };
 
         return financialEntryDetail.parse(response);

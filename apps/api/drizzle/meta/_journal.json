@@ -470,6 +470,13 @@
       "when": 1798129547094,
       "tag": "0066_work_order_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1798218760000,
+      "tag": "0073_repair_payments",
+      "breakpoints": true
     }
   ]
 }

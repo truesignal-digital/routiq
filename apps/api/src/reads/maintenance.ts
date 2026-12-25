@@ -52,6 +52,7 @@ import {
   type KeysetColumn,
 } from "./cursor.js";
 import { serializeMinor } from "./serialize-minor.js";
+import { settlementStates } from "./settlements.js";
 import { issueUnplannedSql } from "./unplanned-issues.js";
 import {
   costToCome,
@@ -675,6 +676,7 @@ export function registerMaintenanceReadRoutes(
               eventRows,
               costRows: null,
               refusedCostRows: null,
+              settlements: null,
               otherBranchesCostMinor: null,
               completedBy: completers.get(header.id) ?? null,
               rejectedBy: refusers.get(header.id) ?? null,
@@ -726,6 +728,7 @@ export function registerMaintenanceReadRoutes(
             currency: financialEntries.currency,
             economicDate: financialPostings.economicDate,
             entryStatus: financialEntries.status,
+            settlementId: financialEntries.settlementId,
           };
           const costRows = await tx
             .select(costLineColumns)
@@ -775,11 +778,16 @@ export function registerMaintenanceReadRoutes(
             .where(and(...onThisOrder, refusalNotAnsweredSql()))
             .orderBy(asc(auditEvents.occurredAt), asc(financialPostings.lineNo));
 
+          const settlementIds = [
+            ...new Set(costRows.flatMap((line) => (line.settlementId === null ? [] : [line.settlementId]))),
+          ];
+
           return {
             header,
             eventRows,
             costRows,
             refusedCostRows,
+            settlements: await settlementStates(tx, auth, settlementIds),
             otherBranchesCostMinor,
             completedBy: completers.get(header.id) ?? null,
             rejectedBy: refusers.get(header.id) ?? null,
@@ -792,7 +800,7 @@ export function registerMaintenanceReadRoutes(
             .send({ error: { code: "REFERENCE_NOT_FOUND" } });
         }
 
-        const { header, eventRows, costRows, refusedCostRows, otherBranchesCostMinor, completedBy, rejectedBy } = result;
+        const { header, eventRows, costRows, refusedCostRows, settlements, otherBranchesCostMinor, completedBy, rejectedBy } = result;
         const costLine = <Line extends NonNullable<typeof costRows>[number]>(line: Line) => ({
           ...line,
           amountMinor: serializeMinor(line.amountMinor),
@@ -855,6 +863,7 @@ export function registerMaintenanceReadRoutes(
           })),
           costLines:
             costRows?.filter((line) => line.entryStatus !== "SUBMITTED").map(costLine) ?? null,
+          settlements,
           pendingCostLines:
             costRows?.filter((line) => line.entryStatus === "SUBMITTED").map(costLine) ?? null,
           refusedCostLines:

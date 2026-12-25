@@ -3,6 +3,7 @@ import {
   COMPLETE_WORK_ORDER_MAX_COST_LINES,
   completeWorkOrderCommand,
   completeWorkOrderV1Command,
+  completeWorkOrderV2Command,
 } from "./complete-work-order.js";
 
 const envelope = {
@@ -24,14 +25,49 @@ const line = {
   economicDate: "2026-09-30",
 };
 
-function v2(payload: Record<string, unknown>) {
+function v3(payload: Record<string, unknown>) {
   return completeWorkOrderCommand.safeParse({
+    name: "complete-work-order",
+    version: 3,
+    envelope,
+    payload: { workOrderId, currency: "XAF", ...payload },
+  });
+}
+
+function v2(payload: Record<string, unknown>) {
+  return completeWorkOrderV2Command.safeParse({
     name: "complete-work-order",
     version: 2,
     envelope,
     payload: { workOrderId, currency: "XAF", ...payload },
   });
 }
+
+describe("completeWorkOrderCommand (v3)", () => {
+  const settlement = { paidBy: "PERSON" };
+
+  it("says who paid once for all the lines, and the lines no longer say how", () => {
+    expect(v3({ costOutcome: "LINES", costLines: [line], settlement }).success).toBe(true);
+    expect(v3({ costOutcome: "LINES", costLines: [{ ...line, paymentMethod: "CASH" }], settlement }).success).toBe(false);
+  });
+
+  it("asks who paid when there is a cost, and only then", () => {
+    expect(v3({ costOutcome: "LINES", costLines: [line] }).error?.issues[0]?.message).toBe("settlement_required");
+    expect(v3({ costOutcome: "NO_COST" }).success).toBe(true);
+    expect(v3({ costOutcome: "LINES" }).success).toBe(true);
+    expect(v3({ costOutcome: "NO_COST", settlement }).error?.issues[0]?.message).toBe("settlement_needs_cost_lines");
+  });
+
+  it("keeps each answer to its own facts", () => {
+    const close = (answer: Record<string, unknown>) =>
+      v3({ costOutcome: "LINES", costLines: [line], settlement: answer }).success;
+    expect(close({ paidBy: "CASH_DESK", cashGivenMinor: 40_000 })).toBe(true);
+    expect(close({ paidBy: "CASH_DESK" })).toBe(false);
+    expect(close({ paidBy: "PERSON", cashGivenMinor: 40_000 })).toBe(false);
+    expect(close({ paidBy: "NOT_PAID" })).toBe(true);
+    expect(close({ paidBy: "NOT_PAID", supplierId: entryId, payeeName: "Garage Akwa" })).toBe(false);
+  });
+});
 
 describe("completeWorkOrderCommand (v2)", () => {
   it("carries one cost line with the close", () => {
@@ -122,7 +158,7 @@ describe("completeWorkOrderCommand (v2)", () => {
 
   it("is version 2", () => {
     expect(
-      completeWorkOrderCommand.safeParse({
+      completeWorkOrderV2Command.safeParse({
         name: "complete-work-order",
         version: 1,
         envelope,

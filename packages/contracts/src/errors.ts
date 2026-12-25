@@ -92,6 +92,22 @@ export const COMMAND_ERROR_CODES = [
    * only; a mistaken reversal is undone by recording the entry again.
    */
   "ENTRY_IS_REVERSAL",
+  /**
+   * Cancelling an expense that has been paid back or paid for, in whole or in
+   * part (ADR-0019): the payments would exceed what is left owed. Cancel them
+   * first. `metadata` carries `paidMinor` and `owedAfterMinor`.
+   */
+  "ENTRY_HAS_PAYMENTS",
+  /** Paying, or cancelling a payment, to or from oneself, at every role (ADR-0019). */
+  "PAYMENT_TO_SELF",
+  /** More than is owed right now; `metadata.owedMinor` says how much is left. */
+  "PAYMENT_OVER_OWED",
+  /** Giving where there is money to take back, or the other way round. */
+  "PAYMENT_WRONG_DIRECTION",
+  /** A cashier paying by bank or "other": the cash desk pays in cash, MoMo or Orange Money. */
+  "PAYMENT_METHOD_NOT_ALLOWED",
+  /** The payment is cancelled already, or is itself a cancellation. */
+  "PAYMENT_ALREADY_CANCELLED",
   "PERIOD_LOCKED",
   "CATEGORY_KIND_MISMATCH",
   "ACTIVITY_CLOSE_BLOCKED",
@@ -439,6 +455,8 @@ export const COMMAND_WARNING_CODES = [
    * confirmation and moved no stock: count the destination store.
    */
   "TRANSFER_ARRIVAL_OVER_DISPATCH",
+  /** Not paid yet, and nobody said who is owed. The amount still shows in Money. */
+  "PAYEE_NOT_NAMED",
 ] as const;
 
 export type CommandWarningCode = (typeof COMMAND_WARNING_CODES)[number];

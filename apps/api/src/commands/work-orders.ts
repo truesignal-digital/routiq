@@ -2,12 +2,15 @@ import {
   cancelWorkOrderPayload,
   completeWorkOrderPayload,
   completeWorkOrderV1Payload,
+  completeWorkOrderV2Payload,
   createWorkOrderPayload,
   type CommandEnvelope,
   type CommandWarningCode,
   type CompleteWorkOrderPayload,
   type CompleteWorkOrderV1Payload,
+  type CompleteWorkOrderV2Payload,
   type CompletionCostLine,
+  type ExpenseSettlementInput,
   type WorkOrderCostOutcome,
 } from "@routiq/contracts";
 import { and, eq } from "drizzle-orm";
@@ -30,6 +33,7 @@ import {
 import { writeFinancialEntry } from "./financial-entry-writer.js";
 import { resolveLinkedIssueOnCompletion } from "./issue-decisions.js";
 import { nextWorkOrderNumber } from "./numbering.js";
+import { recordSettlement } from "./settlements.js";
 import {
   loadWorkOrderForUpdate,
   requireAsset,
@@ -163,16 +167,21 @@ export const createWorkOrder: CommandDefinition<CreateWorkOrderPayload> = {
 
 /**
  * What a completion writes, whichever version asked for it. v1 carries a typed
- * amount and no outcome; v2 carries an outcome and the lines themselves.
+ * amount and no outcome; v2 carries an outcome and the lines themselves, each
+ * with how it was paid; v3 says once, for all of them, who paid.
  */
+type CompletionLine = Omit<CompletionCostLine, "paymentMethod"> & Partial<Pick<CompletionCostLine, "paymentMethod">>;
+
 interface CompletionRequest {
   workOrderId: string;
   summary?: string | undefined;
   resolveLinkedIssue?: boolean | undefined;
   /** Null only for v1, which never said. */
   costOutcome: WorkOrderCostOutcome | null;
-  costLines: readonly CompletionCostLine[];
-  /** v1's typed amount, kept as a declaration; null for v2. */
+  costLines: readonly CompletionLine[];
+  /** v3's answer to "who paid?" (ADR-0019). */
+  settlement?: ExpenseSettlementInput | undefined;
+  /** v1's typed amount, kept as a declaration; null for v2 and v3. */
   declaredCostMinor: bigint | null;
 }
 
@@ -208,7 +217,7 @@ async function workOrderBranch(
  */
 function assertEvidenceMatchesEnvelope(
   envelope: CommandEnvelope,
-  lines: readonly CompletionCostLine[],
+  lines: readonly CompletionLine[],
 ): void {
   const claimed = lines.flatMap((line) => line.evidenceArtifactIds ?? []);
   const linked = new Set(envelope.sourceArtifactIds);
@@ -275,6 +284,14 @@ async function executeCompletion(
       throw new CommandError(403, "MODULE_DISABLED", { module: "FINANCE" });
     }
     const branch = await workOrderBranch(tx, ctx, workOrder.assetId);
+    const settlement =
+      request.settlement === undefined
+        ? undefined
+        : await recordSettlement(tx, ctx, envelope, request.settlement, {
+            branchId: branch.id,
+            currency: "XAF",
+          });
+    for (const warning of settlement?.warnings ?? []) warnings.add(warning);
     for (const line of request.costLines) {
       // Evaluated per line under the STANDALONE command type, as the sheets do:
       // thresholds are tenant-editable per command type, and a second,
@@ -301,8 +318,10 @@ async function executeCompletion(
           description: line.note ?? workOrder.description.slice(0, 500),
           amountMinor: line.amountMinor,
           currency: "XAF",
-          paymentMethod: line.paymentMethod,
+          // The contract leaves a line without a method only beside a settlement.
+          paymentMethod: line.paymentMethod ?? "OTHER",
           estimateStatus: "ACTUAL",
+          ...settlement?.entry,
           postings: [
             {
               assetId: workOrder.assetId,
@@ -412,6 +431,21 @@ const completionDefinition = {
   branchAuthorization: { kind: "branches", resolve: workOrderBranchIds },
 } as const satisfies Partial<CommandDefinition<unknown>>;
 
+async function completionBand(
+  tx: Tx,
+  ctx: CommandContext,
+  payload: { workOrderId: string; costLines: readonly { amountMinor: number }[] },
+) {
+  // Sequential: one transaction owns one connection.
+  const branchId = await workOrderAssetBranchId(tx, ctx, payload.workOrderId);
+  const recorded = await workOrderLedgerTotal(tx, ctx, payload.workOrderId);
+  const added = payload.costLines.reduce((sum, line) => sum + BigInt(line.amountMinor), 0n);
+  return {
+    ...(branchId === undefined ? {} : { branchId }),
+    amountMinor: Number(recorded + added),
+  };
+}
+
 /**
  * The workshop declaring the job finished, with its cost (#81). APPROVED →
  * COMPLETED (auto band) or COMPLETION_SUBMITTED for approve-work-order-closure
@@ -426,19 +460,35 @@ const completionDefinition = {
  */
 export const completeWorkOrder: CommandDefinition<CompleteWorkOrderPayload> = {
   ...completionDefinition,
-  version: 2,
+  version: 3,
   payloadSchema: completeWorkOrderPayload,
+  approvalContext: completionBand,
 
-  async approvalContext(tx, ctx, payload) {
-    // Sequential: one transaction owns one connection.
-    const branchId = await workOrderAssetBranchId(tx, ctx, payload.workOrderId);
-    const recorded = await workOrderLedgerTotal(tx, ctx, payload.workOrderId);
-    const added = payload.costLines.reduce((sum, line) => sum + BigInt(line.amountMinor), 0n);
-    return {
-      ...(branchId === undefined ? {} : { branchId }),
-      amountMinor: Number(recorded + added),
-    };
+  execute(tx, ctx, envelope, payload, approval) {
+    return executeCompletion(
+      tx,
+      ctx,
+      envelope,
+      {
+        workOrderId: payload.workOrderId,
+        summary: payload.summary,
+        resolveLinkedIssue: payload.resolveLinkedIssue,
+        costOutcome: payload.costOutcome,
+        costLines: payload.costLines,
+        settlement: payload.settlement,
+        declaredCostMinor: null,
+      },
+      approval,
+    );
   },
+};
+
+/** v2, frozen: each line says how it was paid, and nothing says who paid. */
+export const completeWorkOrderV2: CommandDefinition<CompleteWorkOrderV2Payload> = {
+  ...completionDefinition,
+  version: 2,
+  payloadSchema: completeWorkOrderV2Payload,
+  approvalContext: completionBand,
 
   execute(tx, ctx, envelope, payload, approval) {
     return executeCompletion(
@@ -582,5 +632,6 @@ export const cancelWorkOrder: CommandDefinition<CancelWorkOrderPayload> = {
 
 registerCommand(createWorkOrder);
 registerCommand(completeWorkOrder);
+registerCommand(completeWorkOrderV2);
 registerCommand(completeWorkOrderV1);
 registerCommand(cancelWorkOrder);
