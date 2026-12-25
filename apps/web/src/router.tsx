@@ -131,6 +131,7 @@ const tripListSearch = z.object({
   from: z.iso.date().optional().catch(undefined),
   to: z.iso.date().optional().catch(undefined),
   missing: z.enum(ACTIVITY_MISSING_FILTERS).optional().catch(undefined),
+  assetId: z.uuid().optional().catch(undefined),
 });
 
 function sendOldTripsListLinks({ location }: { location: ParsedLocation }): void {
@@ -332,6 +333,8 @@ const assetsListRoute = createRoute({
   validateSearch: z.object({
     status: z.enum(["IN_SERVICE", "ATTENTION"]).optional().catch(undefined),
     availability: z.enum(ASSET_AVAILABILITY_FILTERS).optional().catch(undefined),
+    category: z.string().optional().catch(undefined),
+    search: z.string().optional().catch(undefined),
   }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.assets().then((load) => load.assets(args))),
@@ -523,7 +526,8 @@ const financeEntriesRoute = createRoute({
 const financeApproveRoute = createRoute({
   getParentRoute: () => financeRoute,
   path: "approve",
-  validateSearch: z.object({ branch: z.literal("all").optional().catch(undefined) }),
+  // One branch, or `all` whichever the shell is on; without it the queue follows the shell.
+  validateSearch: z.object({ branch: z.union([z.literal("all"), z.uuid()]).optional().catch(undefined) }),
   component: FinanceApproveScreen,
   pendingComponent: TabSkeleton,
   errorComponent: SectionError,
@@ -678,17 +682,20 @@ const stockPartsRoute = createRoute({
   getParentRoute: () => stockRoute,
   path: "parts",
   // Words, not `true`: the router reads a bare `true` as a boolean.
-  validateSearch: z.object({ show: z.enum(["all", "negative", "low"]).optional().catch(undefined) }),
+  validateSearch: z.object({
+    show: z.enum(["all", "negative", "low"]).optional().catch(undefined),
+    q: z.string().optional().catch(undefined),
+  }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockParts(args))),
 });
 
-/** Stock › Counts (#759): counts waiting by default; `status` shows the decided ones, `decide` opens one waiting count. */
+/** Stock › Counts (#759): every count by default; `status` narrows to the waiting or the decided ones, `decide` opens one waiting count. */
 const stockCountsRoute = createRoute({
   getParentRoute: () => stockRoute,
   path: "counts",
   validateSearch: z.object({
-    status: z.enum(["APPROVED", "REJECTED"]).optional().catch(undefined),
+    status: z.enum(["SUBMITTED", "APPROVED", "REJECTED"]).optional().catch(undefined),
     decide: z.uuid().optional().catch(undefined),
   }),
   loaderDeps: ({ search: { status } }) => ({ status }),
@@ -705,6 +712,7 @@ const stockMovementsRoute = createRoute({
       .enum(["RECEIPT", "RECEIPT_REVERSAL", "ISSUE", "RETURN", "ADJUSTMENT", "TRANSFER_OUT", "TRANSFER_IN"] as const satisfies readonly StockMovementKind[])
       .optional()
       .catch(undefined),
+    part: z.uuid().optional().catch(undefined),
   }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockMovements(args))),

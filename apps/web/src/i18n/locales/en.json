@@ -219,9 +219,7 @@
     "eyebrow": "Operational fleet",
     "title": "Assets",
     "searchPlaceholder": "Code, plate or model…",
-    "filterLabel": "Filter assets",
     "filters": {
-      "ALL": "All",
       "IN_SERVICE": "In service",
       "ATTENTION": "Needs attention",
       "status": "Status",
@@ -418,13 +416,11 @@
         "asset": "Vehicle",
         "type": "Document",
         "expiresAt": "Expires",
-        "state": "State"
+        "state": "Status"
       },
       "expiredDays": "{days, plural, =0 {Expired today} one {Expired # day ago} other {Expired # days ago}}",
       "dueDays": "{days, plural, =0 {Due today} one {Due in # day} other {Due in # days}}",
-      "filterLabel": "Which documents",
       "filters": {
-        "ALL": "All",
         "EXPIRED": "Expired",
         "DUE_30": "Due in {days} days"
       },
@@ -770,6 +766,7 @@
           "proof": "Receipt"
         },
         "truck": "Vehicle",
+        "noTruck": "No vehicle",
         "recordedByLabel": "Recorded by",
         "recordedBy": "Recorded by {name}",
         "files": "Files",
@@ -806,7 +803,8 @@
         "status": "Status",
         "ledger": "Counted and cancelled",
         "date": "Date",
-        "asset": "Asset",
+        "noVehicle": "No vehicle",
+        "search": "What for, paid to or number…",
         "assetOption": "{code} — {name}",
         "accountingMonth": "Accounting month: {month}",
         "supplier": "Supplier: {name}",
@@ -837,6 +835,7 @@
       "columns": {
         "branch": "Branch",
         "submittedAt": "Recorded on",
+        "recordedBy": "Recorded by",
         "decision": "Decision"
       },
       "filters": {
@@ -940,10 +939,7 @@
       "preparing": "Preparing the file…"
     },
     "suppliers": {
-      "title": "Spend by supplier, {month}",
       "monthLabel": "Month",
-      "monthPrev": "Previous month",
-      "monthNext": "Next month",
       "loading": "Loading the spend by supplier…",
       "loadFailed": "We couldn't load the spend by supplier. Please retry.",
       "empty": "No expense this month.",
@@ -983,11 +979,21 @@
     "view": "View",
     "columns": "Columns",
     "clearFilters": "Clear filters",
+    "noMatch": "Nothing matches this search or these filters.",
     "clearFilter": "Clear filter: {name}",
     "filters": "{count, plural, =0 {Filters} other {Filters (#)}}",
     "filtersTitle": "Filters",
     "showResults": "Show results",
     "filterAll": "All",
+    "filterIs": "{name}: {value}",
+    "fromDay": "From {day}",
+    "untilDay": "Until {day}",
+    "periods": {
+      "all": "Any date",
+      "month": "This month",
+      "lastMonth": "Last month",
+      "year": "Last 12 full months"
+    },
     "rowsPerPage": "Rows per page",
     "pageOf": "Page {page} of {pages}",
     "firstPage": "Go to first page",
@@ -999,9 +1005,25 @@
     "listActions": "More options",
     "export": "Export to Excel",
     "exporting": "Preparing the file…",
-    "exported": "Saved: {fileName}",
+    "exported": "Excel file downloaded: {fileName}",
     "exportFailed": "The file could not be prepared. Check the connection and try again.",
-    "exportTooLarge": "This list is too long for one file. Add a filter and try again."
+    "exportTooLarge": "This list is too long for one file. Add a filter and try again.",
+    "fileNames": {
+      "vehicles": "vehicles",
+      "trips": "activities",
+      "plannedTrips": "planned-activities",
+      "legs": "legs",
+      "parts": "items",
+      "movements": "stock-movements",
+      "counts": "stock-counts",
+      "transfers": "transfers",
+      "transferLines": "transfer-lines",
+      "purchaseOrders": "purchase-orders",
+      "purchaseLines": "purchase-order-lines",
+      "approvals": "to-approve",
+      "supplierSpend": "spend-by-supplier",
+      "documents": "vehicle-documents"
+    }
   },
   "breadcrumb": {
     "label": "Breadcrumb",
@@ -1142,7 +1164,8 @@
         "arrived": "Arrived",
         "load": "Load",
         "distance": "Distance",
-        "passengers": "Passengers"
+        "passengers": "Passengers",
+        "passengerCount": "{count, plural, one {# passenger} other {# passengers}}"
       },
       "moneySummary": {
         "postedOnly": "Without what waits for approval",
@@ -1767,7 +1790,6 @@
       }
     },
     "parts": {
-      "find": "Find an item",
       "columns": {
         "name": "Item",
         "unit": "Unit",
@@ -1780,7 +1802,6 @@
         "active": "Active"
       },
       "filters": {
-        "show": "Show",
         "active": "In use",
         "all": "All",
         "negative": "Below zero",
@@ -1792,8 +1813,9 @@
       "empty": "The items kept in your stores will be here.",
       "emptyLow": "No item is below its minimum. Items without a minimum are not checked.",
       "emptyNegative": "No item is below zero.",
+      "noMatch": "No item matches “{name}”.",
       "minimumsNotChecked": "An item’s minimum is for all stores together. You see only part of them, so low stock is not checked here.",
-      "findOrAdd": "Find or add an item"
+      "searchPlaceholder": "Item name…"
     },
     "picker": {
       "placeholder": "Type an item name",
@@ -1984,27 +2006,38 @@
       "loading": "Loading counts…",
       "loadFailed": "Could not load the counts.",
       "empty": {
+        "ALL": "No counts yet.",
         "SUBMITTED": "No count waits for a decision.",
         "APPROVED": "No approved count yet.",
         "REJECTED": "No rejected count."
       },
       "filters": {
-        "show": "Show",
         "waiting": "To approve",
         "approved": "Approved",
         "rejected": "Rejected"
+      },
+      "status": {
+        "SUBMITTED": "To approve",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected"
       },
       "columns": {
         "part": "Item",
         "quantities": "Counted / system",
         "reason": "Reason",
         "countedBy": "Counted by",
-        "decidedBy": "Decided by"
+        "decidedBy": "Decided by",
+        "status": "Status",
+        "counted": "Counted",
+        "system": "System",
+        "difference": "Difference",
+        "countedAt": "Counted on"
       },
       "quantities": "{counted} counted · system {system} · {difference}",
       "countedByLine": "{name}, {date}",
       "people": "Counted by {counter} · approved by {approver}",
       "noDifference": "No difference",
+      "notDecided": "Not decided yet",
       "matched": "Matched the system",
       "approveHint": "Set the balance for {part} to the counted quantity.",
       "rejectHint": "Stock of {part} stays unchanged. The counter sees your reason.",
@@ -2023,6 +2056,7 @@
     "levels": {
       "columns": {
         "quantity": "On hand",
+        "inTransit": "In transit",
         "average": "Average price",
         "value": "Value",
         "branches": "Where"
@@ -2090,7 +2124,6 @@
       "filters": {
         "part": "Item",
         "kind": "Movement",
-        "all": "All",
         "RECEIPT": "Received",
         "RECEIPT_REVERSAL": "Cancelled receipts",
         "ISSUE": "Taken out",
@@ -2103,6 +2136,7 @@
       "loading": "Loading movements…",
       "loadFailed": "Could not load the movements.",
       "empty": "No movements yet.",
+      "emptyFiltered": "No movement matches these filters.",
       "counted": "{counted} counted, {system} in the system",
       "supplierOrder": "{order} · {supplier}"
     },
@@ -2111,9 +2145,16 @@
       "loadFailed": "Could not load the purchase orders.",
       "empty": "No purchase order yet. An order asks to buy items from a supplier.",
       "notFound": "This purchase order does not exist, or it belongs to a branch you do not work in.",
+      "orderItem": "Order",
+      "orderNamedItem": "Order {item}",
+      "orderMore": "Order more",
+      "orderMoreNamedItem": "Order more {item}",
+      "onOrder": {
+        "label": "On order",
+        "one": "On order: {quantity}",
+        "several": "On order: {quantity} ({orders} orders)"
+      },
       "filters": {
-        "show": "Show",
-        "ALL": "All",
         "WAITING_APPROVAL": "To approve",
         "APPROVED": "Ordered",
         "REJECTED": "Rejected",
@@ -2131,7 +2172,9 @@
         "store": "Deliver to",
         "total": "Total",
         "requester": "Requested by",
-        "status": "Status"
+        "status": "Status",
+        "branch": "Branch",
+        "requestedAt": "Requested on"
       },
       "requestedLine": "{name}, {date}",
       "storeLine": "{store}, {branch}",
@@ -2148,6 +2191,9 @@
         "quantity": "Quantity",
         "unitPrice": "Unit price",
         "lastPrice": "Last price: {amount}, {date}",
+        "alreadyOnOrder": "Already on order: {quantity}, on {number}. This order comes on top.",
+        "alreadyOnOrders": "Already on order: {quantity}, on {orders} orders. This order comes on top.",
+        "onOrderUnknown": "Could not check whether this item is already on order.",
         "addLine": "Add an item",
         "removeLine": "Remove item {position}",
         "total": "Total"
@@ -2258,8 +2304,6 @@
       "itemsLineShort": "{count, plural, one {# item} other {# items}}, {sent} of {units, plural, one {# unit} other {# units}} sent",
       "sentShort": "{status}, {sent} of {requested} sent",
       "filters": {
-        "show": "Show",
-        "ALL": "All",
         "WAITING_APPROVAL": "To approve",
         "APPROVED": "To dispatch",
         "IN_TRANSIT": "In transit",
@@ -2280,7 +2324,11 @@
         "route": "From → to",
         "items": "Items",
         "requester": "Requested by",
-        "status": "Status"
+        "status": "Status",
+        "from": "From",
+        "to": "To",
+        "units": "Units",
+        "requestedAt": "Requested on"
       },
       "form": {
         "where": "From where, to where",

@@ -12,12 +12,13 @@ interface ActivitiesSearch {
   from?: string | undefined;
   to?: string | undefined;
   missing?: string | undefined;
+  assetId?: string | undefined;
 }
 
 /** Trips as ActivitiesScreen first asks for them: the URL's filters (#302, #511, #665), newest first. */
 export async function activities(args: LoaderArgs & { deps: ActivitiesSearch }): Promise<void> {
   const { client, slug, branch } = await scope(args);
-  const { status, completeness, from, to, missing } = args.deps;
+  const { status, completeness, from, to, missing, assetId } = args.deps;
   await settle(
     ensure(client, categoriesQueryOptions(slug, "ACTIVITY_TYPE")),
     // The asset filter's options: the first page; the screen drains the rest.
@@ -32,6 +33,7 @@ export async function activities(args: LoaderArgs & { deps: ActivitiesSearch }):
             ...(from ? { from } : {}),
             ...(to ? { to } : {}),
             ...(missing ? { missing } : {}),
+            ...(assetId ? { assetId } : {}),
             sort: "startedAt:desc",
           },
           branch,

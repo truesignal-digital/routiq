@@ -99,6 +99,7 @@ describe("finance reads", () => {
       assetLinks: null,
       description: null,
       assetCodes: [],
+      vehicles: [],
       links: {
         activityId: null,
         activityNumber: null,
@@ -1609,7 +1610,7 @@ describe("finance entry fields for the vehicle workspace", () => {
     branchId = seeded.branch.id;
     admin = await seedActor(ctx.db, { workspaceId, role: "ADMIN", displayName: "Émilienne" });
     driver = await seedActor(ctx.db, { workspaceId, role: "DRIVER", displayName: "Sali" });
-    truckA = await seedAsset(ctx.app, admin.token, { assetCode: "SPLIT-A" });
+    truckA = await seedAsset(ctx.app, admin.token, { assetCode: "SPLIT-A", registrationNumber: "LT 482 AB" });
     truckB = await seedAsset(ctx.app, admin.token, { assetCode: "SPLIT-B" });
 
     jobId = randomUUID();
@@ -1700,6 +1701,10 @@ describe("finance entry fields for the vehicle workspace", () => {
     expect(all.find((entry) => entry.id === splitEntryId)).toMatchObject({
       description: null,
       assetCodes: ["SPLIT-A", "SPLIT-B"],
+      vehicles: [
+        { assetCode: "SPLIT-A", registrationNumber: "LT 482 AB" },
+        { assetCode: "SPLIT-B", registrationNumber: null },
+      ],
     });
   });
 

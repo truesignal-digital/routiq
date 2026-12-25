@@ -273,6 +273,7 @@ function Preview({
           data={verdicts}
           getRowId={(verdict) => String(verdict.line)}
           pagination={{ defaultPageSize: 50 }}
+          exportAs="not-a-list"
         />
         <div className="flex flex-wrap justify-end gap-2">
           {chooseFile}
@@ -354,6 +355,7 @@ function Results({
           data={results}
           getRowId={(result) => String(result.line)}
           pagination={{ defaultPageSize: 50 }}
+          exportAs="not-a-list"
         />
         <div className="flex flex-wrap justify-end gap-2">
           {chooseFile}

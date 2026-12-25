@@ -11,6 +11,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { ReactNode } from "react";
 import type { UseEntriesParams } from "../finance/useEntries.js";
+import { monthsWindow, shiftMonth } from "../lib/months.js";
+import { workspaceMonth } from "../lib/workspace-day.js";
+import { openSelect } from "../test-select.js";
 
 /**
  * One record per distinct query key handed to `useEntries`, which is what
@@ -39,7 +42,9 @@ vi.mock("react-i18next", async () => {
           ? `${String(options?.["code"])} — ${String(options?.["name"])}`
           : key === "finance.approvals.decideRow"
             ? `${String(options?.["action"])} ${String(options?.["number"])}`
-            : key,
+            : key === "dataTable.filterIs"
+              ? `${String(options?.["name"])}: ${String(options?.["value"])}`
+              : key,
       // `errorMessage` consults this instance for the module-disabled state.
       i18n: { resolvedLanguage: "en", exists: () => true, t: (key: string) => key },
     }),
@@ -106,6 +111,7 @@ const pending = (id: string, entryNumber: string, submittedByPrincipalId: string
   branchId: "00000000-0000-4000-8000-000000000020",
   counterpartyName: null,
   assetCodes: ["TRK-001"],
+  vehicles: [{ assetCode: "TRK-001", registrationNumber: "LT 482 AB" }],
   paymentMethod: "CASH",
   estimateStatus: "ACTUAL",
   postedAt: null,
@@ -162,6 +168,7 @@ const entry = {
   branchId: "00000000-0000-4000-8000-000000000020",
   counterpartyName: null,
   assetCodes: ["TRK-001"],
+  vehicles: [{ assetCode: "TRK-001", registrationNumber: "LT 482 AB" }],
   paymentMethod: "CASH",
   estimateStatus: "ACTUAL",
   postedAt: "2026-07-01T10:00:00.000Z",
@@ -338,9 +345,9 @@ describe("FinanceEntriesScreen", () => {
     render(<FinanceEntriesScreen />);
 
     await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
-    const asset = await screen.findByRole("combobox", { name: "finance.entries.filters.asset" });
+    const asset = await screen.findByRole("combobox", { name: "finance.entries.detail.truck" });
     // The asset filter is a select over real assets: nothing here is typed.
-    expect(screen.queryAllByRole("textbox")).toEqual([]);
+    expect(asset.tagName).toBe("BUTTON");
 
     await user.click(asset);
     // Code plus display name; the second asset has neither make nor model, so
@@ -706,22 +713,47 @@ describe("FinanceEntriesScreen", () => {
 });
 
 describe("Entries tab (#664)", () => {
-  it("starts with the date alone; the rest wait behind Filters, and no tiles stand above the list", async () => {
+  it("starts with the search, the dates and the truck; the rest wait behind Filters, and no tiles stand above the list", async () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
     expect(document.querySelector('[data-slot="metric-strip"]')).toBeNull();
     const names = () => screen.getAllByRole("combobox").map((select) => select.getAttribute("aria-label"));
-    expect(names()).toEqual(["finance.entries.filters.date"]);
+    expect(names()).toEqual(["finance.entries.detail.truck"]);
+    expect(screen.getByRole("searchbox", { name: "finance.entries.filters.search" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "activities.filters.from – activities.filters.to" })).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
     await screen.findByRole("checkbox", { name: "finance.money.lens.missing" });
-    expect(names().filter((name) => name !== "finance.entries.filters.date")).toEqual([
+    expect(names().slice(1)).toEqual([
+      "finance.entries.filters.status",
       "finance.entries.detail.direction",
       "finance.entries.detail.whatFor",
-      "finance.entries.filters.asset",
-      "finance.entries.filters.status",
     ]);
+  });
+
+  it("says which truck each expense is for: code and plate, every code when shared, or none", () => {
+    const { pages } = mockUseEntriesValue.data;
+    pages[0]!.entries = [
+      entry,
+      {
+        ...entry,
+        id: "00000000-0000-4000-8000-000000000011",
+        assetCodes: ["TRK-001", "TRK-002"],
+        vehicles: [...entry.vehicles, { assetCode: "TRK-002", registrationNumber: "LT 900 CD" }],
+      },
+      { ...entry, id: "00000000-0000-4000-8000-000000000012", assetCodes: [], vehicles: [] },
+    ];
+    try {
+      render(<FinanceEntriesScreen />);
+      const heads = screen.getAllByRole("columnheader").map((head) => head.textContent);
+      const at = heads.indexOf("finance.entries.detail.truck");
+      expect(at).toBe(1);
+      const cells = [...document.querySelectorAll("tbody tr")].map((row) => row.children[at]?.textContent);
+      expect(cells).toEqual(["TRK-001LT 482 AB", "TRK-001, TRK-002", "finance.entries.detail.noTruck"]);
+    } finally {
+      pages[0]!.entries = [entry];
+    }
   });
 
   it("filters to missing receipts, and names that beside the Filters button with a way to drop it", async () => {
@@ -774,16 +806,89 @@ describe("Entries tab (#664)", () => {
     render(<FinanceEntriesScreen />);
 
     expect(issuedQueries.at(-1)).toMatchObject({ status: "LEDGER", economicFrom: "2026-07-01", economicTo: "2026-09-30" });
-    const date = screen.getByRole("combobox", { name: "finance.entries.filters.date" });
-    expect(date.textContent).toContain("July");
-    expect(date.textContent).toContain("September 2026");
-    await user.click(date);
-    await user.click(await screen.findByRole("option", { name: "dataTable.filterAll" }));
+    const dates = screen.getByRole("button", { name: "activities.filters.from – activities.filters.to" });
+    expect([...dates.querySelectorAll("input")].map((input) => input.value)).toEqual(["1 Jul 2026", "30 Sept 2026"]);
+    await user.click(dates);
+    await user.click(await screen.findByRole("button", { name: "dataTable.periods.all" }));
     expect(navigate).toHaveBeenLastCalledWith(
       expect.objectContaining({
         search: expect.objectContaining({ economicFrom: undefined, economicTo: undefined, status: "LEDGER", direction: "EXPENSE" }),
       }),
     );
+  });
+
+  it("sets the usual periods in one tap, and shows which one the list is on", async () => {
+    const user = userEvent.setup();
+    render(<FinanceEntriesScreen />);
+    const lastMonth = monthsWindow(shiftMonth(workspaceMonth("Africa/Douala"), -1));
+
+    await user.click(screen.getByRole("button", { name: "activities.filters.from – activities.filters.to" }));
+    expect((await screen.findByRole("button", { name: "dataTable.periods.all" })).getAttribute("aria-pressed")).toBe("true");
+    await user.click(screen.getByRole("button", { name: "dataTable.periods.lastMonth" }));
+    expect(navigate).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        search: expect.objectContaining({ economicFrom: lastMonth.from, economicTo: lastMonth.to }),
+      }),
+    );
+  });
+
+  it("lists from one day on, or up to one day", () => {
+    routeSearch.current = { economicFrom: "2026-10-05" };
+    render(<FinanceEntriesScreen />);
+    expect(issuedQueries.at(-1)).toEqual({ economicFrom: "2026-10-05", sort: DEFAULT_SORT });
+
+    cleanup();
+    routeSearch.current = { economicTo: "2026-10-05" };
+    render(<FinanceEntriesScreen />);
+    expect(issuedQueries.at(-1)).toEqual({ economicTo: "2026-10-05", sort: DEFAULT_SORT });
+  });
+
+  it("searches on the server, from the address", async () => {
+    const user = userEvent.setup();
+    render(<FinanceEntriesScreen />);
+    await user.type(screen.getByRole("searchbox", { name: "finance.entries.filters.search" }), "pneus");
+    await waitFor(() =>
+      expect(navigate).toHaveBeenLastCalledWith(
+        expect.objectContaining({ search: expect.objectContaining({ search: "pneus" }) }),
+      ),
+    );
+
+    cleanup();
+    routeSearch.current = { search: "pneus" };
+    render(<FinanceEntriesScreen />);
+    expect(issuedQueries.at(-1)).toEqual({ search: "pneus", sort: DEFAULT_SORT });
+  });
+
+  it("says nothing matches, not that nothing was recorded, when a search finds nothing", () => {
+    const shown = mockUseEntriesValue.data;
+    mockUseEntriesValue.data = { pages: [{ entries: [] }] };
+    try {
+      render(<FinanceEntriesScreen />);
+      expect(screen.getByText("finance.entries.empty")).toBeTruthy();
+      cleanup();
+      routeSearch.current = { search: "pneus" };
+      render(<FinanceEntriesScreen />);
+      expect(screen.getByText("dataTable.noMatch")).toBeTruthy();
+      expect(screen.queryByText("finance.entries.empty")).toBeNull();
+    } finally {
+      mockUseEntriesValue.data = shown;
+    }
+  });
+
+  it("lists the entries on no vehicle, never mixed with one vehicle's", async () => {
+    const user = userEvent.setup();
+    routeSearch.current = { assetId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" };
+    render(<FinanceEntriesScreen />);
+    await openSelect(user, screen.getByRole("combobox", { name: "finance.entries.detail.truck" }));
+    await user.click(await screen.findByRole("option", { name: "finance.entries.filters.noVehicle" }));
+    expect(navigate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: expect.objectContaining({ vehicle: "NONE", assetId: undefined }) }),
+    );
+
+    cleanup();
+    routeSearch.current = { vehicle: "NONE", assetId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" };
+    render(<FinanceEntriesScreen />);
+    expect(issuedQueries.at(-1)).toEqual({ vehicle: "NONE", sort: DEFAULT_SORT });
   });
 
   it("reads a whole month from an older link as that month's days", () => {

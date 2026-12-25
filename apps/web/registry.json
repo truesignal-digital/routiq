@@ -272,6 +272,11 @@
           "path": "src/components/data-table.tsx",
           "type": "registry:file",
           "target": "components/data-table.tsx"
+        },
+        {
+          "path": "src/components/table-export.ts",
+          "type": "registry:lib",
+          "target": "components/table-export.ts"
         }
       ],
       "registryDependencies": [

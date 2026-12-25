@@ -330,23 +330,34 @@ function OrderLines({ order }: { order: PurchaseOrderDetail }) {
     const money = (amount: number) => formatMoney(amount, { currency: order.currency });
     return [
       {
-        ...column("item", { phone: "title" }),
+        ...column("item", { phone: "title", exportValue: (line) => line.item.name }),
         cell: ({ row }) => <span className="font-medium">{row.original.item.name}</span>,
       },
       {
-        ...column("quantity", { phone: "meta", phoneText: quantity }),
+        ...column("quantity", {
+          phone: "meta",
+          phoneText: quantity,
+          exportValue: [
+            { label: t("stock.orders.lines.quantity"), value: (line) => line.quantity },
+            { label: t("stock.parts.columns.unit"), value: (line) => t(`stock.units.${line.item.unit}`) },
+          ],
+        }),
         cell: ({ row }) => <span className="tabular-nums">{quantity(row.original)}</span>,
       },
       {
-        ...column("unitPrice", { phone: "meta", phoneText: (line) => money(line.unitPriceMinor) }),
+        ...column("unitPrice", {
+          phone: "meta",
+          phoneText: (line) => money(line.unitPriceMinor),
+          exportValue: (line) => line.unitPriceMinor,
+        }),
         cell: ({ row }) => <span className="tabular-nums">{money(row.original.unitPriceMinor)}</span>,
       },
       {
-        ...column("received", { phone: "meta", phoneText: received }),
+        ...column("received", { phone: "meta", phoneText: received, exportValue: (line) => line.receivedQuantity }),
         cell: ({ row }) => <span className="tabular-nums">{received(row.original)}</span>,
       },
       {
-        ...column("total", { phone: "status" }),
+        ...column("total", { phone: "status", exportValue: (line) => line.totalMinor }),
         cell: ({ row }) => <span className="font-medium tabular-nums">{money(row.original.totalMinor)}</span>,
       },
     ];
@@ -357,6 +368,7 @@ function OrderLines({ order }: { order: PurchaseOrderDetail }) {
       data={order.lines}
       getRowId={(line) => line.lineKey}
       primaryColumn={{ columnId: "item" }}
+      exportAs={{ fileName: t("dataTable.fileNames.purchaseLines") }}
     />
   );
 }

@@ -66,17 +66,20 @@ export function useStockSummary(enabled = true) {
 export interface StockLevelsParams extends BranchScopedParams {
   includeInactive?: boolean;
   only?: StockLevelFilter;
+  /** The start of the name, or of any word in it. */
+  q?: string;
 }
 
 /** The Parts tab's filter, as its address names it. */
 export type PartsShown = "active" | "all" | "negative" | "low";
 
 /** What the Parts tab's filter asks the levels read for; the screen and its loader share it. */
-export function stockLevelsParams(shown: PartsShown | undefined): StockLevelsParams {
-  if (shown === "all") return { includeInactive: true };
-  if (shown === "negative") return { only: "negative" };
-  if (shown === "low") return { only: "below_minimum" };
-  return {};
+export function stockLevelsParams(shown: PartsShown | undefined, q?: string): StockLevelsParams {
+  const named = q === undefined || q.trim() === "" ? {} : { q: q.trim() };
+  if (shown === "all") return { ...named, includeInactive: true };
+  if (shown === "negative") return { ...named, only: "negative" };
+  if (shown === "low") return { ...named, only: "below_minimum" };
+  return named;
 }
 
 export function fetchStockLevels(
@@ -86,6 +89,7 @@ export function fetchStockLevels(
   fetchImpl: typeof fetch = fetch,
 ): Promise<StockLevelListResponse> {
   const url = withSearch("/v1/stock/levels", {
+    q: params.q,
     includeInactive: params.includeInactive === true ? "true" : undefined,
     only: params.only,
     branchId: params.branchId,

@@ -20,7 +20,6 @@
       }
     },
     "title": "Véhicules",
-    "filterLabel": "Filtrer les véhicules",
     "loading": "Chargement des véhicules…",
     "noResultsTitle": "Aucun véhicule trouvé",
     "branchEmptyHint": "Aucun véhicule n'est rattaché à cette agence.",
@@ -91,9 +90,6 @@
       "detail": {
         "asset": "Véhicule",
         "tripLink": "Voyage {number}"
-      },
-      "filters": {
-        "asset": "Véhicule"
       }
     }
   },
@@ -370,6 +366,12 @@
     "choices": {
       "revenue": "Un voyage a rapporté de l'argent",
       "trip": "Un voyage est déjà fini et personne ne l'a noté"
+    }
+  },
+  "dataTable": {
+    "fileNames": {
+      "trips": "voyages",
+      "plannedTrips": "voyages-prevus"
     }
   }
 }

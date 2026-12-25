@@ -219,9 +219,7 @@
     "eyebrow": "Parc opérationnel",
     "title": "Actifs",
     "searchPlaceholder": "Code, plaque ou modèle…",
-    "filterLabel": "Filtrer les actifs",
     "filters": {
-      "ALL": "Tous",
       "IN_SERVICE": "En service",
       "ATTENTION": "À surveiller",
       "status": "Statut",
@@ -418,13 +416,11 @@
         "asset": "Véhicule",
         "type": "Document",
         "expiresAt": "Expire le",
-        "state": "État"
+        "state": "Statut"
       },
       "expiredDays": "{days, plural, =0 {Expiré aujourd'hui} one {Expiré il y a # jour} other {Expiré il y a # jours}}",
       "dueDays": "{days, plural, =0 {Échéance aujourd'hui} one {Échéance dans # jour} other {Échéance dans # jours}}",
-      "filterLabel": "Quels documents",
       "filters": {
-        "ALL": "Tous",
         "EXPIRED": "Expirés",
         "DUE_30": "À échéance dans {days} jours"
       },
@@ -770,6 +766,7 @@
           "proof": "Reçu"
         },
         "truck": "Véhicule",
+        "noTruck": "Aucun véhicule",
         "recordedByLabel": "Saisie par",
         "recordedBy": "Saisie par {name}",
         "files": "Fichiers",
@@ -806,7 +803,8 @@
         "status": "Statut",
         "ledger": "Comptées et annulées",
         "date": "Date",
-        "asset": "Actif",
+        "noVehicle": "Aucun véhicule",
+        "search": "Motif, payé à ou numéro…",
         "assetOption": "{code} — {name}",
         "accountingMonth": "Mois comptable : {month}",
         "supplier": "Fournisseur : {name}",
@@ -837,6 +835,7 @@
       "columns": {
         "branch": "Agence",
         "submittedAt": "Saisie le",
+        "recordedBy": "Saisie par",
         "decision": "Décision"
       },
       "filters": {
@@ -940,10 +939,7 @@
       "preparing": "Préparation du fichier…"
     },
     "suppliers": {
-      "title": "Dépenses par fournisseur, {month}",
       "monthLabel": "Mois",
-      "monthPrev": "Mois précédent",
-      "monthNext": "Mois suivant",
       "loading": "Chargement des dépenses par fournisseur…",
       "loadFailed": "Impossible de charger les dépenses par fournisseur. Veuillez réessayer.",
       "empty": "Aucune dépense ce mois-ci.",
@@ -983,11 +979,21 @@
     "view": "Affichage",
     "columns": "Colonnes",
     "clearFilters": "Effacer les filtres",
+    "noMatch": "Rien ne correspond à cette recherche ou à ces filtres.",
     "clearFilter": "Retirer le filtre : {name}",
     "filters": "{count, plural, =0 {Filtres} other {Filtres (#)}}",
     "filtersTitle": "Filtres",
     "showResults": "Voir les résultats",
     "filterAll": "Tous",
+    "filterIs": "{name} : {value}",
+    "fromDay": "À partir du {day}",
+    "untilDay": "Jusqu’au {day}",
+    "periods": {
+      "all": "Toutes les dates",
+      "month": "Ce mois-ci",
+      "lastMonth": "Le mois dernier",
+      "year": "12 derniers mois complets"
+    },
     "rowsPerPage": "Lignes par page",
     "pageOf": "Page {page} sur {pages}",
     "firstPage": "Aller à la première page",
@@ -999,9 +1005,25 @@
     "listActions": "Plus d'options",
     "export": "Exporter vers Excel",
     "exporting": "Préparation du fichier…",
-    "exported": "Enregistré : {fileName}",
+    "exported": "Fichier Excel téléchargé : {fileName}",
     "exportFailed": "Le fichier n'a pas pu être préparé. Vérifiez la connexion et réessayez.",
-    "exportTooLarge": "Cette liste est trop longue pour un seul fichier. Ajoutez un filtre et réessayez."
+    "exportTooLarge": "Cette liste est trop longue pour un seul fichier. Ajoutez un filtre et réessayez.",
+    "fileNames": {
+      "vehicles": "vehicules",
+      "trips": "activites",
+      "plannedTrips": "activites-prevues",
+      "legs": "etapes",
+      "parts": "articles",
+      "movements": "mouvements-de-stock",
+      "counts": "inventaires",
+      "transfers": "transferts",
+      "transferLines": "lignes-du-transfert",
+      "purchaseOrders": "bons-de-commande",
+      "purchaseLines": "lignes-du-bon-de-commande",
+      "approvals": "a-approuver",
+      "supplierSpend": "depenses-par-fournisseur",
+      "documents": "documents-vehicules"
+    }
   },
   "breadcrumb": {
     "label": "Fil d'Ariane",
@@ -1142,7 +1164,8 @@
         "arrived": "Arrivée",
         "load": "Charge",
         "distance": "Distance",
-        "passengers": "Passagers"
+        "passengers": "Passagers",
+        "passengerCount": "{count, plural, one {# passager} other {# passagers}}"
       },
       "moneySummary": {
         "postedOnly": "Sans ce qui attend une approbation",
@@ -1767,20 +1790,18 @@
       }
     },
     "parts": {
-      "find": "Trouver un article",
       "columns": {
         "name": "Article",
         "unit": "Unité",
         "category": "Catégorie",
         "minimum": "Stock minimum",
-        "status": "État"
+        "status": "Statut"
       },
       "status": {
         "inactive": "Inactif",
         "active": "Actif"
       },
       "filters": {
-        "show": "Afficher",
         "active": "Utilisés",
         "all": "Tous",
         "negative": "Sous zéro",
@@ -1792,8 +1813,9 @@
       "empty": "Les articles gardés dans vos magasins seront ici.",
       "emptyLow": "Aucun article n’est sous son minimum. Les articles sans minimum ne sont pas vérifiés.",
       "emptyNegative": "Aucun article n’est sous zéro.",
+      "noMatch": "Aucun article ne correspond à « {name} ».",
       "minimumsNotChecked": "Le minimum d’un article vaut pour tous les magasins réunis. Vous n’en voyez qu’une partie : le stock bas n’est donc pas vérifié ici.",
-      "findOrAdd": "Trouver ou ajouter un article"
+      "searchPlaceholder": "Nom de l'article…"
     },
     "picker": {
       "placeholder": "Tapez le nom d'un article",
@@ -1984,27 +2006,38 @@
       "loading": "Chargement des inventaires…",
       "loadFailed": "Impossible de charger les inventaires.",
       "empty": {
+        "ALL": "Aucun inventaire pour l'instant.",
         "SUBMITTED": "Aucun inventaire n'attend de décision.",
         "APPROVED": "Aucun inventaire approuvé pour l'instant.",
         "REJECTED": "Aucun inventaire rejeté."
       },
       "filters": {
-        "show": "Afficher",
         "waiting": "À approuver",
         "approved": "Approuvés",
         "rejected": "Rejetés"
+      },
+      "status": {
+        "SUBMITTED": "À approuver",
+        "APPROVED": "Approuvé",
+        "REJECTED": "Rejeté"
       },
       "columns": {
         "part": "Article",
         "quantities": "Compté / système",
         "reason": "Motif",
         "countedBy": "Compté par",
-        "decidedBy": "Décidé par"
+        "decidedBy": "Décidé par",
+        "status": "Statut",
+        "counted": "Compté",
+        "system": "Système",
+        "difference": "Écart",
+        "countedAt": "Compté le"
       },
       "quantities": "Compté : {counted} · système : {system} · {difference}",
       "countedByLine": "{name}, {date}",
       "people": "Compté par {counter} · approuvé par {approver}",
       "noDifference": "Aucun écart",
+      "notDecided": "Pas encore décidé",
       "matched": "Conforme au système",
       "approveHint": "Ajuster le stock de {part} à la quantité comptée.",
       "rejectHint": "Le stock de {part} reste inchangé. Votre motif sera visible par la personne qui a compté.",
@@ -2023,6 +2056,7 @@
     "levels": {
       "columns": {
         "quantity": "En stock",
+        "inTransit": "En transfert",
         "average": "Prix moyen",
         "value": "Valeur",
         "branches": "Où"
@@ -2090,7 +2124,6 @@
       "filters": {
         "part": "Article",
         "kind": "Mouvement",
-        "all": "Tous",
         "RECEIPT": "Reçus",
         "RECEIPT_REVERSAL": "Réceptions annulées",
         "ISSUE": "Sortis",
@@ -2103,6 +2136,7 @@
       "loading": "Chargement des mouvements…",
       "loadFailed": "Impossible de charger les mouvements.",
       "empty": "Aucun mouvement pour l’instant.",
+      "emptyFiltered": "Aucun mouvement ne correspond à ces filtres.",
       "counted": "Compté : {counted}. Dans le système : {system}",
       "supplierOrder": "{order} · {supplier}"
     },
@@ -2111,9 +2145,16 @@
       "loadFailed": "Impossible de charger les bons de commande.",
       "empty": "Aucun bon de commande. Un bon demande d'acheter des articles à un fournisseur.",
       "notFound": "Ce bon de commande n'existe pas, ou il appartient à une agence où vous ne travaillez pas.",
+      "orderItem": "Commander",
+      "orderNamedItem": "Commander : {item}",
+      "orderMore": "Commander encore",
+      "orderMoreNamedItem": "Commander encore : {item}",
+      "onOrder": {
+        "label": "En commande",
+        "one": "En commande : {quantity}",
+        "several": "En commande : {quantity} ({orders} bons)"
+      },
       "filters": {
-        "show": "Afficher",
-        "ALL": "Tous",
         "WAITING_APPROVAL": "À approuver",
         "APPROVED": "Commandés",
         "REJECTED": "Rejetés",
@@ -2131,7 +2172,9 @@
         "store": "Livrer à",
         "total": "Total",
         "requester": "Demandé par",
-        "status": "Statut"
+        "status": "Statut",
+        "branch": "Agence",
+        "requestedAt": "Demandé le"
       },
       "requestedLine": "{name}, {date}",
       "storeLine": "{store}, {branch}",
@@ -2148,6 +2191,9 @@
         "quantity": "Quantité",
         "unitPrice": "Prix unitaire",
         "lastPrice": "Dernier prix : {amount}, {date}",
+        "alreadyOnOrder": "Déjà en commande : {quantity}, sur {number}. Ce bon s'y ajoute.",
+        "alreadyOnOrders": "Déjà en commande : {quantity}, sur {orders} bons. Ce bon s'y ajoute.",
+        "onOrderUnknown": "Impossible de vérifier si cet article est déjà en commande.",
         "addLine": "Ajouter un article",
         "removeLine": "Retirer l'article {position}",
         "total": "Total"
@@ -2258,8 +2304,6 @@
       "itemsLineShort": "{count, plural, one {# article} other {# articles}}, {sent, plural, one {# unité expédiée} other {# unités expédiées}} sur {units}",
       "sentShort": "{status}, {sent} sur {requested}",
       "filters": {
-        "show": "Afficher",
-        "ALL": "Tous",
         "WAITING_APPROVAL": "À approuver",
         "APPROVED": "À expédier",
         "IN_TRANSIT": "En route",
@@ -2280,7 +2324,11 @@
         "route": "De → vers",
         "items": "Articles",
         "requester": "Demandé par",
-        "status": "Statut"
+        "status": "Statut",
+        "from": "De",
+        "to": "Vers",
+        "units": "Unités",
+        "requestedAt": "Demandé le"
       },
       "form": {
         "where": "D'où, vers où",

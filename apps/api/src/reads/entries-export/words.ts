@@ -13,6 +13,7 @@ export interface ExportWords {
     date: string;
     number: string;
     vehicle: string;
+    plate: string;
     trip: string;
     category: string;
     description: string;
@@ -35,6 +36,8 @@ export interface ExportWords {
   cancellationOf: (entryNumber: string) => string;
   cancellation: string;
   reasons: Record<Exclude<CancellationReasonCode, "OTHER">, string>;
+  /** In the vehicle column of an entry that names none. */
+  noVehicle: string;
   yes: string;
   no: string;
   platformActor: string;
@@ -57,6 +60,7 @@ export interface ExportWords {
     directionFilter: (direction: string) => string;
     categoryFilter: (category: string) => string;
     missingReceipt: string;
+    searchFilter: (search: string) => string;
     ownEntries: string;
     exportedOn: string;
     currency: string;
@@ -85,6 +89,7 @@ const fr: ExportWords = {
     date: "Date",
     number: "N°",
     vehicle: "Véhicule",
+    plate: "Immatriculation",
     trip: "Trajet",
     category: "Catégorie",
     description: "Description",
@@ -116,6 +121,7 @@ const fr: ExportWords = {
     DID_NOT_HAPPEN: "N'a pas eu lieu",
     WRONG_DETAILS: "Mauvais détails, à ressaisir",
   },
+  noVehicle: "Aucun véhicule",
   yes: "oui",
   no: "non",
   platformActor: "ROUTIQ",
@@ -139,6 +145,7 @@ const fr: ExportWords = {
     directionFilter: (direction) => `Type : ${direction}`,
     categoryFilter: (category) => `Catégorie : ${category}`,
     missingReceipt: "Justificatif manquant",
+    searchFilter: (search) => `Recherche : « ${search} »`,
     ownEntries: "Vos écritures uniquement",
     exportedOn: "Exporté le",
     currency: "Devise",
@@ -180,6 +187,7 @@ const en: ExportWords = {
     date: "Date",
     number: "No.",
     vehicle: "Vehicle",
+    plate: "Plate",
     trip: "Trip",
     category: "Category",
     description: "Description",
@@ -211,6 +219,7 @@ const en: ExportWords = {
     DID_NOT_HAPPEN: "Didn't happen",
     WRONG_DETAILS: "Wrong details, to record again",
   },
+  noVehicle: "No vehicle",
   yes: "yes",
   no: "no",
   platformActor: "ROUTIQ",
@@ -234,6 +243,7 @@ const en: ExportWords = {
     directionFilter: (direction) => `Type: ${direction}`,
     categoryFilter: (category) => `Category: ${category}`,
     missingReceipt: "Missing receipt",
+    searchFilter: (search) => `Search: “${search}”`,
     ownEntries: "Your own entries only",
     exportedOn: "Exported on",
     currency: "Currency",

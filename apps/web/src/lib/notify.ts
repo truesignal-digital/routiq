@@ -123,6 +123,18 @@ export function notifyCommandSuccess(
   );
 }
 
+/** What became of the file a list was exported to (#884). */
+export function notifyExport(outcome: { fileName: string } | "tooLarge" | "failed"): void {
+  if (typeof outcome === "object") {
+    toast.add({ type: "success", title: i18n.t("dataTable.exported", outcome) });
+    return;
+  }
+  toast.add({
+    type: "error",
+    title: i18n.t(outcome === "tooLarge" ? "dataTable.exportTooLarge" : "dataTable.exportFailed"),
+  });
+}
+
 export function notifyCommandError(
   namespace: NotifyNamespace,
   code: string,

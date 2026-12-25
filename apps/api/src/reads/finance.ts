@@ -11,7 +11,7 @@ import {
   type ListSort,
 } from "@routiq/contracts";
 import { entryEvidenceState } from "@routiq/domain";
-import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, not, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, lt, lte, not, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
@@ -66,6 +66,7 @@ import {
   toEntryCancellation,
 } from "./entry-cancellation.js";
 import type { AuthContext } from "../auth/types.js";
+import { likePattern } from "./like-pattern.js";
 import { canReadEntry, readableEntrySql } from "./money-scope.js";
 import { ordinaryEntrySql } from "./entry-kind.js";
 import { sendReadFailure } from "./read-gate.js";
@@ -212,6 +213,8 @@ export function entryFilterConditions(
     economicTo,
     evidence,
     assetId,
+    vehicle,
+    search,
     branchId,
     supplier,
     category,
@@ -289,7 +292,45 @@ export function entryFilterConditions(
         and ${financialPostings.assetId} = ${assetId}
     )`);
   }
+  if (vehicle === "NONE") {
+    conditions.push(sql`not exists (
+      select 1 from ${financialPostings}
+      where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
+        and ${financialPostings.financialEntryId} = ${financialEntries.id}
+        and ${financialPostings.assetId} is not null
+    )`);
+  }
+  if (search) conditions.push(entryMatchesSql(auth, search));
   return conditions;
+}
+
+/** Only what the entry's own line shows, so a match never hints at a value the caller cannot read. */
+function entryMatchesSql(auth: AuthContext, search: string): SQL {
+  const pattern = likePattern(search);
+  return or(
+    ilike(financialEntries.entryNumber, pattern),
+    ilike(financialEntries.description, pattern),
+    ilike(financialEntries.counterpartyName, pattern),
+    sql`exists (
+      select 1 from ${categories}
+      where ${categories.workspaceId} = ${financialEntries.workspaceId}
+        and ${categories.id} = ${financialEntries.categoryId}
+        and (${ilike(categories.labelFr, pattern)} or ${ilike(categories.labelEn, pattern)})
+    )`,
+    // The original's line names its cancellation (#427), whose own line is folded away.
+    sql`${cancelledBySql(auth)}->>'entryNumber' ilike ${pattern}`,
+    // An allocation's line is named by the part it moved (#758).
+    sql`exists (
+      select 1 from ${stockMovements}
+      inner join ${inventoryItems}
+        on ${inventoryItems.workspaceId} = ${stockMovements.workspaceId}
+        and ${inventoryItems.id} = ${stockMovements.itemId}
+      where ${financialEntries.entryKind} = 'ALLOCATION'
+        and ${stockMovements.workspaceId} = ${financialEntries.workspaceId}
+        and ${stockMovements.financialEntryId} = ${financialEntries.id}
+        and ${ilike(inventoryItems.name, pattern)}
+    )`,
+  )!;
 }
 
 /**
@@ -349,6 +390,21 @@ export function entryAssetCodesSql(): SQL<string[]> {
     where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
       and ${financialPostings.financialEntryId} = ${financialEntries.id}
     order by 1
+  )`;
+}
+
+/** The same vehicles with their plates, in the order of their codes. */
+function entryVehiclesSql(): SQL<FinancialEntryListItem["vehicles"]> {
+  return sql<FinancialEntryListItem["vehicles"]>`(
+    select coalesce(json_agg(json_build_object('assetCode', v.asset_code, 'registrationNumber', v.registration_number) order by v.asset_code), '[]'::json)
+    from (
+      select distinct ${assets.assetCode} as asset_code, ${assets.registrationNumber} as registration_number
+      from ${financialPostings}
+      inner join ${assets} on ${assets.workspaceId} = ${financialPostings.workspaceId}
+        and ${assets.id} = ${financialPostings.assetId}
+      where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
+        and ${financialPostings.financialEntryId} = ${financialEntries.id}
+    ) v
   )`;
 }
 
@@ -428,7 +484,7 @@ function entryItemColumns(assetId: string | undefined) {
     isLatePosting: financialEntries.isLatePosting,
     branchId: financialEntries.branchId,
     description: financialEntries.description,
-    assetCodes: entryAssetCodesSql(),
+    vehicles: entryVehiclesSql(),
     counterpartyName: financialEntries.counterpartyName,
     supplierId: financialEntries.partyId,
     paymentMethod: financialEntries.paymentMethod,
@@ -520,7 +576,7 @@ interface EntryItemRow extends EntryLinkRow {
   isLatePosting: boolean;
   branchId: string;
   description: string | null;
-  assetCodes: string[];
+  vehicles: FinancialEntryListItem["vehicles"];
   counterpartyName: string | null;
   supplierId: string | null;
   paymentMethod: EntryRow["paymentMethod"];
@@ -561,7 +617,8 @@ function toEntryItem(row: EntryItemRow, withAsset: boolean): FinancialEntryListI
     isLatePosting: row.isLatePosting,
     branchId: row.branchId,
     description: row.description,
-    assetCodes: row.assetCodes,
+    assetCodes: row.vehicles.map((vehicle) => vehicle.assetCode),
+    vehicles: row.vehicles,
     counterpartyName: row.counterpartyName,
     supplierId: row.supplierId,
     paymentMethod: row.paymentMethod,
@@ -819,6 +876,7 @@ export function registerFinanceReadRoutes(
               amountMinor: financialPostings.amountMinor,
               assetId: financialPostings.assetId,
               assetCode: assets.assetCode,
+              registrationNumber: assets.registrationNumber,
               assetAttribution: financialPostings.assetAttribution,
               activityId: financialPostings.activityId,
               workOrderId: financialPostings.workOrderId,
@@ -950,6 +1008,12 @@ export function registerFinanceReadRoutes(
           lateWorkOrderCost,
         } = result;
 
+        const plates = new Map(
+          postings.flatMap((p) => (p.assetCode === null ? [] : [[p.assetCode, p.registrationNumber] as const])),
+        );
+        const vehicles = [...plates]
+          .map(([assetCode, registrationNumber]) => ({ assetCode, registrationNumber }))
+          .sort((a, b) => (a.assetCode < b.assetCode ? -1 : 1));
         const mappedPostings = postings.map((p) => ({
           lineNo: p.lineNo,
           amountMinor: serializeMinor(p.amountMinor),
@@ -989,7 +1053,8 @@ export function registerFinanceReadRoutes(
           postedAt: entry.postedAt?.toISOString() ?? null,
           rowVersion: entry.rowVersion,
           description: entry.description,
-          assetCodes: [...new Set(mappedPostings.flatMap((row) => (row.assetCode === null ? [] : [row.assetCode])))].sort(),
+          assetCodes: vehicles.map((vehicle) => vehicle.assetCode),
+          vehicles,
           paymentReference: entry.paymentReference,
           sourceReference: entry.sourceReference,
           rejectedReason: entry.rejectedReason,

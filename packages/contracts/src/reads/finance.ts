@@ -64,6 +64,16 @@ export const financialEntryFilters = z.object({
   /** Entries still waiting for paperwork: NOT_SUPPLIED, reversals excluded. */
   evidence: z.enum(["MISSING"]).optional(),
   assetId: z.uuid().optional(),
+  /**
+   * `NONE`: entries with no line on any vehicle. Every filter narrows the
+   * others, so together with `assetId` it lists nothing.
+   */
+  vehicle: z.enum(["NONE"]).optional(),
+  /**
+   * Part of what a person remembers of an entry: what it was for (its words or
+   * its category, in either language), who was paid, or its number.
+   */
+  search: z.string().trim().max(160).optional(),
   branchId: z.uuid().optional(),
   /**
    * Expenses paid to one supplier (ADR-0016), or `NONE`: entries that name no
@@ -141,6 +151,8 @@ export const financialEntryListItem = z.object({
   description: z.string().nullable(),
   /** Every vehicle the entry names, by code. */
   assetCodes: z.array(z.string()),
+  /** The same vehicles with their plates, null when nobody recorded one. */
+  vehicles: z.array(z.object({ assetCode: z.string(), registrationNumber: z.string().nullable() })),
   counterpartyName: z.string().nullable(),
   /** The supplier the entry was paid to, when picked from the list (ADR-0016). */
   supplierId: z.uuid().nullable(),
