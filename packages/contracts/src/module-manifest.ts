@@ -122,6 +122,7 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "/v1/finance/entries/export",
       "/v1/finance/overview",
       "/v1/finance/periods",
+      "/v1/finance/periods/:periodCode",
       "/v1/finance/summary",
       "/v1/finance/supplier-spend",
       "/v1/finance/trace",
