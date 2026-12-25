@@ -108,7 +108,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   const TYPE = t("Vendeur de pneus", "Tyre dealer");
   await page.getByRole("button", { name: t("Nouveau fournisseur", "New supplier"), exact: true }).click();
   const add = page.getByRole("dialog", { name: t("Nouveau fournisseur", "New supplier") });
-  // The dialog focuses its first field a frame after it opens; a type typed before that is cleared by the blur.
+  // The dialog focuses its first field a moment after it opens; a type typed before that is cleared by the blur.
   await add.locator("input[name='displayName']:focus").waitFor();
   await add.getByLabel(t("Nom", "Name"), { exact: true }).fill("Pneus Express Akwa");
   await add.getByRole("combobox", { name: "Type", exact: true }).fill(TYPE);
