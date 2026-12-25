@@ -136,6 +136,7 @@ function RunningOut({ check }: { check: StockSummary["belowMinimum"] }) {
             getRowId={(row) => row.id}
             primaryColumn={{ columnId: "name" }}
             onRowClick={setOpen}
+            exportAs="not-a-list"
             emptyState={<LoadingState label={t("stock.parts.loading")} />}
           />
         )}

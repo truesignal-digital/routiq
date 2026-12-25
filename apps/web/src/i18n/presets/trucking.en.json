@@ -594,5 +594,11 @@
       "vehicleOnly": "The truck, no repair",
       "repairsUnread": "The repairs in progress on this truck could not be read. The cost will go on the truck only."
     }
+  },
+  "dataTable": {
+    "fileNames": {
+      "trips": "trips",
+      "plannedTrips": "planned-trips"
+    }
   }
 }

@@ -12,8 +12,8 @@ import { formatDate } from "@/lib/format.js"
 export interface DateRangePickerProps {
   fromValue?: string | undefined
   toValue?: string | undefined
-  onFromChange: (value: string) => void
-  onToChange: (value: string) => void
+  /** Both days at once, `""` for one not picked: two changes in a row would each forget the other. */
+  onChange: (from: string, to: string) => void
 }
 
 function parseIsoDate(value: string | undefined) {
@@ -35,8 +35,7 @@ function toIsoDate(date: Date | undefined) {
 function DateRangePicker({
   fromValue,
   toValue,
-  onFromChange,
-  onToChange,
+  onChange,
 }: DateRangePickerProps) {
   const { t, i18n } = useTranslation()
   const language = i18n.resolvedLanguage ?? i18n.language
@@ -55,8 +54,7 @@ function DateRangePicker({
   }
 
   function changeRange(range: CalendarDateRange | undefined) {
-    onFromChange(toIsoDate(range?.from))
-    onToChange(toIsoDate(range?.to))
+    onChange(toIsoDate(range?.from), toIsoDate(range?.to))
   }
 
   return (

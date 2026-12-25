@@ -418,7 +418,7 @@
         "asset": "Véhicule",
         "type": "Document",
         "expiresAt": "Expire le",
-        "state": "État"
+        "state": "Statut"
       },
       "expiredDays": "{days, plural, =0 {Expiré aujourd'hui} one {Expiré il y a # jour} other {Expiré il y a # jours}}",
       "dueDays": "{days, plural, =0 {Échéance aujourd'hui} one {Échéance dans # jour} other {Échéance dans # jours}}",
@@ -837,6 +837,7 @@
       "columns": {
         "branch": "Agence",
         "submittedAt": "Saisie le",
+        "recordedBy": "Saisie par",
         "decision": "Décision"
       },
       "filters": {
@@ -988,6 +989,9 @@
     "filtersTitle": "Filtres",
     "showResults": "Voir les résultats",
     "filterAll": "Tous",
+    "filterIs": "{name} : {value}",
+    "fromDay": "À partir du {day}",
+    "untilDay": "Jusqu’au {day}",
     "rowsPerPage": "Lignes par page",
     "pageOf": "Page {page} sur {pages}",
     "firstPage": "Aller à la première page",
@@ -999,9 +1003,25 @@
     "listActions": "Plus d'options",
     "export": "Exporter vers Excel",
     "exporting": "Préparation du fichier…",
-    "exported": "Enregistré : {fileName}",
+    "exported": "Fichier Excel téléchargé : {fileName}",
     "exportFailed": "Le fichier n'a pas pu être préparé. Vérifiez la connexion et réessayez.",
-    "exportTooLarge": "Cette liste est trop longue pour un seul fichier. Ajoutez un filtre et réessayez."
+    "exportTooLarge": "Cette liste est trop longue pour un seul fichier. Ajoutez un filtre et réessayez.",
+    "fileNames": {
+      "vehicles": "vehicules",
+      "trips": "activites",
+      "plannedTrips": "activites-prevues",
+      "legs": "etapes",
+      "parts": "articles",
+      "movements": "mouvements-de-stock",
+      "counts": "inventaires",
+      "transfers": "transferts",
+      "transferLines": "lignes-du-transfert",
+      "purchaseOrders": "bons-de-commande",
+      "purchaseLines": "lignes-du-bon-de-commande",
+      "approvals": "a-approuver",
+      "supplierSpend": "depenses-par-fournisseur",
+      "documents": "documents-vehicules"
+    }
   },
   "breadcrumb": {
     "label": "Fil d'Ariane",
@@ -1142,7 +1162,8 @@
         "arrived": "Arrivée",
         "load": "Charge",
         "distance": "Distance",
-        "passengers": "Passagers"
+        "passengers": "Passagers",
+        "passengerCount": "{count, plural, one {# passager} other {# passagers}}"
       },
       "moneySummary": {
         "postedOnly": "Sans ce qui attend une approbation",
@@ -1773,7 +1794,7 @@
         "unit": "Unité",
         "category": "Catégorie",
         "minimum": "Stock minimum",
-        "status": "État"
+        "status": "Statut"
       },
       "status": {
         "inactive": "Inactif",
@@ -1792,8 +1813,10 @@
       "empty": "Les articles gardés dans vos magasins seront ici.",
       "emptyLow": "Aucun article n’est sous son minimum. Les articles sans minimum ne sont pas vérifiés.",
       "emptyNegative": "Aucun article n’est sous zéro.",
+      "noMatch": "Aucun article ne correspond à « {name} ».",
       "minimumsNotChecked": "Le minimum d’un article vaut pour tous les magasins réunis. Vous n’en voyez qu’une partie : le stock bas n’est donc pas vérifié ici.",
-      "findOrAdd": "Trouver ou ajouter un article"
+      "findOrAdd": "Trouver ou ajouter un article",
+      "searchPlaceholder": "Nom de l'article…"
     },
     "picker": {
       "placeholder": "Tapez le nom d'un article",
@@ -1994,12 +2017,22 @@
         "approved": "Approuvés",
         "rejected": "Rejetés"
       },
+      "status": {
+        "SUBMITTED": "À approuver",
+        "APPROVED": "Approuvé",
+        "REJECTED": "Rejeté"
+      },
       "columns": {
         "part": "Article",
         "quantities": "Compté / système",
         "reason": "Motif",
         "countedBy": "Compté par",
-        "decidedBy": "Décidé par"
+        "decidedBy": "Décidé par",
+        "status": "Statut",
+        "counted": "Compté",
+        "system": "Système",
+        "difference": "Écart",
+        "countedAt": "Compté le"
       },
       "quantities": "Compté : {counted} · système : {system} · {difference}",
       "countedByLine": "{name}, {date}",
@@ -2023,6 +2056,7 @@
     "levels": {
       "columns": {
         "quantity": "En stock",
+        "inTransit": "En transfert",
         "average": "Prix moyen",
         "value": "Valeur",
         "branches": "Où"
@@ -2103,6 +2137,7 @@
       "loading": "Chargement des mouvements…",
       "loadFailed": "Impossible de charger les mouvements.",
       "empty": "Aucun mouvement pour l’instant.",
+      "emptyFiltered": "Aucun mouvement ne correspond à ces filtres.",
       "counted": "Compté : {counted}. Dans le système : {system}",
       "supplierOrder": "{order} · {supplier}"
     },
@@ -2131,7 +2166,9 @@
         "store": "Livrer à",
         "total": "Total",
         "requester": "Demandé par",
-        "status": "Statut"
+        "status": "Statut",
+        "branch": "Agence",
+        "requestedAt": "Demandé le"
       },
       "requestedLine": "{name}, {date}",
       "storeLine": "{store}, {branch}",
@@ -2280,7 +2317,11 @@
         "route": "De → vers",
         "items": "Articles",
         "requester": "Demandé par",
-        "status": "Statut"
+        "status": "Statut",
+        "from": "De",
+        "to": "Vers",
+        "units": "Unités",
+        "requestedAt": "Demandé le"
       },
       "form": {
         "where": "D'où, vers où",

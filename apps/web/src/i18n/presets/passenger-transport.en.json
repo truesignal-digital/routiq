@@ -356,5 +356,11 @@
       "revenue": "A trip earned money",
       "trip": "A trip is already over, and nobody recorded it"
     }
+  },
+  "dataTable": {
+    "fileNames": {
+      "trips": "trips",
+      "plannedTrips": "planned-trips"
+    }
   }
 }

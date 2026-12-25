@@ -418,7 +418,7 @@
         "asset": "Vehicle",
         "type": "Document",
         "expiresAt": "Expires",
-        "state": "State"
+        "state": "Status"
       },
       "expiredDays": "{days, plural, =0 {Expired today} one {Expired # day ago} other {Expired # days ago}}",
       "dueDays": "{days, plural, =0 {Due today} one {Due in # day} other {Due in # days}}",
@@ -837,6 +837,7 @@
       "columns": {
         "branch": "Branch",
         "submittedAt": "Recorded on",
+        "recordedBy": "Recorded by",
         "decision": "Decision"
       },
       "filters": {
@@ -988,6 +989,9 @@
     "filtersTitle": "Filters",
     "showResults": "Show results",
     "filterAll": "All",
+    "filterIs": "{name}: {value}",
+    "fromDay": "From {day}",
+    "untilDay": "Until {day}",
     "rowsPerPage": "Rows per page",
     "pageOf": "Page {page} of {pages}",
     "firstPage": "Go to first page",
@@ -999,9 +1003,25 @@
     "listActions": "More options",
     "export": "Export to Excel",
     "exporting": "Preparing the file…",
-    "exported": "Saved: {fileName}",
+    "exported": "Excel file downloaded: {fileName}",
     "exportFailed": "The file could not be prepared. Check the connection and try again.",
-    "exportTooLarge": "This list is too long for one file. Add a filter and try again."
+    "exportTooLarge": "This list is too long for one file. Add a filter and try again.",
+    "fileNames": {
+      "vehicles": "vehicles",
+      "trips": "activities",
+      "plannedTrips": "planned-activities",
+      "legs": "legs",
+      "parts": "items",
+      "movements": "stock-movements",
+      "counts": "stock-counts",
+      "transfers": "transfers",
+      "transferLines": "transfer-lines",
+      "purchaseOrders": "purchase-orders",
+      "purchaseLines": "purchase-order-lines",
+      "approvals": "to-approve",
+      "supplierSpend": "spend-by-supplier",
+      "documents": "vehicle-documents"
+    }
   },
   "breadcrumb": {
     "label": "Breadcrumb",
@@ -1142,7 +1162,8 @@
         "arrived": "Arrived",
         "load": "Load",
         "distance": "Distance",
-        "passengers": "Passengers"
+        "passengers": "Passengers",
+        "passengerCount": "{count, plural, one {# passenger} other {# passengers}}"
       },
       "moneySummary": {
         "postedOnly": "Without what waits for approval",
@@ -1792,8 +1813,10 @@
       "empty": "The items kept in your stores will be here.",
       "emptyLow": "No item is below its minimum. Items without a minimum are not checked.",
       "emptyNegative": "No item is below zero.",
+      "noMatch": "No item matches “{name}”.",
       "minimumsNotChecked": "An item’s minimum is for all stores together. You see only part of them, so low stock is not checked here.",
-      "findOrAdd": "Find or add an item"
+      "findOrAdd": "Find or add an item",
+      "searchPlaceholder": "Item name…"
     },
     "picker": {
       "placeholder": "Type an item name",
@@ -1994,12 +2017,22 @@
         "approved": "Approved",
         "rejected": "Rejected"
       },
+      "status": {
+        "SUBMITTED": "To approve",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected"
+      },
       "columns": {
         "part": "Item",
         "quantities": "Counted / system",
         "reason": "Reason",
         "countedBy": "Counted by",
-        "decidedBy": "Decided by"
+        "decidedBy": "Decided by",
+        "status": "Status",
+        "counted": "Counted",
+        "system": "System",
+        "difference": "Difference",
+        "countedAt": "Counted on"
       },
       "quantities": "{counted} counted · system {system} · {difference}",
       "countedByLine": "{name}, {date}",
@@ -2023,6 +2056,7 @@
     "levels": {
       "columns": {
         "quantity": "On hand",
+        "inTransit": "In transit",
         "average": "Average price",
         "value": "Value",
         "branches": "Where"
@@ -2103,6 +2137,7 @@
       "loading": "Loading movements…",
       "loadFailed": "Could not load the movements.",
       "empty": "No movements yet.",
+      "emptyFiltered": "No movement matches these filters.",
       "counted": "{counted} counted, {system} in the system",
       "supplierOrder": "{order} · {supplier}"
     },
@@ -2131,7 +2166,9 @@
         "store": "Deliver to",
         "total": "Total",
         "requester": "Requested by",
-        "status": "Status"
+        "status": "Status",
+        "branch": "Branch",
+        "requestedAt": "Requested on"
       },
       "requestedLine": "{name}, {date}",
       "storeLine": "{store}, {branch}",
@@ -2280,7 +2317,11 @@
         "route": "From → to",
         "items": "Items",
         "requester": "Requested by",
-        "status": "Status"
+        "status": "Status",
+        "from": "From",
+        "to": "To",
+        "units": "Units",
+        "requestedAt": "Requested on"
       },
       "form": {
         "where": "From where, to where",

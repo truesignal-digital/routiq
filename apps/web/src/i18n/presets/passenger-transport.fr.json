@@ -371,5 +371,11 @@
       "revenue": "Un voyage a rapporté de l'argent",
       "trip": "Un voyage est déjà fini et personne ne l'a noté"
     }
+  },
+  "dataTable": {
+    "fileNames": {
+      "trips": "voyages",
+      "plannedTrips": "voyages-prevus"
+    }
   }
 }

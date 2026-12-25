@@ -609,5 +609,11 @@
       "vehicleOnly": "Le camion, sans réparation",
       "repairsUnread": "Les réparations en cours sur ce camion n'ont pas pu être lues. Le coût ira sur le camion seulement."
     }
+  },
+  "dataTable": {
+    "fileNames": {
+      "trips": "trajets",
+      "plannedTrips": "trajets-prevus"
+    }
   }
 }

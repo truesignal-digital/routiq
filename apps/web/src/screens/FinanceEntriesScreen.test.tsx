@@ -39,7 +39,9 @@ vi.mock("react-i18next", async () => {
           ? `${String(options?.["code"])} — ${String(options?.["name"])}`
           : key === "finance.approvals.decideRow"
             ? `${String(options?.["action"])} ${String(options?.["number"])}`
-            : key,
+            : key === "dataTable.filterIs"
+              ? `${String(options?.["name"])}: ${String(options?.["value"])}`
+              : key,
       // `errorMessage` consults this instance for the module-disabled state.
       i18n: { resolvedLanguage: "en", exists: () => true, t: (key: string) => key },
     }),
@@ -362,9 +364,8 @@ describe("FinanceEntriesScreen", () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
-    await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
     await user.click(
-      await screen.findByRole("combobox", { name: "finance.entries.filters.status" }),
+      screen.getByRole("combobox", { name: "finance.entries.filters.status" }),
     );
     await user.click(
       await screen.findByRole("option", { name: "finance.entries.status.POSTED" }),
@@ -706,21 +707,20 @@ describe("FinanceEntriesScreen", () => {
 });
 
 describe("Entries tab (#664)", () => {
-  it("starts with the date alone; the rest wait behind Filters, and no tiles stand above the list", async () => {
+  it("starts with the date and the status; the rest wait behind Filters, and no tiles stand above the list", async () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
     expect(document.querySelector('[data-slot="metric-strip"]')).toBeNull();
     const names = () => screen.getAllByRole("combobox").map((select) => select.getAttribute("aria-label"));
-    expect(names()).toEqual(["finance.entries.filters.date"]);
+    expect(names()).toEqual(["finance.entries.filters.date", "finance.entries.filters.status"]);
 
     await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
     await screen.findByRole("checkbox", { name: "finance.money.lens.missing" });
-    expect(names().filter((name) => name !== "finance.entries.filters.date")).toEqual([
+    expect(names().slice(2)).toEqual([
       "finance.entries.detail.direction",
       "finance.entries.detail.whatFor",
       "finance.entries.filters.asset",
-      "finance.entries.filters.status",
     ]);
   });
 

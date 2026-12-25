@@ -289,14 +289,14 @@ describe("Stock Overview", () => {
       expect(found).toHaveLength(4);
       return found;
     });
-    expect(rows.map((row) => text(row.lastElementChild))).toEqual(["", "Below minimum", "Below zero", "Inactive"]);
+    expect(rows.map((row) => text(row.lastElementChild))).toEqual(["Active", "Below minimum", "Below zero", "Inactive"]);
   });
 
-  it("gives no column to a minimum or a status no item has", async () => {
+  it("gives no column to a minimum no item has, and says every item is active", async () => {
     open({ levels: levels(level({ minimumQuantity: null, minimumCheck: null })) }, "DIRECTOR", <Items />);
     await waitFor(() => expect(document.querySelectorAll("tbody tr")).toHaveLength(1));
     expect(screen.queryByRole("columnheader", { name: "Minimum" })).toBeNull();
-    expect(screen.queryByRole("columnheader", { name: "Status" })).toBeNull();
+    expect(text(document.querySelector("tbody tr")?.lastElementChild)).toBe("Active");
   });
 
   describe("in transit", () => {
@@ -501,7 +501,7 @@ describe("Stock Overview", () => {
         purchaseOrder: { id: "po", orderNumber: 1 },
       }),
     ];
-    open({}, "DIRECTOR", <MovementsTable rows={rows} valueShown emptyState={null} />);
+    open({}, "DIRECTOR", <MovementsTable rows={rows} valueShown emptyState={null} exportAs="not-a-list" />);
     await waitFor(() => expect(document.querySelectorAll("tbody tr")).toHaveLength(5));
     expect(linkTo("VH003")).toBe(`/assets/${VEHICLE.id}`);
     expect(linkTo("VH003 · WO-0007")).toBe(`/assets/${VEHICLE.id}/maintenance?panel=work_order%3Awo`);

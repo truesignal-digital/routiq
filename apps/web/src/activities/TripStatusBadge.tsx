@@ -1,5 +1,6 @@
 import type { ActivityDetail, ActivityListItem } from "@routiq/contracts";
-import { CalendarClock, Route, TriangleAlert } from "lucide-react";
+import type { TFunction } from "i18next";
+import { Ban, CalendarClock, CircleCheck, Route, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { StatusBadge, type StatusBadgeTone } from "@/components/status-badge.js";
 
@@ -26,48 +27,30 @@ export function tripStage(trip: Omit<TripStatusFacts, "completenessCodes">, now:
   return "running";
 }
 
-/**
- * A trip's one state, with one colour, wherever the trip appears (#94, #177).
- * A trip closed with nothing missing is the normal case: plain text, no chip.
- */
+const TRIP_STAGE: Record<TripStage, { tone: StatusBadgeTone; icon: LucideIcon; label: string }> = {
+  running: { tone: "info", icon: Route, label: "activities.state.running" },
+  toClose: { tone: "warning", icon: Route, label: "activities.state.toClose" },
+  startsLater: { tone: "neutral", icon: CalendarClock, label: "activities.state.startsLater" },
+  planned: { tone: "neutral", icon: CalendarClock, label: "activities.status.PLANNED" },
+  closedWithGaps: { tone: "warning", icon: TriangleAlert, label: "activities.state.closedWithGaps" },
+  cancelled: { tone: "neutral", icon: Ban, label: "activities.status.CANCELLED" },
+  closed: { tone: "success", icon: CircleCheck, label: "activities.state.closed" },
+};
+
+/** A trip's state in words, as its badge reads. */
+export function tripStatusText(trip: TripStatusFacts, t: TFunction): string {
+  return t(TRIP_STAGE[tripStage(trip)].label, { count: trip.completenessCodes.length });
+}
+
+/** A trip's one state, with one colour, wherever the trip appears (#94, #177). */
 export function TripStatusBadge({ trip }: { trip: TripStatusFacts }) {
   const { t } = useTranslation();
-  switch (tripStage(trip)) {
-    case "running":
-      return (
-        <StatusBadge tone="info" icon={Route}>
-          {t("activities.state.running")}
-        </StatusBadge>
-      );
-    case "toClose":
-      return (
-        <StatusBadge tone="warning" icon={Route}>
-          {t("activities.state.toClose")}
-        </StatusBadge>
-      );
-    case "startsLater":
-      return (
-        <StatusBadge tone="neutral" icon={CalendarClock}>
-          {t("activities.state.startsLater")}
-        </StatusBadge>
-      );
-    case "planned":
-      return (
-        <StatusBadge tone="neutral" icon={CalendarClock}>
-          {t("activities.status.PLANNED")}
-        </StatusBadge>
-      );
-    case "closedWithGaps":
-      return (
-        <StatusBadge tone="warning" icon={TriangleAlert}>
-          {t("activities.state.closedWithGaps", { count: trip.completenessCodes.length })}
-        </StatusBadge>
-      );
-    case "cancelled":
-      return <span className="text-muted-foreground">{t("activities.status.CANCELLED")}</span>;
-    case "closed":
-      return <span className="text-muted-foreground">{t("activities.state.closed")}</span>;
-  }
+  const { tone, icon } = TRIP_STAGE[tripStage(trip)];
+  return (
+    <StatusBadge tone={tone} icon={icon}>
+      {tripStatusText(trip, t)}
+    </StatusBadge>
+  );
 }
 
 /** Row icons stay quiet unless the trip is out now or still has to be closed. */

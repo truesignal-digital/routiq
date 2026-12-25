@@ -48,7 +48,11 @@ export function FinanceSuppliersScreen() {
       {
         id: "supplier",
         header: t("finance.suppliers.columns.supplier"),
-        meta: { phone: "title", label: t("finance.suppliers.columns.supplier") },
+        meta: {
+          phone: "title",
+          label: t("finance.suppliers.columns.supplier"),
+          exportValue: (row) => row.supplier?.displayName ?? t("finance.suppliers.notLinked"),
+        },
         cell: ({ row }) => (
           <Link
             to="/finance/entries"
@@ -62,7 +66,11 @@ export function FinanceSuppliersScreen() {
       {
         id: "kind",
         header: t("suppliers.fields.kind"),
-        meta: { phone: "meta", label: t("suppliers.fields.kind") },
+        meta: {
+          phone: "meta",
+          label: t("suppliers.fields.kind"),
+          exportValue: (row) => (row.supplier === null ? null : t(`suppliers.kinds.${row.supplier.kind}`)),
+        },
         cell: ({ row }) =>
           row.original.supplier === null ? (
             <span className="text-muted-foreground">{t("finance.suppliers.notLinkedHint")}</span>
@@ -73,7 +81,11 @@ export function FinanceSuppliersScreen() {
       {
         id: "entryCount",
         header: t("finance.suppliers.columns.entries"),
-        meta: { phone: "meta", label: t("finance.suppliers.columns.entries") },
+        meta: {
+          phone: "meta",
+          label: t("finance.suppliers.columns.entries"),
+          exportValue: (row) => row.entryCount,
+        },
         cell: ({ row }) => (
           <span className="tabular-nums">
             {t("finance.suppliers.entryCount", { count: row.original.entryCount })}
@@ -83,7 +95,11 @@ export function FinanceSuppliersScreen() {
       {
         id: "amount",
         header: t("finance.suppliers.columns.amount"),
-        meta: { phone: "value", label: t("finance.suppliers.columns.amount") },
+        meta: {
+          phone: "value",
+          label: t("finance.suppliers.columns.amount"),
+          exportValue: (row) => row.amountMinor,
+        },
         cell: ({ row }) => (
           <span className="tabular-nums whitespace-nowrap">
             {formatMoney(row.original.amountMinor, { currency })}
@@ -137,6 +153,7 @@ export function FinanceSuppliersScreen() {
             columns={columns}
             data={report.data?.rows ?? []}
             getRowId={(row) => row.supplier?.id ?? "NONE"}
+            exportAs={{ fileName: `${t("dataTable.fileNames.supplierSpend")}-${month}` }}
             emptyState={
               report.isPending ? (
                 <LoadingState label={t("finance.suppliers.loading")} />

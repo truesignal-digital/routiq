@@ -213,14 +213,14 @@ describe("ActivitiesScreen", () => {
     await screen.findByText("DLA-2026-00042");
     expect(issuedQueries.at(-1)?.missing).toBe("km");
     expect(document.querySelector("[data-slot='filter-chip']")!.textContent).toBe(
-      "activities.filters.gapOptions.km",
+      "dataTable.filterIs",
     );
   });
 
-  it("shows the dates, and keeps the other filters behind one button", async () => {
+  it("shows the dates and the status, and keeps the other filters behind one button", async () => {
     render(<ActivitiesScreen />);
     await screen.findByText("DLA-2026-00042");
-    expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+    expect(screen.getAllByRole("combobox").map((box) => box.getAttribute("aria-label"))).toEqual(["activities.filters.status"]);
     expect(screen.getByRole("button", { name: "activities.filters.from – activities.filters.to" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "dataTable.filters" }));
     await screen.findByRole("combobox", { name: "activities.filters.gaps" });
@@ -319,7 +319,7 @@ describe("ActivitiesScreen", () => {
     ).toBeNull();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "dataTable.view" }),
+      screen.getByRole("button", { name: "dataTable.listActions" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitemcheckbox", {

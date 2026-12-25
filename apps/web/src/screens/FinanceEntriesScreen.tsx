@@ -8,7 +8,6 @@ import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import {
   DataTable,
-  FilterChip,
   type DataTableFilter,
   type DataTableFilterOption,
   type DataTableFilterValues,
@@ -143,7 +142,6 @@ function FinanceEntriesContent() {
       },
     });
   };
-  const setFilter = (key: string, value: string) => changeFilters({ ...filterValues, [key]: value });
   const window = filterValues["window"] ?? "";
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(DEFAULT_VISIBILITY);
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING);
@@ -240,6 +238,8 @@ function FinanceEntriesContent() {
       : [{ value: window, label: windowWords(linked, i18n.resolvedLanguage) }, ...options];
   }, [thisMonth, window, t, i18n.resolvedLanguage]);
 
+  const supplierName = useSupplierFilterName(filterValues["supplier"]);
+
   const filters = useMemo<DataTableFilter[]>(
     () => [
       {
@@ -247,6 +247,15 @@ function FinanceEntriesContent() {
         type: "select",
         placeholder: t("finance.entries.filters.date"),
         options: windowOptions,
+      },
+      {
+        columnId: "status",
+        type: "select",
+        placeholder: t("finance.entries.filters.status"),
+        options: STATUS_OPTIONS.map((status) => ({
+          value: status,
+          label: status === "LEDGER" ? t("finance.entries.filters.ledger") : t(`finance.entries.status.${status}`),
+        })),
       },
       // A driver's own list is expenses only, so nothing there splits it.
       ...(ownOnly
@@ -278,16 +287,6 @@ function FinanceEntriesContent() {
         options: assetOptions,
       },
       {
-        columnId: "status",
-        type: "select",
-        more: true,
-        placeholder: t("finance.entries.filters.status"),
-        options: STATUS_OPTIONS.map((status) => ({
-          value: status,
-          label: status === "LEDGER" ? t("finance.entries.filters.ledger") : t(`finance.entries.status.${status}`),
-        })),
-      },
-      {
         columnId: "evidence",
         type: "toggle",
         more: true,
@@ -305,55 +304,33 @@ function FinanceEntriesContent() {
             },
           ]
         : []),
-      ...(periodCode !== ""
-        ? [
+      // What a link opened the list on; each is only ever cleared here.
+      ...(periodCode === ""
+        ? []
+        : [
             {
               columnId: "periodCode",
-              type: "custom" as const,
-              render: (
-                <FilterChip
-                  data-slot="money-month-chip"
-                  name={t("finance.entries.filters.accountingMonth", {
-                    month: formatMonth(periodCode, i18n.resolvedLanguage),
-                  })}
-                  onClear={() => setFilter("periodCode", "")}
-                />
-              ),
+              type: "link" as const,
+              "data-slot": "money-month-chip",
+              chosen: t("finance.entries.filters.accountingMonth", { month: formatMonth(periodCode, i18n.resolvedLanguage) }),
             },
-          ]
-        : []),
-      ...(filterValues["supplier"]
-        ? [
-            {
-              columnId: "supplier",
-              type: "custom" as const,
-              render: (
-                <SupplierChip
-                  supplier={filterValues["supplier"]}
-                  onClear={() => setFilter("supplier", "")}
-                />
-              ),
-            },
-          ]
-        : []),
+          ]),
+      ...(supplierName === undefined
+        ? []
+        : [{ columnId: "supplier", type: "link" as const, "data-slot": "money-supplier-chip", chosen: supplierName }]),
       // A driver's list holds nothing else, so the chip would say it twice.
       ...(filterValues["recordedBy"] === "ME" && !ownOnly
         ? [
             {
               columnId: "recordedBy",
-              type: "custom" as const,
-              render: (
-                <FilterChip
-                  data-slot="money-mine-chip"
-                  name={t("finance.entries.filters.mine")}
-                  onClear={() => setFilter("recordedBy", "")}
-                />
-              ),
+              type: "link" as const,
+              "data-slot": "money-mine-chip",
+              chosen: t("finance.entries.filters.mine"),
             },
           ]
         : []),
     ],
-    [assetOptions, categoryOptions, t, i18n.resolvedLanguage, filterValues, windowOptions, periodCode, ownOnly, canReadBooks],
+    [assetOptions, categoryOptions, t, i18n.resolvedLanguage, filterValues, windowOptions, periodCode, supplierName, ownOnly, canReadBooks],
   );
 
   const allEntries = entriesQuery.data?.pages.flatMap((page) => page.entries) ?? [];
@@ -396,6 +373,7 @@ function FinanceEntriesContent() {
                 busy: preparing ? t("finance.export.preparing") : undefined,
               },
             ]}
+            exportAs="own-file"
             enableColumnVisibility
             columnVisibility={columnVisibility}
             onColumnVisibilityChange={setColumnVisibility}
@@ -525,21 +503,17 @@ function supplierFilter(value: string | undefined): string | undefined {
 }
 
 /**
- * The supplier a spend row opened the list on (#754), named and removable.
- * The name comes from the supplier list by id, never from the entries' text.
+ * The supplier a spend row opened the list on (#754), in words. The name
+ * comes from the supplier list by id, never from the entries' text.
  */
-function SupplierChip({ supplier, onClear }: { supplier: string; onClear: () => void }) {
+function useSupplierFilterName(supplier: string | undefined): string | undefined {
   const { t } = useTranslation();
-  const known = useSuppliers({ includeInactive: "true" }, supplier !== "NONE");
-  const displayName =
-    supplier === "NONE"
-      ? undefined
-      : known.data?.pages.flatMap((page) => page.items).find((item) => item.id === supplier)?.displayName;
-  const name =
-    supplier === "NONE"
-      ? t("finance.suppliers.notLinked")
-      : displayName === undefined
-        ? t("finance.entries.filters.oneSupplier")
-        : t("finance.entries.filters.supplier", { name: displayName });
-  return <FilterChip data-slot="money-supplier-chip" name={name} onClear={onClear} />;
+  const linked = supplier !== undefined && supplier !== "" && supplier !== "NONE";
+  const known = useSuppliers({ includeInactive: "true" }, linked);
+  if (supplier === "NONE") return t("finance.suppliers.notLinked");
+  if (!linked) return undefined;
+  const name = known.data?.pages.flatMap((page) => page.items).find((item) => item.id === supplier)?.displayName;
+  return name === undefined
+    ? t("finance.entries.filters.oneSupplier")
+    : t("finance.entries.filters.supplier", { name });
 }

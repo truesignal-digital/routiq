@@ -131,6 +131,7 @@ const tripListSearch = z.object({
   from: z.iso.date().optional().catch(undefined),
   to: z.iso.date().optional().catch(undefined),
   missing: z.enum(ACTIVITY_MISSING_FILTERS).optional().catch(undefined),
+  assetId: z.uuid().optional().catch(undefined),
 });
 
 function sendOldTripsListLinks({ location }: { location: ParsedLocation }): void {
@@ -332,6 +333,8 @@ const assetsListRoute = createRoute({
   validateSearch: z.object({
     status: z.enum(["IN_SERVICE", "ATTENTION"]).optional().catch(undefined),
     availability: z.enum(ASSET_AVAILABILITY_FILTERS).optional().catch(undefined),
+    category: z.string().optional().catch(undefined),
+    search: z.string().optional().catch(undefined),
   }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.assets().then((load) => load.assets(args))),
@@ -678,7 +681,10 @@ const stockPartsRoute = createRoute({
   getParentRoute: () => stockRoute,
   path: "parts",
   // Words, not `true`: the router reads a bare `true` as a boolean.
-  validateSearch: z.object({ show: z.enum(["all", "negative", "low"]).optional().catch(undefined) }),
+  validateSearch: z.object({
+    show: z.enum(["all", "negative", "low"]).optional().catch(undefined),
+    q: z.string().optional().catch(undefined),
+  }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockParts(args))),
 });
@@ -705,6 +711,7 @@ const stockMovementsRoute = createRoute({
       .enum(["RECEIPT", "RECEIPT_REVERSAL", "ISSUE", "RETURN", "ADJUSTMENT", "TRANSFER_OUT", "TRANSFER_IN"] as const satisfies readonly StockMovementKind[])
       .optional()
       .catch(undefined),
+    part: z.uuid().optional().catch(undefined),
   }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockMovements(args))),
