@@ -1314,12 +1314,17 @@ describe("finance reads", () => {
           status: "OPEN",
           lockedAt: null,
           entryCount: 2,
+          // The one still to approve is dated in May and owes its receipt too.
+          waitingCount: 1,
+          receiptsMissingCount: 3,
           rowVersion: 1,
         },
       );
-      expect(
-        body.periods.find((period) => period.periodCode === "2026-06")?.entryCount,
-      ).toBe(1);
+      expect(body.periods.find((period) => period.periodCode === "2026-06")).toMatchObject({
+        entryCount: 1,
+        waitingCount: 0,
+        receiptsMissingCount: 1,
+      });
     });
 
     // Like the Dashboard's "écritures comptabilisées": a cancellation is two

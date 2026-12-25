@@ -338,6 +338,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
               canDecide(entry) ? (
                 <EntryDecisionButtons
                   entry={{ id: entry.id, rowVersion: entry.rowVersion }}
+                  receiptMissing={receiptMissing(entry)}
                   onApproved={drawer.close}
                   onReject={() => {
                     drawer.close();

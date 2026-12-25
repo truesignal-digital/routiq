@@ -333,6 +333,29 @@ describe("GET /v1/todo and /v1/coming-up", () => {
     await api.ok(director.token, "reject-entry", { entryId, reason: "Déjà saisi" }, { expectedVersion: sent.rowVersion });
   });
 
+  // The Director alone decides above 1,000,000 FCFA. One row for both amounts
+  // would send the reader to Finance for money Finance cannot approve.
+  it("keeps apart the expenses that wait for different people", async () => {
+    const entryId = randomUUID();
+    const sent = await api.ok(cashier.token, "record-expense", {
+      entryId,
+      branchCode: "DLA",
+      categoryCode: "FUEL",
+      economicDate: `${lastMonth}-20`,
+      amountMinor: 2_000_000,
+      paymentMethod: "CASH",
+      postings: [{ assetId: dla1, amountMinor: 2_000_000 }],
+    });
+    expect(sent.recordStatus).toBe("SUBMITTED");
+    const rows = (await todo(admin)).rows.filter((row) => row.code === "ENTRIES_WITH_OTHERS");
+    const decidersOf = (amountMinor: number) =>
+      rows.find((row) => row.params.amountMinor === amountMinor)?.waitsFor?.people.map((person) => person.role);
+    expect(rows).toHaveLength(2);
+    expect(decidersOf(2_000_000)).toEqual(["DIRECTOR"]);
+    expect(decidersOf(WAITING_AMOUNT)).toContain("FINANCE");
+    await api.ok(director.token, "reject-entry", { entryId, reason: "Déjà payé" }, { expectedVersion: sent.rowVersion });
+  });
+
   it("folds a vehicle to its first row on request", async () => {
     const all = await todo(director);
     const folded = await todo(director, "?oneRowPerVehicle=true");

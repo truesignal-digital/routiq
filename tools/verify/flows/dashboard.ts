@@ -91,7 +91,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, account, n
   const read12 = { resultMinor: period.profitMinor, revenueMinor: period.revenueMinor, expenseMinor: period.expenseMinor };
   if (JSON.stringify(result) !== JSON.stringify(read12)) throw new Error(`the result shows ${JSON.stringify(result)}, the read says ${JSON.stringify(read12)}`);
   log(`result over 12 months: ${result.revenueMinor} − ${result.expenseMinor} = ${result.resultMinor}`);
-  await shot("12-months", { caption: "Last 12 months: profit, and the revenue and expenses that make it", highlight: page.locator("[data-slot='money-result']") });
+  await shot("12-months", { caption: "Last 12 full months: profit, and the revenue and expenses that make it", highlight: page.locator("[data-slot='money-result']") });
 
   const categories = await lines(page.locator("[data-slot='money-categories'] li"));
   if (sum(categories.map(lastAmount)) !== result.expenseMinor) throw new Error(`categories ${categories.join(" | ")} do not make ${result.expenseMinor}`);

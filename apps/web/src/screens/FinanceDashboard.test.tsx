@@ -494,9 +494,9 @@ describe("first page of a director and an administrator", () => {
     expect(screen.getAllByRole("radio").map((radio) => radio.textContent)).toEqual([
       "This month",
       "Last month",
-      "Last 12 months",
+      "Last 12 full months",
     ]);
-    await userEvent.click(screen.getByRole("radio", { name: "Last 12 months" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Last 12 full months" }));
     const call = navigate.mock.lastCall?.[0] as { to: string; search: (previous: object) => object };
     expect(call.to).toBe("/");
     expect(call.search(state.search)).toEqual({ ...state.search, range: "12-months" });

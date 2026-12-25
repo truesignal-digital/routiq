@@ -91,6 +91,7 @@
   "finance": {
     "record": {
       "assetLabel": "Camion",
+      "noAssetHint": "Sans camion, ce coût compte pour l'entreprise et pas pour un camion.",
       "tripLabel": "Quel trajet l'a rapporté ?",
       "chooseTrip": "Choisir un trajet…",
       "noListedTrip": "Un autre trajet, ou aucun"
@@ -241,7 +242,8 @@
       }
     },
     "report": {
-      "canDrive": "Le camion peut-il rouler sans danger ?"
+      "canDrive": "Le camion peut-il rouler sans danger ?",
+      "canDriveHint": "Si vous répondez Non, le camion est mis à l'arrêt tout de suite, jusqu'à ce que la Direction ou un administrateur le remette en route."
     }
   },
   "history": {

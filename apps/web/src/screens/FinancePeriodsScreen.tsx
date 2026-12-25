@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CalendarRange, Lock, Unlock } from "lucide-react";
 import { formatDate, formatMonth, startOfSentence } from "@/lib/format.js";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import { z } from "zod";
@@ -51,6 +52,7 @@ import {
   type PeriodRead,
 } from "@routiq/contracts";
 import { ErrorBanner } from "@/components/error-banner.js";
+import { Note } from "@/vehicle/parts.js";
 
 type LockPeriodPayloadType = z.infer<typeof lockPeriodPayload>;
 type ReopenPeriodPayloadType = z.infer<typeof reopenPeriodPayload>;
@@ -58,6 +60,24 @@ type ReopenPeriodPayloadType = z.infer<typeof reopenPeriodPayload>;
 type ActionDialogState =
   | { open: false }
   | { open: true; periodCode: string; action: "lock" | "reopen" };
+
+/** What still waits in an open month, in words; undefined while the server doesn't say. */
+function leftToDo(period: PeriodRead, t: TFunction): string[] | undefined {
+  const { waitingCount, receiptsMissingCount } = period;
+  if (waitingCount === undefined || receiptsMissingCount === undefined) return undefined;
+  return [
+    ...(waitingCount === 0 ? [] : [t("finance.periods.toApprove", { count: waitingCount })]),
+    ...(receiptsMissingCount === 0 ? [] : [t("finance.periods.receiptsMissing", { count: receiptsMissingCount })]),
+  ];
+}
+
+/** The line under "Open": is it still running, what is left, or can it be closed? */
+function openMonthLine(period: PeriodRead, current: boolean, t: TFunction): string {
+  const left = leftToDo(period, t);
+  if (current) return [t("finance.periods.currentMonth"), ...(left ?? [])].join(" · ");
+  if (left === undefined) return "";
+  return left.length === 0 ? t("finance.periods.readyToClose") : left.join(" · ");
+}
 
 export function FinancePeriodsScreen() {
   const { t, i18n } = useTranslation();
@@ -103,6 +123,7 @@ export function FinancePeriodsScreen() {
   // Every column sorts. `/v1/finance/periods` is unpaginated — the whole list
   // is in memory — so ordering it client-side reorders all of the data, not a
   // loaded prefix. Newest period first is the default view.
+  const closeLabel = label("lock-period");
   const columns = useMemo<DataTableColumn<PeriodRead>[]>(
     () => [
       {
@@ -123,24 +144,57 @@ export function FinancePeriodsScreen() {
         accessorKey: "status",
         header: t("finance.periods.columns.status"),
         enableSorting: true,
-        meta: { phone: "status", label: t("finance.periods.columns.status") },
-        cell: ({ row }) =>
-          row.original.status === "OPEN"
-            ? t("finance.periods.statusOpen")
-            : t("finance.periods.statusLocked", {
-                date: formatDate(row.original.lockedAt),
-              }),
+        meta: {
+          phone: "meta",
+          label: t("finance.periods.columns.status"),
+          phoneText: (period) =>
+            period.status === "OPEN"
+              ? openMonthLine(period, period.periodCode === currentPeriod, t) || t("finance.periods.statusOpen")
+              : t("finance.periods.statusLocked", { date: formatDate(period.lockedAt) }),
+        },
+        cell: ({ row }) => {
+          if (row.original.status !== "OPEN") {
+            return t("finance.periods.statusLocked", { date: formatDate(row.original.lockedAt) });
+          }
+          const line = openMonthLine(row.original, row.original.periodCode === currentPeriod, t);
+          return (
+            <>
+              <span className="block">{t("finance.periods.statusOpen")}</span>
+              {line !== "" && <span className="block text-xs text-muted-foreground">{line}</span>}
+            </>
+          );
+        },
       },
       {
         accessorKey: "entryCount",
         header: t("finance.periods.columns.entries"),
         enableSorting: true,
-        meta: { phone: "value", label: t("finance.periods.columns.entries") },
+        meta: { phone: "hidden", label: t("finance.periods.columns.entries") },
         cell: ({ row }) =>
           t("finance.periods.entryCount", { count: row.original.entryCount }),
       },
+      {
+        id: "close",
+        header: () => <span className="sr-only">{closeLabel}</span>,
+        enableSorting: false,
+        enableHiding: false,
+        meta: { phone: "status", label: closeLabel },
+        cell: ({ row }) =>
+          canManage && row.original.status === "OPEN" && row.original.periodCode !== currentPeriod ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="desktop-sm"
+              onClick={() =>
+                setActionDialog({ open: true, periodCode: row.original.periodCode, action: "lock" })
+              }
+            >
+              {closeLabel}
+            </Button>
+          ) : null,
+      },
     ],
-    [i18n.resolvedLanguage, t],
+    [canManage, closeLabel, currentPeriod, i18n.resolvedLanguage, t],
   );
 
   const rowActions = (period: PeriodRead) => {
@@ -148,12 +202,14 @@ export function FinancePeriodsScreen() {
     // Director's alone; a role without them sees a read-only ledger.
     if (!canManage) return [];
     if (period.status !== "OPEN" && !canReopen) return [];
+    // A month that is over has its button on the row; closing the running one is rare.
+    if (period.status === "OPEN" && period.periodCode !== currentPeriod) return [];
 
     return period.status === "OPEN"
       ? [
           {
             key: "lock",
-            label: label("lock-period"),
+            label: closeLabel,
             icon: Lock,
             onSelect: () =>
               setActionDialog({
@@ -248,7 +304,8 @@ export function FinancePeriodsScreen() {
           onRetry={() => void periodsQuery.refetch()}
         />
       ) : (
-        <div className="mt-6">
+        <div className="mt-6 flex flex-col gap-4">
+          <p className="text-sm text-muted-foreground">{t("finance.periods.intro")}</p>
           <DataTable
             columns={columns}
             data={periods}
@@ -276,6 +333,7 @@ export function FinancePeriodsScreen() {
           action={actionDialog.action}
           month={formatMonth(actionDialog.periodCode, i18n.resolvedLanguage)}
           current={actionDialog.periodCode === currentPeriod}
+          period={periods.find((period) => period.periodCode === actionDialog.periodCode)}
           onLock={() => handleLock(actionDialog.periodCode)}
           onReopen={(reason) => handleReopen(actionDialog.periodCode, reason)}
           onCancel={() => setActionDialog({ open: false })}
@@ -291,6 +349,7 @@ function ActionDialog({
   action,
   month,
   current,
+  period,
   onLock,
   onReopen,
   onCancel,
@@ -301,6 +360,8 @@ function ActionDialog({
   month: string;
   /** Locking the current month stops posting; any other month sends late entries to the current one. */
   current: boolean;
+  /** Closing shows what the month holds and what it still waits for. */
+  period: PeriodRead | undefined;
   onLock: () => Promise<void>;
   onReopen: (reason: string) => Promise<void>;
   onCancel: () => void;
@@ -325,15 +386,24 @@ function ActionDialog({
   };
 
   if (action === "lock") {
+    const left = period === undefined ? [] : (leftToDo(period, t) ?? []);
     return (
       <AlertDialog open onOpenChange={(open) => !open && onCancel()}>
         <AlertDialogContent onBackdropClick={onCancel}>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("finance.periods.lockTitle", { month })}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t(current ? "finance.periods.lockCurrentExplanation" : "finance.periods.lockExplanation")}
+              {[
+                ...(period === undefined ? [] : [t("finance.periods.lockCount", { count: period.entryCount })]),
+                t(current ? "finance.periods.lockCurrentExplanation" : "finance.periods.lockExplanation"),
+                t("finance.periods.lockReopen"),
+              ].join(" ")}
             </AlertDialogDescription>
           </AlertDialogHeader>
+
+          {left.length > 0 && (
+            <Note tone="warning">{t("finance.periods.lockMissing", { what: left.join(" · ") })}</Note>
+          )}
 
           {error && (
             <ErrorBanner code={error} />

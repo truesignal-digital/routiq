@@ -4,6 +4,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { createElement } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PeriodRead } from "@routiq/contracts";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { i18n } from "../i18n/index.js";
 import { FinancePeriodsScreen } from "./FinancePeriodsScreen.js";
@@ -105,6 +106,29 @@ async function chooseRowAction(
   await user.click(screen.getAllByRole("button", { name: "Actions" })[rowIndex]!);
   await user.click(await screen.findByRole("menuitem", { name }));
 }
+
+/** A month that is over has its button on the row, not in the menu. */
+async function closePastMonth(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Close the month" }));
+}
+
+function showPeriods(periods: PeriodRead[], currentPeriodCode = CURRENT) {
+  mocks.usePeriods.mockReturnValue({
+    data: { currentPeriodCode, periods },
+    isPending: false,
+    isError: false,
+    refetch: vi.fn(),
+  });
+}
+
+const openMonth = (periodCode: string, counts: Partial<PeriodRead> = {}): PeriodRead => ({
+  periodCode,
+  status: "OPEN",
+  lockedAt: null,
+  entryCount: 3,
+  rowVersion: 1,
+  ...counts,
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -363,7 +387,7 @@ describe("finance period command routing", () => {
     const user = userEvent.setup();
     renderScreen();
 
-    await chooseRowAction(user, 1, "Close the month");
+    await closePastMonth(user);
     const past = screen.getByRole("alertdialog", { name: "Close May 2026?" });
     expect(past.textContent).toContain(
       "Entries already counted in this month can no longer change. A late entry dated in this month counts in the current month and keeps its date.",
@@ -402,7 +426,7 @@ describe("finance period command routing", () => {
 
       expect(monthsInOrder()).toEqual(["November 2026", "October 2026"]);
 
-      await chooseRowAction(user, 1, "Close the month");
+      await closePastMonth(user);
       const october = screen.getByRole("alertdialog", { name: "Close October 2026?" });
       expect(october.textContent).toContain("A late entry dated in this month counts in the current month");
       await user.click(within(october).getByRole("button", { name: "Cancel" }));
@@ -415,6 +439,51 @@ describe("finance period command routing", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("says what is left in each open month before it can be closed", () => {
+    showPeriods([
+      openMonth(CURRENT, { waitingCount: 2, receiptsMissingCount: 0 }),
+      openMonth("2026-09", { waitingCount: 1, receiptsMissingCount: 3 }),
+      openMonth("2026-08", { waitingCount: 0, receiptsMissingCount: 0 }),
+    ]);
+    renderScreen();
+
+    const status = screen.getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[1]?.textContent);
+    expect(status).toEqual([
+      "OpenCurrent month · 2 to approve",
+      "Open1 to approve · 3 receipts missing",
+      "OpenReady to close",
+    ]);
+    expect(screen.getAllByRole("button", { name: "Close the month" })).toHaveLength(2);
+  });
+
+  it("never calls a month ready when the server gave no counts", () => {
+    showPeriods([openMonth("2026-09")]);
+    renderScreen();
+
+    expect(screen.queryByText("Ready to close")).toBeNull();
+    expect(screen.queryByText(/to approve|missing/)).toBeNull();
+  });
+
+  it("names what is unfinished, and who can undo it, before closing", async () => {
+    showPeriods([openMonth("2026-09", { waitingCount: 1, receiptsMissingCount: 3 })]);
+    const user = userEvent.setup();
+    renderScreen();
+
+    await closePastMonth(user);
+    const dialog = screen.getByRole("alertdialog", { name: "Close September 2026?" });
+    expect(dialog.textContent).toContain("3 entries are counted in it.");
+    expect(dialog.textContent).toContain("Only the Director can open it again.");
+    expect(within(dialog).getByText("Not finished yet: 1 to approve · 3 receipts missing.")).toBeTruthy();
+    // Unfinished work warns; it never blocks.
+    expect(within(dialog).getByRole<HTMLButtonElement>("button", { name: "Close the month" }).disabled).toBe(false);
+  });
+
+  it("offers no closing button to a role that can't manage months", () => {
+    showPeriods([openMonth("2026-09")]);
+    renderScreen({ ...director, role: "ADMIN" });
+    expect(screen.queryByRole("button", { name: "Close the month" })).toBeNull();
   });
 
   it("cancels lock from the overlay without dispatching", async () => {

@@ -19,6 +19,7 @@ import { createCommandIntent } from "../commands/intent.js";
 import { useCommandLabel } from "../commands/labels.js";
 import { localizedLabel } from "../lib/format.js";
 import { notifyCommandError } from "../lib/notify.js";
+import { Note } from "../vehicle/parts.js";
 import { CreateWorkOrderForm, type CreateWorkOrderFormProps } from "./CreateWorkOrderForm.js";
 import { maintenanceQueryKey } from "./query-key.js";
 
@@ -146,9 +147,10 @@ export function ReportIssueForm({
   const assetId = problem.form.watch("assetId") as string | undefined;
   const detail = useQuery({
     ...assetDetailQueryOptions(session?.workspaceSlug, assetId ?? ""),
-    enabled: withReading && assetId !== undefined && session?.workspaceSlug !== undefined,
+    enabled: assetId !== undefined && session?.workspaceSlug !== undefined,
   });
   const lastReading = detail.data?.lastReading;
+  const availability = detail.data?.availability;
 
   if (planning !== undefined) {
     return (
@@ -180,10 +182,14 @@ export function ReportIssueForm({
       back={back}
     >
       {pinnedAssetId === undefined && <VehicleField name="assetId" label={t("maintenance.fields.asset")} />}
+      {availability?.state === "GROUNDED" && (
+        <Note tone="warning">{t("maintenance.report.alreadyStopped", { problem: availability.issue.description })}</Note>
+      )}
       <NoteField name="description" label={t("maintenance.report.what")} maxLength={500} />
       <ChoiceField
         name="canDrive"
         label={t("maintenance.report.canDrive")}
+        help={t("maintenance.report.canDriveHint")}
         options={[
           { value: "YES", label: t("maintenance.report.yes") },
           { value: "NO", label: t("maintenance.report.no") },

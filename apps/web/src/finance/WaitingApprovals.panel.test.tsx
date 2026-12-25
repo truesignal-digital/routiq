@@ -222,9 +222,21 @@ describe("approvals queue: the entry opens in the record panel", () => {
     expect(await within(panel).findByText("Plaquettes de frein")).toBeTruthy();
     expect(within(panel).getByText("Receipt")).toBeTruthy();
     expect(within(panel).getByText("No receipt")).toBeTruthy();
+    expect(within(panel).getByText("No receipt yet. You can still approve it.")).toBeTruthy();
     expect(within(panel).getByRole("button", { name: "History" })).toBeTruthy();
     expect(within(panel).getByRole("button", { name: "Approve entry" })).toBeTruthy();
     expect(within(panel).getByRole("button", { name: "Reject entry" })).toBeTruthy();
+  });
+
+  it("says nothing about the receipt when the entry has one", async () => {
+    stubServer([{ ...FIN_001, evidence: { state: "SUPPLIED", artifactCount: 1 } } as typeof FIN_001]);
+    const user = userEvent.setup();
+    renderScreen();
+
+    await user.click(await screen.findByRole("button", { name: "FIN-001" }));
+    const panel = await screen.findByRole("dialog");
+    expect(await within(panel).findByRole("button", { name: "Approve entry" })).toBeTruthy();
+    expect(within(panel).queryByText(/You can still approve it/)).toBeNull();
   });
 
   it("approves in one tap from the panel, and the row leaves the queue", async () => {

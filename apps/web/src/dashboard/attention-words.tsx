@@ -205,8 +205,10 @@ export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined)
             : t("dashboard.todo.waitsFor", { who: whoText(t, locale, waitsFor) }),
         ]),
   ];
+  // The same kind of entry can wait for two different people: one line each.
+  const waitsForKey = waitsFor === undefined ? "" : [...waitsFor.people.map((person) => person.name), waitsFor.others].join(",");
   return {
-    key: `${row.code}:${row.link.id ?? row.link.kind}:${p.direction ?? ""}:${p.currency ?? ""}`,
+    key: `${row.code}:${row.link.id ?? row.link.kind}:${p.direction ?? ""}:${p.currency ?? ""}:${waitsForKey}`,
     icon: <TodoIcon row={row} />,
     title: startOfSentence(t(title, values), locale),
     ...(parts.length === 0 ? {} : { detail: parts.join(" · ") }),

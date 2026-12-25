@@ -293,7 +293,11 @@ function EntryPage({
   );
   const status = useEntryStatus(entry, can, {
     decision: (
-      <EntryDecisionButtons entry={{ id: entry.id, rowVersion: entry.rowVersion }} onReject={onReject} />
+      <EntryDecisionButtons
+        entry={{ id: entry.id, rowVersion: entry.rowVersion }}
+        receiptMissing={entry.evidence?.state === "NOT_SUPPLIED" && entry.reversesEntryId === null}
+        onReject={onReject}
+      />
     ),
     attach: attachButton,
     recordAgain: <Button onClick={onRecordAgain}>{t("finance.entries.reversal.recordAgain")}</Button>,

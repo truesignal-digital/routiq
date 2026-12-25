@@ -468,7 +468,15 @@ export function RecordEntryForm({
           maxLength={500}
         />
       )}
-      {pinnedAssetId === undefined && <VehicleField name="assetId" label={t("finance.record.assetLabel")} />}
+      {pinnedAssetId === undefined && (
+        <VehicleField
+          name="assetId"
+          label={t("finance.record.assetLabel")}
+          help={
+            direction === "EXPENSE" && pickedAssetId === undefined ? t("finance.record.noAssetHint") : undefined
+          }
+        />
+      )}
       {askTrip && pickedAssetId !== undefined && (
         <TripField name="activityId" label={t("finance.record.tripLabel")} assetId={pickedAssetId} />
       )}

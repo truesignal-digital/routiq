@@ -70,7 +70,12 @@ export function EntryRecord({ id, form }: { id: string; form: PanelForm | undefi
           />
         );
       case "approve-entry":
-        return <ApproveEntryForm {...common} />;
+        return (
+          <ApproveEntryForm
+            {...common}
+            receiptMissing={entry.evidence?.state === "NOT_SUPPLIED" && entry.reversesEntryId === null}
+          />
+        );
       case "reject-entry":
         return <RejectEntryForm {...common} entry={entry} />;
       case "reverse-entry":

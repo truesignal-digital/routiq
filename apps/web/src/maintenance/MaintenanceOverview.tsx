@@ -216,7 +216,9 @@ export function maintenanceTiles(
       value:
         summary?.averageRepairDays == null
           ? null
-          : t("maintenance.metrics.repairDaysValue", { days: summary.averageRepairDays }),
+          : summary.averageRepairDays === 0
+            ? t("maintenance.metrics.repairDaysShort")
+            : t("maintenance.metrics.repairDaysValue", { days: summary.averageRepairDays }),
       hint: t("maintenance.metrics.repairDaysHint", {
         count: summary?.repairsCounted ?? 0,
         window: summary?.repairWindowDays ?? 90,

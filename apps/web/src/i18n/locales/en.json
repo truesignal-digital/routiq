@@ -673,6 +673,7 @@
       "paymentRefLabel": "Receipt or transfer number",
       "paymentRefPlaceholder": "Receipt #, Transfer #…",
       "assetLabel": "Asset",
+      "noAssetHint": "Without an asset, this cost counts for the company and not for an asset.",
       "tripLabel": "Which activity earned it?",
       "chooseTrip": "Choose an activity…",
       "noListedTrip": "Another activity, or none",
@@ -808,7 +809,6 @@
         "accountingMonth": "Accounting month: {month}",
         "supplier": "Supplier: {name}",
         "oneSupplier": "One supplier",
-        "category": "Category: {name}",
         "oneCategory": "One category",
         "mine": "Recorded by me"
       },
@@ -852,10 +852,12 @@
       "approved": "Entry approved",
       "rejected": "Entry rejected",
       "noReceipt": "No receipt",
+      "approveWithoutReceipt": "No receipt yet. You can still approve it.",
       "decideRow": "{action} {number}"
     },
     "periods": {
       "title": "Accounting months",
+      "intro": "Close a month once everything is approved and every receipt is in. After that its figures no longer change.",
       "columns": {
         "period": "Month",
         "status": "Status",
@@ -868,10 +870,17 @@
       "empty": "No months yet.",
       "statusOpen": "Open",
       "statusLocked": "Closed since {date}",
+      "currentMonth": "Current month",
+      "toApprove": "{count, plural, one {# to approve} other {# to approve}}",
+      "receiptsMissing": "{count, plural, one {# receipt missing} other {# receipts missing}}",
+      "readyToClose": "Ready to close",
       "entryCount": "{count, plural, one {# entry} other {# entries}}",
       "lockTitle": "Close {month}?",
       "lockExplanation": "Entries already counted in this month can no longer change. A late entry dated in this month counts in the current month and keeps its date.",
       "lockCurrentExplanation": "Entries already counted in this month can no longer change, and entries dated this month can't count until it is opened again.",
+      "lockCount": "{count, plural, =0 {No entry is counted in it yet.} one {# entry is counted in it.} other {# entries are counted in it.}}",
+      "lockMissing": "Not finished yet: {what}.",
+      "lockReopen": "Only the Director can open it again.",
       "reopenTitle": "Open {month} again?",
       "reopenExplanation": "The month takes entries again: entries that were waiting can be approved, and counted entries can be cancelled.",
       "reasonLabel": "Why open it again?",
@@ -902,8 +911,8 @@
         "label": "Period",
         "month": "This month",
         "last-month": "Last month",
-        "3-months": "Last 3 months",
-        "12-months": "Last 12 months"
+        "3-months": "Last 3 full months",
+        "12-months": "Last 12 full months"
       },
       "period": "{period}, compared with {comparison}.",
       "partial": {
@@ -1654,6 +1663,7 @@
       "inProgress": "Work orders in progress",
       "repairDays": "Average days to repair",
       "repairDaysValue": "{days, number} d",
+      "repairDaysShort": "Less than a day",
       "repairDaysHint": "{count, plural, =0 {No repair in the last {window} days} one {# repair in the last {window} days} other {# repairs in the last {window} days}}"
     },
     "page": {
@@ -1699,6 +1709,8 @@
     "report": {
       "what": "What is wrong?",
       "canDrive": "Can the asset be used safely?",
+      "canDriveHint": "If you answer No, the asset goes off the road at once, until the Director or an Administrator puts it back.",
+      "alreadyStopped": "Already off the road for this problem: {problem}",
       "yes": "Yes",
       "no": "No",
       "photo": "Photo",
@@ -4337,38 +4349,38 @@
         "WORK_ORDERS_TO_APPROVE": {
           "titleOne": "Work order to approve: {asset}",
           "title": "{count, plural, one {# work order} other {# work orders}} to approve",
-          "detailOne": "{description} · {amount} · {since}",
-          "detail": "{amount} · oldest since {since}"
+          "detailOne": "{description} · {amount} · waiting since {since}",
+          "detail": "{amount} · the oldest has waited since {since}"
         },
         "REPAIRS_TO_APPROVE": {
           "titleOne": "Finished repair to approve: {asset}",
           "title": "{count, plural, one {# finished repair} other {# finished repairs}} to approve",
-          "detailOne": "{description} · {since}",
-          "detail": "Oldest since {since}"
+          "detailOne": "{description} · waiting since {since}",
+          "detail": "The oldest has waited since {since}"
         },
         "PURCHASE_ORDERS_TO_APPROVE": {
           "titleOne": "Purchase order to approve: {supplier}",
           "title": "{count, plural, one {# purchase order} other {# purchase orders}} to approve",
-          "detailOne": "{amount} · {since}",
-          "detail": "{amount} · oldest since {since}"
+          "detailOne": "{amount} · waiting since {since}",
+          "detail": "{amount} · the oldest has waited since {since}"
         },
         "TRANSFERS_TO_APPROVE": {
           "titleOne": "Transfer to approve: {from} → {to}",
           "title": "{count, plural, one {# transfer} other {# transfers}} to approve",
           "detailOne": "Since {since}",
-          "detail": "Oldest since {since}"
+          "detail": "The oldest has waited since {since}"
         },
         "COUNTS_TO_APPROVE": {
           "titleOne": "Store count to approve: {item}",
           "title": "{count, plural, one {# store count} other {# store counts}} to approve",
           "detailOne": "Since {since}",
-          "detail": "Oldest since {since}"
+          "detail": "The oldest has waited since {since}"
         },
         "REPAIRS_TO_FINISH": {
           "titleOne": "Repair to do: {asset}",
           "title": "{count, plural, one {# repair} other {# repairs}} to do",
-          "detailOne": "{description} · {since}",
-          "detail": "Oldest since {since}",
+          "detailOne": "{description} · waiting since {since}",
+          "detail": "The oldest has waited since {since}",
           "action": "See the repair"
         },
         "DELIVERIES_TO_RECEIVE": {
@@ -4411,7 +4423,7 @@
         },
         "ENTRIES_EVIDENCE_MISSING": {
           "title": "{count, plural, one {# entry has} other {# entries have}} no receipt",
-          "detail": "{amount} · oldest since {since}",
+          "detail": "{amount} · oldest recorded {since}",
           "action": "Add the receipts"
         },
         "PERIOD_OPEN": {
@@ -4428,9 +4440,9 @@
       },
       "oneToApprove": "{what} to approve",
       "toApprove": "{count, plural, one {# expense to approve} other {# expenses to approve}}",
-      "oneDetail": "{amount} · {since}",
-      "oneDetailPaidTo": "{amount} · {paidTo} · {since}",
-      "toApproveDetail": "{amount} · oldest since {since}",
+      "oneDetail": "{amount} · waiting since {since}",
+      "oneDetailPaidTo": "{amount} · {paidTo} · waiting since {since}",
+      "toApproveDetail": "{amount} · the oldest has waited since {since}",
       "waitsFor": "Waits for {who}",
       "waitsForNobody": "Nobody can approve it yet",
       "nobodyCanAct": "Nobody can do it yet",
@@ -4591,7 +4603,7 @@
       "partsFromStore": "Less {amount} of parts from the store, counted above"
     },
     "months": {
-      "title": "Last 12 months",
+      "title": "Last 12 full months",
       "empty": "No finished month has entries yet."
     },
     "latest": {

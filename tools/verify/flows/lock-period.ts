@@ -24,6 +24,8 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
     return found;
   };
 
+  const res = await apiGet("/v1/finance/periods");
+  const current = (res.body as { currentPeriodCode?: string }).currentPeriodCode;
   const target = (await readPeriods())
     .filter((p) => p.status === "OPEN" && p.rowVersion >= 1)
     .sort((a, b) => b.periodCode.localeCompare(a.periodCode))[0];
@@ -38,8 +40,13 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await shot("months", { caption: `Accounting months: ${target.periodCode} is open`, highlight: row });
 
   const lockLabel = t("Clôturer le mois", "Close the month");
-  await row.getByRole("button", { name: "Actions", exact: true }).click();
-  await page.getByRole("menuitem", { name: lockLabel, exact: true }).click();
+  // A month that is over has its button on the row; the running one keeps it in the menu.
+  if (target.periodCode === current) {
+    await row.getByRole("button", { name: "Actions", exact: true }).click();
+    await page.getByRole("menuitem", { name: lockLabel, exact: true }).click();
+  } else {
+    await row.getByRole("button", { name: lockLabel, exact: true }).click();
+  }
   const lockDialog = page.getByRole("alertdialog", { name: t(`Clôturer ${month} ?`, `Close ${month}?`) });
   await lockDialog.waitFor();
   await shot("lock-dialog", { caption: `Close ${target.periodCode}: the dialog asks to confirm`, highlight: lockDialog });

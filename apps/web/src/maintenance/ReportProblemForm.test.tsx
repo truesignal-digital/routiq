@@ -10,6 +10,7 @@ import { sessionStore } from "../auth/store.js";
 import type { CommandClient, SubmitResult } from "../commands/client.js";
 import { i18n } from "../i18n/index.js";
 import { committed, describeCommandForm, fakeClient } from "../test/form-harness.js";
+import { asset, grounded } from "../vehicle/test/fixtures.js";
 import { ReportIssueForm } from "./ReportProblemForm.js";
 
 const ASSET_ID = "00000000-0000-4000-8000-000000000004";
@@ -40,12 +41,15 @@ describeCommandForm("Report a problem", {
 describe("who acts on a reported problem", () => {
   const asked: string[] = [];
   let answer: NextStepResponse | undefined;
+  let stoppedFor: string | undefined;
 
   beforeEach(async () => {
     asked.length = 0;
+    stoppedFor = undefined;
     await i18n.changeLanguage("en");
     sessionStore.save({ ...session, token: "token", expiresAt: new Date(Date.now() + 60_000).toISOString() });
     vi.stubGlobal("fetch", async (url: string) => {
+      if (url === `/v1/assets/${ASSET_ID}` && stoppedFor !== undefined) return Response.json(asset({ id: ASSET_ID, availability: grounded([], { description: stoppedFor }) }));
       if (!url.startsWith("/v1/next-step?")) return new Response("{}", { status: 404 });
       asked.push(url);
       return answer === undefined ? new Response("{}", { status: 500 }) : Response.json(answer);
@@ -95,6 +99,21 @@ describe("who acts on a reported problem", () => {
       { kind: "PLAN_REPAIR", people: [{ name: "Hervé K.", role: "TECHNICIAN", isYou: false }], others: 0 },
     ],
   };
+
+  it("says what answering No does before anybody answers", async () => {
+    answer = others;
+    const { form } = await report();
+    expect(within(form).getByText(/goes off the road at once, until the Director or an Administrator puts it back/)).toBeTruthy();
+    expect(within(form).queryByText(/Already off the road/)).toBeNull();
+  });
+
+  it("names the problem a truck is already stopped for, so nobody reports it twice", async () => {
+    answer = others;
+    stoppedFor = "Brake pedal goes to the floor";
+    const { form } = await report();
+    expect(await within(form).findByText("Already off the road for this problem: Brake pedal goes to the floor")).toBeTruthy();
+    expect(within(form).getByRole("button", { name: "Report the problem" })).toBeTruthy();
+  });
 
   it("says it before sending, and keeps saying it once saved, until it is closed", async () => {
     answer = others;

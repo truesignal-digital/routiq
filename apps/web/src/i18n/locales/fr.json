@@ -673,6 +673,7 @@
       "paymentRefLabel": "N° de reçu ou de virement",
       "paymentRefPlaceholder": "N° de reçu, N° de virement…",
       "assetLabel": "Actif",
+      "noAssetHint": "Sans actif, ce coût compte pour l'entreprise et pas pour un actif.",
       "tripLabel": "Quelle activité l'a rapporté ?",
       "chooseTrip": "Choisir une activité…",
       "noListedTrip": "Une autre activité, ou aucune",
@@ -808,7 +809,6 @@
         "accountingMonth": "Mois comptable : {month}",
         "supplier": "Fournisseur : {name}",
         "oneSupplier": "Un fournisseur",
-        "category": "Catégorie : {name}",
         "oneCategory": "Une catégorie",
         "mine": "Saisies par moi"
       },
@@ -852,10 +852,12 @@
       "approved": "Écriture approuvée",
       "rejected": "Écriture rejetée",
       "noReceipt": "Pas de reçu",
+      "approveWithoutReceipt": "Pas encore de reçu. Vous pouvez quand même approuver.",
       "decideRow": "{action} {number}"
     },
     "periods": {
       "title": "Mois comptables",
+      "intro": "Clôturez un mois quand tout est approuvé et que tous les reçus sont là. Ensuite, ses chiffres ne changent plus.",
       "columns": {
         "period": "Mois",
         "status": "Statut",
@@ -868,10 +870,17 @@
       "empty": "Aucun mois pour l'instant.",
       "statusOpen": "Ouvert",
       "statusLocked": "Clôturé depuis le {date}",
+      "currentMonth": "Mois en cours",
+      "toApprove": "{count, plural, one {# à approuver} other {# à approuver}}",
+      "receiptsMissing": "{count, plural, one {# reçu manquant} other {# reçus manquants}}",
+      "readyToClose": "Prêt à clôturer",
       "entryCount": "{count, plural, one {# écriture} other {# écritures}}",
       "lockTitle": "Clôturer {month} ?",
       "lockExplanation": "Les écritures déjà comptées dans ce mois ne pourront plus changer. Une écriture tardive datée de ce mois comptera dans le mois en cours et gardera sa date.",
       "lockCurrentExplanation": "Les écritures déjà comptées dans ce mois ne pourront plus changer, et les écritures datées de ce mois ne pourront pas compter avant sa réouverture.",
+      "lockCount": "{count, plural, =0 {Aucune écriture comptée pour l'instant.} one {# écriture y est comptée.} other {# écritures y sont comptées.}}",
+      "lockMissing": "Pas encore terminé : {what}.",
+      "lockReopen": "Seule la Direction peut le rouvrir.",
       "reopenTitle": "Rouvrir {month} ?",
       "reopenExplanation": "Le mois reçoit de nouveau des écritures : celles qui attendaient peuvent être approuvées, et les écritures comptées peuvent être annulées.",
       "reasonLabel": "Pourquoi le rouvrir ?",
@@ -902,8 +911,8 @@
         "label": "Période",
         "month": "Ce mois",
         "last-month": "Le mois dernier",
-        "3-months": "3 derniers mois",
-        "12-months": "12 derniers mois"
+        "3-months": "3 derniers mois complets",
+        "12-months": "12 derniers mois complets"
       },
       "period": "{period}, comparé à {comparison}.",
       "partial": {
@@ -1654,6 +1663,7 @@
       "inProgress": "Ordres de travail en cours",
       "repairDays": "Durée moyenne de réparation",
       "repairDaysValue": "{days, number} j",
+      "repairDaysShort": "Moins d'un jour",
       "repairDaysHint": "{count, plural, =0 {Aucune réparation sur {window} jours} one {# réparation sur {window} jours} other {# réparations sur {window} jours}}"
     },
     "page": {
@@ -1699,6 +1709,8 @@
     "report": {
       "what": "Quel est le problème ?",
       "canDrive": "L'actif peut-il être utilisé sans danger ?",
+      "canDriveHint": "Si vous répondez Non, l'actif est mis à l'arrêt tout de suite, jusqu'à ce que la Direction ou un administrateur le remette en route.",
+      "alreadyStopped": "Déjà à l'arrêt pour ce problème : {problem}",
       "yes": "Oui",
       "no": "Non",
       "photo": "Photo",
@@ -4337,38 +4349,38 @@
         "WORK_ORDERS_TO_APPROVE": {
           "titleOne": "Ordre de travail à approuver : {asset}",
           "title": "{count, plural, one {# ordre de travail} other {# ordres de travail}} à approuver",
-          "detailOne": "{description} · {amount} · {since}",
-          "detail": "{amount} · le plus ancien depuis le {since}"
+          "detailOne": "{description} · {amount} · attend depuis le {since}",
+          "detail": "{amount} · le plus ancien attend depuis le {since}"
         },
         "REPAIRS_TO_APPROVE": {
           "titleOne": "Réparation terminée à approuver : {asset}",
           "title": "{count, plural, one {# réparation terminée} other {# réparations terminées}} à approuver",
-          "detailOne": "{description} · {since}",
-          "detail": "La plus ancienne depuis le {since}"
+          "detailOne": "{description} · attend depuis le {since}",
+          "detail": "La plus ancienne attend depuis le {since}"
         },
         "PURCHASE_ORDERS_TO_APPROVE": {
           "titleOne": "Bon de commande à approuver : {supplier}",
           "title": "{count, plural, one {# bon de commande} other {# bons de commande}} à approuver",
-          "detailOne": "{amount} · {since}",
-          "detail": "{amount} · le plus ancien depuis le {since}"
+          "detailOne": "{amount} · attend depuis le {since}",
+          "detail": "{amount} · le plus ancien attend depuis le {since}"
         },
         "TRANSFERS_TO_APPROVE": {
           "titleOne": "Transfert à approuver : {from} → {to}",
           "title": "{count, plural, one {# transfert} other {# transferts}} à approuver",
           "detailOne": "Depuis le {since}",
-          "detail": "Le plus ancien depuis le {since}"
+          "detail": "Le plus ancien attend depuis le {since}"
         },
         "COUNTS_TO_APPROVE": {
           "titleOne": "Inventaire à approuver : {item}",
           "title": "{count, plural, one {# inventaire} other {# inventaires}} à approuver",
           "detailOne": "Depuis le {since}",
-          "detail": "Le plus ancien depuis le {since}"
+          "detail": "Le plus ancien attend depuis le {since}"
         },
         "REPAIRS_TO_FINISH": {
           "titleOne": "Réparation à faire : {asset}",
           "title": "{count, plural, one {# réparation} other {# réparations}} à faire",
-          "detailOne": "{description} · {since}",
-          "detail": "La plus ancienne depuis le {since}",
+          "detailOne": "{description} · attend depuis le {since}",
+          "detail": "La plus ancienne attend depuis le {since}",
           "action": "Voir la réparation"
         },
         "DELIVERIES_TO_RECEIVE": {
@@ -4411,7 +4423,7 @@
         },
         "ENTRIES_EVIDENCE_MISSING": {
           "title": "{count, plural, one {# écriture sans reçu} other {# écritures sans reçu}}",
-          "detail": "{amount} · la plus ancienne depuis le {since}",
+          "detail": "{amount} · la plus ancienne saisie le {since}",
           "action": "Ajouter les reçus"
         },
         "PERIOD_OPEN": {
@@ -4428,9 +4440,9 @@
       },
       "oneToApprove": "{what} à approuver",
       "toApprove": "{count, plural, one {# dépense à approuver} other {# dépenses à approuver}}",
-      "oneDetail": "{amount} · {since}",
-      "oneDetailPaidTo": "{amount} · {paidTo} · {since}",
-      "toApproveDetail": "{amount} · la plus ancienne depuis le {since}",
+      "oneDetail": "{amount} · attend depuis le {since}",
+      "oneDetailPaidTo": "{amount} · {paidTo} · attend depuis le {since}",
+      "toApproveDetail": "{amount} · la plus ancienne attend depuis le {since}",
       "waitsFor": "Attend {who}",
       "waitsForNobody": "Personne ne peut encore l’approuver",
       "nobodyCanAct": "Personne ne peut encore s’en occuper",
@@ -4591,7 +4603,7 @@
       "partsFromStore": "Moins {amount} de pièces du magasin, comptées plus haut"
     },
     "months": {
-      "title": "12 derniers mois",
+      "title": "12 derniers mois complets",
       "empty": "Aucun mois terminé avec des écritures."
     },
     "latest": {

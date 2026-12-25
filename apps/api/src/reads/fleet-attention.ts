@@ -264,35 +264,51 @@ type PendingEntry = Awaited<ReturnType<typeof pendingEntriesByDecider>>["mine"][
 /**
  * Waiting entries, summed per currency with revenue and expenses apart: the ones this caller may decide, by
  * the Money badge's own list (#542), then the ones somebody else decides.
- * Each row names its oldest entry, and the second kind who it waits for.
+ * Each row names its oldest entry, and the second kind who it waits for: entries
+ * that wait for different people never share a row, or it would name the wrong one.
  */
 async function approvalRows(tx: TenantTx, auth: AuthContext, today: Today): Promise<TodoRow[]> {
   const { mine, others } = await pendingEntriesByDecider(tx, auth);
   const rows: TodoRow[] = [];
   if (todoWaitsOn("ENTRIES_AWAITING_APPROVAL", auth.role)) {
-    for (const { sum, oldest } of byKindOfMoney(mine)) {
+    for (const { sum, oldest } of summed(mine, kindOfMoney)) {
       const row = summedRow("ENTRIES_AWAITING_APPROVAL", sum, today);
       rows.push({ ...row, params: { ...row.params, direction: oldest.direction, ...(await itemFacts(tx, auth, oldest)) } });
     }
   }
   // An Administrateur decides no expense: every waiting one is with somebody else.
   const elsewhere = todoWaitsOn("ENTRIES_AWAITING_APPROVAL", auth.role) ? others : [...mine, ...others];
-  for (const { sum, oldest } of byKindOfMoney(elsewhere)) {
+  const steps = await entryDecisionSteps(
+    tx,
+    auth,
+    elsewhere.map((entry) => ({ ...entry, makerId: entry.submittedBy })),
+  );
+  const deciders = new Map(
+    elsewhere.map((entry, index) => [entry.id, { people: steps[index]?.people ?? [], others: steps[index]?.others ?? 0 }]),
+  );
+  for (const { sum, oldest } of summed(
+    elsewhere,
+    (entry) => `${kindOfMoney(entry)}:${JSON.stringify(deciders.get(entry.id))}`,
+  )) {
     const row = summedRow("ENTRIES_WITH_OTHERS", sum, today);
-    const [step] = await entryDecisionSteps(tx, auth, [{ ...oldest, makerId: oldest.submittedBy }]);
     rows.push({
       ...row,
-      waitsFor: { people: step?.people ?? [], others: step?.others ?? 0 },
+      waitsFor: deciders.get(oldest.id) ?? { people: [], others: 0 },
       params: { ...row.params, direction: oldest.direction, ...(await itemFacts(tx, auth, oldest)) },
     });
   }
   return rows;
 }
 
-function byKindOfMoney(entries: readonly PendingEntry[]): Array<{ sum: Summed; oldest: PendingEntry }> {
+const kindOfMoney = (entry: PendingEntry) => `${entry.direction}:${entry.currency}`;
+
+function summed(
+  entries: readonly PendingEntry[],
+  keyOf: (entry: PendingEntry) => string,
+): Array<{ sum: Summed; oldest: PendingEntry }> {
   const groups = new Map<string, { sum: Summed; oldest: PendingEntry }>();
   for (const entry of entries) {
-    const key = `${entry.direction}:${entry.currency}`;
+    const key = keyOf(entry);
     const group = groups.get(key);
     if (group === undefined) {
       groups.set(key, {

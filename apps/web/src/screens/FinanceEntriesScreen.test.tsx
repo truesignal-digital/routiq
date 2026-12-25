@@ -105,6 +105,7 @@ const pending = (id: string, entryNumber: string, submittedByPrincipalId: string
   isLatePosting: false,
   branchId: "00000000-0000-4000-8000-000000000020",
   counterpartyName: null,
+  assetCodes: ["TRK-001"],
   paymentMethod: "CASH",
   estimateStatus: "ACTUAL",
   postedAt: null,
@@ -160,6 +161,7 @@ const entry = {
   isLatePosting: false,
   branchId: "00000000-0000-4000-8000-000000000020",
   counterpartyName: null,
+  assetCodes: ["TRK-001"],
   paymentMethod: "CASH",
   estimateStatus: "ACTUAL",
   postedAt: "2026-07-01T10:00:00.000Z",
@@ -242,7 +244,7 @@ vi.mock("../finance/useEntry.js", () => ({
   }),
 }));
 
-// The category chip names its category from the list, by code.
+// The category filter names its category from the list, by code.
 vi.mock("../categories/useCategories.js", () => ({
   useCategories: (kind: string, enabled = true) => ({
     data: enabled && kind === "EXPENSE_CATEGORY" ? [{ code: "FUEL", labelFr: "Carburant", labelEn: "Fuel" }] : undefined,
@@ -731,6 +733,7 @@ describe("Entries tab (#664)", () => {
       "finance.entries.filters.status",
       "finance.entries.filters.date",
       "finance.entries.filters.asset",
+      "finance.entries.detail.whatFor",
     ]);
     const missing = screen.getByRole("button", { name: "finance.money.lens.missing" });
     expect(missing.getAttribute("aria-pressed")).toBe("false");
@@ -824,9 +827,10 @@ describe("Entries tab (#664)", () => {
     render(<FinanceEntriesScreen />);
 
     expect(issuedQueries.at(-1)).toMatchObject({ category: "FUEL", economicFrom: "2026-10-01", economicTo: "2026-10-31", direction: "EXPENSE" });
-    const chip = document.querySelector("[data-slot='money-category-chip']")!;
-    expect(chip.textContent).toBe("finance.entries.filters.category");
-    await user.click(chip as HTMLElement);
+    const filter = screen.getByRole("combobox", { name: /finance\.entries\.detail\.whatFor/ });
+    expect(filter.textContent).toMatch(/Carburant|Fuel/);
+    await user.click(filter);
+    await user.click(await screen.findByRole("option", { name: "dataTable.filterAll" }));
     expect(navigate).toHaveBeenLastCalledWith(
       expect.objectContaining({
         search: expect.objectContaining({ category: undefined, economicFrom: "2026-10-01", economicTo: "2026-10-31", direction: "EXPENSE" }),

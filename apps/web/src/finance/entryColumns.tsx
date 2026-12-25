@@ -40,7 +40,7 @@ function buildColumns(
       accessorKey: "entryNumber",
       header: t("finance.entries.detail.entryNumber"),
       enableSorting: true,
-      meta: { phone: "meta", phoneOrder: 2, label: t("finance.entries.detail.entryNumber") },
+      meta: { phone: "meta", phoneOrder: 4, label: t("finance.entries.detail.entryNumber") },
       cell: ({ row }) => (
         <span className="tabular-nums whitespace-nowrap">{row.original.entryNumber}</span>
       ),
@@ -86,7 +86,7 @@ function buildColumns(
         phoneText: (entry) => entryName(entry, language),
       },
       cell: ({ row }) => (
-        <EntryName entry={row.original} />
+        <EntryName entry={row.original} withVehicle />
       ),
     },
     amount: {
@@ -120,6 +120,7 @@ function buildColumns(
       header: t("finance.entries.detail.counterparty"),
       meta: {
         phone: "meta",
+        phoneOrder: 3,
         label: t("finance.entries.detail.counterparty"),
       },
       cell: ({ row }) => (
@@ -129,7 +130,12 @@ function buildColumns(
     linkedTo: {
       id: "linkedTo",
       header: t("finance.entries.detail.linkedTo"),
-      meta: { phone: "hidden", label: t("finance.entries.detail.linkedTo") },
+      meta: {
+        phone: "meta",
+        phoneOrder: 2,
+        phoneText: (entry) => entry.assetCodes.join(", "),
+        label: t("finance.entries.detail.linkedTo"),
+      },
       cell: ({ row }) => (
         <span className="whitespace-normal">
           <EntryLinks links={row.original.links} />

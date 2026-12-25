@@ -153,6 +153,21 @@ afterEach(() => {
   cleanup();
 });
 
+describe("RecordEntryForm with no truck picked", () => {
+  const COMPANY = /this cost counts for the company and not for/;
+
+  it("says where an expense without a truck counts, and stays silent for revenue", () => {
+    const { unmount } = inPanel(<RecordEntryForm surface="panel" lockDirection onRecorded={vi.fn()} onDismiss={vi.fn()} />);
+    expect(screen.getByText(COMPANY)).toBeTruthy();
+    unmount();
+
+    inPanel(
+      <RecordEntryForm surface="panel" lockDirection initialDirection="REVENUE" onRecorded={vi.fn()} onDismiss={vi.fn()} />,
+    );
+    expect(screen.queryByText(COMPANY)).toBeNull();
+  });
+});
+
 describe("RecordEntryForm opened from a vehicle", () => {
   it("shows the vehicle instead of the asset picker and charges the line to it and its work order", async () => {
     const client = recordingClient(posted);

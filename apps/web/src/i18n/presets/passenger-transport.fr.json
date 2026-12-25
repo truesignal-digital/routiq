@@ -77,6 +77,7 @@
   "finance": {
     "record": {
       "assetLabel": "Véhicule",
+      "noAssetHint": "Sans véhicule, ce coût compte pour l'entreprise et pas pour un véhicule.",
       "tripLabel": "Quel voyage l'a rapporté ?",
       "chooseTrip": "Choisir un voyage…",
       "noListedTrip": "Un autre voyage, ou aucun"
@@ -185,7 +186,8 @@
       }
     },
     "report": {
-      "canDrive": "Le véhicule peut-il rouler sans danger ?"
+      "canDrive": "Le véhicule peut-il rouler sans danger ?",
+      "canDriveHint": "Si vous répondez Non, le véhicule est mis à l'arrêt tout de suite, jusqu'à ce que la Direction ou un administrateur le remette en route."
     }
   },
   "history": {

@@ -61,7 +61,7 @@ function useDecisionChrome(host: EntryDecisionHost, refresh: () => Promise<void>
   };
 }
 
-export function ApproveEntryForm(host: EntryDecisionHost) {
+export function ApproveEntryForm({ receiptMissing = false, ...host }: EntryDecisionHost & { receiptMissing?: boolean }) {
   const { t } = useTranslation();
   const label = useCommandLabel();
   const refresh = useMoneyRefresh();
@@ -100,6 +100,7 @@ export function ApproveEntryForm(host: EntryDecisionHost) {
       submitting={submission.submitting}
       onSubmit={() => void submit()}
     >
+      {receiptMissing && <p className="text-sm text-muted-foreground">{t("finance.approvals.approveWithoutReceipt")}</p>}
       <div className="flex flex-col gap-2">
         <Label htmlFor="note">
           {t("finance.approvals.noteLabel")} {t("finance.approvals.optional")}
@@ -154,20 +155,27 @@ export function useApproveEntry(client?: CommandClient) {
  */
 export function EntryDecisionButtons({
   entry,
+  receiptMissing = false,
   client,
   onApproved,
   onReject,
 }: {
   entry: EntryRef;
+  /** Said before approving, never a reason to block it. */
+  receiptMissing?: boolean | undefined;
   client?: CommandClient | undefined;
   onApproved?: (() => void) | undefined;
   onReject: () => void;
 }) {
+  const { t } = useTranslation();
   const label = useCommandLabel();
   const { approve, submitting } = useApproveEntry(client);
 
   return (
     <div className="grid grid-cols-2 gap-2">
+      {receiptMissing && (
+        <p className="col-span-2 text-sm text-muted-foreground">{t("finance.approvals.approveWithoutReceipt")}</p>
+      )}
       <Button
         type="button"
         variant="destructive"

@@ -78,7 +78,23 @@ describe("To do words", () => {
     };
     const item = todoItem(row, i18n.t.bind(i18n), "en");
     expect(item.title).toBe("3 expenses to approve");
-    expect(plain(String(item.detail))).toBe("2 410 000 FCFA · oldest since 24 December 2026");
+    expect(plain(String(item.detail))).toBe("2 410 000 FCFA · the oldest has waited since 24 December 2026");
+  });
+
+  it("keeps apart the same kind of entry when it waits for different people", () => {
+    const row = (name: string): TodoRow => ({
+      code: "ENTRIES_WITH_OTHERS",
+      severity: "INFO",
+      link: { kind: "approvals", id: null, number: null },
+      asset: null,
+      branchId: null,
+      since: "2026-12-24T08:00:00.000Z",
+      params: { count: 1, amountMinor: 2_000_000, currency: "XAF", direction: "EXPENSE" },
+      waitsFor: { people: [{ name, role: "DIRECTOR", isYou: false }], others: 0 },
+    });
+    const key = (name: string) => todoItem(row(name), i18n.t.bind(i18n), "en").key;
+    expect(key("Emilienne")).not.toBe(key("Nadege"));
+    expect(key("Emilienne")).toBe(key("Emilienne"));
   });
 
   it("never calls waiting revenue an expense", async () => {
@@ -109,7 +125,7 @@ describe("To do words", () => {
     };
     const item = todoItem(row, i18n.t.bind(i18n), "en");
     expect(item.title).toBe("Work order to approve: VH003");
-    expect(plain(String(item.detail))).toBe("Replace the clutch · 400 000 FCFA · 22 December 2026");
+    expect(plain(String(item.detail))).toBe("Replace the clutch · 400 000 FCFA · waiting since 22 December 2026");
     expect(item.action).toEqual({ label: "See", to: "/assets/a3/maintenance", search: { panel: "work_order:wo1" } });
   });
 
@@ -118,8 +134,8 @@ describe("To do words", () => {
       "REPAIRS_TO_FINISH",
       "work_order",
       { description: "Replace the clutch" },
-      ["Repair to do: VH003", "Replace the clutch · 22 December 2026", "See the repair"],
-      ["Réparation à faire : VH003", "Replace the clutch · 22 décembre 2026", "Voir la réparation"],
+      ["Repair to do: VH003", "Replace the clutch · waiting since 22 December 2026", "See the repair"],
+      ["Réparation à faire : VH003", "Replace the clutch · attend depuis le 22 décembre 2026", "Voir la réparation"],
       "/assets/a3/maintenance",
     ],
     [

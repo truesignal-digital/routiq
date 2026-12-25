@@ -120,13 +120,18 @@ async function lockDialogs(ctx: DriveContext) {
   const actions = page.getByRole("button", { name: t("Actions", "Actions"), exact: true });
   await actions.first().waitFor();
 
-  // Newest first: the current month, then the open past month.
-  for (const [index, label, expected] of [
-    [1, "lock-past", t("comptera dans le mois en cours et gardera sa date", "counts in the current month and keeps its date")],
-    [0, "lock-current", t("les écritures datées de ce mois ne pourront pas compter avant sa réouverture", "entries dated this month can't count until it is opened again")],
+  const closeLabel = t("Clôturer le mois", "Close the month");
+  // The past month has its button on the row; the current one keeps it in the menu.
+  for (const [label, expected] of [
+    ["lock-past", t("comptera dans le mois en cours et gardera sa date", "counts in the current month and keeps its date")],
+    ["lock-current", t("les écritures datées de ce mois ne pourront pas compter avant sa réouverture", "entries dated this month can't count until it is opened again")],
   ] as const) {
-    await actions.nth(index).click();
-    await page.getByRole("menuitem", { name: t("Clôturer le mois", "Close the month") }).click();
+    if (label === "lock-past") {
+      await page.getByRole("row").getByRole("button", { name: closeLabel, exact: true }).first().click();
+    } else {
+      await actions.first().click();
+      await page.getByRole("menuitem", { name: closeLabel }).click();
+    }
     const dialog = page.getByRole("alertdialog");
     await dialog.waitFor();
     const description = dialog.getByText(expected, { exact: false });

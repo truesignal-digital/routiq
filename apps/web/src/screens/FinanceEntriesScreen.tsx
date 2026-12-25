@@ -133,7 +133,6 @@ function FinanceEntriesContent() {
         assetId: values["assetId"] || undefined,
         // A supplier-spend row's drill-down (#754), shown as a chip; cleared with the rest.
         supplier: supplierFilter(values["supplier"]),
-        // A Dashboard reason's drill-down, shown as a chip; cleared with the rest.
         category: values["category"] || undefined,
         recordedBy: values["recordedBy"] === "ME" ? ("ME" as const) : undefined,
         view: search.view === "waiting" ? undefined : search.view,
@@ -219,6 +218,22 @@ function FinanceEntriesContent() {
     [assetsQuery.data, t],
   );
 
+  const expenseCategories = useCategories("EXPENSE_CATEGORY").data;
+  const revenueCategories = useCategories("REVENUE_CATEGORY", !ownOnly).data;
+  const categoryOptions = useMemo<DataTableFilterOption[]>(() => {
+    const { direction, category: chosen } = filterValues;
+    const options = [
+      ...(expenseCategories ?? []).map((category) => ({ category, offered: direction !== "REVENUE" })),
+      ...(revenueCategories ?? []).map((category) => ({ category, offered: direction !== "EXPENSE" })),
+    ]
+      .filter(({ category, offered }) => offered || category.code === chosen)
+      .map(({ category }) => ({ value: category.code, label: localizedLabel(category, i18n.resolvedLanguage) }));
+    // A link may carry a category this list doesn't hold: it still says it is on.
+    return !chosen || options.some((option) => option.value === chosen)
+      ? options
+      : [{ value: chosen, label: t("finance.entries.filters.oneCategory") }, ...options];
+  }, [expenseCategories, revenueCategories, filterValues, t, i18n.resolvedLanguage]);
+
   const windowOptions = useMemo<DataTableFilterOption[]>(() => {
     const lastMonth = shiftMonth(thisMonth, -1);
     const options = [
@@ -257,6 +272,12 @@ function FinanceEntriesContent() {
         options: assetOptions,
       },
       {
+        columnId: "category",
+        type: "select",
+        placeholder: t("finance.entries.detail.whatFor"),
+        options: categoryOptions,
+      },
+      {
         columnId: "evidence",
         type: "custom",
         render: (
@@ -284,21 +305,6 @@ function FinanceEntriesContent() {
                 <SupplierChip
                   supplier={filterValues["supplier"]}
                   onClear={() => setFilter("supplier", "")}
-                />
-              ),
-            },
-          ]
-        : []),
-      ...(filterValues["category"]
-        ? [
-            {
-              columnId: "category",
-              type: "custom" as const,
-              render: (
-                <CategoryChip
-                  code={filterValues["category"]}
-                  direction={DIRECTION_OPTIONS.find((direction) => direction === filterValues["direction"])}
-                  onClear={() => setFilter("category", "")}
                 />
               ),
             },
@@ -337,7 +343,7 @@ function FinanceEntriesContent() {
         render: <ExportEntriesButton params={exportParams} />,
       },
     ],
-    [assetOptions, t, filterValues, window, windowOptions, periodCode, ownOnly, canReadBooks, books, exportParams],
+    [assetOptions, categoryOptions, t, filterValues, window, windowOptions, periodCode, ownOnly, canReadBooks, books, exportParams],
   );
 
   const allEntries = entriesQuery.data?.pages.flatMap((page) => page.entries) ?? [];
@@ -525,39 +531,6 @@ function SupplierChip({ supplier, onClear }: { supplier: string; onClear: () => 
       variant="secondary"
       size="desktop-sm"
       data-slot="money-supplier-chip"
-      aria-label={t("finance.money.lens.clear", { name })}
-      onClick={onClear}
-    >
-      {name}
-      <X aria-hidden />
-    </Button>
-  );
-}
-
-/** The category a Dashboard reason opened the list on, named and removable. */
-function CategoryChip({
-  code,
-  direction,
-  onClear,
-}: {
-  code: string;
-  direction: (typeof DIRECTION_OPTIONS)[number] | undefined;
-  onClear: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const expenses = useCategories("EXPENSE_CATEGORY", direction !== "REVENUE").data;
-  const revenue = useCategories("REVENUE_CATEGORY", direction !== "EXPENSE").data;
-  const category = [...(expenses ?? []), ...(revenue ?? [])].find((option) => option.code === code);
-  const name =
-    category === undefined
-      ? t("finance.entries.filters.oneCategory")
-      : t("finance.entries.filters.category", { name: localizedLabel(category, i18n.resolvedLanguage) });
-  return (
-    <Button
-      type="button"
-      variant="secondary"
-      size="desktop-sm"
-      data-slot="money-category-chip"
       aria-label={t("finance.money.lens.clear", { name })}
       onClick={onClear}
     >

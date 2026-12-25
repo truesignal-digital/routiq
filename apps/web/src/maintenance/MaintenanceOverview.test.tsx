@@ -121,6 +121,12 @@ describe("Maintenance › Overview (#665)", () => {
     expect(screen.getByText("1 to approve")).toBeTruthy();
   });
 
+  it("says a repair took less than a day instead of 0 days", async () => {
+    renderWith({ ...SUMMARY, averageRepairDays: 0 });
+    expect(await screen.findByText("Less than a day")).toBeTruthy();
+    expect(screen.queryByText(/^0 days?$/)).toBeNull();
+  });
+
   it("drops the repair cost tile for a role the server withholds it from", async () => {
     renderWith({ ...SUMMARY, repairCost: null });
     await screen.findByText("VH003 · since 1 October 2026");

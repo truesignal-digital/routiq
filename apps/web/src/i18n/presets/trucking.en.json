@@ -91,6 +91,7 @@
   "finance": {
     "record": {
       "assetLabel": "Truck",
+      "noAssetHint": "Without a truck, this cost counts for the company and not for a truck.",
       "tripLabel": "Which trip earned it?",
       "chooseTrip": "Choose a trip…",
       "noListedTrip": "Another trip, or none"
@@ -227,7 +228,8 @@
       }
     },
     "report": {
-      "canDrive": "Can the truck drive safely?"
+      "canDrive": "Can the truck drive safely?",
+      "canDriveHint": "If you answer No, the truck goes off the road at once, until the Director or an Administrator puts it back."
     }
   },
   "history": {

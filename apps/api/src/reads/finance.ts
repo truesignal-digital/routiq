@@ -11,7 +11,7 @@ import {
   type ListSort,
 } from "@routiq/contracts";
 import { entryEvidenceState } from "@routiq/domain";
-import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, not, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, not, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
@@ -31,6 +31,7 @@ import {
   workOrders,
 } from "../db/schema.js";
 import { commandActors, lastEvents, toActor } from "./actors.js";
+import { evidenceStillDueSql } from "./asset-attention.js";
 import {
   entryArtifactCountSql,
   entryEvidenceFiles,
@@ -1199,16 +1200,37 @@ export function registerFinanceReadRoutes(
             .groupBy(postingPeriods.id, postingPeriods.periodCode, postingPeriods.status, postingPeriods.lockedAt, postingPeriods.rowVersion)
             .orderBy(desc(postingPeriods.periodCode));
 
+          // A waiting entry has no posting period yet, so its own date says the
+          // month, as in the Dashboard's row about the month to close.
+          const month = sql<string>`to_char(${financialEntries.economicDate}, 'YYYY-MM')`;
+          const unfinished = await tx
+            .select({
+              month,
+              waiting: sql<number>`count(*) filter (where ${financialEntries.status} = 'SUBMITTED')::integer`,
+              receiptsMissing: sql<number>`count(*) filter (where ${evidenceStillDueSql()})::integer`,
+            })
+            .from(financialEntries)
+            .where(
+              and(
+                eq(financialEntries.workspaceId, auth.workspaceId),
+                ordinaryEntrySql(),
+                or(eq(financialEntries.status, "SUBMITTED"), evidenceStillDueSql()),
+              ),
+            )
+            .groupBy(month);
+
           const current = currentPeriodCode(new Date(), await workspaceTimezone(tx, auth.workspaceId));
-          return { rows, current };
+          return { rows, unfinished: new Map(unfinished.map((row) => [row.month, row])), current };
         });
-        const { rows, current } = result;
+        const { rows, unfinished, current } = result;
 
         const periods = rows.map((row) => ({
           periodCode: row.periodCode,
           status: row.status,
           lockedAt: row.lockedAt?.toISOString() ?? null,
           entryCount: row.entryCount,
+          waitingCount: unfinished.get(row.periodCode)?.waiting ?? 0,
+          receiptsMissingCount: unfinished.get(row.periodCode)?.receiptsMissing ?? 0,
           rowVersion: row.rowVersion,
         }));
 

@@ -336,6 +336,12 @@ export const periodRead = z.object({
   status: z.enum(["OPEN", "LOCKED"]),
   lockedAt: z.iso.datetime().nullable(),
   entryCount: z.number(),
+  /**
+   * What the month still needs before it is closed: its entries to approve and
+   * its receipts to add. An older server sends neither, which is not a zero.
+   */
+  waitingCount: z.number().int().nonnegative().optional(),
+  receiptsMissingCount: z.number().int().nonnegative().optional(),
   rowVersion: z.number(),
 });
 
