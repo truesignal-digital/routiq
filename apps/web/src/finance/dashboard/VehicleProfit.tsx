@@ -6,9 +6,9 @@ import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { EmptyState } from "@/components/page";
 import { NotRecorded } from "@/components/not-recorded.js";
 import { MoneyTrace } from "@/finance/money-trace/MoneyTrace.js";
-import { formatCount, profitOrLoss } from "@/lib/format.js";
+import { formatCount } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
-import { companyLines, notPosted, type DashboardMode } from "./money-view.js";
+import { companyLines, type DashboardMode } from "./money-view.js";
 import { useAmounts } from "./useAmounts.js";
 
 const PRIMARY = { columnId: "vehicle" } as const;
@@ -192,7 +192,6 @@ export function CompanyLinesList({
   const lines = companyLines(overview, rows);
   if (lines === undefined) return null;
   const { money, signed, result } = useAmounts(overview);
-  const nothingPosted = notPosted(overview);
   const partsFromStore = (minor: number) =>
     minor === 0 ? [] : [{ key: "partsFromStore", label: t("dashboard.vehicles.lines.partsFromStore"), value: signed(minor) }];
 
@@ -223,9 +222,7 @@ export function CompanyLinesList({
           {
             key: "companyProfit",
             label: t(lines.companyProfitMinor < 0 ? "dashboard.vehicles.lines.companyLoss" : "dashboard.vehicles.lines.companyProfit"),
-            value: nothingPosted
-              ? t("finance.overview.change.nothingPosted")
-              : profitOrLoss(lines.companyProfitMinor, { currency: overview.currency }).amount,
+            value: money(Math.abs(lines.companyProfitMinor)),
             total: true,
           },
         ]
@@ -245,7 +242,7 @@ export function CompanyLinesList({
           {
             key: "expenses",
             label: t("dashboard.vehicles.lines.allExpenses"),
-            value: nothingPosted ? t("finance.overview.change.nothingPosted") : money(lines.expenseMinor),
+            value: money(lines.expenseMinor),
             total: true,
           },
         ];
