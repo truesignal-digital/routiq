@@ -736,6 +736,26 @@ describe("first page of the other roles", () => {
     expect(text(card("my-missing-receipts"))).not.toContain("Counted");
   });
 
+  it("opens the cash desk's page on the money somebody waits for, and nobody else's (#891)", () => {
+    const give: TodoResponse["rows"][number] = {
+      code: "MONEY_TO_GIVE",
+      severity: "INFO",
+      asset: null,
+      link: { kind: "expense_settlement", id: "0b7c1a52-3f0e-4c3a-9a51-6f5b1d1c2e40", number: null },
+      branchId: DLA,
+      since: "2026-10-08T10:00:00Z",
+      params: { paidTo: "Hervé Mbarga", amountMinor: 35_000, currency: "XAF", days: 1 },
+    };
+    state.todo = todo([RECEIPTS, give]);
+    renderAs("CASHIER", <DashboardHome />);
+    expect(blocks()[0]).toBe("money-todo");
+    const rows = within(card("money-todo")).getAllByRole("listitem");
+    expect(rows.map(text)).toEqual([expect.stringContaining("Give 35 000 FCFA to Hervé Mbarga")]);
+    cleanup();
+    renderAs("DRIVER", <DashboardHome />);
+    expect(slot("money-todo")).toBeNull();
+  });
+
   it("names an entry once: what misses its receipt or was refused is left out of the other entries", () => {
     state.refused = [entry(1, { status: "REJECTED" })];
     state.missing = [entry(2)];

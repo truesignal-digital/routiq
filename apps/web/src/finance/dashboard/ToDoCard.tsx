@@ -11,7 +11,16 @@ import { CARD_LINK, MoneyCard } from "./money-page.js";
 const PHONE_LIMIT = 3;
 
 /** What waits, most urgent first: five rows on a computer, three on a phone, every one on its own page. */
-export function ToDoCard({ only, whole = false }: { only?: readonly TodoRow["code"][]; whole?: boolean }) {
+export function ToDoCard({
+  only,
+  whole = false,
+  hideEmpty = false,
+}: {
+  only?: readonly TodoRow["code"][];
+  whole?: boolean;
+  /** On a page about something else, nothing to do takes no room. */
+  hideEmpty?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const phone = useIsMobile();
   const todo = useTodo();
@@ -20,6 +29,7 @@ export function ToDoCard({ only, whole = false }: { only?: readonly TodoRow["cod
   // The number on the link is what its page lists: everything, also from the card that shows only money.
   const count = todo.data?.totalCount ?? 0;
   const more = (only === undefined ? count : rows.length) > limit;
+  if (hideEmpty && rows.length === 0 && !todo.isError) return null;
   return (
     <MoneyCard
       slot="money-todo"

@@ -206,7 +206,13 @@
     "TRANSFER_SETTLEMENT_OVER_TRANSIT": "Fewer units than that are still in transit. Refresh the page and check the quantity.",
     "TRANSFER_OVER_AVAILABLE": "The sending store does not have enough of one of these items once other transfers are counted. Check the quantities and try again.",
     "TRANSFER_DISPATCH_OVER_LIMIT": "A line is above what was approved or what the store holds. Nothing was dispatched: check the quantities.",
-    "PERSON_CODE_TAKEN": "Another person already has this staff number."
+    "PERSON_CODE_TAKEN": "Another person already has this staff number.",
+    "ENTRY_HAS_PAYMENTS": "Money was already handed over for this expense. Cancel the payment first.",
+    "PAYMENT_TO_SELF": "This money concerns you. Somebody else has to confirm.",
+    "PAYMENT_OVER_OWED": "That is more than what is left to settle. Check the amount.",
+    "PAYMENT_WRONG_DIRECTION": "What is left to settle has just changed. Refresh the page.",
+    "PAYMENT_METHOD_NOT_ALLOWED": "The cash desk pays in cash, Mobile Money or Orange Money.",
+    "PAYMENT_ALREADY_CANCELLED": "This payment is already cancelled."
   },
   "assets": {
     "notify": {
@@ -636,13 +642,20 @@
         },
         "dashboardSaved": "Dashboard “{name}” saved",
         "dashboardRemoved": "Dashboard “{name}” removed",
-        "exported": "Excel file downloaded: {fileName}"
+        "exported": "Excel file downloaded: {fileName}",
+        "paid": {
+          "GIVE": "{amount} given{named, select, yes { to {name}} other {}}{rest, select, yes { · {left} left} other {}}",
+          "TAKE_BACK": "{amount} taken back{named, select, yes { from {name}} other {}}{rest, select, yes { · {left} left} other {}}",
+          "PAY": "{amount} paid{named, select, yes { to {name}} other {}}{rest, select, yes { · {left} left} other {}}"
+        },
+        "paymentCancelled": "Payment cancelled"
       },
       "warnings": {
         "generic": "The action completed with a warning ({code}).",
         "EVIDENCE_MISSING": "Attach the receipt when you have it.",
         "LATE_POSTING": "The month of this date is closed, so the entry counts in the current month. It keeps its own date.",
-        "PERIOD_HAS_SUBMITTED_ENTRIES": "This month has entries to approve."
+        "PERIOD_HAS_SUBMITTED_ENTRIES": "This month has entries to approve.",
+        "PAYEE_NOT_NAMED": "Say later which garage or shop waits for this money."
       },
       "errors": {
         "generic": "The action failed. Please try again. ({code})",
@@ -675,7 +688,8 @@
         "momo": "Mobile Money",
         "om": "Orange Money",
         "bank": "Bank transfer",
-        "other": "Other"
+        "other": "Other",
+        "on_account": "To settle later"
       },
       "economicDateLabel": "Date",
       "descriptionLabel": "Description",
@@ -703,6 +717,7 @@
       "receiptLabel": "{direction, select, REVENUE {Photo of the proof of payment} other {Photo of the receipt}}",
       "whenEmpty": "{value} if you leave this empty.",
       "foldSummary": "Date: {date} · Payment: {method}",
+      "foldSummaryDate": "Date: {date}",
       "receiptOnHome": "The receipt is still missing. You can add it from the Dashboard, under “{list}”."
     },
     "entries": {
@@ -952,7 +967,8 @@
         "approve": "To approve",
         "waitingCount": "{count, plural, one {entry waiting} other {entries waiting}}",
         "suppliers": "By supplier",
-        "months": "Accounting months"
+        "months": "Accounting months",
+        "owed": "To settle"
       }
     },
     "overview": {
@@ -1002,6 +1018,106 @@
         "entries": "Entries",
         "amount": "Amount"
       }
+    },
+    "whoPaid": {
+      "question": "Who paid?",
+      "cashGiven": "Cash I was given",
+      "person": "Whose money was it?",
+      "me": "Me ({name})",
+      "payee": "Who waits to be paid?",
+      "payeeHelp": "A garage or a shop. You can leave it empty.",
+      "even": "Nothing to give back",
+      "giveBack": "Give back {amount}",
+      "owedToYou": "You are owed {amount}",
+      "owedTo": "{name} is owed {amount}",
+      "tiles": {
+        "CASH_DESK": {
+          "label": "The cash desk",
+          "detail": "I was given cash"
+        },
+        "PERSON": {
+          "label": "Me",
+          "detail": "I want it back"
+        },
+        "NOT_PAID": {
+          "label": "Not paid yet",
+          "detail": "The garage waits"
+        },
+        "STORE": {
+          "label": "Our store",
+          "detail": "I took our parts"
+        }
+      }
+    },
+    "owed": {
+      "loading": "Loading what is left to settle…",
+      "loadFailed": "We couldn't read what is left to settle. Try again.",
+      "empty": "Nothing to settle. Nobody owes anything.",
+      "emptyFiltered": "Nothing matches this search.",
+      "search": "Person, garage, vehicle…",
+      "kind": "What to do",
+      "notNamed": "Name missing",
+      "openExpense": "Open the expense",
+      "columns": {
+        "party": "Who",
+        "kind": "What to do",
+        "about": "For",
+        "since": "Since",
+        "cost": "Cost",
+        "paid": "Already paid",
+        "left": "Left",
+        "vehicle": "Vehicle",
+        "workOrder": "Work order"
+      },
+      "kinds": {
+        "GIVE": "To give",
+        "TAKE_BACK": "To take back",
+        "PAY": "To pay"
+      },
+      "counted": "{count, plural, one {# repair} other {# repairs}}",
+      "sentence": {
+        "GIVE": "{named, select, yes {Give {amount} to {name}} other {Give {amount}}}",
+        "TAKE_BACK": "{named, select, yes {Take back {amount} from {name}} other {Take back {amount}}}",
+        "PAY": "{named, select, yes {Pay {amount} to {name}} other {Pay {amount}, name missing}}"
+      },
+      "left": {
+        "GIVE": "Left to give: {amount}",
+        "TAKE_BACK": "Left to take back: {amount}",
+        "PAY": "Left to pay: {amount}"
+      },
+      "toYou": {
+        "GIVE": "The cash desk owes you {amount}",
+        "TAKE_BACK": "You have {amount} to give back to the cash desk"
+      },
+      "state": {
+        "WAITING": "The cost waits for approval",
+        "NOTHING": "Nothing to settle",
+        "SETTLED": "Settled"
+      },
+      "paidBy": {
+        "CASH_DESK": "{named, select, yes {The cash desk gave {amount} to {name}} other {The cash desk gave {amount}}}",
+        "PERSON": "{named, select, yes {Paid by {name} with their own money} other {Paid with somebody’s own money}}",
+        "NOT_PAID": "Payment after the work{named, select, yes {: {name}} other {, name missing}}"
+      }
+    },
+    "payments": {
+      "title": "Payment",
+      "amount": "Amount",
+      "paidOn": "Date",
+      "method": "Payment method",
+      "receipt": "Photo of the receipt",
+      "reference": "Reference",
+      "note": "Note",
+      "overOwed": "{amount} is left to settle. Enter that or less.",
+      "notYet": "Choose today or an earlier date.",
+      "notYourself": "This money concerns you: somebody else has to confirm.",
+      "notYours": "The cash desk or Finance confirms this payment.",
+      "given": "Given on {date} · {method}",
+      "received": "Taken back on {date} · {method}",
+      "by": "Recorded by {name}",
+      "cancelled": "Cancelled: {reason}",
+      "cancelReason": "Why cancel this payment?",
+      "cancelDescription": "{amount} will be left to settle again. The payment stays visible, crossed out."
     }
   },
   "common": {
@@ -1076,7 +1192,8 @@
       "vehicleProfit": "profit-by-vehicle",
       "vehicleCosts": "costs-by-vehicle",
       "branchProfit": "profit-by-branch",
-      "branchCosts": "costs-by-branch"
+      "branchCosts": "costs-by-branch",
+      "owed": "to-settle"
     }
   },
   "breadcrumb": {
@@ -1105,7 +1222,8 @@
     "STOCK_NEGATIVE_BALANCE": "The store had fewer than that, so its balance is below zero. Count the shelf and receive what is missing.",
     "PURCHASE_RECEIPT_OVER_ORDER": "More came than the order still expected. The extra was not added to the store.",
     "TRANSFER_DISPATCH_OVER_STOCK": "You loaded more than was approved or more than the store held on record. The extra is noted, but it did not leave the stock. Count the store.",
-    "TRANSFER_ARRIVAL_OVER_DISPATCH": "More arrived than was in transit. The extra is noted, but it did not enter the stock. Count the store."
+    "TRANSFER_ARRIVAL_OVER_DISPATCH": "More arrived than was in transit. The extra is noted, but it did not enter the stock. Count the store.",
+    "PAYEE_NOT_NAMED": "Nobody has said yet which garage or shop waits for this money."
   },
   "activities": {
     "title": "Activities",
@@ -3743,6 +3861,34 @@
       "label": "Edit person",
       "submit": "Save person",
       "submitting": "Saving…"
+    },
+    "record-payment": {
+      "label": "Record a payment",
+      "submit": "Record the payment",
+      "submitting": "Recording…",
+      "short": "Payment",
+      "give": {
+        "label": "Give the cash",
+        "submit": "Cash given",
+        "short": "Give"
+      },
+      "takeBack": {
+        "label": "Take back the cash",
+        "submit": "Cash received",
+        "short": "Take back"
+      },
+      "pay": {
+        "label": "Pay",
+        "submit": "Paid",
+        "short": "Pay"
+      }
+    },
+    "reverse-payment": {
+      "label": "Cancel payment",
+      "submit": "Cancel payment",
+      "submitting": "Cancelling…",
+      "short": "Cancel payment",
+      "dismiss": "Keep payment"
     }
   },
   "vehicle": {
@@ -4675,6 +4821,27 @@
           "title": "{asset} spends {percent} more on fuel per km than the fleet",
           "detail": "{amount} per km · the others around {median}",
           "action": "Check the fuel"
+        },
+        "MONEY_TO_GIVE": {
+          "titleOne": "{named, select, yes {Give {amount} to {name}} other {Give {amount}}}",
+          "title": "{count, plural, one {# more amount to give} other {# more amounts to give}}",
+          "detailOne": "Waiting since {since}",
+          "detail": "{amount} · the oldest has waited since {since}",
+          "action": "Give"
+        },
+        "MONEY_TO_TAKE_BACK": {
+          "titleOne": "{named, select, yes {Take back {amount} from {name}} other {Take back {amount}}}",
+          "title": "{count, plural, one {# more amount to take back} other {# more amounts to take back}}",
+          "detailOne": "Waiting since {since}",
+          "detail": "{amount} · the oldest has waited since {since}",
+          "action": "Take back"
+        },
+        "MONEY_TO_PAY": {
+          "titleOne": "{named, select, yes {Pay {amount} to {name}} other {Pay {amount}, name missing}}",
+          "title": "{count, plural, one {# more bill to pay} other {# more bills to pay}}",
+          "detailOne": "Waiting since {since}",
+          "detail": "{amount} · the oldest has waited since {since}",
+          "action": "Pay"
         }
       },
       "oneToApprove": "{what} to approve",

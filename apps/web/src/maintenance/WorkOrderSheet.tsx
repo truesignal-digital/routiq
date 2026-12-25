@@ -14,6 +14,8 @@ import { ErrorState, LoadingState } from "@/components/page";
 import { historyNote, Timeline, timelineAct } from "@/components/timeline.js";
 import { StatusBadge } from "@/components/status-badge.js";
 import { EntryStatusBadge } from "@/finance/EntryStatusBadge.js";
+import { aboutText } from "@/finance/payments/PaymentForm.js";
+import { SettlementBlock } from "@/finance/payments/SettlementBlock.js";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format.js";
 import { cn } from "@/lib/utils";
@@ -505,6 +507,9 @@ export function WorkOrderSheet({
           <WorkOrderCosts detail={detail} locale={locale} />
         </div>
       )}
+      {detail?.settlements?.map((settlement) => (
+        <SettlementBlock key={settlement.settlementId} settlement={settlement} about={aboutText({ asset: detail.asset, workOrder: detail })} />
+      ))}
     </div>
   );
 }

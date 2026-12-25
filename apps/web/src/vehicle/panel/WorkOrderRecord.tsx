@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { ChevronRight, TriangleAlert } from "lucide-react";
 import type { WorkOrderDetail } from "@routiq/contracts";
 import { RecordEntryForm } from "@/finance/RecordEntryForm.js";
+import { aboutText } from "@/finance/payments/PaymentForm.js";
+import { SettlementBlock } from "@/finance/payments/SettlementBlock.js";
 import { formatDateTime, formatMoney } from "@/lib/format.js";
 import { cn } from "@/lib/utils";
 import {
@@ -206,6 +208,9 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
             <WorkOrderCosts detail={wo} locale={locale} />
           </DetailSection>
         )}
+        {wo.settlements?.map((settlement) => (
+          <SettlementBlock key={settlement.settlementId} settlement={settlement} about={aboutText({ asset: wo.asset, workOrder: wo })} />
+        ))}
 
         {showParts && (
           <DetailSection title={t("stock.issues.workOrderTitle")}>

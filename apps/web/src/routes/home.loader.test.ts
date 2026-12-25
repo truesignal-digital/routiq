@@ -95,12 +95,12 @@ describe("Home's loaders (#496, #666)", () => {
     expect(await keysOf(dashboardTodo)).toEqual(["finance/todo/by-vehicle/all", "coming-up/14"]);
   });
 
-  it("start a cashier's own entries, and none of the company's reads", async () => {
+  it("start a cashier's own entries and what waits at the cash desk, and none of the company's reads", async () => {
     member.role = "CASHIER";
     const keys = await keysOf((args) => dashboardOverview({ ...args, deps: {} }));
     // Refused, without a receipt, and all of them: one read a card.
-    expect(keys).toHaveLength(3);
-    expect(keys.every((key) => key.startsWith("finance/entries"))).toBe(true);
+    expect(keys.filter((key) => key.startsWith("finance/entries"))).toHaveLength(3);
+    expect(keys.filter((key) => !key.startsWith("finance/entries"))).toEqual(["finance/todo/by-vehicle/all"]);
     expect(await keysOf(home)).toEqual([]);
     expect(await keysOf(dashboardTodo)).toEqual([]);
   });
