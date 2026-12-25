@@ -17,7 +17,7 @@ const Ink = ({ className }: { className?: string }) => (
 const Figure = ({ className }: { className?: string }) => (
   <span className={cn("block h-3 rounded-[2px] bg-foreground/60", className)} />
 );
-const Mark = ({ className }: { className?: string }) => <span className={cn("block rounded-[2px] bg-series-1", className)} />;
+const Mark = ({ className }: { className?: string }) => <span className={cn("block rounded-[2px] bg-bar", className)} />;
 
 const rows = (marked: boolean): ReactNode =>
   [0, 1, 2].map((row) => (

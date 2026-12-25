@@ -131,6 +131,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, nav, apiG
     const name = theme.toLowerCase();
     await dashboard();
     expect((await proposal.count()) === 0, "the Dashboard does not ask again");
+    await page.locator("[data-slot='toast']").first().waitFor({ state: "detached" });
     await shot(`${name}-dashboard`, { caption: `The Dashboard in ${names[theme]}` });
     await dark(true);
     await shot(`${name}-dashboard-dark`, { caption: `The Dashboard in ${names[theme]}, dark` });

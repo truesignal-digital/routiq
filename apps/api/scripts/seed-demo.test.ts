@@ -608,7 +608,8 @@ describe("seed-demo", () => {
     it("has Stock and Purchasing on, and Littoral Voyages does not", async () => {
       const on = await rows<{ slug: string; code: string }>(
         `select w.slug, m.module_code as code from workspace_modules m join workspaces w on w.id = m.workspace_id
-          where m.enabled and m.module_code in ('INVENTORY', 'PURCHASING') order by m.module_code`,
+          where m.enabled and m.module_code in ('INVENTORY', 'PURCHASING')
+            and w.slug in ('transports-ngwa', 'littoral-voyages') order by m.module_code`,
       );
       expect(on).toEqual([
         { slug: "transports-ngwa", code: "INVENTORY" },
@@ -660,8 +661,8 @@ describe("seed-demo", () => {
         [workspaceId],
       );
       expect(below).toEqual([
-        { item: "Wiper blades", held: 0, minimum: 2 },
         { item: "Brake pads, axle set", held: 2, minimum: 4 },
+        { item: "Wiper blades", held: 0, minimum: 2 },
       ]);
     });
 

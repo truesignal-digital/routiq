@@ -30,7 +30,7 @@ import { invalidRequest } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
 
 /** Every role that records expenses: the pickers on the expense and fuel forms read this list. */
-const SUPPLIER_READER_ROLES = ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"] as const;
+export const SUPPLIER_READER_ROLES = ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"] as const;
 
 const listQuerySchema = listQuery(supplierListQuery.shape);
 

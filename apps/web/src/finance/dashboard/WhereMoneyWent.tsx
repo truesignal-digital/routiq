@@ -93,7 +93,7 @@ function Row({ name, amount, share, children }: { name: string; amount: string; 
         <span className="shrink-0 font-medium tabular-nums">{amount}</span>
       </span>
       <span aria-hidden className="block h-2.5 rounded-[3px] bg-muted">
-        <span className="block h-full rounded-[3px] bg-series-1" style={{ width: `max(${share}%, 3px)` }} />
+        <span className="block h-full rounded-[3px] bg-bar" style={{ width: `max(${share}%, 3px)` }} />
       </span>
       <span className="flex items-center justify-between gap-4 text-xs text-muted-foreground tabular-nums">
         <span>{percent}</span>

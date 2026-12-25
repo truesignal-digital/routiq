@@ -112,7 +112,11 @@ async function asDriver(ctx: DriveContext): Promise<void> {
     await page.waitForTimeout(300);
   }
   await openTab(ctx, "Historique", "History", "/history");
-  const raised = page.getByText(t("Problème marqué « empêche de rouler »", "Problem marked as not safe to drive")).first();
+  await page.getByTestId("history-story").filter({ hasText: DESCRIPTION }).getByRole("button").first().click();
+  const raised = page
+    .getByTestId("history-line")
+    .filter({ hasText: t("a indiqué que le problème empêche de rouler", "marked the problem as not safe to drive") })
+    .first();
   await raised.waitFor();
   await settle(ctx);
   await shot("history", {

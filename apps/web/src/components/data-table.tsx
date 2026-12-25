@@ -1201,7 +1201,7 @@ function phoneContent<TData>(cell: Cell<TData, unknown>): ReactNode | null {
  * sheet with the same controls the desktop toolbar shows, so five filters
  * never stack in front of the first row.
  */
-function DataTablePhoneFilters({
+export function DataTablePhoneFilters({
   activeCount,
   open,
   onOpenChange,
@@ -1659,7 +1659,7 @@ function DataTableSearchFilter({
   );
 }
 
-function DataTableSelectFilter({
+export function DataTableSelectFilter({
   filter,
   value,
   resetLabel,

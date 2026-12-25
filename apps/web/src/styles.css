@@ -23,6 +23,7 @@
     --color-chart-1: var(--chart-1);
     --color-series-1: var(--series-1);
     --color-series-2: var(--series-2);
+    --color-bar: var(--bar);
     --color-ring: var(--ring);
     --color-input: var(--input);
     --color-border: var(--border);
@@ -103,6 +104,7 @@
     /* Chart series hues (insights.html, chart rules): blue, then orange; checked for colour blindness. */
     --series-1: oklch(0.58 0.16 254);
     --series-2: oklch(0.67 0.18 42);
+    --bar: var(--series-1);
     --radius: 0.625rem;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
@@ -204,6 +206,7 @@
     --chart-5: oklch(0.29 0.065 256);
     --series-1: oklch(0.56 0.17 256);
     --series-2: oklch(0.67 0.18 42);
+    --bar: var(--chart-2);
     --sidebar: oklch(0.957 0.02 256);
     --sidebar-foreground: oklch(0.25 0.04 256);
     --sidebar-primary: oklch(0.42 0.13 256);
@@ -283,6 +286,7 @@
     --chart-5: oklch(0.29 0.04 165);
     --series-1: oklch(0.45 0.085 225);
     --series-2: oklch(0.67 0.18 45);
+    --bar: var(--chart-2);
     --sidebar: oklch(0.957 0.012 165);
     --sidebar-foreground: oklch(0.25 0.025 165);
     --sidebar-primary: oklch(0.42 0.081 165);
@@ -362,6 +366,7 @@
     --chart-5: oklch(0.29 0.068 308);
     --series-1: oklch(0.52 0.19 304);
     --series-2: oklch(0.67 0.17 50);
+    --bar: var(--chart-2);
     --sidebar: oklch(0.957 0.021 308);
     --sidebar-foreground: oklch(0.25 0.042 308);
     --sidebar-primary: oklch(0.42 0.137 308);

@@ -6,6 +6,7 @@ import {
   type CreateCategoryPayload,
   type DeactivateCategoryPayload,
   type RelabelCategoryPayload,
+  type HistoryEventType,
 } from "@routiq/contracts";
 import { and, eq } from "drizzle-orm";
 import type { z } from "zod";
@@ -216,7 +217,7 @@ const relabelCategory: CommandDefinition<RelabelCategoryPayload> = {
 function categoryStateFlip(opts: {
   name: string;
   active: boolean;
-  eventType: string;
+  eventType: HistoryEventType;
   noopCode: "CATEGORY_ALREADY_INACTIVE" | "CATEGORY_ALREADY_ACTIVE";
   payloadSchema: z.ZodType<DeactivateCategoryPayload>;
 }): CommandDefinition<DeactivateCategoryPayload> {

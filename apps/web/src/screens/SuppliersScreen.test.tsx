@@ -88,6 +88,9 @@ beforeEach(() => {
     vi.fn(async (url: string) => {
       if (url.startsWith("/v1/categories")) return Response.json({ categories: SUPPLIER_TYPES });
       asked.push(url);
+      if (url.startsWith("/v1/history/supplier/")) {
+        return new Response(JSON.stringify({ items: [], nextCursor: null, people: [] }), { status: 200 });
+      }
       const params = new URL(url, "http://x").searchParams;
       const items = [...company.active, ...company.retired].filter(
         (supplier) =>
@@ -228,9 +231,14 @@ describe("Suppliers list (#754)", () => {
   });
 
   it.each<Role>(["CASHIER", "TECHNICIAN", "DRIVER"])("offers %s no edit, but lets them add a supplier", async (role) => {
-    renderAs(role);
+    const { user } = renderAs(role);
     await screen.findByText("Garage Tchinda");
-    expect(rowMenu("Garage Tchinda")).toBeNull();
     expect(screen.getByRole("button", { name: "New supplier" })).toBeTruthy();
+    await user.click(rowMenu("Garage Tchinda")!);
+    const offered = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
+    expect(offered).toEqual(["History"]);
+    await user.click(screen.getByRole("menuitem", { name: "History" }));
+    expect(await screen.findByRole("dialog", { name: "Record history" })).toBeTruthy();
+    await waitFor(() => expect(asked.some((url) => url.startsWith(`/v1/history/supplier/${GARAGE}`))).toBe(true));
   });
 });

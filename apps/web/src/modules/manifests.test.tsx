@@ -73,7 +73,7 @@ function shown(role: Role, modules: ModuleCode[]): Array<[string, Owner]> {
       `choice ${choice.key}`,
       own(contributionOwner("actions", choice.key)),
     ]),
-    ...historyKinds(OPEN_GATES, modules).map((kind): [string, Owner] => [`history ${kind}`, own(contributionOwner("historyKinds", kind))]),
+    ...historyKinds(OPEN_GATES, role, modules).map((kind): [string, Owner] => [`history ${kind}`, own(contributionOwner("historyKinds", kind))]),
     ...[...PANEL_RECORD_KINDS, "readings"]
       .filter((kind) => contributes("recordPanels", kind, modules))
       .map((kind): [string, Owner] => [`panel ${kind}`, own(contributionOwner("recordPanels", kind))]),

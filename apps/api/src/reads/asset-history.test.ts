@@ -138,7 +138,7 @@ describe("GET /v1/assets/:assetId/history", () => {
       expect.objectContaining({
         kind: "TRIPS",
         subject: { entityType: "activity", id: activityId, number: activityNumber },
-        params: { activityNumber, customerName: "Cimencam" },
+        params: { activityNumber, customerName: "Cimencam", originName: "Douala", destinationName: "Edéa" },
       }),
     ]);
     expect(ofType(trips, "movement_leg.recorded")).toEqual([
