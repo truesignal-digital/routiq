@@ -859,8 +859,7 @@
       "moneyDate": "Datée du {date}"
     },
     "periods": {
-      "title": "Mois comptables",
-      "intro": "Clôturez un mois quand tout est approuvé et que tous les reçus sont là. Ensuite, ses chiffres ne changent plus.",
+      "intro": "Clôturez un mois quand il est complet : ses chiffres ne changent plus.",
       "columns": {
         "period": "Mois",
         "status": "Statut",
@@ -890,7 +889,37 @@
       "reasonPlaceholder": "Exemple : un reçu de carburant de ce mois est arrivé en retard",
       "cancel": "Annuler",
       "locked": "Mois clôturé",
-      "reopened": "Mois rouvert"
+      "reopened": "Mois rouvert",
+      "closed": "Clôturé",
+      "since": "depuis le {date}",
+      "fileName": "mois-comptables",
+      "noneMatch": "Aucun mois avec ce statut.",
+      "month": {
+        "notFound": "Ce mois n'a pas encore d'écriture.",
+        "loadFailed": "Impossible de charger ce mois. Réessayez.",
+        "running": "Mois en cours.",
+        "closeWhenOver": "Clôturez-le quand il sera fini.",
+        "ready": "Prêt à clôturer.",
+        "notReady": "Pas encore prêt à clôturer.",
+        "closedBy": "Clôturé par {name} le {date}.",
+        "closing": "Une fois clôturé, une écriture tardive compte dans le mois en cours.",
+        "closedPast": "Une écriture tardive compte dans le mois en cours.",
+        "closedCurrent": "Aucune écriture n'y compte avant sa réouverture.",
+        "left": "À finir avant de clôturer",
+        "toApproveElsewhere": "{count, plural, one {# à approuver dans d''autres agences} other {# à approuver dans d''autres agences}}",
+        "receiptsMissingElsewhere": "{count, plural, one {# reçu manquant dans d''autres agences} other {# reçus manquants dans d''autres agences}}",
+        "result": "Résultat",
+        "resultOwn": "Résultat de vos agences",
+        "nothing": "Aucune écriture comptée dans ce mois.",
+        "nothingOwn": "Aucune écriture de vos agences dans ce mois.",
+        "entries": "Écritures",
+        "open": "{count, plural, one {Voir # écriture du mois} other {Voir les # écritures du mois}}",
+        "countedElsewhere": "{count, plural, one {# écriture tardive de ce mois compte en {month}} other {# écritures tardives de ce mois comptent en {month}}}",
+        "countedHere": "{count, plural, one {# écriture tardive {vowel, select, true {d''} other {de }}{month} compte ici} other {# écritures tardives {vowel, select, true {d''} other {de }}{month} comptent ici}}",
+        "history": "Historique",
+        "didClose": "A clôturé le mois",
+        "didReopen": "A rouvert le mois"
+      }
     },
     "edit": {
       "title": "Modifier l'écriture {number}",
@@ -906,7 +935,8 @@
         "entries": "Écritures",
         "approve": "À approuver",
         "waitingCount": "{count, plural, one {écriture en attente} other {écritures en attente}}",
-        "suppliers": "Par fournisseur"
+        "suppliers": "Par fournisseur",
+        "months": "Mois comptables"
       }
     },
     "overview": {

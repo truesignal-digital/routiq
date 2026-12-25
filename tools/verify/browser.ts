@@ -550,3 +550,11 @@ export async function drive(slot: number, targets: readonly string[], options: D
   say(ok ? `drive: ok. Evidence: ${evidenceDir}` : `drive: FAILED. Evidence: ${evidenceDir}`);
   return ok;
 }
+
+/** Opens Accounting months the way Finance and Direction reach it: Money, then its tab (#895). */
+export async function openAccountingMonths(page: Page, t: (fr: string, en: string) => string): Promise<void> {
+  await (await openSidebar(page)).getByRole("link", { name: t("Argent", "Money"), exact: true }).click();
+  const tab = page.getByRole("tab", { name: t("Mois comptables", "Accounting months"), exact: true });
+  await tab.click();
+  await page.locator("[role='tab'][aria-selected='true']").filter({ hasText: t("Mois comptables", "Accounting months") }).waitFor();
+}

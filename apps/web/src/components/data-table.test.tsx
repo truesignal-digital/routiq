@@ -278,6 +278,25 @@ describe("DataTable", () => {
       expect(slotText(container, "meta")).toEqual(["3 Oct · VH003"]);
     });
 
+    it("cuts the meta line to one, unless a column asks for all of its words", () => {
+      mockDesktop(false);
+      const line = (columns: DataTableColumn<Entry>[]) => {
+        const { container } = render(<DataTable columns={columns} data={[entries[0]!]} />);
+        const { className } = container.querySelector('[data-slot="data-table-row-meta"]')!;
+        cleanup();
+        return className;
+      };
+
+      expect(line(entryColumns)).toContain("truncate");
+      const wrapping = line(
+        entryColumns.map((column) =>
+          column.header === "Date" ? { ...column, meta: { ...column.meta, phoneWrap: true } } : column,
+        ),
+      );
+      expect(wrapping).not.toContain("truncate");
+      expect(wrapping).not.toContain("nowrap");
+    });
+
     it("divides rows with a line instead of boxing them as cards", () => {
       mockDesktop(false);
       const { container } = render(<DataTable columns={entryColumns} data={entries} />);

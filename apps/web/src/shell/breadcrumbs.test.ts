@@ -179,10 +179,17 @@ describe("breadcrumbTrail", () => {
   });
 
   it("covers the remaining finance pages", () => {
-    // Accounting months is its own Company row (#314), so it is the section crumb.
+    // Accounting months is a tab of Money (#895).
     expect(trailAt("/finance/periods")).toEqual([
       ["home.title", "/"],
-      ["finance.periods.title", undefined],
+      ["finance.entries.title", "/finance"],
+      ["finance.page.tabs.months", undefined],
+    ]);
+    expect(trailAt("/finance/periods/2026-09")).toEqual([
+      ["home.title", "/"],
+      ["finance.entries.title", "/finance"],
+      ["finance.page.tabs.months", "/finance/periods"],
+      ["finance.periods.columns.period", undefined],
     ]);
     expect(trailAt("/my-settings")).toEqual([
       ["home.title", "/"],

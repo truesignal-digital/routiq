@@ -24,7 +24,7 @@ A user opens a truck from the trucks list and works from one page: what needs do
 
 Preconditions:
 
-- Fresh seed. VH003 (plate LT 482 AB) is grounded by "Brake pressure warning on the Kekem descent" with an approved brake work order, has an open bodywork problem, an expired technical inspection and insurance expiring in 12 days.
+- Fresh seed. VH003 (plate LT 482 AB) is grounded by "Voyant de pression des freins dans la descente de Kekem" with an approved brake work order, has an open bodywork problem, an expired technical inspection and insurance expiring in 12 days.
 
 - **List and every tab.** Run `pnpm verify drive flow:vehicle-workspace --role admin --lang en`. It clicks "Trucks", the "VH003" button, then each tab by `getByRole("tab", { name: /^Maintenance/ })` and so on, waits for the URL to end in `/maintenance`, `/money`, `/trips`, `/documents`, `/history`, `/details`, and screenshots each. The cross-check reads `GET /v1/assets/<id>` → `VH003`, plate `LT 482 AB`, `IN_SERVICE`.
 - **Add note (the command-form hook, #290).** Run `pnpm verify drive flow:add-note --role manager --lang en` (add `--viewport 390x844` for the phone sheet). It opens VH003 → "More actions" (phone: "More") → "Add note", submits empty and expects the summary region "1 thing to fix" / "1 point à corriger", clicks its link and waits for focus in the Note field, adds a note and reads it back from `GET /v1/assets/<id>/history`. Mutates; `--reseed` between runs if you count notes.

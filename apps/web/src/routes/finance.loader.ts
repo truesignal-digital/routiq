@@ -1,9 +1,10 @@
 import { assetsQueryOptions } from "../assets/useAssets.js";
-import { canApproveEntries, canReadFinance, canReadFinanceEntries } from "../finance/permissions.js";
+import { canApproveEntries, canManagePeriods, canReadFinance, canReadFinanceEntries } from "../finance/permissions.js";
 import { searchWindow } from "../finance/entriesWindow.js";
 import { approvalsQueryOptions } from "../finance/useApprovals.js";
 import { entriesQueryOptions, type UseEntriesParams } from "../finance/useEntries.js";
 import { financeSummaryQueryOptions } from "../finance/useFinanceSummary.js";
+import { periodQueryOptions } from "../finance/usePeriod.js";
 import { supplierSpendQueryOptions } from "../finance/useSupplierSpend.js";
 import { workspaceMonth } from "../lib/workspace-day.js";
 import { ambientBranchId } from "../shell/branch-context.js";
@@ -82,4 +83,11 @@ export async function financeSupplierSpend(args: LoaderArgs & { deps: { month?: 
   if (!canReadFinanceEntries(s.me?.role, s.me?.enabledModules)) return;
   const month = args.deps.month ?? workspaceMonth(s.me?.timezone ?? "Africa/Douala");
   await settle(ensure(s.client, supplierSpendQueryOptions(s.slug, month)));
+}
+
+/** Money › one accounting month (#890). */
+export async function financePeriod(args: LoaderArgs & { params: { periodCode: string } }): Promise<void> {
+  const s = await scope(args);
+  if (!canManagePeriods(s.me?.role, s.me?.enabledModules)) return;
+  await settle(ensure(s.client, periodQueryOptions(s.slug, args.params.periodCode)));
 }

@@ -10,6 +10,7 @@ import { openSidebar, type DriveScript } from "../browser.js";
  *
  * Precondition (vendor CLI, see features/settings.md), for example:
  *   pnpm --filter @routiq/api entitlement --workspace transports-ngwa --disable-module FINANCE
+ * Stock needs Money, and Purchasing needs Stock: turn PURCHASING and INVENTORY off before FINANCE.
  * Turn modules back on with --enable-module, or `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:modules-off --role director --lang en
  *      pnpm verify drive flow:modules-off --role driver --lang fr --viewport 390x844

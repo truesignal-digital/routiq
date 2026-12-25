@@ -86,6 +86,7 @@ const ActivityDetailScreen = lazyScreen(() => import("./screens/ActivityDetailSc
 const ActivitySheetScreen = lazyScreen(() => import("./screens/ActivitySheetScreen.js"), "ActivitySheetScreen");
 const FinanceEntryDetailScreen = lazyScreen(() => import("./screens/FinanceEntryDetailScreen.js"), "FinanceEntryDetailScreen");
 const FinancePeriodsScreen = lazyScreen(() => import("./screens/FinancePeriodsScreen.js"), "FinancePeriodsScreen");
+const FinancePeriodScreen = lazyScreen(() => import("./screens/FinancePeriodScreen.js"), "FinancePeriodScreen");
 // The shell arrives with the installed module manifests (`modules/app-shell.ts`): sign-in needs neither.
 const AppShell = lazyScreen(() => import("./modules/app-shell.js"), "AppShell");
 // On demand like the shell: the sign-in page carries neither (#495).
@@ -460,9 +461,9 @@ const vehicleDetailsRoute = createRoute({
 
 /**
  * The Money page (#664): one header over its tabs, each tab a child route with
- * its own address — Overview at `/finance`, then Entries and To approve.
- * Recording an entry opens its panel over the Entries tab. The entry page,
- * the accounting months and the old approvals link sit outside the frame.
+ * its own address — Overview at `/finance`, then the others. Recording an entry
+ * opens its panel over the Entries tab. The entry page and the old approvals
+ * link sit outside the frame.
  */
 const financeRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -547,6 +548,24 @@ const financeSuppliersRoute = createRoute({
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.finance().then((load) => load.financeSupplierSpend(args))),
   component: FinanceSuppliersScreen,
+  pendingComponent: TabSkeleton,
+  errorComponent: SectionError,
+});
+
+// The accounting months (#895), and one month opened (#890).
+const financePeriodsRoute = createRoute({
+  getParentRoute: () => financeRoute,
+  path: "periods",
+  component: FinancePeriodsScreen,
+  pendingComponent: TabSkeleton,
+  errorComponent: SectionError,
+});
+
+const financePeriodRoute = createRoute({
+  getParentRoute: () => financeRoute,
+  path: "periods/$periodCode",
+  loader: (args) => startReads(args, () => LOADERS.finance().then((load) => load.financePeriod(args))),
+  component: FinancePeriodScreen,
   pendingComponent: TabSkeleton,
   errorComponent: SectionError,
 });
@@ -794,13 +813,6 @@ const financeApprovalsRoute = createRoute({
   },
 });
 
-const financePeriodsRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: "/finance/periods",
-  pendingComponent: SettingsListSkeleton,
-  component: FinancePeriodsScreen,
-});
-
 // The More page went with #316: personal settings live in the name menu.
 // Old links and bookmarks land on Home rather than on a missing page.
 const moreRoute = createRoute({
@@ -886,12 +898,13 @@ const routeTree = rootRoute.addChildren([
       financeEntriesRoute,
       financeApproveRoute,
       financeSuppliersRoute,
+      financePeriodsRoute,
+      financePeriodRoute,
     ]),
     financeEntryDetailRoute,
     purchaseOrderDetailRoute,
     transferOrderDetailRoute,
     financeApprovalsRoute,
-    financePeriodsRoute,
     moreRoute,
     mySettingsRoute,
     personsRoute,
@@ -986,6 +999,7 @@ export const SCREENS_BY_USE = [
   // Opened once per new login or PIN reset, so last among what a member may meet.
   ChoosePinScreen,
   FinancePeriodsScreen,
+  FinancePeriodScreen,
   MyDashboardsScreen,
   PersonsScreen,
   SuppliersScreen,

@@ -71,6 +71,7 @@ import { registerFleetAttentionReadRoutes } from "./reads/fleet-attention.js";
 import { registerFleetUsageReadRoutes } from "./reads/fleet-usage.js";
 import { registerFinanceReadRoutes } from "./reads/finance.js";
 import { registerFinanceOverviewReadRoutes } from "./reads/finance-overview.js";
+import { registerFinancePeriodReadRoutes } from "./reads/finance-period.js";
 import { registerFinanceSummaryReadRoutes } from "./reads/finance-summary.js";
 import { registerFinanceTraceReadRoutes } from "./reads/finance-trace.js";
 import { registerEntriesExportReadRoutes } from "./reads/entries-export/route.js";
@@ -175,6 +176,7 @@ export function buildServer({
   registerFinanceSummaryReadRoutes(app, db, requireAuth);
   registerEntriesExportReadRoutes(app, db, requireAuth, entryExportRowLimit);
   registerFinanceOverviewReadRoutes(app, db, requireAuth);
+  registerFinancePeriodReadRoutes(app, db, requireAuth);
   registerFinanceTraceReadRoutes(app, db, requireAuth);
   registerDashboardReadRoutes(app, db, requireAuth);
   registerNavCountsReadRoutes(app, db, requireAuth);

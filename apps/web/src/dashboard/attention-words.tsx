@@ -74,7 +74,7 @@ export function todoTarget(row: TodoRow): AttentionTarget {
     case "financial_entry":
       return { to: `/finance/entries/${row.link.id}` };
     case "posting_period":
-      return { to: "/finance/periods" };
+      return { to: `/finance/periods/${row.link.number}` };
     case "planning":
       return { to: "/activities" };
     case "work_order":

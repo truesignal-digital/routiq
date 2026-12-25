@@ -859,8 +859,7 @@
       "moneyDate": "Dated {date}"
     },
     "periods": {
-      "title": "Accounting months",
-      "intro": "Close a month once everything is approved and every receipt is in. After that its figures no longer change.",
+      "intro": "Close a month when it is complete: its figures stop changing.",
       "columns": {
         "period": "Month",
         "status": "Status",
@@ -890,7 +889,37 @@
       "reasonPlaceholder": "Example: a fuel receipt from this month arrived late",
       "cancel": "Cancel",
       "locked": "Month closed",
-      "reopened": "Month open again"
+      "reopened": "Month open again",
+      "closed": "Closed",
+      "since": "since {date}",
+      "fileName": "accounting-months",
+      "noneMatch": "No month has this status.",
+      "month": {
+        "notFound": "This month has no entries yet.",
+        "loadFailed": "Failed to load this month. Please try again.",
+        "running": "Current month.",
+        "closeWhenOver": "Close it when it is over.",
+        "ready": "Ready to close.",
+        "notReady": "Not ready to close yet.",
+        "closedBy": "Closed by {name} on {date}.",
+        "closing": "Once closed, a late entry counts in the current month, marked late.",
+        "closedPast": "A late entry counts in the current month, marked late.",
+        "closedCurrent": "No entry can count in it until it is opened again.",
+        "left": "To finish before closing",
+        "toApproveElsewhere": "{count, plural, one {# to approve in other branches} other {# to approve in other branches}}",
+        "receiptsMissingElsewhere": "{count, plural, one {# receipt missing in other branches} other {# receipts missing in other branches}}",
+        "result": "Result",
+        "resultOwn": "Result of your branches",
+        "nothing": "No entry is counted in this month.",
+        "nothingOwn": "No entry from your branches in this month.",
+        "entries": "Entries",
+        "open": "{count, plural, one {See the month's # entry} other {See the month's # entries}}",
+        "countedElsewhere": "{count, plural, one {# late entry from this month counts in {month}} other {# late entries from this month count in {month}}}",
+        "countedHere": "{count, plural, one {# late entry from {month} counts here} other {# late entries from {month} count here}}",
+        "history": "History",
+        "didClose": "Closed the month",
+        "didReopen": "Opened the month again"
+      }
     },
     "edit": {
       "title": "Edit entry {number}",
@@ -906,7 +935,8 @@
         "entries": "Entries",
         "approve": "To approve",
         "waitingCount": "{count, plural, one {entry waiting} other {entries waiting}}",
-        "suppliers": "By supplier"
+        "suppliers": "By supplier",
+        "months": "Accounting months"
       }
     },
     "overview": {
