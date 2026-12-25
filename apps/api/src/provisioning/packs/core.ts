@@ -283,6 +283,36 @@ export const corePack: {
       labelFr: "Carte grise",
       labelEn: "Carte grise",
     },
+    // What suppliers are (#888); the company adds its own from the supplier
+    // form. Mirrored for existing workspaces by migration 0069.
+    {
+      kind: "SUPPLIER_TYPE",
+      code: "GARAGE",
+      active: true,
+      labelFr: "Garage",
+      labelEn: "Garage",
+    },
+    {
+      kind: "SUPPLIER_TYPE",
+      code: "FUEL_STATION",
+      active: true,
+      labelFr: "Station-service",
+      labelEn: "Fuel station",
+    },
+    {
+      kind: "SUPPLIER_TYPE",
+      code: "PARTS_SELLER",
+      active: true,
+      labelFr: "Vendeur de pièces",
+      labelEn: "Parts seller",
+    },
+    {
+      kind: "SUPPLIER_TYPE",
+      code: "OTHER",
+      active: true,
+      labelFr: "Autre",
+      labelEn: "Other",
+    },
     {
       kind: "EXPENSE_CATEGORY",
       code: "FUEL",

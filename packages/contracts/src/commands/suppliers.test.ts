@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { recordExpenseCommand, recordExpenseV1Command } from "./record-financial-entry.js";
-import { registerSupplierPayload, updateSupplierPayload } from "./suppliers.js";
+import {
+  registerSupplierPayload,
+  registerSupplierV2Payload,
+  updateSupplierPayload,
+  updateSupplierV2Payload,
+} from "./suppliers.js";
 
 const supplierId = "0193a0b4-58c1-7d3e-9a41-2f6e8b0c1d22";
 
@@ -32,6 +37,32 @@ describe("update-supplier v1", () => {
 
   it("clears the phone with null", () => {
     expect(updateSupplierPayload.parse({ supplierId, phone: null }).phone).toBeNull();
+  });
+});
+
+describe("register-supplier v2", () => {
+  const base = { supplierId, displayName: "Pneus Akwa" };
+
+  it("takes a type by its code or by new words, and no contact detail is required", () => {
+    expect(registerSupplierV2Payload.safeParse({ ...base, type: { code: "GARAGE" } }).success).toBe(true);
+    expect(registerSupplierV2Payload.parse({ ...base, type: { label: "  Vendeur de pneus " } }).type).toEqual({
+      label: "Vendeur de pneus",
+    });
+    expect(registerSupplierV2Payload.safeParse(base).success).toBe(false);
+    expect(registerSupplierV2Payload.safeParse({ ...base, type: { code: "GARAGE", label: "Garage" } }).success).toBe(false);
+  });
+
+  it("checks the email's shape only when there is one", () => {
+    const withEmail = (email: string) => ({ ...base, type: { code: "GARAGE" }, email });
+    expect(registerSupplierV2Payload.parse(withEmail(" contact@pneus.cm ")).email).toBe("contact@pneus.cm");
+    expect(registerSupplierV2Payload.safeParse(withEmail("contact")).success).toBe(false);
+  });
+});
+
+describe("update-supplier v2", () => {
+  it("needs at least one change, and clears a contact field with null", () => {
+    expect(updateSupplierV2Payload.safeParse({ supplierId }).success).toBe(false);
+    expect(updateSupplierV2Payload.parse({ supplierId, town: null }).town).toBeNull();
   });
 });
 

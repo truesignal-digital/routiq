@@ -11,6 +11,7 @@ import { i18n } from "../i18n/index.js";
 import { describeCommandForm, fakeClient } from "../test/form-harness.js";
 import { purchaseOrder } from "../test/purchase-order.js";
 import { PurchaseOrderForm } from "./PurchaseOrderForm.js";
+import { supplierRow } from "../test/supplier.js";
 
 const FILTER_ID = "11111111-1111-4111-8111-111111111111";
 const TIRE_ID = "11111111-1111-4111-8111-111111111112";
@@ -71,7 +72,7 @@ beforeEach(() => {
         items: [
           { id: SUPPLIER_ID, displayName: "Garage Akwa" },
           { id: OTHER_SUPPLIER_ID, displayName: "Pneus du Wouri" },
-        ].map((supplier) => ({ ...supplier, kind: "PARTS_SELLER", phone: null, active: true, rowVersion: 1 })),
+        ].map((supplier) => supplierRow({ ...supplier, kind: "PARTS_SELLER" })),
         nextCursor: null,
       });
     }),

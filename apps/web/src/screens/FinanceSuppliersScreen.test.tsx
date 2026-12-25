@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
+import { supplierType } from "../test/supplier.js";
 
 const router = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }));
 
@@ -30,7 +31,7 @@ const REPORT = {
   month: "2026-11",
   currency: "XAF",
   rows: [
-    { supplier: { id: GARAGE, displayName: "Garage Tchinda", kind: "GARAGE", active: true }, amountMinor: 1_250_000, entryCount: 4 },
+    { supplier: { id: GARAGE, displayName: "Garage Tchinda", kind: "GARAGE", type: supplierType("GARAGE"), active: true }, amountMinor: 1_250_000, entryCount: 4 },
     { supplier: null, amountMinor: 85_000, entryCount: 2 },
   ],
   totalMinor: 1_335_000,

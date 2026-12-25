@@ -1,26 +1,45 @@
 import { z } from "zod";
-import { supplierKind } from "../commands/suppliers.js";
 import { monthCode } from "./finance.js";
 import { listResponse } from "./list.js";
 
 /**
  * `GET /v1/suppliers` (ADR-0016). Core: every role that records expenses reads
- * it, because the expense and fuel forms pick from it. `q` searches the name
- * (case and spacing ignored); inactive suppliers are left out unless
- * `includeInactive=true`, which the Suppliers list sends and the pickers do not.
+ * it, because the expense and fuel forms pick from it. `q` searches the name,
+ * the type's words and the town (case and spacing ignored); `kind` is a
+ * SUPPLIER_TYPE code. Inactive suppliers are left out unless
+ * `includeInactive=true`, which the Suppliers list sends and the pickers do not;
+ * `status` narrows to one of the two.
  */
+export const SUPPLIER_STATUSES = ["ACTIVE", "INACTIVE"] as const;
+export type SupplierStatus = (typeof SUPPLIER_STATUSES)[number];
 export const supplierListQuery = z.object({
   q: z.string().trim().max(160).optional(),
-  kind: supplierKind.optional(),
+  kind: z.string().trim().min(1).max(40).optional(),
   includeInactive: z.enum(["true", "false"]).optional(),
+  status: z.enum(SUPPLIER_STATUSES).optional(),
 });
 export type SupplierListQuery = z.infer<typeof supplierListQuery>;
+
+/** The supplier's type as the company words it, also when it is no longer offered. */
+export const supplierType = z.object({
+  code: z.string(),
+  labelFr: z.string(),
+  labelEn: z.string(),
+});
+export type SupplierType = z.infer<typeof supplierType>;
 
 export const supplierListItem = z.object({
   id: z.uuid(),
   displayName: z.string(),
-  kind: supplierKind,
+  /** The type's code, kept beside `type` for readers built before #888. */
+  kind: z.string(),
+  type: supplierType,
+  contactName: z.string().nullable(),
   phone: z.string().nullable(),
+  email: z.string().nullable(),
+  address: z.string().nullable(),
+  town: z.string().nullable(),
+  locationNote: z.string().nullable(),
   active: z.boolean(),
   /** So an edit can send it as expectedVersion. */
   rowVersion: z.number().int().positive(),
@@ -46,7 +65,8 @@ export const supplierSpendRow = z.object({
     .object({
       id: z.uuid(),
       displayName: z.string(),
-      kind: supplierKind,
+      kind: z.string(),
+      type: supplierType,
       active: z.boolean(),
     })
     .nullable(),

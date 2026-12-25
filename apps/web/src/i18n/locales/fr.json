@@ -2924,7 +2924,8 @@
         "EXPENSE_CATEGORY": "Catégorie de dépense",
         "DOCUMENT_TYPE": "Type de document",
         "ISSUE_TYPE": "Type de problème",
-        "PART_CATEGORY": "Catégorie d'article"
+        "PART_CATEGORY": "Catégorie d'article",
+        "SUPPLIER_TYPE": "Type de fournisseur"
       },
       "evidencePolicy": {
         "RECEIPT_EXPECTED": "Reçu attendu",
@@ -4751,25 +4752,36 @@
   },
   "suppliers": {
     "title": "Fournisseurs",
-    "searchPlaceholder": "Rechercher un nom",
-    "showInactive": "Afficher les fournisseurs inactifs",
+    "searchPlaceholder": "Nom, type ou ville",
+    "exportName": "fournisseurs",
     "loading": "Chargement des fournisseurs…",
     "loadFailed": "Impossible de charger vos fournisseurs. Veuillez réessayer.",
     "retry": "Réessayer",
     "empty": "Aucun fournisseur pour l'instant. Ajoutez les garages, stations-service et vendeurs de pièces que vous payez.",
     "active": "Actif",
     "inactive": "Inactif",
-    "kinds": {
-      "GARAGE": "Garage",
-      "FUEL_STATION": "Station-service",
-      "PARTS_SELLER": "Vendeur de pièces",
-      "OTHER": "Autre"
-    },
     "fields": {
       "displayName": "Nom",
       "kind": "Type",
+      "contactName": "Personne à contacter",
       "phone": "Téléphone",
+      "email": "E-mail",
+      "town": "Ville",
+      "address": "Adresse",
+      "locationNote": "Où le trouver",
       "active": "Statut"
+    },
+    "type": {
+      "placeholder": "Chercher ou ajouter un type",
+      "open": "Voir les types",
+      "loading": "Chargement des types…",
+      "loadFailed": "Impossible de charger les types. Réessayez.",
+      "create": "Ajouter « {name} »"
+    },
+    "panel": {
+      "call": "Appeler",
+      "write": "Écrire",
+      "noContact": "Aucun contact renseigné."
     },
     "actions": {
       "deactivate": "Désactiver",
@@ -4777,7 +4789,8 @@
     },
     "form": {
       "editDescription": "Les écritures déjà enregistrées gardent le nom avec lequel elles l'ont été.",
-      "activeHelp": "Un fournisseur inactif quitte les listes de choix et garde son historique."
+      "activeHelp": "Un fournisseur inactif quitte les listes de choix et garde son historique.",
+      "locationNoteExample": "Derrière la station Total"
     },
     "picker": {
       "placeholder": "Choisir un fournisseur",

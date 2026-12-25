@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useWorkspaceMonth } from "@/auth/workspace-day.js";
 import { monthsWindow, shiftMonth, windowSearch } from "@/finance/entriesWindow.js";
 import { useSupplierSpend } from "@/finance/useSupplierSpend.js";
-import { formatMoney, formatMonth } from "@/lib/format.js";
+import { formatMoney, formatMonth, localizedLabel } from "@/lib/format.js";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -67,7 +67,7 @@ export function FinanceSuppliersScreen() {
           row.original.supplier === null ? (
             <span className="text-muted-foreground">{t("finance.suppliers.notLinkedHint")}</span>
           ) : (
-            t(`suppliers.kinds.${row.original.supplier.kind}`)
+            localizedLabel(row.original.supplier.type, i18n.language)
           ),
       },
       {
@@ -91,7 +91,7 @@ export function FinanceSuppliersScreen() {
         ),
       },
     ],
-    [t, month, currency],
+    [t, i18n.language, month, currency],
   );
 
   return (

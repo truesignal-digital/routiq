@@ -140,7 +140,7 @@ A company or individual outside the fleet's staff that the fleet pays or that pa
 _Avoid_: contact, account (alone), counterparty (alone)
 
 **Supplier** (fr: **Fournisseur**):
-A **Party** in its supplier role: a garage, a fuel station, a parts seller the fleet pays. Kept in one supplier list and picked on expenses, fuel entries and stock receipts instead of typed text; spend per supplier per period is its report. Entries recorded before the list keep their typed text and are never matched to a supplier by name (ADR-0016). Built for expenses and fuel (#754); stock receipts pick it once Stock lands (ADR-0014).
+A **Party** in its supplier role: a garage, a fuel station, a parts seller the fleet pays. Its **type** (fr: **Type**; Garage, Fuel station, Parts seller, …) comes from a list the company extends itself while adding a supplier. Kept in one supplier list and picked on expenses, fuel entries and stock receipts instead of typed text; spend per supplier per period is its report. Entries recorded before the list keep their typed text and are never matched to a supplier by name (ADR-0016). Built for expenses and fuel (#754); stock receipts pick it once Stock lands (ADR-0014).
 _Avoid_: vendor (the software vendor in this glossary), counterparty (alone)
 
 **Part** (fr: **Article**):

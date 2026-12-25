@@ -7,6 +7,8 @@ export const CATEGORY_KINDS = [
   "ISSUE_TYPE",
   /** A group of parts in Stock (docs/specs/stock.md): Filtres, Freinage… */
   "PART_CATEGORY",
+  /** What a supplier is (#888): Garage, Station-service, and the company's own. */
+  "SUPPLIER_TYPE",
 ] as const;
 
 export const PROFITABILITY_LAYERS = [

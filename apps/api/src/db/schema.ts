@@ -15,7 +15,6 @@ import {
   STOCK_COUNT_STATUSES,
   STOCK_MOVEMENT_KINDS,
   SUMMARY_SCHEDULES,
-  SUPPLIER_KINDS,
   TEMPLATE_CODES,
   TRANSFER_SETTLEMENT_OUTCOMES,
   TRIP_CANCELLATION_REASONS,
@@ -659,9 +658,15 @@ export const parties = pgTable(
     partyType: text("party_type", { enum: ["COMPANY", "INDIVIDUAL"] })
       .notNull()
       .default("COMPANY"),
-    /** The supplier role (CHECK in migration 0053). */
-    supplierKind: text("supplier_kind", { enum: SUPPLIER_KINDS }),
+    /** The supplier role: the code of the company's SUPPLIER_TYPE category (0069). */
+    supplierKind: text("supplier_kind"),
+    contactName: text("contact_name"),
     phone: text("phone"),
+    email: text("email"),
+    address: text("address"),
+    town: text("town"),
+    /** Where to find it, in words: "derrière la station Total". */
+    locationNote: text("location_note"),
     active: boolean("active").notNull().default(true),
     rowVersion: integer("row_version").notNull().default(1),
     createdByCommandId: uuid("created_by_command_id")

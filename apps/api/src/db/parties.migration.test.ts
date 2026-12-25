@@ -128,12 +128,12 @@ describe("parties migration", () => {
     await expect(party(otherWorkspaceId, await command(otherWorkspaceId), "Garage Central")).resolves.toBeDefined();
   });
 
-  it("refuses a supplier kind outside the list", async () => {
+  it("refuses a supplier kind that is no category code", async () => {
     const commandId = await command(workspaceId);
     await expect(
       pool.query(
         `INSERT INTO parties (id, workspace_id, display_name, normalized_name, supplier_kind, created_by_command_id)
-         VALUES ($1, $2, 'X', 'x', 'BAKERY', $3)`,
+         VALUES ($1, $2, 'X', 'x', 'une boulangerie', $3)`,
         [randomUUID(), workspaceId, commandId],
       ),
     ).rejects.toThrow(/parties_supplier_kind_ck/);

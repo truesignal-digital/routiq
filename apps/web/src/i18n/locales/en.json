@@ -2924,7 +2924,8 @@
         "EXPENSE_CATEGORY": "Expense category",
         "DOCUMENT_TYPE": "Document type",
         "ISSUE_TYPE": "Problem type",
-        "PART_CATEGORY": "Item category"
+        "PART_CATEGORY": "Item category",
+        "SUPPLIER_TYPE": "Supplier type"
       },
       "evidencePolicy": {
         "RECEIPT_EXPECTED": "Receipt expected",
@@ -4751,25 +4752,36 @@
   },
   "suppliers": {
     "title": "Suppliers",
-    "searchPlaceholder": "Search a name",
-    "showInactive": "Show inactive suppliers",
+    "searchPlaceholder": "Name, type or town",
+    "exportName": "suppliers",
     "loading": "Loading suppliers…",
     "loadFailed": "We couldn't load your suppliers. Please retry.",
     "retry": "Try again",
     "empty": "No supplier yet. Add the garages, fuel stations and parts sellers you pay.",
     "active": "Active",
     "inactive": "Inactive",
-    "kinds": {
-      "GARAGE": "Garage",
-      "FUEL_STATION": "Fuel station",
-      "PARTS_SELLER": "Parts seller",
-      "OTHER": "Other"
-    },
     "fields": {
       "displayName": "Name",
-      "kind": "Kind",
+      "kind": "Type",
+      "contactName": "Contact person",
       "phone": "Phone",
+      "email": "Email",
+      "town": "Town",
+      "address": "Address",
+      "locationNote": "Where to find it",
       "active": "Status"
+    },
+    "type": {
+      "placeholder": "Search or add a type",
+      "open": "Show the types",
+      "loading": "Loading types…",
+      "loadFailed": "We couldn't load the types. Please retry.",
+      "create": "Add “{name}”"
+    },
+    "panel": {
+      "call": "Call",
+      "write": "Email",
+      "noContact": "No contact details yet."
     },
     "actions": {
       "deactivate": "Deactivate",
@@ -4777,7 +4789,8 @@
     },
     "form": {
       "editDescription": "Entries already recorded keep the name they were recorded with.",
-      "activeHelp": "An inactive supplier leaves the pickers and keeps its history."
+      "activeHelp": "An inactive supplier leaves the pickers and keeps its history.",
+      "locationNoteExample": "Behind the Total station"
     },
     "picker": {
       "placeholder": "Choose a supplier",
