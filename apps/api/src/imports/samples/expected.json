@@ -1,0 +1,173 @@
+{
+  "01-vehicules-flotte.xlsx": {
+    "data_rows": 23,
+    "vehicles": 22,
+    "duplicate_rows": 1,
+    "hidden_rows": 1,
+    "purchase_total": 724625000,
+    "printed_total_in_file": 482375000
+  },
+  "02-vehicules-export-excel.csv": {
+    "data_rows": 18,
+    "vehicles": 18,
+    "ready_rows": 16,
+    "rows_to_fix": 2,
+    "purchase_total": 351450000,
+    "odometer_total_known": 2867610,
+    "blank_rows": 2
+  },
+  "03-stock-magasins.xlsx": {
+    "data_rows": 19,
+    "distinct_items": 11,
+    "ready_opening_lines": 15,
+    "rows_to_fix": 4,
+    "ready_quantity": 164,
+    "ready_value": 4872900,
+    "hidden_rows": 1
+  },
+  "04-fournisseurs-texte-unicode.csv": {
+    "data_rows": 15,
+    "suppliers": 12,
+    "repeated_rows": 3,
+    "of_which_conflicting_phone": 1,
+    "suppliers_without_phone": 1,
+    "suppliers_with_two_phones": 1
+  },
+  "05-personnel.xlsx": {
+    "people": 18,
+    "drivers": 9,
+    "drivers_with_licence_expiry": 8,
+    "left_company": 1,
+    "by_branch": {
+      "Douala": 8,
+      "Yaoundé": 6,
+      "Bafoussam": 4
+    },
+    "first_hire_date": "2014-01-01"
+  },
+  "06-depenses-2025.xlsx": {
+    "data_rows": 215,
+    "net_total": 22217000,
+    "expenses": 214,
+    "expenses_total": 22262000,
+    "refunds": 1,
+    "refund_total": -45000,
+    "rows_with_impossible_date": 1,
+    "expenses_above_100000": 57,
+    "expenses_above_1000000": 7,
+    "by_month": {
+      "Janv": [
+        17,
+        3247000
+      ],
+      "Fév": [
+        18,
+        2482000
+      ],
+      "Mars": [
+        19,
+        2039500
+      ],
+      "Avril": [
+        20,
+        2452000
+      ],
+      "Mai": [
+        16,
+        2434000
+      ],
+      "Juin": [
+        17,
+        975000
+      ],
+      "Juil": [
+        18,
+        1410500
+      ],
+      "Août": [
+        19,
+        1214500
+      ],
+      "Sept": [
+        20,
+        1506000
+      ],
+      "Oct": [
+        16,
+        1573500
+      ],
+      "Nov": [
+        17,
+        1739000
+      ],
+      "Déc": [
+        18,
+        1144000
+      ]
+    },
+    "total_typed_in_june": 1025000,
+    "printed_year_total": 18685500
+  },
+  "07-depenses-logiciel-anglais.csv": {
+    "data_rows": 62,
+    "distinct_transactions": 60,
+    "repeated_rows": 2,
+    "debits": 57,
+    "debit_total": 12796500,
+    "credits": 3,
+    "credit_total": 684500,
+    "net_total": 12112000,
+    "first_date": "2026-01-01",
+    "last_date": "2026-10-25"
+  },
+  "08-tout-ensemble.xlsx": {
+    "sheets": {
+      "Véhicules": {
+        "rows": 10
+      },
+      "Chauffeurs": {
+        "rows": 12
+      },
+      "Fournisseurs": {
+        "rows": 8
+      },
+      "Pièces": {
+        "rows": 11,
+        "quantity": 75,
+        "value": 2727500
+      },
+      "Dépenses": {
+        "rows": 60,
+        "rows_that_repeat_fuel": 10,
+        "own_rows": 50,
+        "own_total": 11266000,
+        "sheet_total": 17131000,
+        "rows_with_unknown_vehicle": 2
+      },
+      "Carburant": {
+        "rows": 40,
+        "litres": 6900,
+        "total": 5865000
+      }
+    },
+    "correct_expense_total": 17131000,
+    "wrong_total_if_fuel_counted_twice": 22996000,
+    "hidden_sheets": 1
+  },
+  "09-vehicules-modele-propre.csv": {
+    "data_rows": 12,
+    "vehicles": 12,
+    "purchase_total": 311400000
+  },
+  "10-ancien-excel-97.xls": {
+    "data_rows": 6,
+    "vehicles": 6,
+    "odometer_total": 495000
+  },
+  "11-formules-sans-resultat.xlsx": {
+    "data_rows": 8,
+    "quantity": 44,
+    "total_when_calculated": 874900,
+    "formula_cells_without_result": 10
+  }
+}
