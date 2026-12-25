@@ -1072,7 +1072,11 @@
       "purchaseLines": "purchase-order-lines",
       "approvals": "to-approve",
       "supplierSpend": "spend-by-supplier",
-      "documents": "vehicle-documents"
+      "documents": "vehicle-documents",
+      "vehicleProfit": "profit-by-vehicle",
+      "vehicleCosts": "costs-by-vehicle",
+      "branchProfit": "profit-by-branch",
+      "branchCosts": "costs-by-branch"
     }
   },
   "breadcrumb": {
@@ -4696,7 +4700,8 @@
         "km": "Km",
         "revenue": "Revenue",
         "expenses": "Expenses",
-        "profit": "Profit"
+        "profit": "Profit",
+        "tripsWithoutKm": "Activities without km"
       },
       "tripsCount": "{count, plural, one {# activity} other {# activities}}",
       "tripsWithoutKm": "{count, plural, one {# activity without km} other {# activities without km}}",

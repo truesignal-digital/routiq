@@ -481,6 +481,7 @@
     "vehicles": {
       "columns": {
         "trips": "Trips",
+        "tripsWithoutKm": "Trips without km",
         "vehicle": "Truck"
       },
       "tripsCount": "{count, plural, one {# trip} other {# trips}}",
@@ -610,7 +611,11 @@
   "dataTable": {
     "fileNames": {
       "trips": "trips",
-      "plannedTrips": "planned-trips"
+      "plannedTrips": "planned-trips",
+      "vehicles": "trucks",
+      "documents": "truck-documents",
+      "vehicleProfit": "profit-by-truck",
+      "vehicleCosts": "costs-by-truck"
     }
   }
 }

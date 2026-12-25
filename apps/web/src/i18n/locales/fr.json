@@ -1072,7 +1072,11 @@
       "purchaseLines": "lignes-du-bon-de-commande",
       "approvals": "a-approuver",
       "supplierSpend": "depenses-par-fournisseur",
-      "documents": "documents-vehicules"
+      "documents": "documents-vehicules",
+      "vehicleProfit": "benefice-par-vehicule",
+      "vehicleCosts": "couts-par-vehicule",
+      "branchProfit": "benefice-par-agence",
+      "branchCosts": "couts-par-agence"
     }
   },
   "breadcrumb": {
@@ -4696,7 +4700,8 @@
         "km": "Km",
         "revenue": "Recettes",
         "expenses": "Dépenses",
-        "profit": "Bénéfice"
+        "profit": "Bénéfice",
+        "tripsWithoutKm": "Activités sans km"
       },
       "tripsCount": "{count, plural, one {# activité} other {# activités}}",
       "tripsWithoutKm": "{count, plural, one {# activité sans km} other {# activités sans km}}",

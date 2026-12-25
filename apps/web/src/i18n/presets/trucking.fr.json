@@ -496,6 +496,7 @@
     "vehicles": {
       "columns": {
         "trips": "Trajets",
+        "tripsWithoutKm": "Trajets sans km",
         "vehicle": "Camion"
       },
       "tripsCount": "{count, plural, one {# trajet} other {# trajets}}",
@@ -625,7 +626,11 @@
   "dataTable": {
     "fileNames": {
       "trips": "trajets",
-      "plannedTrips": "trajets-prevus"
+      "plannedTrips": "trajets-prevus",
+      "vehicles": "camions",
+      "documents": "documents-camions",
+      "vehicleProfit": "benefice-par-camion",
+      "vehicleCosts": "couts-par-camion"
     }
   }
 }
