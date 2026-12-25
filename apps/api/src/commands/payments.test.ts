@@ -20,6 +20,8 @@ import {
 } from "../db/schema.js";
 import { currentBusinessDate } from "../reads/business-date.js";
 import { apiClient, seedActor, type Actor } from "../test/client.js";
+import { buildServer } from "../server.js";
+import type { ObjectStorage } from "../storage/types.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedAsset, seedWorkspace } from "../test/seed.js";
 
@@ -173,6 +175,7 @@ describe("paying for a repair", () => {
       "reverse-entry",
       { reversalEntryId: randomUUID(), originalEntryId: entryId, reasonCode: "WRONG_DETAILS" },
       { expectedVersion: 1 },
+      2,
     );
   }
 
@@ -214,7 +217,7 @@ describe("paying for a repair", () => {
 
       const detail = workOrderDetail.parse((await api.get(herve.token, `/v1/work-orders/${workOrderId}`)).body);
       expect(detail.settlements).toHaveLength(1);
-      expect(detail.settlements[0]).toMatchObject({ owed: { kind: "GIVE", amountMinor: 35_000 }, isYou: true });
+      expect(detail.settlements![0]).toMatchObject({ owed: { kind: "GIVE", amountMinor: 35_000 }, isYou: true });
       const entry = financialEntryDetail.parse(
         (await api.get(nadege.token, `/v1/finance/entries/${entryIds[0]}`)).body,
       );
@@ -478,8 +481,22 @@ describe("paying for a repair", () => {
       expect(payment!.files.map((file) => file.artifactId)).toEqual([artifactId]);
       const url = `/v1/finance/payments/${payment!.id}/files/${artifactId}/download-url`;
       const other = await seedActor(db, { workspaceId, role: "TECHNICIAN" });
-      expect((await api.get(other.token, url)).status).toBe(404);
-      expect((await api.get(driver.token, url)).status).toBe(403);
+      const storage = {
+        presignPut: async () => "https://storage.test/put",
+        presignGet: async (key: string) => `https://storage.test/get/${key}`,
+        getObject: async () => null,
+        putObject: async () => undefined,
+      } satisfies ObjectStorage;
+      const withFiles = buildServer({ db: ctx.runtimeDb, authDb: db, storage, logger: false });
+      try {
+        const files = apiClient(withFiles);
+        expect((await files.get(clarisse.token, url)).status).toBe(200);
+        expect((await files.get(herve.token, url)).status).toBe(200);
+        expect((await files.get(other.token, url)).body).toMatchObject({ error: { code: "REFERENCE_NOT_FOUND" } });
+        expect((await files.get(driver.token, url)).status).toBe(403);
+      } finally {
+        await withFiles.close();
+      }
     });
   });
 
@@ -597,6 +614,7 @@ describe("paying for a repair", () => {
             economicDate: TODAY,
             amountMinor: 30_000,
             paymentMethod: "CASH",
+            description: "Facture corrigée",
             postings: [{ assetId: truck, workOrderId: posting!.workOrderId, amountMinor: 30_000 }],
             ...change,
           },

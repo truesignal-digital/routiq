@@ -58,6 +58,7 @@ describe("repair payments migration", () => {
       INSERT INTO workspaces (id, slug, name) VALUES ('${ws}', 'repairpay-${ws.slice(0, 8)}', 'Transports Avant');
       INSERT INTO branches (id, workspace_id, code, name) VALUES ('${branch}', '${ws}', 'DLA', 'Douala');
       INSERT INTO principals (id, principal_type, display_name) VALUES ('${principal}', 'HUMAN', 'Hervé');
+      INSERT INTO memberships (id, workspace_id, principal_id, role, all_branches) VALUES ('${randomUUID()}', '${ws}', '${principal}', 'FINANCE', true);
       INSERT INTO categories (id, workspace_id, kind, code, label_fr, label_en, profitability_layer)
         VALUES ('${category}', '${ws}', 'EXPENSE_CATEGORY', 'REPAIRS', 'Réparations', 'Repairs', 'DIRECT');
       INSERT INTO commands (id, workspace_id, command_type, origin, status, initiated_by_principal_id, idempotency_key, payload)
