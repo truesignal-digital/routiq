@@ -20,7 +20,6 @@
       }
     },
     "title": "Camions",
-    "filterLabel": "Filtrer les camions",
     "emptyTitle": "Vos camions seront listés ici.",
     "loading": "Chargement des camions…",
     "noResultsTitle": "Aucun camion trouvé",
@@ -117,10 +116,11 @@
       "detail": {
         "asset": "Camion",
         "tripLink": "Trajet {number}",
-        "truck": "Camion"
+        "truck": "Camion",
+        "noTruck": "Aucun camion"
       },
       "filters": {
-        "asset": "Camion"
+        "noVehicle": "Aucun camion"
       }
     },
     "overview": {
@@ -522,9 +522,9 @@
       "vehicles": "Bénéfice par camion"
     },
     "branches": {
-      "title": {
-        "profit": "Bénéfice des camions par agence",
-        "costs": "Coûts des camions par agence"
+      "measure": {
+        "profit": "Bénéfice des camions",
+        "costs": "Coûts des camions"
       },
       "empty": "Aucune agence n’a de camion sur cette période.",
       "vehicleCount": "{count, plural, one {# camion} other {# camions}}",
@@ -536,6 +536,18 @@
     "result": {
       "costParts": "Camions {vehicles} + Frais généraux {company}",
       "openTrips": "{count, plural, one {# trajet encore ouvert.} other {# trajets encore ouverts.}}"
+    },
+    "cards": {
+      "trucks": {
+        "title": "Camions",
+        "description": "Ce que chaque camion rapporte ou coûte."
+      },
+      "branches": {
+        "description": "Le résultat des camions de chaque agence."
+      },
+      "fleet": {
+        "description": "Camions prêts, km parcourus et coût par km."
+      }
     },
     "trucks": {
       "title": "Camions",
@@ -607,6 +619,12 @@
       "vehicle": "Camion",
       "vehicleOnly": "Le camion, sans réparation",
       "repairsUnread": "Les réparations en cours sur ce camion n'ont pas pu être lues. Le coût ira sur le camion seulement."
+    }
+  },
+  "dataTable": {
+    "fileNames": {
+      "trips": "trajets",
+      "plannedTrips": "trajets-prevus"
     }
   }
 }

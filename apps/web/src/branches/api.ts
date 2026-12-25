@@ -6,6 +6,9 @@ export interface BranchListResponse {
 }
 
 export interface BranchListParams {
+  active?: boolean;
+  /** Matches the name or the code. */
+  search?: string;
   /** `field:asc|desc` over the read's declared sortFields; the cursor keys on it. */
   sort?: string;
   cursor?: string;
@@ -14,6 +17,8 @@ export interface BranchListParams {
 
 function branchQuery(params: BranchListParams): string {
   const query = new URLSearchParams();
+  if (params.active !== undefined) query.append("active", String(params.active));
+  if (params.search) query.append("search", params.search);
   if (params.sort) query.append("sort", params.sort);
   if (params.cursor) query.append("cursor", params.cursor);
   if (params.limit !== undefined) query.append("limit", String(params.limit));

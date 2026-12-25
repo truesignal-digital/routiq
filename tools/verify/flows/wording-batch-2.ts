@@ -117,7 +117,7 @@ async function lockDialogs(ctx: DriveContext) {
   log(`api cross-check: periods ${list.map((p) => `${p.periodCode} ${p.status}`).join(", ")}`);
 
   await nav("/finance/periods");
-  await page.getByRole("heading", { level: 1, name: t("Mois comptables", "Accounting months") }).waitFor();
+  await page.getByRole("tab", { name: t("Mois comptables", "Accounting months"), exact: true, selected: true }).waitFor();
   await quiet();
   const actions = page.getByRole("button", { name: t("Actions", "Actions"), exact: true });
   await actions.first().waitFor();

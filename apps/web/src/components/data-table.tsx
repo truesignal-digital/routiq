@@ -63,7 +63,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DateRangePicker } from "@/components/date-range-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { formatDate } from "@/lib/format.js";
 import {
   Select,
   SelectContent,
@@ -80,8 +82,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { toast } from "@/components/ui/toast.js";
+import { notifyExport } from "@/lib/notify.js";
 import { useDebounce } from "@/lib/useDebounce";
+import { windowWords } from "@/overview/window-label.js";
 import { cn } from "@/lib/utils";
 
 const DESKTOP_MEDIA_QUERY = "(min-width: 640px)";
@@ -90,6 +93,8 @@ const ACTIONS_COLUMN_ID = "__actions";
 const DEFAULT_SEARCH_DEBOUNCE_MS = 300;
 const DEFAULT_PAGE_SIZE = 10;
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 40, 50];
+/** How many controls stand open in the toolbar: the search and two filters, or three filters where a list has no search. */
+const TOOLBAR_CONTROLS = 3;
 const NO_FILTERS: DataTableFilter[] = [];
 const NO_LIST_ACTIONS: DataTableListAction[] = [];
 const NO_FILTER_VALUES: DataTableFilterValues = {};
@@ -118,14 +123,18 @@ declare module "@tanstack/react-table" {
      * the part the ellipsis cuts, while the desktop table keeps its order.
      */
     phoneOrder?: number;
+    /** Lets the `meta` line wrap: what this column says is lost when cut (what blocks closing a month). */
+    phoneWrap?: boolean;
     /** Already-localized display name, used by the column visibility menu and the exported file. */
     label?: string;
     /**
      * What the exported file holds for this column: whole XAF as a number, a
      * day as a Date (`exportDay`), a status as its word on screen. Left out,
      * the accessor's own text or number is used; `false` keeps the column out.
+     * A cell that says several things (a quantity and its unit) gives a list,
+     * one column of the file for each.
      */
-    exportValue?: ((row: TData) => DataTableExportValue) | false;
+    exportValue?: ((row: TData) => DataTableExportValue) | readonly DataTableExportPart<TData>[] | false;
   }
 }
 
@@ -147,24 +156,38 @@ export type DataTableFilter = {
   /** Every value key controlled by the filter. Defaults to `columnId`. */
   columnIds?: string[];
   /**
-   * Waits behind one "Filters" button on a computer. While it is set, a chip
-   * beside that button names its value and clears it. A phone keeps every
-   * filter in its sheet either way.
+   * Waits behind one "Filters" button on a computer; so does any filter past
+   * the second. While it is set, a chip beside that button says what it is
+   * narrowed to and clears it. A phone keeps every filter but the search in
+   * its sheet either way, with a chip for each one that is on.
    */
   more?: boolean;
 } & (
   | {
       type: "select";
       options: DataTableFilterOption[];
+      /** The filter's name, a noun: "Status". */
       placeholder: string;
+      /**
+       * The choice in force while nothing is picked, for a list that does not
+       * open on everything. It takes the place of "All": a list that also
+       * offers everything names that as an option of its own.
+       */
+      defaultValue?: string;
     }
   | { type: "search"; placeholder: string }
   /** On or off; `value` is what its key holds while it is on. */
   | { type: "toggle"; label: string; value: string }
+  /** A first and a last day, ISO, under the two keys of `columnIds`. */
+  | { type: "dates"; columnIds: [from: string, to: string]; placeholder: string }
   | {
       type: "custom";
       render: ReactNode;
+      /** What the control is set to, in words, for its chip: "1 to 15 July 2026". */
+      chosen?: string;
     }
+  /** Set by a link into the list and offered by no control: only its chip shows. */
+  | { type: "link"; chosen: string; "data-slot"?: string | undefined }
 );
 
 /** Filter state keyed by `columnId`. An absent key means the filter is unset. */
@@ -227,6 +250,12 @@ export interface DataTableListAction {
 }
 
 export type DataTableExportValue = string | number | Date | null;
+
+/** One of the columns a single cell becomes in the file, with its own heading. */
+export interface DataTableExportPart<TData> {
+  label: string;
+  value: (row: TData) => DataTableExportValue;
+}
 
 /** "Export to Excel" in the "…" menu: the visible columns of the list as it is filtered. */
 export interface DataTableExport<TData> {
@@ -306,8 +335,12 @@ interface DataTableBaseProps<TData> {
 
   /** Kept in one "…" menu at the end of the toolbar, together with the columns. */
   listActions?: DataTableListAction[];
-  /** Puts "Export to Excel" in the "…" menu. */
-  exportAs?: DataTableExport<TData>;
+  /**
+   * Puts "Export to Excel" in the "…" menu. Every list decides: `"own-file"`
+   * when a list action builds a richer workbook (Money), `"not-a-list"` for a
+   * table that holds no records to keep, such as a preview.
+   */
+  exportAs?: DataTableExport<TData> | "own-file" | "not-a-list";
 }
 
 export function DataTable<TData>(props: DataTableProps<TData>) {
@@ -336,9 +369,10 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
     onFilterChange,
     searchDebounceMs = DEFAULT_SEARCH_DEBOUNCE_MS,
     listActions: screenActions = NO_LIST_ACTIONS,
-    exportAs,
+    exportAs: exportChoice,
   } = props;
-  const { t } = useTranslation();
+  const exportAs = typeof exportChoice === "object" ? exportChoice : undefined;
+  const { t, i18n } = useTranslation();
   const isDesktop = useDesktopMediaQuery();
 
   const [internalSorting, setInternalSorting] = useState<SortingState>(
@@ -539,19 +573,17 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
     setPaginationState((state) => ({ ...state, pageIndex: 0 }));
   }, [pageResetKey]);
 
-  const commitFilter = (columnId: string, value: string) => {
-    const next = { ...filterValues };
-    if (value === "") {
-      delete next[columnId];
-    } else {
-      next[columnId] = value;
+  const commitFilter = (changed: DataTableFilterValues) => {
+    const next = { ...filterValues, ...changed };
+    for (const key of Object.keys(changed)) {
+      if (next[key] === "") delete next[key];
     }
     onFilterChange?.(next);
   };
 
-  const clearFilters = () => {
+  const clearFilters = (cleared: DataTableFilter[] = filters) => {
     const next = { ...filterValues };
-    for (const filter of filters) {
+    for (const filter of cleared) {
       for (const columnId of filter.columnIds ?? [filter.columnId]) {
         delete next[columnId];
       }
@@ -563,8 +595,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
     (filter.columnIds ?? [filter.columnId]).some(
       (columnId) => (filterValues[columnId] ?? "") !== "",
     );
-  const activeFilterCount = filters.filter(isFilterActive).length;
-  const hasActiveFilter = activeFilterCount > 0;
+  const hasActiveFilter = filters.some(isFilterActive);
   const hideableColumns = table
     .getAllLeafColumns()
     .filter((column) => column.id !== SELECTION_COLUMN_ID && column.getCanHide());
@@ -588,14 +619,14 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
   const exportList = async (target: DataTableExport<TData>) => {
     setExporting(true);
     try {
-      const shown = table.getVisibleLeafColumns().filter((column) => column.columnDef.meta !== undefined);
+      const shown = table.getVisibleLeafColumns().filter(({ id }) => id !== SELECTION_COLUMN_ID && id !== ACTIONS_COLUMN_ID);
       const { downloadTable, exportColumns } = await import("./table-export");
       const sorted = table.getSortedRowModel().rows.map((row) => row.original);
-      const fileName = await downloadTable(target, exportColumns(shown, columnLabel), sorted);
-      toast.add({ type: "success", title: t("dataTable.exported", { fileName }) });
+      notifyExport({ fileName: await downloadTable(target, exportColumns(shown, columnLabel), sorted) });
     } catch (error) {
-      const tooLarge = error instanceof Error && error.message === "EXPORT_TOO_LARGE";
-      toast.add({ type: "error", title: t(tooLarge ? "dataTable.exportTooLarge" : "dataTable.exportFailed") });
+      if (error instanceof Error && error.message === "EXPORT_TOO_LARGE") return notifyExport("tooLarge");
+      console.error(error);
+      notifyExport("failed");
     } finally {
       setExporting(false);
     }
@@ -614,8 +645,15 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
 
   const filterControls = (shown: DataTableFilter[], inSheet: boolean) =>
     shown.map((filter) =>
-      filter.type === "custom" ? (
+      filter.type === "link" ? null : filter.type === "custom" ? (
         <div key={filter.columnId}>{filter.render}</div>
+      ) : filter.type === "dates" ? (
+        <DateRangePicker
+          key={filter.columnId}
+          fromValue={filterValues[filter.columnIds[0]]}
+          toValue={filterValues[filter.columnIds[1]]}
+          onChange={(from, to) => commitFilter({ [filter.columnIds[0]]: from, [filter.columnIds[1]]: to })}
+        />
       ) : filter.type === "toggle" ? (
         <label
           key={filter.columnId}
@@ -624,7 +662,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
           <Checkbox
             checked={isFilterActive(filter)}
             onCheckedChange={(checked) =>
-              commitFilter(filter.columnId, checked ? filter.value : "")
+              commitFilter({ [filter.columnId]: checked ? filter.value : "" })
             }
           />
           {filter.label}
@@ -636,7 +674,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
           value={filterValues[filter.columnId] ?? ""}
           delayMs={searchDebounceMs}
           showLabel={inSheet}
-          onCommit={(value) => commitFilter(filter.columnId, value)}
+          onCommit={(value) => commitFilter({ [filter.columnId]: value })}
         />
       ) : (
         <DataTableSelectFilter
@@ -645,13 +683,63 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
           value={filterValues[filter.columnId] ?? ""}
           resetLabel={t("dataTable.filterAll")}
           showLabel={inSheet}
-          onCommit={(value) => commitFilter(filter.columnId, value)}
+          onCommit={(value) => commitFilter({ [filter.columnId]: value })}
         />
       ),
     );
 
-  const moreFilters = filters.filter((filter) => filter.more === true);
+  const chosenWords = (filter: DataTableFilter, value: string): string | undefined => {
+    if (filter.type === "select") {
+      const label = filter.options.find((option) => option.value === value)?.label;
+      return label === undefined
+        ? filter.placeholder
+        : t("dataTable.filterIs", { name: filter.placeholder, value: label });
+    }
+    if (filter.type === "toggle") return filter.label;
+    if (filter.type === "dates") {
+      const [from, to] = filter.columnIds.map((key) => filterValues[key] ?? "") as [string, string];
+      if (from !== "" && to !== "") return windowWords({ from, to }, i18n.language);
+      return from === ""
+        ? t("dataTable.untilDay", { day: formatDate(to, i18n.language) })
+        : t("dataTable.fromDay", { day: formatDate(from, i18n.language) });
+    }
+    return filter.type === "search" ? undefined : filter.chosen;
+  };
+
+  // The same places on every list: search, the daily filters, then the rest.
+  const searchFilters = filters.filter((filter) => filter.type === "search");
+  const otherFilters: DataTableFilter[] = filters.filter((filter) => filter.type !== "search" && filter.type !== "link");
+  const dailyFilters = otherFilters.filter((filter) => filter.more !== true).slice(0, TOOLBAR_CONTROLS - Math.min(searchFilters.length, 1));
+  const moreFilters = otherFilters.filter((filter) => !dailyFilters.includes(filter));
   const moreCount = moreFilters.filter(isFilterActive).length;
+  const chips = filters
+    .filter((filter) => filter.type !== "search" && (!isDesktop || !dailyFilters.includes(filter)))
+    .flatMap((filter) => {
+      const active = isFilterActive(filter);
+      const value = filterValues[filter.columnId] ?? (filter.type === "select" ? filter.defaultValue : undefined) ?? "";
+      const name = active || value !== "" ? chosenWords(filter, value) : undefined;
+      return name === undefined ? [] : [{ filter, name, active }];
+    });
+  const chipRow = chips.map(({ filter, name, active }) =>
+    // The list's own starting choice: said, with nothing to take off.
+    !active ? (
+      <span key={filter.columnId} data-slot="filter-default" className="text-sm text-muted-foreground">
+        {name}
+      </span>
+    ) : (
+      <FilterChip
+        key={filter.columnId}
+        name={name}
+        onClear={() => clearFilters([filter])}
+        {...(filter.type === "link" && filter["data-slot"] ? { "data-slot": filter["data-slot"] } : {})}
+      />
+    ),
+  );
+  const clearAll = hasActiveFilter && (
+    <Button type="button" variant="ghost" size="desktop-sm" onClick={() => clearFilters()}>
+      {t("dataTable.clearFilters")}
+    </Button>
+  );
   const listMenu = listActions.length > 0 && (
     <ListActionsMenu
       actions={listActions}
@@ -661,74 +749,62 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
   );
 
   const toolbar = !showToolbar ? null : isDesktop ? (
-    <div className="flex flex-wrap items-center gap-2">
-      {filterControls(filters.filter((filter) => filter.more !== true), false)}
+    <div data-slot="data-table-toolbar" className="flex items-start gap-2">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        {filterControls(searchFilters, false)}
+        {filterControls(dailyFilters, false)}
 
-      {moreFilters.length > 0 && (
-        <Popover>
-          <PopoverTrigger
-            render={
-              <Button
-                type="button"
-                variant={moreCount > 0 ? "secondary" : "outline"}
-                size="desktop-sm"
-              >
-                <SlidersHorizontal aria-hidden />
-                {t("dataTable.filters", { count: moreCount })}
-              </Button>
-            }
-          />
-          <PopoverContent align="start" data-slot="data-table-filters" className="gap-3 p-3">
-            {filterControls(moreFilters, true)}
-          </PopoverContent>
-        </Popover>
-      )}
-      {moreFilters.map((filter) => {
-        const name = isFilterActive(filter)
-          ? chosenName(filter, filterValues[filter.columnId] ?? "")
-          : undefined;
-        return (
-          name !== undefined && (
-            <FilterChip
-              key={filter.columnId}
-              name={name}
-              onClear={() => commitFilter(filter.columnId, "")}
+        {moreFilters.length > 0 && (
+          <Popover>
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  variant={moreCount > 0 ? "secondary" : "outline"}
+                  size="desktop-sm"
+                >
+                  <SlidersHorizontal aria-hidden />
+                  {t("dataTable.filters", { count: moreCount })}
+                </Button>
+              }
             />
-          )
-        );
-      })}
+            <PopoverContent align="start" data-slot="data-table-filters" className="gap-3 p-3">
+              {filterControls(moreFilters, true)}
+            </PopoverContent>
+          </Popover>
+        )}
+        {chipRow}
+        {clearAll}
+      </div>
 
-      {hasActiveFilter && (
-        <Button type="button" variant="ghost" size="desktop-sm" onClick={clearFilters}>
-          {t("dataTable.clearFilters")}
-        </Button>
-      )}
-
-      {listMenu === false ? (
-        showColumnVisibility && (
-          <ColumnVisibilityMenu
-            className="ml-auto"
-            entries={columnEntries}
-            onToggle={toggleColumn}
-          />
-        )
-      ) : (
-        <div className="ml-auto">{listMenu}</div>
-      )}
+      {listMenu === false
+        ? showColumnVisibility && <ColumnVisibilityMenu entries={columnEntries} onToggle={toggleColumn} />
+        : listMenu}
     </div>
   ) : (
-    <div className="flex items-center justify-between gap-2">
-      {filters.length > 0 && (
-        <DataTablePhoneFilters
-          activeCount={activeFilterCount}
-          open={filtersOpen}
-          onOpenChange={setFiltersOpen}
-          onClear={clearFilters}
-        >
-          {filterControls(filters, true)}
-        </DataTablePhoneFilters>
+    <div data-slot="data-table-toolbar" className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        {searchFilters.length > 0 && (
+          <div className="min-w-0 flex-1">{filterControls(searchFilters, false)}</div>
+        )}
+        {otherFilters.length > 0 && (
+          <DataTablePhoneFilters
+            activeCount={otherFilters.filter(isFilterActive).length}
+            open={filtersOpen}
+            onOpenChange={setFiltersOpen}
+            onClear={() => clearFilters(otherFilters)}
+          >
+            {filterControls(otherFilters, true)}
+          </DataTablePhoneFilters>
+        )}
+        {listMenu !== false && <div className="ml-auto">{listMenu}</div>}
+      </div>
+      {chips.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {chipRow}
+          {chips.filter(({ active }) => active).length > 1 && clearAll}
+        </div>
       )}
-      {listMenu}
     </div>
   );
 
@@ -1051,7 +1127,11 @@ function DataTablePhoneRow<TData>({
               // Cells laid out for the table (flex stacks, wrapping text) still
               // read as one line here, cut with an ellipsis. A row made tall by
               // its buttons has the height to say all of it.
-              className="min-w-0 truncate text-xs text-muted-foreground [&_*]:inline [&_*]:whitespace-nowrap group-has-[[data-slot=data-table-row-status]_[data-slot=button]]/row:whitespace-normal group-has-[[data-slot=data-table-row-status]_[data-slot=button]]/row:[&_*]:whitespace-normal"
+              className={cn(
+                "min-w-0 text-xs text-muted-foreground [&_*]:inline",
+                !meta.some(({ cell }) => cell.column.columnDef.meta?.phoneWrap) &&
+                  "truncate [&_*]:whitespace-nowrap group-has-[[data-slot=data-table-row-status]_[data-slot=button]]/row:whitespace-normal group-has-[[data-slot=data-table-row-status]_[data-slot=button]]/row:[&_*]:whitespace-normal",
+              )}
             >
               {meta.map(({ cell, content }, index) => (
                 <span key={cell.id}>
@@ -1171,14 +1251,6 @@ export function DataTablePhoneFilters({
       </Drawer>
     </>
   );
-}
-
-/** What a set filter is narrowed to, in the words its own control uses. */
-function chosenName(filter: DataTableFilter, value: string): string | undefined {
-  if (filter.type === "select")
-    return filter.options.find((option) => option.value === value)?.label ?? filter.placeholder;
-  if (filter.type === "toggle") return filter.label;
-  return filter.type === "search" ? value : undefined;
 }
 
 /** One filter that is on, named, with the way to take it off. */
@@ -1573,7 +1645,7 @@ function DataTableSearchFilter({
       placeholder={placeholder}
       value={draft}
       onChange={(event) => setDraft(event.target.value)}
-      className={cn("w-full desktop:h-8", !showLabel && "sm:w-56")}
+      className={cn("w-full text-ellipsis desktop:h-8", !showLabel && "sm:w-64")}
     />
   );
 
@@ -1601,23 +1673,31 @@ export function DataTableSelectFilter({
   showLabel: boolean;
   onCommit: (value: string) => void;
 }) {
+  const { t } = useTranslation();
   const id = useId();
+  const shown = value === "" ? filter.defaultValue : value;
+  const chosen = filter.options.find((option) => option.value === shown)?.label;
   const select = (
     <Select
       items={filter.options}
-      value={value === "" ? null : value}
-      onValueChange={(next) => onCommit(next ?? "")}
+      value={value === "" ? (filter.defaultValue ?? null) : value}
+      onValueChange={(next) => onCommit(next === filter.defaultValue ? "" : (next ?? ""))}
     >
       <SelectTrigger
         size="desktop-sm"
         id={id}
         aria-label={filter.placeholder}
-        className={cn("w-full", !showLabel && "sm:w-48")}
+        className={cn("w-full", !showLabel && "sm:w-auto sm:min-w-32 sm:max-w-72", !showLabel && value !== "" && "bg-secondary")}
       >
-        <SelectValue placeholder={showLabel ? resetLabel : filter.placeholder} />
+        {showLabel || chosen === undefined ? (
+          <SelectValue placeholder={showLabel ? resetLabel : filter.placeholder} />
+        ) : (
+          // Closed, the control still says what it filters, not only to what.
+          <SelectValue>{() => t("dataTable.filterIs", { name: filter.placeholder, value: chosen })}</SelectValue>
+        )}
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={null}>{resetLabel}</SelectItem>
+        {filter.defaultValue === undefined && <SelectItem value={null}>{resetLabel}</SelectItem>}
         {filter.options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             {option.label}

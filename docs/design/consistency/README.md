@@ -19,6 +19,7 @@ Open `index.html` in a browser for the mockups. Pages:
 | `scheduling.html` | Booking trips for a date: Planned status on the trip, Book a trip form, planning board (week by truck), month calendar, driver's My schedule, bus timetable + charters, role scope, charts, backend pieces |
 | `vendor.html` | Is this too much (honest answer, build order, guardrails), what each person sees, our super admin console (tenants list, tenant record, module dialog), support access with consent, tenant isolation, companies working together (later), backend pieces |
 | `daily-use.md` | Rules for every page (2026-12-25): the five steps of a repair and their words, lists and their Excel export, History, less reading |
+| `dashboard-old-new.md` | The old Dashboard beside today's (2026-12-25): what was dropped, what came back, what each role starts with, how a card moves |
 | `stock.html` | The Loom videos (the reference app procurement + customers tutorials) mapped onto ROUTIQ's planned Stock module (#27): workflow, navigation, Stock page, purchase order workspace, forms by layout, phone receiving, charts, questions for the owners |
 | `form-layouts.html` | Six form layouts (Quick entry, Record, Line items, Decision, Long capture, Edit in place), measures, pairs that may share a row, every form mapped, code shape |
 | `index.html` | The rule, every feature in the feature map mapped to an archetype, owner decisions |
@@ -45,7 +46,7 @@ Every page, every tab and every record panel answers three questions in this ord
 | Tab inside a record | Tab summary strip → list → tab action; item click opens the record panel | Every vehicle tab |
 | Decision queue | Inside its module page (Money → To approve: a tab or a filter, open decision 8 in `dashboards.html`): strip: waiting / amount / oldest → rows showing what's missing, with inline decisions; negative decisions open a dialog | `/finance/approvals`, later issue triage |
 | Home = Dashboard | A module page for the company: tabs Overview · To do · Profit by truck · Profit by branch; the Overview follows the role (drivers get "My day") | `/` |
-| Settings list | Header with a sentence explaining what the list controls + primary action → DataTable; create/edit in the panel; deactivate in a dialog | `/more/branches`, `/more/users`, `/more/persons`, `/finance/periods` |
+| Settings list | Header with a sentence explaining what the list controls + primary action → DataTable; create/edit in the panel; deactivate in a dialog | `/more/branches`, `/more/people/staff`, `/more/people/access`, `/finance/periods` |
 
 Rules across archetypes:
 

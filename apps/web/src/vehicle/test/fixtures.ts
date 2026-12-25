@@ -326,6 +326,7 @@ export function entryRow(overrides: Partial<FinancialEntryListItem> = {}): Finan
     category: { code: "REPAIRS", labelFr: "Réparations", labelEn: "Repairs", layer: "MAINTENANCE" },
     description: null,
     assetCodes: [],
+    vehicles: [],
     amountMinor: 310_000,
     currency: "XAF",
     economicDate: "2026-09-23",

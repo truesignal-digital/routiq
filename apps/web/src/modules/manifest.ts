@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { UserRound, type LucideIcon } from "lucide-react";
 import type {
   ModuleCode,
   NavCountKey,
@@ -50,17 +51,19 @@ export const FIELD_SLOTS = [
 export type FieldSlot = (typeof FIELD_SLOTS)[number];
 
 /**
- * Tabs a module adds to another module's page (dashboards.html#rule): the
+ * Tabs a module adds to another module's page, or to one of core's (dashboards.html#rule): the
  * Trucks page's Documents tab is the Documents module's, the Trips page's
  * Planning tab the Scheduling module's, the Stock page's Purchase orders tab
- * the Purchasing module's. Core names each tab's address and words; the host page shows it only while its owner is on, and the shell's
- * gate answers a direct link to it while the owner is off.
+ * the Purchasing module's, the People page's Staff tab the Trips module's. Core names each tab's address and words; the host page shows it only while its owner is on, and the shell's
+ * gate answers a direct link to it while the owner is off. A tab on a core page has
+ * no module's row to take its icon from, so it names one.
  */
 export const PAGE_TABS = {
   "assets.documents": { to: "/assets/documents", labelKey: "assets.page.tabs.documents" },
   "activities.planning": { to: "/activities/planning", labelKey: "activities.page.tabs.planning" },
   "stock.orders": { to: "/stock/orders", labelKey: "stock.page.tabs.orders" },
-} as const satisfies Record<string, { to: string; labelKey: string }>;
+  "people.staff": { to: "/more/people/staff", labelKey: "persons.tabs.staff", icon: UserRound },
+} as const satisfies Record<string, { to: string; labelKey: string; icon?: LucideIcon }>;
 export type PageTabKey = keyof typeof PAGE_TABS;
 export const PAGE_TAB_KEYS = Object.keys(PAGE_TABS) as readonly PageTabKey[];
 
@@ -248,9 +251,11 @@ export function moduleNavRows(): Array<ShellSection & { place: NavRowPlace }> {
 /**
  * The module owning a page, by the subtree of one of its sidebar rows. A tab
  * another module adds (PAGE_TABS) belongs to that module, named by the tab's
- * own words under the host page's row.
+ * own words under the host page's row, or by the tab alone on a core page.
  */
-export function pageOwner(pathname: string): { code: ToggleableModuleCode; row: ModuleNavRow } | undefined {
+export function pageOwner(
+  pathname: string,
+): { code: ToggleableModuleCode; row: Pick<ModuleNavRow, "labelKey" | "icon"> } | undefined {
   const tab = PAGE_TAB_KEYS.find((key) => isRouteActive(PAGE_TABS[key].to, pathname));
   const tabOwner = tab === undefined ? undefined : contributionOwner("pageTabs", tab);
   for (const manifest of installed) {
@@ -259,6 +264,10 @@ export function pageOwner(pathname: string): { code: ToggleableModuleCode; row: 
         return { code: tabOwner, row: { ...row, labelKey: PAGE_TABS[tab].labelKey } };
       }
     }
+  }
+  if (tab !== undefined && tabOwner !== undefined) {
+    const place: { labelKey: string; icon?: LucideIcon } = PAGE_TABS[tab];
+    if (place.icon !== undefined) return { code: tabOwner, row: { labelKey: place.labelKey, icon: place.icon } };
   }
   for (const manifest of installed) {
     for (const row of manifest.navRows) {

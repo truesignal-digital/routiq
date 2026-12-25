@@ -899,6 +899,7 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     branchId: BRANCH_ID,
     counterpartyName: "Garage Tchinda",
     assetCodes: [],
+    vehicles: [],
     supplierId: null,
     paymentMethod: "MOMO",
     estimateStatus: "ACTUAL",

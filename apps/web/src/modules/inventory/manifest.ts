@@ -14,7 +14,8 @@ export const inventoryManifest: WebModuleManifest = {
   code: "INVENTORY",
   // Parts are issued to vehicles, and a receipt's invoice is a money entry.
   // Giving an item to a vehicle asks which of its work orders in progress it is for, while Maintenance is on.
-  uses: ["ASSETS", "FINANCE", "MAINTENANCE"],
+  // An order starts from an item or the overview, while Purchasing is on.
+  uses: ["ASSETS", "FINANCE", "MAINTENANCE", "PURCHASING"],
   navRows: [
     {
       key: "stock",

@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
+  PurchaseExpectedItem,
   Role,
   StockLedgerItem,
   StockLevel,
@@ -24,11 +25,25 @@ import { StockOverview } from "./StockOverview.js";
 import { useStockLevels } from "./useStockOverview.js";
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, search, children, ...props }: { to: string; search?: Record<string, string>; children?: ReactNode }) => (
-    <a href={search === undefined ? to : `${to}?${new URLSearchParams(search).toString()}`} {...props}>
-      {children}
-    </a>
-  ),
+  Link: ({
+    to,
+    search,
+    params,
+    children,
+    ...props
+  }: {
+    to: string;
+    search?: Record<string, string>;
+    params?: Record<string, string>;
+    children?: ReactNode;
+  }) => {
+    const path = to.replace(/\$(\w+)/g, (_, name: string) => params?.[name] ?? "");
+    return (
+      <a href={search === undefined ? path : `${path}?${new URLSearchParams(search).toString()}`} {...props}>
+        {children}
+      </a>
+    );
+  },
   useNavigate: () => vi.fn(),
 }));
 
@@ -153,14 +168,17 @@ function openWork(...items: StockOpenWorkItem[]): StockOpenWorkResponse {
 interface Served {
   summary?: Partial<StockSummary>;
   low?: StockLevelListResponse;
+  expected?: PurchaseExpectedItem[];
   levels?: StockLevelListResponse;
   movements?: StockLedgerItem[];
   work?: StockOpenWorkResponse;
 }
 
-function open(served: Served = {}, role: Role = "DIRECTOR", view: ReactNode = <StockOverview />) {
+function open(served: Served = {}, role: Role = "DIRECTOR", view: ReactNode = <StockOverview />, modules = ["PURCHASING"]) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
+    if (url.startsWith("/v1/reference/asset-registration")) return Response.json({ assetClasses: [], branches: [DLA, YDE] });
+    if (url.startsWith("/v1/purchase-orders/expected")) return Response.json({ items: served.expected ?? [], nextCursor: null });
     const body = url.startsWith("/v1/stock/summary")
       ? { ...SUMMARY, ...served.summary }
       : url.startsWith("/v1/stock/open-work")
@@ -177,7 +195,7 @@ function open(served: Served = {}, role: Role = "DIRECTOR", view: ReactNode = <S
     role,
     principalId: "77777777-7777-4777-8777-777777777777",
     branchScope: "ALL",
-    enabledModules: ["ASSETS", "MAINTENANCE", "INVENTORY", "PURCHASING"],
+    enabledModules: ["ASSETS", "MAINTENANCE", "INVENTORY", ...modules],
   } as unknown as MeContext;
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -209,7 +227,7 @@ describe("Stock Overview", () => {
   it("asks every read for the branch the shell shows", async () => {
     branches.current = DLA;
     const { urls } = open({ summary: { belowMinimum: { below: 1, withMinimum: 3, withoutMinimum: 2 } } });
-    await waitFor(() => expect(urls()).toHaveLength(3));
+    await waitFor(() => expect(urls()).toHaveLength(4));
     expect(urls().every((url) => url.includes(`branchId=${DLA.id}`))).toBe(true);
     // A minimum is the company's: the tile says so beside one branch's figures.
     expect(text(tile("below-minimum"))).toContain("all branches together");
@@ -240,6 +258,73 @@ describe("Stock Overview", () => {
       expect(text(row)).toContain("9");
       expect(text(row)).toContain("12");
       expect(screen.queryByRole("link", { name: /Show all/ })).toBeNull();
+    });
+
+    const oneLow = {
+      summary: { belowMinimum: { below: 1, withMinimum: 3, withoutMinimum: 2 } },
+      low: levels(
+        level({
+          ...FILTER,
+          quantity: 9,
+          minimumQuantity: 12,
+          minimumCheck: { companyQuantity: 9, below: true },
+          branches: [{ id: YDE.id, name: YDE.name, quantity: 9 }],
+        }),
+      ),
+    };
+
+    it("starts an order from the item's row, with the item and the only store that holds it filled in", async () => {
+      open(oneLow);
+      fireEvent.click(await screen.findByRole("button", { name: "Order Filtre à huile" }));
+      const form = await screen.findByRole("dialog", { name: "New purchase order" });
+      expect(within(form).getByRole<HTMLInputElement>("combobox", { name: /^Item/ }).value).toBe("Filtre à huile");
+      expect(await within(form).findByRole("radio", { name: "Yaoundé", checked: true })).toBeTruthy();
+    });
+
+    const ORDER = { id: "5a000000-0000-4000-8000-000000000001", orderNumber: 42 };
+    const coming = (over: Partial<PurchaseExpectedItem> = {}): PurchaseExpectedItem => ({
+      itemId: FILTER.id,
+      expectedQuantity: 4,
+      orderCount: 1,
+      order: ORDER,
+      ...over,
+    });
+
+    it("says what is already coming, opens that order, and makes ordering more a second choice", async () => {
+      open({ ...oneLow, expected: [coming()] });
+      const link = await screen.findByRole("link", { name: "On order: 4" });
+      expect(link.getAttribute("href")).toBe(`/stock/orders/${ORDER.id}`);
+      expect(screen.queryByRole("button", { name: "Order Filtre à huile" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Order more Filtre à huile" }));
+      const form = await screen.findByRole("dialog", { name: "New purchase order" });
+      expect(await within(form).findByText(/^Already on order: 4, on PO-0042/)).toBeTruthy();
+    });
+
+    it("names no order when several expect the item, and leaves the other items alone", async () => {
+      open({ ...oneLow, expected: [coming({ expectedQuantity: 9, orderCount: 2, order: null }), coming({ itemId: TYRE.id })] });
+      await waitFor(() => expect(text(slot("stock-running-out"))).toContain("On order: 9 (2 orders)"));
+      expect(screen.queryByRole("link", { name: /On order/ })).toBeNull();
+      cleanup();
+      open({ ...oneLow, expected: [coming({ itemId: TYRE.id })] });
+      expect(await screen.findByRole("button", { name: "Order Filtre à huile" })).toBeTruthy();
+      expect(screen.queryByText(/On order: /)).toBeNull();
+    });
+
+    it("asks for nothing on order while nothing runs low", async () => {
+      const { urls } = open({ expected: [coming()] });
+      await waitFor(() => expect(text(slot("stock-running-out"))).toContain("Every item with a minimum has enough."));
+      expect(urls().some((url) => url.includes("/purchase-orders/expected"))).toBe(false);
+    });
+
+    it.each([
+      ["a role that may not order", "FINANCE", ["PURCHASING"]],
+      ["a company without Purchasing", "DIRECTOR", []],
+    ] as const)("offers no order to %s", async (_, role, modules) => {
+      const { urls } = open({ ...oneLow, expected: [coming()] }, role, <StockOverview />, [...modules]);
+      await waitFor(() => expect(text(slot("stock-running-out"))).toContain("Filtre à huile"));
+      expect(urls().some((url) => url.includes("/purchase-orders/expected"))).toBe(false);
+      expect(text(slot("stock-running-out"))).not.toContain("On order");
+      expect(screen.queryByRole("button", { name: /^Order/ })).toBeNull();
     });
 
     it("shows eight, then links to the whole list", async () => {
@@ -289,14 +374,14 @@ describe("Stock Overview", () => {
       expect(found).toHaveLength(4);
       return found;
     });
-    expect(rows.map((row) => text(row.lastElementChild))).toEqual(["", "Below minimum", "Below zero", "Inactive"]);
+    expect(rows.map((row) => text(row.lastElementChild))).toEqual(["Active", "Below minimum", "Below zero", "Inactive"]);
   });
 
-  it("gives no column to a minimum or a status no item has", async () => {
+  it("gives no column to a minimum no item has, and says every item is active", async () => {
     open({ levels: levels(level({ minimumQuantity: null, minimumCheck: null })) }, "DIRECTOR", <Items />);
     await waitFor(() => expect(document.querySelectorAll("tbody tr")).toHaveLength(1));
     expect(screen.queryByRole("columnheader", { name: "Minimum" })).toBeNull();
-    expect(screen.queryByRole("columnheader", { name: "Status" })).toBeNull();
+    expect(text(document.querySelector("tbody tr")?.lastElementChild)).toBe("Active");
   });
 
   describe("in transit", () => {
@@ -433,7 +518,7 @@ describe("Stock Overview", () => {
       expect(text(rows()[0])).toContain("2 counted, 3 in the system at the count");
       expect(text(rows()[0])).toContain("can no longer be approved");
       expect(within(rows()[0]!).getByRole("link", { name: "Reject and recount" }).getAttribute("href")).toBe(
-        "/stock/counts?decide=66666666-6666-4666-8666-666666666666",
+        "/stock/counts?status=SUBMITTED&decide=66666666-6666-4666-8666-666666666666",
       );
     });
 
@@ -501,7 +586,7 @@ describe("Stock Overview", () => {
         purchaseOrder: { id: "po", orderNumber: 1 },
       }),
     ];
-    open({}, "DIRECTOR", <MovementsTable rows={rows} valueShown emptyState={null} />);
+    open({}, "DIRECTOR", <MovementsTable rows={rows} valueShown emptyState={null} exportAs="not-a-list" />);
     await waitFor(() => expect(document.querySelectorAll("tbody tr")).toHaveLength(5));
     expect(linkTo("VH003")).toBe(`/assets/${VEHICLE.id}`);
     expect(linkTo("VH003 · WO-0007")).toBe(`/assets/${VEHICLE.id}/maintenance?panel=work_order%3Awo`);

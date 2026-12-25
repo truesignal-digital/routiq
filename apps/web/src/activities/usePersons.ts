@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { PersonListItem } from "@routiq/contracts";
+import type { PersonListItem, PersonListQuery } from "@routiq/contracts";
 import { sessionStore, useActiveSession } from "../auth/store.js";
 import { useBranchScopedParams } from "../shell/branch-scope.js";
 
@@ -9,7 +9,7 @@ export interface PersonListResponse {
 
 export async function fetchPersons(
   token: string,
-  params: { branchId?: string; active?: boolean; search?: string } = {},
+  params: UsePersonsParams = {},
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<PersonListResponse> {
@@ -18,6 +18,8 @@ export async function fetchPersons(
   if (params.active !== undefined) {
     url.searchParams.append("active", String(params.active));
   }
+  if (params.defaultRole) url.searchParams.append("defaultRole", params.defaultRole);
+  if (params.hasLogin !== undefined) url.searchParams.append("hasLogin", String(params.hasLogin));
   if (params.search) url.searchParams.append("search", params.search);
 
   const response = await fetchImpl(url.pathname + url.search, {
@@ -31,6 +33,9 @@ export async function fetchPersons(
 export interface UsePersonsParams {
   branchId?: string;
   active?: boolean;
+  defaultRole?: NonNullable<PersonListQuery["defaultRole"]>;
+  /** Only people who can, or cannot, open the app. */
+  hasLogin?: boolean;
   search?: string;
 }
 

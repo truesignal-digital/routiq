@@ -106,6 +106,8 @@ export const COMMAND_ERROR_CODES = [
    * holds the name. Duplicates are refused, never merged.
    */
   "PARTY_NAME_TAKEN",
+  /** `update-person` or `register-person` with a staff number another person already has (`persons_ws_code_uq`). */
+  "PERSON_CODE_TAKEN",
   "CATEGORY_LAYER_INVALID",
   "CATEGORY_ALREADY_INACTIVE",
   "CATEGORY_ALREADY_ACTIVE",

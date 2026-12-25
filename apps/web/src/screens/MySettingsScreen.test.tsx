@@ -23,11 +23,11 @@ const me: MeContext = {
   timezone: "Africa/Douala",
 };
 
-function renderSettings() {
+function renderSettings(value: MeContext = me) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <I18nextProvider i18n={i18n}>
-        <MeCtx.Provider value={me}>
+        <MeCtx.Provider value={value}>
           <MySettingsScreen />
         </MeCtx.Provider>
       </I18nextProvider>
@@ -46,18 +46,30 @@ describe("My settings", () => {
     renderSettings();
     expect(await screen.findByRole("heading", { level: 1, name: "Mes réglages" })).toBeTruthy();
     expect(screen.getByText("Sali Ahmadou")).toBeTruthy();
-    expect(screen.getByText("Chauffeur · Toutes mes agences · Transports Ngwa")).toBeTruthy();
+    expect(screen.getByText("Transports Ngwa")).toBeTruthy();
+    expect(screen.getByText("Chauffeur")).toBeTruthy();
+    expect(screen.getByText("Toutes les agences")).toBeTruthy();
+  });
+
+  it.each([
+    ["DIRECTOR", "Seul ROUTIQ peut changer votre nom, votre rôle ou vos agences."],
+    ["ADMIN", "Seule la Direction peut changer votre nom, votre rôle ou vos agences."],
+    ["FINANCE", "Seule la Direction peut changer votre nom, votre rôle ou vos agences."],
+    ["DRIVER", "Seul un administrateur ou la Direction peut changer votre nom, votre rôle ou vos agences."],
+  ] as const)("tells a %s who may change their name, role and branches", async (role, sentence) => {
+    renderSettings({ ...me, role });
+    expect(await screen.findByText(sentence)).toBeTruthy();
   });
 
   it("remembers the language picked here for the next load, on this device", async () => {
     renderSettings();
 
-    await userEvent.click(await screen.findByRole("button", { name: "English" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "English" }));
     expect(await screen.findByRole("heading", { name: "Language" })).toBeTruthy();
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("en");
-    expect(screen.getByRole("button", { name: "English" }).getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByRole("radio", { name: "English" }) as HTMLInputElement).checked).toBe(true);
 
-    await userEvent.click(screen.getByRole("button", { name: "Français" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Français" }));
     expect(await screen.findByRole("heading", { name: "Langue" })).toBeTruthy();
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("fr-CM");
   });
@@ -66,7 +78,7 @@ describe("My settings", () => {
     await i18n.changeLanguage("en");
     renderSettings();
     const group = await screen.findByRole("group", { name: "Appearance" });
-    expect([...group.querySelectorAll("button")].map((button) => button.textContent)).toEqual([
+    expect([...group.querySelectorAll("label")].map((option) => option.textContent)).toEqual([
       "Light",
       "Dark",
       "Same as this device",

@@ -476,6 +476,8 @@ describe("activity, person and place reads", () => {
           branchId: doualaBranchId,
           active: true,
           loginPrincipalId: null,
+          login: null,
+          phone: null,
           rowVersion: 1,
         },
       ],

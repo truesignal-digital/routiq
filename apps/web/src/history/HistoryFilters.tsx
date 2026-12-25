@@ -33,12 +33,7 @@ export function HistoryFilters({
   const activeCount =
     [values.kind, values.person].filter((value) => value !== undefined).length +
     (values.from !== undefined || values.to !== undefined ? 1 : 0);
-  // The dates come as two calls in a row, so each builds on the last one made.
-  let current = values;
-  const set = (patch: HistoryFilterValues) => {
-    current = { ...current, ...patch };
-    onChange(current);
-  };
+  const set = (patch: HistoryFilterValues) => onChange({ ...values, ...patch });
   const clear = () => set({ kind: undefined, person: undefined, from: undefined, to: undefined });
 
   const names = people.map((person) => ({ value: person.principalId, label: person.displayName }));
@@ -68,8 +63,7 @@ export function HistoryFilters({
         <DateRangePicker
           fromValue={values.from}
           toValue={values.to}
-          onFromChange={(value) => set({ from: value === "" ? undefined : value })}
-          onToChange={(value) => set({ to: value === "" ? undefined : value })}
+          onChange={(from, to) => set({ from: from === "" ? undefined : from, to: to === "" ? undefined : to })}
         />
       </div>
     </>

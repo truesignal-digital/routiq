@@ -14,6 +14,8 @@ export async function fetchFinanceEntries(
     economicTo?: string;
     evidence?: string;
     assetId?: string;
+    vehicle?: string;
+    search?: string;
     branchId?: string;
     supplier?: string;
     category?: string;
@@ -34,6 +36,8 @@ export async function fetchFinanceEntries(
   if (params?.economicTo) url.searchParams.append("economicTo", params.economicTo);
   if (params?.evidence) url.searchParams.append("evidence", params.evidence);
   if (params?.assetId) url.searchParams.append("assetId", params.assetId);
+  if (params?.vehicle) url.searchParams.append("vehicle", params.vehicle);
+  if (params?.search) url.searchParams.append("search", params.search);
   if (params?.branchId) url.searchParams.append("branchId", params.branchId);
   if (params?.supplier) url.searchParams.append("supplier", params.supplier);
   if (params?.category) url.searchParams.append("category", params.category);
@@ -55,12 +59,16 @@ export interface UseEntriesParams {
   status?: string;
   direction?: string;
   periodCode?: string;
-  /** The first and last day an entry may be dated, both counted: the window a figure was read over. */
+  /** The first and last day an entry may be dated, both counted, either alone. */
   economicFrom?: string;
   economicTo?: string;
   /** `MISSING`: entries still waiting for paperwork. */
   evidence?: string;
   assetId?: string;
+  /** `NONE`: only entries with no line on any vehicle. */
+  vehicle?: "NONE";
+  /** Part of what it was for, who was paid, or its number. */
+  search?: string;
   branchId?: string;
   /** A supplier's id, or `NONE` for entries naming no supplier (ADR-0016). */
   supplier?: string;

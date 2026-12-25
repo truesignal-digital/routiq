@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { PersonListItem } from "@routiq/contracts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SubmitResult } from "../commands/client.js";
+import { i18n } from "../i18n/index.js";
+import { committed, describeCommandForm, fakeClient } from "../test/form-harness.js";
+import { openSelect } from "../test-select.js";
+import { EditPersonForm, type PersonBranch } from "./EditPersonForm.js";
+
+const douala = { id: "a1111111-1111-4111-8111-111111111111", code: "DLA", name: "Douala" };
+const yaounde = { id: "b2222222-2222-4222-8222-222222222222", code: "YDE", name: "Yaoundé" };
+
+const herve: PersonListItem = {
+  id: "11111111-1111-4111-8111-111111111111",
+  displayName: "Hervé Mbarga",
+  personCode: "D-014",
+  phone: "677 00 11 22",
+  defaultRole: "DRIVER",
+  branchId: douala.id,
+  active: true,
+  loginPrincipalId: null,
+  rowVersion: 3,
+};
+
+describeCommandForm("EditPersonForm", {
+  command: "update-person",
+  render: ({ client, onDismiss }) => (
+    <EditPersonForm person={herve} branches={[douala, yaounde]} homeName="Douala" client={client} onDismiss={onDismiss} />
+  ),
+  opened: () => {
+    expect((screen.getByLabelText("Staff number") as HTMLInputElement).value).toBe("D-014");
+    expect(screen.getByText("Driver · Douala")).toBeTruthy();
+  },
+  empty: async (user) => {
+    await user.clear(screen.getByLabelText("Full name"));
+  },
+  fill: async (user) => {
+    await user.clear(screen.getByLabelText("Phone"));
+    await user.clear(screen.getByLabelText("Staff number"));
+    await user.type(screen.getByLabelText("Staff number"), "D-015");
+  },
+  payload: { personId: herve.id, phone: null, personCode: "D-015" },
+  refusal: "BRANCH_OUT_OF_SCOPE",
+});
+
+describe("EditPersonForm", () => {
+  beforeEach(() => i18n.changeLanguage("en"));
+  afterEach(async () => {
+    cleanup();
+    await i18n.changeLanguage("fr-CM");
+  });
+
+  function open(
+    person: PersonListItem = herve,
+    { branches = [douala, yaounde], homeName = "Douala", result }: { branches?: PersonBranch[]; homeName?: string; result?: SubmitResult } = {},
+  ) {
+    const client = fakeClient(result ?? committed());
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <EditPersonForm person={person} branches={branches} homeName={homeName} client={client} onDismiss={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    return { client, user: userEvent.setup() };
+  }
+  const changes = () => within(document.querySelector<HTMLElement>("[data-slot=what-changes]")!);
+  const save = () => screen.getByRole("button", { name: "Save person" }) as HTMLButtonElement;
+
+  /** Few options draw as segments, more as a select. */
+  async function pick(user: ReturnType<typeof userEvent.setup>, field: string, option: string) {
+    const select = screen.queryByRole("combobox", { name: field });
+    if (select === null) return user.click(screen.getByRole("radio", { name: option }));
+    await openSelect(user, select);
+    return user.click(await screen.findByRole("option", { name: option }));
+  }
+
+  it("says the move before it is saved, and sends the branch by its code", async () => {
+    const { client, user } = open();
+    await pick(user, "Branch", "Yaoundé");
+    expect(changes().getByText("Hervé Mbarga moves from Douala to Yaoundé.")).toBeTruthy();
+
+    await user.click(save());
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]).toMatchObject({
+      name: "update-person",
+      payload: { personId: herve.id, branchCode: "YDE" },
+      envelope: { expectedVersion: 3 },
+    });
+  });
+
+  it("warns that a person made inactive still signs in, only when they have a login", async () => {
+    const { user } = open({ ...herve, loginPrincipalId: "99999999-9999-4999-8999-999999999999" });
+    await pick(user, "Status", "Inactive");
+    expect(changes().getByText("Hervé Mbarga will no longer be offered in forms.")).toBeTruthy();
+    expect(changes().getByText("Their login stays open. Deactivate it under App access.")).toBeTruthy();
+
+    cleanup();
+    const second = open();
+    await pick(second.user, "Status", "Inactive");
+    expect(changes().queryByText(/login stays open/)).toBeNull();
+  });
+
+  it("answers a staff number already in use on its own field", async () => {
+    const { user } = open(herve, { result: { ok: false, code: "PERSON_CODE_TAKEN" } });
+    await user.clear(screen.getByLabelText("Staff number"));
+    await user.type(screen.getByLabelText("Staff number"), "D-021");
+    await user.click(save());
+    await waitFor(() => expect(screen.getByLabelText("Staff number").getAttribute("aria-invalid")).toBe("true"));
+  });
+
+  it("keeps their closed branch as it is until another is chosen", async () => {
+    const { client, user } = open({ ...herve, branchId: "c3333333-3333-4333-8333-333333333333" }, { homeName: "Closed branch" });
+    await user.type(screen.getByLabelText("Full name"), " Junior");
+    await user.click(save());
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]!.payload).toEqual({ personId: herve.id, displayName: "Hervé Mbarga Junior" });
+  });
+
+  it("asks for no branch when the company has one", () => {
+    open(herve, { branches: [douala] });
+    expect(screen.queryByText("Branch")).toBeNull();
+  });
+});

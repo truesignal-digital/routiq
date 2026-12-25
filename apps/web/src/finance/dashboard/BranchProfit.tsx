@@ -16,8 +16,13 @@ export function branchRows(overview: FinanceOverviewResponse, branchId: string |
   return branchId === undefined ? rows : rows.filter((row) => row.branchId === branchId);
 }
 
+export const hasVehicles = (row: OverviewBranchRow) => row.vehicleCount > 0;
+
 const valueOf = (row: OverviewBranchRow, mode: DashboardMode) =>
   mode === "profit" ? row.vehicleProfitMinor : row.expenseMinor;
+
+export const byBranchValue = (rows: readonly OverviewBranchRow[], mode: DashboardMode) =>
+  [...rows].sort((a, b) => valueOf(b, mode) - valueOf(a, mode));
 
 /**
  * The Profit by branch tab: every branch with its vehicles, revenue, expenses
@@ -95,7 +100,7 @@ export function BranchProfitTable({
         ]
       : []),
   ];
-  const sorted = [...rows].sort((a, b) => valueOf(b, mode) - valueOf(a, mode));
+  const sorted = byBranchValue(rows, mode);
   return (
     <>
       <DataTable

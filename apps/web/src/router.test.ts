@@ -29,10 +29,19 @@ describe("the More page is gone (#316)", () => {
     expect(await land("/more")).toBe("/");
   });
 
-  it.each(["/more/persons", "/more/users", "/more/branches", "/my-settings"])(
+  it.each(["/more/people", "/more/people/staff", "/more/people/access", "/more/branches", "/my-settings"])(
     "keeps %s where it is",
     async (path) => {
       expect(await land(path)).toBe(path);
     },
   );
+});
+
+describe("People and Users are one page (#895)", () => {
+  it.each([
+    ["/more/persons", "/more/people/staff"],
+    ["/more/users", "/more/people/access"],
+  ])("the old address %s opens %s", async (path, tab) => {
+    expect(await land(path)).toBe(tab);
+  });
 });

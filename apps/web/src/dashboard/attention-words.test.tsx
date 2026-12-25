@@ -59,6 +59,7 @@ describe("To do words", () => {
     const item = todoItem(row, i18n.t.bind(i18n), "en");
     expect(item.title).toBe("Close November 2026");
     expect(item.detail).toBe("Nothing to approve · every receipt in");
+    expect(item.action?.to).toBe("/finance/periods/2026-11");
     await i18n.changeLanguage("fr-CM");
     expect(plain(String(todoItem(row, i18n.t.bind(i18n), "fr-CM").title))).toBe("Clôturer novembre 2026");
     await i18n.changeLanguage("en");
