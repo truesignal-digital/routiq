@@ -351,18 +351,18 @@
       "loadFailed": "Could not load the fleet's figures.",
       "tiles": {
         "canDrive": "Can drive",
-        "canDriveOf": "of {total, number}",
+        "canDriveOf": "of {total, number}{notInService, plural, =0 {} other { · # not in service}}",
         "canDriveInfo": "In service and not off the road today.",
         "canDriveInfoNoGrounding": "In service today. Those off the road are not taken out: Maintenance is off.",
         "grounded": "Off the road",
         "groundedNone": "None off the road",
-        "groundedFirst": "{code} · {days, plural, =0 {since today} one {# day} other {# days}}",
+        "groundedFirst": "{code} · since {date}",
         "documentsDueNone": "Nothing due",
         "documentsDueFirst": "First: {code} · {date}",
         "idle": "Idle {days}+ days",
         "idleNone": "Every vehicle worked",
         "idleNever": "{code} · never",
-        "idleFirst": "{code} · {days, plural, one {# day} other {# days}}",
+        "idleFirst": "{code} · last activity {date}",
         "onTheRoad": "On the road, last {days} days",
         "onTheRoadSame": "Same as the {days} days before",
         "onTheRoadInfo": "Of all the days recorded for your vehicles over the last {days} days, the share spent on an activity.{missing, plural, =0 {} one { # day is not recorded, so it is left out.} other { # days are not recorded, so they are left out.}}",
@@ -385,8 +385,8 @@
       "profit": {
         "title": "Profit by vehicle",
         "empty": "No vehicle has money recorded this month.",
-        "trips": "{count, plural, one {# closed} other {# closed}}",
-        "tripsKm": "{count, plural, one {# closed} other {# closed}} · {km, number} km",
+        "trips": "{count, plural, one {# activity closed} other {# activities closed}}",
+        "tripsKm": "{count, plural, one {# activity closed} other {# activities closed}} · {km, number} km",
         "more": "{count, plural, one {# more vehicle in Money} other {# more vehicles in Money}}",
         "basis": "Revenue minus expenses recorded on the vehicle",
         "openMoney": "Open Money"
@@ -3840,7 +3840,7 @@
         "revenue": "Revenue",
         "review": "To approve",
         "rejected": "Rejected",
-        "missing": "Missing receipt"
+        "missing": "Missing receipt, all months"
       },
       "noEntries": "No entries match this filter.",
       "forTrip": "for activity {number}",
@@ -3851,7 +3851,8 @@
       "storePartsReturned": "Items back to the store · {part} × {quantity}",
       "info": "This vehicle's share of each entry. What waits for approval is never added to it.",
       "emptyMonth": "No money recorded this month. This vehicle's expenses and revenue will show here.",
-      "lifetimeInfo": "Everything recorded in ROUTIQ since this vehicle was registered. It is not cash paid, and taxes and loan repayments are not in it."
+      "lifetimeInfo": "Everything recorded in ROUTIQ since this vehicle was registered. It is not cash paid, and taxes and loan repayments are not in it.",
+      "sixMonthsTo": "6 months to {month}"
     },
     "layers": {
       "DIRECT": "Direct",
@@ -4612,7 +4613,7 @@
       "status": {
         "ON_TRIP": "On an activity",
         "AVAILABLE": "Available, no activity",
-        "WORKSHOP": "In the workshop",
+        "WORKSHOP": "Repair in progress",
         "GROUNDED": "Off the road"
       },
       "cell": "{vehicle} · {date} · {status}",

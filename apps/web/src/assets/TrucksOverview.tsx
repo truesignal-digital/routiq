@@ -30,11 +30,6 @@ import { useAssetSummary } from "./useAssetSummary.js";
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 
-/** Whole days from an instant to now; the server judged the tile, this only words its example. */
-function daysSince(iso: string, now = Date.now()): number {
-  return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 86_400_000));
-}
-
 /**
  * role-config: profit by truck for the roles that read profit. The Money
  * Overview's read answers the cashier too, without any profit in it; the
@@ -173,12 +168,15 @@ export function overviewTiles({
     to: "/assets/list",
     search: { availability },
   });
+  // Neither able to drive nor off the road: registered, not in service yet or any more.
+  const notInService =
+    overview === undefined ? 0 : Math.max(0, overview.total - overview.canDrive - (overview.grounded?.count ?? 0));
   const tiles: MetricTile[] = [
     {
       id: "can-drive",
       label: t("assets.overview.tiles.canDrive"),
       value: overview === undefined ? null : String(overview.canDrive),
-      ...(overview === undefined ? {} : { hint: t("assets.overview.tiles.canDriveOf", { total: overview.total }) }),
+      ...(overview === undefined ? {} : { hint: t("assets.overview.tiles.canDriveOf", { total: overview.total, notInService }) }),
       info: t(groundingCounted ? "assets.overview.tiles.canDriveInfo" : "assets.overview.tiles.canDriveInfoNoGrounding"),
       link: list("CAN_DRIVE"),
     },
@@ -199,7 +197,7 @@ export function overviewTiles({
                 ? t("assets.overview.tiles.groundedNone")
                 : t("assets.overview.tiles.groundedFirst", {
                     code: grounded.first.assetCode,
-                    days: daysSince(grounded.first.since),
+                    date: formatDate(grounded.first.since, language),
                   }),
           }),
       link: list("GROUNDED"),
@@ -245,7 +243,7 @@ export function overviewTiles({
                   ? t("assets.overview.tiles.idleNever", { code: idle.first.assetCode })
                   : t("assets.overview.tiles.idleFirst", {
                       code: idle.first.assetCode,
-                      days: daysSince(idle.first.lastTripAt),
+                      date: formatDate(idle.first.lastTripAt, language),
                     }),
           }),
       link: list("IDLE"),

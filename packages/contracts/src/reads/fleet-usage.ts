@@ -32,21 +32,24 @@ export const VEHICLE_KM_SOURCES = ["READINGS", "TRIPS"] as const;
 export const TRIP_KM_RULE = "LEGS_THEN_ODOMETER" as const;
 
 /**
- * A vehicle's day, judged in the workspace's time zone, the most serious fact
- * first:
+ * A vehicle's day, judged in the workspace's time zone, the first fact that
+ * holds:
  * - GROUNDED: under an availability interval (a safety problem grounded it).
- * - WORKSHOP: under a work order that was approved (APPROVED,
- *   COMPLETION_SUBMITTED or COMPLETED), from its creation until its
- *   completion was recorded. Orders still waiting approval, rejected or
- *   cancelled hold no day.
  * - ON_TRIP: it carried a started trip (PRIMARY or SUBSTITUTE segment).
+ * - WORKSHOP: a repair in progress: under a work order that was approved
+ *   (APPROVED, COMPLETION_SUBMITTED or COMPLETED), from its creation until its
+ *   completion was recorded. Orders still waiting approval, rejected or
+ *   cancelled hold no day. It never says where the vehicle was, so a trip on
+ *   the same day wins.
  * - AVAILABLE: none of these, on a day ROUTIQ could have recorded a trip.
  * - NOT_RECORDED: nothing can tell. Before the vehicle was commissioned (or,
  *   with no commissioning date on file, added), every day of one never
  *   commissioned, and every day without a fact while Trips is off.
- * The Maintenance facts count only while Maintenance is on.
+ * The Maintenance facts count only while Maintenance is on. The last board day
+ * is today and says what is true now: an interval or a work order already
+ * ended today no longer counts in it.
  */
-export const DAILY_STATUSES = ["GROUNDED", "WORKSHOP", "ON_TRIP", "AVAILABLE", "NOT_RECORDED"] as const;
+export const DAILY_STATUSES = ["GROUNDED", "ON_TRIP", "WORKSHOP", "AVAILABLE", "NOT_RECORDED"] as const;
 export type DailyStatus = (typeof DAILY_STATUSES)[number];
 
 /** Days the fleet board draws, today last; "on the road %" compares them with the same number before. */
@@ -177,8 +180,8 @@ export const fleetUsageResponse = /* @__PURE__ */ (() => {
       /** The board's days and the same number of days before them. */
       onTheRoad: z.object({ last: onTheRoad, previous: onTheRoad }),
       /**
-       * Vehicle-days GROUNDED or WORKSHOP per month, oldest first, the current
-       * month (partial) last. Null when Maintenance is off.
+       * Vehicle-days GROUNDED per month, oldest first, the current month
+       * (partial) last. Null when Maintenance is off.
        */
       offRoadByMonth: z
         .array(

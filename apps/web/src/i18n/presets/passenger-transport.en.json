@@ -52,7 +52,8 @@
     "overview": {
       "tiles": {
         "idle": "No trip for {days}+ days",
-        "onTheRoadInfo": "Of all the days recorded for your vehicles over the last {days} days, the share spent on a trip.{missing, plural, =0 {} one { # day is not recorded, so it is left out.} other { # days are not recorded, so they are left out.}}"
+        "onTheRoadInfo": "Of all the days recorded for your vehicles over the last {days} days, the share spent on a trip.{missing, plural, =0 {} one { # day is not recorded, so it is left out.} other { # days are not recorded, so they are left out.}}",
+        "idleFirst": "{code} · last trip {date}"
       },
       "km": {
         "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have no finished trip} one {# trip has no km} other {# trips have no km}}."
@@ -62,6 +63,10 @@
           "all": "Status from trips, work orders and problems.",
           "noMaintenance": "Status from trips. Work orders and days off the road are not counted: Maintenance is off."
         }
+      },
+      "profit": {
+        "trips": "{count, plural, one {# trip closed} other {# trips closed}}",
+        "tripsKm": "{count, plural, one {# trip closed} other {# trips closed}} · {km, number} km"
       }
     }
   },

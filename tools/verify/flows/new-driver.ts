@@ -1,5 +1,6 @@
 import { signOutThroughNameMenu, type DriveScript } from "../browser.js";
 import { resolveAccount } from "../accounts.js";
+import { listRow } from "../list-row.js";
 
 /**
  * A new driver, from nothing to signed in, without leaving People: register
@@ -46,7 +47,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, nav, log, apiGet }) => 
   await login.waitFor({ state: "hidden" });
   await page.getByText(t("peut maintenant se connecter", "can now sign in")).first().waitFor();
   await quiet();
-  const row = page.getByRole("row").filter({ hasText: name });
+  const row = listRow(page, name);
   await row.getByText(username).waitFor();
   await shot("linked", { caption: "Paul's line now shows the login", highlight: row });
 

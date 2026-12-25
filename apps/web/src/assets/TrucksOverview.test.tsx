@@ -133,7 +133,7 @@ describe("Trucks › Overview (#665)", () => {
 
   it("opens each tile's tab already filtered", async () => {
     renderAs("ADMIN");
-    await screen.findByText("of 12");
+    await screen.findByText(/^of 12/);
     expect(linkOf("Can drive")).toBe("/assets/list?availability=CAN_DRIVE");
     expect(linkOf("Off the road")).toBe("/assets/list?availability=GROUNDED");
     // Five tiles at most: with every module on, Attention gives its place to "on the road".
@@ -142,6 +142,16 @@ describe("Trucks › Overview (#665)", () => {
     expect(linkOf("Idle 5+ days")).toBe("/assets/list?availability=IDLE");
     expect(await screen.findByText("First: VH005 · 15 October 2026")).toBeTruthy();
     expect(screen.getByText("VH012 · never")).toBeTruthy();
+    // Every truck is accounted for, and the date is the same one Maintenance gives.
+    expect(screen.getByText("of 12 · 1 not in service")).toBeTruthy();
+    expect(screen.getByText("VH003 · since 1 October 2026")).toBeTruthy();
+  });
+
+  it("names the day an idle truck last worked, and leaves out a count of trucks not in service when there is none", async () => {
+    const first = { assetId: "a12", assetCode: "VH012", lastTripAt: "2026-07-29T12:00:00.000Z" };
+    renderAs("ADMIN", undefined, { ...OVERVIEW, canDrive: 11, idle: { count: 1, days: 5, first } });
+    expect(await screen.findByText("of 12")).toBeTruthy();
+    expect(screen.getByText("VH012 · last activity 29 July 2026")).toBeTruthy();
   });
 
   it("counts on the documents tile the expired papers the list under it shows", async () => {
@@ -191,14 +201,14 @@ describe("Trucks › Overview (#665)", () => {
 
   it("never shows a technician revenue or profit, and never asks for it", async () => {
     renderAs("TECHNICIAN");
-    await screen.findByText("of 12");
+    await screen.findByText(/^of 12/);
     expect(screen.queryByText(/profit|revenue/i)).toBeNull();
     expect(requested.some((href) => href.startsWith("/v1/finance"))).toBe(false);
   });
 
   it("drops the tiles of a module that is off instead of reading zero", async () => {
     renderAs("ADMIN", ["CORE", "ASSETS"], { ...OVERVIEW, grounded: null, idle: null });
-    await screen.findByText("of 12");
+    await screen.findByText(/^of 12/);
     expect(screen.queryByRole("link", { name: "Off the road" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Idle 5+ days" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Papers to renew" })).toBeNull();
@@ -291,7 +301,7 @@ describe("Trucks › Overview (#665)", () => {
       ...OVERVIEW,
       notice: { today: "2026-10-05", schedule: "MONDAY_AND_MONTH_START", scheduledOn: "2026-10-05", scheduledToday: "MONDAY", changes: [] },
     });
-    await screen.findByText("of 12");
+    await screen.findByText(/^of 12/);
     expect(screen.queryByRole("region", { name: "Summary" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Show summary" })).toBeNull();
   });

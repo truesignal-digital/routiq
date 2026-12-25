@@ -16,7 +16,7 @@ export function InfoButton({ children, className }: { children: ReactNode; class
       <PopoverTrigger
         aria-label={t("common.howCalculated")}
         className={cn(
-          "relative z-10 -my-4 -me-3 ms-auto inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
+          "relative z-[1] -my-4 -me-3 ms-auto inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
           className,
         )}
       >

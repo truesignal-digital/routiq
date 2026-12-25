@@ -203,8 +203,21 @@ function MoneySection() {
               </Card>
             )}
             <Card className="gap-0 py-0">
-              <CardHead title={t("vehicle.money.lastSixMonths")} />
-              <MonthlyBars finance={finance} money={money} />
+              <CardHead
+                title={
+                  period === thisMonth
+                    ? t("vehicle.money.lastSixMonths")
+                    : t("vehicle.money.sixMonthsTo", { month: periodLabel(period, locale) })
+                }
+              />
+              <MonthlyBars
+                key={period}
+                finance={finance}
+                money={money}
+                onOpen={(month) => {
+                  if (month !== period) go({ ...searchOf(chip), period: month });
+                }}
+              />
             </Card>
           </div>
         </>
@@ -381,12 +394,15 @@ function CategoryBars({
   );
 }
 
+/** Hovering or focusing a month reads its figures; pressing it opens that month in the whole tab. */
 function MonthlyBars({
   finance,
   money,
+  onOpen,
 }: {
   finance: AssetFinanceResponse;
   money: (minor: number) => string;
+  onOpen: (periodCode: string) => void;
 }) {
   const { t, i18n } = useTranslation();
   const months = finance.series;
@@ -399,15 +415,14 @@ function MonthlyBars({
 
   return (
     <div className="p-4">
-      <div className="flex h-44 items-end gap-1.5 sm:gap-2" role="list">
+      <div className="flex h-44 items-end gap-1.5 sm:gap-2">
         {months.map((month, index) => (
           <button
             key={month.periodCode}
             type="button"
-            role="listitem"
             onMouseEnter={() => setSelected(index)}
             onFocus={() => setSelected(index)}
-            onClick={() => setSelected(index)}
+            onClick={() => onOpen(month.periodCode)}
             aria-label={t("vehicle.money.monthBar", {
               month: periodLabel(month.periodCode, i18n.language),
               expenses: money(month.expenseMinor),

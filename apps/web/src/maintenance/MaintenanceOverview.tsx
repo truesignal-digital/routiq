@@ -109,7 +109,7 @@ function shortMonth(periodCode: string, language: string | undefined, month: "sh
 
 /**
  * Are repairs keeping vehicles off the road longer? (dashboards.html#maintenance):
- * vehicle-days in the workshop or grounded, one column per month, the
+ * vehicle-days off the road, one column per month, the
  * current month partial and labelled so. No money in it: a technician sees it.
  */
 function OffRoadCard({

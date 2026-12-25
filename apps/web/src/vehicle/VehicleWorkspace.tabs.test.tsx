@@ -378,6 +378,24 @@ describe("Money", () => {
     });
   });
 
+  it("opens the pressed month in the whole tab, not only in the chart", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/money?period=2026-09`, {
+      role: "FINANCE",
+      finance: (periodCode) =>
+        finance(periodCode ?? "2026-09", {
+          byCategory: [
+            { code: "FUEL", labelFr: "Carburant", labelEn: "Fuel", layer: "DIRECT", expenseMinor: periodCode === "2026-07" ? 70_000 : 421_000 },
+          ],
+        }),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /^July 2026: expenses/ }));
+    expect(await screen.findByText("6 months to July 2026")).toBeTruthy();
+    const card = (await screen.findByText("Expenses by category")).closest<HTMLElement>("[data-slot=card]")!;
+    expect(card.textContent).toContain("70\u00a0000");
+    expect(screen.getByRole("radio", { name: "Missing receipt, all months" })).toBeTruthy();
+  });
+
   it("asks for the receipt of a posted entry, not of one whose cancellation has posted (#473)", async () => {
     await openVehicle(`/assets/${ASSET_ID}/money?period=2026-08`, {
       role: "FINANCE",

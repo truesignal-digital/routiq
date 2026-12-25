@@ -50,11 +50,14 @@
     },
     "overview": {
       "profit": {
-        "title": "Bénéfice par camion"
+        "title": "Bénéfice par camion",
+        "trips": "{count, plural, one {# trajet clôturé} other {# trajets clôturés}}",
+        "tripsKm": "{count, plural, one {# trajet clôturé} other {# trajets clôturés}} · {km, number} km"
       },
       "tiles": {
         "idle": "Sans trajet depuis {days} jours ou plus",
-        "onTheRoadInfo": "Sur tous les jours renseignés pour vos camions ces {days} derniers jours, la part passée en trajet.{missing, plural, =0 {} one { # jour n'est pas renseigné et n'est pas compté.} other { # jours ne sont pas renseignés et ne sont pas comptés.}}"
+        "onTheRoadInfo": "Sur tous les jours renseignés pour vos camions ces {days} derniers jours, la part passée en trajet.{missing, plural, =0 {} one { # jour n'est pas renseigné et n'est pas compté.} other { # jours ne sont pas renseignés et ne sont pas comptés.}}",
+        "idleFirst": "{code} · dernier trajet {date}"
       },
       "km": {
         "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# camion} other {# camions}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucun trajet terminé} one {# trajet n’a pas de km} other {# trajets n’ont pas de km}}.",

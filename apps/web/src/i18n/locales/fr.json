@@ -351,18 +351,18 @@
       "loadFailed": "Impossible de charger les chiffres du parc.",
       "tiles": {
         "canDrive": "Peuvent rouler",
-        "canDriveOf": "sur {total, number}",
+        "canDriveOf": "sur {total, number}{notInService, plural, =0 {} other { · # pas en service}}",
         "canDriveInfo": "En service et pas à l'arrêt aujourd'hui.",
         "canDriveInfoNoGrounding": "En service aujourd'hui. Ceux à l'arrêt ne sont pas retirés : la Maintenance est désactivée.",
         "grounded": "À l'arrêt",
         "groundedNone": "Aucun à l'arrêt",
-        "groundedFirst": "{code} · {days, plural, =0 {depuis aujourd'hui} one {# jour} other {# jours}}",
+        "groundedFirst": "{code} · depuis le {date}",
         "documentsDueNone": "Rien à échéance",
         "documentsDueFirst": "Premier : {code} · {date}",
         "idle": "Sans sortie depuis {days} jours ou plus",
         "idleNone": "Tous ont travaillé",
         "idleNever": "{code} · jamais",
-        "idleFirst": "{code} · {days, plural, one {# jour} other {# jours}}",
+        "idleFirst": "{code} · dernière activité {date}",
         "onTheRoad": "Sur la route, {days} derniers jours",
         "onTheRoadSame": "Comme les {days} jours d'avant",
         "onTheRoadInfo": "Sur tous les jours renseignés pour vos véhicules ces {days} derniers jours, la part passée en activité.{missing, plural, =0 {} one { # jour n'est pas renseigné et n'est pas compté.} other { # jours ne sont pas renseignés et ne sont pas comptés.}}",
@@ -385,8 +385,8 @@
       "profit": {
         "title": "Bénéfice par véhicule",
         "empty": "Aucun véhicule n'a d'argent enregistré ce mois-ci.",
-        "trips": "{count, plural, one {# clôture} other {# clôtures}}",
-        "tripsKm": "{count, plural, one {# clôture} other {# clôtures}} · {km, number} km",
+        "trips": "{count, plural, one {# activité clôturée} other {# activités clôturées}}",
+        "tripsKm": "{count, plural, one {# activité clôturée} other {# activités clôturées}} · {km, number} km",
         "more": "{count, plural, one {# autre véhicule dans Argent} other {# autres véhicules dans Argent}}",
         "basis": "Recettes moins dépenses enregistrées sur le véhicule",
         "openMoney": "Ouvrir Argent"
@@ -3840,7 +3840,7 @@
         "revenue": "Recettes",
         "review": "À approuver",
         "rejected": "Rejetées",
-        "missing": "Sans reçu"
+        "missing": "Sans reçu, tous les mois"
       },
       "noEntries": "Aucune écriture pour ce filtre.",
       "forTrip": "pour l'activité {number}",
@@ -3851,7 +3851,8 @@
       "storePartsReturned": "Articles rendus au magasin · {part} × {quantity}",
       "info": "La part de ce véhicule dans chaque écriture. Ce qui attend une approbation n'y est jamais ajouté.",
       "emptyMonth": "Aucun montant saisi ce mois-ci. Les dépenses et les recettes de ce véhicule s'afficheront ici.",
-      "lifetimeInfo": "Tout ce qui a été saisi dans ROUTIQ depuis l'enregistrement de ce véhicule. Ce n'est ni la trésorerie, ni les impôts, ni les remboursements de prêt."
+      "lifetimeInfo": "Tout ce qui a été saisi dans ROUTIQ depuis l'enregistrement de ce véhicule. Ce n'est ni la trésorerie, ni les impôts, ni les remboursements de prêt.",
+      "sixMonthsTo": "6 mois jusqu'en {month}"
     },
     "layers": {
       "DIRECT": "Direct",
@@ -4612,7 +4613,7 @@
       "status": {
         "ON_TRIP": "En activité",
         "AVAILABLE": "Disponible, sans activité",
-        "WORKSHOP": "À l'atelier",
+        "WORKSHOP": "Réparation en cours",
         "GROUNDED": "À l'arrêt"
       },
       "cell": "{vehicle} · {date} · {status}",

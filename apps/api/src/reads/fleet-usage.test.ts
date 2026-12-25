@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { fleetUsageResponse, todoResponse, type FleetUsageResponse } from "@routiq/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { branches } from "../db/schema.js";
+import { and, eq } from "drizzle-orm";
+import { assetAvailabilityIntervals, branches } from "../db/schema.js";
 import { apiClient, seedActor, type Actor } from "../test/client.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedWorkspace } from "../test/seed.js";
@@ -228,7 +229,7 @@ describe("GET /v1/assets/usage", () => {
     expect(body.onTheRoad.last).toEqual({ tripDays: 4, recordedDays: 6, notRecordedDays: 7 * 30 - 6 });
     expect(body.onTheRoad.previous).toEqual({ tripDays: 0, recordedDays: 0, notRecordedDays: 7 * 30 });
     expect(body.offRoadByMonth).toHaveLength(12);
-    expect(body.offRoadByMonth?.at(-1)).toEqual({ periodCode: today.slice(0, 7), days: 2, partial: true });
+    expect(body.offRoadByMonth?.at(-1)).toEqual({ periodCode: today.slice(0, 7), days: 1, partial: true });
     expect(body.offRoadByMonth?.slice(0, -1).every((month) => month.days === 0 && !month.partial)).toBe(true);
   });
 
@@ -294,6 +295,18 @@ describe("GET /v1/assets/usage", () => {
     expect(await fuelRows(actors.ADMIN)).toHaveLength(1);
     expect(await fuelRows(actors.TECHNICIAN)).toEqual([]);
     expect(await fuelRows(actors.CASHIER)).toEqual([]);
+  });
+
+  it("shows a truck put back on the road today as it is now, and keeps the day in the month's count", async () => {
+    const open = and(eq(assetAvailabilityIntervals.workspaceId, workspaceId), eq(assetAvailabilityIntervals.assetId, asset.VH005!));
+    await ctx.db.update(assetAvailabilityIntervals).set({ closedAt: new Date() }).where(open);
+    try {
+      const body = await usage(actors.DIRECTOR);
+      expect(vehicle(body, "VH005").days.at(-1)).toBe("AVAILABLE");
+      expect(body.offRoadByMonth?.at(-1)?.days).toBe(1);
+    } finally {
+      await ctx.db.update(assetAvailabilityIntervals).set({ closedAt: null }).where(open);
+    }
   });
 
   describe("with modules off", () => {
@@ -375,7 +388,7 @@ describe("fleet usage arithmetic", () => {
     expect(percentAbove(500n, null)).toBeNull();
   });
 
-  it("judges the most serious fact first and leaves days before commissioning not recorded", () => {
+  it("puts off the road first, then a trip, then a repair, and leaves days before commissioning not recorded", () => {
     const days = judgeDays(
       [{ id: "a", knownFrom: "2026-10-03" }],
       {
@@ -392,8 +405,8 @@ describe("fleet usage arithmetic", () => {
       "ON_TRIP", // Oct 1: a trip is a fact even before commissioning
       "ON_TRIP",
       "ON_TRIP",
-      "WORKSHOP", // the work order outranks the trip
-      "GROUNDED", // grounding outranks both
+      "ON_TRIP", // a repair is open, yet it drove
+      "GROUNDED", // off the road outranks both
       "WORKSHOP", // still open
       "WORKSHOP",
     ]);

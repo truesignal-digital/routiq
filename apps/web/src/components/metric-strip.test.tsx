@@ -257,7 +257,7 @@ describe("MetricStrip", () => {
 
     const secondary = screen.getByRole("link", { name: "2 in other branches" });
     expect(secondary.getAttribute("href")).toBe("/finance/approvals?branch=all");
-    expect(secondary.className).toContain("z-10");
+    expect(secondary.className).toContain("z-[1]");
   });
 
   it("puts the method behind an info button next to the label", () => {

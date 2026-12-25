@@ -193,8 +193,8 @@ function daysBetweenInclusive(from: string, to: string): string[] {
 }
 
 /**
- * Each vehicle's status on each day from `fromDay` to `today`, most serious
- * fact first (DAILY_STATUSES). Without Trips no day can be called available.
+ * Each vehicle's status on each day from `fromDay` to `today`, by the first
+ * fact that holds (DAILY_STATUSES). Without Trips no day can be called available.
  */
 export function judgeDays(
   vehicles: readonly Pick<Vehicle, "id" | "knownFrom">[],
@@ -226,8 +226,8 @@ export function judgeDays(
     for (const day of allDays) {
       let status: DailyStatus;
       if (grounded.get(vehicle.id)?.has(day)) status = "GROUNDED";
-      else if (workshop.get(vehicle.id)?.has(day)) status = "WORKSHOP";
       else if (trips.get(vehicle.id)?.has(day)) status = "ON_TRIP";
+      else if (workshop.get(vehicle.id)?.has(day)) status = "WORKSHOP";
       else if (!tripsRecorded || vehicle.knownFrom === null || day < vehicle.knownFrom) status = "NOT_RECORDED";
       else status = "AVAILABLE";
       days.set(day, status);
@@ -523,6 +523,16 @@ async function loadUsage(
 
   const facts = await loadFacts(tx, auth.workspaceId, modules, vehicleIds, firstDay, timezone);
   const statuses = judgeDays(vehicles, facts, firstDay, today, tripsOn);
+  // Today's cell is read as "now": a truck put back on the road this morning is
+  // no longer off the road, as the Trucks tiles already say.
+  const stillOpen = (fact: { to: string | null }) => fact.to === null;
+  const now = judgeDays(
+    vehicles,
+    { trips: facts.trips, grounded: facts.grounded.filter(stillOpen), workshop: facts.workshop.filter(stillOpen) },
+    today,
+    today,
+    tripsOn,
+  );
 
   // Known Km (#755): readings first, whatever recorded them, so km are known with Trips off too.
   const kmFor = (window: DateWindow) =>
@@ -613,7 +623,7 @@ async function loadUsage(
         assetCode: vehicle.assetCode,
         registrationNumber: vehicle.registrationNumber,
         branchId: vehicle.branchId,
-        days: boardDays.map((day) => byDay?.get(day) ?? "NOT_RECORDED"),
+        days: boardDays.map((day) => (day === today ? now.get(vehicle.id) : byDay)?.get(day) ?? "NOT_RECORDED"),
         period: { ...(kmPeriod.get(vehicle.id) ?? NO_KM) },
         comparison: { ...(kmComparison.get(vehicle.id) ?? NO_KM) },
         money,
@@ -626,7 +636,7 @@ async function loadUsage(
           let days = 0;
           for (const byDay of statuses.values()) {
             for (const [day, status] of byDay) {
-              if (day.startsWith(periodCode) && (status === "GROUNDED" || status === "WORKSHOP")) days += 1;
+              if (day.startsWith(periodCode) && status === "GROUNDED") days += 1;
             }
           }
           return { periodCode, days, partial: periodCode === today.slice(0, 7) };
