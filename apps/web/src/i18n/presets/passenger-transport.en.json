@@ -91,9 +91,6 @@
       "detail": {
         "asset": "Vehicle",
         "tripLink": "Trip {number}"
-      },
-      "filters": {
-        "asset": "Vehicle"
       }
     }
   },

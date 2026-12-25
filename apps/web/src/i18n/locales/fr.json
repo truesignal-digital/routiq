@@ -770,6 +770,7 @@
           "proof": "Reçu"
         },
         "truck": "Véhicule",
+        "noTruck": "Sans véhicule",
         "recordedByLabel": "Saisie par",
         "recordedBy": "Saisie par {name}",
         "files": "Fichiers",
@@ -806,7 +807,6 @@
         "status": "Statut",
         "ledger": "Comptées et annulées",
         "date": "Date",
-        "asset": "Actif",
         "assetOption": "{code} — {name}",
         "accountingMonth": "Mois comptable : {month}",
         "supplier": "Fournisseur : {name}",
@@ -2146,6 +2146,8 @@
       "loadFailed": "Impossible de charger les bons de commande.",
       "empty": "Aucun bon de commande. Un bon demande d'acheter des articles à un fournisseur.",
       "notFound": "Ce bon de commande n'existe pas, ou il appartient à une agence où vous ne travaillez pas.",
+      "orderItem": "Commander",
+      "orderNamedItem": "Commander : {item}",
       "filters": {
         "show": "Afficher",
         "ALL": "Tous",

@@ -352,6 +352,21 @@ export function entryAssetCodesSql(): SQL<string[]> {
   )`;
 }
 
+/** The same vehicles with their plates, in the order of their codes. */
+function entryVehiclesSql(): SQL<FinancialEntryListItem["vehicles"]> {
+  return sql<FinancialEntryListItem["vehicles"]>`(
+    select coalesce(json_agg(json_build_object('assetCode', v.asset_code, 'registrationNumber', v.registration_number) order by v.asset_code), '[]'::json)
+    from (
+      select distinct ${assets.assetCode} as asset_code, ${assets.registrationNumber} as registration_number
+      from ${financialPostings}
+      inner join ${assets} on ${assets.workspaceId} = ${financialPostings.workspaceId}
+        and ${assets.id} = ${financialPostings.assetId}
+      where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
+        and ${financialPostings.financialEntryId} = ${financialEntries.id}
+    ) v
+  )`;
+}
+
 /**
  * The trip and the work order an entry belongs to, for every row of the list,
  * the approvals queue and the detail. The work order's vehicle comes along
@@ -428,7 +443,7 @@ function entryItemColumns(assetId: string | undefined) {
     isLatePosting: financialEntries.isLatePosting,
     branchId: financialEntries.branchId,
     description: financialEntries.description,
-    assetCodes: entryAssetCodesSql(),
+    vehicles: entryVehiclesSql(),
     counterpartyName: financialEntries.counterpartyName,
     supplierId: financialEntries.partyId,
     paymentMethod: financialEntries.paymentMethod,
@@ -520,7 +535,7 @@ interface EntryItemRow extends EntryLinkRow {
   isLatePosting: boolean;
   branchId: string;
   description: string | null;
-  assetCodes: string[];
+  vehicles: FinancialEntryListItem["vehicles"];
   counterpartyName: string | null;
   supplierId: string | null;
   paymentMethod: EntryRow["paymentMethod"];
@@ -561,7 +576,8 @@ function toEntryItem(row: EntryItemRow, withAsset: boolean): FinancialEntryListI
     isLatePosting: row.isLatePosting,
     branchId: row.branchId,
     description: row.description,
-    assetCodes: row.assetCodes,
+    assetCodes: row.vehicles.map((vehicle) => vehicle.assetCode),
+    vehicles: row.vehicles,
     counterpartyName: row.counterpartyName,
     supplierId: row.supplierId,
     paymentMethod: row.paymentMethod,
@@ -819,6 +835,7 @@ export function registerFinanceReadRoutes(
               amountMinor: financialPostings.amountMinor,
               assetId: financialPostings.assetId,
               assetCode: assets.assetCode,
+              registrationNumber: assets.registrationNumber,
               assetAttribution: financialPostings.assetAttribution,
               activityId: financialPostings.activityId,
               workOrderId: financialPostings.workOrderId,
@@ -950,6 +967,12 @@ export function registerFinanceReadRoutes(
           lateWorkOrderCost,
         } = result;
 
+        const plates = new Map(
+          postings.flatMap((p) => (p.assetCode === null ? [] : [[p.assetCode, p.registrationNumber] as const])),
+        );
+        const vehicles = [...plates]
+          .map(([assetCode, registrationNumber]) => ({ assetCode, registrationNumber }))
+          .sort((a, b) => (a.assetCode < b.assetCode ? -1 : 1));
         const mappedPostings = postings.map((p) => ({
           lineNo: p.lineNo,
           amountMinor: serializeMinor(p.amountMinor),
@@ -989,7 +1012,8 @@ export function registerFinanceReadRoutes(
           postedAt: entry.postedAt?.toISOString() ?? null,
           rowVersion: entry.rowVersion,
           description: entry.description,
-          assetCodes: [...new Set(mappedPostings.flatMap((row) => (row.assetCode === null ? [] : [row.assetCode])))].sort(),
+          assetCodes: vehicles.map((vehicle) => vehicle.assetCode),
+          vehicles,
           paymentReference: entry.paymentReference,
           sourceReference: entry.sourceReference,
           rejectedReason: entry.rejectedReason,

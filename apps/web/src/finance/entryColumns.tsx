@@ -17,9 +17,30 @@ export type FinanceEntryColumnId =
   | "economicDate"
   | "postedAt"
   | "category"
+  | "vehicle"
   | "amount"
   | "counterpartyName"
   | "linkedTo";
+
+/** One vehicle with its plate; the codes alone when the entry is shared between several. */
+function EntryVehicles({ vehicles }: { vehicles: FinancialEntryListItem["vehicles"] }) {
+  const { t } = useTranslation();
+  const [first, ...others] = vehicles;
+  if (first === undefined) {
+    return <span className="text-muted-foreground">{t("finance.entries.detail.noTruck")}</span>;
+  }
+  if (others.length > 0) {
+    return <span className="whitespace-normal">{vehicles.map((vehicle) => vehicle.assetCode).join(", ")}</span>;
+  }
+  return (
+    <span className="whitespace-nowrap">
+      {first.assetCode}
+      {first.registrationNumber !== null && (
+        <span className="block text-xs text-muted-foreground">{first.registrationNumber}</span>
+      )}
+    </span>
+  );
+}
 
 /**
  * One definition per column of the entries list.
@@ -67,8 +88,6 @@ function buildColumns(
         phone: "meta",
         phoneOrder: 1,
         label: t("finance.entries.detail.date"),
-        phoneText: (entry) =>
-          [formatDate(entry.economicDate, undefined, "short"), ...entry.assetCodes].join(" · "),
       },
       cell: ({ row }) => formatDate(row.original.economicDate, undefined, "short"),
     },
@@ -89,8 +108,20 @@ function buildColumns(
         phoneText: (entry) => entryName(entry, language),
       },
       cell: ({ row }) => (
-        <EntryName entry={row.original} withVehicle />
+        <EntryName entry={row.original} />
       ),
+    },
+    vehicle: {
+      id: "vehicle",
+      header: t("finance.entries.detail.truck"),
+      meta: {
+        phone: "meta",
+        phoneOrder: 0,
+        label: t("finance.entries.detail.truck"),
+        phoneText: (entry) =>
+          entry.assetCodes.length === 0 ? t("finance.entries.detail.noTruck") : entry.assetCodes.join(", "),
+      },
+      cell: ({ row }) => <EntryVehicles vehicles={row.original.vehicles} />,
     },
     amount: {
       id: "amount",

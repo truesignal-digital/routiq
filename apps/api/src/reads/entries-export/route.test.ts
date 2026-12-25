@@ -131,7 +131,7 @@ describe("GET /v1/finance/entries/export (#429)", () => {
       displayName: "Chauffeur B",
       branchIds: [seeded.branch.id],
     });
-    truck = await seedAsset(ctx.app, director.token, { assetCode: "XLS-429" });
+    truck = await seedAsset(ctx.app, director.token, { assetCode: "XLS-429", registrationNumber: "LT 429 XL" });
     current = currentPeriodCode(new Date(), "Africa/Douala");
 
     const kept = await record(director, "record-expense", "REPAIRS", 30_000, `${current}-02`);
@@ -148,7 +148,7 @@ describe("GET /v1/finance/entries/export (#429)", () => {
     );
     const own = await record(driver, "record-expense", "REPAIRS", 4_000, `${current}-06`);
     await approveIfPending(own.entryId);
-    const others = await record(otherDriver, "record-expense", "REPAIRS", 6_000, `${current}-07`);
+    const others = await record(otherDriver, "record-expense", "REPAIRS", 6_000, `${current}-07`, null);
     await approveIfPending(others.entryId);
 
     // A cancellation in a later month than its original (#427).
@@ -176,7 +176,7 @@ describe("GET /v1/finance/entries/export (#429)", () => {
     await ctx.close();
   });
 
-  async function record(actor: Actor, command: string, categoryCode: string, amountMinor: number, economicDate: string) {
+  async function record(actor: Actor, command: string, categoryCode: string, amountMinor: number, economicDate: string, assetId: string | null = truck) {
     const entryId = randomUUID();
     const result = await api.ok(actor.token, command, {
       entryId,
@@ -185,7 +185,7 @@ describe("GET /v1/finance/entries/export (#429)", () => {
       economicDate,
       amountMinor,
       paymentMethod: "CASH",
-      postings: [{ assetId: truck, amountMinor }],
+      postings: [{ ...(assetId === null ? {} : { assetId }), amountMinor }],
     });
     return { entryId, rowVersion: result.rowVersion };
   }
@@ -246,11 +246,11 @@ describe("GET /v1/finance/entries/export (#429)", () => {
     const entries = table(file.sheets.get(entriesName)!);
     const books = table(file.sheets.get(booksName)!);
     const entryHeaders = [...file.sheets.get(entriesName)!].filter(([ref]) => /^[A-Z]+1$/.test(ref));
-    const [typeColumn, amountColumn, currencyColumn, totalsColumn] = [6, 7, 8, 9].map(
+    const [typeColumn, amountColumn, currencyColumn, totalsColumn] = [7, 8, 9, 10].map(
       (index) => entryHeaders[index]![1].value,
     ) as [string, string, string, string];
     const bookHeaders = [...file.sheets.get(booksName)!].filter(([ref]) => /^[A-Z]+1$/.test(ref));
-    const countsColumn = bookHeaders[13]![1].value;
+    const countsColumn = bookHeaders[14]![1].value;
     const ofType = (type: string) => (row: Record<string, XlsxCell | undefined>) =>
       row[typeColumn]?.value === type && row[currencyColumn]?.value === currency;
     return {
@@ -296,10 +296,10 @@ describe("GET /v1/finance/entries/export (#429)", () => {
     // The formulas the spreadsheet recalculates, beside ROUTIQ's own number.
     expect(figures.check.get("C11")).toMatchObject({
       kind: "formula",
-      value: `SUMIFS('Écritures'!$J:$J,'Écritures'!$G:$G,"Dépense",'Écritures'!$I:$I,$B$8)`,
+      value: `SUMIFS('Écritures'!$K:$K,'Écritures'!$H:$H,"Dépense",'Écritures'!$J:$J,$B$8)`,
     });
     expect(figures.check.get("D11")?.value).toBe(
-      `SUMIFS('Grand livre'!$H:$H,'Grand livre'!$G:$G,"Dépense",'Grand livre'!$I:$I,$B$8,'Grand livre'!$N:$N,"oui")`,
+      `SUMIFS('Grand livre'!$I:$I,'Grand livre'!$H:$H,"Dépense",'Grand livre'!$J:$J,$B$8,'Grand livre'!$O:$O,"oui")`,
     );
     expect(figures.check.get("E11")?.value).toBe(`IF(AND(B11=C11,B11=D11),"oui","non")`);
     expect(figures.check.get("A15")?.value).toBe("Concorde avec ROUTIQ");
@@ -317,6 +317,16 @@ describe("GET /v1/finance/entries/export (#429)", () => {
       Date: { kind: "number", value: excelSerial(`${current}-03`) },
     });
     expect(figures.books_.filter((row) => row["Annule l'écriture"]?.value === twice)).toHaveLength(1);
+
+    // Each line says which vehicle it is for, by its code and its plate.
+    for (const row of [lines[0], figures.books_[0]]) {
+      expect(row).toMatchObject({ Véhicule: { value: "XLS-429" }, Immatriculation: { value: "LT 429 XL" } });
+    }
+
+    const othersNumber = (await detail(ids["others"]!)).entryNumber;
+    const noVehicle = figures.entries_.find((row) => row["N°"]?.value === othersNumber);
+    expect(noVehicle?.["Véhicule"]?.value).toBe("Sans véhicule");
+    expect(noVehicle?.["Immatriculation"]).toBeUndefined();
 
     // A rejected entry is listed as rejected, with nothing in the totals column: missing, not 0.
     const rejectedNumber = (await detail(ids["rejected"]!)).entryNumber;
@@ -372,6 +382,7 @@ describe("GET /v1/finance/entries/export (#429)", () => {
       "Date",
       "No.",
       "Vehicle",
+      "Plate",
       "Trip",
       "Category",
       "Description",

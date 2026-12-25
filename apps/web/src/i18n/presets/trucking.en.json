@@ -117,10 +117,8 @@
       "detail": {
         "asset": "Truck",
         "tripLink": "Trip {number}",
-        "truck": "Truck"
-      },
-      "filters": {
-        "asset": "Truck"
+        "truck": "Truck",
+        "noTruck": "No truck"
       }
     },
     "overview": {

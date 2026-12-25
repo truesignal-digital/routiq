@@ -92,8 +92,8 @@ const ACTIONS_COLUMN_ID = "__actions";
 const DEFAULT_SEARCH_DEBOUNCE_MS = 300;
 const DEFAULT_PAGE_SIZE = 10;
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 40, 50];
-/** How many filters stand open in the toolbar, after the search. */
-const DAILY_FILTERS = 2;
+/** How many controls stand open in the toolbar: the search and two filters, or three filters where a list has no search. */
+const TOOLBAR_CONTROLS = 3;
 const NO_FILTERS: DataTableFilter[] = [];
 const NO_LIST_ACTIONS: DataTableListAction[] = [];
 const NO_FILTER_VALUES: DataTableFilterValues = {};
@@ -706,7 +706,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
   // The same places on every list: search, the daily filters, then the rest.
   const searchFilters = filters.filter((filter) => filter.type === "search");
   const otherFilters: DataTableFilter[] = filters.filter((filter) => filter.type !== "search" && filter.type !== "link");
-  const dailyFilters = otherFilters.filter((filter) => filter.more !== true).slice(0, DAILY_FILTERS);
+  const dailyFilters = otherFilters.filter((filter) => filter.more !== true).slice(0, TOOLBAR_CONTROLS - Math.min(searchFilters.length, 1));
   const moreFilters = otherFilters.filter((filter) => !dailyFilters.includes(filter));
   const moreCount = moreFilters.filter(isFilterActive).length;
   const chips = filters

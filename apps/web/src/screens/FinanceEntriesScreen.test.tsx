@@ -108,6 +108,7 @@ const pending = (id: string, entryNumber: string, submittedByPrincipalId: string
   branchId: "00000000-0000-4000-8000-000000000020",
   counterpartyName: null,
   assetCodes: ["TRK-001"],
+  vehicles: [{ assetCode: "TRK-001", registrationNumber: "LT 482 AB" }],
   paymentMethod: "CASH",
   estimateStatus: "ACTUAL",
   postedAt: null,
@@ -164,6 +165,7 @@ const entry = {
   branchId: "00000000-0000-4000-8000-000000000020",
   counterpartyName: null,
   assetCodes: ["TRK-001"],
+  vehicles: [{ assetCode: "TRK-001", registrationNumber: "LT 482 AB" }],
   paymentMethod: "CASH",
   estimateStatus: "ACTUAL",
   postedAt: "2026-07-01T10:00:00.000Z",
@@ -340,7 +342,7 @@ describe("FinanceEntriesScreen", () => {
     render(<FinanceEntriesScreen />);
 
     await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
-    const asset = await screen.findByRole("combobox", { name: "finance.entries.filters.asset" });
+    const asset = await screen.findByRole("combobox", { name: "finance.entries.detail.truck" });
     // The asset filter is a select over real assets: nothing here is typed.
     expect(screen.queryAllByRole("textbox")).toEqual([]);
 
@@ -707,21 +709,48 @@ describe("FinanceEntriesScreen", () => {
 });
 
 describe("Entries tab (#664)", () => {
-  it("starts with the date and the status; the rest wait behind Filters, and no tiles stand above the list", async () => {
+  it("starts with the date, the truck and the status; the rest wait behind Filters, and no tiles stand above the list", async () => {
     const user = userEvent.setup();
     render(<FinanceEntriesScreen />);
 
     expect(document.querySelector('[data-slot="metric-strip"]')).toBeNull();
     const names = () => screen.getAllByRole("combobox").map((select) => select.getAttribute("aria-label"));
-    expect(names()).toEqual(["finance.entries.filters.date", "finance.entries.filters.status"]);
+    expect(names()).toEqual([
+      "finance.entries.filters.date",
+      "finance.entries.detail.truck",
+      "finance.entries.filters.status",
+    ]);
 
     await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
     await screen.findByRole("checkbox", { name: "finance.money.lens.missing" });
-    expect(names().slice(2)).toEqual([
+    expect(names().slice(3)).toEqual([
       "finance.entries.detail.direction",
       "finance.entries.detail.whatFor",
-      "finance.entries.filters.asset",
     ]);
+  });
+
+  it("says which truck each expense is for: code and plate, every code when shared, or none", () => {
+    const { pages } = mockUseEntriesValue.data;
+    pages[0]!.entries = [
+      entry,
+      {
+        ...entry,
+        id: "00000000-0000-4000-8000-000000000011",
+        assetCodes: ["TRK-001", "TRK-002"],
+        vehicles: [...entry.vehicles, { assetCode: "TRK-002", registrationNumber: "LT 900 CD" }],
+      },
+      { ...entry, id: "00000000-0000-4000-8000-000000000012", assetCodes: [], vehicles: [] },
+    ];
+    try {
+      render(<FinanceEntriesScreen />);
+      const heads = screen.getAllByRole("columnheader").map((head) => head.textContent);
+      const at = heads.indexOf("finance.entries.detail.truck");
+      expect(at).toBe(1);
+      const cells = [...document.querySelectorAll("tbody tr")].map((row) => row.children[at]?.textContent);
+      expect(cells).toEqual(["TRK-001LT 482 AB", "TRK-001, TRK-002", "finance.entries.detail.noTruck"]);
+    } finally {
+      pages[0]!.entries = [entry];
+    }
   });
 
   it("filters to missing receipts, and names that beside the Filters button with a way to drop it", async () => {

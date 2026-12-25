@@ -64,17 +64,20 @@ function amountSql(assetId: string | undefined): SQL<string> {
   )`;
 }
 
-/** The vehicles an entry's lines name, by code; one vehicle's code on its own list. */
-function vehicleSql(assetId: string | undefined): SQL<string | null> {
-  return sql<string | null>`(
-    select string_agg(distinct ${assets.assetCode}, ', ' order by ${assets.assetCode})
-    from ${financialPostings}
-    inner join ${assets}
-      on ${assets.workspaceId} = ${financialPostings.workspaceId}
-      and ${assets.id} = ${financialPostings.assetId}
-    where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
-      and ${financialPostings.financialEntryId} = ${financialEntries.id}
-      ${assetId === undefined ? sql`` : sql`and ${financialPostings.assetId} = ${assetId}`}
+/** The vehicles an entry's lines name, by code; only the one vehicle on its own list. */
+function vehiclesSql(assetId: string | undefined): SQL<ExportEntry["vehicles"]> {
+  return sql<ExportEntry["vehicles"]>`(
+    select coalesce(json_agg(json_build_object('assetCode', v.asset_code, 'registrationNumber', v.registration_number) order by v.asset_code), '[]'::json)
+    from (
+      select distinct ${assets.assetCode} as asset_code, ${assets.registrationNumber} as registration_number
+      from ${financialPostings}
+      inner join ${assets}
+        on ${assets.workspaceId} = ${financialPostings.workspaceId}
+        and ${assets.id} = ${financialPostings.assetId}
+      where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
+        and ${financialPostings.financialEntryId} = ${financialEntries.id}
+        ${assetId === undefined ? sql`` : sql`and ${financialPostings.assetId} = ${assetId}`}
+    ) v
   )`;
 }
 
@@ -238,7 +241,7 @@ async function loadExport(
       categoryLabelFr: categories.labelFr,
       categoryLabelEn: categories.labelEn,
       description: financialEntries.description,
-      vehicle: vehicleSql(query.assetId),
+      vehicles: vehiclesSql(query.assetId),
       trip: tripSql(query.assetId),
       reversesEntryId: financialEntries.reversesEntryId,
       reversalReasonCode: sql<string | null>`${commands.payload}->>'reasonCode'`,
@@ -274,7 +277,7 @@ async function loadExport(
     postingPeriodCode: row.postingPeriodCode,
     categoryLabel: lang === "en" ? row.categoryLabelEn : row.categoryLabelFr,
     description: row.description,
-    vehicle: row.vehicle,
+    vehicles: row.vehicles,
     trip: row.trip,
     reversesEntryId: row.reversesEntryId,
     reversalReasonCode: row.reversesEntryId === null ? null : row.reversalReasonCode,

@@ -117,10 +117,8 @@
       "detail": {
         "asset": "Camion",
         "tripLink": "Trajet {number}",
-        "truck": "Camion"
-      },
-      "filters": {
-        "asset": "Camion"
+        "truck": "Camion",
+        "noTruck": "Sans camion"
       }
     },
     "overview": {

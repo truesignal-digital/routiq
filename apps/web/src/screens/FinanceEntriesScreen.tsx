@@ -49,6 +49,7 @@ const BOOKS = "books";
 /** Module-level so the column memo in `useFinanceEntryColumns` holds. */
 const LIST_COLUMNS: readonly FinanceEntryColumnId[] = [
   "category",
+  "vehicle",
   "status",
   "economicDate",
   "amount",
@@ -249,6 +250,12 @@ function FinanceEntriesContent() {
         options: windowOptions,
       },
       {
+        columnId: "assetId",
+        type: "select",
+        placeholder: t("finance.entries.detail.truck"),
+        options: assetOptions,
+      },
+      {
         columnId: "status",
         type: "select",
         placeholder: t("finance.entries.filters.status"),
@@ -278,13 +285,6 @@ function FinanceEntriesContent() {
         more: true,
         placeholder: t("finance.entries.detail.whatFor"),
         options: categoryOptions,
-      },
-      {
-        columnId: "assetId",
-        type: "select",
-        more: true,
-        placeholder: t("finance.entries.filters.asset"),
-        options: assetOptions,
       },
       {
         columnId: "evidence",

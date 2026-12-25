@@ -770,6 +770,7 @@
           "proof": "Receipt"
         },
         "truck": "Vehicle",
+        "noTruck": "No vehicle",
         "recordedByLabel": "Recorded by",
         "recordedBy": "Recorded by {name}",
         "files": "Files",
@@ -806,7 +807,6 @@
         "status": "Status",
         "ledger": "Counted and cancelled",
         "date": "Date",
-        "asset": "Asset",
         "assetOption": "{code} — {name}",
         "accountingMonth": "Accounting month: {month}",
         "supplier": "Supplier: {name}",
@@ -2146,6 +2146,8 @@
       "loadFailed": "Could not load the purchase orders.",
       "empty": "No purchase order yet. An order asks to buy items from a supplier.",
       "notFound": "This purchase order does not exist, or it belongs to a branch you do not work in.",
+      "orderItem": "Order",
+      "orderNamedItem": "Order {item}",
       "filters": {
         "show": "Show",
         "ALL": "All",

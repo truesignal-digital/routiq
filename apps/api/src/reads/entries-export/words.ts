@@ -13,6 +13,7 @@ export interface ExportWords {
     date: string;
     number: string;
     vehicle: string;
+    plate: string;
     trip: string;
     category: string;
     description: string;
@@ -35,6 +36,8 @@ export interface ExportWords {
   cancellationOf: (entryNumber: string) => string;
   cancellation: string;
   reasons: Record<Exclude<CancellationReasonCode, "OTHER">, string>;
+  /** In the vehicle column of an entry that names none. */
+  noVehicle: string;
   yes: string;
   no: string;
   platformActor: string;
@@ -85,6 +88,7 @@ const fr: ExportWords = {
     date: "Date",
     number: "N°",
     vehicle: "Véhicule",
+    plate: "Immatriculation",
     trip: "Trajet",
     category: "Catégorie",
     description: "Description",
@@ -116,6 +120,7 @@ const fr: ExportWords = {
     DID_NOT_HAPPEN: "N'a pas eu lieu",
     WRONG_DETAILS: "Mauvais détails, à ressaisir",
   },
+  noVehicle: "Sans véhicule",
   yes: "oui",
   no: "non",
   platformActor: "ROUTIQ",
@@ -180,6 +185,7 @@ const en: ExportWords = {
     date: "Date",
     number: "No.",
     vehicle: "Vehicle",
+    plate: "Plate",
     trip: "Trip",
     category: "Category",
     description: "Description",
@@ -211,6 +217,7 @@ const en: ExportWords = {
     DID_NOT_HAPPEN: "Didn't happen",
     WRONG_DETAILS: "Wrong details, to record again",
   },
+  noVehicle: "No vehicle",
   yes: "yes",
   no: "no",
   platformActor: "ROUTIQ",

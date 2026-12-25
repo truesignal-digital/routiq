@@ -141,6 +141,8 @@ export const financialEntryListItem = z.object({
   description: z.string().nullable(),
   /** Every vehicle the entry names, by code. */
   assetCodes: z.array(z.string()),
+  /** The same vehicles with their plates, null when nobody recorded one. */
+  vehicles: z.array(z.object({ assetCode: z.string(), registrationNumber: z.string().nullable() })),
   counterpartyName: z.string().nullable(),
   /** The supplier the entry was paid to, when picked from the list (ADR-0016). */
   supplierId: z.uuid().nullable(),
