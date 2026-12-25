@@ -250,6 +250,11 @@ export const personListItem = z.object({
   active: z.boolean(),
   /** The login linked to this person (`link-person-login`), by principal id; null when none. */
   loginPrincipalId: z.uuid().nullable(),
+  /**
+   * That login by name, for the administrators who reach it; null when there is
+   * none or it is outside their branches, absent for everyone else.
+   */
+  login: z.object({ displayName: z.string(), username: z.string().nullable() }).nullable().optional(),
   /** The person's, so a row action can send it as expectedVersion. */
   rowVersion: z.number().int().positive(),
 });

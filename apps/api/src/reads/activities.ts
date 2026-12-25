@@ -42,6 +42,7 @@ import {
   branches,
   categories,
   commands,
+  credentials,
   financialEntries,
   financialPostings,
   memberships,
@@ -49,6 +50,7 @@ import {
   movementLegs,
   persons,
   places,
+  principals,
 } from "../db/schema.js";
 import { addDays, currentBusinessDate, isoWeek } from "./business-date.js";
 import { cancelledBySql, toEntryCancellation } from "./entry-cancellation.js";
@@ -936,7 +938,7 @@ export function registerActivityReadRoutes(
           return reply.status(400).send({ error: { code: "VALIDATION_FAILED" } });
         }
         const { branchId, active, defaultRole, search } = parsedQuery.data;
-        const seesPhone = ADMINISTRATORS.includes(auth.role);
+        const administers = ADMINISTRATORS.includes(auth.role);
 
         const conditions: SQL[] = [
           eq(persons.workspaceId, auth.workspaceId),
@@ -958,11 +960,15 @@ export function registerActivityReadRoutes(
               id: persons.id,
               displayName: persons.displayName,
               personCode: persons.personCode,
-              ...(seesPhone ? { phone: persons.phone } : {}),
+              phone: persons.phone,
               defaultRole: persons.defaultRole,
               branchId: persons.branchId,
               active: persons.active,
               loginPrincipalId: memberships.principalId,
+              loginName: principals.displayName,
+              loginUsername: credentials.username,
+              loginAllBranches: memberships.allBranches,
+              loginBranchIds: memberships.branchIds,
               rowVersion: persons.rowVersion,
             })
             .from(persons)
@@ -973,11 +979,36 @@ export function registerActivityReadRoutes(
                 eq(memberships.id, persons.membershipId),
               ),
             )
+            .leftJoin(principals, eq(principals.id, memberships.principalId))
+            .leftJoin(
+              credentials,
+              and(
+                eq(credentials.workspaceId, memberships.workspaceId),
+                eq(credentials.principalId, memberships.principalId),
+              ),
+            )
             .where(and(...conditions))
             .orderBy(asc(persons.displayName), asc(persons.id)),
         );
 
-        return personListResponse.parse({ items: rows });
+        // The login is named to those who may manage it, as /v1/members does.
+        const { branchScope } = auth;
+        const reaches = (allBranches: boolean | null, branchIds: string[] | null) =>
+          branchScope === "ALL" || (allBranches === false && (branchIds ?? []).every((id) => branchScope.includes(id)));
+        return personListResponse.parse({
+          items: rows.map(({ phone, loginName, loginUsername, loginAllBranches, loginBranchIds, ...row }) => ({
+            ...row,
+            ...(administers
+              ? {
+                  phone,
+                  login:
+                    loginName === null || !reaches(loginAllBranches, loginBranchIds)
+                      ? null
+                      : { displayName: loginName, username: loginUsername },
+                }
+              : {}),
+          })),
+        });
       } catch (error) {
         req.log.error({ err: error }, "persons list read failed");
         return reply.status(500).send({ error: { code: "READ_FAILED" } });
