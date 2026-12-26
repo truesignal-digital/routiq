@@ -77,8 +77,13 @@ export function assertStorable(sheets: readonly Sheet[]): void {
   }
 }
 
+/** Without the characters the database refuses: the null character, and half of a surrogate pair. */
+export function storableText(text: string): string {
+  return text.replaceAll("\0", "").replace(/\p{Surrogate}/gu, "");
+}
+
 export function textCell(text: string): Cell | null {
-  const trimmed = text.replace(/^[\s\u00a0\u202f]+|[\s\u00a0\u202f]+$/g, "");
+  const trimmed = storableText(text).replace(/^[\s\u00a0\u202f]+|[\s\u00a0\u202f]+$/g, "");
   return trimmed === "" ? null : { kind: "text", text: trimmed };
 }
 

@@ -213,6 +213,15 @@ describe("questions", () => {
     expect(screen.queryByText("Applies to 7 rows.")).toBeNull();
   });
 
+  it("asks before a value is copied down, and sends the answer", async () => {
+    show(openImport({ questions: [{ code: "fill-down.0.8", type: "choice", options: [{ code: "COPY" }, { code: "LEAVE_EMPTY" }], rows: 3, heading: "Date achat" }] }));
+    served.after = settled({ rowVersion: 4 });
+    expect(await screen.findByText("In the column “Date achat”, 3 cells are empty below a value. Fill in the value above?")).toBeTruthy();
+    await userEvent.click(screen.getByText("Yes, use the value above"));
+    await userEvent.click(button("Continue"));
+    expect(sent()).toMatchObject({ payload: { answers: [{ question: "fill-down.0.8", answer: "COPY" }] } });
+  });
+
   it("keeps an answer that is not saved yet while the person looks at another step", async () => {
     show(openImport());
     await userEvent.click(await screen.findByText("Douala"));
@@ -350,6 +359,12 @@ describe("check", () => {
     expect(within(card).getByText("Line 8")).toBeTruthy();
     expect(within(card).getByText("Line 14")).toBeTruthy();
     expect(within(card).getByText(/different in a column that is not imported/)).toBeTruthy();
+  });
+
+  it("says which column takes the value above its empty cells", async () => {
+    const question = { code: "fill-down.0.8", type: "choice" as const, options: [{ code: "COPY" }, { code: "LEAVE_EMPTY" }], rows: 3, heading: "Date achat" };
+    show(settled({ questions: [{ ...question, answer: "COPY" }] }));
+    expect(await screen.findByText("In the column “Date achat”, 3 empty cells take the value above.")).toBeTruthy();
   });
 
   it("names the columns that stay behind", async () => {

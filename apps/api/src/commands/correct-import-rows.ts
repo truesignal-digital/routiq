@@ -32,8 +32,10 @@ const correctImportRows: CommandDefinition<CorrectImportRowsPayload> = {
     };
     const correct = (id: string, field: string, value: string | null) => {
       const { corrections } = draft(id);
-      // Typing back what the file says takes the correction away.
-      if (value === (evaluated.get(id)?.original[field] ?? null)) delete corrections[field];
+      // Typing back what the file says takes the correction away. An empty cell that takes the
+      // value above it says something else, so emptying that one is a correction.
+      const copied = loaded.evaluation.copied.get(id)?.has(field) === true;
+      if (!copied && value === (evaluated.get(id)?.original[field] ?? null)) delete corrections[field];
       else corrections[field] = value;
     };
 

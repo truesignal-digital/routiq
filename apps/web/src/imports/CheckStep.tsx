@@ -59,11 +59,12 @@ export function CheckStep({ record, words, write, onNext }: StepProps) {
   const strip = metricTiles(tiles);
 
   const answers = new Map(record.questions.map((question) => [question.code, question.answer]));
-  const notes = record.questions.flatMap(({ code, type, answer }) => {
+  const notes = record.questions.flatMap(({ code, type, answer, rows, heading = "" }) => {
     if (answer === undefined) return [];
     const date = type === "date" ? answer : answers.get(`${code}-date`);
-    const values = { date: date === undefined ? "" : formatDate(date) };
-    const key = [`${own}.notes.${code}.${answer}`, `${own}.notes.${code}`].find(
+    const values = { date: date === undefined ? "" : formatDate(date), rows, heading };
+    const [name] = code.split(".");
+    const key = [`${own}.notes.${code}.${answer}`, `${own}.notes.${code}`, `imports.questions.${name}.chosen.${answer}`].find(
       (candidate) => typeof i18n.getResource(i18n.resolvedLanguage ?? i18n.language, "translation", candidate) === "string",
     );
     return key === undefined ? [] : [t(key, values)];

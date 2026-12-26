@@ -81,6 +81,21 @@ describe("Excel files", () => {
     expect(cellsOf(file)).toEqual([["a&b", null, "VRAI", "0042", "2024-01-01", 45292, "2024-01-01 12:00", null, null, 0.3]]);
   });
 
+  it("leaves out the characters the database refuses, wherever the file holds them", () => {
+    const row = `<x:row><x:c t="inlineStr"><x:is><x:t>LT&#0; 1_x0000_&#xD800;</x:t></x:is></x:c><x:c t="e"><x:v>#N&#0;/A</x:v></x:c><x:c t="str"><x:v>&#0;</x:v></x:c><x:c><x:v>3</x:v></x:c></x:row>`;
+    const file = workbook(row, { "xl/workbook.xml": `<workbook><sheets><sheet name="Parc&#0; 🚚" r:id="r1"/></sheets></workbook>` });
+    expect(readImportFile(file, "x").sheets[0]?.name).toBe("Parc 🚚");
+    expect(cellsOf(file)).toEqual([["LT 1", "#N/A", null, 3]]);
+  });
+
+  it("refuses row numbers that are not numbers or come twice", () => {
+    const row = (number: string) => `<x:row r="${number}"><x:c><x:v>1</x:v></x:c></x:row>`;
+    for (const rows of [row("x"), row("0"), row("1.5"), row("9999999999"), row("4") + row("4")]) {
+      expect(problem(workbook(rows))).toEqual({ code: "IMPORT_FILE_UNREADABLE" });
+    }
+    expect(readImportFile(workbook(row("4") + row("9")), "x").sheets[0]?.rows.map(({ line }) => line)).toEqual([4, 9]);
+  });
+
   it("refuses what it cannot read whole, with a reason", () => {
     expect(problem(sample("10-ancien-excel-97.xls"))).toEqual({ code: "IMPORT_FILE_OLD_FORMAT" });
     expect(problem(strToU8("<html><table>"))).toEqual({ code: "IMPORT_FILE_OLD_FORMAT" });

@@ -94,6 +94,9 @@
         "options": {
           "COPY": "Yes, use the value above",
           "LEAVE_EMPTY": "No, leave empty"
+        },
+        "chosen": {
+          "COPY": "In the column “{heading}”, {rows, plural, one {# empty cell takes} other {# empty cells take}} the value above."
         }
       }
     },

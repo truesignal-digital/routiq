@@ -257,6 +257,29 @@ describe("importing vehicles", () => {
     expect(settled.counts).toMatchObject({ total: 3, ready: 3, toFix: 0 });
   });
 
+  it("keeps a cell empty once the person empties a date copied from the line above", async () => {
+    const file = ["Immatriculation;Type;Agence;Date d'achat", "LT 101 AA;Camion;Yaoundé;15/06/2021", "LT 102 AA;Camion;Yaoundé;", "LT 103 AA;Camion;Yaoundé;"];
+    const { importId, response } = await start("parc.csv", Buffer.from(file.join("\n")));
+    expect(response.statusCode, response.body).toBe(200);
+    await answerAll(importId, { "in-service": "NOT_YET" });
+    const dates = async () => (await rows(importId)).map((row) => row.values["acquisitionDate"]);
+    expect(await dates()).toEqual(["2021-06-15", "2021-06-15", "2021-06-15"]);
+    const rowId = (await rows(importId))[1]?.id;
+    const empty = () => ok(change("correct-import-rows", importId, { changes: [{ type: "CELL", rowId, field: "acquisitionDate", value: null }] }));
+    await empty();
+    expect(await dates()).toEqual(["2021-06-15", undefined, "2021-06-15"]);
+    await empty();
+    expect(await dates()).toEqual(["2021-06-15", undefined, "2021-06-15"]);
+    expect((await read(importId)).questions.find((question) => question.code.startsWith("fill-down."))).toMatchObject({ answer: "COPY", rows: 1 });
+  });
+
+  it("reads a file that holds characters the database refuses", async () => {
+    const text = "\ufeffImmatriculation;Type;Agence;Marque\nLT 1\u000001 AA;Camion;Yaoundé;Mer\ud800cedes";
+    const { importId, response } = await start("parc.csv", Buffer.from(text, "utf16le"));
+    expect(response.statusCode, response.body).toBe(200);
+    expect((await rows(importId))[0]?.values).toMatchObject({ registrationNumber: "LT 101 AA" });
+  });
+
   it("puts a vehicle in service and keeps its odometer when the person says so", async () => {
     const { importId } = await start(BY_HAND);
     await agreeToColumns(importId);

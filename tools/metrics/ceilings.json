@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 900533,
+    "ceiling": 900607,
     "raises": [
       {
         "date": "2026-10-06",
@@ -431,7 +431,7 @@
       {
         "date": "2026-12-26",
         "from": 878660,
-        "to": 900533,
+        "to": 900607,
         "reason": "Vehicle import (#919) and supplier and stock import (#920): the import pages, their checks and their French and English words, loaded only when someone opens Import. About 60 B of it is the version line of #957, already on develop"
       }
     ]

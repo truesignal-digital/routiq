@@ -94,6 +94,9 @@
         "options": {
           "COPY": "Oui, reprendre la valeur du dessus",
           "LEAVE_EMPTY": "Non, laisser vide"
+        },
+        "chosen": {
+          "COPY": "Dans la colonne « {heading} », {rows, plural, one {# cellule vide prend} other {# cellules vides prennent}} la valeur du dessus."
         }
       }
     },

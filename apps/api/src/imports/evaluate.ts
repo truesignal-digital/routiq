@@ -80,6 +80,8 @@ export interface RowNote {
 
 export interface Evaluation {
   rows: readonly EvaluatedRow[];
+  /** The fields that take the value above their empty cell, by row. */
+  copied: ReadonlyMap<string, ReadonlySet<string>>;
   questions: readonly (ImportQuestion & { answer?: string })[];
   counts: { total: number; ready: number; toFix: number; existing: number; leftOut: number; saved: number };
   totals: readonly FieldTotal[];
@@ -157,6 +159,7 @@ export function evaluateImport<Refs>(input: {
     words: [...fields.keys()].flatMap((code) => original[code]?.trim() || []).slice(0, WORDS_NAMED).join(", "),
   });
 
+  const copies = new Map<string, ReadonlySet<string>>();
   for (const sheet of sheets) {
     const all = input.rows.filter((row) => row.sheet === sheet.position).sort((left, right) => left.line - right.line);
     const headerLine = sheet.headerLine ?? 0;
@@ -178,7 +181,7 @@ export function evaluateImport<Refs>(input: {
         for (const group of groups) {
           const own = row.cells[group.column.index];
           if (own != null) group.last = own;
-          else if (group.last !== null && row.corrections[group.field.code] === undefined) group.below.set(row.id, group.last);
+          else if (group.last !== null) group.below.set(row.id, group.last);
         }
         continue;
       }
@@ -210,6 +213,9 @@ export function evaluateImport<Refs>(input: {
     }
 
     const copied = groups.filter((group) => answers[fillDownCode(sheet.position, group.column.index)] === TO_COPY);
+    for (const { field, below: under } of copied) {
+      for (const id of under.keys()) copies.set(id, new Set(copies.get(id)).add(field.code));
+    }
     const fresh: EvaluatedRowInput[] = [];
     for (const row of records) {
       const original = originalTexts(row.cells, known);
@@ -255,8 +261,8 @@ export function evaluateImport<Refs>(input: {
       drafts.push(draft);
     }
 
-    for (const { column, below: under } of groups) {
-      const rows = fresh.filter((row) => under.has(row.id)).length;
+    for (const { column, field, below: under } of groups) {
+      const rows = fresh.filter((row) => under.has(row.id) && row.corrections[field.code] === undefined).length;
       if (rows === 0) continue;
       questions.push({
         code: fillDownCode(sheet.position, column.index),
@@ -307,6 +313,7 @@ export function evaluateImport<Refs>(input: {
   return {
     context,
     rows: evaluated,
+    copied: copies,
     questions: questions.map((question) => {
       const answer = answers[question.code];
       return isAnswer(question, answer, today) && answer !== undefined ? { ...question, answer } : question;

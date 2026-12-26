@@ -5,7 +5,7 @@ import {
   MAX_COLUMNS,
   MAX_OPENED_BYTES,
   MAX_SHEETS,
-  textCell,
+  storableText, textCell,
   trimRow,
   type Cell,
   type Sheet,
@@ -44,7 +44,7 @@ export function readXlsx(bytes: Uint8Array): Sheet[] {
       const link = links.get(attribute(attributes, "id") ?? "");
       if (link === undefined || !link.type.endsWith("/worksheet")) return;
       const state = attribute(attributes, "state") ?? "visible";
-      found.push({ name: attribute(attributes, "name") ?? "", hidden: state !== "visible", path: link.target });
+      found.push({ name: storableText(attribute(attributes, "name") ?? ""), hidden: state !== "visible", path: link.target });
     },
     close() {},
     text() {},
@@ -178,8 +178,12 @@ function shownAs(id: number, code: string | undefined): Shown {
   return { as: "number" };
 }
 
+/** The last row an Excel sheet can have. */
+const LAST_LINE = 1_048_576;
+
 function readRows(xml: string, strings: readonly string[], formats: readonly Shown[], from1904: boolean): Sheet["rows"] {
   const rows: Sheet["rows"] = [];
+  const seen = new Set<number>();
   let line = 0;
   let hidden = false;
   let cells: (Cell | null)[] = [];
@@ -197,6 +201,8 @@ function readRows(xml: string, strings: readonly string[], formats: readonly Sho
       switch (name) {
         case "row":
           line = Number(attribute(attributes, "r") ?? line + 1);
+          if (!Number.isInteger(line) || line < 1 || line > LAST_LINE || seen.has(line)) throw new ImportFileError("IMPORT_FILE_UNREADABLE");
+          seen.add(line);
           hidden = ["1", "true"].includes(attribute(attributes, "hidden") ?? "");
           cells = [];
           column = -1;
@@ -288,7 +294,7 @@ function toCell(
     case "inlineStr":
       return textCell(unescapeExcel(value));
     case "e":
-      return { kind: "error", text: value };
+      return { kind: "error", text: storableText(value) };
     case "b":
       return { kind: "text", text: value === "1" ? "VRAI" : "FAUX" };
     case "d":
