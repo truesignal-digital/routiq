@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandSubmission, ImportResponse, ImportRow, Role } from "@routiq/contracts";
@@ -116,18 +116,36 @@ describe("who may import, and what is gone", () => {
   });
 });
 
+const agreeToGuess = () => userEvent.click(button("That is right: Genre matches Type"));
+
 describe("columns", () => {
+  it("leads from the count of guesses to the first one", async () => {
+    show(openImport());
+    await userEvent.click(await screen.findByRole("button", { name: "1 column to check" }));
+    expect(document.activeElement).toBe(button("That is right: Genre matches Type"));
+  });
+
+  it("says nothing about an unmatched column that holds nothing", async () => {
+    const [sheet] = openImport().sheets;
+    const empty = { index: 3, heading: "Chauffeur", field: null, sure: false, examples: [] };
+    show(openImport({ sheets: [{ ...sheet!, columns: [...sheet!.columns.slice(0, 3), empty] }] }));
+    await screen.findByText("1 column to check");
+    expect(screen.queryByText("ROUTIQ found no place for this column.")).toBeNull();
+  });
+
   it("opens on the columns while one is a guess, and marks only the guess", async () => {
     show(openImport());
     expect(await screen.findByText("1 column to check")).toBeTruthy();
-    expect(screen.getAllByText("This is our guess. Check it.")).toHaveLength(1);
-    expect(screen.getByText("We did not recognise this column.")).toBeTruthy();
+    expect(screen.getAllByText("ROUTIQ suggests this. Is it right?")).toHaveLength(1);
+    expect(screen.getByText("ROUTIQ found no place for this column.")).toBeTruthy();
   });
 
   it("sends every column of the sheet, so agreeing to a guess is a choice on record", async () => {
     show(openImport());
     served.after = settled({ rowVersion: 4 });
     await screen.findByText("1 column to check");
+    expect(button("Continue").disabled).toBe(true);
+    await agreeToGuess();
     await userEvent.click(button("Continue"));
     expect(sent()).toEqual({
       name: "set-import-columns",
@@ -165,6 +183,8 @@ describe("columns", () => {
     show(openImport());
     served.refuse = "VERSION_CONFLICT";
     await screen.findByText("1 column to check");
+    expect(button("Continue").disabled).toBe(true);
+    await agreeToGuess();
     await userEvent.click(button("Continue"));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(currentSearch()).toEqual({});
@@ -181,6 +201,25 @@ describe("columns", () => {
 
 describe("questions", () => {
   beforeEach(() => resetSearch({ step: "questions" }));
+
+  it("names the rows a question is about", async () => {
+    const about = [1, 2, 3, 4, 5].map((line) => ({ line, words: `CE ${line} AC, Camion` }));
+    show(openImport({ questions: [{ code: "hidden-rows", type: "choice", options: [{ code: "INCLUDE" }, { code: "LEAVE_OUT" }], rows: 7, about }] }));
+    expect(await screen.findByText("Line 1: CE 1 AC, Camion")).toBeTruthy();
+    expect(screen.getByText("and 2 more rows")).toBeTruthy();
+    expect(screen.queryByText("Applies to 7 rows.")).toBeNull();
+  });
+
+  it("keeps an answer that is not saved yet while the person looks at another step", async () => {
+    show(openImport());
+    await userEvent.click(await screen.findByText("Douala"));
+    act(() => resetSearch({ step: "columns" }));
+    await agreeToGuess();
+    act(() => resetSearch({ step: "questions" }));
+    expect(screen.getByRole("radio", { checked: true }).closest("label")!.textContent).toContain("Douala");
+    act(() => resetSearch({ step: "columns" }));
+    expect(button("Continue").disabled).toBe(false);
+  });
 
   it("chooses nothing ahead of the person, and sends the answer once", async () => {
     show(openImport());
@@ -206,7 +245,7 @@ describe("questions", () => {
     });
     await userEvent.click(await screen.findByText("Douala"));
     await userEvent.click(button("Continue"));
-    expect(await screen.findByText("Since which date have all these vehicles been working?")).toBeTruthy();
+    expect(await screen.findByText("Since which date have all these vehicles been in service?")).toBeTruthy();
     expect(currentSearch()).toEqual({ step: "questions" });
     expect(button("Continue").disabled).toBe(true);
   });
@@ -221,6 +260,14 @@ describe("rows", () => {
     expect(screen.queryByText("9")).toBeNull();
     expect(screen.getByText(/1 row to fix/)).toBeTruthy();
     expect(document.body.textContent).not.toContain("UNKNOWN_CHOICE");
+  });
+
+  it("does not call a total line a row left out, or its empty cells missing", async () => {
+    const total = importRow({ id: "total", line: 31, state: "LEFT_OUT", reason: "TOTAL", original: {}, values: {}, issues: [] });
+    show(settled({ counts: { ...openImport().counts, toFix: 0 } }), { rows: [total] });
+    expect((await screen.findAllByText("Not a record")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Left out")).toBeNull();
+    expect(screen.queryByText("Not recorded")).toBeNull();
   });
 
   it("settles the same words on all their rows with one answer", async () => {
@@ -256,20 +303,41 @@ describe("check", () => {
 
   it("walks from the total written in the file to the total that will be saved", async () => {
     show(settled());
-    const card = (await screen.findByText("Price paid: your total and ours are different. Here is why")).closest<HTMLElement>("[data-total]")!;
+    const card = (await screen.findByText("Price paid: from your total to ours")).closest<HTMLElement>("[data-total]")!;
     const amounts = [...card.querySelectorAll("dd")].map((amount) => Number(amount.textContent!.replace(/[^\d−]/g, "").replace("−", "-")));
     expect(amounts).toEqual([60_000_000, 10_000_000, 70_000_000, -28_500_000, 41_500_000]);
+    expect(within(card).getByText("Line 8")).toBeTruthy();
+    expect(within(card).getByText("Amounts that total does not count")).toBeTruthy();
+  });
+
+  it("says when the gap is made of amounts typed as text", async () => {
+    show(settled({ totals: [{ ...openImport().totals[0]!, asText: 2 }] }));
+    expect(await screen.findByText("2 amounts typed as text, which Excel did not add")).toBeTruthy();
+  });
+
+  it("names the columns that stay behind", async () => {
+    show(settled());
+    expect(await screen.findByText("1 column of your file is not imported: Chauffeur.")).toBeTruthy();
+  });
+
+  it("compares the corrected lines first", async () => {
+    const ready = (line: number, corrected = {}) => importRow({ id: `r${line}`, line, state: "READY", issues: [], corrected });
+    show(settled(), { rows: [ready(5), ready(6), ready(7), ready(20, { assetClass: "TRUCK" })] });
+    await screen.findByText("Compare a few rows with your file");
+    expect(screen.getAllByRole("table").map((table) => table.getAttribute("aria-label"))).toEqual(["Line 20", "Line 5", "Line 6"]);
   });
 
   it("says that a whole import cannot be taken back before the person confirms", async () => {
     show(settled());
-    expect(await screen.findByText("A whole import cannot be taken back. After it, you correct records one by one.")).toBeTruthy();
+    expect(await screen.findByText("You cannot undo the import. Afterwards, you correct records one by one.")).toBeTruthy();
   });
 
   it("sends the counts the person saw, then shows the result", async () => {
     show(settled());
     served.after = settled({ status: "CONFIRMED", rowVersion: 4, run: { state: "RUNNING", total: 2, done: 0, refused: 0 } } as Partial<ImportResponse>);
-    await userEvent.click(await screen.findByRole("button", { name: "Import 2 vehicles" }));
+    expect((await screen.findByRole<HTMLButtonElement>("button", { name: "Import 2 vehicles" })).disabled).toBe(true);
+    await userEvent.click(screen.getByRole("checkbox", { name: /I compared this with my file/ }));
+    await userEvent.click(button("Import 2 vehicles"));
     expect(sent()).toEqual({
       name: "confirm-import",
       expectedVersion: 3,
@@ -281,7 +349,7 @@ describe("check", () => {
 
   it("does not confirm while a guess or a question is open", async () => {
     show(openImport());
-    expect(await screen.findByText("Finish the columns and the questions first.")).toBeTruthy();
+    expect(await screen.findByText("Finish the columns and the questions first, with their Continue button.")).toBeTruthy();
     expect(button("Import 2 vehicles").disabled).toBe(true);
   });
 });
@@ -300,6 +368,13 @@ describe("result", () => {
     expect(await screen.findByText("What ROUTIQ saved is what you confirmed.")).toBeTruthy();
     expect(screen.getByText("1 row of this file is not imported.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Continue the import" })).toBeTruthy();
+  });
+
+  it("says once that it stopped, and what is saved so far", async () => {
+    show(settled({ status: "CONFIRMED", counts: { ...openImport().counts, ready: 1, saved: 1 }, run: { state: "STOPPED", total: 2, done: 1, refused: 0 } } as Partial<ImportResponse>));
+    expect(await screen.findAllByText("The import stopped")).toHaveLength(1);
+    expect(screen.getAllByText("1 of 2 rows are handled. Nothing is lost.")).toHaveLength(1);
+    expect(screen.getByText("Saved so far")).toBeTruthy();
   });
 
   it("never calls it the same when the amounts differ", async () => {

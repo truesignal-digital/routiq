@@ -4936,7 +4936,7 @@
     "columns": {
       "heading": "Column in your file",
       "examples": "What it holds",
-      "goesTo": "Goes to",
+      "goesTo": "Matches",
       "skip": "Do not import",
       "headingsOn": "The column names are on line {line} of “{sheet}”.",
       "noHeadings": "The column names were not found in “{sheet}”.",
@@ -4948,10 +4948,12 @@
       "hiddenSheet": "hidden in Excel",
       "unnamed": "Column {number}, no name",
       "empty": "Empty",
-      "check": "This is our guess. Check it.",
+      "check": "ROUTIQ suggests this. Is it right?",
+      "agree": "That is right",
+      "agreeTo": "That is right: {heading} matches {field}",
       "withheld": "Pay or a secret code: this column was not read.",
       "twice": "Another column already goes here.",
-      "unknown": "We did not recognise this column.",
+      "unknown": "ROUTIQ found no place for this column.",
       "todo": "{count, plural, one {# column to check} other {# columns to check}}",
       "done": "{count, plural, =0 {No column will be imported} one {# column will be imported} other {# columns will be imported}}",
       "noSheet": "Choose at least one sheet."
@@ -4960,6 +4962,7 @@
       "none": "Your file leaves no question open.",
       "todo": "{count, plural, =0 {Every question is answered} one {# question to answer} other {# questions to answer}}",
       "rows": "Applies to {rows, plural, one {# row} other {# rows}}.",
+      "others": "{count, plural, one {and # more row} other {and # more rows}}",
       "suggestion": "The file says {date}. Use this date",
       "hidden-rows": {
         "title": "{rows, plural, one {# row is hidden} other {# rows are hidden}} in your Excel file. Import {rows, plural, one {it} other {them}}?",
@@ -4987,8 +4990,10 @@
       "fill": "Fill in with",
       "apply": "{rows, plural, one {Fix the row} other {Fix all # rows}}",
       "leaveEmpty": "Leave empty",
+      "staysEmpty": "Will stay empty in ROUTIQ",
       "line": "Line",
-      "problem": "To fix",
+      "note": "Note",
+      "notARecord": "Not a record",
       "state": "Status",
       "search": "All rows",
       "none": "No rows in this list.",
@@ -5037,10 +5042,11 @@
       "leftOut": "{count} left out",
       "nothingLeft": "Every row will be imported",
       "same": "{field}: the total is the same as in your file",
-      "different": "{field}: your total and ours are different. Here is why",
+      "different": "{field}: from your total to ours",
       "comes": "{field}: where the total comes from",
       "printed": "Total written in your file",
       "notAdded": "Amounts that total does not count",
+      "asText": "{count, plural, one {# amount typed as text, which Excel did not add} other {# amounts typed as text, which Excel did not add}}",
       "tooMuch": "Amounts that total counts twice or too many",
       "sum": "Sum of every row read",
       "minusToFix": "Rows to fix",
@@ -5050,7 +5056,7 @@
       "total": "Total ROUTIQ will save",
       "unknown": "{count, plural, one {# row has no amount we can read} other {# rows have no amount we can read}}. ROUTIQ does not invent one.",
       "before": "Before you import",
-      "noUndo": "A whole import cannot be taken back. After it, you correct records one by one.",
+      "noUndo": "You cannot undo the import. Afterwards, you correct records one by one.",
       "carriesOn": "You can close the page: the import carries on.",
       "waiting": "{count, plural, one {# row will wait} other {# rows will wait}} for approval before it counts.",
       "compare": "Compare a few rows with your file",
@@ -5058,8 +5064,9 @@
       "inRoutiq": "In ROUTIQ",
       "otherLines": "{count, plural, one {# line is a total or a note, so it is not imported} other {# lines are totals or notes, so they are not imported}}.",
       "nothingReady": "No row is ready to import.",
-      "blocked": "Finish the columns and the questions first.",
-      "ready": "{count, plural, one {# row ready} other {# rows ready}}"
+      "blocked": "Finish the columns and the questions first, with their Continue button.",
+      "agree": "I compared this with my file. I know the import cannot be undone.",
+      "columnsLeft": "{count, plural, one {# column of your file is not imported} other {# columns of your file are not imported}}: {list}."
     },
     "result": {
       "running": "Import running",
@@ -5068,6 +5075,7 @@
       "finished": "Import finished",
       "stopped": "The import stopped",
       "stoppedBody": "{done} of {total} rows are handled. Nothing is lost.",
+      "soFar": "Saved so far",
       "compared": "Result",
       "agreed": "You confirmed",
       "saved": "Saved in ROUTIQ",
@@ -5099,7 +5107,8 @@
       "OUT_OF_RANGE": "impossible value",
       "APPROVAL_RULE": "One of your company's approval rules stops this record from being imported",
       "NOT_ACCEPTED": "ROUTIQ cannot accept this row as it is",
-      "UNREADABLE": "cannot be read",
+      "UNREADABLE": "is not a number",
+      "UNREADABLE_DATE": "is not a valid date",
       "AMBIGUOUS": "can be read two ways",
       "FRACTION": "the CFA franc has no cents",
       "NEGATIVE": "cannot be negative",
@@ -5108,6 +5117,7 @@
     "kinds": {
       "VEHICLES": {
         "title": "Vehicles",
+        "heading": "Import vehicles",
         "confirm": "Import {count, plural, one {# vehicle} other {# vehicles}}",
         "toCreate": "Vehicles to create",
         "saved": "{count, plural, one {# vehicle saved} other {# vehicles saved}}",
@@ -5147,10 +5157,10 @@
             }
           },
           "asset-code": {
-            "title": "Your file has no code for each vehicle. Use the registration number?",
+            "title": "Your file has no vehicle codes. The registration number will be the code.",
             "help": "A code is permanent: it stays the same even if the registration changes. For other codes, add a column to your file and choose it again.",
             "options": {
-              "PLATE": "Yes, the registration becomes the code"
+              "PLATE": "Agreed"
             }
           },
           "branch": {
@@ -5166,7 +5176,7 @@
             "help": "The answer covers every row."
           },
           "in-service": {
-            "title": "Since when have these vehicles been working?",
+            "title": "Since when have these vehicles been in service?",
             "help": "ROUTIQ shows this date on each vehicle's page.",
             "options": {
               "COLUMN": "Since the in-service date written in the file",
@@ -5176,7 +5186,7 @@
             }
           },
           "in-service-date": {
-            "title": "Since which date have all these vehicles been working?"
+            "title": "Since which date have all these vehicles been in service?"
           },
           "reading-date": {
             "title": "On which day were these odometers read?",

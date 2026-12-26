@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { StepFooter } from "./StepFooter.js";
-import type { StepProps } from "./steps.js";
+import { columnKey, isGuess, unsureColumns, type DraftStepProps, type Drafts } from "./steps.js";
 import type { ImportColumn, ImportSheet } from "./useImports.js";
 import type { ImportWords } from "./words.js";
 
@@ -17,46 +17,61 @@ const SKIP = "-";
 
 const ROW = "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start lg:gap-4";
 
-type Choices = Readonly<Record<string, string | null>>;
+const rowId = (sheet: ImportSheet, column: ImportColumn) => `column-${sheet.position}-${column.index}`;
 
-const keyOf = (sheet: ImportSheet, column: ImportColumn) => `${sheet.position}.${column.index}`;
+/** An answer about how a column writes its dates holds for that column only. */
+const withoutDateOrders = (answers: Drafts["answers"]) =>
+  Object.fromEntries(Object.entries(answers).filter(([code]) => !code.startsWith("date-order.")));
 
 /** Which column of the file holds what. Guesses are marked until the person agrees to them. */
-export function ColumnsStep({ record, words, write, onNext }: StepProps) {
+export function ColumnsStep({ record, words, write, onNext, drafts, onDrafts }: DraftStepProps) {
   const { t } = useTranslation();
   const label = useCommandLabel();
-  const [choices, setChoices] = useState<Choices>({});
+  const choices = drafts.columns;
   const included = record.sheets.filter((sheet) => sheet.included);
 
   const fieldOf = (sheet: ImportSheet, column: ImportColumn) => {
-    const chosen = choices[keyOf(sheet, column)];
+    const chosen = choices[columnKey(sheet, column)];
     return chosen === undefined ? column.field : chosen;
   };
   const isTwice = (sheet: ImportSheet, column: ImportColumn) => {
     const field = fieldOf(sheet, column);
     return field !== null && sheet.columns.some((other) => other.index !== column.index && fieldOf(sheet, other) === field);
   };
-  const isGuess = (sheet: ImportSheet, column: ImportColumn) =>
-    choices[keyOf(sheet, column)] === undefined && column.field !== null && !column.sure;
+  const choose = (sheet: ImportSheet, column: ImportColumn, field: string | null) =>
+    onDrafts((before) => ({ ...before, columns: { ...before.columns, [columnKey(sheet, column)]: field } }));
 
   const columns = included.flatMap((sheet) => sheet.columns.map((column) => ({ sheet, column })));
   const twice = columns.some(({ sheet, column }) => isTwice(sheet, column));
-  const guesses = columns.filter(({ sheet, column }) => isGuess(sheet, column)).length;
+  const guesses = columns.filter(({ sheet, column }) => isGuess(sheet, column, drafts));
   const imported = columns.filter(({ sheet, column }) => fieldOf(sheet, column) !== null).length;
   const changed = columns.some(({ sheet, column }) => fieldOf(sheet, column) !== column.field);
 
-  const send = (sheets: SetImportColumnsPayload["sheets"]) => write.submit("set-import-columns", { importId: record.id, sheets });
+  async function send(sheets: SetImportColumnsPayload["sheets"]) {
+    const fresh = await write.submit("set-import-columns", { importId: record.id, sheets });
+    if (fresh !== undefined) onDrafts((before) => ({ ...before, answers: withoutDateOrders(before.answers) }));
+    return fresh;
+  }
+
+  function goToGuess() {
+    const [first] = guesses;
+    if (first !== undefined) document.getElementById(`${rowId(first.sheet, first.column)}-agree`)?.focus();
+  }
 
   /** Which sheet and which line hold the table decide what the columns are, so they are read again at once. */
   async function readSheetAgain(sheet: ImportSheet, isIncluded: boolean, headerLine: number | null) {
     const fresh = await send([{ position: sheet.position, included: isIncluded, headerLine }]);
     if (fresh !== undefined && headerLine !== sheet.headerLine) {
-      setChoices((before) => Object.fromEntries(Object.entries(before).filter(([key]) => !key.startsWith(`${sheet.position}.`))));
+      onDrafts((before) => ({
+        ...before,
+        columns: Object.fromEntries(Object.entries(before.columns).filter(([key]) => !key.startsWith(`${sheet.position}.`))),
+      }));
     }
   }
 
   async function next() {
-    if (guesses === 0 && !changed) {
+    // A guess the person agreed to changes no column, and is still theirs to record.
+    if (unsureColumns(record) === 0 && !changed) {
       onNext(record);
       return;
     }
@@ -68,7 +83,9 @@ export function ColumnsStep({ record, words, write, onNext }: StepProps) {
         columns: sheet.columns.map((column) => ({ index: column.index, field: fieldOf(sheet, column) })),
       })),
     );
-    if (fresh !== undefined) onNext(fresh);
+    if (fresh === undefined) return;
+    onDrafts((before) => ({ ...before, columns: {} }));
+    onNext(fresh);
   }
 
   return (
@@ -113,11 +130,11 @@ export function ColumnsStep({ record, words, write, onNext }: StepProps) {
                   words={words}
                   fields={record.fields.map((field) => field.code)}
                   value={fieldOf(sheet, column)}
-                  untouched={choices[keyOf(sheet, column)] === undefined}
-                  guess={isGuess(sheet, column)}
+                  untouched={choices[columnKey(sheet, column)] === undefined}
+                  guess={isGuess(sheet, column, drafts)}
                   twice={isTwice(sheet, column)}
-                  id={`column-${sheet.position}-${column.index}`}
-                  onChange={(field) => setChoices((before) => ({ ...before, [keyOf(sheet, column)]: field }))}
+                  id={rowId(sheet, column)}
+                  onChange={(field) => choose(sheet, column, field)}
                 />
               ))}
             </ul>
@@ -127,14 +144,18 @@ export function ColumnsStep({ record, words, write, onNext }: StepProps) {
 
       <StepFooter
         hint={
-          included.length === 0
-            ? t("imports.columns.noSheet")
-            : guesses > 0
-              ? t("imports.columns.todo", { count: guesses })
-              : t("imports.columns.done", { count: imported })
+          included.length === 0 ? (
+            t("imports.columns.noSheet")
+          ) : guesses.length > 0 ? (
+            <Button type="button" variant="link" className="h-auto min-h-11 px-0 desktop:min-h-8" onClick={goToGuess}>
+              {t("imports.columns.todo", { count: guesses.length })}
+            </Button>
+          ) : (
+            t("imports.columns.done", { count: imported })
+          )
         }
       >
-        <Button type="button" disabled={write.busy || twice || imported === 0} onClick={() => void next()}>
+        <Button type="button" disabled={write.busy || twice || imported === 0 || guesses.length > 0} onClick={() => void next()}>
           {label("set-import-columns", write.busy ? "submitting" : "submit")}
         </Button>
       </StepFooter>
@@ -219,7 +240,7 @@ function ColumnRow({
     ? t("imports.columns.twice")
     : guess
       ? t("imports.columns.check")
-      : untouched && column.field === null && !column.sure
+      : untouched && column.field === null && !column.sure && column.examples.length > 0
         ? t("imports.columns.unknown")
         : undefined;
   return (
@@ -255,6 +276,21 @@ function ColumnRow({
             <p id={`${id}-note`} className={cn("text-xs", twice ? "text-destructive" : guess ? "text-foreground" : "text-muted-foreground")}>
               {note}
             </p>
+          )}
+          {guess && (
+            <Button
+              type="button"
+              id={`${id}-agree`}
+              variant="outline"
+              className="w-fit scroll-my-32"
+              aria-label={t("imports.columns.agreeTo", { heading, field: value === null ? "" : words.field(value) })}
+              onClick={() => {
+                onChange(value);
+                document.getElementById(id)?.focus();
+              }}
+            >
+              {t("imports.columns.agree")}
+            </Button>
           )}
         </div>
       )}

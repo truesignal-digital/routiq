@@ -9,7 +9,9 @@ export interface ImportWords {
   value: (code: string, value: string | number) => string;
   question: (question: ImportQuestion) => { title: string; help: string | undefined };
   option: (question: ImportQuestion, code: string) => string;
-  problem: (code: string) => string;
+  problem: (code: string, field?: string) => string;
+  /** Which rows, by the first of their lines. */
+  lines: (some: { rows: number; lines: readonly number[] }) => string;
   issue: (issue: ImportRow["issues"][number]) => string;
 }
 
@@ -44,8 +46,15 @@ export function useImportWords(kind: ImportKindCode, fields: readonly ImportFiel
     return `${SHARED_QUESTIONS.has(name) ? "imports" : own}.questions.${name}`;
   };
 
-  const problem = (code: string) =>
-    i18n.exists(`imports.problems.${code}`) ? t(`imports.problems.${code}`) : t("imports.problems.other", { code });
+  const problem = (code: string, field?: string) => {
+    if (code === "UNREADABLE" && field !== undefined && known.get(field)?.type === "date") return t("imports.problems.UNREADABLE_DATE");
+    return i18n.exists(`imports.problems.${code}`) ? t(`imports.problems.${code}`) : t("imports.problems.other", { code });
+  };
+
+  const lines: ImportWords["lines"] = (some) => {
+    const first = some.lines.join(", ");
+    return t("imports.rows.lines", { rows: some.rows, lines: some.rows > some.lines.length ? t("imports.rows.more", { lines: first }) : first });
+  };
 
   return {
     field,
@@ -58,8 +67,9 @@ export function useImportWords(kind: ImportKindCode, fields: readonly ImportFiel
     option: (question, code) =>
       choiceLabel(question.options, code) ?? t(`${questionKey(question.code)}.options.${code}`),
     problem,
+    lines,
     issue: (issue) => {
-      const words = issue.code === "REPEAT_DIFFERS" ? t("imports.problems.REPEAT_DIFFERS", { line: issue.line ?? 0 }) : problem(issue.code);
+      const words = issue.code === "REPEAT_DIFFERS" ? t("imports.problems.REPEAT_DIFFERS", { line: issue.line ?? 0 }) : problem(issue.code, issue.field);
       return issue.field === undefined ? words : t("commandForm.issue", { field: field(issue.field), message: words });
     },
   };

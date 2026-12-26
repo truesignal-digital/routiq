@@ -3,6 +3,12 @@
 exports[`a fleet list kept by hand > asks what the file does not say instead of deciding it 1`] = `
 [
   {
+    "about": [
+      {
+        "line": 19,
+        "words": "CE 458 AC, Camion, Yaoundé",
+      },
+    ],
     "code": "hidden-rows",
     "options": [
       {
@@ -70,7 +76,7 @@ exports[`a fleet list kept by hand > finds the header under the title and matche
   [
     "N°",
     null,
-    true,
+    false,
   ],
   [
     "Immatriculation",
@@ -95,12 +101,12 @@ exports[`a fleet list kept by hand > finds the header under the title and matche
   [
     "Réservoir (L)",
     null,
-    true,
+    false,
   ],
   [
     "Pneus",
     null,
-    true,
+    false,
   ],
   [
     "Kilométrage",

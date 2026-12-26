@@ -261,7 +261,7 @@ describe("importing vehicles", () => {
 
   it("asks about vehicles the file calls sold, and leaves them out or in as told", async () => {
     const file = Buffer.from(
-      ["Immatriculation;Type;Agence;Observations", "LT 100 AA;CAMION;YDE;", "LT 200 BB;CAMION;YDE;Vendu en 2023"].join("\n"),
+      ["Immatriculation;Type;Agence;Observations", "LT 100 AA;CAMION;YDE;", "LT 200 BB;CAMION;YDE;Vendu en 2023", "TOTAL;2;;"].join("\n"),
     );
     const { importId, response } = await start("parc.csv", file);
     expect(response.statusCode, response.body).toBe(200);
@@ -271,7 +271,9 @@ describe("importing vehicles", () => {
 
     await answerAll(importId, { "gone-rows": "LEAVE_OUT", "in-service": "NOT_YET" });
     expect((await read(importId)).counts).toMatchObject({ total: 2, ready: 1, leftOut: 1, toFix: 0 });
+    // The file's own total line is no vehicle: the count and the list both pass it by.
     expect(await rows(importId, "?state=LEFT_OUT")).toMatchObject([{ line: 3, reason: "BY_CHOICE" }]);
+    expect((await rows(importId)).at(-1)).toMatchObject({ line: 4, state: "LEFT_OUT", reason: "TOTAL" });
 
     await ok(change("answer-import-questions", importId, { answers: [{ question: "gone-rows", answer: "INCLUDE" }] }));
     expect((await read(importId)).counts).toMatchObject({ total: 2, ready: 2, leftOut: 0 });

@@ -7,7 +7,7 @@ export interface SheetColumn {
   /** The heading as the file writes it; empty when the column has none. */
   heading: string;
   field: string | null;
-  /** False for a match the person should look at. */
+  /** False until the person agrees: a guessed match, or a column nothing matched. */
   sure: boolean;
   /** Pay or a PIN code: the cells were never copied out of the file. */
   withheld?: true;
@@ -50,7 +50,7 @@ export function matchColumns(header: readonly (Cell | null)[], fields: readonly 
   const taken = new Set<string>();
   const columns = header.map((cell, index): SheetColumn => {
     const heading = cell === null ? "" : cellText(cell);
-    return { index, heading, field: null, sure: true };
+    return { index, heading, field: null, sure: false };
   });
   const claim = (column: SheetColumn, code: string, sure: boolean) => {
     taken.add(code);

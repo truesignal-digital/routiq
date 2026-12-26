@@ -82,6 +82,9 @@ const script: DriveScript = async (ctx) => {
   await page.locator("[data-column]").first().waitFor({ timeout: 15_000 });
   await quiet();
   await shot("import-columns", { caption: "Each column of the file and where it goes; a guess is marked" });
+  const agree = page.locator("[id$='-agree']");
+  while ((await agree.count()) > 0) await agree.first().click();
+  await shot("import-columns-agreed", { caption: "The person agrees to each guess before going on" });
   await go("questions", next);
 
   await shot("import-questions", { caption: "What the file leaves open is asked once for the whole file" });
@@ -126,6 +129,7 @@ const script: DriveScript = async (ctx) => {
   if (checked.counts.ready !== vehicles) throw new Error(`${checked.counts.ready} rows ready, expected.json says ${vehicles} vehicles`);
   await shot("import-check", { caption: "The file's own total walked to the total ROUTIQ will save" });
   const fleetBefore = await fleetSize();
+  await page.getByRole("checkbox").click();
   await button(new RegExp(`${vehicles}`)).click();
   await page.waitForURL(/step=result/, { timeout: 15_000 });
   await shot("import-running", { caption: "The server saves the rows; the page can be closed" });

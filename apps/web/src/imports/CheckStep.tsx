@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ImportResponse, ImportRow } from "@routiq/contracts";
 import { useCommandLabel } from "@/commands/labels.js";
@@ -5,6 +6,7 @@ import { ErrorBanner } from "@/components/error-banner.js";
 import { MetricStrip, metricTiles, moneyMetric, type MetricTile } from "@/components/metric-strip.js";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { formatCount, formatDate } from "@/lib/format.js";
 import { cn } from "@/lib/utils";
 import { SideBySide } from "./SideBySide.js";
@@ -22,6 +24,15 @@ export function CheckStep({ record, words, write, onNext }: StepProps) {
   const { counts } = record;
   const own = `imports.kinds.${record.kind}`;
   const blocked = openQuestions(record) > 0 || unsureColumns(record) > 0;
+
+  // Agreeing holds for what is on the screen: a check that changed is looked at again.
+  const [agreedVersion, setAgreedVersion] = useState<number>();
+  const agreed = agreedVersion === record.rowVersion;
+  const columnsLeft = record.sheets
+    .filter((sheet) => sheet.included)
+    .flatMap((sheet) => sheet.columns)
+    .filter(({ field, heading, examples, withheld }) => field === null && heading !== "" && (withheld === true || examples.length > 0))
+    .map(({ heading }) => heading);
 
   const behind = [
     ...(counts.toFix > 0 ? [t("imports.check.toFix", { count: counts.toFix })] : []),
@@ -78,6 +89,7 @@ export function CheckStep({ record, words, write, onNext }: StepProps) {
               ))}
               {counts.waiting > 0 && <li>{t("imports.check.waiting", { count: counts.waiting })}</li>}
               {record.otherLines > 0 && <li>{t("imports.check.otherLines", { count: record.otherLines })}</li>}
+              {columnsLeft.length > 0 && <li>{t("imports.check.columnsLeft", { count: columnsLeft.length, list: columnsLeft.join(", ") })}</li>}
               <li>{t("imports.check.carriesOn")}</li>
             </ul>
           </CardContent>
@@ -89,14 +101,23 @@ export function CheckStep({ record, words, write, onNext }: StepProps) {
 
       <StepFooter
         hint={
-          blocked
-            ? t("imports.check.blocked")
-            : counts.ready === 0
-              ? t("imports.check.nothingReady")
-              : t("imports.check.ready", { count: counts.ready })
+          blocked ? (
+            t("imports.check.blocked")
+          ) : counts.ready === 0 ? (
+            t("imports.check.nothingReady")
+          ) : (
+            <label className="flex min-h-11 items-center gap-3 text-foreground desktop:min-h-8">
+              <Checkbox
+                checked={agreed}
+                disabled={write.busy}
+                onCheckedChange={(checked) => setAgreedVersion(checked ? record.rowVersion : undefined)}
+              />
+              {t("imports.check.agree")}
+            </label>
+          )
         }
       >
-        <Button type="button" disabled={write.busy || blocked || counts.ready === 0} onClick={() => void confirm()}>
+        <Button type="button" disabled={write.busy || blocked || counts.ready === 0 || !agreed} onClick={() => void confirm()}>
           {write.busy ? label("confirm-import", "submitting") : t(`${own}.confirm`, { count: counts.ready })}
         </Button>
       </StepFooter>
@@ -111,14 +132,14 @@ function TotalCard({ total, words }: { total: ImportTotal; words: ImportWords })
   const money = (amount: number) => words.value(total.field, amount);
   const less = (amount: number) => `− ${money(amount)}`;
   const missed = total.printed === undefined ? 0 : total.file - total.printed;
-  const steps = [
+  const steps: { key: string; amount: string; strong?: boolean; rows?: ImportTotal["outside"]["toFix"] }[] = [
     ...(total.printed === undefined ? [] : [{ key: "printed", amount: money(total.printed) }]),
-    ...(missed > 0 ? [{ key: "notAdded", amount: `+ ${money(missed)}` }] : []),
+    ...(missed > 0 ? [{ key: total.asText === undefined ? "notAdded" : "asText", amount: `+ ${money(missed)}` }] : []),
     ...(missed < 0 ? [{ key: "tooMuch", amount: less(-missed) }] : []),
     { key: "sum", amount: money(total.file), strong: total.printed !== undefined },
-    ...(total.toFix === 0 ? [] : [{ key: "minusToFix", amount: less(total.toFix) }]),
-    ...(total.existing === 0 ? [] : [{ key: "minusExisting", amount: less(total.existing) }]),
-    ...(total.leftOut === 0 ? [] : [{ key: "minusLeftOut", amount: less(total.leftOut) }]),
+    ...(total.toFix === 0 ? [] : [{ key: "minusToFix", amount: less(total.toFix), rows: total.outside.toFix }]),
+    ...(total.existing === 0 ? [] : [{ key: "minusExisting", amount: less(total.existing), rows: total.outside.existing }]),
+    ...(total.leftOut === 0 ? [] : [{ key: "minusLeftOut", amount: less(total.leftOut), rows: total.outside.leftOut }]),
     ...(total.saved === 0 ? [] : [{ key: "minusSaved", amount: less(total.saved) }]),
     { key: "total", amount: money(total.ready), strong: true },
   ];
@@ -130,9 +151,12 @@ function TotalCard({ total, words }: { total: ImportTotal; words: ImportWords })
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <dl className="flex flex-col gap-1.5">
-          {steps.map(({ key, amount, strong }) => (
+          {steps.map(({ key, amount, strong, rows }) => (
             <div key={key} className={cn("flex items-baseline justify-between gap-4", strong === true && "border-t border-border pt-1.5 font-semibold")}>
-              <dt>{t(`imports.check.${key}`)}</dt>
+              <dt>
+                {t(`imports.check.${key}`, { count: total.asText ?? 0 })}
+                {rows !== undefined && <span className="block text-xs text-muted-foreground tabular-nums">{words.lines(rows)}</span>}
+              </dt>
               <dd className="whitespace-nowrap tabular-nums">{amount}</dd>
             </div>
           ))}
@@ -175,10 +199,13 @@ function Groups({ record, words }: { record: ImportResponse; words: ImportWords 
   );
 }
 
-/** A few lines side by side, to hold against the file: a column matched wrongly shows here first. */
+/** A few lines side by side, to hold against the file: a column matched wrongly shows here first. Corrected lines come first. */
 function Compare({ record, words }: { record: ImportResponse; words: ImportWords }) {
   const { t } = useTranslation();
-  const rows = useImportRows(record.id, "READY").data?.pages[0]?.rows.slice(0, ROWS_COMPARED) ?? [];
+  const isCorrected = (row: ImportRow) => Object.keys(row.corrected).length > 0;
+  const rows = [...(useImportRows(record.id, "READY").data?.pages[0]?.rows ?? [])]
+    .sort((left, right) => Number(isCorrected(right)) - Number(isCorrected(left)))
+    .slice(0, ROWS_COMPARED);
   if (rows.length === 0) return null;
   const codes = (row: ImportRow) => record.fields.map(({ code }) => code).filter((code) => (row.original[code] ?? "") !== "");
   return (

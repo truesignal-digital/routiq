@@ -71,6 +71,12 @@ export interface Evaluation {
   blankLines: number;
 }
 
+/** How many rows, and the first of their lines. */
+export interface NamedRows {
+  rows: number;
+  lines: number[];
+}
+
 export interface FieldTotal {
   field: string;
   /** Every record row of the file, whatever becomes of it. */
@@ -82,6 +88,13 @@ export interface FieldTotal {
   saved: number;
   /** Written in the file's own TOTAL row. A check, never a record. */
   printed?: number;
+  /** The rows whose amounts are not in the total, by what became of them. */
+  outside: { toFix: NamedRows; existing: NamedRows; leftOut: NamedRows };
+  /**
+   * How many amounts are typed as text, which a sum in Excel passes over. Only
+   * set when they make up the whole gap between `printed` and `file`.
+   */
+  asText?: number;
   /** Rows whose amount is missing or unreadable. */
   unknown: number;
 }
@@ -100,6 +113,8 @@ interface Draft {
 }
 
 const TO_LEAVE_OUT = "LEAVE_OUT";
+const LINES_NAMED = 5;
+const WORDS_NAMED = 3;
 
 function questionCode(sheet: number, column: number): string {
   return `date-order.${sheet}.${column}`;
@@ -132,8 +147,13 @@ export function evaluateImport<Refs>(input: {
   const printed = new Map<string, number>();
   const titleDates: string[] = [];
   let blankLines = 0;
-  let hiddenRows = 0;
-  let goneRows = 0;
+  const typedAsText = new Set<string>();
+  const hiddenRows: { line: number; words: string }[] = [];
+  const goneRows: { line: number; words: string }[] = [];
+  const named = (line: number, original: Readonly<Record<string, string>>) => ({
+    line,
+    words: [...fields.keys()].flatMap((code) => original[code]?.trim() || []).slice(0, WORDS_NAMED).join(", "),
+  });
 
   for (const sheet of sheets) {
     const all = input.rows.filter((row) => row.sheet === sheet.position).sort((left, right) => left.line - right.line);
@@ -183,6 +203,11 @@ export function evaluateImport<Refs>(input: {
     const fresh: EvaluatedRowInput[] = [];
     for (const row of records) {
       const original = originalTexts(row.cells, known);
+      for (const { column, field } of known) {
+        if (field.type === "amount" && row.cells[column.index]?.kind === "text" && row.corrections[field.code] === undefined) {
+          typedAsText.add(`${row.id}.${field.code}`);
+        }
+      }
       if (row.decision === "SKIP") {
         evaluated.push({ ...leftOut(row, "BY_CHOICE", original), values: readRow(row, known, orders, fields, today).values });
         continue;
@@ -199,14 +224,14 @@ export function evaluateImport<Refs>(input: {
         continue;
       }
       if (row.hidden && row.saved !== true) {
-        hiddenRows += 1;
+        hiddenRows.push(named(row.line, original));
         if (row.decision !== "IMPORT" && answers["hidden-rows"] === TO_LEAVE_OUT) {
           evaluated.push({ ...leftOut(row, "HIDDEN", original), values: read.values });
           continue;
         }
       }
       if (row.saved !== true && kind.gone?.(row.cells.flatMap((cell) => (cell === null ? [] : cellText(cell)))) === true) {
-        goneRows += 1;
+        goneRows.push(named(row.line, original));
         if (row.decision !== "IMPORT" && answers["gone-rows"] === TO_LEAVE_OUT) {
           evaluated.push({ ...leftOut(row, "BY_CHOICE", original), values: read.values });
           continue;
@@ -229,11 +254,15 @@ export function evaluateImport<Refs>(input: {
     }
   }
 
-  if (goneRows > 0) {
-    questions.unshift({ code: "gone-rows", type: "choice", options: [{ code: "INCLUDE" }, { code: TO_LEAVE_OUT }], rows: goneRows });
-  }
-  if (hiddenRows > 0) {
-    questions.unshift({ code: "hidden-rows", type: "choice", options: [{ code: "INCLUDE" }, { code: TO_LEAVE_OUT }], rows: hiddenRows });
+  for (const [code, about] of [["gone-rows", goneRows], ["hidden-rows", hiddenRows]] as const) {
+    if (about.length === 0) continue;
+    questions.unshift({
+      code,
+      type: "choice",
+      options: [{ code: "INCLUDE" }, { code: TO_LEAVE_OUT }],
+      rows: about.length,
+      about: about.slice(0, LINES_NAMED),
+    });
   }
   const asked = drafts.filter((draft) => !isExisting(draft.existing)).map((draft) => draft.values);
   if (asked.length > 0) questions.push(...kind.questions({ ...context, rows: asked, titleDates }));
@@ -263,7 +292,7 @@ export function evaluateImport<Refs>(input: {
     },
     totals: [...fields.values()]
       .filter((field) => field.type === "amount" && matched.has(field.code))
-      .map((field) => totalOf(field.code, records, printed)),
+      .map((field) => totalOf(field.code, records, printed, typedAsText)),
     blankLines,
   };
 }
@@ -457,22 +486,37 @@ function settle(draft: Draft, refusal: Refusal | undefined): EvaluatedRow {
   return { ...base, state: issues.length > 0 ? "TO_FIX" : "READY", issues };
 }
 
-function totalOf(field: string, records: readonly EvaluatedRow[], printed: ReadonlyMap<string, number>): FieldTotal {
+function totalOf(
+  field: string,
+  records: readonly EvaluatedRow[],
+  printed: ReadonlyMap<string, number>,
+  typedAsText: ReadonlySet<string>,
+): FieldTotal {
   const sum = (state?: RowState) =>
     records.reduce((total, row) => {
       const value = row.values[field];
       return typeof value === "number" && (state === undefined || row.state === state) ? total + value : total;
     }, 0);
   const printedValues = [...printed].filter(([key]) => key.endsWith(`.${field}`)).map(([, value]) => value);
+  const rowsOf = (state: RowState): NamedRows => {
+    const own = records.filter((row) => row.state === state && Boolean(row.values[field]));
+    return { rows: own.length, lines: own.slice(0, LINES_NAMED).map((row) => row.line) };
+  };
+  const file = sum();
+  const printedTotal = printedValues.length === 0 ? undefined : printedValues.reduce((total, value) => total + value, 0);
+  const asText = records.filter((row) => typeof row.values[field] === "number" && typedAsText.has(`${row.id}.${field}`));
+  const textAmount = asText.reduce((total, row) => total + Number(row.values[field]), 0);
   return {
     field,
-    file: sum(),
+    file,
     ready: sum("READY"),
     toFix: sum("TO_FIX"),
     existing: sum("EXISTING"),
     leftOut: sum("LEFT_OUT"),
     saved: sum("SAVED"),
-    ...(printedValues.length === 0 ? {} : { printed: printedValues.reduce((total, value) => total + value, 0) }),
+    ...(printedTotal === undefined ? {} : { printed: printedTotal }),
+    outside: { toFix: rowsOf("TO_FIX"), existing: rowsOf("EXISTING"), leftOut: rowsOf("LEFT_OUT") },
+    ...(printedTotal !== undefined && textAmount > 0 && textAmount === file - printedTotal ? { asText: asText.length } : {}),
     unknown: records.filter((row) => row.values[field] === undefined).length,
   };
 }

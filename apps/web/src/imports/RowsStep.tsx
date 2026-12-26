@@ -10,10 +10,11 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/error-message.js";
 import { importKindPages } from "@/modules/manifest.js";
+import { ImportRowStatusBadge } from "./ImportRowStatusBadge.js";
 import { RowDialog } from "./RowDialog.js";
 import { SameFixCard } from "./SameFixCard.js";
 import { StepFooter } from "./StepFooter.js";
-import type { StepProps } from "./steps.js";
+import { isRecordRow, type StepProps } from "./steps.js";
 import { isRowState, useImportRows } from "./useImports.js";
 
 const PRIMARY_COLUMN = { columnId: "line" } as const;
@@ -87,20 +88,24 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
         header: words.field(code),
         enableSorting: false,
         meta: { phone: index === 0 ? "hidden" : "meta", label: words.field(code), phoneText: (row) => cell(row, code) ?? null, phoneOrder: index + 2 },
-        cell: ({ row }) => cell(row.original, code) ?? <NotRecorded />,
+        cell: ({ row: { original: row } }) => {
+          const text = cell(row, code);
+          if (text === undefined) return isRecordRow(row) ? <NotRecorded /> : null;
+          return row.issues.some((issue) => issue.field === code) ? <span className="text-destructive">{text}</span> : text;
+        },
       })),
       {
         id: "state",
         header: t("imports.rows.state"),
         enableSorting: false,
         meta: { phone: "status", label: t("imports.rows.state") },
-        cell: ({ row }) => t(`imports.rows.states.${row.original.state}`),
+        cell: ({ row }) => <ImportRowStatusBadge row={row.original} />,
       },
       {
         id: "about",
-        header: t("imports.rows.problem"),
+        header: t("imports.rows.note"),
         enableSorting: false,
-        meta: { phone: "meta", label: t("imports.rows.problem"), phoneText: (row) => about(row) ?? null, phoneOrder: 1 },
+        meta: { phone: "meta", label: t("imports.rows.note"), phoneText: (row) => about(row) ?? null, phoneOrder: 1 },
         cell: ({ row }) => <span className="whitespace-normal">{about(row.original)}</span>,
       },
     ];

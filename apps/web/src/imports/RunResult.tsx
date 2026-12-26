@@ -63,11 +63,11 @@ export function RunResult({ record, words }: { record: ImportResponse; words: Im
       {stopped && <ErrorBanner title={t("imports.result.stopped")} {...(run.code === undefined ? { message: t("imports.result.stoppedBody", progress) } : { code: run.code })} />}
       <Card>
         <CardHeader>
-          <CardTitle>{t(stopped ? "imports.result.stopped" : "imports.result.finished")}</CardTitle>
+          <CardTitle>{t(stopped ? "imports.result.soFar" : "imports.result.finished")}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <p>{t(`imports.kinds.${record.kind}.saved`, { count: result?.records ?? run.done })}</p>
-          {stopped && <p>{t("imports.result.stoppedBody", progress)}</p>}
+          {stopped && run.code !== undefined && <p>{t("imports.result.stoppedBody", progress)}</p>}
           {lines.length > 0 && (
             <SideBySide
               title={t("imports.result.compared")}

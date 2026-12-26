@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import { DateField } from "@/components/date-field.js";
@@ -9,31 +8,32 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDate } from "@/lib/format.js";
 import { StepFooter } from "./StepFooter.js";
-import { openQuestions, type StepProps } from "./steps.js";
+import { answerTo, openQuestions, type DraftStepProps } from "./steps.js";
 import type { ImportQuestion } from "./useImports.js";
 import type { ImportWords } from "./words.js";
 
 const SHOWN_AS_RADIOS = 6;
 
 /** What the file leaves open, asked once for all its rows. Nothing is chosen ahead of the person. */
-export function QuestionsStep({ record, words, write, onNext }: StepProps) {
+export function QuestionsStep({ record, words, write, onNext, drafts, onDrafts }: DraftStepProps) {
   const { t } = useTranslation();
   const label = useCommandLabel();
-  const [given, setGiven] = useState<Readonly<Record<string, string>>>({});
-  const answerTo = (question: ImportQuestion) => given[question.code] ?? question.answer ?? "";
-  const open = record.questions.filter((question) => answerTo(question) === "").length;
+  const open = openQuestions(record, drafts);
 
   async function next() {
     const answers = record.questions
-      .filter((question) => answerTo(question) !== question.answer)
-      .map((question) => ({ question: question.code, answer: answerTo(question) }));
+      .map((question) => ({ question: question.code, answer: answerTo(question, drafts), saved: question.answer }))
+      .filter(({ answer, saved }) => answer !== saved)
+      .map(({ question, answer }) => ({ question, answer }));
     if (answers.length === 0) {
       onNext(record);
       return;
     }
     const fresh = await write.submit("answer-import-questions", { importId: record.id, answers });
+    if (fresh === undefined) return;
+    onDrafts((before) => ({ ...before, answers: {} }));
     // An answer can open another question; the person stays here until none is left.
-    if (fresh !== undefined && openQuestions(fresh) === 0) onNext(fresh);
+    if (openQuestions(fresh) === 0) onNext(fresh);
   }
 
   return (
@@ -45,8 +45,8 @@ export function QuestionsStep({ record, words, write, onNext }: StepProps) {
           key={question.code}
           question={question}
           words={words}
-          value={answerTo(question)}
-          onChange={(answer) => setGiven((before) => ({ ...before, [question.code]: answer }))}
+          value={answerTo(question, drafts)}
+          onChange={(answer) => onDrafts((before) => ({ ...before, answers: { ...before.answers, [question.code]: answer } }))}
         />
       ))}
       <StepFooter hint={t("imports.questions.todo", { count: open })}>
@@ -73,17 +73,31 @@ function QuestionCard({
   const { title, help } = words.question(question);
   const id = `question-${question.code.replaceAll(".", "-")}`;
   const options = question.options ?? [];
-  const suggestion = question.suggestion;
+  const { suggestion, about } = question;
   return (
     <Card data-question={question.code} className="max-w-2xl">
       <CardHeader>
         <CardTitle id={id}>{title}</CardTitle>
-        <CardDescription>
-          {help !== undefined && `${help} `}
-          {t("imports.questions.rows", { rows: question.rows })}
-        </CardDescription>
+        {(help !== undefined || about === undefined) && (
+          <CardDescription>
+            {help !== undefined && `${help} `}
+            {about === undefined && t("imports.questions.rows", { rows: question.rows })}
+          </CardDescription>
+        )}
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
+        {about !== undefined && (
+          <ul className="flex flex-col gap-1 rounded-lg bg-muted/40 px-3 py-2">
+            {about.map((row) => (
+              <li key={row.line} className="break-words tabular-nums">
+                {row.words === "" ? t("imports.rows.dialogTitle", { line: row.line }) : t("imports.columns.line", { line: row.line, cells: row.words })}
+              </li>
+            ))}
+            {question.rows > about.length && (
+              <li className="text-muted-foreground">{t("imports.questions.others", { count: question.rows - about.length })}</li>
+            )}
+          </ul>
+        )}
         {question.type === "date" ? (
           <>
             <div className="max-w-xs">

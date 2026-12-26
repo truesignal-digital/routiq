@@ -39,6 +39,8 @@ export interface ImportQuestion {
   rows: number;
   /** For a question about one column: its heading in the file. */
   heading?: string;
+  /** For a question about a few rows: the first of them, in the file's own words. */
+  about?: readonly { line: number; words: string }[];
 }
 
 export interface RowIssue {

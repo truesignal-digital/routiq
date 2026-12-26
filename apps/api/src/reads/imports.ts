@@ -100,8 +100,9 @@ export function registerImportReadRoutes(app: FastifyInstance, db: Db, requireAu
               ? {}
               : { choices: choices.map((choice) => ({ code: choice.code, labelFr: choice.labelFr, labelEn: choice.labelEn })) }),
           })),
-          questions: evaluation.questions.map(({ options, ...question }) => ({
+          questions: evaluation.questions.map(({ options, about, ...question }) => ({
             ...question,
+            ...(about === undefined ? {} : { about: [...about] }),
             ...(options === undefined ? {} : { options: [...options] }),
           })),
           counts: { ...evaluation.counts, waiting: loaded.waiting.size },
@@ -136,7 +137,7 @@ export function registerImportReadRoutes(app: FastifyInstance, db: Db, requireAu
         const loaded = await openForRead(tx, auth, req.params);
         const [sheet = -1, line = 0] = cursor?.split(".").map(Number) ?? [];
         const after = loaded.evaluation.rows.filter(
-          (row) => (state === undefined || row.state === state) && (row.sheet > sheet || (row.sheet === sheet && row.line > line)),
+          (row) => (state === undefined || (row.state === state && isRecord(row))) && (row.sheet > sheet || (row.sheet === sheet && row.line > line)),
         );
         const page = after.slice(0, ROWS_PER_PAGE);
         const last = page.at(-1);

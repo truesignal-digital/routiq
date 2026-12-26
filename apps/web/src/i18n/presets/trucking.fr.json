@@ -607,9 +607,6 @@
     "kinds": {
       "VEHICLES": {
         "title": "Camions",
-        "confirm": "Importer {count, plural, one {# camion} other {# camions}}",
-        "toCreate": "Camions à créer",
-        "saved": "{count, plural, one {# camion enregistré} other {# camions enregistrés}}",
         "openList": "Voir les camions",
         "fields": {
           "assetCode": "Code du camion"

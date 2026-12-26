@@ -18,6 +18,12 @@ function startOf(row: ImportRow, field: ImportField): string {
   return row.original[field.code] ?? (read === undefined ? "" : String(read));
 }
 
+/** What the cell says now, readable or not. */
+function textOf(row: ImportRow, code: string): string {
+  const corrected = row.corrected[code];
+  return (corrected === undefined ? row.original[code] : corrected)?.trim() ?? "";
+}
+
 /** Problems are written to follow "Odometer: "; on their own line they start with a capital. */
 function asSentence(text: string): string {
   return text.charAt(0).toLocaleUpperCase() + text.slice(1);
@@ -50,7 +56,9 @@ export function RowDialog({
 
   const changes = fields.flatMap((field) => {
     const value = typed[field.code]?.trim();
-    return value === undefined || value === startOf(row, field)
+    // An unreadable date starts empty: leaving it empty is a change as long as the cell holds words.
+    const same = value === startOf(row, field) && (value !== "" || textOf(row, field.code) === "");
+    return value === undefined || same
       ? []
       : [{ type: "CELL" as const, rowId: row.id, field: field.code, value: value === "" ? null : value }];
   });
@@ -119,7 +127,7 @@ export function RowDialog({
                   {text === undefined || text === "" ? t("imports.rows.inFileEmpty") : t("imports.rows.inFile", { text })}
                 </p>
               )}
-              {issue !== undefined && typed[field.code] === undefined && <p className="text-xs text-destructive">{asSentence(words.problem(issue.code))}</p>}
+              {issue !== undefined && typed[field.code] === undefined && <p className="text-xs text-destructive">{asSentence(words.problem(issue.code, field.code))}</p>}
               {suggestion !== undefined && value !== suggestion && (
                 <Button
                   type="button"
@@ -130,6 +138,22 @@ export function RowDialog({
                   {t("imports.rows.suggest", { value: words.value(field.code, suggestion) })}
                 </Button>
               )}
+              {issue !== undefined && field.required !== true && textOf(row, field.code) !== "" &&
+                (typed[field.code] === "" ? (
+                  <p className="text-xs">{t("imports.rows.staysEmpty")}</p>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-fit"
+                    onClick={() => {
+                      setTyped((before) => ({ ...before, [field.code]: "" }));
+                      document.getElementById(id)?.focus();
+                    }}
+                  >
+                    {t("imports.rows.leaveEmpty")}
+                  </Button>
+                ))}
             </div>
           );
         })}

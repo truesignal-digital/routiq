@@ -21,6 +21,7 @@ export const IMPORT_LEFT_OUT_REASONS = [
 export const IMPORT_RUN_STATES = ["RUNNING", "FINISHED", "STOPPED"] as const;
 
 const count = z.number().int().nonnegative();
+const namedRows = z.object({ rows: count, lines: z.array(z.number().int().positive()) });
 const counts = z.object({
   total: count,
   ready: count,
@@ -89,6 +90,7 @@ export const importResponse = /* @__PURE__ */ (() =>
             index: count,
             heading: z.string(),
             field: z.string().nullable(),
+            /** False until the person agrees to the match, or to having none. */
             sure: z.boolean(),
             /** Pay or a PIN: this column was never read. */
             withheld: z.literal(true).optional(),
@@ -116,6 +118,8 @@ export const importResponse = /* @__PURE__ */ (() =>
         suggestion: z.string().optional(),
         rows: count,
         heading: z.string().optional(),
+        /** The first rows it is about, in the file's own words, when it is about a few. */
+        about: z.array(z.object({ line: z.number().int().positive(), words: z.string() })).optional(),
         answer: z.string().optional(),
       }),
     ),
@@ -134,6 +138,10 @@ export const importResponse = /* @__PURE__ */ (() =>
         saved: z.number().int(),
         /** The file's own TOTAL row. A check, never a record. */
         printed: z.number().int().optional(),
+        /** The rows whose amounts stay out, by what became of them. */
+        outside: z.object({ toFix: namedRows, existing: namedRows, leftOut: namedRows }),
+        /** Amounts typed as text, which Excel does not add. Only set when they are the whole gap between `printed` and `file`. */
+        asText: count.optional(),
         unknown: count,
       }),
     ),

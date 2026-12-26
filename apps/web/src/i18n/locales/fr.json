@@ -4936,7 +4936,7 @@
     "columns": {
       "heading": "Colonne de votre fichier",
       "examples": "Ce qu'elle contient",
-      "goesTo": "Va dans",
+      "goesTo": "Correspond à",
       "skip": "Ne pas importer",
       "headingsOn": "Les noms des colonnes sont à la ligne {line} de «  {sheet}  ».",
       "noHeadings": "Les noms des colonnes n'ont pas été trouvés dans «  {sheet}  ».",
@@ -4948,10 +4948,12 @@
       "hiddenSheet": "masquée dans Excel",
       "unnamed": "Colonne {number}, sans nom",
       "empty": "Vide",
-      "check": "Nous avons deviné. Vérifiez ce choix.",
+      "check": "ROUTIQ propose ce choix. Est-ce juste ?",
+      "agree": "C'est juste",
+      "agreeTo": "C'est juste : {heading} correspond à {field}",
       "withheld": "Salaire ou code secret : cette colonne n'a pas été lue.",
       "twice": "Une autre colonne va déjà ici.",
-      "unknown": "Nous n'avons pas reconnu cette colonne.",
+      "unknown": "ROUTIQ n'a pas trouvé où ranger cette colonne.",
       "todo": "{count, plural, one {# colonne à vérifier} other {# colonnes à vérifier}}",
       "done": "{count, plural, =0 {Aucune colonne ne sera importée} one {# colonne sera importée} other {# colonnes seront importées}}",
       "noSheet": "Choisissez au moins une feuille."
@@ -4960,6 +4962,7 @@
       "none": "Votre fichier ne laisse aucune question ouverte.",
       "todo": "{count, plural, =0 {Toutes les réponses sont données} one {# question sans réponse} other {# questions sans réponse}}",
       "rows": "Concerne {rows, plural, one {# ligne} other {# lignes}}.",
+      "others": "{count, plural, one {et # autre ligne} other {et # autres lignes}}",
       "suggestion": "Le fichier indique le {date}. Utiliser cette date",
       "hidden-rows": {
         "title": "{rows, plural, one {# ligne est masquée} other {# lignes sont masquées}} dans votre fichier Excel. Faut-il importer {rows, plural, one {cette ligne} other {ces lignes}} ?",
@@ -4987,8 +4990,10 @@
       "fill": "Compléter avec",
       "apply": "{rows, plural, one {Corriger la ligne} other {Corriger les # lignes}}",
       "leaveEmpty": "Laisser vide",
+      "staysEmpty": "Restera vide dans ROUTIQ",
       "line": "Ligne",
-      "problem": "À corriger",
+      "note": "Remarque",
+      "notARecord": "Pas une donnée",
       "state": "État",
       "search": "Toutes les lignes",
       "none": "Aucune ligne dans cette liste.",
@@ -5037,10 +5042,11 @@
       "leftOut": "{count, plural, one {# laissée} other {# laissées}} de côté",
       "nothingLeft": "Toutes les lignes seront importées",
       "same": "{field} : le total est le même que dans votre fichier",
-      "different": "{field} : votre total et le nôtre sont différents. Voici pourquoi",
+      "different": "{field} : de votre total au nôtre",
       "comes": "{field} : d'où vient le total",
       "printed": "Total écrit dans votre fichier",
       "notAdded": "Montants que ce total ne compte pas",
+      "asText": "{count, plural, one {# montant écrit en texte, qu'Excel n'a pas additionné} other {# montants écrits en texte, qu'Excel n'a pas additionnés}}",
       "tooMuch": "Montants que ce total compte en trop",
       "sum": "Somme de toutes les lignes lues",
       "minusToFix": "Lignes à corriger",
@@ -5050,7 +5056,7 @@
       "total": "Total que ROUTIQ va enregistrer",
       "unknown": "{count, plural, one {# ligne n'a pas de montant lisible} other {# lignes n'ont pas de montant lisible}}. ROUTIQ n'en invente pas.",
       "before": "Avant d'importer",
-      "noUndo": "Une importation entière ne peut pas être annulée. Ensuite, vous corrigez les fiches une par une.",
+      "noUndo": "Vous ne pourrez pas annuler l'importation. Ensuite, vous corrigerez les fiches une par une.",
       "carriesOn": "Vous pouvez fermer la page : l'importation continue.",
       "waiting": "{count, plural, one {# ligne attendra} other {# lignes attendront}} une approbation avant de compter.",
       "compare": "Comparez quelques lignes avec votre fichier",
@@ -5058,8 +5064,9 @@
       "inRoutiq": "Dans ROUTIQ",
       "otherLines": "{count, plural, one {# ligne de total ou de note n'est pas une donnée : elle n'est pas importée} other {# lignes de total ou de note ne sont pas des données : elles ne sont pas importées}}.",
       "nothingReady": "Aucune ligne n'est prête à importer.",
-      "blocked": "Terminez d'abord les colonnes et les questions.",
-      "ready": "{count, plural, one {# ligne prête} other {# lignes prêtes}}"
+      "blocked": "Terminez d'abord les colonnes et les questions, avec leur bouton Continuer.",
+      "agree": "J'ai comparé avec mon fichier. Je sais que l'importation ne s'annule pas.",
+      "columnsLeft": "{count, plural, one {# colonne de votre fichier n'est pas importée} other {# colonnes de votre fichier ne sont pas importées}} : {list}."
     },
     "result": {
       "running": "Importation en cours",
@@ -5068,6 +5075,7 @@
       "finished": "Importation terminée",
       "stopped": "L'importation s'est arrêtée",
       "stoppedBody": "{done} lignes sur {total} sont traitées. Rien n'est perdu.",
+      "soFar": "Enregistré jusqu'ici",
       "compared": "Résultat",
       "agreed": "Vous avez confirmé",
       "saved": "Enregistré dans ROUTIQ",
@@ -5099,7 +5107,8 @@
       "OUT_OF_RANGE": "valeur impossible",
       "APPROVAL_RULE": "Une règle d'approbation de votre entreprise empêche d'importer cette fiche",
       "NOT_ACCEPTED": "ROUTIQ ne peut pas accepter cette ligne telle quelle",
-      "UNREADABLE": "illisible",
+      "UNREADABLE": "n'est pas un nombre",
+      "UNREADABLE_DATE": "n'est pas une date valide",
       "AMBIGUOUS": "peut se lire de deux façons",
       "FRACTION": "le franc CFA n'a pas de centimes",
       "NEGATIVE": "ne peut pas être négatif",
@@ -5108,6 +5117,7 @@
     "kinds": {
       "VEHICLES": {
         "title": "Véhicules",
+        "heading": "Importer des véhicules",
         "confirm": "Importer {count, plural, one {# véhicule} other {# véhicules}}",
         "toCreate": "Véhicules à créer",
         "saved": "{count, plural, one {# véhicule enregistré} other {# véhicules enregistrés}}",
@@ -5147,10 +5157,10 @@
             }
           },
           "asset-code": {
-            "title": "Votre fichier n'a pas de code pour chaque véhicule. Utiliser l'immatriculation ?",
+            "title": "Votre fichier n'a pas de code de véhicule. L'immatriculation sera le code.",
             "help": "Le code est définitif : il ne change plus, même si l'immatriculation change. Pour d'autres codes, ajoutez une colonne à votre fichier et choisissez-le à nouveau.",
             "options": {
-              "PLATE": "Oui, l'immatriculation devient le code"
+              "PLATE": "D'accord"
             }
           },
           "branch": {
@@ -5166,7 +5176,7 @@
             "help": "La réponse vaut pour toutes les lignes."
           },
           "in-service": {
-            "title": "Depuis quand ces véhicules travaillent-ils ?",
+            "title": "Depuis quand ces véhicules sont-ils en service ?",
             "help": "ROUTIQ montre cette date sur la fiche de chaque véhicule.",
             "options": {
               "COLUMN": "Depuis la date de mise en service écrite dans le fichier",
@@ -5176,7 +5186,7 @@
             }
           },
           "in-service-date": {
-            "title": "Depuis quelle date tous ces véhicules travaillent-ils ?"
+            "title": "Depuis quelle date tous ces véhicules sont-ils en service ?"
           },
           "reading-date": {
             "title": "Quel jour ces kilométrages ont-ils été relevés ?",

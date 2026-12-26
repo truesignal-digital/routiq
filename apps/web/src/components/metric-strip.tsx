@@ -207,6 +207,8 @@ function Tile({
               data-slot="metric-value"
               className={cn(
                 "font-heading text-2xl font-semibold leading-none tabular-nums break-words",
+                // A nine-digit amount at full size is wider than a phone tile, and a figure never wraps.
+                tile.unit !== undefined && (tile.value?.length ?? 0) > 10 && "max-sm:text-lg",
                 showValue ? TONE_VALUE[tone] : "text-muted-foreground",
               )}
             >

@@ -71,6 +71,18 @@ describe("a fleet list kept by hand", () => {
     expect(total?.file).toBe((total?.ready ?? 0) + (total?.toFix ?? 0) + (total?.leftOut ?? 0));
   });
 
+  it("says which rows are outside the total, and that the gap is amounts typed as text", () => {
+    const total = amount(run("01-vehicules-flotte.xlsx", { answers: answered }));
+    expect(total?.outside).toMatchObject({ toFix: { rows: 5 }, existing: { rows: 0, lines: [] }, leftOut: { rows: 1, lines: [30] } });
+    expect(total?.outside.toFix.lines).toHaveLength(5);
+    expect(total?.asText).toBeGreaterThan(0);
+    const corrected = run("01-vehicules-flotte.xlsx", {
+      answers: answered,
+      change: (row) => (row.line === 8 ? { corrections: { acquisitionAmount: "1" } } : {}),
+    });
+    expect(amount(corrected)?.asText).toBeUndefined();
+  });
+
   it("offers Camion for a word that contains it, and waits for a yes", () => {
     const result = run("01-vehicules-flotte.xlsx", { answers: answered });
     const open = result.rows.filter((row) => row.state === "TO_FIX");

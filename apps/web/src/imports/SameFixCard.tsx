@@ -23,20 +23,14 @@ export function SameFixCard({
   const id = useId();
   const [value, setValue] = useState(problem.suggestion ?? "");
   const name = words.field(problem.field);
-  const lines = problem.lines.join(", ");
   return (
     <li data-problem={`${problem.field}:${problem.words}`} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-sm lg:flex-row lg:items-end lg:gap-6">
       <div className="min-w-0 flex-1">
         <p className="font-medium break-words">
           {problem.words === "" ? t("imports.rows.emptyWords", { field: name }) : t("imports.rows.words", { field: name, words: problem.words })}
         </p>
-        <p className="text-muted-foreground">{words.problem(problem.code)}</p>
-        <p className="text-muted-foreground tabular-nums">
-          {t("imports.rows.lines", {
-            rows: problem.rows,
-            lines: problem.rows > problem.lines.length ? t("imports.rows.more", { lines }) : lines,
-          })}
-        </p>
+        <p className="text-muted-foreground">{words.problem(problem.code, problem.field)}</p>
+        <p className="text-muted-foreground tabular-nums">{words.lines(problem)}</p>
       </div>
       <div className="flex flex-col gap-1.5 lg:w-64">
         <label htmlFor={id} className="font-medium">

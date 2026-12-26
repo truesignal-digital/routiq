@@ -21,7 +21,7 @@ import { ColumnsStep } from "./ColumnsStep.js";
 import { QuestionsStep } from "./QuestionsStep.js";
 import { RowsStep } from "./RowsStep.js";
 import { RunResult } from "./RunResult.js";
-import { leftToDo, nextStep, stepsOf, type ImportStep, type StepProps } from "./steps.js";
+import { leftToDo, nextStep, stepsOf, type Drafts, type ImportStep, type StepProps } from "./steps.js";
 import { fetchImportFile, useImport } from "./useImports.js";
 import { useImportWrite, type ImportWrite } from "./useImportWrite.js";
 import { useImportWords } from "./words.js";
@@ -73,10 +73,11 @@ function OpenImport({ record, client }: { record: ImportResponse; client: Comman
   const write = useImportWrite(client, record);
   // Worked out once: fixing the last row must not move the page on under the person's hands.
   const [first] = useState(() => nextStep(record));
+  const [drafts, setDrafts] = useState<Drafts>({ columns: {}, answers: {} });
   const steps = stepsOf(record);
   const asked = search.step ?? first;
   const step = steps.includes(asked) ? asked : (steps[0] ?? "result");
-  const left = leftToDo(record);
+  const left = leftToDo(record, drafts);
   const path = `/more/import/${record.id}`;
 
   const go = (next: ImportStep) => {
@@ -99,9 +100,20 @@ function OpenImport({ record, client }: { record: ImportResponse; client: Comman
   }));
 
   return (
-    <ModulePage title={record.fileName} action={<ImportMenu record={record} write={write} />} tabs={tabs} active={step} tabsLabel={t("imports.steps.label")}>
-      {step === "columns" && <ColumnsStep {...props("columns")} />}
-      {step === "questions" && <QuestionsStep {...props("questions")} />}
+    <ModulePage
+      title={
+        <>
+          {t(`imports.kinds.${record.kind}.heading`)}
+          <span className="block truncate text-sm font-normal text-muted-foreground"> {record.fileName}</span>
+        </>
+      }
+      action={<ImportMenu record={record} write={write} />}
+      tabs={tabs}
+      active={step}
+      tabsLabel={t("imports.steps.label")}
+    >
+      {step === "columns" && <ColumnsStep {...props("columns")} drafts={drafts} onDrafts={setDrafts} />}
+      {step === "questions" && <QuestionsStep {...props("questions")} drafts={drafts} onDrafts={setDrafts} />}
       {step === "rows" && <RowsStep {...props("rows")} />}
       {step === "check" && <CheckStep {...props("check")} />}
       {step === "result" && <RunResult record={record} words={words} />}

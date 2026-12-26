@@ -592,9 +592,6 @@
     "kinds": {
       "VEHICLES": {
         "title": "Trucks",
-        "confirm": "Import {count, plural, one {# truck} other {# trucks}}",
-        "toCreate": "Trucks to create",
-        "saved": "{count, plural, one {# truck saved} other {# trucks saved}}",
         "openList": "See the trucks",
         "fields": {
           "assetCode": "Truck code"
