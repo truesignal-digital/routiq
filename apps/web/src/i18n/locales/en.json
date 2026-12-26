@@ -76,6 +76,7 @@
     }
   },
   "login": {
+    "company": "Company",
     "workspace": "Company code",
     "username": "Username",
     "pin": "PIN code",
@@ -89,7 +90,20 @@
       "hours": "{count, plural, one {# hour} other {# hours}}"
     },
     "showPin": "Show the PIN",
-    "hidePin": "Hide the PIN"
+    "hidePin": "Hide the PIN",
+    "who": "Who are you?",
+    "scanned": "Code scanned: sign in to continue.",
+    "otherPerson": "Someone else",
+    "chooseName": "Back to the names",
+    "otherCompany": "Another company",
+    "noCompanyCode": "No code? Ask an administrator for your company's sign-in link.",
+    "removeSomeone": "Remove a name from the list",
+    "removeWho": "Who do you want to remove?",
+    "removeHint": "Their name leaves this list, but their account stays active. To come back, they type their username again.",
+    "remove": "Remove {name}",
+    "cancel": "Cancel",
+    "forgotPin": "Forgot your PIN?",
+    "forgotPinHelp": "Ask your branch's administrator or a Director for a new PIN. If you are a Director, contact ROUTIQ."
   },
   "notify": {
     "success": {
@@ -107,7 +121,7 @@
   },
   "errors": {
     "WARRANTY_NOT_CURRENT": "This warranty was already corrected or ended. Open its latest version.",
-    "AUTH_INVALID_CREDENTIALS": "Incorrect username or PIN.",
+    "AUTH_INVALID_CREDENTIALS": "Sign-in refused. Check your PIN.",
     "VALIDATION_FAILED": "Please check the entered fields.",
     "NETWORK_ERROR": "Could not connect. Check your network and try again.",
     "generic": "Something went wrong. Retry or contact your administrator.",
@@ -3054,6 +3068,13 @@
     }
   },
   "users": {
+    "signInLink": {
+      "title": "Your company's sign-in link",
+      "hint": "Send it to someone new. They will also need their username and PIN.",
+      "copy": "Copy the link",
+      "copied": "Link copied",
+      "notCopied": "Could not copy. Select the link and copy it."
+    },
     "loading": "Loading users…",
     "emptyHint": "No user yet. Add the first person who will sign in.",
     "loadFailed": "Could not load the users.",

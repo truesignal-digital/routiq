@@ -210,7 +210,10 @@ const afterSignInSearch = z.object({ redirect: z.string().optional().catch(undef
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/login",
-  validateSearch: afterSignInSearch,
+  // A company's sign-in link (`/login?company=<code>`), which only fills in the form. The router reads an all-digit code as a number.
+  validateSearch: afterSignInSearch.extend({
+    company: z.union([workspaceSlug, z.number().transform(String)]).optional().catch(undefined),
+  }),
   beforeLoad: () => {
     if (sessionStore.getActive()) throw redirect({ to: "/" });
   },

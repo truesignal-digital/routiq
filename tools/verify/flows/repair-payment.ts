@@ -1,6 +1,6 @@
 import type { Page } from "playwright-core";
 import { resolveAccount } from "../accounts.js";
-import { signOutThroughNameMenu, type DriveScript } from "../browser.js";
+import { type DriveScript, signOutThroughNameMenu, typeSignIn } from "../browser.js";
 import { leaveConfirmation } from "../report-problem.js";
 import { ONE_PIXEL } from "../sign-in.js";
 
@@ -132,10 +132,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
 async function signInAs(page: Page, role: string) {
   const account = resolveAccount(role);
   await signOutThroughNameMenu(page);
-  await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(account.workspace);
-  await page.getByLabel(/^(Identifiant|Username)$/).fill(account.username);
-  await page.getByLabel(/^(Code PIN|PIN code)$/).fill(account.pin);
-  await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
+  await typeSignIn(page, account);
   await page.waitForURL((url) => url.pathname === "/");
 }
 

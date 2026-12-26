@@ -20,7 +20,11 @@ vi.mock("playwright-core", async () => {
   const { EventEmitter } = await import("node:events");
   const events = new EventEmitter();
   harness.emit = events.emit.bind(events);
-  const locator = { fill: async () => {}, click: async () => {} };
+  // A browser nobody has signed in on: every field is there, no name or company is offered.
+  const locator = {
+    fill: async () => {}, click: async () => {}, waitFor: async () => {}, isVisible: async () => false,
+    or: () => locator, first: () => locator,
+  };
   const page = {
     on: events.on.bind(events), url: () => harness.url, goto: async () => {},
     getByLabel: () => locator, getByRole: () => locator,

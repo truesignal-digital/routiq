@@ -26,27 +26,28 @@ const SCANNED = `/assets/${ASSET_ID}?company=${COMPANY}`;
 
 afterEach(async () => {
   cleanup();
-  const active = sessionStore.getActive();
-  if (active !== undefined) sessionStore.logout(active);
+  for (const person of sessionStore.getPeople()) sessionStore.forgetPerson(person);
   vi.restoreAllMocks();
   await closeVehicle();
 });
 
 /** The device remembers this person from before; `undefined` is a phone never used for the app. */
 function remembered(last: { username: string; workspaceSlug: string } | undefined) {
-  vi.spyOn(sessionStore, "getLastIdentity").mockReturnValue(last);
+  if (last === undefined) return;
+  sessionStore.save({ ...last, token: "earlier", expiresAt: "2099-01-01T00:00:00Z" });
+  sessionStore.logout(last);
 }
 
 async function signIn(username: string, company?: string) {
   const user = userEvent.setup();
+  await screen.findByRole("button", { name: "Sign in" });
+  const someoneElse = screen.queryByRole("button", { name: "Someone else" });
+  if (someoneElse !== null) await user.click(someoneElse);
   if (company !== undefined) {
-    const field = await screen.findByLabelText("Company code");
-    await user.clear(field);
-    await user.type(field, company);
+    await user.click(screen.getByRole("button", { name: "Another company" }));
+    await user.type(screen.getByLabelText("Company code"), company);
   }
-  const name = await screen.findByLabelText("Username");
-  await user.clear(name);
-  await user.type(name, username);
+  await user.type(screen.getByLabelText("Username"), username);
   await user.type(screen.getByLabelText("PIN code"), "4821");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
   return user;
@@ -58,7 +59,7 @@ describe("a scanned vehicle opens after sign-in (#768)", () => {
   it("on a phone nobody has used, with the company already filled in", async () => {
     remembered(undefined);
     const { router } = await openVehicle(SCANNED, { role: "ADMIN", signedOut: true, members: { amina: "ADMIN" } });
-    expect(((await screen.findByLabelText("Company code")) as HTMLInputElement).value).toBe(COMPANY);
+    expect(await screen.findByText(COMPANY)).toBeTruthy();
     await signIn("amina");
     await vehicleOpens();
     expect(router.state.location.href).toBe(SCANNED);
@@ -93,6 +94,17 @@ describe("a scanned vehicle opens after sign-in (#768)", () => {
     const { router } = await openVehicle(SCANNED, { role: "ADMIN", pinChangeRequired: true });
     await screen.findByLabelText("Current PIN");
     expect(router.state.location.search).toEqual({ redirect: SCANNED });
+  });
+
+  it.each(["autre-societe", "2024"])("a company's sign-in link fills in its code (%s)", async (code) => {
+    await openVehicle(`/login?company=${code}`, { role: "ADMIN", signedOut: true });
+    expect(await screen.findByText(code)).toBeTruthy();
+    expect(screen.queryByLabelText("Company code")).toBeNull();
+  });
+
+  it("and a link with no real company code asks for it", async () => {
+    await openVehicle("/login?company=Pas%20un%20code", { role: "ADMIN", signedOut: true });
+    expect(await screen.findByLabelText("Company code")).toBeTruthy();
   });
 
   // The router reads an all-digit value as a number, which is no page.

@@ -10,7 +10,7 @@
 import { randomUUID } from "node:crypto";
 import { resolveAccount, type DemoAccount } from "../accounts.js";
 import { mustCommand, readAs } from "../arrange.js";
-import { signOutThroughNameMenu, type DriveScript } from "../browser.js";
+import { signOutThroughNameMenu, type DriveScript, typeSignIn } from "../browser.js";
 
 const SESSIONS_KEY = "routiq.sessions.v1";
 const CHOSEN = "905173";
@@ -30,14 +30,15 @@ const script: DriveScript = async ({ page, state, quiet, shot, t, log, apiGet, e
   if (member === undefined) throw new Error(`GET /v1/members has no ${newcomer.username}`);
   await mustCommand(state, "admin", "reset-member-pin", { principalId: member.principalId, pin: newcomer.pin });
 
-  const company = page.getByLabel(t("Code de l'entreprise", "Company code"), { exact: true });
+  const someoneElse = page.getByRole("button", { name: t("Autre personne", "Someone else"), exact: true });
+  const username = page.getByLabel(t("Identifiant", "Username"), { exact: true });
   // What the camera does: a cold load of the address, not a link inside the app.
   const scan = async () => {
     await page.goto(new URL(code, state.urls.web).href);
-    await company.waitFor({ timeout: 60_000 });
+    await someoneElse.or(username).first().waitFor({ timeout: 60_000 });
   };
   const signIn = async (who: DemoAccount) => {
-    await page.getByLabel(t("Identifiant", "Username"), { exact: true }).fill(who.username);
+    await username.fill(who.username);
     await page.getByLabel(t("Code PIN", "PIN code"), { exact: true }).fill(who.pin);
     await page.getByRole("button", { name: t("Se connecter", "Sign in"), exact: true }).click();
   };
@@ -51,7 +52,8 @@ const script: DriveScript = async ({ page, state, quiet, shot, t, log, apiGet, e
   await signOutThroughNameMenu(page);
   await page.evaluate((key) => localStorage.removeItem(key), SESSIONS_KEY);
   await scan();
-  if ((await company.inputValue()) !== newcomer.workspace) throw new Error(`company code reads "${await company.inputValue()}"`);
+  const company = page.getByText(newcomer.workspace, { exact: true });
+  await company.waitFor();
   await shot("new-phone", { caption: "A vehicle's code scanned on a new phone: the company is already filled in", highlight: company });
   await signIn(newcomer);
   await page.waitForURL((url) => url.pathname === "/choose-pin", { timeout: 30_000 });
@@ -81,6 +83,7 @@ const script: DriveScript = async ({ page, state, quiet, shot, t, log, apiGet, e
   // 2. Someone else picks up the same phone.
   await signOutThroughNameMenu(page);
   await scan();
+  await someoneElse.click();
   await signIn(colleague);
   await vehicleOpens();
   log(`${colleague.username} scanned it on the same phone and landed on it too`);
@@ -90,8 +93,7 @@ const script: DriveScript = async ({ page, state, quiet, shot, t, log, apiGet, e
   expectRefusal({ status: 404, url: new RegExp(`/v1/assets/${vehicle.id}`) });
   await signOutThroughNameMenu(page);
   await scan();
-  await company.fill(outsider.workspace);
-  await signIn(outsider);
+  await typeSignIn(page, outsider);
   const refusal = page.getByText(t("Ce lien est celui d'une autre entreprise.", "This link is for another company."));
   await refusal.waitFor({ timeout: 30_000 });
   await quiet();

@@ -16,7 +16,7 @@
 import { randomUUID } from "node:crypto";
 import type { APIResponse, Page, Route } from "playwright-core";
 import { resolveAccount } from "../accounts.js";
-import { openSidebar, signOutThroughNameMenu, type DriveContext, type DriveScript } from "../browser.js";
+import { type DriveContext, type DriveScript, openSidebar, signOutThroughNameMenu, typeSignIn } from "../browser.js";
 
 const SESSIONS_KEY = "routiq.sessions.v1";
 
@@ -78,10 +78,7 @@ async function keepSeededPin(ctx: DriveContext, role: string): Promise<void> {
 
 async function signIn(page: Page, role: string): Promise<void> {
   const account = resolveAccount(role);
-  await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(account.workspace);
-  await page.getByLabel(/^(Identifiant|Username)$/).fill(account.username);
-  await page.getByLabel(/^(Code PIN|PIN code)$/).fill(account.pin);
-  await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
+  await typeSignIn(page, account);
   await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 20_000 });
 }
 

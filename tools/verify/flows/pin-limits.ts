@@ -9,7 +9,7 @@
  */
 import { randomBytes } from "node:crypto";
 import { resolveAccount } from "../accounts.js";
-import { signOutThroughNameMenu, type DriveScript } from "../browser.js";
+import { type DriveScript, signOutThroughNameMenu, typeSignIn } from "../browser.js";
 
 const DEVICE_KEY = "routiq.device.v1";
 
@@ -24,10 +24,7 @@ const script: DriveScript = async (ctx) => {
     return ((await response.json()) as { error?: { code?: string } }).error?.code;
   };
   const signIn = async () => {
-    await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(eric.workspace);
-    await page.getByLabel(/^(Identifiant|Username)$/).fill(eric.username);
-    await page.getByLabel(/^(Code PIN|PIN code)$/).fill(eric.pin);
-    await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
+    await typeSignIn(page, eric);
   };
   const refusedWith = async (text: string) => {
     await page.getByRole("alert").filter({ hasText: text }).waitFor({ timeout: 10_000 });

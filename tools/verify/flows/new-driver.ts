@@ -1,4 +1,4 @@
-import { signOutThroughNameMenu, type DriveScript } from "../browser.js";
+import { signOutThroughNameMenu, type DriveScript, typeSignIn } from "../browser.js";
 import { resolveAccount } from "../accounts.js";
 import { listRow } from "../list-row.js";
 
@@ -56,10 +56,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, nav, log, apiGet }) => 
   log(`api cross-check: ${name} has a login`);
 
   await signOutThroughNameMenu(page);
-  await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(resolveAccount("admin").workspace);
-  await page.getByLabel(/^(Identifiant|Username)$/).fill(username);
-  await page.getByLabel(/^(Code PIN|PIN code)$/).fill("4821");
-  await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
+  await typeSignIn(page, { workspace: resolveAccount("admin").workspace, username, pin: "4821" });
   await page.waitForURL((url) => url.pathname === "/choose-pin");
   await quiet();
   await shot("signed-in", { caption: "Paul signs in with that PIN and chooses their own" });

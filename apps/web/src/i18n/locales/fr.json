@@ -76,6 +76,7 @@
     }
   },
   "login": {
+    "company": "Entreprise",
     "workspace": "Code de l'entreprise",
     "username": "Identifiant",
     "pin": "Code PIN",
@@ -89,7 +90,20 @@
       "hours": "{count, plural, one {# heure} other {# heures}}"
     },
     "showPin": "Afficher le code",
-    "hidePin": "Masquer le code"
+    "hidePin": "Masquer le code",
+    "who": "Qui êtes-vous ?",
+    "scanned": "Code scanné : connectez-vous pour continuer.",
+    "otherPerson": "Autre personne",
+    "chooseName": "Retour aux noms",
+    "otherCompany": "Autre entreprise",
+    "noCompanyCode": "Vous n'avez pas ce code ? Demandez à un administrateur le lien de connexion de votre entreprise.",
+    "removeSomeone": "Retirer un nom de la liste",
+    "removeWho": "Qui voulez-vous retirer ?",
+    "removeHint": "Son nom quitte cette liste, mais son compte reste actif. Pour revenir, cette personne devra retaper son identifiant.",
+    "remove": "Retirer {name}",
+    "cancel": "Annuler",
+    "forgotPin": "Code PIN oublié ?",
+    "forgotPinHelp": "Demandez un nouveau code PIN à l'administrateur de votre agence ou à la Direction. Si vous êtes de la Direction, contactez ROUTIQ."
   },
   "notify": {
     "success": {
@@ -107,7 +121,7 @@
   },
   "errors": {
     "WARRANTY_NOT_CURRENT": "Cette garantie a déjà été corrigée ou arrêtée. Ouvrez la version la plus récente.",
-    "AUTH_INVALID_CREDENTIALS": "Nom d'utilisateur ou code PIN incorrect.",
+    "AUTH_INVALID_CREDENTIALS": "Connexion refusée. Vérifiez votre code PIN.",
     "VALIDATION_FAILED": "Veuillez vérifier les champs saisis.",
     "NETWORK_ERROR": "Connexion impossible. Vérifiez votre réseau et réessayez.",
     "generic": "Une erreur est survenue. Réessayez ou contactez votre administrateur.",
@@ -3054,6 +3068,13 @@
     }
   },
   "users": {
+    "signInLink": {
+      "title": "Lien de connexion de votre entreprise",
+      "hint": "Envoyez-le à une nouvelle personne. Il lui faudra aussi son identifiant et son code PIN.",
+      "copy": "Copier le lien",
+      "copied": "Lien copié",
+      "notCopied": "Copie impossible. Sélectionnez le lien et copiez-le."
+    },
     "loading": "Chargement des utilisateurs…",
     "emptyHint": "Aucun utilisateur pour l'instant. Ajoutez la première personne qui se connectera.",
     "loadFailed": "Impossible de charger les utilisateurs.",

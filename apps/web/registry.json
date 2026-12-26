@@ -197,6 +197,21 @@
       ]
     },
     {
+      "name": "initials",
+      "type": "registry:ui",
+      "files": [
+        {
+          "path": "src/components/initials.tsx",
+          "type": "registry:file",
+          "target": "components/initials.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "dependencies": []
+    },
+    {
       "name": "error-banner",
       "type": "registry:ui",
       "files": [

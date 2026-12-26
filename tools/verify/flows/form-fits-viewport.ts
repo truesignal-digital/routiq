@@ -1,6 +1,6 @@
 import type { Page } from "playwright-core";
 import { DEMO_ACCOUNTS, type DemoAccount } from "../accounts.js";
-import { signOutThroughNameMenu, type DriveScript } from "../browser.js";
+import { type DriveScript, signOutThroughNameMenu, typeSignIn } from "../browser.js";
 
 /**
  * Forms opened from the entry detail fit the window (#470). Opens Edit (the
@@ -116,10 +116,7 @@ const flow: DriveScript = async ({ page, shot, quiet, log, apiGet }) => {
       await goTo("/");
       await signOutThroughNameMenu(page);
     }
-    await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(account.workspace);
-    await page.getByLabel(/^(Identifiant|Username)$/).fill(account.username);
-    await page.getByLabel(/^(Code PIN|PIN code)$/).fill(account.pin);
-    await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
+    await typeSignIn(page, account);
     await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 20_000 });
     await quiet();
   };
