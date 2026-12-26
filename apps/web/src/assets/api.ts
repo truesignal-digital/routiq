@@ -162,10 +162,6 @@ export async function fetchAssetLookup(
   return body;
 }
 
-/**
- * Structural checks over the contract's own types: enough to catch a superseded
- * envelope or a dropped field, without re-policing formats the server owns.
- */
 export async function fetchAssetWarranties(
   token: string,
   assetId: string,
@@ -178,6 +174,10 @@ export async function fetchAssetWarranties(
   return body;
 }
 
+/**
+ * Structural checks over the contract's own types: enough to catch a superseded
+ * envelope or a dropped field, without re-policing formats the server owns.
+ */
 function isAssetWarranties(value: unknown): value is AssetWarrantiesReadResponse {
   return isRecord(value) && Array.isArray(value["warranties"]) && value["warranties"].every(isAssetWarranty);
 }
