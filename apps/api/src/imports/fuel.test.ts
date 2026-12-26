@@ -122,6 +122,10 @@ describe("litres", () => {
     expect(asked.line(2)).toMatchObject({ state: "TO_FIX", issues: [{ field: "litres", code: "TOO_PRECISE" }] });
     const rounded = litres("44,4444", { "litres-decimals": "ROUND" });
     expect(rounded.line(2)).toMatchObject({ state: "READY", values: { litres: 44.4 } });
+    expect(litres("8,45", { "litres-decimals": "ROUND" }).line(2)?.values["litres"]).toBe(8.5);
+    expect(litres("8,4499", { "litres-decimals": "ROUND" }).line(2)?.values["litres"]).toBe(8.4);
+    const lines = litres("39,7351").total("litres")?.sheets.flatMap((sheet) => sheet.toReady.flatMap((step) => step.lines));
+    expect(lines).toMatchObject([{ line: 2, amount: -39.735 }]);
   });
 
   it("adds decimals up without a trace of the arithmetic", () => {

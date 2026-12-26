@@ -43,9 +43,10 @@ marked **(recommended)**. They are built as written and can change.
 - **An import approves nothing on the side.** Under the default rules, a row
   Direction confirms needs no second person, with one exception: a fill of more
   litres than the vehicle's tank holds waits for one, as it does when Direction
-  records it by hand. When a company's own rule asks for a second person, some commands store the record as waiting and the others are refused. The
-  check says how many rows will wait and how many will be refused, before the
-  person confirms.
+  records it by hand. When a company's own rule asks for a second person, some
+  commands store the record as waiting and the others are refused. The check says
+  how many rows will wait and how many will be refused, before the person
+  confirms.
 - **Nothing is saved twice.** The same file cannot open a second import of the
   same kind, unless the first was discarded: it opens the first one. One import
   runs at a time in a company. "Already in ROUTIQ" is checked when the person

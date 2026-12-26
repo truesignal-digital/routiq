@@ -119,7 +119,8 @@ export const fuelKind: ImportKind<FuelRefs> = {
 
     const litres = values["litres"];
     if (typeof litres === "number") {
-      const rounded = Math.round(litres * 10) / 10;
+      // 8.45 times ten is 84.49999999999999 to a computer, and still rounds up.
+      const rounded = Math.round(Number((litres * 10).toPrecision(12))) / 10;
       if (rounded !== litres) {
         values["exactLitres"] = litres;
         if (answers["litres-decimals"] === ROUND) values["litres"] = rounded;
@@ -144,9 +145,15 @@ export const fuelKind: ImportKind<FuelRefs> = {
     return against === undefined ? undefined : { differs: [{ field: "odometer", value: against.value, day: against.day }] };
   },
 
-  plan(values, recordId, { refs, timezone }) {
+  // A bill paid in two parts writes one reading twice.
+  shared(values) {
+    const [vehicle, day, odometer] = [values["vehicle"], values["economicDate"], values["odometer"]];
+    return vehicle === undefined || day === undefined || odometer === undefined ? undefined : { key: `${vehicle}|${day}|${odometer}`, alike: [], only: false };
+  },
+
+  plan(values, recordId, { refs, timezone }, sharedBy) {
     const reading = readingsOf(values, refs, recordId);
-    const isNew = reading !== undefined && !reading.known.some(({ day, value }) => day === reading.day && value === reading.value);
+    const isNew = reading !== undefined && sharedBy === undefined && !reading.known.some(({ day, value }) => day === reading.day && value === reading.value);
     return [
       { name: "record-expense", version: 3, payload: { ...expensePayload(values, recordId, refs), ...(values["litres"] === undefined ? {} : { litres: values["litres"] }) } },
       ...(isNew

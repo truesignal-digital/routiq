@@ -1068,6 +1068,18 @@ describe("importing vehicles", () => {
       expect((await read(again)).counts).toMatchObject({ total: 3, ready: 1 });
     });
 
+    it("saves one reading for two fills of one day at the same kilometres", async () => {
+      await truckWithTank("300");
+      const importId = await opened([...FILLS, "12/03/2026;LT 482 KM;20;17 000;84 210;Station Comète;Espèces;Douala"]);
+      await answerAll(importId);
+      await ok(confirm(importId));
+      await runAll();
+      const totals = { amountMinor: 183_175, litres: 215.5 };
+      expect(await read(importId)).toMatchObject({ run: { done: 3, refused: 0 }, result: { records: 3, totals, agreedTotals: totals } });
+      const readings = await ctx.db.select().from(meterReadings).where(eq(meterReadings.workspaceId, workspaceId)).orderBy(meterReadings.value);
+      expect(readings.map(({ value }) => Number(value))).toEqual([84_210, 84_960]);
+    });
+
     it("counts a fill larger than the tank as waiting before the person confirms, and saves it that way", async () => {
       await truckWithTank("100");
       const importId = await opened(FILLS);
