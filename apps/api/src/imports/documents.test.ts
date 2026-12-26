@@ -68,6 +68,19 @@ describe("a list with one vehicle on each line", () => {
     for (const { payload } of plan()) expect(addOrRenewDocumentCommand.shape.payload.safeParse(payload).success).toBe(true);
   });
 
+  it("takes a paper named twice on one line for one paper, and asks when the two do not agree", () => {
+    const { context } = run(BY_VEHICLE);
+    const matched = new Set(["vehicle", "documentType", "documentNumber", "expiresAt", "expiresAt.INSURANCE", "number.INSURANCE"]);
+    const judge = (values: Record<string, string>) =>
+      documentKind.complete!({ vehicle: "LT 318 EF", documentType: "INSURANCE", ...values }, { ...context, matched }, { sheet: { position: 0 }, unread: new Set<string>() } as never);
+    const agreed = judge({ documentNumber: "AS 7", "number.INSURANCE": "as-7", "expiresAt.INSURANCE": "2027-01-31" });
+    expect(agreed.issues).toEqual([]);
+    expect(documentKind.plan(agreed.values, RECORD, context).map(({ payload }) => payload)).toMatchObject([
+      { documentTypeCode: "INSURANCE", documentNumber: "AS 7", expiresAt: "2027-01-31" },
+    ]);
+    expect(judge({ expiresAt: "2026-12-31", "expiresAt.INSURANCE": "2027-01-31" }).issues).toEqual([{ field: "expiresAt.INSURANCE", code: "NAMED_TWICE" }]);
+  });
+
   it("says when a date cannot be read, and when a vehicle has no paper at all", () => {
     const { line } = run(BY_VEHICLE);
     expect(line(4)?.issues).toEqual([{ field: "expiresAt.VISITE_TECHNIQUE", code: "UNREADABLE" }]);

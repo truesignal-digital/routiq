@@ -12,7 +12,7 @@ const FIELDS: ImportField[] = [
 const withheld = (...lines: (string | number)[][]) => [...withheldColumns(sheet(...lines), 1, FIELDS)];
 
 describe("columns that name pay or a secret", () => {
-  it.each(["Salaire", "Salaire net (FCFA)", "Paie", "Paye", "PAYE", "Rémunération", "Salary", "Code PIN", "Mot de passe"])("keeps %s out", (heading) => {
+  it.each(["Salaire", "Salaire net (FCFA)", "Paie", "Paye", "PAYE", "Rémunération", "Salary", "Appointements", "Code PIN", "Code secret", "Mot de passe"])("keeps %s out", (heading) => {
     expect(withheld(["Nom", heading], ["Baobab", 95_000])).toEqual([1]);
   });
 

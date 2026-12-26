@@ -408,7 +408,8 @@
           "BEFORE_ISSUE": "before the date it was issued",
           "OLDER_THAN_RECORD": "ROUTIQ already has a more recent document",
           "REPEAT_DIFFERS": "Same vehicle and same document as line {line}. Keep the most recent",
-          "DIFFERS_FROM_RECORD": "ROUTIQ already has this document with another number. Add the expiry date of the new one"
+          "DIFFERS_FROM_RECORD": "ROUTIQ already has this document with another number. Add the expiry date of the new one",
+          "NAMED_TWICE": "another column of this row says something else for the same document"
         },
         "says": "{field}: replaces the document in ROUTIQ, which expires on {value}",
         "saysEmpty": "{field}: replaces the document in ROUTIQ, which has no expiry date",

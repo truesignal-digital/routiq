@@ -123,6 +123,11 @@ function fields(refs: DocumentRefs): readonly ImportField[] {
 
 const isPaperColumn = (code: string) => code.startsWith("expiresAt.") || code.startsWith("number.");
 
+function ownFields(values: FieldValues, type: string): Paper["fields"] {
+  const either = (field: string, column: string) => (text(values, field) === undefined && text(values, column) !== undefined ? column : field);
+  return { number: either("documentNumber", `number.${type}`), expiresAt: either("expiresAt", `expiresAt.${type}`) };
+}
+
 function papersOf(values: FieldValues): Paper[] {
   const paper = (type: string, fields: Paper["fields"], issuedAt?: string): Paper => {
     const [number, expiresAt] = [text(values, fields.number), text(values, fields.expiresAt)];
@@ -137,8 +142,9 @@ function papersOf(values: FieldValues): Paper[] {
   const own = text(values, "documentType");
   const types = new Set(Object.keys(values).filter(isPaperColumn).map((code) => code.slice(code.indexOf(".") + 1)));
   return [
-    ...(own === undefined ? [] : [paper(own, { number: "documentNumber", expiresAt: "expiresAt" }, text(values, "issuedAt"))]),
-    ...[...types].map((type) => paper(type, { number: `number.${type}`, expiresAt: `expiresAt.${type}` })),
+    ...(own === undefined ? [] : [paper(own, ownFields(values, own), text(values, "issuedAt"))]),
+    // A column of its own for the paper the row already names is that same paper.
+    ...[...types].filter((type) => type !== own).map((type) => paper(type, { number: `number.${type}`, expiresAt: `expiresAt.${type}` })),
   ];
 }
 
@@ -238,8 +244,15 @@ export const documentKind: ImportKind<DocumentRefs> = {
     // The answer says which paper the rows are about, not that every vehicle has one.
     const nothing = papersOf(values).length === 0 || (asked && !says);
     if (nothing && unread.size === 0 && !issues.some((issue) => issue.field === "documentType")) issues.push({ code: "NO_PAPER" });
-    if (values["issuedAt"] !== undefined && values["expiresAt"] !== undefined && values["expiresAt"] < values["issuedAt"]) {
-      issues.push({ field: "expiresAt", code: "BEFORE_ISSUE" });
+    const own = text(values, "documentType");
+    for (const field of ["documentNumber", "expiresAt"]) {
+      const column = `${field === "expiresAt" ? field : "number"}.${own}`;
+      const [said, again] = [text(values, field), text(values, column)];
+      if (said !== undefined && again !== undefined && plain(said) !== plain(again)) issues.push({ field: column, code: "NAMED_TWICE" });
+    }
+    const lastDay = own === undefined ? "expiresAt" : ownFields(values, own).expiresAt;
+    if (values["issuedAt"] !== undefined && values[lastDay] !== undefined && values[lastDay] < values["issuedAt"]) {
+      issues.push({ field: lastDay, code: "BEFORE_ISSUE" });
     }
     return { values, issues };
   },
