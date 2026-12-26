@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import type { CompanyLogo } from "@routiq/contracts";
 import { useActiveSession } from "@/auth/store.js";
 import { authed } from "@/lib/list-query.js";
@@ -24,15 +24,19 @@ export function dataUrl(blob: Blob): Promise<string> {
 }
 
 /** A logo never changes under its id, and signing out empties the cache it is kept in. */
-function useLogoSource(artifactId: string) {
-  const session = useActiveSession();
-  return useQuery({
-    queryKey: ["ws", session?.workspaceSlug, "company-logo", artifactId],
-    enabled: session !== undefined,
+export function companyLogoQueryOptions(workspaceSlug: string | undefined, artifactId: string) {
+  return queryOptions({
+    queryKey: ["ws", workspaceSlug, "company-logo", artifactId],
+    enabled: workspaceSlug !== undefined,
     staleTime: Infinity,
     gcTime: Infinity,
     queryFn: authed((token, signal) => fetchLogo(token, artifactId, signal)),
   });
+}
+
+function useLogoSource(artifactId: string) {
+  const session = useActiveSession();
+  return useQuery(companyLogoQueryOptions(session?.workspaceSlug, artifactId));
 }
 
 export interface LogoBox {

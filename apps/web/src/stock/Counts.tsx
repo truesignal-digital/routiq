@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, Printer } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type {
   ApproveStockCountPayload,
@@ -21,6 +21,7 @@ import { formatDate, formatDateTime } from "@/lib/format.js";
 import { notifyCommandSuccess } from "@/lib/notify.js";
 import { useUrlFilters } from "@/lib/use-url-filters.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
+import { usePrint } from "@/print/usePrint.js";
 import { useMeContext } from "../auth/me.js";
 import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
@@ -30,7 +31,7 @@ import { CountStatusBadge } from "./CountStatusBadge.js";
 import { signedQuantity } from "./CountStockForm.js";
 import { ItemPanel } from "./ItemPanel.js";
 import type { PartChoice } from "./PartForms.js";
-import { canDecideCount } from "./permissions.js";
+import { canCountStock, canDecideCount } from "./permissions.js";
 import { stockQueryKey } from "./useInventoryItems.js";
 import { useStockCounts } from "./useStockCounts.js";
 import { unitWord } from "./unit-word.js";
@@ -173,6 +174,14 @@ export interface CountsListProps {
 export function CountsList({ onOpenItem, decide, onDecided }: CountsListProps) {
   const { t } = useTranslation();
   const me = useMeContext();
+  const workspaceSlug = useActiveSession()?.workspaceSlug;
+  const queryClient = useQueryClient();
+  const print = usePrint();
+  const printBlank = () =>
+    print(async (context) => {
+      const { countSheetPaper, itemsToCount } = await import("./count-sheet-paper.js");
+      return countSheetPaper(await itemsToCount(queryClient, workspaceSlug, context.currentBranch?.id), context);
+    });
   const [filterValues, setFilterValues] = useUrlFilters(FILTER_KEYS);
   const shown = filterValues.status as CountStanding | undefined;
   const filters: DataTableFilter[] = [
@@ -224,6 +233,7 @@ export function CountsList({ onOpenItem, decide, onDecided }: CountsListProps) {
           filters={filters}
           filterValues={filterValues}
           onFilterChange={setFilterValues}
+          listActions={canCountStock(me?.role) ? [{ key: "printBlank", label: t("common.printBlank"), icon: Printer, onSelect: printBlank }] : []}
           exportAs={{ fileName: t("dataTable.fileNames.counts"), loadAll: () => everyPage(counts) }}
           onRowClick={(row) => (canDecide(row) ? setPicked(decisionOn(row)) : onOpenItem?.(row.item))}
           loadMore={{

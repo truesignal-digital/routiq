@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, TriangleAlert } from "lucide-react";
+import { ChevronRight, Printer, TriangleAlert } from "lucide-react";
 import type { WorkOrderDetail } from "@routiq/contracts";
 import { RecordEntryForm } from "@/finance/RecordEntryForm.js";
 import { aboutText } from "@/finance/payments/PaymentForm.js";
@@ -34,6 +34,7 @@ import {
   useFormHost,
 } from "./shared.js";
 import { RecordHistorySheet } from "@/components/record-history-sheet.js";
+import { usePrint } from "@/print/usePrint.js";
 import { contributes } from "@/modules/manifest.js";
 import { WorkOrderParts } from "@/stock/Issues.js";
 import { IssuePartsForm } from "@/stock/IssuePartsForm.js";
@@ -44,6 +45,7 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
   const { t, i18n } = useTranslation();
   const { asset, attention, viewer, panel, gates } = useVehicle();
   const query = useWorkOrder(id);
+  const print = usePrint();
   const [returning, setReturning] = useState<ReturnableIssue | undefined>(undefined);
   const host = useFormHost(t("vehicle.panel.workOrderTitle", { ref: recordNumberText(t, "work_order", query.data?.number) }));
   const locale = i18n.language;
@@ -235,6 +237,21 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
         steps={steps}
         waiting={waiting === null ? null : t(`vehicle.panel.waitingOn.${waiting}`, otherIssueParams ?? {})}
         who={whoActs}
+        extra={[
+          {
+            key: "print",
+            label: t("common.print"),
+            icon: Printer,
+            onSelect: () =>
+              print(async (context) =>
+                (await import("@/maintenance/work-order-paper.js")).workOrderPaper(
+                  wo,
+                  { estimate: gates.workOrderEstimate, actual: gates.workOrderCosts },
+                  context,
+                ),
+              ),
+          },
+        ]}
         onStep={panel.openStep}
       />
       {returning !== undefined && (

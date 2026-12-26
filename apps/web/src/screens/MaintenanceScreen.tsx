@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMatches, useNavigate, useSearch } from "@tanstack/react-router";
 import type { VisibilityState } from "@tanstack/react-table";
-import { ClipboardList, FileWarning } from "lucide-react";
+import { ClipboardList, FileWarning, Printer } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { IssueListItem, WorkOrderListItem } from "@routiq/contracts";
 import { issueStatuses, workOrderStatuses } from "@routiq/contracts";
@@ -13,6 +13,9 @@ import { Button } from "@/components/ui/button";
 import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { useIssueColumns, useWorkOrderColumns } from "@/maintenance/columns.js";
+import { usePrint } from "@/print/usePrint.js";
+import { localizedLabel } from "@/lib/format.js";
+import { useCategories } from "@/categories/useCategories.js";
 import { recordNumberText } from "@/lib/record-number.js";
 import {
   CancelWorkOrderDialog,
@@ -274,6 +277,18 @@ function ProblemsTab({
   // describe the page instead of the workshop. Branch-scoped by the hook.
   const issuesQuery = useIssues(issueViewParams(search));
   const issueColumns = useIssueColumns();
+  const print = usePrint();
+  const kinds = useCategories("ISSUE_TYPE", onStart !== undefined).data ?? [];
+  const printBlank = () =>
+    print(async (context) =>
+      (await import("@/maintenance/problem-report-paper.js")).problemReportPaper(
+        // "Other" is ticked once nothing before it fits.
+        [...kinds.filter((kind) => kind.code !== "OTHER"), ...kinds.filter((kind) => kind.code === "OTHER")].map((kind) =>
+          localizedLabel(kind, context.locale),
+        ),
+        context,
+      ),
+    );
   const issueRows = issuesQuery.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
@@ -303,6 +318,11 @@ function ProblemsTab({
             filters={filters}
             filterValues={filterValues}
             onFilterChange={setFilters}
+            listActions={
+              onStart === undefined
+                ? []
+                : [{ key: "printBlank", label: t("common.printBlank"), icon: Printer, onSelect: printBlank }]
+            }
             enableColumnVisibility
             columnVisibility={columnVisibility}
             onColumnVisibilityChange={setColumnVisibility}

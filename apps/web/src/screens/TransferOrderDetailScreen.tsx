@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format.js";
 import { isNotFound } from "@/lib/query-retry.js";
 import { useRecordNumber } from "@/lib/record-number.js";
+import { PrintButton } from "@/print/PrintButton.js";
 import {
   canCancelTransfer,
   canConfirmTransfer,
@@ -110,11 +111,16 @@ function TransferPage({ transfer }: { transfer: TransferOrderDetail }) {
           recordNumber("transfer_order", transfer.transferNumber),
         ]}
         actions={
-          canCancelTransfer(me, transfer) ? (
-            <Button variant="outline" onClick={() => setOpen("cancel")}>
-              {label("cancel-transfer-order")}
-            </Button>
-          ) : undefined
+          <>
+            <PrintButton
+              build={async (context) => (await import("@/stock/transfer-order-paper.js")).transferOrderPaper(transfer, context)}
+            />
+            {canCancelTransfer(me, transfer) && (
+              <Button variant="outline" onClick={() => setOpen("cancel")}>
+                {label("cancel-transfer-order")}
+              </Button>
+            )}
+          </>
         }
       />
 

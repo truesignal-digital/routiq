@@ -14,6 +14,15 @@ function appVersion(): string {
   }
 }
 
+const FIRST_LOAD = new RegExp(
+  [
+    "node_modules/(react|react-i18next|zod|clsx|tailwind-merge|class-variance-authority)/",
+    "node_modules/react-dom/(index|cjs/react-dom\\.production)",
+    "packages/contracts/",
+    "src/lib/(format|utils)",
+  ].join("|"),
+);
+
 export default defineConfig({
   plugins: [
     react(),
@@ -26,7 +35,12 @@ export default defineConfig({
     },
   ],
   // /assets/* is the app's truck routes; built files must not share it (#124).
-  build: { assetsDir: "static" },
+  build: {
+    assetsDir: "static",
+    // The first page loads all of this. Left alone, a small lazy file that needs only part of it
+    // (a printed document) cuts it into pieces, which compress worse: 2 kB more on every first load.
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "shared", test: FIRST_LOAD }] } } },
+  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

@@ -1,0 +1,389 @@
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+/*
+ * Off screen the pages are laid out but not seen, so their rows can be measured.
+ * Black on white whatever theme the app wears: nothing here reads its colours.
+ */
+#print-root {
+  position: fixed;
+  top: 0;
+  left: -400mm;
+  width: 210mm;
+  visibility: hidden;
+  pointer-events: none;
+  border: 0 solid black;
+  color: black;
+  background: white;
+  color-scheme: light;
+  font-family: Arial, Helvetica, "Liberation Sans", Roboto, sans-serif;
+  font-size: 9.5pt;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: normal;
+  text-align: left;
+  text-size-adjust: none;
+  -webkit-text-size-adjust: none;
+  text-rendering: geometricPrecision;
+  font-variant-numeric: tabular-nums;
+}
+
+#print-root *,
+#print-root *::before {
+  box-sizing: border-box;
+  border: 0 solid black;
+}
+
+#print-root .paper {
+  position: relative;
+  width: 210mm;
+  height: 296.9mm;
+  overflow: hidden;
+  background: white;
+  break-inside: avoid;
+}
+
+#print-root .paper + .paper {
+  break-before: page;
+}
+
+/* The one margin and the one column grid: 15 mm, then twelve columns of 15 mm. */
+#print-root .paper-head,
+#print-root .paper-body,
+#print-root .paper-signatures,
+#print-root .paper-foot {
+  position: absolute;
+  left: 15mm;
+  width: 180mm;
+}
+
+#print-root .paper-head {
+  top: 13mm;
+}
+
+#print-root .paper-identity,
+#print-root .paper-facts,
+#print-root .paper-row,
+#print-root .paper-total {
+  display: grid;
+  grid-template-columns: repeat(12, 15mm);
+}
+
+#print-root .paper-identity {
+  min-height: 26mm;
+  padding-bottom: 3mm;
+  border-bottom-width: 0.5mm;
+}
+
+#print-root .paper-company,
+#print-root .paper-name {
+  grid-column: span 6;
+  overflow-wrap: anywhere;
+}
+
+#print-root .paper-company {
+  padding-right: 6mm;
+}
+
+#print-root .paper-logo {
+  display: block;
+  margin-bottom: 1.5mm;
+  max-width: none;
+}
+
+#print-root .paper-logo-dark {
+  width: fit-content;
+  padding: 1.5mm;
+  margin-bottom: 1.5mm;
+  background: black;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+#print-root .paper-logo-dark .paper-logo {
+  margin-bottom: 0;
+}
+
+#print-root .paper-company-name {
+  font-size: 11pt;
+  font-weight: 700;
+}
+
+#print-root .paper-title {
+  font-size: 15pt;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+#print-root .paper-number {
+  margin-top: 0.8mm;
+  font-size: 12pt;
+  font-weight: 700;
+}
+
+#print-root .paper-line-label {
+  display: flex;
+  align-items: flex-end;
+  gap: 2mm;
+  margin-top: 0.8mm;
+}
+
+#print-root .paper-line-label + div {
+  margin-top: 1mm;
+}
+
+#print-root .paper-notice {
+  margin-top: 3mm;
+  padding: 1.8mm 2.5mm;
+  border-width: 0.5mm;
+  overflow-wrap: anywhere;
+}
+
+#print-root .paper-notice strong {
+  display: block;
+  font-size: 11pt;
+  font-weight: 700;
+}
+
+#print-root .paper-block-title {
+  padding-top: 5mm;
+  padding-bottom: 1.2mm;
+  font-size: 10.5pt;
+  font-weight: 700;
+}
+
+#print-root .paper-facts {
+  padding-top: 1.1mm;
+  padding-bottom: 1.1mm;
+}
+
+#print-root .paper-fact-label {
+  grid-column: span 2;
+  padding-right: 2mm;
+  overflow-wrap: break-word;
+}
+
+#print-root .paper-fact-value {
+  grid-column: span 4;
+  padding-right: 4mm;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+#print-root .paper-fact-value:nth-child(4) {
+  padding-right: 0;
+}
+
+#print-root .paper-fact-wide {
+  grid-column: span 10;
+  padding-right: 0;
+}
+
+/* A line to write on, with the room a pen needs above it. */
+#print-root .paper-line {
+  display: block;
+  flex: 1;
+  height: 5.5mm;
+  border-bottom-width: 0.2mm;
+}
+
+#print-root .paper-lines .paper-line {
+  height: 8mm;
+}
+
+#print-root .paper-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1mm 6mm;
+  font-weight: 400;
+}
+
+#print-root .paper-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5mm;
+}
+
+#print-root .paper-choice::before {
+  content: "";
+  width: 3.6mm;
+  height: 3.6mm;
+  border-width: 0.3mm;
+}
+
+#print-root .paper-row {
+  min-height: 6.4mm;
+  border-bottom-width: 0.15mm;
+}
+
+#print-root .paper-row-head {
+  align-items: end;
+  border-bottom-width: 0.4mm;
+  font-size: 8.5pt;
+  font-weight: 700;
+}
+
+#print-root .paper-row-blank {
+  min-height: 8.5mm;
+  align-items: stretch;
+}
+
+#print-root .paper-cell {
+  padding: 1.1mm 1.5mm;
+  overflow-wrap: anywhere;
+}
+
+#print-root .paper-row-head .paper-cell {
+  overflow-wrap: break-word;
+}
+
+#print-root .paper-cell:first-child {
+  padding-left: 0;
+}
+
+#print-root .paper-cell:last-child {
+  padding-right: 0;
+}
+
+#print-root .paper-row-blank .paper-cell + .paper-cell {
+  border-left-width: 0.15mm;
+}
+
+#print-root .paper-numeric {
+  text-align: right;
+}
+
+#print-root .paper-cell .paper-under {
+  display: block;
+  font-size: 8pt;
+}
+
+#print-root .paper-struck {
+  text-decoration: line-through;
+}
+
+#print-root .paper-total {
+  padding-top: 1.4mm;
+}
+
+#print-root .paper-total-label {
+  grid-column: 7 / span 3;
+  padding-right: 1.5mm;
+}
+
+#print-root .paper-total-value {
+  grid-column: 10 / span 3;
+  text-align: right;
+  white-space: nowrap;
+}
+
+#print-root .paper-total-strong {
+  font-size: 11pt;
+  font-weight: 700;
+}
+
+#print-root .paper-note {
+  padding-top: 1.4mm;
+  font-size: 8.5pt;
+}
+
+#print-root .paper-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Three boxes from one margin to the other, in the same place on every document. */
+#print-root .paper-signatures {
+  bottom: 21mm;
+  display: grid;
+  grid-template-columns: repeat(3, 56mm);
+  column-gap: 6mm;
+}
+
+#print-root .paper-signature {
+  display: flex;
+  flex-direction: column;
+  height: 37mm;
+  padding: 1.8mm 2mm;
+  border-width: 0.25mm;
+  overflow: hidden;
+}
+
+#print-root .paper-signature-empty {
+  visibility: hidden;
+}
+
+#print-root .paper-signature-label {
+  height: 8.5mm;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+#print-root .paper-signature-field {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.5mm;
+  min-height: 6mm;
+  font-size: 8.5pt;
+  line-height: 1.15;
+}
+
+/* Room for a name on two lines in every box, so the fields under it stay level. */
+#print-root .paper-signature-label + .paper-signature-field {
+  height: 7.4mm;
+}
+
+#print-root .paper-signature-value {
+  display: -webkit-box;
+  flex: 1;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+#print-root .paper-foot {
+  bottom: 11mm;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6mm;
+  padding-top: 1.5mm;
+  border-top-width: 0.15mm;
+  font-size: 8pt;
+}
+
+#print-root .paper-foot span {
+  overflow-wrap: anywhere;
+}
+
+#print-root .paper-foot span:last-child {
+  white-space: nowrap;
+}
+
+@media print {
+  html,
+  body {
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: white !important;
+    color-scheme: light !important;
+  }
+
+  body > :not(#print-root) {
+    display: none !important;
+  }
+
+  #print-root {
+    position: static;
+    visibility: visible;
+  }
+}

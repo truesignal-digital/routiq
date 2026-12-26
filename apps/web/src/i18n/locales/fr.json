@@ -1127,6 +1127,7 @@
     },
     "payments": {
       "title": "Paiement",
+      "print": "Imprimer la preuve de paiement",
       "amount": "Montant",
       "paidOn": "Date",
       "method": "Moyen de paiement",
@@ -1149,6 +1150,9 @@
     "close": "Fermer",
     "notRecorded": "Non renseigné",
     "add": "Ajouter",
+    "print": "Imprimer",
+    "printBlank": "Imprimer un formulaire vierge",
+    "printFailed": "Le document n'a pas pu être préparé pour l'impression. Réessayez.",
     "readFailed": "Chargement impossible",
     "howCalculated": "Mode de calcul",
     "profit": "Bénéfice",
@@ -1254,6 +1258,7 @@
   },
   "activities": {
     "title": "Activités",
+    "sheetTitle": "Feuille d'activité",
     "loadFailed": "Impossible de charger les activités. Veuillez réessayer.",
     "loading": "Chargement des activités…",
     "retry": "Réessayer",
@@ -2258,6 +2263,7 @@
       "workOrderTitle": "Articles du magasin",
       "loading": "Chargement des articles sortis…",
       "loadFailed": "Impossible de charger les articles sortis.",
+      "print": "Imprimer la sortie",
       "noneOnWorkOrder": "Aucun article du magasin sur cette réparation.",
       "lineSummary": "{quantity} {unit} · {date}",
       "lineSummaryReturned": "{quantity} {unit} · {date} · {returned, plural, one {# retourné} other {# retournés}}",
@@ -2571,6 +2577,7 @@
       },
       "deliveries": {
         "empty": "Rien n'est encore arrivé.",
+        "print": "Imprimer le bon de réception",
         "title": "Reçue le {date}",
         "by": "Par {name}",
         "note": "Bon de livraison {number}",

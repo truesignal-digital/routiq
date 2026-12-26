@@ -302,6 +302,7 @@ export function EntryOverview({
           <div className="sm:col-span-2">
             <SettlementBlock
               settlement={entry.settlement}
+              expense={{ number: entry.entryNumber, name: entryName(entry, locale) }}
               payElsewhere={!can.recordAgain && payableSettlement(entry) !== undefined}
             />
           </div>

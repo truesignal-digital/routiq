@@ -3,6 +3,7 @@ import { PackageCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { PurchaseDeliveryView, PurchaseOrderDetail } from "@routiq/contracts";
 import { EmptyState } from "@/components/page";
+import { PrintButton } from "@/print/PrintButton.js";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { unitWord } from "../stock/unit-word.js";
 
@@ -15,13 +16,13 @@ export function PurchaseDeliveries({ order }: { order: PurchaseOrderDetail }) {
   return (
     <ol data-slot="order-deliveries" className="flex flex-col gap-3">
       {order.deliveries.map((delivery) => (
-        <DeliveryCard key={delivery.id} delivery={delivery} currency={order.currency} />
+        <DeliveryCard key={delivery.id} delivery={delivery} order={order} />
       ))}
     </ol>
   );
 }
 
-function DeliveryCard({ delivery, currency }: { delivery: PurchaseDeliveryView; currency: PurchaseOrderDetail["currency"] }) {
+function DeliveryCard({ delivery, order }: { delivery: PurchaseDeliveryView; order: PurchaseOrderDetail }) {
   const { t } = useTranslation();
   const quantity = ({ item, quantity: count }: { item: { unit: string }; quantity: number }) =>
     t("stock.count.quantityUnit", { quantity: count, unit: unitWord(t, item.unit, count) });
@@ -40,7 +41,7 @@ function DeliveryCard({ delivery, currency }: { delivery: PurchaseDeliveryView; 
           </h3>
           <p className="text-xs text-muted-foreground">{facts.join(" · ")}</p>
         </div>
-        <span className="font-semibold tabular-nums">{formatMoney(delivery.valueMinor, { currency })}</span>
+        <span className="font-semibold tabular-nums">{formatMoney(delivery.valueMinor, { currency: order.currency })}</span>
       </div>
       {delivery.accepted.length > 0 && (
         <DeliveredItems title={t("stock.orders.deliveries.accepted")}>
@@ -64,6 +65,12 @@ function DeliveryCard({ delivery, currency }: { delivery: PurchaseDeliveryView; 
           ))}
         </DeliveredItems>
       )}
+      <div>
+        <PrintButton
+          label={t("stock.orders.deliveries.print")}
+          build={async (context) => (await import("./purchase-order-paper.js")).deliveryPaper(order, delivery, context)}
+        />
+      </div>
     </li>
   );
 }

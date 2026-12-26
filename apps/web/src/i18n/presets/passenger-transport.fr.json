@@ -95,6 +95,7 @@
   },
   "activities": {
     "title": "Voyages",
+    "sheetTitle": "Feuille de voyage",
     "loading": "Chargement des voyages…",
     "emptyHint": "Aucun voyage pour l'instant. Ceux que vous saisissez apparaîtront ici.",
     "branchEmptyHint": "Aucun voyage pour cette agence.",

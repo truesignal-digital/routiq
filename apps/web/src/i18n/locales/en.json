@@ -1127,6 +1127,7 @@
     },
     "payments": {
       "title": "Payment",
+      "print": "Print the proof of payment",
       "amount": "Amount",
       "paidOn": "Date",
       "method": "Payment method",
@@ -1149,6 +1150,9 @@
     "close": "Close",
     "notRecorded": "Not recorded",
     "add": "Add",
+    "print": "Print",
+    "printBlank": "Print a blank form",
+    "printFailed": "The document could not be prepared for printing. Try again.",
     "readFailed": "Could not load",
     "howCalculated": "How this is calculated",
     "profit": "Profit",
@@ -1254,6 +1258,7 @@
   },
   "activities": {
     "title": "Activities",
+    "sheetTitle": "Activity sheet",
     "loadFailed": "We couldn't load activities. Please retry.",
     "loading": "Loading activities…",
     "retry": "Try again",
@@ -2258,6 +2263,7 @@
       "workOrderTitle": "Items from the store",
       "loading": "Loading items taken out…",
       "loadFailed": "Could not load the items taken out.",
+      "print": "Print the items taken out",
       "noneOnWorkOrder": "No items from the store on this repair yet.",
       "lineSummary": "{quantity} {unit} · {date}",
       "lineSummaryReturned": "{quantity} {unit} · {date} · {returned} back",
@@ -2571,6 +2577,7 @@
       },
       "deliveries": {
         "empty": "Nothing has arrived yet.",
+        "print": "Print the stock receipt",
         "title": "Received on {date}",
         "by": "By {name}",
         "note": "Delivery note {number}",

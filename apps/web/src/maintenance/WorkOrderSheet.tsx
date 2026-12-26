@@ -19,6 +19,7 @@ import { aboutText } from "@/finance/payments/PaymentForm.js";
 import { SettlementBlock } from "@/finance/payments/SettlementBlock.js";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format.js";
+import { PrintButton } from "@/print/PrintButton.js";
 import { cn } from "@/lib/utils";
 import type {
   MaintenanceDialog,
@@ -242,12 +243,14 @@ function SheetActions({
   detail,
   permissions,
   assetUnavailable,
+  money,
   onAction,
 }: {
   detail: WorkOrderDetail;
   permissions: WorkOrderSheetPermissions;
   /** Only a grounded asset has anything to release. */
   assetUnavailable: boolean;
+  money: WorkOrderMoneyShown;
   onAction: (dialog: MaintenanceDialog) => void;
 }) {
   const label = useCommandLabel();
@@ -330,8 +333,12 @@ function SheetActions({
     );
   }
 
-  if (buttons.length === 0) return null;
-  return <div className="flex flex-wrap gap-2">{buttons}</div>;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {buttons}
+      <PrintButton build={async (context) => (await import("./work-order-paper.js")).workOrderPaper(detail, money, context)} />
+    </div>
+  );
 }
 
 function LabelledText({ label, text }: { label: string; text: string | null | undefined }) {
@@ -494,6 +501,7 @@ export function WorkOrderSheet({
           detail={detail}
           permissions={permissions}
           assetUnavailable={offTheRoad}
+          money={money}
           onAction={onAction}
         />
       )}
