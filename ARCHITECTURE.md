@@ -87,7 +87,7 @@ Named command endpoints (not `PATCH /expenses/{id}`, not a generic `/execute`) b
 | **InventoryItem / Movement / StockPosting** | Basic parts stock | Immutable quantity+cost ledger; balance is derived. Issue-to-work-order generates the linked expense entry (single canonical cost posting) |
 | **Document** | Compliance record (insurance, permit, license) | One table; renewal inserts a new row with `supersedes_document_id`; old versions never edited |
 | **Note** | Free-text annotation on a business record | `(workspace_id, entity_type, entity_id, author_membership_id, body, created_at)`; append-only: a correction is another note, never an edit. v1 annotates assets only (on `feat/maintenance-on-develop`); each further target (activities, work orders, issues, financial entries, documents) is a new nullable FK column, an exclusive arc, so the composite tenant FK stays structural |
-| **Notification** | One notice to one membership about one record | Written in the command's own transaction from its audit events; `read_at` and `settled_at` tracked; shown by the bell in every page's header. The daily scan (document expiry, missing receipts) and email are planned (§5.5) |
+| **Notification** | One notice to one membership about one record | Written in the command's own transaction from its audit events, or by the daily check (document expiry, missing receipts); `read_at` and `settled_at` tracked; shown by the bell in every page's header. Email is planned (§5.5) |
 | **SourceArtifact** | Receipt, photo, voice note, CSV, instruction | Immutable, SHA-256 hashed, private object storage |
 | **ReportingPeriod** | Monthly close | OPEN → LOCKED; the trust boundary for profitability |
 | **Command / AuditEvent** | Provenance & permanent history | Every mutation traces to a command; audit is append-only |
@@ -317,12 +317,17 @@ Per-category, with an explicit `NO_RECEIPt_EXPECTED` class: loading labor, parki
 - **One row per person, event, record and moment.** A second refusal of the same repair is a new notice; replaying a command writes nothing twice.
 - **Who is told:** whoever may decide, by the same roles and branches To do uses, or whoever sent the refused work. Never the person who acted, never someone who cannot see the branch. Records that arrive by import tell nobody; To do still lists what waits.
 - **Settled.** When a record moves on, its earlier notices settle: they stay in the list, stop counting and stop asking. The number on the bell is what is neither read nor settled.
-- **A notice follows its record.** A work order is in the branch of its vehicle. When the vehicle changes branch, its notices go with it: the old branch stops seeing them, and whoever decides in the new branch is told.
+- **A notice follows its record.** A work order or a document is in the branch of its vehicle. When the vehicle changes branch, its notices go with it: the old branch stops seeing them, and whoever decides in the new branch is told. For a document, the next daily check tells them.
 - **Reads:** `GET /v1/notifications` and `/v1/notifications/count` leave out a module that is off and a decision that is no longer the reader's.
 
-**Planned: the daily scan, then email.**
+**Built: the daily check (#756, [ADR-0023](docs/adr/0023-a-daily-check-tells-what-time-brings.md)).** Once per company per local day, from 06:00, a background job ([ADR-0022](docs/adr/0022-background-work-in-our-own-table.md)) tells what no command causes.
 
-- Once per company per local day, a scan tells the roles that see the document's attention item twice: when it enters its expiry window and on the day it expires (#756). It also tells whoever recorded an entry that its receipt is missing, once, the day after.
+- **A document that expires** is told twice, when 30 days are left and on its last day, to the people whose To do list shows it in that branch.
+- **A missing receipt** is told once, from the day after, to whoever recorded the entry.
+- It looks back seven days, so a day off loses nothing and a company's first check does not flood anybody. Each notice settles when its own cause ends.
+
+**Planned: email.**
+
 - Delivery is **in-app and by email**, both required (owner decision 2026-12-13, [ADR-0014](docs/adr/0014-the-team-request-list-is-scope.md)); email is outside the go-live gate, third in the build order after it (ADR-0014). The Document Expiry report (§9.5) stays the authoritative pull view; notifications are the push complement.
 - **Email goes through Resend behind one small mail interface** in the API, the same way storage sits behind the S3 API (§6a): no business handler imports the Resend SDK, and the sender address is read from the environment. Email is optional on a person (no address means in-app only) and required for Direction, Administrateur and Finance. First events: work order refused, repair check refused, approval waiting on you, service reminder due, document expiring, receipt missing.
 - **Deferred:** SMS/WhatsApp channels. The `notifications` table has no `channel` column: an email is a delivery of a notice, made by a background job, so a sender stays additive.
@@ -415,7 +420,7 @@ AI agent = a **principal with a restricted role**, going through the same comman
 | Offline | vite-plugin-pwa/Workbox + Dexie | Drafts, outbox, blob queue (§6) |
 | Backend | Node LTS + Fastify + TypeScript strict | One language; first-class schema validation |
 | DB access | Drizzle ORM + explicit SQL views for reports | Type-safe CRUD without hiding Postgres |
-| Jobs | Our own `background_jobs` table, run in the API process ([ADR-0022](docs/adr/0022-background-work-in-our-own-table.md); planned) | Saved in the command's transaction; no Redis, no extra dependency |
+| Jobs | Our own `background_jobs` table, run in the API process ([ADR-0022](docs/adr/0022-background-work-in-our-own-table.md)) | Saved in the command's transaction; no Redis, no extra dependency |
 | Auth | Supabase Auth as identity store; app-owned RBAC | But username/PIN provisioning for field roles — no email-dependent flows (§6); behind a thin interface for on-prem swap (§6a) |
 | Storage | Supabase private buckets via **S3 API only**, signed URLs, resumable upload | Receipts legible (light compression), EXIF location stripped, MIME checked by content; RustFS-compatible for on-prem (§6a; MinIO unmaintained) |
 | i18n | i18next + ICU; fr-CM default, en switchable | No sentence concatenation; API errors are stable codes, not English strings; test both languages at mobile widths |

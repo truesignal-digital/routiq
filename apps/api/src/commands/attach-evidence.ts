@@ -1,7 +1,7 @@
 import { attachEvidencePayload, type AttachEvidencePayload } from "@routiq/contracts";
 import { and, eq } from "drizzle-orm";
 import { financialEntries } from "../db/schema.js";
-import { EVIDENCE_ATTACHED_EVENT, hasPostingWithoutWorkOrder } from "../reads/entry-evidence.js";
+import { entriesOutsideRepairs, EVIDENCE_ATTACHED_EVENT } from "../reads/entry-evidence.js";
 import {
   appendAuditEvent,
   CommandError,
@@ -93,7 +93,7 @@ export const attachEvidence: CommandDefinition<AttachEvidencePayload> = {
     }
 
     if (ctx.role === "TECHNICIAN") {
-      if (await hasPostingWithoutWorkOrder(tx, ctx.workspaceId, entry.id)) {
+      if ((await entriesOutsideRepairs(tx, ctx.workspaceId, [entry.id])).size > 0) {
         throw new CommandError(403, "ROLE_FORBIDDEN", {
           command: "attach-evidence",
           reason: "WORK_ORDER_REQUIRED",

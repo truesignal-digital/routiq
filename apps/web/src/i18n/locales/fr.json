@@ -5074,13 +5074,15 @@
     "settled": "Plus rien à faire",
     "by": "{step, select, waiting {Envoyé par {name}} sentBack {Renvoyé par {name}} other {Rejeté par {name}}}, {time}",
     "reason": "Motif : « {reason} »",
+    "expires": "expire le {date}",
+    "lastDay": "dernier jour valable : {date}",
     "loading": "Chargement des notifications…",
     "loadFailed": "Impossible d'afficher les notifications. Vérifiez votre connexion, puis réessayez.",
     "maybeOld": "Cette liste n'est peut-être pas à jour.",
     "retry": "Réessayer",
     "markFailed": "Les notifications n'ont pas pu être marquées comme lues. Réessayez.",
     "empty": "Aucune notification",
-    "emptyHint": "Vous serez averti ici quand un travail est rejeté ou attend votre approbation.",
+    "emptyHint": "Vous serez averti ici quand un travail est rejeté ou attend votre approbation, quand un document expire et quand un reçu manque.",
     "events": {
       "WORK_ORDER_WAITING": "Ordre de travail à approuver : {asset}",
       "WORK_ORDER_REFUSED": "Ordre de travail rejeté : {asset}",
@@ -5093,7 +5095,10 @@
       "TRANSFER_WAITING": "Transfert à approuver : {from} → {to}",
       "TRANSFER_REFUSED": "Transfert rejeté : {from} → {to}",
       "COUNT_WAITING": "Inventaire à approuver : {item}",
-      "COUNT_REFUSED": "Inventaire rejeté : {item}"
+      "COUNT_REFUSED": "Inventaire rejeté : {item}",
+      "DOCUMENT_EXPIRING": "Document à renouveler : {asset}",
+      "DOCUMENT_LAST_DAY": "Fin de validité : {asset}",
+      "RECEIPT_MISSING": "Reçu manquant : {amount}"
     }
   },
   "approvalRules": {

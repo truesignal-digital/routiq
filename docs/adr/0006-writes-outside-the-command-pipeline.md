@@ -43,3 +43,8 @@ of `background_jobs` are infrastructure, not business records: they say what the
 server still has to do and hold ids only. The runner takes, renews and finishes
 them without a command. The change that builds the queue adds its one file to the
 allowlist. Whatever a job changes in the business still goes through commands.
+
+**Amended by [ADR-0023](0023-a-daily-check-tells-what-time-brings.md) (2026-12-25).** The
+notices of the daily check are written by ROUTIQ itself, from its one file under
+`commands/`, so the allowlist does not change. They have no command, no actor and
+no audit event. A check that must change a business record still runs a command.

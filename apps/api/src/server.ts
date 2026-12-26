@@ -64,6 +64,8 @@ import "./commands/purchase-receipts.js";
 import "./commands/transfer-orders.js";
 import "./commands/notices/maintenance.js";
 import "./commands/notices/finance.js";
+import "./commands/notices/receipts.js";
+import "./commands/notices/documents.js";
 import "./commands/notices/purchasing.js";
 import "./commands/notices/stock.js";
 import { registerArtifactRoutes } from "./artifacts/routes.js";
@@ -289,7 +291,10 @@ if (isMain) {
   const { initSentry } = await import("./observability/sentry.js");
   initSentry();
   const { authDb, db } = await import("./db/client.js");
+  const { JOB_DEFINITIONS } = await import("./jobs/definitions.js");
+  const { startJobsWithServer } = await import("./jobs/runner.js");
   const app = buildServer({ db, authDb });
+  startJobsWithServer(app, { db, authDb }, JOB_DEFINITIONS);
   const port = Number(process.env["PORT"] ?? 3001);
   app.listen({ port, host: "0.0.0.0" }).catch((err) => {
     app.log.error(err);

@@ -246,6 +246,36 @@ describe("NotificationBell (#756)", () => {
     expect((await within(panel).findByRole("link")).getAttribute("href")).toBe(`/finance/entries/${id(103)}`);
   });
 
+  it("says which document ends and when, and opens it on its vehicle", async () => {
+    const facts = {
+      assetId: ASSET,
+      assetCode: "VH003",
+      documentTypeLabelFr: "Assurance",
+      documentTypeLabelEn: "Insurance",
+      expiresAt: "2026-12-31",
+    };
+    items = [
+      { ...base(1), actorName: null, facts, event: "DOCUMENT_LAST_DAY" },
+      { ...base(2), actorName: null, facts, event: "DOCUMENT_EXPIRING" },
+    ];
+    renderBell();
+    const [last, soon] = within(await openBell("Notifications, 2 unread")).getAllByRole("link");
+    expect(words(last!)).toContain("End of validity: VH003Insurance · last valid day: 31 December 2026");
+    expect(words(soon!)).toContain("Document to renew: VH003Insurance · expires on 31 December 2026");
+    expect(last!.getAttribute("href")).toBe(`/assets/${ASSET}/documents?panel=document%3A${id(101)}`);
+  });
+
+  it("asks for a missing receipt where whoever recorded it can add it", async () => {
+    items = [
+      { ...refusedEntry({ id: id(50), assetId: ASSET }), event: "RECEIPT_MISSING", actorName: null },
+    ];
+    viewer.role = "TECHNICIAN";
+    renderBell();
+    const row = within(await openBell("Notifications, 1 unread")).getByRole("link");
+    expect(words(row)).toContain("Missing receipt: 62");
+    expect(row.getAttribute("href")).toBe(`/assets/${ASSET}/maintenance?panel=work_order%3A${id(50)}`);
+  });
+
   it("still lets a reader with no page for the record mark it as read", async () => {
     items = [refusedEntry(null)];
     viewer.role = "TECHNICIAN";

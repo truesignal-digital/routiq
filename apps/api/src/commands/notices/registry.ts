@@ -1,7 +1,8 @@
 import type { CommandEnvelope, NotificationEvent, NotificationFacts } from "@routiq/contracts";
-import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { notifications } from "../../db/schema.js";
 import type { CommandContext, Tx } from "../dispatcher.js";
+import { COMMAND_NOTICES } from "./events.js";
 
 /** One audit event of the running command, as the trail holds it. */
 export interface RecordedEvent {
@@ -33,6 +34,11 @@ export type NoticeDraft = {
 export interface NoticeRule {
   /** Skips the rule for an event that changed nothing a reader was told. */
   appliesTo?: (event: RecordedEvent) => boolean;
+  /**
+   * Which earlier notices this event ends. By default those that commands wrote
+   * about its own record, never one that waits for time to tell.
+   */
+  settles?: (event: RecordedEvent) => { entityId: string; events: readonly NotificationEvent[] };
   /**
    * Reads the record as the command leaves it, never the order of its events:
    * one command's events share a timestamp. Absent when the event only settles.
@@ -119,7 +125,12 @@ export async function writeNotices(
       .where(
         and(
           eq(notifications.workspaceId, ctx.workspaceId),
-          inArray(notifications.entityId, [...new Set(matched.map(({ event }) => event.entityId))]),
+          or(
+            ...matched.map(({ event, rule }) => {
+              const ended = rule.settles?.(event) ?? { entityId: event.entityId, events: COMMAND_NOTICES };
+              return and(eq(notifications.entityId, ended.entityId), inArray(notifications.event, [...ended.events]));
+            }),
+          ),
           isNull(notifications.settledAt),
         ),
       );
