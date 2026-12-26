@@ -21,10 +21,10 @@ describe("the forms each role may print (#942)", () => {
     // An Administrateur or the workshop counts the store; Direction approves the count.
     DIRECTOR: PRINT_FORM_KEYS.filter((key) => key !== "count-sheet"),
     ADMIN: PRINT_FORM_KEYS,
-    FINANCE: ["trip-sheet", "work-order", "stock-receipt", "stock-issue", "money-voucher", "payment"],
-    CASHIER: ["money-voucher", "payment"],
-    TECHNICIAN: ["problem-report", "work-order", "purchase-order", "delivery", "stock-receipt", "stock-issue", "transfer", "count-sheet"],
-    DRIVER: ["trip-sheet", "problem-report", "money-voucher"],
+    FINANCE: ["trip-sheet", "work-order", "stock-receipt", "stock-issue", "money-voucher", "payment", "vehicle-codes"],
+    CASHIER: ["money-voucher", "payment", "vehicle-codes"],
+    TECHNICIAN: ["problem-report", "work-order", "purchase-order", "delivery", "stock-receipt", "stock-issue", "transfer", "count-sheet", "vehicle-codes"],
+    DRIVER: ["trip-sheet", "problem-report", "money-voucher", "vehicle-codes"],
   };
   it.each(ROLES)("%s", (role) => {
     expect(keysFor(role)).toEqual(expected[role]);
@@ -37,7 +37,7 @@ describe("the forms each role may print (#942)", () => {
   });
 
   it("offers nothing of a module that is off, and nothing at all with every one off", () => {
-    expect(keysFor("DIRECTOR", ["CORE", "ASSETS", "ACTIVITIES"])).toEqual(["trip-sheet"]);
+    expect(keysFor("DIRECTOR", ["CORE", "ASSETS", "ACTIVITIES"])).toEqual(["trip-sheet", "vehicle-codes"]);
     for (const role of ROLES) expect(keysFor(role, ["CORE"]), role).toEqual([]);
     expect(offeredForms(undefined, MODULE_CODES)).toEqual([]);
   });
@@ -60,5 +60,8 @@ it("calls a form what the printed paper calls itself", () => {
   }
   for (const words of [en, fr, truckingEn, truckingFr]) {
     expect(words.forms.items["trip-sheet"].name).toBe(words.activities.sheetTitle);
+  }
+  for (const words of [en, fr, truckingEn, truckingFr]) {
+    expect(words.forms.items["vehicle-codes"].name).toBe(words.assets.codes.title);
   }
 });

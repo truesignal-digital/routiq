@@ -79,7 +79,7 @@ describe("the application's manifests", () => {
   it("print every form of the Forms page (#942)", () => {
     const unprinted = PRINT_FORM_KEYS.filter((key) => {
       const form = modulePrintForm(key);
-      return form?.blank === undefined && form?.records === undefined;
+      return form?.blank === undefined && form?.records === undefined && form?.page === undefined;
     });
     expect(unprinted).toEqual([]);
   });

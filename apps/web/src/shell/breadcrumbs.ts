@@ -40,6 +40,7 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
   { pattern: "/dashboards", trail: [{ labelKey: "dashboard.saved.title" }] },
   { pattern: "/assets/new", trail: [{ labelKey: "commands.register-asset.label" }] },
   { pattern: "/assets/import", trail: [{ labelKey: "assets.import.title" }] },
+  { pattern: "/assets/codes", trail: [{ labelKey: "assets.codes.title" }] },
   // The module pages' tabs (#665): Overview is the section itself, the others
   // name their tab under it. Before the record patterns, or "list" reads as a
   // vehicle or a trip.

@@ -121,9 +121,9 @@ export interface PrintListProps {
 type OfferedTo = (role: Role, enabledModules: readonly ModuleCode[]) => boolean;
 
 /**
- * A paper on the Forms page (#942): printed empty to fill in by hand, printed
- * from one of its records, or both. `offered` is the module's own role check
- * for it; the server still decides what each one reads.
+ * A paper on the Forms page (#942): printed empty to fill in by hand, from one
+ * of its records, or on a page of its own. `offered` is the module's own role
+ * check for it; the server still decides what each one reads.
  */
 export interface PrintForm {
   blank?:
@@ -133,6 +133,7 @@ export interface PrintForm {
       }
     | undefined;
   records?: { offered: OfferedTo; list: LazyScreen<PrintListProps> } | undefined;
+  page?: { offered: OfferedTo; to: string } | undefined;
 }
 
 export interface WebModuleManifest {
@@ -176,6 +177,8 @@ export interface WebModuleManifest {
    * vehicle from the vehicle context. Lazy, like the forms.
    */
   vehicleStatus?: ComponentType | undefined;
+  /** A card at the end of the vehicle's Details tab. It reads the vehicle from the vehicle context. */
+  vehicleCard?: LazyScreen | undefined;
 }
 
 /** The slots a manifest fills by key, as opposed to nav rows, which it defines whole. */
@@ -268,6 +271,13 @@ export function moduleVehicleStatus(enabledModules: readonly ModuleCode[]): read
   );
 }
 
+/** The Details cards of the modules that are on. */
+export function moduleVehicleCards(enabledModules: readonly ModuleCode[]): { code: ToggleableModuleCode; Card: LazyScreen }[] {
+  return installed.flatMap(({ code, vehicleCard }) =>
+    vehicleCard !== undefined && enabledModules.includes(code) ? [{ code, Card: vehicleCard }] : [],
+  );
+}
+
 /** What an Action choice opens; undefined when no installed module answers it. */
 export function moduleAction(key: ActionChoiceKey): ActionOpens | undefined {
   for (const manifest of installed) {
@@ -286,11 +296,12 @@ export function modulePrintForm(key: PrintFormKey): PrintForm | undefined {
   return undefined;
 }
 
-/** The code of every form the Action list opens, for the background fetch. */
-export function moduleActionForms(): LazyScreen<ActionFormProps>[] {
-  return installed.flatMap((manifest) =>
-    Object.values(manifest.actions).flatMap((opens) => ("form" in opens ? [opens.form] : [])),
-  );
+/** Every form the Action list opens and every vehicle card, for the background fetch of their code. */
+export function moduleParts(): Pick<LazyScreen, "preload">[] {
+  return installed.flatMap(({ actions, vehicleCard }) => [
+    ...Object.values(actions).flatMap((opens) => ("form" in opens ? [opens.form] : [])),
+    ...(vehicleCard === undefined ? [] : [vehicleCard]),
+  ]);
 }
 
 /** Every module's sidebar rows, each with its owner as `module`. */

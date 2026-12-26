@@ -221,6 +221,33 @@
     "PAYMENT_ALREADY_CANCELLED": "Ce paiement est déjà annulé."
   },
   "assets": {
+    "lookup": {
+      "example": "Ex. : VH003 ou LT 482 AB",
+      "label": "Ouvrir un véhicule par son code ou sa plaque",
+      "open": "Ouvrir",
+      "searching": "Recherche en cours…",
+      "several": "Plusieurs véhicules portent « {number} ». Lequel voulez-vous ouvrir ?",
+      "notFound": "Aucun véhicule « {number} » dans vos agences. Tapez le code ou la plaque en entier.",
+      "error": "La recherche n’a pas abouti. Vérifiez la connexion, puis réessayez."
+    },
+    "codes": {
+      "action": "Imprimer les codes QR",
+      "title": "Codes QR des véhicules",
+      "print": "Imprimer",
+      "hint": "{count, plural, one {# code} other {# codes}} sur {pages, plural, one {# feuille A4} other {# feuilles A4}}. Découpez, collez chaque code dans son véhicule, puis couvrez-le de ruban adhésif transparent.",
+      "image": "Code QR du véhicule {code}",
+      "scan": "Scannez, ou tapez ce code dans ROUTIQ",
+      "loading": "Chargement des codes QR…",
+      "error": "Impossible de charger les codes QR. Vérifiez la connexion, puis réessayez.",
+      "empty": "Aucun véhicule n’a de code QR à imprimer.",
+      "noAddress": "Les codes QR ne sont pas encore disponibles : l’adresse web de l’application n’est pas réglée sur le serveur. Demandez à la personne qui gère le serveur de la régler.",
+      "one": {
+        "title": "Code QR",
+        "hint": "Collez ce code dans le véhicule. Scannez-le avec un téléphone pour ouvrir sa page ; il faut se connecter.",
+        "print": "Imprimer ce code",
+        "all": "Tous les codes QR"
+      }
+    },
     "notify": {
       "success": {
         "registered": "Actif enregistré",
@@ -583,6 +610,7 @@
   "forms": {
     "title": "Formulaires",
     "choose": "Choisir et imprimer",
+    "open": "Ouvrir et imprimer",
     "seeAll": "Voir tous les formulaires",
     "loading": "Chargement…",
     "loadFailed": "La liste n'a pas pu être chargée.",
@@ -651,6 +679,10 @@
         "name": "Preuve de paiement",
         "when": "Signée par la personne ou le garage qui a reçu l'argent.",
         "search": "Personne, garage, véhicule…"
+      },
+      "vehicle-codes": {
+        "name": "Codes QR des véhicules",
+        "when": "À coller dans le véhicule : le scanner ouvre la page du véhicule."
       }
     }
   },
@@ -4333,7 +4365,8 @@
       }
     },
     "page": {
-      "notFound": "Ce véhicule n'existe pas ou n'est pas dans vos agences."
+      "notFound": "Ce véhicule n'existe pas ou n'est pas dans vos agences.",
+      "otherCompany": "Ce lien est celui d'une autre entreprise. Pour ouvrir le véhicule, déconnectez-vous, puis reconnectez-vous avec le code de l'entreprise {company}."
     },
     "severity": {
       "CRITICAL": "Urgent",

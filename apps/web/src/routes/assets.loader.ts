@@ -1,4 +1,5 @@
 import type { AssetAvailabilityFilter } from "@routiq/contracts";
+import { assetCodesQueryOptions } from "../assets/codes/useAssetCodes.js";
 import { assetFilterQuery } from "../assets/display.js";
 import { assetOverviewQueryOptions } from "../assets/useAssetOverview.js";
 import { assetsQueryOptions, type UseAssetsParams } from "../assets/useAssets.js";
@@ -40,6 +41,12 @@ export async function assets(
       ),
     ),
   );
+}
+
+/** The sheet of printed codes (#768). */
+export async function assetCodes(args: LoaderArgs): Promise<void> {
+  const { client, slug, branch } = await scope(args);
+  await ensure(client, assetCodesQueryOptions(slug, scopedParams({}, branch)));
 }
 
 /**

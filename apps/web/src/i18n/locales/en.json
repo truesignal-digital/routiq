@@ -221,6 +221,33 @@
     "PAYMENT_ALREADY_CANCELLED": "This payment is already cancelled."
   },
   "assets": {
+    "lookup": {
+      "example": "E.g. VH003 or LT 482 AB",
+      "label": "Open a vehicle by its code or plate",
+      "open": "Open",
+      "searching": "Searching…",
+      "several": "Several vehicles have “{number}”. Which one do you want to open?",
+      "notFound": "No vehicle “{number}” in your branches. Type the whole code or plate.",
+      "error": "The search did not work. Check the connection, then try again."
+    },
+    "codes": {
+      "action": "Print QR codes",
+      "title": "Vehicle QR codes",
+      "print": "Print",
+      "hint": "{count, plural, one {# code} other {# codes}} on {pages, plural, one {# A4 sheet} other {# A4 sheets}}. Cut them out, stick each code in its vehicle, then cover it with clear tape.",
+      "image": "QR code of vehicle {code}",
+      "scan": "Scan, or type this code in ROUTIQ",
+      "loading": "Loading the QR codes…",
+      "error": "The QR codes could not be loaded. Check the connection, then try again.",
+      "empty": "No vehicle has a QR code to print.",
+      "noAddress": "QR codes are not available yet: the app’s web address is not set on the server. Ask the person who runs the server to set it.",
+      "one": {
+        "title": "QR code",
+        "hint": "Stick this code in the vehicle. Scan it with a phone to open its page; you need to sign in.",
+        "print": "Print this code",
+        "all": "All QR codes"
+      }
+    },
     "notify": {
       "success": {
         "registered": "Asset registered",
@@ -583,6 +610,7 @@
   "forms": {
     "title": "Forms",
     "choose": "Choose and print",
+    "open": "Open and print",
     "seeAll": "See all the forms",
     "loading": "Loading…",
     "loadFailed": "The list could not be loaded.",
@@ -651,6 +679,10 @@
         "name": "Proof of payment",
         "when": "Signed by the person or the garage that received the money.",
         "search": "Person, garage, vehicle…"
+      },
+      "vehicle-codes": {
+        "name": "Vehicle QR codes",
+        "when": "Stuck in the vehicle: scanning it opens the vehicle's page."
       }
     }
   },
@@ -4333,7 +4365,8 @@
       }
     },
     "page": {
-      "notFound": "This vehicle does not exist or is outside your branches."
+      "notFound": "This vehicle does not exist or is outside your branches.",
+      "otherCompany": "This link is for another company. To open the vehicle, sign out, then sign in with the company code {company}."
     },
     "severity": {
       "CRITICAL": "Urgent",

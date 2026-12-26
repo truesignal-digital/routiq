@@ -23,8 +23,18 @@ const { params, papers, build } = vi.hoisted(() => ({
 }));
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<object>()),
-  Link: ({ children, params: to, ...rest }: { children?: ReactNode; params?: { form: string }; "aria-label"?: string }) => (
-    <a href={`/forms/${to?.form ?? ""}`} aria-label={rest["aria-label"]}>
+  Link: ({
+    children,
+    to,
+    params,
+    ...rest
+  }: {
+    children?: ReactNode;
+    to: string;
+    params?: { form: string };
+    "aria-label"?: string;
+  }) => (
+    <a href={params ? to.replace("$form", params.form) : to} aria-label={rest["aria-label"]}>
       {children}
     </a>
   ),
@@ -34,6 +44,7 @@ vi.mock("@tanstack/react-router", async (original) => ({
 }));
 vi.mock("@/shell/record-crumb.js", () => ({ useRecordCrumb: () => undefined }));
 vi.mock("@/print/usePrint.js", () => ({
+  usePrinting: () => false,
   usePrint: () => async (make: (context: PaperContext) => Promise<Paper>) => {
     papers.push(await make(build.context as PaperContext));
   },
@@ -94,12 +105,13 @@ async function show(role: Role, page: ReactNode) {
 it("prints a blank form from the page, and links to the records of the others", async () => {
   const user = await show("DIRECTOR", <FormsScreen />);
   const rows = screen.getAllByRole("listitem");
-  expect(rows).toHaveLength(10);
+  expect(rows).toHaveLength(11);
   const trip = within(rows[0]!);
   await user.click(trip.getByRole("button", { name: /^Print a blank form, / }));
   await waitFor(() => expect(papers).toHaveLength(1));
   expect(papers[0]).toMatchObject({ number: null, date: null, responsible: null });
   expect(screen.getByRole("link", { name: "Choose and print, Proof of payment" }).getAttribute("href")).toBe("/forms/payment");
+  expect(screen.getByRole("link", { name: "Open and print, Vehicle QR codes" }).getAttribute("href")).toBe("/assets/codes");
 });
 
 it("lists a form's records, searches them on the server and prints one from its line", async () => {

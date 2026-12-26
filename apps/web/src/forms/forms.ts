@@ -5,6 +5,7 @@ import {
   Package,
   PackageCheck,
   PackageOpen,
+  QrCode,
   Receipt,
   Route,
   ShoppingCart,
@@ -28,6 +29,7 @@ const ICONS: Record<PrintFormKey, LucideIcon> = {
   "count-sheet": ClipboardCheck,
   "money-voucher": Receipt,
   payment: Banknote,
+  "vehicle-codes": QrCode,
 };
 
 export interface OfferedForm {
@@ -37,6 +39,8 @@ export interface OfferedForm {
   blank?: PrintForm["blank"];
   /** The recorded ones, each printed from its line. */
   records?: PrintForm["records"];
+  /** Printed on a page of its own. */
+  page?: PrintForm["page"];
 }
 
 /** The forms this viewer prints: their module is on, and the module offers them to the role. */
@@ -46,7 +50,8 @@ export function offeredForms(role: Role | undefined, enabledModules: readonly Mo
     const form = contributes("printForms", key, enabledModules) ? modulePrintForm(key) : undefined;
     const blank = form?.blank?.offered(role, enabledModules) === true ? form.blank : undefined;
     const records = form?.records?.offered(role, enabledModules) === true ? form.records : undefined;
-    if (blank === undefined && records === undefined) return [];
-    return [{ key, icon: ICONS[key], ...(blank && { blank }), ...(records && { records }) }];
+    const page = form?.page?.offered(role, enabledModules) === true ? form.page : undefined;
+    if (blank === undefined && records === undefined && page === undefined) return [];
+    return [{ key, icon: ICONS[key], ...(blank && { blank }), ...(records && { records }), ...(page && { page }) }];
   });
 }

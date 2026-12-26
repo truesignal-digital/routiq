@@ -22,5 +22,8 @@ export const assetsManifest: WebModuleManifest = {
   historyKinds: ["READINGS"],
   fields: [],
   pageTabs: [],
+  vehicleCard: lazyScreen(() => import("../../assets/codes/VehicleCodeCard.js"), "VehicleCodeCard"),
+  // Every role reads the vehicles of its branches, and the codes are on their pages.
+  printForms: { "vehicle-codes": { page: { offered: () => true, to: "/assets/codes" } } },
   actions: { reading: { form: lazyScreen(() => import("../../assets/ReadingForm.js"), "ReadingForm") } },
 };

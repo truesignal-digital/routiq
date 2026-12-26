@@ -15,6 +15,7 @@ export const PRINT_FORM_KEYS = [
   "count-sheet",
   "money-voucher",
   "payment",
+  "vehicle-codes",
 ] as const;
 
 export type PrintFormKey = (typeof PRINT_FORM_KEYS)[number];

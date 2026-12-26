@@ -38,7 +38,7 @@ export function FormsScreen() {
   );
 }
 
-function FormRow({ form: { key, icon: Icon, blank, records } }: { form: OfferedForm }) {
+function FormRow({ form: { key, icon: Icon, blank, records, page } }: { form: OfferedForm }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const workspaceSlug = useActiveSession()?.workspaceSlug;
@@ -71,6 +71,16 @@ function FormRow({ form: { key, icon: Icon, blank, records } }: { form: OfferedF
           >
             <ListChecks aria-hidden />
             {t("forms.choose")}
+          </Link>
+        )}
+        {page !== undefined && (
+          <Link
+            to={page.to}
+            aria-label={`${t("forms.open")}, ${name}`}
+            className={cn(buttonVariants({ variant: "outline" }))}
+          >
+            <Printer aria-hidden />
+            {t("forms.open")}
           </Link>
         )}
       </div>

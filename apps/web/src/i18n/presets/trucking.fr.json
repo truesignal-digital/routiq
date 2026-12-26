@@ -103,6 +103,20 @@
       "columns": {
         "asset": "Camion"
       }
+    },
+    "lookup": {
+      "label": "Ouvrir un camion par son code ou sa plaque",
+      "several": "Plusieurs camions portent « {number} ». Lequel voulez-vous ouvrir ?",
+      "notFound": "Aucun camion « {number} » dans vos agences. Tapez le code ou la plaque en entier."
+    },
+    "codes": {
+      "title": "Codes QR des camions",
+      "hint": "{count, plural, one {# code} other {# codes}} sur {pages, plural, one {# feuille A4} other {# feuilles A4}}. Découpez, collez chaque code dans son camion, puis couvrez-le de ruban adhésif transparent.",
+      "image": "Code QR du camion {code}",
+      "empty": "Aucun camion n’a de code QR à imprimer.",
+      "one": {
+        "hint": "Collez ce code dans le camion. Scannez-le avec un téléphone pour ouvrir sa page ; il faut se connecter."
+      }
     }
   },
   "documents": {
@@ -158,6 +172,10 @@
       },
       "payment": {
         "search": "Personne, garage, camion…"
+      },
+      "vehicle-codes": {
+        "name": "Codes QR des camions",
+        "when": "À coller dans le camion : le scanner ouvre la page du camion."
       }
     }
   },
@@ -506,7 +524,8 @@
       }
     },
     "page": {
-      "notFound": "Ce camion n'existe pas ou n'est pas dans vos agences."
+      "notFound": "Ce camion n'existe pas ou n'est pas dans vos agences.",
+      "otherCompany": "Ce lien est celui d'une autre entreprise. Pour ouvrir le camion, déconnectez-vous, puis reconnectez-vous avec le code de l'entreprise {company}."
     },
     "notify": {
       "success": {

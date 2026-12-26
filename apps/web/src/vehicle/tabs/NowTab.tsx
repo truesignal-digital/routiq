@@ -23,8 +23,8 @@ import { useOpenRecord } from "./HistoryTab.js";
 const FIRST_TODOS = 3;
 
 /**
- * The Overview tab: what needs someone on this vehicle, what this role can
- * start, this month's money, and the latest events.
+ * The Overview tab: what this role can start (phones), what needs someone on
+ * this vehicle, this month's money, and the latest events.
  */
 export function NowTab() {
   const { asset, viewer, attention, attentionStatus, gates, can } = useVehicle();
@@ -33,6 +33,8 @@ export function NowTab() {
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div className="space-y-4">
+        {/* First on a phone: whoever scanned the truck came to do something. */}
+        <QuickActions />
         <TodoCard
           todos={todos}
           status={attentionStatus}
@@ -42,7 +44,6 @@ export function NowTab() {
             (asset.lifecycleStatus === "REGISTERED" && can("commission"))
           }
         />
-        <QuickActions />
       </div>
       <div className="space-y-6">
         {gates.money && <MonthCard />}
