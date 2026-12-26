@@ -8,6 +8,7 @@ import {
   Lock,
   OctagonAlert,
   ShieldAlert,
+  ShieldCheck,
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
@@ -453,6 +454,7 @@ const noteStyles = {
   // Amber with an hourglass, as the vehicle header says "waiting for release" (#92, #500).
   warning: { className: "bg-warning/10 text-warning-foreground ring-1 ring-warning/30", Icon: Hourglass },
   danger: { className: "bg-destructive/5 text-destructive dark:bg-destructive/10", Icon: ShieldAlert },
+  covered: { className: "bg-success/10 text-success-foreground ring-1 ring-success/30", Icon: ShieldCheck },
 } satisfies Record<string, { className: string; Icon: LucideIcon }>;
 
 export function Note({
