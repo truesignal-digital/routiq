@@ -416,7 +416,8 @@
           "BEFORE_ISSUE": "avant la date de délivrance",
           "OLDER_THAN_RECORD": "ROUTIQ a déjà un document plus récent",
           "REPEAT_DIFFERS": "Même véhicule et même document que la ligne {line}. Gardez le plus récent",
-          "DIFFERS_FROM_RECORD": "ROUTIQ a déjà ce document avec un autre numéro. Ajoutez la date d'expiration du nouveau"
+          "DIFFERS_FROM_RECORD": "ROUTIQ a déjà ce document avec un autre numéro. Ajoutez la date d'expiration du nouveau",
+          "NAMED_TWICE": "une autre colonne de cette ligne dit autre chose pour le même document"
         },
         "says": "{field} : remplace le document de ROUTIQ, qui expire le {value}",
         "saysEmpty": "{field} : remplace le document de ROUTIQ, qui n'a pas de date d'expiration",

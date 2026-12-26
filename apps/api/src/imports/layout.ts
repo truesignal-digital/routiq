@@ -16,7 +16,7 @@ export interface SheetColumn {
 const HEADER_SEARCH_ROWS = 40;
 
 /** Pay and secrets have no business in a table any administrator can open. */
-const WITHHELD = /\b(salaire|salaires|paie|paye(?! (par|a|le|en|via)\b)|remuneration|salary|wage|wages|pin|code pin|mot de passe|password)\b/;
+const WITHHELD = /\b(salaire|salaires|paie|paye(?! (par|a|le|en|via)\b)|remuneration|salary|wage|wages|appointements|pin|code (pin|secret|confidentiel)|mot de passe|password)\b/;
 
 /** "Paye" is a wage and "Payé" only says that something was paid. */
 function namesPayOrSecret(text: string): boolean {
