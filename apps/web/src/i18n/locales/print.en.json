@@ -81,7 +81,7 @@
   "work": {
     "openedOn": "Opened on",
     "job": "Work asked for",
-    "partsUsed": "Parts used",
+    "partsUsed": "Parts not yet recorded in ROUTIQ",
     "part": "Part",
     "costRejected": "Rejected, not counted",
     "costWaiting": "To approve, not counted yet",

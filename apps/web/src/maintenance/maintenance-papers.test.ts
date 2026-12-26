@@ -65,7 +65,7 @@ describe("workOrderPaper", () => {
     const paper = workOrderPaper(workOrder(), all, await paperIn("fr"));
     expect(paper).toMatchObject({ title: "Ordre de travail", number: "OT-0007", notice: undefined });
     expect(paper.blocks).toContainEqual(expect.objectContaining({ kind: "text", text: null, lines: 5 }));
-    expect(tablesOf(paper)[0]).toMatchObject({ title: "Pièces utilisées", rows: [], blankRows: 5 });
+    expect(tablesOf(paper)[0]).toMatchObject({ title: "Pièces pas encore saisies dans ROUTIQ", rows: [], blankRows: 5 });
     expect(paper.signatures[1]?.name).toBeUndefined();
   });
 

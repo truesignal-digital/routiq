@@ -81,7 +81,7 @@
   "work": {
     "openedOn": "Ouvert le",
     "job": "Travaux demandés",
-    "partsUsed": "Pièces utilisées",
+    "partsUsed": "Pièces pas encore saisies dans ROUTIQ",
     "part": "Pièce",
     "costRejected": "Rejeté, pas compté",
     "costWaiting": "À approuver, pas encore compté",
