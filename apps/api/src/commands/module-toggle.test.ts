@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { auditEvents, commands, operationalIssues, workspaceModules } from "../db/schema.js";
 import { apiClient, seedActor, type Actor } from "../test/client.js";
+import { signedInConsole } from "../test/console.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedAsset, seedWorkspace } from "../test/seed.js";
 import { asVendor, setModule, vendorOperator } from "../test/vendor.js";
@@ -17,13 +18,16 @@ import "../server.js";
 describe("enable-module / disable-module", () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
   let api: ReturnType<typeof apiClient>;
+  let ours: Awaited<ReturnType<typeof signedInConsole>>;
 
   beforeAll(async () => {
     ctx = await createTestApp();
     api = apiClient(ctx.app);
+    ours = await signedInConsole(ctx, "Linus");
   });
 
   afterAll(async () => {
+    await ours.close();
     await ctx.close();
   });
 
@@ -36,6 +40,21 @@ describe("enable-module / disable-module", () => {
 
   function toggle(name: "enable-module" | "disable-module", workspaceSlug: string, moduleCode: string, key?: string) {
     return asVendor(ctx.db, name, 2, { workspaceSlug, moduleCode }, key);
+  }
+
+  /** A switch in the Console, signed by one of us. */
+  function press(
+    name: string,
+    workspaceSlug: string,
+    moduleCode: string,
+    over: { version?: number; envelope?: object; payload?: object } = {},
+  ) {
+    return ours.post("/v1/commands", {
+      name,
+      version: over.version ?? 3,
+      envelope: { commandId: randomUUID(), idempotencyKey: `console-${randomUUID()}`, origin: "HUMAN_UI", ...over.envelope },
+      payload: { workspaceSlug, moduleCode, reason: "Asked by phone", ...over.payload },
+    });
   }
 
   function moduleRows(workspaceId: string) {
@@ -83,6 +102,11 @@ describe("enable-module / disable-module", () => {
       body: { error: { code: "MODULE_ALWAYS_ON", metadata: { module: "ASSETS" } } },
     });
     expect((await asVendor(ctx.db, "disable-module", 1, { moduleCode: "ASSETS" })).status).toBe(400);
+    expect(await asVendor(ctx.db, "disable-module", 3, { workspaceSlug: a.slug, moduleCode: "ASSETS", reason: "Test" })).toEqual(v2);
+    expect(await press("disable-module", a.slug, "ASSETS")).toMatchObject({
+      status: 409,
+      body: { error: { code: "MODULE_ALWAYS_ON" } },
+    });
 
     expect(await moduleRows(a.id)).toEqual([]);
     expect(await ctx.db.select().from(commands).where(eq(commands.workspaceId, a.id))).toEqual([]);
@@ -305,5 +329,92 @@ describe("enable-module / disable-module", () => {
         .from(workspaceModules)
         .where(and(eq(workspaceModules.workspaceId, a.id), eq(workspaceModules.moduleCode, "FINANCE"))),
     ).toEqual([]);
+  });
+
+  it.each([undefined, "", "   ", "x".repeat(201)])("refuses a v3 switch whose reason is %j", async (reason) => {
+    const a = await tenant();
+    const payload = { workspaceSlug: a.slug, moduleCode: "DOCUMENTS", ...(reason === undefined ? {} : { reason }) };
+    expect((await asVendor(ctx.db, "disable-module", 3, payload)).body).toMatchObject({
+      error: { code: "VALIDATION_FAILED", metadata: { issues: [{ path: ["reason"] }] } },
+    });
+    expect((await press("disable-module", a.slug, "DOCUMENTS", { payload: { reason } })).status).toBe(400);
+    expect(await moduleRows(a.id)).toEqual([]);
+  });
+
+  it("keeps the reason where the company reads it, and who of us it was where only we do", async () => {
+    const a = await tenant();
+    const reply = await press("disable-module", a.slug, "FINANCE", { payload: { reason: "  They keep their books elsewhere " } });
+    expect(reply.status).toBe(200);
+    expect(reply.body).toEqual({ commandId: expect.any(String) });
+    const [event] = await ctx.db.select().from(auditEvents).where(eq(auditEvents.commandId, reply.body.commandId));
+    expect(event).toMatchObject({ scope: "PLATFORM", workspaceId: a.id });
+
+    const history = await api.get(a.director.token, `/v1/history/workspace_module/${event!.entityId}`);
+    expect(historyListResponse.parse(history.body).items).toEqual([
+      expect.objectContaining({
+        eventType: "module.disabled",
+        actor: { principalId: null, displayName: null, scope: "PLATFORM" },
+        note: "They keep their books elsewhere",
+      }),
+    ]);
+    expect(JSON.stringify(history.body)).not.toContain("Linus");
+  });
+
+  it("switches one company from the Console, and answers a repeat with the first switch", async () => {
+    const a = await tenant();
+    const b = await tenant();
+    const envelope = { commandId: randomUUID(), idempotencyKey: `console-${randomUUID()}` };
+    const first = await press("disable-module", a.slug, "MAINTENANCE", { envelope });
+    expect(first).toMatchObject({ status: 200, body: { commandId: envelope.commandId } });
+    const repeat = await press("disable-module", a.slug, "MAINTENANCE", { envelope: { ...envelope, commandId: randomUUID() } });
+    expect(repeat).toMatchObject({ status: 200, body: { commandId: envelope.commandId } });
+    const other = await press("disable-module", a.slug, "DOCUMENTS", { envelope });
+    expect(other).toMatchObject({ status: 409, body: { error: { code: "IDEMPOTENCY_KEY_REUSED" } } });
+
+    expect((await moduleRows(a.id)).map((row) => [row.moduleCode, row.enabled, row.rowVersion])).toEqual([["MAINTENANCE", false, 1]]);
+    expect(await moduleRows(b.id)).toEqual([]);
+    expect(await press("disable-module", "nobody", "DOCUMENTS")).toMatchObject({
+      status: 404,
+      body: { error: { code: "WORKSPACE_NOT_FOUND" } },
+    });
+  });
+
+  it("takes from the Console the two module commands, as v3, and nothing else", async () => {
+    const a = await tenant();
+    const refused = [
+      await press("disable-module", a.slug, "DOCUMENTS", { version: 1 }),
+      await press("disable-module", a.slug, "DOCUMENTS", { version: 2 }),
+      await press("disable-module", a.slug, "DOCUMENTS", { version: 4 }),
+      await press("disable-module", a.slug, "DOCUMENTS", { envelope: { origin: "API" } }),
+      await press("disable-module", a.slug, "DOCUMENTS", { envelope: { sourceArtifactIds: [] } }),
+      await press("disable-module", a.slug, "DOCUMENTS", { payload: { workspaceId: a.id } }),
+      await press("disable-module", a.slug, "CORE"),
+      await ours.post("/v1/commands", {
+        name: "set-template-preset",
+        version: 2,
+        envelope: { commandId: randomUUID(), idempotencyKey: randomUUID(), origin: "HUMAN_UI" },
+        payload: { workspaceSlug: a.slug, presetCode: "TRUCKING", enabled: false },
+      }),
+      ...(await Promise.all(
+        ["provision-workspace", "appoint-director", "report-issue"].map((name) => press(name, a.slug, "DOCUMENTS")),
+      )),
+    ];
+    for (const reply of refused) {
+      expect(reply).toMatchObject({ status: 400, body: { error: { code: "VALIDATION_FAILED" } } });
+    }
+    expect(await ctx.db.select().from(commands).where(eq(commands.workspaceId, a.id))).toEqual([]);
+  });
+
+  it("never lets two switches made at once leave a module on without the one it needs", async () => {
+    // Each round, one of us turns Scheduling on while another turns off the Trips it needs.
+    for (let round = 0; round < 10; round += 1) {
+      const a = await tenant();
+      const replies = await Promise.all([
+        press("enable-module", a.slug, "SCHEDULING"),
+        press("disable-module", a.slug, "ACTIVITIES"),
+      ]);
+      expect(replies.map((reply) => reply.status).sort()).toEqual([200, 409]);
+      expect(await moduleRows(a.id)).toHaveLength(1);
+    }
   });
 });

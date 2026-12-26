@@ -165,7 +165,7 @@ try {
     r4.status === 403 && r4b.error?.code === "COMMAND_SCOPE_FORBIDDEN",
     r4b,
   );
-  const vehiclesOff = await changeEntitlement(slug, { kind: "module", code: "ASSETS", enabled: false }, () => {}).then(
+  const vehiclesOff = await changeEntitlement(slug, { kind: "module", code: "ASSETS", enabled: false, reason: "Smoke test" }, () => {}).then(
     () => "turned off",
     (error: unknown) => String(error),
   );
@@ -179,14 +179,14 @@ try {
         `smoke-${randomUUID()}`,
       ),
     );
-  await changeEntitlement(slug, { kind: "module", code: "MAINTENANCE", enabled: false }, () => {});
+  await changeEntitlement(slug, { kind: "module", code: "MAINTENANCE", enabled: false, reason: "Smoke test" }, () => {});
   check("vendor disable-module MAINTENANCE", true);
 
   const r5 = await reportIssue();
   const r5b = (await r5.json()) as { error?: { code: string } };
   check("report a problem while disabled → MODULE_DISABLED", r5.status === 403 && r5b.error?.code === "MODULE_DISABLED", r5b);
 
-  await changeEntitlement(slug, { kind: "module", code: "MAINTENANCE", enabled: true }, () => {});
+  await changeEntitlement(slug, { kind: "module", code: "MAINTENANCE", enabled: true, reason: "Smoke test" }, () => {});
   check("vendor enable-module MAINTENANCE", true);
 
   const r7 = await reportIssue();

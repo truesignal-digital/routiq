@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { commands, workspaceModules, workspaceTemplates } from "../src/db/schema.js";
+import { auditEvents, commands, workspaceModules, workspaceTemplates } from "../src/db/schema.js";
 import { createTestApp } from "../src/test/fixture.js";
 import { seedWorkspace } from "../src/test/seed.js";
 
@@ -38,7 +38,9 @@ describe("entitlement CLI", () => {
   it("turns a module off and a preset on for the named workspace through platform receipts", async () => {
     const { workspace } = await seedWorkspace(ctx.db);
 
-    const off = await entitlement("--workspace", workspace.slug, "--disable-module", "FINANCE");
+    const off = await entitlement(
+      "--workspace", workspace.slug, "--disable-module", "FINANCE", "--reason", "They keep their books elsewhere",
+    );
     expect(off.stdout).toContain(`Module FINANCE disabled for ${workspace.slug}`);
     const preset = await entitlement("--workspace", workspace.slug, "--disable-preset", "PASSENGER_TRANSPORT");
     expect(preset.stdout).toContain(`Preset PASSENGER_TRANSPORT disabled for ${workspace.slug}`);
@@ -54,16 +56,35 @@ describe("entitlement CLI", () => {
       .where(eq(workspaceTemplates.workspaceId, workspace.id));
     expect(presets).toContainEqual({ code: "PASSENGER_TRANSPORT", enabled: false });
 
+    const [change] = await ctx.db
+      .select({ afterState: auditEvents.afterState })
+      .from(auditEvents)
+      .where(and(eq(auditEvents.workspaceId, workspace.id), eq(auditEvents.eventType, "module.disabled")));
+    expect(change?.afterState).toMatchObject({ moduleCode: "FINANCE", reason: "They keep their books elsewhere" });
+
     const receipts = await ctx.db
       .select({ type: commands.commandType, scope: commands.scope, version: commands.commandVersion })
       .from(commands)
       .where(eq(commands.workspaceId, workspace.id));
     expect(receipts).toEqual(
       expect.arrayContaining([
-        { type: "disable-module", scope: "PLATFORM", version: "2" },
+        { type: "disable-module", scope: "PLATFORM", version: "3" },
         { type: "set-template-preset", scope: "PLATFORM", version: "2" },
       ]),
     );
+  }, 120_000);
+
+  it("refuses a module change without a reason, and a preset change with one", async () => {
+    const { workspace } = await seedWorkspace(ctx.db);
+    for (const reason of [[], ["--reason", "  "]]) {
+      await expect(
+        entitlement("--workspace", workspace.slug, "--disable-module", "FINANCE", ...reason),
+      ).rejects.toMatchObject({ code: 1, stderr: expect.stringContaining("needs a reason") });
+    }
+    await expect(
+      entitlement("--workspace", workspace.slug, "--disable-preset", "TRUCKING", "--reason", "Buses only"),
+    ).rejects.toMatchObject({ code: 1, stderr: expect.stringContaining("keeps no reason") });
+    expect(await ctx.db.select().from(commands).where(eq(commands.workspaceId, workspace.id))).toEqual([]);
   }, 120_000);
 
   it("refuses an unknown code or a missing action with exit code 1", async () => {

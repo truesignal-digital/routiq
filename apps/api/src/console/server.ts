@@ -1,19 +1,32 @@
 import { setTimeout as delay } from "node:timers/promises";
 import {
+  consoleChangeList,
+  consoleCommand,
+  consoleCommandResult,
+  consolePageQuery,
+  consoleSession,
+  consoleWorkspace,
+  consoleWorkspaceList,
   operatorCodeRequest,
   operatorPasswordRequest,
   operatorSetupCodeRequest,
   operatorSetupPasswordRequest,
   operatorSetupRequest,
+  type ConsoleCommandResult,
+  type ConsoleErrorCode,
   type ConsoleSession,
 } from "@routiq/contracts/console";
 import { DrizzleQueryError, sql } from "drizzle-orm";
 import Fastify, { type FastifyReply } from "fastify";
 import { operatorSignIn, type CodeResult } from "../auth/operators.js";
+import { dispatchCommand } from "../commands/dispatcher.js";
+import "../commands/module-toggle.js";
 import type { Db } from "../db/client.js";
+import { platformDb } from "../db/platform.js";
+import { listChanges, listWorkspaces, readWorkspace } from "../reads/platform-tenants.js";
 import { clearSessionCookie, guardConsoleRoutes, refuse, sessionToken, setSessionCookie } from "./access.js";
 
-/** The largest body is a password and a link. */
+/** The largest body is a module change with its reason, or a password and a link. */
 const BODY_LIMIT = 8 * 1024;
 
 /**
@@ -62,6 +75,16 @@ function loggable(error: unknown): { name: string; message: string; code?: strin
   };
 }
 
+/** The dispatcher's refusals a person can act on. Anything else is our fault, and answered so. */
+const COMMAND_REFUSALS: Partial<Record<string, ConsoleErrorCode>> = {
+  VALIDATION_FAILED: "VALIDATION_FAILED",
+  REFERENCE_NOT_FOUND: "WORKSPACE_NOT_FOUND",
+  MODULE_ALWAYS_ON: "MODULE_ALWAYS_ON",
+  MODULE_STILL_REQUIRED: "MODULE_STILL_REQUIRED",
+  MODULE_DEPENDENCY_DISABLED: "MODULE_DEPENDENCY_DISABLED",
+  IDEMPOTENCY_KEY_REUSED: "IDEMPOTENCY_KEY_REUSED",
+};
+
 /** Our own staff's server (ADR-0020). It shares code with the company app's server and no route. */
 export function buildConsoleServer({
   db,
@@ -109,10 +132,53 @@ export function buildConsoleServer({
     return { status: "ok" };
   });
 
-  app.get("/v1/session", { config: { consoleAccess: "session" } }, async (req, reply) => {
+  app.get("/v1/session", { config: { consoleAccess: "session", returns: consoleSession } }, async (req, reply) => {
     if (!req.operator) return refuse(reply, "SESSION_REQUIRED");
     const { username, displayName, expiresAt } = req.operator;
     return { operator: { username, displayName }, expiresAt: expiresAt.toISOString() } satisfies ConsoleSession;
+  });
+
+  app.get("/v1/workspaces", { config: { consoleAccess: "session", returns: consoleWorkspaceList } }, async (req, reply) => {
+    const query = consolePageQuery.safeParse(req.query);
+    if (!query.success) return refuse(reply, "VALIDATION_FAILED");
+    return (await listWorkspaces(db, query.data.cursor)) ?? refuse(reply, "VALIDATION_FAILED");
+  });
+
+  app.get<{ Params: { slug: string } }>(
+    "/v1/workspaces/:slug",
+    { config: { consoleAccess: "session", returns: consoleWorkspace } },
+    async (req, reply) => (await readWorkspace(db, req.params.slug)) ?? refuse(reply, "WORKSPACE_NOT_FOUND"),
+  );
+
+  app.get<{ Params: { slug: string } }>(
+    "/v1/workspaces/:slug/changes",
+    { config: { consoleAccess: "session", returns: consoleChangeList } },
+    async (req, reply) => {
+      const query = consolePageQuery.safeParse(req.query);
+      if (!query.success) return refuse(reply, "VALIDATION_FAILED");
+      const changes = await listChanges(db, req.params.slug, query.data.cursor);
+      if (changes === "UNKNOWN_WORKSPACE") return refuse(reply, "WORKSPACE_NOT_FOUND");
+      return changes === "BAD_CURSOR" ? refuse(reply, "VALIDATION_FAILED") : changes;
+    },
+  );
+
+  app.post("/v1/commands", { config: { consoleAccess: "session", returns: consoleCommandResult } }, async (req, reply) => {
+    if (!req.operator) return refuse(reply, "SESSION_REQUIRED");
+    const command = consoleCommand.safeParse(req.body);
+    if (!command.success) return refuse(reply, "VALIDATION_FAILED");
+
+    const { principalId, displayName } = req.operator;
+    const { body } = await dispatchCommand(
+      platformDb(db),
+      { kind: "platform", principalId, principalType: "VENDOR_OPERATOR", displayName },
+      command.data,
+      { error: ({ err, ...rest }: { err?: unknown }) => req.log.error({ ...rest, error: loggable(err) }) },
+    );
+    if (!("error" in body)) return { commandId: body.commandId } satisfies ConsoleCommandResult;
+    const refusal = COMMAND_REFUSALS[body.error.code];
+    if (refusal !== undefined) return refuse(reply, refusal);
+    req.log.error({ event: "console.command_failed", code: body.error.code });
+    return refuse(reply, "INTERNAL");
   });
 
   app.post("/v1/sign-in/password", { config: { consoleAccess: "public" } }, async (req, reply) => {

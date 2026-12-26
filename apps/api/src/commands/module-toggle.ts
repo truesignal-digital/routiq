@@ -5,14 +5,19 @@ import {
   MODULE_CODES,
   moduleToggleRefusal,
   moduleToggleV2Payload,
+  moduleToggleV3Payload,
+  type CommandEnvelope,
   type ModuleToggleV2Payload,
+  type ModuleToggleV3Payload,
 } from "@routiq/contracts";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import type { OperatorContext } from "../auth/types.js";
 import { workspaceModules } from "../db/schema.js";
 import {
   appendPlatformAuditEvent,
   CommandError,
   registerPlatformCommand,
+  type CommandExecuteResult,
   type Tx,
 } from "./dispatcher.js";
 import { requiresWorkspaceTarget, workspaceBySlug } from "./platform-target.js";
@@ -28,24 +33,43 @@ const FULL_FIELDS = [
 ];
 
 /**
+ * Advisory-lock class for module changes, distinct from those of members.ts and
+ * branch-admin.ts: Postgres advisory locks share one global space.
+ */
+const MODULE_TOGGLE_LOCK_CLASS = 8243;
+
+/** v2 asks for no reason; v3 requires one. The rest is the same command. */
+type TogglePayload = ModuleToggleV2Payload & Partial<Pick<ModuleToggleV3Payload, "reason">>;
+
+/**
  * Module flags are entitlements the vendor grants (ADR-0005): only a vendor
  * operator changes them, through the platform pipeline, naming the workspace.
  * The receipt and the audit event carry `scope = 'PLATFORM'` and the tenant's
  * workspace id, so the change is on the platform trail and in the tenant's own
- * history. Turning a module off only hides it: every record it holds stays.
- * A module another one requires (the manifests' `requires`) cannot go off
- * while that one is on, and that one cannot come on without it. A module every
- * company keeps (`alwaysOn`) never goes off.
+ * history, with its reason since v3. Turning a module off only hides it: every
+ * record it holds stays. A module another one requires (the manifests'
+ * `requires`) cannot go off while that one is on, and that one cannot come on
+ * without it. A module every company keeps (`alwaysOn`) never goes off.
  */
 function moduleToggleCommand(name: string, enabled: boolean, eventType: string): void {
-  registerPlatformCommand<ModuleToggleV2Payload>({
-    scope: "platform",
+  const command = {
+    scope: "platform" as const,
     name,
-    version: 2,
-    payloadSchema: moduleToggleV2Payload,
-    resolveWorkspace: (tx, _ctx, _envelope, payload) => workspaceBySlug(tx, payload.workspaceSlug),
+    resolveWorkspace: (tx: Tx, _ctx: OperatorContext, _envelope: CommandEnvelope, payload: TogglePayload) =>
+      workspaceBySlug(tx, payload.workspaceSlug),
 
-    async execute(tx, ctx, envelope, payload, workspaceId) {
+    async execute(
+      tx: Tx,
+      ctx: OperatorContext,
+      envelope: CommandEnvelope,
+      payload: TogglePayload,
+      workspaceId: string,
+    ): Promise<CommandExecuteResult> {
+      // One change at a time per company: two at once would each check the
+      // dependencies before the other one's change is there to see.
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(${MODULE_TOGGLE_LOCK_CLASS}, hashtext(${workspaceId}))`,
+      );
       const refusal = moduleToggleRefusal(payload.moduleCode, enabled, await modulesOn(tx, workspaceId));
       if (refusal !== undefined) throw new CommandError(409, refusal.code, refusal.metadata);
 
@@ -79,20 +103,25 @@ function moduleToggleCommand(name: string, enabled: boolean, eventType: string):
             .returning();
       if (!row) throw new Error("workspace_modules write returned no row");
 
+      const reason = payload.reason === undefined ? {} : { reason: payload.reason };
       await appendPlatformAuditEvent(tx, ctx, workspaceId, envelope, {
         eventType,
         entityType: "workspace_module",
         entityId: row.id,
         ...(existingRow ? { beforeState: moduleState(existingRow) } : {}),
-        afterState: moduleState(row),
-        changedFields: existingRow
-          ? ["enabled", "updatedByCommandId", "rowVersion", "updatedAt"]
-          : FULL_FIELDS,
+        afterState: { ...moduleState(row), ...reason },
+        changedFields: [
+          ...(existingRow ? ["enabled", "updatedByCommandId", "rowVersion", "updatedAt"] : FULL_FIELDS),
+          ...Object.keys(reason),
+        ],
       });
 
       return { recordId: row.id, rowVersion: patch.rowVersion };
     },
-  });
+  };
+
+  registerPlatformCommand<ModuleToggleV2Payload>({ ...command, version: 2, payloadSchema: moduleToggleV2Payload });
+  registerPlatformCommand<ModuleToggleV3Payload>({ ...command, version: 3, payloadSchema: moduleToggleV3Payload });
 }
 
 moduleToggleCommand("enable-module", true, "module.enabled");

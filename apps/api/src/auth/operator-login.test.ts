@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, inject, it } from "vi
 import { SESSION_COOKIE } from "../console/access.js";
 import { buildConsoleServer, PASSWORD_ANSWER_MS } from "../console/server.js";
 import { operators, principals } from "../db/schema.js";
-import { connectAsConsole } from "../test/console.js";
+import { connectAsConsole, phoneSecret } from "../test/console.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedMember, seedWorkspace } from "../test/seed.js";
 import { createOperatorAccount, disableOperatorAccount, resetOperatorAccount } from "./operators.js";
@@ -20,13 +20,6 @@ const PASSWORD = "sept camions bleus";
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const HOUR = 60 * MINUTE;
-
-const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-/** What an authenticator app does with the typed secret. */
-function phoneSecret(text: string): Buffer {
-  const bits = [...text].map((letter) => BASE32.indexOf(letter).toString(2).padStart(5, "0")).join("");
-  return Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => Number.parseInt(byte, 2)));
-}
 
 describe("our staff's sign-in", () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -544,7 +537,7 @@ describe("the command line", () => {
       insert into platform.operators (principal_id, username, display_name)
       select id, 'colleague', 'A colleague' from staff
     `);
-    await script("entitlement", "--workspace", workspace.slug, "--disable-module", "MAINTENANCE");
+    await script("entitlement", "--workspace", workspace.slug, "--disable-module", "MAINTENANCE", "--reason", "Asked by phone");
     const author = await ctx.db.execute(sql`
       select p.display_name as name, exists (select from platform.operators o where o.principal_id = p.id) as staff
       from commands c join principals p on p.id = c.initiated_by_principal_id
