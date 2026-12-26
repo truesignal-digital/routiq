@@ -68,6 +68,9 @@ const COMMON_CLASS_NAMES: Record<string, readonly string[]> = {
   VAN: ["Minibus", "Van", "Hiace"],
 };
 
+/** On text without accents. ROUTIQ has no way yet to record a sale, so the person decides about these rows. */
+const GONE_WORDS = /\b(vendue?s?|cedee?s?|reformee?s?|rebut|epave|sold|scrapped|written off|hors parc)\b/;
+
 export const NOT_IN_SERVICE = "NOT_YET";
 
 /** "LT.318.EF", "lt318ef" and "LT 318 EF" are one plate, written the usual way. */
@@ -302,6 +305,8 @@ export const vehicleKind: ImportKind<VehicleRefs> = {
     }
     return questions;
   },
+
+  gone: (cells) => cells.some((cell) => GONE_WORDS.test(plain(cell))),
 
   complete(input, { answers, matched, refs }, original) {
     const values: Record<string, string | number> = { ...input };

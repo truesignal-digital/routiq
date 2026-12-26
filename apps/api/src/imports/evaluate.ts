@@ -131,6 +131,7 @@ export function evaluateImport<Refs>(input: {
   const titleDates: string[] = [];
   let blankLines = 0;
   let hiddenRows = 0;
+  let goneRows = 0;
 
   for (const sheet of sheets) {
     const all = input.rows.filter((row) => row.sheet === sheet.position).sort((left, right) => left.line - right.line);
@@ -196,6 +197,13 @@ export function evaluateImport<Refs>(input: {
           continue;
         }
       }
+      if (row.saved !== true && kind.gone?.(row.cells.flatMap((cell) => (cell === null ? [] : cellText(cell)))) === true) {
+        goneRows += 1;
+        if (row.decision !== "IMPORT" && answers["gone-rows"] === TO_LEAVE_OUT) {
+          evaluated.push({ ...leftOut(row, "BY_CHOICE", original), values: readRow(row, known, orders, fields, today).values });
+          continue;
+        }
+      }
       const read = readRow(row, known, orders, fields, today);
       const completed = kind.complete(read.values, context, original);
       const issues = [...read.issues, ...completed.issues.filter((issue) => !read.issues.some((other) => other.field === issue.field))];
@@ -203,6 +211,9 @@ export function evaluateImport<Refs>(input: {
     }
   }
 
+  if (goneRows > 0) {
+    questions.unshift({ code: "gone-rows", type: "choice", options: [{ code: "INCLUDE" }, { code: TO_LEAVE_OUT }], rows: goneRows });
+  }
   if (hiddenRows > 0) {
     questions.unshift({ code: "hidden-rows", type: "choice", options: [{ code: "INCLUDE" }, { code: TO_LEAVE_OUT }], rows: hiddenRows });
   }

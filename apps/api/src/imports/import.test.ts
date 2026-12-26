@@ -257,6 +257,24 @@ describe("importing vehicles", () => {
     expect(readings?.n).toBeGreaterThan(0);
   });
 
+  it("asks about vehicles the file calls sold, and leaves them out or in as told", async () => {
+    const file = Buffer.from(
+      ["Immatriculation;Type;Agence;Observations", "LT 100 AA;CAMION;YDE;", "LT 200 BB;CAMION;YDE;Vendu en 2023"].join("\n"),
+    );
+    const { importId, response } = await start("parc.csv", file);
+    expect(response.statusCode, response.body).toBe(200);
+    const asked = (await read(importId)).questions.find((question) => question.code === "gone-rows");
+    expect(asked).toMatchObject({ type: "choice", rows: 1 });
+    expect(asked?.answer).toBeUndefined();
+
+    await answerAll(importId, { "gone-rows": "LEAVE_OUT", "in-service": "NOT_YET" });
+    expect((await read(importId)).counts).toMatchObject({ total: 2, ready: 1, leftOut: 1, toFix: 0 });
+    expect(await rows(importId, "?state=LEFT_OUT")).toMatchObject([{ line: 3, reason: "BY_CHOICE" }]);
+
+    await ok(change("answer-import-questions", importId, { answers: [{ question: "gone-rows", answer: "INCLUDE" }] }));
+    expect((await read(importId)).counts).toMatchObject({ total: 2, ready: 2, leftOut: 0 });
+  });
+
   it("refuses the same file twice and takes the longer one for its new row only", async () => {
     const first = await readyToConfirm();
     const again = await start(CLEAN);
