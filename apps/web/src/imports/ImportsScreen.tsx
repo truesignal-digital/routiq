@@ -12,6 +12,7 @@ import { PermissionDenied } from "@/components/permission-denied.js";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDateTime } from "@/lib/format.js";
 import { canManageCompanySettings } from "@/settings/permissions.js";
+import "./catalog.js";
 import { ChooseFile } from "./ChooseFile.js";
 import { ImportStatusBadge } from "./ImportStatusBadge.js";
 import { useImportKinds, useImports } from "./useImports.js";

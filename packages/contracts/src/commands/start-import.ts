@@ -11,11 +11,12 @@ export type ImportKindCode = (typeof IMPORT_KIND_CODES)[number];
  * record until `confirm-import`. The envelope links the same file in
  * `sourceArtifactIds`.
  */
-export const startImportPayload = z.strictObject({
-  importId: z.uuid(),
-  artifactId: z.uuid(),
-  kind: z.enum(IMPORT_KIND_CODES),
-});
+export const startImportPayload = /* @__PURE__ */ (() =>
+  z.strictObject({
+    importId: z.uuid(),
+    artifactId: z.uuid(),
+    kind: z.enum(IMPORT_KIND_CODES),
+  }))();
 
 export const startImportCommand = /* @__PURE__ */ (() =>
   z.strictObject({

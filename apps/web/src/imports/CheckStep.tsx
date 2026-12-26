@@ -152,7 +152,7 @@ function TotalCard({ total, words }: { total: ImportTotal; words: ImportWords })
       <CardContent className="flex flex-col gap-3">
         <dl className="flex flex-col gap-1.5">
           {steps.map(({ key, amount, strong, rows }) => (
-            <div key={key} className={cn("flex items-baseline justify-between gap-4", strong === true && "border-t border-border pt-1.5 font-semibold")}>
+            <div key={key} className={cn("flex items-baseline justify-between gap-4", strong === true && "border-t border-border pt-2 font-semibold")}>
               <dt>
                 {t(`imports.check.${key}`, { count: total.asText ?? 0 })}
                 {rows !== undefined && <span className="block text-xs text-muted-foreground tabular-nums">{words.lines(rows)}</span>}

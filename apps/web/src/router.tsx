@@ -38,7 +38,7 @@ import {
   TabSkeleton,
   WideRecordSkeleton,
 } from "./components/page-skeletons.js";
-import { IMPORT_STEPS } from "./imports/steps.js";
+import { IMPORT_STEPS } from "./imports/stepNames.js";
 import { ScreenError, ScreenPending, SectionError } from "./shell/RoutePending.js";
 import { lazyScreen, retryFailedScreens } from "./shell/lazy-screen.js";
 

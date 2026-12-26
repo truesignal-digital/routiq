@@ -99,7 +99,7 @@ export function ChooseFile({
         type="button"
         disabled={reading}
         className={cn(
-          "group flex min-h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-6 text-center transition-colors disabled:opacity-60",
+          "group flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-10 text-center transition-colors disabled:opacity-50",
           dragging
             ? "border-primary bg-primary/10 text-primary"
             : "border-border bg-muted/30 text-muted-foreground hover:border-primary/60 hover:bg-primary/[0.04]",
@@ -141,7 +141,7 @@ export function ChooseFile({
               role="alert"
               className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-destructive/20 bg-destructive/[0.06] px-3 py-2 text-sm text-destructive"
             >
-              <span className="min-w-0 flex-1 basis-60">{errorMessage(i18n, attempt.error.code)}</span>
+              <span className="min-w-0 flex-1 basis-48">{errorMessage(i18n, attempt.error.code)}</span>
               {RETRYABLE.has(attempt.error.code) && (
                 <button type="button" className="min-h-11 font-medium underline underline-offset-4" onClick={() => void send(attempt)}>
                   {t("imports.retry")}

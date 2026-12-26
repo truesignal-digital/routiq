@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 867233,
+    "ceiling": 885617,
     "raises": [
       {
         "date": "2026-10-06",
@@ -421,6 +421,12 @@
         "from": 864273,
         "to": 867233,
         "reason": "Fuel litres (#766): the litres field, the fuel type and tank size on the vehicle form, and litres per 100 km on the Money tab, +2,960 B gzip across all screens. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 867233,
+        "to": 885617,
+        "reason": "Vehicle import (#919): seven import screens and their fr/en words in place of the old browser import, loaded only when someone opens Import"
       }
     ]
   },
@@ -544,7 +550,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 317007,
+    "ceiling": 318018,
     "raises": [
       {
         "date": "2026-10-06",
@@ -911,6 +917,12 @@
         "from": 316267,
         "to": 317007,
         "reason": "Fuel litres (#766): the litres, fuel type and tank size contracts and their fr/en strings load with the first screen, +740 B gzip, about 4 ms on a pilot phone at about 5 ms per kB. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 317007,
+        "to": 318018,
+        "reason": "Vehicle import (#919): the import error texts, the labels of its six commands and its two routes load with the first screen, about 5 ms on a pilot phone. The words and checks of the import pages load with those pages, which took 8.3 kB off"
       }
     ]
   }

@@ -20,19 +20,20 @@ export const IMPORT_LEFT_OUT_REASONS = [
 /** `STOPPED` needs a person; `RUNNING` carries on by itself, also after a restart. */
 export const IMPORT_RUN_STATES = ["RUNNING", "FINISHED", "STOPPED"] as const;
 
-const count = z.number().int().nonnegative();
-const namedRows = z.object({ rows: count, lines: z.array(z.number().int().positive()) });
-const counts = z.object({
-  total: count,
-  ready: count,
-  /** Of the ready rows, those that will wait for someone's approval. */
-  waiting: count,
-  toFix: count,
-  existing: count,
-  leftOut: count,
-  saved: count,
-});
-const choice = z.object({ code: z.string(), labelFr: z.string().optional(), labelEn: z.string().optional() });
+const count = /* @__PURE__ */ (() => z.number().int().nonnegative())();
+const namedRows = /* @__PURE__ */ (() => z.object({ rows: count, lines: z.array(z.number().int().positive()) }))();
+const counts = /* @__PURE__ */ (() =>
+  z.object({
+    total: count,
+    ready: count,
+    /** Of the ready rows, those that will wait for someone's approval. */
+    waiting: count,
+    toFix: count,
+    existing: count,
+    leftOut: count,
+    saved: count,
+  }))();
+const choice = /* @__PURE__ */ (() => z.object({ code: z.string(), labelFr: z.string().optional(), labelEn: z.string().optional() }))();
 
 /** `GET /v1/import-kinds`: what this member can bring, and why not. */
 export const importKindsResponse = /* @__PURE__ */ (() =>
@@ -47,27 +48,29 @@ export const importKindsResponse = /* @__PURE__ */ (() =>
     ),
   }))();
 
-const run = z.object({
-  state: z.enum(IMPORT_RUN_STATES),
-  /** Of the rows agreed to so far: saved, refused by the server, and all of them. */
-  done: count,
-  refused: count,
-  total: count,
-  /** Why it stopped. */
-  code: z.string().optional(),
-});
+const run = /* @__PURE__ */ (() =>
+  z.object({
+    state: z.enum(IMPORT_RUN_STATES),
+    /** Of the rows agreed to so far: saved, refused by the server, and all of them. */
+    done: count,
+    refused: count,
+    total: count,
+    /** Why it stopped. */
+    code: z.string().optional(),
+  }))();
 
-const importSummary = z.object({
-  id: z.uuid(),
-  kind: z.enum(IMPORT_KIND_CODES),
-  fileName: z.string(),
-  /** An import put away is in no list and answers 404. */
-  status: z.enum(["DRAFT", "CONFIRMED"]),
-  preparedBy: z.string(),
-  createdAt: z.string(),
-  confirmedAt: z.string().optional(),
-  run: run.optional(),
-});
+const importSummary = /* @__PURE__ */ (() =>
+  z.object({
+    id: z.uuid(),
+    kind: z.enum(IMPORT_KIND_CODES),
+    fileName: z.string(),
+    /** An import put away is in no list and answers 404. */
+    status: z.enum(["DRAFT", "CONFIRMED"]),
+    preparedBy: z.string(),
+    createdAt: z.string(),
+    confirmedAt: z.string().optional(),
+    run: run.optional(),
+  }))();
 
 /** `GET /v1/imports`: the last fifty, newest first. */
 export const importsResponse = /* @__PURE__ */ (() => z.object({ imports: z.array(importSummary) }))();
@@ -171,10 +174,11 @@ export const importResponse = /* @__PURE__ */ (() =>
       .optional(),
   }))();
 
-export const importRowsQuery = z.object({
-  state: z.enum(IMPORT_ROW_STATES).optional(),
-  cursor: z.string().regex(/^\d+\.\d+$/).optional(),
-});
+export const importRowsQuery = /* @__PURE__ */ (() =>
+  z.object({
+    state: z.enum(IMPORT_ROW_STATES).optional(),
+    cursor: z.string().regex(/^\d+\.\d+$/).optional(),
+  }))();
 
 /** `GET /v1/imports/:id/rows`: fifty rows in file order. */
 export const importRowsResponse = /* @__PURE__ */ (() =>

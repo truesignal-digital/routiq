@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import en from "./locales/en.json";
-import fr from "./locales/fr.json";
+import { allEn as en, allFr as fr } from "../test/words.js";
 import passengerEn from "./presets/passenger-transport.en.json";
 import passengerFr from "./presets/passenger-transport.fr.json";
 import truckingEn from "./presets/trucking.en.json";

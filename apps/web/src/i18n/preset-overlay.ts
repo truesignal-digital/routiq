@@ -12,10 +12,26 @@ const NAMESPACE = "translation";
  * taken at module load, before any overlay can have been applied, and are the
  * only trustworthy copy of the base wording.
  */
-const BASE = {
+const BASE: Words = {
   fr: JSON.parse(JSON.stringify(fr)) as Record<string, unknown>,
   en: JSON.parse(JSON.stringify(en)) as Record<string, unknown>,
 };
+
+type Words = Record<"fr" | "en", Record<string, unknown>>;
+
+/** Words that arrived with their own page. A cleared overlay has to restore these too. */
+const late: Words[] = [];
+
+/**
+ * Adds the words of pages few people open, which load with those pages and not
+ * with the app. The overlay is usually in place by then, so a word it already
+ * holds stays.
+ */
+export function addWords(i18n: I18n, words: Words): void {
+  late.push(words);
+  i18n.addResourceBundle("fr", NAMESPACE, structuredClone(words.fr), true, false);
+  i18n.addResourceBundle("en", NAMESPACE, structuredClone(words.en), true, false);
+}
 
 /**
  * The preset whose vocabulary the chrome should speak, or `undefined` for the
@@ -40,8 +56,10 @@ export function presetVocabularyFor(
  * re-adding the base resets every overlaid string.
  */
 export function applyPresetVocabulary(i18n: I18n, preset: TemplateCode | undefined): void {
-  i18n.addResourceBundle("fr", NAMESPACE, BASE.fr, true, true);
-  i18n.addResourceBundle("en", NAMESPACE, BASE.en, true, true);
+  for (const words of [BASE, ...late]) {
+    i18n.addResourceBundle("fr", NAMESPACE, words.fr, true, true);
+    i18n.addResourceBundle("en", NAMESPACE, words.en, true, true);
+  }
   if (preset === undefined) return;
 
   const overlay = PRESET_VOCABULARIES[preset];

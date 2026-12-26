@@ -2,11 +2,8 @@ import type { TFunction } from "i18next";
 import type { ImportResponse, ImportRow } from "@routiq/contracts";
 import type { ImportColumn, ImportQuestion, ImportSheet } from "./useImports.js";
 import type { ImportWrite } from "./useImportWrite.js";
+import type { ImportStep } from "./stepNames.js";
 import type { ImportWords } from "./words.js";
-
-export const IMPORT_STEPS = ["columns", "questions", "rows", "check", "result"] as const;
-
-export type ImportStep = (typeof IMPORT_STEPS)[number];
 
 /** What the person chose and has not saved yet. It outlives the open step, so another tab does not lose it. */
 export interface Drafts {

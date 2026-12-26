@@ -4,10 +4,10 @@ import { COMMAND_QUEUEABILITY } from "@routiq/contracts";
 import { describe, expect, it } from "vitest";
 import { commandLabelKeys, COMMAND_INTENTS, type CommandLabelRef } from "../commands/labels.js";
 import { NOTIFY_KINDS } from "../lib/notify.js";
-import en from "./locales/en.json";
-import fr from "./locales/fr.json";
+import { allEn as en, allFr as fr } from "../test/words.js";
 import passengerEn from "./presets/passenger-transport.en.json";
 import passengerFr from "./presets/passenger-transport.fr.json";
+import baseFr from "./locales/fr.json";
 import truckingEn from "./presets/trucking.en.json";
 import truckingFr from "./presets/trucking.fr.json";
 
@@ -260,7 +260,9 @@ describe("catalog keys the code asks for", () => {
       const content = readFileSync(file, "utf8");
       for (const match of content.matchAll(/\bt\(\s*"([a-zA-Z][\w-]*(?:\.[\w-]+)+)"/g)) {
         const key = match[1] ?? "";
-        if (lookup(fr, key) === undefined) missing.push(`${file.slice(SRC.length + 1)}: ${key}`);
+        // The words that load with the import pages are there for those pages alone.
+        const catalog = file.startsWith(join(SRC, "imports")) ? fr : baseFr;
+        if (lookup(catalog, key) === undefined) missing.push(`${file.slice(SRC.length + 1)}: ${key}`);
       }
     }
     expect(missing).toEqual([]);

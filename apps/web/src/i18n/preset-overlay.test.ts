@@ -3,10 +3,13 @@ import ICU from "i18next-icu";
 import { describe, expect, it } from "vitest";
 import type { TemplateCode } from "@routiq/contracts";
 import { TEMPLATE_CODES } from "@routiq/contracts";
-import en from "./locales/en.json";
-import fr from "./locales/fr.json";
+import { allEn as en, allFr as fr } from "../test/words.js";
 import { FRENCH_AGREEMENT_KEYS, PRESET_VOCABULARIES } from "./presets/index.js";
-import { applyPresetVocabulary, presetVocabularyFor } from "./preset-overlay.js";
+import baseEn from "./locales/en.json";
+import baseFr from "./locales/fr.json";
+import importEn from "./locales/import.en.json";
+import importFr from "./locales/import.fr.json";
+import { addWords, applyPresetVocabulary, presetVocabularyFor } from "./preset-overlay.js";
 
 function flattenKeys(obj: Record<string, unknown>, prefix = ""): string[] {
   return Object.entries(obj).flatMap(([key, value]) => {
@@ -31,14 +34,14 @@ const LOCALES = ["fr", "en"] as const;
 const BASE = { fr, en } as const;
 
 /** A throwaway instance: the app-wide singleton must not bleed across files. */
-function freshInstance() {
+function freshInstance(words: { fr: object; en: object } = BASE) {
   const instance = i18next.createInstance();
   void instance.use(ICU).init({
     lng: "fr-CM",
     fallbackLng: ["fr", "en"],
     resources: {
-      fr: { translation: structuredClone(fr) },
-      en: { translation: structuredClone(en) },
+      fr: { translation: structuredClone(words.fr) },
+      en: { translation: structuredClone(words.en) },
     },
     interpolation: { escapeValue: false },
     i18nFormat: { bindI18nStore: "added" },
@@ -543,6 +546,17 @@ describe("applyPresetVocabulary", () => {
     expect(instance.t("activities.actions.addLegHint", { legNo: 3 })).toBe(
       "Étape n° 3 de ce trajet.",
     );
+  });
+
+  it("keeps its words when a page brings its own words later, and gives those back once cleared", () => {
+    const instance = freshInstance({ fr: baseFr, en: baseEn });
+    applyPresetVocabulary(instance, "TRUCKING");
+    addWords(instance, { fr: importFr, en: importEn });
+    expect(instance.t("imports.kinds.VEHICLES.title")).toBe("Camions");
+    expect(instance.t("imports.loading")).toBe(importFr.imports.loading);
+
+    applyPresetVocabulary(instance, undefined);
+    expect(instance.t("imports.kinds.VEHICLES.title")).toBe(importFr.imports.kinds.VEHICLES.title);
   });
 
   it("covers every preset code", () => {

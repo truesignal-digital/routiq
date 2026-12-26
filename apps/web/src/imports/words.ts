@@ -1,6 +1,7 @@
 import type { ImportKindCode, ImportRow } from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
 import { formatCount, formatDate, formatMoney, localizedLabel } from "../lib/format.js";
+import "./catalog.js";
 import type { ImportField, ImportQuestion } from "./useImports.js";
 
 /** The words of one import: its fields, its questions and what is wrong with its rows. */

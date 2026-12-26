@@ -9,7 +9,7 @@ export interface SideBySideRow {
   wrong?: boolean;
 }
 
-const GRID = "grid grid-cols-2 gap-x-3 px-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]";
+const GRID = "grid grid-cols-2 gap-x-3 px-4 sm:grid-cols-3";
 
 /** Two values for each field. On a phone the field sits above them, so an amount keeps its whole width. */
 export function SideBySide({
@@ -34,8 +34,8 @@ export function SideBySide({
         <span role="columnheader" className="text-muted-foreground">{right}</span>
       </div>
       {rows.map((row) => (
-        <div role="row" key={row.key} {...(hook === undefined ? {} : { [`data-${hook}`]: row.key })} className={cn(GRID, "border-b border-border py-2 last:border-0")}>
-          <span role="rowheader" className="col-span-2 text-xs text-muted-foreground sm:col-span-1 sm:text-sm">{row.label}</span>
+        <div role="row" key={row.key} {...(hook === undefined ? {} : { [`data-${hook}`]: row.key })} className={cn(GRID, "border-b border-border py-2 last:border-b-0")}>
+          <span role="rowheader" className="col-span-2 text-xs text-muted-foreground sm:col-span-1">{row.label}</span>
           <span role="cell" className="tabular-nums break-words">{row.left}</span>
           <span role="cell" className={cn("font-medium tabular-nums break-words", row.wrong === true && "text-destructive")}>{row.right}</span>
         </div>

@@ -15,7 +15,7 @@ import type { ImportWords } from "./words.js";
 /** The select has no empty value: this one stands for "do not import". */
 const SKIP = "-";
 
-const ROW = "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start lg:gap-4";
+const ROW = "lg:grid lg:grid-cols-3 lg:items-start lg:gap-6";
 
 const rowId = (sheet: ImportSheet, column: ImportColumn) => `column-${sheet.position}-${column.index}`;
 
@@ -183,7 +183,7 @@ function HeadingLine({ sheet, busy, onChange }: { sheet: ImportSheet; busy: bool
         )}
       </p>
       {changing && (
-        <div className="flex max-w-xl flex-col gap-1.5">
+        <div className="flex max-w-2xl flex-col gap-1.5">
           <label htmlFor={id} className="font-medium">
             {t("imports.columns.chooseLine")}
           </label>
@@ -245,10 +245,10 @@ function ColumnRow({
         : undefined;
   return (
     <li data-column={column.index} className={cn("flex flex-col gap-2 px-4 py-3", ROW, guess && "bg-warning/10")}>
-      <label htmlFor={id} className="font-medium break-words lg:pt-2">
+      <label htmlFor={id} className="font-medium break-words md:pt-2">
         {heading}
       </label>
-      <p className="min-w-0 truncate text-muted-foreground lg:pt-2">
+      <p className="min-w-0 truncate text-muted-foreground md:pt-2">
         {column.withheld === true
           ? t("imports.columns.withheld")
           : column.examples.length === 0
@@ -256,7 +256,7 @@ function ColumnRow({
             : column.examples.join(" · ")}
       </p>
       {column.withheld === true ? (
-        <p className="text-muted-foreground lg:pt-2">{t("imports.columns.skip")}</p>
+        <p className="text-muted-foreground md:pt-2">{t("imports.columns.skip")}</p>
       ) : (
         <div className="flex flex-col gap-1">
           <Select value={value ?? SKIP} onValueChange={(next) => onChange(next === null || next === SKIP ? null : next)}>
