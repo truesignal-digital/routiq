@@ -1,8 +1,12 @@
 import { execFile } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { is } from "drizzle-orm";
+import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import * as schema from "../src/db/schema.js";
 import { assertResettable } from "./seed-demo-slugs.js";
 
 /**
@@ -821,6 +825,21 @@ describe("seed-demo --reset on a populated database (#128)", () => {
       [id],
     );
     expect(sentBack.rowCount).toBeGreaterThan(0);
+    // A person who arranged their Dashboard (#883) or saved one of their own (#770).
+    for (const [table, column, value] of [
+      ["dashboard_layouts", "cards", null],
+      ["dashboards", "rows", '[{"widgets":[]}]'],
+    ] as const) {
+      const extra = table === "dashboards" ? { column: ", name", value: ", 'Mine'" } : { column: "", value: "" };
+      const kept = await owner.query(
+        `insert into ${table} (id, workspace_id, owner_principal_id, ${column}, created_by_command_id, updated_by_command_id${extra.column})
+         select gen_random_uuid(), $1, m.principal_id, $2::jsonb, c.id, c.id${extra.value}
+           from (select principal_id from memberships where workspace_id = $1 limit 1) m,
+                (select id from commands where workspace_id = $1 limit 1) c`,
+        [id, value],
+      );
+      expect(kept.rowCount).toBe(1);
+    }
     countsBefore = await counts(id);
     littoralBefore = await counts(await workspaceId("littoral-voyages"));
     reset = await runSeed("--reset");
@@ -839,6 +858,22 @@ describe("seed-demo --reset on a populated database (#128)", () => {
     expect(reset.stdout).toContain("Reset: deleted existing workspace littoral-voyages");
     expect(countsAfter).toEqual(countsBefore);
     expect(littoralAfter).toEqual(littoralBefore);
+  });
+
+  it("names every table that holds a company's rows", async () => {
+    const source = await readFile(new URL("./seed-demo.ts", import.meta.url), "utf8");
+    const resetSource = source.slice(source.indexOf("async function resetDemoWorkspace"));
+    const body = resetSource.slice(0, resetSource.indexOf("\n}\n"));
+    const forgotten = Object.entries(schema)
+      .filter(
+        ([, table]) =>
+          is(table, PgTable) &&
+          getTableConfig(table).schema === undefined &&
+          getTableConfig(table).columns.some((column) => column.name === "workspace_id"),
+      )
+      .map(([name]) => name)
+      .filter((name) => !new RegExp(`schema\\.${name}\\b`).test(body));
+    expect(forgotten).toEqual([]);
   });
 
   it("leaves the posting delete guards switched on", async () => {

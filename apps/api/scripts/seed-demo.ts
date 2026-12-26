@@ -369,6 +369,12 @@ async function resetDemoWorkspace(slug: string): Promise<boolean> {
     await tx
       .delete(schema.postingPeriods)
       .where(eq(schema.postingPeriods.workspaceId, workspace.id));
+    await tx
+      .delete(schema.dashboardLayouts)
+      .where(eq(schema.dashboardLayouts.workspaceId, workspace.id));
+    await tx
+      .delete(schema.dashboards)
+      .where(eq(schema.dashboards.workspaceId, workspace.id));
     // Commands record the approval rule that evaluated them, while rules record
     // the command that created them. Break that nullable cycle before deleting.
     await tx

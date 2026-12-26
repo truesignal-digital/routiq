@@ -36,6 +36,8 @@ import { createTestApp } from "../test/fixture.js";
  * DO NOTHING.
  * 0069 (#888, supplier types) guards its columns, inserts four categories with
  * ON CONFLICT DO NOTHING and replaces its constraint.
+ * 0073 (#891, repair payments) guards its tables, column, constraints, indexes
+ * and policies, replaces its function and inserts its rules with NOT EXISTS.
  *
  * The file's own database has already had all of them applied by the migrator, so
  * running them here IS the replay.
@@ -61,6 +63,7 @@ const MIGRATIONS = [
   "0069_supplier_types",
   "0070_company_logo",
   "0072_dashboard_layouts",
+  "0073_repair_payments",
 ];
 
 function statementsOf(migration: string): string[] {
