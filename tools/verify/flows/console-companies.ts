@@ -4,20 +4,21 @@
  * read back and in the history, the module appearing in the company's own app,
  * then switched off again.
  *
- * It turns Stock on and off again for Transports Ngwa, so it needs Stock off at
- * the start and leaves the modules as it found them. It creates the account
- * "awa" and closes it at the end.
+ * It turns Stock on and off again for Littoral Voyages, the demo company that
+ * starts without it, and leaves the modules as it found them. It creates the
+ * account "awa" and closes it at the end.
  *
- * Needs `pnpm verify up --console`. `--role` signs in to the company app, where
- * the flow looks for the module.
- * Run: pnpm verify drive flow:console-companies --lang en --reel
+ * Needs `pnpm verify up --console`, and a `--role` of that company, whose own
+ * app the flow opens to look for the module.
+ * Run: pnpm verify drive flow:console-companies --role passenger-director --lang en --reel
  */
+import { PASSENGER_WORKSPACE } from "../accounts.js";
 import type { DriveScript } from "../browser.js";
 import { openSidebar } from "../browser.js";
 import { OPERATOR, check, closeOperator, consoleUrl, createOperator, setUpOperator } from "../operator.js";
 
-const COMPANY = "Transports Ngwa";
-const SLUG = "transports-ngwa";
+const COMPANY = "Littoral Voyages";
+const SLUG = PASSENGER_WORKSPACE;
 
 const consoleCompanies: DriveScript = async (ctx) => {
   const { page, state, t, shot, log, quiet, apiGet, expectRefusal } = ctx;
@@ -26,8 +27,10 @@ const consoleCompanies: DriveScript = async (ctx) => {
   expectRefusal({ status: 401, url: /\/v1\/session$/ });
 
   // `apiGet` uses the company session kept by the open page, so ask only while the company app is open.
-  const stock = async () => ((await apiGet("/v1/me")).body as { enabledModules: string[] }).enabledModules.includes("INVENTORY");
-  check(!(await stock()), "precondition: Stock is already on for transports-ngwa; pnpm verify up --reseed");
+  const me = async () => (await apiGet("/v1/me")).body as { workspaceName: string; enabledModules: string[] };
+  const stock = async () => (await me()).enabledModules.includes("INVENTORY");
+  check((await me()).workspaceName === COMPANY, `precondition: sign in to ${COMPANY} with --role passenger-director`);
+  check(!(await stock()), `precondition: Stock is already on for ${SLUG}; pnpm verify up --reseed`);
   const stockRow = async () => (await openSidebar(page)).getByText("Stock", { exact: true });
   check((await (await stockRow()).count()) === 0, "the company's menu shows Stock while it is off");
   await shot("company app before", { caption: "The company's own app today: no Stock in the menu" });

@@ -51,6 +51,7 @@ const ledgerBody: FleetUsageResponse = {
   offRoadByMonth: Array.from({ length: OFF_ROAD_MONTHS }, (_, i) => ({
     periodCode: `2026-${String((i % 12) + 1).padStart(2, "0")}`,
     days: i,
+    vehicles: [],
     partial: i === OFF_ROAD_MONTHS - 1,
   })),
   money: {

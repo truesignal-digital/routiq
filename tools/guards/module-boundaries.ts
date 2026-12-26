@@ -35,7 +35,6 @@ export const MODULE_ROOTS: Record<ModuleCode, readonly string[]> = {
     "modules/finance/",
     "finance/",
     "screens/Finance",
-    "screens/CompanySettingsScreen",
     "vehicle/tabs/MoneyTab",
     "vehicle/panel/EntryRecord",
     "vehicle/forms/LogFuelForm",

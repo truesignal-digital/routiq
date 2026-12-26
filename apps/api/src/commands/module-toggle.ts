@@ -9,6 +9,7 @@ import {
   type CommandEnvelope,
   type ModuleToggleV2Payload,
   type ModuleToggleV3Payload,
+  type HistoryEventType,
 } from "@routiq/contracts";
 import { and, eq, sql } from "drizzle-orm";
 import type { OperatorContext } from "../auth/types.js";
@@ -51,7 +52,7 @@ type TogglePayload = ModuleToggleV2Payload & Partial<Pick<ModuleToggleV3Payload,
  * `requires`) cannot go off while that one is on, and that one cannot come on
  * without it. A module every company keeps (`alwaysOn`) never goes off.
  */
-function moduleToggleCommand(name: string, enabled: boolean, eventType: string): void {
+function moduleToggleCommand(name: string, enabled: boolean, eventType: HistoryEventType): void {
   const command = {
     scope: "platform" as const,
     name,

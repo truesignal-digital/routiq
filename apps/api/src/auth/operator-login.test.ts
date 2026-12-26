@@ -539,11 +539,12 @@ describe("the command line", () => {
     `);
     await script("entitlement", "--workspace", workspace.slug, "--disable-module", "MAINTENANCE", "--reason", "Asked by phone");
     const author = await ctx.db.execute(sql`
-      select p.display_name as name, exists (select from platform.operators o where o.principal_id = p.id) as staff
+      select p.principal_type as type, exists (select from platform.operators o where o.principal_id = p.id) as staff
       from commands c join principals p on p.id = c.initiated_by_principal_id
       where c.workspace_id = ${workspace.id} and c.command_type = 'disable-module'
     `);
-    expect(author.rows).toEqual([{ name: expect.stringMatching(/vendor.cli/i), staff: false }]);
+    // Not its name: other test files leave vendor principals of their own in the shared database.
+    expect(author.rows).toEqual([{ type: "VENDOR_OPERATOR", staff: false }]);
 
     const reset = await script("operator", "reset", "--username", username);
     expect(reset.stdout).toMatch(/^https:\/\/console\.test\/setup#/);

@@ -1,4 +1,5 @@
 import { openSidebar, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 
 /**
  * Maintenance turned off by the vendor (#326): nothing of it is offered and its
@@ -69,10 +70,10 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
   await places.getByRole("link", { name: t("Camions", "Trucks") }).click();
   await page.getByRole("heading", { name: t("Camions", "Trucks"), level: 1 }).waitFor();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
-  await page.getByRole("button", { name: /VH001/ }).first().click();
+  await openListRow(page, "VH001");
   await page.getByRole("heading", { level: 1, name: "VH001" }).waitFor();
   await quiet();
-  const sections = page.getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") });
+  const sections = page.getByRole("navigation", { name: t("Sections du camion", "Truck sections") });
   await sections.getByRole("tab").first().waitFor();
   const tabs = await sections.getByRole("tab").allTextContents();
   check(!tabs.some((tab) => tab.startsWith("Maintenance")), `VH001 sections: ${tabs.join(", ")}`);
@@ -82,7 +83,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
   const sheet = page.getByRole("dialog");
   await sheet.waitFor();
   await page.waitForTimeout(300);
-  for (const label of [t("Signaler un problème", "Report a problem"), t("Créer un ordre de travail", "Create work order")]) {
+  for (const label of [t("Signaler un problème", "Report a problem"), t("Planifier une réparation", "Plan a repair")]) {
     check((await sheet.getByText(label, { exact: true }).count()) === 0, `no "${label}" among VH001's actions`);
   }
   await shot("vh001-actions", { caption: "All actions: no problem to report, no work order to open", highlight: sheet });

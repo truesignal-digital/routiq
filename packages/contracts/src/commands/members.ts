@@ -72,6 +72,25 @@ export const updateMemberRoleCommand = z.object({
   payload: updateMemberRolePayload,
 });
 
+/** v3: the name too (#887), so one form and one receipt cover everything about a member that can be corrected. */
+export const updateMemberPayload = z
+  .strictObject({
+    principalId: z.uuid(),
+    displayName: z.string().trim().min(1).max(120).optional(),
+    role: z.enum(ROLES).optional(),
+    branchScope: memberBranchScope.optional(),
+  })
+  .refine((payload) => payload.displayName !== undefined || changesSomething(payload), {
+    message: "displayName, role or branchScope must be present",
+  });
+
+export const updateMemberCommand = z.object({
+  name: z.literal("update-member-role"),
+  version: z.literal(3),
+  envelope: commandEnvelope,
+  payload: updateMemberPayload,
+});
+
 /** v1, shipped with the pre-ADR-0009 roles; each legacy code is read as the role it became. */
 export const updateMemberRoleV1Payload = z
   .strictObject({
@@ -147,6 +166,7 @@ export const changeMyPinCommand = z.object({
 export type MemberBranchScope = z.infer<typeof memberBranchScope>;
 export type AddMemberPayload = z.infer<typeof addMemberPayload>;
 export type UpdateMemberRolePayload = z.infer<typeof updateMemberRolePayload>;
+export type UpdateMemberPayload = z.infer<typeof updateMemberPayload>;
 export type DeactivateMemberPayload = z.infer<typeof deactivateMemberPayload>;
 export type ReactivateMemberPayload = z.infer<typeof reactivateMemberPayload>;
 export type ResetMemberPinPayload = z.infer<typeof resetMemberPinPayload>;

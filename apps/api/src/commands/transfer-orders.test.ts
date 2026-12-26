@@ -338,6 +338,22 @@ describe("transfer orders", () => {
     );
   });
 
+  it("finds a transfer by its number, with or without the prefix, or by a branch's name", async () => {
+    const { transferId } = await submitted(await stocked(2, 1_000), 1);
+    const { transferNumber } = await detail(doualaAdmin, transferId);
+    const found = async (actor: Actor, search: string) => {
+      const reply = await api.get(actor.token, `/v1/transfer-orders?limit=100&search=${encodeURIComponent(search)}`);
+      return (reply.body as TransferOrderListResponse).items.map(({ id }) => id);
+    };
+    const padded = String(transferNumber).padStart(4, "0");
+    for (const search of [String(transferNumber), `BT-${padded}`, `to-${padded}`]) {
+      expect(await found(director, search), search).toEqual([transferId]);
+    }
+    expect(await found(director, "yaound")).toContain(transferId);
+    expect(await found(director, "Garoua")).toEqual([]);
+    expect(await found(garouaAdmin, String(transferNumber))).toEqual([]);
+  });
+
   it("shows source figures only to the source branch, value only to value roles, and nothing to a third branch", async () => {
     const { transferId } = await sent(3, 1_000);
     expect((await detail(doualaAdmin, transferId)).lines[0]).toMatchObject({ sourceOnHand: 0, carriedValueMinor: 3_000 });

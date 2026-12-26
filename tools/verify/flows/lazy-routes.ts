@@ -142,7 +142,7 @@ const flow: DriveScript = async ({ page, account, shot, quiet, t, log }) => {
   const truck = page.getByRole("button", { name: /VH00\d/ }).first();
   if (await truck.isVisible().catch(() => false)) {
     await truck.click();
-    const sections = page.getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") });
+    const sections = page.getByRole("navigation", { name: t("Sections du camion", "Truck sections") });
     await sections.getByRole("tab").first().waitFor({ timeout: 30_000 });
     await quiet();
     for (const tab of await sections.getByRole("tab").all()) {

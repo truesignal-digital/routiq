@@ -1,8 +1,12 @@
 import { execFile } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { is } from "drizzle-orm";
+import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import * as schema from "../src/db/schema.js";
 import { assertResettable } from "./seed-demo-slugs.js";
 
 /**
@@ -64,6 +68,8 @@ const WORKSPACE_TABLES = [
   "assets",
   "financial_entries",
   "financial_postings",
+  "expense_settlements",
+  "payments",
   "meter_readings",
   "documents",
   "notes",
@@ -72,6 +78,20 @@ const WORKSPACE_TABLES = [
   "asset_availability_intervals",
   "persons",
   "person_logins",
+  "workspace_modules",
+  "parties",
+  "inventory_items",
+  "stock_locations",
+  "stock_movements",
+  "stock_buckets",
+  "stock_counts",
+  "purchase_orders",
+  "purchase_order_lines",
+  "purchase_receipts",
+  "purchase_receipt_lines",
+  "transfer_orders",
+  "transfer_order_lines",
+  "transfer_dispatch_lines",
 ] as const;
 
 /**
@@ -169,7 +189,7 @@ describe("seed-demo", () => {
   });
 
   /** Each workspace's persons that have a login, by username (#569). */
-  async function linkedDrivers(id: string) {
+  async function linkedLogins(id: string) {
     return rows<{ username: string; person: string; open_links: number; via: string }>(
       `select c.username, p.display_name as person,
               (select count(*)::int from person_logins l
@@ -186,12 +206,17 @@ describe("seed-demo", () => {
     );
   }
 
-  it("links each driver login to their person through link-person-login (#569)", async () => {
-    expect(await linkedDrivers(workspaceId)).toEqual([
+  it("links each login to its person through link-person-login (#569)", async () => {
+    expect(await linkedLogins(workspaceId)).toEqual([
+      { username: "amadou", person: "Amadou Bello", open_links: 1, via: "link-person-login" },
+      { username: "boris", person: "Boris", open_links: 1, via: "link-person-login" },
+      { username: "clarisse", person: "Clarisse Ewane", open_links: 1, via: "link-person-login" },
+      { username: "herve", person: "Hervé Mbarga", open_links: 1, via: "link-person-login" },
+      { username: "nadege", person: "Nadège Fotso", open_links: 1, via: "link-person-login" },
       { username: "patrice", person: "Patrice", open_links: 1, via: "link-person-login" },
       { username: "sali", person: "Sali", open_links: 1, via: "link-person-login" },
     ]);
-    expect(await linkedDrivers(littoralId)).toEqual([
+    expect(await linkedLogins(littoralId)).toEqual([
       { username: "eric", person: "Éric Tchoua", open_links: 1, via: "link-person-login" },
     ]);
   });
@@ -566,6 +591,173 @@ describe("seed-demo", () => {
     });
   });
 
+  describe("transports-ngwa: the two stores (#892)", () => {
+    interface Shelf {
+      item: string;
+      store: string;
+      quantity: number;
+      value: string;
+      movedQuantity: number;
+      movedValue: string;
+    }
+    const shelves = () =>
+      rows<Shelf>(
+        `select i.name as item, br.code as store, b.qty_on_hand::int as quantity, b.total_value_minor::text as value,
+                (select sum(m.quantity)::int from stock_movements m
+                  where m.workspace_id = b.workspace_id and m.item_id = b.item_id and m.location_id = b.location_id) as "movedQuantity",
+                (select sum(m.value_minor)::text from stock_movements m
+                  where m.workspace_id = b.workspace_id and m.item_id = b.item_id and m.location_id = b.location_id) as "movedValue"
+           from stock_buckets b
+           join inventory_items i on i.id = b.item_id
+           join stock_locations l on l.id = b.location_id
+           join branches br on br.id = l.branch_id
+          where b.workspace_id = $1
+          order by i.name, br.code`,
+        [workspaceId],
+      );
+
+    it("has Stock and Purchasing on, and Littoral Voyages does not", async () => {
+      const on = await rows<{ slug: string; code: string }>(
+        `select w.slug, m.module_code as code from workspace_modules m join workspaces w on w.id = m.workspace_id
+          where m.enabled and m.module_code in ('INVENTORY', 'PURCHASING')
+            and w.slug in ('transports-ngwa', 'littoral-voyages') order by m.module_code`,
+      );
+      expect(on).toEqual([
+        { slug: "transports-ngwa", code: "INVENTORY" },
+        { slug: "transports-ngwa", code: "PURCHASING" },
+      ]);
+    });
+
+    it("holds in each store what its movements add up to, quantity and value, never below zero", async () => {
+      const held = await shelves();
+      expect(new Set(held.map((shelf) => shelf.store))).toEqual(new Set(["DLA", "YDE"]));
+      for (const shelf of held) {
+        expect(shelf, `${shelf.item} at ${shelf.store}`).toMatchObject({
+          quantity: shelf.movedQuantity,
+          value: shelf.movedValue,
+        });
+        expect(shelf.quantity).toBeGreaterThanOrEqual(0);
+      }
+      expect(held.filter((shelf) => shelf.store === "DLA").map(({ item, quantity }) => [item, quantity])).toEqual(
+        expect.arrayContaining([
+          ["Oil filter", 9],
+          ["Engine oil 15W-40", 140],
+          ["Tire 315/80 R22.5", 6],
+          ["Brake pads, axle set", 2],
+        ]),
+      );
+    });
+
+    it("agrees with Money: what stock purchases hold is the store plus the road, less what was there at the start", async () => {
+      const [totals] = await rows<{ stores: string; road: string; opening: string; money: string }>(
+        `select (select sum(total_value_minor) from stock_buckets where workspace_id = $1)::text as stores,
+                (select -sum(value_minor) from stock_movements where workspace_id = $1 and kind = 'TRANSFER_OUT')::text as road,
+                (select sum(value_minor) from stock_movements where workspace_id = $1 and reason_code = 'OPENING_STOCK')::text as opening,
+                (select sum(p.amount_minor) from financial_postings p
+                   join financial_entries e on e.id = p.financial_entry_id
+                   join categories c on c.id = p.category_id
+                  where p.workspace_id = $1 and e.status = 'POSTED' and c.code = 'STOCK_PURCHASE')::text as money`,
+        [workspaceId],
+      );
+      expect(BigInt(totals!.money)).toBe(BigInt(totals!.stores) + BigInt(totals!.road) - BigInt(totals!.opening));
+      expect(BigInt(totals!.road)).toBeGreaterThan(0n);
+    });
+
+    it("has two items below their minimum, one of them on order", async () => {
+      const below = await rows<{ item: string; held: number; minimum: number }>(
+        `select i.name as item, coalesce(sum(b.qty_on_hand), 0)::int as held, i.minimum_quantity as minimum
+           from inventory_items i left join stock_buckets b on b.item_id = i.id
+          where i.workspace_id = $1 group by i.id having coalesce(sum(b.qty_on_hand), 0) < i.minimum_quantity
+          order by i.name`,
+        [workspaceId],
+      );
+      expect(below).toEqual([
+        { item: "Brake pads, axle set", held: 2, minimum: 4 },
+        { item: "Wiper blades", held: 0, minimum: 2 },
+      ]);
+    });
+
+    it("leaves one order half delivered and one transfer on the road, each agreed by a second person", async () => {
+      const orders = await rows<{ item: string; ordered: number; received: number }>(
+        `select i.name as item, l.quantity as ordered,
+                coalesce((select sum(r.accepted_qty) from purchase_receipt_lines r
+                           where r.workspace_id = l.workspace_id and r.line_key = l.line_key), 0)::int as received
+           from purchase_order_lines l join inventory_items i on i.id = l.item_id
+          where l.workspace_id = $1 order by l.line_no`,
+        [workspaceId],
+      );
+      expect(orders).toEqual([
+        { item: "Tire 315/80 R22.5", ordered: 4, received: 2 },
+        { item: "Brake pads, axle set", ordered: 4, received: 0 },
+      ]);
+      const [transfer] = await rows<{ sent: number; arrived: number }>(
+        `select count(*) filter (where kind = 'TRANSFER_OUT')::int as sent,
+                count(*) filter (where kind = 'TRANSFER_IN')::int as arrived
+           from stock_movements where workspace_id = $1`,
+        [workspaceId],
+      );
+      expect(transfer).toEqual({ sent: 3, arrived: 0 });
+      const people = await rows<{ command: string; who: string }>(
+        `select c.command_type as command, p.display_name as who
+           from commands c join principals p on p.id = c.initiated_by_principal_id
+          where c.workspace_id = $1 and c.status = 'EXECUTED'
+            and c.command_type in ('submit-purchase-order', 'approve-purchase-order', 'count-stock', 'approve-stock-count',
+                                   'submit-transfer-order', 'approve-transfer-order', 'dispatch-transfer')
+          order by c.command_type`,
+        [workspaceId],
+      );
+      expect(people).toEqual([
+        { command: "approve-purchase-order", who: "Émilienne" },
+        { command: "approve-stock-count", who: "Boris" },
+        { command: "approve-transfer-order", who: "Boris" },
+        { command: "count-stock", who: "Hervé Mbarga" },
+        { command: "dispatch-transfer", who: "Hervé Mbarga" },
+        { command: "submit-purchase-order", who: "Hervé Mbarga" },
+        { command: "submit-transfer-order", who: "Amadou Bello" },
+      ]);
+    });
+
+    it("leaves nothing of its own waiting in Money, and charges the parts to the trailer's two repairs", async () => {
+      const waiting = await rows(
+        `select e.entry_number from financial_entries e join stock_movements m on m.financial_entry_id = e.id
+          where e.workspace_id = $1 and e.status <> 'POSTED'`,
+        [workspaceId],
+      );
+      expect(waiting).toEqual([]);
+      const repairs = await rows<{ status: string; cost: string }>(
+        `select w.status, sum(p.amount_minor)::text as cost
+           from work_orders w join assets a on a.id = w.asset_id
+           join financial_postings p on p.work_order_id = w.id
+           join stock_movements m on m.financial_entry_id = p.financial_entry_id
+          where w.workspace_id = $1 and a.asset_code = 'TR001' group by w.id order by w.number`,
+        [workspaceId],
+      );
+      expect(repairs).toEqual([
+        { status: "COMPLETED", cost: "85500" },
+        { status: "APPROVED", cost: "431800" },
+      ]);
+    });
+  });
+
+  it("leaves one repair owed to Hervé, one part paid to a garage and one with cash to take back (#891)", async () => {
+    const owed = await rows<{ repair: string; paidBy: string; payee: string | null; given: number | null; cost: number; paid: number }>(
+      `select w.description as repair, s.paid_by as "paidBy", y.display_name as payee,
+              s.cash_given_minor::int as given, e.amount_minor::int as cost,
+              coalesce((select sum(p.amount_minor) from payments p where p.settlement_id = s.id), 0)::int as paid
+         from expense_settlements s
+         join financial_entries e on e.settlement_id = s.id and e.status = 'POSTED'
+         join work_orders w on w.id = (select work_order_id from financial_postings where financial_entry_id = e.id limit 1)
+         left join parties y on y.id = s.party_id
+        where s.workspace_id = $1 order by w.number`,
+      [workspaceId],
+    );
+    expect(owed).toEqual([
+      { repair: "Trailer: rear light wiring", paidBy: "PERSON", payee: null, given: null, cost: 35_000, paid: 0 },
+      { repair: "Trailer: mudguard bracket welded", paidBy: "NOT_PAID", payee: "Garage Akwa", given: null, cost: 35_000, paid: 20_000 },
+      { repair: "Trailer: tarpaulin straps", paidBy: "CASH_DESK", payee: null, given: 40_000, cost: 35_000, paid: 0 },
+    ]);
+  });
+
   it("replays cleanly the second time: same rows in both workspaces, nothing skipped", () => {
     expect(countsAfterSecond).toEqual(countsAfterFirst);
     expect(littoralCountsAfterSecond).toEqual(littoralCountsAfterFirst);
@@ -623,18 +815,40 @@ describe("seed-demo --reset on a populated database (#128)", () => {
        select $1, change.id, member.id, cmd.id from change, member, cmd`,
       [id],
     );
+    // A problem whose repair was sent back (#885) and that repair name each other.
+    const sentBack = await owner.query(
+      `update operational_issues i
+          set sent_back_at = now(), sent_back_reason = 'Still leaks', sent_back_work_order_id = w.id,
+              sent_back_by_command_id = (select id from commands where workspace_id = $1 limit 1)
+         from work_orders w
+        where i.workspace_id = $1 and w.workspace_id = $1 and w.issue_id = i.id`,
+      [id],
+    );
+    expect(sentBack.rowCount).toBeGreaterThan(0);
+    // A person who arranged their Dashboard (#883) or saved one of their own (#770).
+    for (const [table, column, value] of [
+      ["dashboard_layouts", "cards", null],
+      ["dashboards", "rows", '[{"widgets":[]}]'],
+    ] as const) {
+      const extra = table === "dashboards" ? { column: ", name", value: ", 'Mine'" } : { column: "", value: "" };
+      const kept = await owner.query(
+        `insert into ${table} (id, workspace_id, owner_principal_id, ${column}, created_by_command_id, updated_by_command_id${extra.column})
+         select gen_random_uuid(), $1, m.principal_id, $2::jsonb, c.id, c.id${extra.value}
+           from (select principal_id from memberships where workspace_id = $1 limit 1) m,
+                (select id from commands where workspace_id = $1 limit 1) c`,
+        [id, value],
+      );
+      expect(kept.rowCount).toBe(1);
+    }
     // A corrected warranty (#767) holds its supplier, its vehicle and the version it replaced.
     await owner.query(
       `with cmd as (select id from commands where workspace_id = $1 limit 1),
             vehicle as (select id from assets where workspace_id = $1 limit 1),
-            supplier as (
-              insert into parties (id, workspace_id, display_name, normalized_name, supplier_kind, created_by_command_id)
-              select gen_random_uuid(), $1, 'Reset supplier', 'reset supplier', 'GARAGE', cmd.id from cmd returning id
-            ),
+            supplier as (select id, display_name from parties where workspace_id = $1 limit 1),
             first as (
               insert into vehicle_warranties
                 (id, workspace_id, asset_id, start_date, end_date, supplier_id, supplier_name, created_by_command_id)
-              select gen_random_uuid(), $1, vehicle.id, '2026-01-01', '2027-12-31', supplier.id, 'Reset supplier', cmd.id
+              select gen_random_uuid(), $1, vehicle.id, '2026-01-01', '2027-12-31', supplier.id, supplier.display_name, cmd.id
                 from cmd, vehicle, supplier returning *
             )
        insert into vehicle_warranties
@@ -661,6 +875,22 @@ describe("seed-demo --reset on a populated database (#128)", () => {
     expect(reset.stdout).toContain("Reset: deleted existing workspace littoral-voyages");
     expect(countsAfter).toEqual(countsBefore);
     expect(littoralAfter).toEqual(littoralBefore);
+  });
+
+  it("names every table that holds a company's rows", async () => {
+    const source = await readFile(new URL("./seed-demo.ts", import.meta.url), "utf8");
+    const resetSource = source.slice(source.indexOf("async function resetDemoWorkspace"));
+    const body = resetSource.slice(0, resetSource.indexOf("\n}\n"));
+    const forgotten = Object.entries(schema)
+      .filter(
+        ([, table]) =>
+          is(table, PgTable) &&
+          getTableConfig(table).schema === undefined &&
+          getTableConfig(table).columns.some((column) => column.name === "workspace_id"),
+      )
+      .map(([name]) => name)
+      .filter((name) => !new RegExp(`schema\\.${name}\\b`).test(body));
+    expect(forgotten).toEqual([]);
   });
 
   it("leaves the posting delete guards switched on", async () => {

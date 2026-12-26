@@ -23,6 +23,24 @@ export const countedQuantity = z.number().int().nonnegative().max(STOCK_QUANTITY
 
 const reasonText = z.string().trim().min(1).max(500);
 
+const countStockV1Fields = z.strictObject({
+  countId: z.uuid(),
+  itemId: z.uuid(),
+  /** The branch whose default store was counted. */
+  branchCode: z.string().min(1).max(40),
+  countedQuantity,
+  reasonCode: z.enum(STOCK_COUNT_REASON_CODES).optional(),
+  reasonText: reasonText.optional(),
+});
+
+/** What every version of a count must satisfy across its fields. */
+function withCountRules<S extends z.ZodType<{ reasonCode?: string | undefined; reasonText?: string | undefined }>>(fields: S) {
+  return fields.refine((payload) => payload.reasonCode !== "OTHER" || payload.reasonText !== undefined, {
+    message: "reasonText is required when reasonCode is OTHER",
+    path: ["reasonText"],
+  });
+}
+
 /**
  * `count-stock.v1` (docs/specs/stock.md, #759): the quantity a person counted
  * of one part in the default store ("Magasin principal") of a branch. A fact,
@@ -35,27 +53,27 @@ const reasonText = z.string().trim().min(1).max(500);
  * balance does not change until the count is approved. A count equal to the
  * system needs no reason. A zero count with residual value still waits for approval.
  */
-export const countStockPayload = z
-  .strictObject({
-    countId: z.uuid(),
-    itemId: z.uuid(),
-    /** The branch whose default store was counted. */
-    branchCode: z.string().min(1).max(40),
-    countedQuantity,
-    reasonCode: z.enum(STOCK_COUNT_REASON_CODES).optional(),
-    reasonText: reasonText.optional(),
-  })
-  .refine((payload) => payload.reasonCode !== "OTHER" || payload.reasonText !== undefined, {
-    message: "reasonText is required when reasonCode is OTHER",
-    path: ["reasonText"],
-  });
+export const countStockPayload = withCountRules(countStockV1Fields);
+
+/**
+ * `count-stock.v2`: the same count, with the quantity its form showed for the
+ * store. When the store holds another quantity by the time the count arrives,
+ * the counter compared the shelf with a figure that was already wrong: the
+ * count is refused with STOCK_COUNT_STALE and nothing is written. v1 keeps
+ * working for older clients.
+ */
+export const countStockPayloadV2 = withCountRules(
+  // A store may owe units, so the quantity shown may be below zero.
+  countStockV1Fields.extend({ shownQuantity: z.number().int() }),
+);
 
 /**
  * `approve-stock-count.v1`: an Administrateur accepts a waiting count. The
  * server writes an ADJUSTMENT movement of `counted − system`, priced at
  * the store's current average (`adjustStock`; a count of 0 sets the value to
  * 0), the store's balance, and, when the value moved, one allocation entry
- * (+value on the branch in STOCK_ADJUSTMENT, −value in STOCK_PURCHASE). The
+ * (the opposite of the change on the branch in STOCK_ADJUSTMENT, the change
+ * itself in STOCK_PURCHASE). The
  * client mints the movement's and the entry's ids; a difference worth 0 writes
  * no entry and `entryId` is then unused.
  *
@@ -87,6 +105,13 @@ export const countStockCommand = z.strictObject({
   payload: countStockPayload,
 });
 
+export const countStockCommandV2 = z.strictObject({
+  name: z.literal("count-stock"),
+  version: z.literal(2),
+  envelope: commandEnvelope,
+  payload: countStockPayloadV2,
+});
+
 export const approveStockCountCommand = z.strictObject({
   name: z.literal("approve-stock-count"),
   version: z.literal(1),
@@ -102,8 +127,10 @@ export const rejectStockCountCommand = z.strictObject({
 });
 
 export type CountStockPayload = z.infer<typeof countStockPayload>;
+export type CountStockPayloadV2 = z.infer<typeof countStockPayloadV2>;
 export type ApproveStockCountPayload = z.infer<typeof approveStockCountPayload>;
 export type RejectStockCountPayload = z.infer<typeof rejectStockCountPayload>;
 export type CountStockCommand = z.infer<typeof countStockCommand>;
+export type CountStockCommandV2 = z.infer<typeof countStockCommandV2>;
 export type ApproveStockCountCommand = z.infer<typeof approveStockCountCommand>;
 export type RejectStockCountCommand = z.infer<typeof rejectStockCountCommand>;

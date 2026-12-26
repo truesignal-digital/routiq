@@ -154,6 +154,8 @@ export function registerStockOverviewReadRoutes(app: FastifyInstance, db: Db, re
           .select({
             outgoing: sql<string>`coalesce(sum(${moving.outgoing}), 0)`,
             incoming: sql<string>`coalesce(sum(${moving.incoming}), 0)`,
+            outgoingItems: sql<number>`count(*) filter (where ${moving.outgoing} > 0)::int`,
+            incomingItems: sql<number>`count(*) filter (where ${moving.incoming} > 0)::int`,
             value: sql<string>`coalesce(sum(${moving.carriedValue}), 0)`,
           })
           .from(moving);
@@ -182,6 +184,8 @@ export function registerStockOverviewReadRoutes(app: FastifyInstance, db: Db, re
           inTransit: {
             outgoingUnits: Number(inTransit?.outgoing ?? 0),
             incomingUnits: Number(inTransit?.incoming ?? 0),
+            outgoingItems: inTransit?.outgoingItems ?? 0,
+            incomingItems: inTransit?.incomingItems ?? 0,
             valueMinor: Number(inTransit?.value ?? 0),
           },
           belowMinimum:

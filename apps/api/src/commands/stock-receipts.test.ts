@@ -458,7 +458,8 @@ describe("receive-stock and reverse-stock-receipt", () => {
       .set({ qtyOnHand: 6n, totalValueMinor: 30_000n })
       .where(eq(stockBuckets.itemId, itemId));
     const undo = reversal(payload.movementId);
-    await api.ok(director.token, "reverse-stock-receipt", undo);
+    const reply = await api.ok(director.token, "reverse-stock-receipt", undo);
+    expect(reply.warnings).toEqual(["STOCK_NEGATIVE_BALANCE"]);
     const [back] = (await movements(itemId)).filter((row) => row.id === undo.reversalMovementId);
     expect(back?.flags).toEqual(["NEGATIVE_BALANCE"]);
     expect(await bucket(itemId)).toMatchObject({ qtyOnHand: -4n, totalValueMinor: -20_000n });

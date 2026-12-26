@@ -1,14 +1,19 @@
 import { categoriesQueryOptions } from "../categories/useCategories.js";
+import { todoQueryOptions } from "../dashboard/useFleetAttention.js";
+import { readsOwnBalance } from "../finance/payments/permissions.js";
+import { owedQueryOptions } from "../finance/payments/useOwed.js";
 import {
   issueListParams,
   issuesQueryOptions,
+  maintenanceInboxQueryOptions,
   maintenanceSummaryQueryOptions,
   workOrdersQueryOptions,
 } from "../maintenance/useMaintenance.js";
 import { issueViewParams, workOrderListParams, type IssueSearch, type WorkOrderSearch } from "../maintenance/status.js";
 import { fleetUsageQueryOptions, PAGE_USAGE_RANGE } from "../overview/useFleetUsage.js";
-import { ambientBranchId } from "../shell/branch-context.js";
+import { ALL_BRANCHES, ambientBranchId } from "../shell/branch-context.js";
 import { scopedParams } from "../shell/branch-scope.js";
+import { roleLanding } from "../shell/landing.js";
 import { ensure, ensureList, scope, settle, type LoaderArgs } from "./scope.js";
 
 /**
@@ -25,10 +30,22 @@ export async function maintenance(args: LoaderArgs): Promise<void> {
   );
 }
 
-/** The Overview's days off the road (#668). Its To do depends on the reader's role, so the card asks. */
+/**
+ * The Overview's inbox (#885) and its days off the road (#668). For whoever
+ * lands here, also their balance and their other work: both stand between the
+ * other blocks, and would push the inbox down if they came after it.
+ */
 export async function maintenanceOverview(args: LoaderArgs): Promise<void> {
-  const { client, slug, branch } = await scope(args);
-  await settle(ensure(client, fleetUsageQueryOptions(slug, PAGE_USAGE_RANGE, ambientBranchId(branch))));
+  const { client, slug, me, branch } = await scope(args);
+  const firstPage = roleLanding(me?.role, me?.enabledModules) === "/maintenance";
+  await settle(
+    ensure(client, maintenanceInboxQueryOptions(slug, scopedParams({}, branch))),
+    firstPage &&
+      readsOwnBalance(me?.role, me?.enabledModules) &&
+      ensureList(client, owedQueryOptions(slug, scopedParams({ branchId: ALL_BRANCHES }, branch))),
+    firstPage && ensure(client, todoQueryOptions(slug, "besides-inbox")),
+    ensure(client, fleetUsageQueryOptions(slug, PAGE_USAGE_RANGE, ambientBranchId(branch))),
+  );
 }
 
 /** The Problems tab under the view the URL names. */

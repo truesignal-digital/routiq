@@ -15,6 +15,8 @@ import { stockQueryKey } from "./useInventoryItems.js";
 export interface TransferOrdersParams extends BranchScopedParams {
   /** Absent is every transfer. */
   status?: TransferOrderStatus | undefined;
+  /** A number, or a branch's name. */
+  search?: string | undefined;
 }
 
 export function isTransferOrderList(value: unknown): value is TransferOrderListResponse {
@@ -39,14 +41,19 @@ export async function fetchTransferOrders(
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<TransferOrderListResponse> {
-  const url = withSearch("/v1/transfer-orders", { status: params.status, branchId: params.branchId, cursor: params.cursor });
+  const url = withSearch("/v1/transfer-orders", {
+    status: params.status,
+    search: params.search,
+    branchId: params.branchId,
+    cursor: params.cursor,
+  });
   return getJson(token, url, isTransferOrderList, "TRANSFER_ORDERS", signal, fetchImpl);
 }
 
 /** The transfers with an end in the caller's branches, newest first, keyset paged. */
 export function transferOrdersQueryOptions(workspaceSlug: string | undefined, params: TransferOrdersParams) {
   return listQueryOptions(
-    [...stockQueryKey(workspaceSlug), "transfers", params.status ?? "ALL", params.branchId ?? "ALL"],
+    [...stockQueryKey(workspaceSlug), "transfers", params.status ?? "ALL", params.branchId ?? "ALL", params.search ?? ""],
     workspaceSlug,
     params,
     fetchTransferOrders,

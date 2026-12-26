@@ -10,9 +10,10 @@ import type { RequireAuth } from "../auth/plugin.js";
 import type { Db } from "../db/client.js";
 import { financialEntries, postingPeriods, workspaces } from "../db/schema.js";
 import { decidablePendingEntries } from "./approvals-queue.js";
-import { currentBusinessDate } from "./business-date.js";
+import { addDays, currentBusinessDate } from "./business-date.js";
 import { defineRead, ENTRIES_GATE } from "./define-read.js";
 import { entryEvidenceMissingSql } from "./entry-evidence.js";
+import { within } from "./finance-overview.js";
 import { monthBounds } from "./finance.js";
 import { readableEntrySql } from "./money-scope.js";
 import { serializeMinor } from "./serialize-minor.js";
@@ -95,8 +96,7 @@ export function registerFinanceSummaryReadRoutes(
               ...readable,
               inArray(financialEntries.status, [...ledgerEntryStatuses]),
               eq(financialEntries.currency, currency),
-              gte(financialEntries.economicDate, from),
-              lt(financialEntries.economicDate, to),
+              within({ from, to: addDays(to, -1) }),
             ),
           );
 

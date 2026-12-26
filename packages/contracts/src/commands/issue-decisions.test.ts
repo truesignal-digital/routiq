@@ -80,17 +80,17 @@ describe("dismissIssueCommand", () => {
 });
 
 describe("work-order refusals", () => {
-  for (const [name, schema] of [
-    ["reject-work-order", rejectWorkOrderCommand],
-    ["reject-work-order-completion", rejectWorkOrderCompletionCommand],
+  for (const [name, version, schema, extra] of [
+    ["reject-work-order", 1, rejectWorkOrderCommand, {}],
+    ["reject-work-order-completion", 2, rejectWorkOrderCompletionCommand, { newIssueId: issueId }],
   ] as const) {
     it(`${name} accepts a reasoned refusal`, () => {
       expect(
         schema.parse({
           name,
-          version: 1,
+          version,
           envelope,
-          payload: { workOrderId, reason: "Devis trop élevé" },
+          payload: { workOrderId, reason: "Devis trop élevé", ...extra },
         }).payload.reason,
       ).toBe("Devis trop élevé");
     });
@@ -144,7 +144,7 @@ describe("required reasons", () => {
   const payloads = [
     ["dismiss-issue", dismissIssuePayload, { issueId }, "reason"],
     ["reject-work-order", rejectWorkOrderPayload, { workOrderId }, "reason"],
-    ["reject-work-order-completion", rejectWorkOrderCompletionPayload, { workOrderId }, "reason"],
+    ["reject-work-order-completion", rejectWorkOrderCompletionPayload, { workOrderId, newIssueId: issueId }, "reason"],
     ["cancel-work-order", cancelWorkOrderPayload, { workOrderId }, "reason"],
     ["release-asset-to-service", releaseAssetToServicePayload, { assetId: issueId }, "overrideReason"],
   ] as const;

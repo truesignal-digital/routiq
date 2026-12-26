@@ -9,7 +9,6 @@ import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
 import { router as applicationRouter } from "../router.js";
 import { entryVehicleFields } from "../test-entry-fields.js";
-import { openSelect } from "../test-select.js";
 import { testOverview } from "../finance/dashboard/test-overview.js";
 import { QUERY_DEFAULTS } from "../lib/query-defaults.js";
 
@@ -195,8 +194,8 @@ it("opens the waiting total in its period and retains branch/period after inspec
   expect(history.location.search).toContain(`economicFrom=${testOverview().period.from}`);
   expect(history.location.search).toContain(`economicTo=${testOverview().period.to}`);
   expect(history.location.search).toContain("status=SUBMITTED");
-  await openSelect(user, screen.getByRole("combobox", { name: "Date" }));
-  await user.click(await screen.findByRole("option", { name: "Last month" }));
+  await user.click(screen.getByRole("button", { name: "From date – To date" }));
+  await user.click(await screen.findByRole("button", { name: "Last month" }));
   await waitFor(() => expect(history.location.search).toContain("economicFrom=2026-09-01"));
   await user.click(await screen.findByRole("button", { name: /^Vehicle fuel/ }));
   const drawer = await screen.findByRole("dialog", { name: ENTRY_NAME });
@@ -208,7 +207,8 @@ it("opens the waiting total in its period and retains branch/period after inspec
   await user.keyboard("{Escape}");
   await act(async () => { history.back(); });
   await screen.findByRole("button", { name: /^Vehicle fuel/ });
-  expect(screen.getByRole("combobox", { name: "Date" }).textContent).toContain("Last month");
+  await user.click(screen.getByRole("button", { name: "From date – To date" }));
+  expect((await screen.findByRole("button", { name: "Last month" })).getAttribute("aria-pressed")).toBe("true");
   await waitFor(() => expect(requests.some(({ url }) => url.pathname === "/v1/finance/entries" && url.searchParams.get("economicFrom") === "2026-09-01" && url.searchParams.get("economicTo") === "2026-09-30")).toBe(true));
   expect(requests.filter(({ url }) => url.pathname === "/v1/finance/entries").every(({ url }) => url.searchParams.get("branchId") === branchId)).toBe(true);
 });

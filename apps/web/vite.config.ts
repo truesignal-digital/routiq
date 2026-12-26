@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vitest/config";
+import { startLanguage } from "./start-language.js";
 
 function appVersion(): string {
   if (process.env.ROUTIQ_VERSION) return process.env.ROUTIQ_VERSION;
@@ -14,10 +15,20 @@ function appVersion(): string {
   }
 }
 
+const FIRST_LOAD = new RegExp(
+  [
+    "node_modules/(react|react-i18next|zod|clsx|tailwind-merge|class-variance-authority)/",
+    "node_modules/react-dom/(index|cjs/react-dom\\.production)",
+    "packages/contracts/",
+    "src/lib/(format|utils)",
+  ].join("|"),
+);
+
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    startLanguage(),
     {
       // In index.html, not in the JS: a version baked into one file renames it, every file
       // importing it gets renamed in turn, and the gzip totals then move with each commit.
@@ -25,8 +36,15 @@ export default defineConfig({
       transformIndexHtml: () => [{ tag: "meta", attrs: { name: "routiq-version", content: appVersion() }, injectTo: "head" }],
     },
   ],
+  // Texts are only ever read whole: one JSON.parse is smaller than an export per section, and starts faster.
+  json: { namedExports: false },
   // /assets/* is the app's truck routes; built files must not share it (#124).
-  build: { assetsDir: "static" },
+  build: {
+    assetsDir: "static",
+    // The first page loads all of this. Left alone, a small lazy file that needs only part of it
+    // (a printed document) cuts it into pieces, which compress worse: 2 kB more on every first load.
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "shared", test: FIRST_LOAD }] } } },
+  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

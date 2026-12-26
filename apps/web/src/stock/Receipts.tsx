@@ -11,6 +11,7 @@ import { Fact, FactsSection } from "@/components/record-page.js";
 import { RecordNumber } from "@/components/record-number.js";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCommandLabel } from "@/commands/labels.js";
+import { PrintButton } from "@/print/PrintButton.js";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { useRecordNumber } from "@/lib/record-number.js";
 import { useMeContext } from "../auth/me.js";
@@ -21,6 +22,7 @@ import { MovementState } from "./MovementState.js";
 import { ReverseReceiptForm } from "./ReverseReceiptForm.js";
 import { useStockMovement } from "./useStockMovements.js";
 import { unitWord } from "./unit-word.js";
+import { receiptPapers } from "./papers.js";
 
 /**
  * One receipt in the side panel: the part, quantity, price and total, the
@@ -69,15 +71,18 @@ export function ReceiptPanel({
             onOpen={onOpen}
           />
         )}
-        {detail?.kind === "RECEIPT" &&
-          detail.purchaseOrder === null &&
-          detail.reversedByMovementId === null &&
-          canReverseReceipts(me?.role) && (
-          <div>
-            <Button type="button" variant="outline" onClick={() => setReversing(true)}>
-              <Undo2 className="size-4" aria-hidden />
-              {label("reverse-stock-receipt")}
-            </Button>
+        {detail !== undefined && (
+          <div className="flex flex-wrap gap-2">
+            <PrintButton build={async (context) => (await receiptPapers()).receiptPaper(detail, context)} />
+            {detail.kind === "RECEIPT" &&
+              detail.purchaseOrder === null &&
+              detail.reversedByMovementId === null &&
+              canReverseReceipts(me?.role) && (
+                <Button type="button" variant="outline" onClick={() => setReversing(true)}>
+                  <Undo2 className="size-4" aria-hidden />
+                  {label("reverse-stock-receipt")}
+                </Button>
+              )}
           </div>
         )}
       </div>

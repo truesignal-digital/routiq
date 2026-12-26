@@ -164,6 +164,33 @@ function typingInASidePanel(file: SourceFile): Violation[] {
   return [...new Set([...typed, ...inRecordSheet])].map((index) => lineAt(file, index));
 }
 
+const TABLE_OWNERS: readonly string[] = [
+  "apps/web/src/components/data-table.tsx",
+  "apps/web/src/components/ui/table.tsx",
+];
+
+/** Where the JSX tag opened at `start` ends; a `>` inside braces (`=>`, a nested tag) is not its end. */
+function endOfTag(code: string, start: number): number {
+  let depth = 0;
+  for (let index = start; index < code.length; index += 1) {
+    const character = code[index];
+    if (character === "{") depth += 1;
+    else if (character === "}") depth -= 1;
+    else if (character === ">" && depth === 0 && !/^<DataTable<[^>]*$/.test(code.slice(start, index))) return index;
+  }
+  return code.length;
+}
+
+/** A table drawn by hand, or a DataTable that does not say what its export holds. */
+function listsOffTheDataTable(file: SourceFile): Violation[] {
+  const code = withoutComments(file.content);
+  const byHand = [...code.matchAll(/<table\b|from\s+["'][^"']*components\/ui\/table(?:\.js)?["']/g)].map((match) => match.index);
+  const undecided = [...code.matchAll(/<DataTable\b/g)]
+    .map((match) => match.index)
+    .filter((start) => !/\sexportAs=/.test(code.slice(start, endOfTag(code, start))));
+  return [...byHand, ...undecided].map((index) => lineAt(file, index));
+}
+
 /** The text's line breaks alone, so what follows keeps its line number. */
 const blank = (text: string) => text.replace(/[^\n]/g, " ");
 
@@ -636,6 +663,21 @@ export const RULES: readonly Rule[] = [
             file.path !== "apps/web/src/components/command-form.tsx",
         )
         .flatMap(typingInASidePanel),
+  },
+  {
+    id: "H21",
+    name: "lists-use-data-table",
+    fix: "Every list is a DataTable (components/data-table.tsx) and says what its export holds: `exportAs={{ fileName, rows }}` on a list of records, \"own-file\" when a list action builds a richer workbook, \"not-a-list\" for a preview or a table under a chart (#884, docs/design/consistency/daily-use.md, Lists).",
+    check: (files) =>
+      files
+        .filter((file) => isWebProduction(file.path) && file.path.endsWith(".tsx") && !TABLE_OWNERS.includes(file.path))
+        .flatMap(listsOffTheDataTable),
+  },
+  {
+    id: "H22",
+    name: "time-keeps-its-day",
+    fix: "Give formatDate the whole time (`formatDate(order.createdAt)`). Cutting it to ten characters keeps the UTC day, which is the day before for anything recorded just after midnight in Douala.",
+    check: linesMatching(/\bformat[A-Z]\w*\([\w.!?]*At\b[!?]*\.slice\(0, ?10\)/, isWebProduction),
   },
   {
     id: "DS-1",

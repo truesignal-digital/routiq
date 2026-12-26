@@ -128,6 +128,6 @@ describe("a scanned vehicle opens after sign-in (#768)", () => {
 
   it("keeps the ordinary not-found message for a vehicle of this company", async () => {
     await openVehicle(SCANNED, { role: "ADMIN", assetStatus: 404 });
-    expect(await screen.findByText("This vehicle does not exist or is outside your branches.")).toBeTruthy();
+    expect(await screen.findByText("This truck does not exist or is outside your branches.")).toBeTruthy();
   });
 });

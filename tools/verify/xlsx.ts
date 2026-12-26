@@ -20,6 +20,8 @@ export interface XlsxReport {
 
 export interface XlsxExpect {
   lang: "en" | "fr";
+  /** The company's presets: they name the vehicle and trip columns. */
+  presets: string[];
   entriesRows?: number;
   booksRows?: number;
   expense?: number;
@@ -88,15 +90,16 @@ interface Builder {
   ) => Array<{ sheet: string; data: BuiltCell[][] }>;
   CHECK_ROWS: { table: number };
 }
-type Words = Record<"en" | "fr", { sheets: { entries: string; books: string; check: string }; direction: { EXPENSE: string; REVENUE: string }; yes: string; no: string }>;
+type Words = { sheets: { entries: string; books: string; check: string }; direction: { EXPENSE: string; REVENUE: string }; yes: string; no: string };
+type ExportWords = (lang: "en" | "fr", presets: string[]) => Words;
 
 const BUILDER_DIR = path.join(REPO_ROOT, "apps/api/src/reads/entries-export");
 
 /** Runs the export's own builder on an empty list for its header rows. */
-export async function exportLayout(lang: "en" | "fr"): Promise<XlsxLayout> {
+export async function exportLayout({ lang, presets }: Pick<XlsxExpect, "lang" | "presets">): Promise<XlsxLayout> {
   const { buildWorkbook, CHECK_ROWS } = (await import(pathToFileURL(path.join(BUILDER_DIR, "workbook.ts")).href)) as Builder;
-  const { EXPORT_WORDS } = (await import(pathToFileURL(path.join(BUILDER_DIR, "words.ts")).href)) as { EXPORT_WORDS: Words };
-  const words = EXPORT_WORDS[lang];
+  const { exportWords } = (await import(pathToFileURL(path.join(BUILDER_DIR, "words.ts")).href)) as { exportWords: ExportWords };
+  const words = exportWords(lang, presets);
   const head = { company: "", list: "", period: "", branch: "", filters: "", exportedOn: "2026-01-01", currency: "XAF" };
   const [entries, books, check] = buildWorkbook(words, head, [], { expenseMinor: 0n, revenueMinor: 0n });
   if (entries === undefined || books === undefined || check === undefined) throw new Error("buildWorkbook returned fewer than three sheets");
@@ -116,7 +119,7 @@ export async function exportLayout(lang: "en" | "fr"): Promise<XlsxLayout> {
 
 /** Runs the stdlib parser on a file against the builder's layout; returns its report and the command line. */
 export async function checkXlsx(file: string, expect: XlsxExpect): Promise<{ report: XlsxReport; command: string }> {
-  const layout = await exportLayout(expect.lang);
+  const layout = await exportLayout(expect);
   const args = ["-I", path.join(REPO_ROOT, "tools/verify/xlsx-check.py"), file, "--expect", JSON.stringify(layout)];
   if (expect.entriesRows !== undefined) args.push("--entries-rows", String(expect.entriesRows));
   if (expect.booksRows !== undefined) args.push("--books-rows", String(expect.booksRows));

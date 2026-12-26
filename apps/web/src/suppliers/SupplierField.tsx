@@ -5,7 +5,7 @@ import type { CommandClient } from "../commands/instance.js";
 import { SupplierPicker, type PickedSupplier } from "./SupplierPicker.js";
 
 export interface SupplierFieldProps extends KitFieldProps {
-  /** The kind a supplier created from the field starts with. */
+  /** The type a supplier created from the field starts with. */
   defaultKind?: SupplierKind | undefined;
   /** The supplier the form opened with: its name shows before any search. */
   selected?: PickedSupplier | undefined;
