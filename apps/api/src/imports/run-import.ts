@@ -8,7 +8,7 @@ import { JobTryFailed, type JobDefinition, type JobRun, type StepResult } from "
 import { reportUnexpectedFailure } from "../observability/sentry.js";
 import { enabledModuleSet } from "../reads/read-gate.js";
 import { importKind } from "./kind.js";
-import { mayImport } from "./load.js";
+import { mayConfirm } from "./load.js";
 import { rowCommandKey, rowDone, rowGivenUp, RUN_IMPORT } from "./run-state.js";
 
 /**
@@ -30,7 +30,7 @@ export const runImport: JobDefinition = {
       // Asked again for every row: whoever confirmed may have lost their access since.
       const auth = await resolveAuthContext(tx, { principalId: record.confirmedBy, workspaceId });
       if (auth === null) return { stopped: "IMPORT_CONFIRMER_ACCESS_LOST" };
-      const refusal = mayImport(auth, kind, await enabledModuleSet(tx, workspaceId));
+      const refusal = mayConfirm(auth, kind, await enabledModuleSet(tx, workspaceId));
       if (refusal !== undefined) return { stopped: refusal === "MODULE_DISABLED" ? "IMPORT_MODULE_OFF" : "IMPORT_CONFIRMER_ACCESS_LOST" };
 
       const [row] = await tx

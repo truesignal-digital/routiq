@@ -59,11 +59,11 @@
       "unnamed": "Colonne {number}, sans nom",
       "empty": "Vide",
       "check": "ROUTIQ propose ce choix. Est-ce juste ?",
-      "agree": "C'est juste",
-      "agreeTo": "C'est juste : {heading} correspond à {field}",
+      "agree": "{sheets, plural, one {C'est juste} other {C'est juste, pour les # feuilles}}",
+      "agreeTo": "{sheets, plural, one {C'est juste} other {C'est juste, pour les # feuilles}} : {heading} correspond à {field}",
       "withheld": "Salaire ou code secret : cette colonne n'a pas été lue.",
       "twice": "Une autre colonne va déjà ici.",
-      "unknown": "ROUTIQ n'a pas trouvé où ranger cette colonne.",
+      "unknown": "ROUTIQ n'a pas reconnu cette colonne. Elle n'est importée que si vous choisissez à quoi elle correspond.",
       "todo": "{count, plural, one {# colonne à vérifier} other {# colonnes à vérifier}}",
       "done": "{count, plural, =0 {Aucune colonne ne sera importée} one {# colonne sera importée} other {# colonnes seront importées}}",
       "noSheet": "Choisissez au moins une feuille."
@@ -97,6 +97,13 @@
         },
         "chosen": {
           "COPY": "Dans la colonne « {heading} », {rows, plural, one {# cellule vide prend} other {# cellules vides prennent}} la valeur du dessus."
+        }
+      },
+      "fill-down-date": {
+        "title": "Dans la colonne « {heading} », {rows, plural, one {# ligne n'a pas} other {# lignes n'ont pas}} de date. Est-ce la date de la ligne au-dessus ?",
+        "options": {
+          "COPY": "Oui, la même date",
+          "LEAVE_EMPTY": "Non, je mettrai les dates dans Lignes"
         }
       }
     },
@@ -187,20 +194,25 @@
         "AS_TEXT": "{count, plural, one {# montant écrit en texte, qu'Excel n'a pas additionné} other {# montants écrits en texte, qu'Excel n'a pas additionnés}}",
         "NOT_COUNTED": "{count, plural, one {# montant absent de votre fichier, trouvé par ROUTIQ} other {# montants absents de votre fichier, trouvés par ROUTIQ}}",
         "CHANGED": "{count, plural, one {# montant corrigé ou recalculé} other {# montants corrigés ou recalculés}}",
-        "FILE_GAP": "Écart entre ce total et les lignes de votre fichier",
         "TO_FIX": "Lignes à corriger",
         "EXISTING": "Lignes déjà dans ROUTIQ",
         "LEFT_OUT": "Lignes laissées de côté",
-        "SAVED": "Déjà enregistré par cette importation"
+        "SAVED": "Déjà enregistré par cette importation",
+        "FILE_GAP_OVER": "Votre total dépasse vos lignes. ROUTIQ enregistre les lignes.",
+        "FILE_GAP_UNDER": "Vos lignes dépassent votre total. ROUTIQ enregistre les lignes."
       },
       "from": {
         "correction": "Votre correction",
         "calculation": "Calculé",
         "answer": "Votre réponse",
-        "file": "Déduit du fichier"
+        "file": "Déduit du fichier",
+        "above": "Repris de la ligne au-dessus"
       },
       "notSaid": "Non précisé",
-      "differing": "{count, plural, one {# ligne ne dit pas la même chose que ROUTIQ} other {# lignes ne disent pas la même chose que ROUTIQ}} : la remarque est dans Lignes."
+      "differing": "{count, plural, one {# ligne ne dit pas la même chose que ROUTIQ} other {# lignes ne disent pas la même chose que ROUTIQ}} : la remarque est dans Lignes.",
+      "directionConfirms": "Seule la Direction peut enregistrer des dépenses passées. Votre travail est gardé : la Direction trouvera cette importation dans la liste.",
+      "printedAll": "Total de vos feuilles",
+      "bySheet": "Voir le calcul de chaque feuille"
     },
     "result": {
       "running": "Importation en cours",
@@ -236,7 +248,7 @@
       "TOO_LONG": "trop long",
       "SPREADSHEET_ERROR": "erreur de calcul dans Excel",
       "NOT_CALCULATED": "formule sans résultat : ouvrez le fichier dans Excel et enregistrez-le",
-      "IN_THE_FUTURE": "date dans le futur",
+      "IN_THE_FUTURE": "cette date est dans le futur",
       "OUT_OF_RANGE": "valeur impossible",
       "APPROVAL_RULE": "Une règle d'approbation de votre entreprise empêche d'importer cette fiche",
       "NOT_ACCEPTED": "ROUTIQ ne peut pas accepter cette ligne telle quelle",
@@ -518,6 +530,93 @@
         "problems": {
           "NOT_WHOLE": "ROUTIQ compte le stock en unités entières. Saisissez un nombre entier, ou laissez la ligne de côté"
         }
+      },
+      "EXPENSES": {
+        "title": "Dépenses passées",
+        "heading": "Importer des dépenses",
+        "confirm": "Importer {count, plural, one {# ligne de dépense} other {# lignes de dépense}}",
+        "toCreate": "Lignes à enregistrer dans Argent",
+        "saved": "{count, plural, one {# ligne enregistrée} other {# lignes enregistrées}} dans Argent",
+        "openList": "Voir les écritures",
+        "fields": {
+          "economicDate": "Date",
+          "amountMinor": "Montant",
+          "refund": "Remboursement reçu",
+          "vehicle": "Véhicule",
+          "categoryCode": "Catégorie",
+          "supplier": "Payé à",
+          "paymentMethod": "Moyen de paiement",
+          "sourceReference": "Numéro de pièce",
+          "description": "Description",
+          "branchCode": "Agence"
+        },
+        "questions": {
+          "branchCode": {
+            "title": "À quelle agence appartiennent ces dépenses ?",
+            "help": "Votre fichier ne le dit pas partout. La réponse vaut pour toutes les lignes sans agence."
+          },
+          "categoryCode": {
+            "title": "Dans quelle catégorie ranger les dépenses qui n'en ont pas ?",
+            "help": "La réponse vaut pour toutes les lignes sans catégorie."
+          },
+          "paymentMethod": {
+            "title": "Comment ces dépenses ont-elles été payées ?",
+            "help": "Votre fichier ne le dit pas partout. La réponse vaut pour toutes les lignes sans moyen de paiement."
+          },
+          "fuel-twice": {
+            "title": "{rows, plural, one {# ligne semble répéter} other {# lignes semblent répéter}} du carburant déjà compté plein par plein. Faut-il importer {rows, plural, one {cette ligne} other {ces lignes}} ?",
+            "help": "Gardez soit les pleins, soit le total du mois : avec les deux, le carburant compte double. Laissez ces lignes de côté seulement si les pleins sont dans cette importation ou déjà dans ROUTIQ.",
+            "options": {
+              "INCLUDE": "Oui, importer aussi ces lignes",
+              "LEAVE_OUT": "Non, garder seulement les pleins"
+            }
+          },
+          "already-recorded": {
+            "title": "{rows, plural, one {# ligne a} other {# lignes ont}} la même date et le même montant qu'une écriture déjà dans ROUTIQ. Faut-il importer {rows, plural, one {cette ligne} other {ces lignes}} ?",
+            "help": "Si c'est la même dépense, elle compterait deux fois.",
+            "options": {
+              "INCLUDE": "Oui, ce sont d'autres dépenses",
+              "LEAVE_OUT": "Non, elles sont déjà dans ROUTIQ"
+            }
+          },
+          "repeats": {
+            "title": "{rows, plural, one {# ligne répète} other {# lignes répètent}} exactement une autre ligne de votre fichier. Faut-il {rows, plural, one {l'importer} other {les importer}} aussi ?",
+            "help": "Deux péages le même jour sont deux vraies dépenses. Une ligne copiée deux fois n'en est qu'une.",
+            "options": {
+              "INCLUDE": "Oui, ce sont de vraies dépenses",
+              "LEAVE_OUT": "Non, garder une seule ligne de chaque"
+            }
+          },
+          "refunds": {
+            "title": "{rows, plural, one {# ligne est un remboursement} other {# lignes sont des remboursements}}. Dans quelle catégorie de recette {rows, plural, one {le} other {les}} ranger ?",
+            "help": "ROUTIQ enregistre un remboursement comme une recette, jamais comme une dépense négative. S'il manque une catégorie, ajoutez-la dans Paramètres, puis revenez ici.",
+            "options": {
+              "LEAVE_OUT": "{rows, plural, one {Laisser de côté : ROUTIQ ne comptera pas ce remboursement} other {Laisser de côté : ROUTIQ ne comptera pas ces remboursements}}"
+            }
+          },
+          "unknown-vehicles": {
+            "title": "{rows, plural, one {# ligne nomme} other {# lignes nomment}} un véhicule que ROUTIQ ne connaît pas. Que faut-il en faire ?",
+            "help": "Sans véhicule, ces dépenses comptent pour l'agence et n'apparaissent dans le coût d'aucun véhicule. Si ces véhicules sont à vous, importez-les d'abord (Importation, Véhicules), puis revenez ici. Le nom écrit dans votre fichier reste dans la description.",
+            "options": {
+              "FIX": "Corriger le véhicule ligne par ligne",
+              "WITHOUT_VEHICLE": "Enregistrer ces dépenses sans véhicule",
+              "LEAVE_OUT": "Laisser ces lignes de côté"
+            }
+          }
+        },
+        "notes": {
+          "unknown-vehicles": {
+            "WITHOUT_VEHICLE": "{rows, plural, one {# dépense sera enregistrée} other {# dépenses seront enregistrées}} sans véhicule. Le nom écrit dans votre fichier reste dans la description."
+          }
+        },
+        "records": "Lignes",
+        "problems": {
+          "UNKNOWN_VEHICLE": "aucun véhicule de ROUTIQ n'a cette immatriculation ou ce code",
+          "VEHICLE_GONE": "ce véhicule n'est plus dans le parc",
+          "MONTH_CLOSED": "Ce mois est clôturé. La Direction peut le rouvrir dans « Mois comptables », ou laissez la ligne de côté",
+          "TWO_AMOUNTS": "la ligne a aussi une dépense. Gardez un seul des deux montants",
+          "NO_INCOME_CATEGORY": "Cette catégorie de recette n'existe plus. Répondez à nouveau à la question sur les remboursements"
+        }
       }
     },
     "behind": {
@@ -534,7 +633,8 @@
       "FILE_SAYS": "{field} : votre fichier dit {value}",
       "RECORD_SAYS": "{field} : ROUTIQ garde {value}",
       "RECORD_EMPTY": "{field} : reste vide dans ROUTIQ",
-      "COLUMN_DIFFERS": "Mais la colonne {heading}, non importée, dit « {value} »"
+      "COLUMN_DIFFERS": "Mais la colonne {heading}, non importée, dit « {value} »",
+      "WITHOUT_VEHICLE": "Sera enregistrée sans véhicule"
     }
   }
 }

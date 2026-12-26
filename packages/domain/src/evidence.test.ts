@@ -14,9 +14,11 @@ describe("entryEvidenceState", () => {
       for (const paymentMethod of METHODS) {
         for (const paymentReference of [null, "TX-1"]) {
           for (const artifactCount of [1, 3]) {
-            expect(
-              entryEvidenceState({ policy, artifactCount, paymentMethod, paymentReference }),
-            ).toBe("SUPPLIED");
+            for (const imported of [false, true]) {
+              expect(
+                entryEvidenceState({ policy, artifactCount, paymentMethod, paymentReference, imported }),
+              ).toBe("SUPPLIED");
+            }
           }
         }
       }
@@ -24,7 +26,7 @@ describe("entryEvidenceState", () => {
   });
 
   it("reads the full truth table without a file", () => {
-    const cases: Array<[Omit<EntryEvidenceFacts, "artifactCount">, EntryEvidenceState]> = [
+    const cases: Array<[Omit<EntryEvidenceFacts, "artifactCount" | "imported">, EntryEvidenceState]> = [
       [{ policy: "NO_RECEIPT_EXPECTED", paymentMethod: "CASH", paymentReference: null }, "NOT_EXPECTED"],
       [{ policy: "NO_RECEIPT_EXPECTED", paymentMethod: "MOMO", paymentReference: "TX-1" }, "NOT_EXPECTED"],
       [{ policy: "RECEIPT_EXPECTED", paymentMethod: "MOMO", paymentReference: "TX-1" }, "PAYMENT_REFERENCE"],
@@ -38,7 +40,11 @@ describe("entryEvidenceState", () => {
       [{ policy: "RECEIPT_EXPECTED", paymentMethod: "CASH", paymentReference: null }, "NOT_SUPPLIED"],
     ];
     for (const [facts, expected] of cases) {
-      expect(entryEvidenceState({ ...facts, artifactCount: 0 }), JSON.stringify(facts)).toBe(expected);
+      expect(entryEvidenceState({ ...facts, artifactCount: 0, imported: false }), JSON.stringify(facts)).toBe(expected);
+      // An old expense from the company's own file asks nobody for its receipt, and is not called supplied.
+      expect(entryEvidenceState({ ...facts, artifactCount: 0, imported: true }), JSON.stringify(facts)).toBe(
+        expected === "NOT_SUPPLIED" ? "IMPORTED" : expected,
+      );
     }
   });
 });

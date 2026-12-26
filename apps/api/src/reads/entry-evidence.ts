@@ -68,6 +68,16 @@ function evidencePolicySql(): SQL {
   )`;
 }
 
+/** Whether the import job recorded the outer entry from a row of a file. */
+export function entryImportedSql(): SQL<boolean> {
+  return sql<boolean>`exists (
+    select 1 from ${commands}
+    where ${commands.workspaceId} = ${outerEntry(financialEntries.workspaceId)}
+      and ${commands.id} = ${outerEntry(financialEntries.createdByCommandId)}
+      and ${commands.importRowId} is not null
+  )`;
+}
+
 /** `entryEvidenceState` as a SQL expression over the outer entry. */
 export function entryEvidenceStateSql(): SQL<string> {
   return sql<string>`case
@@ -75,6 +85,7 @@ export function entryEvidenceStateSql(): SQL<string> {
     when ${evidencePolicySql()} = 'NO_RECEIPT_EXPECTED' then 'NOT_EXPECTED'
     when ${inArray(financialEntries.paymentMethod, [...REFERENCE_PAYMENT_METHODS])}
       and ${financialEntries.paymentReference} is not null then 'PAYMENT_REFERENCE'
+    when ${entryImportedSql()} then 'IMPORTED'
     else 'NOT_SUPPLIED'
   end`;
 }

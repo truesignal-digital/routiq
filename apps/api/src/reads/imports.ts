@@ -92,6 +92,7 @@ export function registerImportReadRoutes(app: FastifyInstance, db: Db, requireAu
         return {
           ...summary(record, preparer?.name ?? "", loaded.run),
           rowVersion: record.rowVersion,
+          mayConfirm: kind.confirmRoles?.includes(auth.role) !== false,
           sheets: loaded.sheets.map((sheet) => sheetView(loaded, sheet)),
           fields: loaded.fields.map(({ code, label, type, required, derived, choices }) => ({
             code,

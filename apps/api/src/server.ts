@@ -61,6 +61,7 @@ import "./commands/correct-import-rows.js";
 import "./commands/confirm-import.js";
 import "./commands/discard-import.js";
 import "./imports/documents.js";
+import "./imports/expenses.js";
 import "./imports/people.js";
 import "./imports/readings.js";
 import "./imports/stock.js";

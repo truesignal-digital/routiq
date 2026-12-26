@@ -1,6 +1,6 @@
 import type { ImportPlace, ImportResponse, ImportRow } from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
-import { formatCount, formatDate, formatMoney, localizedLabel } from "../lib/format.js";
+import { formatCount, formatDate, formatDateInput, formatMoney, localizedLabel, moneyFigure } from "../lib/format.js";
 import "./catalog.js";
 import type { ImportField, ImportQuestion } from "./useImports.js";
 
@@ -19,7 +19,7 @@ export interface ImportWords {
   lines: (some: { rows: number; lines: readonly ImportPlace[] }, named?: boolean) => string;
   issue: (issue: ImportRow["issues"][number]) => string;
   note: (note: ImportRow["notes"][number]) => string;
-  /** A cell as the person sees it in Excel: a decimal has a comma there in French. */
+  /** A cell as the person sees it in Excel: the day first, francs in groups of three, and a decimal comma in French. */
   asWritten: (code: string, text: string) => string;
 }
 
@@ -61,7 +61,15 @@ export function useImportWords({ kind, fields, sheets }: Pick<ImportResponse, "k
 
   const questionKey = (code: string) => {
     const [name = code] = code.split(".");
-    return `${SHARED_QUESTIONS.has(name) ? "imports" : own}.questions.${name}`;
+    return `${SHARED_QUESTIONS.has(name) ? "imports" : own}.questions.${isRequiredDate(code) ? "fill-down-date" : name}`;
+  };
+  /** An empty cell of such a column is a row to correct, so leaving it empty means something else. */
+  const isRequiredDate = (code: string) => {
+    const [name, sheet, index] = code.split(".");
+    if (name !== "fill-down") return false;
+    const column = sheets.find(({ position }) => position === Number(sheet))?.columns.find((one) => one.index === Number(index));
+    const about = known.get(column?.field ?? "");
+    return about?.type === "date" && about.required === true;
   };
 
   const problem = (code: string, field?: string) => {
@@ -97,8 +105,12 @@ export function useImportWords({ kind, fields, sheets }: Pick<ImportResponse, "k
     });
 
   // Three decimals could be thousands: those stay as they are in the file.
-  const asWritten: ImportWords["asWritten"] = (code, text) =>
-    NUMBERS.has(known.get(code)?.type ?? "text") && i18n.language.startsWith("fr") && /^-?\d+\.\d{1,2}$/.test(text) ? text.replace(".", ",") : text;
+  const asWritten: ImportWords["asWritten"] = (code, text) => {
+    const type = known.get(code)?.type ?? "text";
+    if (type === "date" && /^\d{4}-\d{2}-\d{2}$/.test(text)) return formatDateInput(text);
+    if (type === "amount" && /^-?\d+$/.test(text)) return moneyFigure(Number(text)).figure;
+    return NUMBERS.has(type) && i18n.language.startsWith("fr") && /^-?\d+\.\d{1,2}$/.test(text) ? text.replace(".", ",") : text;
+  };
 
   return {
     note,
@@ -112,7 +124,7 @@ export function useImportWords({ kind, fields, sheets }: Pick<ImportResponse, "k
       return { title: t(`${key}.title`, values), help: i18n.exists(`${key}.help`) ? t(`${key}.help`, values) : undefined };
     },
     option: (question, code) =>
-      choiceLabel(question.options, code) ?? t(`${questionKey(question.code)}.options.${code}`),
+      choiceLabel(question.options, code) ?? t(`${questionKey(question.code)}.options.${code}`, { rows: question.rows }),
     problem,
     line,
     lines,

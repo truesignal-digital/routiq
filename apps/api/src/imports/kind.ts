@@ -29,6 +29,8 @@ export interface ImportField {
   derived?: true;
   /** An amount for one piece: its column has no total. */
   each?: true;
+  /** An amount that may be below zero: money that came back. */
+  signed?: true;
   /** Often written on the first line of a group only. The person says whether the lines below take it. */
   fillsDown?: true;
   /** A date that already happened, such as a purchase. */
@@ -61,7 +63,7 @@ export interface ImportQuestion {
   /** For a question about one column: its heading in the file. */
   heading?: string;
   /** For a question about a few rows: the first of them, in the file's own words. */
-  about?: readonly (RowPlace & { words: string })[];
+  about?: readonly RowInWords[];
 }
 
 export interface RowIssue {
@@ -110,6 +112,13 @@ export interface QuestionInput<Refs> extends KindContext<Refs> {
   sheets: readonly (SheetName & { rows: number })[];
   /** The headings those rows stand under, in order. */
   groups: readonly (RowGroup & { rows: number })[];
+  /** Rows that need this field and whose cell the file or the person left empty, whatever was answered since. */
+  lacking(field: string): { rows: number; sheets: readonly SheetName[] };
+}
+
+/** A row named by its first filled cells. */
+export interface RowInWords extends RowPlace {
+  cells: { field: string; text: string }[];
 }
 
 export interface SheetName {
@@ -136,6 +145,37 @@ export interface RowInFile {
   corrected: ReadonlySet<string>;
 }
 
+/** A row beside the others, for a question no row can settle alone. */
+export interface JudgedRow {
+  id: string;
+  place: RowPlace;
+  sheet: SheetName;
+  values: FieldValues;
+  original: Readonly<Record<string, string>>;
+}
+
+/**
+ * Rows that may be wrong together, such as money the file holds twice. The
+ * person decides for all of them, and can bring one row back by itself.
+ */
+export interface RowSet {
+  /** The question's code. */
+  code: string;
+  rows: readonly {
+    id: string;
+    /** What the row is when it stays out. Without it: left out by choice. */
+    is?: { repeats: RowPlace } | { existing: ExistingRecord };
+  }[];
+  /** To bring them in or leave them out, unless the kind has other answers. `LEAVE_OUT` always leaves them out. */
+  options?: ImportQuestion["options"];
+  suggestion?: string;
+}
+
+export interface JudgeContext<Refs> extends KindContext<Refs> {
+  /** The records this import already made. */
+  ownRecordIds: ReadonlySet<string>;
+}
+
 /** A record several rows need, such as the item two stores hold. */
 export interface SharedRecord {
   key: string;
@@ -143,6 +183,21 @@ export interface SharedRecord {
   alike: readonly string[];
   /** This row brings nothing else, so one of them is enough. */
   only: boolean;
+}
+
+export interface RowNote {
+  code:
+    /** The file worked this amount out itself, and got something else. */
+    | "FILE_SAYS"
+    /** The record that is already there says something else, or nothing. */
+    | "RECORD_SAYS"
+    /** The row it repeats differs in a column that is not brought over. */
+    | "COLUMN_DIFFERS"
+    /** Saved without the vehicle it names, as the person answered. */
+    | "WITHOUT_VEHICLE";
+  field?: string;
+  heading?: string;
+  value?: string | number;
 }
 
 /**
@@ -154,6 +209,8 @@ export interface ImportKind<Refs = unknown> {
   code: string;
   module: ModuleCode;
   roles: readonly Role[];
+  /** Who may confirm, when that is not everyone who may prepare. */
+  confirmRoles?: readonly Role[];
   /** What the company already has, read once per evaluation. */
   load(tx: TenantTx, auth: AuthContext): Promise<Refs>;
   fields(refs: Refs): readonly ImportField[];
@@ -161,7 +218,15 @@ export interface ImportKind<Refs = unknown> {
   /** The row says, in any column, that the company no longer has this record: asked about, never decided. */
   gone?(cells: readonly string[]): boolean;
   /** Applies the answers given for the whole file, and rules between fields. */
-  complete(values: FieldValues, context: KindContext<Refs>, row: RowInFile): { values: FieldValues; issues: RowIssue[] };
+  complete(values: FieldValues, context: KindContext<Refs>, row: RowInFile): {
+    values: FieldValues;
+    issues: RowIssue[];
+    /** Fields this row does without: what is wrong or missing there does not matter. */
+    notNeeded?: readonly string[];
+    notes?: readonly RowNote[];
+  };
+  /** Asked in order, each about the rows the ones before it did not leave out. */
+  sets?: readonly ((rows: readonly JudgedRow[], context: JudgeContext<Refs>) => RowSet | undefined)[];
   /** Two rows with one key in common are the same record. */
   keys(values: FieldValues): readonly string[];
   /** Two rows that share a key and still say they are two records, such as namesakes with a staff number each. */

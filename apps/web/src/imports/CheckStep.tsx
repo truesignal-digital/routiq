@@ -122,7 +122,7 @@ export function CheckStep({ record, words, write, onNext }: StepProps) {
 
       {record.compared.length > 0 && <Compare record={record} words={words} />}
 
-      {!blocked && counts.ready > 0 && (
+      {record.mayConfirm && !blocked && counts.ready > 0 && (
         <label className="flex min-h-11 items-center gap-3 text-sm">
           <Checkbox
             checked={agreed}
@@ -139,14 +139,18 @@ export function CheckStep({ record, words, write, onNext }: StepProps) {
             ? t("imports.check.blocked")
             : counts.ready === 0
               ? t("imports.check.nothingReady")
-              : agreed
-                ? null
-                : t("imports.check.agreeFirst")
+              : !record.mayConfirm
+                ? t("imports.check.directionConfirms")
+                : agreed
+                  ? null
+                  : t("imports.check.agreeFirst")
         }
       >
-        <Button type="button" disabled={write.busy || blocked || counts.ready === 0 || !agreed} onClick={() => void confirm()}>
-          {write.busy ? label("confirm-import", "submitting") : t(`${own}.confirm`, { count: counts.ready })}
-        </Button>
+        {record.mayConfirm && (
+          <Button type="button" disabled={write.busy || blocked || counts.ready === 0 || !agreed} onClick={() => void confirm()}>
+            {write.busy ? label("confirm-import", "submitting") : t(`${own}.confirm`, { count: counts.ready })}
+          </Button>
+        )}
       </StepFooter>
     </div>
   );
@@ -189,6 +193,13 @@ function Compare({ record, words }: { record: ImportResponse; words: ImportWords
   const { t } = useTranslation();
   const derived = new Set(record.fields.flatMap(({ code, derived: isDerived }) => (isDerived === true ? [code] : [])));
   const answers = new Set(record.questions.map(({ answer }) => answer));
+  const copied = new Set(
+    record.sheets.flatMap(({ position, columns }) =>
+      columns
+        .filter(({ index }) => record.questions.some(({ code, answer }) => code === `fill-down.${position}.${index}` && answer === "COPY"))
+        .map(({ field }) => `${position}.${field}`),
+    ),
+  );
   // Also what is not in the cell: a number taken out of a name, the store of a whole sheet.
   const codes = (row: ImportRow) =>
     record.fields.map(({ code }) => code).filter((code) => (row.original[code] ?? "") !== "" || row.values[code] !== undefined);
@@ -197,6 +208,7 @@ function Compare({ record, words }: { record: ImportResponse; words: ImportWords
     if (text !== "") return words.asWritten(code, text);
     if (row.corrected[code] !== undefined) return t("imports.check.from.correction");
     if (derived.has(code)) return t("imports.check.from.calculation");
+    if (copied.has(`${row.sheet}.${code}`)) return t("imports.check.from.above");
     return t(answers.has(String(row.values[code])) ? "imports.check.from.answer" : "imports.check.from.file");
   };
   return (

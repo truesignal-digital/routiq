@@ -16,7 +16,17 @@ export interface SheetColumn {
 const HEADER_SEARCH_ROWS = 40;
 
 /** Pay and secrets have no business in a table any administrator can open. */
-const WITHHELD = /\b(salaire|salaires|paie|paye|remuneration|salary|wage|wages|pin|code pin|mot de passe|password)\b/;
+const WITHHELD = /\b(salaire|salaires|paie|paye(?! (par|a|le|en|via)\b)|remuneration|salary|wage|wages|pin|code pin|mot de passe|password)\b/;
+
+/** "Paye" is a wage and "Payé" only says that something was paid. */
+function namesPayOrSecret(text: string): boolean {
+  return WITHHELD.test(plain(text.normalize("NFC").replace(/pay(é|É)e?s?(?!\p{L})/giu, " ")));
+}
+
+/** A number, an amount or a date: a line that holds one is a line of the list, such as an expense called "Salaire". */
+function isFigure(cell: Cell): boolean {
+  return cell.kind !== "text" || /^[\d\s.,/:+-]*\d[\d\s.,/:+-]*(f|fcfa|f cfa|xaf|cfa)?$/i.test(cell.text.trim());
+}
 
 /** "Prix d'achat (F CFA)" and "Kilométrage en km" are the heading without the unit. */
 function headingWords(text: string): string {
@@ -89,13 +99,14 @@ export function findHeader(rows: readonly SheetRow[], fields: readonly ImportFie
   return best?.line;
 }
 
-/** Column positions whose heading names pay or a secret, wherever that heading stands. */
-export function withheldColumns(rows: readonly SheetRow[]): Set<number> {
+/** Column positions whose heading names pay or a secret, also when it stands on another line than the one found. */
+export function withheldColumns(rows: readonly SheetRow[], headerLine: number | null): Set<number> {
   const found = new Set<number>();
   for (const row of rows.slice(0, HEADER_SEARCH_ROWS)) {
+    if (row.line !== headerLine && row.cells.some((cell) => cell !== null && isFigure(cell))) continue;
     row.cells.forEach((cell, index) => {
       // A long cell is a sentence, not a heading.
-      if (cell?.kind === "text" && cell.text.length <= 40 && WITHHELD.test(plain(cell.text))) found.add(index);
+      if (cell?.kind === "text" && cell.text.length <= 40 && namesPayOrSecret(cell.text)) found.add(index);
     });
   }
   return found;

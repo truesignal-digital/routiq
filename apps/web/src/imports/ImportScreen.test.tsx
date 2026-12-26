@@ -13,6 +13,7 @@ import { applyNavigate, currentSearch, resetSearch, useTestSearch } from "../tes
 import { openSelect } from "../test-select.js";
 import { IMPORT_ID, importRow, openImport, ROW_ID } from "../test/import.js";
 import { ImportScreen } from "./ImportScreen.js";
+import type { ImportTotal } from "./useImports.js";
 
 const went = vi.hoisted(() => ({ to: vi.fn() }));
 vi.mock("@tanstack/react-router", async (original) => ({
@@ -133,14 +134,14 @@ describe("columns", () => {
     const empty = { index: 3, heading: "Chauffeur", field: null, sure: false, examples: [] };
     show(openImport({ sheets: [{ ...sheet!, columns: [...sheet!.columns.slice(0, 3), empty] }] }));
     await screen.findByText("1 column to check");
-    expect(screen.queryByText("ROUTIQ found no place for this column.")).toBeNull();
+    expect(screen.queryByText("ROUTIQ did not recognise this column. It is imported only if you choose what it matches.")).toBeNull();
   });
 
   it("opens on the columns while one is a guess, and marks only the guess", async () => {
     show(openImport());
     expect(await screen.findByText("1 column to check")).toBeTruthy();
     expect(screen.getAllByText("ROUTIQ suggests this. Is it right?")).toHaveLength(1);
-    expect(screen.getByText("ROUTIQ found no place for this column.")).toBeTruthy();
+    expect(screen.getByText("ROUTIQ did not recognise this column. It is imported only if you choose what it matches.")).toBeTruthy();
   });
 
   it("sends every column of the sheet, so agreeing to a guess is a choice on record", async () => {
@@ -193,6 +194,16 @@ describe("columns", () => {
     expect(currentSearch()).toEqual({});
   });
 
+  it("agrees once for every sheet with the same heading and the same guess", async () => {
+    const [sheet] = openImport().sheets;
+    const second = { ...sheet!, position: 1, name: "Juin" };
+    const other = { ...sheet!, position: 2, name: "Juillet", columns: sheet!.columns.map((column) => (column.heading === "Genre" ? { ...column, field: "makeCode" } : column)) };
+    show(openImport({ sheets: [sheet!, second, other] }));
+    await userEvent.click((await screen.findAllByRole("button", { name: "That is right, for the 2 sheets: Genre matches Type" }))[0]!);
+    expect(screen.queryAllByRole("button", { name: /^That is right/ })).toHaveLength(1);
+    expect(screen.getByText("1 column to check")).toBeTruthy();
+  });
+
   it("never shows what a pay column holds", async () => {
     const [sheet] = openImport().sheets;
     const pay = { index: 3, heading: "Salaire", field: null, sure: true, examples: [], withheld: true as const };
@@ -206,11 +217,30 @@ describe("questions", () => {
   beforeEach(() => resetSearch({ step: "questions" }));
 
   it("names the rows a question is about", async () => {
-    const about = [1, 2, 3, 4, 5].map((line) => ({ sheet: 0, line, words: `CE ${line} AC, Camion` }));
+    const about = [1, 2, 3, 4, 5].map((line) => ({ sheet: 0, line, cells: [{ field: "registrationNumber", text: `CE ${line} AC` }, { field: "acquisitionAmount", text: "4500500" }] }));
     show(openImport({ questions: [{ code: "hidden-rows", type: "choice", options: [{ code: "INCLUDE" }, { code: "LEAVE_OUT" }], rows: 7, about }] }));
-    expect(await screen.findByText("Line 1: CE 1 AC, Camion")).toBeTruthy();
+    expect(await screen.findByText("Line 1: CE 1 AC, 4 500 500")).toBeTruthy();
     expect(screen.getByText("and 2 more rows")).toBeTruthy();
     expect(screen.queryByText("Applies to 7 rows.")).toBeNull();
+  });
+
+  it("asks about old expenses in their own words, with the day and the francs as people write them", async () => {
+    const date = { code: "economicDate", type: "date", required: true } as const;
+    const amount = { code: "amountMinor", type: "amount", required: true } as const;
+    const about = [{ sheet: 0, line: 8, cells: [{ field: "economicDate", text: "2026-01-28" }, { field: "amountMinor", text: "450500" }, { field: "description", text: "Carburant Janv" }] }];
+    show(
+      openImport({
+        kind: "EXPENSES",
+        fields: [date, amount, { code: "description", type: "text" }],
+        questions: [{ code: "fuel-twice", type: "choice", options: [{ code: "INCLUDE" }, { code: "LEAVE_OUT" }], rows: 1, about, suggestion: "LEAVE_OUT" }],
+      }),
+    );
+    expect(await screen.findByText("Line 8: 28/01/2026, 450 500, Carburant Janv")).toBeTruthy();
+    expect(screen.getByText("1 row seems to repeat fuel already counted fill by fill. Import it?")).toBeTruthy();
+    served.after = settled({ rowVersion: 4 });
+    await userEvent.click(button("Use No, keep only the fills"));
+    await userEvent.click(button("Continue"));
+    expect(sent()).toMatchObject({ payload: { answers: [{ question: "fuel-twice", answer: "LEAVE_OUT" }] } });
   });
 
   it("asks before a value is copied down, and sends the answer", async () => {
@@ -220,6 +250,20 @@ describe("questions", () => {
     await userEvent.click(screen.getByText("Yes, use the value above"));
     await userEvent.click(button("Continue"));
     expect(sent()).toMatchObject({ payload: { answers: [{ question: "fill-down.0.8", answer: "COPY" }] } });
+  });
+
+  it("asks about rows without a date in those words, since the date cannot stay empty", async () => {
+    const [parc] = openImport().sheets;
+    show(
+      openImport({
+        kind: "EXPENSES",
+        fields: [{ code: "economicDate", type: "date", required: true }],
+        sheets: [{ ...parc!, columns: [{ index: 0, heading: "Date", field: "economicDate", sure: true, examples: [] }] }],
+        questions: [{ code: "fill-down.0.0", type: "choice", options: [{ code: "COPY" }, { code: "LEAVE_EMPTY" }], rows: 4, heading: "Date" }],
+      }),
+    );
+    expect(await screen.findByText("In the column “Date”, 4 rows have no date. Is it the date of the row above?")).toBeTruthy();
+    expect(screen.getByText("No, I will add the dates in Rows")).toBeTruthy();
   });
 
   it("keeps an answer that is not saved yet while the person looks at another step", async () => {
@@ -353,6 +397,32 @@ describe("check", () => {
     expect(amountsIn(second!)).toEqual([18_500_000, 18_500_000]);
   });
 
+  it("adds the sheets up first, and says which one a gap comes from", async () => {
+    const [parc] = openImport().sheets;
+    const gap = (amount: number) => ({ why: "FILE_GAP" as const, amount, rows: 0, lines: [] });
+    const asText = (amount: number, rows: number) => ({ why: "AS_TEXT" as const, amount, rows, lines: [] });
+    const sheets: ImportTotal["sheets"] = [
+      { sheet: 0, printed: 100_000, toFile: [asText(20_000, 2)], file: 120_000, toReady: [], ready: 120_000 },
+      { sheet: 1, printed: 200_000, toFile: [asText(5_000, 1), gap(-50_000)], file: 155_000, toReady: [{ why: "LEFT_OUT" as const, amount: 45_000, rows: 1, lines: [{ sheet: 1, line: 9, amount: 45_000 }] }], ready: 200_000 },
+    ];
+    const [total] = openImport().totals;
+    const both = [parc!, { ...parc!, position: 1, name: "Juin" }];
+    const whole = async (ready: ImportTotal["sheets"]) => {
+      show(settled({ sheets: both, totals: [{ ...total!, ready: 320_000, sheets: ready }] }));
+      const card = (await screen.findByText(/^Price paid: /)).closest<HTMLElement>("[data-total]")!;
+      return card.querySelector<HTMLElement>("[data-whole-file]")!;
+    };
+    const card = await whole(sheets);
+    expect(amountsIn(card)).toEqual([300_000, 25_000, -50_000, 275_000, 45_000, 320_000]);
+    expect(within(card).getByText("Your total is more than your rows. ROUTIQ saves the rows.").closest("dl > div")!.textContent).toContain("Juin");
+    expect(within(card).getByText("3 amounts typed as text, which Excel did not add")).toBeTruthy();
+    cleanup();
+
+    // One sheet without a total of its own: the file has none either.
+    const { printed: _none, ...without } = sheets[0]!;
+    expect(amountsIn(await whole([{ ...without, toFile: [] }, sheets[1]!]))).toEqual([275_000, 45_000, 320_000]);
+  });
+
   it("names every row that stays out, by why, with its line", async () => {
     show(settled({ behind: [{ why: "TO_FIX", rows: 1, lines: [{ sheet: 0, line: 8 }] }, { why: "REPEAT_OTHER", rows: 1, lines: [{ sheet: 0, line: 14 }] }] }));
     const card = (await screen.findByText("Why some rows are not imported")).closest<HTMLElement>("[data-slot=card]")!;
@@ -407,6 +477,13 @@ describe("check", () => {
     });
     expect(await screen.findByRole("progressbar")).toBeTruthy();
     expect(screen.getByText("0 of 2 rows handled")).toBeTruthy();
+  });
+
+  it("tells whoever may only prepare the file that Direction confirms it, and shows no button to press", async () => {
+    show(settled({ mayConfirm: false }));
+    expect(await screen.findByText(/^Only the Director can save past expenses/)).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: /I compared this with my file/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Import 2 vehicles" })).toBeNull();
   });
 
   it("does not confirm while a guess or a question is open", async () => {

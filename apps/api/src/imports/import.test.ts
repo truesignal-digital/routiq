@@ -18,6 +18,7 @@ import {
   meterReadings,
   parties,
   persons,
+  postingPeriods,
   stockMovements,
   workspaceModules,
 } from "../db/schema.js";
@@ -100,7 +101,7 @@ describe("importing vehicles", () => {
     return send(name, { importId, ...payload }, { expectedVersion: rowVersion }, token);
   }
 
-  async function ok(response: ReturnType<typeof send>) {
+  async function ok(response: Promise<Awaited<ReturnType<typeof send>>>) {
     const { statusCode, body } = await response;
     expect(statusCode, body).toBe(200);
   }
@@ -725,5 +726,137 @@ describe("importing vehicles", () => {
         ].join("\n"),
       );
     }
+  });
+
+  describe("old expenses", () => {
+    const HEADING = "Date;Montant;Immatriculation;Catégorie;Payé par;Réf;Agence";
+    const MARCH = ["12/03/2026;45 000;;Carburant;Espèces;;Douala", "14/03/2026;2 500;;Péages;Espèces;;Douala", "14/03/2026;2 500;;Péages;Espèces;;Douala"];
+
+    async function openedLines(lines: readonly string[], token = director) {
+      const { importId, response } = await start("depenses.csv", Buffer.from([HEADING, ...lines].join("\n")), token, workspaceId, "EXPENSES");
+      expect(response.statusCode, response.body).toBe(200);
+      return importId;
+    }
+    const entries = () =>
+      ctx.db
+        .select({ id: financialEntries.id, day: financialEntries.economicDate, amount: financialEntries.amountMinor, status: financialEntries.status, month: postingPeriods.periodCode })
+        .from(financialEntries)
+        .leftJoin(postingPeriods, eq(postingPeriods.id, financialEntries.postingPeriodId))
+        .where(eq(financialEntries.workspaceId, workspaceId))
+        .orderBy(financialEntries.economicDate);
+    const period = async (periodCode: string) =>
+      (await ctx.db.select().from(postingPeriods).where(and(eq(postingPeriods.workspaceId, workspaceId), eq(postingPeriods.periodCode, periodCode))))[0];
+    /** A month somebody already used has a version to name. */
+    const close = async (periodCode: string) => send("lock-period", { periodCode }, { expectedVersion: (await period(periodCode))?.rowVersion });
+    const byHand = (amountMinor: number, economicDate: string) =>
+      send("record-expense", { entryId: randomUUID(), branchCode: "DLA", categoryCode: "FUEL", economicDate, amountMinor, paymentMethod: "CASH", postings: [{ amountMinor }] });
+
+    it("saves two equal expenses the person keeps, each in its own month, and asks nobody for the old receipts", async () => {
+      const importId = await openedLines(MARCH);
+      await answerAll(importId, { repeats: "INCLUDE" });
+      expect((await read(importId)).counts).toMatchObject({ total: 3, ready: 3, waiting: 0 });
+      await ok(confirm(importId));
+      await runAll();
+      expect(await read(importId)).toMatchObject({ result: { records: 3, agreedRecords: 3, totals: { amountMinor: 50_000 }, agreedTotals: { amountMinor: 50_000 } } });
+      expect((await entries()).map(({ day, amount, status, month }) => [day, Number(amount), status, month])).toEqual([
+        ["2026-03-12", 45_000, "POSTED", "2026-03"],
+        ["2026-03-14", 2_500, "POSTED", "2026-03"],
+        ["2026-03-14", 2_500, "POSTED", "2026-03"],
+      ]);
+      expect((await get("/v1/finance/entries?evidence=MISSING")).json().entries).toEqual([]);
+
+      // The same expenses in another file are matched one to one, so none is added.
+      // Leaving out what ROUTIQ has also settles the equal rows, which are asked about on the same screen.
+      const again = await openedLines(["01/04/2026;9 000;;Péages;Espèces;;Douala", ...MARCH]);
+      expect((await read(again)).questions.map((question) => question.code)).toEqual(["already-recorded", "repeats"]);
+      await answerAll(again);
+      expect((await read(again)).questions.map((question) => question.code)).toEqual(["already-recorded"]);
+      expect((await read(again)).counts).toMatchObject({ total: 4, ready: 1 });
+    });
+
+    it("finds a vehicle registered while the file waits, so nobody starts the import again", async () => {
+      const importId = await openedLines(["12/03/2026;45 000;LT 482 KM;Carburant;Espèces;;Douala"]);
+      const unknown = (questions: readonly { code: string }[]) => questions.filter(({ code }) => code.startsWith("unknown-vehicles"));
+      expect(unknown((await read(importId)).questions)).toHaveLength(1);
+      await ok(send("register-asset", { assetId: randomUUID(), assetCode: "LT 482 KM", branchCode: "DLA", assetClassCode: "TRUCK", templateCode: "TRUCKING", registrationNumber: "LT 482 KM" }));
+      expect(unknown((await read(importId)).questions)).toEqual([]);
+      await answerAll(importId);
+      expect((await read(importId)).counts).toMatchObject({ total: 1, ready: 1 });
+    });
+
+    it("does not save an expense somebody recorded after the confirmation", async () => {
+      const importId = await openedLines(MARCH.slice(0, 2));
+      await answerAll(importId);
+      await ok(confirm(importId));
+      await ok(byHand(45_000, "2026-03-12"));
+      await runAll();
+      expect((await read(importId)).run).toEqual({ state: "FINISHED", total: 2, done: 1, refused: 1 });
+      expect((await rows(importId)).find((row) => row.line === 2)?.failure).toBe("ENTRY_RECORDED_SINCE");
+      expect(await entries()).toHaveLength(2);
+    });
+
+    it("lets an Administrateur prepare the file, and only Direction confirm it", async () => {
+      const { token } = await member("ADMIN", { allBranches: true });
+      const importId = await openedLines(MARCH.slice(0, 2), token);
+      await answerAll(importId, {}, token);
+      expect((await read(importId, token)).mayConfirm).toBe(false);
+      const refused = await confirm(importId, token);
+      expect([refused.statusCode, refused.json().error.code]).toEqual([403, "ROLE_FORBIDDEN"]);
+      expect((await read(importId)).mayConfirm).toBe(true);
+      await ok(confirm(importId));
+      await runAll();
+      expect(await entries()).toHaveLength(2);
+    });
+
+    it("never moves an expense of a closed month into this one, also when the month closes during the import", async () => {
+      await ok(close("2026-02"));
+      const importId = await openedLines(["10/02/2026;8 000;;Péages;Espèces;;Douala", ...MARCH.slice(0, 2)]);
+      await answerAll(importId);
+      expect((await rows(importId)).filter((row) => row.state === "TO_FIX").map((row) => [row.line, row.issues])).toEqual([[2, [{ code: "MONTH_CLOSED" }]]]);
+      await ok(confirm(importId));
+      await step();
+      await ok(close("2026-03"));
+      await runAll();
+      expect((await read(importId)).run).toEqual({ state: "FINISHED", total: 2, done: 1, refused: 1 });
+      expect((await rows(importId)).find((row) => row.line === 4)?.failure).toBe("PERIOD_LOCKED");
+      expect((await entries()).map(({ amount, month }) => [Number(amount), month])).toEqual([[45_000, "2026-03"]]);
+    });
+
+    it("keeps an expense waiting when its month closes before the approval, where one typed in by hand moves on", async () => {
+      await ctx.db.delete(approvalRules).where(and(eq(approvalRules.workspaceId, workspaceId), eq(approvalRules.commandType, "record-expense")));
+      await ctx.db.insert(approvalRules).values({ workspaceId, commandType: "record-expense", requiredRole: "ADMIN" });
+      const importId = await openedLines(MARCH.slice(0, 1));
+      await answerAll(importId);
+      expect((await read(importId)).counts).toMatchObject({ ready: 1, waiting: 1 });
+      await ok(confirm(importId));
+      await runAll();
+      await ok(byHand(7_000, "2026-03-20"));
+      const [imported, typed] = await entries();
+      expect([imported?.status, typed?.status]).toEqual(["SUBMITTED", "SUBMITTED"]);
+      await ok(close("2026-03"));
+
+      const { token } = await member("DIRECTOR", { allBranches: true });
+      const refused = await send("approve-entry", { entryId: imported?.id }, { expectedVersion: 1 }, token);
+      expect([refused.statusCode, refused.json().error.code]).toEqual([409, "PERIOD_LOCKED"]);
+      await ok(send("approve-entry", { entryId: typed?.id }, { expectedVersion: 1 }, token));
+      const [stillWaiting, moved] = await entries();
+      expect(stillWaiting).toMatchObject({ status: "SUBMITTED", month: null });
+      expect(moved?.status).toBe("POSTED");
+      expect(moved?.month).not.toBe("2026-03");
+    });
+
+    it("cancels an imported expense in its own month only", async () => {
+      const importId = await openedLines(MARCH.slice(0, 1));
+      await answerAll(importId);
+      await ok(confirm(importId));
+      await runAll();
+      const [entry] = await entries();
+      await ok(close("2026-03"));
+      const reverse = () => send("reverse-entry", { reversalEntryId: randomUUID(), originalEntryId: entry?.id, reason: "Doublon" }, { expectedVersion: 1 });
+      expect((await reverse()).json().error).toMatchObject({ code: "PERIOD_LOCKED" });
+      await ok(send("reopen-period", { periodCode: "2026-03", reason: "Correction" }, { expectedVersion: (await period("2026-03"))?.rowVersion }));
+      await ok(reverse());
+      expect((await entries()).map(({ month }) => month)).toEqual(["2026-03", "2026-03"]);
+    });
   });
 });

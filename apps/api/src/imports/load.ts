@@ -131,6 +131,11 @@ export function mayImport(auth: AuthContext, kind: ImportKind, modules: Readonly
   return modules.has(kind.module) ? undefined : "MODULE_DISABLED";
 }
 
+/** Preparing an import and agreeing to it are two rights: only Direction agrees to old money. */
+export function mayConfirm(auth: AuthContext, kind: ImportKind, modules: ReadonlySet<ModuleCode>): ReturnType<typeof mayImport> {
+  return kind.confirmRoles?.includes(auth.role) === false ? "ROLE_FORBIDDEN" : mayImport(auth, kind, modules);
+}
+
 /**
  * Asks each ready row's own commands whether they would take it, so a refusal
  * is on the screen before the person confirms and not in the result.

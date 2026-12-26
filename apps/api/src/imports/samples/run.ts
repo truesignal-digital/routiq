@@ -8,14 +8,16 @@ export interface SampleSetup {
   answers?: Record<string, string>;
   /** What the person typed or decided about a row. */
   change?: (row: EvaluatedRowInput) => Partial<EvaluatedRowInput>;
-  /** The sheets to read. All of them when left out. */
+  /** The sheets the person chose. All of them, as the import first offers them, when left out. */
   sheets?: readonly string[];
 }
 
 /** Reads a sample file as `start-import` does and works its rows out, without a database. */
 export function runSample<Refs>(kind: ImportKind<Refs>, refs: Refs, name: string, { answers = {}, change = () => ({}), sheets: chosen }: SampleSetup = {}) {
   const file = readImportFile(readFileSync(new URL(`./${name}`, import.meta.url)), name);
-  const sheets = prepareSheets(file.sheets, kind.fields(refs)).filter((sheet) => chosen?.includes(sheet.name) ?? true);
+  const sheets = prepareSheets(file.sheets, kind.fields(refs))
+    .filter((sheet) => chosen?.includes(sheet.name) ?? true)
+    .map((sheet) => (chosen === undefined ? sheet : { ...sheet, included: true }));
   const rows = sheets.flatMap((sheet) =>
     sheet.rows.map((row): EvaluatedRowInput => {
       const input = { ...row, id: `${sheet.position}-${row.line}`, sheet: sheet.position, corrections: {}, decision: null };

@@ -18,7 +18,7 @@ export const IMPORT_LEFT_OUT_REASONS = [
 ] as const;
 
 /** `FILE_SAYS`: the file calculated another amount. `RECORD_SAYS`: the record already there has something else. `COLUMN_DIFFERS`: a repeat differs in a column that is not brought over. */
-export const IMPORT_NOTES = ["FILE_SAYS", "RECORD_SAYS", "COLUMN_DIFFERS"] as const;
+export const IMPORT_NOTES = ["FILE_SAYS", "RECORD_SAYS", "COLUMN_DIFFERS", "WITHOUT_VEHICLE"] as const;
 
 /** `_OTHER`: the same record, which says something else than the row. */
 export const IMPORT_BEHIND_REASONS = ["TO_FIX", "EXISTING", "EXISTING_OTHER", "REPEAT", "REPEAT_OTHER", "HIDDEN", "BY_CHOICE"] as const;
@@ -149,6 +149,8 @@ export const importResponse = /* @__PURE__ */ (() =>
   importSummary.extend({
     /** The envelope's `expectedVersion` for the import's commands. */
     rowVersion: count,
+    /** Preparing and agreeing are two rights: only Direction agrees to old money. */
+    mayConfirm: z.boolean(),
     sheets: z.array(
       z.object({
         position: count,
@@ -195,7 +197,7 @@ export const importResponse = /* @__PURE__ */ (() =>
         rows: count,
         heading: z.string().optional(),
         /** The first rows it is about, in the file's own words, when it is about a few. */
-        about: z.array(place.extend({ words: z.string() })).optional(),
+        about: z.array(place.extend({ cells: z.array(z.object({ field: z.string(), text: z.string() })) })).optional(),
         answer: z.string().optional(),
       }),
     ),

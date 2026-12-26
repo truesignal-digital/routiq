@@ -144,6 +144,7 @@ registerCommand<ApproveEntryPayload>({
       ctx,
       entry.economicDate,
       envelope.commandId,
+      entry.createdByCommandId,
     );
     const warnings = period.isLatePosting ? (["LATE_POSTING"] as const) : [];
     const postedAt = new Date();

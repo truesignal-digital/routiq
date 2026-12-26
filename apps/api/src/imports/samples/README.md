@@ -2,7 +2,7 @@
 
 Thirteen invented files. Every company, person, phone number, plate and amount is made up. They imitate the layout habits we expect in small transport companies; they are not copies of a real customer's file.
 
-`expected.json` holds the same expected numbers for a test to read. Files 01 to 11 are written by `../import-tools/generate.py <folder>` with a fixed random seed. `../import-tools/verify.py <folder>` opens each file from disk, recounts it with its own cleaning rules and compares with `expected.json`. Last run on 2026-12-25: 11 files opened, all checks matched. Files 12 and 13 are written by hand, and `documents.test.ts` holds what is expected of them.
+`expected.json` holds the same expected numbers for a test to read. Files 01 to 11 are written by `../import-tools/generate.py <folder>` with a fixed random seed. `../import-tools/verify.py <folder>` opens each file from disk, recounts it with its own cleaning rules and compares with `expected.json`. Last run on 2026-12-25: 11 files opened, all checks matched. Files 12 and 13 are written by hand, and `documents.test.ts` holds what is expected of them. `expenses.test.ts` reads files 06, 07 and 08.
 
 ## Rules the expected numbers assume
 

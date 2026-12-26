@@ -26,6 +26,7 @@ import {
   resolvePostingOrDefer,
   type FinancialEntryFacts,
 } from "./financial-entry-writer.js";
+import { isImported } from "./periods.js";
 import { requireRecordRole, requireWorkOrderAttribution } from "./record-financial-entry.js";
 
 const COMMAND = "update-pending-entry";
@@ -232,7 +233,7 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
       // fill-up (#766) into the auto band.
       requiresReview: lateWorkOrderCost || litresAboveTank,
     });
-    const posting = await resolvePostingOrDefer(tx, ctx, envelope, payload.economicDate, approval);
+    const posting = await resolvePostingOrDefer(tx, ctx, envelope, payload.economicDate, approval, entry.createdByCommandId);
     const postingPeriodId = posting.period?.periodId ?? null;
 
     const storedLines = await tx
@@ -380,7 +381,7 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
 
     const warnings: CommandWarningCode[] = [...posting.warnings];
     const files = await entryEvidenceFiles(tx, ctx.workspaceId, entry);
-    if (evidenceMissing(category, payload, files.length)) warnings.push("EVIDENCE_MISSING");
+    if (evidenceMissing(category, payload, files.length, await isImported(tx, ctx, entry.createdByCommandId))) warnings.push("EVIDENCE_MISSING");
     if (litresAboveTank) warnings.push("LITRES_ABOVE_TANK");
     if (posting.period?.isLatePosting === true) warnings.push("LATE_POSTING");
 

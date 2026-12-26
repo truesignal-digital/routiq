@@ -87,7 +87,7 @@ A fact about one vehicle that needs someone's next step: an issue with no work o
 _Avoid_: task, alert, notification
 
 **Evidence State**:
-What stands behind a financial entry: supplied (a file is linked), payment reference (paid by mobile money or bank with a reference), not expected (the category needs no receipt) or not supplied (evidence missing). It says what is attached, never that anyone checked it.
+What stands behind a financial entry: supplied (a file is linked), payment reference (paid by mobile money or bank with a reference), not expected (the category needs no receipt), imported (the entry came from the company's own file) or not supplied (evidence missing). It says what is attached, never that anyone checked it.
 _Avoid_: verified, receipt status
 
 **Work order number / problem number**:
@@ -240,7 +240,7 @@ The recorded fact that goods were handed over on a trip: when, who received them
 _Avoid_: delivered status, proof of delivery (as a status), completion
 
 **Import** (fr: **Importation**):
-Bringing a company's existing records into ROUTIQ from one of its own Excel or CSV files: one file and one kind of record, prepared as a draft, checked, then confirmed (ADR-0021). Each row is saved by the same command as the form. Built for vehicles, suppliers, items with their opening stock, people, odometer readings and vehicle papers; old expenses and fuel are planned.
+Bringing a company's existing records into ROUTIQ from one of its own Excel or CSV files: one file and one kind of record, prepared as a draft, checked, then confirmed (ADR-0021). Each row is saved by the same command as the form. Built for vehicles, suppliers, items with their opening stock, people, odometer readings, vehicle papers and old expenses; fuel is planned.
 _Avoid_: migration (in the UI), backfill, bulk upload
 
 **Import Row** (fr: **Ligne**):

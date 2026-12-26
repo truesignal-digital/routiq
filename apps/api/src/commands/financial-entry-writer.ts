@@ -24,6 +24,7 @@ import {
   type CommandContext,
   type Tx,
 } from "./dispatcher.js";
+import { guardImportedEntry } from "./imported-entry.js";
 import { nextEntryNumber } from "./numbering.js";
 import { assertOwnTrip } from "./own-records.js";
 import { resolvePostingPeriod } from "./periods.js";
@@ -142,6 +143,7 @@ export async function writeFinancialEntry(
     envelope.origin,
     source,
   );
+  if (envelope.origin === "CSV_IMPORT") await guardImportedEntry(tx, ctx, envelope.commandId, request);
   // record-expense asks for review already (`requiresReview`); this holds for
   // every other caller, so no path posts a late repair invoice (#82) or an
   // impossible fill-up (#766) unseen.
@@ -159,7 +161,7 @@ export async function writeFinancialEntry(
   const { isPosted, period } = posting;
   warnings.push(...posting.warnings);
   if (
-    evidenceMissing(category, request, envelope.sourceArtifactIds.length)
+    evidenceMissing(category, request, envelope.sourceArtifactIds.length, envelope.origin === "CSV_IMPORT")
   ) {
     warnings.push("EVIDENCE_MISSING");
   }
@@ -629,12 +631,13 @@ export async function resolvePostingOrDefer(
   envelope: CommandEnvelope,
   economicDate: string,
   approval: ApprovalDecision,
+  recordedByCommandId = envelope.commandId,
 ): Promise<PostingDecision> {
   if (approval.outcome !== "AUTO_APPROVED") {
     return { isPosted: false, period: undefined, warnings: [] };
   }
   try {
-    const period = await resolvePostingPeriod(tx, ctx, economicDate, envelope.commandId);
+    const period = await resolvePostingPeriod(tx, ctx, economicDate, envelope.commandId, recordedByCommandId);
     return { isPosted: true, period, warnings: [] };
   } catch (error) {
     // §4.3 scopes period lock to financial rows; operational records are
@@ -658,6 +661,7 @@ export function evidenceMissing(
   category: EntryCategory,
   facts: Pick<FinancialEntryFacts, "paymentMethod" | "paymentReference">,
   artifactCount: number,
+  imported: boolean,
 ): boolean {
   return (
     entryEvidenceState({
@@ -665,6 +669,7 @@ export function evidenceMissing(
       artifactCount,
       paymentMethod: facts.paymentMethod,
       paymentReference: facts.paymentReference,
+      imported,
     }) === "NOT_SUPPLIED"
   );
 }

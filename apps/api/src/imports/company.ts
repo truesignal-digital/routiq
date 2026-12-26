@@ -1,7 +1,7 @@
 import { plateKey } from "@routiq/contracts";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNotNull } from "drizzle-orm";
 import type { AuthContext } from "../auth/types.js";
-import { assets, branches } from "../db/schema.js";
+import { assets, branches, parties } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import type { FieldValues, ImportChoice, RowIssue } from "./kind.js";
 import { plain } from "./values.js";
@@ -64,6 +64,15 @@ export function dayStart(day: string, timezone: string): string {
   const part = (type: string) => Number(parts.find((candidate) => candidate.type === type)?.value);
   const shown = Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"), part("second"));
   return new Date(utc.getTime() - (shown - utc.getTime())).toISOString();
+}
+
+/** Active suppliers by their name in plain words. */
+export async function loadSuppliers(tx: TenantTx, auth: AuthContext): Promise<ReadonlyMap<string, string>> {
+  const rows = await tx
+    .select({ id: parties.id, name: parties.displayName })
+    .from(parties)
+    .where(and(eq(parties.workspaceId, auth.workspaceId), eq(parties.active, true), isNotNull(parties.supplierKind)));
+  return new Map(rows.map((row) => [plain(row.name), row.id]));
 }
 
 export interface FleetVehicle {

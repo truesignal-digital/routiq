@@ -7,6 +7,7 @@ import { openListActions } from "./list-toolbar.js";
 export const SAMPLES = fileURLToPath(new URL("../../apps/api/src/imports/samples/", import.meta.url));
 
 interface ImportRead {
+  sheets: { name: string; included: boolean }[];
   counts: { ready: number; toFix: number };
   questions: { code: string; type: string; answer?: string; suggestion?: string; options?: { code: string }[] }[];
   result?: { records: number; agreedRecords: number; totals: Record<string, number>; agreedTotals: Record<string, number> };
@@ -17,8 +18,19 @@ export function fileImport({ page, nav, quiet, shot, t, log, apiGet }: DriveCont
   const button = (name: string | RegExp) => page.getByRole("button", { name }).filter({ visible: true }).first();
   const next = t("Continuer", "Continue");
   const onRows = page.locator("[aria-current=page], [aria-selected=true]").filter({ hasText: t("Lignes", "Rows") }).first();
-  /** `from` is a list with Import in its menu, or the import page itself; `file` is a path or a file made here. */
-  return async function bring(from: string, file: Parameters<Locator["setInputFiles"]>[0], name: string, given: Record<string, string>, ready: number, fix?: () => Promise<void>) {
+  /** Ticks these sheets and no other, one at a time as each is read again. */
+  async function chooseSheets(wanted: readonly string[], now: () => Promise<ImportRead["sheets"]>) {
+    for (const { name, included } of await now()) {
+      if (included === wanted.includes(name)) continue;
+      await page.getByRole("checkbox", { name: new RegExp(`^${name}\\b`) }).click();
+      for (let tries = 0; (await now()).find((sheet) => sheet.name === name)?.included === included; tries += 1) {
+        if (tries > 40) throw new Error(`sheet ${name} did not change`);
+        await page.waitForTimeout(250);
+      }
+    }
+  }
+  /** `from` is a list with Import in its menu, or the import page itself; `file` is a path or a file made here; `sheets` are the ones to read. */
+  return async function bring(from: string, file: Parameters<Locator["setInputFiles"]>[0], name: string, given: Record<string, string>, ready: number, fix?: () => Promise<void>, sheets?: readonly string[]) {
     await nav(from);
     await quiet();
     if (!from.startsWith("/more/import")) {
@@ -35,6 +47,10 @@ export function fileImport({ page, nav, quiet, shot, t, log, apiGet }: DriveCont
     const read = async () => (await apiGet(`/v1/imports/${importId}`)).body as ImportRead;
     await page.locator("[data-column], [data-question]").or(onRows).first().waitFor({ timeout: 15_000 });
     await quiet();
+    if (sheets !== undefined) {
+      await chooseSheets(sheets, async () => (await read()).sheets);
+      await quiet();
+    }
     // With every column recognised, the import opens on its first question, or on its rows.
     if ((await page.locator("[data-column]").count()) > 0) {
       await shot(`${name}-columns`, { caption: "Each column of the file and where it goes" });
@@ -56,7 +72,11 @@ export function fileImport({ page, nav, quiet, shot, t, log, apiGet }: DriveCont
           continue;
         }
         const index = question.options?.findIndex(({ code }) => code === wanted) ?? 0;
-        await card.getByRole("radio").nth(Math.max(index, 0)).click();
+        // Many choices are a list, few are shown at once.
+        if ((await card.getByRole("combobox").count()) > 0) {
+          await card.getByRole("combobox").click();
+          await page.getByRole("option").nth(Math.max(index, 0)).click();
+        } else await card.getByRole("radio").nth(Math.max(index, 0)).click();
       }
       await shot(`${name}-answers-${round + 1}`, { caption: "Answered by the person" });
       await button(next).click();

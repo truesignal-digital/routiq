@@ -1,7 +1,7 @@
 import type { Cell } from "./file/cell.js";
 import type { EvaluatedRow } from "./evaluate.js";
 import type { RowPlace } from "./kind.js";
-import { parseAmount } from "./values.js";
+import { parseSignedAmount } from "./values.js";
 
 /** Why one figure becomes the next. The first four lead from the file's own total to the sum of its rows, the others to what goes in. */
 export type TotalStepReason =
@@ -67,12 +67,8 @@ const LEAVES: readonly [EvaluatedRow["state"], TotalStepReason][] = [
 
 export function amountInFile(cell: Cell | null | undefined): CellAmount | undefined {
   if (cell == null) return undefined;
-  if (cell.kind === "number") {
-    // A price under zero is a problem of its row, and still part of what Excel added up.
-    const parsed = parseAmount({ ...cell, number: Math.abs(cell.number) });
-    return parsed.ok ? { amount: cell.number < 0 ? -parsed.value : parsed.value, text: false } : undefined;
-  }
-  const parsed = parseAmount(cell);
+  // An amount under zero can be a problem of its row, and is still part of what the file added up.
+  const parsed = parseSignedAmount(cell);
   return parsed.ok ? { amount: parsed.value, text: cell.kind === "text" } : undefined;
 }
 
@@ -115,9 +111,12 @@ export function totalOf(
   function stepsToFile(own: readonly Line[], printed: CellAmount): TotalStep[] {
     const written = (line: Line) => line.own?.amount ?? 0;
     const asText = own.filter((line) => line.own?.text === true);
-    // A CSV writes everything as text, its total included. In a workbook the total passes over text, unless the person added it by hand.
-    const added = printed.text || printed.amount === sum(own, written);
-    const gap = sum(added ? own : own.filter((line) => line.own?.text !== true), written) - printed.amount;
+    // A CSV writes everything as text, its total included. In a workbook the total passes over text, unless the person added
+    // it up by hand: the reading that leaves less to explain is the likely one.
+    const withText = sum(own, written) - printed.amount;
+    const withoutText = sum(own.filter((line) => line.own?.text !== true), written) - printed.amount;
+    const added = printed.text || Math.abs(withText) <= Math.abs(withoutText);
+    const gap = added ? withText : withoutText;
     return [
       ...(added ? [] : step("AS_TEXT", asText, written)),
       ...step("NOT_COUNTED", own.filter((line) => line.own === undefined), (line) => line.best),
@@ -126,7 +125,7 @@ export function totalOf(
     ];
   }
 
-  const unknown = lines.filter((line) => line.known === undefined).map(({ row }) => ({ sheet: row.sheet, line: row.line }));
+  const unknown = lines.filter(({ known, row }) => known === undefined && row.without?.has(field) !== true).map(({ row }) => ({ sheet: row.sheet, line: row.line }));
   return {
     field,
     ready: sum(lines.filter((line) => line.row.state === "READY")),

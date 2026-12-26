@@ -1,5 +1,5 @@
 import type { Cell, SheetRow } from "./file/cell.js";
-import type { AddsToRecord, ExistingRecord, FieldValues, ImportField, ImportKind, ImportQuestion, KindContext, RowGroup, RowIssue, RowPlace } from "./kind.js";
+import type { AddsToRecord, ExistingRecord, FieldValues, ImportField, ImportKind, ImportQuestion, JudgedRow, KindContext, RowGroup, RowInWords, RowIssue, RowNote, RowPlace } from "./kind.js";
 import { datesAbove, notARecord, type LeftOutReason, type SheetColumn } from "./layout.js";
 import { amountInFile, LINES_NAMED, totalOf, type CellAmount, type FieldTotal } from "./totals.js";
 import {
@@ -9,6 +9,7 @@ import {
   parseDate,
   parseDecimal,
   parseDistance,
+  parseSignedAmount,
   parseWhole,
   plain,
   type DateOrder,
@@ -63,19 +64,8 @@ export interface EvaluatedRow {
   issues: readonly RowIssue[];
   /** What the person may want to know about the row. It stops nothing. */
   notes: readonly RowNote[];
-}
-
-export interface RowNote {
-  code:
-    /** The file worked this amount out itself, and got something else. */
-    | "FILE_SAYS"
-    /** The record that is already there says something else, or nothing. */
-    | "RECORD_SAYS"
-    /** The row it repeats differs in a column that is not brought over. */
-    | "COLUMN_DIFFERS";
-  field?: string;
-  heading?: string;
-  value?: string | number;
+  /** Fields the row does without, so nothing is missing there. */
+  without?: ReadonlySet<string>;
 }
 
 export interface Evaluation {
@@ -101,11 +91,12 @@ interface Draft {
   /** The record that is already there, or what stands in the way of a new one. */
   existing: ExistingRecord | AddsToRecord | RowIssue | undefined;
   notes: RowNote[];
+  notNeeded: ReadonlySet<string>;
   row?: EvaluatedRow;
 }
 
 const TO_LEAVE_OUT = "LEAVE_OUT";
-const WORDS_NAMED = 3;
+const CELLS_NAMED = 3;
 const TO_COPY = "COPY";
 
 function questionCode(sheet: number, column: number): string {
@@ -153,11 +144,14 @@ export function evaluateImport<Refs>(input: {
   const inFile = new Map<string, Map<string, CellAmount>>();
   const titleDates: string[] = [];
   let blankLines = 0;
-  const hiddenRows: (RowPlace & { words: string })[] = [];
-  const goneRows: (RowPlace & { words: string })[] = [];
-  const named = (row: EvaluatedRowInput, original: Readonly<Record<string, string>>) => ({
+  const hiddenRows: RowInWords[] = [];
+  const goneRows: RowInWords[] = [];
+  const named = (row: EvaluatedRowInput, original: Readonly<Record<string, string>>, many = CELLS_NAMED): RowInWords => ({
     ...placeOf(row),
-    words: [...fields.keys()].flatMap((code) => original[code]?.trim() || []).slice(0, WORDS_NAMED).join(", "),
+    cells: [...fields.keys()]
+      .map((field) => ({ field, text: original[field]?.trim() ?? "" }))
+      .filter(({ text }) => text !== "")
+      .slice(0, many),
   });
 
   const copies = new Map<string, ReadonlySet<string>>();
@@ -230,10 +224,6 @@ export function evaluateImport<Refs>(input: {
         const amount = field.type === "amount" && field.each !== true ? amountInFile(row.cells[column.index]) : undefined;
         if (amount !== undefined) keep(inFile, field.code, row.id, amount);
       }
-      if (row.decision === "SKIP") {
-        evaluated.push({ ...leftOut(row, "BY_CHOICE", original), values: readRow(row, known, orders, fields, today).values });
-        continue;
-      }
       const read = readRow({ ...row, cells: withCopies(row, copied) }, known, orders, fields, today);
       const unread = new Set(read.issues.flatMap((issue) => issue.field ?? []));
       const standsUnder = under.get(row.id) ?? wholeSheet;
@@ -244,9 +234,17 @@ export function evaluateImport<Refs>(input: {
         unread,
         corrected: new Set(Object.keys(row.corrections)),
       });
-      const issues = [...read.issues, ...completed.issues.filter((issue) => issue.field === undefined || !unread.has(issue.field))];
+      const notNeeded = new Set(completed.notNeeded);
+      if (row.decision === "SKIP") {
+        evaluated.push({ ...leftOut(row, "BY_CHOICE", original), values: readRow(row, known, orders, fields, today).values, without: notNeeded });
+        continue;
+      }
+      const issues = [
+        ...read.issues.filter((issue) => issue.field === undefined || !notNeeded.has(issue.field)),
+        ...completed.issues.filter((issue) => issue.field === undefined || !unread.has(issue.field)),
+      ];
       const existing = row.saved === true ? undefined : kind.existing(completed.values, refs, row.recordId);
-      const draft: Draft = { input: row, group: standsUnder, original, values: completed.values, issues, existing, notes: notesOn(row, known, completed.values, existing) };
+      const draft: Draft = { input: row, group: standsUnder, original, values: completed.values, issues, existing, notNeeded, notes: [...notesOn(row, known, completed.values, existing), ...(completed.notes ?? [])] };
       // Nothing is asked about a record that is already in ROUTIQ: no answer would change it.
       if (isExisting(existing)) {
         drafts.push(draft);
@@ -255,14 +253,14 @@ export function evaluateImport<Refs>(input: {
       if (row.hidden && row.saved !== true) {
         hiddenRows.push(named(row, original));
         if (row.decision !== "IMPORT" && answers["hidden-rows"] === TO_LEAVE_OUT) {
-          evaluated.push({ ...leftOut(row, "HIDDEN", original), values: read.values });
+          evaluated.push({ ...leftOut(row, "HIDDEN", original), values: read.values, without: notNeeded });
           continue;
         }
       }
       if (row.saved !== true && kind.gone?.(row.cells.flatMap((cell) => (cell === null ? [] : cellText(cell)))) === true) {
         goneRows.push(named(row, original));
         if (row.decision !== "IMPORT" && answers["gone-rows"] === TO_LEAVE_OUT) {
-          evaluated.push({ ...leftOut(row, "BY_CHOICE", original), values: read.values });
+          evaluated.push({ ...leftOut(row, "BY_CHOICE", original), values: read.values, without: notNeeded });
           continue;
         }
       }
@@ -271,14 +269,15 @@ export function evaluateImport<Refs>(input: {
     }
 
     for (const { column, field, below: filled } of downwards) {
-      const rows = fresh.filter((row) => filled.has(row.id) && row.corrections[field.code] === undefined).length;
-      if (rows === 0) continue;
+      const rows = fresh.filter((row) => filled.has(row.id) && row.corrections[field.code] === undefined);
+      if (rows.length === 0) continue;
       questions.push({
         code: fillDownCode(sheet.position, column.index),
         type: "choice",
         options: [{ code: TO_COPY }, { code: "LEAVE_EMPTY" }],
-        rows,
+        rows: rows.length,
         heading: column.heading,
+        about: rows.slice(0, LINES_NAMED).map((row) => named(row, originalTexts(row.cells, known))),
       });
     }
     for (const { column } of twoWays) {
@@ -304,7 +303,8 @@ export function evaluateImport<Refs>(input: {
       about: about.slice(0, LINES_NAMED),
     });
   }
-  const asked = drafts.filter((draft) => !isExisting(draft.existing));
+  const inSets = settleSets(drafts, kind, context, sheets, ({ input: row, original }) => named(row, original, CELLS_NAMED + 1));
+  const asked = drafts.filter((draft) => !isExisting(draft.existing) && draft.row === undefined);
   if (asked.length > 0) {
     const from = sheets.map(({ position, name }) => ({ position, name, rows: asked.filter((draft) => draft.input.sheet === position).length }));
     const groups = new Map<string, RowGroup & { rows: number }>();
@@ -316,9 +316,14 @@ export function evaluateImport<Refs>(input: {
         titleDates: [...new Set(titleDates)],
         sheets: from.filter((sheet) => sheet.rows > 0),
         groups: [...groups.values()],
+        lacking: (field) => {
+          const rows = asked.filter((draft) => isLacking(draft, field));
+          return { rows: rows.length, sheets: from.filter(({ position }) => rows.some((draft) => draft.input.sheet === position)) };
+        },
       }),
     );
   }
+  questions.push(...inSets);
   const open = questions.filter((question) => !isAnswer(question, answers[question.code], today));
 
   for (const draft of drafts) requireFields(draft, fields.values(), open);
@@ -468,7 +473,7 @@ function readCell(field: ImportField, cell: Cell, order: DateOrder | "ASK" | und
       return parsed.ok && field.past === true && parsed.value > today ? { ok: false, problem: "IN_THE_FUTURE" } : parsed;
     }
     case "amount":
-      return inRange(parseAmount(cell), field);
+      return inRange(field.signed === true ? parseSignedAmount(cell) : parseAmount(cell), field);
     case "distance":
       return parseDistance(cell);
     case "whole":
@@ -502,12 +507,74 @@ function suggestChoice(field: ImportField, text: string): string | undefined {
   return found.length === 1 ? found[0]?.code : undefined;
 }
 
+function isLacking({ input, original, notNeeded }: Draft, field: string): boolean {
+  if (notNeeded.has(field)) return false;
+  const typed = input.corrections[field];
+  return typed === null || (typed === undefined && (original[field] ?? "").trim() === "");
+}
+
+/** Asks the kind's own questions about several rows, and takes out what the person left out. */
+function settleSets<Refs>(
+  drafts: readonly Draft[],
+  kind: ImportKind<Refs>,
+  context: KindContext<Refs>,
+  sheets: readonly EvaluatedSheetInput[],
+  named: (draft: Draft) => RowInWords,
+): ImportQuestion[] {
+  const ownRecordIds = new Set(drafts.flatMap(({ input }) => (input.saved === true && input.recordId !== undefined ? [input.recordId] : [])));
+  const names = new Map(sheets.map(({ position, name }) => [position, { position, name }]));
+  const questions: ImportQuestion[] = [];
+  for (const find of kind.sets ?? []) {
+    const left = new Map(
+      drafts
+        .filter((draft) => draft.row === undefined && draft.input.saved !== true && !isExisting(draft.existing))
+        .map((draft) => [draft.input.id, draft]),
+    );
+    const judged = [...left.values()].map(({ input, original, values }): JudgedRow => ({
+      id: input.id,
+      place: placeOf(input),
+      sheet: names.get(input.sheet) ?? { position: input.sheet, name: "" },
+      values,
+      original,
+    }));
+    const set = find(judged, { ...context, ownRecordIds });
+    if (set === undefined || set.rows.length === 0) continue;
+    const { code, options = [{ code: "INCLUDE" }, { code: TO_LEAVE_OUT }], suggestion } = set;
+    questions.push({
+      code,
+      type: "choice",
+      options,
+      ...(suggestion === undefined ? {} : { suggestion }),
+      rows: set.rows.length,
+      about: set.rows.slice(0, LINES_NAMED).flatMap(({ id }) => {
+        const draft = left.get(id);
+        return draft === undefined ? [] : [named(draft)];
+      }),
+    });
+    if (context.answers[code] !== TO_LEAVE_OUT) continue;
+    for (const { id, is } of set.rows) {
+      const draft = left.get(id);
+      if (draft === undefined || draft.input.decision === "IMPORT") continue;
+      if (is !== undefined && "existing" in is) draft.existing = is.existing;
+      else {
+        draft.row = {
+          ...leftOut(draft.input, is === undefined ? "BY_CHOICE" : "REPEAT", draft.original),
+          ...(is === undefined ? {} : { repeats: is.repeats }),
+          values: draft.values,
+          without: draft.notNeeded,
+        };
+      }
+    }
+  }
+  return questions;
+}
+
 /** A missing value the person has yet to answer for the whole file is one question, not one per row. */
 function requireFields(draft: Draft, fields: Iterable<ImportField>, open: readonly ImportQuestion[]): void {
   const asked = new Set(open.map((question) => question.code));
   if (asked.has("asset-code")) asked.add("assetCode");
   for (const field of fields) {
-    if (field.required !== true || draft.values[field.code] !== undefined) continue;
+    if (field.required !== true || draft.values[field.code] !== undefined || draft.notNeeded.has(field.code)) continue;
     if ([field.code, `${field.code}.${draft.input.sheet}`, `${field.code}.${draft.group.code}`].some((code) => asked.has(code))) continue;
     if (draft.issues.some((issue) => issue.field === field.code)) continue;
     draft.issues.push({ field: field.code, code: "REQUIRED" });
@@ -521,6 +588,7 @@ function requireFields(draft: Draft, fields: Iterable<ImportField>, open: readon
 function settleRepeats<Refs>(drafts: readonly Draft[], kind: ImportKind<Refs>, sheets: readonly EvaluatedSheetInput[]): void {
   const firsts = new Map<string, Draft>();
   for (const draft of drafts) {
+    if (draft.row !== undefined) continue;
     const keys = kind.keys(draft.values);
     const first = keys.map((key) => firsts.get(key)).find((candidate) => candidate !== undefined && kind.distinct?.(candidate.values, draft.values) !== true);
     if (first === undefined) {
@@ -605,6 +673,7 @@ function settle(draft: Draft, refusal: Refusal | undefined): EvaluatedRow {
     values: draft.values,
     corrected: Object.keys(input.corrections),
     notes: draft.notes,
+    without: draft.notNeeded,
   };
   // Its record is there because this import made it.
   if (input.saved === true) return { ...base, state: "SAVED", issues: [], notes: draft.notes.filter((note) => note.code !== "RECORD_SAYS") };

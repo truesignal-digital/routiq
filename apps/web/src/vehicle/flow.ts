@@ -380,7 +380,7 @@ export interface EntryFacts {
   direction: "EXPENSE" | "REVENUE";
   reversesEntryId: string | null;
   recordedBy: HistoryActor;
-  evidence: { state: "SUPPLIED" | "PAYMENT_REFERENCE" | "NOT_EXPECTED" | "NOT_SUPPLIED" };
+  evidence: { state: "SUPPLIED" | "PAYMENT_REFERENCE" | "NOT_EXPECTED" | "IMPORTED" | "NOT_SUPPLIED" };
   /** The detail's word that the viewer's role may not decide it (above its band). */
   directionDecides?: boolean;
 }

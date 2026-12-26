@@ -19,10 +19,18 @@ const answerImportQuestions: CommandDefinition<AnswerImportQuestionsPayload> = {
 
     // One answer can open the next question, so they are checked against the import as it is with all of them.
     const after = await loadImport(tx, ctx, payload.importId);
+    const settled: string[] = [];
     for (const [code, answer] of Object.entries(given)) {
-      if (after?.evaluation.questions.find((question) => question.code === code)?.answer !== answer) {
-        throw unknownReference("importQuestion", code);
-      }
+      const question = after?.evaluation.questions.find((asked) => asked.code === code);
+      if (question?.answer === answer) continue;
+      // One answer can also settle another question sent with it: rows left out are no longer asked about.
+      const wasAsked = loaded.evaluation.questions.some((asked) => asked.code === code);
+      if (question !== undefined || !wasAsked) throw unknownReference("importQuestion", code);
+      settled.push(code);
+    }
+    if (settled.length > 0) {
+      const kept = Object.fromEntries(Object.entries({ ...loaded.record.answers, ...given }).filter(([code]) => !settled.includes(code)));
+      await changeImport(tx, loaded, { answers: kept });
     }
 
     await countRowsLeft(tx, loaded, after);

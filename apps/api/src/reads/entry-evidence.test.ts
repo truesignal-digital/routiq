@@ -5,9 +5,9 @@ import {
   entryEvidenceState,
   type EntryPaymentMethod,
 } from "@routiq/domain";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { financialEntries, sourceArtifacts } from "../db/schema.js";
+import { commands, financialEntries, importRows, imports, importSheets, sourceArtifacts } from "../db/schema.js";
 import { apiClient, seedActor, type Actor } from "../test/client.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedAsset, seedWorkspace } from "../test/seed.js";
@@ -32,6 +32,7 @@ describe("entry evidence: SQL and TypeScript agree", () => {
     paymentMethod: EntryPaymentMethod;
     paymentReference: string | null;
     withFile: boolean;
+    imported: boolean;
   }
   const recorded = new Map<string, Case>();
 
@@ -50,46 +51,81 @@ describe("entry evidence: SQL and TypeScript agree", () => {
       for (const paymentMethod of ["CASH", "MOMO", "BANK", "OTHER"] as const) {
         for (const paymentReference of [null, "REF-42"]) {
           for (const withFile of [false, true]) {
-            const sourceArtifactIds: string[] = [];
-            if (withFile) {
-              const id = randomUUID();
-              await ctx.db.insert(sourceArtifacts).values({
-                id,
-                workspaceId,
-                storageKey: `ws/${workspaceId}/finalized-artifacts/${id}/x`,
-                sha256: "x",
-                mimeType: "application/pdf",
-                sizeBytes: 10n,
-                uploadedByPrincipalId: admin.principalId,
-              });
-              sourceArtifactIds.push(id);
+            for (const imported of [false, true]) {
+              await record({ categoryCode, policy, paymentMethod, paymentReference, withFile, imported });
             }
-            const entryId = randomUUID();
-            await api.ok(
-              admin.token,
-              "record-expense",
-              {
-                entryId,
-                branchCode: "DLA",
-                categoryCode,
-                economicDate: "2026-08-03",
-                amountMinor: 10_000,
-                paymentMethod,
-                ...(paymentReference === null ? {} : { paymentReference }),
-                postings: [{ assetId, amountMinor: 10_000 }],
-              },
-              { sourceArtifactIds },
-            );
-            recorded.set(entryId, { categoryCode, policy, paymentMethod, paymentReference, withFile });
           }
         }
       }
     }
+    await cameFromAFile([...recorded].filter(([, facts]) => facts.imported).map(([id]) => id));
   });
 
   afterAll(async () => {
     await ctx.close();
   });
+
+  async function record(facts: Case) {
+    const sourceArtifactIds = facts.withFile ? [await upload()] : [];
+    const entryId = randomUUID();
+    await api.ok(
+      admin.token,
+      "record-expense",
+      {
+        entryId,
+        branchCode: "DLA",
+        categoryCode: facts.categoryCode,
+        economicDate: "2026-08-03",
+        amountMinor: 10_000,
+        paymentMethod: facts.paymentMethod,
+        ...(facts.paymentReference === null ? {} : { paymentReference: facts.paymentReference }),
+        postings: [{ assetId, amountMinor: 10_000 }],
+      },
+      { sourceArtifactIds },
+    );
+    recorded.set(entryId, facts);
+  }
+
+  async function upload(): Promise<string> {
+    const id = randomUUID();
+    await ctx.db.insert(sourceArtifacts).values({
+      id,
+      workspaceId,
+      storageKey: `ws/${workspaceId}/finalized-artifacts/${id}/x`,
+      sha256: "x",
+      mimeType: "application/pdf",
+      sizeBytes: 10n,
+      uploadedByPrincipalId: admin.principalId,
+    });
+    return id;
+  }
+
+  /** What the import job leaves behind: each entry's command names the row of the file it came from. */
+  async function cameFromAFile(entryIds: string[]) {
+    const entries = await ctx.db
+      .select({ createdByCommandId: financialEntries.createdByCommandId })
+      .from(financialEntries)
+      .where(inArray(financialEntries.id, entryIds));
+    const [createdByCommandId = ""] = entries.map((entry) => entry.createdByCommandId);
+    const importId = randomUUID();
+    const from = { workspaceId, importId, createdByCommandId };
+    await ctx.db.insert(imports).values({
+      id: importId,
+      workspaceId,
+      kind: "EXPENSES",
+      artifactId: await upload(),
+      fileName: "depenses.csv",
+      sha256: "x",
+      preparedByPrincipalId: admin.principalId,
+      createdByCommandId,
+    });
+    await ctx.db.insert(importSheets).values({ ...from, position: 0, name: "Feuil1", hidden: false, included: true, headerLine: 1, columns: [] });
+    for (const [index, entry] of entries.entries()) {
+      const id = randomUUID();
+      await ctx.db.insert(importRows).values({ ...from, id, sheetPosition: 0, line: index + 2, hidden: false, cells: [] });
+      await ctx.db.update(commands).set({ origin: "CSV_IMPORT", importRowId: id }).where(eq(commands.id, entry.createdByCommandId));
+    }
+  }
 
   async function list(query: string) {
     const response = await api.get(admin.token, `/v1/finance/entries?assetId=${assetId}&limit=100${query}`);
@@ -97,7 +133,7 @@ describe("entry evidence: SQL and TypeScript agree", () => {
     return financialEntryListResponse.parse(response.body).entries;
   }
 
-  it("publishes the same four states on both sides of the wire", () => {
+  it("publishes the same five states on both sides of the wire", () => {
     expect([...ENTRY_EVIDENCE_STATES]).toEqual([...DOMAIN_EVIDENCE_STATES]);
   });
 
@@ -112,6 +148,7 @@ describe("entry evidence: SQL and TypeScript agree", () => {
           artifactCount: facts.withFile ? 1 : 0,
           paymentMethod: facts.paymentMethod,
           paymentReference: facts.paymentReference,
+          imported: facts.imported,
         }),
       );
     }
@@ -127,10 +164,11 @@ describe("entry evidence: SQL and TypeScript agree", () => {
             artifactCount: facts.withFile ? 1 : 0,
             paymentMethod: facts.paymentMethod,
             paymentReference: facts.paymentReference,
+            imported: facts.imported,
           }) === "NOT_SUPPLIED",
       )
       .map(([id]) => id);
-    // FUEL without a file: CASH and OTHER either way, MOMO and BANK without a reference.
+    // FUEL typed in without a file: CASH and OTHER either way, MOMO and BANK without a reference.
     expect(expected).toHaveLength(6);
     expect(missing).toEqual(new Set(expected));
   });

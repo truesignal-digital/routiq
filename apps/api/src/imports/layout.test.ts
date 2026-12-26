@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import type { Cell, SheetRow } from "./file/cell.js";
+import { withheldColumns } from "./layout.js";
+
+const cell = (value: string | number): Cell => (typeof value === "number" ? { kind: "number", number: value } : { kind: "text", text: value });
+const sheet = (...lines: (string | number)[][]): SheetRow[] => lines.map((cells, index) => ({ line: index + 1, hidden: false, cells: cells.map(cell) }));
+const withheld = (...lines: (string | number)[][]) => [...withheldColumns(sheet(...lines), 1)];
+
+describe("columns that name pay or a secret", () => {
+  it.each(["Salaire", "Salaire net (FCFA)", "Paie", "Paye", "PAYE", "Rémunération", "Salary", "Code PIN", "Mot de passe"])("keeps %s out", (heading) => {
+    expect(withheld(["Nom", heading], ["Baobab", 95_000])).toEqual([1]);
+  });
+
+  it.each(["Payé par", "PAYÉ PAR", "PAYE PAR", "Payé à", "Payé le", "Montant payé"])("reads %s, which only says that something was paid", (heading) => {
+    expect(withheld(["Date", heading], ["12/03/2026", "Espèces"])).toEqual([]);
+  });
+
+  it("reads a column of expenses in which one line is a wage", () => {
+    expect(withheld(["Date", "Libellé", "Montant"], ["12/03/2026", "Salaire", 95_000])).toEqual([]);
+  });
+
+  it("finds a heading that stands on another line than the one the person chose", () => {
+    expect(withheld(["Personnel", "Mars"], ["Nom", "Salaire"], ["Baobab", 95_000])).toEqual([1]);
+  });
+});

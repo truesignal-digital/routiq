@@ -34,6 +34,7 @@ const isRows: Guard<ImportRowsResponse> = (body): body is ImportRowsResponse => 
 const isImport: Guard<ImportResponse> = (body): body is ImportResponse =>
   has(body, ["sheets", "fields", "questions", "totals", "problems", "groups", "behind", "compared"]) &&
   typeof (body as { rowVersion?: unknown }).rowVersion === "number" &&
+  typeof (body as { mayConfirm?: unknown }).mayConfirm === "boolean" &&
   typeof (body as { counts?: unknown }).counts === "object";
 
 async function read<T>(path: string, token: string, guard: Guard<T>, signal: AbortSignal | undefined, fetchImpl: typeof fetch): Promise<T> {

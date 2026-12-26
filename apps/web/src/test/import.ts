@@ -15,6 +15,7 @@ export function openImport(overrides: Partial<ImportResponse> = {}): ImportRespo
     preparedBy: "Awa Direction",
     createdAt: "2026-12-20T08:00:00.000Z",
     rowVersion: 3,
+    mayConfirm: true,
     sheets: [
       {
         position: 0,

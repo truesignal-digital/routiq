@@ -18,13 +18,14 @@ const entryCategory = categoryType.extend({
 });
 
 /**
- * An entry's paperwork in four honest states — none of them "verified" (see
+ * An entry's paperwork in five honest states — none of them "verified" (see
  * `entryEvidenceState` in @routiq/domain for the rule and its precedence).
  */
 export const ENTRY_EVIDENCE_STATES = [
   "SUPPLIED",
   "PAYMENT_REFERENCE",
   "NOT_EXPECTED",
+  "IMPORTED",
   "NOT_SUPPLIED",
 ] as const;
 export const entryEvidenceState = z.enum(ENTRY_EVIDENCE_STATES);

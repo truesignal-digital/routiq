@@ -5,9 +5,22 @@ exports[`a fleet list kept by hand > asks what the file does not say instead of 
   {
     "about": [
       {
+        "cells": [
+          {
+            "field": "registrationNumber",
+            "text": "CE 458 AC",
+          },
+          {
+            "field": "assetClass",
+            "text": "Camion",
+          },
+          {
+            "field": "branch",
+            "text": "Yaoundé",
+          },
+        ],
         "line": 19,
         "sheet": 0,
-        "words": "CE 458 AC, Camion, Yaoundé",
       },
     ],
     "code": "hidden-rows",

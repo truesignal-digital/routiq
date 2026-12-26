@@ -15,7 +15,13 @@
     "kind": {
       "type": "string",
       "enum": [
-        "VEHICLES"
+        "VEHICLES",
+        "READINGS",
+        "DOCUMENTS",
+        "PEOPLE",
+        "SUPPLIERS",
+        "STOCK",
+        "EXPENSES"
       ]
     }
   },

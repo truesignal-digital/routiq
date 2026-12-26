@@ -150,7 +150,7 @@ export function EvidenceMark({
   quiet = false,
 }: {
   entry: Pick<FinancialEntryListItem, "evidence" | "reversesEntryId" | "status">;
-  /** Rows show only the state that needs someone; the record shows all four. */
+  /** Rows show only the state that needs someone; the record shows them all. */
   quiet?: boolean;
 }): ReactNode {
   const { t } = useTranslation();

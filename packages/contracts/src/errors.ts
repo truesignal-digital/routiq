@@ -397,6 +397,11 @@ export const COMMAND_ERROR_CODES = [
    * confirmation and the save. Adding both would count the shelf twice.
    */
   "STOCK_ALREADY_IN_STORE",
+  /**
+   * An imported expense or income that somebody recorded between the
+   * confirmation and the save. Saving it too would count the money twice.
+   */
+  "ENTRY_RECORDED_SINCE",
 ] as const;
 
 export type CommandErrorCode = (typeof COMMAND_ERROR_CODES)[number];

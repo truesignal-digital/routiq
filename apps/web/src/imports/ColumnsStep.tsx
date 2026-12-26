@@ -38,12 +38,14 @@ export function ColumnsStep({ record, words, write, onNext, drafts, onDrafts }: 
     const field = fieldOf(sheet, column);
     return field !== null && sheet.columns.some((other) => other.index !== column.index && fieldOf(sheet, other) === field);
   };
-  const choose = (sheet: ImportSheet, column: ImportColumn, field: string | null) =>
-    onDrafts((before) => ({ ...before, columns: { ...before.columns, [columnKey(sheet, column)]: field } }));
+  const choose = (some: readonly { sheet: ImportSheet; column: ImportColumn }[], field: string | null) =>
+    onDrafts((before) => ({ ...before, columns: { ...before.columns, ...Object.fromEntries(some.map(({ sheet, column }) => [columnKey(sheet, column), field])) } }));
 
   const columns = included.flatMap((sheet) => sheet.columns.map((column) => ({ sheet, column })));
   const twice = columns.some(({ sheet, column }) => isTwice(sheet, column));
   const guesses = columns.filter(({ sheet, column }) => isGuess(sheet, column, drafts));
+  /** Twelve monthly sheets carry one guess twelve times: agreeing to it once is enough. */
+  const sameGuess = (column: ImportColumn) => guesses.filter((other) => other.column.heading === column.heading && other.column.field === column.field);
   const imported = columns.filter(({ sheet, column }) => fieldOf(sheet, column) !== null).length;
   const changed = columns.some(({ sheet, column }) => fieldOf(sheet, column) !== column.field);
 
@@ -134,7 +136,9 @@ export function ColumnsStep({ record, words, write, onNext, drafts, onDrafts }: 
                   guess={isGuess(sheet, column, drafts)}
                   twice={isTwice(sheet, column)}
                   id={rowId(sheet, column)}
-                  onChange={(field) => choose(sheet, column, field)}
+                  sheets={sameGuess(column).length}
+                  onChange={(field) => choose([{ sheet, column }], field)}
+                  onAgree={() => choose(sameGuess(column), column.field)}
                 />
               ))}
             </ul>
@@ -222,7 +226,9 @@ function ColumnRow({
   guess,
   twice,
   id,
+  sheets,
   onChange,
+  onAgree,
 }: {
   column: ImportColumn;
   words: ImportWords;
@@ -232,7 +238,10 @@ function ColumnRow({
   guess: boolean;
   twice: boolean;
   id: string;
+  /** How many sheets have this same guess. */
+  sheets: number;
   onChange: (field: string | null) => void;
+  onAgree: () => void;
 }) {
   const { t } = useTranslation();
   const heading = column.heading === "" ? t("imports.columns.unnamed", { number: column.index + 1 }) : column.heading;
@@ -283,13 +292,13 @@ function ColumnRow({
               id={`${id}-agree`}
               variant="outline"
               className="w-fit scroll-my-32"
-              aria-label={t("imports.columns.agreeTo", { heading, field: value === null ? "" : words.field(value) })}
+              aria-label={t("imports.columns.agreeTo", { heading, field: value === null ? "" : words.field(value), sheets })}
               onClick={() => {
-                onChange(value);
+                onAgree();
                 document.getElementById(id)?.focus();
               }}
             >
-              {t("imports.columns.agree")}
+              {t("imports.columns.agree", { sheets })}
             </Button>
           )}
         </div>

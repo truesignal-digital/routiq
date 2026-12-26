@@ -93,6 +93,20 @@ export function parseAmount(cell: Cell): Parsed<number> {
   return wholeFromText(cell.text.replace(/\s*(f\s*\.?\s*cfa|fcfa|xaf|cfa|f)\.?\s*$/i, "").replace(/^\s*(fcfa|xaf|cfa)\s*/i, ""));
 }
 
+/** An amount that may be below zero, written "-45 000" or "(45 000 F CFA)". */
+export function parseSignedAmount(cell: Cell): Parsed<number> {
+  const inside = cell.kind === "text" ? /^\s*\((.*)\)\s*$/.exec(cell.text)?.[1] : undefined;
+  if (cell.kind === "text" && inside !== undefined) {
+    const size = parseAmount({ ...cell, text: inside });
+    return size.ok ? ok(0 - size.value) : size;
+  }
+  const parsed = parseAmount(cell);
+  if (parsed.ok || parsed.problem !== "NEGATIVE") return parsed;
+  const without = cell.kind === "number" ? { ...cell, number: -cell.number } : cell.kind === "text" ? { ...cell, text: cell.text.replace(/[-()]/g, "") } : cell;
+  const size = parseAmount(without);
+  return size.ok ? ok(0 - size.value) : size;
+}
+
 const TWO_WAYS = /^\d{1,3}[.,]\d{3}$/;
 
 function withoutUnit(cell: Cell, unit: RegExp | undefined): Cell {

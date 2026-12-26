@@ -3,7 +3,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { SortingState, VisibilityState } from "@tanstack/react-table";
 import { financialEntryFilters, LIST_LIMIT_DEFAULT } from "@routiq/contracts";
 import type { FinancialEntryListItem } from "@routiq/contracts";
-import { FileText, Maximize2, Undo2 } from "lucide-react";
+import { FileText, FileUp, Maximize2, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import {
@@ -39,6 +39,7 @@ import { formatDate, formatMonth, localizedLabel } from "@/lib/format.js";
 import { windowWords } from "@/overview/window-label.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 import { useBranchScopedParams } from "@/shell/branch-scope.js";
+import { canManageCompanySettings } from "@/settings/permissions.js";
 import { useSuppliers } from "@/suppliers/useSuppliers.js";
 
 const STATUS_OPTIONS = financialEntryFilters.shape.status.unwrap().options;
@@ -395,6 +396,17 @@ function FinanceEntriesContent() {
                 onSelect: exportEntries,
                 busy: preparing ? t("finance.export.preparing") : undefined,
               },
+              // role-config: Direction and Administrateur import, the same list the server checks.
+              ...(me !== undefined && canManageCompanySettings(me.role)
+                ? [
+                    {
+                      key: "import",
+                      label: t("imports.action"),
+                      icon: FileUp,
+                      onSelect: () => void navigate({ to: "/more/import", search: { kind: "EXPENSES" } }),
+                    },
+                  ]
+                : []),
             ]}
             enableColumnVisibility
             columnVisibility={columnVisibility}

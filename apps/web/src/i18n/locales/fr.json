@@ -113,6 +113,7 @@
     "IMPORT_ALREADY_CONFIRMED": "Cette importation a déjà été confirmée.",
     "IMPORT_ROW_SAVED": "Cette ligne est déjà enregistrée dans ROUTIQ. Corrigez-la sur sa propre fiche.",
     "STOCK_ALREADY_IN_STORE": "Ce magasin contient déjà cet article. La ligne n'y a pas été ajoutée.",
+    "ENTRY_RECORDED_SINCE": "La même somme, à la même date, a été enregistrée pendant l'importation. La ligne n'a pas été ajoutée.",
     "IMPORT_ROW_FAILED": "Cette ligne n'a pas pu être enregistrée. Reprenez l'importation pour réessayer.",
     "IMPORT_RECEIPT_MISSING": "Cette ligne n'a pas pu être vérifiée. Contactez votre administrateur.",
     "IMPORT_NOT_FOUND": "Cette importation n'existe plus.",
@@ -731,6 +732,7 @@
           "SUPPLIED": "Reçu joint",
           "PAYMENT_REFERENCE": "N° de reçu ou de virement",
           "NOT_EXPECTED": "Reçu non requis",
+          "IMPORTED": "Importée de votre fichier, sans reçu",
           "NOT_SUPPLIED": "Sans reçu"
         },
         "evidenceVia": {
@@ -3968,6 +3970,7 @@
       "SUPPLIED": "Reçu joint",
       "PAYMENT_REFERENCE": "Référence de paiement",
       "NOT_EXPECTED": "Reçu non requis",
+      "IMPORTED": "Importée de votre fichier, sans reçu",
       "NOT_SUPPLIED": "Sans reçu"
     },
     "trips": {

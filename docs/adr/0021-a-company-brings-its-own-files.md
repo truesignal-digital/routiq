@@ -63,9 +63,19 @@ marked **(recommended)**. They are built as written and can change.
   corrected like any other.
 - **An old expense never lands in the current month.** An entry whose month is
   closed normally posts to the current month, also when the month closes while
-  the entry waits for approval. An imported entry stores a rule that refuses
-  this instead. The runner sets that rule; it is not a new field in a shipped
-  payload. Direction reopens the month, imports and closes it again.
+  the entry waits for approval. An imported entry is refused instead. ROUTIQ
+  knows it by the command that created it, which names its import row, so there
+  is no new field in a shipped payload and nothing extra is stored. Direction
+  reopens the month, imports and closes it again. Cancelling an imported entry
+  of a closed month needs the month reopened too.
+- **The same expense is not saved twice.** The check against what ROUTIQ already
+  has runs again on each row as it is saved. Equal expenses can be real, so they
+  are compared by count and by the company's own reference, and the person
+  decides.
+- **An old expense does not count as missing its receipt.** Its evidence state is
+  "imported": the paper is in the company's own files.
+- **A refund is income, never an expense below zero.** The person picks the
+  income category or leaves the row out.
 - **No `IMPORTED_HISTORY` class.** An imported record is known by the row it came
   from. The origin stays `CSV_IMPORT` for Excel files too, since shipped payloads
   do not change.
@@ -77,7 +87,7 @@ marked **(recommended)**. They are built as written and can change.
 | Vehicles, start to finish, from the company's own file | Built (#919); it replaced the exact CSV template sent by the browser |
 | Suppliers, parts and starting stock | Built (#920) |
 | People, odometer readings and vehicle papers | Built (#921) |
-| Old expenses | Planned |
+| Old expenses | Built (#922) |
 | Fuel with litres | Planned |
 
 Not in the first version: remembering past column matches, splitting one column

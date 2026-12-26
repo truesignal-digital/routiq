@@ -35,6 +35,7 @@ import { evidenceStillDueSql } from "./asset-attention.js";
 import {
   entryArtifactCountSql,
   entryEvidenceFiles,
+  entryImportedSql,
   entryEvidenceMissingSql,
 } from "./entry-evidence.js";
 import {
@@ -456,6 +457,7 @@ function entryItemColumns(assetId: string | undefined) {
       limit 1
     )`,
     artifactCount: entryArtifactCountSql(),
+    imported: entryImportedSql(),
     // The generated masking column: NULL for PLATFORM receipts, so the
     // principals join finds nothing and the operator stays unnamed.
     recorderPrincipalId: commands.tenantActorPrincipalId,
@@ -532,6 +534,7 @@ interface EntryItemRow extends EntryLinkRow {
   entryKind: EntryRow["entryKind"];
   stockMovement: StockMovementRef | null;
   artifactCount: number;
+  imported: boolean;
   recorderPrincipalId: string | null;
   recorderDisplayName: string | null;
   recorderScope: "WORKSPACE" | "PLATFORM";
@@ -586,6 +589,7 @@ function toEntryItem(row: EntryItemRow, withAsset: boolean): FinancialEntryListI
               artifactCount: row.artifactCount,
               paymentMethod: row.paymentMethod,
               paymentReference: row.paymentReference,
+              imported: row.imported,
             }),
       artifactCount: row.artifactCount,
     },
@@ -912,6 +916,10 @@ export function registerFinanceReadRoutes(
           }
 
           const evidenceFiles = await entryEvidenceFiles(tx, auth.workspaceId, entry);
+          const [origin] = await tx
+            .select({ imported: entryImportedSql() })
+            .from(financialEntries)
+            .where(and(eq(financialEntries.workspaceId, auth.workspaceId), eq(financialEntries.id, entryId)));
           const recorders = await commandActors(tx, auth.workspaceId, [entry.createdByCommandId]);
           const [directionDecides = false] = await directionDecidesEntries(tx, auth, [entry]);
           const [approver = null] = await entryApprovers(tx, auth.workspaceId, [entry]);
@@ -938,6 +946,7 @@ export function registerFinanceReadRoutes(
             reversedByEntryId,
             cancellation,
             evidenceFiles,
+            imported: origin?.imported ?? false,
             recordedBy: recorders.get(entry.createdByCommandId),
           };
         });
@@ -954,6 +963,7 @@ export function registerFinanceReadRoutes(
           reversedByEntryId,
           cancellation,
           evidenceFiles,
+          imported,
           recordedBy,
           directionDecides,
           approver,
@@ -1016,6 +1026,7 @@ export function registerFinanceReadRoutes(
               artifactCount: evidenceFiles.length,
               paymentMethod: entry.paymentMethod,
               paymentReference: entry.paymentReference,
+              imported,
             }),
             artifactCount: evidenceFiles.length,
           },

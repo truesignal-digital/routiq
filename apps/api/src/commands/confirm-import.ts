@@ -1,6 +1,6 @@
 import { COMPANY_SETTINGS_ROLES, confirmImportPayload, type ConfirmImportPayload } from "@routiq/contracts";
 import { changeImport, openImport, refuseWhileRunning, savePlans } from "./import-changes.js";
-import { mayImport, type LoadedImport } from "../imports/load.js";
+import { mayConfirm, type LoadedImport } from "../imports/load.js";
 import { runImport } from "../imports/run-import.js";
 import { addJob } from "../jobs/queue.js";
 import { enabledModuleSet } from "../reads/read-gate.js";
@@ -23,7 +23,7 @@ const confirmImport: CommandDefinition<ConfirmImportPayload> = {
     const loaded = await openImport(tx, ctx, envelope, payload.importId);
     refuseWhileRunning(loaded);
     const { kind, evaluation, plans, waiting } = loaded;
-    const refusal = mayImport(ctx, kind, await enabledModuleSet(tx, ctx.workspaceId));
+    const refusal = mayConfirm(ctx, kind, await enabledModuleSet(tx, ctx.workspaceId));
     if (refusal === "MODULE_DISABLED") throw new CommandError(403, refusal, { module: kind.module });
     if (refusal !== undefined) throw new CommandError(403, refusal, { command: "confirm-import.v1" });
 

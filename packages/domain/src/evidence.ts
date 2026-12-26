@@ -1,5 +1,5 @@
 /**
- * What a financial entry's paperwork says, in four honest states — none of
+ * What a financial entry's paperwork says, in five honest states — none of
  * which is "verified": ROUTIQ records that a file was supplied, never that it
  * proves the spend.
  *
@@ -8,6 +8,8 @@
  *   (declared cash spend: tolls, parking, allowances).
  * - PAYMENT_REFERENCE: no file, but a Mobile Money, Orange Money or bank
  *   reference stands in for one (§5.4). A receipt is not inferred from it.
+ * - IMPORTED: none of the above, and the entry came from the company's own file.
+ *   Its receipt stayed on paper, so nobody is asked for it (ADR-0021).
  * - NOT_SUPPLIED: none of the above.
  *
  * The order is the precedence: a file wins over everything, and the category's
@@ -19,6 +21,7 @@ export const ENTRY_EVIDENCE_STATES = [
   "SUPPLIED",
   "PAYMENT_REFERENCE",
   "NOT_EXPECTED",
+  "IMPORTED",
   "NOT_SUPPLIED",
 ] as const;
 
@@ -36,6 +39,8 @@ export interface EntryEvidenceFacts {
   artifactCount: number;
   paymentMethod: EntryPaymentMethod;
   paymentReference: string | null | undefined;
+  /** The import job recorded it from a row of a file. */
+  imported: boolean;
 }
 
 export function entryEvidenceState(facts: EntryEvidenceFacts): EntryEvidenceState {
@@ -48,5 +53,5 @@ export function entryEvidenceState(facts: EntryEvidenceFacts): EntryEvidenceStat
   ) {
     return "PAYMENT_REFERENCE";
   }
-  return "NOT_SUPPLIED";
+  return facts.imported ? "IMPORTED" : "NOT_SUPPLIED";
 }
