@@ -1,4 +1,4 @@
-import { Route } from "lucide-react";
+import { Route, UserRound } from "lucide-react";
 import type { Role } from "@routiq/contracts";
 import { canRecordActivities } from "../../activities/permissions.js";
 import { lazyScreen } from "../../shell/lazy-screen.js";
@@ -46,6 +46,7 @@ export const activitiesManifest: WebModuleManifest = {
     // A whole trip is a long form, so it keeps its page.
     trip: { to: "/activities/record", needs: ["ASSETS"] },
   },
+  importKinds: { PEOPLE: { icon: UserRound, listPath: "/more/persons" } },
   printForms: {
     "trip-sheet": {
       blank: {

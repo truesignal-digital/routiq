@@ -407,6 +407,34 @@ export const COMMAND_ERROR_CODES = [
    * Trips is off. `metadata.requires` names them; turn those on first.
    */
   "MODULE_DEPENDENCY_DISABLED",
+  /** An uploaded spreadsheet the server cannot read: the old `.xls` format. The person saves it as .xlsx or CSV. */
+  "IMPORT_FILE_OLD_FORMAT",
+  /** The workbook asks for a password. */
+  "IMPORT_FILE_PASSWORD",
+  "IMPORT_FILE_UNREADABLE",
+  "IMPORT_FILE_EMPTY",
+  /** More bytes, sheets, rows or columns than one import takes; `metadata` names which and the limit. */
+  "IMPORT_FILE_TOO_LARGE",
+  /**
+   * The same file, byte for byte, already has an import of this kind.
+   * `metadata.importId` names it when the caller may open it.
+   */
+  "IMPORT_FILE_ALREADY_USED",
+  /** The company's records changed since the person read the check screen, so its numbers are no longer true. */
+  "IMPORT_CHANGED",
+  /** Confirming with an open question, or with no row ready. */
+  "IMPORT_NOT_READY",
+  /** One import per company is saved at a time (ADR-0021); also changing one while it is being saved. */
+  "IMPORT_ALREADY_RUNNING",
+  /** Its columns can no longer change, and it can no longer be put away: records were saved from it. */
+  "IMPORT_ALREADY_CONFIRMED",
+  /** Correcting a row that is already a record. The record itself is where it is corrected now. */
+  "IMPORT_ROW_SAVED",
+  /**
+   * An imported opening stock whose store received the part between the
+   * confirmation and the save. Adding both would count the shelf twice.
+   */
+  "STOCK_ALREADY_IN_STORE",
 ] as const;
 
 export type CommandErrorCode = (typeof COMMAND_ERROR_CODES)[number];

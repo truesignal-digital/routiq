@@ -101,6 +101,23 @@
     }
   },
   "errors": {
+    "IMPORT_FILE_OLD_FORMAT": "Ce fichier vient d'une ancienne version d'Excel (.xls). Ouvrez-le dans Excel, enregistrez-le en .xlsx, puis choisissez le nouveau fichier.",
+    "IMPORT_FILE_PASSWORD": "Ce fichier est protégé par un mot de passe. Enregistrez une copie sans mot de passe, puis choisissez-la.",
+    "IMPORT_FILE_UNREADABLE": "Ce fichier ne peut pas être lu. Choisissez un fichier Excel (.xlsx) ou CSV.",
+    "IMPORT_FILE_EMPTY": "Ce fichier ne contient aucune ligne.",
+    "IMPORT_FILE_TOO_LARGE": "Ce fichier est trop grand. Partagez-le en plusieurs fichiers plus petits.",
+    "IMPORT_FILE_ALREADY_USED": "Ce fichier a déjà été importé ou préparé.",
+    "IMPORT_CHANGED": "Les chiffres ont changé depuis l'ouverture de cette page. Vérifiez-les à nouveau, puis importez.",
+    "IMPORT_NOT_READY": "Il reste des colonnes à vérifier ou des questions sans réponse.",
+    "IMPORT_ALREADY_RUNNING": "Une importation est déjà en cours dans votre entreprise. Attendez qu'elle se termine.",
+    "IMPORT_ALREADY_CONFIRMED": "Cette importation a déjà été confirmée.",
+    "IMPORT_ROW_SAVED": "Cette ligne est déjà enregistrée dans ROUTIQ. Corrigez-la sur sa propre fiche.",
+    "STOCK_ALREADY_IN_STORE": "Ce magasin contient déjà cet article. La ligne n'y a pas été ajoutée.",
+    "IMPORT_ROW_FAILED": "Cette ligne n'a pas pu être enregistrée. Reprenez l'importation pour réessayer.",
+    "IMPORT_RECEIPT_MISSING": "Cette ligne n'a pas pu être vérifiée. Contactez votre administrateur.",
+    "IMPORT_NOT_FOUND": "Cette importation n'existe plus.",
+    "IMPORT_CONFIRMER_ACCESS_LOST": "La personne qui a confirmé n'a plus le droit d'importer. Une autre personne peut reprendre l'importation.",
+    "IMPORT_MODULE_OFF": "Le module de ces données a été désactivé. Réactivez-le, puis reprenez l'importation.",
     "WARRANTY_NOT_CURRENT": "Cette garantie a déjà été corrigée ou arrêtée. Ouvrez la version la plus récente.",
     "AUTH_INVALID_CREDENTIALS": "Nom d'utilisateur ou code PIN incorrect.",
     "VALIDATION_FAILED": "Veuillez vérifier les champs saisis.",
@@ -513,66 +530,6 @@
       "loading": "Chargement des documents…",
       "empty": "Rien d'expiré et rien à échéance dans les {days} prochains jours.",
       "emptyExpired": "Aucun document n'a expiré."
-    },
-    "import": {
-      "action": "Importer",
-      "title": "Importer des véhicules",
-      "back": "Retour à la liste",
-      "template": {
-        "title": "Modèle de fichier",
-        "hint": "Remplissez une ligne par véhicule. Écrivez les dates comme 29/07/2026.",
-        "download": "Télécharger le modèle",
-        "fileName": "modele-vehicules.csv"
-      },
-      "file": {
-        "title": "Fichier à importer",
-        "hint": "Un fichier CSV, 500 lignes au plus.",
-        "choose": "Choisir un fichier CSV",
-        "another": "Choisir un autre fichier"
-      },
-      "columns": {
-        "line": "Ligne",
-        "status": "État",
-        "detail": "Détail"
-      },
-      "lineNumber": "Ligne {line}",
-      "status": {
-        "ready": "Prête",
-        "error": "À corriger",
-        "created": "Enregistré",
-        "replayed": "Déjà importé",
-        "approval": "Approbation requise",
-        "failed": "Échec"
-      },
-      "preview": {
-        "summary": "{ready, plural, one {# ligne prête} other {# lignes prêtes}}, {errors, plural, one {# ligne à corriger} other {# lignes à corriger}}"
-      },
-      "confirm": "{count, plural, =0 {Aucune ligne à importer} one {Importer # véhicule} other {Importer # véhicules}}",
-      "sending": "Envoi en cours : {done} sur {total}",
-      "result": {
-        "summary": "{created, plural, one {# enregistré} other {# enregistrés}}, {approval} à approuver, {failed, plural, one {# en échec} other {# en échec}}, {skipped, plural, one {# ligne non envoyée} other {# lignes non envoyées}}"
-      },
-      "failedWith": "{message} ({code})",
-      "issues": {
-        "REQUIRED": "{field} : obligatoire",
-        "INVALID": "{field} : valeur non valide",
-        "TOO_LONG": "{field} : trop long",
-        "UNKNOWN_REFERENCE": "{field} : introuvable dans votre entreprise",
-        "DUPLICATE_IN_FILE": "{field} : répété dans le fichier",
-        "ALREADY_REGISTERED": "{field} : déjà enregistré",
-        "AMBIGUOUS_NUMBER": "{field} : nombre ambigu. Écrivez 1500 pour mille cinq cents, ou 1,5 pour un et demi"
-      },
-      "fileErrors": {
-        "NOT_CSV": "Choisissez un fichier .csv.",
-        "READ_FAILED": "Le fichier n'a pas pu être lu.",
-        "EMPTY_FILE": "Le fichier est vide.",
-        "UNCLOSED_QUOTE": "Guillemet non fermé à la ligne {line}.",
-        "UNKNOWN_HEADER": "Colonne inconnue : « {header} ». Utilisez les en-têtes du modèle.",
-        "UNNAMED_COLUMN": "Une colonne sans en-tête contient des valeurs.",
-        "DUPLICATE_HEADER": "La colonne « {header} » apparaît deux fois.",
-        "MISSING_HEADER": "Colonne obligatoire manquante : « {header} ».",
-        "TOO_MANY_ROWS": "Le fichier contient {count} lignes ; {max} au plus."
-      }
     }
   },
   "nameMenu": {
@@ -3309,6 +3266,12 @@
       "dashboard-changed": "{who} a modifié le tableau de bord",
       "dashboard-arranged": "{who} a réorganisé son tableau de bord",
       "dashboard-removed": "{who} a supprimé le tableau de bord",
+      "import-columns-set": "{who} a associé les colonnes d'un fichier à importer",
+      "import-confirmed": "{who} a confirmé l'importation",
+      "import-discarded": "{who} a abandonné l'importation",
+      "import-questions-answered": "{who} a répondu aux questions sur un fichier à importer",
+      "import-rows-corrected": "{who} a corrigé des lignes d'un fichier à importer",
+      "import-started": "{who} a ouvert un fichier à importer",
       "command-no_change": "{who} a enregistré sans rien changer",
       "note-added": "{who} a écrit une note",
       "note-acknowledged": "{who} a vu la note",
@@ -3759,6 +3722,36 @@
     }
   },
   "commands": {
+    "start-import": {
+      "label": "Importer un fichier",
+      "submit": "Lire le fichier",
+      "submitting": "Lecture du fichier…"
+    },
+    "set-import-columns": {
+      "label": "Associer les colonnes",
+      "submit": "Continuer",
+      "submitting": "Enregistrement…"
+    },
+    "answer-import-questions": {
+      "label": "Répondre aux questions",
+      "submit": "Continuer",
+      "submitting": "Enregistrement…"
+    },
+    "correct-import-rows": {
+      "label": "Corriger des lignes",
+      "submit": "Enregistrer",
+      "submitting": "Enregistrement…"
+    },
+    "confirm-import": {
+      "label": "Confirmer l'importation",
+      "submit": "Importer",
+      "submitting": "Démarrage…"
+    },
+    "discard-import": {
+      "label": "Abandonner l'importation",
+      "submit": "Abandonner l'importation",
+      "submitting": "Abandon…"
+    },
     "record-warranty": {
       "label": "Ajouter une garantie",
       "short": "Garantie",
@@ -5905,5 +5898,10 @@
       "receiptAlt": "Photo du reçu",
       "open": "Ouvrir l’écriture"
     }
+  },
+  "imports": {
+    "title": "Importation",
+    "action": "Importer",
+    "record": "Fichier importé"
   }
 }

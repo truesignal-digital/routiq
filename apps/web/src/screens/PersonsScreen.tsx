@@ -1,5 +1,6 @@
 import { type ComponentProps, useCallback, useMemo, useState } from "react";
-import { KeyRound, Link2, Pencil, Unlink, UserPlus, Users } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { FileUp, KeyRound, Link2, Pencil, Unlink, UserPlus, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel, type CommandLabelRef } from "@/commands/labels.js";
 import { registerPersonPayload, type PersonListItem } from "@routiq/contracts";
@@ -54,6 +55,7 @@ const ACTION_COMMANDS: Record<PersonAction, CommandLabelRef> = {
 export function PersonsScreen() {
   const { t } = useTranslation();
   const label = useCommandLabel();
+  const navigate = useNavigate();
   const me = useMeContext();
   const canManage = canRegisterPersons(me?.role, me?.enabledModules);
   // role-config: the member administrators link people to logins (#569); the
@@ -255,6 +257,16 @@ export function PersonsScreen() {
             columns={columns}
             data={persons}
             {...(noneYet ? {} : { filters })}
+            {...(canManage && {
+              listActions: [
+                {
+                  key: "import",
+                  label: t("imports.action"),
+                  icon: FileUp,
+                  onSelect: () => void navigate({ to: "/more/import", search: { kind: "PEOPLE" } }),
+                },
+              ],
+            })}
             exportAs={{ fileName: t("persons.exportFile") }}
             filterValues={filterValues}
             onFilterChange={setFilterValues}

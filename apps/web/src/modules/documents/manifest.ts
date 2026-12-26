@@ -1,3 +1,4 @@
+import { FileText } from "lucide-react";
 import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
 
@@ -22,4 +23,5 @@ export const documentsManifest: WebModuleManifest = {
   actions: {
     document: { form: lazyScreen(() => import("../../documents/DocumentForm.js"), "DocumentForm"), needs: ["ASSETS"] },
   },
+  importKinds: { DOCUMENTS: { icon: FileText, listPath: "/assets/documents" } },
 };

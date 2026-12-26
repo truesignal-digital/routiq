@@ -15,8 +15,8 @@ marked **(recommended)**. They are built as written and can change.
   the fixes, the check, the run and the result. Each module registers the kinds
   of record it can import, the way it registers its commands: the fields, the
   order between kinds, how a row becomes commands, how to recognise a record
-  that is already there, and who may confirm. People and suppliers are core
-  kinds. A kind whose module is off is not offered, and the screen says why.
+  that is already there, and who may confirm. Suppliers are a core kind; people
+  come with the Trips module, like the command that registers them. A kind whose module is off is not offered, and the screen says why.
 - **One place for every kind.** Import is a page under company settings, because
   a company imports mostly when it starts. The vehicle, supplier and stock lists
   link to it with their kind chosen. It has no line of its own in the sidebar.
@@ -27,8 +27,7 @@ marked **(recommended)**. They are built as written and can change.
   several kinds is imported once per kind.
 - **The original is never changed.** The file is kept as a source artifact. Each
   row keeps what the file said, and what the person changed is stored beside it.
-  Columns
-  that hold pay or PIN codes are never copied out of the file.
+  Columns that hold pay or PIN codes are never copied out of the file.
 - **What we cannot read is a question.** It never becomes 0 or an empty cell.
   Three choices are also questions, not notes: using the plate as the permanent
   vehicle code, importing rows hidden in Excel, and copying a date down into the
@@ -73,14 +72,13 @@ marked **(recommended)**. They are built as written and can change.
 
 ## Built, and still to build
 
-| Slice | State when this record merges |
+| Slice | State |
 |---|---|
-| Vehicles from an exact CSV template, sent by the browser | Built, replaced by the next row |
-| Vehicles, start to finish, from the company's own file | Planned |
-| Suppliers, parts and starting stock | Planned |
-| People, odometer readings and vehicle papers | Planned |
+| Vehicles, start to finish, from the company's own file | Built (#919); it replaced the exact CSV template sent by the browser |
+| Suppliers, parts and starting stock | Built (#920) |
+| People, odometer readings and vehicle papers | Built (#921) |
 | Old expenses | Planned |
-| Fuel with litres | Planned, after #899 |
+| Fuel with litres | Planned |
 
 Not in the first version: remembering past column matches, splitting one column
 in two, keeping rows for a module that is off, several kinds in one import, and

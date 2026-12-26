@@ -98,6 +98,12 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "reactivate-category":                 [x, _, _, _, _, _],
   "update-approval-threshold":           [x, x, _, _, _, _], // company settings: Direction and Administrators (#711)
   "set-summary-schedule":                [x, x, _, _, _, _],
+  "start-import":                        [x, x, _, _, _, _],
+  "set-import-columns":                  [x, x, _, _, _, _],
+  "answer-import-questions":             [x, x, _, _, _, _],
+  "correct-import-rows":                 [x, x, _, _, _, _],
+  "confirm-import":                      [x, x, _, _, _, _],
+  "discard-import":                      [x, x, _, _, _, _],
   "update-company-details":              [x, x, _, _, _, _], // the company's name and logo (#889)
   "set-company-logo":                    [x, x, _, _, _, _],
   "remove-company-logo":                 [x, x, _, _, _, _],

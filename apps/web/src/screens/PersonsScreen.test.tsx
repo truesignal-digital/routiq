@@ -10,9 +10,10 @@ import { openSelect } from "../test-select.js";
 /** One record per distinct query key — an unchanged key is a cache hit. */
 const issuedQueries: UsePersonsParams[] = [];
 
+const navigate = vi.fn();
 vi.mock("@tanstack/react-router", async () => {
   const actual = await vi.importActual<typeof import("@tanstack/react-router")>("@tanstack/react-router");
-  return { ...actual, Link: ({ to, children, ...rest }: { to: string; children?: ReactNode }) => <a href={to} {...rest}>{children}</a> };
+  return { ...actual, useNavigate: () => navigate, Link: ({ to, children, ...rest }: { to: string; children?: ReactNode }) => <a href={to} {...rest}>{children}</a> };
 });
 
 const written: unknown[][][] = [];
@@ -218,6 +219,19 @@ describe("PersonsScreen", () => {
     expect(within(screen.getByText("Estelle Ngo").closest("tr")!).getByText("persons.inactive")).toBeTruthy();
     expect(within(amadou).getByText("persons.active")).toBeTruthy();
     expect(within(amadou).getByText("Douala")).toBeTruthy();
+  });
+
+  it("offers a manager the import from the list's menu, also while the list is empty, and Finance not", async () => {
+    listed = [];
+    render(<PersonsScreen />, { wrapper: Queries });
+    await userEvent.click(await screen.findByRole("button", { name: "dataTable.listActions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "imports.action" }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/more/import", search: { kind: "PEOPLE" } });
+
+    cleanup();
+    meValue = { ...me, role: "FINANCE" };
+    render(<PersonsScreen />, { wrapper: Queries });
+    expect(screen.queryByRole("button", { name: "dataTable.listActions" })).toBeNull();
   });
 
   it("asks the server to search rather than narrowing the loaded page", async () => {

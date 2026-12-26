@@ -5,25 +5,28 @@ import type {
   preHandlerHookHandler,
 } from "fastify";
 import type { Db } from "../db/client.js";
+import type { ObjectStorage } from "../storage/types.js";
 import { dispatchCommand } from "./dispatcher.js";
 
 export function registerCommandRoutes(
   app: FastifyInstance,
   db: Db,
   requireAuth: preHandlerHookHandler,
+  storage?: ObjectStorage,
 ): void {
   app.post(
     "/v1/commands/:name",
     { preHandler: requireAuth },
     (req, reply) => {
       const { name } = req.params as { name: string };
-      return handleCommand(db, req, reply, namedCommandBody(name, req.body));
+      return handleCommand(db, storage, req, reply, namedCommandBody(name, req.body));
     },
   );
 }
 
 async function handleCommand(
   db: Db,
+  storage: ObjectStorage | undefined,
   req: FastifyRequest,
   reply: FastifyReply,
   body: unknown,
@@ -36,7 +39,7 @@ async function handleCommand(
 
   if (!req.auth) return unauthorized(reply);
 
-  const result = await dispatchCommand(db, req.auth, body, req.log);
+  const result = await dispatchCommand(db, req.auth, body, req.log, { storage });
   return reply.status(result.status).send(result.body);
 }
 

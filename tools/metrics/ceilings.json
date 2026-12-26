@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 1050176,
+    "ceiling": 1073606,
     "raises": [
       {
         "date": "2026-10-06",
@@ -445,6 +445,12 @@
         "from": 887521,
         "to": 1050176,
         "reason": "Owner agreed 2026-12-26 to about 1,025 kB of code and 27.1 kB of styles for the daily-use round (#945): tables with filters and Excel export, printed copies and the Forms page, the arranged Dashboard, history stories, repair payments, themes. Loaded per page: the first load goes down to 282 kB"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 1050176,
+        "to": 1073606,
+        "reason": "Vehicle import (#919), supplier and stock import (#920) and import of people, km readings and vehicle documents (#921): the import pages, their checks and their French and English words, loaded only when someone opens Import"
       }
     ]
   },
@@ -580,7 +586,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 288752,
+    "ceiling": 289152,
     "raises": [
       {
         "date": "2026-10-06",
@@ -965,6 +971,12 @@
         "from": 320367,
         "to": 320878,
         "reason": "Stock value corrections (#946, #947, #948): the French and English sentences that explain a value correction, a refused count and a cancelled receipt load with the first screen, +511 B gzip, about 3 ms on a pilot phone at about 5 ms per kB. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 288752,
+        "to": 289152,
+        "reason": "Vehicle import (#919), supplier and stock import (#920) and import of people, km readings and vehicle documents (#921): the import error texts, the labels of its six commands and its two routes load with the first screen, about 3 ms on a pilot phone. The words and checks of the import pages load with those pages"
       }
     ]
   }
