@@ -1,6 +1,6 @@
 import { changeMyPinPayload, ROLES, type ChangeMyPinPayload } from "@routiq/contracts";
 import { and, eq, ne } from "drizzle-orm";
-import { checkCurrentPin } from "../auth/local.js";
+import { checkCurrentPin, clearDeviceLocks, pinLockedFor } from "../auth/local.js";
 import { hashPin, verifyPin } from "../auth/pin.js";
 import { credentials, memberships, sessions } from "../db/schema.js";
 import { appendAuditEvent, CommandError, registerCommand } from "./dispatcher.js";
@@ -32,13 +32,14 @@ registerCommand<ChangeMyPinPayload>({
   // key that looks like a secret, at any depth.
   redactPayload: redactSecrets,
 
-  // The guess is counted in a transaction that commits, on the counter sign-in
-  // uses: a refusal from `execute` rolls back, so a count kept there would not
+  // The guess is counted in a transaction that commits, where sign-in on this
+  // device counts it: a refusal from `execute` rolls back, so a count kept there would not
   // survive it, and parallel guesses would each see a clean slate.
   async precheck(tx, ctx, payload) {
     const check = await checkCurrentPin(tx, {
       workspaceId: ctx.workspaceId,
       principalId: ctx.principalId,
+      sessionId: ctx.sessionId,
       pin: payload.currentPin,
     });
     if (check.ok) return undefined;
@@ -72,11 +73,13 @@ registerCommand<ChangeMyPinPayload>({
 
     // Checked again under this transaction's lock: the precheck committed
     // before it, and a parallel guess or reset may have landed in between.
-    const now = Date.now();
-    if (credential.lockedUntil && credential.lockedUntil.getTime() > now) {
-      throw new CommandError(429, "PIN_CHANGE_LOCKED", {
-        retryAfterSeconds: Math.ceil((credential.lockedUntil.getTime() - now) / 1000),
-      });
+    const lockedFor = await pinLockedFor(tx, {
+      workspaceId: ctx.workspaceId,
+      principalId: ctx.principalId,
+      sessionId: ctx.sessionId,
+    });
+    if (lockedFor !== undefined) {
+      throw new CommandError(429, "PIN_CHANGE_LOCKED", { retryAfterSeconds: lockedFor });
     }
     if (!(await verifyPin(payload.currentPin, credential.pinHash))) {
       throw new CommandError(422, "CURRENT_PIN_INCORRECT");
@@ -86,6 +89,7 @@ registerCommand<ChangeMyPinPayload>({
       .update(credentials)
       .set({ pinHash: await hashPin(payload.newPin), failedAttempts: 0, lockedUntil: null, pinChangeRequired: false })
       .where(eq(credentials.id, credential.id));
+    await clearDeviceLocks(tx, ctx);
 
     const otherSessions = and(
       eq(sessions.workspaceId, ctx.workspaceId),

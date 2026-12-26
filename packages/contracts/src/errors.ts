@@ -7,6 +7,11 @@ export const AUTH_ERROR_CODES = [
   "AUTH_INVALID_TOKEN",
   "AUTH_INVALID_CREDENTIALS",
   "AUTH_LOCKED",
+  /**
+   * Too many wrong sign-ins to this company from devices it does not know, whoever
+   * they named; `metadata.retryAfterSeconds` says when a new device may try again.
+   */
+  "AUTH_TOO_MANY_ATTEMPTS",
   /** 403: the member must replace a PIN someone else set before anything else (`change-my-pin`). */
   "PIN_CHANGE_REQUIRED",
 ] as const;
@@ -255,9 +260,9 @@ export const COMMAND_ERROR_CODES = [
    */
   "CURRENT_PIN_INCORRECT",
   /**
-   * `change-my-pin` while the login is locked. Wrong PINs typed at sign-in and
-   * wrong current PINs here count on one counter; the fifth locks both doors for
-   * fifteen minutes. `metadata.retryAfterSeconds` says how long.
+   * `change-my-pin` while sign-in on this device is locked. Wrong PINs typed at
+   * sign-in and wrong current PINs here count together, and every fifth locks
+   * both doors, longer each time. `metadata.retryAfterSeconds` says how long.
    */
   "PIN_CHANGE_LOCKED",
   /** DIRECTOR always covers every branch, so its branch scope can only be ALL. */

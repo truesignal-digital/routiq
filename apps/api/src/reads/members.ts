@@ -13,7 +13,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { Db } from "../db/client.js";
-import { credentials, memberships, persons, principals } from "../db/schema.js";
+import { credentials, memberships, persons, principals, signInDevices } from "../db/schema.js";
 import {
   afterKeyset,
   bindText,
@@ -129,7 +129,7 @@ export function registerMemberReadRoutes(
               allBranches: memberships.allBranches,
               branchIds: memberships.branchIds,
               deactivatedAt: memberships.deactivatedAt,
-              lockedUntil: credentials.lockedUntil,
+              lockedUntil: memberLockedUntil,
               pinChangeRequired: credentials.pinChangeRequired,
               rowVersion: memberships.rowVersion,
               createdAt: memberships.createdAt,
@@ -193,8 +193,18 @@ export function registerMemberReadRoutes(
 }
 
 /**
+ * The latest lock this person has anywhere: on their login, or on one device
+ * they use (#962). Either way a PIN reset is what lifts it.
+ */
+const memberLockedUntil = sql<Date | null>`greatest(${credentials.lockedUntil}, (
+  select max(${signInDevices.lockedUntil}) from ${signInDevices}
+  where ${signInDevices.workspaceId} = ${memberships.workspaceId}
+    and ${signInDevices.principalId} = ${memberships.principalId}
+))`.mapWith(credentials.lockedUntil);
+
+/**
  * Deactivation outranks a lockout: a revoked member who was also locked out is
- * revoked, and showing "Verrouillé" would suggest waiting fifteen minutes fixes
+ * revoked, and showing "Verrouillé" would suggest waiting or a new PIN fixes
  * it. A lockout is read off `locked_until` rather than stored, so it lapses on
  * its own with nothing to sweep. `memberStatusSql` is the same rule as a filter.
  */
@@ -214,8 +224,8 @@ function memberStatusOf(
 
 function memberStatusSql(status: MemberStatus): SQL {
   if (status === "DEACTIVATED") return isNotNull(memberships.deactivatedAt);
-  const locked = gt(credentials.lockedUntil, sql`now()`);
-  const unlocked = or(isNull(credentials.lockedUntil), sql`${credentials.lockedUntil} <= now()`);
+  const locked = gt(memberLockedUntil, sql`now()`);
+  const unlocked = or(isNull(memberLockedUntil), sql`${memberLockedUntil} <= now()`);
   const pending = eq(credentials.pinChangeRequired, true);
   const settled = or(isNull(credentials.pinChangeRequired), eq(credentials.pinChangeRequired, false));
   const working = isNull(memberships.deactivatedAt);

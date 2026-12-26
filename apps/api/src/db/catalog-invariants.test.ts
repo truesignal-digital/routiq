@@ -24,6 +24,8 @@ const NO_PROVENANCE: Record<string, string> = {
   memberships: "identity; membership changes are audited through commands",
   number_counters: "sequence state for entry numbers",
   sessions: "authentication state",
+  sign_in_devices: "authentication state",
+  sign_in_failures: "authentication state",
   source_artifacts: "evidence files; linked to commands via command_source_artifacts",
   workspace_modules: "entitlement row; carries updated_by_command_id",
   workspace_templates: "preset row; carries updated_by_command_id",

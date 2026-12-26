@@ -82,7 +82,12 @@
     "signIn": "Sign in",
     "signingIn": "Signing in…",
     "sessionEnded": "Your session has ended. Sign in again.",
-    "lockedFor": "Account locked after several attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}, or ask an administrator to reset your PIN.",
+    "lockedFor": "Account locked after several attempts. Try again in {wait}, or ask an administrator to reset your PIN.",
+    "newDeviceWait": "Too many wrong PINs were typed for your company. On this phone, try again in {wait}. Meanwhile, a phone you have already signed in on still works.",
+    "wait": {
+      "minutes": "{count, plural, one {# minute} other {# minutes}}",
+      "hours": "{count, plural, one {# hour} other {# hours}}"
+    },
     "showPin": "Show the PIN",
     "hidePin": "Hide the PIN"
   },
@@ -118,6 +123,7 @@
     "READ_FAILED": "Could not load data. Please retry.",
     "AUTH_REQUIRED": "Sign-in required. Please sign in again.",
     "AUTH_INVALID_TOKEN": "Session expired. Please sign in again.",
+    "AUTH_TOO_MANY_ATTEMPTS": "Too many wrong PINs were typed for your company. Try again later, or use a phone you have already signed in on.",
     "AUTH_LOCKED": "Account temporarily locked after several attempts. Try again later, or ask an administrator to reset your PIN.",
     "COMMAND_NOT_FOUND": "Unknown action. Update the app and retry.",
     "MODULE_DISABLED": "This module is not enabled for your company.",

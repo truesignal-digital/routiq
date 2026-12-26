@@ -857,6 +857,21 @@ describe("seed-demo --reset on a populated database (#128)", () => {
          from first`,
       [id],
     );
+    // A phone somebody signed in on (#962) holds its member, and their session holds the phone.
+    const signedIn = await owner.query(
+      `with member as (select principal_id from memberships where workspace_id = $1 limit 1),
+            device as (
+              insert into sign_in_devices (workspace_id, principal_id, key_hash)
+              select $1, principal_id, 'reset-test' from member returning id, principal_id
+            ),
+            failures as (
+              insert into sign_in_failures (workspace_id, failures, window_started_at) values ($1, 3, now())
+            )
+       insert into sessions (principal_id, workspace_id, token_hash, sign_in_device_id, expires_at)
+       select principal_id, $1, 'reset-test', id, now() + interval '1 day' from device`,
+      [id],
+    );
+    expect(signedIn.rowCount).toBe(1);
     countsBefore = await counts(id);
     littoralBefore = await counts(await workspaceId("littoral-voyages"));
     reset = await runSeed("--reset");

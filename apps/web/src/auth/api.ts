@@ -1,5 +1,6 @@
 import { loginResponse, type LoginRequest } from "@routiq/contracts";
 import { extractApiError } from "../lib/api-error.js";
+import { deviceKey } from "./device-key.js";
 import type { StoredSession } from "./session.js";
 
 export type LoginResult =
@@ -15,7 +16,7 @@ export async function login(
     response = await fetchImpl("/v1/auth/login", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(request),
+      body: JSON.stringify({ ...request, deviceKey: deviceKey() }),
     });
   } catch {
     return { ok: false, code: "NETWORK_ERROR" };
@@ -40,7 +41,7 @@ export async function login(
   }
 
   const { code, metadata } = extractApiError(body, "AUTH_FAILED");
-  // AUTH_LOCKED says how long the lock lasts.
+  // AUTH_LOCKED and AUTH_TOO_MANY_ATTEMPTS say how long to wait.
   const retryAfterSeconds = metadata?.["retryAfterSeconds"];
   return typeof retryAfterSeconds === "number" ? { ok: false, code, retryAfterSeconds } : { ok: false, code };
 }

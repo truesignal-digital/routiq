@@ -35,7 +35,13 @@ whatever its access says.
   Administrator adding or resetting it) is replaced by the person at their
   next sign-in, before anything else opens; anyone may change their own PIN
   from My settings (`change-my-pin`). Wrong PINs typed there count with
-  wrong sign-ins: five lock the login for 15 minutes.
+  wrong sign-ins: every fifth in a row locks sign-in for 15 minutes, then
+  1 hour, 6 hours, and 24 hours from then on. Waiting does not start the count
+  again; the right PIN or a PIN reset does.
+- **A phone the person has signed in on before** keeps its own count, so wrong
+  PINs typed elsewhere against their username do not lock it. Every other
+  device shares one count for that username, and one for the company: 30 wrong
+  sign-ins in an hour make all new devices wait until the hour is over.
 - **Fonction** (what they do: Chauffeur, Mécanicien, Hôtesse…) is not **Rôle**
   (what they may do in the app).
 - **Chauffeur attitré** is the regular driver of a vehicle. It is optional and

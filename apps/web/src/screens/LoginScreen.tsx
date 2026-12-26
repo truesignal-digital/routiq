@@ -23,6 +23,12 @@ import { clearSessionEndedNotice, sessionEndedNotice } from "../auth/sign-out.js
 import { sessionStore } from "../auth/store.js";
 import { ErrorBanner } from "@/components/error-banner.js";
 
+/** The two answers that say how long to wait, and the sentence for each. */
+const WAIT_MESSAGES: Partial<Record<string, string>> = {
+  AUTH_LOCKED: "login.lockedFor",
+  AUTH_TOO_MANY_ATTEMPTS: "login.newDeviceWait",
+};
+
 interface LoginFormValues {
   workspaceSlug: string;
   username: string;
@@ -38,8 +44,7 @@ export function LoginScreen() {
   const last = sessionStore.getLastIdentity();
   const company = scannedVehicle(kept)?.company ?? last?.workspaceSlug ?? "";
 
-  const [errorCode, setErrorCode] = useState<string>();
-  const [lockedMinutes, setLockedMinutes] = useState<number>();
+  const [refusal, setRefusal] = useState<{ code: string; retryAfterSeconds?: number }>();
   const [pinShown, setPinShown] = useState(false);
 
   const formSchema = useMemo(
@@ -62,13 +67,10 @@ export function LoginScreen() {
   });
 
   async function onSubmit(values: LoginFormValues) {
-    setErrorCode(undefined);
+    setRefusal(undefined);
     const result = await login(values);
     if (!result.ok) {
-      setErrorCode(result.code);
-      setLockedMinutes(
-        result.retryAfterSeconds === undefined ? undefined : Math.max(1, Math.ceil(result.retryAfterSeconds / 60)),
-      );
+      setRefusal(result);
       form.setValue("pin", "");
       return;
     }
@@ -84,6 +86,14 @@ export function LoginScreen() {
       return;
     }
     void navigate({ href: page });
+  }
+
+  const waitMessage = refusal && WAIT_MESSAGES[refusal.code];
+  function waitText(seconds: number): string {
+    const minutes = Math.max(1, Math.ceil(seconds / 60));
+    return minutes < 60
+      ? t("login.wait.minutes", { count: minutes })
+      : t("login.wait.hours", { count: Math.ceil(minutes / 60) });
   }
 
   return (
@@ -169,10 +179,10 @@ export function LoginScreen() {
             )}
           />
 
-          {errorCode === "AUTH_LOCKED" && lockedMinutes !== undefined ? (
-            <ErrorBanner message={t("login.lockedFor", { minutes: lockedMinutes })} />
+          {waitMessage !== undefined && refusal?.retryAfterSeconds !== undefined ? (
+            <ErrorBanner message={t(waitMessage, { wait: waitText(refusal.retryAfterSeconds) })} />
           ) : (
-            errorCode !== undefined && <ErrorBanner code={errorCode} />
+            refusal && <ErrorBanner code={refusal.code} />
           )}
 
           <Button

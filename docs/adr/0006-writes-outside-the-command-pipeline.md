@@ -12,6 +12,12 @@ They are written before any actor exists to stamp a command with, and a login
 attempt must not produce an audit event per keystroke. They stay outside the
 pipeline.
 
+**Amended 2026-12-25 (#962).** So are the devices a person has signed in on
+(`sign_in_devices`: a hash of the device's key and its own count of wrong PINs)
+and each company's count of wrong sign-ins (`sign_in_failures`), written by the
+same `auth/local.ts`. The two commands that already clear a login's lock,
+`change-my-pin` and `reset-member-pin`, clear those of its devices too.
+
 **Artifact registration is not an exception.** The upload route inserts the
 `source_artifacts` row directly (`apps/api/src/artifacts/routes.ts`). Evidence
 files back financial and legal records, so their registration needs a receipt

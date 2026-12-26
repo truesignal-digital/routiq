@@ -169,6 +169,10 @@ export const credentials = pgTable(
       .references(() => principals.id),
     username: text("username").notNull(),
     pinHash: text("pin_hash").notNull(),
+    /**
+     * Wrong PINs in a row from devices that never signed in as this person; a
+     * known device keeps its own count (`signInDevices`). A lock does not reset it.
+     */
     failedAttempts: integer("failed_attempts").notNull().default(0),
     lockedUntil: timestamp("locked_until", { withTimezone: true }),
     /**
@@ -183,6 +187,39 @@ export const credentials = pgTable(
   (t) => [uniqueIndex("credentials_ws_username_uq").on(t.workspaceId, t.username)],
 );
 
+/**
+ * A phone or computer that has signed in as this person (#962). It opens
+ * nothing: it only gives that device a count of wrong PINs of its own, so a
+ * stranger guessing elsewhere cannot lock the person out of it.
+ */
+export const signInDevices = pgTable(
+  "sign_in_devices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    principalId: uuid("principal_id")
+      .notNull()
+      .references(() => principals.id),
+    /** SHA-256 of the key the device made for itself; the key is never stored. */
+    keyHash: text("key_hash").notNull(),
+    failedAttempts: integer("failed_attempts").notNull().default(0),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("sign_in_devices_ws_principal_key_uq").on(t.workspaceId, t.principalId, t.keyHash)],
+);
+
+/** One row per company: wrong sign-ins from unknown devices in the current hour (#962). */
+export const signInFailures = pgTable("sign_in_failures", {
+  workspaceId: uuid("workspace_id")
+    .primaryKey()
+    .references(() => workspaces.id),
+  failures: integer("failures").notNull(),
+  windowStartedAt: timestamp("window_started_at", { withTimezone: true }).notNull(),
+});
+
 export const sessions = pgTable("sessions", {
   id: uuid("id").primaryKey().defaultRandom(),
   principalId: uuid("principal_id")
@@ -192,6 +229,11 @@ export const sessions = pgTable("sessions", {
     .notNull()
     .references(() => workspaces.id),
   tokenHash: text("token_hash").notNull().unique(),
+  /**
+   * Null when the app sent no device key, as every version before #962 did.
+   * The migration ties it to a device of the same member of the same company.
+   */
+  signInDeviceId: uuid("sign_in_device_id"),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
