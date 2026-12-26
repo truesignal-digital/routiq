@@ -11,10 +11,12 @@ const envelope = {
 };
 const accepted = [
   { importId: id, answers: [{ question: "branch", answer: "DLA" }] },
+  { importId: id, answers: [{ question: "repeats", answer: "INCLUDE", rows: 2 }] },
 ];
 const refused = [
   { importId: id, answers: [] },
   { importId: id, answers: [{ question: "branch", answer: "" }] },
+  { importId: id, answers: [{ question: "repeats", answer: "INCLUDE", rows: -1 }] },
 ];
 
 describe("answer-import-questions", () => {

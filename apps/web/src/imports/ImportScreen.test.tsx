@@ -240,7 +240,14 @@ describe("questions", () => {
     served.after = settled({ rowVersion: 4 });
     await userEvent.click(button("Use No, keep only the fills"));
     await userEvent.click(button("Continue"));
-    expect(sent()).toMatchObject({ payload: { answers: [{ question: "fuel-twice", answer: "LEAVE_OUT" }] } });
+    expect(sent()).toMatchObject({ payload: { answers: [{ question: "fuel-twice", answer: "LEAVE_OUT", rows: 1 }] } });
+  });
+
+  it("asks again when rows joined a question the person had answered", async () => {
+    const about = [{ sheet: 0, line: 9, cells: [{ field: "assetCode", text: "V-09" }] }];
+    show(openImport({ questions: [{ code: "repeats", type: "choice", options: [{ code: "INCLUDE" }, { code: "LEAVE_OUT" }], rows: 3, added: 1, about }] }));
+    expect(await screen.findByText("1 row was added since your answer. Please answer again.")).toBeTruthy();
+    expect(button("Continue").disabled).toBe(true);
   });
 
   it("asks before a value is copied down, and sends the answer", async () => {
@@ -249,7 +256,7 @@ describe("questions", () => {
     expect(await screen.findByText("In the column “Date achat”, 3 cells are empty below a value. Fill in the value above?")).toBeTruthy();
     await userEvent.click(screen.getByText("Yes, use the value above"));
     await userEvent.click(button("Continue"));
-    expect(sent()).toMatchObject({ payload: { answers: [{ question: "fill-down.0.8", answer: "COPY" }] } });
+    expect(sent()).toMatchObject({ payload: { answers: [{ question: "fill-down.0.8", answer: "COPY", rows: 3 }] } });
   });
 
   it("asks about rows without a date in those words, since the date cannot stay empty", async () => {
@@ -288,7 +295,7 @@ describe("questions", () => {
     expect(sent()).toEqual({
       name: "answer-import-questions",
       expectedVersion: 3,
-      payload: { importId: IMPORT_ID, answers: [{ question: "branch", answer: "DLA" }] },
+      payload: { importId: IMPORT_ID, answers: [{ question: "branch", answer: "DLA", rows: 3 }] },
     });
     expect(currentSearch()).toEqual({ step: "rows" });
   });

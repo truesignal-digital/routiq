@@ -107,7 +107,7 @@
     "IMPORT_FILE_EMPTY": "This file has no rows.",
     "IMPORT_FILE_TOO_LARGE": "This file is too large. Split it into smaller files.",
     "IMPORT_FILE_ALREADY_USED": "This file was already imported or prepared.",
-    "IMPORT_CHANGED": "The numbers changed since you opened this page. Check them again, then import.",
+    "IMPORT_CHANGED": "The numbers changed since you opened this page. Check them again, then continue.",
     "IMPORT_NOT_READY": "Some columns still need checking or some questions have no answer.",
     "IMPORT_ALREADY_RUNNING": "An import is already running in your company. Wait until it has finished.",
     "IMPORT_ALREADY_CONFIRMED": "This import was already confirmed.",

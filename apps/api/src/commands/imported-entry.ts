@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { commands, financialEntries, financialPostings, importRows, imports } from "../db/schema.js";
+import { plain } from "../imports/values.js";
 import { CommandError, type CommandContext, type Tx } from "./dispatcher.js";
 import { ensurePeriod, isImported, periodCodeOf } from "./periods.js";
 
@@ -13,7 +14,7 @@ export async function guardImportedEntry(
   tx: Tx,
   ctx: CommandContext,
   commandId: string,
-  entry: { direction: "EXPENSE" | "REVENUE"; economicDate: string; amountMinor: number; postings: readonly { assetId?: string | undefined }[] },
+  entry: { direction: "EXPENSE" | "REVENUE"; economicDate: string; amountMinor: number; sourceReference?: string | undefined; postings: readonly { assetId?: string | undefined }[] },
 ): Promise<void> {
   if (!(await isImported(tx, ctx, commandId))) return;
   const periodCode = periodCodeOf(entry.economicDate);
@@ -27,23 +28,22 @@ export async function guardImportedEntry(
     .innerJoin(imports, and(eq(imports.workspaceId, importRows.workspaceId), eq(imports.id, importRows.importId)))
     .where(and(eq(commands.workspaceId, ctx.workspaceId), eq(commands.id, commandId)));
   if (own?.confirmedAt == null) return;
-  const assetId = entry.postings[0]?.assetId;
-  const [twin] = await tx
-    .select({ id: financialEntries.id })
+  // The same comparison as the question before the confirmation (`alreadyRecorded` in imports/expenses.ts).
+  const assetIds = entry.postings.flatMap(({ assetId }) => assetId ?? []);
+  const others = await tx
+    .select({
+      id: financialEntries.id,
+      reference: financialEntries.sourceReference,
+      vehicles: sql<string[]>`coalesce(array_agg(distinct ${financialPostings.assetId}::text) filter (where ${financialPostings.assetId} is not null), '{}')`,
+    })
     .from(financialEntries)
     .innerJoin(commands, and(eq(commands.workspaceId, financialEntries.workspaceId), eq(commands.id, financialEntries.createdByCommandId)))
-    .innerJoin(
-      financialPostings,
-      and(
-        eq(financialPostings.workspaceId, financialEntries.workspaceId),
-        eq(financialPostings.financialEntryId, financialEntries.id),
-        assetId === undefined ? isNull(financialPostings.assetId) : eq(financialPostings.assetId, assetId),
-      ),
-    )
+    .leftJoin(financialPostings, and(eq(financialPostings.workspaceId, financialEntries.workspaceId), eq(financialPostings.financialEntryId, financialEntries.id)))
     .leftJoin(importRows, and(eq(importRows.workspaceId, commands.workspaceId), eq(importRows.id, commands.importRowId)))
     .where(
       and(
         eq(financialEntries.workspaceId, ctx.workspaceId),
+        eq(financialEntries.entryKind, "ORDINARY"),
         eq(financialEntries.direction, entry.direction),
         eq(financialEntries.economicDate, entry.economicDate),
         eq(financialEntries.amountMinor, BigInt(entry.amountMinor)),
@@ -54,6 +54,11 @@ export async function guardImportedEntry(
         or(isNull(importRows.importId), ne(importRows.importId, own.importId)),
       ),
     )
-    .limit(1);
+    .groupBy(financialEntries.id);
+  const twin = others.find(
+    ({ reference, vehicles }) =>
+      (assetIds.length === 0 || vehicles.length === 0 || vehicles.some((id) => assetIds.includes(id))) &&
+      (reference === null || entry.sourceReference === undefined || plain(reference) === plain(entry.sourceReference)),
+  );
   if (twin !== undefined) throw new CommandError(409, "ENTRY_RECORDED_SINCE", { entryId: twin.id });
 }

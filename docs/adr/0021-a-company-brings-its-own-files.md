@@ -71,7 +71,8 @@ marked **(recommended)**. They are built as written and can change.
 - **The same expense is not saved twice.** The check against what ROUTIQ already
   has runs again on each row as it is saved. Equal expenses can be real, so they
   are compared by count and by the company's own reference, and the person
-  decides.
+  decides. That decision covers the rows the person was shown. When another row
+  joins them, because of what somebody recorded since, the question opens again.
 - **An old expense does not count as missing its receipt.** Its evidence state is
   "imported": the paper is in the company's own files.
 - **A refund is income, never an expense below zero.** The person picks the

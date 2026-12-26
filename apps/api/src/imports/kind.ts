@@ -60,6 +60,8 @@ export interface ImportQuestion {
   suggestion?: string;
   /** How many rows the answer changes. */
   rows: number;
+  /** Rows that joined since the person answered: the answer does not cover them, so the question is open again. */
+  added?: number;
   /** For a question about one column: its heading in the file. */
   heading?: string;
   /** For a question about a few rows: the first of them, in the file's own words. */

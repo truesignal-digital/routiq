@@ -72,6 +72,7 @@
       "none": "Votre fichier ne laisse aucune question ouverte.",
       "todo": "{count, plural, =0 {Toutes les réponses sont données} one {# question sans réponse} other {# questions sans réponse}}",
       "rows": "Concerne {rows, plural, one {# ligne} other {# lignes}}.",
+      "added": "{count, plural, one {# ligne s'est ajoutée} other {# lignes se sont ajoutées}} depuis votre réponse. Répondez à nouveau.",
       "others": "{count, plural, one {et # autre ligne} other {et # autres lignes}}",
       "suggestion": "Le fichier indique le {date}. Utiliser cette date",
       "hidden-rows": {
@@ -595,7 +596,7 @@
             }
           },
           "unknown-vehicles": {
-            "title": "{rows, plural, one {# ligne nomme} other {# lignes nomment}} un véhicule que ROUTIQ ne connaît pas. Que faut-il en faire ?",
+            "title": "{rows, plural, one {# ligne nomme} other {# lignes nomment}} un véhicule qui n'est pas dans le parc. Que faut-il en faire ?",
             "help": "Sans véhicule, ces dépenses comptent pour l'agence et n'apparaissent dans le coût d'aucun véhicule. Si ces véhicules sont à vous, importez-les d'abord (Importation, Véhicules), puis revenez ici. Le nom écrit dans votre fichier reste dans la description.",
             "options": {
               "FIX": "Corriger le véhicule ligne par ligne",
@@ -615,7 +616,7 @@
           "VEHICLE_GONE": "ce véhicule n'est plus dans le parc",
           "MONTH_CLOSED": "Ce mois est clôturé. La Direction peut le rouvrir dans « Mois comptables », ou laissez la ligne de côté",
           "TWO_AMOUNTS": "la ligne a aussi une dépense. Gardez un seul des deux montants",
-          "NO_INCOME_CATEGORY": "Cette catégorie de recette n'existe plus. Répondez à nouveau à la question sur les remboursements"
+          "NO_INCOME_CATEGORY": "Il manque une catégorie de recette. Choisissez-la dans la question sur les remboursements, ou laissez cette ligne de côté"
         }
       }
     },

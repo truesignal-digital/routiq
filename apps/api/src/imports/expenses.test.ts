@@ -193,6 +193,22 @@ describe("what ROUTIQ already has", () => {
     expect(found([entry(), entry({ id: "other" })]).question("already-recorded")?.rows).toBe(2);
   });
 
+  it("keeps an answer for the rows it was given for, and asks again about any other", () => {
+    const two = [entry(), entry({ id: "other" })];
+    const given = (...rows: string[]) => ({ "already-recorded": { answer: "INCLUDE", rows } });
+    const all = found(two, given("0.22", "0.23")).question("already-recorded");
+    expect(all).toMatchObject({ rows: 2, answer: "INCLUDE" });
+    expect(all).not.toHaveProperty("added");
+    const one = found(two, given("0.22")).question("already-recorded");
+    expect(one).toMatchObject({ rows: 2, added: 1 });
+    expect(one).not.toHaveProperty("answer");
+    expect(one?.about?.[0]).toMatchObject({ line: 23 });
+    // Fewer rows than the person agreed to needs no new answer.
+    expect(found([entry()], given("0.22", "0.23")).question("already-recorded")).toMatchObject({ rows: 1, answer: "INCLUDE" });
+    const byItself = run(SOFTWARE, { refs: { entries: two }, answers: { ...ANSWERS, ...given("0.22") }, change: (row) => ({ ...matchCategories(row), ...(row.line === 23 ? { decision: "IMPORT" as const } : {}) }) });
+    expect(byItself.question("already-recorded")).toMatchObject({ answer: "INCLUDE" });
+  });
+
   it.each([
     ["another number on the receipt", { reference: "T9999" }],
     ["another vehicle", { vehicles: [vehicle("LT 123 AB").id] }],
@@ -219,6 +235,13 @@ describe("one line", () => {
     expect(without).toMatchObject({ state: "READY", values: { description: "Vidange + filtres, LT 999 ZZ" } });
     expect(without?.values).not.toHaveProperty("vehicle");
     expect(without?.notes).toEqual([{ code: "WITHOUT_VEHICLE" }]);
+  });
+
+  it("is flagged before the import when the vehicle's name makes its words too long", () => {
+    const long = "x".repeat(495);
+    const setup = { refs: { fleet: FLEET }, sheets: ["Dépenses"], answers: ANSWERS };
+    const { line } = run(WORKBOOK, { ...setup, change: (row) => (row.line === 18 ? { corrections: { categoryCode: "REPAIRS", description: long } } : matchCategories(row)) });
+    expect(line(18, EXPENSES)).toMatchObject({ state: "TO_FIX", issues: [{ field: "description", code: "TOO_LONG" }] });
   });
 
   it("says what was paid for beside the name of that vehicle when the file has no words for it", () => {

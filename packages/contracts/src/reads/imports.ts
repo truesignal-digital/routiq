@@ -195,6 +195,8 @@ export const importResponse = /* @__PURE__ */ (() =>
         /** Read in the file. Offered, never applied without an answer. */
         suggestion: z.string().optional(),
         rows: count,
+        /** Rows that joined since the answer was given, first in `about`. The question is open again. */
+        added: count.optional(),
         heading: z.string().optional(),
         /** The first rows it is about, in the file's own words, when it is about a few. */
         about: z.array(place.extend({ cells: z.array(z.object({ field: z.string(), text: z.string() })) })).optional(),

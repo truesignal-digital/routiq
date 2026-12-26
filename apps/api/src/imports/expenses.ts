@@ -100,7 +100,7 @@ function fieldsOf(refs: ExpenseRefs): readonly ImportField[] {
       maxLength: 160,
       names: ["Référence", "Réf", "N° pièce", "N° facture", "Numéro de facture", "N° reçu", "Reçu", "Txn ID", "Transaction ID", "Reference", "Ref", "Invoice", "Invoice number", "Receipt number"],
     },
-    { code: "description", type: "text", maxLength: 500, names: ["Détail", "Détails", "Observation", "Observations", "Commentaire", "Remarque", "Remarques", "Notes", "Note", "Comment", "Comments"], alone: FREE_TEXT },
+    { code: "description", type: "text", maxLength: DESCRIPTION_MAX_LENGTH, names: ["Détail", "Détails", "Observation", "Observations", "Commentaire", "Remarque", "Remarques", "Notes", "Note", "Comment", "Comments"], alone: FREE_TEXT },
     { code: "branchCode", type: "choice", required: true, choices: refs.branches, names: ["Agence", "Branche", "Succursale", "Branch", "Site"] },
   ];
 }
@@ -222,6 +222,8 @@ function repeats(rows: readonly JudgedRow[]): RowSet | undefined {
 }
 
 const WITHOUT_VEHICLE = "WITHOUT_VEHICLE";
+/** What `record-expense` and `record-revenue` accept. */
+const DESCRIPTION_MAX_LENGTH = 500;
 
 function unknownVehicles(rows: readonly JudgedRow[]): RowSet | undefined {
   const found = rows.filter((row) => row.values["unknownVehicle"] !== undefined);
@@ -360,6 +362,8 @@ export const expenseKind: ImportKind<ExpenseRefs> = {
         notes.push({ code: "WITHOUT_VEHICLE" });
       } else issues.push(...wrong);
     }
+
+    if ((text(values, "description")?.length ?? 0) > DESCRIPTION_MAX_LENGTH) issues.push({ field: "description", code: "TOO_LONG" });
 
     const day = text(values, "economicDate");
     if (day !== undefined && refs.closedMonths.has(month(day))) issues.push({ code: "MONTH_CLOSED" });

@@ -748,8 +748,13 @@ describe("importing vehicles", () => {
       (await ctx.db.select().from(postingPeriods).where(and(eq(postingPeriods.workspaceId, workspaceId), eq(postingPeriods.periodCode, periodCode))))[0];
     /** A month somebody already used has a version to name. */
     const close = async (periodCode: string) => send("lock-period", { periodCode }, { expectedVersion: (await period(periodCode))?.rowVersion });
-    const byHand = (amountMinor: number, economicDate: string) =>
-      send("record-expense", { entryId: randomUUID(), branchCode: "DLA", categoryCode: "FUEL", economicDate, amountMinor, paymentMethod: "CASH", postings: [{ amountMinor }] });
+    const byHand = (amountMinor: number, economicDate: string, assetId?: string) =>
+      send("record-expense", { entryId: randomUUID(), branchCode: "DLA", categoryCode: "FUEL", economicDate, amountMinor, paymentMethod: "CASH", postings: [{ amountMinor, ...(assetId === undefined ? {} : { assetId }) }] });
+    const truck = async () => {
+      const assetId = randomUUID();
+      await ok(send("register-asset", { assetId, assetCode: "LT 482 KM", branchCode: "DLA", assetClassCode: "TRUCK", templateCode: "TRUCKING", registrationNumber: "LT 482 KM" }));
+      return assetId;
+    };
 
     it("saves two equal expenses the person keeps, each in its own month, and asks nobody for the old receipts", async () => {
       const importId = await openedLines(MARCH);
@@ -778,7 +783,7 @@ describe("importing vehicles", () => {
       const importId = await openedLines(["12/03/2026;45 000;LT 482 KM;Carburant;Espèces;;Douala"]);
       const unknown = (questions: readonly { code: string }[]) => questions.filter(({ code }) => code.startsWith("unknown-vehicles"));
       expect(unknown((await read(importId)).questions)).toHaveLength(1);
-      await ok(send("register-asset", { assetId: randomUUID(), assetCode: "LT 482 KM", branchCode: "DLA", assetClassCode: "TRUCK", templateCode: "TRUCKING", registrationNumber: "LT 482 KM" }));
+      await truck();
       expect(unknown((await read(importId)).questions)).toEqual([]);
       await answerAll(importId);
       expect((await read(importId)).counts).toMatchObject({ total: 1, ready: 1 });
@@ -793,6 +798,63 @@ describe("importing vehicles", () => {
       expect((await read(importId)).run).toEqual({ state: "FINISHED", total: 2, done: 1, refused: 1 });
       expect((await rows(importId)).find((row) => row.line === 2)?.failure).toBe("ENTRY_RECORDED_SINCE");
       expect(await entries()).toHaveLength(2);
+    });
+
+    it("does not save it either when only the one typed in by hand names the vehicle", async () => {
+      const assetId = await truck();
+      const importId = await openedLines(MARCH.slice(0, 2));
+      await answerAll(importId);
+      await ok(confirm(importId));
+      await ok(byHand(45_000, "2026-03-12", assetId));
+      await runAll();
+      expect((await rows(importId)).find((row) => row.line === 2)?.failure).toBe("ENTRY_RECORDED_SINCE");
+      expect(await entries()).toHaveLength(2);
+    });
+
+    it("saves it when both carry a number and the numbers differ", async () => {
+      const importId = await openedLines(["12/03/2026;45 000;;Carburant;Espèces;F-1;Douala"]);
+      await answerAll(importId);
+      await ok(confirm(importId));
+      await ok(send("record-expense", { entryId: randomUUID(), branchCode: "DLA", categoryCode: "FUEL", economicDate: "2026-03-12", amountMinor: 45_000, paymentMethod: "CASH", sourceReference: "F-2", postings: [{ amountMinor: 45_000 }] }));
+      await runAll();
+      expect((await read(importId)).run).toEqual({ state: "FINISHED", total: 1, done: 1, refused: 0 });
+      expect(await entries()).toHaveLength(2);
+    });
+
+    it("asks again when an expense recorded since joins rows the person chose to import", async () => {
+      await ok(byHand(45_000, "2026-03-12"));
+      const importId = await openedLines(MARCH.slice(0, 2));
+      await answerAll(importId, { "already-recorded": "INCLUDE" });
+      const known = async () => (await read(importId)).questions.find(({ code }) => code === "already-recorded");
+      expect(await known()).toMatchObject({ rows: 1, answer: "INCLUDE" });
+
+      await ok(byHand(2_500, "2026-03-14"));
+      const asked = await known();
+      expect(asked).toMatchObject({ rows: 2, added: 1 });
+      expect(asked?.answer).toBeUndefined();
+      expect(asked?.about?.map(({ line }) => line)).toEqual([3, 2]);
+      const refused = await confirm(importId);
+      expect(refused.statusCode).toBe(422);
+      expect(refused.json()).toMatchObject({ error: { code: "IMPORT_NOT_READY" } });
+
+      const late = await change("answer-import-questions", importId, { answers: [{ question: "already-recorded", answer: "INCLUDE", rows: 1 }] });
+      expect(late.json()).toMatchObject({ error: { code: "IMPORT_CHANGED" } });
+      await ok(change("answer-import-questions", importId, { answers: [{ question: "already-recorded", answer: "INCLUDE", rows: 2 }] }));
+      await ok(confirm(importId));
+      await runAll();
+      expect(await entries()).toHaveLength(4);
+    });
+
+    it("asks before it saves a refused row again, though the person had chosen to import others like it", async () => {
+      await ok(byHand(45_000, "2026-03-12"));
+      const importId = await openedLines(MARCH.slice(0, 2));
+      await answerAll(importId, { "already-recorded": "INCLUDE" });
+      await ok(confirm(importId));
+      await ok(byHand(2_500, "2026-03-14"));
+      await runAll();
+      expect((await rows(importId)).find((row) => row.line === 3)?.failure).toBe("ENTRY_RECORDED_SINCE");
+      expect((await confirm(importId)).json()).toMatchObject({ error: { code: "IMPORT_NOT_READY" } });
+      expect(await entries()).toHaveLength(3);
     });
 
     it("lets an Administrateur prepare the file, and only Direction confirm it", async () => {

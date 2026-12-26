@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
-import { evaluateImport, type EvaluatedRowInput } from "../evaluate.js";
+import { evaluateImport, type EvaluatedRowInput, type GivenAnswer } from "../evaluate.js";
 import { readImportFile } from "../file/read-file.js";
 import type { ImportKind } from "../kind.js";
 import { prepareSheets } from "../prepare.js";
 
 export interface SampleSetup {
-  answers?: Record<string, string>;
+  answers?: Readonly<Record<string, GivenAnswer>>;
   /** What the person typed or decided about a row. */
   change?: (row: EvaluatedRowInput) => Partial<EvaluatedRowInput>;
   /** The sheets the person chose. All of them, as the import first offers them, when left out. */

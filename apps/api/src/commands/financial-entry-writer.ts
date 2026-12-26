@@ -27,7 +27,7 @@ import {
 import { guardImportedEntry } from "./imported-entry.js";
 import { nextEntryNumber } from "./numbering.js";
 import { assertOwnTrip } from "./own-records.js";
-import { resolvePostingPeriod } from "./periods.js";
+import { isImported, resolvePostingPeriod } from "./periods.js";
 
 export interface FinancialEntryPostingWriteRequest {
   assetId?: string | undefined;
@@ -161,7 +161,7 @@ export async function writeFinancialEntry(
   const { isPosted, period } = posting;
   warnings.push(...posting.warnings);
   if (
-    evidenceMissing(category, request, envelope.sourceArtifactIds.length, envelope.origin === "CSV_IMPORT")
+    evidenceMissing(category, request, envelope.sourceArtifactIds.length, await isImported(tx, ctx, envelope.commandId))
   ) {
     warnings.push("EVIDENCE_MISSING");
   }
